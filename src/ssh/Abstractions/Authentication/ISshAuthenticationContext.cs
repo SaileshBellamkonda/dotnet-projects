@@ -36,6 +36,13 @@ public interface ISshAuthenticationContext
 	/// <value>A method that sends a secret checks it before it does.</value>
 	SshTransportProtections Protection { get; }
 
+	/// <summary>Gets what the method of the first key exchange kept, such as a GSS-API context.</summary>
+	/// <value>
+	/// <see cref="Algorithms.SshKeyExchangeResult.KeyExchangeState"/> of that exchange, which a method uses and does not dispose;
+	/// <see langword="null"/> when it kept nothing.
+	/// </value>
+	IDisposable? KeyExchangeState => null;
+
 	/// <summary>Sends a message of the method, numbered 60 to 79.</summary>
 	/// <param name="message">
 	/// A declared message of this side. Its body is read before the returned task completes, after which the caller

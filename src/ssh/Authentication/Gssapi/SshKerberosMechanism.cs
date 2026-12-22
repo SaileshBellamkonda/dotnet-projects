@@ -1,0 +1,39 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Ssh.Authentication.Gssapi;
+
+/// <summary>
+/// Kerberos V5 (OID 1.2.840.113554.1.2.2) over the negotiate API of .NET.
+/// </summary>
+/// <remarks>
+/// <para>
+/// It asks the platform for the <c>Kerberos</c> package by name, never for the default, which can fall back to another
+/// mechanism; when that package is not available, a context fails. No channel binding is passed.
+/// </para>
+/// <para>
+/// The platform gives less than GSS-API: no major and minor status codes and no status text, so an error carries zero
+/// codes and a text of this library; and it demands a protection level where GSS-API requests one, so a context that
+/// lacks integrity fails instead of completing without it.
+/// </para>
+/// <para>
+/// Specification: RFC 4462 sections 3.4, 7.1 to 7.3.
+/// </para>
+/// </remarks>
+public sealed class SshKerberosMechanism : ISshGssMechanism
+{
+	/// <summary>Initializes a new instance of the <see cref="SshKerberosMechanism"/> class.</summary>
+	/// <param name="platform">Where the contexts come from; <see langword="null"/> uses .NET.</param>
+	public SshKerberosMechanism(ISshNegotiatePlatform? platform = null) => throw new NotImplementedException();
+
+	/// <inheritdoc/>
+	public ReadOnlyMemory<byte> Oid => new byte[] { 0x06, 0x09, 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x12, 0x01, 0x02, 0x02 };
+
+	/// <inheritdoc/>
+	public ISshGssContext CreateClientContext(SshGssClientContextOptions options) => throw new NotImplementedException();
+
+	/// <inheritdoc/>
+	public ISshGssContext CreateServerContext() => throw new NotImplementedException();
+}

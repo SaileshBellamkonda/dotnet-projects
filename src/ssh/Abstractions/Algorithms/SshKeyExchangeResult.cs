@@ -36,4 +36,12 @@ public sealed class SshKeyExchangeResult
 	/// Set by the client side of a method with <see cref="SshServerProof.HostSignature"/>. Empty otherwise.
 	/// </value>
 	public ReadOnlyMemory<byte> HostKeySignature { get; init; }
+
+	/// <summary>Gets what the method keeps for a later authentication, such as a GSS-API context.</summary>
+	/// <value>
+	/// <see langword="null"/> for a method that keeps nothing. Returning it hands it to the libraries: they keep that of
+	/// the first key exchange for the life of the connection and dispose it when the connection ends, and dispose that
+	/// of a later exchange at once.
+	/// </value>
+	public IDisposable? KeyExchangeState { get; init; }
 }

@@ -32,4 +32,11 @@ public sealed class SshServerAuthenticationResult
 	/// <summary>Gets the restrictions that come with the credential.</summary>
 	/// <value>Empty when it has none. Authorization is given them.</value>
 	public IReadOnlyList<SshAuthorizedKeyOption> KeyOptions { get; init; } = [];
+
+	/// <summary>Gets the user the method let in, for a request that named none.</summary>
+	/// <value>
+	/// <see langword="null"/> keeps the user of the request. The libraries use it only when the request had an empty
+	/// user name and the decision is <see cref="SshServerAuthenticationDecision.Accepted"/>; authorization is given it.
+	/// </value>
+	public string? UserName { get; init; }
 }

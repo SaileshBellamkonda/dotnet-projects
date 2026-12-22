@@ -45,6 +45,13 @@ public sealed class SshTransport : IAsyncDisposable
 	/// <value>It stays the same for the connection.</value>
 	public ReadOnlyMemory<byte> SessionId { get; }
 
+	/// <summary>Gets what the method of the first key exchange kept, for an authentication method.</summary>
+	/// <value>
+	/// <see cref="SshKeyExchangeResult.KeyExchangeState"/> of that exchange, which the transport disposes with itself;
+	/// <see langword="null"/> when it kept nothing.
+	/// </value>
+	public IDisposable? KeyExchangeState { get; }
+
 	/// <summary>Gets the algorithms of the latest key exchange.</summary>
 	/// <value>They can change with a re-exchange.</value>
 	public SshNegotiatedAlgorithms? Algorithms { get; }
