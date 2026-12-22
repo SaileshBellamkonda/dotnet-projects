@@ -42,6 +42,7 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 			failures);
 		CheckMethods(server, failures);
 		CheckHandlerNames(server, failures);
+		CheckCarrierLayers(server, failures);
 
 		if (setup.Count(server, SshServerHandlerFeatureSeams.HOST_KEY) == 0)
 		{
@@ -148,6 +149,16 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 			SshFeatureSeams.SUBSYSTEM,
 			SshServerSettings.Registered<ISshSubsystem>(provider, server).Select(static subsystem => subsystem.Name),
 			failures);
+	}
+
+	// Nothing applies a layer to what a server accepts yet. Left out without a word, a layer that names the client would
+	// leave the address lists and the lockout with the relay's address, and one that encrypts would be missing.
+	private void CheckCarrierLayers(string? server, List<string> failures)
+	{
+		if (SshServerSettings.Registered<ISshCarrierLayer>(provider, server).Any())
+		{
+			failures.Add(Problem(SshFeatureSeams.CARRIER_LAYER, "A carrier layer is registered, and a server does not apply one yet. Remove it."));
+		}
 	}
 
 	// A factory adds a method under a name, which the method it makes has to have.

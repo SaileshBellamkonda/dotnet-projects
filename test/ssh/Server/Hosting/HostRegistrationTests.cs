@@ -114,6 +114,47 @@ public sealed class HostRegistrationTests : IDisposable
 		Assert.Contains(error.Failures, text => text.Contains($"'{seam}'", StringComparison.Ordinal));
 	}
 
+	// A server applies no carrier layer yet, so one that is registered would be left out without a word: a PROXY layer
+	// would leave the lists and the lockout looking at the relay, a TLS layer the traffic as it arrives.
+	[Theory]
+	[InlineData("instance")]
+	[InlineData("factory")]
+	[InlineData("shared")]
+	[InlineData("container")]
+	[Trait("Case", "TC-SERVER-025")]
+	public async Task Start_WithACarrierLayerForTheServer_Fails(string registered)
+	{
+		await using ServerHost host = new(builder => _ = registered switch
+		{
+			"instance" => builder.ConfigureTransport(static transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", new Layer())).Services,
+			"factory" => builder.ConfigureTransport(static transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", static _ => new Layer())).Services,
+			// The unnamed server and the unnamed SSH builder share what is registered.
+			"shared" => builder.Services.AddSsh().ConfigureTransport(static transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", new Layer())).Services,
+			_ => builder.Services.AddSingleton<ISshCarrierLayer>(new Layer()),
+		});
+
+		OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartServicesAsync(Token));
+
+		Assert.Contains(error.Failures, static text => text.Contains($"'{SshFeatureSeams.CARRIER_LAYER}'", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SERVER-025")]
+	public async Task Start_WithACarrierLayerThatIsRemovedOrAnothers_Serves()
+	{
+		await using ServerHost host = await ServerHost.StartAsync(Token, configure: static builder =>
+		{
+			builder.ConfigureTransport(static transport =>
+			{
+				transport.AddCarrierLayer(ServerHost.OWNER, "layer", new Layer());
+				transport.RemoveCarrierLayer(ServerHost.OWNER, "layer");
+			});
+			builder.Services.AddSsh("other").ConfigureTransport(static transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", new Layer()));
+		});
+
+		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(), Token);
+	}
+
 	[Theory]
 	[InlineData(false)]
 	[InlineData(true)]
@@ -146,6 +187,11 @@ public sealed class HostRegistrationTests : IDisposable
 	{
 		public ValueTask<IReadOnlyDictionary<string, string>> GetVariablesAsync(ISshServerSession session, CancellationToken cancellationToken = default) =>
 			ValueTask.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(StringComparer.Ordinal) { ["GIVEN"] = "value" });
+	}
+
+	private sealed class Layer : ISshCarrierLayer
+	{
+		public ValueTask<ISshCarrier> AcceptAsync(ISshCarrier inner, CancellationToken cancellationToken = default) => ValueTask.FromResult(inner);
 	}
 
 	// One name for every kind of handler.
