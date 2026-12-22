@@ -6,7 +6,7 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 
 - Clause: GoldBull design; CON-20 (RFC 4254 section 5.4); CON-2 (RFC 4254 section 4)
 - Preconditions: Authentication only.
-- Input: `shell`, `exec`, `subsystem` and a global request.
+- Input: `pty-req`, `shell`, `exec`, `subsystem` and a global request.
 - Expected: Failure replies; no disconnect.
 
 ## TC-SRVHANDLER-002 Handler exception closes only its channel
