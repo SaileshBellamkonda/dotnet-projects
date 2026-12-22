@@ -59,4 +59,30 @@ public sealed partial class CompressionTests
 		session.StartDecompressing();
 		await session.ExpectAsync(SshMessageNumbers.KEXINIT);
 	}
+
+	// The client's reading does not wait for its writing, so the new keys must know about the success it has read.
+	[Fact]
+	[Trait("Case", "TC-COMPRESSION-014")]
+	public async Task RekeyRightAfterTheSuccess_WhileSendingIsStuck_KeepsDecompressing()
+	{
+		await using PeerSession session = new();
+		await using SshTransport transport = await ConnectAsync(session, sutIsServer: false, SshZlibCompression.Delayed, DELAYED);
+		session.SutEnd.Outgoing.Capacity = 1024;
+		Task sending = transport.SendAsync(new SshMessage(SshMessageNumbers.CHANNEL_DATA, new byte[16 * 1024]), session.Token).AsTask();
+		await session.SendAsync([SshMessageNumbers.USERAUTH_SUCCESS]);
+		session.StartCompressing();
+		await session.SendAsync(Init(DELAYED, DELAYED).ToPayload());
+		await session.SendAsync(PeerSession.ServerMessage());
+		await session.SendAsync([SshMessageNumbers.NEWKEYS]);
+		await session.SendAsync([SshMessageNumbers.GLOBAL_REQUEST]);
+
+		Assert.Equal(SshMessageNumbers.USERAUTH_SUCCESS, (await transport.ReceiveAsync(session.Token)).Number);
+		Assert.Equal(SshMessageNumbers.GLOBAL_REQUEST, (await transport.ReceiveAsync(session.Token)).Number);
+		await session.ExpectAsync(SshMessageNumbers.CHANNEL_DATA);
+		session.StartDecompressing();
+		await session.ReadKexInitAsync();
+		await session.ExpectAsync(ToyKeyExchange.CLIENT_MESSAGE);
+		await session.ExpectAsync(SshMessageNumbers.NEWKEYS);
+		await sending;
+	}
 }

@@ -221,6 +221,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 			_compressor?.Dispose();
 			_compressor = null;
 			DropQueued();
+			DropPending();
 		}
 		finally
 		{
@@ -343,7 +344,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 		}
 		else
 		{
-			await SendKexInitAsync().ConfigureAwait(false);
+			PostKexInit();
 		}
 
 		SshPacket packet = await ReadExchangeMessageAsync(expectsKexInit: true).ConfigureAwait(false);

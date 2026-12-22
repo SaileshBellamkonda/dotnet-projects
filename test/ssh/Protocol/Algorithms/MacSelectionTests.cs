@@ -149,6 +149,24 @@ public sealed class MacSelectionTests
 		Assert.Empty(await session.Peer.ReadToEndAsync(session.Token));
 	}
 
+	// Skipping the MAC after a failed decryption would tell the peer by the time taken which of the two failed.
+	[Fact]
+	[Trait("Case", "TC-MAC-017")]
+	public async Task PacketThatFailsToDecrypt_IsStillGivenToTheMac()
+	{
+		await using PeerSession session = new() { UsesMac = true };
+		RecordingMac mac = new(NAME);
+		SshServerTransportOptions options = Server(mac);
+		options.Registry.Ciphers.Replace(new PlainCipher(TestRegistry.CIPHER) { MacMode = SshCipherMacMode.Separate, Refuses = true });
+		PeerKexInit init = new() { MacClientToServer = [NAME], MacServerToClient = [NAME] };
+		await using SshTransport transport = await session.ConnectServerAsync(options, init);
+
+		await session.SendAsync([SshMessageNumbers.GLOBAL_REQUEST]);
+
+		await session.ExpectDisconnectAsync(SshDisconnectReason.MacError);
+		Assert.Single(mac.Verified);
+	}
+
 	private static PlainCipher Separate() => new(TestRegistry.CIPHER) { MacMode = SshCipherMacMode.Separate };
 
 	private static SshServerTransportOptions Server(RecordingMac mac)

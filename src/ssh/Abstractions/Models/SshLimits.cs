@@ -40,11 +40,11 @@ public sealed class SshLimits
 	public int MaximumIdentificationLineLength { get; set; } = 8192;
 
 	/// <summary>Gets or sets the number of ignore and debug messages to accept before authentication has succeeded.</summary>
-	/// <value>16 by default.</value>
+	/// <value>16 by default. Messages that are answered with UNIMPLEMENTED count too.</value>
 	public int MaximumIgnoredMessagesBeforeAuthentication { get; set; } = 16;
 
 	/// <summary>Gets or sets the memory a peer can make the connection hold before authentication has succeeded.</summary>
-	/// <value>In bytes; 1 MiB by default.</value>
+	/// <value>In bytes; 1 MiB by default. It also bounds the lines a server sends before its identification.</value>
 	public int MaximumHandshakeMemory { get; set; } = 1024 * 1024;
 
 	/// <summary>Gets or sets the number of channels open at once.</summary>
@@ -84,7 +84,10 @@ public sealed class SshLimits
 	public int MaximumPublicKeyQueries { get; set; } = 20;
 
 	/// <summary>Gets or sets the number of re-exchanges a peer can start back to back in any 60 seconds.</summary>
-	/// <value>10 by default. A re-exchange after less than 1 MiB of data counts as back to back.</value>
+	/// <value>
+	/// 10 by default. A re-exchange after less than 1 MiB of data counts as back to back; before authentication has
+	/// succeeded every re-exchange does.
+	/// </value>
 	public int MaximumPeerReExchangesPerMinute { get; set; } = 10;
 
 	/// <summary>Gets or sets the data after which the keys are exchanged again.</summary>

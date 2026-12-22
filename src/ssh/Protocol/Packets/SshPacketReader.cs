@@ -151,9 +151,16 @@ public sealed class SshPacketReader
 			return _decryptor!.TryDecrypt(SequenceNumber, body, tag);
 		}
 
-		return _macAlgorithm!.EncryptThenMac
-			? _mac.Verify(SequenceNumber, body, tag) && _decryptor!.TryDecrypt(SequenceNumber, body[sizeof(uint)..], [])
-			: _decryptor!.TryDecrypt(SequenceNumber, body, []) && _mac.Verify(SequenceNumber, body, tag);
+		if (_macAlgorithm!.EncryptThenMac)
+		{
+			// Nothing is decrypted that has not been shown to be authentic.
+			return _mac.Verify(SequenceNumber, body, tag) && _decryptor!.TryDecrypt(SequenceNumber, body[sizeof(uint)..], []);
+		}
+
+		// Both run whatever the first says: stopping there would tell by the time taken which of them failed.
+		bool decrypted = _decryptor!.TryDecrypt(SequenceNumber, body, []);
+
+		return _mac.Verify(SequenceNumber, body, tag) & decrypted;
 	}
 
 	private static SshException Refused(SshDisconnectReason reason) => new("A packet could not be accepted.") { DisconnectReason = reason };

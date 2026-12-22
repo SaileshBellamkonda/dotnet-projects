@@ -91,20 +91,12 @@ public sealed partial class SshTransport
 			{
 				await TrySendLastAsync(payload, cancellationToken).ConfigureAwait(false);
 			}
+
+			await _lifetime.CancelAsync().ConfigureAwait(false);
+			await TryCloseCarrierAsync().ConfigureAwait(false);
 		}
 		finally
 		{
-			await _lifetime.CancelAsync().ConfigureAwait(false);
-
-			try
-			{
-				await _carrier.DisposeAsync().ConfigureAwait(false);
-			}
-			catch (IOException)
-			{
-				// The connection is over either way.
-			}
-
 			_interval.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 			_deadline.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
@@ -114,6 +106,20 @@ public sealed partial class SshTransport
 			Volatile.Read(ref _exchange)?.TrySetResult(false);
 			StopRekeyTrace(error.DisconnectReason);
 			_closed.TrySetResult();
+		}
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A carrier is a plug-in, and the connection is over either way.")]
+	[SuppressMessage("Roslynator", "RCS1075:Avoid empty catch clause that catches System.Exception", Justification = "There is nothing left to do with the failure.")]
+	private async ValueTask TryCloseCarrierAsync()
+	{
+		try
+		{
+			await _carrier.DisposeAsync().ConfigureAwait(false);
+		}
+		catch (Exception)
+		{
+			// The connection is over either way.
 		}
 	}
 
@@ -131,6 +137,8 @@ public sealed partial class SshTransport
 
 			try
 			{
+				// What the reading flow owed the peer goes first, as if it had been written when it was queued.
+				await WritePendingAsync(ending: true, linked.Token).ConfigureAwait(false);
 				ReadOnlyMemory<byte> data = payload;
 
 				if (_compressor is not null)

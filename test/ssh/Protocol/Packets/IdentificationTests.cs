@@ -62,7 +62,7 @@ public sealed class IdentificationTests
 		}
 		else
 		{
-			await Assert.ThrowsAnyAsync<SshException>(() => transport);
+			Assert.Equal(SshDisconnectReason.ProtocolError, (await Assert.ThrowsAnyAsync<SshException>(() => transport)).DisconnectReason);
 		}
 	}
 
@@ -167,7 +167,7 @@ public sealed class IdentificationTests
 		Task<SshTransport> transport = session.StartServer();
 		await session.Peer.SendLineAsync("GET / HTTP/1.1", session.Token);
 
-		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		Assert.Equal(SshDisconnectReason.ProtocolError, (await Assert.ThrowsAnyAsync<SshException>(() => transport)).DisconnectReason);
 		await session.ReadIdentificationAsync();
 		await session.Peer.ReadToEndAsync(session.Token);
 	}
@@ -222,7 +222,7 @@ public sealed class IdentificationTests
 			},
 			session.Token);
 
-		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		Assert.Equal(SshDisconnectReason.ProtocolError, (await Assert.ThrowsAnyAsync<SshException>(() => transport)).DisconnectReason);
 		await Assert.ThrowsAnyAsync<IOException>(() => writing);
 		Assert.True(session.SutEnd.Incoming.BytesRead <= 8192 + 65536);
 	}
@@ -297,7 +297,7 @@ public sealed class IdentificationTests
 		// One write: the connection may close as soon as the line is read, which would fail a second one.
 		await session.Peer.SendBytesAsync((byte[])[.. Encoding.UTF8.GetBytes(line), .. packet], session.Token);
 
-		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		Assert.Equal(SshDisconnectReason.ProtocolError, (await Assert.ThrowsAnyAsync<SshException>(() => transport)).DisconnectReason);
 	}
 
 	private static async Task AssertVersionRefusedAsync(string line, bool sutIsServer)
@@ -308,7 +308,7 @@ public sealed class IdentificationTests
 		await session.ReadIdentificationAsync();
 
 		await session.ExpectDisconnectAsync(SshDisconnectReason.ProtocolVersionNotSupported);
-		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		Assert.Equal(SshDisconnectReason.ProtocolVersionNotSupported, (await Assert.ThrowsAnyAsync<SshException>(() => transport)).DisconnectReason);
 	}
 
 	private static async Task AssertIdentifiedOrRefusedAsync(PeerSession session, Task<SshTransport> transport, bool accepted)
@@ -320,7 +320,7 @@ public sealed class IdentificationTests
 		}
 		else
 		{
-			await Assert.ThrowsAnyAsync<SshException>(() => transport);
+			Assert.Equal(SshDisconnectReason.ProtocolError, (await Assert.ThrowsAnyAsync<SshException>(() => transport)).DisconnectReason);
 		}
 	}
 }

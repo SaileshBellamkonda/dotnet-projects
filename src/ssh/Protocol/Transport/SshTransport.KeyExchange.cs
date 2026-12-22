@@ -23,7 +23,7 @@ public sealed partial class SshTransport
 	private async ValueTask ExchangeKeysAsync(SshPacket peer)
 	{
 		CountHandshake(peer.Payload.Length);
-		byte[] ownInit = await SendKexInitAsync().ConfigureAwait(false);
+		byte[] ownInit = PostKexInit();
 		ReadOnlyMemory<byte> clientInit = IsServer ? peer.Payload : ownInit;
 		ReadOnlyMemory<byte> serverInit = IsServer ? ownInit : peer.Payload;
 		SshKeyExchangeInit client = SshKeyExchangeInit.Parse(clientInit.Span);
@@ -108,23 +108,6 @@ public sealed partial class SshTransport
 			ClientIdentification = IsServer ? _peerLine : _ownLine,
 			ServerIdentification = IsServer ? _ownLine : _peerLine,
 		};
-	}
-
-	/// <summary>Sends this side's KEXINIT, unless the current exchange already has one.</summary>
-	/// <param name="offer">What to offer, or <see langword="null"/> for the usual offer.</param>
-	/// <param name="guessed">A guessed first message of the method, sent right after the KEXINIT.</param>
-	private async ValueTask<byte[]> SendKexInitAsync(SshKeyExchangeInit? offer = null, byte[]? guessed = null)
-	{
-		await _sending.WaitAsync(_lifetime.Token).ConfigureAwait(false);
-
-		try
-		{
-			return (await WriteKexInitAsync(offer, guessed).ConfigureAwait(false)).Init;
-		}
-		finally
-		{
-			_sending.Release();
-		}
 	}
 
 	/// <summary>Builds what this side offers.</summary>
@@ -280,7 +263,7 @@ public sealed partial class SshTransport
 			using SshExchangeKeys.Material incoming = Derive(algorithms, clientToServer: IsServer, method.Hash, secret, result.ExchangeHash.Span);
 
 			string sending = IsServer ? algorithms.CompressionServerToClient : algorithms.CompressionClientToServer;
-			await SendNewKeysAsync(outgoing, sending, extensionInfo).ConfigureAwait(false);
+			PostNewKeys(outgoing, sending, extensionInfo);
 
 			if ((await ReadExchangeMessageAsync().ConfigureAwait(false)).Payload.Span is not [SshMessageNumbers.NEWKEYS])
 			{
@@ -318,37 +301,60 @@ public sealed partial class SshTransport
 		return new SshExchangeKeys.Material(cipher, mac, clientToServer, hash, secret, exchangeHash, SessionId.Span);
 	}
 
-	private async ValueTask SendNewKeysAsync(SshExchangeKeys.Material outgoing, string compression, byte[]? extensionInfo)
+	// NEWKEYS, then the new keys for what follows it, as one write.
+	private void PostNewKeys(SshExchangeKeys.Material outgoing, string compression, byte[]? extensionInfo)
 	{
-		await _sending.WaitAsync(_lifetime.Token).ConfigureAwait(false);
+		// Made now: the key material is cleared before the write runs.
+		ISshCipherAlgorithm cipher = outgoing.Cipher;
+		ISshMacAlgorithm? macAlgorithm = outgoing.Mac;
+		ISshPacketEncryptor encryptor = outgoing.CreateEncryptor();
+		ISshMac? mac = outgoing.CreateMac();
 
-		try
+		void Discard()
 		{
-			await WriteAsync(SshTransportMessages.NewKeys()).ConfigureAwait(false);
-			_writer.Protect(outgoing.Cipher, outgoing.CreateEncryptor(), outgoing.Mac, outgoing.CreateMac());
-			_sentUsage = new SshKeyUsage(_options.Limits, outgoing.Cipher.BlockSize);
-			_exposesNextIv = outgoing.Cipher.ExposesNextIv;
-			ChangeCompression(compression);
-			_writer.RefuseSequenceWrap = false;
-
-			if (_strict)
-			{
-				_writer.RestartSequence();
-			}
-
-			// The client's must be its next packet, so it goes before anything that waited for the new keys.
-			if (extensionInfo is not null)
-			{
-				await WriteAsync(extensionInfo).ConfigureAwait(false);
-			}
-
-			_held = false;
-			ResumeSending();
+			encryptor.Dispose();
+			mac?.Dispose();
 		}
-		finally
-		{
-			_sending.Release();
-		}
+
+		Post(
+			async cancellationToken =>
+			{
+				bool taken = false;
+
+				try
+				{
+					await WriteAsync(SshTransportMessages.NewKeys(), cancellationToken).ConfigureAwait(false);
+					_writer.Protect(cipher, encryptor, macAlgorithm, mac);
+					taken = true;
+				}
+				finally
+				{
+					if (!taken)
+					{
+						Discard();
+					}
+				}
+
+				_sentUsage = new SshKeyUsage(_options.Limits, cipher.BlockSize);
+				_exposesNextIv = cipher.ExposesNextIv;
+				ChangeCompression(compression);
+				_writer.RefuseSequenceWrap = false;
+
+				if (_strict)
+				{
+					_writer.RestartSequence();
+				}
+
+				// The client's must be its next packet, so it goes before anything that waited for the new keys.
+				if (extensionInfo is not null)
+				{
+					await WriteAsync(extensionInfo, cancellationToken).ConfigureAwait(false);
+				}
+
+				_held = false;
+				ResumeSending();
+			},
+			Discard);
 	}
 
 	/// <summary>Says what the negotiated algorithms protect in both directions.</summary>

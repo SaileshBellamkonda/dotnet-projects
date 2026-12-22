@@ -13,7 +13,8 @@ namespace GoldBull.Ssh.Protocol.Transport;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The control characters are U+0000 to U+001F and U+007F to U+009F. Each is written as a visible escape.
+/// Each control character, format character (the bidirectional overrides among them), line and paragraph separator is
+/// written as a visible escape, and a backslash is doubled, so that an escape cannot be mistaken for the peer's text.
 /// </para>
 /// <para>
 /// Specification: RFC 4251 section 9.2; RFC 4253 sections 4.2 and 11.
@@ -23,13 +24,13 @@ public static class SshPeerText
 {
 	/// <summary>Escapes text for a log record or a syslog message.</summary>
 	/// <param name="text">The text from the peer.</param>
-	/// <returns>The text with every control character escaped.</returns>
+	/// <returns>The text with every such character escaped.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is <see langword="null"/>.</exception>
 	public static string ForLog(string text) => Escape(text, keepLayout: false);
 
 	/// <summary>Escapes text for a terminal.</summary>
 	/// <param name="text">The text from the peer.</param>
-	/// <returns>The text with tab, CR and LF kept and every other control character escaped.</returns>
+	/// <returns>The text with tab, CR and LF kept and every other such character escaped.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is <see langword="null"/>.</exception>
 	public static string ForTerminal(string text) => Escape(text, keepLayout: true);
 
@@ -38,19 +39,32 @@ public static class SshPeerText
 		ArgumentNullException.ThrowIfNull(text);
 		StringBuilder escaped = new(text.Length);
 
-		foreach (char character in text)
+		Span<char> units = stackalloc char[2];
+
+		foreach (Rune rune in text.EnumerateRunes())
 		{
-			// char.IsControl covers exactly U+0000 to U+001F and U+007F to U+009F.
-			if (!char.IsControl(character) || (keepLayout && character is '\t' or '\r' or '\n'))
+			if (rune.Value == '\\')
 			{
-				escaped.Append(character);
+				escaped.Append(@"\\");
+			}
+			else if (!Hides(rune) || (keepLayout && rune.Value is '\t' or '\r' or '\n'))
+			{
+				escaped.Append(units[..rune.EncodeToUtf16(units)]);
+			}
+			else if (rune.IsBmp)
+			{
+				escaped.Append(CultureInfo.InvariantCulture, $"\\u{rune.Value:x4}");
 			}
 			else
 			{
-				escaped.Append(CultureInfo.InvariantCulture, $"\\u{(int)character:x4}");
+				escaped.Append(CultureInfo.InvariantCulture, $"\\U{rune.Value:x8}");
 			}
 		}
 
 		return escaped.ToString();
 	}
+
+	// Characters that act on what shows them instead of being seen: they can move, hide or reorder text.
+	private static bool Hides(Rune rune) => Rune.GetUnicodeCategory(rune)
+		is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 }

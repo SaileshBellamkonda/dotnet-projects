@@ -31,23 +31,26 @@ internal sealed class PlainCipher(string name) : ISshCipherAlgorithm
 
 	public bool ExposesNextIv { get; init; }
 
+	/// <summary>Gets a value indicating whether every packet fails to decrypt.</summary>
+	public bool Refuses { get; init; }
+
 	public bool RequiresStrictKeyExchange => false;
 
 	public ISshPacketEncryptor CreateEncryptor(ReadOnlySpan<byte> key, ReadOnlySpan<byte> iv)
 	{
 		Log?.Keys.Enqueue((name, true, Convert.ToHexString(key) + Convert.ToHexString(iv)));
 
-		return new Transform(name, Log);
+		return new Transform(name, Log, Refuses);
 	}
 
 	public ISshPacketDecryptor CreateDecryptor(ReadOnlySpan<byte> key, ReadOnlySpan<byte> iv)
 	{
 		Log?.Keys.Enqueue((name, false, Convert.ToHexString(key) + Convert.ToHexString(iv)));
 
-		return new Transform(name, Log);
+		return new Transform(name, Log, Refuses);
 	}
 
-	private sealed class Transform(string name, CryptoLog? log) : ISshPacketEncryptor, ISshPacketDecryptor
+	private sealed class Transform(string name, CryptoLog? log, bool refuses) : ISshPacketEncryptor, ISshPacketDecryptor
 	{
 		public void Encrypt(uint sequenceNumber, Span<byte> packet, Span<byte> tag) => log?.Packets.Enqueue((name, true, sequenceNumber, packet[5]));
 
@@ -57,7 +60,7 @@ internal sealed class PlainCipher(string name) : ISshCipherAlgorithm
 		{
 			log?.Packets.Enqueue((name, false, sequenceNumber, packet[5]));
 
-			return true;
+			return !refuses;
 		}
 
 		public void Dispose()

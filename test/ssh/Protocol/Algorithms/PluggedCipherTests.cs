@@ -113,6 +113,28 @@ public sealed class PluggedCipherTests
 		Assert.ThrowsAny<ArgumentException>(removed.Validate);
 	}
 
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	[Trait("Case", "TC-CIPHER-028")]
+	public async Task CipherThatRequiresStrictKeyExchange_WithAPeerWithoutIt_FailsTheExchange(bool sutIsServer)
+	{
+		await using PeerSession session = new();
+		ShapeCipher cipher = new(NAME) { RequiresStrictKeyExchange = true };
+		SshServerTransportOptions server = PeerSession.ServerOptions();
+		server.Registry.Ciphers.Insert(0, cipher);
+		SshClientTransportOptions client = PeerSession.ClientOptions();
+		client.Registry.Ciphers.Insert(0, cipher);
+		Task<SshTransport> transport = sutIsServer ? session.StartServer(server) : session.StartClient(client);
+		await session.ExchangeIdentificationAsync();
+		await session.ExchangeKexInitAsync(new PeerKexInit { CipherClientToServer = [NAME], CipherServerToClient = [NAME] });
+
+		await session.ExpectDisconnectAsync(SshDisconnectReason.KeyExchangeFailed);
+
+		SshNegotiationException exception = await Assert.ThrowsAsync<SshNegotiationException>(() => transport);
+		Assert.Equal(SshAlgorithmCategory.Cipher, exception.Category);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-CIPHER-029")]
 	public void CipherThatDeclaresNoSizes_StopsTheHost()

@@ -196,7 +196,7 @@ public sealed partial class NegotiationTests
 		await session.ExchangeKexInitAsync(new PeerKexInit { KeyExchange = [A] });
 
 		await session.ExpectDisconnectAsync(SshDisconnectReason.KeyExchangeFailed);
-		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, (await Assert.ThrowsAnyAsync<SshException>(() => transport)).DisconnectReason);
 		Assert.Empty(log.Keys);
 	}
 

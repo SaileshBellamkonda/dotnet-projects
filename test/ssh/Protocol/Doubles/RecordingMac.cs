@@ -19,6 +19,9 @@ internal sealed class RecordingMac(string name) : ISshMacAlgorithm
 	/// <summary>Gets what each tag was computed over.</summary>
 	public ConcurrentQueue<(uint SequenceNumber, string Packet)> Computed { get; } = new();
 
+	/// <summary>Gets the sequence number of each packet that was checked.</summary>
+	public ConcurrentQueue<uint> Verified { get; } = new();
+
 	/// <summary>Gets a value indicating whether every check fails.</summary>
 	public bool Refuses { get; init; }
 
@@ -58,6 +61,8 @@ internal sealed class RecordingMac(string name) : ISshMacAlgorithm
 
 		public bool Verify(uint sequenceNumber, ReadOnlySpan<byte> packet, ReadOnlySpan<byte> tag)
 		{
+			mac.Verified.Enqueue(sequenceNumber);
+
 			if (mac.Failure is not null)
 			{
 				throw mac.Failure;

@@ -48,7 +48,7 @@ public sealed partial class SshTransport
 		if (_options.Registry.KeyExchanges.Count == 0 || offer.ServerHostKeyAlgorithms.Count == 0)
 		{
 			// Nothing to guess with; the negotiation reports what is missing.
-			await SendKexInitAsync(offer).ConfigureAwait(false);
+			PostKexInit(offer);
 
 			return;
 		}
@@ -62,7 +62,7 @@ public sealed partial class SshTransport
 		await Task.WhenAny(run, context.Waiting).WaitAsync(_lifetime.Token).ConfigureAwait(false);
 
 		byte[]? guessed = context.Held.Count > 0 ? context.Held[0] : null;
-		await SendKexInitAsync(offer with { FirstKexPacketFollows = guessed is not null }, guessed).ConfigureAwait(false);
+		PostKexInit(offer with { FirstKexPacketFollows = guessed is not null }, guessed);
 	}
 
 	/// <summary>Runs the negotiated method, or finishes the guessed run when it guessed that method.</summary>

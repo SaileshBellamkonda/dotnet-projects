@@ -47,7 +47,7 @@ public sealed partial class SshTransport
 
 			if (!IsKnown(number))
 			{
-				await SendUnimplementedAsync(packet.SequenceNumber).ConfigureAwait(false);
+				AnswerUnimplemented(packet.SequenceNumber);
 
 				continue;
 			}
@@ -126,6 +126,7 @@ public sealed partial class SshTransport
 			{
 				SshPacket packet = await ReadPayloadAsync().ConfigureAwait(false);
 				StartDueExchangeForReceived();
+				LeaveExtensionPosition(packet.Payload.Span[0]);
 
 				if (!TryHandleTransportMessage(packet.Payload.Span))
 				{
@@ -157,8 +158,6 @@ public sealed partial class SshTransport
 			return;
 		}
 
-		LeaveExtensionPosition(number);
-
 		if (number == SshMessageNumbers.KEXINIT)
 		{
 			LimitPeerExchange();
@@ -170,7 +169,7 @@ public sealed partial class SshTransport
 		}
 		else if (IsForTheLayersAbove(number))
 		{
-			await ReceiveAuthenticationAsync(number).ConfigureAwait(false);
+			ReceiveAuthentication(number);
 			await DeliverAsync(new SshMessage(number, packet.Payload[1..])).ConfigureAwait(false);
 		}
 		else if (IsKnown(number))
@@ -184,7 +183,7 @@ public sealed partial class SshTransport
 		}
 		else
 		{
-			await SendUnimplementedAsync(packet.SequenceNumber).ConfigureAwait(false);
+			AnswerUnimplemented(packet.SequenceNumber);
 		}
 	}
 
@@ -240,9 +239,10 @@ public sealed partial class SshTransport
 	}
 
 	/// <summary>Bounds the messages that cost this side work and say nothing, while the peer is not authenticated.</summary>
+	/// <remarks>IGNORE, DEBUG and every message that is answered with UNIMPLEMENTED count.</remarks>
 	private void CountIgnored()
 	{
-		if (!_authenticated && ++_ignoredBeforeAuthentication > _options.Limits.MaximumIgnoredMessagesBeforeAuthentication)
+		if (!IsPeerAuthenticated && ++_ignoredBeforeAuthentication > _options.Limits.MaximumIgnoredMessagesBeforeAuthentication)
 		{
 			throw Violation("Too many messages to ignore came before authentication.");
 		}
@@ -251,7 +251,7 @@ public sealed partial class SshTransport
 	/// <summary>Bounds what the key exchanges before authentication can make the connection take in.</summary>
 	private void CountHandshake(int length)
 	{
-		if (_authenticated)
+		if (IsPeerAuthenticated)
 		{
 			return;
 		}
@@ -301,17 +301,10 @@ public sealed partial class SshTransport
 		}
 	}
 
-	private async ValueTask SendUnimplementedAsync(uint sequenceNumber)
+	private void AnswerUnimplemented(uint sequenceNumber)
 	{
-		await _sending.WaitAsync(_lifetime.Token).ConfigureAwait(false);
-
-		try
-		{
-			await WriteAsync(SshTransportMessages.Unimplemented(sequenceNumber)).ConfigureAwait(false);
-		}
-		finally
-		{
-			_sending.Release();
-		}
+		CountIgnored();
+		byte[] reply = SshTransportMessages.Unimplemented(sequenceNumber);
+		Post(cancellationToken => WriteAsync(reply, cancellationToken));
 	}
 }

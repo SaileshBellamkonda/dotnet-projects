@@ -29,6 +29,9 @@ public sealed partial class SshTransport
 	private long _sinceExchange;
 	private volatile bool _rekeyWanted;
 
+	// When the running exchange started; guarded like the exchange itself.
+	private long _exchangeStarted;
+
 	/// <summary>Exchanges the keys again. A call during an exchange joins it.</summary>
 	/// <remarks>Right after connecting with <c>delay-compression</c> offered, the exchange waits for authentication.</remarks>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
@@ -43,7 +46,7 @@ public sealed partial class SshTransport
 			while (true)
 			{
 				Task trigger;
-				await _sending.WaitAsync(cancellationToken).ConfigureAwait(false);
+				await EnterSendingAsync(cancellationToken).ConfigureAwait(false);
 
 				try
 				{
@@ -51,7 +54,7 @@ public sealed partial class SshTransport
 
 					if (_trigger is null)
 					{
-						done = (await WriteKexInitAsync().ConfigureAwait(false)).Done;
+						done = await WriteKexInitAsync(_lifetime.Token).ConfigureAwait(false);
 
 						break;
 					}
@@ -79,11 +82,38 @@ public sealed partial class SshTransport
 		}
 	}
 
-	/// <summary>
-	/// Sends this side's KEXINIT, unless the current exchange already has one, and holds back what the layers above send.
-	/// The caller holds the sending lock.
-	/// </summary>
-	private async ValueTask<(byte[] Init, Task<bool> Done)> WriteKexInitAsync(SshKeyExchangeInit? offer = null, byte[]? guessed = null)
+	/// <summary>Sends this side's KEXINIT, unless the current exchange has one. The caller holds the sending lock.</summary>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the task of the exchange.</returns>
+	private async ValueTask<Task<bool>> WriteKexInitAsync(CancellationToken cancellationToken)
+	{
+		(byte[] payload, Task<bool> done, bool claimed) = ClaimExchange(offer: null);
+
+		if (claimed)
+		{
+			await WriteClaimedKexInitAsync(payload, guessed: null, cancellationToken).ConfigureAwait(false);
+		}
+
+		return done;
+	}
+
+	/// <summary>Queues this side's KEXINIT, unless the current exchange has one. For the reading flow.</summary>
+	/// <param name="offer">What to offer, or <see langword="null"/> for the usual offer.</param>
+	/// <param name="guessed">A guessed first message of the method, sent right after the KEXINIT.</param>
+	/// <returns>The KEXINIT of the exchange.</returns>
+	private byte[] PostKexInit(SshKeyExchangeInit? offer = null, byte[]? guessed = null)
+	{
+		(byte[] payload, _, bool claimed) = ClaimExchange(offer);
+
+		if (claimed)
+		{
+			Post(cancellationToken => WriteClaimedKexInitAsync(payload, guessed, cancellationToken));
+		}
+
+		return payload;
+	}
+
+	// Starts an exchange unless one runs; whoever starts it writes its KEXINIT.
+	private (byte[] Init, Task<bool> Done, bool Claimed) ClaimExchange(SshKeyExchangeInit? offer)
 	{
 		byte[] payload;
 		Task<bool> done;
@@ -92,11 +122,12 @@ public sealed partial class SshTransport
 		{
 			if (_exchange is not null)
 			{
-				return (_ownInit!, _exchange.Task);
+				return (_ownInit!, _exchange.Task, false);
 			}
 
 			payload = (offer ?? Offer()).ToPayload();
 			_exchange = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+			_exchangeStarted = _options.TimeProvider.GetTimestamp();
 			_ownInit = payload;
 			done = _exchange.Task;
 			_interval.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -114,16 +145,20 @@ public sealed partial class SshTransport
 			StartRekeyTrace();
 		}
 
-		_held = true;
 		_rekeyWanted = false;
-		await WriteAsync(payload).ConfigureAwait(false);
+
+		return (payload, done, true);
+	}
+
+	private async ValueTask WriteClaimedKexInitAsync(byte[] payload, byte[]? guessed, CancellationToken cancellationToken)
+	{
+		_held = true;
+		await WriteAsync(payload, cancellationToken).ConfigureAwait(false);
 
 		if (guessed is not null)
 		{
-			await WriteAsync(guessed).ConfigureAwait(false);
+			await WriteAsync(guessed, cancellationToken).ConfigureAwait(false);
 		}
-
-		return (payload, done);
 	}
 
 	private void CompleteExchange()
@@ -149,11 +184,11 @@ public sealed partial class SshTransport
 	}
 
 	/// <summary>Starts an exchange that a limit asks for, where one may start. The caller holds the sending lock.</summary>
-	private async ValueTask StartDueExchangeLockedAsync()
+	private async ValueTask StartDueExchangeLockedAsync(CancellationToken cancellationToken)
 	{
 		if (_trigger is null && !SessionId.IsEmpty && (_rekeyWanted || _sentUsage is { IsRekeyDue: true }) && Volatile.Read(ref _exchange) is null)
 		{
-			await WriteKexInitAsync().ConfigureAwait(false);
+			await WriteKexInitAsync(cancellationToken).ConfigureAwait(false);
 		}
 	}
 
@@ -163,12 +198,12 @@ public sealed partial class SshTransport
 	{
 		try
 		{
-			await _sending.WaitAsync(_lifetime.Token).ConfigureAwait(false);
+			await EnterSendingAsync(_lifetime.Token).ConfigureAwait(false);
 
 			try
 			{
 				ResumeSending();
-				await StartDueExchangeLockedAsync().ConfigureAwait(false);
+				await StartDueExchangeLockedAsync(_lifetime.Token).ConfigureAwait(false);
 			}
 			finally
 			{
@@ -203,20 +238,36 @@ public sealed partial class SshTransport
 
 	private void OnDeadlineElapsed()
 	{
-		if (Volatile.Read(ref _exchange) is not null)
+		lock (_state)
 		{
-			_ = EndAsync(new SshDisconnectedException("The key exchange did not finish in time.")
+			if (_exchange is null)
 			{
-				DisconnectReason = SshDisconnectReason.KeyExchangeFailed,
-				Disconnect = new SshDisconnect { Reason = SshDisconnectReason.KeyExchangeFailed, SentByPeer = false },
-			}).AsTask();
+				return;
+			}
+
+			// A timer that fired late may find the exchange it was set for finished and another one running.
+			TimeSpan left = _options.Limits.ReExchangeTimeout - _options.TimeProvider.GetElapsedTime(_exchangeStarted);
+
+			if (left > TimeSpan.Zero)
+			{
+				_deadline.Change(left, Timeout.InfiniteTimeSpan);
+
+				return;
+			}
 		}
+
+		_ = EndAsync(new SshDisconnectedException("The key exchange did not finish in time.")
+		{
+			DisconnectReason = SshDisconnectReason.KeyExchangeFailed,
+			Disconnect = new SshDisconnect { Reason = SshDisconnectReason.KeyExchangeFailed, SentByPeer = false },
+		}).AsTask();
 	}
 
 	/// <summary>Refuses a peer that keeps starting exchanges, each of which costs this side processor time.</summary>
 	private void LimitPeerExchange()
 	{
-		if (Volatile.Read(ref _exchange) is not null || Interlocked.Read(ref _sinceExchange) >= BACK_TO_BACK_BYTES)
+		// Before authentication every exchange counts, however much data came before it.
+		if (Volatile.Read(ref _exchange) is not null || (IsPeerAuthenticated && Interlocked.Read(ref _sinceExchange) >= BACK_TO_BACK_BYTES))
 		{
 			return;
 		}

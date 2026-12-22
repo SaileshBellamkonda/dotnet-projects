@@ -7,6 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
 using GoldBull.Ssh.Protocol.Doubles;
+using GoldBull.Ssh.Protocol.Packets;
 
 namespace GoldBull.Ssh.Protocol.Negotiation;
 
@@ -117,6 +118,48 @@ public sealed class ExtensionInfoTests
 
 		Assert.Equal(SshMessageNumbers.USERAUTH_SUCCESS, (await transport.ReceiveAsync(session.Token)).Number);
 		Assert.Equal(afterNewKeys || beforeSuccess, transport.PeerExtensions.ContainsKey(SIGNATURE_LIST));
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	[Trait("Case", "TC-TRANSPORT-065")]
+	public async Task ExtensionInfo_AfterAnotherPacketFollowsNewKeys_IsAProtocolError(bool sutIsServer)
+	{
+		await using PeerSession session = new();
+		await using SshTransport transport = sutIsServer
+			? await session.ConnectServerAsync(init: PeerKexInit.With("ext-info-c"))
+			: await session.ConnectClientAsync(init: PeerKexInit.With("ext-info-s"));
+		await session.SendAsync(SshTransportMessages.Ignore([]));
+		await session.SendAsync(ExtensionInfo((SIGNATURE_LIST, "rsa-sha2-256")));
+
+		// A client would take it as the one before the success, so something else follows.
+		if (!sutIsServer)
+		{
+			await session.SendAsync([SshMessageNumbers.GLOBAL_REQUEST]);
+		}
+		else
+		{
+			// The server has information of its own to send, which comes before what it says to this.
+			await session.ExpectAsync(SshMessageNumbers.EXT_INFO);
+		}
+
+		await session.ExpectDisconnectAsync(SshDisconnectReason.ProtocolError);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-TRANSPORT-065")]
+	public async Task ServerExtensionInfo_WithAPacketBeforeTheSuccess_IsAProtocolError()
+	{
+		await using PeerSession session = new();
+		await using SshTransport transport = await session.ConnectClientAsync(init: PeerKexInit.With("ext-info-s"));
+		await ServiceAsync(session, transport);
+
+		await session.SendAsync(ExtensionInfo((SIGNATURE_LIST, "rsa-sha2-256")));
+		await session.SendAsync(SshTransportMessages.Ignore([]));
+		await session.SendAsync([SshMessageNumbers.USERAUTH_SUCCESS]);
+
+		await session.ExpectDisconnectAsync(SshDisconnectReason.ProtocolError);
 	}
 
 	[Fact]

@@ -23,16 +23,29 @@ public sealed partial class SshTransport
 	private bool _flushing;
 	private bool _exposesNextIv;
 
+	// The length field, the padding length, the most padding there can be and a tag of 64 bytes come with a payload.
+	private const int PACKET_OVERHEAD = sizeof(uint) + 1 + byte.MaxValue + 64;
+
 	/// <summary>Sends a message of a layer above the transport.</summary>
 	/// <param name="message">The message; its body is read before the returned task completes.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask"/> that completes when the message has been accepted for sending.</returns>
+	/// <exception cref="ArgumentException">
+	/// Thrown for a message of the transport's own, and for one that a packet of
+	/// <see cref="SshLimits.MaximumPacketLength"/> cannot carry.
+	/// </exception>
 	/// <exception cref="SshDisconnectedException">Thrown when the connection has ended.</exception>
 	public async ValueTask SendAsync(SshMessage message, CancellationToken cancellationToken = default)
 	{
 		if (message.Number is SshMessageNumbers.DISCONNECT or (>= SshMessageNumbers.KEXINIT and <= SshMessageNumbers.KEY_EXCHANGE_METHOD_LAST))
 		{
 			throw new ArgumentException("The transport sends its own messages for ending and for key exchange.", nameof(message));
+		}
+
+		// The peer announces no limit, so this side sends no more than it would take itself.
+		if (message.Body.Length >= _options.Limits.MaximumPacketLength - PACKET_OVERHEAD)
+		{
+			throw new ArgumentException("The message is larger than a packet can carry.", nameof(message));
 		}
 
 		byte[] payload = [message.Number, .. message.Body.Span];
@@ -44,7 +57,7 @@ public sealed partial class SshTransport
 			while (true)
 			{
 				Task released;
-				await _sending.WaitAsync(cancellationToken).ConfigureAwait(false);
+				await EnterSendingAsync(cancellationToken).ConfigureAwait(false);
 
 				try
 				{
@@ -94,19 +107,13 @@ public sealed partial class SshTransport
 		}
 	}
 
-	/// <summary>Sends a message of the running key exchange method.</summary>
-	internal async ValueTask SendExchangeAsync(byte[] payload)
+	/// <summary>Queues a message of the running key exchange method, which may come from the reading flow.</summary>
+	internal ValueTask SendExchangeAsync(byte[] payload)
 	{
-		await _sending.WaitAsync(_lifetime.Token).ConfigureAwait(false);
+		ThrowIfEnded();
+		Post(cancellationToken => WriteAsync(payload, cancellationToken));
 
-		try
-		{
-			await WriteAsync(payload).ConfigureAwait(false);
-		}
-		finally
-		{
-			_sending.Release();
-		}
+		return ValueTask.CompletedTask;
 	}
 
 	private bool IsHeld(byte number) => _held || IsHeldForAuthentication(number);
@@ -143,7 +150,7 @@ public sealed partial class SshTransport
 
 	private async ValueTask<bool> FlushNextAsync()
 	{
-		await _sending.WaitAsync(_lifetime.Token).ConfigureAwait(false);
+		await EnterSendingAsync(_lifetime.Token).ConfigureAwait(false);
 
 		try
 		{
@@ -197,10 +204,10 @@ public sealed partial class SshTransport
 		// counts what it has to ignore.
 		if (_exposesNextIv && number >= SshMessageNumbers.GLOBAL_REQUEST)
 		{
-			await WriteAsync(SshTransportMessages.Ignore([])).ConfigureAwait(false);
+			await WriteAsync(SshTransportMessages.Ignore([]), _lifetime.Token).ConfigureAwait(false);
 		}
 
-		await WriteAsync(payload).ConfigureAwait(false);
+		await WriteAsync(payload, _lifetime.Token).ConfigureAwait(false);
 
 		if (succeeds)
 		{
@@ -212,11 +219,11 @@ public sealed partial class SshTransport
 			_awaitingReply = true;
 		}
 
-		await StartDueExchangeLockedAsync().ConfigureAwait(false);
+		await StartDueExchangeLockedAsync(_lifetime.Token).ConfigureAwait(false);
 	}
 
 	/// <summary>Compresses and writes one packet. The caller holds the sending lock.</summary>
-	private async ValueTask WriteAsync(byte[] payload)
+	private async ValueTask WriteAsync(byte[] payload, CancellationToken cancellationToken)
 	{
 		ReadOnlyMemory<byte> data = payload;
 
@@ -229,7 +236,7 @@ public sealed partial class SshTransport
 
 		try
 		{
-			await _writer.WriteAsync(data, _lifetime.Token).ConfigureAwait(false);
+			await _writer.WriteAsync(data, cancellationToken).ConfigureAwait(false);
 		}
 		catch (IOException exception)
 		{

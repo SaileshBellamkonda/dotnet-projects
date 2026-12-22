@@ -42,6 +42,7 @@ internal static class SshIdentificationExchange
 	public static async ValueTask<byte[]> ReceiveAsync(PipeReader input, SshLimits limits, Action<string>? earlierLine, CancellationToken cancellationToken)
 	{
 		int earlier = 0;
+		long earlierBytes = 0;
 
 		while (true)
 		{
@@ -58,6 +59,13 @@ internal static class SshIdentificationExchange
 			}
 
 			earlier++;
+			earlierBytes += line.Length;
+
+			if (earlierBytes > limits.MaximumHandshakeMemory)
+			{
+				throw Violation("The peer sent too much before its identification.");
+			}
+
 			earlierLine(Encoding.UTF8.GetString(line));
 		}
 	}

@@ -32,6 +32,9 @@ public sealed partial class SshTransport
 	private string _receiveCompression = SshCompressionNames.NONE;
 
 	private volatile bool _authenticated;
+
+	// Set by the client's reading flow when the success arrives, ahead of the write that acts on it.
+	private bool _successReceived;
 	private volatile bool _awaitingReply;
 	private volatile bool _newCompressDue;
 	private volatile bool _decompressionDue;
@@ -79,7 +82,7 @@ public sealed partial class SshTransport
 		_extensionSlot = false;
 
 		// RFC 8308 section 2.4: right after the first NEWKEYS, or from a server right before USERAUTH_SUCCESS.
-		if (!_options.ExtensionNegotiation || _successMustFollow || !(first || (!IsServer && !_authenticated)))
+		if (!_options.ExtensionNegotiation || _successMustFollow || !(first || (!IsServer && !IsPeerAuthenticated)))
 		{
 			throw Violation("Extension information is not expected now.");
 		}
@@ -101,6 +104,12 @@ public sealed partial class SshTransport
 	/// <summary>Notes a message that is not extension information and may not stand where that was.</summary>
 	private void LeaveExtensionPosition(byte number)
 	{
+		// The message itself takes the position, and a peer may end the connection at any time.
+		if (number is SshMessageNumbers.EXT_INFO or SshMessageNumbers.DISCONNECT)
+		{
+			return;
+		}
+
 		_extensionSlot = false;
 
 		if (_successMustFollow && number != SshMessageNumbers.USERAUTH_SUCCESS)
@@ -122,7 +131,7 @@ public sealed partial class SshTransport
 	{
 		_receiveCompression = name;
 		_decompressor?.Dispose();
-		_decompressor = StartsLater(name) && !_authenticated ? null : Find(_options.Registry.Compressions, name).CreateDecompressor();
+		_decompressor = StartsLater(name) && !IsPeerAuthenticated ? null : Find(_options.Registry.Compressions, name).CreateDecompressor();
 		_decompressionDue = false;
 		_newCompressDue = false;
 	}
@@ -214,14 +223,14 @@ public sealed partial class SshTransport
 	}
 
 	/// <summary>Acts on the replies to authentication, before the layers above see them. For the client.</summary>
-	private async ValueTask ReceiveAuthenticationAsync(byte number)
+	private void ReceiveAuthentication(byte number)
 	{
 		bool succeeded = number == SshMessageNumbers.USERAUTH_SUCCESS;
 		bool replied = succeeded
 			|| number == SshMessageNumbers.USERAUTH_FAILURE
 			|| number is >= SshMessageNumbers.AUTHENTICATION_METHOD_FIRST and <= SshMessageNumbers.AUTHENTICATION_METHOD_LAST;
 
-		if (IsServer || _authenticated || !replied)
+		if (IsServer || IsPeerAuthenticated || !replied)
 		{
 			return;
 		}
@@ -238,9 +247,10 @@ public sealed partial class SshTransport
 			}
 		}
 
-		await _sending.WaitAsync(_lifetime.Token).ConfigureAwait(false);
+		_successReceived = succeeded;
+		bool delayed = _delayChoice is not null;
 
-		try
+		Post(async cancellationToken =>
 		{
 			_awaitingReply = false;
 
@@ -249,22 +259,21 @@ public sealed partial class SshTransport
 				_authenticated = true;
 
 				// NEWCOMPRESS goes out under the old compression, and ahead of anything a caller sends from now on.
-				if (_delayChoice is not null)
+				if (delayed)
 				{
-					await WriteAsync(SshTransportMessages.NewCompress()).ConfigureAwait(false);
+					await WriteAsync(SshTransportMessages.NewCompress(), cancellationToken).ConfigureAwait(false);
 				}
 
 				StartAfterAuthentication();
 			}
 
 			ResumeSending();
-			await StartDueExchangeLockedAsync().ConfigureAwait(false);
-		}
-		finally
-		{
-			_sending.Release();
-		}
+			await StartDueExchangeLockedAsync(cancellationToken).ConfigureAwait(false);
+		});
 	}
+
+	// The server knows when it has written the success; the client when it has read it.
+	private bool IsPeerAuthenticated => _authenticated || _successReceived;
 
 	private sealed record DelayedChoice(string ClientToServer, string ServerToClient);
 }
