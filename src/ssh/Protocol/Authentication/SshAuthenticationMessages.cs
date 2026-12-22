@@ -5,6 +5,7 @@
 
 using System.Buffers;
 using System.Buffers.Binary;
+using System.Text;
 
 using GoldBull.Ssh.Protocol.Packets;
 
@@ -44,7 +45,9 @@ public static class SshAuthenticationMessages
 	{
 		ArgumentNullException.ThrowIfNull(request);
 		ArgumentNullException.ThrowIfNull(request.UserName, nameof(request));
-		ArrayBufferWriter<byte> body = new();
+		// Sized for the whole request, so that no copy of a secret is left behind by the buffer growing.
+		int names = Encoding.UTF8.GetByteCount(request.UserName) + Encoding.UTF8.GetByteCount(request.ServiceName) + Encoding.UTF8.GetByteCount(request.MethodName);
+		ArrayBufferWriter<byte> body = new(checked((3 * sizeof(uint)) + names + request.MethodFields.Length + 1));
 		SshDataWriter writer = new(body);
 		writer.WriteString(request.UserName);
 		writer.WriteString(request.ServiceName);
