@@ -124,6 +124,16 @@ internal sealed class Commands : ISshCommandHandler
 	}
 }
 
+/// <summary>Allows the one administrator.</summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+internal sealed class OnlyOps : ISshAdministrationAuthorizer
+{
+	public const string NAME = "ops";
+
+	public ValueTask<bool> AuthorizeAsync(SshAdministrationRequest request, CancellationToken cancellationToken = default) =>
+		ValueTask.FromResult(request.Principal.Name == NAME);
+}
+
 /// <summary>The client's password, fixed.</summary>
 internal sealed class FixedPassword(string password) : ISshPasswordProvider
 {

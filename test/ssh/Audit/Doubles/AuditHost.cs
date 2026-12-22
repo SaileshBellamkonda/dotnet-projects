@@ -121,6 +121,8 @@ internal sealed class AuditHost : IAsyncDisposable
 
 	public ISshServerConnections Connections => _server.GetRequiredService<ISshServerConnections>();
 
+	public ISshServerAdministration Administration => _server.GetRequiredService<ISshServerAdministration>();
+
 	public ISshRegistry Registry => _server.GetRequiredService<ISshRegistry>();
 
 	public ISshSftpClientFactory Sftp => _client.GetRequiredService<ISshSftpClientFactory>();

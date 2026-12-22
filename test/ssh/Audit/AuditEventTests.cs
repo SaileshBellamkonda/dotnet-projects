@@ -87,14 +87,23 @@ public sealed class AuditEventTests : IDisposable
 	public async Task DeniedCommandAndEndedSession_AreRecorded()
 	{
 		RecordingSink sink = new();
-		AuditSettings settings = new() { Sinks = [sink], Denies = static request => request.RequestName == "exec" };
+		AuditSettings settings = new()
+		{
+			Sinks = [sink],
+			Denies = static request => request.RequestName == "exec",
+			Server = static server =>
+			{
+				server.AddAdministration(AuditHost.OWNER);
+				server.UseAdministrationAuthorizer(AuditHost.OWNER, new OnlyOps());
+			},
+		};
 		await using AuditHost host = await AuditHost.StartAsync(settings, Token);
 		await using ISshConnection connection = await host.ConnectAsync(Token);
 		await using ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: Token);
 
 		Assert.False(await AuditHost.ExecAsync(channel, "shutdown", Token));
 		string session = Assert.Single(host.Connections.List()).ConnectionId;
-		Assert.True(await host.Connections.DisconnectAsync(session, cancellationToken: Token));
+		Assert.True(await host.Administration.TerminateAsync(new SshAdminPrincipal(OnlyOps.NAME), session, cancellationToken: Token));
 
 		IReadOnlyList<SshAuditEvent> events = await sink.WaitForAsync(SshAuditEventTypes.DISCONNECT, Token);
 		SshAuditEvent denial = Assert.Single(events, static item => item.Type == SshAuditEventTypes.POLICY_DECISION && item.Outcome == SshAuditOutcome.Denied);
@@ -102,6 +111,8 @@ public sealed class AuditEventTests : IDisposable
 		Assert.Equal("shutdown", denial.Target);
 		Assert.Equal(session, denial.ConnectionId);
 		SshAuditEvent action = Assert.Single(events, static item => item.Type == SshAuditEventTypes.ADMINISTRATION);
+		Assert.Equal(SshAdministrationAuditActions.TERMINATE, action.Action);
+		Assert.Equal(OnlyOps.NAME, action.UserName);
 		Assert.Equal(session, action.Target);
 		Assert.Equal(SshAuditOutcome.Success, action.Outcome);
 		Assert.Empty(host.Commands.Started);
