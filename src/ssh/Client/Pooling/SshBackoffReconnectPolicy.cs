@@ -26,7 +26,8 @@ public sealed class SshBackoffReconnectPolicy : ISshReconnectPolicy
 	/// <param name="options">The delays and the attempt limit.</param>
 	/// <param name="jitter">
 	/// Gives the random part, which grows with <see cref="Random.NextDouble"/>; <see langword="null"/> for
-	/// <see cref="Random.Shared"/>.
+	/// <see cref="Random.Shared"/>. The policy calls it one thread at a time, so it need not be safe to use from several,
+	/// as long as nothing else uses it.
 	/// </param>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> is <see langword="null"/>.</exception>
 	public SshBackoffReconnectPolicy(SshReconnectOptions options, Random? jitter = null) => throw new NotImplementedException();

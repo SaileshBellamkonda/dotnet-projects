@@ -28,6 +28,9 @@ public interface ISshClient
 	/// <exception cref="SshCarrierException">Thrown when the server cannot be reached.</exception>
 	/// <exception cref="SshHostKeyException">Thrown when the host key is refused.</exception>
 	/// <exception cref="SshAuthenticationException">Thrown when authentication fails.</exception>
-	/// <exception cref="SshException">Thrown for any other failure, the handshake timeout included.</exception>
+	/// <exception cref="SshDisconnectedException">
+	/// Thrown when the connection ends before it is ready, the handshake timeout included.
+	/// </exception>
+	/// <exception cref="SshException">Thrown for any other failure.</exception>
 	ValueTask<ISshConnection> ConnectAsync(SshConnectionIdentity identity, CancellationToken cancellationToken = default);
 }

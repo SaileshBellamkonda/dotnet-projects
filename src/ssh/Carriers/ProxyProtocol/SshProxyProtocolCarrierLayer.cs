@@ -22,8 +22,8 @@ namespace GoldBull.Ssh.Carriers.ProxyProtocol;
 /// connection.
 /// </para>
 /// <para>
-/// Specification: the PROXY protocol, <see href="https://www.haproxy.org/download/1.8/doc/proxy-protocol.txt"/>
-/// sections 2 to 2.2.
+/// Specification: the PROXY protocol, versions 1 and 2,
+/// <see href="https://www.haproxy.org/download/1.8/doc/proxy-protocol.txt"/> sections 2 to 2.2.
 /// </para>
 /// </remarks>
 public sealed class SshProxyProtocolCarrierLayer : ISshCarrierLayer

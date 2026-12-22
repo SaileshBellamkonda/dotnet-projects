@@ -12,7 +12,7 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Specification: RFC 4252 sections 5 and 6.
+/// Specification: RFC 4252 section 5.
 /// </para>
 /// </remarks>
 public interface ISshServerAuthenticationContext : ISshAuthenticationContext
