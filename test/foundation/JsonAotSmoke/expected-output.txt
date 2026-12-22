@@ -47,6 +47,9 @@ merge apply: {"tags":["c"]}
 merge diff: {"name":null,"tags":["a","b"],"who":"ann"}
 ok a merge diff refuses a null member
 == typed results
+ok a string result
+ok an integer result
+ok a boolean result
 == logic extensions
 == result
 failed checks: 0
