@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Runtime.ExceptionServices;
-
 namespace GoldBull.Json.Logic;
 
 /// <summary>
@@ -129,6 +127,33 @@ public sealed class ExtensionControlCaseTests
 		JsonLogicException exception = Assert.Throws<JsonLogicException>(() => OnThread(256 * 1024, () => rule.Evaluate()));
 
 		Assert.IsType<InsufficientExecutionStackException>(exception.InnerException);
+	}
+
+	// What a custom operator or the log delegate throws is wrapped, and these two still say that a limit was reached.
+	[Theory]
+	[InlineData(typeof(OutOfMemoryException))]
+	[InlineData(typeof(RegexMatchTimeoutException))]
+	public void Try_ShouldNotCatchALimitThatACustomOperatorThrows(Type type)
+	{
+		TestOperator boom = new("boom", _ => throw (Exception)Activator.CreateInstance(type)!);
+		JsonLogicRule rule = Engine(operators: boom).Parse("""{"try":[{"boom":[]},"fallback"]}""");
+
+		JsonLogicException exception = Assert.Throws<JsonLogicException>(() => rule.Evaluate());
+
+		Assert.IsType(type, exception.InnerException);
+	}
+
+	[Theory]
+	[InlineData(typeof(OutOfMemoryException))]
+	[InlineData(typeof(RegexMatchTimeoutException))]
+	public void Try_ShouldNotCatchALimitThatTheLogDelegateThrows(Type type)
+	{
+		JsonLogicEngine engine = new(options: new() { EnableExtensions = true, Log = _ => throw (Exception)Activator.CreateInstance(type)! });
+		JsonLogicRule rule = engine.Parse("""{"try":[{"log":1},"fallback"]}""");
+
+		JsonLogicException exception = Assert.Throws<JsonLogicException>(() => rule.Evaluate());
+
+		Assert.IsType(type, exception.InnerException);
 	}
 
 	private static T OnThread<T>(int stackSize, Func<T> body)

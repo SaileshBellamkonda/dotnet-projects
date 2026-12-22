@@ -27,13 +27,13 @@ internal static class LogicErrors
 	public static JsonLogicException Limit(string message)
 		=> new(message) { IsLimit = true };
 
-	// A stack that runs out is a limit too; it is the one that does not start as a JsonLogicException.
+	// Running out of stack, memory or regular expression time is a limit too, also when a custom operator or the log delegate throws it.
 	public static JsonLogicException Wrap(Exception exception, string? name = null, string? path = null)
 		=> new($"The rule could not be processed. {exception.Message}", exception)
 		{
 			Operator = name,
 			Path = path,
-			IsLimit = exception is InsufficientExecutionStackException,
+			IsLimit = exception is InsufficientExecutionStackException or OutOfMemoryException or RegexMatchTimeoutException,
 		};
 
 	/// <summary>
