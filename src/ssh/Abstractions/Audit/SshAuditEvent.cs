@@ -73,7 +73,9 @@ public sealed class SshAuditEvent
 	public string? Method { get; init; }
 
 	/// <summary>Gets the fingerprint of the key that was offered or shown.</summary>
-	/// <value>The SHA-256 fingerprint; <see langword="null"/> when no key is involved.</value>
+	/// <value>
+	/// <c>SHA256:</c> and the SHA-256 digest in base64 without padding; <see langword="null"/> when no key is involved.
+	/// </value>
 	public string? KeyFingerprint { get; init; }
 
 	/// <summary>Gets what was asked for.</summary>

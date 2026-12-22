@@ -8,7 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace GoldBull.Ssh.Server.Features;
 
 /// <summary>
-/// The seams of the session handlers and host keys of a server.
+/// The seams of the listener, host keys and session handlers of a server.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -32,4 +32,10 @@ public static class SshServerHandlerFeatureSeams
 
 	/// <summary>The limits of sessions.</summary>
 	public const string SESSION_OPTIONS = "session-options";
+
+	/// <summary>What opens the listener, exclusive.</summary>
+	public const string LISTENER = "server-listener";
+
+	/// <summary>Where the built-in listener listens.</summary>
+	public const string LISTEN_OPTIONS = "listen-options";
 }

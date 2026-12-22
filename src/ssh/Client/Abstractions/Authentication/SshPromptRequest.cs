@@ -30,6 +30,9 @@ public sealed class SshPromptRequest
 	public required string UserName { get; init; }
 
 	/// <summary>Gets the round.</summary>
-	/// <value>Its texts have their control characters escaped.</value>
+	/// <value>
+	/// Its texts have their control characters escaped, apart from line breaks, which are kept, so that an instruction
+	/// of several lines arrives as several lines.
+	/// </value>
 	public required SshPromptRound Round { get; init; }
 }

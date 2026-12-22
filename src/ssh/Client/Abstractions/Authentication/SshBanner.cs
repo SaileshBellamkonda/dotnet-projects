@@ -24,7 +24,10 @@ public sealed class SshBanner
 	public required int Port { get; init; }
 
 	/// <summary>Gets the text.</summary>
-	/// <value>Untrusted text, cut to the configured length, with its control characters escaped.</value>
+	/// <value>
+	/// Untrusted text within the configured length, with its control characters escaped apart from line breaks, which
+	/// are kept. A longer banner is not cut: it ends the connection.
+	/// </value>
 	public required string Message { get; init; }
 
 	/// <summary>Gets the language tag of the text.</summary>

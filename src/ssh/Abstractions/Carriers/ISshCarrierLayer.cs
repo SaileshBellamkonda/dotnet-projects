@@ -14,6 +14,10 @@ namespace GoldBull.Ssh.Carriers;
 /// of the one before, and SSH runs on the last result.
 /// </para>
 /// <para>
+/// A layer that reads a relay header, such as that of the PROXY protocol, takes it only from the relays its own settings
+/// name and fails the connection of any other source. The addresses of its carrier are then those of the header.
+/// </para>
+/// <para>
 /// An instance is safe to use from several threads at once.
 /// </para>
 /// <para>

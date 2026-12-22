@@ -24,7 +24,8 @@ public sealed class SshServerAuthenticationResult
 
 	/// <summary>Gets the fingerprint of the key that passed.</summary>
 	/// <value>
-	/// <see langword="null"/> when no key is involved. A key that passed once does not count again in the same sequence.
+	/// <c>SHA256:</c> and the digest in base64 without padding; <see langword="null"/> when no key is involved. A key
+	/// that passed once does not count again in the same sequence.
 	/// </value>
 	public string? KeyFingerprint { get; init; }
 

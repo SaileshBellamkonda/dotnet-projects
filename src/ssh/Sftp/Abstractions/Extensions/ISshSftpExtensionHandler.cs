@@ -13,7 +13,8 @@ namespace GoldBull.Ssh.Sftp.Extensions;
 /// <remarks>
 /// <para>
 /// An extended request under its name, and a packet of a type it declares, reach it. A request nothing handles is
-/// answered as unsupported. An instance serves all sessions at once.
+/// answered as unsupported. It is registered under the seam <c>SshSftpFeatureSeams.EXTENSION</c>, keyed by the name it
+/// announces. An instance serves all sessions at once.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-secsh-filexfer-02 section 8; draft-ietf-secsh-filexfer-13 section 4.3.

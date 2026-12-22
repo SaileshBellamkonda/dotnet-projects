@@ -26,6 +26,10 @@ public static class SshClientServiceCollectionExtensions
 	/// It does what <c>AddSsh</c> does and registers the client, its
 	/// connection pool and its session client under the name. Calling it again with the same name adds nothing.
 	/// </para>
+	/// <para>
+	/// What measures time, the pool and its policies among it, reads the <see cref="TimeProvider"/> of the container,
+	/// and the system clock when none is registered. A plug-in that measures time takes it from there too.
+	/// </para>
 	/// </remarks>
 	public static ISshClientBuilder AddSshClient(this IServiceCollection services, string? name = null) => throw new NotImplementedException();
 }

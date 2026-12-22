@@ -24,7 +24,9 @@ public sealed class SshAuthenticatedUser
 	public IReadOnlyList<string> Methods { get; init; } = [];
 
 	/// <summary>Gets the fingerprints of the keys that passed.</summary>
-	/// <value>SHA-256 fingerprints; empty when no key was used.</value>
+	/// <value>
+	/// Each as <c>SHA256:</c> followed by the SHA-256 digest in base64 without padding; empty when no key was used.
+	/// </value>
 	public IReadOnlyList<string> KeyFingerprints { get; init; } = [];
 
 	/// <summary>Gets the restrictions of the credentials that passed.</summary>

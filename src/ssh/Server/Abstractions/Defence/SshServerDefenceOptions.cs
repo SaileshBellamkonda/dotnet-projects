@@ -60,7 +60,10 @@ public sealed class SshServerDefenceOptions
 	public int MaximumTrackedEntries { get; set; } = 10000;
 
 	/// <summary>Gets the networks that are served.</summary>
-	/// <value>In CIDR form; empty, the default, for every network that is not denied.</value>
+	/// <value>
+	/// In CIDR form; empty, the default, for every network that is not denied. An IPv4-mapped IPv6 address is in the
+	/// IPv4 networks of its address.
+	/// </value>
 	public IList<string> AllowedNetworks { get; } = [];
 
 	/// <summary>Gets the networks that are refused.</summary>

@@ -36,7 +36,8 @@ public interface ISshCarrier : ISshDuplex
 	/// As far as the carrier knows it: <see langword="null"/> behind a proxy or a tunnel, which does not learn it.
 	/// Behind a relay whose header a layer trusts, the address the header gives. A network address is an
 	/// <see cref="IPEndPoint"/>, to which limits and lists per address apply; a carrier over something else gives its own
-	/// kind. Audit records hold it.
+	/// kind. The libraries treat an IPv4-mapped IPv6 address as its IPv4 address in lists, limits, lockout and policy.
+	/// Audit records hold it.
 	/// </value>
 	EndPoint? RemoteEndPoint { get; }
 

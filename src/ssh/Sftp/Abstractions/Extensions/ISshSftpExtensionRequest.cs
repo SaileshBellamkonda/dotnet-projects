@@ -32,11 +32,17 @@ public interface ISshSftpExtensionRequest
 
 	/// <summary>Resolves a path and checks that the user may use it so.</summary>
 	/// <param name="path">A path of the client.</param>
+	/// <param name="followFinalLink">
+	/// Whether a last part that is a link is resolved too. It is not for an operation on the link itself.
+	/// </param>
 	/// <param name="access">What it is used for.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the resolved path.</returns>
+	/// <returns>
+	/// A <see cref="ValueTask{TResult}"/> that returns the resolved path, which is the one policy was asked about: with
+	/// <paramref name="followFinalLink"/> the target of a last link, without it the path of the link.
+	/// </returns>
 	/// <exception cref="SshSftpException">Thrown when the user may not.</exception>
-	ValueTask<string> ResolvePathAsync(string path, SshSftpAccessModes access, CancellationToken cancellationToken = default);
+	ValueTask<string> ResolvePathAsync(string path, bool followFinalLink, SshSftpAccessModes access, CancellationToken cancellationToken = default);
 
 	/// <summary>Finds an open file of the session.</summary>
 	/// <param name="handle">A handle from the data, which is untrusted.</param>

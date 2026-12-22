@@ -10,7 +10,7 @@ namespace GoldBull.Ssh.Sftp.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-02 section 6.3; draft-ietf-secsh-filexfer-13 section 8.1.1.
+/// Specification: draft-ietf-secsh-filexfer-02 section 6.3; draft-ietf-secsh-filexfer-13 sections 8.1.1 and 8.1.1.2.
 /// </para>
 /// </remarks>
 [Flags]

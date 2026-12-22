@@ -10,9 +10,11 @@ namespace GoldBull.Ssh.Sftp.Models;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The open flags of version 3 map to it: CREAT with EXCL is <see cref="SshSftpOpenDisposition.CreateNew"/>, CREAT with
-/// TRUNC <see cref="SshSftpOpenDisposition.CreateOrTruncate"/>, CREAT alone
+/// The open flags of version 3 map to it: CREAT with EXCL is <see cref="SshSftpOpenDisposition.CreateNew"/>, with TRUNC
+/// or without; CREAT with TRUNC is <see cref="SshSftpOpenDisposition.CreateOrTruncate"/>, CREAT alone
 /// <see cref="SshSftpOpenDisposition.OpenOrCreate"/> and neither <see cref="SshSftpOpenDisposition.OpenExisting"/>.
+/// APPEND adds <see cref="SshSftpOpenOptions.Append"/>. TRUNC or EXCL without CREAT is not a request: a server answers it
+/// as a bad message and the file system never sees it.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-secsh-filexfer-02 section 6.3; draft-ietf-secsh-filexfer-13 section 8.1.1.

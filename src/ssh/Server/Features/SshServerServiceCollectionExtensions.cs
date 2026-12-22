@@ -25,6 +25,10 @@ public static class SshServerServiceCollectionExtensions
 	/// <para>
 	/// It does what <c>AddSsh</c> does and registers the server. Calling it again with the same name adds nothing.
 	/// </para>
+	/// <para>
+	/// What measures time, the built-in guards and limits among it, reads the <see cref="TimeProvider"/> of the
+	/// container, and the system clock when none is registered. A plug-in that measures time takes it from there too.
+	/// </para>
 	/// </remarks>
 	public static ISshServerBuilder AddSshServer(this IServiceCollection services, string? name = null) => throw new NotImplementedException();
 }

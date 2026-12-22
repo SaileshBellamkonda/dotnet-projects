@@ -13,6 +13,11 @@ namespace GoldBull.Ssh.Sftp.Models;
 /// A backend that cannot keep a term it is given, a lock above all, fails the open as unsupported.
 /// </para>
 /// <para>
+/// <see cref="Backup"/>, <see cref="BackupStream"/>, <see cref="OverrideOwner"/> and
+/// <see cref="AccessAuditAlarmInfo"/> ask a file system to go around its access control lists. A server refuses them
+/// unless its <c>AllowedPrivilegedOpenOptions</c> setting names them.
+/// </para>
+/// <para>
 /// Specification: draft-ietf-secsh-filexfer-13 section 8.1.1.3.
 /// </para>
 /// </remarks>

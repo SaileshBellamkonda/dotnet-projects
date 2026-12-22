@@ -1,7 +1,8 @@
 # SFTP over SSH
 
 SFTP support for the GoldBull SSH libraries is under development. Only the project for its contracts,
-`Ssh.Sftp.Abstractions`, exists. It has no types yet and no package is published.
+`Ssh.Sftp.Abstractions`, exists: the client, the file system a server works on, extensions and their settings. Nothing
+implements them yet and no package is published. File transfer is off until it is enabled, on a client and on a server.
 
 ## Experimental status
 

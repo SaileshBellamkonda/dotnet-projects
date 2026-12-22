@@ -9,7 +9,7 @@ using GoldBull.Ssh.Server.Hosting;
 namespace GoldBull.Ssh.Server.Features;
 
 /// <summary>
-/// The verbs of host keys and session handlers.
+/// The verbs of the listener, host keys and session handlers.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -103,4 +103,29 @@ public static class SshServerHandlerBuilderExtensions
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
 	public static ISshServerBuilder UpdateSessionOptions(this ISshServerBuilder builder, string owner, Action<SshServerSessionOptions> update) => throw new NotImplementedException();
+
+	/// <summary>Selects what listens for connections, in place of the built-in TCP listener.</summary>
+	/// <param name="builder">The builder.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="listener">What is selected.</param>
+	/// <returns><paramref name="builder"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshServerBuilder UseListener(this ISshServerBuilder builder, string owner, ISshServerListenerFactory listener) => throw new NotImplementedException();
+
+	/// <summary>Selects what listens for connections, made with services of the host.</summary>
+	/// <param name="builder">The builder.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="name">The key of the selection.</param>
+	/// <param name="factory">Makes it, once for the container.</param>
+	/// <returns><paramref name="builder"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshServerBuilder UseListener(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshServerListenerFactory> factory) => throw new NotImplementedException();
+
+	/// <summary>Changes where the built-in listener listens.</summary>
+	/// <param name="builder">The builder.</param>
+	/// <param name="owner">The package that changes it.</param>
+	/// <param name="update">Changes the settings.</param>
+	/// <returns><paramref name="builder"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshServerBuilder UpdateListenOptions(this ISshServerBuilder builder, string owner, Action<SshServerListenOptions> update) => throw new NotImplementedException();
 }

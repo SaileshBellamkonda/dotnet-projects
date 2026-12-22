@@ -7,8 +7,11 @@
 	</ItemGroup>
 
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Ssh.Sftp.Client" />
 		<Using Include="GoldBull.Ssh.Sftp.Extensions" />
+		<Using Include="GoldBull.Ssh.Sftp.Features" />
 		<Using Include="GoldBull.Ssh.Sftp.FileSystem" />
 		<Using Include="GoldBull.Ssh.Sftp.Models" />
+		<Using Include="GoldBull.Ssh.Sftp.Server" />
 	</ItemGroup>
 </Project>

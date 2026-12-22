@@ -10,11 +10,11 @@ namespace GoldBull.Ssh.Client.Authentication;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A fingerprint is the SHA-256 digest of the key, written as colon-separated hex octets, the form of RFC 4716
-/// section 4.
+/// A fingerprint is written as <c>SHA256:</c> followed by the SHA-256 digest of the key's fingerprint input in base64
+/// without padding. The colon-separated hex form of RFC 4716 section 4 is the MD5 one and is not used here.
 /// </para>
 /// <para>
-/// Specification: RFC 4251 section 4.1; RFC 4716 section 4.
+/// Specification: RFC 4251 section 4.1; RFC 6594 section 4.1.
 /// </para>
 /// </remarks>
 public class SshHostKeyException : SshException

@@ -12,7 +12,7 @@ namespace GoldBull.Ssh.Sftp.Models;
 /// <param name="Data">The data, whose meaning the extension defines.</param>
 /// <remarks>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-02 section 4; draft-ietf-secsh-filexfer-13 section 5.
+/// Specification: draft-ietf-secsh-filexfer-02 section 4; draft-ietf-secsh-filexfer-13 section 5.4.
 /// </para>
 /// </remarks>
 public readonly record struct SshSftpExtension(string Name, ReadOnlyMemory<byte> Data);

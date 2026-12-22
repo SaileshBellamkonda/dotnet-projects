@@ -13,9 +13,17 @@ namespace GoldBull.Ssh.Server.Defence;
 /// <remarks>
 /// <para>
 /// Policies combine as <see cref="ISshAuthorizationPolicy"/> does: a denial wins, and at least one policy has to allow.
-/// The built-in one applies the lists of <see cref="SshServerDefenceOptions"/> and allows every address when they are
-/// empty, so a policy that restricts denies what it does not want. An instance is safe to use from several threads at
-/// once.
+/// The built-in one applies the lists of <see cref="SshServerDefenceOptions"/>, so a policy that restricts denies what
+/// it does not want. An instance is safe to use from several threads at once.
+/// </para>
+/// <para>
+/// With both lists empty the built-in one allows every address, unlike authorization, where nothing said is a denial:
+/// an address grants nothing, and a user still has to authenticate and be authorized. Test case TC-DEFENCE-006 fixes
+/// this, where a deny list alone leaves other addresses served; with an allow list every other address is refused.
+/// </para>
+/// <para>
+/// An IPv4-mapped IPv6 address is judged as its IPv4 address. Behind a relay, the address is the one the header names,
+/// which the carrier layer that reads it puts on the carrier.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).

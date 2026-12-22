@@ -1,0 +1,40 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Ssh.Sftp.Client;
+
+/// <summary>
+/// The settings of file transfer on a client.
+/// </summary>
+/// <remarks>
+/// <para>
+/// It is settable, so that configuration can bind it, and a client copies it when it is opened.
+/// </para>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
+public sealed class SshSftpClientOptions
+{
+	/// <summary>Gets or sets a value that indicates whether file transfer can be opened.</summary>
+	/// <value><see langword="false"/> by default.</value>
+	public bool Enabled { get; set; }
+
+	/// <summary>Gets or sets the oldest protocol version that is accepted.</summary>
+	/// <value>3 by default. A server that answers with an older one is refused.</value>
+	public int MinimumVersion { get; set; } = 3;
+
+	/// <summary>Gets or sets the newest protocol version that is asked for.</summary>
+	/// <value>6 by default.</value>
+	public int MaximumVersion { get; set; } = 6;
+
+	/// <summary>Gets or sets the most requests a transfer has outstanding.</summary>
+	/// <value>64 by default.</value>
+	public int MaximumOutstandingRequests { get; set; } = 64;
+
+	/// <summary>Gets or sets the data bytes one request of a transfer reads or writes.</summary>
+	/// <value>32768 by default.</value>
+	public int RequestLength { get; set; } = 32768;
+}

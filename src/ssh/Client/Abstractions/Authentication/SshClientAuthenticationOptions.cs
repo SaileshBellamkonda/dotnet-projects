@@ -27,12 +27,12 @@ public sealed class SshClientAuthenticationOptions
 	/// <value><see langword="true"/> by default.</value>
 	public bool DeliverBanners { get; set; } = true;
 
-	/// <summary>Gets or sets the most banners of one connection that are delivered.</summary>
-	/// <value>10 by default.</value>
+	/// <summary>Gets or sets the most banners one connection accepts.</summary>
+	/// <value>10 by default. One more ends the connection.</value>
 	public int MaximumBanners { get; set; } = 10;
 
-	/// <summary>Gets or sets the longest banner that is delivered whole.</summary>
-	/// <value>In bytes; 8 KiB by default.</value>
+	/// <summary>Gets or sets the longest banner that is accepted.</summary>
+	/// <value>In bytes; 8 KiB by default. A longer one ends the connection.</value>
 	public int MaximumBannerLength { get; set; } = 8 * 1024;
 
 	/// <summary>Gets or sets the most keyboard-interactive rounds that are answered.</summary>

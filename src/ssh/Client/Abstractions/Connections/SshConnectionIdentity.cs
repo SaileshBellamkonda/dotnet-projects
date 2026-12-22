@@ -18,6 +18,9 @@ namespace GoldBull.Ssh.Client.Connections;
 /// equal identities. Names that resolve to one address are not merged.
 /// </para>
 /// <para>
+/// Each named client has a pool of its own: equal identities share a connection within one client only.
+/// </para>
+/// <para>
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>

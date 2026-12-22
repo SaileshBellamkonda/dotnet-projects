@@ -16,7 +16,10 @@ namespace GoldBull.Ssh.Server.Defence;
 public sealed class SshAuthenticationAttempt
 {
 	/// <summary>Gets the address of the client.</summary>
-	/// <value>Behind a trusted relay, the address its header gives; <see langword="null"/> when there is none.</value>
+	/// <value>
+	/// Behind a trusted relay, the address its header gives; an IPv4-mapped IPv6 address as its IPv4 address;
+	/// <see langword="null"/> when there is none.
+	/// </value>
 	public EndPoint? RemoteEndPoint { get; init; }
 
 	/// <summary>Gets the user that is tried.</summary>
@@ -26,4 +29,8 @@ public sealed class SshAuthenticationAttempt
 	/// <summary>Gets the method.</summary>
 	/// <value><see langword="null"/> at accept.</value>
 	public string? Method { get; init; }
+
+	/// <summary>Gets a value that indicates whether the request only asks if a public key would be accepted.</summary>
+	/// <value><see langword="true"/> for a query without a signature.</value>
+	public bool IsQuery { get; init; }
 }

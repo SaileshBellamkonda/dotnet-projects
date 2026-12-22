@@ -10,10 +10,11 @@ namespace GoldBull.Ssh.Sftp.FileSystem;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Without one a server offers no file transfer. An instance serves all connections at once.
+/// Without one a server offers no file transfer. It is registered under the seam
+/// <c>SshSftpFeatureSeams.FILE_SYSTEM</c>. An instance serves all connections at once.
 /// </para>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-02 section 2.
+/// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
 public interface ISshSftpFileSystemProvider

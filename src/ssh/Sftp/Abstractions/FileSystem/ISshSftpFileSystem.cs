@@ -47,7 +47,10 @@ public interface ISshSftpFileSystem : IAsyncDisposable
 	/// </param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>
-	/// A <see cref="ValueTask{TResult}"/> that returns the resolved path. The last part need not exist.
+	/// A <see cref="ValueTask{TResult}"/> that returns the resolved path. The last part need not exist. It is what policy
+	/// is asked about: with <paramref name="followFinalLink"/> the target of a last link, so that a rule about the target
+	/// applies; without it, for an operation on a link itself such as removing, renaming or reading it, the path of the
+	/// link, and nothing is asked about what it points to.
 	/// </returns>
 	/// <exception cref="SshSftpException">
 	/// Thrown with <see cref="SshSftpStatusCode.PermissionDenied"/> when the path leaves what the user may reach.

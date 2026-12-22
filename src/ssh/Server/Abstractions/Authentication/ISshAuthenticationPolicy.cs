@@ -10,8 +10,13 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Without a policy any one registered method is enough. An unknown user is answered like an existing one, so that the
-/// reply does not tell which accounts exist. An instance is safe to use from several threads at once.
+/// Without a policy one registered method that passes is enough. That admits nobody by itself: a method passes only
+/// when its verifier accepts the credential, and no user is let in without one unless a policy says so (test case
+/// TC-AUTHPK-025). A policy adds demands, or opens an account.
+/// </para>
+/// <para>
+/// An unknown user is answered like an existing one, so that the reply does not tell which accounts exist. An instance
+/// is safe to use from several threads at once.
 /// </para>
 /// <para>
 /// Specification: RFC 4252 sections 4, 5.1 and 5.2.

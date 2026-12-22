@@ -12,9 +12,9 @@ namespace GoldBull.Ssh.Sftp.FileSystem;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Reads and writes name their offset, as the requests do, so there is no position to keep. The server calls the members
-/// of one file one at a time, in the order the client asked. A member that fails throws
-/// <see cref="SshSftpException"/>.
+/// Reads and writes name their offset, as the requests do, so there is no position to keep. A server calls the members
+/// of one file one at a time, in the order the client asked. A file a client opened takes several reads and writes at
+/// once, which take effect in the order they were called. A member that fails throws <see cref="SshSftpException"/>.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-secsh-filexfer-02 sections 6.1 and 6.4; draft-ietf-secsh-filexfer-13 sections 8.2 and 8.8.

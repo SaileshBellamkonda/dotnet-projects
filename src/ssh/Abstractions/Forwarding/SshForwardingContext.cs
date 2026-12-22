@@ -38,7 +38,8 @@ public sealed class SshForwardingContext
 	/// <summary>Gets the address that is then connected to or listened on.</summary>
 	/// <value>
 	/// What the name of <see cref="Endpoint"/> resolved to, which is not resolved again; <see langword="null"/> when
-	/// there is no network address. A rule about addresses judges this.
+	/// there is no network address. An IPv4-mapped IPv6 address is given as its IPv4 address. A rule about addresses
+	/// judges this.
 	/// </value>
 	public IPAddress? ResolvedAddress { get; init; }
 
