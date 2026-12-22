@@ -73,6 +73,9 @@ internal class RecordingWorkflowStore : FakeWorkflowStore
 /// <summary>A <see cref="RecordingWorkflowStore"/> that declares it applies the name patterns of its queries.</summary>
 internal sealed class NameFilteringWorkflowStore : RecordingWorkflowStore, IWorkflowNameFilteringStore;
 
+/// <summary>A <see cref="FakeApprovalWorkflowStore"/> that declares it applies the name patterns of its queries.</summary>
+internal sealed class NameFilteringApprovalWorkflowStore : FakeApprovalWorkflowStore, IWorkflowNameFilteringStore;
+
 /// <summary>An authorizer that answers with the patterns a test sets, whoever the caller is.</summary>
 internal sealed class FakeWorkflowNameAuthorizer : IWorkflowNameAuthorizer
 {
@@ -116,16 +119,28 @@ internal sealed class WorkflowNameTestHost : IDisposable
 	/// <summary>Initializes a new instance of the <see cref="WorkflowNameTestHost"/> class.</summary>
 	/// <param name="store">The store resolved for the <c>default</c> hub.</param>
 	/// <param name="authorizer">The authorizer to register, or <see langword="null"/> to register none.</param>
-	public WorkflowNameTestHost(IWorkflowStore store, FakeWorkflowNameAuthorizer? authorizer)
+	/// <param name="approvalGroups">The approval groups every caller is in, which also maps the approval routes; <see langword="null"/> to map none.</param>
+	public WorkflowNameTestHost(IWorkflowStore store, FakeWorkflowNameAuthorizer? authorizer, IReadOnlyList<string>? approvalGroups = null)
 	{
 		_signingKey = JwtTestTokenFactory.CreateSigningKey();
-		_factory = new WorkflowApiFactory(WorkflowApiFactory.SecuredSettings());
+		Dictionary<string, string?> settings = WorkflowApiFactory.SecuredSettings();
+		if (approvalGroups is not null)
+		{
+			settings["WorkflowApi:EnableApprovals"] = "true";
+		}
+
+		_factory = new WorkflowApiFactory(settings);
 		_host = _factory.WithLocalJwtSigningKey(_signingKey, ISSUER, AUDIENCE, services =>
 		{
 			services.AddKeyedSingleton<IWorkflowStore>("default", (_, _) => store);
 			if (authorizer is not null)
 			{
 				services.AddSingleton<IWorkflowNameAuthorizer>(authorizer);
+			}
+
+			if (approvalGroups is not null)
+			{
+				services.AddSingleton<IWorkflowApprovalAuthorizer>(new FakeApprovalAuthorizer { Groups = approvalGroups });
 			}
 		});
 	}
@@ -154,6 +169,21 @@ internal sealed class WorkflowNameTestHost : IDisposable
 		}
 
 		return await client.GetAsync(new Uri($"/v1/api/{route}", UriKind.Relative), TestContext.Current.CancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>Sends a POST with a JSON body to a route of the <c>default</c> hub as a caller holding one scope.</summary>
+	/// <param name="route">The route, relative to the API prefix.</param>
+	/// <param name="scope">The scope of the token.</param>
+	/// <param name="json">The JSON body.</param>
+	/// <returns>The response; the caller disposes it.</returns>
+	public async Task<HttpResponseMessage> PostAsync(string route, string scope, string json)
+	{
+		string token = JwtTestTokenFactory.CreateToken(_signingKey, ISSUER, AUDIENCE, [scope]);
+		using HttpClient client = _host.CreateClient();
+		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+		using StringContent content = new(json, System.Text.Encoding.UTF8, "application/json");
+
+		return await client.PostAsync(new Uri($"/v1/api/{route}", UriKind.Relative), content, TestContext.Current.CancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Opens the events stream of a route of the <c>default</c> hub as a caller holding one scope.</summary>

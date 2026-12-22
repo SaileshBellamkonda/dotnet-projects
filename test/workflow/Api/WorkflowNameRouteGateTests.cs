@@ -85,7 +85,8 @@ public sealed class WorkflowNameRouteGateTests
 
 		Assert.Equal(HttpStatusCode.Forbidden, await GetAsync(host, signingKey, "default/workflows", WorkflowApiPolicies.WORKFLOWS_LIST).ConfigureAwait(true));
 		Assert.Equal(HttpStatusCode.Forbidden, await GetAsync(host, signingKey, "default/admin/keys", WorkflowApiPolicies.ADMIN).ConfigureAwait(true));
-		Assert.Equal(HttpStatusCode.Forbidden, await GetAsync(host, signingKey, "default/approvals", WorkflowApiPolicies.APPROVALS_READ).ConfigureAwait(true));
+		// Declared since its handler applies the names: the fake keeps no approvals, so it is the store that answers, not the gate.
+		Assert.Equal(HttpStatusCode.NotImplemented, await GetAsync(host, signingKey, "default/approvals", WorkflowApiPolicies.APPROVALS_READ).ConfigureAwait(true));
 		Assert.Equal(HttpStatusCode.OK, await GetAsync(host, signingKey, "default", WorkflowApiPolicies.DISCOVERY_READ).ConfigureAwait(true));
 		Assert.Equal(HttpStatusCode.OK, await GetAsync(host, signingKey, "hubs", WorkflowApiPolicies.HUBS_LIST).ConfigureAwait(true));
 	}

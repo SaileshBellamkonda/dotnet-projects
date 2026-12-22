@@ -9,7 +9,7 @@ namespace GoldBull.Workflow.Api;
 /// A <see cref="FakeWorkflowStore"/> that keeps approvals too, in an <see cref="InMemoryWorkflowApprovalStore"/>, and
 /// records what it was asked.
 /// </summary>
-internal sealed class FakeApprovalWorkflowStore : FakeWorkflowStore, IWorkflowApprovalStore
+internal class FakeApprovalWorkflowStore : FakeWorkflowStore, IWorkflowApprovalStore
 {
 	private readonly InMemoryWorkflowApprovalStore _approvals = new();
 

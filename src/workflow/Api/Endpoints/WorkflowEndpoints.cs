@@ -339,7 +339,7 @@ internal static partial class WorkflowEndpoints
 		=> RouteFor(context, taskHub, $"entities/{Uri.EscapeDataString(entityName)}/{Uri.EscapeDataString(entityKey)}");
 
 	/// <summary>The answer to a restricted caller on a store that does not apply name patterns.</summary>
-	private static ProblemHttpResult NameFilteringUnavailable()
+	internal static ProblemHttpResult NameFilteringUnavailable()
 		=> TypedResults.Problem(
 			"The caller is restricted to some workflow names, and the configured store for this task hub does not apply them.",
 			statusCode: StatusCodes.Status403Forbidden);
@@ -356,7 +356,7 @@ internal static partial class WorkflowEndpoints
 	/// keyed store of the hub, the object the route reads from, because a store that ignores the patterns answers with
 	/// every instance.
 	/// </remarks>
-	private static async Task<(bool CanServe, IReadOnlyList<string>? Patterns)> ResolveNamePatternsAsync(
+	internal static async Task<(bool CanServe, IReadOnlyList<string>? Patterns)> ResolveNamePatternsAsync(
 		this HttpContext context,
 		string taskHub,
 		CancellationToken cancellationToken)
@@ -378,7 +378,7 @@ internal static partial class WorkflowEndpoints
 	/// For a read by id, which the store has no pattern for: the handler checks the names of what the store returns, so
 	/// the store needs no marker.
 	/// </remarks>
-	private static async Task<IReadOnlyList<string>?> GetRestrictedPatternsAsync(this HttpContext context, string taskHub, CancellationToken cancellationToken)
+	internal static async Task<IReadOnlyList<string>?> GetRestrictedPatternsAsync(this HttpContext context, string taskHub, CancellationToken cancellationToken)
 	{
 		IReadOnlyList<string> patterns = await WorkflowNameAccess.GetPatternsAsync(context, taskHub, cancellationToken).ConfigureAwait(false);
 		return WorkflowNamePatterns.IsUnrestricted(patterns) ? null : patterns;
@@ -390,7 +390,7 @@ internal static partial class WorkflowEndpoints
 	/// A hidden execution and a missing one give the same answer, so a caller cannot tell them apart. The state read is by
 	/// the id the route was given, so it is the named execution that is checked, not only the current one.
 	/// </remarks>
-	private static async Task<bool> IsExecutionVisibleAsync(
+	internal static async Task<bool> IsExecutionVisibleAsync(
 		IWorkflowStateStore store,
 		IReadOnlyList<string> patterns,
 		string instanceId,
@@ -404,7 +404,7 @@ internal static partial class WorkflowEndpoints
 	private static bool HubExists(this HttpContext context, string taskHub)
 		=> context.RequestServices.GetKeyedService<IWorkflowStore>(taskHub) is not null;
 
-	private static IWorkflowStateStore? ResolveState(this HttpContext context, string taskHub)
+	internal static IWorkflowStateStore? ResolveState(this HttpContext context, string taskHub)
 		=> context.RequestServices.GetKeyedService<IWorkflowStore>(taskHub) as IWorkflowStateStore;
 
 	private static IWorkflowEntityStore? ResolveEntities(this HttpContext context, string taskHub)
