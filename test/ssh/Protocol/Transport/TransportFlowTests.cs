@@ -31,13 +31,16 @@ public sealed class TransportFlowTests
 		await AuthenticateServerAsync(session, transport);
 		Task sending = StartStuckSendAsync(session, transport);
 
-		await session.SendAsync([UNKNOWN]);
-		await session.SendAsync([SshMessageNumbers.GLOBAL_REQUEST]);
-
-		Assert.Equal(SshMessageNumbers.GLOBAL_REQUEST, (await transport.ReceiveAsync(session.Token)).Number);
-		await session.ExpectAsync(SshMessageNumbers.CHANNEL_DATA);
-		await session.ExpectUnimplementedAsync();
-		await sending;
+		// A failure while the send is held up is reported only after the disposal has waited out its own limit for the
+		// disconnect, so the duration says nothing and each step has to name itself.
+		await StepAsync("the peer sending the unknown message", () => session.SendAsync([UNKNOWN]));
+		await StepAsync("the peer sending the request", () => session.SendAsync([SshMessageNumbers.GLOBAL_REQUEST]));
+		await StepAsync(
+			"the request arriving",
+			async () => Assert.Equal(SshMessageNumbers.GLOBAL_REQUEST, (await transport.ReceiveAsync(session.Token)).Number));
+		await StepAsync("the peer reading the held data", () => session.ExpectAsync(SshMessageNumbers.CHANNEL_DATA));
+		await StepAsync("the peer reading UNIMPLEMENTED", () => session.ExpectUnimplementedAsync());
+		await StepAsync("the held send completing", () => sending);
 	}
 
 	[Fact]
@@ -208,11 +211,23 @@ public sealed class TransportFlowTests
 		await session.ExpectAsync(SshMessageNumbers.USERAUTH_SUCCESS);
 	}
 
+	private static async Task StepAsync(string name, Func<Task> step)
+	{
+		try
+		{
+			await step();
+		}
+		catch (Exception exception)
+		{
+			throw new InvalidOperationException($"Failed at {name}.", exception);
+		}
+	}
+
 	private static Task StartStuckSendAsync(PeerSession session, SshTransport transport)
 	{
 		session.SutEnd.Outgoing.Capacity = KIB;
 		Task sending = transport.SendAsync(new SshMessage(SshMessageNumbers.CHANNEL_DATA, new byte[16 * KIB]), session.Token).AsTask();
-		Assert.False(sending.IsCompleted);
+		Assert.False(sending.IsCompleted, "The send was not held up by a peer that does not read.");
 
 		return sending;
 	}
