@@ -20,7 +20,8 @@ public sealed partial class SshTransport
 	private const int MAXIMUM_QUEUED_MESSAGES = 4096;
 
 	/// <summary>Reads the next message of the running key exchange, handling what may come between.</summary>
-	internal async ValueTask<SshPacket> ReadExchangeMessageAsync()
+	/// <param name="expectsKexInit">Whether the peer's KEXINIT is the message that is waited for.</param>
+	internal async ValueTask<SshPacket> ReadExchangeMessageAsync(bool expectsKexInit = false)
 	{
 		while (true)
 		{
@@ -44,6 +45,22 @@ public sealed partial class SshTransport
 				await SendUnimplementedAsync(packet.SequenceNumber).ConfigureAwait(false);
 
 				continue;
+			}
+
+			// The client owes this from before the exchange, and a transport message may come at any time.
+			if (number == SshMessageNumbers.NEWCOMPRESS)
+			{
+				ReceiveNewCompress();
+
+				continue;
+			}
+
+			// RFC 4253 section 7.1: after its KEXINIT the peer sends nothing for the layers above and no second one.
+			if (number == SshMessageNumbers.EXT_INFO
+				|| IsForTheLayersAbove(number)
+				|| (number == SshMessageNumbers.KEXINIT && !expectsKexInit))
+			{
+				throw Violation($"Message {number} is not expected during a key exchange.");
 			}
 
 			if (_discardGuessed)
@@ -73,6 +90,9 @@ public sealed partial class SshTransport
 	private async ValueTask<SshPacket> ReadPayloadAsync()
 	{
 		SshPacket packet = await _reader.ReadAsync(_lifetime.Token).ConfigureAwait(false);
+		_receivedUsage?.Add(1, _reader.LastPacketLength);
+		Interlocked.Add(ref _sinceExchange, packet.Payload.Length);
+		StartDelayedDecompression();
 
 		if (_decompressor is null)
 		{
@@ -88,34 +108,18 @@ public sealed partial class SshTransport
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Nothing observes the reading flow, so whatever stops it ends the connection.")]
 	private async Task ReadLoopAsync()
 	{
+		ReadingFlow.Value = this;
+
 		try
 		{
 			while (true)
 			{
 				SshPacket packet = await ReadPayloadAsync().ConfigureAwait(false);
+				StartDueExchangeForReceived();
 
-				if (TryHandleTransportMessage(packet.Payload.Span))
+				if (!TryHandleTransportMessage(packet.Payload.Span))
 				{
-					continue;
-				}
-
-				byte number = packet.Payload.Span[0];
-
-				if (number == SshMessageNumbers.KEXINIT)
-				{
-					await ExchangeKeysAsync(packet).ConfigureAwait(false);
-				}
-				else if (IsForTheLayersAbove(number))
-				{
-					await DeliverAsync(new SshMessage(number, packet.Payload[1..])).ConfigureAwait(false);
-				}
-				else if (IsKnown(number))
-				{
-					throw Violation($"Message {number} is not expected now.");
-				}
-				else
-				{
-					await SendUnimplementedAsync(packet.SequenceNumber).ConfigureAwait(false);
+					await DispatchAsync(packet).ConfigureAwait(false);
 				}
 			}
 		}
@@ -129,6 +133,48 @@ public sealed partial class SshTransport
 			_reader.Release();
 			_decompressor?.Dispose();
 			_decompressor = null;
+		}
+	}
+
+	private async ValueTask DispatchAsync(SshPacket packet)
+	{
+		byte number = packet.Payload.Span[0];
+
+		if (number == SshMessageNumbers.EXT_INFO)
+		{
+			ReceiveExtensionInfo(packet.Payload.Span);
+
+			return;
+		}
+
+		LeaveExtensionPosition(number);
+
+		if (number == SshMessageNumbers.KEXINIT)
+		{
+			LimitPeerExchange();
+			await ExchangeKeysAsync(packet).ConfigureAwait(false);
+		}
+		else if (number == SshMessageNumbers.NEWCOMPRESS)
+		{
+			ReceiveNewCompress();
+		}
+		else if (IsForTheLayersAbove(number))
+		{
+			await ReceiveAuthenticationAsync(number).ConfigureAwait(false);
+			await DeliverAsync(new SshMessage(number, packet.Payload[1..])).ConfigureAwait(false);
+		}
+		else if (IsKnown(number))
+		{
+			throw Violation($"Message {number} is not expected now.");
+		}
+		else if (IsServer && !_authenticated && number >= SshMessageNumbers.GLOBAL_REQUEST)
+		{
+			// RFC 4252 section 6: these numbers are for after authentication, known or not.
+			throw Violation($"Message {number} came before authentication.");
+		}
+		else
+		{
+			await SendUnimplementedAsync(packet.SequenceNumber).ConfigureAwait(false);
 		}
 	}
 

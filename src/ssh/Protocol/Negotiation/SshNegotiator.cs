@@ -92,7 +92,7 @@ public static class SshNegotiator
 
 		foreach (string name in client.KeyExchangeAlgorithms)
 		{
-			if (SshStrictKeyExchange.IsMarker(name) || !serverMethods.Contains(name) || !registry.KeyExchanges.TryGet(name, out ISshKeyExchangeAlgorithm? method))
+			if (SshStrictKeyExchange.IsMarker(name) || SshExtensionInfo.IsIndicator(name) || !serverMethods.Contains(name) || !registry.KeyExchanges.TryGet(name, out ISshKeyExchangeAlgorithm? method))
 			{
 				continue;
 			}

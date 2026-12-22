@@ -22,7 +22,7 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 /// the delay-compression extension of RFC 8308 section 3.2.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class CompressionTests
+public sealed partial class CompressionTests
 {
 	private const string ZLIB = "zlib";
 	private const string DELAYED = "zlib@openssh.com";
@@ -30,7 +30,6 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-001")]
-	[Trait("Category", "Pending")]
 	public void DefaultCompression_IsNone()
 	{
 		ServiceCollection services = new();
@@ -183,7 +182,6 @@ public sealed class CompressionTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-COMPRESSION-010")]
-	[Trait("Category", "Pending")]
 	public async Task DelayedZlib_StartsAfterSuccess(bool sutIsServer)
 	{
 		await using PeerSession session = new();
@@ -201,7 +199,6 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-011")]
-	[Trait("Category", "Pending")]
 	public async Task CompressedPacket_BeforeAuthentication_IsNotInflated()
 	{
 		await using PeerSession session = new();
@@ -216,7 +213,6 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-012")]
-	[Trait("Category", "Pending")]
 	public async Task Client_SendsNothingWhileAuthenticationIsUnanswered()
 	{
 		await using PeerSession session = new();
@@ -239,7 +235,6 @@ public sealed class CompressionTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-COMPRESSION-013")]
-	[Trait("Category", "Pending")]
 	public async Task DelayedStream_StartsFresh(bool sutIsServer)
 	{
 		await using PeerSession session = new();
@@ -255,7 +250,6 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-014")]
-	[Trait("Category", "Pending")]
 	public async Task DelayedCompression_StaysOnAfterARekey()
 	{
 		await using PeerSession session = new();
@@ -274,7 +268,6 @@ public sealed class CompressionTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-COMPRESSION-015")]
-	[Trait("Category", "Pending")]
 	public async Task DelayCompression_TakesEffect(bool sutIsServer)
 	{
 		await using PeerSession session = new();
@@ -291,7 +284,6 @@ public sealed class CompressionTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-COMPRESSION-016")]
-	[Trait("Category", "Pending")]
 	public async Task DelayCompression_FromOneSide_ChangesNothing(bool sutIsServer)
 	{
 		await using PeerSession session = new();
@@ -311,7 +303,6 @@ public sealed class CompressionTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-COMPRESSION-017")]
-	[Trait("Category", "Pending")]
 	public async Task DelayCompression_WithoutACommonEntry_IsACompressionError(bool clientToServer)
 	{
 		await using PeerSession session = new();
@@ -324,7 +315,6 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-018")]
-	[Trait("Category", "Pending")]
 	public async Task DelayCompression_NeverNamesADelayedStart()
 	{
 		Assert.ThrowsAny<ArgumentException>(static () => new SshDelayCompression([DELAYED], [ZLIB]));
@@ -338,7 +328,6 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-019")]
-	[Trait("Category", "Pending")]
 	public async Task Client_SendsNewCompressNext()
 	{
 		await using PeerSession session = new();
@@ -358,7 +347,6 @@ public sealed class CompressionTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-COMPRESSION-020")]
-	[Trait("Category", "Pending")]
 	public async Task Server_ReadsTheOldCompressionUntilNewCompress(bool sends)
 	{
 		await using PeerSession session = new();
@@ -384,7 +372,6 @@ public sealed class CompressionTests
 	[InlineData(1)]
 	[InlineData(2)]
 	[Trait("Case", "TC-COMPRESSION-021")]
-	[Trait("Category", "Pending")]
 	public async Task UnexpectedNewCompress_IsAProtocolError(int run)
 	{
 		await using PeerSession session = new();
@@ -409,7 +396,6 @@ public sealed class CompressionTests
 
 	[Fact]
 	[Trait("Case", "TC-COMPRESSION-022")]
-	[Trait("Category", "Pending")]
 	public async Task UnchangedAlgorithm_RestartsItsState()
 	{
 		await using PeerSession session = new();
@@ -431,7 +417,6 @@ public sealed class CompressionTests
 	[InlineData(false, true)]
 	[InlineData(false, false)]
 	[Trait("Case", "TC-COMPRESSION-023")]
-	[Trait("Category", "Pending")]
 	public async Task NoRekey_StartsBeforeTheTrigger(bool sutIsServer, bool agreed)
 	{
 		await using PeerSession session = new();
@@ -658,6 +643,9 @@ public sealed class CompressionTests
 	{
 		if (sutIsServer)
 		{
+			// As a real server does, answer a request: that also shows that everything sent before it has been read.
+			await session.SendAsync([SshMessageNumbers.USERAUTH_REQUEST]);
+			Assert.Equal(SshMessageNumbers.USERAUTH_REQUEST, (await transport.ReceiveAsync(session.Token)).Number);
 			await transport.SendAsync(new SshMessage(SshMessageNumbers.USERAUTH_SUCCESS, default), session.Token);
 			await session.ExpectAsync(SshMessageNumbers.USERAUTH_SUCCESS);
 		}

@@ -80,10 +80,13 @@ public sealed partial class SshTransport
 				// The connection is over either way.
 			}
 
+			_interval.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+			_deadline.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+
 			// A guessed run that was never judged would otherwise wait for good.
 			Volatile.Read(ref _guess)?.Context.AbandonGuess();
 			_received.Writer.TryComplete();
-			Volatile.Read(ref _exchange)?.TrySetResult();
+			Volatile.Read(ref _exchange)?.TrySetResult(false);
 			_closed.TrySetResult();
 		}
 	}

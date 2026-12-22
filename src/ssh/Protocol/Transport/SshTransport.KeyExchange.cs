@@ -46,6 +46,11 @@ public sealed partial class SshTransport
 		context.ClientInit = clientInit;
 		context.ServerInit = serverInit;
 
+		if (first)
+		{
+			NoteExtensionIndicator(client, server);
+		}
+
 		SshKeyExchangeResult result = await RunAgreedMethodAsync(method, context, negotiated.IsGuessRight).ConfigureAwait(false);
 		bool kept = false;
 
@@ -65,7 +70,8 @@ public sealed partial class SshTransport
 				kept = true;
 			}
 
-			await ChangeKeysAsync(algorithms, method, result).ConfigureAwait(false);
+			byte[]? extensionInfo = first ? BuildExtensionInfo(algorithms) : null;
+			await ChangeKeysAsync(algorithms, method, result, extensionInfo).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -80,7 +86,10 @@ public sealed partial class SshTransport
 		Algorithms = algorithms;
 		Protection = Protected(algorithms) | (trusted ? SshTransportProtections.ServerAuthentication : SshTransportProtections.None);
 		_strictFirstExchange = false;
-		await CompleteExchangeAsync().ConfigureAwait(false);
+
+		// RFC 8308 section 2.4: the peer's extension information can only be the packet right after this.
+		_extensionSlot = first;
+		CompleteExchange();
 	}
 
 	private SshExchangeContext CreateContext(ISshKeyExchangeAlgorithm method, string hostKeyAlgorithm)
@@ -99,7 +108,7 @@ public sealed partial class SshTransport
 		};
 	}
 
-	/// <summary>Sends this side's KEXINIT, unless the current exchange already has one, and holds back other sends.</summary>
+	/// <summary>Sends this side's KEXINIT, unless the current exchange already has one.</summary>
 	/// <param name="offer">What to offer, or <see langword="null"/> for the usual offer.</param>
 	/// <param name="guessed">A guessed first message of the method, sent right after the KEXINIT.</param>
 	private async ValueTask<byte[]> SendKexInitAsync(SshKeyExchangeInit? offer = null, byte[]? guessed = null)
@@ -108,36 +117,7 @@ public sealed partial class SshTransport
 
 		try
 		{
-			if (_ownInit is null)
-			{
-				byte[] payload = (offer ?? Offer()).ToPayload();
-				_exchange = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-				_ownInit = payload;
-				await WriteAsync(payload).ConfigureAwait(false);
-
-				if (guessed is not null)
-				{
-					await WriteAsync(guessed).ConfigureAwait(false);
-				}
-			}
-
-			return _ownInit;
-		}
-		finally
-		{
-			_sending.Release();
-		}
-	}
-
-	private async ValueTask CompleteExchangeAsync()
-	{
-		await _sending.WaitAsync(_lifetime.Token).ConfigureAwait(false);
-
-		try
-		{
-			_ownInit = null;
-			_exchange?.TrySetResult();
-			_exchange = null;
+			return (await WriteKexInitAsync(offer, guessed).ConfigureAwait(false)).Init;
 		}
 		finally
 		{
@@ -154,17 +134,14 @@ public sealed partial class SshTransport
 		// The markers count only in the first KEXINIT.
 		IReadOnlyList<string> markers = SessionId.IsEmpty && OffersStrictKeyExchange ? SshStrictKeyExchange.Markers(IsServer) : [];
 
-		// Not offered until the transport can start them late.
-		IReadOnlyList<string> compressions = [.. registry.Compressions.Where(static method => !method.StartsAfterAuthentication).Select(static method => method.Name)];
+		IReadOnlyList<string> indicators = SessionId.IsEmpty && _options.ExtensionNegotiation ? [SshExtensionInfo.Indicator(IsServer)] : [];
 
 		return all with
 		{
 			ServerHostKeyAlgorithms = _options is SshServerTransportOptions server
 				? [.. all.ServerHostKeyAlgorithms.Where(name => server.HostKeys.Any(signer => signer.Algorithms.Contains(name)))]
 				: all.ServerHostKeyAlgorithms,
-			KeyExchangeAlgorithms = [.. all.KeyExchangeAlgorithms, .. markers],
-			CompressionClientToServer = compressions,
-			CompressionServerToClient = compressions,
+			KeyExchangeAlgorithms = [.. all.KeyExchangeAlgorithms, .. indicators, .. markers],
 		};
 	}
 
@@ -287,7 +264,11 @@ public sealed partial class SshTransport
 	}
 
 	/// <summary>Sends and receives NEWKEYS and puts the new keys of each direction into use right after it.</summary>
-	private async ValueTask ChangeKeysAsync(SshNegotiatedAlgorithms algorithms, ISshKeyExchangeAlgorithm method, SshKeyExchangeResult result)
+	private async ValueTask ChangeKeysAsync(
+		SshNegotiatedAlgorithms algorithms,
+		ISshKeyExchangeAlgorithm method,
+		SshKeyExchangeResult result,
+		byte[]? extensionInfo)
 	{
 		byte[] secret = SshExchangeKeys.EncodeSecret(result.SharedSecret.Span, method.SharedSecretEncoding);
 
@@ -296,7 +277,8 @@ public sealed partial class SshTransport
 			using SshExchangeKeys.Material outgoing = Derive(algorithms, clientToServer: !IsServer, method.Hash, secret, result.ExchangeHash.Span);
 			using SshExchangeKeys.Material incoming = Derive(algorithms, clientToServer: IsServer, method.Hash, secret, result.ExchangeHash.Span);
 
-			await SendNewKeysAsync(outgoing, IsServer ? algorithms.CompressionServerToClient : algorithms.CompressionClientToServer).ConfigureAwait(false);
+			string sending = IsServer ? algorithms.CompressionServerToClient : algorithms.CompressionClientToServer;
+			await SendNewKeysAsync(outgoing, sending, extensionInfo).ConfigureAwait(false);
 
 			if ((await ReadExchangeMessageAsync().ConfigureAwait(false)).Payload.Span is not [SshMessageNumbers.NEWKEYS])
 			{
@@ -304,9 +286,8 @@ public sealed partial class SshTransport
 			}
 
 			_reader.Protect(incoming.Cipher, incoming.CreateDecryptor(), incoming.Mac, incoming.CreateMac());
-			_decompressor?.Dispose();
-			_decompressor = Find(_options.Registry.Compressions, IsServer ? algorithms.CompressionClientToServer : algorithms.CompressionServerToClient)
-				.CreateDecompressor();
+			_receivedUsage = new SshKeyUsage(_options.Limits, incoming.Cipher.BlockSize);
+			ChangeDecompression(IsServer ? algorithms.CompressionClientToServer : algorithms.CompressionServerToClient);
 			_reader.RefuseSequenceWrap = false;
 
 			if (_strict)
@@ -335,7 +316,7 @@ public sealed partial class SshTransport
 		return new SshExchangeKeys.Material(cipher, mac, clientToServer, hash, secret, exchangeHash, SessionId.Span);
 	}
 
-	private async ValueTask SendNewKeysAsync(SshExchangeKeys.Material outgoing, string compression)
+	private async ValueTask SendNewKeysAsync(SshExchangeKeys.Material outgoing, string compression, byte[]? extensionInfo)
 	{
 		await _sending.WaitAsync(_lifetime.Token).ConfigureAwait(false);
 
@@ -343,14 +324,24 @@ public sealed partial class SshTransport
 		{
 			await WriteAsync(SshTransportMessages.NewKeys()).ConfigureAwait(false);
 			_writer.Protect(outgoing.Cipher, outgoing.CreateEncryptor(), outgoing.Mac, outgoing.CreateMac());
-			_compressor?.Dispose();
-			_compressor = Find(_options.Registry.Compressions, compression).CreateCompressor();
+			_sentUsage = new SshKeyUsage(_options.Limits, outgoing.Cipher.BlockSize);
+			_exposesNextIv = outgoing.Cipher.ExposesNextIv;
+			ChangeCompression(compression);
 			_writer.RefuseSequenceWrap = false;
 
 			if (_strict)
 			{
 				_writer.RestartSequence();
 			}
+
+			// The client's must be its next packet, so it goes before anything that waited for the new keys.
+			if (extensionInfo is not null)
+			{
+				await WriteAsync(extensionInfo).ConfigureAwait(false);
+			}
+
+			_held = false;
+			ResumeSending();
 		}
 		finally
 		{

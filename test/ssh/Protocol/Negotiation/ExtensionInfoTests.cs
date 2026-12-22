@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Protocol.Negotiation;
 
 /// <summary>Extension negotiation of RFC 8308 sections 2 and 3.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class ExtensionInfoTests
 {
 	private const string SIGNATURE_LIST = "server-sig-algs";
@@ -156,6 +155,20 @@ public sealed class ExtensionInfoTests
 		await using SshTransport transport = await session.ConnectServerAsync();
 		await session.ExchangeKexInitAsync();
 		await session.SendAsync(ExtensionInfo());
+
+		await session.ExpectDisconnectAsync(SshDisconnectReason.ProtocolError);
+	}
+
+	// RFC 8308 section 2.4: a server's later message stands right before the success and nowhere else.
+	[Fact]
+	[Trait("Case", "TC-TRANSPORT-067")]
+	public async Task ExtensionInfo_BeforeAnotherReply_IsAProtocolError()
+	{
+		await using PeerSession session = new();
+		await using SshTransport transport = await session.ConnectClientAsync(init: PeerKexInit.With("ext-info-s"));
+		await ServiceAsync(session, transport);
+		await session.SendAsync(ExtensionInfo());
+		await session.SendAsync([SshMessageNumbers.USERAUTH_FAILURE, 0, 0, 0, 0, 0]);
 
 		await session.ExpectDisconnectAsync(SshDisconnectReason.ProtocolError);
 	}

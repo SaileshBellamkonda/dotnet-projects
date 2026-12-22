@@ -112,11 +112,16 @@ public sealed class SshPacketReader
 		_input.AdvanceTo(buffer.GetPosition(total));
 		_pendingLength = null;
 
+		LastPacketLength = total;
+
 		return Open(packet, total - tagLength);
 	}
 
 	/// <summary>Expects the next packet to be number zero, as strict key exchange does after NEWKEYS.</summary>
 	internal void RestartSequence() => SequenceNumber = 0;
+
+	/// <summary>Gets the length of the latest packet on the wire, which the use of a key is counted in.</summary>
+	internal int LastPacketLength { get; private set; }
 
 	/// <summary>Disposes the keys in use. The reader is not used afterwards.</summary>
 	internal void Release()

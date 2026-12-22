@@ -104,6 +104,9 @@ public sealed class SshPacketWriter
 	/// <summary>Numbers the next packet zero, as strict key exchange does after NEWKEYS.</summary>
 	internal void RestartSequence() => SequenceNumber = 0;
 
+	/// <summary>Gets the length of the latest packet on the wire, which the use of a key is counted in.</summary>
+	internal int LastPacketLength { get; private set; }
+
 	/// <summary>Disposes the keys in use. The writer is not used afterwards.</summary>
 	internal void Release()
 	{
@@ -176,5 +179,6 @@ public sealed class SshPacketWriter
 		}
 
 		_output.Advance(wire.Length);
+		LastPacketLength = wire.Length;
 	}
 }

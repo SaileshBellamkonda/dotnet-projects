@@ -5,6 +5,11 @@
 
 #pragma warning disable CA1065 // The stub has no behaviour yet, so its properties throw.
 
+using System.Buffers;
+
+using GoldBull.Ssh.Protocol.Algorithms;
+using GoldBull.Ssh.Protocol.Packets;
+
 namespace GoldBull.Ssh.Protocol.Negotiation;
 
 /// <summary>
@@ -14,18 +19,87 @@ namespace GoldBull.Ssh.Protocol.Negotiation;
 /// <remarks>Specification: RFC 8308 section 3.2.</remarks>
 public sealed class SshDelayCompression : ISshExtension
 {
+	internal const string EXTENSION_NAME = "delay-compression";
+
+	// The one registered method with a delayed start of its own; a plugged-in one says so itself.
+	private const string DELAYED_ZLIB = "zlib@openssh.com";
+
+	private readonly byte[] _value;
+
 	/// <summary>Initializes a new instance of the <see cref="SshDelayCompression"/> class.</summary>
 	/// <param name="clientToServer">The compressions for the direction from the client, the preferred one first.</param>
 	/// <param name="serverToClient">The compressions for the direction from the server, the preferred one first.</param>
 	/// <exception cref="ArgumentException">
 	/// Thrown when a list is empty or names a compression that has a delayed start of its own.
 	/// </exception>
-	public SshDelayCompression(IReadOnlyList<string> clientToServer, IReadOnlyList<string> serverToClient) =>
-		throw new NotImplementedException();
+	public SshDelayCompression(IReadOnlyList<string> clientToServer, IReadOnlyList<string> serverToClient)
+	{
+		Check(clientToServer, nameof(clientToServer));
+		Check(serverToClient, nameof(serverToClient));
+		ArrayBufferWriter<byte> output = new();
+		SshDataWriter writer = new(output);
+		writer.WriteNameList(clientToServer);
+		writer.WriteNameList(serverToClient);
+		_value = output.WrittenSpan.ToArray();
+	}
 
 	/// <inheritdoc />
-	public string Name => throw new NotImplementedException();
+	public string Name => EXTENSION_NAME;
 
 	/// <inheritdoc />
-	public ReadOnlyMemory<byte>? GetValue(SshExtensionContext context) => throw new NotImplementedException();
+	public ReadOnlyMemory<byte>? GetValue(SshExtensionContext context) => _value;
+
+	/// <summary>Chooses the compression of each direction from what the two sides sent.</summary>
+	/// <param name="client">The value the client sent.</param>
+	/// <param name="server">The value the server sent.</param>
+	/// <param name="registry">The registry of this side.</param>
+	/// <returns>The first name of the client's list that the server lists too, for each direction.</returns>
+	/// <exception cref="SshException">
+	/// Thrown with <see cref="SshDisconnectReason.CompressionError"/> when a direction has no common name or a list names
+	/// a method with a delayed start, and with <see cref="SshDisconnectReason.ProtocolError"/> when a value is malformed.
+	/// </exception>
+	internal static (string ClientToServer, string ServerToClient) Negotiate(ReadOnlySpan<byte> client, ReadOnlySpan<byte> server, ISshRegistry registry)
+	{
+		(IReadOnlyList<string> clientUp, IReadOnlyList<string> clientDown) = Read(client);
+		(IReadOnlyList<string> serverUp, IReadOnlyList<string> serverDown) = Read(server);
+
+		return (Choose(clientUp, serverUp, registry), Choose(clientDown, serverDown, registry));
+	}
+
+	private static (IReadOnlyList<string> ClientToServer, IReadOnlyList<string> ServerToClient) Read(ReadOnlySpan<byte> value)
+	{
+		SshDataReader reader = new(value);
+		IReadOnlyList<string> clientToServer = reader.ReadNameList();
+		IReadOnlyList<string> serverToClient = reader.ReadNameList();
+
+		return reader.Remaining == 0
+			? (clientToServer, serverToClient)
+			: throw new SshException("The delay-compression value has bytes after its lists.") { DisconnectReason = SshDisconnectReason.ProtocolError };
+	}
+
+	private static string Choose(IReadOnlyList<string> client, IReadOnlyList<string> server, ISshRegistry registry)
+	{
+		foreach (string name in client.Concat(server))
+		{
+			if (name == DELAYED_ZLIB || (registry.Compressions.TryGet(name, out ISshCompressionAlgorithm? method) && method.StartsAfterAuthentication))
+			{
+				throw Failed("The delay-compression lists name a method that has its own delayed start.");
+			}
+		}
+
+		return client.FirstOrDefault(name => server.Contains(name) && registry.Compressions.TryGet(name, out _))
+			?? throw Failed("The delay-compression lists have no method in common.");
+	}
+
+	private static SshException Failed(string message) => new(message) { DisconnectReason = SshDisconnectReason.CompressionError };
+
+	private static void Check(IReadOnlyList<string> names, string parameterName)
+	{
+		ArgumentNullException.ThrowIfNull(names, parameterName);
+
+		if (names.Count == 0 || names.Contains(DELAYED_ZLIB))
+		{
+			throw new ArgumentException("A list names at least one method, and none with a delayed start of its own.", parameterName);
+		}
+	}
 }

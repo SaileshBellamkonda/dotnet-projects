@@ -14,8 +14,7 @@ namespace GoldBull.Ssh.Protocol.Transport;
 
 /// <summary>Re-exchanging keys (RFC 4253 section 9, RFC 4344 section 3).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class RekeyTests
+public sealed partial class RekeyTests
 {
 	private const string OTHER = "other@goldbull.test";
 	private const string COPY = "copy@goldbull.test";
@@ -434,6 +433,10 @@ public sealed class RekeyTests
 		}
 
 		await session.SendAsync([SshMessageNumbers.NEWKEYS]);
+
+		// The hour starts when the exchange is over, which a message delivered after NEWKEYS shows.
+		await session.SendAsync([SshMessageNumbers.GLOBAL_REQUEST]);
+		await transport.ReceiveAsync(session.Token);
 		clock.Advance(TimeSpan.FromHours(1));
 
 		while (payload[0] != SshMessageNumbers.KEXINIT)

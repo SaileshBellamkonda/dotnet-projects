@@ -3,7 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Buffers;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipelines;
@@ -23,7 +22,7 @@ namespace GoldBull.Ssh.Protocol.Transport;
 /// <para>
 /// The transport reads the carrier on its own, so it answers re-exchanges and transport messages whether or not a caller
 /// is receiving. It handles those itself and hands the messages of the layers above to <see cref="ReceiveAsync"/>. While
-/// a key exchange runs, sends of those layers wait, up to a bound on the queued data.
+/// a key exchange runs, what those layers send is queued up to a bound on the queued data, and then their sends wait.
 /// </para>
 /// <para>
 /// User authentication is not part of the transport. <c>Ssh.Client</c> and <c>Ssh.Server</c> run it here, with
@@ -58,7 +57,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 
 	private byte[] _peerLine = [];
 	private byte[]? _ownInit;
-	private TaskCompletionSource? _exchange;
+	private TaskCompletionSource<bool>? _exchange;
 	private TaskCompletionSource? _drained;
 	private ISshCompressor? _compressor;
 	private ISshDecompressor? _decompressor;
@@ -79,6 +78,8 @@ public sealed partial class SshTransport : IAsyncDisposable
 		_reader = new SshPacketReader(_input, options.Limits) { RefuseSequenceWrap = true };
 		_writer = new SshPacketWriter(_output, _random) { RefuseSequenceWrap = true, TrafficPadding = options.TrafficPadding };
 		_ownLine = Encoding.ASCII.GetBytes((options.Identification ?? LibraryIdentification()).ToLine());
+		_interval = CreateTimer(static transport => transport.OnIntervalElapsed());
+		_deadline = CreateTimer(static transport => transport.OnDeadlineElapsed());
 	}
 
 	/// <summary>Gets a value indicating whether this side is the server.</summary>
@@ -114,7 +115,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 
 	/// <summary>Gets the extensions the peer sent.</summary>
 	/// <value>Those of its latest EXT_INFO; empty when it sent none.</value>
-	public IReadOnlyDictionary<string, ReadOnlyMemory<byte>> PeerExtensions { get; } = ReadOnlyDictionary<string, ReadOnlyMemory<byte>>.Empty;
+	public IReadOnlyDictionary<string, ReadOnlyMemory<byte>> PeerExtensions { get; private set; } = ReadOnlyDictionary<string, ReadOnlyMemory<byte>>.Empty;
 
 	/// <summary>Gets a value indicating whether strict key exchange is in force.</summary>
 	/// <value>Fixed by the first key exchange.</value>
@@ -149,63 +150,11 @@ public sealed partial class SshTransport : IAsyncDisposable
 	public static ValueTask<SshTransport> AcceptAsync(ISshCarrier carrier, SshServerTransportOptions options, CancellationToken cancellationToken = default) =>
 		StartAsync(carrier, options, cancellationToken);
 
-	/// <summary>Sends a message of a layer above the transport.</summary>
-	/// <param name="message">The message; its body is read before the returned task completes.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="ValueTask"/> that completes when the message has been accepted for sending.</returns>
-	/// <exception cref="SshDisconnectedException">Thrown when the connection has ended.</exception>
-	public async ValueTask SendAsync(SshMessage message, CancellationToken cancellationToken = default)
-	{
-		if (message.Number is SshMessageNumbers.DISCONNECT or (>= SshMessageNumbers.KEXINIT and <= SshMessageNumbers.KEY_EXCHANGE_METHOD_LAST))
-		{
-			throw new ArgumentException("The transport sends its own messages for ending and for key exchange.", nameof(message));
-		}
-
-		byte[] payload = [message.Number, .. message.Body.Span];
-		Interlocked.Add(ref _waitingBytes, payload.Length);
-
-		try
-		{
-			while (true)
-			{
-				Task exchange;
-				await _sending.WaitAsync(cancellationToken).ConfigureAwait(false);
-
-				try
-				{
-					ThrowIfEnded();
-
-					if (_exchange is null)
-					{
-						// Not cancellable by the caller: half a packet would end the connection.
-						await WriteAsync(payload).ConfigureAwait(false);
-
-						return;
-					}
-
-					exchange = _exchange.Task;
-				}
-				finally
-				{
-					_sending.Release();
-				}
-
-				await exchange.WaitAsync(cancellationToken).ConfigureAwait(false);
-			}
-		}
-		catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-		{
-			await EndAsync(exception).ConfigureAwait(false);
-
-			throw Ended();
-		}
-		finally
-		{
-			Interlocked.Add(ref _waitingBytes, -payload.Length);
-		}
-	}
-
 	/// <summary>Waits for the next message of a layer above the transport.</summary>
+	/// <remarks>
+	/// Keep receiving while the connection is open. The transport stops reading when too much is not taken, and a key
+	/// exchange cannot finish then.
+	/// </remarks>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the message; its body stays valid until the next call.</returns>
 	/// <exception cref="SshDisconnectedException">Thrown when the connection has ended.</exception>
@@ -233,7 +182,33 @@ public sealed partial class SshTransport : IAsyncDisposable
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask"/> that completes when the server accepted it.</returns>
 	/// <exception cref="SshDisconnectedException">Thrown when the connection has ended.</exception>
-	public ValueTask RequestServiceAsync(string serviceName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	/// <exception cref="InvalidOperationException">Thrown on a server.</exception>
+	public async ValueTask RequestServiceAsync(string serviceName, CancellationToken cancellationToken = default)
+	{
+		byte[] request = SshTransportMessages.ServiceRequest(serviceName);
+
+		if (IsServer)
+		{
+			throw new InvalidOperationException("A client asks for a service; a server accepts it.");
+		}
+
+		await SendAsync(new SshMessage(request[0], request.AsMemory(1)), cancellationToken).ConfigureAwait(false);
+		SshMessage reply = await ReceiveAsync(cancellationToken).ConfigureAwait(false);
+
+		try
+		{
+			if (SshTransportMessages.ParseServiceAccept([reply.Number, .. reply.Body.Span]) != serviceName)
+			{
+				throw Violation("Another service was accepted.");
+			}
+		}
+		catch (SshException exception)
+		{
+			await EndAsync(exception).ConfigureAwait(false);
+
+			throw Ended();
+		}
+	}
 
 	/// <summary>Waits for the client's service request and accepts it, or disconnects. For the server.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
@@ -242,12 +217,6 @@ public sealed partial class SshTransport : IAsyncDisposable
 	/// Thrown when the connection has ended, also because the service is not provided or not permitted.
 	/// </exception>
 	public ValueTask<string> AcceptServiceAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-	/// <summary>Exchanges the keys again. A call during an exchange joins it.</summary>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="ValueTask"/> that completes when the new keys are in use in both directions.</returns>
-	/// <exception cref="SshDisconnectedException">Thrown when the connection ends first.</exception>
-	public ValueTask RequestKeyExchangeAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
 
 	/// <summary>Sends SSH_MSG_DISCONNECT and closes. Nothing queued is sent after it.</summary>
 	/// <param name="reason">The reason.</param>
@@ -275,8 +244,15 @@ public sealed partial class SshTransport : IAsyncDisposable
 			return;
 		}
 
+		// A debug listener runs on the reading flow, which would wait for itself; that flow then clears its own buffers.
+		bool fromReading = ReadingFlow.Value == this;
 		await DisconnectAsync().ConfigureAwait(false);
-		await _reading.ConfigureAwait(false);
+
+		if (!fromReading)
+		{
+			await _reading.ConfigureAwait(false);
+		}
+
 		await _sending.WaitAsync().ConfigureAwait(false);
 
 		try
@@ -284,15 +260,22 @@ public sealed partial class SshTransport : IAsyncDisposable
 			_writer.Release();
 			_compressor?.Dispose();
 			_compressor = null;
+			DropQueued();
 		}
 		finally
 		{
 			_sending.Release();
 		}
 
-		_reader.Release();
-		_decompressor?.Dispose();
-		_decompressor = null;
+		if (!fromReading)
+		{
+			_reader.Release();
+			_decompressor?.Dispose();
+			_decompressor = null;
+		}
+
+		await _interval.DisposeAsync().ConfigureAwait(false);
+		await _deadline.DisposeAsync().ConfigureAwait(false);
 		KeyExchangeState?.Dispose();
 		_lifetime.Dispose();
 	}
@@ -383,7 +366,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 			await SendKexInitAsync().ConfigureAwait(false);
 		}
 
-		SshPacket packet = await ReadExchangeMessageAsync().ConfigureAwait(false);
+		SshPacket packet = await ReadExchangeMessageAsync(expectsKexInit: true).ConfigureAwait(false);
 
 		if (packet.Payload.Span[0] != SshMessageNumbers.KEXINIT)
 		{
@@ -391,42 +374,5 @@ public sealed partial class SshTransport : IAsyncDisposable
 		}
 
 		await ExchangeKeysAsync(packet).ConfigureAwait(false);
-	}
-
-	/// <summary>Sends a message of the running key exchange method.</summary>
-	internal async ValueTask SendExchangeAsync(byte[] payload)
-	{
-		await _sending.WaitAsync(_lifetime.Token).ConfigureAwait(false);
-
-		try
-		{
-			await WriteAsync(payload).ConfigureAwait(false);
-		}
-		finally
-		{
-			_sending.Release();
-		}
-	}
-
-	/// <summary>Compresses and writes one packet. The caller holds the sending lock.</summary>
-	private async ValueTask WriteAsync(byte[] payload)
-	{
-		ReadOnlyMemory<byte> data = payload;
-
-		if (_compressor is not null)
-		{
-			ArrayBufferWriter<byte> compressed = new();
-			_compressor.Compress(payload, compressed);
-			data = compressed.WrittenMemory;
-		}
-
-		try
-		{
-			await _writer.WriteAsync(data, _lifetime.Token).ConfigureAwait(false);
-		}
-		catch (IOException exception)
-		{
-			throw new SshDisconnectedException("The connection was lost.", exception) { DisconnectReason = SshDisconnectReason.ConnectionLost };
-		}
 	}
 }
