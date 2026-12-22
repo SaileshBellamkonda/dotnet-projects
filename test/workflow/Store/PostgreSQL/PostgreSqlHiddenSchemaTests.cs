@@ -299,8 +299,15 @@ public sealed partial class PostgreSqlHiddenSchemaTests(PostgreSqlContainerFixtu
 			""", ct, partition).ConfigureAwait(true);
 
 		// The scans the planner may pick are limited to index scans, so that the rows the scan of the partition returned say
-		// whether the list read past the entities, whatever statistics the other test classes left behind.
+		// whether the list read past the entities, whatever statistics the other test classes left behind. The partition has a
+		// second index on the same columns and order that holds the hidden and entity rows too (idx_executions_listing). With
+		// the statistics the other classes leave, both cost almost the same and the planner may take that one, which reads and
+		// drops every newer entity row. What the test proves is that the partial index lets the list skip them, so the other
+		// index is marked invalid for this transaction, which the rollback in ExplainAsync undoes, and the planner cannot take it.
 		string plans = await RoutinePlans.ExplainAsync(fixture.DataSource, $"""
+			UPDATE pg_index SET indisvalid = FALSE
+			WHERE indrelid = 'workflow.{partition}'::REGCLASS
+				AND indexrelid IN (SELECT inhrelid FROM pg_inherits WHERE inhparent = 'workflow.idx_executions_listing'::REGCLASS);
 			SET LOCAL enable_seqscan = off;
 			SET LOCAL enable_bitmapscan = off;
 			SELECT * FROM workflow.fn_query_workflows(p_hub => @hub, p_exclude_entities => TRUE, p_sort_descending => TRUE, p_page_size => {pageSize})
@@ -308,7 +315,7 @@ public sealed partial class PostgreSqlHiddenSchemaTests(PostgreSqlContainerFixtu
 
 		RoutinePlans.PlanScan scan = Assert.Single(RoutinePlans.ReadScans(plans), node => node.Table == partition);
 		Assert.True(scan.Rows <= pageSize + 1, $"The scan of {partition} returned {scan.Rows} rows for a page of {pageSize}:{Environment.NewLine}{plans}");
-		Assert.Contains(scan.Index, listingIndexes);
+		Assert.True(listingIndexes.Contains(scan.Index, StringComparer.Ordinal), $"The scan of {partition} used {scan.Index}, not one of the listing indexes ({string.Join(", ", listingIndexes)}):{Environment.NewLine}{plans}");
 	}
 
 	/// <summary>Seeds enough executions, nearly all hidden, that the planner has a reason to prefer one index over another.</summary>
