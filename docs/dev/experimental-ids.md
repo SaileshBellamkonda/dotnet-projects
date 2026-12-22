@@ -22,3 +22,9 @@ gets its id as a compile error until the consumer suppresses that id.
 | GBSSH002 | Strict key exchange | `Ssh.Protocol` |
 | GBSSH003 | Delayed compression | `Ssh.Protocol` |
 | GBSSH004 | AES-GCM draft names | `Ssh.Protocol` |
+| GBSSH005 | Certificates | `Ssh.Certificates` |
+| GBSSH006 | Signature files | `Ssh.Signatures` |
+| GBSSH007 | Host key rotation | `Ssh.HostKeys.Rotation` |
+| GBSSH008 | KEM authentication | `Ssh.Authentication.Kem` |
+| GBSSH009 | Draft algorithms | `Ssh.Algorithms.Experimental` |
+| GBSSH010 | Draft extensions | `Ssh.Extensions.Experimental` |

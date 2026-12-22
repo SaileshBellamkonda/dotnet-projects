@@ -194,6 +194,13 @@
   <Folder Name="/src/ssh/">
     <Project Path="src/ssh/Abstractions/Ssh.Abstractions.csproj" />
     <Project Path="src/ssh/Protocol/Ssh.Protocol.csproj" />
+    <Project Path="src/ssh/Agent/Ssh.Agent.csproj" />
+    <Project Path="src/ssh/PublicKeys/Ssh.PublicKeys.csproj" />
+    <Project Path="src/ssh/Recording/Ssh.Recording.csproj" />
+    <Project Path="src/ssh/Broker/Ssh.Broker.csproj" />
+    <Project Path="src/ssh/Resume/Ssh.Resume.csproj" />
+    <Project Path="src/ssh/Automation/Ssh.Automation.csproj" />
+    <Project Path="src/ssh/Signatures/Ssh.Signatures.csproj" />
   </Folder>
   <Folder Name="/src/ssh/Carriers/">
     <Project Path="src/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.csproj" />
@@ -209,6 +216,9 @@
   <Folder Name="/src/ssh/Server/">
     <Project Path="src/ssh/Server/Ssh.Server.csproj" />
     <Project Path="src/ssh/Server/Abstractions/Ssh.Server.Abstractions.csproj" />
+    <Project Path="src/ssh/Server/Policy/Ssh.Server.Policy.csproj" />
+    <Project Path="src/ssh/Server/Admin/Ssh.Server.Admin.csproj" />
+    <Project Path="src/ssh/Server/Terminal/Ssh.Server.Terminal.csproj" />
   </Folder>
   <Folder Name="/src/ssh/Sftp/">
     <Project Path="src/ssh/Sftp/Abstractions/Ssh.Sftp.Abstractions.csproj" />
@@ -221,6 +231,36 @@
     <Project Path="src/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.csproj" />
     <Project Path="src/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.csproj" />
     <Project Path="src/ssh/Tunnels/X11/Ssh.Tunnels.X11.csproj" />
+  </Folder>
+  <Folder Name="/src/ssh/Authentication/">
+    <Project Path="src/ssh/Authentication/Gssapi/Ssh.Authentication.Gssapi.csproj" />
+    <Project Path="src/ssh/Authentication/Kem/Ssh.Authentication.Kem.csproj" />
+  </Folder>
+  <Folder Name="/src/ssh/Certificates/">
+    <Project Path="src/ssh/Certificates/X509/Ssh.Certificates.X509.csproj" />
+    <Project Path="src/ssh/Certificates/Ssh.Certificates.csproj" />
+  </Folder>
+  <Folder Name="/src/ssh/HostKeys/">
+    <Project Path="src/ssh/HostKeys/Dns/Ssh.HostKeys.Dns.csproj" />
+    <Project Path="src/ssh/HostKeys/Rotation/Ssh.HostKeys.Rotation.csproj" />
+  </Folder>
+  <Folder Name="/src/ssh/Signers/">
+    <Project Path="src/ssh/Signers/CertificateStore/Ssh.Signers.CertificateStore.csproj" />
+    <Project Path="src/ssh/Signers/Pkcs11/Ssh.Signers.Pkcs11.csproj" />
+  </Folder>
+  <Folder Name="/src/ssh/Algorithms/">
+    <Project Path="src/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.csproj" />
+    <Project Path="src/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.csproj" />
+  </Folder>
+  <Folder Name="/src/ssh/Profiles/">
+    <Project Path="src/ssh/Profiles/Cnsa/Ssh.Profiles.Cnsa.csproj" />
+  </Folder>
+  <Folder Name="/src/ssh/Audit/">
+    <Project Path="src/ssh/Audit/Ssh.Audit.csproj" />
+    <Project Path="src/ssh/Audit/Syslog/Ssh.Audit.Syslog.csproj" />
+  </Folder>
+  <Folder Name="/src/ssh/Extensions/">
+    <Project Path="src/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.csproj" />
   </Folder>
   <Folder Name="/benchmark/" />
   <Folder Name="/benchmark/nettiller/">
@@ -453,6 +493,13 @@
     <Project Path="test/ssh/Client/Ssh.Client.Tests.csproj" />
     <Project Path="test/ssh/Server/Ssh.Server.Tests.csproj" />
     <Project Path="test/ssh/TestKit/Ssh.TestKit.csproj" />
+    <Project Path="test/ssh/Agent/Ssh.Agent.Tests.csproj" />
+    <Project Path="test/ssh/PublicKeys/Ssh.PublicKeys.Tests.csproj" />
+    <Project Path="test/ssh/Recording/Ssh.Recording.Tests.csproj" />
+    <Project Path="test/ssh/Broker/Ssh.Broker.Tests.csproj" />
+    <Project Path="test/ssh/Resume/Ssh.Resume.Tests.csproj" />
+    <Project Path="test/ssh/Automation/Ssh.Automation.Tests.csproj" />
+    <Project Path="test/ssh/Signatures/Ssh.Signatures.Tests.csproj" />
   </Folder>
   <Folder Name="/test/ssh/Carriers/">
     <Project Path="test/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.Tests.csproj" />
@@ -471,6 +518,41 @@
     <Project Path="test/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.Tests.csproj" />
     <Project Path="test/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.Tests.csproj" />
     <Project Path="test/ssh/Tunnels/X11/Ssh.Tunnels.X11.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/ssh/Authentication/">
+    <Project Path="test/ssh/Authentication/Gssapi/Ssh.Authentication.Gssapi.Tests.csproj" />
+    <Project Path="test/ssh/Authentication/Kem/Ssh.Authentication.Kem.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/ssh/Certificates/">
+    <Project Path="test/ssh/Certificates/X509/Ssh.Certificates.X509.Tests.csproj" />
+    <Project Path="test/ssh/Certificates/Ssh.Certificates.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/ssh/HostKeys/">
+    <Project Path="test/ssh/HostKeys/Dns/Ssh.HostKeys.Dns.Tests.csproj" />
+    <Project Path="test/ssh/HostKeys/Rotation/Ssh.HostKeys.Rotation.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/ssh/Signers/">
+    <Project Path="test/ssh/Signers/CertificateStore/Ssh.Signers.CertificateStore.Tests.csproj" />
+    <Project Path="test/ssh/Signers/Pkcs11/Ssh.Signers.Pkcs11.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/ssh/Algorithms/">
+    <Project Path="test/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.Tests.csproj" />
+    <Project Path="test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/ssh/Profiles/">
+    <Project Path="test/ssh/Profiles/Cnsa/Ssh.Profiles.Cnsa.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/ssh/Audit/">
+    <Project Path="test/ssh/Audit/Ssh.Audit.Tests.csproj" />
+    <Project Path="test/ssh/Audit/Syslog/Ssh.Audit.Syslog.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/ssh/Server/">
+    <Project Path="test/ssh/Server/Policy/Ssh.Server.Policy.Tests.csproj" />
+    <Project Path="test/ssh/Server/Admin/Ssh.Server.Admin.Tests.csproj" />
+    <Project Path="test/ssh/Server/Terminal/Ssh.Server.Terminal.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/ssh/Extensions/">
+    <Project Path="test/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.Tests.csproj" />
   </Folder>
   <Folder Name="/test/workflow/">
     <Project Path="test/workflow/Workflow.Tests.csproj" />

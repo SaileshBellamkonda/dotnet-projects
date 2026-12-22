@@ -5,13 +5,13 @@
 		<IsPackable>false</IsPackable>
 	</PropertyGroup>
 
-	<!-- Abstractions/ is a project of its own inside this folder. -->
+	<!-- Abstractions/, Admin/, Policy/ and Terminal/ are projects of their own inside this folder. -->
 	<ItemGroup>
-		<Compile Remove="Abstractions\**\*" />
-		<Content Remove="Abstractions\**\*" />
-		<EmbeddedResource Remove="Abstractions\**\*" />
-		<None Remove="Abstractions\**\*" />
-		<Resource Remove="Abstractions\**\*" />
+		<Compile Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<Content Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<None Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<Resource Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
 	</ItemGroup>
 
 	<ItemGroup>

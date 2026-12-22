@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
+	<PropertyGroup>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+
+	<!-- Certificates: specified by Internet-Drafts only, so the whole assembly is experimental. -->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExperimentalAttribute">
+			<_Parameter1>GBSSH005</_Parameter1>
+			<UrlFormat>https://saileshbellamkonda.github.io/dotnet-projects/ssh/certificates.html</UrlFormat>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+	<!-- X509/ is a project of its own inside this folder. -->
+	<ItemGroup>
+		<Compile Remove="X509\**\*" />
+		<Content Remove="X509\**\*" />
+		<EmbeddedResource Remove="X509\**\*" />
+		<None Remove="X509\**\*" />
+		<Resource Remove="X509\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Protocol\Ssh.Protocol.csproj" />
+	</ItemGroup>
+</Project>

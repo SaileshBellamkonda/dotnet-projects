@@ -25,9 +25,33 @@ nothing is implemented and no project is packable.
 | `Ssh.Carriers.WebSocket` | SSH over WebSocket | `Ssh.Abstractions` |
 | `Ssh.Carriers.ProxyProtocol` | the PROXY protocol | `Ssh.Abstractions` |
 | `Ssh.Carriers.CallHome` | SSH call home | `Ssh.Abstractions`, `Ssh.Client.Abstractions` |
+| `Ssh.Agent` | the SSH agent protocol and agent forwarding | `Ssh.Protocol` |
+| `Ssh.Authentication.Gssapi` | GSS-API authentication and key exchange | `Ssh.Protocol` |
+| `Ssh.Certificates.X509` | X.509 certificate keys | `Ssh.Protocol` |
+| `Ssh.PublicKeys` | the publickey subsystem | `Ssh.Protocol` |
+| `Ssh.HostKeys.Dns` | host key checks against DNS SSHFP records | `Ssh.Protocol` |
+| `Ssh.Signers.CertificateStore` | signing with keys in a certificate store | `Ssh.Abstractions` |
+| `Ssh.Signers.Pkcs11` | signing with keys in a PKCS#11 module | `Ssh.Abstractions` |
+| `Ssh.Algorithms.Legacy` | legacy algorithms, off by default | `Ssh.Protocol` |
+| `Ssh.Profiles.Cnsa` | the CNSA compliance profile | `Ssh.Protocol` |
+| `Ssh.Audit` | audit events | `Ssh.Protocol` |
+| `Ssh.Audit.Syslog` | audit export to syslog | `Ssh.Audit` |
+| `Ssh.Recording` | terminal session recording | `Ssh.Protocol` |
+| `Ssh.Server.Policy` | server access policies | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
+| `Ssh.Server.Admin` | live server administration | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
+| `Ssh.Server.Terminal` | shell and command handlers for the server | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
+| `Ssh.Broker` | sharing one connection between processes | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
+| `Ssh.Resume` | keeping a session across a network loss | `Ssh.Protocol` |
+| `Ssh.Automation` | prompt-and-response automation | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
+| `Ssh.Certificates` | draft certificates, experimental | `Ssh.Protocol` |
+| `Ssh.Signatures` | draft signature files, experimental | `Ssh.Protocol` |
+| `Ssh.HostKeys.Rotation` | draft host key rotation, experimental | `Ssh.Protocol` |
+| `Ssh.Authentication.Kem` | draft KEM authentication, experimental | `Ssh.Protocol` |
+| `Ssh.Algorithms.Experimental` | draft algorithms, experimental | `Ssh.Protocol` |
+| `Ssh.Extensions.Experimental` | draft protocol extensions, experimental | `Ssh.Protocol` |
 
-`test/ssh/` holds a test project for `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client`, `Ssh.Server`, the SFTP protocol,
-client and server, each tunnel and each carrier, and the shared test library `Ssh.TestKit`. `Ssh.Protocol` also references the `Microsoft.Extensions` dependency injection and options
+`test/ssh/` holds a test project for every project above that has code or will have it, and the shared test library
+`Ssh.TestKit`; the other `.Abstractions` projects have none. `Ssh.Protocol` also references the `Microsoft.Extensions` dependency injection and options
 abstractions, for the builders. The dependency rules are in [Architecture](../architecture.md#the-ssh-product).
 
 ## Layers

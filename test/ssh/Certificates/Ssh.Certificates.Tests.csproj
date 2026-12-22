@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- X509/ is a project of its own inside this folder. -->
+	<ItemGroup>
+		<Compile Remove="X509\**\*" />
+		<Content Remove="X509\**\*" />
+		<EmbeddedResource Remove="X509\**\*" />
+		<None Remove="X509\**\*" />
+		<Resource Remove="X509\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\ssh\Certificates\Ssh.Certificates.csproj" />
+	</ItemGroup>
+</Project>

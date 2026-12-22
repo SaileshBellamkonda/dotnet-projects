@@ -6,3 +6,15 @@
   href: delayed-compression.md
 - name: AES-GCM draft names
   href: aes-gcm-draft-names.md
+- name: Certificates
+  href: certificates.md
+- name: Signature files
+  href: signature-files.md
+- name: Host key rotation
+  href: host-key-rotation.md
+- name: KEM authentication
+  href: kem-authentication.md
+- name: Draft algorithms
+  href: draft-algorithms.md
+- name: Draft extensions
+  href: draft-extensions.md

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\ssh\Audit\Syslog\Ssh.Audit.Syslog.csproj" />
+	</ItemGroup>
+</Project>
