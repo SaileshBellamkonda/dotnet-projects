@@ -39,6 +39,10 @@ ok remove takes an array item away
 changed document: {"a/b":[2,3],"m~n":{"x":"y"},"copy":{"x":"y"}}
 ok a text without a leading slash is rejected
 == patch
+apply: {"tags":["a","b"],"who":"ann"}
+ok a failed apply names the operation
+diff: [{"op":"remove","path":"/name"},{"op":"add","path":"/who","value":"ann"},{"op":"add","path":"/tags/-","value":"b"}]
+diff applied: {"tags":["a","b"],"who":"ann"}
 == typed results
 == logic extensions
 == result

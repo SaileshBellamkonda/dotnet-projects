@@ -14,5 +14,18 @@ internal static class PatchSteps
 	internal static void Run()
 	{
 		SmokeOutput.Section("patch");
+
+		JsonNode document = JsonNode.Parse("""{"name":"ann","tags":["a"]}""")!;
+		JsonPatch patch = JsonPatch.Parse("""[{"op":"test","path":"/name","value":"ann"},{"op":"add","path":"/tags/-","value":"b"},{"op":"move","from":"/name","path":"/who"}]""");
+		JsonNode? result = patch.Apply(document);
+		SmokeOutput.Fact("apply", result, """{"tags":["a","b"],"who":"ann"}""");
+
+		JsonPatch failing = JsonPatch.Parse("""[{"op":"remove","path":"/tags"},{"op":"remove","path":"/missing"}]""");
+		bool applied = failing.TryApply(document, out _, out JsonPatchException? error);
+		SmokeOutput.Check("a failed apply names the operation", !applied && error?.OperationIndex == 1);
+
+		JsonPatch difference = JsonPatch.CreateDiff(document, result);
+		SmokeOutput.Fact("diff", difference.ToJsonArray(), """[{"op":"remove","path":"/name"},{"op":"add","path":"/who","value":"ann"},{"op":"add","path":"/tags/-","value":"b"}]""");
+		SmokeOutput.Fact("diff applied", difference.Apply(document), """{"tags":["a","b"],"who":"ann"}""");
 	}
 }
