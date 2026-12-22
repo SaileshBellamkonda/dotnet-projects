@@ -63,6 +63,13 @@ internal static partial class SshNameRules
 		new("ecdsa-sha2-nistp256-cert-v01@openssh.com", "draft-ietf-sshm-cert-03"),
 		new("ecdsa-sha2-nistp384-cert-v01@openssh.com", "draft-ietf-sshm-cert-03"),
 		new("ecdsa-sha2-nistp521-cert-v01@openssh.com", "draft-ietf-sshm-cert-03"),
+		new("publickey-kem", "draft-liu-sshm-kem-userauth-00"),
+		new("ssh-mlkem-512-hmac-sha256", "draft-liu-sshm-kem-userauth-00"),
+		new("ssh-mlkem-768-hmac-sha256", "draft-liu-sshm-kem-userauth-00"),
+		new("ssh-mlkem-1024-hmac-sha256", "draft-liu-sshm-kem-userauth-00"),
+		new("ssh-mlkem-512", "draft-liu-sshm-kem-userauth-00"),
+		new("ssh-mlkem-768", "draft-liu-sshm-kem-userauth-00"),
+		new("ssh-mlkem-1024", "draft-liu-sshm-kem-userauth-00"),
 	];
 
 	/// <summary>

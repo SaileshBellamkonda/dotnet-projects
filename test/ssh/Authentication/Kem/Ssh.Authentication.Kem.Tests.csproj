@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
+	<!-- GBSSH008: KEM authentication is experimental, and these are its tests. -->
+	<PropertyGroup>
+		<NoWarn>$(NoWarn);GBSSH008</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\src\ssh\Authentication\Kem\Ssh.Authentication.Kem.csproj" />
+		<ProjectReference Include="..\..\..\..\src\ssh\Client\Ssh.Client.csproj" />
+		<ProjectReference Include="..\..\..\..\src\ssh\Server\Ssh.Server.csproj" />
+		<ProjectReference Include="..\..\TestKit\Ssh.TestKit.csproj" />
 	</ItemGroup>
 </Project>
