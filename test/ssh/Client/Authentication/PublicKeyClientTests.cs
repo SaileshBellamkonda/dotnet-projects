@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Client.Authentication;
 
 /// <summary>What our client sends for the <c>publickey</c> method (RFC 4252 section 7 and RFC 8332).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class PublicKeyClientTests : IDisposable
 {
 	private const string SHA512 = "rsa-sha2-512";
@@ -180,6 +179,65 @@ public sealed class PublicKeyClientTests : IDisposable
 
 		Assert.Equal(SshDisconnectReason.ProtocolError, failure.DisconnectReason);
 		Assert.Empty(signer.Signed);
+		Assert.Single(context.Requests);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUTHCLIENT-005")]
+	public async Task FailingSigner_IsPassedOver_ForTheNextKey()
+	{
+		SignerDouble broken = new() { Failure = new InvalidOperationException("The device is gone.") };
+		SignerDouble working = new();
+		AuthenticationContextDouble context = new(
+			AuthenticationWire.KeyAccepted("ssh-ed25519", broken.PublicKey.Blob),
+			AuthenticationWire.KeyAccepted("ssh-ed25519", working.PublicKey.Blob),
+			AuthenticationWire.Success());
+
+		await new SshPublicKeyAuthenticationMethod(broken, working).AuthenticateAsync(context, Token);
+
+		Assert.Equal(3, context.Requests.Count);
+		Assert.Equal(working.PublicKey.Blob.ToArray(), AuthenticationWire.PublicKey(context.Requests[^1]).Key);
+	}
+
+	// Without a disconnect reason the connection stays up, so the next method can be tried.
+	[Fact]
+	[Trait("Case", "TC-AUTHCLIENT-005")]
+	public async Task OnlySigner_Failing_GivesTheMethodUp_WithoutASignedRequest()
+	{
+		SignerDouble broken = new() { Failure = new InvalidOperationException("The device is gone.") };
+		AuthenticationContextDouble context = new(AuthenticationWire.KeyAccepted("ssh-ed25519", broken.PublicKey.Blob));
+
+		SshException? failure = await context.RunAsync(new SshPublicKeyAuthenticationMethod(broken), Token);
+
+		Assert.IsType<SshAuthenticationException>(failure);
+		Assert.Null(failure.DisconnectReason);
+		Assert.Same(broken.Failure, failure.InnerException);
+		Assert.False(AuthenticationWire.PublicKey(Assert.Single(context.Requests)).IsSigned);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUTHCLIENT-003")]
+	public async Task KeyThatSignsOnlyWithSha1_IsNotOffered()
+	{
+		SignerDouble signer = new("ssh-rsa");
+		AuthenticationContextDouble context = new()
+		{
+			PeerExtensions = new Dictionary<string, ReadOnlyMemory<byte>> { ["server-sig-algs"] = "ssh-rsa"u8.ToArray() },
+		};
+
+		await new SshPublicKeyAuthenticationMethod(signer).AuthenticateAsync(context, Token);
+
+		Assert.Empty(context.Requests);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUTHCLIENT-006")]
+	public async Task NoFurtherKey_IsTried_OnceTheMethodIsNoLongerListed()
+	{
+		AuthenticationContextDouble context = new(AuthenticationWire.Failure("password"));
+
+		await new SshPublicKeyAuthenticationMethod(new SignerDouble(), new SignerDouble()).AuthenticateAsync(context, Token);
+
 		Assert.Single(context.Requests);
 	}
 
