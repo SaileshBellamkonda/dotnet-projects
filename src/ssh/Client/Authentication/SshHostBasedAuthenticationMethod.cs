@@ -3,6 +3,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
+using System.Text;
+
+using GoldBull.Ssh.Protocol.Authentication;
+
 namespace GoldBull.Ssh.Client.Authentication;
 
 /// <summary>
@@ -19,6 +24,12 @@ namespace GoldBull.Ssh.Client.Authentication;
 /// </remarks>
 public sealed class SshHostBasedAuthenticationMethod : ISshClientAuthenticationMethod
 {
+	private const string SERVER_SIGNATURE_ALGORITHMS = "server-sig-algs";
+
+	private readonly ISshSigner _hostKey;
+	private readonly string _clientHostName;
+	private readonly string _clientUserName;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SshHostBasedAuthenticationMethod"/> class.
 	/// </summary>
@@ -27,7 +38,15 @@ public sealed class SshHostBasedAuthenticationMethod : ISshClientAuthenticationM
 	/// <param name="clientUserName">The user on the client's host.</param>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="hostKey"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">Thrown when a name is <see langword="null"/> or blank.</exception>
-	public SshHostBasedAuthenticationMethod(ISshSigner hostKey, string clientHostName, string clientUserName) => throw new NotImplementedException();
+	public SshHostBasedAuthenticationMethod(ISshSigner hostKey, string clientHostName, string clientUserName)
+	{
+		ArgumentNullException.ThrowIfNull(hostKey);
+		ArgumentException.ThrowIfNullOrWhiteSpace(clientHostName);
+		ArgumentException.ThrowIfNullOrWhiteSpace(clientUserName);
+		_hostKey = hostKey;
+		_clientHostName = clientHostName;
+		_clientUserName = clientUserName;
+	}
 
 	/// <inheritdoc/>
 	public string Name => "hostbased";
@@ -47,9 +66,54 @@ public sealed class SshHostBasedAuthenticationMethod : ISshClientAuthenticationM
 	/// <exception cref="SshKeyException">
 	/// Thrown when other users can read the file, or it cannot be read as a key. It names the file and no content.
 	/// </exception>
-	public static ValueTask<ISshPrivateKey> LoadHostKeyAsync(string path, ISshRegistry registry, ReadOnlyMemory<char> passphrase = default, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
+	public static ValueTask<ISshPrivateKey> LoadHostKeyAsync(string path, ISshRegistry registry, ReadOnlyMemory<char> passphrase = default, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrEmpty(path);
+		ArgumentNullException.ThrowIfNull(registry);
+
+		return SshHostKeyFile.ReadAsync(path, registry, passphrase, cancellationToken);
+	}
 
 	/// <inheritdoc/>
-	public ValueTask AuthenticateAsync(ISshClientAuthenticationContext context, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	/// <exception cref="SshAuthenticationException">Thrown when the host key cannot sign.</exception>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A signer is a plug-in; the next method is tried when it cannot sign.")]
+	public async ValueTask AuthenticateAsync(ISshClientAuthenticationContext context, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+		string[]? accepted = context.PeerExtensions.TryGetValue(SERVER_SIGNATURE_ALGORITHMS, out ReadOnlyMemory<byte> value)
+			? Encoding.ASCII.GetString(value.Span).Split(',')
+			: null;
+
+		if (SshSignatureAlgorithms.Choose(_hostKey.Algorithms, accepted) is not string algorithm)
+		{
+			return;
+		}
+
+		SshHostBasedFields fields = new()
+		{
+			Algorithm = algorithm,
+			HostKey = _hostKey.PublicKey.Blob,
+			ClientHostName = _clientHostName,
+			ClientUserName = _clientUserName,
+		};
+		byte[] data = SshAuthenticationFields.HostBasedSignedData(context.SessionId.Span, context.UserName, context.ServiceName, fields);
+		ReadOnlyMemory<byte> signature;
+
+		try
+		{
+			signature = await _hostKey.SignAsync(algorithm, data, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+		{
+			throw new SshAuthenticationException("The host key could not sign.", exception);
+		}
+
+		await context.SendRequestAsync(SshAuthenticationFields.HostBased(fields with { Signature = signature }), cancellationToken).ConfigureAwait(false);
+		SshAuthenticationReply reply = await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+
+		if (reply.Status == SshAuthenticationStatus.MethodMessage)
+		{
+			throw new SshException("The server answered a host-based request with a message of a method.") { DisconnectReason = SshDisconnectReason.ProtocolError };
+		}
+	}
 }

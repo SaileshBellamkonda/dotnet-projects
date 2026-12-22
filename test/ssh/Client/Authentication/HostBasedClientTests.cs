@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Security.Cryptography;
 
 using GoldBull.Ssh.Client.Doubles;
 
@@ -13,7 +14,6 @@ namespace GoldBull.Ssh.Client.Authentication;
 
 /// <summary>What our client sends for the <c>hostbased</c> method (RFC 4252 section 9).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class HostBasedClientTests : IDisposable
 {
 	private const string CLIENT_HOST = "client.example";
@@ -77,6 +77,8 @@ public sealed class HostBasedClientTests : IDisposable
 			ValueTask<ISshPrivateKey> load = SshHostBasedAuthenticationMethod.LoadHostKeyAsync(path, registry, cancellationToken: Token);
 			SshKeyException failure = await Assert.ThrowsAsync<SshKeyException>(() => load.AsTask());
 
+			// The content is no key either, so the reason shows that the permissions stopped it before it was read.
+			Assert.Equal(SshKeyFailure.UnsafePermissions, failure.Failure);
 			Assert.Contains(path, failure.Message, StringComparison.Ordinal);
 			Assert.DoesNotContain(CONTENT, failure.ToString(), StringComparison.Ordinal);
 		}
@@ -102,6 +104,47 @@ public sealed class HostBasedClientTests : IDisposable
 		reader.ReadString();
 		reader.ReadString();
 		Assert.Equal(Assert.Single(hostKey.Signed).Signature, reader.ReadString().ToArray());
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUTHCLIENT-032")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]
+	public async Task HostKeyFileOfItsOwnerAlone_IsRead()
+	{
+		ServiceCollection services = new();
+		services.AddSsh();
+		await using ServiceProvider provider = services.BuildServiceProvider();
+		ISshRegistry registry = provider.GetRequiredService<ISshRegistry>();
+		using SshEcdsaPrivateKey key = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
+		string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+
+		try
+		{
+			await SshPrivateKeyFile.WriteFileAsync(path, key, new SshPrivateKeyWriteOptions { Unencrypted = true }, Token);
+
+			using ISshPrivateKey read = await SshHostBasedAuthenticationMethod.LoadHostKeyAsync(path, registry, cancellationToken: Token);
+
+			Assert.Equal(key.PublicKey.Blob.ToArray(), read.PublicKey.Blob.ToArray());
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUTHCLIENT-032")]
+	public async Task HostKeyFileThatIsNotThere_FailsWithItsPath()
+	{
+		ServiceCollection services = new();
+		services.AddSsh();
+		await using ServiceProvider provider = services.BuildServiceProvider();
+		string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+
+		SshKeyException failure = await Assert.ThrowsAsync<SshKeyException>(() =>
+			SshHostBasedAuthenticationMethod.LoadHostKeyAsync(path, provider.GetRequiredService<ISshRegistry>(), cancellationToken: Token).AsTask());
+
+		Assert.Contains(path, failure.Message, StringComparison.Ordinal);
 	}
 
 	public void Dispose() => _timeout.Dispose();

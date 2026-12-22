@@ -74,7 +74,7 @@ public sealed class SshPublicKeyAuthenticationMethod : ISshClientAuthenticationM
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
-			if (Choose(signer.Algorithms, accepted) is not string algorithm)
+			if (SshSignatureAlgorithms.Choose(signer.Algorithms, accepted) is not string algorithm)
 			{
 				continue;
 			}
@@ -153,19 +153,6 @@ public sealed class SshPublicKeyAuthenticationMethod : ISshClientAuthenticationM
 		{
 			throw Violation("The server accepted another key than the one asked about.");
 		}
-	}
-
-	/// <summary>
-	/// Picks the algorithm to sign with: the first of the signer's that the server lists, else the signer's first, and
-	/// the SHA-512 name of RSA before the SHA-256 one.
-	/// </summary>
-	private static string? Choose(IReadOnlyList<string> offered, string[]? accepted)
-	{
-		string[] usable = [.. offered.Where(static name => name != SshPublicKeyAlgorithmNames.SSH_RSA_KEY_TYPE)];
-		bool hasSha512 = usable.Contains(SshPublicKeyAlgorithmNames.RSA_SHA2_512);
-		string[] ordered = [.. usable.OrderBy(name => hasSha512 && name == SshPublicKeyAlgorithmNames.RSA_SHA2_256 ? 1 : 0)];
-
-		return (accepted is null ? null : ordered.FirstOrDefault(accepted.Contains)) ?? ordered.FirstOrDefault();
 	}
 
 	private static SshException Violation(string message) => new(message) { DisconnectReason = SshDisconnectReason.ProtocolError };
