@@ -1,0 +1,33 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Ssh.Tunnels.Tcp;
+
+/// <summary>
+/// The verb that adds TCP forwarding to a client or a server.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Specification: RFC 4254 section 7.
+/// </para>
+/// </remarks>
+public static class SshTcpForwardingBuilderExtensions
+{
+	/// <summary>Adds the TCP forwarding protocol, connector and listener factory.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="configure">Changes the settings; <see langword="null"/> keeps the defaults.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when the scope or the owner is <see langword="null"/>, or the owner is blank.</exception>
+	/// <remarks>
+	/// <para>
+	/// A server then serves <c>direct-tcpip</c> and <c>tcpip-forward</c> as far as its forwarding policies allow, and
+	/// without a policy it refuses both. A client accepts <c>forwarded-tcpip</c> channels for the forwardings its
+	/// application asked for, and refuses <c>direct-tcpip</c> and <c>tcpip-forward</c> from the server. Each of the
+	/// three parts can be replaced on its own with the verbs of forwarding.
+	/// </para>
+	/// </remarks>
+	public static ISshForwardingBuilder AddTcpForwarding(this ISshForwardingBuilder scope, string owner, Action<SshTcpForwardingOptions>? configure = null) => throw new NotImplementedException();
+}
