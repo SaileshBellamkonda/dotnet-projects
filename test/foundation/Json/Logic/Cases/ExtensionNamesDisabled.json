@@ -1,0 +1,30 @@
+[
+  {
+    "description": "val is unknown to the default engine",
+    "rule": {"val":"a"},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision: without the switch the engine knows the jsonlogic.com operators only."
+  },
+  {
+    "description": "exists is unknown to the default engine",
+    "rule": {"exists":"a"},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision: without the switch the engine knows the jsonlogic.com operators only."
+  },
+  {
+    "description": "try is unknown to the default engine",
+    "rule": {"try":[1,2]},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision: without the switch the engine knows the jsonlogic.com operators only."
+  },
+  {
+    "description": "throw is unknown to the default engine",
+    "rule": {"throw":"x"},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision: without the switch the engine knows the jsonlogic.com operators only."
+  }
+]

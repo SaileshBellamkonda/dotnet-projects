@@ -19,8 +19,22 @@ internal static class LogicErrors
 		=> exception is ArgumentException or InvalidOperationException or FormatException or OverflowException
 			or JsonException or InsufficientExecutionStackException;
 
+	/// <summary>
+	/// Creates the exception for a limit of the engine that was reached.
+	/// </summary>
+	/// <param name="message">Which limit was reached.</param>
+	/// <returns>The exception, which <c>try</c> does not handle.</returns>
+	public static JsonLogicException Limit(string message)
+		=> new(message) { IsLimit = true };
+
+	// A stack that runs out is a limit too; it is the one that does not start as a JsonLogicException.
 	public static JsonLogicException Wrap(Exception exception, string? name = null, string? path = null)
-		=> new($"The rule could not be processed. {exception.Message}", exception) { Operator = name, Path = path };
+		=> new($"The rule could not be processed. {exception.Message}", exception)
+		{
+			Operator = name,
+			Path = path,
+			IsLimit = exception is InsufficientExecutionStackException,
+		};
 
 	/// <summary>
 	/// Adds the operation that failed to an exception that does not name its place yet.
@@ -28,9 +42,9 @@ internal static class LogicErrors
 	/// <param name="exception">The exception.</param>
 	/// <param name="name">The operator name.</param>
 	/// <param name="path">The JSON Pointer of the operation.</param>
-	/// <returns>A copy with the same message and cause.</returns>
+	/// <returns>A copy with the same message, cause, thrown value and limit mark.</returns>
 	public static JsonLogicException Locate(JsonLogicException exception, string name, string path)
 		=> exception.InnerException is { } cause
-			? new(exception.Message, cause) { Operator = name, Path = path }
-			: new(exception.Message) { Operator = name, Path = path };
+			? new(exception.Message, cause) { Operator = name, Path = path, Thrown = exception.Thrown, IsLimit = exception.IsLimit }
+			: new(exception.Message) { Operator = name, Path = path, Thrown = exception.Thrown, IsLimit = exception.IsLimit };
 }

@@ -29,12 +29,17 @@ public sealed class JsonLogicEngine : IJsonLogicEngine
 	/// <param name="operators">The custom operators, or <see langword="null"/> for none.</param>
 	/// <param name="options">The limits and the log delegate, or <see langword="null"/> for the defaults.</param>
 	/// <exception cref="ArgumentException">
-	/// Thrown when a custom operator name or alias is empty, is used twice, or is the name or alias of a built-in operator.
+	/// Thrown when a custom operator name or alias is empty, is used twice, or is the name or alias of a built-in operator, or
+	/// of an extension operator when <see cref="JsonLogicEngineOptions.EnableExtensions"/> is set.
 	/// </exception>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when a limit of <paramref name="options"/> is below one.</exception>
 	public JsonLogicEngine(IEnumerable<IJsonLogicOperator>? operators = null, JsonLogicEngineOptions? options = null)
 	{
-		_operators = CustomOperators.Join(operators);
 		_options = options ?? new();
+		ArgumentOutOfRangeException.ThrowIfLessThan(_options.MaxDepth, 1, nameof(options));
+		ArgumentOutOfRangeException.ThrowIfLessThan(_options.MaxNodes, 1, nameof(options));
+		ArgumentOutOfRangeException.ThrowIfLessThan(_options.MaxWork, 1, nameof(options));
+		_operators = CustomOperators.Join(LogicOperators.BuiltIns, _options.EnableExtensions ? ExtensionOperators.Table : null, operators);
 	}
 
 	internal RegexCache Regexes => _regexes;

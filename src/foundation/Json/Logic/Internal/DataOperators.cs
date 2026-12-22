@@ -86,7 +86,7 @@ internal static class DataOperators
 		return true;
 	}
 
-	private static bool TryStep(LogicValue current, string segment, out LogicValue next)
+	internal static bool TryStep(LogicValue current, string segment, out LogicValue next)
 	{
 		next = default;
 		switch (current.Kind)
