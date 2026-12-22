@@ -198,11 +198,20 @@ internal static partial class WorkflowEndpoints
 				.GetWorkflowStateAsync(instanceId, executionId: null, cancellationToken)
 				.ConfigureAwait(false);
 
+			// A name the caller may not see reads as no instance at all: the same 404, with nothing to tell them apart.
+			if (snapshot is not null
+				&& await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is { } patterns
+				&& !WorkflowNamePatterns.IsExecutionAllowed(patterns, snapshot.Name, snapshot.Instance.InstanceId))
+			{
+				return TypedResults.NotFound();
+			}
+
 			return snapshot is null
 				? TypedResults.NotFound()
 				: TypedResults.Ok(WorkflowInstanceResponse.From(snapshot));
 		})
 		.WithName("GetWorkflow")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.WithSummary("Reads a workflow instance's current execution.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_READ);
 
@@ -221,11 +230,17 @@ internal static partial class WorkflowEndpoints
 				.GetAllExecutionStatesAsync(instanceId, cancellationToken)
 				.ConfigureAwait(false);
 
+			if (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is { } patterns)
+			{
+				executions = [.. executions.Where(execution => WorkflowNamePatterns.IsExecutionAllowed(patterns, execution.Name, execution.Instance.InstanceId))];
+			}
+
 			return executions.Count == 0
 				? TypedResults.NotFound()
 				: TypedResults.Ok<IReadOnlyList<WorkflowInstanceResponse>>([.. executions.Select(WorkflowInstanceResponse.From)]);
 		})
 		.WithName("ListWorkflowExecutions")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.WithSummary("Lists every execution generation of a workflow instance.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_READ);
 

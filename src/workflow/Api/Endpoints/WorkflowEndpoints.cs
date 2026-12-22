@@ -372,6 +372,18 @@ internal static partial class WorkflowEndpoints
 			: (false, null);
 	}
 
+	/// <summary>Reads the name patterns of a caller that is restricted to some names.</summary>
+	/// <returns>A task completing with the patterns, or <see langword="null"/> for an unrestricted caller.</returns>
+	/// <remarks>
+	/// For a read by id, which the store has no pattern for: the handler checks the names of what the store returns, so
+	/// the store needs no marker.
+	/// </remarks>
+	private static async Task<IReadOnlyList<string>?> GetRestrictedPatternsAsync(this HttpContext context, string taskHub, CancellationToken cancellationToken)
+	{
+		IReadOnlyList<string> patterns = await WorkflowNameAccess.GetPatternsAsync(context, taskHub, cancellationToken).ConfigureAwait(false);
+		return WorkflowNamePatterns.IsUnrestricted(patterns) ? null : patterns;
+	}
+
 	private static bool HubExists(this HttpContext context, string taskHub)
 		=> context.RequestServices.GetKeyedService<IWorkflowStore>(taskHub) is not null;
 
