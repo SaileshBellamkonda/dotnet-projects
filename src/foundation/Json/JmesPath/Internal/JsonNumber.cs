@@ -132,6 +132,20 @@ internal static class JsonNumber
 	}
 
 	/// <summary>
+	/// Writes a number so that two of them give the same text exactly when <see cref="Compare"/> finds them equal.
+	/// </summary>
+	/// <param name="number">A JSON number.</param>
+	/// <returns>A key, which is not itself a number.</returns>
+	/// <exception cref="JmesPathException">Thrown when the exponent is too large.</exception>
+	public static string Key(string number)
+	{
+		Parts parts = Split(number);
+		return parts.Sign == 0
+			? "0"
+			: string.Create(CultureInfo.InvariantCulture, $"{(parts.Sign < 0 ? "-" : "+")}{parts.Digits}@{parts.Scale}");
+	}
+
+	/// <summary>
 	/// Takes a number apart without computing with it.
 	/// </summary>
 	/// <param name="number">A JSON number.</param>

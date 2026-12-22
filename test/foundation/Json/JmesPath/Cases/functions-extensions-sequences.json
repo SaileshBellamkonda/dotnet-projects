@@ -1,0 +1,209 @@
+[
+	{
+		"description": "unique(mix)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique(mix)",
+		"result": "[1,\"1\",true,null,\"a\",[1,2],[2,1],{\"x\":1,\"y\":2},{\"x\":1},10,0]",
+		"source": "repository decision"
+	},
+	{
+		"description": "unique(five)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique(five)",
+		"result": "[1,2,3,4,5]",
+		"source": "repository decision"
+	},
+	{
+		"description": "unique(none)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique(none)",
+		"result": "[]",
+		"source": "repository decision"
+	},
+	{
+		"description": "unique(`[1e0,1,-0,0,0.0]`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique(`[1e0,1,-0,0,0.0]`)",
+		"result": "[1e0,-0]",
+		"source": "repository decision"
+	},
+	{
+		"description": "unique(`[12345678901234567890,12345678901234567891]`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique(`[12345678901234567890,12345678901234567891]`)",
+		"result": "[12345678901234567890,12345678901234567891]",
+		"source": "repository decision"
+	},
+	{
+		"description": "unique(`[[\"a\",\"b\"],[\"a\\\",\\\"b\"],[],{},\"\",[\"\"]]`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique(`[[\"a\",\"b\"],[\"a\\\",\\\"b\"],[],{},\"\",[\"\"]]`)",
+		"result": "[[\"a\",\"b\"],[\"a\\\",\\\"b\"],[],{},\"\",[\"\"]]",
+		"source": "repository decision"
+	},
+	{
+		"description": "unique(`[{\"a\":\"b\"},{\"a\":\"b\",\"c\":1},{\"c\":1,\"a\":\"b\"}]`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique(`[{\"a\":\"b\"},{\"a\":\"b\",\"c\":1},{\"c\":1,\"a\":\"b\"}]`)",
+		"result": "[{\"a\":\"b\"},{\"a\":\"b\",\"c\":1}]",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(five, `2`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(five, `2`)",
+		"result": "[[1,2],[3,4],[5]]",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(five, `5`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(five, `5`)",
+		"result": "[[1,2,3,4,5]]",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(five, `1`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(five, `1`)",
+		"result": "[[1],[2],[3],[4],[5]]",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(five, `7`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(five, `7`)",
+		"result": "[[1,2,3,4,5]]",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(five, `1e300`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(five, `1e300`)",
+		"result": "[[1,2,3,4,5]]",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(five, `2.0`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(five, `2.0`)",
+		"result": "[[1,2],[3,4],[5]]",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(none, `3`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(none, `3`)",
+		"result": "[]",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(five, `0`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(five, `0`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(five, `-1`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(five, `-1`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(five, `1.5`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(five, `1.5`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(none, `0`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(none, `0`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(five, s)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(five, s)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(o, `1`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(o, `1`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(s, `1`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(s, `1`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(five)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(five)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	},
+	{
+		"description": "chunk(five, `1`, `1`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "chunk(five, `1`, `1`)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	},
+	{
+		"description": "unique(o)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique(o)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "unique(s)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique(s)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "unique(`null`)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique(`null`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "unique(&a)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique(&a)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "unique()",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	},
+	{
+		"description": "unique(five, five)",
+		"document": "{\"mix\":[1,\"1\",1.0,true,null,\"a\",[1,2],[1.0,2],[2,1],{\"x\":1,\"y\":2},{\"y\":2,\"x\":1},{\"x\":1},null,true,\"a\",10,10.0,0],\"five\":[1,2,3,4,5],\"none\":[],\"o\":{\"a\":1},\"s\":\"ab\"}",
+		"expression": "unique(five, five)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	}
+]

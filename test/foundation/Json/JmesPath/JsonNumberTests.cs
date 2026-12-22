@@ -94,4 +94,22 @@ public sealed class JsonNumberTests
 	{
 		Assert.Equal(expected, JsonNumber.Format(number));
 	}
+
+	/// <summary>Numbers have one key exactly when they compare as equal.</summary>
+	[Theory]
+	[InlineData("1", "1.0", true)]
+	[InlineData("1", "1e0", true)]
+	[InlineData("100", "1E+2", true)]
+	[InlineData("0", "-0", true)]
+	[InlineData("0.0", "0e5", true)]
+	[InlineData("-1.50", "-15e-1", true)]
+	[InlineData("1", "-1", false)]
+	[InlineData("1", "10", false)]
+	[InlineData("0.1", "1", false)]
+	[InlineData("12345678901234567890", "12345678901234567891", false)]
+	public void Key_ShouldBeTheSameExactlyForEqualNumbers(string left, string right, bool equal)
+	{
+		Assert.Equal(equal, JsonNumber.Compare(left, right) == 0);
+		Assert.Equal(equal, JsonNumber.Key(left) == JsonNumber.Key(right));
+	}
 }

@@ -1,0 +1,217 @@
+[
+	{
+		"description": "pick(o, `[\"a\",\"c\"]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(o, `[\"a\",\"c\"]`)",
+		"result": "{\"c\":3,\"a\":1}",
+		"source": "repository decision"
+	},
+	{
+		"description": "pick(o, keys)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(o, keys)",
+		"result": "{\"c\":3,\"a\":1}",
+		"source": "repository decision"
+	},
+	{
+		"description": "pick(o, `[\"n\",\"zz\",\"a\",\"a\"]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(o, `[\"n\",\"zz\",\"a\",\"a\"]`)",
+		"result": "{\"a\":1,\"n\":null}",
+		"source": "repository decision"
+	},
+	{
+		"description": "pick(o, `[]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(o, `[]`)",
+		"result": "{}",
+		"source": "repository decision"
+	},
+	{
+		"description": "pick(o, `[\"A\"]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(o, `[\"A\"]`)",
+		"result": "{}",
+		"source": "repository decision"
+	},
+	{
+		"description": "pick(`{}`, keys)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(`{}`, keys)",
+		"result": "{}",
+		"source": "repository decision"
+	},
+	{
+		"description": "omit(o, `[\"a\",\"c\"]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "omit(o, `[\"a\",\"c\"]`)",
+		"result": "{\"b\":{\"d\":[1]},\"n\":null}",
+		"source": "repository decision"
+	},
+	{
+		"description": "omit(o, `[\"b\",\"zz\",\"b\"]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "omit(o, `[\"b\",\"zz\",\"b\"]`)",
+		"result": "{\"c\":3,\"a\":1,\"n\":null}",
+		"source": "repository decision"
+	},
+	{
+		"description": "omit(o, `[]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "omit(o, `[]`)",
+		"result": "{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null}",
+		"source": "repository decision"
+	},
+	{
+		"description": "omit(o, `[\"A\"]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "omit(o, `[\"A\"]`)",
+		"result": "{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null}",
+		"source": "repository decision"
+	},
+	{
+		"description": "flatten_deep(deep)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "flatten_deep(deep)",
+		"result": "[1,2,3,4,5,{\"k\":[[6]]},null,\"x\"]",
+		"source": "repository decision"
+	},
+	{
+		"description": "flatten_deep(a)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "flatten_deep(a)",
+		"result": "[1]",
+		"source": "repository decision"
+	},
+	{
+		"description": "flatten_deep(`[]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "flatten_deep(`[]`)",
+		"result": "[]",
+		"source": "repository decision"
+	},
+	{
+		"description": "flatten_deep(`[[[],[[]]]]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "flatten_deep(`[[[],[[]]]]`)",
+		"result": "[]",
+		"source": "repository decision"
+	},
+	{
+		"description": "pick(a, keys)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(a, keys)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "pick(o, s)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(o, s)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "pick(o, `[\"a\",1]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(o, `[\"a\",1]`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "pick(o, `[null]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(o, `[null]`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "pick(`null`, keys)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(`null`, keys)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "pick(o)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(o)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	},
+	{
+		"description": "pick(o, keys, keys)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "pick(o, keys, keys)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	},
+	{
+		"description": "omit(s, keys)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "omit(s, keys)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "omit(o, o)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "omit(o, o)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "omit(o, `[[\"a\"]]`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "omit(o, `[[\"a\"]]`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "omit(o)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "omit(o)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	},
+	{
+		"description": "flatten_deep(o)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "flatten_deep(o)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "flatten_deep(s)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "flatten_deep(s)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "flatten_deep(`null`)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "flatten_deep(`null`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "flatten_deep()",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "flatten_deep()",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	},
+	{
+		"description": "flatten_deep(a, a)",
+		"document": "{\"o\":{\"c\":3,\"a\":1,\"b\":{\"d\":[1]},\"n\":null},\"keys\":[\"a\",\"c\"],\"deep\":[1,[2,[3,[4,[]]],5],{\"k\":[[6]]},null,[[]],\"x\"],\"a\":[1],\"s\":\"a\"}",
+		"expression": "flatten_deep(a, a)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	}
+]
