@@ -33,10 +33,19 @@ public sealed class HttpWorkflowStoreNameFilteringTests
 			typeof(HttpWorkflowStoreNameFilteringTests).Assembly,
 		];
 
+		// The API tests declare two doubles that filter on purpose, so that the name handling of the routes can be proved
+		// against a store that promises it. They are named here, so any other type that declares the marker still fails.
+		string[] intentionalDoubles =
+		[
+			"GoldBull.Workflow.Api.NameFilteringWorkflowStore",
+			"GoldBull.Workflow.Api.NameFilteringApprovalWorkflowStore",
+		];
+
 		string[] declaring = [.. assemblies
 			.SelectMany(static assembly => assembly.GetTypes())
 			.Where(static type => type != typeof(IWorkflowNameFilteringStore) && typeof(IWorkflowNameFilteringStore).IsAssignableFrom(type))
-			.Select(static type => type.FullName!)];
+			.Select(static type => type.FullName!)
+			.Where(name => !intentionalDoubles.Contains(name))];
 
 		Assert.Empty(declaring);
 	}
