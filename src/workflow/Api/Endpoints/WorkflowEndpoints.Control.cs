@@ -78,13 +78,19 @@ internal static partial class WorkflowEndpoints
 			// For a restricted caller it may only replace an instance the caller may see, so a hidden one counts as taken and
 			// is left alone. Without it the store replaces nothing, and a taken id answers as taken whoever holds it. The
 			// read and the create are two steps: see the report for what remains between them.
-			if (patterns is not null
-				&& request.ReuseIfStatus is not null
-				&& (context.ResolveState(taskHub) is not { } existing
-					|| await existing.GetWorkflowStateAsync(instanceId, executionId: null, cancellationToken).ConfigureAwait(false) is { } current
-						&& !WorkflowNamePatterns.IsExecutionAllowed(patterns, current.Name, current.Instance.InstanceId)))
+			if (patterns is not null && request.ReuseIfStatus is not null)
 			{
-				return InstanceIdTaken(request.InstanceId);
+				// A store that cannot say what the id holds cannot be asked to replace it for a restricted caller.
+				if (context.ResolveState(taskHub) is not { } existing)
+				{
+					return NameFilteringUnavailable();
+				}
+
+				if (await existing.GetWorkflowStateAsync(instanceId, executionId: null, cancellationToken).ConfigureAwait(false) is { } current
+					&& !WorkflowNamePatterns.IsExecutionAllowed(patterns, current.Name, current.Instance.InstanceId))
+				{
+					return InstanceIdTaken(request.InstanceId);
+				}
 			}
 			StartWorkflowOptions? options = request.Tags is not null || request.StartAt is not null || request.ReuseIfStatus is not null || request.IsHidden
 				? new StartWorkflowOptions { Tags = request.Tags, StartAt = request.StartAt, ReuseIfStatus = request.ReuseIfStatus, IsHidden = request.IsHidden }
@@ -118,7 +124,7 @@ internal static partial class WorkflowEndpoints
 		.WithSummary("Starts a workflow instance.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CREATE);
 
-		group.MapPost("/workflows/{instanceId}/terminate", static async Task<Results<Accepted, NotFound>> (
+		group.MapPost("/workflows/{instanceId}/terminate", static async Task<Results<Accepted, NotFound, ProblemHttpResult>> (
 			HttpContext context,
 			string taskHub,
 			string instanceId,
@@ -128,6 +134,11 @@ internal static partial class WorkflowEndpoints
 			if (context.ResolveClient(taskHub) is not { } client || StoreCannotHold(instanceId))
 			{
 				return TypedResults.NotFound();
+			}
+
+			if (await RefuseControlAsync(context, taskHub, instanceId, cancellationToken).ConfigureAwait(false) is { } refused)
+			{
+				return refused;
 			}
 
 			await client.TerminateAsync(instanceId, request?.Reason ?? string.Empty, cancellationToken).ConfigureAwait(false);
@@ -137,10 +148,11 @@ internal static partial class WorkflowEndpoints
 			return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
 		})
 		.WithName("TerminateWorkflow")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.WithSummary("Requests termination of a workflow instance.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CONTROL);
 
-		group.MapPost("/workflows/{instanceId}/rewind", static async Task<Results<Accepted, NotFound>> (
+		group.MapPost("/workflows/{instanceId}/rewind", static async Task<Results<Accepted, NotFound, ProblemHttpResult>> (
 			HttpContext context,
 			string taskHub,
 			string instanceId,
@@ -152,10 +164,16 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.NotFound();
 			}
 
+			if (await RefuseControlAsync(context, taskHub, instanceId, cancellationToken).ConfigureAwait(false) is { } refused)
+			{
+				return refused;
+			}
+
 			await client.RewindAsync(instanceId, request?.Reason ?? string.Empty, cancellationToken).ConfigureAwait(false);
 			return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
 		})
 		.WithName("RewindWorkflow")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.WithSummary("Rewinds a failed workflow instance so it can be retried.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CONTROL);
 
@@ -194,12 +212,20 @@ internal static partial class WorkflowEndpoints
 					statusCode: StatusCodes.Status409Conflict);
 			}
 
+			// After the entity refusal, which depends on the shape of the id and not on what is stored: it says nothing of a
+			// hidden entity that any other entity-shaped id would not.
+			if (await RefuseControlAsync(context, taskHub, instanceId, cancellationToken).ConfigureAwait(false) is { } refused)
+			{
+				return refused;
+			}
+
 			// The payload goes through as text, not as a deserialized object: the client serializes whatever it is
 			// given, so handing it a JsonElement would re-encode the caller's bytes on the way past.
 			await client.RaiseEventAsync(instanceId, eventName, new PreSerializedPayload(PayloadPassthrough.ToStoredText(input)), cancellationToken).ConfigureAwait(false);
 			return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
 		})
 		.WithName("RaiseWorkflowEvent")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict])
 		.WithSummary("Raises an external event into a workflow instance.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_RAISE_EVENT);
@@ -318,6 +344,41 @@ internal static partial class WorkflowEndpoints
 		group.MapWorkflowRerun();
 	}
 
+	/// <summary>Decides whether a restricted caller may control an instance, before the control message is sent.</summary>
+	/// <returns>
+	/// A task completing with <see langword="null"/> to go on; otherwise the answer: <c>404</c> for an instance that is
+	/// hidden or missing, as one answer so the two cannot be told apart, or <c>403</c> when the hub cannot say what the
+	/// instance is called.
+	/// </returns>
+	/// <remarks>
+	/// An unrestricted caller is never asked anything, so it keeps the answer of the engine, which accepts a message
+	/// for an id that holds nothing; a restricted caller gets <c>404</c> for a missing id too. The check and the message
+	/// are two steps: see the report for what the store does when the id changes hands between them.
+	/// </remarks>
+	private static async Task<Results<Accepted, NotFound, ProblemHttpResult>?> RefuseControlAsync(
+		HttpContext context,
+		string taskHub,
+		string instanceId,
+		CancellationToken cancellationToken)
+	{
+		if (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is not { } patterns)
+		{
+			return null;
+		}
+
+		if (context.ResolveState(taskHub) is not { } state)
+		{
+			return NameFilteringUnavailable();
+		}
+
+		if (await IsExecutionVisibleAsync(state, patterns, instanceId, executionId: null, cancellationToken).ConfigureAwait(false))
+		{
+			return null;
+		}
+
+		return TypedResults.NotFound();
+	}
+
 	/// <summary>Maps a control operation that queues a message and reports acceptance.</summary>
 	/// <remarks>202 rather than 200 throughout: every one of these is a queued message, and 200 would tell a
 	/// caller the instance has acted when it may still be mid-turn.</remarks>
@@ -328,7 +389,7 @@ internal static partial class WorkflowEndpoints
 		string summary,
 		string policy,
 		Func<IWorkflowClient, string, string, CancellationToken, Task> operation)
-		=> group.MapPost(pattern, async Task<Results<Accepted, NotFound>> (
+		=> group.MapPost(pattern, async Task<Results<Accepted, NotFound, ProblemHttpResult>> (
 				HttpContext context,
 				string taskHub,
 				string instanceId,
@@ -340,10 +401,16 @@ internal static partial class WorkflowEndpoints
 					return TypedResults.NotFound();
 				}
 
+				if (await RefuseControlAsync(context, taskHub, instanceId, cancellationToken).ConfigureAwait(false) is { } refused)
+				{
+					return refused;
+				}
+
 				await operation(client, instanceId, request?.Reason ?? string.Empty, cancellationToken).ConfigureAwait(false);
 				return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
 			})
 			.WithName(name)
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.WithSummary(summary)
 			.RequireAuthorization(policy);
 }
