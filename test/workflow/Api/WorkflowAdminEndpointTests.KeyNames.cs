@@ -97,6 +97,24 @@ public sealed partial class WorkflowAdminEndpointTests
 	}
 
 	[Theory]
+	[InlineData("""{"name":"k","scopes":"workflows.read","workflowNames":["*","Orders*"]}""")]
+	[InlineData("""{"name":"k","scopes":"workflows.read","workflowNames":["Orders*","*"]}""")]
+	[InlineData("""{"name":"k","scopes":"workflows.read","workflowNames":["*","*"]}""")]
+	[InlineData("""{"name":"k","scopes":"workflow.store","workflowNames":["*","Orders*"]}""")]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task CreateApiKey_AListMixingStarWithOtherNames_Is400WithTheReason_AndTheStoreIsNotAskedToCreate(string json)
+	{
+		FakeRecordingNamedApiKeyStore store = new();
+
+		(HttpResponseMessage response, _) = await CreateKeyAsync(store, json).ConfigureAwait(true);
+		using HttpResponseMessage disposable = response;
+
+		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+		Assert.Contains("contains *", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken).ConfigureAwait(true), StringComparison.Ordinal);
+		Assert.Empty(store.Creations);
+	}
+
+	[Theory]
 	[InlineData(65, 1)]
 	[InlineData(1, 257)]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]

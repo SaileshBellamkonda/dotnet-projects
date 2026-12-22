@@ -442,8 +442,9 @@ Restriction works on names inside the task hubs the caller can already reach, so
 ### Where a caller's patterns come from
 
 - **An API key carries its own.** `POST /admin/keys` takes `workflowNames` beside the name and the scopes. A list holding
-  only `*`, or no `workflowNames`, makes an unrestricted key. A list has at most 64 patterns of at most 256 characters
-  each, none of them blank, and the list is not empty. A key with a list cannot hold the `workflow.store` or `workflow.admin` scope. A request
+  only `*`, or no `workflowNames`, makes an unrestricted key. A list that contains `*` beside other patterns is
+  refused, because `*` alone allows every name: send only `*`, or leave the names out. A list has at most 64 patterns of
+  at most 256 characters each, none of them blank, and the list is not empty. A key with a list cannot hold the `workflow.store` or `workflow.admin` scope. A request
   that breaks one of these answers `400`, and a deployment whose API key store cannot keep names answers `501`; neither
   creates a key. The response and `GET /admin/keys` list the patterns the store kept. A server that predates the field
   ignores it and answers with an unrestricted key, so check the answer: the Workflow screens show a warning for it, and

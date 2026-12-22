@@ -260,6 +260,13 @@ internal static class WorkflowAdminEndpoints
 			return "A key limited to no names could do nothing. Omit the names for an unrestricted key.";
 		}
 
+		// The matcher reads any list holding a lone * as no restriction, so a key that lists * beside other names would behave
+		// as unrestricted while looking restricted, and would be refused for the scopes only a restricted key may not hold.
+		if (names.Count > 1 && names.Contains("*", StringComparer.Ordinal))
+		{
+			return "A list that contains * allows every name: send only *, or leave the names out.";
+		}
+
 		if (names.Count > MAX_KEY_NAMES)
 		{
 			return $"A key holds at most {MAX_KEY_NAMES} name patterns.";
