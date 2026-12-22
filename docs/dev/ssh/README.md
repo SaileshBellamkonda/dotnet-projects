@@ -13,9 +13,21 @@ nothing is implemented and no project is packable.
 | `Ssh.Server.Abstractions` | server contracts and models | `Ssh.Abstractions` |
 | `Ssh.Server` | the server | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
 | `Ssh.Sftp.Abstractions` | SFTP contracts and models, all experimental | `Ssh.Abstractions` |
+| `Ssh.Sftp.Protocol` | the SFTP packet codec, experimental | `Ssh.Sftp.Abstractions` |
+| `Ssh.Sftp.Client` | the SFTP client, experimental | `Ssh.Sftp.Protocol`, `Ssh.Client.Abstractions` |
+| `Ssh.Sftp.Server` | the SFTP server, experimental | `Ssh.Sftp.Protocol`, `Ssh.Server.Abstractions` |
+| `Ssh.Tunnels.Tcp` | local and remote TCP forwarding, jump hosts | `Ssh.Protocol` |
+| `Ssh.Tunnels.Socks5` | SOCKS5 dynamic forwarding | `Ssh.Protocol` |
+| `Ssh.Tunnels.HttpConnect` | HTTP CONNECT forwarding | `Ssh.Protocol` |
+| `Ssh.Tunnels.X11` | X11 forwarding | `Ssh.Protocol` |
+| `Ssh.Carriers.Proxy` | connections through an outbound proxy | `Ssh.Abstractions` |
+| `Ssh.Carriers.Tls` | SSH over TLS | `Ssh.Abstractions` |
+| `Ssh.Carriers.WebSocket` | SSH over WebSocket | `Ssh.Abstractions` |
+| `Ssh.Carriers.ProxyProtocol` | the PROXY protocol | `Ssh.Abstractions` |
+| `Ssh.Carriers.CallHome` | SSH call home | `Ssh.Abstractions` |
 
-`test/ssh/` holds a test project for `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client` and `Ssh.Server` and the shared
-test library `Ssh.TestKit`. `Ssh.Protocol` also references the `Microsoft.Extensions` dependency injection and options
+`test/ssh/` holds a test project for `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client`, `Ssh.Server`, the SFTP protocol,
+client and server, each tunnel and each carrier, and the shared test library `Ssh.TestKit`. `Ssh.Protocol` also references the `Microsoft.Extensions` dependency injection and options
 abstractions, for the builders. The dependency rules are in [Architecture](../architecture.md#the-ssh-product).
 
 ## Layers
