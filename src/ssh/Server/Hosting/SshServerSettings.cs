@@ -71,6 +71,12 @@ internal sealed class SshServerSettings
 
 	public required IReadOnlyList<ISshGlobalRequestHandler> GlobalRequestHandlers { get; init; }
 
+	public required IReadOnlyList<ISshSubsystem> Subsystems { get; init; }
+
+	public required IReadOnlyList<ISshSessionEnvironmentSource> EnvironmentSources { get; init; }
+
+	public required SshServerSessionOptions SessionOptions { get; init; }
+
 	public static SshServerSettings Resolve(IServiceProvider provider, string? name)
 	{
 		string optionsName = name ?? Options.DefaultName;
@@ -112,6 +118,9 @@ internal sealed class SshServerSettings
 			ChannelHandlers = [.. Registered<ISshChannelHandler>(provider, name)],
 			ChannelRequestHandlers = [.. Registered<ISshChannelRequestHandler>(provider, name)],
 			GlobalRequestHandlers = [.. Registered<ISshGlobalRequestHandler>(provider, name)],
+			Subsystems = [.. Registered<ISshSubsystem>(provider, name)],
+			EnvironmentSources = [.. setup.Items<ISshSessionEnvironmentSource>(provider, name, SshServerHandlerFeatureSeams.SESSION_ENVIRONMENT).Select(static item => item.Item)],
+			SessionOptions = provider.GetRequiredService<IOptionsMonitor<SshServerSessionOptions>>().Get(optionsName),
 		};
 	}
 

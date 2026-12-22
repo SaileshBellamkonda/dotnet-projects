@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Server.Hosting;
@@ -81,7 +82,20 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 /// <remarks>Specification: RFC 4254 sections 6.4 and 6.5.</remarks>
 internal static class SshAuthorizationTarget
 {
-	/// <summary>Gets the command line, subsystem or variable a session request names, or <see langword="null"/>.</summary>
+	/// <summary>Gets what the policies are asked about a request of a channel.</summary>
+	/// <exception cref="SshException">Thrown when the fields of such a request are malformed; it is then refused.</exception>
+	public static SshAuthorizationRequest Request(SshAuthenticatedUser user, ISshChannel channel, SshRequest request) => new()
+	{
+		Kind = SshAuthorizationKind.ChannelRequest,
+		User = user,
+		Connection = channel.Connection,
+		ChannelType = channel.ChannelType,
+		RequestName = request.Name,
+		Target = Of(channel.ChannelType, request),
+		Data = request.Data,
+	};
+
+	/// <summary>Gets the command line, subsystem, variable or signal a session request names, or <see langword="null"/>.</summary>
 	/// <exception cref="SshException">Thrown when the fields of such a request are malformed; it is then refused.</exception>
 	public static string? Of(string channelType, SshRequest request) =>
 		channelType != SshChannelTypes.SESSION
@@ -91,6 +105,7 @@ internal static class SshAuthorizationTarget
 				SshSessionRequestNames.EXEC => SshSessionRequests.ParseCommand(request),
 				SshSessionRequestNames.SUBSYSTEM => SshSessionRequests.ParseSubsystem(request),
 				SshSessionRequestNames.ENVIRONMENT => SshSessionRequests.ParseEnvironmentVariable(request).Key,
+				SshSessionRequestNames.SIGNAL => SshSessionRequests.ParseSignal(request),
 				_ => null,
 			};
 }
@@ -110,18 +125,7 @@ internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, IS
 	{
 		using IDisposable work = server.Work.Enter();
 
-		SshAuthorizationRequest asked = new()
-		{
-			Kind = SshAuthorizationKind.ChannelRequest,
-			User = server.User,
-			Connection = channel.Connection,
-			ChannelType = channel.ChannelType,
-			RequestName = request.Name,
-			Target = SshAuthorizationTarget.Of(channel.ChannelType, request),
-			Data = request.Data,
-		};
-
-		if (!await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
+		if (!await server.Settings.Authorization.AllowsAsync(SshAuthorizationTarget.Request(server.User, channel, request), cancellationToken).ConfigureAwait(false))
 		{
 			return false;
 		}
@@ -178,5 +182,45 @@ internal sealed class SshAuthorizedGlobalRequestHandler(SshServerConnection serv
 		return await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false)
 			? await inner.HandleAsync(connection, request, cancellationToken).ConfigureAwait(false)
 			: new SshRequestReply(Succeeded: false, Data: default);
+	}
+}
+
+/// <summary>A subsystem behind authorization. One that is refused never answers its request, which fails it.</summary>
+/// <remarks>Specification: RFC 4254 section 6.5.</remarks>
+internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSubsystem inner) : ISshSubsystem
+{
+	public string Name => inner.Name;
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Logged and passed on; the protocol then closes the channel.")]
+	public async ValueTask RunAsync(ISshSubsystemRequest request, CancellationToken cancellationToken = default)
+	{
+		using IDisposable work = server.Work.Enter();
+
+		SshAuthorizationRequest asked = new()
+		{
+			Kind = SshAuthorizationKind.ChannelRequest,
+			User = server.User,
+			Connection = request.Connection,
+			ChannelType = SshChannelTypes.SESSION,
+			RequestName = SshSessionRequestNames.SUBSYSTEM,
+			Target = inner.Name,
+			Data = SshSessionRequests.Subsystem(inner.Name).Data,
+		};
+
+		if (!await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
+		{
+			return;
+		}
+
+		try
+		{
+			await inner.RunAsync(request, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			SshServerLog.SubsystemFailed(server.Settings.Logger, exception);
+
+			throw;
+		}
 	}
 }

@@ -10,7 +10,7 @@ namespace GoldBull.Ssh.Server.Handlers;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The server asks every registered item before it starts the shell, command or subsystem of a session, and puts what
+/// The server asks every registered item before it starts the shell or command of a session, and puts what
 /// they give into <see cref="ISshServerSession.Environment"/>. An instance serves all connections at once.
 /// </para>
 /// <para>

@@ -200,6 +200,7 @@ internal sealed class SshServerConnection
 			TimeProvider = _settings.TimeProvider,
 			UserName = user.UserName,
 			ChannelHandlers = SshServerChannels.Create(this),
+			Subsystems = [.. _settings.Subsystems.Select(subsystem => new SshAuthorizedSubsystem(this, subsystem))],
 			ChannelRequestHandlers =
 			[
 				.. _settings.ChannelRequestHandlers.Select(handler => new SshAuthorizedRequestHandler(this, handler)),

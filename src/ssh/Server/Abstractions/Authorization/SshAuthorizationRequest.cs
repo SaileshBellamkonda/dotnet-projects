@@ -37,7 +37,7 @@ public sealed class SshAuthorizationRequest
 
 	/// <summary>Gets what the request names.</summary>
 	/// <value>
-	/// The exact command line of <c>exec</c>, the name of a subsystem or of an environment variable; otherwise
+	/// The exact command line of <c>exec</c>, the name of a subsystem, of an environment variable or of a signal; otherwise
 	/// <see langword="null"/>. It is untrusted.
 	/// </value>
 	public string? Target { get; init; }

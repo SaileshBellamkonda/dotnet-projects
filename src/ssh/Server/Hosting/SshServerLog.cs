@@ -47,4 +47,7 @@ internal static partial class SshServerLog
 
 	[LocalizedLoggerMessage(18210, LogLevel.Warning, "The system could not say whether an account is an administrator (error {Code}), so it is taken for one.")]
 	public static partial void AccountLookupFailed(ILogger? logger, int code);
+
+	[LocalizedLoggerMessage(18211, LogLevel.Warning, "A subsystem failed.")]
+	public static partial void SubsystemFailed(ILogger? logger, Exception exception);
 }

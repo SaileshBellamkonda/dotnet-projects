@@ -60,9 +60,7 @@ public sealed class AuthorizationTests : IDisposable
 		Assert.False(forwarding.Handled);
 	}
 
-	// Pending: the server serves no subsystem yet.
 	[Fact]
-	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-SRVAUTH-007")]
 	public async Task Policy_AllowingOneCommandAndOneSubsystem_RunsOnlyThose()
 	{
@@ -212,11 +210,11 @@ public sealed class AuthorizationTests : IDisposable
 
 		public bool Ran { get; private set; }
 
-		public ValueTask RunAsync(ISshSubsystemRequest request, CancellationToken cancellationToken = default)
+		// Returning without accepting would answer the request with failure.
+		public async ValueTask RunAsync(ISshSubsystemRequest request, CancellationToken cancellationToken = default)
 		{
 			Ran = true;
-
-			return ValueTask.CompletedTask;
+			await using ISshChannel channel = await request.AcceptAsync(cancellationToken).ConfigureAwait(false);
 		}
 	}
 
