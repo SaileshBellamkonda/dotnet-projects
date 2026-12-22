@@ -336,6 +336,19 @@ public sealed class AuthenticationEngineTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-DEFENCE-001")]
+	public async Task FailedAttempts_ByDefault_DisconnectAtTheTwentieth()
+	{
+		await using AuthenticationSession session = await StartAsync(new() { Methods = [Method.Word()] });
+
+		int answered = await Replies.UntilDisconnectedAsync(21, _ => SendWordAsync(session, "no"), SshMessageNumbers.USERAUTH_FAILURE);
+
+		Assert.Equal(20, answered);
+		SshDisconnectedException ended = await Assert.ThrowsAsync<SshDisconnectedException>(() => session.Login);
+		Assert.Equal(SshDisconnectReason.NoMoreAuthMethodsAvailable, ended.DisconnectReason);
+	}
+
+	[Fact]
 	[Trait("Case", "TC-AUTHPK-046")]
 	public async Task SequenceOfTwoMethods_IsPartialAfterTheFirst_AndSucceedsOnce()
 	{
