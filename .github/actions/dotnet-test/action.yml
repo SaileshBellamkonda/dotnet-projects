@@ -42,7 +42,7 @@ runs:
         # Observed in a clean SDK container: with an empty NuGet package cache `dotnet test --no-build` prints "No test
         # projects were found" and runs nothing, while the same command passes after a restore. So restore the project
         # first; this builds nothing, the compiled output comes from the extracted archive.
-        dotnet restore "$PROJECT"
+        dotnet restore "$PROJECT" -p:ContinuousIntegrationBuild=true
         coverage_options=()
         if [ "$COVERAGE" = "true" ]; then
           mkdir -p "$GITHUB_WORKSPACE/artifacts/coverage/$RESULT_NAME"

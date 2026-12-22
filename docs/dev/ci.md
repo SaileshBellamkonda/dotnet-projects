@@ -137,7 +137,7 @@ The `build` job and the test jobs share three composite actions:
 
 - `.github/actions/fetch-build`: restores the NuGet package cache, downloads the build-output artifacts whose name
   matches a pattern, and extracts them at the workspace root.
-- `.github/actions/dotnet-test`: runs `dotnet restore <project>`, then
+- `.github/actions/dotnet-test`: runs `dotnet restore <project> -p:ContinuousIntegrationBuild=true`, then
   `dotnet test --project <project> -c Release --no-build <filter>` with a TRX report under `artifacts/test-results`.
   With the input `coverage: true` it also writes a Cobertura file, `artifacts/coverage/<name>/<name>.cobertura.xml`
   (see [Coverage gate](#coverage-gate)).
@@ -326,11 +326,11 @@ baseline. Nothing arms them by itself. Do the steps in this order.
    `main` takes `X.0.0`, the first stable release of its major, because a baseline cannot be above the declared version. A
    release branch takes the newest stable release of its line. From then on the `build` job, which has `ContinuousIntegrationBuild=true` and packs in Release, validates
    every package against its published one, and a breaking change fails the build. A local build is not affected, so an
-   offline Release build keeps working. The `Restore` step of the `build` job must then run with
-   `-p:ContinuousIntegrationBuild=true` too, so that the baseline package is downloaded before the build compares with it,
-   and the first CI run after the change needs to be watched. After each later stable release, move `ApiBaselineVersion` of
-   that release branch to it. A release with an intended breaking change does this in the release that is allowed to break,
-   not before it.
+   offline Release build keeps working. The `Restore` steps of the `build` and `pack` jobs already run with
+   `-p:ContinuousIntegrationBuild=true`, so the baseline package is downloaded before the build and the pack compare
+   with it; the first CI run after the change still needs to be watched. After each later stable release, move
+   `ApiBaselineVersion` of that release branch to it. A release with an intended breaking change does this in the
+   release that is allowed to break, not before it.
 
 A packable project that has no package at that version, because it was added after the baseline or because it is built but
 never published, fails its restore with NU1101. Set `<DisablePackageBaselineValidation>true</DisablePackageBaselineValidation>`
@@ -686,9 +686,8 @@ NuGet audit checks direct and transitive packages at restore and reports every a
 (`NU1901` to `NU1904`, settings in `build/AfterMicrosoftNetSdkProps.props`). A release is built by the same workflow at
 the tag, so an advisory published after the last green run fails the release on purpose.
 
-The failure comes from the `build-other-os` legs, whose build restores again with `ContinuousIntegrationBuild=true` and
-so treats the advisory as an error; `pack` waits for them. The `build` job restores without that property and builds
-with `--no-restore`, so it only prints a warning.
+The failure comes from the `Restore` step of the `build` job and of the `build-other-os` legs: every `dotnet restore` of
+the build workflow passes `ContinuousIntegrationBuild=true`, so the advisory is an error there.
 
 The fix is to update the package. Where that is not possible, or the advisory does not apply, suppress that one advisory
 in `Directory.Packages.props`, with a comment directly above the item that names the package, the reason, and the date or

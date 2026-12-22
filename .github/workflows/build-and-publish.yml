@@ -123,7 +123,7 @@ jobs:
           global-json-file: global.json
 
       - name: Restore
-        run: dotnet restore ${{ matrix.solution }}
+        run: dotnet restore ${{ matrix.solution }} -p:ContinuousIntegrationBuild=true
 
       - name: Build (warnings as errors)
         id: build
@@ -229,7 +229,7 @@ jobs:
           ./scripts/pwsh/Update-FrozenScripts.ps1 @arguments
 
       - name: Restore
-        run: dotnet restore dotnet-projects.linux.slnf -p:Configuration=Release
+        run: dotnet restore dotnet-projects.linux.slnf -p:Configuration=Release -p:ContinuousIntegrationBuild=true
 
       - name: Build (warnings as errors)
         run: dotnet build dotnet-projects.linux.slnf -c Release -p:ContinuousIntegrationBuild=true --no-restore
@@ -2619,10 +2619,10 @@ jobs:
 
       # Packing needs the package assets of every project of the filter; the compiled output comes from the archive.
       - name: Restore
-        run: dotnet restore dotnet-projects.linux.slnf -p:Configuration=Release
+        run: dotnet restore dotnet-projects.linux.slnf -p:Configuration=Release -p:ContinuousIntegrationBuild=true
 
       - name: Pack
-        run: dotnet pack dotnet-projects.linux.slnf -c Release --no-build --no-restore -o "${{ github.workspace }}/artifacts/nupkg"
+        run: dotnet pack dotnet-projects.linux.slnf -c Release -p:ContinuousIntegrationBuild=true --no-build --no-restore -o "${{ github.workspace }}/artifacts/nupkg"
 
       # No build and no test misses a font, a style sheet or a read-me that a package lost: open the packages and look
       # (package-content.json), before anything is uploaded.
