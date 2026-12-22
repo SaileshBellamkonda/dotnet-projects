@@ -12,6 +12,10 @@ namespace GoldBull.Ssh.Carriers.ProxyProtocol;
 /// </summary>
 /// <remarks>
 /// <para>
+/// A server whose layer is made from settings that cannot be used does not start: the start fails with
+/// <c>OptionsValidationException</c>.
+/// </para>
+/// <para>
 /// Specification: the PROXY protocol, <see href="https://www.haproxy.org/download/1.8/doc/proxy-protocol.txt"/>
 /// section 2.
 /// </para>

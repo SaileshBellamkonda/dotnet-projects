@@ -9,6 +9,8 @@ using System.Text;
 
 using GoldBull.Ssh.Carriers.ProxyProtocol.Doubles;
 
+using Microsoft.Extensions.Options;
+
 namespace GoldBull.Ssh.Carriers.ProxyProtocol;
 
 /// <summary>
@@ -119,13 +121,16 @@ public sealed class ProxyProtocolTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-PROXY-006")]
-	public Task IdentificationWithoutAHeader_IsRefused() => AssertRefusedAsync(Encoding.ASCII.GetBytes(IDENTIFICATION));
+	public Task IdentificationWithoutAHeader_IsRefused() => AssertRefusedAsync(SshProxyProtocolRefusal.NoHeader, Encoding.ASCII.GetBytes(IDENTIFICATION));
 
 	[Fact]
 	[Trait("Case", "TC-PROXY-007")]
 	public async Task HeaderFromAnUntrustedSource_IsRefused()
 	{
-		SshCarrierException refused = await AssertRefusedAsync(ProxyHeader.Version1(), peer: new IPEndPoint(IPAddress.Parse("10.0.0.2"), 40000));
+		SshProxyProtocolException refused = await AssertRefusedAsync(
+			SshProxyProtocolRefusal.UntrustedSource,
+			ProxyHeader.Version1(),
+			peer: new IPEndPoint(IPAddress.Parse("10.0.0.2"), 40000));
 
 		Assert.DoesNotContain(ProxyHeader.SOURCE, refused.ToString(), StringComparison.Ordinal);
 	}
@@ -142,8 +147,9 @@ public sealed class ProxyProtocolTests : IDisposable
 		Assert.NotSame(accept, await Task.WhenAny(accept, Task.Delay(TimeSpan.FromMilliseconds(200), Token)));
 		_time.Advance(TimeSpan.FromSeconds(1));
 
-		SshCarrierException failed = await Assert.ThrowsAnyAsync<SshCarrierException>(() => accept);
+		SshProxyProtocolException failed = await Assert.ThrowsAsync<SshProxyProtocolException>(() => accept);
 		Assert.Equal(SshProxyProtocolCarrierLayer.LAYER_NAME, failed.Layer);
+		Assert.Equal(SshProxyProtocolRefusal.TimedOut, failed.Reason);
 	}
 
 	[Fact]
@@ -155,10 +161,9 @@ public sealed class ProxyProtocolTests : IDisposable
 		await using RelayedServer server = RelayedServer.Create(builder => builder.ConfigureTransport(
 			transport => transport.AddCarrierLayer(RelayedServer.OWNER, SshProxyProtocolCarrierLayer.LAYER_NAME, _ => new SshProxyProtocolCarrierLayer(options))));
 
-		Exception failure = await Assert.ThrowsAnyAsync<Exception>(() => server.StartAsync(Token));
+		await Assert.ThrowsAsync<OptionsValidationException>(() => server.StartAsync(Token));
 
-		Assert.IsNotType<NotImplementedException>(failure);
-		Assert.ThrowsAny<ArgumentException>(() => new SshProxyProtocolCarrierLayer(options));
+		Assert.Throws<ArgumentException>(() => new SshProxyProtocolCarrierLayer(options));
 	}
 
 	[Fact]
@@ -167,7 +172,7 @@ public sealed class ProxyProtocolTests : IDisposable
 	{
 		string start = "PROXY UNKNOWN ";
 
-		return AssertRefusedAsync(Encoding.ASCII.GetBytes(start + new string('a', 108 - start.Length)));
+		return AssertRefusedAsync(SshProxyProtocolRefusal.TooLong, Encoding.ASCII.GetBytes(start + new string('a', 108 - start.Length)));
 	}
 
 	[Theory]
@@ -175,7 +180,8 @@ public sealed class ProxyProtocolTests : IDisposable
 	[InlineData("PROXY TCP4 203.0.113.9 10.0.0.9 05100 22\r\n")]
 	[InlineData("PROXY TCP4 203.0.113.9 10.0.0.9 51000 22\n")]
 	[Trait("Case", "TC-PROXY-011")]
-	public Task Version1WithBadSyntax_IsRefused(string header) => AssertRefusedAsync(Encoding.ASCII.GetBytes(header + IDENTIFICATION), complete: true);
+	public Task Version1WithBadSyntax_IsRefused(string header) =>
+		AssertRefusedAsync(SshProxyProtocolRefusal.Malformed, Encoding.ASCII.GetBytes(header + IDENTIFICATION), complete: true);
 
 	[Fact]
 	[Trait("Case", "TC-PROXY-012")]
@@ -188,21 +194,22 @@ public sealed class ProxyProtocolTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-PROXY-014")]
-	public Task UnknownCommand_IsRefused() => AssertRefusedAsync(ProxyHeader.Version2(0x22, ProxyHeader.TCP4, ProxyHeader.Addresses()));
+	public Task UnknownCommand_IsRefused() =>
+		AssertRefusedAsync(SshProxyProtocolRefusal.UnknownCommand, ProxyHeader.Version2(0x22, ProxyHeader.TCP4, ProxyHeader.Addresses()));
 
 	[Theory]
 	[InlineData(0x41)]
 	[InlineData(0x13)]
 	[Trait("Case", "TC-PROXY-015")]
 	public Task UnassignedFamilyOrProtocol_IsRefused(byte family) =>
-		AssertRefusedAsync(ProxyHeader.Version2(ProxyHeader.PROXY, family, ProxyHeader.Addresses()));
+		AssertRefusedAsync(SshProxyProtocolRefusal.UnknownFamilyOrProtocol, ProxyHeader.Version2(ProxyHeader.PROXY, family, ProxyHeader.Addresses()));
 
 	[Theory]
 	[InlineData(6)]
 	[InlineData(22)]
 	[Trait("Case", "TC-PROXY-016")]
 	public Task HeaderThatEndsEarly_IsRefused(int length) =>
-		AssertRefusedAsync(ProxyHeader.Version2(ProxyHeader.PROXY, ProxyHeader.TCP4, ProxyHeader.Addresses())[..length], complete: true);
+		AssertRefusedAsync(SshProxyProtocolRefusal.Incomplete, ProxyHeader.Version2(ProxyHeader.PROXY, ProxyHeader.TCP4, ProxyHeader.Addresses())[..length], complete: true);
 
 	[Fact]
 	[Trait("Case", "TC-PROXY-017")]
@@ -217,12 +224,12 @@ public sealed class ProxyProtocolTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-PROXY-018")]
-	public Task WrongChecksum_IsRefused() => AssertRefusedAsync(ProxyHeader.WithWrongChecksum());
+	public Task WrongChecksum_IsRefused() => AssertRefusedAsync(SshProxyProtocolRefusal.ChecksumMismatch, ProxyHeader.WithWrongChecksum());
 
 	// Only the fixed part is sent and the stream stays open, so the refusal cannot wait for the rest.
 	[Fact]
 	[Trait("Case", "TC-PROXY-019")]
-	public Task StatedLengthAboveTheLimit_IsRefusedAtOnce() => AssertRefusedAsync(ProxyHeader.Fixed(ProxyHeader.PROXY, ProxyHeader.TCP4, 4097));
+	public Task StatedLengthAboveTheLimit_IsRefusedAtOnce() => AssertRefusedAsync(SshProxyProtocolRefusal.TooLong, ProxyHeader.Fixed(ProxyHeader.PROXY, ProxyHeader.TCP4, 4097));
 
 	[Fact]
 	[Trait("Case", "TC-PROXY-020")]
@@ -231,7 +238,7 @@ public sealed class ProxyProtocolTests : IDisposable
 		byte[] header = ProxyHeader.Version2(ProxyHeader.PROXY, ProxyHeader.TCP4, ProxyHeader.Addresses());
 		header[4] = 1;
 
-		return AssertRefusedAsync(header, complete: true);
+		return AssertRefusedAsync(SshProxyProtocolRefusal.NoHeader, header, complete: true);
 	}
 
 	public void Dispose() => _timeout.Dispose();
@@ -309,7 +316,11 @@ public sealed class ProxyProtocolTests : IDisposable
 	}
 
 	// The clock stands still, so a refusal comes from what was sent and not from the time limit.
-	private async Task<SshCarrierException> AssertRefusedAsync(byte[] sent, bool complete = false, IPEndPoint? peer = null)
+	private async Task<SshProxyProtocolException> AssertRefusedAsync(
+		SshProxyProtocolRefusal reason,
+		byte[] sent,
+		bool complete = false,
+		IPEndPoint? peer = null)
 	{
 		(InMemoryCarrier far, InMemoryCarrier near) = Pair(peer ?? Relay);
 		await using InMemoryCarrier owned = far;
@@ -321,9 +332,10 @@ public sealed class ProxyProtocolTests : IDisposable
 			await far.CompleteWritesAsync(Token);
 		}
 
-		SshCarrierException refused = await Assert.ThrowsAnyAsync<SshCarrierException>(() => accept);
+		SshProxyProtocolException refused = await Assert.ThrowsAsync<SshProxyProtocolException>(() => accept);
 
 		Assert.Equal(SshProxyProtocolCarrierLayer.LAYER_NAME, refused.Layer);
+		Assert.Equal(reason, refused.Reason);
 		Assert.Equal(0, await far.Stream.ReadAsync(new byte[1], Token));
 
 		return refused;
