@@ -3,6 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Frozen;
+
+using GoldBull.Ssh.Protocol.Packets;
+using GoldBull.Ssh.Protocol.Registry;
 using GoldBull.Ssh.Protocol.Transport;
 
 namespace GoldBull.Ssh.Protocol.Connection;
@@ -17,6 +21,11 @@ namespace GoldBull.Ssh.Protocol.Connection;
 /// disconnects with the matching reason; the pending and later calls then throw <see cref="SshDisconnectedException"/>.
 /// </para>
 /// <para>
+/// The windows granted to the peer come out of <see cref="SshLimits.MaximumBufferedBytes"/>. A channel the peer has
+/// closed keeps its place among <see cref="SshLimits.MaximumChannels"/> until its unread data is read or the channel is
+/// disposed.
+/// </para>
+/// <para>
 /// The connection does not authenticate. <c>Ssh.Client</c> and <c>Ssh.Server</c> do that on the transport, then start
 /// the connection with the authenticated user in <see cref="SshConnectionOptions.UserName"/>.
 /// </para>
@@ -28,9 +37,59 @@ namespace GoldBull.Ssh.Protocol.Connection;
 /// Specification: RFC 4254 sections 4 to 6; RFC 8308 sections 3.3 and 3.4.
 /// </para>
 /// </remarks>
-public sealed class SshConnection : ISshConnection
+public sealed partial class SshConnection : ISshConnection
 {
-	private SshConnection() => throw new NotImplementedException();
+	private readonly SshTransport _transport;
+	private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _closing;
+	private readonly Dictionary<uint, SshChannel> _channels = [];
+	private readonly Queue<TaskCompletionSource<SshRequestReply>> _globalReplies = new();
+	private readonly FrozenDictionary<string, ISshChannelHandler> _handlers;
+	private readonly int _maximumChannels;
+	private readonly int _maximumPendingOpens;
+	private readonly long _maximumHandlers;
+	private readonly long _bufferBudget;
+	private readonly uint _defaultWindowSize;
+	private readonly uint _defaultPacketSize;
+	private SshDisconnectedException? _end;
+	private Task _receiving = Task.CompletedTask;
+	private Task _writing = Task.CompletedTask;
+	private bool? _flowControlDisabled;
+	private int _disposed;
+
+	private SshConnection(SshTransport transport, SshConnectionOptions options)
+	{
+		SshLimits limits = options.Limits ?? throw new ArgumentException("The limits are required.", nameof(options));
+		bool usable = limits.MaximumChannels > 0
+			&& limits.MaximumPendingChannelOpens > 0
+			&& limits.MaximumBufferedBytes > 0
+			&& limits.DefaultWindowSize > 0
+			&& limits.DefaultMaximumChannelPacketSize > 0;
+
+		if (!usable || options.ChannelHandlers is null)
+		{
+			throw new ArgumentException("The handlers are required and the channel limits are positive.", nameof(options));
+		}
+
+		_transport = transport;
+		_closing = _lifetime.Token;
+
+		// One handler for a type: the plain dictionary refuses a second, which the frozen one would take.
+		_handlers = options.ChannelHandlers
+			.ToDictionary(static handler => handler.ChannelType, StringComparer.Ordinal)
+			.ToFrozenDictionary(StringComparer.Ordinal);
+		_maximumChannels = limits.MaximumChannels;
+		_maximumPendingOpens = limits.MaximumPendingChannelOpens;
+
+		// A handler may still be finishing when its channel is already free for the next one.
+		_maximumHandlers = (2L * limits.MaximumChannels) + limits.MaximumPendingChannelOpens;
+		_bufferBudget = limits.MaximumBufferedBytes;
+		_defaultWindowSize = limits.DefaultWindowSize;
+		_defaultPacketSize = limits.DefaultMaximumChannelPacketSize;
+		IsServer = transport.IsServer;
+		UserName = options.UserName;
+	}
 
 	/// <inheritdoc/>
 	public bool IsServer { get; }
@@ -39,36 +98,224 @@ public sealed class SshConnection : ISshConnection
 	public string? UserName { get; }
 
 	/// <inheritdoc/>
-	public ReadOnlyMemory<byte> SessionId { get; }
+	public ReadOnlyMemory<byte> SessionId => _transport.SessionId;
 
 	/// <inheritdoc/>
-	public SshNegotiatedAlgorithms Algorithms { get; }
+	public SshNegotiatedAlgorithms Algorithms => _transport.Algorithms!;
 
 	/// <inheritdoc/>
-	public IReadOnlyDictionary<string, ReadOnlyMemory<byte>> PeerExtensions { get; }
+	public IReadOnlyDictionary<string, ReadOnlyMemory<byte>> PeerExtensions => _transport.PeerExtensions;
 
 	/// <inheritdoc/>
-	public Task Closed { get; }
+	public Task Closed => _closed.Task;
+
+	/// <summary>Gets the lock of the connection and of its channels.</summary>
+	internal Lock Gate { get; } = new();
+
+	/// <summary>Gets a value indicating whether windows bound what is sent. The caller holds the lock.</summary>
+	internal bool IsFlowControlled => _flowControlDisabled != true;
 
 	/// <summary>Starts the connection protocol on a transport whose user authentication has ended.</summary>
 	/// <param name="transport">The authenticated transport; the connection owns it from here on.</param>
 	/// <param name="options">What to do with the channels and requests of the peer.</param>
 	/// <returns>The running connection.</returns>
 	/// <exception cref="ArgumentException">Thrown when the options cannot be used.</exception>
-	public static SshConnection Start(SshTransport transport, SshConnectionOptions options) => throw new NotImplementedException();
+	public static SshConnection Start(SshTransport transport, SshConnectionOptions options)
+	{
+		ArgumentNullException.ThrowIfNull(transport);
+		ArgumentNullException.ThrowIfNull(options);
+		SshConnection connection = new(transport, options);
+		connection._receiving = Task.Run(connection.ReceiveAsync);
+		connection._writing = Task.Run(connection.WriteAsync);
+
+		return connection;
+	}
 
 	/// <inheritdoc/>
-	public ValueTask<ISshChannel> OpenChannelAsync(string channelType, SshChannelOptions? options = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	public async ValueTask<ISshChannel> OpenChannelAsync(string channelType, SshChannelOptions? options = null, CancellationToken cancellationToken = default)
+	{
+		if (!SshNames.IsValid(channelType))
+		{
+			throw new ArgumentException("The channel type is not a valid name.", nameof(channelType));
+		}
+
+		options ??= new SshChannelOptions();
+		uint maximumReceived = PacketSize(options);
+		cancellationToken.ThrowIfCancellationRequested();
+		SshChannel channel;
+
+		lock (Gate)
+		{
+			ThrowIfEnded();
+
+			if (!HasRoom())
+			{
+				throw new SshChannelOpenException("The connection has no room for another channel.")
+				{
+					FailureReason = SshChannelOpenFailureReason.ResourceShortage,
+				};
+			}
+
+			_slots++;
+			channel = CreateChannel(channelType, options, maximumReceived);
+			Post(
+				SshMessageNumbers.CHANNEL_OPEN,
+				SshConnectionMessages.Open(channelType, channel.Number, channel.WindowSize, maximumReceived, options.Data.Span));
+		}
+
+		try
+		{
+			await channel.Opened.WaitAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException)
+		{
+			channel.Abandon();
+
+			throw;
+		}
+
+		return channel;
+	}
 
 	/// <inheritdoc/>
-	public ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	public async ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default)
+	{
+		if (!SshNames.IsValid(request.Name))
+		{
+			throw new ArgumentException("The request name is not a valid name.", nameof(request));
+		}
+
+		CheckDataSize(request.Data.Length, nameof(request));
+		cancellationToken.ThrowIfCancellationRequested();
+		TaskCompletionSource<SshRequestReply>? reply = request.WantReply ? new(TaskCreationOptions.RunContinuationsAsynchronously) : null;
+		Task? sent = null;
+
+		lock (Gate)
+		{
+			ThrowIfEnded();
+			byte[] body = SshConnectionMessages.GlobalRequest(request);
+
+			if (reply is null)
+			{
+				sent = Send(SshMessageNumbers.GLOBAL_REQUEST, body);
+			}
+			else
+			{
+				// Section 4: replies come in the order of the requests, so both queues are filled under one lock.
+				_globalReplies.Enqueue(reply);
+				Post(SshMessageNumbers.GLOBAL_REQUEST, body);
+			}
+		}
+
+		if (sent is not null)
+		{
+			await sent.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+			return new SshRequestReply(true, default);
+		}
+
+		return await reply!.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+	}
 
 	/// <inheritdoc/>
-	public ValueTask RequestKeyExchangeAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	public ValueTask RequestKeyExchangeAsync(CancellationToken cancellationToken = default) => _transport.RequestKeyExchangeAsync(cancellationToken);
 
 	/// <inheritdoc/>
-	public ValueTask DisconnectAsync(SshDisconnectReason reason = SshDisconnectReason.ByApplication, string? description = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	public async ValueTask DisconnectAsync(SshDisconnectReason reason = SshDisconnectReason.ByApplication, string? description = null, CancellationToken cancellationToken = default)
+	{
+		// Refuses a reserved reason before anything changes.
+		_ = SshTransportMessages.Disconnect(reason, description ?? string.Empty);
+		End(new SshDisconnectedException("The connection was closed by this side.")
+		{
+			DisconnectReason = reason,
+			Disconnect = new SshDisconnect { Reason = reason, Description = description ?? string.Empty, SentByPeer = false },
+		});
+		await _transport.DisconnectAsync(reason, description, cancellationToken).ConfigureAwait(false);
+	}
 
 	/// <inheritdoc/>
-	public ValueTask DisposeAsync() => throw new NotImplementedException();
+	public async ValueTask DisposeAsync()
+	{
+		if (Interlocked.Exchange(ref _disposed, 1) != 0)
+		{
+			return;
+		}
+
+		await DisconnectAsync().ConfigureAwait(false);
+		await _transport.DisposeAsync().ConfigureAwait(false);
+		await _receiving.ConfigureAwait(false);
+		await _writing.ConfigureAwait(false);
+		_lifetime.Dispose();
+	}
+
+	/// <summary>Creates the failure of a call on an ended connection, one for each caller.</summary>
+	internal static SshDisconnectedException Ended(SshDisconnectedException end) => new(end.Message, end)
+	{
+		DisconnectReason = end.DisconnectReason,
+		Disconnect = end.Disconnect,
+	};
+
+	private void ThrowIfEnded()
+	{
+		if (_end is not null)
+		{
+			throw Ended(_end);
+		}
+	}
+
+	// RFC 8308 section 3.3: settled once a channel message of the peer shows that its extensions have arrived.
+	private void LatchFlowControl() => _flowControlDisabled ??= _transport.IsFlowControlDisabled;
+
+	// Ends the connection for a violation or a failure; the first reason is the one every caller gets.
+	private async ValueTask FailAsync(Exception exception)
+	{
+		SshDisconnectedException error = exception as SshDisconnectedException
+			?? new SshDisconnectedException("The connection failed.", exception)
+			{
+				DisconnectReason = (exception as SshException)?.DisconnectReason ?? SshDisconnectReason.ByApplication,
+			};
+
+		if (End(error) && !_transport.Closed.IsCompleted)
+		{
+			await _transport.DisconnectAsync(error.DisconnectReason ?? SshDisconnectReason.ProtocolError).ConfigureAwait(false);
+		}
+	}
+
+	private bool End(SshDisconnectedException end)
+	{
+		TaskCompletionSource<SshRequestReply>[] replies;
+
+		lock (Gate)
+		{
+			if (_end is not null)
+			{
+				return false;
+			}
+
+			_end = end;
+
+			foreach (SshChannel channel in _channels.Values)
+			{
+				channel.End(end);
+			}
+
+			_channels.Clear();
+			replies = [.. _globalReplies];
+			_globalReplies.Clear();
+			_outbound.Writer.TryComplete();
+			// The receiving may be waiting for a reader that will not come.
+			_room.TrySetResult();
+		}
+
+		foreach (TaskCompletionSource<SshRequestReply> reply in replies)
+		{
+			reply.TrySetException(Ended(end));
+		}
+
+		// Outside the lock: what a handler registered on the token runs here.
+		_lifetime.Cancel();
+		_closed.TrySetResult();
+
+		return true;
+	}
 }

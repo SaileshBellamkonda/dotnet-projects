@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Protocol.Connection;
 
 /// <summary>Window flow control and its absence (RFC 4254 section 5.2, RFC 8308 section 3.3).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class FlowControlTests
 {
 	[Fact]

@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Protocol.Connection;
 
 /// <summary>End of file, close and messages for channels that cannot take them (RFC 4254 sections 5.3 and 5.4).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class ChannelCloseTests
 {
 	[Fact]

@@ -22,6 +22,7 @@ public sealed partial class SshTransport
 	private bool _extensionSlot;
 	private bool _successMustFollow;
 	private ReadOnlyMemory<byte> _ownDelay;
+	private ReadOnlyMemory<byte> _ownFlowControl;
 	private DelayedChoice? _delayChoice;
 
 	// Set while this side, having offered delay-compression, may not start a key exchange yet.
@@ -73,6 +74,8 @@ public sealed partial class SshTransport
 			_trigger = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 		}
 
+		values.TryGetValue(SshExtensionInfo.NO_FLOW_CONTROL, out _ownFlowControl);
+
 		return values.Count > 0 ? new SshExtensionInfo { Extensions = values }.ToPayload() : null;
 	}
 
@@ -98,6 +101,25 @@ public sealed partial class SshTransport
 				(IsServer ? _ownDelay : peer).Span,
 				_options.Registry);
 			_delayChoice = new DelayedChoice(clientToServer, serverToClient);
+		}
+	}
+
+	/// <summary>Gets the largest packet this side takes, which also bounds what it asks the peer to send.</summary>
+	internal int MaximumPacketLength => _options.Limits.MaximumPacketLength;
+
+	/// <summary>Gets a value indicating whether both sides agreed to leave out channel flow control.</summary>
+	/// <remarks>RFC 8308 section 3.3: both send <c>s</c> or <c>p</c>, and at least one sends <c>p</c>.</remarks>
+	internal bool IsFlowControlDisabled
+	{
+		get
+		{
+			static bool Is(ReadOnlyMemory<byte> value, char choice) => value.Length == 1 && value.Span[0] == choice;
+			static bool IsChoice(ReadOnlyMemory<byte> value) => Is(value, 'p') || Is(value, 's');
+
+			return IsChoice(_ownFlowControl)
+				&& PeerExtensions.TryGetValue(SshExtensionInfo.NO_FLOW_CONTROL, out ReadOnlyMemory<byte> peer)
+				&& IsChoice(peer)
+				&& (Is(_ownFlowControl, 'p') || Is(peer, 'p'));
 		}
 	}
 

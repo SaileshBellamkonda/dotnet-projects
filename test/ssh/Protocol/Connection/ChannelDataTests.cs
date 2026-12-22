@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Protocol.Connection;
 
 /// <summary>Data packets and their sizes (RFC 4254 section 5.2).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class ChannelDataTests
 {
 	[Fact]
