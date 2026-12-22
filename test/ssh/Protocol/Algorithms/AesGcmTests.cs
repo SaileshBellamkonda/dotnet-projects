@@ -15,7 +15,6 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 
 /// <summary>AES-GCM as SSH uses it (RFC 5647 sections 4 to 7).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class AesGcmTests
 {
 	private static readonly byte[] _key = [.. Enumerable.Range(1, 32).Select(static value => (byte)value)];
@@ -27,6 +26,37 @@ public sealed class AesGcmTests
 	[Trait("Case", "TC-CIPHER-016")]
 	public async Task PacketLayout_HasAClearLengthAndAFullTag(int size) =>
 		await AssertLayoutAsync(size == 128 ? SshAesGcmCipher.AeadAes128 : SshAesGcmCipher.AeadAes256, size / 8);
+
+	// The names of draft-miller-sshm-aes-gcm-01 section 2 carry the cipher of RFC 5647, without its negotiation.
+	[Theory]
+	[InlineData(128)]
+	[InlineData(256)]
+	[Trait("Case", "TC-CIPHER-016")]
+	public async Task DraftNames_HaveTheSameLayout(int size)
+	{
+		SshAesGcmCipher cipher = size == 128 ? SshAesGcmCipher.Aes128 : SshAesGcmCipher.Aes256;
+
+		Assert.Equal($"aes{size}-gcm", cipher.Name);
+		Assert.Equal(SshCipherMacMode.Integrated, cipher.MacMode);
+		await AssertLayoutAsync(cipher, size / 8);
+	}
+
+	// RFC 5647 sections 5 to 7: a 12-byte IV, a clear length outside the alignment and a tag of 16 bytes.
+	[Theory]
+	[InlineData(128)]
+	[InlineData(256)]
+	[Trait("Case", "TC-CIPHER-016")]
+	public void Shape_IsThatOfRfc5647_AndOtherKeyOrIvLengthsAreRefused(int size)
+	{
+		SshAesGcmCipher cipher = size == 128 ? SshAesGcmCipher.AeadAes128 : SshAesGcmCipher.AeadAes256;
+
+		Assert.Equal($"AEAD_AES_{size}_GCM", cipher.Name);
+		Assert.Equal((size / 8, 12, 16, 16), (cipher.KeyLength, cipher.IvLength, cipher.BlockSize, cipher.TagLength));
+		Assert.Equal((SshCipherMacMode.IntegratedSameName, SshPacketLengthEncoding.Clear), (cipher.MacMode, cipher.LengthEncoding));
+		Assert.Equal((false, false, false), (cipher.AlignsLengthField, cipher.ExposesNextIv, cipher.RequiresStrictKeyExchange));
+		Assert.Throws<ArgumentException>(() => cipher.CreateEncryptor(_key.AsSpan(0, (size / 8) - 8), _iv));
+		Assert.Throws<ArgumentException>(() => cipher.CreateDecryptor(_key.AsSpan(0, size / 8), _iv.AsSpan(0, 11)));
+	}
 
 	[Theory]
 	[InlineData(128)]
@@ -74,8 +104,10 @@ public sealed class AesGcmTests
 		await send.SendAsync(session, [SshMessageNumbers.GLOBAL_REQUEST, 9]);
 
 		Assert.Equal([9], (await transport.ReceiveAsync(session.Token)).Body.ToArray());
-		Assert.Null(transport.Algorithms?.MacClientToServer);
-		Assert.Null(transport.Algorithms?.MacServerToClient);
+
+		// The AEAD name is negotiated as the MAC too (RFC 5647 section 5.1), yet the peer above has no MAC key.
+		Assert.Equal(SshCipherNames.AEAD_AES_128_GCM, transport.Algorithms?.MacClientToServer);
+		Assert.Equal(SshCipherNames.AEAD_AES_128_GCM, transport.Algorithms?.MacServerToClient);
 	}
 
 	[Fact]
