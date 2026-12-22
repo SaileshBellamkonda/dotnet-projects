@@ -76,7 +76,9 @@ public sealed partial class SshConnection : ISshConnection
 			&& limits.MaximumChannelEnvironmentVariables > 0
 			&& limits.MaximumBufferedBytes > 0
 			&& limits.DefaultWindowSize > 0
-			&& limits.DefaultMaximumChannelPacketSize > 0;
+			&& limits.DefaultMaximumChannelPacketSize > 0
+			&& !(limits.ConnectionIdleTimeout <= TimeSpan.Zero)
+			&& !(limits.ChannelIdleTimeout <= TimeSpan.Zero);
 
 		if (!usable
 			|| options.ChannelHandlers is null
@@ -117,6 +119,9 @@ public sealed partial class SshConnection : ISshConnection
 		_bufferBudget = limits.MaximumBufferedBytes;
 		_defaultWindowSize = limits.DefaultWindowSize;
 		_defaultPacketSize = limits.DefaultMaximumChannelPacketSize;
+		_time = options.TimeProvider ?? throw new ArgumentException("The clock is required.", nameof(options));
+		_connectionIdle = limits.ConnectionIdleTimeout;
+		_channelIdle = limits.ChannelIdleTimeout;
 		IsServer = transport.IsServer;
 		UserName = options.UserName;
 	}
@@ -158,6 +163,7 @@ public sealed partial class SshConnection : ISshConnection
 		ArgumentNullException.ThrowIfNull(transport);
 		ArgumentNullException.ThrowIfNull(options);
 		SshConnection connection = new(transport, options);
+		connection.WatchIdle();
 		connection._receiving = Task.Run(connection.ReceiveAsync);
 		connection._writing = Task.Run(connection.WriteAsync);
 		transport.ExchangeStarted = connection.WakeForKeyExchange;
@@ -352,6 +358,7 @@ public sealed partial class SshConnection : ISshConnection
 			}
 
 			_end = end;
+			_idle?.Dispose();
 
 			foreach (SshChannel channel in _channels.Values)
 			{

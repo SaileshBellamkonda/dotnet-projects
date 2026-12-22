@@ -48,6 +48,7 @@ internal sealed partial class SshChannel
 		lock (_gate)
 		{
 			ThrowIfCannotSend();
+			_connection.Active(this);
 			byte[] body = SshConnectionMessages.ChannelRequest(_peerNumber, request);
 
 			if (reply is null)
@@ -102,7 +103,9 @@ internal sealed partial class SshChannel
 		string name = SshConnection.NameOf(type);
 
 		// Nothing is owed before it and nothing can handle it, so it is answered at once.
-		if (!_serving && !_connection.CanHandle(ChannelType, name, _handlers))
+		bool handled = _connection.CanHandle(ChannelType, name, _handlers);
+
+		if (!_serving && !handled)
 		{
 			if (wantReply)
 			{
@@ -115,6 +118,11 @@ internal sealed partial class SshChannel
 		if (_unanswered >= _connection.MaximumPendingChannelRequests)
 		{
 			throw SshConnection.Exceeded(nameof(SshLimits.MaximumPendingChannelRequests));
+		}
+
+		if (handled)
+		{
+			_connection.Active(this);
 		}
 
 		byte[] data = body[^reader.Remaining..].ToArray();

@@ -149,10 +149,17 @@ public sealed class SshLimits
 	public TimeSpan ForwardingConnectTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
 	/// <summary>Gets or sets the time without activity after which a connection ends.</summary>
-	/// <value><see langword="null"/>, the default, for no limit. Keepalives are not activity.</value>
+	/// <value>
+	/// <see langword="null"/>, the default, for no limit. Activity is the opening of a channel, data either way and a
+	/// channel request that is sent or has a handler. Global requests and requests nobody handles are not, so keepalives
+	/// hold nothing open.
+	/// </value>
 	public TimeSpan? ConnectionIdleTimeout { get; set; }
 
 	/// <summary>Gets or sets the time without activity after which a channel ends.</summary>
-	/// <value><see langword="null"/>, the default, for no limit.</value>
+	/// <value>
+	/// <see langword="null"/>, the default, for no limit; activity is as for <see cref="ConnectionIdleTimeout"/>. The
+	/// channel is closed; its connection stays.
+	/// </value>
 	public TimeSpan? ChannelIdleTimeout { get; set; }
 }

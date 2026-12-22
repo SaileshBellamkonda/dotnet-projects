@@ -63,6 +63,12 @@ internal sealed partial class SshChannel : ISshChannel
 	/// <summary>Gets what the channel holds of the connection's buffer budget.</summary>
 	public long Reservation { get; }
 
+	/// <summary>Gets or sets the timestamp of the latest activity, kept while the connection has idle limits.</summary>
+	public long LastActive { get; set; }
+
+	/// <summary>Gets a value indicating whether the channel is open and this side has not closed it.</summary>
+	public bool IsInUse => !IsOpening && !_closeSent && _end is null;
+
 	/// <summary>Gets a value indicating whether this side closed the channel.</summary>
 	public bool IsDisposed => Volatile.Read(ref _disposed);
 
@@ -160,6 +166,7 @@ internal sealed partial class SshChannel : ISshChannel
 	public void Confirm(uint peerNumber, uint window, uint maximumPacket, ReadOnlySpan<byte> data)
 	{
 		IsOpening = false;
+		_connection.Active(this);
 		_peerNumber = peerNumber;
 		_sendWindow = window;
 		_maximumSent = (int)Math.Min(maximumPacket, MAXIMUM_SENT_DATA);

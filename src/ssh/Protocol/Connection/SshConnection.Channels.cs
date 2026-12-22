@@ -117,6 +117,7 @@ public sealed partial class SshConnection
 
 		SshChannel channel = new(this, channelType, _nextNumber++, window, maximumReceived, reservation, [.. options.RequestHandlers ?? []]);
 		_channels.Add(channel.Number, channel);
+		Active(channel);
 		_reservations++;
 		_reserved += reservation;
 
@@ -157,6 +158,8 @@ public sealed partial class SshConnection
 
 		_slots++;
 		_pendingOpens++;
+		// The handler may take its time to decide.
+		Active(null);
 		TaskStarted();
 		SshChannelOpenRequest request = new(this, name, data, sender, window, maximumPacket);
 		_ = Task.Run(() => ServeAsync(handler!, request));

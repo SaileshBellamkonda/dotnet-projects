@@ -105,6 +105,7 @@ internal sealed partial class SshChannel
 
 				if (count > 0)
 				{
+					_connection.Active(this);
 					byte number = dataType is null ? SshMessageNumbers.CHANNEL_DATA : SshMessageNumbers.CHANNEL_EXTENDED_DATA;
 					wait = _connection.Send(number, SshConnectionMessages.Data(_peerNumber, dataType, source.Span[..count]));
 					source = source[count..];
@@ -184,6 +185,7 @@ internal sealed partial class SshChannel
 			return;
 		}
 
+		_connection.Active(this);
 		SshChannelBuffer? buffer = dataType is null ? _data : _extended.GetValueOrDefault(dataType.Value).Buffer;
 
 		if (buffer is null || buffer.Discarding)
