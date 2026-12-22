@@ -8,8 +8,8 @@ using Microsoft.Extensions.Logging;
 namespace GoldBull.Ssh.Protocol.Connection;
 
 /// <summary>
-/// The log messages of the connection protocol, with the event ids from 18100 on. They carry the name of a limit and
-/// never anything the peer sent.
+/// The log messages of the connection protocol, with the event ids from 18100 on. They carry the name of a limit or the
+/// failure of a handler, and never themselves anything the peer sent.
 /// </summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
 internal static partial class SshConnectionLog
@@ -20,4 +20,7 @@ internal static partial class SshConnectionLog
 	// A peer can bring this about as often as it likes, so it is not louder than this.
 	[LocalizedLoggerMessage(18101, LogLevel.Debug, "Something the peer asked for was refused at the limit {Limit}.")]
 	public static partial void LimitRefused(ILogger? logger, string limit);
+
+	[LocalizedLoggerMessage(18102, LogLevel.Warning, "A request handler failed after its request was answered.")]
+	public static partial void ReplyHandlerFailed(ILogger? logger, Exception exception);
 }

@@ -155,10 +155,11 @@ internal sealed partial class SshChannel
 
 			// Null when the request was already answered.
 			bool? succeeded = false;
+			ISshChannelRequestReplyHandler? told = null;
 
 			try
 			{
-				succeeded = await ServeAsync(request).ConfigureAwait(false);
+				(succeeded, told) = await ServeAsync(request).ConfigureAwait(false);
 			}
 			catch (Exception)
 			{
@@ -167,7 +168,15 @@ internal sealed partial class SshChannel
 
 			lock (_gate)
 			{
-				_unanswered--;
+				// One whose handler is still to be told stays counted until it has been.
+				if (told is null)
+				{
+					_unanswered--;
+				}
+				else
+				{
+					_connection.TaskStarted();
+				}
 
 				if (succeeded == true)
 				{
@@ -185,10 +194,38 @@ internal sealed partial class SshChannel
 					_closed.TrySetResult();
 				}
 			}
+
+			// Outside the lock and on a task of its own, so that it holds up nothing; the reply is queued by now.
+			if (told is not null)
+			{
+				bool result = succeeded == true;
+				_ = Task.Run(() => Tell(told, request, result));
+			}
 		}
 	}
 
-	private async Task<bool?> ServeAsync(PeerRequest request)
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A handler's failure is logged and never ends the connection.")]
+	private void Tell(ISshChannelRequestReplyHandler handler, PeerRequest request, bool succeeded)
+	{
+		try
+		{
+			handler.Replied(this, request.ToRequest(), succeeded);
+		}
+		catch (Exception exception)
+		{
+			_connection.ReplyHandlerFailed(exception);
+		}
+		finally
+		{
+			lock (_gate)
+			{
+				_unanswered--;
+				_connection.TaskEnded();
+			}
+		}
+	}
+
+	private async Task<(bool? Succeeded, ISshChannelRequestReplyHandler? Told)> ServeAsync(PeerRequest request)
 	{
 		ISshChannelRequestHandler? handler = null;
 		ISshSubsystem? subsystem = null;
@@ -207,10 +244,12 @@ internal sealed partial class SshChannel
 
 		if (subsystem is not null)
 		{
-			return await StartSubsystemAsync(subsystem, request.WantReply).ConfigureAwait(false);
+			return (await StartSubsystemAsync(subsystem, request.WantReply).ConfigureAwait(false), null);
 		}
 
-		return handler is not null && await CallAsync(handler, request).ConfigureAwait(false);
+		return handler is null
+			? (false, null)
+			: (await CallAsync(handler, request).ConfigureAwait(false), handler as ISshChannelRequestReplyHandler);
 	}
 
 	// The rules of a session, which hold whoever handles the request. The caller holds the lock.
