@@ -1,6 +1,6 @@
 # Test cases: client
 
-Clause ids are requirements and gaps of the specification digest, indexed from [the SSH developer read-me](../README.md); "GoldBull design" marks behaviour of our own. Tests use a controlled time provider and in-memory or loopback carriers. The cases of one connect are in [connecting](connect-00001.md).
+Clause ids are requirements and gaps of the specification digest, indexed from [the SSH developer read-me](../README.md); "GoldBull design" marks behaviour of our own. Tests use a controlled time provider and in-memory or loopback carriers. The cases of one connect are in [connecting](connect-00001.md). The cases of shells, commands and subsystems are in [client sessions](session-client-00001.md).
 
 ## TC-CLIENT-007 Several channels share a connection
 
@@ -155,13 +155,6 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 - Preconditions: A consumer policy double.
 - Input: Normal use and a drop.
 - Expected: The double decides reuse and delay; the built-in one is not consulted.
-
-## TC-CLIENT-029 Subsystem as a stream
-
-- Clause: the extension contract section of the connection requirements; CON-14 (RFC 4254 section 5.3); GoldBull design
-- Preconditions: A server subsystem that echoes.
-- Input: The client opens it and reads and writes a stream.
-- Expected: Bytes round-trip; completing the writer sends EOF.
 
 ## TC-CLIENT-030 Forwarding request refused
 

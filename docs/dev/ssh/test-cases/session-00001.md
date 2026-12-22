@@ -1,6 +1,6 @@
 # Test cases: sessions
 
-Clause ids are requirements and gaps of [the connection requirements](../spec/connection.md). Unless a case says otherwise, both sides are authenticated and the peer is a test double that speaks the messages. Request cases that need no server policy, program or terminal are in [session requests](session-requests-00001.md).
+Clause ids are requirements and gaps of [the connection requirements](../spec/connection.md). Unless a case says otherwise, both sides are authenticated and the peer is a test double that speaks the messages. Request cases that need no server policy, program or terminal are in [session requests](session-requests-00001.md). Cases of what our client sends and accepts are in [client sessions](session-client-00001.md).
 
 ## TC-SESSION-001 Shell request
 
@@ -79,13 +79,6 @@ Clause ids are requirements and gaps of [the connection requirements](../spec/co
 - Input: `window-change`.
 - Expected: Ignored.
 
-## TC-SESSION-020 Flag values
-
-- Clause: CON-37 (RFC 4254 section 8); RFC 4254 section 8
-- Preconditions: A client.
-- Input: The client sends flag modes.
-- Expected: Each flag argument is 0 or 1; 255 marks an unused control character.
-
 ## TC-SESSION-022 Environment variable allowed
 
 - Clause: CON-29 (RFC 4254 section 6.4)
@@ -142,27 +135,6 @@ Clause ids are requirements and gaps of [the connection requirements](../spec/co
 - Input: It ends.
 - Expected: `exit-signal` with the name without `SIG`, core dumped flag and message.
 
-## TC-SESSION-031 Both exit messages
-
-- Clause: CON-G9 (RFC 4254 section 6.10)
-- Preconditions: A client.
-- Input: `exit-status` then `exit-signal`, and either after EOF.
-- Expected: The first is kept; messages are accepted until CLOSE.
-
-## TC-SESSION-032 No exit message
-
-- Clause: GoldBull design
-- Preconditions: A client.
-- Input: CLOSE with neither exit message.
-- Expected: The result reports an unknown exit, not status 0.
-
-## TC-SESSION-033 Output after exit status
-
-- Clause: CON-18 (RFC 4254 section 5.3); CON-34 (RFC 4254 section 6.10)
-- Preconditions: A client.
-- Input: Data still arriving after `exit-status`.
-- Expected: All data sent before CLOSE is delivered.
-
 ## TC-SESSION-034 Standard error
 
 - Clause: CON-10 (RFC 4254 section 5.2); RFC 4254 section 5.2
@@ -197,13 +169,6 @@ Clause ids are requirements and gaps of [the connection requirements](../spec/co
 - Preconditions: A policy that denies break.
 - Input: `break`.
 - Expected: CHANNEL_FAILURE; nothing is interrupted.
-
-## TC-SESSION-041 Flow control request
-
-- Clause: CON-32 (RFC 4254 section 6.8)
-- Preconditions: A client.
-- Input: `xon-xoff` from the server.
-- Expected: The client may ignore it; no reply.
 
 ## TC-SESSION-042 Start request without a reply wanted
 

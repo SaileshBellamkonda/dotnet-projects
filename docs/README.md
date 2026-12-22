@@ -170,6 +170,7 @@ The numbered cases the SSH tests are written from.
 | [Host-based authentication](dev/ssh/test-cases/auth-hostbased-00001.md) | Host key and host name checks |
 | [Connection](dev/ssh/test-cases/connection-00001.md) | Channels, windows, global requests |
 | [Sessions](dev/ssh/test-cases/session-00001.md) | Shell, exec, terminal, environment, signals, exit status |
+| [Client sessions](dev/ssh/test-cases/session-client-00001.md) | What a client sends and reports for shells, commands and subsystems |
 | [Session requests](dev/ssh/test-cases/session-requests-00001.md) | Request parsing, start rules, subsystem dispatch |
 | [Connecting](dev/ssh/test-cases/connect-00001.md) | Connect, refusal of host keys, cancellation, time limits |
 | [Client](dev/ssh/test-cases/client-00001.md) | Pool, keepalive, reconnect |
