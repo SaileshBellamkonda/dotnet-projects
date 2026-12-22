@@ -46,4 +46,11 @@ public sealed class SshClientAuthenticationOptions
 	/// <summary>Gets or sets the most times a new password is offered.</summary>
 	/// <value>3 by default.</value>
 	public int MaximumPasswordChangeRounds { get; set; } = 3;
+
+	/// <summary>Gets the only methods the client uses.</summary>
+	/// <value>
+	/// Method names, such as <c>publickey</c>. Empty by default, which allows every method of the credentials. When it
+	/// names methods, the client sends no other one and fails instead of falling back.
+	/// </value>
+	public IList<string> AllowedMethods { get; } = [];
 }
