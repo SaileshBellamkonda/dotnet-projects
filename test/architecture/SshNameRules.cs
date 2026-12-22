@@ -45,7 +45,7 @@ internal static partial class SshNameRules
 	/// The names that IANA does not list and that a literal of the product uses. Add an entry together with its first
 	/// literal.
 	/// </summary>
-	public static readonly ImmutableArray<SshNameAllowance> Allowances = [];
+	public static readonly ImmutableArray<SshNameAllowance> Allowances = [new("publickey@p6r.com", "RFC 7076")];
 
 	/// <summary>
 	/// Reads the names of the snapshot: the first column of each line that is neither a comment nor a section title.
