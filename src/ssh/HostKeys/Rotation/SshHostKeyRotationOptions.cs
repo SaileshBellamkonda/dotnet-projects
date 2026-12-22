@@ -1,0 +1,28 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Ssh.HostKeys.Rotation;
+
+/// <summary>
+/// The settings of host key rotation.
+/// </summary>
+/// <remarks>
+/// <para>
+/// It is settable, so that configuration can bind it.
+/// </para>
+/// <para>
+/// Specification: draft-ietf-sshm-hostkey-update-02 sections 2.1, 5.3 and 5.5.
+/// </para>
+/// </remarks>
+public sealed class SshHostKeyRotationOptions
+{
+	/// <summary>Gets or sets whether a client forgets the trusted keys its server no longer lists.</summary>
+	/// <value><see langword="false"/> by default. The key the connection used is never removed.</value>
+	public bool RemoveUnlistedKeys { get; set; }
+
+	/// <summary>Gets or sets the most keys one advertisement or proof request may hold.</summary>
+	/// <value>16 by default. A larger advertisement is ignored and a larger proof request fails.</value>
+	public int MaximumAdvertisedKeys { get; set; } = 16;
+}
