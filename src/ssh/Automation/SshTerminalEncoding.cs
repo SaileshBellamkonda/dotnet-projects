@@ -10,7 +10,7 @@ namespace GoldBull.Ssh.Automation;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Specification: Ecma-48 section 5.3, at
+/// Specification: Ecma-48 (5th edition) section 5.3, at
 /// <see href="https://ecma-international.org/publications-and-standards/standards/ecma-48/"/>.
 /// </para>
 /// </remarks>

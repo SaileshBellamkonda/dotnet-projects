@@ -16,7 +16,7 @@ namespace GoldBull.Ssh.Automation;
 /// while a script runs, and keeps what one script did not match for the next one.
 /// </para>
 /// <para>
-/// Specification: Ecma-48 section 5.4, at
+/// Specification: Ecma-48 (5th edition) section 5.4, at
 /// <see href="https://ecma-international.org/publications-and-standards/standards/ecma-48/"/>.
 /// </para>
 /// </remarks>

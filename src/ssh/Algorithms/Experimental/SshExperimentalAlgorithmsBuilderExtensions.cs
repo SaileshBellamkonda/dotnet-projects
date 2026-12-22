@@ -14,7 +14,7 @@ namespace GoldBull.Ssh.Algorithms.Experimental;
 /// <see cref="ISshPostQuantumPlatform"/> does not support is left out.
 /// </para>
 /// <para>
-/// Specification: draft-sfluhrer-ssh-mldsa-08 section 3; draft-ietf-sshm-composite-sigs-01 section 3;
+/// Specification: draft-sfluhrer-ssh-mldsa-08 section 3; draft-ietf-sshm-composite-sigs-01 section 4.1;
 /// draft-harrison-sshm-mlkem-04 section 3.1.
 /// </para>
 /// </remarks>

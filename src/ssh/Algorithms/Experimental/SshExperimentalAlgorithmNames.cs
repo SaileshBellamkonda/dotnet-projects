@@ -13,7 +13,7 @@ namespace GoldBull.Ssh.Algorithms.Experimental;
 /// The key exchange names are ML-KEM alone, not the hybrids the libraries offer by default.
 /// </para>
 /// <para>
-/// Specification: draft-sfluhrer-ssh-mldsa-08 section 3; draft-ietf-sshm-composite-sigs-01 section 3;
+/// Specification: draft-sfluhrer-ssh-mldsa-08 section 3; draft-ietf-sshm-composite-sigs-01 section 4.1;
 /// draft-harrison-sshm-mlkem-04 section 3.1.
 /// </para>
 /// </remarks>

@@ -17,7 +17,7 @@ namespace GoldBull.Ssh.Automation;
 /// operating system command as ST does. One instance reads one stream and is not for concurrent use.
 /// </para>
 /// <para>
-/// Specification: Ecma-48 sections 5.3, 5.4 and 5.6, at
+/// Specification: Ecma-48 (5th edition) sections 5.3, 5.4 and 5.6, at
 /// <see href="https://ecma-international.org/publications-and-standards/standards/ecma-48/"/>.
 /// </para>
 /// </remarks>

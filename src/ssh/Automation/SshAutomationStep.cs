@@ -15,7 +15,7 @@ namespace GoldBull.Ssh.Automation;
 /// sent once: when the text its step waited for shows again before the script goes on, the script fails.
 /// </para>
 /// <para>
-/// Specification: Ecma-48 section 5.4, at
+/// Specification: Ecma-48 (5th edition) section 5.4, at
 /// <see href="https://ecma-international.org/publications-and-standards/standards/ecma-48/"/>.
 /// </para>
 /// </remarks>
