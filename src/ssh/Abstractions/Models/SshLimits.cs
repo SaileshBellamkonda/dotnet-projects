@@ -99,6 +99,14 @@ public sealed class SshLimits
 	/// <value>30 seconds by default.</value>
 	public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
+	/// <summary>Gets or sets the time a later key exchange may take.</summary>
+	/// <value>30 seconds by default.</value>
+	public TimeSpan ReExchangeTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+	/// <summary>Gets or sets the data queued for sending at which a send waits while a key exchange runs.</summary>
+	/// <value>In bytes; 1 MiB by default.</value>
+	public int MaximumQueuedBytes { get; set; } = 1024 * 1024;
+
 	/// <summary>Gets or sets the time a server gives a client to authenticate.</summary>
 	/// <value>10 minutes by default.</value>
 	public TimeSpan AuthenticationTimeout { get; set; } = TimeSpan.FromMinutes(10);
