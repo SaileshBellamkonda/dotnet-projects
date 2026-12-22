@@ -90,7 +90,7 @@ core                 0          1
 logging              0          1
 nettiller            0          1
 opsrotaplus          0          1
-workflow             0          2
+workflow             0          3
 ```
 
 and `plan` prints:
@@ -102,6 +102,7 @@ nettiller/00001-baseline.pgsql
 opsrotaplus/00001-baseline.pgsql
 workflow/00001-baseline.pgsql
 workflow/00002-signals-after-commit.pgsql
+workflow/00003-workflow-name-filters.pgsql
 ```
 
 When nothing is pending, `plan` and `apply` print `No pending scripts.` Otherwise `apply` prints an `applied <script>`
@@ -295,6 +296,7 @@ psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00002-signals-after-commit.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00003-workflow-name-filters.pgsql
 ```
 
 The official `postgres` image runs only `*.sql`, `*.sql.gz` and `*.sh` files from `/docker-entrypoint-initdb.d`, so a
@@ -344,7 +346,7 @@ a second time.
 ### Workflow script 00002: signals after commit
 
 `workflow/00002-signals-after-commit.pgsql` takes the workflow schema to version 2. Run it before you deploy the
-packages that need it: a store of this version refuses to start on version 1 ([Startup check](#startup-check)).
+packages that need it: a store that needs it refuses to start on version 1 ([Startup check](#startup-check)).
 
 The script recreates the seven routines that signal: `fn_claim_step`, `sp_create_workflow`, `sp_checkpoint_workflow`,
 `sp_complete_step`, `sp_abandon_step`, `sp_send_messages` and `sp_resolve_approval`. Each gets one more trailing
@@ -367,6 +369,36 @@ tells its watchers to read again, and a watcher that must not miss anything also
 wakes a waiting worker costs only latency, because a waiting worker polls as well. See
 [the change feed](workflow/store-and-observability.md#5-the-iworkflowstore-spi) for what a watcher can rely on.
 
+### Workflow script 00003: workflow name filters
+
+`workflow/00003-workflow-name-filters.pgsql` takes the workflow schema to version 3 and requires version 2, so it runs
+after script 00002. Apply the scripts numbered above the version your database reports, in order, with `psql` or with
+[`goldbull-db`](#deploying-with-goldbull-db); the script needs only `core` at version 1. Run it before you deploy the
+packages that need it: a store of this version refuses to start on version 2 or older ([Startup check](#startup-check)).
+
+The script lets the stores filter by workflow name and lets an API key hold name patterns:
+
+- The list, count, trend, approval, entity, entity cleanup and purge routines get a trailing array of name patterns,
+  which by default allows every name. `sp_create_api_key` and `fn_list_api_keys` get a name-pattern parameter and a new
+  last result column, and the `api_keys` table gets a `workflow_names` column.
+- It adds `fn_validate_api_key_grant`, which returns the key's scopes and its name patterns. `fn_validate_api_key` keeps
+  its signature but now matches only keys that are not limited to names.
+- It adds four helper functions that match names (`fn_name_pattern_to_like`, `fn_name_allowed`, `fn_execution_allowed`
+  and `fn_api_key_names_valid`). They are plain functions, not `SECURITY DEFINER`.
+
+Each recreated routine is created under its new signature, takes the `EXECUTE` grants of the old one (with grant option
+where it had it) and the old signature is dropped, so a caller that passes the old arguments still binds. The routines
+that the script adds have no earlier grant, so [grant again](#routine-privileges) after the script. The role that
+validates API keys, `app_role` in this guide, must be able to execute `fn_validate_api_key_grant`: the PostgreSQL API key
+store calls it to validate a key that is limited to names.
+
+Configure no name patterns on an API key until every API server runs the version that needs script 00003. A server of an earlier version ignores the patterns, so a restricted key would see every workflow name
+there until it is upgraded.
+
+Name matching counts a character as one code point only in a database with a `UTF8` encoding. In a `SQL_ASCII` database a
+`?` matches one byte, so it can match half of a multi-byte character and allow a name that the C# matcher refuses. Use a
+`UTF8` database.
+
 ## Startup check
 
 Each PostgreSQL store in this table checks the version of its schema when the host starts, before any hosted service
@@ -382,11 +414,12 @@ The check reads `<schema>.get_version()` through the data source of the registra
 that function does not exist, which counts as version 0, or when the version is older than the store needs:
 
 ```text
-The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 2. Run the scripts ...
+The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 3. Run the scripts ...
 ```
 
-A workflow schema at version 1 is refused the same way, with `is at version 1` in the message: the store needs the
-[signals script](#workflow-script-00002-signals-after-commit) first.
+A workflow schema at version 1 or 2 is refused the same way, with `is at version 1` or `is at version 2` in the message: the
+store needs the [signals script](#workflow-script-00002-signals-after-commit) and the
+[name filter script](#workflow-script-00003-workflow-name-filters) first.
 
 The error names the schema, the version found and the version required, and the service key of a keyed data source. It is
 a `WorkflowStoreConfigurationException` for the workflow store and an `InvalidOperationException` for the other two. To
@@ -492,6 +525,13 @@ GRANT USAGE ON SCHEMA CORE, WORKFLOW TO app_role;
 GRANT EXECUTE ON ALL ROUTINES IN SCHEMA CORE, WORKFLOW TO app_role;
 REVOKE EXECUTE ON PROCEDURE workflow.sp_revoke_api_key(TEXT, UUID) FROM app_role;
 REVOKE EXECUTE ON PROCEDURE core.sp_record_row_access_set(TEXT, TEXT, JSONB[], INTERVAL) FROM app_role;
+```
+
+`GRANT EXECUTE ON ALL ROUTINES` includes `workflow.fn_validate_api_key_grant`, which the role that validates API keys
+(`app_role` here) needs. If you grant routine by routine, add it:
+
+```sql
+GRANT EXECUTE ON FUNCTION workflow.fn_validate_api_key_grant(TEXT, TEXT, SMALLINT[], BYTEA[]) TO app_role;
 ```
 
 The first `REVOKE` keeps revoking API keys from the application: that is the work of the

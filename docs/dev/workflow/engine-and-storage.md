@@ -708,7 +708,7 @@ on a timer. `WatchAsync` sends what waits before it starts watching, so a watch 
 receive the late signal of that write as its first item after the resync.
 
 A store of the version before script 00002 calls the routines without the parameter, so against the upgraded schema its
-commits still queue the in-transaction signals. A store of this version requires `workflow.get_version()` of at least 2
+commits still queue the in-transaction signals. A store of this version requires `workflow.get_version()` of at least 3
 at host start (`SchemaVersionCheck`); it does not translate the error of a missing routine, and without a generic host
 nothing checks the version. An unreachable database or a missing `EXECUTE` grant on `get_version()` only warns.
 
@@ -716,6 +716,16 @@ nothing checks the version. An unreachable database or a missing `EXECUTE` grant
 notification take the same lock. With the signals inside the transaction, every dispatch write queued behind the
 previous one's commit. After the commit, the sender pays that cost once for each batch, which is why the signals are not
 sent inside the transaction.
+
+**Name filtering.** Workflow script 00003 gives the routines that list, count, trend, query approvals and entities, report
+and apply entity cleanup, and purge a trailing array of name patterns (default: every name). Each routine applies it in the
+statement that pages or counts (through `FN_EXECUTION_ALLOWED`), so rows, counts, trends and page boundaries are all
+computed after the restriction and a page is never cut short by rows removed afterwards. The matching helpers
+(`FN_NAME_PATTERN_TO_LIKE`, `FN_NAME_ALLOWED`, `FN_EXECUTION_ALLOWED`, `FN_API_KEY_NAMES_VALID`) are plain functions of
+the caller, and every other routine of the script is `SECURITY DEFINER`. `IWorkflowNameFilteringStore` is a marker without
+members: a store that carries it applies the patterns of the query records that carry them, on each facet it implements.
+A store without the marker ignores the patterns and answers with everything, so a caller that needs the restriction has to
+refuse such a store. `PostgreSqlWorkflowStateStore`, and with it `PostgreSqlWorkflowStore`, carries the marker.
 
 **A finished instance is claimable only while it is being revived.** `VISIBLE_AT` is `NULL` on a finished instance
 unless a revival is waiting or claimed. `SP_SEND_MESSAGES` and `SP_CHECKPOINT_WORKFLOW` set it only for a message

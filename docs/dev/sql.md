@@ -375,12 +375,17 @@ No built-in script declares a break today.
 
 ## Security
 
-- A script grants `EXECUTE` to no one; the deployer grants it to the application role
-  (see [the routine privileges](../guide/database-setup.md#routine-privileges)).
+- A script grants `EXECUTE` to no new role; the deployer grants it to the application role
+  (see [the routine privileges](../guide/database-setup.md#routine-privileges)). The one thing a script copies is the
+  existing grants of a routine it replaces under a new signature, as the scripts after the baseline do.
+- The matcher functions of script 00003 (`fn_name_pattern_to_like`, `fn_name_allowed`, `fn_execution_allowed`,
+  `fn_api_key_names_valid`) are pure invoker helpers with no `search_path` of their own, so the planner can inline them.
+  Every other routine of the script is `SECURITY DEFINER`, owned by `goldbull_owner`, with `EXECUTE` revoked from
+  `PUBLIC`.
 - `workflow.sp_revoke_api_key` is kept from the application role: it belongs to the
   [key admin role](../guide/database-setup.md#workflow-api-key-admin-role).
 - A routine that receives a secret as a parameter exposes it to statement and parameter logging, so none receives an
-  API key: `workflow.sp_create_api_key` and `workflow.fn_validate_api_key` take an HMAC of the key computed in the
+  API key: `workflow.sp_create_api_key`, `workflow.fn_validate_api_key` and `workflow.fn_validate_api_key_grant` take an HMAC of the key computed in the
   application, never the key, and the pepper is not in the database
   ([why](workflow/rest-api-and-clients.md#how-issued-api-keys-are-verified)).
 
