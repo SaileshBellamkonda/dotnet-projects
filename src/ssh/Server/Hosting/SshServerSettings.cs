@@ -147,7 +147,7 @@ internal sealed class SshServerSettings
 	};
 
 	// What the channels and authentication verbs of Ssh.Protocol register.
-	private static IEnumerable<T> Registered<T>(IServiceProvider provider, string? name)
+	public static IEnumerable<T> Registered<T>(IServiceProvider provider, string? name)
 		where T : class =>
 		name is null ? provider.GetServices<T>() : provider.GetKeyedServices<T>(name);
 

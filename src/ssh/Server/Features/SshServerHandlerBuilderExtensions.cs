@@ -115,6 +115,19 @@ public static class SshServerHandlerBuilderExtensions
 		return SshServerVerbs.AddFactory(builder, owner, SshServerHandlerFeatureSeams.SESSION_ENVIRONMENT, name, factory);
 	}
 
+	/// <summary>Removes what gives environment variables to sessions.</summary>
+	/// <param name="builder">The builder.</param>
+	/// <param name="owner">The package that removes it.</param>
+	/// <param name="name">The key it was added under.</param>
+	/// <returns><paramref name="builder"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshServerBuilder RemoveSessionEnvironment(this ISshServerBuilder builder, string owner, string name)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshServerVerbs.Remove(builder, owner, SshServerHandlerFeatureSeams.SESSION_ENVIRONMENT, name);
+	}
+
 	/// <summary>Selects what starts shells.</summary>
 	/// <param name="builder">The builder.</param>
 	/// <param name="owner">The package that selects it.</param>

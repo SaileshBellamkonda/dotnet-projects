@@ -50,4 +50,7 @@ internal static partial class SshServerLog
 
 	[LocalizedLoggerMessage(18211, LogLevel.Warning, "A subsystem failed.")]
 	public static partial void SubsystemFailed(ILogger? logger, Exception exception);
+
+	[LocalizedLoggerMessage(18212, LogLevel.Warning, "The listener did not stop in time and was left behind.")]
+	public static partial void ListenerLeftBehind(ILogger? logger);
 }

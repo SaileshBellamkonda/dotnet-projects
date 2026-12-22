@@ -39,6 +39,9 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	// How long a stop waits for connections that were told to end.
 	private static TimeSpan Grace => TimeSpan.FromSeconds(30);
 
+	// How long past the drain a stop waits for the listener.
+	private static TimeSpan ListenerGrace => TimeSpan.FromSeconds(1);
+
 	public async Task StartAsync(CancellationToken cancellationToken)
 	{
 		// Getting the options validates them, also where no host did it before.
@@ -145,6 +148,14 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connection gives its place back.")]
 	private void Admit(Run run, ISshCarrier carrier)
 	{
+		// From a listener that handed it out too late: the stop may no longer see the connection.
+		if (run.Stopping.IsCancellationRequested)
+		{
+			_ = DropAsync(run, carrier);
+
+			return;
+		}
+
 		EndPoint? remoteEndPoint = carrier.RemoteEndPoint;
 
 		if (!run.Slots.TryTake(remoteEndPoint, out IDisposable? slot))
@@ -183,10 +194,8 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The stop goes on whatever the listener does.")]
-	private async Task StopAsync(Run run)
+	private static async Task CloseListenerAsync(Run run)
 	{
-		await run.Stopping.CancelAsync().ConfigureAwait(false);
-
 		try
 		{
 			await run.Listener.DisposeAsync().ConfigureAwait(false);
@@ -195,8 +204,26 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		{
 			SshServerLog.CloseFailed(run.Settings.Logger, exception);
 		}
+	}
 
-		await run.Accepting.ConfigureAwait(false);
+	private async Task StopAsync(Run run)
+	{
+		await run.Stopping.CancelAsync().ConfigureAwait(false);
+
+		// A listener of a consumer may watch neither token, so it too has until the drain is over.
+		Task listening = Task.WhenAll(CloseListenerAsync(run), run.Accepting);
+		await listening.WaitAsync(run.Drain.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+		if (!listening.IsCompleted)
+		{
+			await listening.WaitAsync(ListenerGrace, run.Settings.TimeProvider).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+		}
+
+		if (!listening.IsCompleted)
+		{
+			SshServerLog.ListenerLeftBehind(run.Settings.Logger);
+		}
+
 		SshServerConnection[] open = [.. _connections.Values];
 		Task drained = Task.WhenAll(open.Select(static connection => connection.Completed));
 		await drained.WaitAsync(run.Drain.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);

@@ -7,6 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
 
+using GoldBull.Ssh.Features;
 using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Features;
@@ -40,6 +41,7 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 			provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(optionsName),
 			failures);
 		CheckMethods(server, failures);
+		CheckHandlerNames(server, failures);
 
 		if (setup.Count(server, SshServerHandlerFeatureSeams.HOST_KEY) == 0)
 		{
@@ -109,6 +111,33 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 		Require(session.MaximumTerminalTypeLength > 0, nameof(session.MaximumTerminalTypeLength), failures);
 		Require(server.InteractiveFailureDelay == TimeSpan.Zero || IsTime(server.InteractiveFailureDelay), nameof(server.InteractiveFailureDelay), failures);
 		Require(IsTime(server.ApprovalTimeout), nameof(server.ApprovalTimeout), failures);
+	}
+
+	private static void CheckNames(string seam, IEnumerable<string> names, List<string> failures) =>
+		failures.AddRange(names
+			.GroupBy(static name => name, StringComparer.Ordinal)
+			.Where(static same => same.Count() > 1)
+			.Select(same => Problem(seam, $"Two are registered for '{same.Key}'.")));
+
+	// A connection takes one handler for a name, so a second one would end every connection once it has authenticated.
+	private void CheckHandlerNames(string? server, List<string> failures)
+	{
+		CheckNames(
+			SshFeatureSeams.CHANNEL_HANDLER,
+			SshServerSettings.Registered<ISshChannelHandler>(provider, server).Select(static handler => handler.ChannelType),
+			failures);
+		CheckNames(
+			SshFeatureSeams.CHANNEL_REQUEST_HANDLER,
+			SshServerSettings.Registered<ISshChannelRequestHandler>(provider, server).Select(static handler => $"{handler.ChannelType} {handler.RequestName}"),
+			failures);
+		CheckNames(
+			SshFeatureSeams.GLOBAL_REQUEST_HANDLER,
+			SshServerSettings.Registered<ISshGlobalRequestHandler>(provider, server).Select(static handler => handler.RequestName),
+			failures);
+		CheckNames(
+			SshFeatureSeams.SUBSYSTEM,
+			SshServerSettings.Registered<ISshSubsystem>(provider, server).Select(static subsystem => subsystem.Name),
+			failures);
 	}
 
 	// A factory adds a method under a name, which the method it makes has to have.
