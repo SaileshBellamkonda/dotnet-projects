@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers;
+using System.Buffers.Binary;
 using System.IO.Pipelines;
 
 namespace GoldBull.Ssh.Protocol.Packets;
@@ -24,16 +26,37 @@ namespace GoldBull.Ssh.Protocol.Packets;
 /// </remarks>
 public sealed class SshPacketReader
 {
+	private const int HEADER_LENGTH = 5;
+	private const int MINIMUM_PADDING = 4;
+	private const int MINIMUM_PACKET = 16;
+	private const int MINIMUM_ALIGNMENT = 8;
+	private const int REQUIRED_PACKET_SIZE = 35000;
+
+	private readonly PipeReader _input;
+	private readonly SshLimits _limits;
+	private ISshCipherAlgorithm? _cipher;
+	private ISshPacketDecryptor? _decryptor;
+	private ISshMacAlgorithm? _macAlgorithm;
+	private ISshMac? _mac;
+	private uint? _pendingLength;
+
 	/// <summary>Initializes a new instance of the <see cref="SshPacketReader"/> class.</summary>
 	/// <param name="input">The bytes of the direction.</param>
 	/// <param name="limits">The bounds, of which the packet length applies here.</param>
 	/// <param name="firstSequenceNumber">The sequence number of the first packet read.</param>
 	/// <exception cref="ArgumentNullException">Thrown when a reference is <see langword="null"/>.</exception>
-	public SshPacketReader(PipeReader input, SshLimits limits, uint firstSequenceNumber = 0) => throw new NotImplementedException();
+	public SshPacketReader(PipeReader input, SshLimits limits, uint firstSequenceNumber = 0)
+	{
+		ArgumentNullException.ThrowIfNull(input);
+		ArgumentNullException.ThrowIfNull(limits);
+		_input = input;
+		_limits = limits;
+		SequenceNumber = firstSequenceNumber;
+	}
 
 	/// <summary>Gets the sequence number of the next packet.</summary>
 	/// <value>It counts every packet and wraps after 2^32 - 1.</value>
-	public uint SequenceNumber { get; }
+	public uint SequenceNumber { get; private set; }
 
 	/// <summary>Gets or sets a value indicating whether a sequence number that would wrap ends the connection.</summary>
 	/// <value>
@@ -48,7 +71,16 @@ public sealed class SshPacketReader
 	/// <param name="macAlgorithm">The negotiated MAC, or <see langword="null"/> for a cipher that authenticates.</param>
 	/// <param name="mac">The MAC made with the new key, or <see langword="null"/>; the reader disposes it.</param>
 	/// <exception cref="ArgumentNullException">Thrown when the cipher or decryptor is <see langword="null"/>.</exception>
-	public void Protect(ISshCipherAlgorithm cipher, ISshPacketDecryptor decryptor, ISshMacAlgorithm? macAlgorithm = null, ISshMac? mac = null) => throw new NotImplementedException();
+	public void Protect(ISshCipherAlgorithm cipher, ISshPacketDecryptor decryptor, ISshMacAlgorithm? macAlgorithm = null, ISshMac? mac = null)
+	{
+		ArgumentNullException.ThrowIfNull(cipher);
+		ArgumentNullException.ThrowIfNull(decryptor);
+		Release();
+		_cipher = cipher;
+		_decryptor = decryptor;
+		_macAlgorithm = mac is null ? null : macAlgorithm;
+		_mac = macAlgorithm is null ? null : mac;
+	}
 
 	/// <summary>Reads the next packet.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
@@ -57,5 +89,133 @@ public sealed class SshPacketReader
 	/// <exception cref="SshDisconnectedException">
 	/// Thrown with <see cref="SshDisconnectReason.ConnectionLost"/> when the input ends.
 	/// </exception>
-	public ValueTask<SshPacket> ReadAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	public async ValueTask<SshPacket> ReadAsync(CancellationToken cancellationToken = default)
+	{
+		if (RefuseSequenceWrap && SequenceNumber == uint.MaxValue)
+		{
+			throw Refused(SshDisconnectReason.ProtocolError);
+		}
+
+		int block = Math.Max(MINIMUM_ALIGNMENT, _cipher?.BlockSize ?? MINIMUM_ALIGNMENT);
+		int tagLength = _mac is not null ? _macAlgorithm!.TagLength : _cipher?.TagLength ?? 0;
+
+		if (_pendingLength is null)
+		{
+			_pendingLength = await ReadLengthAsync(block, tagLength, cancellationToken).ConfigureAwait(false);
+		}
+
+		// The length passed the limit, so this is all the memory the peer can ask for.
+		int total = checked(sizeof(uint) + (int)_pendingLength.Value + tagLength);
+		ReadOnlySequence<byte> buffer = await ReadAtLeastAsync(total, cancellationToken).ConfigureAwait(false);
+		byte[] packet = new byte[total];
+		buffer.Slice(0, total).CopyTo(packet);
+		_input.AdvanceTo(buffer.GetPosition(total));
+		_pendingLength = null;
+
+		return Open(packet, total - tagLength);
+	}
+
+	/// <summary>Disposes the keys in use. The reader is not used afterwards.</summary>
+	internal void Release()
+	{
+		_decryptor?.Dispose();
+		_mac?.Dispose();
+		_decryptor = null;
+		_mac = null;
+	}
+
+	private static SshException Refused(SshDisconnectReason reason) => new("A packet could not be accepted.") { DisconnectReason = reason };
+
+	private static SshDisconnectedException Lost(Exception? cause) =>
+		new("The connection was lost.", cause) { DisconnectReason = SshDisconnectReason.ConnectionLost };
+
+	/// <summary>Reads the length field, which the peer chose and nothing has authenticated yet, and checks it.</summary>
+	private async ValueTask<uint> ReadLengthAsync(int block, int tagLength, CancellationToken cancellationToken)
+	{
+		bool encryptThenMac = _mac is not null && _macAlgorithm!.EncryptThenMac;
+		bool inClear = _cipher is null || encryptThenMac || _cipher.LengthEncoding == SshPacketLengthEncoding.Clear;
+		int prefixLength = inClear || _cipher!.LengthEncoding == SshPacketLengthEncoding.EncryptedSeparately ? sizeof(uint) : block;
+		ReadOnlySequence<byte> buffer = await ReadAtLeastAsync(prefixLength, cancellationToken).ConfigureAwait(false);
+		byte[] prefix = new byte[prefixLength];
+		buffer.Slice(0, prefixLength).CopyTo(prefix);
+		_input.AdvanceTo(buffer.Start);
+
+		uint length = inClear ? BinaryPrimitives.ReadUInt32BigEndian(prefix) : _decryptor!.ReadPacketLength(SequenceNumber, prefix);
+		long size = sizeof(uint) + (long)length;
+		int unaligned = encryptThenMac || !(_cipher?.AlignsLengthField ?? true) ? sizeof(uint) : 0;
+
+		bool acceptable = size + tagLength <= Math.Max(REQUIRED_PACKET_SIZE, _limits.MaximumPacketLength)
+			&& size >= Math.Max(MINIMUM_PACKET, block)
+			&& (size - unaligned) % block == 0;
+
+		return acceptable ? length : throw Refused(inClear ? SshDisconnectReason.ProtocolError : SshDisconnectReason.MacError);
+	}
+
+	private async ValueTask<ReadOnlySequence<byte>> ReadAtLeastAsync(int count, CancellationToken cancellationToken)
+	{
+		ReadResult result;
+
+		try
+		{
+			result = await _input.ReadAtLeastAsync(count, cancellationToken).ConfigureAwait(false);
+		}
+		catch (IOException exception)
+		{
+			throw Lost(exception);
+		}
+
+		if (result.Buffer.Length < count)
+		{
+			_input.AdvanceTo(result.Buffer.Start, result.Buffer.End);
+
+			throw Lost(cause: null);
+		}
+
+		return result.Buffer;
+	}
+
+	/// <summary>Authenticates and decrypts a whole packet and takes its payload out.</summary>
+	private SshPacket Open(byte[] packet, int length)
+	{
+		Span<byte> body = packet.AsSpan(0, length);
+		Span<byte> tag = packet.AsSpan(length);
+		bool authentic = true;
+
+		if (_decryptor is not null)
+		{
+			if (_mac is null)
+			{
+				authentic = _decryptor.TryDecrypt(SequenceNumber, body, tag);
+			}
+			else if (_macAlgorithm!.EncryptThenMac)
+			{
+				authentic = _mac.Verify(SequenceNumber, body, tag) && _decryptor.TryDecrypt(SequenceNumber, body[sizeof(uint)..], []);
+			}
+			else
+			{
+				authentic = _decryptor.TryDecrypt(SequenceNumber, body, []) && _mac.Verify(SequenceNumber, body, tag);
+			}
+		}
+
+		// One answer for every failure found after decrypting, so that the peer does not learn which check it was.
+		SshDisconnectReason reason = _cipher is null ? SshDisconnectReason.ProtocolError : SshDisconnectReason.MacError;
+
+		if (!authentic)
+		{
+			throw Refused(SshDisconnectReason.MacError);
+		}
+
+		int padding = body[sizeof(uint)];
+		int payloadLength = length - HEADER_LENGTH - padding;
+
+		if (padding < MINIMUM_PADDING || payloadLength < 1)
+		{
+			throw Refused(reason);
+		}
+
+		SshPacket result = new(SequenceNumber, packet.AsMemory(HEADER_LENGTH, payloadLength));
+		SequenceNumber = unchecked(SequenceNumber + 1);
+
+		return result;
+	}
 }

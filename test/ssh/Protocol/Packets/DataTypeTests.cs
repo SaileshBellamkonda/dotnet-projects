@@ -14,7 +14,6 @@ namespace GoldBull.Ssh.Protocol.Packets;
 
 /// <summary>The data types of RFC 4251 section 5.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class DataTypeTests
 {
 	[Fact]
