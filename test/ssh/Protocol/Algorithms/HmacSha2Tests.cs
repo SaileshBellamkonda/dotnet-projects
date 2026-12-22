@@ -13,10 +13,9 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 
 /// <summary>
 /// The HMAC-SHA-2 MACs over packets (RFC 4253 section 6.4; RFC 6668 section 2). Expected tags come from the .NET HMAC
-/// classes.
+/// classes, and encrypted packets use the counter mode of the tests, which these MAC cases do not judge.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class HmacSha2Tests
 {
 	private static readonly byte[] _key = [.. Enumerable.Range(1, 64).Select(static value => (byte)value)];
@@ -208,14 +207,14 @@ public sealed class HmacSha2Tests
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The writer owns and disposes the encryptor and the MAC.")]
 	private static void Encrypted(SshPacketWriter writer, SshHmacSha2 mac, byte[] key)
 	{
-		SshAesCtrCipher cipher = SshAesCtrCipher.Aes128;
+		AesCtrCipher cipher = new();
 		writer.Protect(cipher, cipher.CreateEncryptor(key.AsSpan(0, 16), key.AsSpan(16, 16)), mac, mac.Create(key.AsSpan(0, mac.KeyLength)));
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The reader owns and disposes the decryptor and the MAC.")]
 	private static void Decrypted(SshPacketReader reader, SshHmacSha2 mac, byte[] key)
 	{
-		SshAesCtrCipher cipher = SshAesCtrCipher.Aes128;
+		AesCtrCipher cipher = new();
 		reader.Protect(cipher, cipher.CreateDecryptor(key.AsSpan(0, 16), key.AsSpan(16, 16)), mac, mac.Create(key.AsSpan(0, mac.KeyLength)));
 	}
 }
