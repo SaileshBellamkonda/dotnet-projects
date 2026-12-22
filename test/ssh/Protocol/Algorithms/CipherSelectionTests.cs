@@ -31,10 +31,8 @@ public sealed class CipherSelectionTests
 		"idea-cbc", "idea-ctr", "cast128-cbc", "cast128-ctr", "chacha20-poly1305", "chacha20-poly1305@openssh.com",
 	];
 
-	// Waits for AES-CTR.
 	[Fact]
 	[Trait("Case", "TC-CIPHER-001")]
-	[Trait("Category", "Pending")]
 	public void DefaultCiphers_AreTheAesModes()
 	{
 		using ServiceProvider provider = DefaultServer.Host();

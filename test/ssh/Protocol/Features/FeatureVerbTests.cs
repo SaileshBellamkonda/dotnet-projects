@@ -65,10 +65,8 @@ public sealed class FeatureVerbTests
 		Assert.Same(first, inForce);
 	}
 
-	// Waits for AES-CTR: until then there is no built-in of this name.
 	[Fact]
 	[Trait("Case", "TC-FEAT-004")]
-	[Trait("Category", "Pending")]
 	public void Add_TheNameOfABuiltIn_IsAProblemAndLeavesTheBuiltIn()
 	{
 		ServiceCollection services = new();
@@ -98,10 +96,8 @@ public sealed class FeatureVerbTests
 		Assert.DoesNotContain(name, TestHost.Registry(provider).Ciphers.Names);
 	}
 
-	// Waits for AES-CTR: until then there is no built-in of this name.
 	[Fact]
 	[Trait("Case", "TC-FEAT-006")]
-	[Trait("Category", "Pending")]
 	public void Remove_ABuiltInCipher_TakesItOutAndRecordsTheRemoval()
 	{
 		ServiceCollection services = new();
@@ -112,10 +108,8 @@ public sealed class FeatureVerbTests
 		Assert.Contains(TestHost.Catalog(provider).History, record => record.Key == BUILT_IN && record.Action == SshFeatureAction.Removed);
 	}
 
-	// Waits for AES-CTR: until then there is no built-in of this name.
 	[Fact]
 	[Trait("Case", "TC-FEAT-007")]
-	[Trait("Category", "Pending")]
 	public void Remove_ARemovedItemAgain_IsInformationAndTheHostStarts()
 	{
 		ServiceCollection services = new();

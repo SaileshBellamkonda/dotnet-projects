@@ -19,7 +19,7 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 /// Legacy and experimental algorithms are not added: a consumer adds them.
 /// </para>
 /// <para>
-/// Specification: RFC 4253 section 7.1; RFC 5647 section 6; RFC 5656 section 10.1; RFC 6668 section 2; RFC 8332
+/// Specification: RFC 4253 section 7.1; RFC 4344 section 4; RFC 5647 section 6; RFC 5656 section 10.1; RFC 6668 section 2; RFC 8332
 /// section 3; RFC 9142 section 3.
 /// </para>
 /// </remarks>
@@ -59,5 +59,11 @@ internal static class SshBuiltIns
 		{
 			scope.AddCipher(OWNER, SshAesGcmCipher.AeadAes256).AddCipher(OWNER, SshAesGcmCipher.AeadAes128);
 		}
+
+		// Behind GCM: counter mode needs a MAC beside it.
+		scope
+			.AddCipher(OWNER, SshAesCtrCipher.Aes256)
+			.AddCipher(OWNER, SshAesCtrCipher.Aes192)
+			.AddCipher(OWNER, SshAesCtrCipher.Aes128);
 	});
 }

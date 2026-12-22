@@ -109,7 +109,7 @@ public sealed class FeatureRuleTests
 		Assert.Equal([SECOND, FIRST], names.TakeLast(2));
 	}
 
-	// The built-ins in force, strongest first. Key exchange methods and AES-CTR join with the code that implements them.
+	// The built-ins in force, strongest first. Key exchange methods are not compared here.
 	[Fact]
 	[Trait("Case", "TC-NEG-021")]
 	public void BuiltIns_AreRegisteredStrongestFirst()
@@ -127,7 +127,12 @@ public sealed class FeatureRuleTests
 				SshPublicKeyAlgorithmNames.RSA_SHA2_512, SshPublicKeyAlgorithmNames.RSA_SHA2_256,
 			],
 			registry.PublicKeyAlgorithms.Names);
-		Assert.Equal([SshCipherNames.AEAD_AES_256_GCM, SshCipherNames.AEAD_AES_128_GCM], registry.Ciphers.Names);
+		Assert.Equal(
+			[
+				SshCipherNames.AEAD_AES_256_GCM, SshCipherNames.AEAD_AES_128_GCM,
+				SshCipherNames.AES256_CTR, SshCipherNames.AES192_CTR, SshCipherNames.AES128_CTR,
+			],
+			registry.Ciphers.Names);
 		Assert.Equal([SshMacNames.HMAC_SHA2_512, SshMacNames.HMAC_SHA2_256], registry.Macs.Names);
 		Assert.Equal([SshCompressionNames.NONE], registry.Compressions.Names);
 		Assert.Equal(4, registry.KeyTypes.Count);

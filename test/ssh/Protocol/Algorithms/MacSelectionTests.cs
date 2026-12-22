@@ -39,17 +39,13 @@ public sealed class MacSelectionTests
 		Assert.Equal(expected.Order(StringComparer.Ordinal), init.MacServerToClient.Order(StringComparer.Ordinal));
 	}
 
-	// Waits for AES-CTR: without it no cipher is shared, which ends the connection before the MACs are compared.
 	[Fact]
 	[Trait("Case", "TC-MAC-011")]
-	[Trait("Category", "Pending")]
 	public async Task PeerWithOnlyLegacyMacs_GetsAKeyExchangeFailure() =>
 		await AssertMacRefusedAsync("hmac-sha1", "hmac-sha1-96", "hmac-md5", "hmac-md5-96");
 
-	// Waits for AES-CTR: without it no cipher is shared, which ends the connection before the MACs are compared.
 	[Fact]
 	[Trait("Case", "TC-MAC-014")]
-	[Trait("Category", "Pending")]
 	public async Task PeerWithOnlyNone_GetsAKeyExchangeFailure() => await AssertMacRefusedAsync("none");
 
 	[Fact]

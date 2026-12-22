@@ -114,13 +114,14 @@ first:
 
 | Kind | Built in |
 |---|---|
+| Key exchange methods | the ML-KEM hybrids, where the platform has ML-KEM; ECDH with nistp521, nistp384 and nistp256 |
 | Public key algorithms | ECDSA with nistp521, nistp384 and nistp256; `rsa-sha2-512`, `rsa-sha2-256` |
-| Ciphers | `AEAD_AES_256_GCM`, `AEAD_AES_128_GCM`, where the platform has AES-GCM |
+| Ciphers | `AEAD_AES_256_GCM`, `AEAD_AES_128_GCM`, where the platform has AES-GCM; `aes256-ctr`, `aes192-ctr`, `aes128-ctr` |
 | MACs | `hmac-sha2-512`, `hmac-sha2-256` |
 | Compression | `none` |
 | Key types | the ECDSA and RSA key types |
 
-The key exchange methods and AES-CTR are not built in yet. Legacy and experimental algorithms are never built in.
+Legacy and experimental algorithms are never built in.
 
 The start-up check reports every mistake at once, among them a name that two packages add, a name that SSH cannot carry,
 a category whose algorithms were all removed, and a cipher or key exchange method that declares too little.

@@ -15,7 +15,6 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 /// AES in counter mode (RFC 4344 section 4). The vectors are the CTR examples of NIST SP 800-38A appendix F.5.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class AesCtrTests
 {
 	private const string COUNTER = "f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff";
@@ -117,7 +116,48 @@ public sealed class AesCtrTests
 		Assert.Equal(payload, packet.AsSpan(5, payload.Length).ToArray());
 	}
 
-	private static byte[] Payload(int length) => [SshMessageNumbers.IGNORE, .. new byte[length - 1]];
+	// The library takes several counter blocks in one call into AES; the other implementation takes one at a time.
+	[Fact]
+	[Trait("Case", "TC-CIPHER-007")]
+	public void LongRegions_MatchAnImplementationOfOneBlockAtATime()
+	{
+		byte[] data = [.. Enumerable.Range(0, 5008).Select(static value => (byte)value)];
+		byte[] expected = [.. data];
+		using ISshPacketEncryptor encryptor = SshAesCtrCipher.Aes128.CreateEncryptor(_key.AsSpan(0, 16), _key.AsSpan(16, 16));
+		using ISshPacketEncryptor independent = new AesCtrCipher().CreateEncryptor(_key.AsSpan(0, 16), _key.AsSpan(16, 16));
+
+		encryptor.Encrypt(0, data.AsSpan(0, 2000), []);
+		encryptor.Encrypt(1, data.AsSpan(2000), []);
+		independent.Encrypt(0, expected, []);
+
+		Assert.Equal(expected, data);
+	}
+
+	// The reader takes the length before it decrypts the packet, which has to leave the counter where it was.
+	[Fact]
+	[Trait("Case", "TC-CIPHER-013")]
+	public async Task Packets_ComeBackAsTheyWereSent()
+	{
+		byte[][] payloads = [Payload(1), Payload(1019), Payload(5000), Payload(17)];
+		byte[] wire = await PacketWire.WriteAsync(Protect, 0, payloads);
+		SshPacketReader reader = PacketWire.Reader(wire, Unprotect);
+
+		foreach (byte[] payload in payloads)
+		{
+			Assert.Equal(payload, await PacketWire.ReadAsync(reader));
+		}
+	}
+
+	private static byte[] Payload(int length) =>
+		[SshMessageNumbers.IGNORE, .. Enumerable.Range(1, length - 1).Select(static value => (byte)value)];
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The reader owns and disposes the decryptor and the MAC.")]
+	private static void Unprotect(SshPacketReader reader)
+	{
+		SshAesCtrCipher cipher = SshAesCtrCipher.Aes128;
+		SshHmacSha2 mac = SshHmacSha2.Sha256;
+		reader.Protect(cipher, cipher.CreateDecryptor(_key.AsSpan(0, 16), _key.AsSpan(16, 16)), mac, mac.Create(_key));
+	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The writer owns and disposes the encryptor and the MAC.")]
 	private static void Protect(SshPacketWriter writer)
