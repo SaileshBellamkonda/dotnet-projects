@@ -195,6 +195,13 @@
     <Project Path="src/ssh/Abstractions/Ssh.Abstractions.csproj" />
     <Project Path="src/ssh/Protocol/Ssh.Protocol.csproj" />
   </Folder>
+  <Folder Name="/src/ssh/Carriers/">
+    <Project Path="src/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.csproj" />
+    <Project Path="src/ssh/Carriers/Tls/Ssh.Carriers.Tls.csproj" />
+    <Project Path="src/ssh/Carriers/WebSocket/Ssh.Carriers.WebSocket.csproj" />
+    <Project Path="src/ssh/Carriers/ProxyProtocol/Ssh.Carriers.ProxyProtocol.csproj" />
+    <Project Path="src/ssh/Carriers/CallHome/Ssh.Carriers.CallHome.csproj" />
+  </Folder>
   <Folder Name="/src/ssh/Client/">
     <Project Path="src/ssh/Client/Ssh.Client.csproj" />
     <Project Path="src/ssh/Client/Abstractions/Ssh.Client.Abstractions.csproj" />
@@ -205,6 +212,15 @@
   </Folder>
   <Folder Name="/src/ssh/Sftp/">
     <Project Path="src/ssh/Sftp/Abstractions/Ssh.Sftp.Abstractions.csproj" />
+    <Project Path="src/ssh/Sftp/Protocol/Ssh.Sftp.Protocol.csproj" />
+    <Project Path="src/ssh/Sftp/Client/Ssh.Sftp.Client.csproj" />
+    <Project Path="src/ssh/Sftp/Server/Ssh.Sftp.Server.csproj" />
+  </Folder>
+  <Folder Name="/src/ssh/Tunnels/">
+    <Project Path="src/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.csproj" />
+    <Project Path="src/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.csproj" />
+    <Project Path="src/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.csproj" />
+    <Project Path="src/ssh/Tunnels/X11/Ssh.Tunnels.X11.csproj" />
   </Folder>
   <Folder Name="/benchmark/" />
   <Folder Name="/benchmark/nettiller/">
@@ -437,6 +453,24 @@
     <Project Path="test/ssh/Client/Ssh.Client.Tests.csproj" />
     <Project Path="test/ssh/Server/Ssh.Server.Tests.csproj" />
     <Project Path="test/ssh/TestKit/Ssh.TestKit.csproj" />
+  </Folder>
+  <Folder Name="/test/ssh/Carriers/">
+    <Project Path="test/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.Tests.csproj" />
+    <Project Path="test/ssh/Carriers/Tls/Ssh.Carriers.Tls.Tests.csproj" />
+    <Project Path="test/ssh/Carriers/WebSocket/Ssh.Carriers.WebSocket.Tests.csproj" />
+    <Project Path="test/ssh/Carriers/ProxyProtocol/Ssh.Carriers.ProxyProtocol.Tests.csproj" />
+    <Project Path="test/ssh/Carriers/CallHome/Ssh.Carriers.CallHome.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/ssh/Sftp/">
+    <Project Path="test/ssh/Sftp/Protocol/Ssh.Sftp.Protocol.Tests.csproj" />
+    <Project Path="test/ssh/Sftp/Client/Ssh.Sftp.Client.Tests.csproj" />
+    <Project Path="test/ssh/Sftp/Server/Ssh.Sftp.Server.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/ssh/Tunnels/">
+    <Project Path="test/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.Tests.csproj" />
+    <Project Path="test/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.Tests.csproj" />
+    <Project Path="test/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.Tests.csproj" />
+    <Project Path="test/ssh/Tunnels/X11/Ssh.Tunnels.X11.Tests.csproj" />
   </Folder>
   <Folder Name="/test/workflow/">
     <Project Path="test/workflow/Workflow.Tests.csproj" />

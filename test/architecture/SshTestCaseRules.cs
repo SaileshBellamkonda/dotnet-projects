@@ -44,6 +44,18 @@ internal static partial class SshTestCaseRules
 	public static readonly ImmutableArray<string> ScaffoldTestFiles =
 	[
 		"test/ssh/Abstractions/ScaffoldTests.cs",
+		"test/ssh/Tunnels/Tcp/ScaffoldTests.cs",
+		"test/ssh/Tunnels/Socks5/ScaffoldTests.cs",
+		"test/ssh/Tunnels/HttpConnect/ScaffoldTests.cs",
+		"test/ssh/Tunnels/X11/ScaffoldTests.cs",
+		"test/ssh/Carriers/Proxy/ScaffoldTests.cs",
+		"test/ssh/Carriers/Tls/ScaffoldTests.cs",
+		"test/ssh/Carriers/WebSocket/ScaffoldTests.cs",
+		"test/ssh/Carriers/ProxyProtocol/ScaffoldTests.cs",
+		"test/ssh/Carriers/CallHome/ScaffoldTests.cs",
+		"test/ssh/Sftp/Protocol/ScaffoldTests.cs",
+		"test/ssh/Sftp/Client/ScaffoldTests.cs",
+		"test/ssh/Sftp/Server/ScaffoldTests.cs",
 		"test/ssh/Client/ScaffoldTests.cs",
 		"test/ssh/Server/ScaffoldTests.cs",
 	];

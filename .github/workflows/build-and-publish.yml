@@ -177,6 +177,102 @@ jobs:
           filter: --filter-not-trait Category=Pending
           name: ssh-server-windows
 
+      - name: Ssh.Tunnels.Tcp.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-tcp-windows
+
+      - name: Ssh.Tunnels.Socks5.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-socks5-windows
+
+      - name: Ssh.Tunnels.HttpConnect.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-httpconnect-windows
+
+      - name: Ssh.Tunnels.X11.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/X11/Ssh.Tunnels.X11.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-x11-windows
+
+      - name: Ssh.Carriers.Proxy.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-proxy-windows
+
+      - name: Ssh.Carriers.Tls.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/Tls/Ssh.Carriers.Tls.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-tls-windows
+
+      - name: Ssh.Carriers.WebSocket.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/WebSocket/Ssh.Carriers.WebSocket.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-websocket-windows
+
+      - name: Ssh.Carriers.ProxyProtocol.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/ProxyProtocol/Ssh.Carriers.ProxyProtocol.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-proxyprotocol-windows
+
+      - name: Ssh.Carriers.CallHome.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/CallHome/Ssh.Carriers.CallHome.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-callhome-windows
+
+      - name: Ssh.Sftp.Protocol.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Sftp/Protocol/Ssh.Sftp.Protocol.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-sftp-protocol-windows
+
+      - name: Ssh.Sftp.Client.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Sftp/Client/Ssh.Sftp.Client.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-sftp-client-windows
+
+      - name: Ssh.Sftp.Server.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Sftp/Server/Ssh.Sftp.Server.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-sftp-server-windows
+
       - name: Upload test results
         if: ${{ always() && matrix.name == 'windows-x64' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -361,6 +457,18 @@ jobs:
             test/ssh/Protocol/Ssh.Protocol.Tests.csproj
             test/ssh/Client/Ssh.Client.Tests.csproj
             test/ssh/Server/Ssh.Server.Tests.csproj
+            test/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.Tests.csproj
+            test/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.Tests.csproj
+            test/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.Tests.csproj
+            test/ssh/Tunnels/X11/Ssh.Tunnels.X11.Tests.csproj
+            test/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.Tests.csproj
+            test/ssh/Carriers/Tls/Ssh.Carriers.Tls.Tests.csproj
+            test/ssh/Carriers/WebSocket/Ssh.Carriers.WebSocket.Tests.csproj
+            test/ssh/Carriers/ProxyProtocol/Ssh.Carriers.ProxyProtocol.Tests.csproj
+            test/ssh/Carriers/CallHome/Ssh.Carriers.CallHome.Tests.csproj
+            test/ssh/Sftp/Protocol/Ssh.Sftp.Protocol.Tests.csproj
+            test/ssh/Sftp/Client/Ssh.Sftp.Client.Tests.csproj
+            test/ssh/Sftp/Server/Ssh.Sftp.Server.Tests.csproj
           )
           nettiller_projects=(
             test/nettiller/Acme/NetTiller.Acme.Tests.csproj
@@ -1447,6 +1555,102 @@ jobs:
           project: test/ssh/Server/Ssh.Server.Tests.csproj
           filter: --filter-not-trait Category=Pending
           name: ssh-server
+
+      - name: Ssh.Tunnels.Tcp.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-tcp
+
+      - name: Ssh.Tunnels.Socks5.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-socks5
+
+      - name: Ssh.Tunnels.HttpConnect.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-httpconnect
+
+      - name: Ssh.Tunnels.X11.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/X11/Ssh.Tunnels.X11.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-x11
+
+      - name: Ssh.Carriers.Proxy.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-proxy
+
+      - name: Ssh.Carriers.Tls.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/Tls/Ssh.Carriers.Tls.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-tls
+
+      - name: Ssh.Carriers.WebSocket.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/WebSocket/Ssh.Carriers.WebSocket.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-websocket
+
+      - name: Ssh.Carriers.ProxyProtocol.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/ProxyProtocol/Ssh.Carriers.ProxyProtocol.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-proxyprotocol
+
+      - name: Ssh.Carriers.CallHome.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/CallHome/Ssh.Carriers.CallHome.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-callhome
+
+      - name: Ssh.Sftp.Protocol.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Sftp/Protocol/Ssh.Sftp.Protocol.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-sftp-protocol
+
+      - name: Ssh.Sftp.Client.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Sftp/Client/Ssh.Sftp.Client.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-sftp-client
+
+      - name: Ssh.Sftp.Server.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Sftp/Server/Ssh.Sftp.Server.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-sftp-server
 
       - name: Upload test results
         if: ${{ always() }}
