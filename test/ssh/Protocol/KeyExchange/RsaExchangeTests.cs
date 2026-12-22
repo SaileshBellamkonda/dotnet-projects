@@ -15,7 +15,6 @@ namespace GoldBull.Ssh.Protocol.KeyExchange;
 
 /// <summary>The RSA key exchange of RFC 4432 sections 3 to 6 and 8.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class RsaExchangeTests
 {
 	private const string NAME = "rsa2048-sha256";
@@ -136,7 +135,7 @@ public sealed class RsaExchangeTests
 	{
 		List<string> descriptions = [];
 
-		for (int cause = 0; cause < 4; cause++)
+		for (int cause = 0; cause < 6; cause++)
 		{
 			await using PeerSession session = new();
 			_ = session.StartServer(KexPeer.Server(new SshRsaKeyExchange(), new CryptoLog()));
@@ -147,7 +146,11 @@ public sealed class RsaExchangeTests
 				0 => [0, .. RandomNumberGenerator.GetBytes(255)],
 				1 => RandomNumberGenerator.GetBytes(255),
 				2 => key.Encrypt("not an mpint"u8.ToArray(), RSAEncryptionPadding.OaepSHA256),
-				_ => key.Encrypt((byte[])[.. KexPeer.Mpint([1]), 0], RSAEncryptionPadding.OaepSHA256),
+				3 => key.Encrypt((byte[])[.. KexPeer.Mpint([1]), 0], RSAEncryptionPadding.OaepSHA256),
+
+				// A negative number, and one with a leading zero it does not need.
+				4 => key.Encrypt(KexPeer.Str([0x80]), RSAEncryptionPadding.OaepSHA256),
+				_ => key.Encrypt(KexPeer.Str([0, 1]), RSAEncryptionPadding.OaepSHA256),
 			};
 			await session.SendAsync(new PeerDataWriter().WriteByte(SECRET).WriteString(encrypted).ToArray());
 
@@ -204,6 +207,75 @@ public sealed class RsaExchangeTests
 
 		await using SshTransport connected = await transport;
 		Assert.NotEqual(keys[0], keys[1]);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-KEX-030")]
+	public async Task Client_VerifiesTheSignatureAndDerivesTheKeys()
+	{
+		await using PeerSession session = new();
+		CryptoLog log = new();
+		using RSA key = RSA.Create(2048);
+		using EcdsaHostKey hostKey = new();
+		Task<SshTransport> transport = session.StartClient(KexPeer.Client(new SshRsaKeyExchange(), log, SshEcdsaAlgorithm.NistP256));
+		PeerKexInit init = KexPeer.Init(NAME, EcdsaHostKey.ALGORITHM);
+		byte[] blob = hostKey.PublicKey.Blob.ToArray();
+		byte[] transient = Blob("ssh-rsa", new BigInteger(key.ExportParameters(includePrivateParameters: false).Modulus, isUnsigned: true, isBigEndian: true));
+		await session.ExchangeIdentificationAsync();
+		await session.ExchangeKexInitAsync(init);
+		await session.SendAsync(new PeerDataWriter().WriteByte(PUBLIC_KEY).WriteString(blob).WriteString(transient).ToArray());
+
+		PeerDataReader message = new(await session.ExpectAsync(SECRET));
+		message.ReadByte();
+		byte[] encrypted = message.ReadString().ToArray();
+		byte[] secret = key.Decrypt(encrypted, RSAEncryptionPadding.OaepSHA256);
+		byte[] fields = [.. KexPeer.Str(blob), .. KexPeer.Str(transient), .. KexPeer.Str(encrypted)];
+		byte[] exchangeHash = KexPeer.ExchangeHash(HashAlgorithmName.SHA256, session, init, sutIsServer: false, fields, secret);
+		await session.SendAsync(new PeerDataWriter().WriteByte(DONE).WriteString(hostKey.Sign(exchangeHash)).ToArray());
+		await session.SendAsync([SshMessageNumbers.NEWKEYS]);
+		await session.ExpectAsync(SshMessageNumbers.NEWKEYS);
+		await using SshTransport connected = await transport;
+
+		KexPeer.AssertKeys(log, sutIsServer: false, HashAlgorithmName.SHA256, secret, exchangeHash);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-KEX-031")]
+	public void TransientKeyBelow2048Bits_IsRefusedAtStart()
+	{
+		using RSA key = RSA.Create(1024);
+		SshRsaKeyExchange method = new() { TransientKeySource = key.ExportPkcs8PrivateKey };
+
+		Assert.ThrowsAny<ArgumentException>(KexPeer.Server(method, new CryptoLog()).Validate);
+	}
+
+	// The source is asked for every exchange, so what it gave at the start says nothing about what it gives later.
+	[Fact]
+	[Trait("Case", "TC-KEX-034")]
+	public async Task HostKeyHandedOutLater_FailsTheExchange()
+	{
+		using RSA hostKey = RSA.Create(2048);
+		using RSA other = RSA.Create(2048);
+		byte[] blob = Blob("ssh-rsa", new BigInteger(hostKey.ExportParameters(includePrivateParameters: false).Modulus, isUnsigned: true, isBigEndian: true));
+		bool started = false;
+		SshRsaKeyExchange method = new()
+		{
+			TransientKeySource = () =>
+			{
+				byte[] key = (started ? hostKey : other).ExportPkcs8PrivateKey();
+				started = true;
+
+				return key;
+			},
+		};
+		await using PeerSession session = new();
+		SshServerTransportOptions options = KexPeer.Server(method, new CryptoLog(), new ToyRsaHostKey(blob));
+		options.Registry.PublicKeyAlgorithms.Add(SshRsaAlgorithm.Sha256);
+		_ = session.StartServer(options);
+		await session.ExchangeIdentificationAsync();
+		await session.ExchangeKexInitAsync(KexPeer.Init(NAME, SshPublicKeyAlgorithmNames.RSA_SHA2_256));
+
+		await session.ExpectDisconnectAsync(SshDisconnectReason.KeyExchangeFailed);
 	}
 
 	[Fact]

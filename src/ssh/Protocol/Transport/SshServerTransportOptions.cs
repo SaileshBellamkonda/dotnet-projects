@@ -5,6 +5,8 @@
 
 using System.Text;
 
+using GoldBull.Ssh.Protocol.KeyExchange;
+
 namespace GoldBull.Ssh.Protocol.Transport;
 
 /// <summary>What the server side of a transport is set up with.</summary>
@@ -37,6 +39,11 @@ public sealed class SshServerTransportOptions : SshTransportOptions
 		if (!HostKeys.Any(signer => signer.Algorithms.Any(name => Registry.PublicKeyAlgorithms.TryGet(name, out _))))
 		{
 			throw new ArgumentException("No host key has an algorithm that the registry holds.");
+		}
+
+		foreach (SshRsaKeyExchange method in Registry.KeyExchanges.OfType<SshRsaKeyExchange>())
+		{
+			method.CheckTransientKeys(HostKeys);
 		}
 
 		foreach (string line in PreIdentificationLines)
