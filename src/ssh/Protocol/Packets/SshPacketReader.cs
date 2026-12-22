@@ -21,7 +21,12 @@ namespace GoldBull.Ssh.Protocol.Packets;
 /// is known and before the rest of the packet is waited for. An instance is used by one caller at a time.
 /// </para>
 /// <para>
-/// Specification: RFC 4253 sections 6, 6.1 and 6.4; RFC 5647 section 7.2.
+/// Under a cipher that exposes its next IV, as CBC does, a failure is thrown only after as many bytes as the longest
+/// packet has were taken or the input ended, so that the number taken does not show what an encrypted length came to.
+/// Every read after it fails the same way.
+/// </para>
+/// <para>
+/// Specification: RFC 4251 section 9.3.1; RFC 4253 sections 6, 6.1 and 6.4; RFC 5647 section 7.2.
 /// </para>
 /// </remarks>
 public sealed class SshPacketReader
@@ -39,6 +44,11 @@ public sealed class SshPacketReader
 	private ISshMacAlgorithm? _macAlgorithm;
 	private ISshMac? _mac;
 	private uint? _pendingLength;
+
+	// A failure that is held back under CBC, the bytes of the failed packet, and what is left to take before saying so.
+	private SshException? _refusal;
+	private int _taken;
+	private long _unread;
 
 	/// <summary>Initializes a new instance of the <see cref="SshPacketReader"/> class.</summary>
 	/// <param name="input">The bytes of the direction.</param>
@@ -91,6 +101,58 @@ public sealed class SshPacketReader
 	/// </exception>
 	public async ValueTask<SshPacket> ReadAsync(CancellationToken cancellationToken = default)
 	{
+		if (_refusal is null)
+		{
+			try
+			{
+				return await ReadPacketAsync(cancellationToken).ConfigureAwait(false);
+			}
+			catch (SshException failure) when (HidesLength && failure.DisconnectReason == SshDisconnectReason.MacError)
+			{
+				_refusal = failure;
+				_unread = Math.Max(REQUIRED_PACKET_SIZE, _limits.MaximumPacketLength) - _taken;
+			}
+		}
+
+		await DiscardAsync(cancellationToken).ConfigureAwait(false);
+
+		throw _refusal;
+	}
+
+	private bool HidesLength =>
+		_cipher is { ExposesNextIv: true, LengthEncoding: SshPacketLengthEncoding.EncryptedWithPacket } && _macAlgorithm?.EncryptThenMac != true;
+
+	// Drops what is left of the longest packet, or what comes before the input ends.
+	private async ValueTask DiscardAsync(CancellationToken cancellationToken)
+	{
+		while (_unread > 0)
+		{
+			ReadResult result;
+
+			try
+			{
+				result = await _input.ReadAsync(cancellationToken).ConfigureAwait(false);
+			}
+			catch (IOException)
+			{
+				return;
+			}
+
+			long taken = Math.Min(result.Buffer.Length, _unread);
+			_input.AdvanceTo(result.Buffer.GetPosition(taken));
+			_unread -= taken;
+
+			if (result.IsCompleted)
+			{
+				return;
+			}
+		}
+	}
+
+	private async ValueTask<SshPacket> ReadPacketAsync(CancellationToken cancellationToken)
+	{
+		_taken = 0;
+
 		if (RefuseSequenceWrap && SequenceNumber == uint.MaxValue)
 		{
 			throw Refused(SshDisconnectReason.ProtocolError);
@@ -111,6 +173,7 @@ public sealed class SshPacketReader
 		buffer.Slice(0, total).CopyTo(packet);
 		_input.AdvanceTo(buffer.GetPosition(total));
 		_pendingLength = null;
+		_taken = total;
 
 		LastPacketLength = total;
 

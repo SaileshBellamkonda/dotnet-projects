@@ -78,6 +78,46 @@ public sealed partial class PacketProtocolTests
 		await AssertReaderRefusesAsync(reader, SshDisconnectReason.ProtocolError);
 	}
 
+	// Under CBC, what is read before the connection ends would tell an attacker what length their block decrypted to
+	// (RFC 4251 section 9.3.1), so a bad length and a bad MAC both take as much as the longest packet first.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-TRANSPORT-038")]
+	public async Task CbcFailure_IsReportedOnlyAfterTheLongestPacketWasTaken(bool badLength)
+	{
+		const int LEFT = 10;
+		Pipe pipe = new(new PipeOptions(pauseWriterThreshold: 0));
+		SshPacketReader reader = CbcReader(pipe.Reader);
+		await pipe.Writer.WriteAsync(FailingUnderCbc(badLength, new SshLimits().MaximumPacketLength + LEFT), TestContext.Current.CancellationToken);
+		await pipe.Writer.CompleteAsync();
+
+		await PacketWire.RefusedAsync(reader, SshDisconnectReason.MacError);
+
+		ReadResult left = await pipe.Reader.ReadAsync(TestContext.Current.CancellationToken);
+		Assert.Equal(LEFT, left.Buffer.Length);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-TRANSPORT-038")]
+	public async Task CbcFailure_StandsWhenTheReadIsCancelledAndTriedAgain(bool badLength)
+	{
+		byte[] wire = FailingUnderCbc(badLength, new SshLimits().MaximumPacketLength);
+		Pipe pipe = new(new PipeOptions(pauseWriterThreshold: 0));
+		SshPacketReader reader = CbcReader(pipe.Reader);
+		await pipe.Writer.WriteAsync(wire.AsMemory(0, 256), TestContext.Current.CancellationToken);
+		using CancellationTokenSource given = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		Task<SshPacket> first = reader.ReadAsync(given.Token).AsTask();
+
+		await given.CancelAsync();
+
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
+		await pipe.Writer.WriteAsync(wire.AsMemory(256), TestContext.Current.CancellationToken);
+		await PacketWire.RefusedAsync(reader, SshDisconnectReason.MacError);
+	}
+
 	[Theory]
 	[InlineData(0u)]
 	[InlineData(4u)]
@@ -291,6 +331,35 @@ public sealed partial class PacketProtocolTests
 		encryptor.Encrypt(0, packet, []);
 
 		return [.. packet, .. tag];
+	}
+
+	/// <summary>Makes a packet that fails at its length or at its MAC, followed by zeros up to the size asked for.</summary>
+	private static byte[] FailingUnderCbc(bool badLength, int size)
+	{
+		PeerPacketFrame frame = new() { Payload = Data(7), BlockSize = 16 };
+
+		if (badLength)
+		{
+			frame = frame with { DeclaredPacketLength = BinaryPrimitives.ReadUInt32BigEndian(frame.ToArray()) + 1 };
+		}
+
+		byte[] packet = Seal(frame);
+		packet[^1] ^= 1;
+		byte[] wire = new byte[size];
+		packet.CopyTo(wire, 0);
+
+		return wire;
+	}
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The reader owns and disposes the decryptor and the MAC.")]
+	private static SshPacketReader CbcReader(PipeReader input)
+	{
+		SshPacketReader reader = new(input, new SshLimits());
+		AesCtrCipher cipher = new() { ExposesNextIv = true };
+		HmacSha256Mac mac = new();
+		reader.Protect(cipher, cipher.CreateDecryptor(_key.AsSpan(0, 16), _key.AsSpan(16, 16)), mac, mac.Create(_key));
+
+		return reader;
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The reader owns and disposes the decryptor and the MAC.")]

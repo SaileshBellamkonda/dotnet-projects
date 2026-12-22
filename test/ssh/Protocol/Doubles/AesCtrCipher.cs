@@ -33,7 +33,8 @@ internal sealed class AesCtrCipher : ISshCipherAlgorithm
 
 	public bool AlignsLengthField => true;
 
-	public bool ExposesNextIv => false;
+	/// <summary>Gets a value indicating whether the reader is to treat it as it treats CBC.</summary>
+	public bool ExposesNextIv { get; init; }
 
 	public bool RequiresStrictKeyExchange => false;
 
