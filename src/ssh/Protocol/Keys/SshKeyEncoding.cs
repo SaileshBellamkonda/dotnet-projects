@@ -25,7 +25,7 @@ internal static class SshKeyEncoding
 	private const byte UNCOMPRESSED_POINT = 4;
 
 	/// <summary>Reads an <c>ssh-rsa</c> blob; the sizes are judged before any RSA operation.</summary>
-	public static bool TryReadRsa(ReadOnlySpan<byte> blob, out RSAParameters parameters)
+	public static bool TryReadRsa(ReadOnlySpan<byte> blob, out RSAParameters parameters, int minimumBits = MINIMUM_RSA_BITS)
 	{
 		parameters = default;
 
@@ -42,7 +42,7 @@ internal static class SshKeyEncoding
 			BigInteger modulus = reader.ReadMpint();
 
 			if (reader.Remaining != 0 || exponent < 3 || exponent.IsEven || modulus <= exponent || modulus.IsEven
-				|| modulus.GetBitLength() is < MINIMUM_RSA_BITS or > MAXIMUM_RSA_BITS)
+				|| modulus.GetBitLength() < minimumBits || modulus.GetBitLength() > MAXIMUM_RSA_BITS)
 			{
 				return false;
 			}

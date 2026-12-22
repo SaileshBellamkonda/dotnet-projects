@@ -12,7 +12,8 @@ namespace GoldBull.Ssh.Protocol.Keys;
 /// <summary>The key type <c>ssh-rsa</c>. The signature algorithms that use its keys sign with SHA-2.</summary>
 /// <remarks>
 /// <para>
-/// Keys of 2048 to 16384 bits are accepted; the size is read from the blob before any RSA operation.
+/// Keys of 2048 to 16384 bits are accepted, unless the type is made with another lower bound; the size is read from the
+/// blob before any RSA operation.
 /// </para>
 /// <para>
 /// Specification: RFC 4253 section 6.6 for the key type. The accepted size range is a GoldBull design choice.
@@ -25,12 +26,40 @@ public sealed class SshRsaKeyType : ISshKeyType, ISshKeyGenerator
 	private const int DEFAULT_BITS = 3072;
 	private const int MINIMUM_BITS = 2048;
 	private const int MAXIMUM_BITS = 16384;
+	private const int LOWEST_BITS = 1024;
+
+	private readonly int _minimumBits;
+
+	/// <summary>Initializes a new instance of the <see cref="SshRsaKeyType"/> class, for keys of 2048 bits and more.</summary>
+	public SshRsaKeyType()
+		: this(MINIMUM_BITS)
+	{
+	}
+
+	/// <summary>Initializes a new instance of the <see cref="SshRsaKeyType"/> class that accepts smaller keys.</summary>
+	/// <param name="minimumBits">The smallest modulus taken from a peer or a file, 1024 to 2048 bits.</param>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="minimumBits"/> is outside that range.</exception>
+	/// <remarks>
+	/// <para>
+	/// A bound under 2048 bits is for peers that have nothing better; the legacy package uses it. Keys are still
+	/// generated with 2048 bits or more.
+	/// </para>
+	/// <para>
+	/// Specification: RFC 9142 sections 1.2.3 and 3.
+	/// </para>
+	/// </remarks>
+	public SshRsaKeyType(int minimumBits)
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(minimumBits, LOWEST_BITS);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(minimumBits, MINIMUM_BITS);
+		_minimumBits = minimumBits;
+	}
 
 	/// <inheritdoc />
 	public string Name => SshKeyEncoding.RSA_KEY_TYPE;
 
 	/// <inheritdoc />
-	public bool IsValidPublicKey(ReadOnlySpan<byte> blob) => SshKeyEncoding.TryReadRsa(blob, out _);
+	public bool IsValidPublicKey(ReadOnlySpan<byte> blob) => SshKeyEncoding.TryReadRsa(blob, out _, _minimumBits);
 
 	/// <inheritdoc />
 	public ReadOnlyMemory<byte> GetFingerprintInput(SshPublicKey publicKey)

@@ -39,6 +39,7 @@ public sealed partial class LegacyTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-LEGACY-007")]
+	[Trait("Category", "Pending")]
 	public async Task WithoutServerSigAlgs_SshRsaIsTheFallbackOfTheLegacyPackageOnly(bool legacy)
 	{
 		using ServiceProvider provider = LegacyHost.Create();
@@ -83,6 +84,7 @@ public sealed partial class LegacyTests
 
 	[Fact]
 	[Trait("Case", "TC-LEGACY-011")]
+	[Trait("Category", "Pending")]
 	public async Task Agent_AddsADsaKey_AndSignsWithIt()
 	{
 		using DSA dsa = DSA.Create(1024);
@@ -118,6 +120,7 @@ public sealed partial class LegacyTests
 
 	[Fact]
 	[Trait("Case", "TC-LEGACY-012")]
+	[Trait("Category", "Pending")]
 	public async Task Agent_SignsAnRsaRequestWithoutAFlag_WithSshRsa()
 	{
 		using RSA rsa = RSA.Create(3072);

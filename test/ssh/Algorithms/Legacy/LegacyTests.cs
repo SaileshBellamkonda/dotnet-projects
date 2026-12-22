@@ -19,7 +19,6 @@ namespace GoldBull.Ssh.Algorithms.Legacy;
 [SuppressMessage("Security", "CA5350:Do Not Use Weak Cryptographic Algorithms", Justification = "The legacy algorithms are what is tested.")]
 [SuppressMessage("Security", "CA5351:Do Not Use Broken Cryptographic Algorithms", Justification = "The legacy algorithms are what is tested.")]
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "A host key owns the key it is given.")]
-[Trait("Category", "Pending")]
 public sealed partial class LegacyTests : IDisposable
 {
 	private static readonly string[] _legacyCiphers = ["aes128-cbc", "aes192-cbc", "aes256-cbc", "3des-cbc"];
