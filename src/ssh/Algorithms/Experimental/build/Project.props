@@ -7,5 +7,6 @@
 	</ItemGroup>
 
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Ssh.Algorithms.Experimental" />
 	</ItemGroup>
 </Project>
