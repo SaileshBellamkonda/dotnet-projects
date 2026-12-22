@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ssh.ThirdPartyExtension
+	An SSH extension written the way a third party writes one: it references Ssh.Abstractions and Ssh.Protocol, and every type it uses is public.
+	It adds a cipher, a subsystem, a forwarding protocol and an audit sink, each with its own verb. It is a sample, not a secure algorithm, and not a package.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sample third-party SSH extension: a cipher, a subsystem, a forwarding protocol and an audit sink, built on the public surface of Ssh.Abstractions and Ssh.Protocol.</Description>
+		<!-- samples/Directory.Build.props makes every sample a runnable host; this one is a library whose verbs a host calls on the SSH builder. -->
+		<OutputType>Library</OutputType>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\ssh\Abstractions\Ssh.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Protocol\Ssh.Protocol.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Ssh.ThirdPartyExtension" />
+	</ItemGroup>
+</Project>

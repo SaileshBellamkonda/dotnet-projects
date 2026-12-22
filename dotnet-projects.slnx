@@ -224,6 +224,9 @@
     <Project Path="samples/NetTiller.Sample.Workflow/Abstractions/NetTiller.Sample.Workflow.Abstractions.csproj" />
     <Project Path="samples/NetTiller.Sample.Workflow/Steps/NetTiller.Sample.Workflow.Steps.csproj" />
   </Folder>
+  <Folder Name="/samples/Ssh/">
+    <Project Path="samples/Ssh/ThirdPartyExtension/Ssh.ThirdPartyExtension.csproj" />
+  </Folder>
   <Folder Name="/samples/Ui/">
     <Project Path="samples/Ui/CustomHost/Ui.CustomHost.csproj" />
     <Project Path="samples/Ui/ShellApp/Ui.ShellApp.csproj" />

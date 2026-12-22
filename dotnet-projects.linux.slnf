@@ -128,6 +128,7 @@
       "samples/NetTiller.Sample.DTFx/Activities/NetTiller.Sample.DTFx.Activities.csproj",
       "samples/NetTiller.Sample.Workflow/Abstractions/NetTiller.Sample.Workflow.Abstractions.csproj",
       "samples/NetTiller.Sample.Workflow/Steps/NetTiller.Sample.Workflow.Steps.csproj",
+      "samples/Ssh/ThirdPartyExtension/Ssh.ThirdPartyExtension.csproj",
       "samples/Ui/CustomHost/Ui.CustomHost.csproj",
       "samples/Ui/ShellApp/Ui.ShellApp.csproj",
       "samples/Ui/ShellApp.Client/Ui.ShellApp.Client.csproj",
