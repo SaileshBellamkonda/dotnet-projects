@@ -16,6 +16,12 @@ public sealed class HybridExchangeTests
 {
 	private const string NO_MLKEM = "The platform has no ML-KEM.";
 
+	// Every refusal here has the same reason code, so the tests tell them apart by what the caller gets.
+	private const string INIT_LENGTH = "The keys of the client have another length.";
+	private const string REPLY_LENGTH = "The reply of the server has another length.";
+	private const string KEY_REFUSED = "The encapsulation key of the client was refused.";
+	private const string POINT_REFUSED = "The public point of the peer is not a valid uncompressed point of the curve.";
+
 	[Theory]
 	[InlineData(768)]
 	[InlineData(1024)]
@@ -93,7 +99,7 @@ public sealed class HybridExchangeTests
 		byte[] init = new byte[method.InitLength + difference];
 		client.Init.AsSpan(0, Math.Min(init.Length, client.Init.Length)).CopyTo(init);
 
-		await AssertServerRefusesAsync(method, init);
+		await AssertServerRefusesAsync(method, init, INIT_LENGTH);
 	}
 
 	[Theory]
@@ -111,7 +117,7 @@ public sealed class HybridExchangeTests
 		init[0] = 0xff;
 		init[1] |= 0x0f;
 
-		await AssertServerRefusesAsync(method, init);
+		await AssertServerRefusesAsync(method, init, KEY_REFUSED);
 	}
 
 	[Theory]
@@ -124,13 +130,16 @@ public sealed class HybridExchangeTests
 		Assert.SkipUnless(MLKem.IsSupported, NO_MLKEM);
 		Method method = Method.Of(768);
 
-		await AssertClientRefusesAsync(method, answer =>
-		{
-			byte[] other = new byte[answer.Length + difference];
-			answer.AsSpan(0, Math.Min(other.Length, answer.Length)).CopyTo(other);
+		await AssertClientRefusesAsync(
+			method,
+			answer =>
+			{
+				byte[] other = new byte[answer.Length + difference];
+				answer.AsSpan(0, Math.Min(other.Length, answer.Length)).CopyTo(other);
 
-			return other;
-		});
+				return other;
+			},
+			REPLY_LENGTH);
 	}
 
 	[Theory]
@@ -141,7 +150,11 @@ public sealed class HybridExchangeTests
 	{
 		Assert.SkipUnless(MLKem.IsSupported, NO_MLKEM);
 
-		await AssertClientRefusesAsync(Method.Of(size), static answer => [(byte)(answer[0] ^ 1), .. answer.AsSpan(1)]);
+		// ML-KEM does not say that a ciphertext was altered, it gives another secret: the hash then differs from the signed one.
+		await AssertClientRefusesAsync(
+			Method.Of(size),
+			static answer => [(byte)(answer[0] ^ 1), .. answer.AsSpan(1)],
+			"The signature of the server is not valid.");
 	}
 
 	[Theory]
@@ -160,7 +173,11 @@ public sealed class HybridExchangeTests
 		byte[] point = client.Init[method.KeyLength..];
 		byte[] wrong = kind == "compressed" ? [2, .. point.AsSpan(1, (point.Length - 1) / 2)] : InvalidPoints.Of(kind, point);
 
-		await AssertServerRefusesAsync(method, [.. client.Init.AsSpan(0, method.KeyLength), .. wrong]);
+		// A point of another length is refused with the whole value, before the point is read.
+		await AssertServerRefusesAsync(
+			method,
+			[.. client.Init.AsSpan(0, method.KeyLength), .. wrong],
+			wrong.Length == point.Length ? POINT_REFUSED : INIT_LENGTH);
 	}
 
 	[Theory]
@@ -281,20 +298,22 @@ public sealed class HybridExchangeTests
 		return exchangeHash;
 	}
 
-	private static async Task AssertServerRefusesAsync(Method method, byte[] init)
+	private static async Task AssertServerRefusesAsync(Method method, byte[] init, string cause)
 	{
 		await using PeerSession session = new();
 		ToySigner signer = new(TestRegistry.HOST_KEY);
-		_ = session.StartServer(KexPeer.Server(method.Algorithm, new CryptoLog(), signer));
+		Task<SshTransport> transport = session.StartServer(KexPeer.Server(method.Algorithm, new CryptoLog(), signer));
 		await session.ExchangeIdentificationAsync();
 		await session.ExchangeKexInitAsync(KexPeer.Init(method.Name));
 		await session.SendAsync(Message(ToyKeyExchange.CLIENT_MESSAGE, init));
 
 		await session.ExpectDisconnectAsync(SshDisconnectReason.KeyExchangeFailed);
+		SshException exception = await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		Assert.Equal(cause, exception.Message);
 		Assert.Empty(signer.Signed);
 	}
 
-	private static async Task AssertClientRefusesAsync(Method method, Func<byte[], byte[]> alter)
+	private static async Task AssertClientRefusesAsync(Method method, Func<byte[], byte[]> alter, string cause)
 	{
 		await using PeerSession session = new();
 		using EcdsaHostKey hostKey = new();
@@ -304,19 +323,23 @@ public sealed class HybridExchangeTests
 		await session.ExchangeKexInitAsync(init);
 		byte[] clientInit = Field(await session.ExpectAsync(ToyKeyExchange.CLIENT_MESSAGE));
 		(byte[] answer, byte[] secret) = Answer(method, clientInit);
-		byte[] exchangeHash = Hash(session, init, sutIsServer: false, method, hostKey.PublicKey.Blob.ToArray(), clientInit, answer, secret);
+		byte[] altered = alter(answer);
+
+		// Signed over what is sent, so that the signature is not what gives the change away.
+		byte[] exchangeHash = Hash(session, init, sutIsServer: false, method, hostKey.PublicKey.Blob.ToArray(), clientInit, altered, secret);
 
 		await session.SendAsync(new PeerDataWriter()
 			.WriteByte(ToyKeyExchange.SERVER_MESSAGE)
 			.WriteString(hostKey.PublicKey.Blob.Span)
-			.WriteString(alter(answer))
+			.WriteString(altered)
 			.WriteString(hostKey.Sign(exchangeHash))
 			.ToArray());
 
 		PeerDataReader disconnect = new(await session.ExpectAsync(SshMessageNumbers.DISCONNECT));
 		disconnect.ReadByte();
 		Assert.Equal((uint)SshDisconnectReason.KeyExchangeFailed, disconnect.ReadUInt32());
-		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		SshException exception = await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		Assert.Equal(cause, exception.Message);
 	}
 
 	/// <summary>One hybrid method with the sizes of RFC 10042 section 2.1.</summary>

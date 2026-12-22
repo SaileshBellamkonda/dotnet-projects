@@ -87,6 +87,50 @@ public sealed class HostKeyProofTests
 		await sent;
 	}
 
+	// Without a host key only a method that verifies the server itself leaves it authenticated (RFC 4462 section 2.1).
+	[Theory]
+	[InlineData(SshServerProof.HostSignature, false, "The server sent no host key.")]
+	[InlineData(SshServerProof.Implicit, false, "The server sent no host key.")]
+	[InlineData((SshServerProof)99, false, "The key exchange method declares no known proof of the server.")]
+	[InlineData((SshServerProof)99, true, "The key exchange method declares no known proof of the server.")]
+	[InlineData(SshServerProof.Method, false, null)]
+	[Trait("Case", "TC-KEX-016")]
+	public async Task MethodsProof_DecidesWhetherAServerWithoutAHostKeyIsTaken(SshServerProof proof, bool hostKey, string? refusal)
+	{
+		const string NAME = "proof@goldbull.test";
+		await using PeerSession session = new();
+		RecordingVerifier verifier = new();
+		SshClientTransportOptions options = KexPeer.Client(new ToyKeyExchange(NAME) { ServerProof = proof }, new CryptoLog());
+		options.HostKeyVerifier = verifier;
+		Task<SshTransport> transport = session.StartClient(options);
+		await session.ExchangeIdentificationAsync();
+		await session.ExchangeKexInitAsync(KexPeer.Init(NAME));
+		await session.ExpectAsync(ToyKeyExchange.CLIENT_MESSAGE);
+
+		await session.SendAsync(new PeerDataWriter()
+			.WriteByte(ToyKeyExchange.SERVER_MESSAGE)
+			.WriteString(hostKey ? ToySigner.Blob(TestRegistry.HOST_KEY, "first") : [])
+			.WriteString(ToyKeyExchange.ServerValue.Span)
+			.WriteString(Array.Empty<byte>())
+			.ToArray());
+
+		if (refusal is not null)
+		{
+			await session.ExpectDisconnectAsync(SshDisconnectReason.KeyExchangeFailed);
+			SshException exception = await Assert.ThrowsAnyAsync<SshException>(() => transport);
+			Assert.Equal(refusal, exception.Message);
+
+			return;
+		}
+
+		await session.SendAsync([SshMessageNumbers.NEWKEYS]);
+		await session.ExpectAsync(SshMessageNumbers.NEWKEYS);
+		await using SshTransport connected = await transport;
+
+		Assert.True(connected.Protection.HasFlag(SshTransportProtections.ServerAuthentication));
+		Assert.Empty(verifier.Asked);
+	}
+
 	private static async Task<Task<SshTransport>> ReplyAsync(PeerSession session, Proof proof)
 	{
 		using EcdsaHostKey hostKey = new();

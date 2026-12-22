@@ -55,7 +55,9 @@ public sealed class SshEcdhKeyPair : IDisposable
 		ObjectDisposedException.ThrowIf(_disposed, this);
 		int length = _curve.FieldLength;
 
-		if (peerPoint.Length != 1 + (2 * length) || peerPoint[0] != UNCOMPRESSED)
+		// Checked here and not left to the platform, so that every platform refuses the same points.
+		if (peerPoint.Length != 1 + (2 * length) || peerPoint[0] != UNCOMPRESSED
+			|| !_curve.Holds(peerPoint.Slice(1, length), peerPoint[(1 + length)..]))
 		{
 			throw Refused(null);
 		}
@@ -68,7 +70,6 @@ public sealed class SshEcdhKeyPair : IDisposable
 
 		try
 		{
-			// The platform validates the point as it imports it.
 			using ECDiffieHellman peer = ECDiffieHellman.Create(parameters);
 			using ECDiffieHellmanPublicKey publicKey = peer.PublicKey;
 

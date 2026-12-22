@@ -118,12 +118,14 @@ public sealed class EcdhExchangeTests
 	{
 		await using PeerSession session = new();
 		using ECDiffieHellman ephemeral = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-		_ = session.StartServer(KexPeer.Server(SshEcdhKeyExchange.NistP256, new CryptoLog()));
+		Task<SshTransport> transport = session.StartServer(KexPeer.Server(SshEcdhKeyExchange.NistP256, new CryptoLog()));
 		await session.ExchangeIdentificationAsync();
 		await session.ExchangeKexInitAsync(KexPeer.Init(SshKeyExchangeNames.ECDH_SHA2_NISTP256));
 		await session.SendAsync([.. ClientPoint(KexPeer.Point(ephemeral)), 0]);
 
 		await session.ExpectDisconnectAsync(SshDisconnectReason.ProtocolError);
+		SshException exception = await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		Assert.Equal("A key exchange message has bytes after its last field.", exception.Message);
 	}
 
 	[Theory]
@@ -446,12 +448,14 @@ public sealed class EcdhExchangeTests
 	{
 		await using PeerSession session = new();
 		CryptoLog log = new();
-		_ = session.StartServer(KexPeer.Server(method, log));
+		Task<SshTransport> transport = session.StartServer(KexPeer.Server(method, log));
 		await session.ExchangeIdentificationAsync();
 		await session.ExchangeKexInitAsync(KexPeer.Init(name));
 		await session.SendAsync(ClientPoint(point));
 
 		await session.ExpectDisconnectAsync(SshDisconnectReason.KeyExchangeFailed);
+		SshException exception = await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		Assert.Equal("The public point of the peer is not a valid uncompressed point of the curve.", exception.Message);
 		Assert.Empty(log.Keys);
 	}
 

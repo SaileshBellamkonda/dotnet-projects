@@ -107,7 +107,8 @@ public sealed class SshRsaKeyExchange : ISshKeyExchangeAlgorithm
 	{
 		ArgumentNullException.ThrowIfNull(context);
 		using RSA key = CreateTransientKey();
-		ReadOnlyMemory<byte> transient = SshKeyEncoding.Rsa(key.ExportParameters(includePrivateParameters: false)).Blob;
+		RSAParameters announced = key.ExportParameters(includePrivateParameters: false);
+		ReadOnlyMemory<byte> transient = SshKeyEncoding.Rsa(announced).Blob;
 
 		if (context.HostKeyBlob.Span.SequenceEqual(transient.Span))
 		{
@@ -116,7 +117,7 @@ public sealed class SshRsaKeyExchange : ISshKeyExchangeAlgorithm
 
 		await context.SendAsync(new SshMessage(PUBLIC_KEY, SshExchangeMessages.Strings(context.HostKeyBlob, transient)), cancellationToken).ConfigureAwait(false);
 		ReadOnlyMemory<byte> encrypted = (await SshExchangeMessages.ReceiveAsync(context, SECRET, 1, cancellationToken).ConfigureAwait(false))[0];
-		byte[] secret = Decrypt(key, encrypted.ToArray());
+		byte[] secret = Decrypt(key, encrypted.ToArray(), SecretBits(announced.Modulus!));
 
 		try
 		{
@@ -165,10 +166,15 @@ public sealed class SshRsaKeyExchange : ISshKeyExchangeAlgorithm
 	}
 
 	// RFC 4432 section 4: 0 <= K < 2^(KLEN - 2 * HLEN - 49), with KLEN the length of the modulus in bits.
+	private int SecretBits(ReadOnlySpan<byte> modulus) => BitLength(modulus) - (2 * Hash.HashLength * 8) - 49;
+
+	// The bits of an unsigned big-endian number without leading zero bytes; 0 for no bytes.
+	private static int BitLength(ReadOnlySpan<byte> value) =>
+		value.IsEmpty ? 0 : (value.Length * 8) - byte.LeadingZeroCount(value[0]);
+
 	private byte[] ChooseSecret(ISshRandom random, ReadOnlySpan<byte> modulus)
 	{
-		int modulusBits = (modulus.Length * 8) - byte.LeadingZeroCount(modulus[0]);
-		int bits = modulusBits - (2 * Hash.HashLength * 8) - 49;
+		int bits = SecretBits(modulus);
 		byte[] secret = new byte[(bits + 7) / 8];
 		random.Fill(secret);
 		secret[0] &= (byte)(0xff >> ((secret.Length * 8) - bits));
@@ -194,7 +200,7 @@ public sealed class SshRsaKeyExchange : ISshKeyExchangeAlgorithm
 	}
 
 	// One failure for every cause, so that the peer learns nothing from which check refused.
-	private static byte[] Decrypt(RSA key, byte[] encrypted)
+	private static byte[] Decrypt(RSA key, byte[] encrypted, int bits)
 	{
 		byte[] plain = [];
 
@@ -202,7 +208,7 @@ public sealed class SshRsaKeyExchange : ISshKeyExchangeAlgorithm
 		{
 			plain = key.Decrypt(encrypted, RSAEncryptionPadding.OaepSHA256);
 
-			return ReadSecret(plain) ?? throw SshExchangeMessages.Failed(DECRYPTION_FAILED);
+			return ReadSecret(plain, bits) ?? throw SshExchangeMessages.Failed(DECRYPTION_FAILED);
 		}
 		catch (CryptographicException exception)
 		{
@@ -214,9 +220,9 @@ public sealed class SshRsaKeyExchange : ISshKeyExchangeAlgorithm
 		}
 	}
 
-	// The bytes of a minimal, non-negative mpint that fills the whole text; null for anything else. Read by hand, so
-	// that the secret is not copied into a number that cannot be erased.
-	private static byte[]? ReadSecret(ReadOnlySpan<byte> plain)
+	// The bytes of a minimal, non-negative mpint below 2^bits that fills the whole text; null for anything else. Read by
+	// hand, so that the secret is not copied into a number that cannot be erased.
+	private static byte[]? ReadSecret(ReadOnlySpan<byte> plain, int bits)
 	{
 		if (plain.Length < sizeof(uint) || BinaryPrimitives.ReadUInt32BigEndian(plain) != (uint)(plain.Length - sizeof(uint)))
 		{
@@ -230,7 +236,7 @@ public sealed class SshRsaKeyExchange : ISshKeyExchangeAlgorithm
 			return null;
 		}
 
-		return value.ToArray();
+		return BitLength(value.TrimStart((byte)0)) <= bits ? value.ToArray() : null;
 	}
 
 	private RSA CreateTransientKey()

@@ -21,6 +21,7 @@ public sealed class RsaExchangeTests
 	private const byte PUBLIC_KEY = 30;
 	private const byte SECRET = 31;
 	private const byte DONE = 32;
+	private const string DECRYPTION_FAILED = "The shared secret could not be decrypted.";
 
 	// KLEN - 2 * HLEN - 49 for a 2048-bit key and SHA-256.
 	private const int SECRET_BITS = 2048 - (2 * 256) - 49;
@@ -40,7 +41,7 @@ public sealed class RsaExchangeTests
 		SshServerTransportOptions options = PeerSession.ServerOptions();
 		options.Registry = registry;
 		options.HostKeys = [hostKey];
-		_ = session.StartServer(options);
+		Task<SshTransport> transport = session.StartServer(options);
 		await session.ExchangeIdentificationAsync();
 		await session.ExchangeKexInitAsync(KexPeer.Init(NAME, EcdsaHostKey.ALGORITHM) with
 		{
@@ -51,6 +52,8 @@ public sealed class RsaExchangeTests
 		});
 
 		await session.ExpectDisconnectAsync(SshDisconnectReason.KeyExchangeFailed);
+		SshNegotiationException exception = await Assert.ThrowsAsync<SshNegotiationException>(() => transport);
+		Assert.Equal(SshAlgorithmCategory.KeyExchange, exception.Category);
 	}
 
 	[Fact]
@@ -98,7 +101,7 @@ public sealed class RsaExchangeTests
 			: (BigInteger.One << (bits - 1)) + 1;
 
 		await using PeerSession session = new();
-		_ = session.StartClient(KexPeer.Client(new SshRsaKeyExchange(), new CryptoLog()));
+		Task<SshTransport> transport = session.StartClient(KexPeer.Client(new SshRsaKeyExchange(), new CryptoLog()));
 		await SendPublicKeyAsync(session, Blob(type, modulus));
 
 		if (accepted)
@@ -108,6 +111,8 @@ public sealed class RsaExchangeTests
 		else
 		{
 			await session.ExpectDisconnectAsync(SshDisconnectReason.KeyExchangeFailed);
+			SshException exception = await Assert.ThrowsAnyAsync<SshException>(() => transport);
+			Assert.Equal("The transient key is not an RSA key of 2048 to 16384 bits.", exception.Message);
 		}
 	}
 
@@ -129,6 +134,37 @@ public sealed class RsaExchangeTests
 		Assert.True(secret >= 0 && secret < BigInteger.One << SECRET_BITS);
 	}
 
+	// With a modulus of 2054 bits the padding has room for numbers above 2^(KLEN - 2 * HLEN - 49), here 2^1493.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-KEX-032")]
+	public async Task DecryptedSecret_MustBeInItsRange(bool above)
+	{
+		byte[] pkcs8 = Convert.FromBase64String(KeyFixtures.RSA_2054_PKCS8);
+		using RSA key = RSA.Create();
+		key.ImportPkcs8PrivateKey(pkcs8, out _);
+		await using PeerSession session = new();
+		SshRsaKeyExchange method = new() { TransientKeySource = () => [.. pkcs8] };
+		Task<SshTransport> transport = session.StartServer(KexPeer.Server(method, new CryptoLog()));
+		(_, _, RSA announced) = await ReadPublicKeyAsync(session, KexPeer.Init(NAME));
+		announced.Dispose();
+		BigInteger secret = (BigInteger.One << 1493) - (above ? 0 : 1);
+		byte[] encrypted = key.Encrypt(new PeerDataWriter().WriteMpint(secret).ToArray(), RSAEncryptionPadding.OaepSHA256);
+		await session.SendAsync(new PeerDataWriter().WriteByte(SECRET).WriteString(encrypted).ToArray());
+
+		if (!above)
+		{
+			await session.ExpectAsync(DONE);
+
+			return;
+		}
+
+		await session.ExpectDisconnectAsync(SshDisconnectReason.KeyExchangeFailed);
+		SshException exception = await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		Assert.Equal(DECRYPTION_FAILED, exception.Message);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-KEX-033")]
 	public async Task DecryptionFailure_LooksTheSameForEveryCause()
@@ -138,7 +174,7 @@ public sealed class RsaExchangeTests
 		for (int cause = 0; cause < 6; cause++)
 		{
 			await using PeerSession session = new();
-			_ = session.StartServer(KexPeer.Server(new SshRsaKeyExchange(), new CryptoLog()));
+			Task<SshTransport> transport = session.StartServer(KexPeer.Server(new SshRsaKeyExchange(), new CryptoLog()));
 			(_, _, RSA key) = await ReadPublicKeyAsync(session, KexPeer.Init(NAME));
 			using RSA owned = key;
 			byte[] encrypted = cause switch
@@ -158,6 +194,8 @@ public sealed class RsaExchangeTests
 			disconnect.ReadByte();
 			Assert.Equal((uint)SshDisconnectReason.KeyExchangeFailed, disconnect.ReadUInt32());
 			descriptions.Add(disconnect.ReadText());
+			SshException exception = await Assert.ThrowsAnyAsync<SshException>(() => transport);
+			Assert.Equal(DECRYPTION_FAILED, exception.Message);
 		}
 
 		Assert.Single(descriptions.Distinct(StringComparer.Ordinal));
@@ -180,7 +218,8 @@ public sealed class RsaExchangeTests
 
 		// The same host key is accepted when the transient key is another one.
 		Options(new SshRsaKeyExchange()).Validate();
-		Assert.ThrowsAny<ArgumentException>(Options(reused).Validate);
+		ArgumentException exception = Assert.Throws<ArgumentException>(Options(reused).Validate);
+		Assert.Equal("A transient key of rsa2048-sha256 cannot also be a host key.", exception.Message);
 	}
 
 	[Fact]
@@ -246,7 +285,8 @@ public sealed class RsaExchangeTests
 		using RSA key = RSA.Create(1024);
 		SshRsaKeyExchange method = new() { TransientKeySource = key.ExportPkcs8PrivateKey };
 
-		Assert.ThrowsAny<ArgumentException>(KexPeer.Server(method, new CryptoLog()).Validate);
+		ArgumentException exception = Assert.Throws<ArgumentException>(KexPeer.Server(method, new CryptoLog()).Validate);
+		Assert.Equal("The source of transient keys gives no RSA private key of at least 2048 bits.", exception.Message);
 	}
 
 	// The source is asked for every exchange, so what it gave at the start says nothing about what it gives later.
@@ -271,11 +311,13 @@ public sealed class RsaExchangeTests
 		await using PeerSession session = new();
 		SshServerTransportOptions options = KexPeer.Server(method, new CryptoLog(), new ToyRsaHostKey(blob));
 		options.Registry.PublicKeyAlgorithms.Add(SshRsaAlgorithm.Sha256);
-		_ = session.StartServer(options);
+		Task<SshTransport> transport = session.StartServer(options);
 		await session.ExchangeIdentificationAsync();
 		await session.ExchangeKexInitAsync(KexPeer.Init(NAME, SshPublicKeyAlgorithmNames.RSA_SHA2_256));
 
 		await session.ExpectDisconnectAsync(SshDisconnectReason.KeyExchangeFailed);
+		SshException exception = await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		Assert.Equal("The transient key is the host key.", exception.Message);
 	}
 
 	[Fact]

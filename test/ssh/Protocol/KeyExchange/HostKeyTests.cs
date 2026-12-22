@@ -18,7 +18,7 @@ namespace GoldBull.Ssh.Protocol.KeyExchange;
 /// section 4; RFC 8332 section 3). The method is the toy one, so that the key and the signature are the only subject.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class HostKeyTests
+public sealed partial class HostKeyTests
 {
 	private const string RSA_256 = "rsa-sha2-256";
 	private const string RSA_512 = "rsa-sha2-512";
@@ -243,28 +243,6 @@ public sealed class HostKeyTests
 		Assert.True(verifier.Asked.Last().IsReExchange);
 		SshDisconnectedException exception = await Assert.ThrowsAsync<SshDisconnectedException>(() => transport.ReceiveAsync(session.Token).AsTask());
 		Assert.Equal("The host key is not trusted.", exception.Message);
-	}
-
-	// A verifier that takes every key, as one that stores the first key it sees may, does not let the key change.
-	[Fact]
-	[Trait("Case", "TC-HOSTKEY-016")]
-	public async Task OtherKeyInAReExchange_IsRefusedAlthoughTheVerifierTakesIt()
-	{
-		await using PeerSession session = new();
-		RecordingVerifier verifier = new();
-		SshClientTransportOptions options = PeerSession.ClientOptions();
-		options.HostKeyVerifier = verifier;
-		await using SshTransport transport = await session.ConnectClientAsync(options);
-		await session.RekeyAsync(sutIsServer: false);
-		await session.ExchangeKexInitAsync();
-		await session.ExpectAsync(ToyKeyExchange.CLIENT_MESSAGE);
-
-		await session.SendAsync(PeerSession.ServerMessage("second"));
-
-		await session.ExpectDisconnectAsync(SshDisconnectReason.HostKeyNotVerifiable);
-		Assert.Equal(3, verifier.Asked.Count);
-		SshDisconnectedException exception = await Assert.ThrowsAsync<SshDisconnectedException>(() => transport.ReceiveAsync(session.Token).AsTask());
-		Assert.Contains("another host key", exception.Message, StringComparison.Ordinal);
 	}
 
 	[Fact]

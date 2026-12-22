@@ -59,21 +59,61 @@ public sealed class EcdhProviderTests
 		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, exception.DisconnectReason);
 	}
 
+	// The library refuses these itself, before the platform is asked, so that every platform refuses the same points.
 	[Theory]
-	[InlineData("short")]
-	[InlineData("off")]
-	[InlineData("infinity")]
-	[InlineData("prime")]
+	[InlineData(256, "short")]
+	[InlineData(256, "off")]
+	[InlineData(256, "infinity")]
+	[InlineData(256, "prime")]
+	[InlineData(384, "short")]
+	[InlineData(384, "off")]
+	[InlineData(384, "infinity")]
+	[InlineData(384, "prime")]
+	[InlineData(521, "short")]
+	[InlineData(521, "off")]
+	[InlineData(521, "infinity")]
+	[InlineData(521, "prime")]
 	[Trait("Case", "TC-KEX-007")]
-	public void InvalidPoint_IsRefused(string kind)
+	public void InvalidPoint_IsRefused(int size, string kind)
 	{
-		using SshEcdhKeyPair ours = new(ECCurve.NamedCurves.nistP256);
-		using ECDiffieHellman peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-		byte[] point = InvalidPoints.Of(kind, KexPeer.Point(peer));
+		ECCurve curve = size switch
+		{
+			256 => ECCurve.NamedCurves.nistP256,
+			384 => ECCurve.NamedCurves.nistP384,
+			_ => ECCurve.NamedCurves.nistP521,
+		};
+		using SshEcdhKeyPair ours = new(curve);
+		using ECDiffieHellman peer = ECDiffieHellman.Create(curve);
 
+		AssertRefusedBeforeThePlatform(ours, InvalidPoints.Of(kind, KexPeer.Point(peer)));
+	}
+
+	// Only nistp521 leaves room above the field prime: x + p names the same field element as x, and must not be taken.
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	[Trait("Case", "TC-KEX-007")]
+	public void CoordinateAboveThePrime_IsRefused(bool x)
+	{
+		const int LENGTH = 66;
+		using SshEcdhKeyPair ours = new(ECCurve.NamedCurves.nistP521);
+		using ECDiffieHellman peer = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP521);
+		byte[] point = KexPeer.Point(peer);
+		Span<byte> coordinate = point.AsSpan(x ? 1 : 1 + LENGTH, LENGTH);
+		BigInteger raised = new BigInteger(coordinate, isUnsigned: true, isBigEndian: true) + (BigInteger.One << 521) - 1;
+		byte[] bytes = raised.ToByteArray(isUnsigned: true, isBigEndian: true);
+		coordinate.Clear();
+		bytes.CopyTo(coordinate[(LENGTH - bytes.Length)..]);
+
+		AssertRefusedBeforeThePlatform(ours, point);
+	}
+
+	private static void AssertRefusedBeforeThePlatform(SshEcdhKeyPair ours, byte[] point)
+	{
 		SshException exception = Assert.Throws<SshException>(() => ours.ComputeSharedSecret(point));
 
 		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, exception.DisconnectReason);
+		Assert.Null(exception.InnerException);
 	}
 
 	// P-256 has points with x = 0, and x = p names the same field element. A coordinate must be below p (SEC 1
@@ -94,9 +134,7 @@ public sealed class EcdhProviderTests
 		using SshEcdhKeyPair ours = new(ECCurve.NamedCurves.nistP256);
 
 		Assert.Equal(32, ours.ComputeSharedSecret([4, .. new byte[32], .. y]).Length);
-		SshException exception = Assert.Throws<SshException>(() => ours.ComputeSharedSecret([4, .. InvalidPoints.Of("prime", [4, .. new byte[64]])[1..33], .. y]));
-
-		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, exception.DisconnectReason);
+		AssertRefusedBeforeThePlatform(ours, [4, .. InvalidPoints.Of("prime", [4, .. new byte[64]])[1..33], .. y]);
 	}
 
 	[Fact]

@@ -171,7 +171,10 @@ public sealed partial class SshTransport
 		new(message, cause) { DisconnectReason = SshDisconnectReason.KeyExchangeFailed };
 
 	/// <summary>Checks the server's signature over the exchange hash and asks whether its key is trusted.</summary>
-	/// <returns><see langword="true"/> when the verifier accepted a host key; a method without one is not asked about.</returns>
+	/// <returns>
+	/// <see langword="true"/>: the verifier accepted the host key, or there is none and the method verifies the server
+	/// itself. Everything else throws.
+	/// </returns>
 	private async ValueTask<bool> AuthenticateServerAsync(
 		ISshKeyExchangeAlgorithm method,
 		ISshPublicKeyAlgorithm algorithm,
@@ -179,16 +182,21 @@ public sealed partial class SshTransport
 		bool reExchange)
 	{
 		SshClientTransportOptions options = (SshClientTransportOptions)_options;
-		bool signed = method.ServerProof == SshServerProof.HostSignature;
+		SshServerProof proof = method.ServerProof;
+
+		// A method is a plug-in: a proof that is not one of the three would be checked by nobody.
+		if (proof is not (SshServerProof.HostSignature or SshServerProof.Method or SshServerProof.Implicit))
+		{
+			throw ExchangeFailed("The key exchange method declares no known proof of the server.");
+		}
+
+		bool signed = proof == SshServerProof.HostSignature;
 
 		if (result.HostKeyBlob.IsEmpty)
 		{
-			if (signed)
-			{
-				throw ExchangeFailed("The server sent no host key.");
-			}
-
-			return false;
+			// Only a method that declares that it verifies the server itself does without a host key: a signature needs
+			// one, and the use of the new keys proves only that the peer ran the exchange, not who it is.
+			return proof == SshServerProof.Method ? true : throw ExchangeFailed("The server sent no host key.");
 		}
 
 		SshPublicKey key = new() { KeyType = algorithm.KeyType, Blob = result.HostKeyBlob.ToArray() };
@@ -240,8 +248,9 @@ public sealed partial class SshTransport
 			throw new SshException("The host key is not trusted.") { DisconnectReason = SshDisconnectReason.HostKeyNotVerifiable };
 		}
 
-		// Whatever the verifier says, the server does not change its key under an open connection. A later exchange that
-		// agrees on an algorithm of another key type shows another key, which the verifier alone judges.
+		// RFC 4253 section 9 lets the host key change in a later exchange. A key of a type already shown is pinned: another
+		// one is refused whatever the verifier says. A key of another type goes to the verifier alone, which is told by
+		// IsReExchange that the connection is already open.
 		if (!_serverKeys.TryGetValue(key.KeyType, out byte[]? shown))
 		{
 			_serverKeys.Add(key.KeyType, key.Blob.ToArray());
