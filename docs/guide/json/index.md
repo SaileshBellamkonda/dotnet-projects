@@ -334,7 +334,7 @@ An operator is a singleton: keep it thread-safe, synchronous and free of I/O. An
 | Number range | A number in a rule, or one read from text or data, outside the range of `decimal` fails (`JsonLogicException`); so does an overflow while computing |
 | NaN and infinity | They exist inside an evaluation as in JavaScript (NaN compares false and is falsy); a NaN or infinite final result, also inside a returned array, is `null` |
 | Content equality | Two arrays or two objects are equal by content in `==`, `===` and `in`, where JavaScript compares identity |
-| Extra operators | The text operators and aliases of section 2.2 |
+| Extra operators | The text operators and aliases of section 2.2, and on request the operators of section 2.6 |
 | Limits | Depth, nodes and work (section 2.3); the reference has none |
 | Errors | Unknown operator, invalid regular expression and wrong argument count of an operator that checks it are `JsonLogicException`s |
 
@@ -363,12 +363,38 @@ JsonNode? safe = engine.Parse("""{ "try": [ { "throw": "none" }, { "val": "type"
 | `exists` | as `val` | `true` when the path is there, also when its value is `null` |
 | `try` | one or more rules | the first that does not fail; the rules after it are not evaluated |
 | `throw` | a text or an object | fails the evaluation with that value |
+| `length` | a text, an array or an object | the UTF-16 code units of a text, the items of an array or the keys of an object |
+| `sort` | an array, then optionally a direction and a key rule | a new array in order |
+| `slice` | an array or a text, a start, then optionally an end and a step | the part from the start up to, and without, the end |
+| `abs` | a value | the number without its sign |
+| `round` | a value, then optionally the digits after the point, 0 to 28 (default 0) | the nearest number |
+| `ceil` | a value | the smallest whole number that is not below it |
+| `floor` | a value | the largest whole number that is not above it |
 
 A segment of `val` and `exists` is not split on dots, so `{"val":"a.b"}` reads the key `a.b`, and `{"val":["a","b"]}`
 reads `b` inside `a`. A number is a position in an array or a key of an object. As with `var`, `length` reads the length of an
 array or a text, and inside `map`, `filter` and `reduce` the path starts at the current item. A first segment that is an array
-is refused. A segment that is `null`, a boolean or an object finds nothing: `val`
-gives `null` and `exists` gives `false`, while `var` with a `null` path reads the whole data.
+is refused: other engines write paths that leave the current data that way (`{"val":[[1],"a"]}`), and the form is
+reserved. A segment that is `null`, a boolean or an object finds nothing: `val` gives `null` and `exists` gives `false`,
+while `var` with a `null` path reads the whole data.
+
+`sort`, `slice` and the number operators:
+
+- `sort` descends only when the direction is `false`. The key rule runs with each item as its data, as the rule of `map`
+  does. The order of the kinds is `null`, `false`, `true`, numbers, texts (by code unit), arrays, objects. Arrays compare
+  equal to each other, and so do objects. Items with equal keys keep their order in both directions. Anything but an array,
+  also `null`, is refused.
+- A sort costs about n log n work units, plus the length of the texts it orders by, so the default `MaxWork` allows about
+  50,000 numbers. Raise it for larger arrays.
+- In `slice` a negative start or end counts from the end, and a negative step walks backward; a step of `0` is refused. A
+  bound that is left out or `null` means the first or last item in the direction of the step, and any other bound converts
+  as for `substr`. Anything but an array or a text, also `null`, is refused.
+- `length` and `slice` count text in UTF-16 code units, as `substr` and JavaScript do, so a cut or a negative step can split
+  a character outside the Basic Multilingual Plane (an emoji, for example).
+- `abs`, `round`, `ceil` and `floor` refuse an array or an object. Any other value converts to a number as for `-` and `/`, so
+  `null` is `0` and a text that is no number gives a `null` result. The digits of `round` must be a number from 0 to 28.
+- `round` takes a tie away from zero on `decimal` numbers: `{"round":-2.5}` is `-3` where the JavaScript `Math.round` gives
+  `-2`, and `{"round":[1.005,2]}` is `1.01`.
 
 The last of two or more rules of `try` does not read the data: it reads `{"type": ...}` of the failure before it, where `type`
 is the text or object that `throw` raised, or the message of a failure of the engine. When every rule fails, the failure of the
@@ -378,11 +404,10 @@ reports it. A text that `throw` raises has the same limit of 1,000,000 character
 `try`, a thrown text is the message of the `JsonLogicException`.
 
 `Variables` lists a `val` or `exists` path, its segments joined with dots, when each segment is written in the rule as a text or
-number without a dot and not empty; otherwise the path is `null`. A read in the last of two or more rules of `try` is marked as
-reading an element, because it does not read the data of the rule.
+number without a dot and not empty; otherwise the path is `null`. A read in the key rule of `sort`, or in the last of two or
+more rules of `try`, is marked as reading an element, because it does not read the data of the rule.
 
-With the switch on, a custom operator cannot be named `val`, `exists`, `try` or `throw`. The names `length`, `sort`, `slice`,
-`abs`, `round`, `ceil` and `floor` are also reserved, although the engine has no operator for them.
+With the switch on, a custom operator cannot take the name of an operator in the table above.
 
 ## 3. Registration and engines without DI
 
