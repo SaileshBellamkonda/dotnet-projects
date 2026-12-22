@@ -1,0 +1,138 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Protocol.Registry;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace GoldBull.Ssh.Protocol.Features;
+
+/// <summary>
+/// The options whose validation at start is the start-up check. They hold nothing.
+/// </summary>
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The options factory makes it.")]
+internal sealed class SshStartupOptions;
+
+/// <summary>
+/// Stops the host at start while something is wrong with its features, and names every mistake at once.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Specification: RFC 4251 sections 6 and 7; RFC 4253 sections 6.3 and 7.1.
+/// </para>
+/// </remarks>
+internal sealed class SshStartupCheck(SshFeatureSetup setup, IServiceProvider provider) : IValidateOptions<SshStartupOptions>
+{
+	// The message numbers a key exchange method may use for its own messages (RFC 4251 section 7).
+	private const byte FIRST_METHOD_MESSAGE = 30;
+
+	private const byte LAST_METHOD_MESSAGE = 49;
+
+	/// <inheritdoc />
+	public ValidateOptionsResult Validate(string? name, SshStartupOptions options)
+	{
+		List<string> failures = [];
+
+		// The items are looked at first, because making them runs the factories, which can record findings.
+		foreach (string? builderName in setup.Names)
+		{
+			CheckItems(builderName, failures);
+		}
+
+		setup.ResolveFactories(provider);
+
+		failures.InsertRange(0, setup.Log.OpenProblems.Select(static problem => Message(problem.Seam, problem.Key, problem.Text)));
+		failures.AddRange(setup.Log.Unmet().Select(static need => Message(need.Seam, need.Key, "The item is required and is not in force. Call the verb of the package that supplies it.")));
+
+		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures.Distinct(StringComparer.Ordinal));
+	}
+
+	private static string Message(string seam, string key, string text) => $"SSH feature problem on the seam '{seam}' (key '{key}'): {text}";
+
+	private void CheckItems(string? builderName, List<string> failures)
+	{
+		ISshRegistry registry = builderName is null ? provider.GetRequiredService<ISshRegistry>() : provider.GetRequiredKeyedService<ISshRegistry>(builderName);
+
+		CheckCategory(builderName, SshFeatureSeams.KEY_EXCHANGE, registry.KeyExchanges, static item => item.Name, failures);
+		CheckCategory(builderName, SshFeatureSeams.PUBLIC_KEY_ALGORITHM, registry.PublicKeyAlgorithms, static item => item.Name, failures);
+		CheckCategory(builderName, SshFeatureSeams.CIPHER, registry.Ciphers, static item => item.Name, failures);
+		CheckCategory(builderName, SshFeatureSeams.MAC, registry.Macs, static item => item.Name, failures);
+		CheckCategory(builderName, SshFeatureSeams.COMPRESSION, registry.Compressions, static item => item.Name, failures);
+		CheckNames(SshRegistryComposer.Items<ISshKeyType>(provider, builderName), SshFeatureSeams.KEY_TYPE, static item => item.Name, failures);
+
+		foreach (ISshKeyExchangeAlgorithm method in registry.KeyExchanges)
+		{
+			if (method.RequiredHostKeyCapabilities == SshHostKeyCapabilities.None)
+			{
+				failures.Add(Message(SshFeatureSeams.KEY_EXCHANGE, method.Name, "The method states no need of the host key."));
+			}
+
+			if (method.Messages.Count == 0 || method.Messages.Any(static message => message.Number is < FIRST_METHOD_MESSAGE or > LAST_METHOD_MESSAGE))
+			{
+				failures.Add(Message(SshFeatureSeams.KEY_EXCHANGE, method.Name, "The method must declare its messages, with numbers from 30 to 49."));
+			}
+		}
+
+		foreach (ISshPublicKeyAlgorithm algorithm in registry.PublicKeyAlgorithms.Where(static item => item.Capabilities == SshHostKeyCapabilities.None))
+		{
+			failures.Add(Message(SshFeatureSeams.PUBLIC_KEY_ALGORITHM, algorithm.Name, "The algorithm declares neither signing nor encryption."));
+		}
+
+		foreach (ISshCipherAlgorithm cipher in registry.Ciphers)
+		{
+			if (cipher.KeyLength <= 0 || cipher.BlockSize <= 0 || (cipher.MacMode != SshCipherMacMode.Separate && cipher.TagLength <= 0))
+			{
+				failures.Add(Message(SshFeatureSeams.CIPHER, cipher.Name, "The cipher must declare its key length and block size, and its tag length when it authenticates by itself."));
+			}
+		}
+
+		CheckConnectors(builderName, failures);
+	}
+
+	// An item registered without a verb passed no check, and the registry leaves out what it cannot hold.
+	private void CheckCategory<T>(string? builderName, string seam, ISshRegistryList<T> list, Func<T, string> nameOf, List<string> failures)
+		where T : class
+	{
+		CheckNames(SshRegistryComposer.Items<T>(provider, builderName), seam, nameOf, failures);
+
+		if (list.Count == 0 && setup.Log.Held(seam, builderName))
+		{
+			failures.Add($"SSH feature problem on the seam '{seam}': every algorithm of it was removed, and an empty list cannot be sent.");
+		}
+	}
+
+	private static void CheckNames<T>(IEnumerable<T> items, string seam, Func<T, string> nameOf, List<string> failures)
+	{
+		HashSet<string> seen = new(StringComparer.Ordinal);
+
+		foreach (string name in items.Select(nameOf))
+		{
+			if (!SshNames.IsValid(name))
+			{
+				failures.Add(Message(seam, name, "The name is not a valid name."));
+			}
+			else if (!seen.Add(name))
+			{
+				failures.Add(Message(seam, name, "Two items are registered under this name."));
+			}
+		}
+	}
+
+	private void CheckConnectors(string? builderName, List<string> failures)
+	{
+		HashSet<string> protocols = new(
+			SshRegistryComposer.Items<ISshForwardingProtocol>(provider, builderName).Select(static protocol => protocol.Name),
+			StringComparer.Ordinal);
+
+		foreach (ISshForwardingConnector connector in SshRegistryComposer.Items<ISshForwardingConnector>(provider, builderName))
+		{
+			if (!protocols.Contains(connector.ProtocolName))
+			{
+				failures.Add(Message(SshFeatureSeams.FORWARDING_CONNECTOR, connector.ProtocolName, "No forwarding protocol of this name is registered, so nothing would use the connector."));
+			}
+		}
+	}
+}

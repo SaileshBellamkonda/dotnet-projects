@@ -24,7 +24,14 @@ public static class SshBuilderExtensions
 	/// <param name="configure">The calls on the scope.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	public static TBuilder ConfigureAlgorithms<TBuilder>(this TBuilder builder, Action<ISshAlgorithmsBuilder> configure)
-		where TBuilder : ISshFeatureBuilder => throw new NotImplementedException();
+		where TBuilder : ISshFeatureBuilder
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(configure);
+		configure(new SshBuilder(builder.Services, builder.Name));
+
+		return builder;
+	}
 
 	/// <summary>Sets up limits and carriers.</summary>
 	/// <typeparam name="TBuilder">The kind of builder.</typeparam>
@@ -32,7 +39,14 @@ public static class SshBuilderExtensions
 	/// <param name="configure">The calls on the scope.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	public static TBuilder ConfigureTransport<TBuilder>(this TBuilder builder, Action<ISshTransportBuilder> configure)
-		where TBuilder : ISshFeatureBuilder => throw new NotImplementedException();
+		where TBuilder : ISshFeatureBuilder
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(configure);
+		configure(new SshBuilder(builder.Services, builder.Name));
+
+		return builder;
+	}
 
 	/// <summary>Sets up host and user authentication.</summary>
 	/// <typeparam name="TBuilder">The kind of builder.</typeparam>
@@ -40,7 +54,14 @@ public static class SshBuilderExtensions
 	/// <param name="configure">The calls on the scope.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	public static TBuilder ConfigureAuthentication<TBuilder>(this TBuilder builder, Action<ISshAuthenticationBuilder> configure)
-		where TBuilder : ISshFeatureBuilder => throw new NotImplementedException();
+		where TBuilder : ISshFeatureBuilder
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(configure);
+		configure(new SshBuilder(builder.Services, builder.Name));
+
+		return builder;
+	}
 
 	/// <summary>Sets up audit and policy.</summary>
 	/// <typeparam name="TBuilder">The kind of builder.</typeparam>
@@ -48,7 +69,14 @@ public static class SshBuilderExtensions
 	/// <param name="configure">The calls on the scope.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	public static TBuilder ConfigureGovernance<TBuilder>(this TBuilder builder, Action<ISshGovernanceBuilder> configure)
-		where TBuilder : ISshFeatureBuilder => throw new NotImplementedException();
+		where TBuilder : ISshFeatureBuilder
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(configure);
+		configure(new SshBuilder(builder.Services, builder.Name));
+
+		return builder;
+	}
 
 	/// <summary>Sets up recording and telemetry.</summary>
 	/// <typeparam name="TBuilder">The kind of builder.</typeparam>
@@ -56,7 +84,14 @@ public static class SshBuilderExtensions
 	/// <param name="configure">The calls on the scope.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	public static TBuilder ConfigureObservability<TBuilder>(this TBuilder builder, Action<ISshObservabilityBuilder> configure)
-		where TBuilder : ISshFeatureBuilder => throw new NotImplementedException();
+		where TBuilder : ISshFeatureBuilder
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(configure);
+		configure(new SshBuilder(builder.Services, builder.Name));
+
+		return builder;
+	}
 
 	/// <summary>Sets up channel types, requests and subsystems.</summary>
 	/// <typeparam name="TBuilder">The kind of builder.</typeparam>
@@ -64,7 +99,14 @@ public static class SshBuilderExtensions
 	/// <param name="configure">The calls on the scope.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	public static TBuilder ConfigureChannels<TBuilder>(this TBuilder builder, Action<ISshChannelsBuilder> configure)
-		where TBuilder : ISshFeatureBuilder => throw new NotImplementedException();
+		where TBuilder : ISshFeatureBuilder
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(configure);
+		configure(new SshBuilder(builder.Services, builder.Name));
+
+		return builder;
+	}
 
 	/// <summary>Sets up forwarding.</summary>
 	/// <typeparam name="TBuilder">The kind of builder.</typeparam>
@@ -72,7 +114,14 @@ public static class SshBuilderExtensions
 	/// <param name="configure">The calls on the scope.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	public static TBuilder ConfigureForwarding<TBuilder>(this TBuilder builder, Action<ISshForwardingBuilder> configure)
-		where TBuilder : ISshFeatureBuilder => throw new NotImplementedException();
+		where TBuilder : ISshFeatureBuilder
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(configure);
+		configure(new SshBuilder(builder.Services, builder.Name));
+
+		return builder;
+	}
 
 	/// <summary>States that a feature must be in force when the host starts.</summary>
 	/// <typeparam name="TBuilder">The kind of builder.</typeparam>
@@ -86,5 +135,13 @@ public static class SshBuilderExtensions
 	/// </para>
 	/// </remarks>
 	public static TBuilder RequireFeature<TBuilder>(this TBuilder builder, string seam, string key)
-		where TBuilder : ISshFeatureBuilder => throw new NotImplementedException();
+		where TBuilder : ISshFeatureBuilder
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentException.ThrowIfNullOrWhiteSpace(seam);
+		ArgumentException.ThrowIfNullOrWhiteSpace(key);
+		SshFeatureSetup.ForWriting(builder.Services).Log.Require(seam, key, builder.Name);
+
+		return builder;
+	}
 }

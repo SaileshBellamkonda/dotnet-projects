@@ -21,7 +21,13 @@ public static class SshObservabilityBuilderExtensions
 	/// <param name="recorder">The recorder.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshObservabilityBuilder UseSessionRecorder(this ISshObservabilityBuilder scope, string owner, ISshSessionRecorder recorder) => throw new NotImplementedException();
+	public static ISshObservabilityBuilder UseSessionRecorder(this ISshObservabilityBuilder scope, string owner, ISshSessionRecorder recorder)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		SshVerbs.Use(scope, owner, SshFeatureSeams.SESSION_RECORDER, recorder);
+
+		return scope;
+	}
 
 	/// <summary>Selects a session recorder that needs services of the host.</summary>
 	/// <param name="scope">The scope.</param>
@@ -30,5 +36,11 @@ public static class SshObservabilityBuilderExtensions
 	/// <param name="factory">Makes the item from the services of the host.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
-	public static ISshObservabilityBuilder UseSessionRecorder(this ISshObservabilityBuilder scope, string owner, string name, Func<IServiceProvider, ISshSessionRecorder> factory) => throw new NotImplementedException();
+	public static ISshObservabilityBuilder UseSessionRecorder(this ISshObservabilityBuilder scope, string owner, string name, Func<IServiceProvider, ISshSessionRecorder> factory)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		SshVerbs.UseFactory(scope, owner, SshFeatureSeams.SESSION_RECORDER, name, factory);
+
+		return scope;
+	}
 }

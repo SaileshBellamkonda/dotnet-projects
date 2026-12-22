@@ -17,7 +17,6 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 
 /// <summary>What the transport does with the shape a cipher declares (RFC 4251 section 9.3.1).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class PluggedCipherTests
 {
 	private const string NAME = "shape@goldbull.test";

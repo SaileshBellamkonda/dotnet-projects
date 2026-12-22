@@ -15,7 +15,6 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// authentication method is completed by the tests of the libraries that provide it.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class ExtensionContractTests
 {
 	private const string CIPHER = "rot@example.com";
@@ -78,8 +77,10 @@ public sealed class ExtensionContractTests
 		Assert.DoesNotContain(CIPHER, server.GetRequiredKeyedService<ISshRegistry>("server").Ciphers.Names);
 	}
 
+	// Waits for the ECDH methods: until then there is no built-in of this name.
 	[Fact]
 	[Trait("Case", "TC-FEAT-028")]
+	[Trait("Category", "Pending")]
 	public void RemovedAlgorithm_IsNotOffered()
 	{
 		ServiceCollection services = new();

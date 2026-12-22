@@ -22,7 +22,14 @@ public static class SshGovernanceBuilderExtensions
 	/// <param name="sink">The sink.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
-	public static ISshGovernanceBuilder AddAuditSink(this ISshGovernanceBuilder scope, string owner, string name, ISshAuditSink sink) => throw new NotImplementedException();
+	public static ISshGovernanceBuilder AddAuditSink(this ISshGovernanceBuilder scope, string owner, string name, ISshAuditSink sink)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+		SshVerbs.Add(scope, owner, SshFeatureSeams.AUDIT_SINK, name, sink);
+
+		return scope;
+	}
 
 	/// <summary>Removes an audit sink, which is then not called.</summary>
 	/// <param name="scope">The scope.</param>
@@ -30,7 +37,13 @@ public static class SshGovernanceBuilderExtensions
 	/// <param name="name">The key of the sink.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
-	public static ISshGovernanceBuilder RemoveAuditSink(this ISshGovernanceBuilder scope, string owner, string name) => throw new NotImplementedException();
+	public static ISshGovernanceBuilder RemoveAuditSink(this ISshGovernanceBuilder scope, string owner, string name)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		SshVerbs.Remove(scope, owner, SshFeatureSeams.AUDIT_SINK, name);
+
+		return scope;
+	}
 
 	/// <summary>Adds an audit sink that needs services of the host.</summary>
 	/// <param name="scope">The scope.</param>
@@ -39,5 +52,11 @@ public static class SshGovernanceBuilderExtensions
 	/// <param name="factory">Makes the item from the services of the host.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
-	public static ISshGovernanceBuilder AddAuditSink(this ISshGovernanceBuilder scope, string owner, string name, Func<IServiceProvider, ISshAuditSink> factory) => throw new NotImplementedException();
+	public static ISshGovernanceBuilder AddAuditSink(this ISshGovernanceBuilder scope, string owner, string name, Func<IServiceProvider, ISshAuditSink> factory)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		SshVerbs.AddFactory(scope, owner, SshFeatureSeams.AUDIT_SINK, name, factory, null);
+
+		return scope;
+	}
 }

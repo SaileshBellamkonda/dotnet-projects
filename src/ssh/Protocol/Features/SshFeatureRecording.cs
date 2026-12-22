@@ -25,7 +25,24 @@ public static class SshFeatureRecording
 	/// <param name="owner">The package.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	public static TBuilder RecordFeature<TBuilder>(this TBuilder builder, string seam, string key, SshFeatureAction action, SshFeatureScope scope, string owner)
-		where TBuilder : ISshFeatureBuilder => throw new NotImplementedException();
+		where TBuilder : ISshFeatureBuilder
+	{
+		Check(builder, seam, key, owner);
+
+		if (!Enum.IsDefined(action))
+		{
+			throw new ArgumentOutOfRangeException(nameof(action), action, "Unknown action.");
+		}
+
+		if (!Enum.IsDefined(scope))
+		{
+			throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unknown scope.");
+		}
+
+		SshFeatureSetup.ForWriting(builder.Services).Log.Add(new SshFeatureRecord(seam, key, action, scope, builder.Name, owner));
+
+		return builder;
+	}
 
 	/// <summary>Writes a finding.</summary>
 	/// <typeparam name="TBuilder">The kind of builder.</typeparam>
@@ -37,10 +54,36 @@ public static class SshFeatureRecording
 	/// <param name="owner">The package.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	public static TBuilder RecordFinding<TBuilder>(this TBuilder builder, string seam, string key, SshFeatureSeverity severity, string text, string owner)
-		where TBuilder : ISshFeatureBuilder => throw new NotImplementedException();
+		where TBuilder : ISshFeatureBuilder
+	{
+		Check(builder, seam, key, owner);
+		ArgumentException.ThrowIfNullOrWhiteSpace(text);
+
+		if (!Enum.IsDefined(severity))
+		{
+			throw new ArgumentOutOfRangeException(nameof(severity), severity, "Unknown severity.");
+		}
+
+		SshFeatureSetup.ForWriting(builder.Services).Log.Add(new SshFeatureFinding(seam, key, builder.Name, severity, text, owner));
+
+		return builder;
+	}
 
 	/// <summary>Lists the features in force while the set-up is still running.</summary>
 	/// <param name="builder">The builder.</param>
 	/// <returns>The features of the container.</returns>
-	public static IReadOnlyList<SshFeatureRecord> Effective(ISshFeatureBuilder builder) => throw new NotImplementedException();
+	public static IReadOnlyList<SshFeatureRecord> Effective(ISshFeatureBuilder builder)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshFeatureSetup.Find(builder.Services)?.Log.Effective() ?? [];
+	}
+
+	private static void Check(ISshFeatureBuilder builder, string seam, string key, string owner)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentException.ThrowIfNullOrWhiteSpace(seam);
+		ArgumentException.ThrowIfNullOrWhiteSpace(key);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+	}
 }

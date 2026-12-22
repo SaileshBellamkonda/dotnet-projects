@@ -16,7 +16,6 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 
 /// <summary>Which ciphers are offered and how one is chosen (RFC 4253 section 7.1; RFC 5647 section 5.1).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class CipherSelectionTests
 {
 	private const string OTHER = "other@goldbull.test";
@@ -32,8 +31,10 @@ public sealed class CipherSelectionTests
 		"idea-cbc", "idea-ctr", "cast128-cbc", "cast128-ctr", "chacha20-poly1305", "chacha20-poly1305@openssh.com",
 	];
 
+	// Waits for AES-CTR.
 	[Fact]
 	[Trait("Case", "TC-CIPHER-001")]
+	[Trait("Category", "Pending")]
 	public void DefaultCiphers_AreTheAesModes()
 	{
 		using ServiceProvider provider = DefaultServer.Host();
@@ -44,9 +45,11 @@ public sealed class CipherSelectionTests
 			TestHost.Registry(provider).Ciphers.Names.Order(StringComparer.Ordinal));
 	}
 
+	// Waits for the text of a disconnect, which the transport leaves empty.
 	[Theory]
 	[InlineData("aes128-cbc", "3des-cbc")]
 	[Trait("Case", "TC-CIPHER-002")]
+	[Trait("Category", "Pending")]
 	public async Task PeerWithOnlyLegacyCiphers_GetsAKeyExchangeFailure(string first, string second) =>
 		await AssertCipherRefusedAsync(first, second);
 
@@ -67,8 +70,10 @@ public sealed class CipherSelectionTests
 		}
 	}
 
+	// Waits for the text of a disconnect, which the transport leaves empty.
 	[Fact]
 	[Trait("Case", "TC-CIPHER-004")]
+	[Trait("Category", "Pending")]
 	public async Task PeerWithOnlyForbiddenCiphers_GetsAKeyExchangeFailureAndNothingElse() =>
 		await AssertCipherRefusedAsync("arcfour", "none");
 
@@ -199,8 +204,10 @@ public sealed class CipherSelectionTests
 		Assert.Equal(SshCipherNames.AEAD_AES_256_GCM, transport.Algorithms?.CipherClientToServer);
 	}
 
+	// Waits for the text of a disconnect, which the transport leaves empty.
 	[Fact]
 	[Trait("Case", "TC-CIPHER-026")]
+	[Trait("Category", "Pending")]
 	public async Task DraftNames_AreOffUntilAdded()
 	{
 		using ServiceProvider provider = DefaultServer.Host();

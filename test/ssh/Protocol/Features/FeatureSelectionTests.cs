@@ -14,7 +14,6 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// Selecting the one implementation of an exclusive seam.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class FeatureSelectionTests
 {
 	[Fact]

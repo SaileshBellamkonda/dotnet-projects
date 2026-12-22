@@ -15,14 +15,15 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 
 /// <summary>What a default registration offers, and what a peer gets that offers something else (RFC 9142 sections 3 and 4).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class AlgorithmRegistrationTests
 {
 	private static readonly string[] _curveMethods =
 		[SshKeyExchangeNames.ECDH_SHA2_NISTP256, SshKeyExchangeNames.ECDH_SHA2_NISTP384, SshKeyExchangeNames.ECDH_SHA2_NISTP521];
 
+	// Waits for the ECDH and hybrid methods.
 	[Fact]
 	[Trait("Case", "TC-KEX-018")]
+	[Trait("Category", "Pending")]
 	public void DefaultMethods_AreTheHybridsWhereThePlatformHasThem_AndTheCurves()
 	{
 		using ServiceProvider provider = DefaultServer.Host();
@@ -33,8 +34,10 @@ public sealed class AlgorithmRegistrationTests
 			TestHost.Registry(provider).KeyExchanges.Names.Order(StringComparer.Ordinal));
 	}
 
+	// Waits for the ECDH methods and the text of a disconnect, which the transport leaves empty.
 	[Fact]
 	[Trait("Case", "TC-KEX-002")]
+	[Trait("Category", "Pending")]
 	public async Task CurveByItsObjectIdentifier_IsNotMatched()
 	{
 		using ServiceProvider provider = DefaultServer.Host();
@@ -43,8 +46,10 @@ public sealed class AlgorithmRegistrationTests
 		await AssertNoCommonMethodAsync(TestHost.Registry(provider), "ecdh-sha2-1.2.840.10045.3.1.7");
 	}
 
+	// Waits for the ECDH methods and the text of a disconnect, which the transport leaves empty.
 	[Fact]
 	[Trait("Case", "TC-KEX-003")]
+	[Trait("Category", "Pending")]
 	public async Task RemovedCurve_IsNotOffered()
 	{
 		using ServiceProvider provider = DefaultServer.Host(static scope => scope.RemoveKeyExchange(TestHost.OWNER, SshKeyExchangeNames.ECDH_SHA2_NISTP256));
@@ -54,8 +59,10 @@ public sealed class AlgorithmRegistrationTests
 		await AssertNoCommonMethodAsync(TestHost.Registry(provider), SshKeyExchangeNames.ECDH_SHA2_NISTP256);
 	}
 
+	// Waits for the ECDH methods and the text of a disconnect, which the transport leaves empty.
 	[Fact]
 	[Trait("Case", "TC-KEX-017")]
+	[Trait("Category", "Pending")]
 	public async Task PeerWithOnlyOtherMethods_GetsAKeyExchangeFailure()
 	{
 		using ServiceProvider provider = DefaultServer.Host();

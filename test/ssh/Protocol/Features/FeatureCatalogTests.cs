@@ -13,7 +13,6 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// What the feature log lists, and that nothing is shared between containers or found without a verb.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class FeatureCatalogTests
 {
 	[Fact]

@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Protocol.Registry;
 /// separation of instances.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class SshRegistryListTests
 {
 	private static SshRegistryList<ISshCipherAlgorithm> NewList() => new(static cipher => cipher.Name);

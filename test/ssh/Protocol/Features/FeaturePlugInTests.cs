@@ -14,7 +14,6 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// Plug-ins that need services of the host, and the verbs of forwarding, handlers, key stores, secrets and extensions.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class FeaturePlugInTests
 {
 	private const string PROTOCOL = "pipe@example.com";

@@ -19,42 +19,105 @@ namespace GoldBull.Ssh.Protocol.Registry;
 /// Specification: RFC 4251 section 6.
 /// </para>
 /// </remarks>
-[SuppressMessage("Design", "CA1065:Do not raise exceptions in unexpected locations", Justification = "Stub: every member throws until it is implemented.")]
 public sealed class SshRegistryList<T> : ISshRegistryList<T>
 	where T : class
 {
+	private readonly Func<T, string> _nameOf;
+
+	private readonly List<T> _items = [];
+
+	private string[]? _names;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SshRegistryList{T}"/> class.
 	/// </summary>
 	/// <param name="nameOf">Gives the name of an item. The name of an item must not change.</param>
-	public SshRegistryList(Func<T, string> nameOf) => throw new NotImplementedException();
+	public SshRegistryList(Func<T, string> nameOf)
+	{
+		ArgumentNullException.ThrowIfNull(nameOf);
+
+		_nameOf = nameOf;
+	}
 
 	/// <inheritdoc/>
-	public int Count => throw new NotImplementedException();
+	public int Count => _items.Count;
 
 	/// <inheritdoc/>
-	public IReadOnlyList<string> Names => throw new NotImplementedException();
+	public IReadOnlyList<string> Names => _names ??= [.. _items.Select(_nameOf)];
 
 	/// <inheritdoc/>
-	public T this[int index] => throw new NotImplementedException();
+	public T this[int index] => _items[index];
 
 	/// <inheritdoc/>
-	public bool TryGet(string name, [NotNullWhen(true)] out T? item) => throw new NotImplementedException();
+	public bool TryGet(string name, [NotNullWhen(true)] out T? item)
+	{
+		ArgumentNullException.ThrowIfNull(name);
+
+		int index = IndexOf(name);
+		item = index < 0 ? null : _items[index];
+
+		return index >= 0;
+	}
 
 	/// <inheritdoc/>
-	public void Add(T item) => throw new NotImplementedException();
+	public void Add(T item) => Insert(_items.Count, item);
 
 	/// <inheritdoc/>
-	public void Insert(int index, T item) => throw new NotImplementedException();
+	public void Insert(int index, T item)
+	{
+		string name = Checked(item);
+
+		if (IndexOf(name) >= 0)
+		{
+			throw new ArgumentException($"The list already has an item named '{name}'.", nameof(item));
+		}
+
+		_items.Insert(index, item);
+		_names = null;
+	}
 
 	/// <inheritdoc/>
-	public bool Replace(T item) => throw new NotImplementedException();
+	public bool Replace(T item)
+	{
+		int index = IndexOf(Checked(item));
+
+		if (index >= 0)
+		{
+			_items[index] = item;
+		}
+
+		return index >= 0;
+	}
 
 	/// <inheritdoc/>
-	public bool Remove(string name) => throw new NotImplementedException();
+	public bool Remove(string name)
+	{
+		ArgumentNullException.ThrowIfNull(name);
+
+		int index = IndexOf(name);
+
+		if (index >= 0)
+		{
+			_items.RemoveAt(index);
+			_names = null;
+		}
+
+		return index >= 0;
+	}
 
 	/// <inheritdoc/>
-	public IEnumerator<T> GetEnumerator() => throw new NotImplementedException();
+	public IEnumerator<T> GetEnumerator() => _items.GetEnumerator();
 
-	IEnumerator IEnumerable.GetEnumerator() => throw new NotImplementedException();
+	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+	private string Checked(T item)
+	{
+		ArgumentNullException.ThrowIfNull(item);
+
+		string name = _nameOf(item);
+
+		return SshNames.IsValid(name) ? name : throw new ArgumentException($"'{name}' is not a valid name.", nameof(item));
+	}
+
+	private int IndexOf(string name) => _items.FindIndex(item => string.Equals(_nameOf(item), name, StringComparison.Ordinal));
 }

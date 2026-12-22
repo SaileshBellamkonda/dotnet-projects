@@ -14,7 +14,6 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// What a verb refuses, what the start-up check reports and the contract version of a package.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class FeatureStartupTests
 {
 	private const string SINK = "policy-audit";

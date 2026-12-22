@@ -1,0 +1,53 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Security.Cryptography;
+
+using GoldBull.Ssh.Protocol.Features;
+using GoldBull.Ssh.Protocol.Keys;
+
+namespace GoldBull.Ssh.Protocol.Algorithms;
+
+/// <summary>
+/// Adds the built-in algorithms and key types with the verbs a consumer uses, strongest first.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Legacy and experimental algorithms are not added: a consumer adds them.
+/// </para>
+/// <para>
+/// Specification: RFC 4253 section 7.1; RFC 5647 section 6; RFC 5656 section 10.1; RFC 6668 section 2; RFC 8332
+/// section 3; RFC 9142 section 3.
+/// </para>
+/// </remarks>
+internal static class SshBuiltIns
+{
+	/// <summary>The owner the feature log records for what the libraries add.</summary>
+	public const string OWNER = "GoldBull.Ssh.Protocol";
+
+	/// <summary>Adds the built-ins to one client or server.</summary>
+	/// <param name="builder">Its builder.</param>
+	public static void Add(ISshBuilder builder) => builder.ConfigureAlgorithms(static scope =>
+	{
+		scope
+			.AddPublicKeyAlgorithm(OWNER, SshEcdsaAlgorithm.NistP521)
+			.AddPublicKeyAlgorithm(OWNER, SshEcdsaAlgorithm.NistP384)
+			.AddPublicKeyAlgorithm(OWNER, SshEcdsaAlgorithm.NistP256)
+			.AddPublicKeyAlgorithm(OWNER, SshRsaAlgorithm.Sha512)
+			.AddPublicKeyAlgorithm(OWNER, SshRsaAlgorithm.Sha256)
+			.AddMac(OWNER, SshHmacSha2.Sha512)
+			.AddMac(OWNER, SshHmacSha2.Sha256)
+			.AddCompression(OWNER, new SshNoCompression())
+			.AddKeyType(OWNER, SshEcdsaKeyType.NistP521)
+			.AddKeyType(OWNER, SshEcdsaKeyType.NistP384)
+			.AddKeyType(OWNER, SshEcdsaKeyType.NistP256)
+			.AddKeyType(OWNER, new SshRsaKeyType());
+
+		if (AesGcm.IsSupported)
+		{
+			scope.AddCipher(OWNER, SshAesGcmCipher.AeadAes256).AddCipher(OWNER, SshAesGcmCipher.AeadAes128);
+		}
+	});
+}

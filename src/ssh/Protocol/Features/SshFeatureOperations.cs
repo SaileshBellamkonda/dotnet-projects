@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
+
 namespace GoldBull.Ssh.Protocol.Features;
 
 /// <summary>
@@ -19,6 +21,17 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// </remarks>
 public static class SshFeatureOperations
 {
+	private const string SELECTED_FROM_TWO_BUILDERS =
+		"The selection belongs to the whole container, but two builders made it. Make it from one builder only.";
+
+	private const string SELECTION_REPLACED = "The selection replaced an earlier selection of the same builder.";
+
+	private const string ADDED_BY_ANOTHER_OWNER = "Another package added the item before, so this call changed nothing. Add it from one package only.";
+
+	private const string NOTHING_TO_REMOVE = "There was nothing to remove.";
+
+	private const string NOTHING_TO_UPDATE = "There was nothing to update, so this call changed nothing.";
+
 	/// <summary>Selects the implementation of an exclusive seam.</summary>
 	/// <param name="builder">The builder of the verb.</param>
 	/// <param name="owner">The package of the verb.</param>
@@ -30,7 +43,27 @@ public static class SshFeatureOperations
 	/// Replacing a selection is information. Selecting for the whole container from two different builders is a problem.
 	/// </para>
 	/// </remarks>
-	public static void Select(ISshFeatureBuilder builder, string owner, string seam, string key, SshFeatureScope scope) => throw new NotImplementedException();
+	public static void Select(ISshFeatureBuilder builder, string owner, string seam, string key, SshFeatureScope scope)
+	{
+		SshFeatureSetup setup = Check(builder, owner, seam, key);
+		SshFeatureRecord selection = new(seam, key, SshFeatureAction.Selected, scope, builder.Name, owner);
+		IReadOnlyList<SshFeatureRecord> superseded = setup.Log.Superseded(selection);
+		_ = builder.RecordFeature(seam, key, superseded.Count == 0 ? SshFeatureAction.Selected : SshFeatureAction.Replaced, scope, owner);
+
+		if (superseded.Count == 0)
+		{
+			return;
+		}
+
+		if (scope == SshFeatureScope.Container && superseded.Any(item => item.BuilderName != builder.Name))
+		{
+			_ = builder.RecordFinding(seam, key, SshFeatureSeverity.Problem, SELECTED_FROM_TWO_BUILDERS, owner);
+		}
+		else
+		{
+			_ = builder.RecordFinding(seam, key, SshFeatureSeverity.Information, SELECTION_REPLACED, owner);
+		}
+	}
 
 	/// <summary>Adds an item.</summary>
 	/// <param name="builder">The builder of the verb.</param>
@@ -42,7 +75,24 @@ public static class SshFeatureOperations
 	/// <see langword="true"/> when the caller registers the item. <see langword="false"/> when the same owner added it
 	/// before, or another one holds the key, which is a problem.
 	/// </returns>
-	public static bool Add(ISshFeatureBuilder builder, string owner, string seam, string key, SshFeatureScope scope) => throw new NotImplementedException();
+	public static bool Add(ISshFeatureBuilder builder, string owner, string seam, string key, SshFeatureScope scope)
+	{
+		SshFeatureSetup setup = Check(builder, owner, seam, key);
+
+		if (setup.Log.InForce(new SshFeatureRecord(seam, key, SshFeatureAction.Added, scope, builder.Name, owner)) is { } existing)
+		{
+			if (existing.Owner != owner)
+			{
+				_ = builder.RecordFinding(seam, key, SshFeatureSeverity.Problem, ADDED_BY_ANOTHER_OWNER, owner);
+			}
+
+			return false;
+		}
+
+		_ = builder.RecordFeature(seam, key, SshFeatureAction.Added, scope, owner);
+
+		return true;
+	}
 
 	/// <summary>Removes an item, whichever owner added it.</summary>
 	/// <param name="builder">The builder of the verb.</param>
@@ -54,7 +104,21 @@ public static class SshFeatureOperations
 	/// <see langword="true"/> when the caller takes the item out; <see langword="false"/> when it is not there, which is
 	/// information.
 	/// </returns>
-	public static bool Remove(ISshFeatureBuilder builder, string owner, string seam, string key, SshFeatureScope scope) => throw new NotImplementedException();
+	public static bool Remove(ISshFeatureBuilder builder, string owner, string seam, string key, SshFeatureScope scope)
+	{
+		SshFeatureSetup setup = Check(builder, owner, seam, key);
+
+		if (setup.Log.InForce(new SshFeatureRecord(seam, key, SshFeatureAction.Removed, scope, builder.Name, owner)) is null)
+		{
+			_ = builder.RecordFinding(seam, key, SshFeatureSeverity.Information, NOTHING_TO_REMOVE, owner);
+
+			return false;
+		}
+
+		_ = builder.RecordFeature(seam, key, SshFeatureAction.Removed, scope, owner);
+
+		return true;
+	}
 
 	/// <summary>Changes an item that is in force.</summary>
 	/// <param name="builder">The builder of the verb.</param>
@@ -66,7 +130,21 @@ public static class SshFeatureOperations
 	/// <see langword="true"/> when the caller applies the change; <see langword="false"/> when the item is not there,
 	/// which is a problem.
 	/// </returns>
-	public static bool Update(ISshFeatureBuilder builder, string owner, string seam, string key, SshFeatureScope scope) => throw new NotImplementedException();
+	public static bool Update(ISshFeatureBuilder builder, string owner, string seam, string key, SshFeatureScope scope)
+	{
+		SshFeatureSetup setup = Check(builder, owner, seam, key);
+
+		if (setup.Log.InForce(new SshFeatureRecord(seam, key, SshFeatureAction.Updated, scope, builder.Name, owner)) is null)
+		{
+			_ = builder.RecordFinding(seam, key, SshFeatureSeverity.Problem, NOTHING_TO_UPDATE, owner);
+
+			return false;
+		}
+
+		_ = builder.RecordFeature(seam, key, SshFeatureAction.Updated, scope, owner);
+
+		return true;
+	}
 
 	/// <summary>Checks the contract version a package was built for.</summary>
 	/// <param name="builder">The builder of the verb.</param>
@@ -77,5 +155,33 @@ public static class SshFeatureOperations
 	/// A version other than <see cref="SshContract.Current"/> is a problem that names both, recorded once for a package.
 	/// </para>
 	/// </remarks>
-	public static void RequireContract(ISshFeatureBuilder builder, string owner, int builtForContract) => throw new NotImplementedException();
+	public static void RequireContract(ISshFeatureBuilder builder, string owner, int builtForContract)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		if (builtForContract == SshContract.Current)
+		{
+			return;
+		}
+
+		string text = string.Create(
+			CultureInfo.InvariantCulture,
+			$"The package '{owner}' was built for SSH contract {builtForContract}; the loaded libraries have contract {SshContract.Current}. Use a version of the package that is built for it.");
+
+		if (!SshFeatureSetup.ForWriting(builder.Services).Log.Findings.Any(finding => finding.Seam == SshFeatureSeams.CONTRACT && finding.Text == text))
+		{
+			_ = builder.RecordFinding(SshFeatureSeams.CONTRACT, owner, SshFeatureSeverity.Problem, text, owner);
+		}
+	}
+
+	private static SshFeatureSetup Check(ISshFeatureBuilder builder, string owner, string seam, string key)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+		ArgumentException.ThrowIfNullOrWhiteSpace(seam);
+		ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+		return SshFeatureSetup.ForWriting(builder.Services);
+	}
 }

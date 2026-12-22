@@ -16,29 +16,30 @@ namespace GoldBull.Ssh.Protocol.Registry;
 /// Specification: RFC 4253 section 7.1.
 /// </para>
 /// </remarks>
-[SuppressMessage("Design", "CA1065:Do not raise exceptions in unexpected locations", Justification = "Stub: every member throws until it is implemented.")]
 public sealed class SshRegistry : ISshRegistry
 {
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SshRegistry"/> class.
 	/// </summary>
-	public SshRegistry() => throw new NotImplementedException();
+	public SshRegistry()
+	{
+	}
 
 	/// <inheritdoc/>
-	public ISshRegistryList<ISshKeyExchangeAlgorithm> KeyExchanges => throw new NotImplementedException();
+	public ISshRegistryList<ISshKeyExchangeAlgorithm> KeyExchanges { get; } = new SshRegistryList<ISshKeyExchangeAlgorithm>(static item => item.Name);
 
 	/// <inheritdoc/>
-	public ISshRegistryList<ISshPublicKeyAlgorithm> PublicKeyAlgorithms => throw new NotImplementedException();
+	public ISshRegistryList<ISshPublicKeyAlgorithm> PublicKeyAlgorithms { get; } = new SshRegistryList<ISshPublicKeyAlgorithm>(static item => item.Name);
 
 	/// <inheritdoc/>
-	public ISshRegistryList<ISshCipherAlgorithm> Ciphers => throw new NotImplementedException();
+	public ISshRegistryList<ISshCipherAlgorithm> Ciphers { get; } = new SshRegistryList<ISshCipherAlgorithm>(static item => item.Name);
 
 	/// <inheritdoc/>
-	public ISshRegistryList<ISshMacAlgorithm> Macs => throw new NotImplementedException();
+	public ISshRegistryList<ISshMacAlgorithm> Macs { get; } = new SshRegistryList<ISshMacAlgorithm>(static item => item.Name);
 
 	/// <inheritdoc/>
-	public ISshRegistryList<ISshCompressionAlgorithm> Compressions => throw new NotImplementedException();
+	public ISshRegistryList<ISshCompressionAlgorithm> Compressions { get; } = new SshRegistryList<ISshCompressionAlgorithm>(static item => item.Name);
 
 	/// <inheritdoc/>
-	public ISshRegistryList<ISshKeyType> KeyTypes => throw new NotImplementedException();
+	public ISshRegistryList<ISshKeyType> KeyTypes { get; } = new SshRegistryList<ISshKeyType>(static item => item.Name);
 }

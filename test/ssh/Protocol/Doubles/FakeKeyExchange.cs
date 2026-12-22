@@ -10,7 +10,7 @@ internal sealed class FakeKeyExchange(string name) : ISshKeyExchangeAlgorithm
 {
 	public string Name => name;
 
-	public ISshHash Hash => throw new InvalidOperationException("Not used by these tests.");
+	public ISshHash Hash => ToyHash.Sha256;
 
 	public SshSharedSecretEncoding SharedSecretEncoding => SshSharedSecretEncoding.ByteString;
 
@@ -20,7 +20,8 @@ internal sealed class FakeKeyExchange(string name) : ISshKeyExchangeAlgorithm
 
 	public int SecurityStrength => 128;
 
-	public IReadOnlyList<SshMessageDeclaration> Messages { get; init; } = [];
+	public IReadOnlyList<SshMessageDeclaration> Messages { get; init; } =
+		[new(30, SentByServer: false, MaximumCount: 1), new(31, SentByServer: true, MaximumCount: 1)];
 
 	public ValueTask<SshKeyExchangeResult> RunClientAsync(ISshClientKeyExchangeContext context, CancellationToken cancellationToken = default) => throw new InvalidOperationException("Not used by these tests.");
 

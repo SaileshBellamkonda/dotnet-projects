@@ -89,7 +89,6 @@ public sealed class KnownHostsTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-KEYS-030")]
-	[Trait("Category", "Pending")]
 	public void ConsumerStores_ReplaceTheBuiltInOnes()
 	{
 		FakeKnownHostStore hosts = new();

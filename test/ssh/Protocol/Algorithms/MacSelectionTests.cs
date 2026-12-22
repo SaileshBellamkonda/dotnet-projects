@@ -15,7 +15,6 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 
 /// <summary>Which MACs are offered, and what a connection does with the one it negotiated (RFC 4253 section 6.4).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class MacSelectionTests
 {
 	private const string NAME = "recording-mac@goldbull.test";
@@ -40,13 +39,17 @@ public sealed class MacSelectionTests
 		Assert.Equal(expected.Order(StringComparer.Ordinal), init.MacServerToClient.Order(StringComparer.Ordinal));
 	}
 
+	// Waits for the text of a disconnect, which the transport leaves empty.
 	[Fact]
 	[Trait("Case", "TC-MAC-011")]
+	[Trait("Category", "Pending")]
 	public async Task PeerWithOnlyLegacyMacs_GetsAKeyExchangeFailure() =>
 		await AssertMacRefusedAsync("hmac-sha1", "hmac-sha1-96", "hmac-md5", "hmac-md5-96");
 
+	// Waits for the text of a disconnect, which the transport leaves empty.
 	[Fact]
 	[Trait("Case", "TC-MAC-014")]
+	[Trait("Category", "Pending")]
 	public async Task PeerWithOnlyNone_GetsAKeyExchangeFailure() => await AssertMacRefusedAsync("none");
 
 	[Fact]
@@ -100,10 +103,12 @@ public sealed class MacSelectionTests
 		Assert.Equal(SequenceMac.Tag(session.ReceiveSequenceNumber, frame), tag);
 	}
 
+	// Waits for the transport to end with MAC_ERROR when a plugged-in MAC throws.
 	[Theory]
 	[InlineData(false)]
 	[InlineData(true)]
 	[Trait("Case", "TC-MAC-017")]
+	[Trait("Category", "Pending")]
 	public async Task PluggedMacThatFails_IsAMacError(bool throws)
 	{
 		await using PeerSession session = new() { UsesMac = true };
