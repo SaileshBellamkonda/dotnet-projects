@@ -51,7 +51,7 @@ public sealed partial class LegacyTests : IDisposable
 	}
 
 	[Fact]
-	[Trait("Case", "TC-LEGACY-001")]
+	[Trait("Case", "TC-LEGACY-013")]
 	public void WithoutTheCall_NoLegacyNameIsRegistered()
 	{
 		ServiceCollection services = new();

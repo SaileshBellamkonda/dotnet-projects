@@ -94,3 +94,11 @@ the peer is a test double.
 - Preconditions: The agent of this library with the legacy package added and an RSA key loaded.
 - Input: A sign request with flags 0.
 - Expected: SIGN_RESPONSE with a signature named `ssh-rsa`.
+
+## TC-LEGACY-013 No legacy name without the call
+
+- Clause: GoldBull design: the legacy algorithms are opt-in
+- Preconditions: The legacy package referenced and not added.
+- Input: The registered algorithm names and key types.
+- Expected: No legacy cipher, no `hmac-sha1` or `hmac-md5` MAC, no `ssh-rsa` or `ssh-dss` public key algorithm and no
+  `ssh-dss` key type.

@@ -108,16 +108,19 @@ public sealed partial class X509Tests
 	}
 
 	[Fact]
-	[Trait("Case", "TC-X509-017")]
+	[Trait("Case", "TC-X509-029")]
 	public async Task GoodResponseOfTheResponder_AcceptsTheKey()
 	{
 		TestIdentity alice = _intermediate.Issue("alice", ForHost with { OcspResponder = OcspResponder.ADDRESS });
 		OcspResponder responder = new(TestOcsp.Response(_intermediate, alice.Certificate));
 
-		HostKeyOutcome outcome = await CheckHostKeyAsync(Stapled(alice), WithResponder(HostOptions(), responder));
+		BlobSigner signer = Stapled(alice);
+
+		HostKeyOutcome outcome = await CheckHostKeyAsync(signer, WithResponder(HostOptions(), responder));
 
 		Assert.Null(outcome.ClientFailure);
 		Assert.NotEmpty(responder.Asked);
+		Assert.True(await LogsInAsync(signer, WithResponder(UserOptions(), responder)));
 	}
 
 	private static TOptions WithResponder<TOptions>(TOptions options, OcspResponder responder)
