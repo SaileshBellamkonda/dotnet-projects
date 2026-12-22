@@ -58,6 +58,10 @@ ok a boolean result
 val: "b"
 exists: false
 try: "no missing"
+length: 2
+sort: ["b","a"]
+slice: "nn"
+round: 2.35
 ok the default engine does not know val
 == result
 failed checks: 0
