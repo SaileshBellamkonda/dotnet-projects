@@ -126,6 +126,27 @@ public sealed class ForwardingPolicyTests : IDisposable
 		Assert.False(await peer.ListenAsync(string.Empty, Token));
 	}
 
+	// Without a network, port or user a rule is for all of them. Its operation is connecting, the default.
+	[Fact]
+	[Trait("Case", "TC-POLICY-009")]
+	public async Task AllowRuleThatSetsOnlyItsEffect_ConnectsToAnyTargetAndListensNowhere()
+	{
+		using TcpListener target = new(IPAddress.Loopback, 0);
+		target.Start();
+		int port = ((IPEndPoint)target.LocalEndpoint).Port;
+		await using PolicyServer server = await PolicyServer.StartWithRulesAsync(Token, static rules =>
+		{
+			rules.Sessions();
+			rules.Forwarding.Add(new SshForwardingAccessRule { Effect = SshAccessRuleEffect.Allow });
+		});
+		await using PolicyPeer peer = await PolicyPeer.LoginAsync(server.Listener.Connect(), Token);
+
+		await using ISshChannel forwarded = await peer.DirectAsync("127.0.0.1", port, Token);
+		using TcpClient accepted = await target.AcceptTcpClientAsync(Token);
+
+		Assert.False(await peer.ListenAsync("127.0.0.1", Token));
+	}
+
 	// The fields of an x11-req (RFC 4254 section 6.3.1); the other requests ignore them.
 	private static byte[] X11() =>
 		new PeerDataWriter().WriteBoolean(false).WriteString("MIT-MAGIC-COOKIE-1").WriteString("00").WriteUInt32(0).ToArray();

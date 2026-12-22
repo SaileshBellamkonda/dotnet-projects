@@ -7,6 +7,8 @@ using System.Text;
 
 using GoldBull.Ssh.Server.Policy.Doubles;
 
+using Microsoft.Extensions.Options;
+
 namespace GoldBull.Ssh.Server.Policy;
 
 /// <summary>Which paths of a file service a user reaches.</summary>
@@ -107,6 +109,34 @@ public sealed class PathPolicyTests : IDisposable
 		{
 			keys.Delete(recursive: true);
 		}
+	}
+
+	// A rule without operations is for every one of them. The folder is the one setting that means nothing when unset.
+	[Fact]
+	[Trait("Case", "TC-POLICY-014")]
+	public async Task AllowRuleWithoutOperations_AllowsEveryOneAndOneWithoutAFolderStopsTheStart()
+	{
+		await using PolicyServer server = await PolicyServer.StartWithRulesAsync(Token, static rules => rules
+			.Sessions()
+			.Session(SshSessionAccessKind.Subsystem, "sftp")
+			.Path("/"));
+		Write(server.Root, "srv", "file", "inside");
+		await using PolicyPeer peer = await PolicyPeer.LoginAsync(server.Listener.Connect(), Token);
+		await using ISshSftpClient sftp = await peer.SftpAsync(Token);
+		using MemoryStream content = new(Encoding.UTF8.GetBytes("new"));
+
+		Assert.Equal("inside", await ReadAsync(sftp, "/srv/file"));
+		await sftp.UploadAsync(content, "/srv/new", cancellationToken: Token);
+		await sftp.RemoveFileAsync("/srv/file", Token);
+
+		Assert.Equal("new", await File.ReadAllTextAsync(Path.Combine(server.Root, "srv", "new"), Token));
+		Assert.False(File.Exists(Path.Combine(server.Root, "srv", "file")));
+		await Assert.ThrowsAsync<OptionsValidationException>(async () =>
+		{
+			await using PolicyServer unset = await PolicyServer.StartWithRulesAsync(
+				Token,
+				static rules => rules.Paths.Add(new SshPathAccessRule { Effect = SshAccessRuleEffect.Allow }));
+		});
 	}
 
 	private async Task<PolicyServer> StartReadingDataAsync()

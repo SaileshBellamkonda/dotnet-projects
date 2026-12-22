@@ -56,6 +56,19 @@ public sealed class AddressListTests : IDisposable
 		await AssertRefusedAsync(server, "203.0.113.7");
 	}
 
+	// An empty allow list is for every source; a deny list beside it still refuses.
+	[Fact]
+	[Trait("Case", "TC-DEFENCE-007")]
+	public async Task EmptyAllowList_ServesEverySourceThatIsNotDenied()
+	{
+		await using PolicyServer server = await StartAsync(static options => options.DeniedNetworks.Add("198.51.100.0/24"));
+
+		await AssertServedAsync(server, "192.0.2.7");
+		await AssertServedAsync(server, "203.0.113.7");
+		await AssertServedAsync(server, "2001:db8::7");
+		await AssertRefusedAsync(server, "198.51.100.7");
+	}
+
 	[Fact]
 	[Trait("Case", "TC-DEFENCE-008")]
 	public async Task DeniedAddressInAnAllowedNetwork_IsRefused()

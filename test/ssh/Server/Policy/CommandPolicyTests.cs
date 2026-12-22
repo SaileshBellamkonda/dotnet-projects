@@ -151,6 +151,41 @@ public sealed partial class CommandPolicyTests : IDisposable
 		Assert.Equal(["ls /srv"], server.Commands.Started);
 	}
 
+	// A rule matches whatever it leaves unset. One that sets only its effect is about logins, the default kind, and is
+	// for every user.
+	[Fact]
+	[Trait("Case", "TC-POLICY-001")]
+	public async Task AllowRuleThatSetsOnlyItsEffect_AllowsLoggingInAndNothingElse()
+	{
+		await using PolicyServer server = await PolicyServer.StartWithRulesAsync(
+			Token,
+			static rules => rules.Sessions.Add(new SshSessionAccessRule { Effect = SshAccessRuleEffect.Allow }));
+		await using PolicyPeer peer = await PolicyPeer.LoginAsync(server.Listener.Connect(), Token);
+
+		Assert.False((await peer.SessionAsync(SshSessionRequests.Shell(), Token)).Accepted);
+		Assert.False((await peer.SessionAsync(SshSessionRequests.Command("date"), Token)).Accepted);
+		Assert.False((await peer.SessionAsync(SshSessionRequests.Subsystem("sftp"), Token)).Accepted);
+		Assert.Empty(server.Commands.Started);
+	}
+
+	// A command or subsystem rule without a value is for every command or every subsystem.
+	[Fact]
+	[Trait("Case", "TC-POLICY-005")]
+	public async Task AllowRuleWithoutAValue_AllowsEveryCommandOrSubsystem()
+	{
+		await using PolicyServer server = await PolicyServer.StartWithRulesAsync(
+			Token,
+			static rules => rules.Session(SshSessionAccessKind.Login).Session(SshSessionAccessKind.Command).Session(SshSessionAccessKind.Subsystem));
+		await using PolicyPeer peer = await PolicyPeer.LoginAsync(server.Listener.Connect(), Token);
+
+		Assert.True((await peer.SessionAsync(SshSessionRequests.Command("date"), Token)).Accepted);
+		Assert.True((await peer.SessionAsync(SshSessionRequests.Command("rm -rf /srv"), Token)).Accepted);
+		Assert.True((await peer.SessionAsync(SshSessionRequests.Subsystem("sftp"), Token)).Accepted);
+		Assert.Equal(["date", "rm -rf /srv"], server.Commands.Started);
+		// No rule is about shells.
+		Assert.False((await peer.SessionAsync(SshSessionRequests.Shell(), Token)).Accepted);
+	}
+
 	private static int Denials(PolicyServer server) =>
 		server.Audit.Events.Count(static record => record.Type == SshAuditEventTypes.POLICY_DECISION && record.Outcome == SshAuditOutcome.Failure);
 }
