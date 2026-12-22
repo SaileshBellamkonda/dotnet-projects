@@ -48,7 +48,10 @@ public sealed class SshLimits
 	public int MaximumHandshakeMemory { get; set; } = 1024 * 1024;
 
 	/// <summary>Gets or sets the number of channels open at once.</summary>
-	/// <value>100 by default.</value>
+	/// <value>
+	/// 100 by default. A further open is refused. Handlers and subsystems that outlive their channel are counted too: with
+	/// four times this number, plus <see cref="MaximumPendingChannelOpens"/>, still running, no further one is started.
+	/// </value>
 	public int MaximumChannels { get; set; } = 100;
 
 	/// <summary>Gets or sets the number of channel opens from the peer that can wait for an answer.</summary>
@@ -56,8 +59,27 @@ public sealed class SshLimits
 	public int MaximumPendingChannelOpens { get; set; } = 16;
 
 	/// <summary>Gets or sets the number of global requests from the peer that can wait for an answer.</summary>
-	/// <value>64 by default.</value>
+	/// <value>64 by default. One more ends the connection.</value>
 	public int MaximumPendingGlobalRequests { get; set; } = 64;
+
+	/// <summary>Gets or sets the number of requests of one channel from the peer that can wait for an answer.</summary>
+	/// <value>128 by default. The one being served counts. One more ends the connection.</value>
+	public int MaximumPendingChannelRequests { get; set; } = 128;
+
+	/// <summary>Gets or sets the data of the peer's requests, global and on channels, held while they wait.</summary>
+	/// <value>
+	/// In bytes; 1 MiB by default. More ends the connection. A request that nothing else waits beside is taken whatever
+	/// its size, which <see cref="MaximumPacketLength"/> bounds.
+	/// </value>
+	public int MaximumPendingRequestBytes { get; set; } = 1024 * 1024;
+
+	/// <summary>Gets or sets the number of answers to the peer that can wait to be sent.</summary>
+	/// <value>4096 by default. They pile up when the peer does not read. One more ends the connection.</value>
+	public int MaximumQueuedReplies { get; set; } = 4096;
+
+	/// <summary>Gets or sets the number of environment variables one channel takes.</summary>
+	/// <value>256 by default. A further one is answered with failure. A server's session settings can allow fewer.</value>
+	public int MaximumChannelEnvironmentVariables { get; set; } = 256;
 
 	/// <summary>Gets or sets the data a connection holds that its application has not read, over all channels.</summary>
 	/// <value>In bytes; 16 MiB by default. Unread data and unused window together stay within it.</value>
