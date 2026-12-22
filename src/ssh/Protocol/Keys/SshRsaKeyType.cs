@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable CA1065 // The stub has no behaviour yet, so its properties throw.
-
 namespace GoldBull.Ssh.Protocol.Keys;
 
 /// <summary>The key type <c>ssh-rsa</c>. The signature algorithms that use its keys sign with SHA-2.</summary>
@@ -19,13 +17,18 @@ namespace GoldBull.Ssh.Protocol.Keys;
 public sealed class SshRsaKeyType : ISshKeyType, ISshKeyGenerator
 {
 	/// <inheritdoc />
-	public string Name => throw new NotImplementedException();
+	public string Name => SshKeyEncoding.RSA_KEY_TYPE;
 
 	/// <inheritdoc />
-	public bool IsValidPublicKey(ReadOnlySpan<byte> blob) => throw new NotImplementedException();
+	public bool IsValidPublicKey(ReadOnlySpan<byte> blob) => SshKeyEncoding.TryReadRsa(blob, out _);
 
 	/// <inheritdoc />
-	public ReadOnlyMemory<byte> GetFingerprintInput(SshPublicKey publicKey) => throw new NotImplementedException();
+	public ReadOnlyMemory<byte> GetFingerprintInput(SshPublicKey publicKey)
+	{
+		ArgumentNullException.ThrowIfNull(publicKey);
+
+		return publicKey.Blob;
+	}
 
 	/// <inheritdoc />
 	public ISshPrivateKey? ImportPkcs8PrivateKey(ReadOnlySpan<byte> privateKeyInfo) => throw new NotImplementedException();

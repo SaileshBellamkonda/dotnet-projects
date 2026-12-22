@@ -5,6 +5,7 @@
 
 using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Numerics;
 using System.Security.Cryptography;
 
@@ -14,7 +15,6 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 
 /// <summary>RSA signatures of RFC 8332 section 3 and ECDSA signatures of RFC 5656 section 3.1.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class SignatureTests
 {
 	private static readonly byte[] _data = "an exchange hash"u8.ToArray();
@@ -110,6 +110,168 @@ public sealed class SignatureTests
 
 		Assert.Equal(accepted, new SshRsaKeyType().IsValidPublicKey(blob));
 	}
+
+	// The order of the base point of nistp256 (FIPS 186-4 appendix D.1.2.3); r and s are below it and above zero.
+	private static readonly BigInteger _order = BigInteger.Parse(
+		"0FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551",
+		NumberStyles.HexNumber,
+		CultureInfo.InvariantCulture);
+
+	[Theory]
+	[InlineData("valid")]
+	[InlineData("r zero")]
+	[InlineData("s zero")]
+	[InlineData("r order")]
+	[InlineData("s above order")]
+	[InlineData("negative r")]
+	[InlineData("redundant zero")]
+	[InlineData("trailing value")]
+	[InlineData("trailing blob")]
+	[InlineData("missing s")]
+	[InlineData("other name")]
+	[InlineData("other curve id")]
+	[InlineData("empty")]
+	[Trait("Case", "TC-HOSTKEY-022")]
+	public void MalformedEcdsaSignature_IsRefusedWithoutAnException(string kind)
+	{
+		using ECDsa ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		byte[] value = ecdsa.SignData(_data, HashAlgorithmName.SHA256);
+		BigInteger r = new(value.AsSpan(0, 32), isUnsigned: true, isBigEndian: true);
+		BigInteger s = new(value.AsSpan(32), isUnsigned: true, isBigEndian: true);
+		byte[] values = kind switch
+		{
+			"r zero" => Values(BigInteger.Zero, s),
+			"s zero" => Values(r, BigInteger.Zero),
+			"r order" => Values(_order, s),
+			"s above order" => Values(r, _order + s),
+			"negative r" => Values(-r, s),
+			"redundant zero" => [.. new PeerDataWriter().WriteString((byte[])[0, 0, .. value.AsSpan(0, 32)]).ToArray(), .. new PeerDataWriter().WriteMpint(s).ToArray()],
+			"trailing value" => [.. Values(r, s), 0],
+			"missing s" => new PeerDataWriter().WriteMpint(r).ToArray(),
+			_ => Values(r, s),
+		};
+		byte[] signature = new PeerDataWriter()
+			.WriteString(kind == "other name" ? "ecdsa-sha2-nistp384" : "ecdsa-sha2-nistp256")
+			.WriteString(values)
+			.ToArray();
+		signature = kind switch
+		{
+			"trailing blob" => [.. signature, 0],
+			"empty" => [],
+			_ => signature,
+		};
+		SshPublicKey key = Ecdsa(kind == "other curve id" ? "nistp384" : "nistp256", KexPoint(ecdsa));
+
+		Assert.Equal(kind == "valid", SshEcdsaAlgorithm.NistP256.Verify(key, _data, signature));
+	}
+
+	[Theory]
+	[InlineData("valid")]
+	[InlineData("off curve")]
+	[InlineData("compressed")]
+	[InlineData("short")]
+	[InlineData("trailing")]
+	[InlineData("other curve id")]
+	[Trait("Case", "TC-KEYS-003")]
+	public void EcdsaPoint_ThatIsNoPointOfTheCurve_IsRefused(string kind)
+	{
+		using ECDsa ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		byte[] value = ecdsa.SignData(_data, HashAlgorithmName.SHA256);
+		byte[] point = KexPoint(ecdsa);
+		point = kind switch
+		{
+			"off curve" => [.. point[..^1], (byte)(point[^1] ^ 1)],
+			"compressed" => [(byte)(2 + (point[^1] & 1)), .. point[1..33]],
+			"short" => point[..^1],
+			_ => point,
+		};
+		SshPublicKey key = Ecdsa(kind == "other curve id" ? "nistp384" : "nistp256", point);
+		key = kind == "trailing" ? new SshPublicKey { KeyType = key.KeyType, Blob = (byte[])[.. key.Blob.Span, 0] } : key;
+		byte[] signature = new PeerDataWriter()
+			.WriteString("ecdsa-sha2-nistp256")
+			.WriteString(Values(new BigInteger(value.AsSpan(0, 32), true, true), new BigInteger(value.AsSpan(32), true, true)))
+			.ToArray();
+
+		Assert.Equal(kind == "valid", SshEcdsaKeyType.NistP256.IsValidPublicKey(key.Blob.Span));
+		Assert.Equal(kind == "valid", SshEcdsaAlgorithm.NistP256.Verify(key, _data, signature));
+	}
+
+	[Theory]
+	[InlineData("valid")]
+	[InlineData("other data")]
+	[InlineData("trailing")]
+	[InlineData("name of the other hash")]
+	[InlineData("name ssh-rsa")]
+	[Trait("Case", "TC-HOSTKEY-017")]
+	public void WrongRsaSignature_IsRefused(string kind)
+	{
+		using RSA rsa = RSA.Create(2048);
+		RSAParameters parameters = rsa.ExportParameters(includePrivateParameters: false);
+		string name = kind switch
+		{
+			"name of the other hash" => "rsa-sha2-512",
+			"name ssh-rsa" => "ssh-rsa",
+			_ => "rsa-sha2-256",
+		};
+		byte[] signature = new PeerDataWriter().WriteString(name).WriteString(rsa.SignData(_data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)).ToArray();
+		signature = kind == "trailing" ? [.. signature, 0] : signature;
+		SshPublicKey key = RsaKey(parameters.Exponent!, parameters.Modulus!);
+
+		Assert.Equal(kind == "valid", SshRsaAlgorithm.Sha256.Verify(key, kind == "other data" ? [.. _data, 0] : _data, signature));
+	}
+
+	// RFC 8017 section 3.1: the exponent is odd, at least 3 and below the modulus, and the modulus is odd.
+	[Theory]
+	[InlineData("valid", true)]
+	[InlineData("exponent 1", false)]
+	[InlineData("even exponent", false)]
+	[InlineData("even modulus", false)]
+	[InlineData("trailing", false)]
+	[Trait("Case", "TC-KEYS-003")]
+	public void RsaKey_WithImpossibleNumbers_IsRefused(string kind, bool accepted)
+	{
+		BigInteger modulus = (BigInteger.One << 2047) + 1;
+		byte[] blob = RsaHostKey.Encode(
+			kind switch
+			{
+				"exponent 1" => 1,
+				"even exponent" => 65536,
+				_ => 65537,
+			},
+			kind == "even modulus" ? modulus + 1 : modulus);
+		blob = kind == "trailing" ? [.. blob, 0] : blob;
+
+		Assert.Equal(accepted, new SshRsaKeyType().IsValidPublicKey(blob));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-HOSTKEY-023")]
+	public void SignatureOfAShortRsaKey_IsRefused()
+	{
+		using RSA rsa = RSA.Create(1024);
+		RSAParameters parameters = rsa.ExportParameters(includePrivateParameters: false);
+		byte[] signature = Named(rsa.SignData(_data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+
+		Assert.False(SshRsaAlgorithm.Sha256.Verify(RsaKey(parameters.Exponent!, parameters.Modulus!), _data, signature));
+	}
+
+	private static SshPublicKey RsaKey(byte[] exponent, byte[] modulus) => new()
+	{
+		KeyType = "ssh-rsa",
+		Blob = new PeerDataWriter()
+			.WriteString("ssh-rsa")
+			.WriteMpint(new BigInteger(exponent, isUnsigned: true, isBigEndian: true))
+			.WriteMpint(new BigInteger(modulus, isUnsigned: true, isBigEndian: true))
+			.ToArray(),
+	};
+
+	private static SshPublicKey Ecdsa(string curve, byte[] point) => new()
+	{
+		KeyType = "ecdsa-sha2-nistp256",
+		Blob = new PeerDataWriter().WriteString("ecdsa-sha2-nistp256").WriteString(curve).WriteString(point).ToArray(),
+	};
+
+	private static byte[] Values(BigInteger r, BigInteger s) => new PeerDataWriter().WriteMpint(r).WriteMpint(s).ToArray();
 
 	private static SshRsaAlgorithm Rsa(int size) => size == 256 ? SshRsaAlgorithm.Sha256 : SshRsaAlgorithm.Sha512;
 

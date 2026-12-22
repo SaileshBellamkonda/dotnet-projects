@@ -3,9 +3,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable CA1065 // The stub has no behaviour yet, so its properties throw.
-
+using System.Buffers;
+using System.Numerics;
 using System.Security.Cryptography;
+
+using GoldBull.Ssh.Protocol.Packets;
 
 namespace GoldBull.Ssh.Protocol.Keys;
 
@@ -13,21 +15,64 @@ namespace GoldBull.Ssh.Protocol.Keys;
 /// <remarks>Specification: RFC 5656 section 3.1.</remarks>
 public sealed class SshEcdsaPrivateKey : ISshPrivateKey
 {
+	private readonly ECDsa _key;
+	private readonly SshNistCurve _curve;
+
+	// .NET does not promise that a key object can be used from several threads at once.
+	private readonly Lock _gate = new();
+
 	/// <summary>Initializes a new instance of the <see cref="SshEcdsaPrivateKey"/> class.</summary>
 	/// <param name="key">The key, which this instance disposes.</param>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="key"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">Thrown when the curve is not nistP256, nistP384 or nistP521.</exception>
-	public SshEcdsaPrivateKey(ECDsa key) => throw new NotImplementedException();
+	public SshEcdsaPrivateKey(ECDsa key)
+	{
+		ArgumentNullException.ThrowIfNull(key);
+		ECParameters parameters = key.ExportParameters(includePrivateParameters: false);
+		_curve = SshNistCurve.Find(parameters.Curve)
+			?? throw new ArgumentException("The curve is not nistP256, nistP384 or nistP521.", nameof(key));
+		PublicKey = SshKeyEncoding.Ecdsa(_curve, parameters.Q);
+		Algorithms = [_curve.AlgorithmName];
+		_key = key;
+	}
 
 	/// <inheritdoc />
-	public SshPublicKey PublicKey => throw new NotImplementedException();
+	public SshPublicKey PublicKey { get; }
 
 	/// <inheritdoc />
-	public IReadOnlyList<string> Algorithms => throw new NotImplementedException();
+	public IReadOnlyList<string> Algorithms { get; }
 
 	/// <inheritdoc />
-	public ValueTask<ReadOnlyMemory<byte>> SignAsync(string algorithm, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
+	public ValueTask<ReadOnlyMemory<byte>> SignAsync(string algorithm, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
+	{
+		if (algorithm != _curve.AlgorithmName)
+		{
+			throw new SshKeyException($"This key does not sign with '{algorithm}'.") { Failure = SshKeyFailure.AlgorithmNotSupported };
+		}
+
+		cancellationToken.ThrowIfCancellationRequested();
+		byte[] value;
+
+		try
+		{
+			lock (_gate)
+			{
+				value = _key.SignData(data.Span, _curve.Hash);
+			}
+		}
+		catch (CryptographicException exception)
+		{
+			throw new SshKeyException("The key could not sign.", exception);
+		}
+
+		// .NET gives r and s at a fixed width; the blob holds each as an mpint.
+		ArrayBufferWriter<byte> values = new();
+		SshDataWriter writer = new(values);
+		writer.WriteMpint(new BigInteger(value.AsSpan(0, value.Length / 2), isUnsigned: true, isBigEndian: true));
+		writer.WriteMpint(new BigInteger(value.AsSpan(value.Length / 2), isUnsigned: true, isBigEndian: true));
+
+		return ValueTask.FromResult(SshKeyEncoding.Signature(algorithm, values.WrittenSpan));
+	}
 
 	/// <inheritdoc />
 	public Memory<byte> ExportPkcs8PrivateKey() => throw new NotImplementedException();
@@ -36,5 +81,11 @@ public sealed class SshEcdsaPrivateKey : ISshPrivateKey
 	public Memory<byte> ExportAgentPrivateKey() => throw new NotImplementedException();
 
 	/// <inheritdoc />
-	public void Dispose() => throw new NotImplementedException();
+	public void Dispose()
+	{
+		lock (_gate)
+		{
+			_key.Dispose();
+		}
+	}
 }
