@@ -63,7 +63,7 @@ engine's case files pin it. On top of the specification it accepts the community
 - **`let` expressions**: `let $x = k, $y = a.b in [$x, $y]`; a binding does not see the other bindings of the same `let`, so
   nest a second `let` to build on an earlier one.
 - **Strings** can be sliced like arrays, and `<`, `<=`, `>`, `>=` also order two strings, by code point.
-- **19 more functions**, listed below.
+- **25 more functions**, listed below.
 
 ### 1.3 Functions
 
@@ -73,11 +73,12 @@ engine's case files pin it. On top of the specification it accepts the community
 | Specification: text and values | `contains`, `ends_with`, `starts_with`, `join`, `length`, `reverse`, `to_string`, `to_array`, `type`, `not_null` |
 | Specification: objects and arrays | `keys`, `values`, `merge`, `map`, `sort`, `sort_by`, `max_by`, `min_by` |
 | Extensions: text | `lower`, `upper`, `trim`, `trim_left`, `trim_right`, `pad_left`, `pad_right`, `replace`, `split`, `find_first`, `find_last`, `index_of` |
-| Extensions: objects and arrays | `items`, `from_items`, `group_by`, `zip` |
+| Extensions: objects and arrays | `items`, `from_items`, `group_by`, `zip`, `unique`, `chunk`, `range`, `pick`, `omit`, `flatten_deep` |
 | Extensions: numbers | `round`, `pow`, `sqrt` |
 
-`round`, `pow`, `sqrt` and `index_of` are extensions of this engine that the specification does not define. Their names are
-taken: an engine can no longer be built with a custom function of one of these names.
+`round`, `pow`, `sqrt`, `index_of`, `unique`, `chunk`, `range`, `pick`, `omit` and `flatten_deep` are extensions of this
+engine that the specification does not define. Their names are taken: an engine can no longer be built with a custom
+function of one of these names. A `format` function is not provided.
 
 - `round(number)` and `round(number, places)` round the number as it is written, so ``round(`1.005`, `2`)`` is `1.01`. A tie
   goes away from zero and negative places round to tens, hundreds and so on. The number must be within the range of
@@ -86,6 +87,14 @@ taken: an engine can no longer be built with a custom function of one of these n
   such as ``sqrt(`-1`)``, is `NotANumber`.
 - `index_of(subject, search)` gives the position, counted from 0, of the first occurrence of a string in a string (in code
   points) or of an item equal to `search` in an array, and `null` when there is none. An empty string is found at 0.
+- `unique(array)` keeps the first of the items that are equal, as `==` compares them, in their order.
+- `chunk(array, size)` splits an array into arrays of `size` items; the last one can be shorter. `size` is a whole number
+  of at least 1.
+- `range(start, stop)` and `range(start, stop, step)` list whole numbers from `start` up to, not including, `stop`. A
+  negative `step` counts down. The arguments must be whole numbers within a 64-bit integer and `step` not 0.
+- `pick(object, keys)` keeps the members named in `keys` and `omit(object, keys)` the others, in the order of the object.
+  A name that the object does not have is ignored.
+- `flatten_deep(array)` flattens arrays inside arrays at every level; objects are left as they are.
 
 ### 1.4 Numbers
 
@@ -148,7 +157,7 @@ attached. The limits apply to custom functions as to any other part of the expre
 |---|---|
 | Numbers | Compared exactly by value, as text; `` `1` == `1.0` `` is true |
 | Quoted identifier | `""` (no character) is a syntax error, as the grammar requires |
-| Community extensions | Arithmetic, `$`, `let`, string slices, string ordering and 19 functions (section 1.3) |
+| Community extensions | Arithmetic, `$`, `let`, string slices, string ordering and 25 functions (section 1.3) |
 | Limits | Expression length, depth, document depth and work (section 1.5); the specification has none |
 | Errors | One `JmesPathException` with a typed `ErrorType` for every failure |
 
