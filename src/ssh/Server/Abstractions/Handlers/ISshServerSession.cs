@@ -1,0 +1,41 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Server.Authorization;
+
+namespace GoldBull.Ssh.Server.Handlers;
+
+/// <summary>
+/// What a session handler starts a program in.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The program reads its input from the channel's <see cref="ISshDuplex.Stream"/> and writes its output there and its
+/// errors to the extended data stream of <see cref="SshExtendedDataTypes.STANDARD_ERROR"/>. It does not close the
+/// channel or send its exit; the libraries do both when the program completes. To end the connection it disconnects
+/// <see cref="ISshChannel.Connection"/>.
+/// </para>
+/// <para>
+/// Specification: RFC 4254 sections 6.2, 6.4 and 6.5.
+/// </para>
+/// </remarks>
+public interface ISshServerSession
+{
+	/// <summary>Gets the authenticated user.</summary>
+	/// <value>The user and how they authenticated.</value>
+	SshAuthenticatedUser User { get; }
+
+	/// <summary>Gets the channel.</summary>
+	/// <value>Its writes wait while the client does not read, which holds the program back.</value>
+	ISshChannel Channel { get; }
+
+	/// <summary>Gets the pseudo-terminal the client asked for.</summary>
+	/// <value><see langword="null"/> when it asked for none. Dimensions above 32767 are cut to 32767.</value>
+	SshTerminalRequest? Terminal { get; }
+
+	/// <summary>Gets the environment variables the client set and authorization allowed.</summary>
+	/// <value>Name and value; empty when there are none. The values are untrusted.</value>
+	IReadOnlyDictionary<string, string> Environment { get; }
+}

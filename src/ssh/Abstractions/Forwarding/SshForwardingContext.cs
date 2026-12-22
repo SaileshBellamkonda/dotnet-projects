@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Net;
+
 using GoldBull.Ssh.Channels;
 
 namespace GoldBull.Ssh.Forwarding;
@@ -32,6 +34,13 @@ public sealed class SshForwardingContext
 	/// <summary>Gets the target or the place to listen on.</summary>
 	/// <value>As the peer sent it; no name has been resolved.</value>
 	public required SshForwardingEndpoint Endpoint { get; init; }
+
+	/// <summary>Gets the address that is then connected to or listened on.</summary>
+	/// <value>
+	/// What the name of <see cref="Endpoint"/> resolved to, which is not resolved again; <see langword="null"/> when
+	/// there is no network address. A rule about addresses judges this.
+	/// </value>
+	public IPAddress? ResolvedAddress { get; init; }
 
 	/// <summary>Gets where the connection came from, as the peer reports it.</summary>
 	/// <value>Set for <see cref="SshForwardingOperation.Connect"/> where the protocol carries it. It is not proof of anything.</value>

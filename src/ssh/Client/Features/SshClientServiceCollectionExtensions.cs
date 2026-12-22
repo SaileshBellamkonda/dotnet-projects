@@ -23,8 +23,8 @@ public static class SshClientServiceCollectionExtensions
 	/// <returns>The builder of that client.</returns>
 	/// <remarks>
 	/// <para>
-	/// It does what <c>AddSsh</c> does and registers the client and its
-	/// connection pool under the name. Calling it again with the same name adds nothing.
+	/// It does what <c>AddSsh</c> does and registers the client, its
+	/// connection pool and its session client under the name. Calling it again with the same name adds nothing.
 	/// </para>
 	/// </remarks>
 	public static ISshClientBuilder AddSshClient(this IServiceCollection services, string? name = null) => throw new NotImplementedException();

@@ -10,8 +10,9 @@ namespace GoldBull.Ssh.Forwarding;
 /// </summary>
 /// <remarks>
 /// <para>
-/// With several policies, one <see cref="Deny"/> refuses; otherwise one <see cref="Allow"/> permits; otherwise the
-/// operation is refused. Nothing is forwarded without a policy that allows it.
+/// With several policies, one <see cref="Deny"/> refuses; otherwise one <see cref="RequireApproval"/> holds the
+/// operation; otherwise one <see cref="Allow"/> permits; otherwise the operation is refused. Nothing is forwarded
+/// without a policy that allows it.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -27,4 +28,7 @@ public enum SshForwardingDecision
 
 	/// <summary>The policy refuses it, whatever another one says.</summary>
 	Deny,
+
+	/// <summary>The policy permits it only when an approver accepts; without an approver it is refused.</summary>
+	RequireApproval,
 }

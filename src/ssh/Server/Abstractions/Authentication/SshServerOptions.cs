@@ -26,4 +26,12 @@ public sealed class SshServerOptions
 	/// <summary>Gets or sets how long a failed keyboard-interactive answer is held back.</summary>
 	/// <value>2 seconds by default.</value>
 	public TimeSpan InteractiveFailureDelay { get; set; } = TimeSpan.FromSeconds(2);
+
+	/// <summary>Gets or sets a value that indicates whether root and members of the administrators can log in.</summary>
+	/// <value><see langword="false"/> by default.</value>
+	public bool AllowAdministratorLogin { get; set; }
+
+	/// <summary>Gets or sets how long a held request waits for an approver.</summary>
+	/// <value>5 minutes by default, after which it is denied.</value>
+	public TimeSpan ApprovalTimeout { get; set; } = TimeSpan.FromMinutes(5);
 }

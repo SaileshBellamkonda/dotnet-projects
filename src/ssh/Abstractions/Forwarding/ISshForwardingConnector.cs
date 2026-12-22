@@ -24,7 +24,10 @@ public interface ISshForwardingConnector
 	string ProtocolName { get; }
 
 	/// <summary>Connects to a target.</summary>
-	/// <param name="target">The target.</param>
+	/// <param name="target">
+	/// The target. A name the libraries resolved for the policies is given as that address, so that what is connected to is
+	/// what was judged.
+	/// </param>
 	/// <param name="cancellationToken">
 	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete. It is also cancelled when
 	/// the configured connect time runs out.

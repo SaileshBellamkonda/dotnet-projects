@@ -10,9 +10,10 @@ namespace GoldBull.Ssh.Server.Authorization;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every registered policy is asked. A <see cref="SshAuthorizationDecision.Deny"/> wins over any
-/// <see cref="SshAuthorizationDecision.Allow"/>; a request is carried out only when at least one policy allows it and
-/// none denies it. A policy that throws or does not answer denies. Forwarding targets and listeners are decided by
+/// Every registered policy is asked. A <see cref="SshAuthorizationDecision.Deny"/> wins over everything, then
+/// <see cref="SshAuthorizationDecision.RequireApproval"/> over <see cref="SshAuthorizationDecision.Allow"/>; a request
+/// is carried out only when at least one policy allows it, or an approver accepts it, and none denies it. A policy that
+/// throws or does not answer denies. Forwarding targets and listeners are decided by
 /// <see cref="ISshForwardingPolicy"/> and are not asked here. An instance is safe to use from several threads at once.
 /// </para>
 /// <para>
