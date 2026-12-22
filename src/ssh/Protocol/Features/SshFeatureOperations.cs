@@ -10,8 +10,8 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each method writes the record and the findings to the feature log and tells the caller whether to act. The owner is
-/// a constant: the name of the assembly that defines the verb.
+/// Each method writes the record and the findings to the feature log and tells the caller whether to act. The owner
+/// says who acts, as the caller of the verb gave it: it is recorded, not a permission.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
