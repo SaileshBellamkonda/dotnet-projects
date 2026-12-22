@@ -21,6 +21,11 @@ namespace GoldBull.Ssh.Protocol.Transport;
 /// a key exchange runs, sends of those layers wait, up to a bound on the queued data.
 /// </para>
 /// <para>
+/// User authentication is not part of the transport. <c>Ssh.Client</c> and <c>Ssh.Server</c> run it here, with
+/// <see cref="RequestServiceAsync"/> or <see cref="AcceptServiceAsync"/>, <see cref="SendAsync"/> and
+/// <see cref="ReceiveAsync"/>, and then start an <c>SshConnection</c> with the authenticated user's name.
+/// </para>
+/// <para>
 /// A violation by the peer disconnects with the matching reason; the pending and later calls then throw
 /// <see cref="SshDisconnectedException"/>.
 /// </para>
@@ -43,6 +48,13 @@ public sealed class SshTransport : IAsyncDisposable
 	/// <summary>Gets the algorithms of the latest key exchange.</summary>
 	/// <value>They can change with a re-exchange.</value>
 	public SshNegotiatedAlgorithms? Algorithms { get; }
+
+	/// <summary>Gets what the keys in use protect, which a method that sends a secret checks first.</summary>
+	/// <value>
+	/// Confidentiality when the ciphers of both directions encrypt, integrity when every packet of both is
+	/// authenticated. It can change with a re-exchange.
+	/// </value>
+	public SshTransportProtections Protection { get; }
 
 	/// <summary>Gets the peer's identification.</summary>
 	/// <value>As the peer sent it.</value>

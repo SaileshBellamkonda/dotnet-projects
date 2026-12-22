@@ -21,7 +21,10 @@ public interface ISshDuplex : IAsyncDisposable
 	/// <summary>Gets the bytes as a stream.</summary>
 	/// <value>
 	/// Reading returns zero bytes after the other side's end of file. Writing waits until the other side can take the
-	/// data. Disposing the stream is the same as disposing this object.
+	/// data. Disposing the stream is the same as disposing this object, and doing both closes once. A read or write never
+	/// ends short without saying so: cancelled, it throws <see cref="OperationCanceledException"/>; on a lost connection,
+	/// <see cref="Models.SshDisconnectedException"/>; pending or made after this side disposed it,
+	/// <see cref="ObjectDisposedException"/>.
 	/// </value>
 	Stream Stream { get; }
 

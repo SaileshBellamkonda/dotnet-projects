@@ -60,5 +60,5 @@ internal sealed class AnnouncingExtension(string name, string value) : ISshExten
 {
 	public string Name => name;
 
-	public ReadOnlyMemory<byte>? GetValue(ISshConnection connection) => Encoding.UTF8.GetBytes(value);
+	public ReadOnlyMemory<byte>? GetValue(SshExtensionContext context) => Encoding.UTF8.GetBytes(value);
 }

@@ -17,6 +17,10 @@ namespace GoldBull.Ssh.Protocol.Connection;
 /// disconnects with the matching reason; the pending and later calls then throw <see cref="SshDisconnectedException"/>.
 /// </para>
 /// <para>
+/// The connection does not authenticate. <c>Ssh.Client</c> and <c>Ssh.Server</c> do that on the transport, then start
+/// the connection with the authenticated user in <see cref="SshConnectionOptions.UserName"/>.
+/// </para>
+/// <para>
 /// A client refuses the <c>session</c> channels a server opens. On a session channel at most one of <c>shell</c>,
 /// <c>exec</c> and <c>subsystem</c> succeeds.
 /// </para>

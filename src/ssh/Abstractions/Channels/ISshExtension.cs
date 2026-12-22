@@ -10,11 +10,13 @@ namespace GoldBull.Ssh.Channels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// What the peer announced is read from <see cref="ISshConnection.PeerExtensions"/>. A registered instance is shared
-/// between connections. The libraries ignore names they do not know.
+/// A side sends its extension information once, right after its first NEWKEYS, before user authentication and before
+/// there is a connection object; the optional second message of a server is not sent. What the peer announced is read
+/// from <see cref="ISshConnection.PeerExtensions"/>. A registered instance is shared between connections. The libraries
+/// ignore names they do not know.
 /// </para>
 /// <para>
-/// Specification: RFC 8308 sections 2.3 and 2.5.
+/// Specification: RFC 8308 sections 2.3, 2.4 and 2.5.
 /// </para>
 /// </remarks>
 public interface ISshExtension
@@ -23,14 +25,11 @@ public interface ISshExtension
 	/// <value>A registered name or <c>name@domain</c>. It does not change.</value>
 	string Name { get; }
 
-	/// <summary>Gets the value to announce on a connection.</summary>
-	/// <param name="connection">
-	/// The connection the message goes out on. A server can be asked again just before it reports authentication
-	/// success, when <see cref="ISshConnection.UserName"/> is known.
-	/// </param>
+	/// <summary>Gets the value to announce after a key exchange.</summary>
+	/// <param name="context">The side that sends, the session and what was negotiated.</param>
 	/// <returns>
 	/// The encoded value, which is handed over and not changed afterwards, or <see langword="null"/> to leave the
 	/// extension out. An empty value is a value.
 	/// </returns>
-	ReadOnlyMemory<byte>? GetValue(ISshConnection connection);
+	ReadOnlyMemory<byte>? GetValue(SshExtensionContext context);
 }

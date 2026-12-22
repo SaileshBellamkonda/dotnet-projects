@@ -87,7 +87,10 @@ public sealed class KeyBlobTests
 	{
 		byte[] blob = KeyFixtures.PublicKey().Blob.ToArray();
 
-		Assert.Equal("SHA256:" + Convert.ToBase64String(SHA256.HashData(blob)).TrimEnd('='), SshFingerprint.Sha256(blob));
+		string expected = "SHA256:" + Convert.ToBase64String(SHA256.HashData(blob)).TrimEnd('=');
+
+		Assert.Equal(expected, SshFingerprint.Compute(blob));
+		Assert.Equal(expected, SshFingerprint.Sha256(blob));
 		Assert.Equal(
 			string.Join(':', MD5.HashData(blob).Select(static value => value.ToString("x2", System.Globalization.CultureInfo.InvariantCulture))),
 			SshFingerprint.Md5(blob),

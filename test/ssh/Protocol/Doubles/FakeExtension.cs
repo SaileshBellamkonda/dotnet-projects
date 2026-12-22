@@ -10,5 +10,5 @@ internal sealed class FakeExtension(string name) : ISshExtension
 {
 	public string Name => name;
 
-	public ReadOnlyMemory<byte>? GetValue(ISshConnection connection) => null;
+	public ReadOnlyMemory<byte>? GetValue(SshExtensionContext context) => null;
 }

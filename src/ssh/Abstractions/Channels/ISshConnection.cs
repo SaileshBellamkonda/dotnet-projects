@@ -31,7 +31,10 @@ public interface ISshConnection : IAsyncDisposable
 	bool IsServer { get; }
 
 	/// <summary>Gets the name of the authenticated user.</summary>
-	/// <value><see langword="null"/> until user authentication has succeeded.</value>
+	/// <value>
+	/// The name the connection was created with, which happens after user authentication; <see langword="null"/> when
+	/// none was given.
+	/// </value>
 	string? UserName { get; }
 
 	/// <summary>Gets the session identifier.</summary>

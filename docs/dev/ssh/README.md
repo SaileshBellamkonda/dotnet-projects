@@ -18,6 +18,11 @@ nothing is implemented and no project is packable.
 test library `Ssh.TestKit`. `Ssh.Protocol` also references the `Microsoft.Extensions` dependency injection and options
 abstractions, for the builders. The dependency rules are in [Architecture](../architecture.md#the-ssh-product).
 
+## Layers
+
+`Ssh.Protocol` holds the transport, the message codecs and the connection protocol. User authentication is run by
+`Ssh.Client` and `Ssh.Server` over the transport; each then starts the connection with the authenticated user.
+
 ## Scope
 
 Planned: the SSH-2 transport, user authentication and connection protocols, key files and host key verification, the

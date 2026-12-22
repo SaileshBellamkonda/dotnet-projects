@@ -16,7 +16,12 @@ namespace GoldBull.Ssh.Protocol.Keys;
 /// </remarks>
 public static class SshFingerprint
 {
-	/// <summary>Gets the SHA-256 fingerprint, the default of this library.</summary>
+	/// <summary>Gets the fingerprint this library shows, logs and compares: the SHA-256 one.</summary>
+	/// <param name="input">The fingerprint input of the key.</param>
+	/// <returns>What <see cref="Sha256"/> returns for the input.</returns>
+	public static string Compute(ReadOnlySpan<byte> input) => throw new NotImplementedException();
+
+	/// <summary>Gets the SHA-256 fingerprint.</summary>
 	/// <param name="input">The fingerprint input of the key.</param>
 	/// <returns><c>SHA256:</c> followed by the digest in base64 without padding.</returns>
 	public static string Sha256(ReadOnlySpan<byte> input) => throw new NotImplementedException();

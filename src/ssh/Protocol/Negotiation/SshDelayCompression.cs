@@ -27,5 +27,5 @@ public sealed class SshDelayCompression : ISshExtension
 	public string Name => throw new NotImplementedException();
 
 	/// <inheritdoc />
-	public ReadOnlyMemory<byte>? GetValue(ISshConnection connection) => throw new NotImplementedException();
+	public ReadOnlyMemory<byte>? GetValue(SshExtensionContext context) => throw new NotImplementedException();
 }

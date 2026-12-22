@@ -69,14 +69,15 @@ public sealed class ChannelCloseTests
 	public async Task Close_DoesNotWaitForWindow()
 	{
 		await using ConnectionPeer peer = await ConnectionPeer.StartAsync();
-		(ISshChannel channel, _) = await peer.OpenFromSutAsync(window: 0);
+		(ISshChannel channel, uint number) = await peer.OpenFromSutAsync(window: 0);
 		Task write = channel.Stream.WriteAsync("x"u8.ToArray(), peer.Token).AsTask();
 
 		Task close = channel.DisposeAsync().AsTask();
 
 		await peer.ExpectAsync(SshMessageNumbers.CHANNEL_CLOSE, ConnectionPeer.PEER_CHANNEL);
-		await Assert.ThrowsAnyAsync<Exception>(() => write);
-		Assert.False(channel.Closed.IsCompleted && !close.IsCompleted);
+		await Assert.ThrowsAsync<ObjectDisposedException>(() => write.WaitAsync(peer.Token));
+		await peer.SendAsync(ConnectionWire.Close(number));
+		await close.WaitAsync(peer.Token);
 	}
 
 	[Fact]

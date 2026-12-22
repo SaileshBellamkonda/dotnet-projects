@@ -131,8 +131,10 @@ public sealed class RekeyTests
 		await session.ExpectAsync(ToyKeyExchange.CLIENT_MESSAGE);
 		await session.SendAsync(PeerSession.ServerMessage("second"));
 
+		await session.ExpectDisconnectAsync(SshDisconnectReason.HostKeyNotVerifiable);
 		await transport.Closed.WaitAsync(session.Token);
 		Assert.Equal(2, verifier.Asked.Count);
+		Assert.True(verifier.Asked.Last().IsReExchange);
 	}
 
 	[Fact]

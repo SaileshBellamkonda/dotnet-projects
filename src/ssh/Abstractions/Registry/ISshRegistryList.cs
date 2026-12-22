@@ -38,6 +38,10 @@ public interface ISshRegistryList<T> : IReadOnlyList<T>
 	/// <summary>Adds an item after the others.</summary>
 	/// <param name="item">The item.</param>
 	/// <exception cref="ArgumentException">Thrown when its name is not valid or the list already has it.</exception>
+	/// <remarks>
+	/// A builder verb that a package can call again for the same name asks <see cref="TryGet"/> first and then adds
+	/// nothing, because this method refuses a name the list has.
+	/// </remarks>
 	void Add(T item);
 
 	/// <summary>Adds an item at a place in the order.</summary>

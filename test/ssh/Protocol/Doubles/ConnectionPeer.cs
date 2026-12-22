@@ -143,6 +143,7 @@ internal sealed class ConnectionPeer : IAsyncDisposable
 		PeerDataReader disconnect = new(payload);
 		Assert.Equal(SshMessageNumbers.DISCONNECT, disconnect.ReadByte());
 		Assert.Equal((uint)reason, disconnect.ReadUInt32());
+		Assert.Empty(await _session.Peer.ReadToEndAsync(Token));
 	}
 
 	/// <summary>Opens a channel from the peer and returns the number the side under test gave it.</summary>

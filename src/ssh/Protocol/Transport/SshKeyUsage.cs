@@ -11,8 +11,8 @@ namespace GoldBull.Ssh.Protocol.Transport;
 /// <remarks>
 /// <para>
 /// A rekey is due at the data limit, at 2^31 packets and at the block limit of the cipher: 2^(L/4) blocks for a block of
-/// L bits from 128 on, and one gibibyte for a smaller block. One key never covers 2^32 packets. The time limit is the
-/// connection's, not this class's.
+/// L bits from 128 on, and one gibibyte for a smaller block. One key never covers 2^32 packets. The time limit,
+/// <see cref="SshLimits.ReExchangeInterval"/>, is the transport's, on the clock of its options; this class only counts.
 /// </para>
 /// <para>
 /// Specification: RFC 4253 section 9; RFC 4344 sections 3.1 and 3.2; RFC 4251 section 9.3.3.

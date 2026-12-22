@@ -24,11 +24,18 @@ public sealed class SshConnectionOptions
 	public SshLimits Limits { get; set; } = new();
 
 	/// <summary>Gets or sets the clock of the time limits.</summary>
-	/// <value><see cref="TimeProvider.System"/> by default.</value>
+	/// <value>
+	/// <see cref="TimeProvider.System"/> by default. It measures <see cref="SshLimits.ConnectionIdleTimeout"/>,
+	/// <see cref="SshLimits.ChannelIdleTimeout"/> and <see cref="SshLimits.ForwardingConnectTimeout"/>. The key exchange
+	/// limits run on the transport's clock.
+	/// </value>
 	public TimeProvider TimeProvider { get; set; } = TimeProvider.System;
 
-	/// <summary>Gets or sets the name of the authenticated user.</summary>
-	/// <value><see langword="null"/>, the default, when the connection does not know it.</value>
+	/// <summary>Gets or sets the name of the user the transport was authenticated for.</summary>
+	/// <value>
+	/// Set by whoever ran authentication: a server to the user it accepted, a client to the user it logged in as.
+	/// <see langword="null"/>, the default, when none is given.
+	/// </value>
 	public string? UserName { get; set; }
 
 	/// <summary>Gets or sets the handlers of the channels the peer opens.</summary>

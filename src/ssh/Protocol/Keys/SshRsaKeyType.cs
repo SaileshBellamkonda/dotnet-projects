@@ -13,7 +13,7 @@ namespace GoldBull.Ssh.Protocol.Keys;
 /// Keys of 2048 to 16384 bits are accepted; the size is read from the blob before any RSA operation.
 /// </para>
 /// <para>
-/// Specification: RFC 4253 section 6.6; RFC 9142 section 1.2.3.
+/// Specification: RFC 4253 section 6.6 for the key type. The accepted size range is a GoldBull design choice.
 /// </para>
 /// </remarks>
 public sealed class SshRsaKeyType : ISshKeyType, ISshKeyGenerator

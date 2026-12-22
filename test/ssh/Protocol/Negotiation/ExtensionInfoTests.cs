@@ -301,6 +301,6 @@ public sealed class ExtensionInfoTests
 	{
 		public string Name => "toy@goldbull.test";
 
-		public ReadOnlyMemory<byte>? GetValue(ISshConnection connection) => "1"u8.ToArray();
+		public ReadOnlyMemory<byte>? GetValue(SshExtensionContext context) => "1"u8.ToArray();
 	}
 }

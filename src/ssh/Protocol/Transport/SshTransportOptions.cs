@@ -43,7 +43,12 @@ public abstract class SshTransportOptions
 	public ISshRandom? Random { get; set; }
 
 	/// <summary>Gets or sets the clock of the time limits.</summary>
-	/// <value>The system clock by default.</value>
+	/// <value>
+	/// The system clock by default. It measures <see cref="SshLimits.HandshakeTimeout"/>,
+	/// <see cref="SshLimits.ReExchangeInterval"/>, <see cref="SshLimits.ReExchangeTimeout"/> and
+	/// <see cref="SshLimits.MaximumPeerReExchangesPerMinute"/>, also once a connection runs on the transport. Whoever runs
+	/// user authentication measures <see cref="SshLimits.AuthenticationTimeout"/> with it.
+	/// </value>
 	public TimeProvider TimeProvider { get; set; } = TimeProvider.System;
 
 	/// <summary>Gets or sets a value indicating whether strict key exchange is offered.</summary>

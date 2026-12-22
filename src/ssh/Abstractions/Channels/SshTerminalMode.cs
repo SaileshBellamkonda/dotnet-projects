@@ -12,7 +12,7 @@ namespace GoldBull.Ssh.Channels;
 /// <param name="Value">Its argument.</param>
 /// <remarks>
 /// <para>
-/// Specification: RFC 4254 section 8; RFC 8160 section 2.
+/// Specification: RFC 4254 section 8; RFC 8160 section 3.
 /// </para>
 /// </remarks>
 public readonly record struct SshTerminalMode(byte Opcode, uint Value);
