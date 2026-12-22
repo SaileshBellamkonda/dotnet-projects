@@ -13,4 +13,12 @@ internal sealed record CreateApiKeyRequest
 
 	/// <summary>Gets the space-delimited scopes the new key should grant.</summary>
 	public required string Scopes { get; init; }
+
+	/// <summary>Gets the workflow name patterns the new key is limited to, or <see langword="null"/> for a key with no limit.</summary>
+	/// <remarks>
+	/// Read as <c>WorkflowNamePatterns</c> describes: <c>*</c> matches any run, <c>?</c> one code point, everything else is literal.
+	/// Omitted or exactly <c>*</c> is the old unrestricted key. Any other list needs a key store that keeps names, must not be
+	/// empty, holds at most 64 entries of 1 to 256 characters, and cannot go with the <c>workflow.store</c> or <c>workflow.admin</c> scope.
+	/// </remarks>
+	public IReadOnlyList<string>? WorkflowNames { get; init; }
 }

@@ -23,6 +23,10 @@ public sealed record WorkflowApiKeyResponse
 	/// <summary>Gets the space-delimited scopes the key grants.</summary>
 	public required string Scopes { get; init; }
 
+	/// <summary>Gets the workflow name patterns the key is limited to.</summary>
+	/// <remarks>The single pattern <c>*</c> is no limit, and is what a response from a server older than this property reads as.</remarks>
+	public IReadOnlyList<string> WorkflowNames { get; init; } = ["*"];
+
 	/// <summary>Gets a value indicating whether the key still authenticates.</summary>
 	public required bool IsActive { get; init; }
 
