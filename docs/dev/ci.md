@@ -381,11 +381,12 @@ artifacts/aot-smoke/GoldBull.NetTiller.Integration.AotSmoke expect-native > actu
 diff --strip-trailing-cr test/nettiller/Integration/AotSmoke/expected-output.txt actual.txt
 ```
 
-`Json.AotSmoke` (`test/foundation/JsonAotSmoke`) is the same kind of program for the two engines of the `Json` project. It
-references `Json` and `Microsoft.Extensions.DependencyInjection` and runs the JsonLogic engine (built-in and text operators with their regular expressions) and the
-JMESPath engine (built-in expressions and functions), and for each of them a custom extension point, an operator and a
-function, used without dependency injection (an engine built by hand) and registered through the container by type and as an
-instance. It follows the same rules as the NetTiller host: the expected output is written before the program, the project
+`Json.AotSmoke` (`test/foundation/JsonAotSmoke`) is the same kind of program for the `Json` project. It
+references `Json` and `Microsoft.Extensions.DependencyInjection` and runs the JsonLogic engine (built-in and text operators with their regular expressions, and the
+opt-in extension operators), the JMESPath engine (built-in expressions and functions, the added ones included, the expression cache and analysis), and for each of
+the two a custom extension point, an operator and a function, used without dependency injection (an engine built by hand) and
+registered through the container by type and as an instance. It also runs JSON Pointer, JSON Patch, JSON Merge Patch and the
+typed result methods. It follows the same rules as the NetTiller host: the expected output is written before the program, the project
 sets the same build flags, the output is the same in every build mode, and the exit code is the verdict (`0` every check
 held, `1` a check failed, `3` `expect-native` without a native build). CI publishes, runs and compares it in the steps
 that follow the NetTiller ones, with the same triage, one comparison per host. To run it locally (the native publish needs

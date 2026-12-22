@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 	Json.AotSmoke
-	The native-AOT smoke host of the JSON engines: a console program that is published native (PublishAot) and then RUN. It is not a test project (its name does not end in .Tests, so there is no
+	The native-AOT smoke host of the Json project: a console program that is published native (PublishAot) and then RUN. It is not a test project (its name does not end in .Tests, so there is no
 	test runner and no xunit); the exit code of the published program is the verdict, and CI diffs its standard output with expected-output.txt.
-	What it covers: the JsonLogic engine and the JMESPath engine of the Json project, with the built-in operators and functions, the text operators and their regular expressions, and the extension
+	What it covers: the JsonLogic engine and the JMESPath engine of the Json project, with the built-in operators and functions, the text operators and their regular expressions, the opt-in
+	extension operators, the added JMESPath functions, the expression cache and analysis, the typed result methods, JSON Pointer, JSON Patch, JSON Merge Patch, and the extension
 	points: a custom operator and a custom function, each used without dependency injection (an engine built by hand) and registered through the container by type and as an instance.
 	Run it (from the repository root; the first command needs clang and the zlib headers):
 		dotnet publish test/foundation/JsonAotSmoke -c Release -f net10.0 -r linux-x64 -o artifacts/json-aot-smoke
