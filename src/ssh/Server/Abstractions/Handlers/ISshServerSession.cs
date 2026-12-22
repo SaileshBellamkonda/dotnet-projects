@@ -35,7 +35,11 @@ public interface ISshServerSession
 	/// <value><see langword="null"/> when it asked for none. Dimensions above 32767 are cut to 32767.</value>
 	SshTerminalRequest? Terminal { get; }
 
-	/// <summary>Gets the environment variables the client set and authorization allowed.</summary>
-	/// <value>Name and value; empty when there are none. The values are untrusted.</value>
+	/// <summary>Gets the environment variables of the session.</summary>
+	/// <value>
+	/// Name and value; empty when there are none. They are those the client set and authorization allowed, whose values
+	/// are untrusted, and those the registered <see cref="ISshSessionEnvironmentSource"/> items give, which replace a
+	/// client's variable of the same name.
+	/// </value>
 	IReadOnlyDictionary<string, string> Environment { get; }
 }

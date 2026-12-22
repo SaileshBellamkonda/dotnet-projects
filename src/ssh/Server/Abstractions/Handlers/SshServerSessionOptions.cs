@@ -25,4 +25,11 @@ public sealed class SshServerSessionOptions
 	/// <summary>Gets or sets the longest value of an environment variable.</summary>
 	/// <value>In bytes; 4096 by default.</value>
 	public int MaximumEnvironmentValueLength { get; set; } = 4096;
+
+	/// <summary>Gets or sets the longest terminal type of a pseudo-terminal request.</summary>
+	/// <value>
+	/// In bytes; 64 by default. A request with a longer type, or with a type that holds a control character or a path
+	/// separator, is answered with failure.
+	/// </value>
+	public int MaximumTerminalTypeLength { get; set; } = 64;
 }

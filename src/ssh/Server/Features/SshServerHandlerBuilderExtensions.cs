@@ -62,6 +62,24 @@ public static class SshServerHandlerBuilderExtensions
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
 	public static ISshServerBuilder AddHostKeyProvider(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshHostKeyProvider> factory) => throw new NotImplementedException();
 
+	/// <summary>Adds what gives environment variables to the programs of a session.</summary>
+	/// <param name="builder">The builder.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The key it is added under.</param>
+	/// <param name="source">What is added.</param>
+	/// <returns><paramref name="builder"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshServerBuilder AddSessionEnvironment(this ISshServerBuilder builder, string owner, string name, ISshSessionEnvironmentSource source) => throw new NotImplementedException();
+
+	/// <summary>Adds what gives environment variables to sessions, made with services of the host.</summary>
+	/// <param name="builder">The builder.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The key it is added under.</param>
+	/// <param name="factory">Makes it, once for the container.</param>
+	/// <returns><paramref name="builder"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshServerBuilder AddSessionEnvironment(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshSessionEnvironmentSource> factory) => throw new NotImplementedException();
+
 	/// <summary>Selects what starts shells.</summary>
 	/// <param name="builder">The builder.</param>
 	/// <param name="owner">The package that selects it.</param>

@@ -30,6 +30,9 @@ public static class SshServerHandlerFeatureSeams
 	/// <summary>What starts commands, exclusive.</summary>
 	public const string COMMAND_HANDLER = "command-handler";
 
+	/// <summary>What gives environment variables to sessions, keyed.</summary>
+	public const string SESSION_ENVIRONMENT = "session-environment";
+
 	/// <summary>The limits of sessions.</summary>
 	public const string SESSION_OPTIONS = "session-options";
 
