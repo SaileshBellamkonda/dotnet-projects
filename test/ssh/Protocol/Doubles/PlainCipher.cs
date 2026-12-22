@@ -40,17 +40,17 @@ internal sealed class PlainCipher(string name) : ISshCipherAlgorithm
 	{
 		Log?.Keys.Enqueue((name, true, Convert.ToHexString(key) + Convert.ToHexString(iv)));
 
-		return new Transform(name, Log, Refuses);
+		return new Transform(name, Log, Refuses, outbound: true);
 	}
 
 	public ISshPacketDecryptor CreateDecryptor(ReadOnlySpan<byte> key, ReadOnlySpan<byte> iv)
 	{
 		Log?.Keys.Enqueue((name, false, Convert.ToHexString(key) + Convert.ToHexString(iv)));
 
-		return new Transform(name, Log, Refuses);
+		return new Transform(name, Log, Refuses, outbound: false);
 	}
 
-	private sealed class Transform(string name, CryptoLog? log, bool refuses) : ISshPacketEncryptor, ISshPacketDecryptor
+	private sealed class Transform(string name, CryptoLog? log, bool refuses, bool outbound) : ISshPacketEncryptor, ISshPacketDecryptor
 	{
 		public void Encrypt(uint sequenceNumber, Span<byte> packet, Span<byte> tag) => log?.Packets.Enqueue((name, true, sequenceNumber, packet[5]));
 
@@ -63,8 +63,6 @@ internal sealed class PlainCipher(string name) : ISshCipherAlgorithm
 			return !refuses;
 		}
 
-		public void Dispose()
-		{
-		}
+		public void Dispose() => log?.Disposed.Enqueue((name, outbound));
 	}
 }

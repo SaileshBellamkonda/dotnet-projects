@@ -19,19 +19,41 @@ public sealed partial class SshTransport
 	private readonly ConcurrentQueue<PendingWrite> _pending = new();
 	private int _pumping;
 
-	/// <summary>Queues a write and returns at once.</summary>
+	// Set when a queued write failed: what follows it builds on it, so none of that is written.
+	private volatile bool _pendingBroken;
+
+	// Makes sure that nothing is queued after the end has dropped the queue.
+	private readonly Lock _pendingGate = new();
+
+	/// <summary>Queues a write and returns at once; after the connection has ended it is abandoned at once.</summary>
 	/// <param name="write">Makes the write; it runs with the sending lock held.</param>
 	/// <param name="abandon">Clears what the write holds when it never runs.</param>
 	private void Post(Func<CancellationToken, ValueTask> write, Action? abandon = null)
 	{
-		if (_pending.Count >= MAXIMUM_PENDING_WRITES)
+		bool queued;
+
+		lock (_pendingGate)
+		{
+			queued = Volatile.Read(ref _end) is null;
+
+			if (queued)
+			{
+				_pending.Enqueue(new PendingWrite(write, abandon));
+			}
+		}
+
+		if (!queued)
 		{
 			abandon?.Invoke();
 
-			throw Violation("The peer does not take what it is sent.");
+			return;
 		}
 
-		_pending.Enqueue(new PendingWrite(write, abandon));
+		// The write is in the queue, so the end of the connection abandons it like the others.
+		if (_pending.Count > MAXIMUM_PENDING_WRITES)
+		{
+			throw Violation("The peer does not take what it is sent.");
+		}
 
 		if (Interlocked.CompareExchange(ref _pumping, 1, 0) == 0)
 		{
@@ -53,7 +75,7 @@ public sealed partial class SshTransport
 			}
 
 			// A write queued after the queue was emptied found this pump still marked as running.
-			while (Volatile.Read(ref _end) is null && !_pending.IsEmpty && Interlocked.CompareExchange(ref _pumping, 1, 0) == 0);
+			while (!_pendingBroken && Volatile.Read(ref _end) is null && !_pending.IsEmpty && Interlocked.CompareExchange(ref _pumping, 1, 0) == 0);
 		}
 		catch (Exception exception)
 		{
@@ -89,17 +111,37 @@ public sealed partial class SshTransport
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	private async ValueTask WritePendingAsync(bool ending, CancellationToken cancellationToken)
 	{
-		while ((ending || Volatile.Read(ref _end) is null) && _pending.TryDequeue(out PendingWrite pending))
+		while (!_pendingBroken && (ending || Volatile.Read(ref _end) is null) && _pending.TryDequeue(out PendingWrite pending))
 		{
-			await pending.Write(cancellationToken).ConfigureAwait(false);
+			bool written = false;
+
+			try
+			{
+				await pending.Write(cancellationToken).ConfigureAwait(false);
+				written = true;
+			}
+			finally
+			{
+				_pendingBroken = !written;
+			}
 		}
 	}
 
-	/// <summary>Drops the writes that were never made. The caller holds the sending lock.</summary>
+	/// <summary>Drops the writes that were never made. Called once the connection has ended.</summary>
 	private void DropPending()
 	{
-		while (_pending.TryDequeue(out PendingWrite pending))
+		while (true)
 		{
+			PendingWrite pending;
+
+			lock (_pendingGate)
+			{
+				if (!_pending.TryDequeue(out pending))
+				{
+					return;
+				}
+			}
+
 			pending.Abandon?.Invoke();
 		}
 	}

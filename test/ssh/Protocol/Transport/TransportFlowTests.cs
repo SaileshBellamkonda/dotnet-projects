@@ -129,6 +129,79 @@ public sealed class TransportFlowTests
 		Assert.False(server.Closed.IsCompleted);
 	}
 
+	// The exchange is done for a caller only when this side's NEWKEYS is out too, and a failure to write it is theirs.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-REKEY-025")]
+	public async Task RequestedExchange_CompletesOnceOurNewKeysAreWritten(bool writeFails)
+	{
+		const string MAC = "failing@goldbull.test";
+		await using PeerSession session = new() { UsesMac = true };
+		RecordingMac mac = new(MAC)
+		{
+			ComputeFailure = writeFails ? new InvalidOperationException("The MAC failed.") : null,
+			ComputeFailsOn = SshMessageNumbers.NEWKEYS,
+		};
+		SshServerTransportOptions options = PeerSession.ServerOptions();
+		options.Registry.Ciphers.Replace(new PlainCipher(TestRegistry.CIPHER) { MacMode = SshCipherMacMode.Separate });
+		options.Registry.Macs.Add(mac);
+		PeerKexInit init = new() { MacClientToServer = [MAC], MacServerToClient = [MAC] };
+		await using SshTransport transport = await session.ConnectServerAsync(options, init);
+		Task requested = transport.RequestKeyExchangeAsync(session.Token).AsTask();
+		await session.ReadKexInitAsync();
+
+		// Our reply in the exchange is stuck from here on, and with it the NEWKEYS behind it.
+		session.SutEnd.Outgoing.Capacity = 16;
+		await session.SendAsync(init.ToPayload());
+		await session.SendAsync(PeerSession.ClientMessage());
+		await session.SendAsync([SshMessageNumbers.NEWKEYS]);
+		await session.SendAsync([SshMessageNumbers.USERAUTH_REQUEST]);
+		await transport.ReceiveAsync(session.Token);
+		await Task.Delay(200, session.Token);
+		Assert.False(requested.IsCompleted);
+
+		await session.ExpectAsync(ToyKeyExchange.SERVER_MESSAGE);
+
+		if (writeFails)
+		{
+			SshDisconnectedException exception = await Assert.ThrowsAsync<SshDisconnectedException>(() => requested);
+			Assert.Equal(SshDisconnectReason.MacError, exception.DisconnectReason);
+
+			return;
+		}
+
+		await session.ExpectAsync(SshMessageNumbers.NEWKEYS);
+		await requested;
+	}
+
+	// A verifier can answer after the connection has ended; what the exchange then still queues must not be kept.
+	[Fact]
+	[Trait("Case", "TC-REKEY-022")]
+	public async Task ExchangeThatOutlivesTheConnection_DisposesTheKeysItMade()
+	{
+		await using PeerSession session = new();
+		CryptoLog log = new();
+		LateVerifier verifier = new();
+		SshClientTransportOptions options = PeerSession.ClientOptions();
+		options.Registry.Ciphers.Replace(new PlainCipher(TestRegistry.CIPHER) { Log = log });
+		options.HostKeyVerifier = verifier;
+		await using SshTransport transport = await session.ConnectClientAsync(options);
+		verifier.Hold = true;
+		await session.ExchangeKexInitAsync();
+		await session.ExpectAsync(ToyKeyExchange.CLIENT_MESSAGE);
+		await session.SendAsync(PeerSession.ServerMessage());
+		await verifier.Asked.Task.WaitAsync(session.Token);
+		await transport.DisconnectAsync(cancellationToken: session.Token);
+
+		verifier.Answer.SetResult();
+
+		while (!log.Disposed.Any(static disposed => disposed.Outbound))
+		{
+			await Task.Delay(10, session.Token);
+		}
+	}
+
 	private static async Task AuthenticateServerAsync(PeerSession session, SshTransport transport)
 	{
 		await transport.SendAsync(new SshMessage(SshMessageNumbers.USERAUTH_SUCCESS, default), session.Token);
@@ -167,6 +240,27 @@ public sealed class TransportFlowTests
 			SshMessage message = await transport.ReceiveAsync(cancellationToken);
 
 			Assert.Equal(number, BinaryPrimitives.ReadInt32BigEndian(message.Body.Span));
+		}
+	}
+
+	// Ignores the token, as a verifier that waits for a person may.
+	private sealed class LateVerifier : ISshHostKeyVerifier
+	{
+		public bool Hold { get; set; }
+
+		public TaskCompletionSource Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public TaskCompletionSource Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public async ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default)
+		{
+			if (Hold)
+			{
+				Asked.TrySetResult();
+				await Answer.Task;
+			}
+
+			return new SshHostKeyVerification { Decision = SshHostKeyDecision.Trusted };
 		}
 	}
 }

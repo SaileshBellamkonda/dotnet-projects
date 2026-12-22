@@ -167,14 +167,26 @@ public sealed partial class SshTransport
 		_rekeyWanted = false;
 		StopRekeyTrace(failure: null);
 
+		TaskCompletionSource<bool>? finished;
+
 		lock (_state)
 		{
 			_deadline.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 			_interval.Change(_options.Limits.ReExchangeInterval, Timeout.InfiniteTimeSpan);
-			_exchange?.TrySetResult(true);
+			finished = _exchange;
 			_exchange = null;
 			_ownInit = null;
 		}
+
+		// Queued behind NEWKEYS: who waits for the exchange is told once this side's new keys are on the wire too.
+		Post(
+			_ =>
+			{
+				finished?.TrySetResult(true);
+
+				return ValueTask.CompletedTask;
+			},
+			() => finished?.TrySetResult(false));
 
 		// A server's success may have waited for this, and writing it must not hold up the reading flow.
 		if (IsServer && !_authenticated)

@@ -31,6 +31,9 @@ internal sealed class RecordingMac(string name) : ISshMacAlgorithm
 	/// <summary>Gets what making a tag throws.</summary>
 	public Exception? ComputeFailure { get; init; }
 
+	/// <summary>Gets the one message whose tag fails; <see langword="null"/> when every tag does.</summary>
+	public byte? ComputeFailsOn { get; init; }
+
 	public string Name => name;
 
 	public int KeyLength => 20;
@@ -50,7 +53,8 @@ internal sealed class RecordingMac(string name) : ISshMacAlgorithm
 	{
 		public void Compute(uint sequenceNumber, ReadOnlySpan<byte> packet, Span<byte> tag)
 		{
-			if (mac.ComputeFailure is not null)
+			// The message number follows the length and the padding length.
+			if (mac.ComputeFailure is not null && (mac.ComputeFailsOn is null || mac.ComputeFailsOn == packet[5]))
 			{
 				throw mac.ComputeFailure;
 			}

@@ -16,6 +16,9 @@ internal sealed class CryptoLog
 	/// <summary>Gets the keys and IVs a cipher was made with.</summary>
 	public ConcurrentQueue<(string Algorithm, bool Outbound, string KeyAndIv)> Keys { get; } = new();
 
+	/// <summary>Gets the cipher instances that were disposed: who and which way.</summary>
+	public ConcurrentQueue<(string Algorithm, bool Outbound)> Disposed { get; } = new();
+
 	/// <summary>Gets the compression contexts made.</summary>
 	public ConcurrentQueue<(string Algorithm, bool Outbound)> Compressions { get; } = new();
 }
