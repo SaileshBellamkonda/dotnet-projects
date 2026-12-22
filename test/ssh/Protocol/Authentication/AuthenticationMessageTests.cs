@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Protocol.Authentication;
 /// request before them (RFC 4253 section 10). Expected bytes come from the peer's writer, not from the library.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class AuthenticationMessageTests
 {
 	private const string SERVICE = "ssh-connection";
@@ -95,7 +94,8 @@ public sealed class AuthenticationMessageTests
 	[Trait("Case", "TC-AUTHMSG-005")]
 	public void PublicKeyFields_AreAQueryOrASignedRequest(bool withSignature)
 	{
-		SshPublicKeyFields fields = new() { Algorithm = ALGORITHM, PublicKey = _key, Signature = withSignature ? _signature : null };
+		// Without the cast a null array becomes an empty signature, not no signature.
+		SshPublicKeyFields fields = new() { Algorithm = ALGORITHM, PublicKey = _key, Signature = withSignature ? _signature : (ReadOnlyMemory<byte>?)null };
 		PeerDataWriter expected = new PeerDataWriter().WriteBoolean(withSignature).WriteString(ALGORITHM).WriteString(_key);
 
 		if (withSignature)
@@ -154,7 +154,7 @@ public sealed class AuthenticationMessageTests
 		SshPasswordFields fields = new()
 		{
 			Password = password.AsMemory(),
-			NewPassword = newPassword is null ? null : newPassword.AsMemory(),
+			NewPassword = newPassword is null ? (ReadOnlyMemory<char>?)null : newPassword.AsMemory(),
 		};
 		PeerDataWriter expected = new PeerDataWriter().WriteBoolean(newPassword is not null).WriteString(password);
 
