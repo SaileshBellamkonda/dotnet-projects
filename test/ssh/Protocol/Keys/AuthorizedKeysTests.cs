@@ -11,9 +11,10 @@ namespace GoldBull.Ssh.Protocol.Keys;
 
 /// <summary>The authorized-keys file, with the attributes of RFC 4819 section 4.1 (the format is a GoldBull design).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class AuthorizedKeysTests
 {
+	private const string HEADER = "{\"format\":\"goldbull.authorized-keys\",\"version\":1}";
+
 	[Fact]
 	[Trait("Case", "TC-KEYS-029")]
 	public async Task Keys_ComeBackWithTheirAttributes_ForTheirUserOnly()
@@ -57,4 +58,81 @@ public sealed class AuthorizedKeysTests
 			KeyFixtures.Discard(folder);
 		}
 	}
+
+	// A restriction that nothing would enforce must not leave the key usable without it.
+	[Fact]
+	[Trait("Case", "TC-KEYS-029")]
+	public async Task UnknownCriticalOption_WithholdsItsEntryOnly()
+	{
+		CancellationToken token = TestContext.Current.CancellationToken;
+		DirectoryInfo folder = Directory.CreateTempSubdirectory("ssh-stores-");
+
+		try
+		{
+			string path = Path.Combine(folder.FullName, "authorized-keys");
+			SshPublicKey restricted = KeyFixtures.PublicKey();
+			SshPublicKey plain = KeyFixtures.PublicKey();
+			await File.WriteAllTextAsync(
+				path,
+				HEADER + "\n"
+					+ Line(restricted, ",\"options\":[{\"name\":\"only@goldbull.test\",\"value\":\"x\",\"critical\":true}]")
+					+ Line(plain, ",\"options\":[{\"name\":\"note@goldbull.test\",\"value\":\"x\",\"critical\":false}]"),
+				token);
+			SshAuthorizedKeysFile store = new(path);
+
+			SshAuthorizedKey read = Assert.Single(await store.FindAsync("ada", token));
+
+			Assert.Equal(plain.Blob.ToArray(), read.Key.Blob.ToArray());
+			await Assert.ThrowsAnyAsync<ArgumentException>(async () => await store.AddAsync(
+				"ada",
+				new SshAuthorizedKey { Key = plain, Options = [new SshAuthorizedKeyOption("restrict-all", string.Empty, IsCritical: true)] },
+				token));
+
+			// The withheld entry is still there to be removed.
+			Assert.True(await store.RemoveAsync("ada", restricted, token));
+			Assert.False(await store.RemoveAsync("ada", restricted, token));
+			Assert.False(await store.RemoveAsync("bob", plain, token));
+			Assert.Single(await store.FindAsync("ada", token));
+			Assert.Empty(await store.FindAsync("Ada", token));
+		}
+		finally
+		{
+			KeyFixtures.Discard(folder);
+		}
+	}
+
+	[Theory]
+	[InlineData(",\"options\":[{\"name\":\"from\",\"value\":\"x\"}]")]
+	[InlineData(",\"options\":[{\"name\":\"from\",\"value\":\"x\",\"critical\":\"true\"}]")]
+	[InlineData(",\"options\":[{\"name\":\"from\",\"value\":\"x\",\"critical\":true,\"more\":1}]")]
+	[InlineData(",\"options\":[{\"name\":\"from\",\"value\":\"x\",\"critical\":true,\"critical\":false}]")]
+	[InlineData(",\"options\":{}")]
+	[InlineData(",\"options\":null")]
+	[InlineData(",\"expires\":\"2027-01-31T00:00:00+01:00\"")]
+	[InlineData(",\"expires\":\"tomorrow\"")]
+	[InlineData(",\"owner\":7")]
+	[Trait("Case", "TC-KEYS-029")]
+	public async Task MalformedRestriction_RejectsTheFile(string members)
+	{
+		CancellationToken token = TestContext.Current.CancellationToken;
+		DirectoryInfo folder = Directory.CreateTempSubdirectory("ssh-stores-");
+
+		try
+		{
+			string path = Path.Combine(folder.FullName, "authorized-keys");
+			await File.WriteAllTextAsync(path, HEADER + "\n" + Line(KeyFixtures.PublicKey(), members), token);
+
+			SshKeyException exception = await Assert.ThrowsAnyAsync<SshKeyException>(
+				async () => await new SshAuthorizedKeysFile(path).FindAsync("bob", token));
+
+			Assert.Matches(@"\b2\b", exception.Message);
+		}
+		finally
+		{
+			KeyFixtures.Discard(folder);
+		}
+	}
+
+	private static string Line(SshPublicKey key, string members) =>
+		$"{{\"user\":\"ada\",\"key\":\"{Convert.ToBase64String(key.Blob.Span)}\"{members}}}\n";
 }

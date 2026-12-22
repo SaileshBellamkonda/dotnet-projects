@@ -10,8 +10,10 @@ form.
 
 ## File layout
 
-- UTF-8 text. Each line ends with LF; CR LF is read too.
-- Every line is one JSON object. There are no blank lines, comments or continuation lines.
+- UTF-8 text without a byte order mark. Each line ends with LF; CR LF is read too, and the last line end may be
+  missing.
+- Every line is one JSON object, in which each member name appears once. There are no blank lines, comments or
+  continuation lines.
 - The first line is the header: `format` names the kind of store and `version` is a number, at present 1.
 - Each further line is one entry.
 - A line has at most 65536 bytes without its line end.
@@ -52,14 +54,23 @@ An entry of a key type that is not registered is kept and returned, so a revocat
 | `user` | yes | The user name, compared exactly |
 | `key` | yes | The public key blob in base64 |
 | `owner` | no | Who holds the key |
-| `expires` | no | An RFC 3339 date and time in UTC, after which the key no longer authenticates |
+| `expires` | no | An RFC 3339 date and time in UTC written with `Z`, after which the key no longer authenticates |
 | `options` | no | The attributes of the public key subsystem (RFC 4819 section 4.1), each with `name`, `value` and `critical` |
 
-A lookup returns the entries of one user only.
+A lookup returns the entries of one user only. It returns an expired entry with its `expires`; whoever authenticates
+with it refuses it.
+
+An option is a restriction, so a lookup never returns a key without one of its restrictions. An entry with a critical
+option whose name is not an attribute of RFC 4819 section 4.1 is left out of the lookup: the store cannot tell that it
+would be enforced. The entry stays in the file, and adding one is refused. A server that enforces attributes of its own
+needs a store of its own.
 
 ## Writing
 
-- A new file is readable and writable by its owner only.
+- A store file that does not exist holds no entries. The first change creates it, in a folder that exists.
+- A new file is readable and writable by its owner only, and so is a file that replaces it.
+- A change keeps the text of the lines it does not touch.
+- An entry whose line would pass the line limit is refused.
 - A writer takes an exclusive lock on a file next to the store (the store's path with `.lock` appended), writes the
   complete new content to a temporary file in the same folder and renames it over the store. A reader therefore always
   sees a complete file, and two writers do not lose each other's entries.

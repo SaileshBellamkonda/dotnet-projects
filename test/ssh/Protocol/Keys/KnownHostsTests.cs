@@ -13,7 +13,6 @@ namespace GoldBull.Ssh.Protocol.Keys;
 
 /// <summary>The key stores and the known-hosts file (RFC 4251 section 4.1; the file format is a GoldBull design).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class KnownHostsTests : IDisposable
 {
 	private const string HOST = "server.example";
@@ -90,6 +89,7 @@ public sealed class KnownHostsTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-KEYS-030")]
+	[Trait("Category", "Pending")]
 	public void ConsumerStores_ReplaceTheBuiltInOnes()
 	{
 		FakeKnownHostStore hosts = new();
@@ -132,6 +132,181 @@ public sealed class KnownHostsTests : IDisposable
 
 		await writers;
 		Assert.Equal(41, (await new SshKnownHostsFile(Store).FindAsync(HOST, 22, token)).Count);
+	}
+
+	// Each of these breaks one rule of docs/dev/ssh/key-formats.md in line 2.
+	[Theory]
+	[InlineData("unknown member")]
+	[InlineData("repeated member")]
+	[InlineData("missing member")]
+	[InlineData("kind")]
+	[InlineData("port")]
+	[InlineData("host")]
+	[InlineData("base64")]
+	[InlineData("blob")]
+	[InlineData("blank")]
+	[InlineData("surrogate")]
+	[InlineData("utf-8")]
+	[Trait("Case", "TC-KEYS-027")]
+	public async Task LineThatBreaksTheFormat_RejectsTheFile(string kind)
+	{
+		string valid = Line(Entry(SshKnownHostKind.Trusted));
+		string key = Convert.ToBase64String(KeyFixtures.PublicKey().Blob.Span);
+		string bad = kind switch
+		{
+			"unknown member" => valid[..^1] + ",\"note\":\"x\"}",
+			"repeated member" => valid[..^1] + ",\"port\":22}",
+			"missing member" => valid.Replace("\"port\":22,", string.Empty, StringComparison.Ordinal),
+			"kind" => valid.Replace("trusted", "Trusted", StringComparison.Ordinal),
+			"port" => valid.Replace("\"port\":22", "\"port\":65536", StringComparison.Ordinal),
+			"host" => valid.Replace(HOST, string.Empty, StringComparison.Ordinal),
+			"base64" => "{\"kind\":\"revoked\",\"host\":\"a\",\"port\":22,\"key\":\"!!\"}",
+			"blob" => "{\"kind\":\"revoked\",\"host\":\"a\",\"port\":22,\"key\":\"AAAA\"}",
+			"blank" => string.Empty,
+			"surrogate" => "{\"kind\":\"revoked\",\"host\":\"\\ud800\",\"port\":22,\"key\":\"" + key + "\"}",
+			_ => valid,
+		};
+		byte[] content = System.Text.Encoding.UTF8.GetBytes(string.Join('\n', HEADER, bad, valid) + "\n");
+
+		if (kind == "utf-8")
+		{
+			content[HEADER.Length + 3] = 0xff;
+		}
+
+		await File.WriteAllBytesAsync(Store, content, TestContext.Current.CancellationToken);
+
+		SshKeyException exception = await Assert.ThrowsAnyAsync<SshKeyException>(
+			async () => await new SshKnownHostsFile(Store).FindAsync(HOST, 22, TestContext.Current.CancellationToken));
+
+		Assert.Matches(@"\b2\b", exception.Message);
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("{\"format\":\"goldbull.known-hosts\"}\n")]
+	[InlineData("{\"format\":\"goldbull.known-hosts\",\"version\":1,\"x\":1}\n")]
+	[InlineData("{\"format\":\"goldbull.authorized-keys\",\"version\":1}\n")]
+	[InlineData("\uFEFF" + HEADER + "\n")]
+	[Trait("Case", "TC-KEYS-026")]
+	public async Task FileWithoutOurHeader_IsRejectedAndNeverRewritten(string content)
+	{
+		CancellationToken token = TestContext.Current.CancellationToken;
+		await File.WriteAllTextAsync(Store, content, token);
+		byte[] before = await File.ReadAllBytesAsync(Store, token);
+		SshKnownHostsFile store = new(Store);
+
+		await Assert.ThrowsAnyAsync<SshKeyException>(async () => await store.FindAsync(HOST, 22, token));
+		await Assert.ThrowsAnyAsync<SshKeyException>(async () => await store.RemoveAsync(Entry(SshKnownHostKind.Trusted), token));
+
+		Assert.Equal(before, await File.ReadAllBytesAsync(Store, token));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-KEYS-025")]
+	public async Task Lookup_IgnoresTheCaseOfTheName_AndReadsHandEditedLineEnds()
+	{
+		CancellationToken token = TestContext.Current.CancellationToken;
+		SshKnownHost entry = Entry(SshKnownHostKind.Trusted);
+		byte[] unregistered = new PeerDataWriter().WriteString("unknown@goldbull.test").WriteString("x").ToArray();
+		string other = $"{{\"kind\":\"revoked\",\"host\":\"SERVER.example\",\"port\":22,\"key\":\"{Convert.ToBase64String(unregistered)}\"}}";
+		await File.WriteAllTextAsync(Store, $"{HEADER}\r\n{Line(entry)}\r\n{other}", token);
+		SshKnownHostsFile store = new(Store);
+
+		IReadOnlyList<SshKnownHost> read = await store.FindAsync("Server.Example", 22, token);
+
+		Assert.Equal([SshKnownHostKind.Trusted, SshKnownHostKind.Revoked], read.Select(static found => found.Kind));
+		Assert.Equal("unknown@goldbull.test", read[1].Key.KeyType);
+		Assert.EndsWith(":3", read[1].Source, StringComparison.Ordinal);
+		Assert.Empty(await store.FindAsync(HOST, 23, token));
+		Assert.Empty(await store.FindAsync("other.example", 22, token));
+		Assert.Empty(await new SshKnownHostsFile(Store + "-absent").FindAsync(HOST, 22, token));
+		Assert.Empty(await new SshKnownHostsFile(Path.Combine(Store + "-absent", "known-hosts")).FindAsync(HOST, 22, token));
+	}
+
+	// A key that changed is added beside the old one or replaces exactly the one named; nothing else moves.
+	[Fact]
+	[Trait("Case", "TC-KEYS-025")]
+	public async Task ReplaceAndRemove_TouchOnlyTheNamedEntry()
+	{
+		CancellationToken token = TestContext.Current.CancellationToken;
+		SshKnownHost old = Entry(SshKnownHostKind.Trusted);
+		SshKnownHost kept = Entry(SshKnownHostKind.Revoked);
+		SshKnownHost changed = Entry(SshKnownHostKind.Trusted);
+		SshKnownHostsFile absent = new(Store + "-absent");
+		Assert.False(await absent.RemoveAsync(old, token));
+		Assert.False(await absent.ReplaceAsync(old, changed, token));
+		Assert.False(File.Exists(Store + "-absent"));
+		SshKnownHostsFile store = new(Store);
+		await store.AddAsync(old, token);
+		await store.AddAsync(kept, token);
+
+		Assert.False(await store.ReplaceAsync(changed, old, token));
+		Assert.True(await store.ReplaceAsync(old, changed, token));
+		Assert.Equal([Describe(changed), Describe(kept)], (await store.FindAsync(HOST, 22, token)).Select(Describe));
+
+		Assert.True(await store.RemoveAsync(changed, token));
+		Assert.False(await store.RemoveAsync(changed, token));
+		Assert.Equal([Describe(kept)], (await store.FindAsync(HOST, 22, token)).Select(Describe));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-KEYS-024")]
+	public async Task StoreFile_IsForItsOwnerOnly_AlsoAfterAChange()
+	{
+		CancellationToken token = TestContext.Current.CancellationToken;
+		SshKnownHostsFile store = new(Store);
+		await store.AddAsync(Entry(SshKnownHostKind.Trusted), token);
+		AssertOwnerOnly();
+
+		if (!OperatingSystem.IsWindows())
+		{
+			File.SetUnixFileMode(Store, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+		}
+
+		await store.AddAsync(Entry(SshKnownHostKind.Trusted), token);
+
+		AssertOwnerOnly();
+	}
+
+	[Fact]
+	[Trait("Case", "TC-KEYS-027")]
+	public async Task EntryThatTheFileCouldNotHold_IsRefusedAndChangesNothing()
+	{
+		CancellationToken token = TestContext.Current.CancellationToken;
+		SshKnownHostsFile store = new(Store);
+		SshPublicKey key = KeyFixtures.PublicKey();
+
+		foreach (SshKnownHost entry in (SshKnownHost[])[
+			new() { HostName = new string('a', 70_000), Port = 22, Key = key, Kind = SshKnownHostKind.Trusted },
+			new() { HostName = string.Empty, Port = 22, Key = key, Kind = SshKnownHostKind.Trusted },
+			new() { HostName = HOST, Port = 0, Key = key, Kind = SshKnownHostKind.Trusted },
+			new() { HostName = HOST, Port = 22, Key = key, Kind = (SshKnownHostKind)7 },
+			new() { HostName = HOST, Port = 22, Key = new SshPublicKey { KeyType = "ssh-rsa", Blob = key.Blob }, Kind = SshKnownHostKind.Trusted }])
+		{
+			await Assert.ThrowsAnyAsync<ArgumentException>(async () => await store.AddAsync(entry, token));
+		}
+
+		Assert.False(File.Exists(Store));
+		Assert.Throws<ArgumentException>(static () => new SshKnownHostsFile(string.Empty));
+	}
+
+	private void AssertOwnerOnly()
+	{
+		if (!OperatingSystem.IsWindows())
+		{
+			Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(Store));
+			return;
+		}
+
+		System.Security.Principal.SecurityIdentifier? owner = System.Security.Principal.WindowsIdentity.GetCurrent().User;
+
+		foreach (System.Security.AccessControl.FileSystemAccessRule rule in System.IO.FileSystemAclExtensions
+			.GetAccessControl(new FileInfo(Store))
+			.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier))
+			.Cast<System.Security.AccessControl.FileSystemAccessRule>())
+		{
+			Assert.Equal(owner, rule.IdentityReference);
+		}
 	}
 
 	private string Store => Path.Combine(_folder.FullName, "known-hosts");
