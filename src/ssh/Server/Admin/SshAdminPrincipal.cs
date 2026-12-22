@@ -10,8 +10,8 @@ namespace GoldBull.Ssh.Server.Admin;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The caller of the interface is trusted to say who it is: the code of the host, or a transport that authenticated the
-/// one at its other end.
+/// The library binds it to no authenticated identity: it takes the name as given. The caller of the interface is trusted
+/// to say who it is, so the code of the host, or a transport of its own, authenticates the one it acts for first.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
