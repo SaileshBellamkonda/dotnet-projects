@@ -24,8 +24,9 @@ public static class SshServiceCollectionExtensions
 	/// <remarks>
 	/// <para>
 	/// It registers the <see cref="ISshFeatureCatalog"/> of the container, an <see cref="ISshRegistry"/> of its own for
-	/// the name (a keyed service when a name is given), the <see cref="SshLimits"/> options under the name and the check
-	/// that stops the host at start while a problem is open. Calling it again with the same name adds nothing.
+	/// the name (a keyed service when a name is given), the <see cref="SshLimits"/> options under the name, an
+	/// <see cref="ISshRandom"/> unless the host registered one, and the check that stops the host at start while a
+	/// problem is open. Calling it again with the same name adds nothing.
 	/// </para>
 	/// </remarks>
 	public static ISshBuilder AddSsh(this IServiceCollection services, string? name = null) => throw new NotImplementedException();

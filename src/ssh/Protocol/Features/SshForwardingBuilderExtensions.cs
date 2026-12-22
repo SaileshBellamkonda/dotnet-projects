@@ -10,6 +10,10 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// </summary>
 /// <remarks>
 /// <para>
+/// A protocol, its connector and its listener factory share the protocol name. Each has verbs of its own, so that one
+/// of them can be replaced alone.
+/// </para>
+/// <para>
 /// Specification: RFC 4254 section 7.
 /// </para>
 /// </remarks>
@@ -30,4 +34,95 @@ public static class SshForwardingBuilderExtensions
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
 	public static ISshForwardingBuilder RemoveForwardingConnector(this ISshForwardingBuilder scope, string owner, string protocolName) => throw new NotImplementedException();
+
+	/// <summary>Adds a forwarding protocol: the names and encodings of its channels and requests.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="protocol">The protocol; the key is its name.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshForwardingBuilder AddForwardingProtocol(this ISshForwardingBuilder scope, string owner, ISshForwardingProtocol protocol) => throw new NotImplementedException();
+
+	/// <summary>Adds a forwarding protocol that needs services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="protocolName">The name the protocol made must carry.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshForwardingBuilder AddForwardingProtocol(this ISshForwardingBuilder scope, string owner, string protocolName, Func<IServiceProvider, ISshForwardingProtocol> factory) => throw new NotImplementedException();
+
+	/// <summary>Removes a forwarding protocol, with the connector and the listener factory of its name.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that removes it.</param>
+	/// <param name="protocolName">The name of the protocol.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshForwardingBuilder RemoveForwardingProtocol(this ISshForwardingBuilder scope, string owner, string protocolName) => throw new NotImplementedException();
+
+	/// <summary>Adds a connector that needs services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="protocolName">The protocol the connector made must serve.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshForwardingBuilder AddForwardingConnector(this ISshForwardingBuilder scope, string owner, string protocolName, Func<IServiceProvider, ISshForwardingConnector> factory) => throw new NotImplementedException();
+
+	/// <summary>Adds what listens for a forwarding protocol.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="listenerFactory">The factory; the key is its protocol name.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshForwardingBuilder AddForwardingListenerFactory(this ISshForwardingBuilder scope, string owner, ISshForwardingListenerFactory listenerFactory) => throw new NotImplementedException();
+
+	/// <summary>Adds a listener factory that needs services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="protocolName">The protocol the factory made must serve.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshForwardingBuilder AddForwardingListenerFactory(this ISshForwardingBuilder scope, string owner, string protocolName, Func<IServiceProvider, ISshForwardingListenerFactory> factory) => throw new NotImplementedException();
+
+	/// <summary>Removes what listens for a forwarding protocol.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that removes it.</param>
+	/// <param name="protocolName">The name of the protocol.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshForwardingBuilder RemoveForwardingListenerFactory(this ISshForwardingBuilder scope, string owner, string protocolName) => throw new NotImplementedException();
+
+	/// <summary>Adds a policy beside the ones there.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The key of the policy.</param>
+	/// <param name="policy">The policy.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	/// <remarks>
+	/// <para>
+	/// Every policy is asked. One that denies refuses; without a denial, one that allows permits; when none has
+	/// anything to say, or there is no policy, the operation is refused.
+	/// </para>
+	/// </remarks>
+	public static ISshForwardingBuilder AddForwardingPolicy(this ISshForwardingBuilder scope, string owner, string name, ISshForwardingPolicy policy) => throw new NotImplementedException();
+
+	/// <summary>Adds a forwarding policy that needs services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The key of the policy.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshForwardingBuilder AddForwardingPolicy(this ISshForwardingBuilder scope, string owner, string name, Func<IServiceProvider, ISshForwardingPolicy> factory) => throw new NotImplementedException();
+
+	/// <summary>Removes a forwarding policy.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that removes it.</param>
+	/// <param name="name">The key of the policy.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshForwardingBuilder RemoveForwardingPolicy(this ISshForwardingBuilder scope, string owner, string name) => throw new NotImplementedException();
 }

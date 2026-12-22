@@ -47,4 +47,22 @@ public static class SshTransportBuilderExtensions
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
 	public static ISshTransportBuilder RemoveCarrierLayer(this ISshTransportBuilder scope, string owner, string name) => throw new NotImplementedException();
+
+	/// <summary>Selects a connector that needs services of the host, for the whole container.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="name">The key of the selection.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshTransportBuilder UseCarrierConnector(this ISshTransportBuilder scope, string owner, string name, Func<IServiceProvider, ISshCarrierConnector> factory) => throw new NotImplementedException();
+
+	/// <summary>Adds a carrier layer that needs services of the host, on top of the ones there.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The key of the layer.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshTransportBuilder AddCarrierLayer(this ISshTransportBuilder scope, string owner, string name, Func<IServiceProvider, ISshCarrierLayer> factory) => throw new NotImplementedException();
 }

@@ -20,8 +20,16 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// Builders are for set-up only: they are not thread-safe, and a verb called after the container is built throws.
 /// </para>
 /// <para>
-/// What a verb registers is a service of the public contract of the item, such as <see cref="ISshAuditSink"/>. For a
-/// named builder it is a keyed service with the name as its key.
+/// What a verb registers is a service of the public contract of the item, such as <see cref="ISshAuditSink"/>: an
+/// unkeyed service for the unnamed builder, and for a named one a keyed service with the name as its key. The libraries
+/// take every registration of a contract in the order added. Where the contract names what it serves, such as
+/// <see cref="ISshChannelHandler.ChannelType"/> or <see cref="ISshForwardingConnector.ProtocolName"/>, they find an item
+/// by that property, which is unique on its seam.
+/// </para>
+/// <para>
+/// A verb that takes a factory is for an item that needs services of the host. The factory runs once for the container,
+/// when the item is first needed and at the latest at start, and what it makes must carry the name it was added under,
+/// or the host does not start.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).

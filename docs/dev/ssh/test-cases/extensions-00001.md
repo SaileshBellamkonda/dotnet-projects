@@ -281,3 +281,55 @@ Clause text is [the extension model](../README.md#extension-model); "GoldBull de
 - Preconditions: A server builder with the built-in features.
 - Input: `Remove` every cipher, then start the host.
 - Expected: A problem finding; the host does not start.
+
+## TC-FEAT-041 A factory gets the services of the host
+
+- Clause: GoldBull design
+- Preconditions: A host with a service of its own.
+- Input: A package adds an item with a factory that asks for that service.
+- Expected: The factory is given it, the item is in force under the name it was added with and the feature log records it.
+
+## TC-FEAT-042 A factory makes an item of another name
+
+- Clause: GoldBull design
+- Preconditions: A server or client builder with the built-in features.
+- Input: A factory added under one name returns an item that carries another.
+- Expected: The host does not start.
+
+## TC-FEAT-043 Add a forwarding protocol with its connector and listener
+
+- Clause: GoldBull design
+- Preconditions: Consumer types under `name@domain`.
+- Input: Add the protocol, its connector and its listener factory with their verbs.
+- Expected: All three are registered and the feature log records each with its owner.
+
+## TC-FEAT-044 Remove a forwarding protocol
+
+- Clause: GoldBull design
+- Preconditions: The three items of TC-FEAT-043 were added.
+- Input: Remove the protocol.
+- Expected: The protocol, its connector and its listener factory are gone.
+
+## TC-FEAT-045 Add and remove forwarding policies
+
+- Clause: GoldBull design
+- Preconditions: A server or client builder with the built-in features.
+- Input: Add two policies and remove one.
+- Expected: Only the other one is registered; the feature log shows both additions and the removal.
+
+## TC-FEAT-046 Add and remove channel and request handlers
+
+- Clause: GoldBull design
+- Preconditions: A named builder.
+- Input: Add a channel handler, a global request handler and a channel request handler; add a second package's handler
+  for the same channel type; remove the handlers.
+- Expected: Each is found by the channel type and request name it serves; the second package's handler is a problem and the
+  host does not start; a removed handler is gone.
+
+## TC-FEAT-047 The random source of the host reaches a plug-in
+
+- Clause: GoldBull design
+- Preconditions: A host with a random source of its own, and one without.
+- Input: A consumer key exchange is added with a factory and run.
+- Expected: The factory is given the host's source, a host without one gets the default, and the context of a run gives that
+  same source. The run part is checked with the key exchange cases.

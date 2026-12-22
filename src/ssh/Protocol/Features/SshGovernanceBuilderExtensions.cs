@@ -31,4 +31,13 @@ public static class SshGovernanceBuilderExtensions
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
 	public static ISshGovernanceBuilder RemoveAuditSink(this ISshGovernanceBuilder scope, string owner, string name) => throw new NotImplementedException();
+
+	/// <summary>Adds an audit sink that needs services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The key of the sink.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshGovernanceBuilder AddAuditSink(this ISshGovernanceBuilder scope, string owner, string name, Func<IServiceProvider, ISshAuditSink> factory) => throw new NotImplementedException();
 }

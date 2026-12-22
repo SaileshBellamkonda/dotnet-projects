@@ -45,6 +45,7 @@ public sealed class FeatureStartupTests
 			Assert.ThrowsAny<ArgumentException>(() => scope.AddCipher(null!, new FakeCipher("one@example.com")));
 			Assert.ThrowsAny<ArgumentException>(() => scope.AddCipher(TestHost.OWNER, null!));
 			Assert.ThrowsAny<ArgumentException>(() => scope.RemoveCipher(TestHost.OWNER, null!));
+			Assert.ThrowsAny<ArgumentException>(() => scope.AddCipher(TestHost.OWNER, "one@example.com", null!));
 		});
 	}
 

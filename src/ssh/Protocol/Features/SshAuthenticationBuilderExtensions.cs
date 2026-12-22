@@ -33,4 +33,22 @@ public static class SshAuthenticationBuilderExtensions
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
 	public static ISshAuthenticationBuilder UseSigner(this ISshAuthenticationBuilder scope, string owner, ISshSigner signer) => throw new NotImplementedException();
+
+	/// <summary>Selects a host key verifier that needs services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="name">The key of the selection.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAuthenticationBuilder UseHostKeyVerifier(this ISshAuthenticationBuilder scope, string owner, string name, Func<IServiceProvider, ISshHostKeyVerifier> factory) => throw new NotImplementedException();
+
+	/// <summary>Selects a signer that needs services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="name">The key of the selection.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAuthenticationBuilder UseSigner(this ISshAuthenticationBuilder scope, string owner, string name, Func<IServiceProvider, ISshSigner> factory) => throw new NotImplementedException();
 }

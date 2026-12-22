@@ -21,8 +21,6 @@ internal sealed class Group14Sha256KeyExchange : ISshKeyExchangeAlgorithm
 	private const byte InitMessage = 30;
 	private const byte ReplyMessage = 31;
 
-	private readonly SecureRandom _random = new();
-
 	/// <inheritdoc/>
 	public string Name => "diffie-hellman-group14-sha256";
 
@@ -53,7 +51,7 @@ internal sealed class Group14Sha256KeyExchange : ISshKeyExchangeAlgorithm
 	{
 		ArgumentNullException.ThrowIfNull(context);
 
-		AsymmetricCipherKeyPair pair = GenerateKeyPair();
+		AsymmetricCipherKeyPair pair = GenerateKeyPair(context.Random);
 		byte[] e = ((DHPublicKeyParameters)pair.Public).Y.ToByteArray();
 		await context.SendAsync(new SshMessage(InitMessage, SshData.Encode(e)), cancellationToken).ConfigureAwait(false);
 
@@ -80,7 +78,7 @@ internal sealed class Group14Sha256KeyExchange : ISshKeyExchangeAlgorithm
 		SshMessage init = await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 		byte[] e = ReadInit(init);
 
-		AsymmetricCipherKeyPair pair = GenerateKeyPair();
+		AsymmetricCipherKeyPair pair = GenerateKeyPair(context.Random);
 		byte[] f = ((DHPublicKeyParameters)pair.Public).Y.ToByteArray();
 		byte[] secret = Agree(pair.Private, e);
 		byte[] exchangeHash = new byte[Hash.HashLength];
@@ -130,10 +128,10 @@ internal sealed class Group14Sha256KeyExchange : ISshKeyExchangeAlgorithm
 		return agreement.CalculateAgreement(new DHPublicKeyParameters(value, group)).ToByteArrayUnsigned();
 	}
 
-	private AsymmetricCipherKeyPair GenerateKeyPair()
+	private static AsymmetricCipherKeyPair GenerateKeyPair(ISshRandom random)
 	{
 		DHKeyPairGenerator generator = new();
-		generator.Init(new DHKeyGenerationParameters(_random, DHStandardGroups.rfc3526_2048));
+		generator.Init(new DHKeyGenerationParameters(new SecureRandom(new ConnectionRandomGenerator(random)), DHStandardGroups.rfc3526_2048));
 		return generator.GenerateKeyPair();
 	}
 }

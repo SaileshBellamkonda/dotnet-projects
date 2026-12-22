@@ -24,6 +24,12 @@ public interface ISshKeyExchangeContext
 	/// <value>The negotiated name.</value>
 	string HostKeyAlgorithm { get; }
 
+	/// <summary>Gets the random source of the connection.</summary>
+	/// <value>
+	/// A method takes its private values and other random bytes from it, so that the host's choice of source reaches it.
+	/// </value>
+	ISshRandom Random { get; }
+
 	/// <summary>Sends a message of the method.</summary>
 	/// <param name="message">
 	/// A declared message of this side. Its body is read before the returned task completes, after which the caller

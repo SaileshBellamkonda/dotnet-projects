@@ -131,4 +131,58 @@ public static class SshAlgorithmsBuilderExtensions
 		string owner,
 		SshAlgorithmCategory category,
 		Func<IReadOnlyList<string>, IReadOnlyList<string>> order) => throw new NotImplementedException();
+
+	/// <summary>Adds a key exchange method that needs services of the host, after the ones there.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The name of the item, which the one made must carry.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAlgorithmsBuilder AddKeyExchange(this ISshAlgorithmsBuilder scope, string owner, string name, Func<IServiceProvider, ISshKeyExchangeAlgorithm> factory) => throw new NotImplementedException();
+
+	/// <summary>Adds a public key algorithm that needs services of the host, after the ones there.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The name of the item, which the one made must carry.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAlgorithmsBuilder AddPublicKeyAlgorithm(this ISshAlgorithmsBuilder scope, string owner, string name, Func<IServiceProvider, ISshPublicKeyAlgorithm> factory) => throw new NotImplementedException();
+
+	/// <summary>Adds a cipher that needs services of the host, after the ones there.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The name of the item, which the one made must carry.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAlgorithmsBuilder AddCipher(this ISshAlgorithmsBuilder scope, string owner, string name, Func<IServiceProvider, ISshCipherAlgorithm> factory) => throw new NotImplementedException();
+
+	/// <summary>Adds a MAC algorithm that needs services of the host, after the ones there.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The name of the item, which the one made must carry.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAlgorithmsBuilder AddMac(this ISshAlgorithmsBuilder scope, string owner, string name, Func<IServiceProvider, ISshMacAlgorithm> factory) => throw new NotImplementedException();
+
+	/// <summary>Adds a compression method that needs services of the host, after the ones there.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The name of the item, which the one made must carry.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAlgorithmsBuilder AddCompression(this ISshAlgorithmsBuilder scope, string owner, string name, Func<IServiceProvider, ISshCompressionAlgorithm> factory) => throw new NotImplementedException();
+
+	/// <summary>Adds a key type that needs services of the host, after the ones there.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The name of the item, which the one made must carry.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshAlgorithmsBuilder AddKeyType(this ISshAlgorithmsBuilder scope, string owner, string name, Func<IServiceProvider, ISshKeyType> factory) => throw new NotImplementedException();
 }

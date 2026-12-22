@@ -22,4 +22,13 @@ public static class SshObservabilityBuilderExtensions
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
 	public static ISshObservabilityBuilder UseSessionRecorder(this ISshObservabilityBuilder scope, string owner, ISshSessionRecorder recorder) => throw new NotImplementedException();
+
+	/// <summary>Selects a session recorder that needs services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="name">The key of the selection.</param>
+	/// <param name="factory">Makes the item from the services of the host.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshObservabilityBuilder UseSessionRecorder(this ISshObservabilityBuilder scope, string owner, string name, Func<IServiceProvider, ISshSessionRecorder> factory) => throw new NotImplementedException();
 }

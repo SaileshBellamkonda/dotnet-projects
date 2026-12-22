@@ -66,4 +66,22 @@ public static class SshFeatureSeams
 
 	/// <summary>Forwarding protocols, keyed.</summary>
 	public const string FORWARDING_PROTOCOL = "forwarding-protocol";
+
+	/// <summary>Connectors of forwarding protocols, keyed by protocol name.</summary>
+	public const string FORWARDING_CONNECTOR = "forwarding-connector";
+
+	/// <summary>Listener factories of forwarding protocols, keyed by protocol name.</summary>
+	public const string FORWARDING_LISTENER = "forwarding-listener";
+
+	/// <summary>Forwarding policies, any number.</summary>
+	public const string FORWARDING_POLICY = "forwarding-policy";
+
+	/// <summary>Channel handlers, keyed by channel type.</summary>
+	public const string CHANNEL_HANDLER = "channel-handler";
+
+	/// <summary>Global request handlers, keyed by request name.</summary>
+	public const string GLOBAL_REQUEST_HANDLER = "global-request-handler";
+
+	/// <summary>Channel request handlers, keyed by channel type and request name with <c>/</c> between.</summary>
+	public const string CHANNEL_REQUEST_HANDLER = "channel-request-handler";
 }

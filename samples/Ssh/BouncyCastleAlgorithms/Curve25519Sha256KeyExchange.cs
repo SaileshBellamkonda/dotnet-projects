@@ -3,9 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+
 using Org.BouncyCastle.Crypto.Agreement;
 using Org.BouncyCastle.Crypto.Parameters;
-using Org.BouncyCastle.Security;
 
 namespace GoldBull.Ssh.BouncyCastleAlgorithms;
 
@@ -17,8 +18,6 @@ internal sealed class Curve25519Sha256KeyExchange : ISshKeyExchangeAlgorithm
 	private const byte InitMessage = 30;
 	private const byte ReplyMessage = 31;
 	private const int KeySize = 32;
-
-	private readonly SecureRandom _random = new();
 
 	/// <inheritdoc/>
 	public string Name => "curve25519-sha256";
@@ -50,7 +49,7 @@ internal sealed class Curve25519Sha256KeyExchange : ISshKeyExchangeAlgorithm
 	{
 		ArgumentNullException.ThrowIfNull(context);
 
-		X25519PrivateKeyParameters privateKey = new(_random);
+		X25519PrivateKeyParameters privateKey = GeneratePrivateKey(context.Random);
 		byte[] clientPublic = privateKey.GeneratePublicKey().GetEncoded();
 		await context.SendAsync(new SshMessage(InitMessage, SshData.Encode(clientPublic)), cancellationToken).ConfigureAwait(false);
 
@@ -77,7 +76,7 @@ internal sealed class Curve25519Sha256KeyExchange : ISshKeyExchangeAlgorithm
 		SshMessage init = await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 		byte[] clientPublic = ReadInit(init);
 
-		X25519PrivateKeyParameters privateKey = new(_random);
+		X25519PrivateKeyParameters privateKey = GeneratePrivateKey(context.Random);
 		byte[] serverPublic = privateKey.GeneratePublicKey().GetEncoded();
 		byte[] secret = Agree(privateKey, clientPublic);
 		byte[] exchangeHash = new byte[Hash.HashLength];
@@ -87,6 +86,16 @@ internal sealed class Curve25519Sha256KeyExchange : ISshKeyExchangeAlgorithm
 		byte[] reply = SshData.Encode(context.HostKeyBlob, serverPublic, signature);
 		await context.SendAsync(new SshMessage(ReplyMessage, reply), cancellationToken).ConfigureAwait(false);
 		return new SshKeyExchangeResult { SharedSecret = secret, ExchangeHash = exchangeHash };
+	}
+
+	// Any 32 bytes are a private key: X25519 clamps them when it uses them (RFC 7748 section 5).
+	private static X25519PrivateKeyParameters GeneratePrivateKey(ISshRandom random)
+	{
+		byte[] bytes = new byte[KeySize];
+		random.Fill(bytes);
+		X25519PrivateKeyParameters privateKey = new(bytes, 0);
+		CryptographicOperations.ZeroMemory(bytes);
+		return privateKey;
 	}
 
 	private static byte[] ReadInit(SshMessage message)

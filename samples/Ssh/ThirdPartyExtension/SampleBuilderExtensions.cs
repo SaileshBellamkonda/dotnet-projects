@@ -3,9 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-
 namespace GoldBull.Ssh.ThirdPartyExtension;
 
 /// <summary>
@@ -57,10 +54,10 @@ public static class SampleBuilderExtensions
 		ArgumentNullException.ThrowIfNull(scope);
 		SshFeatureOperations.RequireContract(scope, SampleNames.OWNER, SampleNames.BUILT_FOR_CONTRACT);
 
-		// The libraries have no verb for a protocol or a listener factory, so they are registered directly.
-		scope.Services.TryAddEnumerable(ServiceDescriptor.Singleton<ISshForwardingProtocol>(new SampleForwardingProtocol()));
-		scope.Services.TryAddEnumerable(ServiceDescriptor.Singleton<ISshForwardingListenerFactory>(new SampleForwardingListenerFactory()));
-		return scope.AddForwardingConnector(SampleNames.OWNER, new SampleForwardingConnector());
+		return scope
+			.AddForwardingProtocol(SampleNames.OWNER, new SampleForwardingProtocol())
+			.AddForwardingConnector(SampleNames.OWNER, new SampleForwardingConnector())
+			.AddForwardingListenerFactory(SampleNames.OWNER, new SampleForwardingListenerFactory());
 	}
 
 	/// <summary>Adds the sample audit sink.</summary>
