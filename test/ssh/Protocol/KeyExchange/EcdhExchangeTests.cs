@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Protocol.KeyExchange;
 
 /// <summary>The key exchange of RFC 5656 section 4, and the exchange contract that plug-in methods use.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class EcdhExchangeTests
 {
 	[Theory]
@@ -111,6 +110,20 @@ public sealed class EcdhExchangeTests
 			SshEcdhKeyExchange.NistP256,
 			SshKeyExchangeNames.ECDH_SHA2_NISTP256,
 			[(byte)(2 + (point[^1] & 1)), .. point.AsSpan(1, 32)]);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-KEX-001")]
+	public async Task InitWithBytesAfterThePoint_IsAProtocolError()
+	{
+		await using PeerSession session = new();
+		using ECDiffieHellman ephemeral = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+		_ = session.StartServer(KexPeer.Server(SshEcdhKeyExchange.NistP256, new CryptoLog()));
+		await session.ExchangeIdentificationAsync();
+		await session.ExchangeKexInitAsync(KexPeer.Init(SshKeyExchangeNames.ECDH_SHA2_NISTP256));
+		await session.SendAsync([.. ClientPoint(KexPeer.Point(ephemeral)), 0]);
+
+		await session.ExpectDisconnectAsync(SshDisconnectReason.ProtocolError);
 	}
 
 	[Theory]
@@ -250,7 +263,10 @@ public sealed class EcdhExchangeTests
 
 		await session.Peer.SendBytesAsync((byte[])[.. request, .. SequenceMac.Tag(session.SendSequenceNumber, request)], session.Token);
 
-		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		await session.ExpectDisconnectAsync(SshDisconnectReason.ProtocolError);
+		SshException exception = await Assert.ThrowsAnyAsync<SshException>(() => transport);
+		// The message that came instead is named.
+		Assert.Contains("Message 5 ", exception.Message, StringComparison.Ordinal);
 	}
 
 	[Theory]
@@ -312,11 +328,15 @@ public sealed class EcdhExchangeTests
 	[InlineData(32, 0)]
 	[InlineData(31, 1)]
 	[Trait("Case", "TC-KEX-038")]
-	public Task PlugInSecret_ThatTheMethodRefuses_FailsTheExchange(int length, byte value) =>
-		AssertAbortsAsync(
+	public async Task PlugInSecret_ThatTheMethodRefuses_FailsTheExchange(int length, byte value)
+	{
+		SshException exception = await AssertAbortsAsync(
 			new ToyKeyExchange("raw@goldbull.test") { RawSecret = [.. Enumerable.Repeat(value, length)], RequiredSecretLength = 32 },
 			SshDisconnectReason.KeyExchangeFailed,
 			cause: null);
+
+		Assert.Equal("The method refuses the secret.", exception.InnerException?.Message);
+	}
 
 	[Theory]
 	[InlineData(true)]
@@ -437,7 +457,7 @@ public sealed class EcdhExchangeTests
 
 	private static SshServerTransportOptions Plugged(ToyKeyExchange method, CryptoLog log) => KexPeer.Server(method, log);
 
-	private static async Task AssertAbortsAsync(ToyKeyExchange method, SshDisconnectReason reason, Exception? cause)
+	private static async Task<SshException> AssertAbortsAsync(ToyKeyExchange method, SshDisconnectReason reason, Exception? cause)
 	{
 		await using PeerSession session = new();
 		Task<SshTransport> transport = session.StartServer(Plugged(method, new CryptoLog()));
@@ -452,5 +472,7 @@ public sealed class EcdhExchangeTests
 		{
 			Assert.Same(cause, exception == cause ? exception : exception.InnerException);
 		}
+
+		return exception;
 	}
 }

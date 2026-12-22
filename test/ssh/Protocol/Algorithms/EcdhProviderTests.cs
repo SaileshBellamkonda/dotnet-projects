@@ -20,7 +20,6 @@ public sealed class EcdhProviderTests
 	[InlineData(384, 48)]
 	[InlineData(521, 64)]
 	[Trait("Case", "TC-KEX-004")]
-	[Trait("Category", "Pending")]
 	public void Hash_FollowsTheCurve(int curve, int length)
 	{
 		SshEcdhKeyExchange method = curve switch

@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Protocol.KeyExchange;
 
 /// <summary>The hybrid methods of ML-KEM and elliptic curve Diffie-Hellman (RFC 10042 section 2).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class HybridExchangeTests
 {
 	private const string NO_MLKEM = "The platform has no ML-KEM.";

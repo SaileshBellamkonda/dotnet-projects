@@ -45,11 +45,9 @@ public sealed class CipherSelectionTests
 			TestHost.Registry(provider).Ciphers.Names.Order(StringComparer.Ordinal));
 	}
 
-	// Waits for the text of a disconnect, which the transport leaves empty.
 	[Theory]
 	[InlineData("aes128-cbc", "3des-cbc")]
 	[Trait("Case", "TC-CIPHER-002")]
-	[Trait("Category", "Pending")]
 	public async Task PeerWithOnlyLegacyCiphers_GetsAKeyExchangeFailure(string first, string second) =>
 		await AssertCipherRefusedAsync(first, second);
 
@@ -70,10 +68,8 @@ public sealed class CipherSelectionTests
 		}
 	}
 
-	// Waits for the text of a disconnect, which the transport leaves empty.
 	[Fact]
 	[Trait("Case", "TC-CIPHER-004")]
-	[Trait("Category", "Pending")]
 	public async Task PeerWithOnlyForbiddenCiphers_GetsAKeyExchangeFailureAndNothingElse() =>
 		await AssertCipherRefusedAsync("arcfour", "none");
 
@@ -204,10 +200,8 @@ public sealed class CipherSelectionTests
 		Assert.Equal(SshCipherNames.AEAD_AES_256_GCM, transport.Algorithms?.CipherClientToServer);
 	}
 
-	// Waits for the text of a disconnect, which the transport leaves empty.
 	[Fact]
 	[Trait("Case", "TC-CIPHER-026")]
-	[Trait("Category", "Pending")]
 	public async Task DraftNames_AreOffUntilAdded()
 	{
 		using ServiceProvider provider = DefaultServer.Host();

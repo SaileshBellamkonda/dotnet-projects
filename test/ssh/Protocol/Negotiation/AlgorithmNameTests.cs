@@ -81,7 +81,6 @@ public sealed class AlgorithmNameTests
 	[InlineData(true)]
 	[InlineData(false)]
 	[Trait("Case", "TC-TRANSPORT-014")]
-	[Trait("Category", "Pending")]
 	public async Task NamesWithoutADomain_AreRegistered(bool sutIsServer)
 	{
 		using ServiceProvider provider = Host(static _ => { });

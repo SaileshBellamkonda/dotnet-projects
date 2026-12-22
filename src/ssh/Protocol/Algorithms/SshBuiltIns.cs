@@ -6,6 +6,7 @@
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Features;
+using GoldBull.Ssh.Protocol.KeyExchange;
 using GoldBull.Ssh.Protocol.Keys;
 
 namespace GoldBull.Ssh.Protocol.Algorithms;
@@ -31,7 +32,16 @@ internal static class SshBuiltIns
 	/// <param name="builder">Its builder.</param>
 	public static void Add(ISshBuilder builder) => builder.ConfigureAlgorithms(static scope =>
 	{
+		// Hybrids first: what is recorded today stays secret from a later quantum computer.
+		if (MLKem.IsSupported)
+		{
+			scope.AddKeyExchange(OWNER, SshHybridKeyExchange.MlKem1024NistP384).AddKeyExchange(OWNER, SshHybridKeyExchange.MlKem768NistP256);
+		}
+
 		scope
+			.AddKeyExchange(OWNER, SshEcdhKeyExchange.NistP521)
+			.AddKeyExchange(OWNER, SshEcdhKeyExchange.NistP384)
+			.AddKeyExchange(OWNER, SshEcdhKeyExchange.NistP256)
 			.AddPublicKeyAlgorithm(OWNER, SshEcdsaAlgorithm.NistP521)
 			.AddPublicKeyAlgorithm(OWNER, SshEcdsaAlgorithm.NistP384)
 			.AddPublicKeyAlgorithm(OWNER, SshEcdsaAlgorithm.NistP256)

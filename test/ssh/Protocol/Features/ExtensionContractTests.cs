@@ -77,10 +77,8 @@ public sealed class ExtensionContractTests
 		Assert.DoesNotContain(CIPHER, server.GetRequiredKeyedService<ISshRegistry>("server").Ciphers.Names);
 	}
 
-	// Waits for the ECDH methods: until then there is no built-in of this name.
 	[Fact]
 	[Trait("Case", "TC-FEAT-028")]
-	[Trait("Category", "Pending")]
 	public void RemovedAlgorithm_IsNotOffered()
 	{
 		ServiceCollection services = new();

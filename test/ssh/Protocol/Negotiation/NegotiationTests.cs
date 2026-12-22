@@ -341,7 +341,6 @@ public sealed partial class NegotiationTests
 
 	[Fact]
 	[Trait("Case", "TC-NEG-020")]
-	[Trait("Category", "Pending")]
 	public void DefaultMethods_AreOrderedByStrength()
 	{
 		using ServiceProvider provider = Host(static _ => { });
@@ -500,7 +499,7 @@ public sealed partial class NegotiationTests
 	}
 
 	[Theory]
-	[InlineData(SshAlgorithmCategory.KeyExchange, Traits = ["Category", "Pending"])]
+	[InlineData(SshAlgorithmCategory.KeyExchange)]
 	[InlineData(SshAlgorithmCategory.HostKey)]
 	[InlineData(SshAlgorithmCategory.Cipher)]
 	[InlineData(SshAlgorithmCategory.Mac)]
