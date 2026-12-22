@@ -152,6 +152,7 @@ The numbered cases the SSH tests are written from.
 | [Key exchange](dev/ssh/test-cases/kex-00001.md) | ECDH, ML-KEM hybrids, RSA, plugged-in methods |
 | [Host keys](dev/ssh/test-cases/hostkey-00001.md) | Verification and signatures |
 | [Host key trust](dev/ssh/test-cases/trust-00001.md) | Unknown, changed and revoked keys, key stores in use |
+| [Key stores of both sides](dev/ssh/test-cases/stores-00001.md) | Consumer stores on a client and a server |
 | [Host keys in DNS](dev/ssh/test-cases/sshfp-00001.md) | SSHFP records |
 | [Ciphers](dev/ssh/test-cases/cipher-00001.md) | AES-CTR, AES-GCM, plugged-in ciphers |
 | [MAC](dev/ssh/test-cases/mac-00001.md) | HMAC and tag failures |
@@ -169,7 +170,8 @@ The numbered cases the SSH tests are written from.
 | [Connection](dev/ssh/test-cases/connection-00001.md) | Channels, windows, global requests |
 | [Sessions](dev/ssh/test-cases/session-00001.md) | Shell, exec, terminal, environment, signals, exit status |
 | [Session requests](dev/ssh/test-cases/session-requests-00001.md) | Request parsing, start rules, subsystem dispatch |
-| [Client](dev/ssh/test-cases/client-00001.md) | Connect, pool, keepalive, reconnect |
+| [Connecting](dev/ssh/test-cases/connect-00001.md) | Connect, refusal of host keys, cancellation, time limits |
+| [Client](dev/ssh/test-cases/client-00001.md) | Pool, keepalive, reconnect |
 | [Server](dev/ssh/test-cases/server-00001.md) | Listening, authentication, authorization, handlers |
 | [Terminal handlers](dev/ssh/test-cases/terminal-00001.md) | Linux and Windows terminal handlers |
 | [Extension model](dev/ssh/test-cases/extensions-00001.md) | Verbs, start-up check, consumer algorithms |
