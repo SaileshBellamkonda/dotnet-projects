@@ -274,6 +274,13 @@ grant. A control is hidden, not disabled. This hides markup only: the API checks
   offered one.
 - Deleting a hub, revoking a key and running maintenance take typing a name. A new key's raw value is shown once, masked
   until asked for, and is neither stored nor logged. A deployment without a dynamic API-key store (`501`) is explained.
+- `AdminKeysPage` has a "Workflow names" field: one pattern per line (`*` matches any run of characters, `?` one
+  character, everything else is literal), and an empty field makes an unrestricted key. Only the line breaks are trimmed,
+  an empty line is ignored, and a line of white space only is refused in the form. The list shows each key's patterns, or
+  "all names" for a key without a limit (a key from an older API reads as that too). A key limited by names cannot have
+  the `workflow.store` or `workflow.admin` scope: the API answers `400` with the reason, which the page shows. When the
+  API answers a limited request with a key that has no limit (an API that predates the field ignores it), the page does
+  not report success: it warns that the key was created without the limit and asks you to revoke it from the list.
 
 ### Saved filters
 

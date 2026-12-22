@@ -155,6 +155,118 @@ public sealed class AdminPageTests : WorkflowUiTestContext
 	}
 
 	[Fact]
+	public void TheWorkflowNamesField_SendsTheLinesAsTyped_IgnoringEmptyLines()
+	{
+		OfferFeatures(_allFeatures);
+		AdminClient.CreateApiKeyResponse = FakeWorkflowApiClient.Ok(CreatedKey(["orders-*", " billing-? "]));
+		IRenderedComponent<AdminKeysPage> cut = Render<AdminKeysPage>();
+
+		cut.Find("[data-testid=wf-key-name]").Input("worker");
+		cut.Find("[data-testid=wf-key-scopes]").Input("workflow.read");
+		cut.Find("[data-testid=wf-key-workflow-names]").Input("orders-*\r\n\n billing-? \n");
+		Button(cut, "Create key").Click();
+
+		cut.WaitForAssertion(() => Assert.NotNull(AdminClient.LastCreateApiKeyRequest));
+		// Only the line breaks are trimmed; a pattern keeps its own spaces.
+		Assert.Equal(["orders-*", " billing-? "], AdminClient.LastCreateApiKeyRequest!.WorkflowNames);
+		Assert.Empty(cut.FindAll("[data-testid=wf-key-limit-warning]"));
+	}
+
+	[Fact]
+	public void TheWorkflowNamesField_LeftEmpty_SendsNoPatterns()
+	{
+		OfferFeatures(_allFeatures);
+		AdminClient.CreateApiKeyResponse = FakeWorkflowApiClient.Ok(CreatedKey(["*"]));
+		IRenderedComponent<AdminKeysPage> cut = Render<AdminKeysPage>();
+
+		cut.Find("[data-testid=wf-key-name]").Input("worker");
+		cut.Find("[data-testid=wf-key-workflow-names]").Input("\n\n");
+		Button(cut, "Create key").Click();
+
+		cut.WaitForAssertion(() => Assert.NotNull(AdminClient.LastCreateApiKeyRequest));
+		Assert.Null(AdminClient.LastCreateApiKeyRequest!.WorkflowNames);
+		Assert.Empty(cut.FindAll("[data-testid=wf-key-limit-warning]"));
+	}
+
+	[Fact]
+	public void ABlankLine_IsRefusedInTheForm_AndNothingIsSent()
+	{
+		OfferFeatures(_allFeatures);
+		IRenderedComponent<AdminKeysPage> cut = Render<AdminKeysPage>();
+
+		cut.Find("[data-testid=wf-key-name]").Input("worker");
+		cut.Find("[data-testid=wf-key-workflow-names]").Input("orders-*\n   \nbilling");
+		Button(cut, "Create key").Click();
+
+		Assert.Contains("Line 2 is blank", cut.Find("[data-testid=wf-key-workflow-names-error]").TextContent, StringComparison.Ordinal);
+		Assert.DoesNotContain(AdminClient.Calls, static call => call.StartsWith("create-key:", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public void TheKeyList_ShowsEachKeysPatterns_AndAllNamesForAnUnrestrictedOne()
+	{
+		OfferFeatures(_allFeatures);
+		AdminClient.ListApiKeysResponse = FakeWorkflowApiClient.Ok<IReadOnlyList<WorkflowApiKeyResponse>>(
+		[
+			ListedKey("restricted", ["orders-*", "<b>x</b>"]),
+			ListedKey("legacy", ["*"]),
+		]);
+
+		IRenderedComponent<AdminKeysPage> cut = Render<AdminKeysPage>();
+
+		cut.WaitForAssertion(() =>
+		{
+			IReadOnlyList<IElement> cells = cut.FindAll("[data-testid=wf-key-patterns]");
+			Assert.Equal(2, cells.Count);
+			Assert.Contains("orders-*", cells[0].TextContent, StringComparison.Ordinal);
+			// Escaped by Razor: the text is there and no element came of it.
+			Assert.Contains("<b>x</b>", cells[0].TextContent, StringComparison.Ordinal);
+			Assert.Empty(cells[0].QuerySelectorAll("b"));
+			Assert.Contains("all names", cells[1].TextContent, StringComparison.Ordinal);
+		});
+	}
+
+	[Fact]
+	public void AKeyCreatedWithoutTheLimitAskedFor_IsWarnedAbout_AndNotReportedAsDone()
+	{
+		OfferFeatures(_allFeatures);
+		AdminClient.CreateApiKeyResponse = FakeWorkflowApiClient.Ok(CreatedKey(["*"]));
+		IRenderedComponent<AdminKeysPage> cut = Render<AdminKeysPage>();
+
+		cut.Find("[data-testid=wf-key-name]").Input("worker");
+		cut.Find("[data-testid=wf-key-workflow-names]").Input("orders-*");
+		Button(cut, "Create key").Click();
+
+		cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-testid=wf-key-limit-warning]")));
+		string warning = cut.Find("[data-testid=wf-key-limit-warning]").TextContent;
+		Assert.Contains("WITHOUT", warning, StringComparison.Ordinal);
+		Assert.Contains("Revoke", warning, StringComparison.Ordinal);
+		Assert.Contains("worker", warning, StringComparison.Ordinal);
+		Assert.Empty(cut.FindAll("[data-testid=wf-alert].ui-alert-success"));
+		// The key itself is shown once, as for any key.
+		Assert.NotEmpty(cut.FindAll(".ui-secret"));
+	}
+
+	[Theory]
+	[InlineData(HttpStatusCode.BadRequest, "A restricted key cannot carry the workflow.store scope.", "A restricted key cannot carry the workflow.store scope.")]
+	[InlineData(HttpStatusCode.NotImplemented, null, "no dynamic API-key store")]
+	public async Task ARefusedCreate_ShowsTheServersAnswer(HttpStatusCode status, string? detail, string expected)
+	{
+		OfferFeatures(_allFeatures);
+		AdminClient.CreateApiKeyResponse = detail is null
+			? FakeWorkflowApiClient.Status<WorkflowApiKeyCreatedResponse>(status)
+			: await RefusedAsync<WorkflowApiKeyCreatedResponse>(status, detail).ConfigureAwait(true);
+		IRenderedComponent<AdminKeysPage> cut = Render<AdminKeysPage>();
+
+		await cut.Find("[data-testid=wf-key-name]").InputAsync("worker").ConfigureAwait(true);
+		await cut.Find("[data-testid=wf-key-workflow-names]").InputAsync("orders-*").ConfigureAwait(true);
+		await Button(cut, "Create key").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()).ConfigureAwait(true);
+
+		cut.WaitForAssertion(() => Assert.Contains(expected, cut.Find("[data-testid=wf-alert]").TextContent, StringComparison.Ordinal));
+		Assert.Empty(cut.FindAll(".ui-secret"));
+	}
+
+	[Fact]
 	public void RevokingAKey_TakesTypingItsName()
 	{
 		OfferFeatures(_allFeatures);
@@ -237,6 +349,48 @@ public sealed class AdminPageTests : WorkflowUiTestContext
 
 		cut.WaitForAssertion(() => Assert.Contains(expected, cut.Markup, StringComparison.Ordinal));
 		Assert.Equal(["maintenance:default"], AdminClient.Calls);
+	}
+
+	private static WorkflowApiKeyCreatedResponse CreatedKey(IReadOnlyList<string> workflowNames) => new()
+	{
+		Id = Guid.NewGuid(),
+		HubName = "default",
+		Name = "worker",
+		RawKey = RAW_KEY,
+		KeyPrefix = "gbk_raw",
+		Scopes = "workflow.read",
+		WorkflowNames = workflowNames,
+		CreatedAt = DateTimeOffset.UtcNow,
+	};
+
+	private static WorkflowApiKeyResponse ListedKey(string name, IReadOnlyList<string> workflowNames) => new()
+	{
+		Id = Guid.NewGuid(),
+		HubName = "default",
+		Name = name,
+		KeyPrefix = "gbk_x",
+		Scopes = "workflow.read",
+		WorkflowNames = workflowNames,
+		IsActive = true,
+		CreatedAt = DateTimeOffset.UtcNow,
+		UpdatedAt = DateTimeOffset.UtcNow,
+	};
+
+	// A refusal as the client reads one: a status carrying a problem response.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope",
+		Justification = "Ownership transfers to the returned ApiResponse<T>, which callers dispose.")]
+	private static async Task<ApiResponse<T>> RefusedAsync<T>(HttpStatusCode status, string detail)
+	{
+		HttpRequestMessage request = new(HttpMethod.Post, "http://localhost/unused");
+		HttpResponseMessage response = new(status)
+		{
+			RequestMessage = request,
+			Content = new StringContent($$"""{"status":{{(int)status}},"detail":"{{detail}}"}""", Encoding.UTF8, "application/problem+json"),
+		};
+		RefitSettings settings = new();
+		ApiException error = await ApiException.Create(request, HttpMethod.Post, response, settings).ConfigureAwait(true);
+
+		return new ApiResponse<T>(response, default, settings, error);
 	}
 
 	private static IElement Button<TComponent>(IRenderedComponent<TComponent> cut, string text)
