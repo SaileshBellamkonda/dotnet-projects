@@ -75,7 +75,7 @@ of `alice` to the user `alice` and the server's defaults apply. From TC-GSSAPI-0
 ## TC-GSSAPI-010 Alias resolved by DNS
 
 - Clause: AUT-70 (RFC 4462 section 7.1)
-- Preconditions: A resolver double where `alias.example.com` is a name for `real.example.com`.
+- Preconditions: `alias.example.com` is a DNS alias of `real.example.com`.
 - Input: Connect to `alias.example.com` and authenticate with GSS.
 - Expected: The target name is `host@alias.example.com`; no DNS answer changes it.
 

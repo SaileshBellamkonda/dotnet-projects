@@ -26,7 +26,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Carriers.ProxyProtocol` | the PROXY protocol | `Ssh.Abstractions` |
 | `Ssh.Carriers.CallHome` | SSH call home | `Ssh.Abstractions`, `Ssh.Client.Abstractions` |
 | `Ssh.Agent` | the SSH agent protocol and agent forwarding | `Ssh.Protocol` |
-| `Ssh.Authentication.Gssapi` | GSS-API authentication and key exchange | `Ssh.Protocol` |
+| `Ssh.Authentication.Gssapi` | GSS-API authentication and key exchange | `Ssh.Protocol`, `Ssh.Client.Abstractions`, `Ssh.Server.Abstractions` |
 | `Ssh.Certificates.X509` | X.509 certificate keys | `Ssh.Protocol` |
 | `Ssh.PublicKeys` | the publickey subsystem | `Ssh.Protocol` |
 | `Ssh.HostKeys.Dns` | host key checks against DNS SSHFP records | `Ssh.Protocol` |
