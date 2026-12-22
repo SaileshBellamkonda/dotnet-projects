@@ -51,5 +51,9 @@ ok a string result
 ok an integer result
 ok a boolean result
 == logic extensions
+val: "b"
+exists: false
+try: "no missing"
+ok the default engine does not know val
 == result
 failed checks: 0
