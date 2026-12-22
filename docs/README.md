@@ -174,11 +174,14 @@ The numbered cases the SSH tests are written from.
 | [Session requests](dev/ssh/test-cases/session-requests-00001.md) | Request parsing, start rules, subsystem dispatch |
 | [Connecting](dev/ssh/test-cases/connect-00001.md) | Connect, refusal of host keys, cancellation, time limits |
 | [Client](dev/ssh/test-cases/client-00001.md) | Pool, keepalive, reconnect |
-| [Server](dev/ssh/test-cases/server-00001.md) | Listening, authentication, authorization, handlers |
-| [Forwarding from a client](dev/ssh/test-cases/forwarding-client-00001.md) | What a client reports when a forwarding is refused |
+| [Server](dev/ssh/test-cases/server-00001.md) | Listening, connections, limits, hosting |
+| [Server authentication](dev/ssh/test-cases/server-auth-00001.md) | Handler outcomes and authorization |
+| [Server handlers](dev/ssh/test-cases/server-handlers-00001.md) | Requests, handler faults, subsystems |
+| [Server telemetry](dev/ssh/test-cases/server-telemetry-00001.md) | Activities, metrics, redaction |
 | [Terminal handlers](dev/ssh/test-cases/terminal-00001.md) | Linux and Windows terminal handlers |
 | [Extension model](dev/ssh/test-cases/extensions-00001.md) | Verbs, start-up check, consumer algorithms |
 | [TCP forwarding](dev/ssh/test-cases/forwarding-tcp-00001.md) | Local and remote forwarding, jump hosts |
+| [Forwarding from a client](dev/ssh/test-cases/forwarding-client-00001.md) | What a client reports when a forwarding is refused |
 | [SOCKS5](dev/ssh/test-cases/socks5-00001.md) | Dynamic forwarding |
 | [HTTP CONNECT](dev/ssh/test-cases/http-connect-00001.md) | Proxy endpoint and its authentication |
 | [X11](dev/ssh/test-cases/x11-00001.md) | X11 forwarding and cookies |
