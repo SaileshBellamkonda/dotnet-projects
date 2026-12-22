@@ -59,7 +59,7 @@ public sealed class SchemaVersionCheckDatabaseTests(PostgreSqlContainerFixture f
 			WorkflowStoreConfigurationException exception = await Assert.ThrowsAsync<WorkflowStoreConfigurationException>(() => host.StartAsync(ct)).ConfigureAwait(true);
 
 			Assert.Contains("version 0", exception.Message, StringComparison.Ordinal);
-			Assert.Contains("version 2", exception.Message, StringComparison.Ordinal);
+			Assert.Contains("version 3", exception.Message, StringComparison.Ordinal);
 			Assert.Contains("database/postgresql/workflow", exception.Message, StringComparison.Ordinal);
 			Assert.DoesNotContain("prerelease", exception.Message, StringComparison.OrdinalIgnoreCase);
 			Assert.DoesNotContain("rebuilt", exception.Message, StringComparison.OrdinalIgnoreCase);

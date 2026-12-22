@@ -11,7 +11,7 @@ namespace GoldBull.Workflow.Store;
 /// empty database once.
 /// </summary>
 /// <remarks>
-/// The scripts carry no statements that upgrade a database from an earlier version, so re-running the version a
+/// A script that upgrades a database from an earlier version is written to run again, so re-running the version a
 /// database already has must change nothing. A routine whose signature changes without a <c>DROP</c> of the old one
 /// would leave a second overload behind, which is why the test compares the routines by their signatures and not by their
 /// number alone.

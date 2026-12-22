@@ -12,10 +12,10 @@ using Microsoft.Extensions.Options;
 namespace GoldBull.Workflow.Store;
 
 /// <summary>
-/// A database at the schema version before the signals script takes that script, from the working tree and found by its
-/// slug, with its data and grants, and again without harm; callers that use the old signatures keep working; and the store
-/// refuses to start on the older schema and starts on the newer one. The earlier scripts are the ones of the repository,
-/// applied in order, never copies of released ones.
+/// A database at the schema version before a workflow script takes that script, from the working tree and found by its
+/// number, with its data and grants, and again without harm; the script is refused over an older version; callers that use
+/// the old signatures keep working; and the store refuses to start on the older schema and starts on the newest one. The
+/// earlier scripts are the ones of the repository, applied in order, never copies of released ones.
 /// </summary>
 /// <param name="fixture">The shared container fixture, injected by xUnit via <see cref="PostgreSqlCollection"/>.</param>
 [Collection(nameof(PostgreSqlCollection))]
@@ -24,11 +24,15 @@ namespace GoldBull.Workflow.Store;
 	Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
 	Justification = "Every statement is a fixed literal of this class; the role name is generated here.")]
-public sealed class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixture)
+public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixture)
 {
+	private static readonly int[] _steps = [2, 3];
+
 	private static readonly string[] _schemas = ["core", "workflow"];
 
-	private const string SCRIPT_SLUG = "-signals-after-commit.pgsql";
+	private const string SIGNALS_SLUG = "-signals-after-commit.pgsql";
+
+	private const string NAME_FILTERS_SLUG = "-workflow-name-filters.pgsql";
 
 	private const string HUB = "upgrade-hub";
 
@@ -40,30 +44,64 @@ public sealed class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixt
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public async Task TheNewScript_OnADatabaseAtThePreviousVersion_KeepsDataGrantsAndOwnership_AndRunsAgain()
+	public void EveryWorkflowScriptAboveTheBaseline_HasAnUpgradeStep()
+	{
+		// A new script must be added to the steps below, or this fails: the version number alone is not proof of an upgrade.
+		int[] numbers = [.. SchemaScripts.List("workflow").Select(static script => script.Number).Where(static number => number > 1)];
+
+		Assert.Equal(_steps, numbers);
+	}
+
+	[Theory]
+	[MemberData(nameof(UpgradeSteps))]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task AScript_OnADatabaseAtThePreviousVersion_KeepsDataGrantsAndOwnership_AndRunsAgain(int number)
 	{
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		string role = "upgrade_" + Guid.NewGuid().ToString("N");
-		ScratchDatabase database = await CreatePreviousVersionAsync(role, ct).ConfigureAwait(true);
+		ScratchDatabase database = await CreatePreviousVersionAsync(role, number, ct).ConfigureAwait(true);
 		await using (database.ConfigureAwait(true))
 		{
 			string[] grantsBefore = await ReadStringsAsync(database, GrantsSql(role), ct).ConfigureAwait(true);
 			string[] routinesBefore = await ReadStringsAsync(database, RoutinesSql, ct).ConfigureAwait(true);
 			string[] dataBefore = await ReadStringsAsync(database, DataSql, ct).ConfigureAwait(true);
 			Assert.Equal(7, grantsBefore.Length);
-			Assert.Equal(["1"], await ReadStringsAsync(database, "SELECT workflow.get_version()::TEXT", ct).ConfigureAwait(true));
+			Assert.Equal([(number - 1).ToString(CultureInfo.InvariantCulture)], await ReadStringsAsync(database, "SELECT workflow.get_version()::TEXT", ct).ConfigureAwait(true));
 
-			await ApplyNewScriptAsync(database, ct).ConfigureAwait(true);
-			await ApplyNewScriptAsync(database, ct).ConfigureAwait(true);
+			await ApplyScriptAsync(database, number, ct).ConfigureAwait(true);
+			await ApplyScriptAsync(database, number, ct).ConfigureAwait(true);
 
-			Assert.Equal(["2"], await ReadStringsAsync(database, "SELECT workflow.get_version()::TEXT", ct).ConfigureAwait(true));
+			Assert.Equal([number.ToString(CultureInfo.InvariantCulture)], await ReadStringsAsync(database, "SELECT workflow.get_version()::TEXT", ct).ConfigureAwait(true));
+			string[] history = [.. SchemaScripts.List("workflow").Where(script => script.Number <= number).Select(static script => $"{script.Number} {Path.GetFileName(script.Path)}")];
 			Assert.Equal(
-				["1 00001-baseline.pgsql", "2 00002" + SCRIPT_SLUG],
+				history,
 				await ReadStringsAsync(database, "SELECT version || ' ' || script FROM core.schema_versions WHERE schema_name = 'workflow' ORDER BY version", ct).ConfigureAwait(true));
 			Assert.Equal(dataBefore, await ReadStringsAsync(database, DataSql, ct).ConfigureAwait(true));
 			Assert.Equal(grantsBefore, await ReadStringsAsync(database, GrantsSql(role), ct).ConfigureAwait(true));
 			Assert.Equal(routinesBefore, await ReadStringsAsync(database, RoutinesSql, ct).ConfigureAwait(true));
 			Assert.All(routinesBefore, static routine => Assert.EndsWith(" goldbull_owner no-public", routine, StringComparison.Ordinal));
+		}
+	}
+
+	[Theory]
+	[InlineData(3)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task AScript_OverAnOlderVersion_IsRefused_AndChangesNothing(int number)
+	{
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		string role = "upgrade_" + Guid.NewGuid().ToString("N");
+		ScratchDatabase database = await CreatePreviousVersionAsync(role, number - 1, ct).ConfigureAwait(true);
+		await using (database.ConfigureAwait(true))
+		{
+			// The database is one script short of the previous one. Script 2 has no such case: with no schema at all it is refused by
+			// the version contract tests, which need no seeded data.
+			string[] routinesBefore = await ReadStringsAsync(database, RoutinesSql, ct).ConfigureAwait(true);
+
+			PostgresException exception = await Assert.ThrowsAsync<PostgresException>(() => ApplyScriptAsync(database, number, ct)).ConfigureAwait(true);
+
+			Assert.Equal("SV001", exception.SqlState);
+			Assert.Equal(routinesBefore, await ReadStringsAsync(database, RoutinesSql, ct).ConfigureAwait(true));
+			Assert.Equal([(number - 2).ToString(CultureInfo.InvariantCulture)], await ReadStringsAsync(database, "SELECT workflow.get_version()::TEXT", ct).ConfigureAwait(true));
 		}
 	}
 
@@ -73,10 +111,10 @@ public sealed class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixt
 	{
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		string role = "upgrade_" + Guid.NewGuid().ToString("N");
-		ScratchDatabase database = await CreatePreviousVersionAsync(role, ct).ConfigureAwait(true);
+		ScratchDatabase database = await CreatePreviousVersionAsync(role, SignalsNumber, ct).ConfigureAwait(true);
 		await using (database.ConfigureAwait(true))
 		{
-			await ApplyNewScriptAsync(database, ct).ConfigureAwait(true);
+			await ApplyScriptsFromAsync(database, SignalsNumber, ct).ConfigureAwait(true);
 			NpgsqlDataSource app = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(database.DataSource.ConnectionString) { Username = role, Password = PASSWORD }.ConnectionString);
 			await using (app.ConfigureAwait(true))
 			{
@@ -105,7 +143,8 @@ public sealed class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixt
 	{
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		string role = "upgrade_" + Guid.NewGuid().ToString("N");
-		ScratchDatabase database = await CreatePreviousVersionAsync(role, ct).ConfigureAwait(true);
+		int newest = SchemaScripts.List("workflow")[^1].Number;
+		ScratchDatabase database = await CreatePreviousVersionAsync(role, newest, ct).ConfigureAwait(true);
 		await using (database.ConfigureAwait(true))
 		{
 			// A host that only writes (a client or an API process) registers the same store, so it runs the same check.
@@ -113,12 +152,12 @@ public sealed class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixt
 			{
 				WorkflowStoreConfigurationException exception = await Assert.ThrowsAsync<WorkflowStoreConfigurationException>(() => older.StartAsync(ct)).ConfigureAwait(true);
 
-				Assert.Contains("version 1", exception.Message, StringComparison.Ordinal);
-				Assert.Contains("version 2", exception.Message, StringComparison.Ordinal);
+				Assert.Contains($"version {newest - 1}", exception.Message, StringComparison.Ordinal);
+				Assert.Contains($"version {newest}", exception.Message, StringComparison.Ordinal);
 				Assert.False(older.WorkerStarted);
 			}
 
-			await ApplyNewScriptAsync(database, ct).ConfigureAwait(true);
+			await ApplyScriptAsync(database, newest, ct).ConfigureAwait(true);
 
 			using SchemaCheckHost current = new(database.DataSource, static services => Register(services));
 			await current.StartAsync(ct).ConfigureAwait(true);
@@ -136,7 +175,7 @@ public sealed class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixt
 		// never starts a host reaches the older schema unchecked. The two other gaps (an unreachable database, a missing
 		// grant) are the warning cases of SchemaVersionCheckDatabaseTests.
 		CancellationToken ct = TestContext.Current.CancellationToken;
-		ScratchDatabase database = await CreatePreviousVersionAsync("upgrade_" + Guid.NewGuid().ToString("N"), ct).ConfigureAwait(true);
+		ScratchDatabase database = await CreatePreviousVersionAsync("upgrade_" + Guid.NewGuid().ToString("N"), SchemaScripts.List("workflow")[^1].Number, ct).ConfigureAwait(true);
 		await using (database.ConfigureAwait(true))
 		{
 			PostgreSqlWorkflowStore store = new(database.DataSource, Options.Create(new PostgreSqlWorkflowStoreOptions { HubName = HUB, EnableListenNotify = false }), NullLogger<PostgreSqlWorkflowStore>.Instance);
@@ -157,8 +196,15 @@ public sealed class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixt
 		string[] onDisk = [.. _schemas.SelectMany(schema => SchemaScripts.List(schema).Select(script => $"database/postgresql/{schema}/{Path.GetFileName(script.Path)}")).Order(StringComparer.Ordinal)];
 
 		Assert.Equal(onDisk, listed);
-		Assert.Contains(listed, static file => file.EndsWith(SCRIPT_SLUG, StringComparison.Ordinal));
+		Assert.Contains(listed, static file => file.EndsWith(SIGNALS_SLUG, StringComparison.Ordinal));
+		Assert.Contains(listed, static file => file.EndsWith(NAME_FILTERS_SLUG, StringComparison.Ordinal));
 	}
+
+	/// <summary>Gets the scripts that upgrade a database from the one before them, as the number of each.</summary>
+	/// <value>One row per script above the baseline.</value>
+	public static TheoryData<int> UpgradeSteps => new(_steps);
+
+	private static int SignalsNumber => SchemaScripts.List("workflow").Single(static script => script.Path.EndsWith(SIGNALS_SLUG, StringComparison.Ordinal)).Number;
 
 	private static string RoutinesSql => $"SELECT p.proname || ' ' || pg_get_userbyid(p.proowner) || ' ' || CASE WHEN EXISTS (SELECT 1 FROM aclexplode(p.proacl) AS a WHERE a.grantee = 0) THEN 'public' ELSE 'no-public' END FROM pg_proc AS p WHERE p.pronamespace = 'workflow'::REGNAMESPACE AND p.proname IN ({ROUTINES}) ORDER BY 1";
 
@@ -176,10 +222,9 @@ public sealed class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixt
 		=> services.AddPostgreSqlWorkflowStore(static options => options.HubName = HUB);
 
 	/// <summary>Creates a database, applies every script before the new one in order, then seeds data and a role with grants.</summary>
-	private async Task<ScratchDatabase> CreatePreviousVersionAsync(string role, CancellationToken cancellationToken)
+	private async Task<ScratchDatabase> CreatePreviousVersionAsync(string role, int number, CancellationToken cancellationToken)
 	{
 		ScratchDatabase database = await ScratchDatabase.CreateAsync(fixture.ConnectionString, cancellationToken).ConfigureAwait(false);
-		int number = SchemaScripts.List("workflow").Single(static script => script.Path.EndsWith(SCRIPT_SLUG, StringComparison.Ordinal)).Number;
 		foreach ((_, string path) in SchemaScripts.List("core"))
 		{
 			await SchemaScripts.RunAsync(database.DataSource, await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
@@ -215,11 +260,20 @@ public sealed class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixt
 		return database;
 	}
 
-	/// <summary>Runs the new script, found by its slug, as one command.</summary>
-	private static async Task ApplyNewScriptAsync(ScratchDatabase database, CancellationToken cancellationToken)
+	/// <summary>Runs the script with the given number, as one command.</summary>
+	private static async Task ApplyScriptAsync(ScratchDatabase database, int number, CancellationToken cancellationToken)
 	{
-		string path = SchemaScripts.List("workflow").Single(static script => script.Path.EndsWith(SCRIPT_SLUG, StringComparison.Ordinal)).Path;
+		string path = SchemaScripts.List("workflow").Single(script => script.Number == number).Path;
 		await SchemaScripts.RunAsync(database.DataSource, await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>Runs every workflow script from <paramref name="number"/> up, in order.</summary>
+	private static async Task ApplyScriptsFromAsync(ScratchDatabase database, int number, CancellationToken cancellationToken)
+	{
+		foreach ((int scriptNumber, _) in SchemaScripts.List("workflow").Where(script => script.Number >= number))
+		{
+			await ApplyScriptAsync(database, scriptNumber, cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	/// <summary>Claims both seeded step messages the old way, by the three arguments the claim had, and returns their ids.</summary>
