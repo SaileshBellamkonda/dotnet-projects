@@ -9,6 +9,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Compression;
+using System.Reflection;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Doubles;
@@ -501,6 +502,35 @@ public sealed partial class CompressionTests
 			() => decompressor.Decompress(Convert.FromHexString("78200000000100"), new ArrayBufferWriter<byte>(), 100));
 
 		Assert.Equal(SshDisconnectReason.CompressionError, exception.DisconnectReason);
+	}
+
+	// The compressed data of a packet is as secret as the packet, so the buffer that held it is cleared, also when
+	// the data is refused. The buffer is private, so the test reads it directly.
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	[Trait("Case", "TC-COMPRESSION-008")]
+	public void Decompressor_ClearsItsInputAfterEachCall(bool valid)
+	{
+		using ISshCompressor compressor = SshZlibCompression.Zlib.CreateCompressor();
+		using ISshDecompressor decompressor = SshZlibCompression.Zlib.CreateDecompressor();
+		ArrayBufferWriter<byte> compressed = new();
+		compressor.Compress("a secret payload"u8, compressed);
+		ArrayBufferWriter<byte> output = new();
+
+		if (valid)
+		{
+			decompressor.Decompress(compressed.WrittenSpan, output, 100);
+		}
+		else
+		{
+			Assert.Throws<SshException>(() => decompressor.Decompress(compressed.WrittenSpan, output, 1));
+		}
+
+		MemoryStream input = (MemoryStream)decompressor.GetType().GetField("_input", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(decompressor)!;
+
+		Assert.Equal(compressed.WrittenCount, input.Length);
+		Assert.Equal(new byte[compressed.WrittenCount], input.ToArray());
 	}
 
 	// A stream that ends inside the connection carries nothing further.

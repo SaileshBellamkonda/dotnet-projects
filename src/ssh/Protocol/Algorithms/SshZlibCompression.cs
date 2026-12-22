@@ -122,6 +122,11 @@ public sealed class SshZlibCompression : ISshCompressionAlgorithm
 			{
 				throw Refused("The compressed data is corrupt.", exception);
 			}
+			finally
+			{
+				// The compressed data of a packet is as secret as the packet; what the inflater keeps of it cannot be reached.
+				CryptographicOperations.ZeroMemory(_input.GetBuffer().AsSpan(0, (int)_input.Length));
+			}
 
 			// Every payload has a message number, so no output means a cut or finished stream.
 			if (total == 0)
