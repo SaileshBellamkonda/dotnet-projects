@@ -167,6 +167,7 @@ public sealed partial class SshTransport
 		Interlocked.Exchange(ref _sinceExchange, 0);
 		_rekeyWanted = false;
 		StopRekeyTrace(failure: null);
+		_options.KeyExchangeListener?.Invoke(Algorithms!);
 
 		TaskCompletionSource<bool>? finished;
 

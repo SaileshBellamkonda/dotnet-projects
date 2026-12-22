@@ -78,6 +78,13 @@ public abstract class SshTransportOptions
 	/// </value>
 	public ILogger? Logger { get; set; }
 
+	/// <summary>Gets or sets what is told of each key exchange that completed, the first included, to count them.</summary>
+	/// <value>
+	/// <see langword="null"/>, the default, for nothing. It gets the algorithms in effect from then on. It is called while
+	/// the connection is read, so it returns quickly and does not throw.
+	/// </value>
+	public Action<SshNegotiatedAlgorithms>? KeyExchangeListener { get; set; }
+
 	/// <summary>Gets or sets what is told about debug messages of the peer.</summary>
 	/// <value><see langword="null"/> drops them.</value>
 	public Action<SshDebugMessage>? DebugListener { get; set; }
