@@ -26,7 +26,7 @@ internal static partial class SshTransportLog
 	[LocalizedLoggerMessage(18004, LogLevel.Debug, "A new key exchange started.")]
 	public static partial void RekeyStarted(ILogger? logger);
 
-	[LocalizedLoggerMessage(18005, LogLevel.Information, "The peer ended the connection with reason {Reason}: {Description}")]
+	[LocalizedLoggerMessage(18005, LogLevel.Debug, "The peer ended the connection with reason {Reason}: {Description}")]
 	public static partial void PeerDisconnected(ILogger? logger, SshDisconnectReason reason, string description);
 
 	[LocalizedLoggerMessage(18006, LogLevel.Information, "The connection ended with reason {Reason}.")]
