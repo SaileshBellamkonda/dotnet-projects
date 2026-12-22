@@ -232,7 +232,10 @@ internal static class PointerResolver
 		return exists;
 	}
 
-	private static bool TryGetMember(JsonObject members, string name, out JsonNode? value)
+	/// <summary>
+	/// Gets the member of exactly this name; false when there is none or the object cannot be read.
+	/// </summary>
+	internal static bool TryGetMember(JsonObject members, string name, out JsonNode? value)
 		=> TryFindMember(members, name, out bool exists, out value) && exists;
 
 	// "0", or digits that do not start with "0". NumberStyles.None takes neither a sign nor white space.

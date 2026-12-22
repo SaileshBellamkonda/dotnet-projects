@@ -11,5 +11,6 @@
 	<ItemGroup>
 		<None Update="JmesPath\Cases\*.json" CopyToOutputDirectory="PreserveNewest" />
 		<None Update="Logic\Cases\*.json" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="Patch\Cases\*.json" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 </Project>

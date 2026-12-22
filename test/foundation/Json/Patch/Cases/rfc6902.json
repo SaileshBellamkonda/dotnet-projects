@@ -1,0 +1,114 @@
+[
+	{
+		"description": "adding an object member",
+		"source": "RFC 6902 appendix A.1",
+		"document": {"foo":"bar"},
+		"patch": [{"op":"add","path":"/baz","value":"qux"}],
+		"result": {"baz":"qux","foo":"bar"}
+	},
+	{
+		"description": "adding an array element",
+		"source": "RFC 6902 appendix A.2",
+		"document": {"foo":["bar","baz"]},
+		"patch": [{"op":"add","path":"/foo/1","value":"qux"}],
+		"result": {"foo":["bar","qux","baz"]}
+	},
+	{
+		"description": "removing an object member",
+		"source": "RFC 6902 appendix A.3",
+		"document": {"baz":"qux","foo":"bar"},
+		"patch": [{"op":"remove","path":"/baz"}],
+		"result": {"foo":"bar"}
+	},
+	{
+		"description": "removing an array element",
+		"source": "RFC 6902 appendix A.4",
+		"document": {"foo":["bar","qux","baz"]},
+		"patch": [{"op":"remove","path":"/foo/1"}],
+		"result": {"foo":["bar","baz"]}
+	},
+	{
+		"description": "replacing a value",
+		"source": "RFC 6902 appendix A.5",
+		"document": {"baz":"qux","foo":"bar"},
+		"patch": [{"op":"replace","path":"/baz","value":"boo"}],
+		"result": {"baz":"boo","foo":"bar"}
+	},
+	{
+		"description": "moving a value",
+		"source": "RFC 6902 appendix A.6",
+		"document": {"foo":{"bar":"baz","waldo":"fred"},"qux":{"corge":"grault"}},
+		"patch": [{"op":"move","from":"/foo/waldo","path":"/qux/thud"}],
+		"result": {"foo":{"bar":"baz"},"qux":{"corge":"grault","thud":"fred"}}
+	},
+	{
+		"description": "moving an array element",
+		"source": "RFC 6902 appendix A.7",
+		"document": {"foo":["all","grass","cows","eat"]},
+		"patch": [{"op":"move","from":"/foo/1","path":"/foo/3"}],
+		"result": {"foo":["all","cows","eat","grass"]}
+	},
+	{
+		"description": "testing a value, success",
+		"source": "RFC 6902 appendix A.8",
+		"document": {"baz":"qux","foo":["a",2,"c"]},
+		"patch": [{"op":"test","path":"/baz","value":"qux"},{"op":"test","path":"/foo/1","value":2}],
+		"result": {"baz":"qux","foo":["a",2,"c"]}
+	},
+	{
+		"description": "testing a value, error",
+		"source": "RFC 6902 appendix A.9",
+		"document": {"baz":"qux"},
+		"patch": [{"op":"test","path":"/baz","value":"bar"}],
+		"error": 0
+	},
+	{
+		"description": "adding a nested member object",
+		"source": "RFC 6902 appendix A.10",
+		"document": {"foo":"bar"},
+		"patch": [{"op":"add","path":"/child","value":{"grandchild":{}}}],
+		"result": {"foo":"bar","child":{"grandchild":{}}}
+	},
+	{
+		"description": "ignoring unrecognized elements",
+		"source": "RFC 6902 appendix A.11",
+		"document": {"foo":"bar"},
+		"patch": [{"op":"add","path":"/baz","value":"qux","xyz":123}],
+		"result": {"foo":"bar","baz":"qux"}
+	},
+	{
+		"description": "adding to a nonexistent target",
+		"source": "RFC 6902 appendix A.12",
+		"document": {"foo":"bar"},
+		"patch": [{"op":"add","path":"/baz/bat","value":"qux"}],
+		"error": 0
+	},
+	{
+		"description": "invalid patch document with a repeated member",
+		"source": "RFC 6902 appendix A.13",
+		"document": {"foo":"bar"},
+		"patch": [{"op":"add","path":"/baz","value":"qux","op":"remove"}],
+		"error": 0
+	},
+	{
+		"description": "~ escape ordering",
+		"source": "RFC 6902 appendix A.14",
+		"document": {"/":9,"~1":10},
+		"patch": [{"op":"test","path":"/~01","value":10}],
+		"result": {"/":9,"~1":10}
+	},
+	{
+		"description": "comparing strings and numbers",
+		"source": "RFC 6902 appendix A.15",
+		"document": {"/":9,"~1":10},
+		"patch": [{"op":"test","path":"/~01","value":"10"}],
+		"error": 0
+	},
+	{
+		"description": "adding an array value",
+		"source": "RFC 6902 appendix A.16",
+		"document": {"foo":["bar"]},
+		"patch": [{"op":"add","path":"/foo/-","value":["abc","def"]}],
+		"result": {"foo":["bar",["abc","def"]]}
+	}
+]
