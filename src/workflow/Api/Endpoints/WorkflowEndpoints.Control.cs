@@ -55,6 +55,16 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.Problem("The caller may not start workflows of this name.", statusCode: StatusCodes.Status403Forbidden);
 			}
 
+			// An explicit id of the shape an entity has addresses that entity, so the entity name is judged too: otherwise a start
+			// of an allowed name could occupy the address of a hidden entity, or learn from a taken id that it exists. The answer is
+			// the one a disallowed name gets, before anything is read or created.
+			if (patterns is not null
+				&& !string.IsNullOrWhiteSpace(request.InstanceId)
+				&& !WorkflowNamePatterns.IsExecutionAllowed(patterns, request.Name, request.InstanceId))
+			{
+				return TypedResults.Problem("The caller may not start workflows of this name.", statusCode: StatusCodes.Status403Forbidden);
+			}
+
 			if (request.ReuseIfStatus is not null && string.IsNullOrWhiteSpace(request.InstanceId))
 			{
 				return TypedResults.Problem("ReuseIfStatus requires an explicit InstanceId.", statusCode: StatusCodes.Status400BadRequest);

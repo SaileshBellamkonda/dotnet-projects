@@ -154,6 +154,75 @@ public sealed partial class WorkflowNameStartTests
 		Assert.Equal(0, store.StateReads);
 	}
 
+	[Theory]
+	[InlineData("@Payroll@k")]
+	[InlineData("@@k")]
+	[InlineData("@Payroll@Orders@k")]
+	public async Task RestrictedCaller_EntityShapedIdOfAHiddenEntity_Is403_AndNothingIsCalled(string instanceId)
+	{
+		FakeWorkflowStore store = new() { Snapshot = Existing("Payroll") };
+		FakeWorkflowClient client = new();
+		using WorkflowNameTestHost host = new(store, new FakeWorkflowNameAuthorizer("Orders*"), client: client);
+
+		using HttpResponseMessage response = await StartAsync(host, Body("Orders", instanceId)).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+		Assert.Empty(client.Calls);
+		Assert.Equal(0, store.StateReads);
+	}
+
+	[Fact]
+	public async Task RestrictedCaller_EntityShapedIdOfAnAllowedEntity_IsStarted()
+	{
+		FakeWorkflowClient client = new();
+		using WorkflowNameTestHost host = new(new FakeWorkflowStore(), new FakeWorkflowNameAuthorizer("Orders*"), client: client);
+
+		using HttpResponseMessage response = await StartAsync(host, Body("Orders", "@Orders@k")).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+		Assert.Equal("@Orders@k", client.LastStart!.Value.InstanceId);
+	}
+
+	[Fact]
+	public async Task RestrictedCaller_PlainExplicitId_IsStartedAsBefore()
+	{
+		FakeWorkflowClient client = new();
+		using WorkflowNameTestHost host = new(new FakeWorkflowStore(), new FakeWorkflowNameAuthorizer("Orders*"), client: client);
+
+		using HttpResponseMessage response = await StartAsync(host, Body("Orders", "plain-1")).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+		Assert.Equal("plain-1", client.LastStart!.Value.InstanceId);
+	}
+
+	[Fact]
+	public async Task RestrictedCaller_EntityShapedIdOfAHiddenEntity_AnswersAsAnyOtherDisallowedName()
+	{
+		FakeWorkflowClient hiddenClient = new() { StartFailure = new WorkflowInstanceAlreadyExistsException("taken") };
+		FakeWorkflowClient otherClient = new();
+		using WorkflowNameTestHost hiddenHost = new(new FakeWorkflowStore(), new FakeWorkflowNameAuthorizer("Orders*"), client: hiddenClient);
+		using WorkflowNameTestHost otherHost = new(new FakeWorkflowStore(), new FakeWorkflowNameAuthorizer("Orders*"), client: otherClient);
+
+		// An id that is taken by a hidden entity and one that is free answer alike, so the start cannot probe for the entity.
+		using HttpResponseMessage taken = await StartAsync(hiddenHost, Body("Orders", "@Payroll@k")).ConfigureAwait(true);
+		using HttpResponseMessage free = await StartAsync(otherHost, Body("Orders", "@Secret@k")).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.Forbidden, taken.StatusCode);
+		await AssertSameAnswerAsync(taken, free).ConfigureAwait(true);
+	}
+
+	[Fact]
+	public async Task UnrestrictedCaller_EntityShapedId_IsStartedAsBefore()
+	{
+		FakeWorkflowClient client = new();
+		using WorkflowNameTestHost host = new(new FakeWorkflowStore(), new FakeWorkflowNameAuthorizer("*"), client: client);
+
+		using HttpResponseMessage response = await StartAsync(host, Body("Orders", "@Payroll@k")).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+		Assert.Equal("@Payroll@k", client.LastStart!.Value.InstanceId);
+	}
+
 	private static async Task AssertSameAnswerAsync(HttpResponseMessage expected, HttpResponseMessage actual)
 	{
 		Assert.Equal(expected.StatusCode, actual.StatusCode);
