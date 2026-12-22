@@ -152,6 +152,41 @@ Task HTTP activities, which parse the `PathExpression` of every request, benefit
 - The limit counts entries, not memory. With the default limits the cache can hold 256 texts of 8,192 characters each, plus
   their syntax trees. Lower either limit when expressions come from a source you do not trust and memory is tight.
 
+### 1.9 Checking and analyzing an expression
+
+`TryParse` is the validation of an expression: a syntax error, an unknown function, a wrong number of arguments and a broken
+limit are all found when the text is parsed, and nothing has to be evaluated. A workflow designer, for example, can check an
+expression when a definition is saved:
+
+```csharp
+using GoldBull.Json.JmesPath;
+
+string Check(IJmesPathEngine engine, string pathExpression)
+{
+    if (!engine.TryParse(pathExpression, out JmesPathExpression? expression, out JmesPathException? error))
+    {
+        return $"Rejected ({error.ErrorType}): {error.Message}";
+    }
+
+    return $"Accepted, uses: {string.Join(", ", expression.Analysis.Functions)}";
+}
+```
+
+`Analysis` describes a parsed expression without running it. It is computed when first read and then kept.
+
+| Member | Holds |
+|---|---|
+| `Functions` | the functions the expression calls, built-in and custom, each once, in ordinal order |
+| `IsConstant` | whether no part of the expression reads the document |
+| `NodeCount` | the number of nodes of the parsed expression: its size, not the work of evaluating it |
+
+`IsConstant` is about reading, not about the result, so it is conservative: `false` does not mean that the result has to
+vary. `` `[1,2]`[0] `` and `length('abc')` are constant. ``a | `1` `` and
+``let $x = a in `1` `` are not, although their result is always `1`, because a part of them reads `a`. A call of a custom
+function is never constant, whatever its arguments, because what the function reads is not known. A constant expression gives
+the same result for every document, and that result can be an error. Evaluation can still fail on a document that the
+limits or the JSON model refuse, such as one nested too deeply.
+
 ## 2. JSON Logic
 
 ### 2.1 Applying a rule
