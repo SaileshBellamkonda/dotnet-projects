@@ -3,13 +3,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Ssh.Server.Handlers;
 using GoldBull.Ssh.Server.Policy;
 
 namespace GoldBull.Ssh.Server.Features;
 
 /// <summary>
-/// The verbs of path policy, approval, key use and the terminal handler.
+/// The verbs of path policy, approval and key use.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -77,12 +76,4 @@ public static class SshServerPolicyBuilderExtensions
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
 	public static ISshServerBuilder UseKeyUseRecorder(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshKeyUseRecorder> factory) => throw new NotImplementedException();
-
-	/// <summary>Installs the built-in terminal handler for shells and commands.</summary>
-	/// <param name="builder">The builder.</param>
-	/// <param name="owner">The package that installs it.</param>
-	/// <param name="configure">Changes its settings, or <see langword="null"/> to keep the defaults.</param>
-	/// <returns><paramref name="builder"/>.</returns>
-	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshServerBuilder UseTerminalHandler(this ISshServerBuilder builder, string owner, Action<SshTerminalOptions>? configure = null) => throw new NotImplementedException();
 }
