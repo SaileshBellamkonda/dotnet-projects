@@ -6,6 +6,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
@@ -95,6 +96,25 @@ public sealed class WebSocketCarrierTests : IDisposable
 		await carrier.Stream.ReadExactlyAsync(data, Token);
 		Assert.Equal("last"u8.ToArray(), data);
 		Assert.Equal(0, await carrier.Stream.ReadAsync(data, Token));
+	}
+
+	// A callback could accept any certificate, so an endpoint with an untrusted one would be served.
+	[Fact]
+	[Trait("Case", "TC-CARRIER-010")]
+	public async Task ValidationCallbackOnTheSocket_IsRefusedBeforeAnythingIsSent()
+	{
+		using TcpListener listener = new(IPAddress.Loopback, 0);
+		listener.Start();
+		SshWebSocketCarrierConnector connector = new(new SshWebSocketClientOptions
+		{
+			Address = new Uri(string.Create(CultureInfo.InvariantCulture, $"wss://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/ssh/")),
+			Configure = static socket => socket.RemoteCertificateValidationCallback = static (_, _, _, errors) => errors != SslPolicyErrors.RemoteCertificateNotAvailable,
+		});
+
+		await Assert.ThrowsAsync<InvalidOperationException>(
+			async () => await connector.ConnectAsync(new DnsEndPoint(PeerSshServer.HOST, 22), Token));
+
+		Assert.False(listener.Pending());
 	}
 
 	public void Dispose() => _timeout.Dispose();

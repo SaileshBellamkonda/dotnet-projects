@@ -36,5 +36,9 @@ public sealed class SshWebSocketCarrierConnector : ISshCarrierConnector
 	public SshWebSocketCarrierConnector(SshWebSocketClientOptions options) => throw new NotImplementedException();
 
 	/// <inheritdoc/>
+	/// <exception cref="InvalidOperationException">
+	/// Thrown, before anything is sent, when <see cref="SshWebSocketClientOptions.Configure"/> set a certificate
+	/// validation callback.
+	/// </exception>
 	public ValueTask<ISshCarrier> ConnectAsync(EndPoint target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
 }

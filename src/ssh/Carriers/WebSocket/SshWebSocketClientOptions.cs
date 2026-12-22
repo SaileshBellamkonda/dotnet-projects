@@ -21,7 +21,10 @@ public sealed class SshWebSocketClientOptions
 	/// <value>A <c>wss</c> or <c>ws</c> URL.</value>
 	public required Uri Address { get; init; }
 
-	/// <summary>Gets or sets what changes the socket before it connects, such as headers, a proxy or certificates.</summary>
-	/// <value><see langword="null"/> keeps the defaults.</value>
+	/// <summary>Gets or sets what changes the socket before it connects, such as headers, a proxy or client certificates.</summary>
+	/// <value>
+	/// <see langword="null"/> keeps the defaults. The certificate of the endpoint is always validated by .NET: a
+	/// connect is refused when this sets <see cref="ClientWebSocketOptions.RemoteCertificateValidationCallback"/>.
+	/// </value>
 	public Action<ClientWebSocketOptions>? Configure { get; set; }
 }
