@@ -64,7 +64,7 @@ public static class SshFeatureSeams
 	/// <summary>Protocol extensions, keyed by name.</summary>
 	public const string EXTENSION = "extension";
 
-	/// <summary>Authentication methods, keyed.</summary>
+	/// <summary>Authentication methods of the client, keyed; the server's have a seam of their own.</summary>
 	public const string AUTHENTICATION_METHOD = "authentication-method";
 
 	/// <summary>Audit sinks, any number.</summary>

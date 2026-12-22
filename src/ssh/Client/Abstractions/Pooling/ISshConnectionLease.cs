@@ -1,0 +1,24 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Ssh.Client.Pooling;
+
+/// <summary>
+/// A connection that is lent from a pool.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Disposing the lease gives the connection back. The holder does not dispose or disconnect the connection.
+/// </para>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
+public interface ISshConnectionLease : IAsyncDisposable
+{
+	/// <summary>Gets the connection.</summary>
+	/// <value>Not used after the lease is disposed.</value>
+	ISshConnection Connection { get; }
+}

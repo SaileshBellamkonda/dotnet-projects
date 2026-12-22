@@ -12,6 +12,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Client` | the client | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
 | `Ssh.Server.Abstractions` | server contracts and models | `Ssh.Abstractions` |
 | `Ssh.Server` | the server | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
+| `Ssh.Sftp.Abstractions` | SFTP contracts and models, all experimental | `Ssh.Abstractions` |
 
 `test/ssh/` holds a test project for `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client` and `Ssh.Server` and the shared
 test library `Ssh.TestKit`. `Ssh.Protocol` also references the `Microsoft.Extensions` dependency injection and options

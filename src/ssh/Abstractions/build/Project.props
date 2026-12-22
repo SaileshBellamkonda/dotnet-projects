@@ -9,6 +9,7 @@
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
 		<Using Include="GoldBull.Ssh.Algorithms" />
 		<Using Include="GoldBull.Ssh.Audit" />
+		<Using Include="GoldBull.Ssh.Authentication" />
 		<Using Include="GoldBull.Ssh.Carriers" />
 		<Using Include="GoldBull.Ssh.Channels" />
 		<Using Include="GoldBull.Ssh.Features" />

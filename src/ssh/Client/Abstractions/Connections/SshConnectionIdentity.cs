@@ -1,0 +1,45 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Client.Authentication;
+
+namespace GoldBull.Ssh.Client.Connections;
+
+/// <summary>
+/// Which server a connection goes to, as whom and on what terms. It is what a caller connects with and what pooled
+/// connections are told apart by.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Two identities are equal when the host names and user names are equal character by character, the ports are equal and
+/// the <see cref="Credentials"/> and <see cref="HostTrust"/> are the same instances. A connection is shared only between
+/// equal identities. Names that resolve to one address are not merged.
+/// </para>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
+public sealed record SshConnectionIdentity
+{
+	/// <summary>Gets the name or address of the server.</summary>
+	/// <value>It is also the name the host key is checked for.</value>
+	public required string HostName { get; init; }
+
+	/// <summary>Gets the port of the server.</summary>
+	/// <value>22 by default.</value>
+	public int Port { get; init; } = 22;
+
+	/// <summary>Gets the user that authenticates.</summary>
+	/// <value>The user name.</value>
+	public required string UserName { get; init; }
+
+	/// <summary>Gets the credentials.</summary>
+	/// <value><see langword="null"/> to use the authentication methods registered with the client.</value>
+	public SshCredentialSet? Credentials { get; init; }
+
+	/// <summary>Gets how the host key is judged.</summary>
+	/// <value><see langword="null"/> to use what is registered with the client.</value>
+	public SshHostTrust? HostTrust { get; init; }
+}
