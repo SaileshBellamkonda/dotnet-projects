@@ -160,11 +160,17 @@ public sealed class JsonPatch
 	/// <exception cref="JsonPatchException">Thrown when a limit is exceeded.</exception>
 	/// <exception cref="ArgumentOutOfRangeException">Thrown when a limit of <paramref name="options"/> is below one.</exception>
 	public static JsonPatch CreateDiff(JsonNode? source, JsonNode? target, JsonPatchOptions? options = null)
-		=> throw new NotImplementedException();
+		=> new(PatchDiffer.Diff(source, target, JsonPatchOptions.Checked(options)));
 
 	/// <summary>
 	/// Applies the operations to a copy of a document.
 	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// Member names are compared code point by code point. On a <see cref="JsonObject"/> with case-insensitive names,
+	/// adding, copying or moving to a name that differs only in case from a member fails, because the object cannot hold both.
+	/// </para>
+	/// </remarks>
 	/// <param name="document">The document, or <see langword="null"/> for the JSON value <c>null</c>. It is not changed.</param>
 	/// <param name="options">The limits, or <see langword="null"/> for the defaults.</param>
 	/// <returns>The changed copy, or <see langword="null"/> for the JSON value <c>null</c>.</returns>
