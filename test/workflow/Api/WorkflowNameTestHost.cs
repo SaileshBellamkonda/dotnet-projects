@@ -111,11 +111,12 @@ internal sealed class WorkflowNameTestHost : IDisposable
 	private readonly WorkflowApiFactory _factory;
 	private readonly WebApplicationFactory<Program> _host;
 	private readonly SecurityKey _signingKey;
+	private readonly List<HttpClient> _streamClients = [];
 
 	/// <summary>Initializes a new instance of the <see cref="WorkflowNameTestHost"/> class.</summary>
 	/// <param name="store">The store resolved for the <c>default</c> hub.</param>
 	/// <param name="authorizer">The authorizer to register, or <see langword="null"/> to register none.</param>
-	public WorkflowNameTestHost(FakeWorkflowStore store, FakeWorkflowNameAuthorizer? authorizer)
+	public WorkflowNameTestHost(IWorkflowStore store, FakeWorkflowNameAuthorizer? authorizer)
 	{
 		_signingKey = JwtTestTokenFactory.CreateSigningKey();
 		_factory = new WorkflowApiFactory(WorkflowApiFactory.SecuredSettings());
@@ -155,9 +156,28 @@ internal sealed class WorkflowNameTestHost : IDisposable
 		return await client.GetAsync(new Uri($"/v1/api/{route}", UriKind.Relative), TestContext.Current.CancellationToken).ConfigureAwait(false);
 	}
 
+	/// <summary>Opens the events stream of a route of the <c>default</c> hub as a caller holding one scope.</summary>
+	/// <param name="route">The route, relative to the API prefix.</param>
+	/// <param name="scope">The scope of the token.</param>
+	/// <returns>The open stream, which is let go with this host.</returns>
+	public async Task<EventStream> OpenStreamAsync(string route, string scope)
+	{
+		string token = JwtTestTokenFactory.CreateToken(_signingKey, ISSUER, AUDIENCE, [scope]);
+		HttpClient client = _host.CreateClient();
+		_streamClients.Add(client);
+		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+		return await EventStream.OpenAsync(client, $"/v1/api/{route}").ConfigureAwait(false);
+	}
+
 	/// <inheritdoc/>
 	public void Dispose()
 	{
+		foreach (HttpClient client in _streamClients)
+		{
+			client.Dispose();
+		}
+
 		_host.Dispose();
 		_factory.Dispose();
 	}
