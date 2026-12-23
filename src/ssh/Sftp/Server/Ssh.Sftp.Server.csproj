@@ -3,6 +3,7 @@
 	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<UseLogging>true</UseLogging>
 	</PropertyGroup>
 
 	<!-- SFTP is specified by Internet-Drafts only, so the whole assembly is experimental. -->
@@ -11,6 +12,12 @@
 			<_Parameter1>GBSSH001</_Parameter1>
 			<UrlFormat>https://saileshbellamkonda.github.io/dotnet-projects/ssh/sftp.html</UrlFormat>
 		</AssemblyAttribute>
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Options" />
 	</ItemGroup>
 
 	<ItemGroup>
