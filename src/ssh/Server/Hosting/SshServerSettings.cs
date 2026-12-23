@@ -49,6 +49,9 @@ internal sealed class SshServerSettings
 
 	public required ILogger Logger { get; init; }
 
+	/// <summary>Gets what records the sessions, or <see langword="null"/> when nothing does.</summary>
+	public ISshSessionRecorder? Recorder { get; init; }
+
 	/// <summary>Gets what redacts the classified values of a log record.</summary>
 	public required IRedactorProvider Redactors { get; init; }
 
@@ -144,6 +147,7 @@ internal sealed class SshServerSettings
 			Logger = logger,
 			Redactors = provider.GetService<IRedactorProvider>() ?? RedactorProvider.Default,
 			Audit = provider.GetSshAuditRecorder(name),
+			Recorder = Serving<ISshSessionRecorder>(provider, name).LastOrDefault(),
 			HostKeys = [.. setup.Items<ISshSigner>(provider, name, SshServerHandlerFeatureSeams.HOST_KEY).Select(static item => item.Item)],
 			HostKeyProviders = [.. setup.Items<ISshHostKeyProvider>(provider, name, SshServerHandlerFeatureSeams.HOST_KEY).Select(static item => item.Item)],
 			Listener = setup.Selected<ISshServerListenerFactory>(provider, name, SshServerHandlerFeatureSeams.LISTENER)

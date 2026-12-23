@@ -19,6 +19,7 @@ internal sealed partial class SshServerSessionRun
 	private readonly TaskCompletionSource _decided = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private readonly SshServerConnection _server;
 	private ISshSessionProgram? _program;
+	private SshServerRecording? _recording;
 	private bool _over;
 
 	public SshServerSessionRun(SshServerConnection server)
@@ -35,11 +36,13 @@ internal sealed partial class SshServerSessionRun
 	{
 		_ = await Task.WhenAny(_decided.Task, channel.Closed).ConfigureAwait(false);
 		ISshSessionProgram? program;
+		SshServerRecording? recording;
 
 		lock (_gate)
 		{
 			_over = true;
 			program = _program;
+			recording = _recording;
 		}
 
 		if (program is null)
@@ -55,17 +58,23 @@ internal sealed partial class SshServerSessionRun
 
 		try
 		{
-			await ReportEndAsync(channel, program, cancellationToken).ConfigureAwait(false);
+			await ReportEndAsync(channel, program, recording, cancellationToken).ConfigureAwait(false);
 			await channel.DisposeAsync().ConfigureAwait(false);
 		}
 		finally
 		{
 			await EndAsync(program).ConfigureAwait(false);
+
+			// After the program, so that what it put out while it ended is in the recording.
+			if (recording is not null)
+			{
+				await recording.DisposeAsync().ConfigureAwait(false);
+			}
 		}
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A program's failure closes its channel only.")]
-	private async Task ReportEndAsync(ISshChannel channel, ISshSessionProgram program, CancellationToken cancellationToken)
+	private async Task ReportEndAsync(ISshChannel channel, ISshSessionProgram program, SshServerRecording? recording, CancellationToken cancellationToken)
 	{
 		try
 		{
@@ -76,7 +85,15 @@ internal sealed partial class SshServerSessionRun
 				return;
 			}
 
-			SshRequest exit = SshSessionRequests.Exit(await completion.ConfigureAwait(false));
+			SshSessionExit ended = await completion.ConfigureAwait(false);
+
+			// The recording is complete before the client learns that the program ended.
+			if (recording is not null)
+			{
+				await recording.CompleteAsync(ended).ConfigureAwait(false);
+			}
+
+			SshRequest exit = SshSessionRequests.Exit(ended);
 			_ = await channel.SendRequestAsync(exit, cancellationToken).ConfigureAwait(false);
 			await channel.CompleteWritesAsync(cancellationToken).ConfigureAwait(false);
 		}

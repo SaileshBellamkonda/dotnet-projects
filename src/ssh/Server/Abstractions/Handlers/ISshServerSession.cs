@@ -42,4 +42,14 @@ public interface ISshServerSession
 	/// client's variable of the same name.
 	/// </value>
 	IReadOnlyDictionary<string, string> Environment { get; }
+
+	/// <summary>Takes how the program tells whether its terminal echoes what is typed.</summary>
+	/// <remarks>
+	/// While it says that echo is off, what the program reads is left out of a session recording, unless the recorder is
+	/// set to keep it. A program that turns echo off, for a password, calls this once before it reads its first input.
+	/// For a program that does not, echo counts as on. Nothing happens in a session that is not recorded.
+	/// </remarks>
+	/// <param name="echoes">Returns whether the terminal echoes now. It is called while input is read and returns at once.</param>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="echoes"/> is <see langword="null"/>.</exception>
+	void ReportEcho(Func<bool> echoes);
 }

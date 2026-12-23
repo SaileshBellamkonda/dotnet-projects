@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
 using GoldBull.Ssh.Server.Authorization;
@@ -69,12 +70,12 @@ internal sealed partial class SshServerSessionRun
 	private async ValueTask<bool> RunAsync(ISshChannel channel, ISshCommandHandler commands, string command, CancellationToken cancellationToken) =>
 		await _server.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, target: command, cancellationToken: cancellationToken)
 			.ConfigureAwait(false)
-		&& await StartAsync(channel, (session, token) => commands.StartAsync(session, command, token), cancellationToken).ConfigureAwait(false);
+		&& await StartAsync(channel, command, (session, token) => commands.StartAsync(session, command, token), cancellationToken).ConfigureAwait(false);
 
 	private async ValueTask<bool> ShellAsync(ISshChannel channel, ISshShellHandler shell, CancellationToken cancellationToken) =>
 		await _server.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, SshSessionRequestNames.SHELL, cancellationToken: cancellationToken)
 			.ConfigureAwait(false)
-		&& await StartAsync(channel, shell.StartAsync, cancellationToken).ConfigureAwait(false);
+		&& await StartAsync(channel, command: null, shell.StartAsync, cancellationToken).ConfigureAwait(false);
 
 	// The policies are asked about what runs, besides what was asked.
 	private async ValueTask<bool> ForceAsync(ISshChannel channel, ISshCommandHandler commands, string command, CancellationToken cancellationToken)
@@ -90,21 +91,93 @@ internal sealed partial class SshServerSessionRun
 
 		return await _server.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, "forced", command, cancellationToken)
 				.ConfigureAwait(false)
-			&& await StartAsync(channel, (session, token) => commands.StartAsync(session, command, token), cancellationToken).ConfigureAwait(false);
+			&& await StartAsync(channel, command, (session, token) => commands.StartAsync(session, command, token), cancellationToken).ConfigureAwait(false);
 	}
 
 	private async ValueTask<bool> StartAsync(
 		ISshChannel channel,
+		string? command,
 		Func<ISshServerSession, CancellationToken, ValueTask<ISshSessionProgram>> start,
 		CancellationToken cancellationToken)
 	{
-		ServerSession session;
+		SshTerminalRequest? terminal;
+		Dictionary<string, string> variables;
 
 		lock (_gate)
 		{
-			session = new ServerSession(_server.User, channel, _terminal, new Dictionary<string, string>(_variables, StringComparer.Ordinal));
+			terminal = _terminal;
+			variables = new Dictionary<string, string>(_variables, StringComparer.Ordinal);
 		}
 
+		(bool allowed, SshServerRecording? recording) = await RecordedAsync(channel, command, terminal, cancellationToken).ConfigureAwait(false);
+
+		if (!allowed)
+		{
+			return false;
+		}
+
+		bool kept = false;
+
+		try
+		{
+			ServerSession session = new(_server.User, recording?.Channel ?? channel, terminal, variables, recording);
+			kept = await RunProgramAsync(session, start, recording, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			if (!kept && recording is not null)
+			{
+				await recording.DisposeAsync().ConfigureAwait(false);
+			}
+		}
+
+		return kept;
+	}
+
+	// A session that is to be recorded and cannot be is refused.
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A recorder is a plug-in; one that fails asks for a refusal.")]
+	private async ValueTask<(bool Allowed, SshServerRecording? Recording)> RecordedAsync(
+		ISshChannel channel,
+		string? command,
+		SshTerminalRequest? terminal,
+		CancellationToken cancellationToken)
+	{
+		if (_server.Settings.Recorder is not { } recorder)
+		{
+			return (true, null);
+		}
+
+		SshRecordingContext context = new()
+		{
+			ConnectionId = _server.Id,
+			UserName = _server.UserName,
+			RemoteEndPoint = _server.RemoteEndPoint,
+			Command = command,
+			TerminalType = terminal?.Type,
+			Columns = terminal?.Size.Columns ?? 0,
+			Rows = terminal?.Size.Rows ?? 0,
+		};
+
+		try
+		{
+			ISshSessionRecording? recording = await recorder.StartAsync(context, cancellationToken).ConfigureAwait(false);
+
+			return (true, recording is null ? null : new SshServerRecording(recording, channel, _server.Settings.Logger));
+		}
+		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			SshServerLog.PluginFailed(_server.Settings.Logger, "session recorder", SshServerTelemetry.ErrorType(exception));
+
+			return (false, null);
+		}
+	}
+
+	private async ValueTask<bool> RunProgramAsync(
+		ServerSession session,
+		Func<ISshServerSession, CancellationToken, ValueTask<ISshSessionProgram>> start,
+		SshServerRecording? recording,
+		CancellationToken cancellationToken)
+	{
 		// What the server itself sets wins over what the client asked for.
 		foreach (ISshSessionEnvironmentSource source in _server.Settings.EnvironmentSources)
 		{
@@ -124,6 +197,7 @@ internal sealed partial class SshServerSessionRun
 			if (kept)
 			{
 				_program = program;
+				_recording = recording;
 			}
 		}
 
@@ -187,6 +261,7 @@ internal sealed partial class SshServerSessionRun
 	{
 		SshTerminalSize size = Clamp(SshSessionRequests.ParseWindowChange(request));
 		ISshSessionProgram? program;
+		SshServerRecording? recording;
 
 		lock (_gate)
 		{
@@ -196,6 +271,7 @@ internal sealed partial class SshServerSessionRun
 			}
 
 			program = _program;
+			recording = _recording;
 
 			if (program is null)
 			{
@@ -203,6 +279,11 @@ internal sealed partial class SshServerSessionRun
 
 				return true;
 			}
+		}
+
+		if (recording is not null)
+		{
+			await recording.ResizeAsync(size, cancellationToken).ConfigureAwait(false);
 		}
 
 		await program.ResizeAsync(size, cancellationToken).ConfigureAwait(false);
@@ -297,7 +378,8 @@ internal sealed partial class SshServerSessionRun
 		SshAuthenticatedUser user,
 		ISshChannel channel,
 		SshTerminalRequest? terminal,
-		Dictionary<string, string> variables) : ISshServerSession
+		Dictionary<string, string> variables,
+		SshServerRecording? recording) : ISshServerSession
 	{
 		public SshAuthenticatedUser User => user;
 
@@ -308,5 +390,11 @@ internal sealed partial class SshServerSessionRun
 		public Dictionary<string, string> Variables => variables;
 
 		public IReadOnlyDictionary<string, string> Environment => variables;
+
+		public void ReportEcho(Func<bool> echoes)
+		{
+			ArgumentNullException.ThrowIfNull(echoes);
+			recording?.ReportEcho(echoes);
+		}
 	}
 }
