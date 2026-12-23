@@ -207,7 +207,6 @@ public sealed partial class FileSystemBackendTests
 	}
 
 	[Fact]
-	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-SFTP6-045")]
 	public async Task OverlappingLock_IsRefused()
 	{

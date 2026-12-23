@@ -64,6 +64,12 @@ internal interface ISshSftpDisk : IDisposable
 	/// <summary>Gets the attributes of an open file.</summary>
 	SshSftpAttributes Describe(SafeFileHandle file);
 
+	/// <summary>Gets where an open file is, the same for every name and handle of it.</summary>
+	(ulong Volume, ulong File) Identify(SafeFileHandle file);
+
+	/// <summary>Gets the attributes the disk can set, as the flags of an <c>ATTRS</c> of version 6.</summary>
+	uint SettableAttributes { get; }
+
 	/// <summary>Sets attributes of an open file.</summary>
 	void Change(SafeFileHandle file, SshSftpAttributes attributes);
 

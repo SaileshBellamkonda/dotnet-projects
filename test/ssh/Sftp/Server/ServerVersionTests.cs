@@ -15,8 +15,7 @@ namespace GoldBull.Ssh.Sftp.Server.Tests;
 /// Whether the subsystem starts, which version both sides use and what <c>VERSION</c> announces.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class ServerVersionTests : IDisposable
+public sealed partial class ServerVersionTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 

@@ -14,6 +14,8 @@ internal sealed partial class SshSftpServerSession
 {
 	private const int MOST_COMPOSED_PATHS = 64;
 	private const byte NO_CHECK = 1;
+	private const byte STAT_IF = 2;
+	private const byte STAT_ALWAYS = 3;
 
 	private async ValueTask<string> ResolveForAsync(string path, bool followFinalLink, SshPathOperation operation, CancellationToken cancellationToken)
 	{
@@ -82,12 +84,6 @@ internal sealed partial class SshSftpServerSession
 
 	private async ValueTask<SshSftpMessage> RealPathAsync(SshSftpPathMessage message, CancellationToken cancellationToken)
 	{
-		// The checks a REALPATH of version 6 can ask for are not served yet.
-		if (message.RealPathControl > 1)
-		{
-			throw Invalid(SshSftpStatusCode.OperationUnsupported);
-		}
-
 		if (message.ComposePaths.Count > MOST_COMPOSED_PATHS)
 		{
 			throw Invalid(SshSftpStatusCode.InvalidParameter);
@@ -101,13 +97,43 @@ internal sealed partial class SshSftpServerSession
 			asked = access.Absolute(further.StartsWith('/') || asked.Length == 0 ? further : $"{asked.TrimEnd('/')}/{further}");
 		}
 
-		// With "no check" the file system is not looked at, so no link is resolved and the policies have nothing to say.
-		// A ".." stays, since only the file system knows where it leads after a link (draft 13 section 8.9).
-		string path = message.RealPathControl == NO_CHECK
-			? Tidy(access.Absolute(asked))
-			: await ResolveForAsync(asked, followFinalLink: true, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
+		// Version 6 reads a request that does not say what to check as one for no check (draft 13 section 8.9).
+		byte check = message.RealPathControl == 0 && _version >= 6 ? NO_CHECK : message.RealPathControl;
+		SshSftpEntry entry = check switch
+		{
+			NO_CHECK => Composed(asked, new SshSftpAttributes()),
+			STAT_IF => await DescribedIfThereAsync(asked, cancellationToken).ConfigureAwait(false),
+			STAT_ALWAYS => await DescribedAsync(asked, cancellationToken).ConfigureAwait(false),
+			_ => new SshSftpEntry(
+				await ResolveForAsync(asked, followFinalLink: true, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false),
+				new SshSftpAttributes()),
+		};
 
-		return new SshSftpNameMessage(message.RequestId, [new SshSftpEntry(path, new SshSftpAttributes())], EndOfList: false);
+		return new SshSftpNameMessage(message.RequestId, [entry], EndOfList: false);
+	}
+
+	// With "no check" the file system is not looked at, so no link is resolved and the policies have nothing to say.
+	// A ".." stays, since only the file system knows where it leads after a link.
+	private SshSftpEntry Composed(string asked, SshSftpAttributes attributes) => new(Tidy(access.Absolute(asked)), attributes);
+
+	private async ValueTask<SshSftpEntry> DescribedAsync(string asked, CancellationToken cancellationToken)
+	{
+		string path = await ResolveForAsync(asked, followFinalLink: true, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
+
+		return new SshSftpEntry(path, await files.GetAttributesAsync(path, cancellationToken).ConfigureAwait(false));
+	}
+
+	// What is missing, hidden or denied does not fail the request, and nothing about it is told.
+	private async ValueTask<SshSftpEntry> DescribedIfThereAsync(string asked, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await DescribedAsync(asked, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is SshSftpException or UnauthorizedAccessException or IOException)
+		{
+			return Composed(asked, new SshSftpAttributes { Type = SshSftpFileType.Unknown });
+		}
 	}
 
 	// The path without what never changes where it leads: empty parts and ".".

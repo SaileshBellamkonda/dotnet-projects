@@ -10,8 +10,8 @@ using GoldBull.Ssh.Server.Policy;
 
 namespace GoldBull.Ssh.Sftp.Server;
 
-// Specification: draft-ietf-secsh-filexfer-02 sections 6.3, 6.4, 6.7, 6.8 and 6.9; draft-ietf-secsh-filexfer-13
-// sections 8.1, 8.2 and 9.
+// Specification: draft-ietf-secsh-filexfer-02 sections 6.3, 6.4, 6.7, 6.8 and 6.9; draft-ietf-secsh-filexfer-04
+// section 6.3 (text); draft-ietf-secsh-filexfer-13 sections 8.1, 8.2, 8.8 (locks) and 9.
 internal sealed partial class SshSftpServerSession
 {
 	// What one DATA holds at most, so that the reply fits the packets a client takes. A client asks again for the rest.
@@ -35,12 +35,6 @@ internal sealed partial class SshSftpServerSession
 		if ((open.Options & PRIVILEGED & ~limits.AllowedPrivilegedOpenOptions) != 0)
 		{
 			throw SshSftpServerAccess.Denied();
-		}
-
-		// Line ends are not converted yet, and text must not be taken as if they were.
-		if ((open.Options & SshSftpOpenOptions.Text) != 0)
-		{
-			throw Invalid(SshSftpStatusCode.OperationUnsupported);
 		}
 
 		DemandRoomForAHandle();
@@ -82,10 +76,16 @@ internal sealed partial class SshSftpServerSession
 			await access.DemandAsync(path, use, cancellationToken).ConfigureAwait(false);
 		}
 
-		// Attributes of an open are those of a new file; they must not change one that is there.
-		ISshSftpFile file = await files.OpenFileAsync(path, creates ? open : open with { Attributes = new SshSftpAttributes() }, cancellationToken).ConfigureAwait(false);
+		// Attributes of an open are those of a new file; they must not change one that is there. Text is the server's to
+		// keep: line ends pass as they are, in the convention "newline" announced, and only the offsets are not used.
+		SshSftpOpenRequest passed = open with
+		{
+			Options = open.Options & ~SshSftpOpenOptions.Text,
+			Attributes = creates ? open.Attributes : new SshSftpAttributes(),
+		};
+		ISshSftpFile file = await files.OpenFileAsync(path, passed, cancellationToken).ConfigureAwait(false);
 
-		return Keep(message.RequestId, new SshSftpServerFileHandle(path, file, open.Access));
+		return Keep(message.RequestId, new SshSftpServerFileHandle(path, file, open.Access, open.Options));
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The session keeps the handle and closes it.")]
@@ -108,19 +108,58 @@ internal sealed partial class SshSftpServerSession
 		return Status(message.RequestId, SshSftpStatusCode.Ok);
 	}
 
-	// A handle of a folder used as one of a file, or the other way round, is a request that makes no sense.
+	// A handle of a folder used as one of a file, or the other way round, is a request that makes no sense; version 6
+	// calls it an invalid handle (draft 13 section 8.2).
+	private SshSftpException WrongKind() => Invalid(_version >= 6 ? SshSftpStatusCode.InvalidHandle : SshSftpStatusCode.BadMessage);
+
 	private SshSftpServerFileHandle FileFor(ReadOnlyMemory<byte> handle, SshSftpAccessModes needed)
 	{
-		SshSftpServerFileHandle file = Held(handle) as SshSftpServerFileHandle ?? throw Invalid(SshSftpStatusCode.BadMessage);
+		SshSftpServerFileHandle file = Held(handle) as SshSftpServerFileHandle ?? throw WrongKind();
 
 		return (file.Access & needed) == needed ? file : throw SshSftpServerAccess.Denied();
+	}
+
+	// Draft 13 section 8.8. A range that reaches past what any file can hold reaches to there.
+	private async ValueTask<SshSftpMessage> LockAsync(SshSftpLockMessage message, CancellationToken cancellationToken)
+	{
+		// A folder holds no bytes to lock, which a server may answer as unsupported.
+		SshSftpServerFileHandle handle = Held(message.Handle) as SshSftpServerFileHandle ?? throw Invalid(SshSftpStatusCode.OperationUnsupported);
+
+		if (message.Offset > long.MaxValue)
+		{
+			throw Invalid(SshSftpStatusCode.InvalidParameter);
+		}
+
+		long offset = (long)message.Offset;
+		long length = (long)Math.Min(message.Length, (ulong)(long.MaxValue - offset));
+
+		if (message.Modes == SshSftpLockModes.None)
+		{
+			await handle.File.UnlockAsync(offset, length, cancellationToken).ConfigureAwait(false);
+		}
+		else
+		{
+			// Whoever locks against writing or removal has to be able to write.
+			SshSftpAccessModes needed = (message.Modes & (SshSftpLockModes.Write | SshSftpLockModes.Delete)) != 0
+				? SshSftpAccessModes.Write
+				: SshSftpAccessModes.Read;
+
+			if ((handle.Access & needed) != needed)
+			{
+				throw SshSftpServerAccess.Denied();
+			}
+
+			await handle.File.LockAsync(offset, length, message.Modes, cancellationToken).ConfigureAwait(false);
+		}
+
+		return Status(message.RequestId, SshSftpStatusCode.Ok);
 	}
 
 	private async ValueTask<SshSftpMessage> ReadAsync(SshSftpReadMessage message, CancellationToken cancellationToken)
 	{
 		SshSftpServerFileHandle handle = FileFor(message.Handle, SshSftpAccessModes.Read);
 
-		if (message.Offset > long.MaxValue)
+		if (!handle.Text && message.Offset > long.MaxValue)
 		{
 			return Status(message.RequestId, SshSftpStatusCode.Eof);
 		}
@@ -137,7 +176,13 @@ internal sealed partial class SshSftpServerSession
 			_data = new byte[length];
 		}
 
-		int read = await handle.File.ReadAsync((long)message.Offset, _data.AsMemory(0, length), cancellationToken).ConfigureAwait(false);
+		long offset = handle.Text ? handle.Position : (long)message.Offset;
+		int read = await handle.File.ReadAsync(offset, _data.AsMemory(0, length), cancellationToken).ConfigureAwait(false);
+
+		if (handle.Text)
+		{
+			handle.Position += read;
+		}
 
 		return read == 0
 			? Status(message.RequestId, SshSftpStatusCode.Eof)
@@ -148,12 +193,20 @@ internal sealed partial class SshSftpServerSession
 	{
 		SshSftpServerFileHandle handle = FileFor(message.Handle, SshSftpAccessModes.Write);
 
-		if (message.Offset > (ulong)(long.MaxValue - message.Data.Length))
+		ulong offset = handle.Text ? (ulong)handle.Position : message.Offset;
+
+		if (offset > (ulong)(long.MaxValue - message.Data.Length))
 		{
 			throw Invalid(SshSftpStatusCode.InvalidParameter);
 		}
 
-		await handle.File.WriteAsync((long)message.Offset, message.Data, cancellationToken).ConfigureAwait(false);
+		await handle.File.WriteAsync((long)offset, message.Data, cancellationToken).ConfigureAwait(false);
+
+		// What is appended goes to the end, and leaves the place where text is read.
+		if (handle.Text && !handle.Appends)
+		{
+			handle.Position += message.Data.Length;
+		}
 
 		return Status(message.RequestId, SshSftpStatusCode.Ok);
 	}
@@ -195,7 +248,7 @@ internal sealed partial class SshSftpServerSession
 
 	private async ValueTask<SshSftpMessage> ListAsync(SshSftpHandleMessage message, CancellationToken cancellationToken)
 	{
-		SshSftpServerFolderHandle folder = Held(message.Handle) as SshSftpServerFolderHandle ?? throw Invalid(SshSftpStatusCode.BadMessage);
+		SshSftpServerFolderHandle folder = Held(message.Handle) as SshSftpServerFolderHandle ?? throw WrongKind();
 
 		if (folder.Failed)
 		{

@@ -47,8 +47,8 @@ public sealed partial class FileSystemBackendTests : IDisposable
 			}
 		});
 
-	private Task<SftpReply> LockAsync(SftpClient client, byte[] handle, ulong offset, ulong length) =>
-		client.RequestAsync(BLOCK, Token, fields => fields.WriteString(handle).WriteUInt64(offset).WriteUInt64(length).WriteUInt32(BLOCK_WRITE));
+	private Task<SftpReply> LockAsync(SftpClient client, byte[] handle, ulong offset, ulong length, uint modes = ADVISORY_WRITE) =>
+		client.RequestAsync(BLOCK, Token, fields => fields.WriteString(handle).WriteUInt64(offset).WriteUInt64(length).WriteUInt32(modes));
 
 	[Fact]
 	[Trait("Case", "TC-SFTPSRV-001")]
@@ -400,7 +400,6 @@ public sealed partial class FileSystemBackendTests : IDisposable
 	}
 
 	[Fact]
-	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-SFTP6-011")]
 	public async Task TextMode_IgnoresTheOffsets()
 	{

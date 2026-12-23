@@ -22,6 +22,10 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// supported.
 /// </para>
 /// <para>
+/// The byte range locks of version 6 it grants are advisory ones, kept among the sessions of one provider; no other
+/// program of the host sees them. A mandatory lock and a lock of an open are refused as unsupported.
+/// </para>
+/// <para>
 /// A hard link that another program put below the folder is a file of the folder, and a folder mounted below it is
 /// served. A symbolic link a client makes can name a place outside for other programs of the host; the server itself
 /// refuses to follow it there.
@@ -33,6 +37,7 @@ namespace GoldBull.Ssh.Sftp.Server;
 public sealed class SshSftpLocalFileSystemProvider : ISshSftpFileSystemProvider
 {
 	private readonly string _root;
+	private readonly SshSftpLockTable _locks = new();
 
 	/// <summary>Initializes a new instance of the <see cref="SshSftpLocalFileSystemProvider"/> class.</summary>
 	/// <param name="rootDirectory">The folder, which has to exist. A link on the way to it is followed once, here.</param>
@@ -70,6 +75,6 @@ public sealed class SshSftpLocalFileSystemProvider : ISshSftpFileSystemProvider
 			: OperatingSystem.IsLinux() ? new SshSftpLinuxDisk(_root)
 			: throw new PlatformNotSupportedException("The built-in SFTP file system runs on Linux and Windows.");
 
-		return ValueTask.FromResult<ISshSftpFileSystem>(new SshSftpLocalFileSystem(disk));
+		return ValueTask.FromResult<ISshSftpFileSystem>(new SshSftpLocalFileSystem(disk, _locks));
 	}
 }

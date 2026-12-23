@@ -31,6 +31,7 @@ internal static class Sftp
 	public const byte SYMLINK = 20;
 	public const byte LINK = 21;
 	public const byte BLOCK = 22;
+	public const byte UNBLOCK = 23;
 	public const byte STATUS = 101;
 	public const byte HANDLE = 102;
 	public const byte DATA = 103;
@@ -53,6 +54,7 @@ internal static class Sftp
 	public const uint INVALID_PARAMETER = 23;
 	public const uint FILE_IS_A_DIRECTORY = 24;
 	public const uint BYTE_RANGE_LOCK_REFUSED = 26;
+	public const uint NO_MATCHING_BYTE_RANGE_LOCK = 31;
 
 	// Open flags of versions 3 and 4.
 	public const uint FXF_READ = 0x1;
@@ -70,7 +72,10 @@ internal static class Sftp
 	public const uint OPEN_OR_CREATE = 3;
 	public const uint TRUNCATE_EXISTING = 4;
 	public const uint APPEND_DATA = 0x8;
+	public const uint TEXT_MODE = 0x20;
+	public const uint BLOCK_READ = 0x40;
 	public const uint BLOCK_WRITE = 0x80;
+	public const uint BLOCK_ADVISORY = 0x200;
 	public const uint NOFOLLOW = 0x400;
 
 	// Desired access of versions 5 and 6.

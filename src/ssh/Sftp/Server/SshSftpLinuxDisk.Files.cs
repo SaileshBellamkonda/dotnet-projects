@@ -74,6 +74,11 @@ internal sealed partial class SshSftpLinuxDisk
 
 	public SshSftpAttributes Describe(SafeFileHandle file) => Attributes(Stat(file));
 
+	public (ulong Volume, ulong File) Identify(SafeFileHandle file) => Identity(Stat(file));
+
+	// Size, permissions, the times of access and of change to the content, and parts of a second.
+	public uint SettableAttributes => 0x12D;
+
 	public void Change(SafeFileHandle file, SshSftpAttributes attributes)
 	{
 		SshSftpFileType kind = Kind(Stat(file));
@@ -123,10 +128,11 @@ internal sealed partial class SshSftpLinuxDisk
 	private static bool SetsMore(SshSftpAttributes attributes) => attributes.UserId is not null || attributes.GroupId is not null
 		|| attributes.AccessTime is not null || attributes.ModifyTime is not null;
 
-	// What a disk of this kind cannot keep is refused before anything is changed.
+	// What a disk of this kind cannot keep is refused before anything is changed. Extended attributes are passed over;
+	// version 6, which has them refused, never gets them here.
 	private static void DemandSupported(SshSftpAttributes attributes, bool folder)
 	{
-		if (attributes.ExtendedAttributes.Count > 0 || attributes.AccessControlList is not null || attributes.Owner is not null
+		if (attributes.AccessControlList is not null || attributes.Owner is not null
 			|| attributes.Group is not null || attributes.CreateTime is not null || attributes.ChangeTime is not null
 			|| attributes.AllocationSize is not null || attributes.AttributeBits is not null || attributes.ValidAttributeBits is not null
 			|| attributes.TextHint is not null || attributes.MimeType is not null || attributes.LinkCount is not null

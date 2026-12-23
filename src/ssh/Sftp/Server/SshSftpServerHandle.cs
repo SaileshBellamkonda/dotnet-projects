@@ -8,7 +8,7 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// <summary>What a handle stands for: an open file or an open folder.</summary>
 /// <remarks>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-02 sections 6.3 and 6.7.
+/// Specification: draft-ietf-secsh-filexfer-02 sections 6.3 and 6.7; draft-ietf-secsh-filexfer-13 section 8.1.1.3.
 /// </para>
 /// </remarks>
 internal abstract class SshSftpServerHandle(string path) : IAsyncDisposable
@@ -20,12 +20,21 @@ internal abstract class SshSftpServerHandle(string path) : IAsyncDisposable
 }
 
 /// <summary>An open file, with the access it was opened for.</summary>
-internal sealed class SshSftpServerFileHandle(string path, ISshSftpFile file, SshSftpAccessModes access) : SshSftpServerHandle(path)
+internal sealed class SshSftpServerFileHandle(string path, ISshSftpFile file, SshSftpAccessModes access, SshSftpOpenOptions options) : SshSftpServerHandle(path)
 {
 	public ISshSftpFile File { get; } = file;
 
 	/// <summary>Gets what the client asked for and the policies allowed, which is all the handle does.</summary>
 	public SshSftpAccessModes Access { get; } = access;
+
+	/// <summary>Gets a value that says whether it was opened as text, which is read and written in sequence.</summary>
+	public bool Text { get; } = (options & SshSftpOpenOptions.Text) != 0;
+
+	/// <summary>Gets a value that says whether every write goes to the end.</summary>
+	public bool Appends { get; } = (options & (SshSftpOpenOptions.Append | SshSftpOpenOptions.AtomicAppend)) != 0;
+
+	/// <summary>Gets or sets where text is read and written next.</summary>
+	public long Position { get; set; }
 
 	public override ValueTask DisposeAsync() => File.DisposeAsync();
 }

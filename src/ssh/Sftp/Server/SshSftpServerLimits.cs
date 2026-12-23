@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Frozen;
+
 namespace GoldBull.Ssh.Sftp.Server;
 
 /// <summary>The settings one session holds, as they were when it started.</summary>
@@ -16,12 +18,16 @@ internal sealed record SshSftpServerLimits(
 	int MaximumVersion,
 	int MaximumOpenHandles,
 	int MaximumOutstandingRequests,
-	SshSftpOpenOptions AllowedPrivilegedOpenOptions)
+	SshSftpOpenOptions AllowedPrivilegedOpenOptions,
+	FrozenSet<string> DisabledExtensions,
+	SshSftpVendorId? VendorId)
 {
 	public static SshSftpServerLimits From(SshSftpServerOptions options) => new(
 		options.MinimumVersion,
 		options.MaximumVersion,
 		options.MaximumOpenHandles,
 		options.MaximumOutstandingRequests,
-		options.AllowedPrivilegedOpenOptions);
+		options.AllowedPrivilegedOpenOptions,
+		options.DisabledExtensions.ToFrozenSet(StringComparer.Ordinal),
+		options.VendorId);
 }

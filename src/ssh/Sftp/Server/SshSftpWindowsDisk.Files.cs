@@ -110,6 +110,16 @@ internal sealed partial class SshSftpWindowsDisk
 
 	public SshSftpAttributes Describe(SafeFileHandle file) => Attributes(SshSftpWindows.Information(file));
 
+	public (ulong Volume, ulong File) Identify(SafeFileHandle file)
+	{
+		SshSftpWindows.HandleInformation information = SshSftpWindows.Information(file);
+
+		return (information.Volume, ((ulong)information.IndexHigh << 32) | information.IndexLow);
+	}
+
+	// Size, permissions, the three times a file has here and parts of a second.
+	public uint SettableAttributes => 0x13D;
+
 	public void Change(SafeFileHandle file, SshSftpAttributes attributes)
 	{
 		DemandSupported(attributes);
@@ -225,10 +235,11 @@ internal sealed partial class SshSftpWindowsDisk
 		}
 	}
 
-	// What Windows cannot keep is refused before anything is changed.
+	// What Windows cannot keep is refused before anything is changed. Extended attributes are passed over; version 6,
+	// which has them refused, never gets them here.
 	private static void DemandSupported(SshSftpAttributes attributes)
 	{
-		if (attributes.UserId is not null || attributes.GroupId is not null || attributes.ExtendedAttributes.Count > 0
+		if (attributes.UserId is not null || attributes.GroupId is not null
 			|| attributes.AccessControlList is not null || attributes.Owner is not null || attributes.Group is not null
 			|| attributes.ChangeTime is not null || attributes.AllocationSize is not null || attributes.AttributeBits is not null
 			|| attributes.ValidAttributeBits is not null || attributes.TextHint is not null || attributes.MimeType is not null

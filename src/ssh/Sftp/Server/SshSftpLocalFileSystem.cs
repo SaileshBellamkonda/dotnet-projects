@@ -9,16 +9,28 @@ using Microsoft.Win32.SafeHandles;
 
 namespace GoldBull.Ssh.Sftp.Server;
 
-// Specification: draft-ietf-secsh-filexfer-02 sections 6 and 9; draft-ietf-secsh-filexfer-13 section 8. The folder of
-// the disk is "/". Every member takes resolved paths only and checks that it was given one.
-internal sealed partial class SshSftpLocalFileSystem(ISshSftpDisk disk) : ISshSftpFileSystem
+// Specification: draft-ietf-secsh-filexfer-02 sections 6 and 9; draft-ietf-secsh-filexfer-13 sections 5.4 and 8. The
+// folder of the disk is "/". Every member takes resolved paths only and checks that it was given one.
+internal sealed partial class SshSftpLocalFileSystem(ISshSftpDisk disk, SshSftpLockTable locks) : ISshSftpFileSystem, ISshSftpDeclaredSupport
 {
 	private const string ROOT = "/";
+
+	// The advisory locks: each combination with the advisory flag, beside no lock at all.
+	private const ushort ADVISORY_LOCKS = 0xFE01;
 
 	// Terms of an open a local disk has no way to keep, and those that go around access lists.
 	private const SshSftpOpenOptions UNKEPT = SshSftpOpenOptions.Text | SshSftpOpenOptions.BlockRead | SshSftpOpenOptions.BlockWrite
 		| SshSftpOpenOptions.BlockDelete | SshSftpOpenOptions.BlockAdvisory | SshSftpOpenOptions.AccessAuditAlarmInfo
 		| SshSftpOpenOptions.Backup | SshSftpOpenOptions.BackupStream | SshSftpOpenOptions.OverrideOwner;
+
+	public SshSftpSupport Support => new(
+		disk.SettableAttributes,
+		0,
+		SshSftpOpenOptions.Append | SshSftpOpenOptions.AtomicAppend | SshSftpOpenOptions.Text | SshSftpOpenOptions.NoFollow
+			| SshSftpOpenOptions.DeleteOnClose,
+		// An open locks against the programs of the host too, which cannot be promised.
+		1,
+		ADVISORY_LOCKS);
 
 	public string HomeDirectory => ROOT;
 
@@ -40,7 +52,7 @@ internal sealed partial class SshSftpLocalFileSystem(ISshSftpDisk disk) : ISshSf
 		string[] names = Below(path);
 		SafeFileHandle file = disk.Open(names, request);
 
-		return ValueTask.FromResult<ISshSftpFile>(new SshSftpLocalFile(disk, names, file, request));
+		return ValueTask.FromResult<ISshSftpFile>(new SshSftpLocalFile(disk, locks, names, file, request));
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller disposes the folder, which owns the handle.")]

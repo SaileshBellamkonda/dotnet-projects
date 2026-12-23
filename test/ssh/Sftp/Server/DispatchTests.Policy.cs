@@ -201,7 +201,9 @@ public sealed partial class DispatchTests
 		await FollowsAsync(LSTAT, fields => fields.WriteString("a").WriteUInt32(0x1), false);
 		await FollowsAsync(SETSTAT, fields => fields.WriteString("a").WriteUInt32(0).WriteByte(1), true);
 		await FollowsAsync(OPENDIR, fields => fields.WriteString("d"), true);
-		await FollowsAsync(REALPATH, fields => fields.WriteString("a"), true);
+		// Version 6 resolves a REALPATH only when it asks for a check.
+		await FollowsAsync(REALPATH, fields => fields.WriteString("a").WriteByte(3), true);
+		await FollowsAsync(REALPATH, fields => fields.WriteString("a"));
 		await FollowsAsync(READLINK, fields => fields.WriteString("a"), false);
 		await FollowsAsync(MKDIR, fields => fields.WriteString("e").WriteUInt32(0).WriteByte(1), false);
 		await FollowsAsync(RMDIR, fields => fields.WriteString("e"), false);
@@ -386,18 +388,5 @@ public sealed partial class DispatchTests
 			Assert.Equal(PERMISSION_DENIED, reply.Status);
 			Assert.Empty(Effects(files));
 		}
-	}
-
-	// Line ends are not converted yet, so text is not taken as if they were.
-	[Fact]
-	[Trait("Case", "TC-SFTPSRV-001")]
-	public async Task TextMode_IsUnsupported()
-	{
-		MemoryFiles files = SomeFiles();
-		await using SftpHost host = await StartAsync(files);
-		SftpClient client = await host.OpenAsync(Token, 4);
-
-		Assert.Equal(OP_UNSUPPORTED, (await client.OpenFileAsync("a", FXF_READ | FXF_TEXT, Token)).Status);
-		Assert.Empty(Effects(files));
 	}
 }

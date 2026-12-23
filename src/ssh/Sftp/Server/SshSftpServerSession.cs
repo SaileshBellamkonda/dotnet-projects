@@ -23,7 +23,8 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// A handle is 16 random bytes that only the session that made it knows.
 /// </para>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-02 sections 3, 4, 6.1 and 7; draft-ietf-secsh-filexfer-13 sections 4 and 9.
+/// Specification: draft-ietf-secsh-filexfer-02 sections 3, 4, 5, 6.1 and 7; draft-ietf-secsh-filexfer-13 sections 4,
+/// 7.14 and 9.
 /// </para>
 /// </remarks>
 internal sealed partial class SshSftpServerSession(
@@ -62,6 +63,12 @@ internal sealed partial class SshSftpServerSession(
 			{
 				await AnswerAsync(transport, packet, stop.Token).ConfigureAwait(false);
 				_ = room.Release();
+				_answered = true;
+
+				if (_closing)
+				{
+					break;
+				}
 			}
 		}
 		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
@@ -117,7 +124,7 @@ internal sealed partial class SshSftpServerSession(
 			return false;
 		}
 
-		await transport.WriteAsync(SshSftpCodec.Encode(new SshSftpVersionMessage(_version, []), _version), cancellationToken).ConfigureAwait(false);
+		await transport.WriteAsync(SshSftpCodec.Encode(new SshSftpVersionMessage(_version, Announced()), _version), cancellationToken).ConfigureAwait(false);
 
 		return true;
 	}
@@ -187,6 +194,10 @@ internal sealed partial class SshSftpServerSession(
 
 	private ValueTask<SshSftpMessage> DispatchAsync(SshSftpIdentifiedMessage request, CancellationToken cancellationToken) => request switch
 	{
+		// Version 6 has a server refuse an attribute extension it does not know, and none is known (draft 13 section
+		// 7.14). Before it they are passed over (draft 02 section 5).
+		_ when _version >= 6 && AttributesOf(request) is { ExtendedAttributes.Count: > 0 } =>
+			ValueTask.FromResult<SshSftpMessage>(Status(request.RequestId, SshSftpStatusCode.OperationUnsupported)),
 		SshSftpOpenMessage open => OpenAsync(open, cancellationToken),
 		SshSftpReadMessage read => ReadAsync(read, cancellationToken),
 		SshSftpWriteMessage write => WriteAsync(write, cancellationToken),
@@ -203,9 +214,19 @@ internal sealed partial class SshSftpServerSession(
 		SshSftpPathAttributesMessage { Type: SshSftpPacketTypes.MKDIR } make => MakeFolderAsync(make, cancellationToken),
 		SshSftpRenameMessage rename => RenameAsync(rename, cancellationToken),
 		SshSftpLinkMessage link => LinkAsync(link, cancellationToken),
+		SshSftpLockMessage held => LockAsync(held, cancellationToken),
+		SshSftpExtendedMessage { Name: VERSION_SELECT } select => ValueTask.FromResult<SshSftpMessage>(SelectVersion(select)),
 
-		// Locks, extensions and what only a server sends.
+		// Other extensions and what only a server sends.
 		_ => ValueTask.FromResult<SshSftpMessage>(Status(request.RequestId, SshSftpStatusCode.OperationUnsupported)),
+	};
+
+	private static SshSftpAttributes? AttributesOf(SshSftpIdentifiedMessage request) => request switch
+	{
+		SshSftpOpenMessage open => open.Request.Attributes,
+		SshSftpPathAttributesMessage change => change.Attributes,
+		SshSftpHandleAttributesMessage change => change.Attributes,
+		_ => null,
 	};
 
 	// The text says what the code says and nothing of what happened, which can name paths of the host.
