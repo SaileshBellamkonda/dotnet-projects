@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers;
+using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
 
 namespace GoldBull.Ssh.Sftp.Protocol;
@@ -16,6 +18,10 @@ namespace GoldBull.Ssh.Sftp.Protocol;
 /// that a peer cannot make the reader hold more than the limit.
 /// </para>
 /// <para>
+/// One read and one write can run at the same time, but not two of either. After a read or a write that failed or was
+/// cancelled, the stream can stand inside a packet, so the transport is not to be used further.
+/// </para>
+/// <para>
 /// Specification: draft-ietf-secsh-filexfer-02 section 3.
 /// </para>
 /// </remarks>
@@ -25,10 +31,21 @@ public sealed class SshSftpPacketTransport
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 	public const int DEFAULT_MAXIMUM_PACKET_LENGTH = 256 * 1024;
 
+	private readonly Stream _stream;
+	private readonly int _maximumPacketLength;
+
 	/// <summary>Initializes a new instance of the <see cref="SshSftpPacketTransport"/> class.</summary>
 	/// <param name="stream">The stream of the channel, which stays the caller's.</param>
 	/// <param name="maximumPacketLength">The longest length a packet that is read may state.</param>
-	public SshSftpPacketTransport(Stream stream, int maximumPacketLength = DEFAULT_MAXIMUM_PACKET_LENGTH) => throw new NotImplementedException();
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="stream"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumPacketLength"/> is not positive.</exception>
+	public SshSftpPacketTransport(Stream stream, int maximumPacketLength = DEFAULT_MAXIMUM_PACKET_LENGTH)
+	{
+		ArgumentNullException.ThrowIfNull(stream);
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumPacketLength);
+		_stream = stream;
+		_maximumPacketLength = maximumPacketLength;
+	}
 
 	/// <summary>Reads the next packet.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
@@ -40,11 +57,64 @@ public sealed class SshSftpPacketTransport
 	/// Thrown with <see cref="SshSftpStatusCode.BadMessage"/> when the length is 0 or above the limit, or the stream ends
 	/// inside a packet.
 	/// </exception>
-	public ValueTask<ReadOnlyMemory<byte>?> ReadAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	public async ValueTask<ReadOnlyMemory<byte>?> ReadAsync(CancellationToken cancellationToken = default)
+	{
+		byte[] header = new byte[sizeof(uint)];
+		int read = await _stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
+
+		if (read == 0)
+		{
+			return null;
+		}
+
+		if (read < header.Length)
+		{
+			throw Bad("The stream ends inside the length of a packet.");
+		}
+
+		uint length = BinaryPrimitives.ReadUInt32BigEndian(header);
+
+		if (length == 0 || length > (uint)_maximumPacketLength)
+		{
+			throw Bad("A packet states a length that is not accepted.");
+		}
+
+		byte[] packet = new byte[length];
+		read = await _stream.ReadAtLeastAsync(packet, packet.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
+
+		return read == packet.Length ? packet.AsMemory() : throw Bad("The stream ends inside a packet.");
+	}
 
 	/// <summary>Writes one packet with its length.</summary>
 	/// <param name="packet">The type and fields.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask"/> that represents the asynchronous operation.</returns>
-	public ValueTask WriteAsync(ReadOnlyMemory<byte> packet, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	/// <exception cref="ArgumentException">Thrown when <paramref name="packet"/> is empty.</exception>
+	public async ValueTask WriteAsync(ReadOnlyMemory<byte> packet, CancellationToken cancellationToken = default)
+	{
+		if (packet.IsEmpty)
+		{
+			throw new ArgumentException("A packet has at least its type.", nameof(packet));
+		}
+
+		int length = sizeof(uint) + packet.Length;
+		byte[] framed = ArrayPool<byte>.Shared.Rent(length);
+
+		try
+		{
+			BinaryPrimitives.WriteUInt32BigEndian(framed, (uint)packet.Length);
+			packet.Span.CopyTo(framed.AsSpan(sizeof(uint)));
+
+			// One write, so that the length does not travel on its own.
+			await _stream.WriteAsync(framed.AsMemory(0, length), cancellationToken).ConfigureAwait(false);
+			await _stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			// What a packet held is content of a file.
+			ArrayPool<byte>.Shared.Return(framed, clearArray: true);
+		}
+	}
+
+	private static SshSftpException Bad(string message) => new(message) { Status = SshSftpStatusCode.BadMessage };
 }
