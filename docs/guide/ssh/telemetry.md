@@ -33,9 +33,14 @@ metrics.AddMeter("GoldBull.Ssh.*");
 - A channel type, request or method that a peer made up appears in a metric as `other`.
 - In spans and metrics a failure is named by the type of its exception, in `error.type`, never by its message.
 
-Logs are less strict than metrics. They can hold the address of a peer, the server writes the authenticated user name at
-`Debug` (event 18214), and the transport writes what the peer says of its software and of a disconnect, cut short and
-escaped. A secret that a user types as the user name would therefore be in the server's debug log.
+Logs are less strict than metrics. They can hold the address of a peer, and at `Debug` the transport writes what the
+peer says of its software and of a disconnect, cut short and escaped.
+
+The server also writes the authenticated user name at `Debug` (event 18214). The name is classified as
+`Taxonomy.Identifier`, so it is [redacted](../compliance/index.md) before any logging provider sees it: by default all
+but a tail of a quarter of its length, at most four characters, is masked. An application that wants the name in another
+form registers an `IRedactorProvider` of its own. A secret that a user types as the user name still leaves that tail in
+the server's debug log.
 
 ## Protocol
 
@@ -145,6 +150,7 @@ The carrier packages write log records but have no spans or metrics. The event i
 
 | Event ids | Package | Category |
 |-----------|---------|----------|
+| 17700-17799 | `Ssh.Agent` | the logger the caller sets; forwarding: `GoldBull.Ssh.Agent.SshAgentListenerFactory` |
 | 17800-17899 | `Ssh.Carriers.CallHome` | the logger the caller sets |
 | 17900-17999 | `Ssh.Carriers.WebSocket` | the logger the caller sets |
 | 18000-18099 | `Ssh.Protocol`, transport | that of the client or server that uses it |
