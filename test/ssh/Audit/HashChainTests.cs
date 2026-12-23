@@ -18,7 +18,7 @@ namespace GoldBull.Ssh.Audit.Tests;
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [Collection(SessionGroup.NAME)]
-public sealed class HashChainTests : IDisposable
+public sealed partial class HashChainTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
@@ -287,11 +287,19 @@ public sealed class HashChainTests : IDisposable
 			Assert.True(await trail.RecordAsync(Event(number), Token));
 		}
 
+		SshAuditChainHead head = Assert.IsType<SshAuditChainHead>(trail.Head);
 		await trail.DisposeAsync();
 
 		Assert.Equal(
 			new SshAuditVerification { Fault = SshAuditChainFault.NotLinked, Position = 2, Sequence = 3, LastIntactSequence = 1 },
 			SshAuditChainVerifier.Verify(sink.Kept.Records));
+
+		// The store itself says what the events after the gap follow; the head vouches for them.
+		SshAuditRecord next = sink.Kept.Records[1];
+		SshAuditChainHead link = new() { Sequence = next.Event.Sequence - 1, Digest = next.Chain.PreviousDigest };
+		Assert.Equal(
+			new SshAuditVerification { Fault = SshAuditChainFault.None, LastIntactSequence = 3 },
+			SshAuditChainVerifier.Verify([.. sink.Kept.Records.Skip(1)], head, link));
 	}
 
 	[Fact]

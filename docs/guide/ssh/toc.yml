@@ -2,6 +2,8 @@
   href: client.md
 - name: Telemetry and logs
   href: telemetry.md
+- name: Audit trail
+  href: audit.md
 - name: SFTP
   href: sftp.md
 - name: Strict key exchange

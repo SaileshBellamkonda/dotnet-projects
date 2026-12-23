@@ -41,10 +41,11 @@ namespace GoldBull.Ssh.Audit;
 /// </para>
 /// <para>
 /// A check of stored events shows that one was changed, removed, moved or put in, the first ones included. The chain
-/// has no key: whoever can rewrite the store can compute it again, and whoever cuts off its newest events leaves a chain
-/// that holds. Both show only against a <see cref="Head"/> kept where they cannot write, and only as far as that head
-/// reaches: events that were recorded after it was taken can be removed unseen. To keep a head for others to rely on,
-/// put it in another system or sign it.
+/// has no key and its digest is plain SHA-256, so it says nothing about who wrote it: whoever can rewrite the store can
+/// compute it again, and whoever cuts off its newest events leaves a chain that holds. Both show only against a
+/// <see cref="Head"/> kept where they cannot write, and only as far as that head reaches: events that were recorded after
+/// it was taken can be removed unseen. The library signs nothing: to keep a head for others to rely on, the host puts it
+/// in another system or signs it.
 /// </para>
 /// <para>
 /// Specification: RFC 4251 section 5 (the data types); the chain is GoldBull design.

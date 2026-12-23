@@ -20,7 +20,10 @@ public sealed record SshAuditVerification
 	public required SshAuditChainFault Fault { get; init; }
 
 	/// <summary>Gets where the first broken event is among the ones checked.</summary>
-	/// <value>Counted from 1; <see langword="null"/> without a fault or when the fault is a missing tail.</value>
+	/// <value>
+	/// Counted from 1 among those; <see langword="null"/> without a fault, when the fault is a missing tail and when the
+	/// head names the link the check started after.
+	/// </value>
 	public int? Position { get; init; }
 
 	/// <summary>Gets the sequence number the first broken event carries.</summary>
@@ -29,8 +32,9 @@ public sealed record SshAuditVerification
 
 	/// <summary>Gets the sequence number of the last event before the fault.</summary>
 	/// <value>
-	/// That of the last event when nothing is wrong; 0 when the first one is broken, when none was given and when the
-	/// events do not lead to the head, which leaves none of them vouched for.
+	/// That of the last event when nothing is wrong. That of the link started after, or 0 without one, when the first
+	/// event is broken, when none was given and when the events do not lead to the head, which leaves none of them vouched
+	/// for.
 	/// </value>
 	public required long LastIntactSequence { get; init; }
 }
