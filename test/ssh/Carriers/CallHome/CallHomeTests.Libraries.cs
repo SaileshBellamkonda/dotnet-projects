@@ -125,6 +125,78 @@ public sealed partial class CallHomeTests
 		Assert.Throws<ArgumentException>(() => new CallHomeHost(options));
 	}
 
+	[Fact]
+	[Trait("Case", "TC-CALLHOME-013")]
+	public async Task AuthenticationThatStalls_IsAbandonedAfterItsTimeLimit()
+	{
+		await using PeerSshServer server = new();
+		StalledMethod method = new();
+		SshConnectionIdentity entry = Registration.Of(server, "device-1") with { Credentials = new SshCredentialSet { Methods = [method] } };
+		await using CallHomeHost host = await StartHostAsync(entry);
+		Task<SshConnection> serving = server.AcceptAsync(host.Source.Dial(Home), Token);
+		Task<SshCallHomeConnection> accepting = host.Listener.AcceptAsync(Token).AsTask();
+		await method.Started.Task.WaitAsync(Token);
+
+		_time.Advance(TimeSpan.FromSeconds(59));
+		Assert.NotSame(accepting, await Task.WhenAny(accepting, Task.Delay(TimeSpan.FromMilliseconds(200), Token)));
+		_time.Advance(TimeSpan.FromSeconds(1));
+
+		await Assert.ThrowsAsync<SshDisconnectedException>(() => accepting);
+		await Assert.ThrowsAnyAsync<Exception>(() => serving);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CALLHOME-015")]
+	public async Task AddressesOfOneIpv6Prefix_AreOneSource()
+	{
+		await using CallHomeHost host = await StartHostAsync();
+		Task<byte[]>[] callers = [.. Enumerable.Range(1, 10).Select(index => ReadToCloseAsync(host.Source.Dial(IPAddress.Parse($"2001:db8:0:1::{index:x}"))))];
+		Task<byte[]> neighbour = ReadToCloseAsync(host.Source.Dial(IPAddress.Parse("2001:db8:0:2::1")));
+
+		await ReadToCloseAsync(host.Source.Dial(IPAddress.Parse("2001:db8:0:1:ffff::1")));
+
+		Assert.All(callers, static caller => Assert.False(caller.IsCompleted));
+		Assert.False(neighbour.IsCompleted);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CALLHOME-015")]
+	public async Task CallersWithoutAnAddress_ShareOneSource()
+	{
+		await using CallHomeHost host = await StartHostAsync();
+		Task<byte[]>[] callers = [.. Enumerable.Range(0, 10).Select(_ => ReadToCloseAsync(DialWithoutAddress(host)))];
+
+		await ReadToCloseAsync(DialWithoutAddress(host));
+
+		Assert.All(callers, static caller => Assert.False(caller.IsCompleted));
+	}
+
+	private static InMemoryCarrier DialWithoutAddress(CallHomeHost host)
+	{
+		(InMemoryCarrier caller, InMemoryCarrier accepted) = InMemoryCarrier.CreatePair();
+		host.Source.Feed(accepted);
+
+		return caller;
+	}
+
+	// A method that waits for something that never comes, and does not watch its token.
+	private sealed class StalledMethod : ISshClientAuthenticationMethod
+	{
+		public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public string Name => "password";
+
+		public SshTransportProtections RequiredProtection => SshTransportProtections.Confidentiality | SshTransportProtections.Integrity;
+
+		public IReadOnlyList<SshMessageDeclaration> Messages => [];
+
+		public async ValueTask AuthenticateAsync(ISshClientAuthenticationContext context, CancellationToken cancellationToken = default)
+		{
+			Started.TrySetResult();
+			await new TaskCompletionSource().Task;
+		}
+	}
+
 	private sealed class Failing : ISshHostKeyVerifier
 	{
 		public ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default) =>

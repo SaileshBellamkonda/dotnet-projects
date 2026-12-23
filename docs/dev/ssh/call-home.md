@@ -36,7 +36,10 @@ SshCallHomeConnection called = await listener.AcceptAsync(cancellationToken);
   asked about. An unknown caller then fails as a changed key, named after the first such entry.
 - `AcceptAsync` also throws for a caller that proved a key and got no connection: an unknown or refused key, a verifier
   that failed, refused credentials. Call it again for the next one. A caller that never proved a key is only logged.
-- There is no default port. The registered call home ports belong to NETCONF and RESTCONF.
+- Call home has no default port: the listener is given its address and port, and the device its `Port`. The registered
+  call home ports belong to NETCONF and RESTCONF.
+- An entry's `Port` is not that one. With `HostName` it is the name the host key is looked up under, and it is 22 when it
+  is not set, as in the example.
 
 ## The device
 
@@ -59,7 +62,8 @@ await caller.StartAsync(cancellationToken);
   loopback on a free port, as above, or selects a listener of its own.
 - A served connection is like any other of the server: its methods, policies, limits, address lists and connection list
   apply, with the manager's address as the client's.
-- The manager has 10 minutes to authenticate, and the server's own authentication timeout applies too.
+- Opening the connection can take 30 seconds. The manager then has 10 minutes to authenticate, and the server's own
+  authentication timeout applies too.
 - A keepalive goes out every 30 seconds. After 3 intervals without an answer the connection is closed.
 - The caller calls again when a connection ends or a call fails, after 1 second at first, then twice as long each time up
   to 30 seconds, plus a random part of the wait. A connection that authenticated starts the delays again.
@@ -84,6 +88,10 @@ with GSS-API, does not show that the other end holds the key that picks the cred
 | Callers pending at once from one address | 10 |
 | Connections a second from one address | 10 |
 | Time for the key exchange | 30 seconds |
+| Time to authenticate after it | 1 minute |
+
+One address is one IPv4 address, or the first 64 bits of an IPv6 one (`IPv6SourcePrefixLength`). Connections without an
+IP address, from a listener of your own, are one source together.
 
 A caller is pending from the accept until it has authenticated and its result has room to wait for `AcceptAsync`, which
 holds as many results as there can be pending callers. A connection beyond a limit is closed with nothing sent on it.
@@ -93,7 +101,7 @@ holds as many results as there can be pending callers. A connection beyond a lim
 | Risk | What answers it | What is left |
 |---|---|---|
 | Anyone who reaches the port can connect. | Limits before any work, a time limit for the key exchange, no credential before the key is matched. | Each caller costs a key exchange and a lookup in every entry. Restrict who reaches the port in the network where that is possible. |
-| A flood takes every pending place. | The limit for one address, so that one source takes a tenth of the places. | A source with many addresses, as with IPv6, can take them all and keep devices out while it lasts. |
+| A flood takes every pending place. | The limit for one address, so that one source takes a tenth of the places. | A source with many addresses or many IPv6 prefixes can take them all and keep devices out while it lasts. |
 | A stolen device key is used from elsewhere. | The verifier's revocation, and credentials that are different for each device. | Until the key is revoked the thief is that device and gets its credentials. |
 | The manager's credential reaches the wrong device. | One entry, one credential, chosen by the proved key. | A password shared by several devices is learned by any of them. Use public keys, or one secret for each device. |
 | Someone answers in the manager's place. | The device's SSH server authenticates its client as for any connection, with its attempt limits. | It learns that the device calls and its host key, which is public, and it can try to log in. |

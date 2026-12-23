@@ -48,6 +48,20 @@ public sealed class SshCallHomeListenerOptions
 	/// <value>30 seconds by default.</value>
 	public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
+	/// <summary>Gets or sets how long a caller has to authenticate after its key exchange.</summary>
+	/// <value>
+	/// 1 minute by default. A caller is given up then, also while a method waits for something on this side. The
+	/// authentication timeout of the client's limits applies too.
+	/// </value>
+	public TimeSpan AuthenticationTimeout { get; set; } = TimeSpan.FromMinutes(1);
+
+	/// <summary>Gets or sets how much of an IPv6 address tells one source from another.</summary>
+	/// <value>
+	/// The first 64 bits by default, since one caller commonly has all of them; from 1 to 128. Connections without an IP
+	/// address are one source together.
+	/// </value>
+	public int IPv6SourcePrefixLength { get; set; } = 64;
+
 	/// <summary>Gets or sets the clock of the limits.</summary>
 	/// <value>The system clock by default.</value>
 	public TimeProvider TimeProvider { get; set; } = TimeProvider.System;

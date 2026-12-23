@@ -48,6 +48,10 @@ public sealed class SshCallHomeCallerOptions
 	/// </value>
 	public Func<double> Jitter { get; set; } = Random.Shared.NextDouble;
 
+	/// <summary>Gets or sets how long opening the connection to the client can take.</summary>
+	/// <value>30 seconds by default.</value>
+	public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
 	/// <summary>Gets or sets how long the called client has to authenticate.</summary>
 	/// <value>10 minutes by default.</value>
 	public TimeSpan AuthenticationTimeout { get; set; } = TimeSpan.FromMinutes(10);

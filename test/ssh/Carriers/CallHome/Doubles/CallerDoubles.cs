@@ -23,11 +23,19 @@ internal sealed class DialDouble(TimeProvider time) : ISshCarrierConnector
 	/// <summary>Gets or sets which calls connect, counted from 1; none by default.</summary>
 	public Func<int, bool> Connects { get; set; } = static _ => false;
 
+	/// <summary>Gets or sets a value indicating whether a call never ends, its token or not.</summary>
+	public bool Hangs { get; set; }
+
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller owns its end and the test the other.")]
 	public ValueTask<ISshCarrier> ConnectAsync(EndPoint target, CancellationToken cancellationToken = default)
 	{
 		int call = Interlocked.Increment(ref _calls);
 		Calls.Enqueue(time.GetUtcNow());
+
+		if (Hangs)
+		{
+			return new ValueTask<ISshCarrier>(new TaskCompletionSource<ISshCarrier>().Task);
+		}
 
 		if (!Connects(call))
 		{

@@ -121,6 +121,7 @@ public sealed class SshCallHomeCaller : IAsyncDisposable
 			|| options.MaximumMissedKeepalives <= 0
 			|| options.ReconnectDelay <= TimeSpan.Zero
 			|| options.MaximumReconnectDelay < options.ReconnectDelay
+			|| options.ConnectTimeout <= TimeSpan.Zero
 			|| options.AuthenticationTimeout <= TimeSpan.Zero)
 		{
 			throw new InvalidOperationException("The times and counts of a caller are positive, and the longest delay is not under the first.");
@@ -166,7 +167,7 @@ public sealed class SshCallHomeCaller : IAsyncDisposable
 			EndPoint target = IPAddress.TryParse(_options.Host, out IPAddress? address)
 				? new IPEndPoint(address, _options.Port)
 				: new DnsEndPoint(_options.Host, _options.Port);
-			carrier = await _connector.ConnectAsync(target, stopping).ConfigureAwait(false);
+			carrier = await ConnectAsync(target, stopping).ConfigureAwait(false);
 			connection = await ServeAsync(carrier, stopping).ConfigureAwait(false);
 			SshCallHomeLog.Called(_options.Logger);
 			await KeepAsync(connection, stopping).ConfigureAwait(false);
@@ -188,6 +189,27 @@ public sealed class SshCallHomeCaller : IAsyncDisposable
 		}
 	}
 
+	// A connector that does not come back, also one that does not watch its token, does not stop the calls.
+	[SuppressMessage("Reliability", "CA2025:Ensure tasks using 'IDisposable' instances complete before the instances are disposed", Justification = "The task holds the carrier it disposes and no other disposable.")]
+	private async Task<ISshCarrier> ConnectAsync(EndPoint target, CancellationToken stopping)
+	{
+		using CancellationTokenSource limit = new(_options.ConnectTimeout, _options.TimeProvider);
+		using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, stopping);
+		Task<ISshCarrier> connecting = _connector.ConnectAsync(target, either.Token).AsTask();
+
+		try
+		{
+			return await connecting.WaitAsync(either.Token).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException exception)
+		{
+			_ = SshCallHomeLate.CloseAsync(connecting);
+			stopping.ThrowIfCancellationRequested();
+
+			throw new SshCarrierException("The client could not be reached in time.", exception);
+		}
+	}
+
 	[SuppressMessage("Reliability", "CA2025:Ensure tasks using 'IDisposable' instances complete before the instances are disposed", Justification = "The task holds the connection it disposes and no other disposable.")]
 	private async Task<ISshConnection> ServeAsync(ISshCarrier carrier, CancellationToken stopping)
 	{
@@ -202,25 +224,9 @@ public sealed class SshCallHomeCaller : IAsyncDisposable
 		catch (OperationCanceledException)
 		{
 			// What does not watch the token is left to end with the carrier.
-			_ = CloseLateAsync(serving);
+			_ = SshCallHomeLate.CloseAsync(serving);
 
 			throw;
-		}
-	}
-
-	// A connection that is made after all is closed.
-	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Nothing observes this task.")]
-	[SuppressMessage("Roslynator", "RCS1075:Avoid empty catch clause that catches System.Exception", Justification = "A call that failed has nothing to close.")]
-	private static async Task CloseLateAsync(Task<ISshConnection> serving)
-	{
-		try
-		{
-			ISshConnection late = await serving.ConfigureAwait(false);
-			await late.DisposeAsync().ConfigureAwait(false);
-		}
-		catch (Exception)
-		{
-			// It failed, as it was told to.
 		}
 	}
 

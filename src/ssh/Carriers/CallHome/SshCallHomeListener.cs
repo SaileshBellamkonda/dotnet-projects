@@ -31,6 +31,8 @@ public sealed class SshCallHomeListener : IAsyncDisposable
 	private readonly SshConnectionIdentity[] _servers;
 	private readonly SshCallHomeAdmission _admission;
 	private readonly TimeSpan _handshakeTimeout;
+	private readonly TimeSpan _authenticationTimeout;
+	private readonly int _prefixLength;
 	private readonly TimeProvider _time;
 	private readonly ILogger? _logger;
 	private readonly Channel<Outcome> _outcomes;
@@ -57,6 +59,9 @@ public sealed class SshCallHomeListener : IAsyncDisposable
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaximumPendingCallersPerAddress);
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaximumCallersPerAddressPerSecond);
 		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.HandshakeTimeout, TimeSpan.Zero);
+		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.AuthenticationTimeout, TimeSpan.Zero);
+		ArgumentOutOfRangeException.ThrowIfLessThan(options.IPv6SourcePrefixLength, 1);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(options.IPv6SourcePrefixLength, 128);
 		_servers = [.. options.Servers];
 
 		// An entry that the client would refuse is refused here, where it is seen, and not at every call.
@@ -68,6 +73,8 @@ public sealed class SshCallHomeListener : IAsyncDisposable
 		_client = client;
 		_carriers = carriers;
 		_handshakeTimeout = options.HandshakeTimeout;
+		_authenticationTimeout = options.AuthenticationTimeout;
+		_prefixLength = options.IPv6SourcePrefixLength;
 		_time = options.TimeProvider;
 		_logger = options.Logger;
 		_admission = new SshCallHomeAdmission(
@@ -114,7 +121,7 @@ public sealed class SshCallHomeListener : IAsyncDisposable
 	/// </exception>
 	/// <exception cref="SshException">
 	/// Thrown when the caller's key could not be judged because a verifier failed, when the caller refuses the
-	/// credentials or its connection is lost, and when no further caller can be taken.
+	/// credentials, its connection is lost or it does not authenticate in time, and when no further caller can be taken.
 	/// </exception>
 	public async ValueTask<SshCallHomeConnection> AcceptAsync(CancellationToken cancellationToken = default)
 	{
@@ -230,12 +237,7 @@ public sealed class SshCallHomeListener : IAsyncDisposable
 	private void Admit(ISshCarrier carrier)
 	{
 		EndPoint? remoteEndPoint = carrier.RemoteEndPoint;
-		IPAddress? source = (remoteEndPoint as IPEndPoint)?.Address;
-
-		if (source is { IsIPv4MappedToIPv6: true })
-		{
-			source = source.MapToIPv4();
-		}
+		IPAddress? source = SshCallHomeAdmission.SourceOf(remoteEndPoint, _prefixLength);
 
 		if (!_admission.TryTake(source))
 		{
@@ -305,7 +307,7 @@ public sealed class SshCallHomeListener : IAsyncDisposable
 
 				try
 				{
-					connection = await handshake.AuthenticateAsync(stopping).ConfigureAwait(false);
+					connection = await AuthenticateAsync(handshake, stopping).ConfigureAwait(false);
 				}
 				catch (Exception exception) when (!stopping.IsCancellationRequested)
 				{
@@ -331,6 +333,30 @@ public sealed class SshCallHomeListener : IAsyncDisposable
 		finally
 		{
 			_admission.Release(source);
+		}
+	}
+
+	// A method that waits for something, also one that does not watch its token, does not keep the place.
+	[SuppressMessage("Reliability", "CA2025:Ensure tasks using 'IDisposable' instances complete before the instances are disposed", Justification = "The task holds the connection it disposes and no other disposable.")]
+	private async Task<ISshConnection> AuthenticateAsync(ISshServerHandshake handshake, CancellationToken stopping)
+	{
+		using CancellationTokenSource limit = new(_authenticationTimeout, _time);
+		using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, stopping);
+		Task<ISshConnection> authenticating = handshake.AuthenticateAsync(either.Token).AsTask();
+
+		try
+		{
+			return await authenticating.WaitAsync(either.Token).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException exception)
+		{
+			_ = SshCallHomeLate.CloseAsync(authenticating);
+			stopping.ThrowIfCancellationRequested();
+
+			throw new SshDisconnectedException("The caller's authentication did not finish in time.", exception)
+			{
+				DisconnectReason = SshDisconnectReason.ByApplication,
+			};
 		}
 	}
 

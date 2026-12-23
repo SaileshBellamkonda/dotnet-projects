@@ -164,6 +164,22 @@ public sealed partial class CallHomeTests
 		Assert.Empty(network.Calls);
 	}
 
+	[Fact]
+	[Trait("Case", "TC-CALLHOME-018")]
+	public async Task ConnectionThatDoesNotOpen_IsGivenUpAndTriedAgain()
+	{
+		DialDouble network = new(_time) { Hangs = true };
+		await using SshCallHomeCaller caller = new(CallerOptions(), Serve(new ServedConnection(answers: true)), network);
+		await caller.StartAsync(Token);
+
+		await AdvanceUntilAsync(() => network.Calls.Count >= 2, TimeSpan.FromSeconds(1));
+
+		DateTimeOffset[] calls = [.. network.Calls.Take(2)];
+
+		// 30 seconds for the connection and the first delay.
+		Assert.InRange((calls[1] - calls[0]).TotalSeconds, 31, 34);
+	}
+
 	private static Func<ISshCarrier, CancellationToken, ValueTask<ISshConnection>> Serve(ISshConnection connection) =>
 		(_, _) => ValueTask.FromResult(connection);
 
