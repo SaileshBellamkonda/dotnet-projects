@@ -63,6 +63,7 @@ internal sealed partial class SshServerConnection
 		RemoteEndPoint = remoteEndPoint;
 		Started = settings.TimeProvider.GetUtcNow();
 		Work = new SshServerWork();
+		Output = new SshServerOutput(settings.Logger);
 		Audit = new SshServerAudit(this, settings.Audit);
 		Approvals = settings.ApprovalsFor(Audit);
 	}
@@ -87,6 +88,9 @@ internal sealed partial class SshServerConnection
 
 	/// <summary>Gets the name of the user, once there is one.</summary>
 	public string? UserName => _user?.UserName;
+
+	/// <summary>Gets what the programs of the connection write through.</summary>
+	public SshServerOutput Output { get; }
 
 	/// <summary>Gets what of a consumer is running for the connection.</summary>
 	public SshServerWork Work { get; }
@@ -277,6 +281,7 @@ internal sealed partial class SshServerConnection
 		{
 			Unready(cause: null);
 			await EndAsync(unused).ConfigureAwait(false);
+			Output.End();
 
 			if (recorded)
 			{

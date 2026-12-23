@@ -29,7 +29,7 @@ namespace GoldBull.Ssh.Server.Hosting;
 /// Specification: RFC 4251 section 9.3.5; RFC 4253 section 11.1.
 /// </para>
 /// </remarks>
-internal sealed class SshServerService(IServiceProvider services, string? name) : IHostedService, ISshServerConnections, ISshCarrierServer, IAsyncDisposable
+internal sealed class SshServerService(IServiceProvider services, string? name) : IHostedService, ISshServerConnections, ISshServerSessionOutput, ISshCarrierServer, IAsyncDisposable
 {
 	private readonly ConcurrentDictionary<string, SshServerConnection> _connections = new(StringComparer.Ordinal);
 	private Run? _run;
@@ -145,6 +145,14 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		await connection.Completed.WaitAsync(cancellationToken).ConfigureAwait(false);
 
 		return true;
+	}
+
+	public IDisposable? Observe(string connectionId, ISshSessionOutputObserver observer, ReadOnlyMemory<byte> notice)
+	{
+		ArgumentNullException.ThrowIfNull(connectionId);
+		ArgumentNullException.ThrowIfNull(observer);
+
+		return _connections.TryGetValue(connectionId, out SshServerConnection? connection) ? connection.Output.Observe(observer, notice) : null;
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "One accept's failure never stops the listener.")]

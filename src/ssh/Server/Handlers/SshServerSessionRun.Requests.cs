@@ -111,7 +111,9 @@ internal sealed partial class SshServerSessionRun
 			variables = new Dictionary<string, string>(_variables, StringComparer.Ordinal);
 		}
 
-		(bool allowed, SshServerRecording? recording) = await RecordedAsync(channel, command, terminal, cancellationToken).ConfigureAwait(false);
+		// Under the recording, so that an observer sees only what the recording took.
+		ISshChannel observed = _server.Output.Attach(channel);
+		(bool allowed, SshServerRecording? recording) = await RecordedAsync(observed, command, terminal, cancellationToken).ConfigureAwait(false);
 
 		if (!allowed)
 		{
@@ -122,7 +124,7 @@ internal sealed partial class SshServerSessionRun
 
 		try
 		{
-			ServerSession session = new(_server.User, recording?.Channel ?? channel, terminal, variables, recording);
+			ServerSession session = new(_server.User, recording?.Channel ?? observed, terminal, variables, recording);
 			kept = await RunProgramAsync(session, start, recording, cancellationToken).ConfigureAwait(false);
 		}
 		finally
