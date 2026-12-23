@@ -12,7 +12,9 @@ namespace GoldBull.Ssh.Carriers.CallHome;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A caller is pending until it has authenticated. A connection beyond any limit is closed before the key exchange.
+/// A caller is pending until it has authenticated and its result waits to be taken. A connection beyond any limit is
+/// closed before the key exchange. At most <see cref="MaximumPendingCallers"/> results wait for
+/// <c>AcceptAsync</c>; further callers stay pending until there is room.
 /// </para>
 /// <para>
 /// Specification: RFC 8071 section 3.1.
@@ -23,9 +25,10 @@ public sealed class SshCallHomeListenerOptions
 	/// <summary>Gets the servers that may call.</summary>
 	/// <value>
 	/// Empty at first. A caller is known by its host key alone: it is the first entry whose host trust accepts the key,
-	/// asked with the <see cref="SshConnectionIdentity.HostName"/> of the entry, which is the registered name. Its user
-	/// name and credentials are the only ones offered to that caller. Every entry needs a host trust, and its port and
-	/// carrier connector are not used.
+	/// asked with the <see cref="SshConnectionIdentity.HostName"/> of the entry, which is the registered name, and its
+	/// port. Its user name and credentials are the only ones offered to that caller, and an unknown key is never
+	/// accepted, whatever an entry's <c>UnknownKeys</c> says. Every entry needs a host trust and credentials, and its
+	/// carrier connector is not used. The listener takes the list as it is when it is made.
 	/// </value>
 	public IList<SshConnectionIdentity> Servers { get; } = [];
 

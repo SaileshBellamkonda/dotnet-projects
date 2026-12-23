@@ -121,8 +121,8 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 checks. [Key store formats](dev/ssh/key-formats.md) defines the known-hosts and authorized-keys files.
 [Connection broker](dev/ssh/broker.md) and [session resume](dev/ssh/resume.md) define our own protocols.
 [TLS carrier](dev/ssh/tls-carrier.md) and [WebSocket carrier](dev/ssh/websocket-carrier.md) describe how SSH runs inside
-TLS and inside a WebSocket, and [PROXY protocol](dev/ssh/proxy-protocol.md) how a server behind a relay learns the
-client's address.
+TLS and inside a WebSocket, [PROXY protocol](dev/ssh/proxy-protocol.md) how a server behind a relay learns the client's
+address, and [call home](dev/ssh/call-home.md) how a server opens the connection to its client.
 
 ### SSH specification digest
 

@@ -22,7 +22,7 @@ internal sealed class CallHomeHost : IAsyncDisposable
 		ServiceCollection services = new();
 		services.AddSshClient();
 		_provider = services.BuildServiceProvider();
-		Listener = new SshCallHomeListener(options, _provider.GetRequiredService<ISshClient>(), Source);
+		Listener = new SshCallHomeListener(options, _provider.GetRequiredService<ISshCarrierClient>(), Source);
 	}
 
 	public CallSource Source { get; } = new();
@@ -55,11 +55,22 @@ internal sealed class CallSource : ISshCallHomeCarrierListener
 
 	public void Feed(ISshCarrier accepted) => _calls.Writer.TryWrite(accepted);
 
-	public ValueTask<ISshCarrier> AcceptAsync(CancellationToken cancellationToken = default) => _calls.Reader.ReadAsync(cancellationToken);
+	public async ValueTask<ISshCarrier> AcceptAsync(CancellationToken cancellationToken = default)
+	{
+		try
+		{
+			return await _calls.Reader.ReadAsync(cancellationToken);
+		}
+		catch (ChannelClosedException)
+		{
+			// What the contract of a listener says of a disposed one.
+			throw new ObjectDisposedException(nameof(CallSource));
+		}
+	}
 
 	public ValueTask DisposeAsync()
 	{
-		_calls.Writer.TryComplete(new ObjectDisposedException(nameof(CallSource)));
+		_calls.Writer.TryComplete();
 
 		return ValueTask.CompletedTask;
 	}

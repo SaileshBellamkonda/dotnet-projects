@@ -24,7 +24,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Carriers.Tls` | SSH over TLS | `Ssh.Protocol` |
 | `Ssh.Carriers.WebSocket` | SSH over WebSocket | `Ssh.Abstractions` |
 | `Ssh.Carriers.ProxyProtocol` | the PROXY protocol | `Ssh.Abstractions` |
-| `Ssh.Carriers.CallHome` | SSH call home | `Ssh.Abstractions`, `Ssh.Client.Abstractions` |
+| `Ssh.Carriers.CallHome` | [SSH call home](call-home.md) | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
 | `Ssh.Agent` | the SSH agent protocol and agent forwarding | `Ssh.Protocol` |
 | `Ssh.Authentication.Gssapi` | GSS-API authentication and key exchange | `Ssh.Protocol`, `Ssh.Client.Abstractions`, `Ssh.Server.Abstractions` |
 | `Ssh.Certificates.X509` | X.509 certificate keys | `Ssh.Protocol`, `Ssh.Server.Abstractions` |

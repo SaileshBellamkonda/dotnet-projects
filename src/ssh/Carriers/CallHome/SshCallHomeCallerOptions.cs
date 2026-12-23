@@ -25,12 +25,12 @@ public sealed class SshCallHomeCallerOptions
 	/// <value>0, the default, is no port: the caller does not start without one.</value>
 	public int Port { get; set; }
 
-	/// <summary>Gets or sets how long the connection is quiet before a keepalive is sent.</summary>
+	/// <summary>Gets or sets how often a keepalive is sent on a served connection.</summary>
 	/// <value>30 seconds by default.</value>
 	public TimeSpan KeepaliveInterval { get; set; } = TimeSpan.FromSeconds(30);
 
-	/// <summary>Gets or sets how many keepalives in a row can go unanswered before the connection is closed.</summary>
-	/// <value>3 by default.</value>
+	/// <summary>Gets or sets after how many intervals without an answer to a keepalive the connection is closed.</summary>
+	/// <value>3 by default. No further keepalive is sent while one waits for its answer.</value>
 	public int MaximumMissedKeepalives { get; set; } = 3;
 
 	/// <summary>Gets or sets how long the first wait before calling again is.</summary>

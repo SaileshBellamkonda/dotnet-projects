@@ -17,7 +17,6 @@ namespace GoldBull.Ssh.Carriers.CallHome;
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The listener, the servers and the test's end close what is made.")]
-[Trait("Category", "Pending")]
 public sealed partial class CallHomeTests : IDisposable
 {
 	private static readonly IPAddress Home = IPAddress.Parse("192.0.2.10");
