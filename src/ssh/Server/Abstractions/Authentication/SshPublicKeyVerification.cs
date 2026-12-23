@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.ObjectModel;
+
 namespace GoldBull.Ssh.Server.Authentication;
 
 /// <summary>
@@ -29,4 +31,11 @@ public sealed class SshPublicKeyVerification
 	/// <c>exec</c> and <c>shell</c>.
 	/// </value>
 	public IReadOnlyList<SshAuthorizedKeyOption> Options { get; init; } = [];
+
+	/// <summary>Gets further named values for the audit event of the attempt, such as who a certificate names.</summary>
+	/// <value>
+	/// Empty by default. They hold no secret. The server keeps them on a refusal too, within the limits of
+	/// <see cref="SshServerAuthenticationResult.AuditProperties"/>.
+	/// </value>
+	public IReadOnlyDictionary<string, string> AuditProperties { get; init; } = ReadOnlyDictionary<string, string>.Empty;
 }

@@ -15,6 +15,12 @@ namespace GoldBull.Ssh.Server.Authentication;
 // Specification: RFC 4252 section 5.
 internal sealed partial class SshServerAuthentication
 {
+	// What one event takes of the properties of a method; SshServerAuthenticationResult.AuditProperties states these.
+	private const int AUDIT_PROPERTIES = 16;
+	private const int AUDIT_NAME_LENGTH = 64;
+	private const int AUDIT_VALUE_LENGTH = 512;
+	private const string CUT_MARK = "...";
+
 	/// <summary>Asks the guard before an attempt, and holds the attempt back as long as it says.</summary>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The guard is a plug-in, and no answer means no.")]
 	private async Task GuardAsync(Run run, SshAuthenticationRequest request, CancellationToken cancellationToken)
@@ -125,7 +131,30 @@ internal sealed partial class SshServerAuthentication
 	{
 		SshAuditEvent attempted = Event(SshAuditEventTypes.AUTHENTICATION, outcome, userName, request.MethodName);
 
-		return result is null ? attempted : attempted with { KeyFingerprint = result.KeyFingerprint, Properties = result.AuditProperties };
+		return result is null
+			? attempted
+			: attempted with { KeyFingerprint = result.KeyFingerprint, Properties = Bounded(result.AuditProperties) };
+	}
+
+	// A method and its plug-ins put text of the peer in here, so one event cannot be made to hold a packet's worth.
+	private static Dictionary<string, string> Bounded(IReadOnlyDictionary<string, string> properties) => properties
+		.Where(static property => property.Key.Length <= AUDIT_NAME_LENGTH && property.Value is not null)
+		.OrderBy(static property => property.Key, StringComparer.Ordinal)
+		.Take(AUDIT_PROPERTIES)
+		.ToDictionary(static property => property.Key, static property => Cut(property.Value), StringComparer.Ordinal);
+
+	private static string Cut(string value)
+	{
+		if (value.Length <= AUDIT_VALUE_LENGTH)
+		{
+			return value;
+		}
+
+		// A character of two units is not split.
+		int kept = AUDIT_VALUE_LENGTH - CUT_MARK.Length;
+		kept -= char.IsHighSurrogate(value[kept - 1]) ? 1 : 0;
+
+		return string.Concat(value.AsSpan(0, kept), CUT_MARK);
 	}
 
 	// The time and the connection are filled in by what takes the event.

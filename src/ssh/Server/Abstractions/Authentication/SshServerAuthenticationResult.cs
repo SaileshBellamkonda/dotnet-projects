@@ -44,6 +44,10 @@ public sealed class SshServerAuthenticationResult
 	public string? UserName { get; init; }
 
 	/// <summary>Gets further named values for the audit event of the attempt.</summary>
-	/// <value>Empty by default, such as the host a client says it is on. They hold no secret.</value>
+	/// <value>
+	/// Empty by default, such as the host a client says it is on. They hold no secret. The event takes the first 16 by
+	/// name, leaves out a name of over 64 characters and cuts a value to 512. Text of a peer is held as it was received;
+	/// a sink escapes it.
+	/// </value>
 	public IReadOnlyDictionary<string, string> AuditProperties { get; init; } = ReadOnlyDictionary<string, string>.Empty;
 }

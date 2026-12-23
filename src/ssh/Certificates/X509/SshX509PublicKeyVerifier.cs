@@ -49,10 +49,14 @@ public sealed class SshX509PublicKeyVerifier : ISshPublicKeyVerifier
 			return new SshPublicKeyVerification();
 		}
 
+		Dictionary<string, string> identity = new(StringComparer.Ordinal);
+
 		try
 		{
 			using SshX509PublicKey key = SshX509PublicKey.Parse(attempt.PublicKey, _check.Limits);
 			X509Certificate2 certificate = key.Certificates[0];
+			identity[SshX509AuditProperties.CERTIFICATE_ISSUER] = certificate.Issuer;
+			identity[SshX509AuditProperties.CERTIFICATE_SERIAL_NUMBER] = certificate.SerialNumber;
 			(IReadOnlyList<X509Certificate2> path, string? refusal) = await _check
 				.CheckChainAsync(key, SshX509Purpose.UserAuthentication, cancellationToken)
 				.ConfigureAwait(false);
@@ -67,7 +71,7 @@ public sealed class SshX509PublicKeyVerifier : ISshPublicKeyVerifier
 
 			if (refusal is null)
 			{
-				return new SshPublicKeyVerification { Accepted = true };
+				return new SshPublicKeyVerification { Accepted = true, AuditProperties = identity };
 			}
 
 			SshX509Log.UserKeyRefused(_logger, Address(attempt.RemoteEndPoint), Now(), refusal, certificate.Issuer, certificate.SerialNumber);
@@ -77,7 +81,7 @@ public sealed class SshX509PublicKeyVerifier : ISshPublicKeyVerifier
 			SshX509Log.CheckFailed(_logger, Address(attempt.RemoteEndPoint), Now(), exception.GetType().Name);
 		}
 
-		return new SshPublicKeyVerification();
+		return new SshPublicKeyVerification { AuditProperties = identity };
 	}
 
 	private ValueTask<bool> IsUserAsync(X509Certificate2 certificate, string userName, CancellationToken cancellationToken) =>

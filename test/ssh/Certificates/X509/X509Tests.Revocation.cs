@@ -49,10 +49,8 @@ public sealed partial class X509Tests
 		Assert.Contains("2026-06-01T12:00:00", host.Log.Text, StringComparison.Ordinal);
 	}
 
-	// Pending: SshPublicKeyVerification cannot carry the certificate's identity to the server's audit event yet.
 	[Fact]
 	[Trait("Case", "TC-X509-015")]
-	[Trait("Category", "Pending")]
 	public async Task RevokedUserCertificate_IsAudited()
 	{
 		TestIdentity alice = _intermediate.Issue("alice", new CertificateShape { OcspResponder = OcspResponder.ADDRESS });

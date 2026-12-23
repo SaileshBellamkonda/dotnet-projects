@@ -340,6 +340,64 @@ public sealed class PublicKeyServerTests : IDisposable
 		Assert.Equal(accepted ? Replies.PUBLIC_KEY_OK : SshMessageNumbers.USERAUTH_FAILURE, answer.Number);
 	}
 
+	[Theory]
+	[InlineData("refused", SshAuditOutcome.Failure)]
+	[InlineData("bad signature", SshAuditOutcome.Failure)]
+	[InlineData("accepted", SshAuditOutcome.Success)]
+	[Trait("Case", "TC-AUTHPK-049")]
+	public async Task VerifierProperties_ReachTheAuditEvent_Bounded(string attempt, SshAuditOutcome outcome)
+	{
+		AuditRecorder audit = new();
+		Dictionary<string, string> properties = new(StringComparer.Ordinal)
+		{
+			["a-issuer"] = "CN=peer \u001b[31m",
+
+			// The pair of units for the last character straddles the cut.
+			["a-long"] = new string('x', 508) + "\U0001F600" + new string('y', 20),
+			[new string('a', 65)] = "a name that is too long",
+		};
+
+		for (int index = 0; index < 20; index++)
+		{
+			properties.Add($"b-{index:D2}", "value");
+		}
+
+		await using ServerHost host = await AuthServer.StartAsync(Token, builder =>
+		{
+			builder.UsePublicKeyVerifier(ServerHost.OWNER, new DescribingVerifier(attempt != "refused", properties));
+			builder.ConfigureGovernance(governance => governance.AddAuditSink(ServerHost.OWNER, "test", audit));
+		});
+		await using ClientPeer peer = await ConnectAsync(host);
+
+		// A signature over another session identifier does not verify.
+		if (attempt == "bad signature")
+		{
+			Replies.Failure(await peer.AuthenticateAsync(USER, "publickey", Requests.PublicKey(new byte[32], USER, _key), Token));
+		}
+		else
+		{
+			SshMessage answer = await peer.PublicKeyAsync(USER, _key, Token);
+			Assert.Equal(attempt == "accepted" ? SshMessageNumbers.USERAUTH_SUCCESS : SshMessageNumbers.USERAUTH_FAILURE, answer.Number);
+		}
+
+		await Waiting.UntilAsync(() => audit.Authentications.Any(), Token);
+		SshAuditEvent recorded = Assert.Single(audit.Authentications);
+		Assert.Equal(outcome, recorded.Outcome);
+		Assert.Equal(16, recorded.Properties.Count);
+
+		// Held as received, like all text of a peer in an event: the sink that writes it escapes it.
+		Assert.Equal("CN=peer \u001b[31m", recorded.Properties["a-issuer"]);
+		Assert.Equal(new string('x', 508) + "...", recorded.Properties["a-long"]);
+		Assert.True(recorded.Properties.ContainsKey("b-13"));
+		Assert.False(recorded.Properties.ContainsKey("b-14"));
+	}
+
+	private sealed class DescribingVerifier(bool accepted, IReadOnlyDictionary<string, string> properties) : ISshPublicKeyVerifier
+	{
+		public ValueTask<SshPublicKeyVerification> VerifyAsync(SshPublicKeyAttempt attempt, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(new SshPublicKeyVerification { Accepted = accepted, AuditProperties = properties });
+	}
+
 	private async Task AssertProtocolErrorAsync(ClientPeer peer)
 	{
 		SshDisconnectedException ended = await Replies.DisconnectedAsync(peer, Token);

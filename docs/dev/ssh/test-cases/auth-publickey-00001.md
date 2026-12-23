@@ -281,3 +281,12 @@ Clause ids are requirements and gaps of [the authentication requirements](../spe
 - Preconditions: Legacy algorithms off; authorized RSA public keys of 2047, 2048, 16384 and 16385 bits.
 - Input: A query for each.
 - Expected: PK_OK for 2048 and 16384 bits; USERAUTH_FAILURE for 2047 and 16385.
+
+## TC-AUTHPK-049 Verifier properties in the audit event
+
+- Clause: KEY-22 (RFC 6187 section 5); GoldBull design: bounded values of a plug-in in the audit trail
+- Preconditions: An audit sink; a verifier that returns over 16 properties, a value over 512 characters, a name over
+  64 and a control character.
+- Input: A refused key, a signature that does not verify and an accepted login.
+- Expected: Each authentication event holds the first 16 properties by name, the long value cut to 512 characters, no
+  over-long name, and the other text as received.

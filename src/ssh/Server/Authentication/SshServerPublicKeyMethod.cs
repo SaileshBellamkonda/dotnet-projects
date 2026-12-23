@@ -59,9 +59,11 @@ internal sealed class SshServerPublicKeyMethod(ISshRegistry registry, ISshPublic
 		};
 		SshPublicKeyVerification verification = await verifier.VerifyAsync(attempt, cancellationToken).ConfigureAwait(false);
 
+		SshServerAuthenticationResult rejected = new() { KeyFingerprint = fingerprint, AuditProperties = verification.AuditProperties };
+
 		if (!verification.Accepted)
 		{
-			return new SshServerAuthenticationResult { KeyFingerprint = fingerprint };
+			return rejected;
 		}
 
 		if (fields.Signature is not ReadOnlyMemory<byte> signature)
@@ -76,12 +78,13 @@ internal sealed class SshServerPublicKeyMethod(ISshRegistry registry, ISshPublic
 			context.SessionId.Span, context.UserName, context.ServiceName, fields.Algorithm, fields.PublicKey.Span);
 
 		return !algorithm.Verify(key, signed, signature.Span)
-			? new SshServerAuthenticationResult { KeyFingerprint = fingerprint }
+			? rejected
 			: new SshServerAuthenticationResult
 			{
 				Decision = SshServerAuthenticationDecision.Accepted,
 				KeyFingerprint = fingerprint,
 				KeyOptions = verification.Options,
+				AuditProperties = verification.AuditProperties,
 			};
 	}
 }
