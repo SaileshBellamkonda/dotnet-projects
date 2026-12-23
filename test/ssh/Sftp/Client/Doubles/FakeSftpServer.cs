@@ -26,6 +26,9 @@ internal sealed class FakeSftpServer : IAsyncDisposable
 	private Task _serving = Task.CompletedTask;
 	private int _nextHandle;
 
+	// What INIT and the answer agreed on.
+	private int _agreed = 3;
+
 	public FakeConnection Connection { get; } = new();
 
 	/// <summary>Gets or sets the highest version the server answers.</summary>
@@ -162,10 +165,12 @@ internal sealed class FakeSftpServer : IAsyncDisposable
 	{
 		if (request.Type == INIT)
 		{
-			return SftpPackets.Version((uint)(AnswerVersion ?? Math.Min((int)request.Id, Version)), Extensions);
+			_agreed = AnswerVersion ?? Math.Min((int)request.Id, Version);
+
+			return SftpPackets.Version((uint)_agreed, Extensions);
 		}
 
-		int version = AnswerVersion ?? Version;
+		int version = _agreed;
 		PeerDataReader body = request.Read();
 		uint id = request.Id;
 
@@ -214,7 +219,7 @@ internal sealed class FakeSftpServer : IAsyncDisposable
 
 				return Status(id, OK);
 
-			case SETSTAT or FSETSTAT or REMOVE or RMDIR or RENAME:
+			case SETSTAT or FSETSTAT or REMOVE or RMDIR or RENAME or SYMBOLIC_LINK or LINK or BLOCK or UNBLOCK:
 				return Status(id, OK);
 
 			case EXTENDED:

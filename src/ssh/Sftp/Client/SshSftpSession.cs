@@ -69,11 +69,15 @@ internal sealed class SshSftpSession : IAsyncDisposable
 	/// <param name="abandoned">What is done with a reply that arrives after the caller stopped waiting.</param>
 	/// <param name="admit">Throws when the request may no longer be sent; runs in the order requests are sent.</param>
 	/// <param name="cancellationToken">Stops the wait; a request that was not sent yet is then not sent.</param>
+	/// <param name="keepReply">
+	/// Whether the reply is still wanted after the token is cancelled; it then only stops the wait for a free slot.
+	/// </param>
 	public async ValueTask<SshSftpPendingRequest> PostAsync(
 		SshSftpIdentifiedMessage request,
 		Action<SshSftpIdentifiedMessage>? abandoned,
 		Action? admit,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken,
+		bool keepReply = false)
 	{
 		ObjectDisposedException.ThrowIf(_disposed, typeof(ISshSftpClient));
 		cancellationToken.ThrowIfCancellationRequested();
@@ -81,7 +85,7 @@ internal sealed class SshSftpSession : IAsyncDisposable
 
 		try
 		{
-			return Post(request, holdsSlot: true, abandoned, admit, cancellationToken);
+			return Post(request, holdsSlot: true, abandoned, admit, keepReply ? CancellationToken.None : cancellationToken);
 		}
 		catch
 		{
@@ -125,6 +129,9 @@ internal sealed class SshSftpSession : IAsyncDisposable
 			return null;
 		}
 	}
+
+	/// <summary>Gets a token that is cancelled when what is sent while a file closes has had its time.</summary>
+	public CancellationTokenSource CloseDeadline() => new(CloseWait, _timeProvider);
 
 	public async ValueTask DisposeAsync()
 	{

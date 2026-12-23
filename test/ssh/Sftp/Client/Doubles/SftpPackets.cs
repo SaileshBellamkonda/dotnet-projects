@@ -41,6 +41,10 @@ internal static class SftpPackets
 	public const byte REALPATH = 16;
 	public const byte STAT = 17;
 	public const byte RENAME = 18;
+	public const byte SYMBOLIC_LINK = 20;
+	public const byte LINK = 21;
+	public const byte BLOCK = 22;
+	public const byte UNBLOCK = 23;
 	public const byte STATUS = 101;
 	public const byte HANDLE = 102;
 	public const byte DATA = 103;
@@ -78,6 +82,16 @@ internal static class SftpPackets
 	public static byte[] Handle(uint id, ReadOnlySpan<byte> handle) => Reply(HANDLE, id).WriteString(handle).ToArray();
 
 	public static byte[] Data(uint id, ReadOnlySpan<byte> data) => Reply(DATA, id).WriteString(data).ToArray();
+
+	/// <summary>A version 6 <c>DATA</c> that says the file ends with it.</summary>
+	public static byte[] LastData(uint id, ReadOnlySpan<byte> data) => Reply(DATA, id).WriteString(data).WriteByte(1).ToArray();
+
+	/// <summary>The data of <c>supported2</c>: what a version 6 server can open and lock.</summary>
+	public static byte[] Supported(uint openFlags, ushort openLocks, ushort locks) => new PeerDataWriter()
+		.WriteUInt32(0).WriteUInt32(0).WriteUInt32(openFlags).WriteUInt32(0).WriteUInt32(0)
+		.WriteByte((byte)(openLocks >> 8)).WriteByte((byte)openLocks)
+		.WriteByte((byte)(locks >> 8)).WriteByte((byte)locks)
+		.WriteUInt32(0).WriteUInt32(0).ToArray();
 
 	public static byte[] ExtendedReply(uint id, ReadOnlySpan<byte> data) => Reply(EXTENDED_REPLY, id).WriteRaw(data).ToArray();
 

@@ -17,6 +17,11 @@ namespace GoldBull.Ssh.Sftp.FileSystem;
 /// once, which take effect in the order they were called. A member that fails throws <see cref="SshSftpException"/>.
 /// </para>
 /// <para>
+/// A file a client opened with <see cref="Models.SshSftpOpenOptions.Text"/>, from version 4, is read and written in
+/// sequence: the offsets are not used, and line ends are converted between those of the server and those of this system.
+/// A part of a line end at the end of what is written is sent with the next write or when the file is closed.
+/// </para>
+/// <para>
 /// Specification: draft-ietf-secsh-filexfer-02 sections 6.1 and 6.4; draft-ietf-secsh-filexfer-13 sections 8.2 and 8.8.
 /// </para>
 /// </remarks>

@@ -20,11 +20,17 @@ internal sealed class SshSftpClient : ISshSftpClient
 {
 	private readonly SshSftpSession _session;
 	private readonly SshSftpClientOptions _settings;
+	private readonly SshSftpServerFeatures _features;
 
-	public SshSftpClient(SshSftpSession session, SshSftpClientOptions settings, IReadOnlyList<SshSftpExtension> serverExtensions)
+	public SshSftpClient(
+		SshSftpSession session,
+		SshSftpClientOptions settings,
+		SshSftpServerFeatures features,
+		IReadOnlyList<SshSftpExtension> serverExtensions)
 	{
 		_session = session;
 		_settings = settings;
+		_features = features;
 		ServerExtensions = serverExtensions;
 	}
 
@@ -66,9 +72,13 @@ internal sealed class SshSftpClient : ISshSftpClient
 	{
 		ArgumentException.ThrowIfNullOrEmpty(path);
 		ArgumentNullException.ThrowIfNull(request);
+		_features.CheckOpen(request);
 		ReadOnlyMemory<byte> handle = await OpenHandleAsync(new SshSftpOpenMessage(0, path, request), cancellationToken).ConfigureAwait(false);
+		SshSftpClientFile file = new(_session, handle, _settings, _features);
 
-		return new SshSftpClientFile(_session, handle, _settings);
+		return (request.Options & SshSftpOpenOptions.Text) != 0
+			? new SshSftpTextFile(file, _session, _features.Newline, _settings.EmptyReplyLimit)
+			: file;
 	}
 
 	/// <inheritdoc/>
@@ -129,7 +139,14 @@ internal sealed class SshSftpClient : ISshSftpClient
 	public ValueTask<string> CreateTemporaryDirectoryAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
 
 	/// <inheritdoc/>
-	public ValueTask CreateHardLinkAsync(string newPath, string existingPath, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	public ValueTask CreateHardLinkAsync(string newPath, string existingPath, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrEmpty(newPath);
+		ArgumentException.ThrowIfNullOrEmpty(existingPath);
+
+		// Version 6 has it; an earlier version fails it before anything is sent.
+		return ConfirmedAsync(new SshSftpLinkMessage(0, newPath, existingPath, Symbolic: false), cancellationToken);
+	}
 
 	/// <inheritdoc/>
 	public ValueTask<SshSftpSpace> GetSpaceAsync(string path, CancellationToken cancellationToken = default) => throw new NotImplementedException();
@@ -183,7 +200,10 @@ internal sealed class SshSftpClient : ISshSftpClient
 		SshSftpEntry entry = (await SshSftpReplies.ValueAsync<SshSftpNameMessage>(pending).ConfigureAwait(false)).Entries[0];
 
 		// A changed name would lead a caller to another file.
-		return entry.Attributes.UntranslatedName is null
+		bool changed = entry.Attributes.UntranslatedName is not null
+			|| entry.Attributes.AttributeBits?.HasFlag(SshSftpAttributeBits.TranslationError) == true;
+
+		return !changed
 			? entry.Name
 			: throw new SshSftpException("The server answered with a path that is not UTF-8.") { Status = SshSftpStatusCode.InvalidFilename };
 	}
@@ -229,8 +249,9 @@ internal sealed class SshSftpClient : ISshSftpClient
 					throw SshSftpReplies.Failed(status);
 				}
 
-				IReadOnlyList<SshSftpEntry> entries = ((SshSftpNameMessage)reply).Entries;
-				empty = entries.Count == 0 ? empty + 1 : 0;
+				SshSftpNameMessage names = (SshSftpNameMessage)reply;
+				IReadOnlyList<SshSftpEntry> entries = names.Entries;
+				empty = entries.Count == 0 && !names.EndOfList ? empty + 1 : 0;
 
 				if (empty >= _settings.EmptyReplyLimit)
 				{
@@ -240,6 +261,11 @@ internal sealed class SshSftpClient : ISshSftpClient
 				foreach (SshSftpEntry entry in entries)
 				{
 					yield return entry;
+				}
+
+				if (names.EndOfList)
+				{
+					break;
 				}
 			}
 		}

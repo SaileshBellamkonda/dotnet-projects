@@ -15,8 +15,7 @@ namespace GoldBull.Ssh.Sftp.Client.Tests;
 /// What the client offers, what it takes from the answer and what the server's extensions change.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class VersionNegotiationTests : IDisposable
+public sealed partial class VersionNegotiationTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 

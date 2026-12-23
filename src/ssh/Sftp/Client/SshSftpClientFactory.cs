@@ -12,16 +12,17 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each client runs the <c>sftp</c> subsystem on a session channel of its own. Only version 3 is asked for so far.
+/// Each client runs the <c>sftp</c> subsystem on a session channel of its own. The newest version the settings allow is
+/// asked for, and the version the server answers with is used; no <c>version-select</c> is sent.
 /// </para>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-02 sections 2 and 4.
+/// Specification: draft-ietf-secsh-filexfer-02 sections 2 and 4; draft-ietf-secsh-filexfer-13 section 5.
 /// </para>
 /// </remarks>
 public sealed class SshSftpClientFactory : ISshSftpClientFactory
 {
 	private const string SUBSYSTEM_NAME = "sftp";
-	private const int SPOKEN_VERSION = 3;
+	private const int OLDEST_VERSION = 3;
 	private const int NEWEST_VERSION = 6;
 	private const int LONGEST_REQUEST = 1 << 24;
 
@@ -67,10 +68,11 @@ public sealed class SshSftpClientFactory : ISshSftpClientFactory
 				channel.Stream,
 				Math.Max(SshSftpPacketTransport.DEFAULT_MAXIMUM_PACKET_LENGTH, settings.RequestLength + REPLY_OVERHEAD));
 			SshSftpVersionMessage answer = await ExchangeVersionsAsync(transport, settings, cancellationToken).ConfigureAwait(false);
+			SshSftpServerFeatures features = new(answer.Version, answer.Extensions);
 			SshSftpSession session = new(channel, transport, answer.Version, settings.MaximumOutstandingRequests, _timeProvider);
 			session.Start();
 
-			return new SshSftpClient(session, settings, [.. answer.Extensions]);
+			return new SshSftpClient(session, settings, features, [.. answer.Extensions]);
 		}
 		catch
 		{
@@ -84,7 +86,7 @@ public sealed class SshSftpClientFactory : ISshSftpClientFactory
 		SshSftpClientOptions settings,
 		CancellationToken cancellationToken)
 	{
-		int offered = Math.Min(settings.MaximumVersion, SPOKEN_VERSION);
+		int offered = settings.MaximumVersion;
 		await transport.WriteAsync(SshSftpCodec.Encode(new SshSftpInitMessage(offered, []), offered), cancellationToken).ConfigureAwait(false);
 
 		ReadOnlyMemory<byte> packet = await transport.ReadAsync(cancellationToken).ConfigureAwait(false)
@@ -95,7 +97,7 @@ public sealed class SshSftpClientFactory : ISshSftpClientFactory
 			throw new SshSftpException("The server did not answer with a version that was offered.") { Status = SshSftpStatusCode.BadMessage };
 		}
 
-		return answer.Version >= Math.Max(settings.MinimumVersion, SPOKEN_VERSION)
+		return answer.Version >= settings.MinimumVersion
 			? answer
 			: throw new SshSftpException($"The server offers version {answer.Version}, which is older than is accepted.") { Status = SshSftpStatusCode.OperationUnsupported };
 	}
@@ -117,7 +119,7 @@ public sealed class SshSftpClientFactory : ISshSftpClientFactory
 			throw new InvalidOperationException("File transfer is not enabled; set SshSftpClientOptions.Enabled.");
 		}
 
-		if (settings.MinimumVersion < SPOKEN_VERSION || settings.MaximumVersion > NEWEST_VERSION || settings.MinimumVersion > settings.MaximumVersion)
+		if (settings.MinimumVersion < OLDEST_VERSION || settings.MaximumVersion > NEWEST_VERSION || settings.MinimumVersion > settings.MaximumVersion)
 		{
 			throw new InvalidOperationException("The accepted versions lie from 3 to 6, the minimum not above the maximum.");
 		}

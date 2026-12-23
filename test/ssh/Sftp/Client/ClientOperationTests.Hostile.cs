@@ -324,7 +324,7 @@ public sealed partial class ClientOperationTests
 	}
 
 	[Theory]
-	[InlineData(4, SshSftpStatusCode.BadMessage)]
+	[InlineData(7, SshSftpStatusCode.BadMessage)]
 	[InlineData(2, SshSftpStatusCode.OperationUnsupported)]
 	[Trait("Case", "TC-SFTP3-007")]
 	public async Task AnswerWithAVersionThatWasNotOffered_OpensNothing(int version, SshSftpStatusCode status)
@@ -338,15 +338,15 @@ public sealed partial class ClientOperationTests
 
 	[Fact]
 	[Trait("Case", "TC-SFTP3-001")]
-	public async Task Opening_AsksForTheSubsystem_AndOffersVersion3()
+	public async Task Opening_AsksForTheSubsystem_AndUsesTheVersionAnswered()
 	{
-		await using FakeSftpServer server = new() { Version = 6 };
+		await using FakeSftpServer server = new();
 		await using ISshSftpClient client = await server.OpenClientAsync(Token);
 
 		Assert.Equal(3, client.Version);
 		Assert.Equal(["session"], server.Connection.Opened);
 		Assert.Equal("subsystem", Assert.Single(server.Connection.Channel.Requests).Name);
-		Assert.Equal(3u, Assert.Single(server.Received(INIT)).Id);
+		Assert.Equal(6u, Assert.Single(server.Received(INIT)).Id);
 	}
 
 	[Fact]
@@ -422,5 +422,6 @@ public sealed partial class ClientOperationTests
 		await using ISshSftpClient client = await provider.GetRequiredService<ISshSftpClientFactory>().OpenAsync(server.Connection, Token);
 
 		Assert.Equal(3, client.Version);
+		Assert.Single(server.Received(INIT));
 	}
 }

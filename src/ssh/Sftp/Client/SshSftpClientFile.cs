@@ -12,13 +12,14 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// all sent before those of a later call. After the file is closed no request names its handle.
 /// </para>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-02 sections 6.3 and 6.4.
+/// Specification: draft-ietf-secsh-filexfer-02 sections 6.3 and 6.4; draft-ietf-secsh-filexfer-13 section 8.8.
 /// </para>
 /// </remarks>
 internal sealed class SshSftpClientFile : ISshSftpFile
 {
 	private readonly SshSftpSession _session;
 	private readonly ReadOnlyMemory<byte> _handle;
+	private readonly SshSftpServerFeatures _features;
 	private readonly int _requestLength;
 	private readonly int _window;
 	private readonly int _emptyReplyLimit;
@@ -28,10 +29,11 @@ internal sealed class SshSftpClientFile : ISshSftpFile
 	private volatile bool _written;
 	private int _disposed;
 
-	public SshSftpClientFile(SshSftpSession session, ReadOnlyMemory<byte> handle, SshSftpClientOptions settings)
+	public SshSftpClientFile(SshSftpSession session, ReadOnlyMemory<byte> handle, SshSftpClientOptions settings, SshSftpServerFeatures features)
 	{
 		_session = session;
 		_handle = handle;
+		_features = features;
 		_requestLength = settings.RequestLength;
 		_window = settings.MaximumOutstandingRequests;
 		_emptyReplyLimit = settings.EmptyReplyLimit;
@@ -180,10 +182,21 @@ internal sealed class SshSftpClientFile : ISshSftpFile
 	}
 
 	/// <inheritdoc/>
-	public ValueTask LockAsync(long offset, long length, SshSftpLockModes modes, CancellationToken cancellationToken = default) => throw Unlockable();
+	public ValueTask LockAsync(long offset, long length, SshSftpLockModes modes, CancellationToken cancellationToken = default)
+	{
+		SshSftpLockModes all = SshSftpLockModes.Read | SshSftpLockModes.Write | SshSftpLockModes.Delete | SshSftpLockModes.Advisory;
+
+		if (modes == SshSftpLockModes.None || (modes & ~all) != 0)
+		{
+			throw new ArgumentOutOfRangeException(nameof(modes), modes, "A lock names what it keeps others from.");
+		}
+
+		return ChangeLockAsync(offset, length, modes, cancellationToken);
+	}
 
 	/// <inheritdoc/>
-	public ValueTask UnlockAsync(long offset, long length, CancellationToken cancellationToken = default) => throw Unlockable();
+	public ValueTask UnlockAsync(long offset, long length, CancellationToken cancellationToken = default) =>
+		ChangeLockAsync(offset, length, SshSftpLockModes.None, cancellationToken);
 
 	/// <summary>Closes the handle.</summary>
 	/// <remarks>
@@ -209,14 +222,26 @@ internal sealed class SshSftpClientFile : ISshSftpFile
 		}
 	}
 
-	private SshSftpException Unlockable()
+	public void ThrowIfClosed() => ObjectDisposedException.ThrowIf(_closed, typeof(ISshSftpFile));
+
+	/// <summary>Sends one read of a text file, whose reply stays wanted when the caller stops waiting for it.</summary>
+	public ValueTask<SshSftpPendingRequest> PostSequentialReadAsync(long position, CancellationToken cancellationToken) => _session.PostAsync(
+		new SshSftpReadMessage(0, _handle, (ulong)position, (uint)_requestLength),
+		abandoned: null,
+		ThrowIfClosed,
+		cancellationToken,
+		keepReply: true);
+
+	private async ValueTask ChangeLockAsync(long offset, long length, SshSftpLockModes modes, CancellationToken cancellationToken)
 	{
 		ThrowIfClosed();
-
-		return new SshSftpException("Version 3 has no locks.") { Status = SshSftpStatusCode.OperationUnsupported };
+		ArgumentOutOfRangeException.ThrowIfNegative(offset);
+		ArgumentOutOfRangeException.ThrowIfNegative(length);
+		_features.CheckLock(modes);
+		SshSftpLockMessage request = new(0, _handle, (ulong)offset, (ulong)length, modes);
+		SshSftpPendingRequest pending = await PostInTurnAsync(request, cancellationToken).ConfigureAwait(false);
+		await SshSftpReplies.ConfirmAsync(pending).ConfigureAwait(false);
 	}
-
-	private void ThrowIfClosed() => ObjectDisposedException.ThrowIf(_closed, typeof(ISshSftpFile));
 
 	private ValueTask<SshSftpPendingRequest> PostAsync(SshSftpIdentifiedMessage request, CancellationToken cancellationToken) =>
 		_session.PostAsync(request, abandoned: null, ThrowIfClosed, cancellationToken);
@@ -257,12 +282,13 @@ internal sealed class SshSftpClientFile : ISshSftpFile
 				return status.Code == SshSftpStatusCode.Eof ? total : throw SshSftpReplies.Failed(status);
 			}
 
-			ReadOnlyMemory<byte> data = ((SshSftpDataMessage)reply).Data;
+			SshSftpDataMessage piece = (SshSftpDataMessage)reply;
+			ReadOnlyMemory<byte> data = piece.Data;
 			data.CopyTo(part[total..]);
 			total += data.Length;
 			empty = data.IsEmpty ? empty + 1 : 0;
 
-			if (total == part.Length)
+			if (total == part.Length || piece.EndOfFile)
 			{
 				return total;
 			}

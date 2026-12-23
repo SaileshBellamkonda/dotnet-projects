@@ -271,7 +271,7 @@ public sealed partial class ClientOperationTests
 		await file.SetAttributesAsync(new SshSftpAttributes { Size = 0 }, Token);
 
 		Assert.Equal("h1", Assert.Single(server.Received(FSETSTAT)).Read().ReadText());
-		SshSftpException locked = await Assert.ThrowsAsync<SshSftpException>(async () => await file.LockAsync(0, 1, SshSftpLockModes.None, Token));
+		SshSftpException locked = await Assert.ThrowsAsync<SshSftpException>(async () => await file.LockAsync(0, 1, SshSftpLockModes.Write, Token));
 		Assert.Equal(SshSftpStatusCode.OperationUnsupported, locked.Status);
 	}
 
