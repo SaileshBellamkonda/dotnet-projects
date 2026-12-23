@@ -17,6 +17,13 @@ namespace GoldBull.Ssh.Client.Pooling;
 /// the server is never repeated. All members are safe to call from several threads at once.
 /// </para>
 /// <para>
+/// Before a connection is used again, the host key verifier of its identity is asked again about the keys the connection
+/// trusted; the policy for unknown keys is not. When a key is revoked or rejected by now, the connection is disconnected,
+/// with every lease and channel on it, and the caller gets another one. An unknown or changed key is no revocation. When
+/// the verifier fails, or does not answer within the handshake timeout, the call fails and nothing is handed out. A
+/// connection that no caller asks for is not looked up.
+/// </para>
+/// <para>
 /// Disposing the pool closes its connections and channels within <see cref="SshPoolOptions.ShutdownTimeout"/>, after
 /// which calls fail with <see cref="ObjectDisposedException"/>.
 /// </para>
@@ -34,7 +41,9 @@ public interface ISshConnectionPool : IAsyncDisposable
 	/// </param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the lease, which the caller disposes to give it back.</returns>
 	/// <exception cref="SshPoolExhaustedException">Thrown when no place came free within the rent timeout.</exception>
-	/// <exception cref="SshException">Thrown when a connection had to be made and could not be.</exception>
+	/// <exception cref="SshException">
+	/// Thrown when a connection had to be made and could not be, or the host key of one could not be looked up again.
+	/// </exception>
 	ValueTask<ISshConnectionLease> RentAsync(SshConnectionIdentity identity, CancellationToken cancellationToken = default);
 
 	/// <summary>Opens a channel on a pooled connection, taking another connection when the server refuses one more.</summary>
@@ -51,6 +60,8 @@ public interface ISshConnectionPool : IAsyncDisposable
 	/// </returns>
 	/// <exception cref="SshPoolExhaustedException">Thrown when no place came free within the rent timeout.</exception>
 	/// <exception cref="SshChannelOpenException">Thrown when the server refuses the channel and no other connection can be taken.</exception>
-	/// <exception cref="SshException">Thrown when a connection had to be made and could not be.</exception>
+	/// <exception cref="SshException">
+	/// Thrown when a connection had to be made and could not be, or the host key of one could not be looked up again.
+	/// </exception>
 	ValueTask<ISshChannel> OpenChannelAsync(SshConnectionIdentity identity, string channelType, SshChannelOptions? options = null, CancellationToken cancellationToken = default);
 }

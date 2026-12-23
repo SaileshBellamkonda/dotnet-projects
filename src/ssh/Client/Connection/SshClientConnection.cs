@@ -16,11 +16,17 @@ internal sealed class SshClientConnection(
 	SshExitReports exits,
 	SshPublicKey? hostKey,
 	SshClientForwarding forwarding,
-	SshClientAudit audit)
+	SshClientAudit audit,
+	SshHostKeyCheck? trust)
 	: ISshRemoteForwardingConnection
 {
 	/// <summary>Gets the key the server was trusted with when the connection was made.</summary>
 	public SshPublicKey? HostKey => hostKey;
+
+	/// <summary>Looks up again whether a host key this connection trusted is revoked or rejected by now.</summary>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	public ValueTask<bool> IsHostKeyRefusedAsync(CancellationToken cancellationToken) =>
+		trust?.IsRefusedNowAsync(cancellationToken) ?? ValueTask.FromResult(false);
 
 	public bool IsServer => inner.IsServer;
 

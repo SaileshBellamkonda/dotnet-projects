@@ -41,7 +41,10 @@ public sealed class SshHostKeyContext
 	public EndPoint? RemoteEndPoint { get; init; }
 
 	/// <summary>Gets a value that indicates whether this is a later key exchange of a running connection.</summary>
-	/// <value><see langword="true"/> for a re-exchange.</value>
+	/// <value>
+	/// <see langword="true"/> for a re-exchange, and when a key is looked up again before its connection is used again. In
+	/// both cases nobody is to be prompted.
+	/// </value>
 	public bool IsReExchange { get; init; }
 
 	/// <summary>Gets a value that indicates whether the key exchange method proved the server by itself.</summary>

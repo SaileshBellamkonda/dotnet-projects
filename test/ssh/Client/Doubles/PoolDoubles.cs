@@ -74,6 +74,25 @@ internal sealed class NeverReusing : ISshPoolPolicy
 	}
 }
 
+/// <summary>A verifier whose answer about the server's key can be changed while a connection is kept.</summary>
+internal sealed class SwitchableVerifier : ISshHostKeyVerifier
+{
+	/// <summary>Gets or sets what answers the next questions; it trusts until told otherwise.</summary>
+	public Func<ValueTask<SshHostKeyDecision>> Answer { get; set; } = static () => ValueTask.FromResult(SshHostKeyDecision.Trusted);
+
+	/// <summary>Gets what was asked, in order.</summary>
+	public ConcurrentQueue<SshHostKeyContext> Asked { get; } = new();
+
+	public void Decides(SshHostKeyDecision decision) => Answer = () => ValueTask.FromResult(decision);
+
+	public async ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default)
+	{
+		Asked.Enqueue(context);
+
+		return new SshHostKeyVerification { Decision = await Answer() };
+	}
+}
+
 /// <summary>A jitter source whose random part is always zero.</summary>
 internal sealed class NoJitter : Random
 {

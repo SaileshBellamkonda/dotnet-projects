@@ -75,6 +75,9 @@ internal sealed class SshPoolEntry(SshPoolKey key)
 
 	public bool Lent { get; set; }
 
+	/// <summary>Gets or sets a value indicating whether those served now waited for this connection to be made.</summary>
+	public bool JustMade { get; set; }
+
 	public bool Retired { get; set; }
 
 	/// <summary>Gets the host keys an unknown key has to be one of; empty when nothing was lost.</summary>
@@ -113,6 +116,9 @@ internal sealed class SshPoolWaiter(SshPoolKey key, bool forChannel)
 
 	/// <summary>Gets or sets a value indicating whether the granted connection had served before.</summary>
 	public bool Reused { get; set; }
+
+	/// <summary>Gets or sets a value indicating whether the host key of the granted connection was verified just now.</summary>
+	public bool Verified { get; set; }
 
 	public ITimer? Timer { get; set; }
 

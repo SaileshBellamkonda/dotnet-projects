@@ -9,7 +9,8 @@ namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>
 /// The host key decision of one connection: the verifier first, then, for a key it knows nothing about, the policy the
-/// application gave. It keeps the last refusal, so that the caller of the connect learns why.
+/// application gave. It keeps the last refusal, so that the caller of the connect learns why, and the keys it trusted,
+/// so that they can be looked up again.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,6 +34,10 @@ internal sealed class SshHostKeyCheck(
 	private byte[]? _accepted;
 
 	private (SshHostKeyContext Context, SshHostKeyVerification Verification)? _refused;
+
+	// Every key this connection trusted, with what was asked about it. The array is replaced, never changed, because a
+	// later key exchange adds to it while another thread reads it.
+	private SshHostKeyContext[] _trusted = [];
 
 	/// <summary>Gets the key the server was trusted with in the first key exchange.</summary>
 	public SshPublicKey? Key { get; private set; }
@@ -65,13 +70,44 @@ internal sealed class SshHostKeyCheck(
 		if (verification.Decision != SshHostKeyDecision.Trusted)
 		{
 			_refused = (context, verification);
-		}
-		else if (!context.IsReExchange)
-		{
-			Key = new SshPublicKey { KeyType = context.HostKey.KeyType, Blob = context.HostKey.Blob.ToArray() };
+
+			return verification;
 		}
 
+		SshPublicKey trusted = new() { KeyType = context.HostKey.KeyType, Blob = context.HostKey.Blob.ToArray() };
+
+		if (!context.IsReExchange)
+		{
+			Key = trusted;
+		}
+
+		Remember(context, trusted);
+
 		return verification;
+	}
+
+	/// <summary>
+	/// Asks the verifier again about every key this connection trusted. The policy for unknown keys is not asked, so
+	/// nobody is prompted.
+	/// </summary>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>
+	/// <see langword="true"/> when a key is now revoked or rejected. An unknown or changed key is no revocation: a key
+	/// that the policy accepted stays unknown to the verifier.
+	/// </returns>
+	public async ValueTask<bool> IsRefusedNowAsync(CancellationToken cancellationToken)
+	{
+		foreach (SshHostKeyContext trusted in Volatile.Read(ref _trusted))
+		{
+			SshHostKeyVerification now = await verifier.VerifyAsync(trusted, cancellationToken).ConfigureAwait(false);
+
+			if (now.Decision is SshHostKeyDecision.Revoked or SshHostKeyDecision.Rejected)
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/// <summary>Gets the failure of the refused key.</summary>
@@ -110,6 +146,26 @@ internal sealed class SshHostKeyCheck(
 				Decision = verification.Decision,
 				DisconnectReason = SshDisconnectReason.HostKeyNotVerifiable,
 			};
+	}
+
+	private void Remember(SshHostKeyContext context, SshPublicKey key)
+	{
+		if (_trusted.Any(known => known.HostKey.Blob.Span.SequenceEqual(key.Blob.Span)))
+		{
+			return;
+		}
+
+		SshHostKeyContext asked = new()
+		{
+			HostName = context.HostName,
+			Port = context.Port,
+			HostKey = key,
+			Algorithm = context.Algorithm,
+			RemoteEndPoint = context.RemoteEndPoint,
+			IsReExchange = true,
+			ServerProvedByKeyExchange = context.ServerProvedByKeyExchange,
+		};
+		Volatile.Write(ref _trusted, [.. _trusted, asked]);
 	}
 
 	// A later exchange of this connection is judged by what this connection showed, not by what was lost before.

@@ -38,4 +38,7 @@ internal static partial class SshClientLog
 
 	[LocalizedLoggerMessage(18308, LogLevel.Error, "The command redactor failed, so nothing of the command line is stored. Error type: {ErrorType}.")]
 	public static partial void CommandRedactorFailed(ILogger? logger, string errorType);
+
+	[LocalizedLoggerMessage(18309, LogLevel.Warning, "A kept connection is ended, because its host key is revoked or rejected by now.")]
+	public static partial void KeptKeyRefused(ILogger? logger);
 }

@@ -78,7 +78,7 @@ internal sealed partial class SshClient : ISshCarrierClient
 			audit.UserName = server.UserName;
 			await audit.ExchangedAsync(transport, Fingerprint(match.Key), cancellationToken).ConfigureAwait(false);
 
-			SshClientExchange exchange = new(transport, activity, match.Key, settings, clock, logger, span, started, audit);
+			SshClientExchange exchange = new(transport, activity, match.Key, Trust: null, settings, clock, logger, span, started, audit);
 
 			return new SshServerHandshake(this, server, exchange);
 		}

@@ -15,6 +15,12 @@ namespace GoldBull.Ssh.Keys;
 /// of the libraries trusts an unknown key unless the caller has said so.
 /// </para>
 /// <para>
+/// A connection that is kept for use again has it asked once more about the keys it trusted, with
+/// <see cref="SshHostKeyContext.IsReExchange"/> set, before each further use. A key that is then
+/// <see cref="SshHostKeyDecision.Revoked"/> or <see cref="SshHostKeyDecision.Rejected"/> ends the connection, and a
+/// verifier that throws then keeps the connection from being used.
+/// </para>
+/// <para>
 /// An implementation is safe to call for several connections at once.
 /// </para>
 /// <para>

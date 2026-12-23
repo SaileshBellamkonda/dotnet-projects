@@ -10,7 +10,8 @@ namespace GoldBull.Ssh.Client.Pooling;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Disposing the lease gives the connection back. The holder does not dispose or disconnect the connection.
+/// Disposing the lease gives the connection back. The holder does not dispose or disconnect the connection. The pool
+/// disconnects it while it is held when it finds its host key revoked for another caller.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).

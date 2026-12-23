@@ -147,6 +147,7 @@ internal sealed partial class SshConnectionPool
 	private void Grant(SshPoolEntry entry, SshPoolWaiter waiter)
 	{
 		waiter.Reused = entry.Lent;
+		waiter.Verified = entry.JustMade;
 		entry.Lent = true;
 		entry.Places++;
 		entry.IdleTimer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -263,7 +264,10 @@ internal sealed partial class SshConnectionPool
 
 				_restores.RemoveAll(restore => restore.KeepsKeys && restore.Key.SameIdentity(entry.Key));
 
+				// Those served now were waiting for this connection, whose key was verified a moment ago.
+				entry.JustMade = true;
 				Serve();
+				entry.JustMade = false;
 
 				if (entry.Places == 0 && !entry.Retired)
 				{
@@ -342,7 +346,7 @@ internal sealed partial class SshConnectionPool
 		}
 	}
 
-	private void Retire(SshPoolEntry entry)
+	private void Retire(SshPoolEntry entry, bool keyRefused = false)
 	{
 		_entries.Remove(entry);
 		entry.Retired = true;
@@ -351,12 +355,22 @@ internal sealed partial class SshConnectionPool
 		if (entry.Connection is ISshConnection connection)
 		{
 			entry.Connecting.Dispose();
-			Track(Task.Run(() => connection.DisposeAsync().AsTask()));
+			Track(Task.Run(() => CloseAsync(connection, keyRefused)));
 		}
 		else
 		{
 			_ = entry.Connecting.CancelAsync();
 		}
+	}
+
+	private static async Task CloseAsync(ISshConnection connection, bool keyRefused)
+	{
+		if (keyRefused)
+		{
+			await connection.DisconnectAsync(SshDisconnectReason.HostKeyNotVerifiable).ConfigureAwait(false);
+		}
+
+		await connection.DisposeAsync().ConfigureAwait(false);
 	}
 
 	private void Track(Task task)

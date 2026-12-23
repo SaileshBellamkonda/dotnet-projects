@@ -204,3 +204,14 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 - Preconditions: A meter listener.
 - Input: A command on a host and as a user that only this connection uses.
 - Expected: No metric tag holds the host name, the user name or the command.
+
+## TC-CLIENT-038 Revocation is looked up before a kept connection is used again
+
+- Clause: KEY-62 (RFC 4251 section 4.1); GoldBull design
+- Preconditions: A pooled connection, and a verifier whose answer about the server's key can be changed.
+- Input: Further leases and channels while the answer is trusted, unknown, changed, revoked, rejected, an error, or does
+  not come; one lease is still held when the key is revoked.
+- Expected: A trusted, unknown or changed answer reuses the connection and the policy for unknown keys is not asked
+  again. A revoked or rejected one disconnects it, the held lease included, with HOST_KEY_NOT_VERIFIABLE, and a new
+  connection is made and verified. Without an answer the caller gets an error, the connection is not handed out and it
+  stays in the pool.

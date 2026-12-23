@@ -82,9 +82,19 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 	public async ValueTask<ISshConnectionLease> RentAsync(SshConnectionIdentity identity, CancellationToken cancellationToken = default)
 	{
 		SshPoolWaiter waiter = Waiter(identity, forChannel: false);
-		SshPoolEntry entry = await WaitAsync(waiter, again: false, cancellationToken).ConfigureAwait(false);
+		bool again = false;
 
-		return new Lease(this, entry);
+		while (true)
+		{
+			SshPoolEntry entry = await WaitAsync(waiter, again, cancellationToken).ConfigureAwait(false);
+
+			if (await IsStillTrustedAsync(entry, waiter, cancellationToken).ConfigureAwait(false))
+			{
+				return new Lease(this, entry);
+			}
+
+			again = true;
+		}
 	}
 
 	public async ValueTask<ISshChannel> OpenChannelAsync(
@@ -100,6 +110,13 @@ internal sealed partial class SshConnectionPool : ISshConnectionPool
 		while (true)
 		{
 			SshPoolEntry entry = await WaitAsync(waiter, again, cancellationToken).ConfigureAwait(false);
+
+			if (!await IsStillTrustedAsync(entry, waiter, cancellationToken).ConfigureAwait(false))
+			{
+				again = true;
+
+				continue;
+			}
 
 			try
 			{

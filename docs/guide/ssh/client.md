@@ -1,7 +1,25 @@
 # SSH client connections
 
 `Ssh.Client` connects, pools connections and can make a lost one again. The package is under development and not
-published yet. Two points about the pool are easy to read more into than it does.
+published yet. Three points about the pool are easy to read more into than it does.
+
+## Revoked host keys
+
+A pooled connection was verified when it was made. Before it is used again, the pool asks the host key verifier of its
+identity about the same key once more, so an entry that revokes the key takes effect at the next lease or channel. The
+policy for unknown keys is not asked, and a key that such a policy accepted stays usable. Listing another key for the
+host does not end a connection: only revoking the key it was made with does, or a verifier that rejects it.
+
+- A revoked or rejected key disconnects the connection. Channels and leases still open on it fail at once, with whatever
+  they were running. The caller that asked gets a new connection, which verifies the server anew.
+- When the verifier fails, or takes longer than the handshake timeout, the call fails with an `SshException` and the
+  connection stays in the pool for a later try.
+- Nothing is looked up on a connection that no caller asks for. A lease held all along, and a channel that stays open,
+  go on until the next key exchange of the connection, which checks the key again.
+- Certificate verifiers reject a certificate whose revocation status cannot be had, so an unreachable OCSP responder can
+  end a pooled connection.
+
+`Ssh.Broker` does the same before it gives a shared connection to a client or opens a channel on it.
 
 ## Host keys across a reconnect
 

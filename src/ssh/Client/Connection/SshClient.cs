@@ -34,6 +34,7 @@ internal sealed record SshClientExchange(
 	SshTransport Transport,
 	SshActivityCarrier? Traffic,
 	SshPublicKey? HostKey,
+	SshHostKeyCheck? Trust,
 	SshClientSettings Settings,
 	TimeProvider Clock,
 	ILogger? Logger,
@@ -155,7 +156,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 			throw;
 		}
 
-		SshClientExchange exchange = new(transport, activity, hostKey.Key, settings, clock, logger, span, started, audit);
+		SshClientExchange exchange = new(transport, activity, hostKey.Key, hostKey, settings, clock, logger, span, started, audit);
 
 		return await CompleteAsync(session, exchange, cancellationToken).ConfigureAwait(false);
 	}
@@ -229,7 +230,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 	// Authenticates and starts the connection; on failure the transport is closed.
 	private static async ValueTask<ISshConnection> CompleteAsync(SshClientSession session, SshClientExchange exchange, CancellationToken cancellationToken)
 	{
-		(SshTransport transport, SshActivityCarrier? activity, _, SshClientSettings settings, TimeProvider clock, ILogger? logger, Activity? span, long started,
+		(SshTransport transport, SshActivityCarrier? activity, _, _, SshClientSettings settings, TimeProvider clock, ILogger? logger, Activity? span, long started,
 			SshClientAudit audit) = exchange;
 		int mostMissed = settings.Keepalive.MaximumMissedReplies;
 		TimeSpan? interval = settings.Keepalive.Interval;
@@ -263,7 +264,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 			SshKeepalive.Start(connection, activity, interval!.Value, mostMissed, clock, logger);
 		}
 
-		return new SshClientConnection(connection, session.Exits, exchange.HostKey, session.Forwarding, audit);
+		return new SshClientConnection(connection, session.Exits, exchange.HostKey, session.Forwarding, audit, exchange.Trust);
 	}
 
 	private static void Failed(Activity? span, ILogger? logger, TimeProvider clock, long started, Exception failure)
