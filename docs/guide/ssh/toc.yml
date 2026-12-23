@@ -1,3 +1,7 @@
+- name: Client connections
+  href: client.md
+- name: Telemetry and logs
+  href: telemetry.md
 - name: SFTP
   href: sftp.md
 - name: Strict key exchange
