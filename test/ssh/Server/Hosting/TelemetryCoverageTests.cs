@@ -33,10 +33,20 @@ public sealed class TelemetryCoverageTests : IDisposable
 		int authenticated = telemetry.Count;
 		await client.RunAsync("ok", Token);
 		await Waiting.UntilAsync(() => telemetry.Count > authenticated, Token);
+		await Waiting.UntilAsync(
+			() => telemetry.Measurements.Contains("ssh.server.channels ssh.channel.type=session")
+				&& telemetry.Measurements.Contains("ssh.server.sessions ssh.session.request=exec")
+				&& telemetry.Stopped.Any(static span => span.OperationName == "ssh.channel.open")
+				&& telemetry.Stopped.Any(static span => span.OperationName == "ssh.session.start"),
+			Token);
 
 		await Waiting.UntilAsync(() => Assert.Single(host.Connections.List()).Channels.Count == 0, Token);
 		int served = await Waiting.UntilQuietAsync(() => telemetry.Count, Token);
+		int exchanges = telemetry.Values.Count(static measured => measured.Instrument == "ssh.server.key_exchanges");
 		await client.Connection.RequestKeyExchangeAsync(Token);
 		await Waiting.UntilAsync(() => telemetry.Count > served, Token);
+		await Waiting.UntilAsync(
+			() => telemetry.Values.Count(static measured => measured.Instrument == "ssh.server.key_exchanges") > exchanges,
+			Token);
 	}
 }
