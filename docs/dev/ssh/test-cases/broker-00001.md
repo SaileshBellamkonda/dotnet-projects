@@ -139,3 +139,12 @@ against a server that counts connections and authentications.
 - Preconditions: A shared connection without agent forwarding.
 - Input: A second process with the same key and policy asks for agent forwarding, which its settings allow.
 - Expected: The request is served on its own connection, so the first process gains no forwarding.
+
+## TC-BROKER-020 Revocation is looked up before a shared connection is used again
+
+- Clause: KEY-62 (RFC 4251 section 4.1); GoldBull design
+- Preconditions: A shared connection, and a verifier whose answer about the server's key can be changed.
+- Input: A further CONNECT and a further OPEN while the answer is revoked, rejected or an error.
+- Expected: A revoked or rejected key ends the connection for every client with HOST_KEY_NOT_VERIFIABLE; the OPEN fails
+  and the CONNECT is served by a new connection, which verifies the key anew. While the lookup fails, neither is served
+  and the connection is kept.

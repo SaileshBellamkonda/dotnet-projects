@@ -292,6 +292,12 @@ credential of the broker.
 
 The broker runs until it is disposed or its process ends. It writes no credential and no state to disk.
 
+Before the broker gives an open connection to a CONNECT, and before each OPEN on one, it asks the host key verifier
+about the keys the connection trusted. A key that is revoked or rejected by now ends the connection for every client
+with the reason HOST_KEY_NOT_VERIFIABLE: the OPEN fails with code 2, and the CONNECT is served by a new connection,
+which verifies the server anew. A lookup that fails, or takes more than 30 seconds, gives nothing: CONNECT is answered
+with code 5, OPEN with code 2, and the connection is kept.
+
 A shared connection lasts while it has a channel, and then for the idle time. That time also runs for a connection on
 which no channel was ever opened. When a connection ends, for that reason or because the server or the network ends it,
 the broker sends DISCONNECTED to every client that was given it, and then CLOSE for each of its channels. The reason is

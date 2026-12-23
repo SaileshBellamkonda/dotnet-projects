@@ -73,6 +73,9 @@ internal static class SshBrokerProtocol
 	public static readonly TimeSpan WriteTime = TimeSpan.FromSeconds(30);
 	public static readonly TimeSpan ConnectTime = TimeSpan.FromSeconds(10);
 
+	/// <summary>How long the lookup of a host key may take before a shared connection is used again.</summary>
+	public static readonly TimeSpan LookupTime = TimeSpan.FromSeconds(30);
+
 	/// <summary>The whole of one message: its length, the version, the type and the fields.</summary>
 	public static byte[] Frame(byte type, SshBrokerFields fields)
 	{

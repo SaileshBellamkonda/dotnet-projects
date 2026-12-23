@@ -17,6 +17,9 @@ internal sealed class SshBrokerSharedConnection(SshBrokerTarget target)
 
 	public ISshConnection? Connection { get; set; }
 
+	/// <summary>Gets or sets what the host keys of the connection are looked up with before it is used again.</summary>
+	public SshBrokerHostKeys? HostKeys { get; set; }
+
 	/// <summary>Gets the attempt, which gives 0 or the code of FAILED.</summary>
 	public Task<uint> Connecting { get; set; } = Task.FromResult(0u);
 
@@ -51,54 +54,113 @@ internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idl
 
 	/// <summary>Gives the connection of a target, making it when there is none.</summary>
 	/// <returns>The connection and 0, or no connection and the code of FAILED.</returns>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever a lookup fails with, nothing is given.")]
 	public async ValueTask<(SshBrokerSharedConnection? Shared, uint Failure)> JoinAsync(
 		SshBrokerTarget target,
 		SshConnectionIdentity identity,
 		CancellationToken cancellationToken)
 	{
-		SshBrokerSharedConnection? shared;
+		ISshHostKeyVerifier verifier = identity.HostTrust!.Verifier;
+
+		// A connection that turns out to be unusable is ended, so the next turn makes another one.
+		while (true)
+		{
+			SshBrokerSharedConnection? shared;
+			bool kept;
+
+			lock (_gate)
+			{
+				if (_disposed)
+				{
+					return (null, SshBrokerProtocol.OTHER_FAILURE);
+				}
+
+				if (!_byTarget.TryGetValue(target, out shared))
+				{
+					if (_count >= SshBrokerProtocol.MAXIMUM_CONNECTIONS)
+					{
+						return (null, SshBrokerProtocol.TOO_MANY_CONNECTIONS);
+					}
+
+					shared = new SshBrokerSharedConnection(target) { HostKeys = new SshBrokerHostKeys(verifier) };
+					_byTarget[target] = shared;
+					_count++;
+					SshBrokerSharedConnection made = shared;
+					SshConnectionIdentity watched = identity with { HostTrust = new SshHostTrust { Verifier = made.HostKeys } };
+					shared.Connecting = Task.Run(() => ConnectAsync(made, watched));
+				}
+
+				kept = shared.Connection is not null;
+				shared.Waiters++;
+			}
+
+			uint failure;
+
+			try
+			{
+				failure = await shared.Connecting.WaitAsync(cancellationToken).ConfigureAwait(false);
+			}
+			finally
+			{
+				lock (_gate)
+				{
+					// Nobody waits for the attempt any more. The next request for the target makes one of its own.
+					if (--shared.Waiters == 0 && shared.Connection is null && !shared.Ended)
+					{
+						Forget(shared);
+						_ = shared.Cancel.CancelAsync();
+					}
+				}
+			}
+
+			if (failure != 0)
+			{
+				return (null, failure);
+			}
+
+			shared.HostKeys!.Latest = verifier;
+
+			// The key of a connection that was waited for was verified a moment ago.
+			if (!kept)
+			{
+				return (shared, 0);
+			}
+
+			try
+			{
+				if (await IsStillTrustedAsync(shared, cancellationToken).ConfigureAwait(false))
+				{
+					return (shared, 0);
+				}
+			}
+			catch (Exception)
+			{
+				cancellationToken.ThrowIfCancellationRequested();
+
+				return (null, SshBrokerProtocol.OTHER_FAILURE);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Looks the host keys of a connection up again before it is used again, and ends it when one is revoked or rejected
+	/// by now.
+	/// </summary>
+	/// <returns><see langword="false"/> when the connection has ended.</returns>
+	/// <remarks>A lookup that fails or does not end in time throws, so that nothing is given.</remarks>
+	public async ValueTask<bool> IsStillTrustedAsync(SshBrokerSharedConnection shared, CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource limit = new(SshBrokerProtocol.LookupTime, clock);
+		using CancellationTokenSource both = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+
+		if (await shared.HostKeys!.IsRefusedNowAsync(both.Token).AsTask().WaitAsync(both.Token).ConfigureAwait(false))
+		{
+			End(shared, SshDisconnectReason.HostKeyNotVerifiable, keyRefused: true);
+		}
 
 		lock (_gate)
 		{
-			if (_disposed)
-			{
-				return (null, SshBrokerProtocol.OTHER_FAILURE);
-			}
-
-			if (!_byTarget.TryGetValue(target, out shared))
-			{
-				if (_count >= SshBrokerProtocol.MAXIMUM_CONNECTIONS)
-				{
-					return (null, SshBrokerProtocol.TOO_MANY_CONNECTIONS);
-				}
-
-				shared = new SshBrokerSharedConnection(target);
-				_byTarget[target] = shared;
-				_count++;
-				SshBrokerSharedConnection made = shared;
-				shared.Connecting = Task.Run(() => ConnectAsync(made, identity));
-			}
-
-			shared.Waiters++;
-		}
-
-		try
-		{
-			uint failure = await shared.Connecting.WaitAsync(cancellationToken).ConfigureAwait(false);
-
-			return failure == 0 ? (shared, 0) : (null, failure);
-		}
-		finally
-		{
-			lock (_gate)
-			{
-				// Nobody waits for the attempt any more. The next request for the target makes one of its own.
-				if (--shared.Waiters == 0 && shared.Connection is null && !shared.Ended)
-				{
-					Forget(shared);
-					_ = shared.Cancel.CancelAsync();
-				}
-			}
+			return !shared.Ended;
 		}
 	}
 
@@ -303,7 +365,7 @@ internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idl
 		_byNumber.Remove(shared.Number);
 	}
 
-	private void End(SshBrokerSharedConnection shared, SshDisconnectReason reason)
+	private void End(SshBrokerSharedConnection shared, SshDisconnectReason reason, bool keyRefused = false)
 	{
 		lock (_gate)
 		{
@@ -324,9 +386,20 @@ internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idl
 			if (shared.Connection is ISshConnection connection)
 			{
 				_closing.RemoveAll(static task => task.IsCompleted);
-				_closing.Add(Task.Run(() => connection.DisposeAsync().AsTask()));
+				_closing.Add(Task.Run(() => CloseAsync(connection, keyRefused)));
 			}
 		}
+	}
+
+	// The server is told why when this side no longer trusts its key.
+	private static async Task CloseAsync(ISshConnection connection, bool keyRefused)
+	{
+		if (keyRefused)
+		{
+			await connection.DisconnectAsync(SshDisconnectReason.HostKeyNotVerifiable).ConfigureAwait(false);
+		}
+
+		await connection.DisposeAsync().ConfigureAwait(false);
 	}
 
 	/// <summary>Stops telling a session that is gone.</summary>

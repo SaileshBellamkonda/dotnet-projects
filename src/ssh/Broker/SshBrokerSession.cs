@@ -599,6 +599,10 @@ internal sealed class SshBrokerSession : IAsyncDisposable
 			{
 				failure = SshChannelOpenFailureReason.ResourceShortage;
 			}
+			else if (!await _services.Connections.IsStillTrustedAsync(shared, _ending.Token).ConfigureAwait(false))
+			{
+				failure = SshChannelOpenFailureReason.ConnectFailed;
+			}
 			else if (destination is not null
 				&& !await _services.Audit.AskedAsync(shared.Target, _process, SshAuditEventTypes.FORWARDING, type, destination, _ending.Token)
 					.ConfigureAwait(false))
