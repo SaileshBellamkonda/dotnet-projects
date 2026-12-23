@@ -84,7 +84,7 @@ internal sealed class SshLinuxProgram : ISshSessionProgram
 			session.ReportEcho(() => !terminal.IsClosed && SshLinuxSpawn.Echoes(terminal));
 		}
 
-		new Thread(program.WaitForExit) { IsBackground = true, Name = "ssh-terminal-wait" }.Start();
+		new Thread(program.WaitForExit) { IsBackground = true, Name = "GoldBull.Ssh.Terminal.Wait" }.Start();
 		program.Completion = program.RunAsync(session.Channel);
 
 		return program;

@@ -37,7 +37,7 @@ internal sealed class SshLinuxDescriptorPoller : IDisposable
 		}
 
 		_wake = new SafeFileHandle(descriptor, ownsHandle: true);
-		_thread = new Thread(Run) { IsBackground = true, Name = "ssh-terminal-io" };
+		_thread = new Thread(Run) { IsBackground = true, Name = "GoldBull.Ssh.Terminal.IO" };
 		_thread.Start();
 	}
 
