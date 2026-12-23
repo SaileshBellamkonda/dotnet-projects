@@ -273,6 +273,63 @@ public sealed class HostRegistrationTests : IDisposable
 		Assert.Equal(client, served.User?.RemoteEndPoint);
 	}
 
+	// A refused client costs no more than it takes to learn its address: what comes after that is not set up for it.
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	[Trait("Case", "TC-SERVER-025")]
+	public async Task DeniedClient_IsDroppedBeforeTheLayersThatFollowItsAddress(bool namedByALayer)
+	{
+		IPEndPoint denied = new(IPAddress.Parse("192.0.2.9"), 50000);
+		Layer following = new();
+		await using ServerHost host = await ServerHost.StartAsync(Token, configure: builder =>
+		{
+			builder.ConfigureTransport(transport =>
+			{
+				if (namedByALayer)
+				{
+					transport.AddCarrierLayer(ServerHost.OWNER, "naming", new NamingLayer(denied, saysSo: true));
+				}
+
+				transport.AddCarrierLayer(ServerHost.OWNER, "following", following);
+			});
+			builder.UpdateDefenceOptions(ServerHost.OWNER, static defence => defence.DeniedNetworks.Add("192.0.2.9/32"));
+		});
+
+		await using InMemoryCarrier refused = host.Listener.Connect(namedByALayer ? new IPEndPoint(IPAddress.Parse("192.0.2.1"), 50000) : denied);
+
+		Assert.Equal(0, await refused.Stream.ReadAsync(new byte[1], Token));
+		Assert.Equal(0, following.Accepted);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-DEFENCE-003")]
+	public async Task NamedClientBeyondItsShare_IsDroppedBeforeTheLayersThatFollow()
+	{
+		IPEndPoint client = new(IPAddress.Parse("192.0.2.9"), 50000);
+		StuckLayer following = new();
+		await using ServerHost host = await ServerHost.StartAsync(Token, configure: builder =>
+		{
+			builder.ConfigureTransport(transport =>
+			{
+				transport.AddCarrierLayer(ServerHost.OWNER, "naming", new NamingLayer(client, saysSo: true));
+				transport.AddCarrierLayer(ServerHost.OWNER, "following", following);
+			});
+			builder.UpdateDefenceOptions(ServerHost.OWNER, static defence => defence.MaximumUnauthenticatedPerSource = 1);
+		});
+		await using InMemoryCarrier first = host.Listener.Connect();
+
+		while (following.Accepted == 0)
+		{
+			await Task.Delay(10, Token);
+		}
+
+		await using InMemoryCarrier second = host.Listener.Connect();
+
+		Assert.Equal(0, await second.Stream.ReadAsync(new byte[1], Token));
+		Assert.Equal(1, following.Accepted);
+	}
+
 	// The peer is known from the start under a layer that does not replace its address, so its limit holds while the
 	// layer is still coming up, and it is counted once.
 	[Fact]
@@ -431,8 +488,14 @@ public sealed class HostRegistrationTests : IDisposable
 	/// <summary>Never comes up, for one peer only when it is given.</summary>
 	private sealed class StuckLayer(EndPoint? only = null) : ISshCarrierLayer
 	{
+		private int _accepted;
+
+		public int Accepted => Volatile.Read(ref _accepted);
+
 		public async ValueTask<ISshCarrier> AcceptAsync(ISshCarrier inner, CancellationToken cancellationToken = default)
 		{
+			Interlocked.Increment(ref _accepted);
+
 			if (only is not null && !only.Equals(inner.RemoteEndPoint))
 			{
 				return inner;

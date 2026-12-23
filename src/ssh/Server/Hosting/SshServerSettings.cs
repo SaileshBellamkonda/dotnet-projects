@@ -58,8 +58,14 @@ internal sealed class SshServerSettings
 	/// <summary>Gets the layers over what the listener accepts, the outermost first.</summary>
 	public required IReadOnlyList<ISshCarrierLayer> CarrierLayers { get; init; }
 
+	/// <summary>
+	/// Gets how many layers have to be up before the address is the client's: those up to the last one that replaces it,
+	/// none where no layer does.
+	/// </summary>
+	public required int LayersBeforeTheClientIsKnown { get; init; }
+
 	/// <summary>Gets whether a layer gives the client another address than the one that connected.</summary>
-	public required bool LayersNameTheClient { get; init; }
+	public bool LayersNameTheClient => LayersBeforeTheClientIsKnown > 0;
 
 	public required SshServerAuthentication Authentication { get; init; }
 
@@ -132,7 +138,7 @@ internal sealed class SshServerSettings
 			Listener = setup.Selected<ISshServerListenerFactory>(provider, name, SshServerHandlerFeatureSeams.LISTENER)
 				?? new SshTcpServerListenerFactory(listen),
 			CarrierLayers = layers,
-			LayersNameTheClient = layers.Any(static layer => layer.ReplacesRemoteEndPoint),
+			LayersBeforeTheClientIsKnown = KnownAfter(layers),
 			Authentication = new SshServerAuthentication(new SshServerAuthenticationSettings
 			{
 				Methods = Methods(provider, setup, name, registry, time),
@@ -169,6 +175,19 @@ internal sealed class SshServerSettings
 	}
 
 	/// <summary>Gets the signers for one connection.</summary>
+	private static int KnownAfter(IReadOnlyList<ISshCarrierLayer> layers)
+	{
+		for (int count = layers.Count; count > 0; count--)
+		{
+			if (layers[count - 1].ReplacesRemoteEndPoint)
+			{
+				return count;
+			}
+		}
+
+		return 0;
+	}
+
 	public async ValueTask<IReadOnlyList<ISshSigner>> GetHostKeysAsync(CancellationToken cancellationToken)
 	{
 		List<ISshSigner> keys = [.. HostKeys];

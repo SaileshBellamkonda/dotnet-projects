@@ -23,9 +23,9 @@ namespace GoldBull.Ssh.Carriers.ProxyProtocol;
 /// other family or protocol that is assigned leaves those of the connection (section 2.2).
 /// </para>
 /// <para>
-/// The CRC32C value of section 2.2.3 is read in network byte order, like every other number of the header. The
-/// specification states no order of its own. It points to RFC 4960 appendix B for the calculation, whose sample code
-/// swaps the bytes for SCTP; the other reading, that swapped number in network order, would turn the four octets round.
+/// The CRC32C value of section 2.2.3 is read in network byte order. The specification states no order for it, so this is
+/// our reading, taken because every other number of the header is in that order. It points to RFC 4960 appendix B for the
+/// calculation; a sender that writes the four octets in another order is refused.
 /// </para>
 /// <para>
 /// Specification: the PROXY protocol, versions 1 and 2,

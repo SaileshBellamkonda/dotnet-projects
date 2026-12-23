@@ -32,9 +32,10 @@ public interface ISshCarrierLayer
 	/// </summary>
 	/// <value>
 	/// <see langword="false"/> by default. A server then holds its limit of unauthenticated connections per source against
-	/// the peer that connected, from the start. Where one of its layers says <see langword="true"/>, the client is known
-	/// only once the layers are up, and the limit applies from then on. A layer that replaces the address has to say so,
-	/// or all clients behind one relay share the limit of the relay.
+	/// the peer that connected, from the start, and judges its address before any layer. Where one of its layers says
+	/// <see langword="true"/>, the client is known once the last such layer is up: the address lists, the limit and the
+	/// address policies apply there, before the layers that follow. A layer that replaces the address has to say so, or
+	/// all clients behind one relay share the limit of the relay.
 	/// </value>
 	bool ReplacesRemoteEndPoint => false;
 

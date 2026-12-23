@@ -22,7 +22,8 @@ namespace GoldBull.Ssh.Server.Hosting;
 /// <para>
 /// The key exchange is bounded by the handshake timeout of the transport and the authentication by its own timeout, so a
 /// peer that says nothing or stops in the middle is dropped. Carrier layers are set up first, within a handshake timeout
-/// of their own, and the address they give is the client's from then on.
+/// of their own. The client is judged by its address as soon as that is known: before the first layer, or after the last
+/// one that replaces it.
 /// </para>
 /// <para>
 /// Specification: RFC 4253 section 4; RFC 4252 section 4; RFC 4254 section 5.
@@ -158,32 +159,28 @@ internal sealed class SshServerConnection
 
 		try
 		{
-			SshDisconnectReason? refusal = null;
+			(SshDisconnectReason? Refusal, bool Complete) setUp;
+			layering = _settings.CarrierLayers.Count > 0;
 
-			if (_settings.CarrierLayers.Count > 0)
-			{
-				// A layer that fails disposes what it was given; disposing the accepted carrier again does nothing.
-				layering = true;
-				carrier = await ApplyLayersAsync(carrier).ConfigureAwait(false);
-				layering = false;
-				unused = carrier;
-				refusal = Judge(carrier.RemoteEndPoint, slot);
-			}
+			// A layer that fails disposes what it was given; disposing the accepted carrier again does nothing.
+			(carrier, setUp.Refusal, setUp.Complete) = await SetUpAsync(carrier, slot).ConfigureAwait(false);
+			layering = false;
+			unused = carrier;
 
-			if (refusal is null && !await _settings.Admission.AdmitsAsync(RemoteEndPoint, _abort.Token).ConfigureAwait(false))
-			{
-				refusal = SshDisconnectReason.HostNotAllowedToConnect;
-			}
-
-			if (refusal is SshDisconnectReason reason)
+			if (setUp.Refusal is SshDisconnectReason reason)
 			{
 				SshServerLog.Refused(_settings.Logger, RemoteEndPoint?.ToString(), reason);
 				SshServerTelemetry.CountRefused(reason);
 				accepting.Refuse(reason);
 				Unready(new SshDisconnectedException("The server refused the carrier.") { DisconnectReason = reason });
-				unused = null;
-				await SshTransport.RefuseAsync(carrier, _settings.TransportOptions([]), reason, cancellationToken: _abort.Token)
-					.ConfigureAwait(false);
+
+				// Under a layer that is not up, the carrier is only closed.
+				if (setUp.Complete)
+				{
+					unused = null;
+					await SshTransport.RefuseAsync(carrier, _settings.TransportOptions([]), reason, cancellationToken: _abort.Token)
+						.ConfigureAwait(false);
+				}
 
 				return;
 			}
@@ -251,23 +248,64 @@ internal sealed class SshServerConnection
 			? new SshDisconnectedException("The connection ended before the client had authenticated.") { DisconnectReason = _disconnect?.Reason }
 			: new SshException("The connection failed before the client had authenticated.", cause)));
 
-	// The layers are part of the start of the connection, so one handshake timeout bounds them all; a layer can be
-	// stricter by itself.
-	private async ValueTask<ISshCarrier> ApplyLayersAsync(ISshCarrier carrier)
+	// Sets the layers up and judges the client as soon as its address is known: after the last layer that replaces it,
+	// and before any that follows. The layers are part of the start of the connection, so one handshake timeout bounds
+	// them all; a layer can be stricter by itself. A refusal leaves the layers after it unmade.
+	private async ValueTask<(ISshCarrier Carrier, SshDisconnectReason? Refusal, bool Complete)> SetUpAsync(
+		ISshCarrier carrier,
+		SshUnauthenticatedSlots.Slot slot)
 	{
+		IReadOnlyList<ISshCarrierLayer> layers = _settings.CarrierLayers;
+
+		if (layers.Count == 0)
+		{
+			return (carrier, await JudgeAsync(carrier.RemoteEndPoint, place: null).ConfigureAwait(false), true);
+		}
+
 		using CancellationTokenSource limit = new(_settings.Limits.HandshakeTimeout, _settings.TimeProvider);
 		using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, _abort.Token);
 
-		foreach (ISshCarrierLayer layer in _settings.CarrierLayers)
+		try
 		{
-			carrier = await layer.AcceptAsync(carrier, either.Token).ConfigureAwait(false);
-		}
+			EndPoint? judged = null;
 
-		return carrier;
+			for (int up = 0; ; up++)
+			{
+				bool known = up == _settings.LayersBeforeTheClientIsKnown;
+
+				// The end is judged again where a layer changed the address without saying that it would.
+				if (known || (up == layers.Count && !Equals(carrier.RemoteEndPoint, judged)))
+				{
+					judged = carrier.RemoteEndPoint;
+
+					// Where no layer names the client, the place already counts against the peer that connected.
+					SshUnauthenticatedSlots.Slot? place = known && _settings.LayersNameTheClient ? slot : null;
+
+					if (await JudgeAsync(judged, place).ConfigureAwait(false) is SshDisconnectReason reason)
+					{
+						return (carrier, reason, up == layers.Count);
+					}
+				}
+
+				if (up == layers.Count)
+				{
+					return (carrier, null, true);
+				}
+
+				carrier = await layers[up].AcceptAsync(carrier, either.Token).ConfigureAwait(false);
+			}
+		}
+		catch
+		{
+			// What the layers made so far is closed with them.
+			await EndPartAsync(carrier).ConfigureAwait(false);
+
+			throw;
+		}
 	}
 
 	// From here on lists, limits, policies, lockout and logs see the client the layers name, not who connected.
-	private SshDisconnectReason? Judge(EndPoint? named, SshUnauthenticatedSlots.Slot slot)
+	private async ValueTask<SshDisconnectReason?> JudgeAsync(EndPoint? named, SshUnauthenticatedSlots.Slot? place)
 	{
 		EndPoint? client = SshSourceAddress.Unmapped(named);
 
@@ -281,8 +319,14 @@ internal sealed class SshServerConnection
 			return SshDisconnectReason.HostNotAllowedToConnect;
 		}
 
-		// Where no layer names the client, the place already counts against the peer that connected.
-		return !_settings.LayersNameTheClient || slot.TryName(client) ? null : SshDisconnectReason.TooManyConnections;
+		if (place is not null && !place.TryName(client))
+		{
+			return SshDisconnectReason.TooManyConnections;
+		}
+
+		return await _settings.Admission.AdmitsAsync(client, _abort.Token).ConfigureAwait(false)
+			? null
+			: SshDisconnectReason.HostNotAllowedToConnect;
 	}
 
 	// The name is what a client sent, so it is escaped and cut for the log.

@@ -31,6 +31,10 @@ connection counts among the unauthenticated connections and their rate, against 
 Then the address lists, the limit for one source, the address policies, the attempt guard, authentication and the
 connection list all use the address of the header. The relay's own address is not looked up in the lists.
 
+The lists, the limit for one source and the address policies are asked as soon as the last layer that replaces the
+address is up, and before any layer that follows it, such as TLS. Where no layer replaces the address, they are asked
+before the first layer. A client that is refused while layers are still to come is closed with nothing sent.
+
 One handshake timeout (`SshLimits.HandshakeTimeout`) bounds all layers together; the header has its own limit of 5
 seconds by default, never below 3.
 
@@ -57,11 +61,12 @@ that does not arrive in time. The header is read once; a second one is the clien
 
 ## Checksum byte order
 
-A version 2 header can carry a CRC32C of itself (type `0x03`). The specification calls it a 32-bit number, states no byte
-order for it and refers to RFC 4960 appendix B for the calculation. It is read in network byte order, like every other
-number of the header. The other reading takes the value the appendix's sample code returns, which has its bytes swapped
-for SCTP, and would put the four octets the other way round. If a relay's headers are all refused with
-`ChecksumMismatch`, this is the first thing to check.
+A version 2 header can carry a CRC32C of itself (type `0x03`). The specification calls it a 32-bit number and states no
+byte order for it. It is read in network byte order: that is our reading, taken because every other number of the header
+is in that order. The specification refers to RFC 4960 appendix B for the calculation, and the appendix has a mapping of
+its own from the CRC to the octets of an SCTP packet, so a sender may write the four octets in another order. Such a
+header is refused with `ChecksumMismatch`. If a relay's headers are all refused that way, this is the first thing to
+check.
 
 ## Failures
 

@@ -187,8 +187,8 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	}
 
 	// Gives the connection, or why it was refused; neither when the server is stopping. Nothing here waits for the peer:
-	// the connection runs on its own task. Under a carrier layer the lists are asked once
-	// the layers are up, and so is the share of the source where a layer names another client than the one that connected.
+	// the connection runs on its own task. Where a layer names another client than the one that connected, the lists and
+	// the share of the source are asked once that layer is up.
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connection gives its place back.")]
 	[SuppressMessage("Reliability", "CA2025:Ensure tasks using 'IDisposable' instances complete before the instances are disposed", Justification = "Only the connection's task disposes the place from here on.")]
 	private (SshServerConnection? Connection, SshDisconnectReason? Refusal) Admit(Run run, ISshCarrier carrier, bool served)
@@ -205,9 +205,17 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		bool layered = run.Settings.CarrierLayers.Count > 0;
 
 		// Before the counters, so that a source that is denied takes no room from others.
-		if (!layered && !run.Settings.Addresses.Admits(remoteEndPoint))
+		if (!run.Settings.LayersNameTheClient && !run.Settings.Addresses.Admits(remoteEndPoint))
 		{
-			Refuse(run, carrier, remoteEndPoint, SshDisconnectReason.HostNotAllowedToConnect);
+			if (layered)
+			{
+				// Nothing of SSH can be sent before the layers are up.
+				Drop(run, carrier, remoteEndPoint, SshDisconnectReason.HostNotAllowedToConnect);
+			}
+			else
+			{
+				Refuse(run, carrier, remoteEndPoint, SshDisconnectReason.HostNotAllowedToConnect);
+			}
 
 			return (null, SshDisconnectReason.HostNotAllowedToConnect);
 		}
@@ -217,9 +225,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			if (layered)
 			{
 				// Nothing of SSH can be sent before the layers are up.
-				SshServerLog.Refused(run.Settings.Logger, remoteEndPoint?.ToString(), SshDisconnectReason.TooManyConnections);
-				SshServerTelemetry.CountRefused(SshDisconnectReason.TooManyConnections);
-				_ = DropAsync(run, carrier);
+				Drop(run, carrier, remoteEndPoint, SshDisconnectReason.TooManyConnections);
 			}
 			else
 			{
@@ -254,6 +260,14 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		// Out of the list before anyone learns that it is gone.
 		_ = _connections.TryRemove(connection.Id, out _);
 		connection.Complete();
+	}
+
+	// Closes a refused connection with nothing sent on it.
+	private static void Drop(Run run, ISshCarrier carrier, EndPoint? remoteEndPoint, SshDisconnectReason reason)
+	{
+		SshServerLog.Refused(run.Settings.Logger, remoteEndPoint?.ToString(), reason);
+		SshServerTelemetry.CountRefused(reason);
+		_ = DropAsync(run, carrier);
 	}
 
 	// Telling a peer why lasts until it closes, so only so many are told at once and the rest are dropped.
