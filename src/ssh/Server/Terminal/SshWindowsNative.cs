@@ -24,7 +24,7 @@ internal static partial class SshWindowsNative
 	public const nint ATTRIBUTE_JOB_LIST = 0x0002000D;
 	public const nint ATTRIBUTE_PSEUDOCONSOLE = 0x00020016;
 	public const int JOB_EXTENDED_LIMIT_INFORMATION = 9;
-	public const uint JOB_LIMIT_KILL_ON_CLOSE = 0x2000;
+	public const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
 
 	[StructLayout(LayoutKind.Sequential)]
 	public struct Coordinates

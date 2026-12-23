@@ -123,7 +123,7 @@ internal static class SshWindowsSpawn
 		}
 
 		// No process may leave the job. With the limit, the last handle's closing ends them all, even if the server dies.
-		SshWindowsNative.ExtendedLimits limits = new() { LimitFlags = endChildren ? SshWindowsNative.JOB_LIMIT_KILL_ON_CLOSE : 0 };
+		SshWindowsNative.ExtendedLimits limits = new() { LimitFlags = endChildren ? SshWindowsNative.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE : 0 };
 
 		return SshWindowsNative.SetJobLimits(job, SshWindowsNative.JOB_EXTENDED_LIMIT_INFORMATION, in limits, (uint)Marshal.SizeOf<SshWindowsNative.ExtendedLimits>())
 			? job
