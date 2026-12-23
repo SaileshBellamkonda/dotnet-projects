@@ -46,6 +46,7 @@ public sealed class SshHttpConnectCarrierConnector : ISshCarrierConnector
 	private readonly TimeSpan _timeout;
 	private readonly TimeProvider _time;
 	private readonly ILogger? _logger;
+	private int _warned;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SshHttpConnectCarrierConnector"/> class.
@@ -152,6 +153,7 @@ public sealed class SshHttpConnectCarrierConnector : ISshCarrierConnector
 		if (carrier is null && response.AsksForBasic && _user is not null)
 		{
 			SshProxyLog.AuthenticationAsked(_logger, LAYER_NAME);
+			WarnOfClearText();
 			(carrier, response) = await AskAsync(destination, authorize: true, cancellationToken).ConfigureAwait(false);
 		}
 
@@ -163,6 +165,15 @@ public sealed class SshHttpConnectCarrierConnector : ISshCarrierConnector
 			Layer = LAYER_NAME,
 			StatusCode = response.Status,
 		};
+	}
+
+	// Said once: only TCP is known not to encrypt, so a connector of the caller's own is not judged.
+	private void WarnOfClearText()
+	{
+		if (_proxyConnector is SshTcpCarrierConnector && Interlocked.Exchange(ref _warned, 1) == 0)
+		{
+			SshProxyLog.CredentialInClear(_logger, LAYER_NAME);
+		}
 	}
 
 	// The carrier comes back for a 2xx answer only; it is closed for every other.

@@ -8,7 +8,7 @@ using System.Text;
 namespace GoldBull.Ssh.Carriers.Proxy;
 
 /// <summary>The answer of a proxy to a CONNECT, which is not trusted: its status and what it asks for.</summary>
-/// <remarks>Specification: RFC 9110 sections 11.6.1, 11.7.1 and 15.2; RFC 9112 sections 2.2, 4 and 5.</remarks>
+/// <remarks>Specification: RFC 9110 sections 11.7.1 and 15.2; RFC 9112 sections 2.2, 4 and 5.</remarks>
 /// <param name="Status">The status code of the final answer.</param>
 /// <param name="AsksForBasic">Whether the answer challenges for the <c>Basic</c> scheme.</param>
 internal readonly record struct SshHttpConnectResponse(int Status, bool AsksForBasic)

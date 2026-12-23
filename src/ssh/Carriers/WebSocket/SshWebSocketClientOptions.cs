@@ -29,7 +29,10 @@ namespace GoldBull.Ssh.Carriers.WebSocket;
 public sealed class SshWebSocketClientOptions
 {
 	/// <summary>Gets the URL of the endpoint.</summary>
-	/// <value>A <c>wss</c> or <c>ws</c> URL. It is never logged, so it can carry a token.</value>
+	/// <value>
+	/// A <c>wss</c> or <c>ws</c> URL. It is never logged, so it can carry a token. <c>ws</c> does not encrypt, so a
+	/// credential sent with it can be read on the way; the connector logs one warning then.
+	/// </value>
 	public required Uri Address { get; init; }
 
 	/// <summary>Gets or sets what changes the socket before it connects, such as headers, a proxy or client certificates.</summary>

@@ -16,4 +16,7 @@ internal static partial class SshWebSocketLog
 
 	[LocalizedLoggerMessage(17901, LogLevel.Warning, "The WebSocket could not be opened: {ErrorType}.")]
 	public static partial void ConnectFailed(ILogger? logger, string errorType);
+
+	[LocalizedLoggerMessage(17902, LogLevel.Warning, "A credential goes over ws, which is not encrypted, so it can be read on the way.")]
+	public static partial void CredentialInClear(ILogger? logger);
 }

@@ -49,12 +49,12 @@ without the root; what is not there is looked for in the stores of the system, a
 that lacks an intermediate certificate refuses the server.
 
 A client certificate is asked for only with `RequireClientCertificate`. It has to chain to one of `ClientTrustedRoots`,
-or to a root of the system when that is empty. The roots of the system include public authorities, so name your own when
-the certificate is to limit who connects. Revocation is checked online by default. With roots of your own, no certificate
-is downloaded on behalf of the client.
+which have to be named: a layer that requires a certificate without them is refused when it is made, since the roots of
+the system include public authorities whose certificates anyone can get. Revocation is checked online by default, and no
+certificate is downloaded on behalf of the client.
 
-In TLS 1.3 a client finishes its handshake before the server has judged the client certificate. A refusal can therefore
-reach the client as a lost connection on its first read.
+In TLS 1.3 a client finishes its handshake before the server has judged the client certificate (RFC 8446 section 2). A
+refusal can therefore reach the client as a lost connection on its first read.
 
 A hosted server takes the layer with `AddCarrierLayer` and sets it up on every connection it accepts, before SSH runs
 on it. The TLS layer keeps the address of the client, so the limit of unauthenticated connections for one source holds
@@ -74,6 +74,10 @@ SshTlsCarrierConnector connector = new(
 
 The name that is checked is still the server's, not the proxy's.
 
+The other way round, a proxy connector takes what carries its own connection. A proxy credential is not encrypted by HTTP
+`Basic` or by SOCKS5: over plain TCP, the default, it can be read on the way, and the connector logs one warning (event
+18903). Give the proxy connector a TLS connector to protect it, where the proxy takes TLS.
+
 ## Time limit and failures
 
 - The handshake has 30 seconds (`HandshakeTimeout`), counted from when the carrier under TLS is open. Opening that
@@ -85,10 +89,11 @@ The name that is checked is still the server's, not the proxy's.
 
 ## Ending
 
-`CompleteWritesAsync` sends `close_notify`, then ends the sending side of the carrier under TLS; reading goes on.
-Disposal closes the connection without a `close_notify`. A connection that the other side closes without one can read as
-an end of file. SSH ends with its own disconnect message and takes an end of file before that as a lost connection, and
-its packets are authenticated, so a cut connection cannot pass for a complete session.
+`CompleteWritesAsync` sends `close_notify`, then ends the sending side of the carrier under TLS; reading goes on. In TLS
+1.3 `close_notify` closes one direction only, and it is what tells the receiver that nothing was cut off (RFC 8446 section
+6.1). Disposal closes the connection without a `close_notify`. A connection that the other side closes without one can
+read as an end of file. SSH ends with its own disconnect message and takes an end of file before that as a lost
+connection, and its packets are authenticated, so a cut connection cannot pass for a complete session.
 
 ## Logging
 

@@ -24,7 +24,11 @@ public sealed class SshSocks5ProxyOptions
 	public required EndPoint Proxy { get; init; }
 
 	/// <summary>Gets the user name and password for the proxy.</summary>
-	/// <value><see langword="null"/> offers no authentication only. They are sent to this proxy and nowhere else.</value>
+	/// <value>
+	/// <see langword="null"/> offers no authentication only. They are sent to this proxy and nowhere else. SOCKS5 does not
+	/// encrypt them: over plain TCP whoever is on the way can read them, which is logged once as a warning. Reach the proxy
+	/// through a connector that encrypts where that matters.
+	/// </value>
 	public NetworkCredential? Credential { get; init; }
 
 	/// <summary>Gets or sets the time the proxy has to answer the request.</summary>

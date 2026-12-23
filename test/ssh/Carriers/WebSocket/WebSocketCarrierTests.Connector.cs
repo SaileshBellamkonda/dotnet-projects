@@ -70,6 +70,52 @@ public sealed partial class WebSocketCarrierTests
 			address => new SshWebSocketClientOptions { Address = address, RevocationMode = X509RevocationMode.NoCheck });
 	}
 
+	[Theory]
+	[InlineData("authorization", false, 1)]
+	[InlineData("cookie", false, 1)]
+	[InlineData("credentials", false, 1)]
+	[InlineData("query", false, 1)]
+	[InlineData("nothing", false, 0)]
+	[InlineData("authorization", true, 0)]
+	[Trait("Case", "TC-CARRIER-012")]
+	public async Task CredentialOverPlainWs_IsWarnedOfOnce(string carried, bool encrypted, int warnings)
+	{
+		using X509Certificate2 authority = TestCertificates.Authority();
+		using X509Certificate2 certificate = TestCertificates.Server(authority, HOST);
+		using UpgradingServer endpoint = new() { Certificate = encrypted ? certificate : null };
+		RecordingLogger logger = new();
+		Uri address = carried == "query" ? endpoint.Address() : new UriBuilder(endpoint.Address()) { Query = string.Empty }.Uri;
+		SshWebSocketClientOptions options = Trusting(address, authority);
+		options.Logger = logger;
+		options.Configure = socket =>
+		{
+			if (carried == "authorization")
+			{
+				socket.SetRequestHeader("Authorization", "Bearer secret-token");
+			}
+			else if (carried == "cookie")
+			{
+				socket.Cookies = new CookieContainer();
+				socket.Cookies.Add(address, new Cookie("session", "secret-token"));
+			}
+			else if (carried == "credentials")
+			{
+				socket.Credentials = new NetworkCredential("alice", "secret-token");
+			}
+		};
+		SshWebSocketCarrierConnector connector = new(options);
+
+		for (int connect = 0; connect < 2; connect++)
+		{
+			Task<ISshCarrier> connecting = connector.ConnectAsync(Server, Token).AsTask();
+			await endpoint.UpgradeAsync(Token);
+			await using ISshCarrier carrier = await connecting;
+		}
+
+		Assert.Equal(warnings, logger.Text.Split('\n').Count(static line => line.Contains("not encrypted", StringComparison.Ordinal)));
+		Assert.DoesNotContain("secret-token", logger.Text, StringComparison.Ordinal);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-CARRIER-007")]
 	public async Task SettingsMadeOnTheSocket_StillApply()

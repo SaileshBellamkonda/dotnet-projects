@@ -19,4 +19,7 @@ internal static partial class SshProxyLog
 
 	[LocalizedLoggerMessage(18902, LogLevel.Warning, "The {Layer} proxy did not open the tunnel: {ErrorType}.")]
 	public static partial void ConnectFailed(ILogger? logger, string layer, string errorType);
+
+	[LocalizedLoggerMessage(18903, LogLevel.Warning, "The {Layer} proxy is sent its credential over plain TCP, which is not encrypted.")]
+	public static partial void CredentialInClear(ILogger? logger, string layer);
 }

@@ -26,7 +26,8 @@ namespace GoldBull.Ssh.Carriers.WebSocket;
 /// An instance serves any number of connects, also at once.
 /// </para>
 /// <para>
-/// Specification: none (GoldBull design). The WebSocket itself is RFC 6455.
+/// Specification: RFC 6455 sections 3 and 4.1. The subprotocol name and refusing a server that chooses none are GoldBull
+/// design.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
@@ -45,6 +46,7 @@ public sealed class SshWebSocketCarrierConnector : ISshCarrierConnector
 	private readonly TimeSpan _timeout;
 	private readonly TimeProvider _time;
 	private readonly ILogger? _logger;
+	private int _warned;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SshWebSocketCarrierConnector"/> class.
@@ -108,7 +110,12 @@ public sealed class SshWebSocketCarrierConnector : ISshCarrierConnector
 		try
 		{
 			socket.Options.AddSubProtocol(SshWebSocketCarrier.SUB_PROTOCOL);
-			invoker = new HttpMessageInvoker(HandlerFor(socket.Options), disposeHandler: true);
+			HttpMessageHandler handler = HandlerFor(socket.Options);
+
+			// Without TLS, what the request says of the caller can be read on the way.
+			invoker = new HttpMessageInvoker(
+				_address.Scheme == Uri.UriSchemeWs ? new ClearTextWatch(handler, this) : handler,
+				disposeHandler: true);
 			await UpgradeAsync(socket, invoker, cancellationToken).ConfigureAwait(false);
 
 			SshWebSocketCarrier carrier = new(socket, remoteEndPoint: null, localEndPoint: null, invoker);
@@ -146,6 +153,14 @@ public sealed class SshWebSocketCarrierConnector : ISshCarrierConnector
 		if (socket.SubProtocol != SshWebSocketCarrier.SUB_PROTOCOL)
 		{
 			throw Failed("did not choose the SSH subprotocol", cause: null);
+		}
+	}
+
+	private void WarnOfClearText()
+	{
+		if (Interlocked.Exchange(ref _warned, 1) == 0)
+		{
+			SshWebSocketLog.CredentialInClear(_logger);
 		}
 	}
 
@@ -206,11 +221,32 @@ public sealed class SshWebSocketCarrierConnector : ISshCarrierConnector
 			handler.SslOptions.CertificateChainPolicy = policy;
 		}
 
+		// A query or user part of the URL can be a token. Headers are seen when the request goes.
+		if (_address.Scheme == Uri.UriSchemeWs
+			&& (handler.Credentials is not null || settings.Cookies is not null || _address.Query.Length > 0 || _address.UserInfo.Length > 0))
+		{
+			WarnOfClearText();
+		}
+
 		settings.ClientCertificates = [];
 		settings.Cookies = null;
 		settings.Credentials = null;
 		settings.UseDefaultCredentials = false;
 
 		return handler;
+	}
+
+	// Reads the request as it goes out, which is where headers that were set on the socket can be seen.
+	private sealed class ClearTextWatch(HttpMessageHandler inner, SshWebSocketCarrierConnector connector) : DelegatingHandler(inner)
+	{
+		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		{
+			if (request.Headers.Authorization is not null || request.Headers.ProxyAuthorization is not null || request.Headers.Contains("Cookie"))
+			{
+				connector.WarnOfClearText();
+			}
+
+			return base.SendAsync(request, cancellationToken);
+		}
 	}
 }

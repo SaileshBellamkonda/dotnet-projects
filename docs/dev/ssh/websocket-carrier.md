@@ -26,13 +26,14 @@ The SSH bytes are the payload of binary messages. Where a message or a fragment 
 | Text message | refused, closed with status 1003 |
 | Extensions | none offered unless `Configure` asks for compression |
 
-A carrier holds 16 KiB of received data at most, however long a message is. Ping and pong are answered by .NET.
+A carrier holds 16 KiB of received data at most, however long a message is.
 
 ## Closing
 
 A WebSocket cannot end one direction on its own: its closing handshake ends both (RFC 6455 sections 5.5.1 and 7).
 
-- `CompleteWritesAsync` therefore only flushes. SSH ends a connection with its own disconnect message.
+- `CompleteWritesAsync` therefore does nothing; each write is sent as it is made. SSH ends a connection with its own
+  disconnect message.
 - A close frame from the peer is the end of the stream, and is answered at once.
 - `DisposeAsync` sends a close frame with status 1000 and waits up to 2 seconds for the answer. A synchronous `Dispose`
   drops the connection without one.
@@ -49,13 +50,16 @@ to one server, so the target of a connect does not change where the socket goes;
 - Redirects are not followed and no cookie is kept.
 - The URL and headers can carry a token, so neither is logged.
 - `Configure` changes the socket before it connects: headers, a proxy, client certificates, cookies and credentials.
-- With `ws` there is no TLS. SSH still encrypts its own bytes, but the request and its headers travel in the clear.
+- With `ws` there is no TLS. SSH still encrypts its own bytes, but the request and its headers travel in the clear. A
+  connector that sends a credential this way logs one warning: an `Authorization` or `Proxy-Authorization` header,
+  cookies, credentials of the socket, or a query or user part of the URL. A secret in a header of another name is not
+  seen. Use `wss` for credentials.
 
 With `wss` the certificate of the endpoint is checked as by [the TLS carrier](tls-carrier.md): it has to name the host of
 the URL, be in its validity period and chain to a root of the system, or, when `TrustedRoots` is not empty, to one of
 those and no other. Revocation is checked online by default. No setting accepts any certificate, and a `Configure` that
 sets a validation callback is refused before anything is sent. A `Host` header that `Configure` sets replaces the name the
-certificate has to carry, as .NET does for every HTTPS request.
+certificate has to carry.
 
 ## Server
 
@@ -85,5 +89,6 @@ lists and limits need the remote address.
 |---|---|---|
 | 17900 | Debug | The WebSocket is open |
 | 17901 | Warning | The WebSocket could not be opened, and the type of the error |
+| 17902 | Warning | A credential is sent over `ws`; once for a connector |
 
 No URL, header, origin, host name or address is logged.

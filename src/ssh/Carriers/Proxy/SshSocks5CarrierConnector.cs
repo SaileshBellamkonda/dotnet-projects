@@ -55,6 +55,7 @@ public sealed class SshSocks5CarrierConnector : ISshCarrierConnector
 	private readonly TimeSpan _timeout;
 	private readonly TimeProvider _time;
 	private readonly Microsoft.Extensions.Logging.ILogger? _logger;
+	private int _warned;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SshSocks5CarrierConnector"/> class.
@@ -173,11 +174,21 @@ public sealed class SshSocks5CarrierConnector : ISshCarrierConnector
 		if (choice[1] == PASSWORD_METHOD && _user is not null)
 		{
 			SshProxyLog.AuthenticationAsked(_logger, LAYER_NAME);
+			WarnOfClearText();
 			await AuthenticateAsync(stream, cancellationToken).ConfigureAwait(false);
 		}
 		else if (choice[1] != NO_AUTHENTICATION)
 		{
 			throw Failed("chose an authentication method that was not offered", null);
+		}
+	}
+
+	// Said once: only TCP is known not to encrypt, so a connector of the caller's own is not judged.
+	private void WarnOfClearText()
+	{
+		if (_proxyConnector is SshTcpCarrierConnector && Interlocked.Exchange(ref _warned, 1) == 0)
+		{
+			SshProxyLog.CredentialInClear(_logger, LAYER_NAME);
 		}
 	}
 

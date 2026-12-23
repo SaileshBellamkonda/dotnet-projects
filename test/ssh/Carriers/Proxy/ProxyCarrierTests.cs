@@ -13,7 +13,7 @@ using GoldBull.Ssh.Carriers.Proxy.Doubles;
 namespace GoldBull.Ssh.Carriers.Proxy;
 
 /// <summary>What the proxy carriers do with a proxy that is not to be trusted, and with a target that they cannot name.</summary>
-/// <remarks>Specification: RFC 1928 sections 3 to 6; RFC 1929 section 2; RFC 9110 sections 9.3.6, 11.6.1 and 15.2.</remarks>
+/// <remarks>Specification: RFC 1928 sections 3 to 6; RFC 1929 section 2; RFC 9110 sections 9.3.6, 11.7.1 and 15.2.</remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class ProxyCarrierTests : IDisposable
 {
@@ -391,7 +391,93 @@ public sealed class ProxyCarrierTests : IDisposable
 			() => new SshHttpConnectCarrierConnector(new SshHttpConnectProxyOptions { Proxy = ScriptedProxy.Address, MaximumResponseHeaderLength = 0 }));
 	}
 
+	// Both connects run over a real TCP connection, since that is what the warning is about.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-CARRIER-004")]
+	public async Task CredentialSentOverPlainTcp_IsWarnedOfOnce(bool socks)
+	{
+		using TcpListener listener = new(IPAddress.Loopback, 0);
+		listener.Start();
+		RecordingLogger logger = new();
+		IPEndPoint address = (IPEndPoint)listener.LocalEndpoint;
+		ISshCarrierConnector connector = socks
+			? new SshSocks5CarrierConnector(new SshSocks5ProxyOptions { Proxy = address, Credential = Alice, Logger = logger })
+			: new SshHttpConnectCarrierConnector(new SshHttpConnectProxyOptions { Proxy = address, Credential = Alice, Logger = logger });
+
+		for (int connect = 0; connect < 2; connect++)
+		{
+			Task<ISshCarrier> connecting = connector.ConnectAsync(Server, Token).AsTask();
+			await (socks ? AnswerSocksAsync(listener) : AnswerHttpAsync(listener));
+			await using ISshCarrier carrier = await connecting;
+		}
+
+		Assert.Single(logger.Text.Split('\n'), static line => line.Contains("not encrypted", StringComparison.Ordinal));
+		Assert.DoesNotContain(PASSWORD, logger.Text, StringComparison.Ordinal);
+	}
+
+	// A connector of the caller's own may well encrypt, so nothing is said of it.
+	[Fact]
+	[Trait("Case", "TC-CARRIER-004")]
+	public async Task CredentialSentThroughAnotherConnector_IsNotWarnedOf()
+	{
+		RecordingLogger logger = new();
+		ScriptedProxy proxy = new();
+		Task<ISshCarrier> connect = Socks(proxy, Alice, logger).ConnectAsync(Server, Token).AsTask();
+		await using InMemoryCarrier end = await proxy.AcceptAsync(Token);
+		await end.ReadGreetingAsync(Token);
+		await end.SendAsync([5, 2], Token);
+		await end.ReadAsync(19, Token);
+		await end.SendAsync([1, 0], Token);
+		await end.ReadConnectByNameAsync(Token);
+		await end.SendAsync(Succeeded, Token);
+		await using ISshCarrier carrier = await connect;
+
+		Assert.DoesNotContain("not encrypted", logger.Text, StringComparison.Ordinal);
+	}
+
 	public void Dispose() => _timeout.Dispose();
+
+	// A SOCKS5 proxy that asks for the password and takes it: greeting, password and request of the test's sizes.
+	private async Task AnswerSocksAsync(TcpListener listener)
+	{
+		using TcpClient accepted = await listener.AcceptTcpClientAsync(Token);
+		NetworkStream stream = accepted.GetStream();
+		await stream.ReadExactlyAsync(new byte[4], Token);
+		await stream.WriteAsync(new byte[] { 5, 2 }, Token);
+		await stream.ReadExactlyAsync(new byte[19], Token);
+		await stream.WriteAsync(new byte[] { 1, 0 }, Token);
+		await stream.ReadExactlyAsync(new byte[21], Token);
+		await stream.WriteAsync(Succeeded, Token);
+	}
+
+	// An HTTP proxy that challenges the first request and opens the tunnel for the second.
+	private async Task AnswerHttpAsync(TcpListener listener)
+	{
+		using (TcpClient challenged = await listener.AcceptTcpClientAsync(Token))
+		{
+			await ReadHeadAsync(challenged.GetStream());
+			await challenged.GetStream().WriteAsync(
+				"HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"proxy\"\r\nContent-Length: 0\r\n\r\n"u8.ToArray(),
+				Token);
+		}
+
+		using TcpClient accepted = await listener.AcceptTcpClientAsync(Token);
+		await ReadHeadAsync(accepted.GetStream());
+		await accepted.GetStream().WriteAsync(Encoding.ASCII.GetBytes(OK), Token);
+	}
+
+	private async Task ReadHeadAsync(NetworkStream stream)
+	{
+		StringBuilder head = new();
+		byte[] octet = new byte[1];
+
+		while (!head.ToString().EndsWith("\r\n\r\n", StringComparison.Ordinal) && await stream.ReadAsync(octet, Token) > 0)
+		{
+			head.Append((char)octet[0]);
+		}
+	}
 
 	private static SshSocks5CarrierConnector Socks(ScriptedProxy proxy, NetworkCredential? credential = null, RecordingLogger? logger = null) =>
 		new(new SshSocks5ProxyOptions { Proxy = ScriptedProxy.Address, Credential = credential, Logger = logger }, proxy);

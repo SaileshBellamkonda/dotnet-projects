@@ -22,16 +22,18 @@ namespace GoldBull.Ssh.Carriers.WebSocket;
 /// <see cref="SshDisconnectedException"/>.
 /// </para>
 /// <para>
-/// A WebSocket cannot end one direction on its own, so <see cref="CompleteWritesAsync"/> only flushes. Cancelling a
-/// read leaves the socket usable; cancelling a write ends the connection. Disposing the carrier asynchronously closes the
-/// WebSocket and waits briefly for the answer; a synchronous disposal of its stream drops it.
+/// A WebSocket cannot end one direction on its own, so <see cref="CompleteWritesAsync"/> does nothing; each write is sent
+/// as it is made. Cancelling a read leaves the socket usable; cancelling a write ends the connection. Disposing the
+/// carrier asynchronously closes the WebSocket and waits briefly for the answer; a synchronous disposal of its stream
+/// drops it.
 /// </para>
 /// <para>
 /// A server wraps the socket that its host accepted, after asking <see cref="AcceptsUpgrade"/> about the request. A
 /// client uses <see cref="SshWebSocketCarrierConnector"/>.
 /// </para>
 /// <para>
-/// Specification: none (GoldBull design). The WebSocket itself is RFC 6455.
+/// Specification: RFC 6455 sections 4.2.2, 5.4, 5.5.1, 5.6, 7.1.2, 7.4.1 and 10.2. The subprotocol name and how SSH maps
+/// onto messages are GoldBull design.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]

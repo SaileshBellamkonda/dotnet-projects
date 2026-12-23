@@ -26,6 +26,8 @@ public sealed class SshHttpConnectProxyOptions
 	/// <summary>Gets the user name and password for the <c>Basic</c> scheme.</summary>
 	/// <value>
 	/// <see langword="null"/> sends none. They are sent after the proxy asks for them, once, and to this proxy only.
+	/// <c>Basic</c> does not encrypt them: over plain TCP whoever is on the way can read them, which is logged once as a
+	/// warning. Reach the proxy through a connector that encrypts, such as the TLS one, where that matters.
 	/// </value>
 	public NetworkCredential? Credential { get; init; }
 
