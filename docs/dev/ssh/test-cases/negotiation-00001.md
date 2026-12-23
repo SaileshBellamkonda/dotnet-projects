@@ -160,7 +160,7 @@ that sends a KEXINIT built by the test, and a "disconnect with X" expects SSH_MS
 - Input: Every default list.
 - Expected: None of these appears: `diffie-hellman-group14-sha1`, `diffie-hellman-group1-sha1`,
   `diffie-hellman-group-exchange-sha1`, `rsa1024-sha1`, `rsa2048-sha256`, `ssh-rsa`, `ssh-dss`, the `arcfour` names,
-  `none` as a cipher or MAC, `3des-cbc`, the `aes*-cbc` names, the `aes*-gcm` draft names, `hmac-sha1`,
+  `none` as a cipher or MAC, `3des-cbc`, the `aes*-cbc` names, `aes128-gcm` and `aes256-gcm`, `hmac-sha1`,
   `hmac-sha1-96`, `hmac-md5`, `hmac-md5-96`, `zlib` and `zlib@openssh.com`.
 
 ## TC-NEG-022 A SHA-1 method a consumer adds

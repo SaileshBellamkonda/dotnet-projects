@@ -87,15 +87,13 @@ public sealed partial class CnsaTests : IDisposable
 		Assert.Equal(accepted, type.IsValidPublicKey(blob));
 	}
 
-	[Theory]
-	[InlineData(false)]
-	[InlineData(true)]
+	[Fact]
 	[Trait("Case", "TC-CNSA-003")]
-	public async Task Offer_HoldsAesGcmOnly_AndAPeerWithCtrAndHmacIsDisconnected(bool optIn)
+	public async Task Offer_HoldsAesGcmOnly_AndAPeerWithCtrAndHmacIsDisconnected()
 	{
-		using ServiceProvider provider = CnsaHost.Create(optIn);
+		using ServiceProvider provider = CnsaHost.Create();
 		await using OfferPeer server = await OfferPeer.StartAsync(CnsaHost.Registry(provider), Token);
-		string[] ciphers = optIn ? [CnsaHost.AEAD, CnsaHost.PRIVATE_GCM] : [CnsaHost.AEAD];
+		string[] ciphers = [CnsaHost.AEAD, CnsaHost.PRIVATE_GCM];
 
 		await server.Peer.SendPacketAsync(CnsaHost.KexInit(["ecdh-sha2-nistp384"], ["aes256-ctr"], ["hmac-sha2-256"]), Token);
 
@@ -113,13 +111,13 @@ public sealed partial class CnsaTests : IDisposable
 	[InlineData(false)]
 	[InlineData(true)]
 	[Trait("Case", "TC-CNSA-003")]
-	public async Task Negotiation_EndsInAesGcm(bool optIn)
+	public async Task Negotiation_EndsInAesGcm(bool privateNameOnly)
 	{
-		using ServiceProvider server = CnsaHost.Create(optIn);
-		using ServiceProvider client = CnsaHost.Create(optIn, profile: false);
-		string expected = optIn ? CnsaHost.PRIVATE_GCM : CnsaHost.AEAD;
+		using ServiceProvider server = CnsaHost.Create();
+		using ServiceProvider client = CnsaHost.Create(profile: false);
+		string expected = privateNameOnly ? CnsaHost.PRIVATE_GCM : CnsaHost.AEAD;
 
-		if (optIn)
+		if (privateNameOnly)
 		{
 			KeepOnly(CnsaHost.Registry(client).Ciphers, expected);
 		}
@@ -133,7 +131,7 @@ public sealed partial class CnsaTests : IDisposable
 		{
 			Assert.Equal(expected, far.Algorithms!.CipherClientToServer);
 
-			if (optIn)
+			if (privateNameOnly)
 			{
 				Assert.Null(far.Algorithms.MacClientToServer);
 			}
@@ -143,8 +141,8 @@ public sealed partial class CnsaTests : IDisposable
 	[Theory]
 	[InlineData("rsa2048-sha256", false)]
 	[InlineData("rsa2048-sha256", true)]
-	[InlineData("aes128-gcm@openssh.com", false)]
-	[InlineData("aes128-gcm@openssh.com", true)]
+	[InlineData("aes128-gcm", false)]
+	[InlineData("aes128-gcm", true)]
 	[Trait("Case", "TC-CNSA-006")]
 	public void AlgorithmOutsideTheProfile_StopsTheStart(string name, bool addedFirst)
 	{
@@ -165,7 +163,7 @@ public sealed partial class CnsaTests : IDisposable
 			}
 			else
 			{
-				scope.AddCipher(CnsaHost.OWNER, SshAesGcmCipher.Aes128PrivateName);
+				scope.AddCipher(CnsaHost.OWNER, SshAesGcmCipher.Aes128);
 			}
 		}
 
@@ -236,7 +234,7 @@ public sealed partial class CnsaTests : IDisposable
 
 		Assert.Throws<InvalidOperationException>(() => registry.Ciphers.Add(SshAesCtrCipher.Aes256));
 		Assert.Throws<InvalidOperationException>(() => registry.PublicKeyAlgorithms.Replace(SshRsaAlgorithm.Sha256));
-		Assert.Equal(["AEAD_AES_256_GCM"], registry.Ciphers.Names);
+		Assert.Equal([CnsaHost.AEAD, CnsaHost.PRIVATE_GCM], registry.Ciphers.Names);
 	}
 
 	[Fact]
@@ -273,6 +271,7 @@ public sealed partial class CnsaTests : IDisposable
 	[InlineData("ecdh-sha2-nistp384")]
 	[InlineData("rsa-sha2-512")]
 	[InlineData("AEAD_AES_256_GCM")]
+	[InlineData(CnsaHost.PRIVATE_GCM)]
 	[InlineData("ecdsa-sha2-nistp384")]
 	[Trait("Case", "TC-CNSA-006")]
 	public void ImpostorAddedInPlaceOfABuiltIn_StopsTheStart(string name)
@@ -281,7 +280,7 @@ public sealed partial class CnsaTests : IDisposable
 		{
 			"ecdh-sha2-nistp384" => scope.RemoveKeyExchange(CnsaHost.OWNER, name).AddKeyExchange(CnsaHost.OWNER, new KeyExchangeImpostor()),
 			"rsa-sha2-512" => scope.RemovePublicKeyAlgorithm(CnsaHost.OWNER, name).AddPublicKeyAlgorithm(CnsaHost.OWNER, new PublicKeyImpostor()),
-			"AEAD_AES_256_GCM" => scope.RemoveCipher(CnsaHost.OWNER, name).AddCipher(CnsaHost.OWNER, new CipherImpostor()),
+			"AEAD_AES_256_GCM" or CnsaHost.PRIVATE_GCM => scope.RemoveCipher(CnsaHost.OWNER, name).AddCipher(CnsaHost.OWNER, new CipherImpostor(name)),
 			_ => scope.RemoveKeyType(CnsaHost.OWNER, name).AddKeyType(CnsaHost.OWNER, new KeyTypeImpostor()),
 		});
 

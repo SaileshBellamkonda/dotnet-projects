@@ -129,7 +129,7 @@ public sealed class FeatureRuleTests
 			registry.PublicKeyAlgorithms.Names);
 		Assert.Equal(
 			[
-				SshCipherNames.AEAD_AES_256_GCM, SshCipherNames.AEAD_AES_128_GCM,
+				SshCipherNames.AEAD_AES_256_GCM, "aes256-gcm@openssh.com", SshCipherNames.AEAD_AES_128_GCM, "aes128-gcm@openssh.com",
 				SshCipherNames.AES256_CTR, SshCipherNames.AES192_CTR, SshCipherNames.AES128_CTR,
 			],
 			registry.Ciphers.Names);

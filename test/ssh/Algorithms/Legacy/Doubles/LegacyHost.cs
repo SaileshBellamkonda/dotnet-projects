@@ -33,8 +33,6 @@ internal static class LegacyHost
 	public static ServiceProvider Everything() => Create(static scope => scope
 		.AddCipher(OWNER, SshAesGcmCipher.Aes128)
 		.AddCipher(OWNER, SshAesGcmCipher.Aes256)
-		.AddCipher(OWNER, SshAesGcmCipher.Aes128PrivateName)
-		.AddCipher(OWNER, SshAesGcmCipher.Aes256PrivateName)
 		.AddKeyExchange(OWNER, new SshRsaKeyExchange()));
 
 	public static ISshRegistry Registry(ServiceProvider provider) => provider.GetRequiredService<ISshRegistry>();

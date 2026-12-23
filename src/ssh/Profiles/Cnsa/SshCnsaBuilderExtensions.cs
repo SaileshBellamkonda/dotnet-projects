@@ -26,12 +26,12 @@ public static class SshCnsaBuilderExtensions
 	/// <remarks>
 	/// <para>
 	/// Of what the libraries hold, these stay: <c>ecdh-sha2-nistp384</c>; <c>ecdsa-sha2-nistp384</c> and
-	/// <c>rsa-sha2-512</c> with RSA keys of 3072 or 4096 bits; and <c>AEAD_AES_256_GCM</c> as cipher and MAC.
+	/// <c>rsa-sha2-512</c> with RSA keys of 3072 or 4096 bits; <c>AEAD_AES_256_GCM</c> as cipher and MAC; and
+	/// <c>aes256-gcm@openssh.com</c> as cipher.
 	/// </para>
 	/// <para>
-	/// An application may add <c>aes256-gcm@openssh.com</c>, which is experimental, and its own
-	/// <c>diffie-hellman-group15-sha512</c> or <c>group16-sha512</c>. Any other algorithm it adds, before or after this
-	/// call, stops the start of the host with a problem that names it.
+	/// An application may add its own <c>diffie-hellman-group15-sha512</c> or <c>group16-sha512</c>. Any other algorithm
+	/// it adds, before or after this call, stops the start of the host with a problem that names it.
 	/// </para>
 	/// <para>
 	/// Users authenticate with <c>publickey</c> or <c>password</c> only and a client sends no <c>none</c> request. A

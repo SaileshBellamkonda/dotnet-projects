@@ -13,9 +13,9 @@ Sources:
 - RFC 8308, extension negotiation
 - draft-ietf-sshm-strict-kex-03 (17 November 2026, expires 21 May 2027), strict key exchange
 
-The draft is work in progress. Strict key exchange is marked experimental, and it is the one draft feature that is
-on by default. Algorithm names, their status and their use
-of keys belong to the algorithm requirements, not to this page.
+The draft is work in progress. Strict key exchange is marked experimental and is on by default. The only other draft
+features on by default are the two `@openssh.com` GCM names of [the algorithm requirements](algorithms.md), which carry
+no mark. Algorithm names, their status and their use of keys belong to the algorithm requirements, not to this page.
 
 Strength "Design" marks a GoldBull design choice: its source column names the section or gap that supports
 or explains it, or says "GoldBull design" when no document does. A rule the source states without a keyword is

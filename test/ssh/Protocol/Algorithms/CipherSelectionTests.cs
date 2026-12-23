@@ -6,6 +6,7 @@
 #pragma warning disable GBSSH004 // The AES-GCM draft names are experimental.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Doubles;
@@ -21,7 +22,8 @@ public sealed class CipherSelectionTests
 	private const string OTHER = "other@goldbull.test";
 	private const string SEPARATE = "separate@goldbull.test";
 
-	private static readonly string[] _draftNames = ["aes128-gcm", "aes256-gcm", "aes128-gcm@openssh.com", "aes256-gcm@openssh.com"];
+	private static readonly string[] _draftNames = ["aes128-gcm", "aes256-gcm"];
+	private static readonly string[] _privateNames = ["aes128-gcm@openssh.com", "aes256-gcm@openssh.com"];
 
 	private static readonly string[] _forbidden =
 	[
@@ -38,8 +40,11 @@ public sealed class CipherSelectionTests
 		using ServiceProvider provider = DefaultServer.Host();
 
 		Assert.Equal(
-			((string[])[SshCipherNames.AEAD_AES_128_GCM, SshCipherNames.AEAD_AES_256_GCM, SshCipherNames.AES128_CTR, SshCipherNames.AES192_CTR, SshCipherNames.AES256_CTR])
-				.Order(StringComparer.Ordinal),
+			((string[])
+			[
+				SshCipherNames.AEAD_AES_128_GCM, SshCipherNames.AEAD_AES_256_GCM, .. _privateNames,
+				SshCipherNames.AES128_CTR, SshCipherNames.AES192_CTR, SshCipherNames.AES256_CTR,
+			]).Order(StringComparer.Ordinal),
 			TestHost.Registry(provider).Ciphers.Names.Order(StringComparer.Ordinal));
 	}
 
@@ -56,9 +61,7 @@ public sealed class CipherSelectionTests
 		using ServiceProvider provider = DefaultServer.Host();
 		using ServiceProvider experimental = DefaultServer.Host(static scope => scope
 			.AddCipher(TestHost.OWNER, SshAesGcmCipher.Aes128)
-			.AddCipher(TestHost.OWNER, SshAesGcmCipher.Aes256)
-			.AddCipher(TestHost.OWNER, SshAesGcmCipher.Aes128PrivateName)
-			.AddCipher(TestHost.OWNER, SshAesGcmCipher.Aes256PrivateName));
+			.AddCipher(TestHost.OWNER, SshAesGcmCipher.Aes256));
 
 		foreach (ServiceProvider registration in (ServiceProvider[])[provider, experimental])
 		{
@@ -120,7 +123,7 @@ public sealed class CipherSelectionTests
 
 		SshKeyExchangeInit init = SshKeyExchangeInit.Parse(await session.ReadKexInitAsync());
 
-		foreach (string name in _draftNames)
+		foreach (string name in (string[])[.. _draftNames, .. _privateNames])
 		{
 			Assert.Contains(name, init.EncryptionClientToServer);
 			Assert.Contains(name, init.EncryptionServerToClient);
@@ -196,6 +199,52 @@ public sealed class CipherSelectionTests
 		await using SshTransport transport = await session.ConnectServerAsync(options, init);
 
 		Assert.Equal(SshCipherNames.AEAD_AES_256_GCM, transport.Algorithms?.CipherClientToServer);
+	}
+
+	// A peer that knows the @openssh.com names only, and no MAC of ours, against the default registration.
+	[Theory]
+	[InlineData("aes128-gcm@openssh.com")]
+	[InlineData("aes256-gcm@openssh.com")]
+	[Trait("Case", "TC-CIPHER-025")]
+	public async Task PrivateName_IsNegotiatedByDefault_WithoutAMac(string name)
+	{
+		using ServiceProvider provider = DefaultServer.Host();
+		await using PeerSession session = new();
+		using EcdsaHostKey hostKey = new();
+		SshServerTransportOptions options = PeerSession.ServerOptions();
+		options.Registry = TestHost.Registry(provider);
+		options.HostKeys = [hostKey];
+		_ = session.StartServer(options);
+		await session.ExchangeIdentificationAsync();
+		SshKeyExchangeInit offered = SshKeyExchangeInit.Parse(await session.ReadKexInitAsync());
+
+		PeerKexInit peer = DefaultServer.Init() with
+		{
+			CipherClientToServer = [name],
+			CipherServerToClient = [name],
+			MacClientToServer = ["none-in-common@goldbull.test"],
+			MacServerToClient = ["none-in-common@goldbull.test"],
+		};
+		SshNegotiatedAlgorithms chosen = SshNegotiator.Negotiate(SshKeyExchangeInit.Parse(peer.ToPayload()), offered, options.Registry).Algorithms;
+
+		Assert.Equal((name, name), (chosen.CipherClientToServer, chosen.CipherServerToClient));
+		Assert.Equal((null, null), (chosen.MacClientToServer, chosen.MacServerToClient));
+	}
+
+	// A mark would make a consumer opt in to use what the libraries already offer.
+	[Theory]
+	[InlineData(nameof(SshAesGcmCipher.Aes128), true)]
+	[InlineData(nameof(SshAesGcmCipher.Aes256), true)]
+	[InlineData(nameof(SshAesGcmCipher.Aes128PrivateName), false)]
+	[InlineData(nameof(SshAesGcmCipher.Aes256PrivateName), false)]
+	[InlineData(nameof(SshAesGcmCipher.AeadAes128), false)]
+	[InlineData(nameof(SshAesGcmCipher.AeadAes256), false)]
+	[Trait("Case", "TC-CIPHER-026")]
+	public void ExperimentalMark_IsOnTheUnsuffixedDraftNamesOnly(string member, bool marked)
+	{
+		PropertyInfo property = typeof(SshAesGcmCipher).GetProperty(member)!;
+
+		Assert.Equal(marked, property.IsDefined(typeof(ExperimentalAttribute), inherit: false));
 	}
 
 	[Fact]

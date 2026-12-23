@@ -194,7 +194,9 @@ public sealed partial class ConnectTests : IDisposable
 			.RemoveCipher(TestClient.OWNER, SshCipherNames.AES192_CTR)
 			.RemoveCipher(TestClient.OWNER, SshCipherNames.AES256_CTR)
 			.RemoveCipher(TestClient.OWNER, SshCipherNames.AEAD_AES_128_GCM)
-			.RemoveCipher(TestClient.OWNER, SshCipherNames.AEAD_AES_256_GCM)));
+			.RemoveCipher(TestClient.OWNER, SshCipherNames.AEAD_AES_256_GCM)
+			.RemoveCipher(TestClient.OWNER, "aes128-gcm@openssh.com")
+			.RemoveCipher(TestClient.OWNER, "aes256-gcm@openssh.com")));
 		Task<SshConnection> accepted = server.AcceptAsync(Token);
 
 		await Assert.ThrowsAsync<SshNegotiationException>(() => client.ConnectAsync(TestClient.Identity(), Token));
@@ -209,7 +211,9 @@ public sealed partial class ConnectTests : IDisposable
 			.RemoveCipher(TestClient.OWNER, SshCipherNames.AES128_CTR)
 			.RemoveCipher(TestClient.OWNER, SshCipherNames.AES192_CTR)
 			.RemoveCipher(TestClient.OWNER, SshCipherNames.AEAD_AES_128_GCM)
-			.RemoveCipher(TestClient.OWNER, SshCipherNames.AEAD_AES_256_GCM));
+			.RemoveCipher(TestClient.OWNER, SshCipherNames.AEAD_AES_256_GCM)
+			.RemoveCipher(TestClient.OWNER, "aes128-gcm@openssh.com")
+			.RemoveCipher(TestClient.OWNER, "aes256-gcm@openssh.com"));
 		await using TestClient client = new(server.Connector, static builder => builder.ConfigureAlgorithms(static algorithms => algorithms
 			.RemoveCipher(TestClient.OWNER, SshCipherNames.AES256_CTR)));
 		Task<SshConnection> accepted = server.AcceptAsync(Token);

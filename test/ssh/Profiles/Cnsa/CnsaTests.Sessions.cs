@@ -77,8 +77,8 @@ public sealed partial class CnsaTests
 	[Trait("Case", "TC-CNSA-004")]
 	public async Task Rekey_ToAnotherCipher_FailsTheNegotiation(string other)
 	{
-		using ServiceProvider server = CnsaHost.Create(optIn: true);
-		using ServiceProvider client = CnsaHost.Create(optIn: true, profile: false);
+		using ServiceProvider server = CnsaHost.Create();
+		using ServiceProvider client = CnsaHost.Create(profile: false);
 		using SshEcdsaPrivateKey hostKey = CnsaHost.HostKey();
 		(SshTransport near, SshTransport far) = await CnsaHost.ConnectAsync(CnsaHost.Registry(client), CnsaHost.Registry(server), hostKey, Token);
 

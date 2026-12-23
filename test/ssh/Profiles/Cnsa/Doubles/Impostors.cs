@@ -42,11 +42,11 @@ internal sealed class PublicKeyImpostor : ISshPublicKeyAlgorithm
 	public bool Verify(SshPublicKey publicKey, ReadOnlySpan<byte> data, ReadOnlySpan<byte> signature) => true;
 }
 
-internal sealed class CipherImpostor : ISshCipherAlgorithm
+internal sealed class CipherImpostor(string name = CnsaHost.AEAD) : ISshCipherAlgorithm
 {
 	private static readonly SshAesGcmCipher _weaker = SshAesGcmCipher.AeadAes128;
 
-	public string Name => CnsaHost.AEAD;
+	public string Name => name;
 
 	public int KeyLength => _weaker.KeyLength;
 

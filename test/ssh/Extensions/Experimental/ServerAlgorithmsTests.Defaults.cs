@@ -28,9 +28,7 @@ public sealed partial class ServerAlgorithmsTests
 			.AddCompositeSignatures(Ends.OWNER)
 			.AddPureMlKem(Ends.OWNER)
 			.AddCipher(Ends.OWNER, SshAesGcmCipher.Aes128)
-			.AddCipher(Ends.OWNER, SshAesGcmCipher.Aes256)
-			.AddCipher(Ends.OWNER, SshAesGcmCipher.Aes128PrivateName)
-			.AddCipher(Ends.OWNER, SshAesGcmCipher.Aes256PrivateName));
+			.AddCipher(Ends.OWNER, SshAesGcmCipher.Aes256));
 		using ServiceProvider provider = services.BuildServiceProvider();
 
 		IReadOnlyList<string> ciphers = provider.GetRequiredService<ISshRegistry>().Ciphers.Names;

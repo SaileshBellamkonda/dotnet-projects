@@ -362,10 +362,12 @@ public sealed partial class NegotiationTests
 			.. registry.KeyExchanges.Names, .. registry.PublicKeyAlgorithms.Names, .. registry.Ciphers.Names,
 			.. registry.Macs.Names, .. registry.Compressions.Names,
 		];
-		string[] weak = ["sha1", "md5", "rsa1024", "rsa2048", "ssh-rsa", "ssh-dss", "arcfour", "3des", "-cbc", "-gcm@", "zlib", "group1-"];
+		string[] weak = ["sha1", "md5", "rsa1024", "rsa2048", "ssh-rsa", "ssh-dss", "arcfour", "3des", "-cbc", "zlib", "group1-"];
 
 		Assert.NotEmpty(offered);
 		Assert.DoesNotContain(offered, name => weak.Any(part => name.Contains(part, StringComparison.Ordinal)));
+		Assert.DoesNotContain("aes128-gcm", offered);
+		Assert.DoesNotContain("aes256-gcm", offered);
 		Assert.DoesNotContain("none", registry.Ciphers.Names);
 		Assert.DoesNotContain("none", registry.Macs.Names);
 	}

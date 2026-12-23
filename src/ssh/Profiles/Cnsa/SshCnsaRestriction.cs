@@ -20,9 +20,6 @@ internal sealed class SshCnsaRestriction : ISshRestriction
 	private const string GROUP15_SHA512 = "diffie-hellman-group15-sha512";
 	private const string GROUP16_SHA512 = "diffie-hellman-group16-sha512";
 
-	// The private name of the same AES-GCM, which an application adds for peers that know no other (RFC 9212 section 5).
-	private const string PRIVATE_AES256_GCM = "aes256-gcm@openssh.com";
-
 	string ISshRestriction.Name => "CNSA 1.0";
 
 	bool ISshRestriction.AllowsUnknownHostKeys => false;
@@ -30,7 +27,7 @@ internal sealed class SshCnsaRestriction : ISshRestriction
 	bool ISshRestriction.AllowsCipherChange => false;
 
 	// A name alone proves nothing: where the libraries have the algorithm, only their own implementation of it is taken.
-	// The finite-field groups and the private name of AES-GCM come from the application or another package.
+	// The finite-field groups come from the application or another package.
 	ISshKeyExchangeAlgorithm? ISshRestriction.Narrow(ISshKeyExchangeAlgorithm algorithm) => algorithm.Name switch
 	{
 		SshKeyExchangeNames.ECDH_SHA2_NISTP384 => algorithm as SshEcdhKeyExchange,
@@ -52,8 +49,7 @@ internal sealed class SshCnsaRestriction : ISshRestriction
 
 	ISshCipherAlgorithm? ISshRestriction.Narrow(ISshCipherAlgorithm cipher) => cipher.Name switch
 	{
-		SshCipherNames.AEAD_AES_256_GCM => cipher as SshAesGcmCipher,
-		PRIVATE_AES256_GCM => cipher,
+		SshCipherNames.AEAD_AES_256_GCM or SshCipherNames.AES256_GCM_PRIVATE_NAME => cipher as SshAesGcmCipher,
 		_ => null,
 	};
 

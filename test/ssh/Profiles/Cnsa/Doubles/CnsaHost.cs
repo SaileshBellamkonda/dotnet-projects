@@ -37,11 +37,6 @@ internal static class CnsaHost
 		return services.BuildServiceProvider();
 	}
 
-	/// <summary>A registration with the experimental cipher added when asked for.</summary>
-	public static ServiceProvider Create(bool optIn, bool profile = true) => Create(
-		optIn ? static scope => scope.AddCipher(OWNER, SshAesGcmCipher.Aes256PrivateName) : null,
-		profile);
-
 	public static ISshRegistry Registry(ServiceProvider provider) => provider.GetRequiredService<ISshRegistry>();
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]

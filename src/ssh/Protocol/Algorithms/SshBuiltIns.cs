@@ -16,11 +16,12 @@ namespace GoldBull.Ssh.Protocol.Algorithms;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Legacy and experimental algorithms are not added: a consumer adds them.
+/// Legacy and experimental algorithms are not added: a consumer adds them. The two <c>@openssh.com</c> names of
+/// AES-GCM are added although only an expired draft names them, which the project decided for these two alone.
 /// </para>
 /// <para>
 /// Specification: RFC 4253 section 7.1; RFC 4344 section 4; RFC 5647 section 6; RFC 5656 section 10.1; RFC 6668 section 2; RFC 8332
-/// section 3; RFC 9142 section 3.
+/// section 3; RFC 9142 section 3; draft-miller-sshm-aes-gcm-01 section 2.
 /// </para>
 /// </remarks>
 internal static class SshBuiltIns
@@ -55,9 +56,15 @@ internal static class SshBuiltIns
 			.AddKeyType(OWNER, SshEcdsaKeyType.NistP256)
 			.AddKeyType(OWNER, new SshRsaKeyType());
 
+		// Stronger first. At each strength the RFC name is ahead, so a peer that knows both is served by the RFC. The
+		// AEAD name stays first of all, which puts the AEAD names at the head of the MAC lists as well.
 		if (AesGcm.IsSupported)
 		{
-			scope.AddCipher(OWNER, SshAesGcmCipher.AeadAes256).AddCipher(OWNER, SshAesGcmCipher.AeadAes128);
+			scope
+				.AddCipher(OWNER, SshAesGcmCipher.AeadAes256)
+				.AddCipher(OWNER, SshAesGcmCipher.Aes256PrivateName)
+				.AddCipher(OWNER, SshAesGcmCipher.AeadAes128)
+				.AddCipher(OWNER, SshAesGcmCipher.Aes128PrivateName);
 		}
 
 		// Behind GCM: counter mode needs a MAC beside it.

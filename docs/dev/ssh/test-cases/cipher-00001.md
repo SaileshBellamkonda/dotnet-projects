@@ -12,11 +12,12 @@ Some cases have pages of their own, and their numbers here stay unused: 008 and 
 
 ## TC-CIPHER-001 Default ciphers
 
-- Clause: The cipher table of the algorithm requirements, status modern (RFC 5647 section 6; RFC 4344 section 4)
+- Clause: The cipher table of the algorithm requirements, status modern (RFC 5647 section 6; RFC 4344 section 4);
+  ALG-77 (RFC 4253 section 7.1, RFC 5647 section 5.1, ALG-G11)
 - Preconditions: Default registration.
 - Input: The offered cipher lists.
-- Expected: `AEAD_AES_128_GCM`, `AEAD_AES_256_GCM`, `aes128-ctr`, `aes192-ctr` and `aes256-ctr`, and nothing marked
-  legacy, experimental or forbidden.
+- Expected: `AEAD_AES_256_GCM`, `aes256-gcm@openssh.com`, `AEAD_AES_128_GCM`, `aes128-gcm@openssh.com`, `aes256-ctr`,
+  `aes192-ctr` and `aes128-ctr`, and nothing marked legacy, experimental or forbidden.
 
 ## TC-CIPHER-002 Legacy ciphers are off
 
@@ -145,7 +146,7 @@ Some cases have pages of their own, and their numbers here stay unused: 008 and 
 ## TC-CIPHER-022 GCM names stay in cipher lists
 
 - Clause: ALG-47 (draft-miller-sshm-aes-gcm-01 section 2)
-- Preconditions: The experimental GCM names added.
+- Preconditions: `aes128-gcm` and `aes256-gcm` added to the default names.
 - Input: Our KEXINIT.
 - Expected: `aes128-gcm`, `aes256-gcm` and the `@openssh.com` forms appear in the cipher lists and in no MAC list.
 
@@ -166,17 +167,18 @@ Some cases have pages of their own, and their numbers here stay unused: 008 and 
 ## TC-CIPHER-025 The `@openssh.com` names
 
 - Clause: ALG-G11 (RFC 5647 section 5.1, draft-miller-sshm-aes-gcm-01 section 2)
-- Preconditions: The experimental names added.
+- Preconditions: Default registration; a peer that offers only one of the two names and no MAC of ours.
 - Input: A connection with each.
 - Expected: Each name is negotiated, its packets have the layout of TC-CIPHER-016 and the MAC lists are ignored as
   in TC-CIPHER-023.
 
-## TC-CIPHER-026 Experimental GCM names are off
+## TC-CIPHER-026 Unsuffixed draft names are off
 
 - Clause: ALG-47 (draft-miller-sshm-aes-gcm-01 section 2); TRN-G30 (RFC 4253 sections 7.1 and 11.1)
-- Preconditions: The experimental names not added; a peer offering only them.
+- Preconditions: `aes128-gcm` and `aes256-gcm` not added; a peer offering only them.
 - Input: Negotiation.
-- Expected: Negotiation fails with KEY_EXCHANGE_FAILED; `AEAD_AES_*_GCM` are unaffected by the opt-in.
+- Expected: Negotiation fails with KEY_EXCHANGE_FAILED. Those two names are marked experimental, and the
+  `@openssh.com` and `AEAD_AES_*_GCM` names are not.
 
 ## TC-CIPHER-027 A plugged-in cipher declares its shape
 

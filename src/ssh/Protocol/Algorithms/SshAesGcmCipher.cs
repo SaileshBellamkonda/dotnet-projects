@@ -10,7 +10,15 @@ using System.Security.Cryptography;
 namespace GoldBull.Ssh.Protocol.Algorithms;
 
 /// <summary>The AES-GCM ciphers, under their RFC names and under the names of the draft.</summary>
-/// <remarks>Specification: RFC 5647 sections 5 to 7; draft-miller-sshm-aes-gcm-01 section 2.</remarks>
+/// <remarks>
+/// <para>
+/// The libraries offer the RFC names and the two names that end in <c>@openssh.com</c>. An application adds
+/// <c>aes128-gcm</c> and <c>aes256-gcm</c>, which are experimental.
+/// </para>
+/// <para>
+/// Specification: RFC 5647 sections 5 to 7; draft-miller-sshm-aes-gcm-01 section 2.
+/// </para>
+/// </remarks>
 public sealed class SshAesGcmCipher : ISshCipherAlgorithm
 {
 	private const int NONCE = 12;
@@ -43,14 +51,12 @@ public sealed class SshAesGcmCipher : ISshCipherAlgorithm
 	public static SshAesGcmCipher Aes256 { get; } = new("aes256-gcm", 32, SshCipherMacMode.Integrated);
 
 	/// <summary>Gets <c>aes128-gcm@openssh.com</c>.</summary>
-	/// <value>The MAC lists are ignored when it is chosen.</value>
-	[Experimental("GBSSH004", UrlFormat = "https://saileshbellamkonda.github.io/dotnet-projects/ssh/aes-gcm-draft-names.html")]
-	public static SshAesGcmCipher Aes128PrivateName { get; } = new("aes128-gcm@openssh.com", 16, SshCipherMacMode.Integrated);
+	/// <value>The libraries offer it by default. The MAC lists are ignored when it is chosen.</value>
+	public static SshAesGcmCipher Aes128PrivateName { get; } = new(SshCipherNames.AES128_GCM_PRIVATE_NAME, 16, SshCipherMacMode.Integrated);
 
 	/// <summary>Gets <c>aes256-gcm@openssh.com</c>.</summary>
-	/// <value>The MAC lists are ignored when it is chosen.</value>
-	[Experimental("GBSSH004", UrlFormat = "https://saileshbellamkonda.github.io/dotnet-projects/ssh/aes-gcm-draft-names.html")]
-	public static SshAesGcmCipher Aes256PrivateName { get; } = new("aes256-gcm@openssh.com", 32, SshCipherMacMode.Integrated);
+	/// <value>The libraries offer it by default. The MAC lists are ignored when it is chosen.</value>
+	public static SshAesGcmCipher Aes256PrivateName { get; } = new(SshCipherNames.AES256_GCM_PRIVATE_NAME, 32, SshCipherMacMode.Integrated);
 
 	/// <inheritdoc />
 	public string Name { get; }

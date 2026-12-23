@@ -14,7 +14,8 @@ Sources:
 - draft-ietf-sshm-chacha20-poly1305-04 (26 May 2026, expired 27 November 2026)
 
 The three drafts are expired. The first two are kept because the names they describe are widely deployed; as
-draft-based names they are experimental and off by default all the same. The third is read only for what an
+draft-based names they are experimental and off by default all the same, except `aes128-gcm@openssh.com` and
+`aes256-gcm@openssh.com`, which a project decision puts in the default set. The third is read only for what an
 extension contract must be able to express.
 
 Strength "Design" marks a GoldBull design choice: its source column names the section or gap that supports
@@ -42,7 +43,8 @@ exists, but it takes a 96-bit nonce and authenticates in one fixed layout, so it
 
 Status values: **modern** is offered by default; **legacy** is off by default and ships in a separate
 legacy package that a consumer adds; **experimental** comes from an Internet-Draft, is marked experimental and is off
-by default; **forbidden** is never offered; **not offered** has no implementation of ours.
+by default; **forbidden** is never offered; **not offered** has no implementation of ours. The two `@openssh.com` GCM
+names are modern by decision, although only an expired draft names them.
 
 ## Key exchange methods
 
@@ -178,7 +180,7 @@ Signing operates on H, or on the authentication data, and the algorithm applies 
 | Name | Status | Key, IV, block (bytes) | Source |
 |---|---|---|---|
 | `aes128-gcm`, `aes256-gcm` | experimental | 16 or 32, 12, 16 | draft-miller-sshm-aes-gcm-01 section 2 |
-| `aes128-gcm@openssh.com`, `aes256-gcm@openssh.com` | experimental | as above | draft-miller-sshm-aes-gcm-01 section 2 |
+| `aes128-gcm@openssh.com`, `aes256-gcm@openssh.com` | modern | as above | draft-miller-sshm-aes-gcm-01 section 2 |
 | `AEAD_AES_128_GCM`, `AEAD_AES_256_GCM` | modern | as above | RFC 5647 section 6 |
 | `aes128-ctr`, `aes192-ctr`, `aes256-ctr` | modern | 16, 24 or 32, 16, 16 | RFC 4344 section 4 |
 | `aes128-cbc`, `aes192-cbc`, `aes256-cbc` | legacy | 16, 24 or 32, 16, 16 | RFC 4253 section 6.3 |
@@ -196,6 +198,11 @@ Signing operates on H, or on the authentication data, and the algorithm applies 
 | ALG-37 | MUST | CTR: increment once per block, wrap modulo 2^L, carry over between packets; the counter is not sent. | RFC 4344 section 4 |
 | ALG-38 | MUST | CBC uses one IV per direction, chained across packets. 3DES uses outer chaining. | RFC 4253 section 6.3 |
 | ALG-39 | MUST | 3DES is three-key encrypt, decrypt, encrypt with 8 key bytes each. | RFC 4253 section 6.3 |
+| ALG-77 | Design | Offer by default, in order: `AEAD_AES_256_GCM`, `aes256-gcm@openssh.com`, `AEAD_AES_128_GCM`, `aes128-gcm@openssh.com`, `aes256-ctr`, `aes192-ctr`, `aes128-ctr`. | RFC 4253 section 7.1, RFC 5647 section 5.1, ALG-G11 |
+
+The order of ALG-77 puts the stronger key first, and at each strength the RFC name before the draft name. An AEAD name
+is also a MAC name (ALG-49), so one stays first of all: the MAC lists then name the AEAD choices ahead of the HMAC
+ones, in the order of the ciphers, and both negotiations pick the same name.
 
 ## AES-GCM
 
@@ -263,8 +270,8 @@ The optional CNSA profile (RFC 9212) restricts an otherwise normal connection.
 | ALG-65 | MUST | Only `publickey` and `password` authentication; `none` and others are not used. | RFC 9212 section 7.2 |
 | ALG-66 | MUST NOT | `diffie-hellman-group14-sha256` is not used. | RFC 9212 section 5 |
 
-Without Diffie-Hellman, our profile has `ecdh-sha2-nistp384` only, which the profile allows. The name
-`aes256-gcm@openssh.com` in ALG-61 is usable only after the experimental opt-in; `AEAD_AES_256_GCM` needs none.
+Without Diffie-Hellman, our profile has `ecdh-sha2-nistp384` only, which the profile allows. Both ciphers of ALG-61
+are offered by default.
 
 ## What an extension contract must express
 

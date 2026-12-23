@@ -6,7 +6,9 @@ has an id, a strength (the draft's RFC 2119 keyword) and a source.
 
 The strict key exchange draft is covered in [the transport requirements](transport.md), and the expired drafts behind
 AES-GCM names, delayed compression and SFTP in [the algorithm requirements](algorithms.md) and
-[the SFTP requirements](sftp.md). Rows here also cite RFC 4253, 4648, 4716, 9212 and 10042.
+[the SFTP requirements](sftp.md). Two of the AES-GCM names, `aes128-gcm@openssh.com` and `aes256-gcm@openssh.com`, are
+an exception to the rule above: offered by default and not marked. Rows here also cite RFC 4253, 4648, 4716, 9212 and
+10042.
 
 Strength "Design" marks a GoldBull design choice: its source column names the section or gap that supports
 or explains it, or says "GoldBull design" when no document does. A rule the source states without a keyword is
@@ -243,7 +245,7 @@ Its fingerprint is still MD5 (section 4); KEY rules for the SHA-256 default stay
 
 A separate optional profile from the RFC 9212 one in [the algorithm requirements](algorithms.md). The draft states
 that it is not an IETF standard and has no consensus (section 1). It needs both `MLKem` and `MLDsa` support. Its `mlkem1024-sha384` is ML-KEM alone, not the hybrid
-`mlkem1024nistp384-sha384`, and `aes256-gcm@openssh.com` needs the experimental opt-in.
+`mlkem1024nistp384-sha384`. `aes256-gcm@openssh.com` is offered by default.
 
 | Id | Strength | Requirement | Source |
 |---|---|---|---|
