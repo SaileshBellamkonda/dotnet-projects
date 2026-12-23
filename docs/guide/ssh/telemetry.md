@@ -148,16 +148,17 @@ A connection that a server accepts for a remote forwarding is not reported by th
 
 ## Log records
 
-The carrier packages write log records but have no spans or metrics. The event ids are these; see
+The carrier packages and the audit trail write log records but have no spans or metrics. The event ids are these; see
 [event id ranges](../logging.md#13-event-id-ranges) for the other libraries of this repository.
 
 | Event ids | Package | Category |
 |-----------|---------|----------|
+| 17600-17699 | `Ssh.Audit` | `GoldBull.Ssh.Audit` |
 | 17700-17799 | `Ssh.Agent` | the logger the caller sets; forwarding: `GoldBull.Ssh.Agent.SshAgentListenerFactory` |
 | 17800-17899 | `Ssh.Carriers.CallHome` | the logger the caller sets |
 | 17900-17999 | `Ssh.Carriers.WebSocket` | the logger the caller sets |
 | 18000-18099 | `Ssh.Protocol`, transport | that of the client or server that uses it |
-| 18100-18199 | `Ssh.Protocol`, connection | that of the client or server that uses it |
+| 18100-18199 | `Ssh.Protocol`, connection and audit sinks | that of the client or server that uses it; 18150: `GoldBull.Ssh.Protocol` |
 | 18200-18299 | `Ssh.Server` | `GoldBull.Ssh.Server` |
 | 18300-18399 | `Ssh.Client` | `GoldBull.Ssh.Client` |
 | 18400-18499 | `Ssh.Tunnels.Tcp` | the logger the caller sets |
