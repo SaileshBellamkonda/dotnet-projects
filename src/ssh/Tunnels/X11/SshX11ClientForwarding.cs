@@ -12,8 +12,8 @@ namespace GoldBull.Ssh.Tunnels.X11;
 /// <summary>What the sessions of one client connection asked to have forwarded.</summary>
 /// <remarks>
 /// <para>
-/// An <c>x11</c> channel does not name its session: the cookie inside it does. All sessions of a connection forward one
-/// display, so that it can be connected to before the program has said anything.
+/// An <c>x11</c> channel does not name its session: the cookie inside it does, and it is only seen once the channel is
+/// open. All sessions of a connection forward one display.
 /// </para>
 /// <para>
 /// Specification: RFC 4254 section 6.3.

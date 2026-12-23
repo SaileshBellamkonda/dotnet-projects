@@ -14,6 +14,10 @@ namespace GoldBull.Ssh.Tunnels.X11;
 /// client puts the real value in its place in what a program sends to the display.
 /// </para>
 /// <para>
+/// The client connects only for a program that has shown the substitute value, and then sends the <see cref="Cookie"/> to
+/// whatever answered. An implementation makes sure of who that is.
+/// </para>
+/// <para>
 /// Specification: RFC 4254 section 6.3.
 /// </para>
 /// </remarks>

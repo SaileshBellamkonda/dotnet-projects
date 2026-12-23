@@ -23,8 +23,9 @@ public sealed class SshX11ForwardedDisplay
 
 	/// <summary>Gets the cookie the programs show.</summary>
 	/// <value>
-	/// The bytes of the cookie the client sent, which stands in for the one of its own display. It is a secret: it is
-	/// given to the programs of the session and is not logged.
+	/// The bytes of the cookie the client sent, which stands in for the one of its own display. It is a secret and is not
+	/// logged. Only <c>DISPLAY</c> is set for the program of the session; the application gives the cookie to the X
+	/// programs, by the authority file they read.
 	/// </value>
 	public required ReadOnlyMemory<byte> Cookie { get; init; }
 

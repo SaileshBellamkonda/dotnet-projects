@@ -42,7 +42,7 @@ listed as MUST, and advice worded without a keyword as SHOULD.
 | FWD-53 | Design | At most 8 hops by default, configurable. A failure at one hop closes the hops before it and names the hop that failed. | GoldBull design |
 | FWD-54 | Design | A forwarding listener closes when its forwarding is cancelled or its connection ends, on both sides. | GoldBull design |
 | FWD-55 | Design | A server holds at most 16 remote forwarding listeners per connection by default, configurable; a further request gets REQUEST_FAILURE. | GoldBull design |
-| FWD-56 | Design | A forwarded open refused by policy gets reason 1; a destination that cannot be connected gets reason 2. | RFC 4254 section 5.1 |
+| FWD-56 | Design | A forwarded open refused by policy gets reason 1; a destination that cannot be connected gets reason 2, except for `x11` (FWD-86). | RFC 4254 section 5.1 |
 | FWD-57 | Design | Connecting to a forwarding destination times out after 30 seconds by default, configurable, with reason 2. | GoldBull design |
 
 ## X11 forwarding
@@ -84,10 +84,15 @@ pad(E) is (4 - (E mod 4)) mod 4. Every two-octet value has the byte order that t
 
 | Id | Strength | Requirement | Source |
 |---|---|---|---|
-| FWD-58 | Design | The fake cookie is 16 random octets per session from the .NET cryptographic random generator. A connection with another cookie is closed before any byte reaches the display. Neither cookie appears in a log, event or error. | GoldBull design |
+| FWD-58 | Design | The fake cookie is 16 random octets per session from the .NET cryptographic random generator. A connection with another cookie is closed, and the display is not connected for it. Neither cookie appears in a log, event or error. | GoldBull design |
 | FWD-59 | Design | With `single connection` true, `x11` opens after the first are refused. | RFC 4254 section 6.3.1 |
 | FWD-84 | Design | A server listens for X programs on the IPv4 loopback address only, at the first free display from 10 up by default, and only where a forwarding policy allows it. | GoldBull design |
-| FWD-85 | Design | The sessions of one connection that forward X11 forward one display. | RFC 4254 section 6.3.2 (an `x11` open names no session) |
+| FWD-85 | Design | The sessions of one connection that forward X11 forward one display. | GoldBull design |
+| FWD-86 | Design | A client connects to the display only once a program has shown the substitute cookie. The cookie is data of the channel, so the `x11` open is confirmed first, and a display that cannot be reached closes the channel: the reason 2 of FWD-56 and FWD-57 does not apply. A program has the FWD-57 time to send its setup, and the connection to the display as long again. | GoldBull design |
+| FWD-87 | Design | On Linux a client writes to a Unix display socket only when its listener runs as the client's own user, as root or as a user the application names. A display reached by TCP has no such check. | GoldBull design |
+| FWD-88 | Design | A server tries at most 1000 display numbers, from the first. | GoldBull design |
+| FWD-89 | Design | A server accepts an `x11-req` with an authentication protocol name of 1 to 64 visible ASCII characters, a cookie of 1 to 512 octets in hexadecimal and a screen of at most 65535. | GoldBull design |
+| FWD-90 | Design | The cookie of a client's display is 1 to 512 octets. | GoldBull design |
 
 ## Private channel and request types
 

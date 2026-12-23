@@ -34,9 +34,9 @@ public sealed partial class X11Tests
 		using Socket program = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 		await program.ConnectAsync(new IPEndPoint(IPAddress.Loopback, 6000 + number), Token);
 		await using NetworkStream stream = new(program);
-		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		byte[] setup = Setup(bigEndian: false, forwarded.Cookie.ToArray());
 		await WriteAsync(stream, setup);
+		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 
 		Assert.Equal(Setup(bigEndian: false, DisplayDouble.RealCookie), await ReadAsync(far.Stream, setup.Length));
 		await WriteAsync(far.Stream, "reply"u8.ToArray());
@@ -56,9 +56,9 @@ public sealed partial class X11Tests
 		await using InMemoryCarrier program = server.Listeners.Connect(new SshForwardingEndpoint("127.0.0.1", 40000));
 
 		await server.Listeners.Disposed.WaitAsync(Token);
-		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		byte[] setup = Setup(bigEndian: false, session.Channel.GetX11Forwarding()!.Cookie.ToArray());
 		await WriteAsync(program.Stream, setup);
+		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		await ReadAsync(far.Stream, setup.Length);
 	}
 
@@ -126,9 +126,11 @@ public sealed partial class X11Tests
 		Assert.Equal([1, 2, 3], await ReadToEndAsync(stream));
 	}
 
+	// The socket belongs to the user the tests run as. A socket of another account cannot be made without a second
+	// account, so the refusal of one has no test.
 	[Fact]
-	[Trait("Case", "TC-X11-024")]
-	public async Task LocalDisplay_IsReachedByItsSocket()
+	[Trait("Case", "TC-X11-027")]
+	public async Task LocalDisplaySocketOfTheCurrentUser_IsReached()
 	{
 		Assert.SkipWhen(OperatingSystem.IsWindows(), "A local display of Windows is reached by TCP.");
 		DirectoryInfo folder = Directory.CreateTempSubdirectory("x11");
@@ -166,6 +168,39 @@ public sealed partial class X11Tests
 			() => session.RequestX11ForwardingAsync(new DisplayDouble(), cancellationToken: Token).AsTask());
 
 		Assert.Single(host.Requests);
+	}
+
+	[Theory]
+	[InlineData(64, 512, 65535u, true)]
+	[InlineData(65, 16, 0u, false)]
+	[InlineData(18, 513, 0u, false)]
+	[InlineData(18, 16, 65536u, false)]
+	[Trait("Case", "TC-X11-028")]
+	public async Task RequestBeyondTheLimits_IsRefused(int nameLength, int cookieLength, uint screen, bool accepted)
+	{
+		await using X11Server server = await X11Server.StartAsync(permitted: true, Token);
+		await using X11Client client = new(server.Connector, x11Forwarding: false);
+		ISshConnection connection = await client.ConnectAsync(Token);
+		await using ISshChannel session = await OpenSessionAsync(connection);
+		byte[] data = new PeerDataWriter()
+			.WriteBoolean(false)
+			.WriteString(new string('a', nameLength))
+			.WriteString(new string('b', 2 * cookieLength))
+			.WriteUInt32(screen)
+			.ToArray();
+
+		Assert.Equal(accepted, await session.SendRequestAsync(new SshRequest("x11-req", data, WantReply: true), Token));
+	}
+
+	[Theory]
+	[InlineData(512, true)]
+	[InlineData(513, false)]
+	[Trait("Case", "TC-X11-028")]
+	public void CookieOfADisplay_IsAtMost512Octets(int length, bool accepted)
+	{
+		Exception? refused = Record.Exception(() => new SshX11Display(":0", new byte[length]));
+
+		Assert.Equal(accepted, refused is null);
 	}
 
 	// The request has to be made before the shell is asked for.

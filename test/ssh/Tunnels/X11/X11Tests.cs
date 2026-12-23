@@ -50,6 +50,8 @@ public sealed partial class X11Tests : IDisposable
 		(_, ISshConnection server, _) = await ForwardAsync(host, client, display);
 
 		await using ISshChannel channel = await X11PeerHost.OpenX11Async(server, Token);
+		Assert.Equal(0, display.Connections);
+		await WriteAsync(channel.Stream, Setup(bigEndian: false, FakeCookie(host)));
 
 		await using InMemoryCarrier program = await display.AcceptAsync(Token);
 		Assert.Equal(1, display.Connections);
@@ -146,7 +148,9 @@ public sealed partial class X11Tests : IDisposable
 
 		await using ISshChannel first = await X11PeerHost.OpenX11Async(server, Token);
 		await AssertRefusedAsync(server, SshChannelOpenFailureReason.AdministrativelyProhibited);
+		await WriteAsync(first.Stream, Setup(bigEndian: false, FakeCookie(host)));
 
+		await using InMemoryCarrier program = await display.AcceptAsync(Token);
 		Assert.Equal(1, display.Connections);
 	}
 
@@ -163,13 +167,13 @@ public sealed partial class X11Tests : IDisposable
 		string[] cookies = [.. host.Requests.Select(static request => CookieOf(request))];
 
 		await using ISshChannel first = await X11PeerHost.OpenX11Async(server, Token);
-		await using InMemoryCarrier firstFar = await display.AcceptAsync(Token);
 		byte[] setup = Setup(bigEndian: false, Convert.FromHexString(cookies[0]));
 		await WriteAsync(first.Stream, setup);
+		await using InMemoryCarrier firstFar = await display.AcceptAsync(Token);
 		await ReadAsync(firstFar.Stream, setup.Length);
 		await using ISshChannel other = await X11PeerHost.OpenX11Async(server, Token);
-		await using InMemoryCarrier otherFar = await display.AcceptAsync(Token);
 		await WriteAsync(other.Stream, Setup(bigEndian: false, Convert.FromHexString(cookies[1])));
+		await using InMemoryCarrier otherFar = await display.AcceptAsync(Token);
 
 		Assert.Equal(Setup(bigEndian: false, DisplayDouble.RealCookie), await ReadAsync(otherFar.Stream, setup.Length));
 	}
@@ -235,14 +239,17 @@ public sealed partial class X11Tests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-X11-020")]
-	public async Task DisplayThatDoesNotAnswer_FailsTheOpen()
+	public async Task DisplayThatDoesNotAnswer_ClosesTheChannel()
 	{
 		await using X11PeerHost host = new();
 		await using X11Client client = new(host.Connector);
 		DisplayDouble display = new() { Down = true };
 		(_, ISshConnection server, _) = await ForwardAsync(host, client, display);
+		await using ISshChannel channel = await X11PeerHost.OpenX11Async(server, Token);
 
-		await AssertRefusedAsync(server, SshChannelOpenFailureReason.ConnectFailed);
+		await WriteAsync(channel.Stream, Setup(bigEndian: false, FakeCookie(host)));
+
+		await channel.Closed.WaitAsync(Token);
 	}
 
 	// The channels of programs are forwarded connections, which share a limit of their own below that of all channels,
@@ -272,6 +279,7 @@ public sealed partial class X11Tests : IDisposable
 
 		Assert.Equal(SshChannelOpenFailureReason.ResourceShortage, refused?.FailureReason);
 		Assert.Equal(new SshLimits().MaximumForwardingChannels, open.Count);
+		Assert.Equal(0, display.Connections);
 	}
 
 	[Fact]

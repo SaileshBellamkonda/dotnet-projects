@@ -18,8 +18,9 @@ namespace GoldBull.Ssh.Tunnels.X11;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Nothing reaches the display before the program has shown the substitute cookie, and the display is given its own
-/// cookie in that place.
+/// The display is connected only once the program has shown the substitute cookie, and is given its own cookie in that
+/// place. The cookie arrives as data of the channel, so the open is confirmed first: a program that does not show it, and
+/// one whose display cannot be reached, has its channel closed.
 /// </para>
 /// <para>
 /// Specification: RFC 4254 sections 6.3.1 and 6.3.2.
@@ -36,7 +37,6 @@ internal sealed class SshX11ChannelHandler(
 
 	public string ChannelType => SshX11Names.CHANNEL;
 
-	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever stops the display from being reached refuses the channel.")]
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The using statement disposes what was admitted.")]
 	public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default)
 	{
@@ -52,54 +52,40 @@ internal sealed class SshX11ChannelHandler(
 
 		using (admission)
 		{
-			using Activity? span = SshX11Telemetry.StartForward();
 			TimeSpan limit = limits.Get(limitsName).ForwardingConnectTimeout;
-			ISshDuplex display;
+			ISshChannel channel = await request
+				.AcceptAsync(new SshChannelOptions { IsForwarding = true }, cancellationToken)
+				.ConfigureAwait(false);
 
-			try
+			await using (channel.ConfigureAwait(false))
 			{
-				using CancellationTokenSource late = new(limit, time);
-				using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, late.Token);
-				display = await admission.Display.ConnectAsync(either.Token).ConfigureAwait(false);
-			}
-			catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-			{
-				SshX11Telemetry.CountAttempt(SshX11Telemetry.TARGET, span, exception);
-				SshX11Log.DisplayNotReached(logger, SshX11Telemetry.ErrorType(exception));
+				SshX11Setup? setup = await VerifyAsync(forwarding, channel, limit, cancellationToken).ConfigureAwait(false);
 
-				throw new SshChannelOpenException("The display cannot be reached.", exception)
+				// The room taken for this channel is given back once it is known whose it is, not when its traffic ends.
+				admission.Dispose();
+
+				if (setup is null)
 				{
-					FailureReason = SshChannelOpenFailureReason.ConnectFailed,
-				};
-			}
+					SshX11Log.ProgramRefused(logger);
 
-			SshX11Telemetry.CountAttempt(SshX11Telemetry.TARGET, span, failure: null);
-
-			await using (display.ConfigureAwait(false))
-			{
-				ISshChannel channel = await request
-					.AcceptAsync(new SshChannelOptions { IsForwarding = true }, cancellationToken)
-					.ConfigureAwait(false);
-
-				await using (channel.ConfigureAwait(false))
-				{
-					await CarryAsync(forwarding, admission, channel, display, limit, cancellationToken).ConfigureAwait(false);
+					return;
 				}
+
+				await CarryAsync(admission.Display, setup, channel, limit, cancellationToken).ConfigureAwait(false);
 			}
 		}
 	}
 
-	private async Task CarryAsync(
+	// Returns the setup of a program that showed the cookie of a session, and null for every other.
+	private async Task<SshX11Setup?> VerifyAsync(
 		SshX11ClientForwarding forwarding,
-		SshX11ClientForwarding.Admission admission,
 		ISshChannel channel,
-		ISshDuplex display,
 		TimeSpan limit,
 		CancellationToken cancellationToken)
 	{
 		SshX11Setup? setup;
 
-		// A program that says nothing keeps a channel and a connection to the display, so it has this long to speak.
+		// A program that says nothing keeps a channel, so it has this long to speak.
 		using (CancellationTokenSource late = new(limit, time))
 		using (CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, late.Token))
 		{
@@ -109,46 +95,76 @@ internal sealed class SshX11ChannelHandler(
 			}
 			catch (OperationCanceledException) when (late.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
 			{
-				setup = null;
+				return null;
 			}
 		}
 
-		bool shown = setup is not null && forwarding.TryServe(setup.ProtocolName, setup.ProtocolData);
-
-		// The room taken for this channel is given back once it is known whose it is, not when its traffic ends.
-		admission.Dispose();
-
-		if (setup is null || !shown)
+		if (setup is null || forwarding.TryServe(setup.ProtocolName, setup.ProtocolData))
 		{
-			setup?.Clear();
-			SshX11Log.ProgramRefused(logger);
-
-			return;
+			return setup;
 		}
 
-		byte[] sent = setup.WithCookie(admission.Display.Cookie.Span);
+		setup.Clear();
 
-		try
+		return null;
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever stops the display from being reached closes the channel.")]
+	private async Task CarryAsync(
+		ISshX11Display real,
+		SshX11Setup setup,
+		ISshChannel channel,
+		TimeSpan limit,
+		CancellationToken cancellationToken)
+	{
+		ISshDuplex display;
+
+		using (Activity? span = SshX11Telemetry.StartForward())
 		{
-			await display.Stream.WriteAsync(sent, cancellationToken).ConfigureAwait(false);
-			await display.Stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-		}
-		finally
-		{
-			CryptographicOperations.ZeroMemory(sent);
-			setup.Clear();
+			try
+			{
+				using CancellationTokenSource late = new(limit, time);
+				using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, late.Token);
+				display = await real.ConnectAsync(either.Token).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+			{
+				setup.Clear();
+				SshX11Telemetry.CountAttempt(SshX11Telemetry.TARGET, span, exception);
+				SshX11Log.DisplayNotReached(logger, SshX11Telemetry.ErrorType(exception));
+
+				return;
+			}
+
+			SshX11Telemetry.CountAttempt(SshX11Telemetry.TARGET, span, failure: null);
 		}
 
-		SshX11Log.ProgramConnected(logger);
-		SshX11Telemetry.CountOpen(SshX11Telemetry.TARGET, 1);
+		await using (display.ConfigureAwait(false))
+		{
+			byte[] sent = setup.WithCookie(real.Cookie.Span);
 
-		try
-		{
-			await SshDuplexRelay.RelayAsync(channel, display, Linger, time, cancellationToken).ConfigureAwait(false);
-		}
-		finally
-		{
-			SshX11Telemetry.CountOpen(SshX11Telemetry.TARGET, -1);
+			try
+			{
+				await display.Stream.WriteAsync(sent, cancellationToken).ConfigureAwait(false);
+				await display.Stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(sent);
+				setup.Clear();
+			}
+
+			SshX11Log.ProgramConnected(logger);
+			SshX11Telemetry.CountOpen(SshX11Telemetry.TARGET, 1);
+
+			try
+			{
+				await SshDuplexRelay.RelayAsync(channel, display, Linger, time, cancellationToken).ConfigureAwait(false);
+			}
+			finally
+			{
+				SshX11Telemetry.CountOpen(SshX11Telemetry.TARGET, -1);
+			}
 		}
 	}
 }

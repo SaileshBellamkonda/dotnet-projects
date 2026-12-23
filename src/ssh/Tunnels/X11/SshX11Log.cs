@@ -21,7 +21,7 @@ internal static partial class SshX11Log
 	[LocalizedLoggerMessage(17201, LogLevel.Debug, "An X program was connected to the display.")]
 	public static partial void ProgramConnected(ILogger? logger);
 
-	[LocalizedLoggerMessage(17202, LogLevel.Debug, "The display could not be reached: {ErrorType}.")]
+	[LocalizedLoggerMessage(17202, LogLevel.Warning, "An X program was closed, because the display could not be reached: {ErrorType}.")]
 	public static partial void DisplayNotReached(ILogger? logger, string errorType);
 
 	[LocalizedLoggerMessage(17203, LogLevel.Debug, "A server listens for the X programs of a session.")]

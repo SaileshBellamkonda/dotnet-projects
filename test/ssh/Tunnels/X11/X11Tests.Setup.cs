@@ -12,6 +12,8 @@ using GoldBull.Ssh.TestKit.InMemory;
 using GoldBull.Ssh.TestKit.Peers;
 using GoldBull.Ssh.Tunnels.X11.Doubles;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace GoldBull.Ssh.Tunnels.X11;
 
 // The first message of an X client, built here as "Connection Setup" in Appendix B of the X Window System Protocol (X
@@ -33,10 +35,10 @@ public sealed partial class X11Tests
 		(_, ISshConnection server, _) = await ForwardAsync(host, client, display);
 		byte[] fake = FakeCookie(host);
 		await using ISshChannel channel = await X11PeerHost.OpenX11Async(server, Token);
-		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		byte[] requests = "the first requests"u8.ToArray();
 
 		await WriteAsync(channel.Stream, [.. Setup(bigEndian, fake), .. requests]);
+		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 
 		byte[] expected = [.. Setup(bigEndian, DisplayDouble.RealCookie), .. requests];
 		Assert.Equal(expected, await ReadAsync(far.Stream, expected.Length));
@@ -56,7 +58,6 @@ public sealed partial class X11Tests
 		(_, ISshConnection server, _) = await ForwardAsync(host, client, display);
 		byte[] fake = FakeCookie(host);
 		await using ISshChannel channel = await X11PeerHost.OpenX11Async(server, Token);
-		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		byte[] setup = fault switch
 		{
 			"cookie" => Setup(bigEndian: false, DisplayDouble.RealCookie),
@@ -68,7 +69,7 @@ public sealed partial class X11Tests
 		await WriteAsync(channel.Stream, setup);
 
 		await channel.Closed.WaitAsync(Token);
-		Assert.Empty(await ReadToEndAsync(far.Stream));
+		Assert.Equal(0, display.Connections);
 	}
 
 	[Theory]
@@ -84,14 +85,13 @@ public sealed partial class X11Tests
 		(_, ISshConnection server, _) = await ForwardAsync(host, client, display);
 		byte[] setup = Setup(bigEndian: false, FakeCookie(host));
 		ISshChannel channel = await X11PeerHost.OpenX11Async(server, Token);
-		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		Assert.True(sent < setup.Length);
 
 		await WriteAsync(channel.Stream, setup[..sent]);
 		await channel.CompleteWritesAsync(Token);
 
 		await channel.Closed.WaitAsync(Token);
-		Assert.Empty(await ReadToEndAsync(far.Stream));
+		Assert.Equal(0, display.Connections);
 	}
 
 	// Only the fixed part is sent and the channel is left open, so it is the lengths alone that close it.
@@ -107,13 +107,12 @@ public sealed partial class X11Tests
 		DisplayDouble display = new();
 		(_, ISshConnection server, _) = await ForwardAsync(host, client, display);
 		await using ISshChannel channel = await X11PeerHost.OpenX11Async(server, Token);
-		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		byte[] header = Header(bigEndian: false, nameLength, dataLength);
 
 		await WriteAsync(channel.Stream, header);
 
 		await channel.Closed.WaitAsync(Token);
-		Assert.Empty(await ReadToEndAsync(far.Stream));
+		Assert.Equal(0, display.Connections);
 	}
 
 	[Theory]
@@ -128,12 +127,13 @@ public sealed partial class X11Tests
 		(_, ISshConnection server, _) = await ForwardAsync(host, client, display);
 		byte[] setup = Setup(bigEndian, FakeCookie(host));
 		await using ISshChannel channel = await X11PeerHost.OpenX11Async(server, Token);
-		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 
 		foreach (byte one in setup)
 		{
 			await WriteAsync(channel.Stream, [one]);
 		}
+
+		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 
 		byte[] expected = Setup(bigEndian, DisplayDouble.RealCookie);
 		Assert.Equal(expected, await ReadAsync(far.Stream, expected.Length));
@@ -148,9 +148,9 @@ public sealed partial class X11Tests
 		DisplayDouble display = new();
 		(_, ISshConnection server, _) = await ForwardAsync(host, client, display);
 		await using ISshChannel channel = await X11PeerHost.OpenX11Async(server, Token);
-		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		byte[] setup = Setup(bigEndian: false, FakeCookie(host));
 		await WriteAsync(channel.Stream, setup);
+		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		await ReadAsync(far.Stream, setup.Length);
 		byte[] requests = RandomNumberGenerator.GetBytes(1024 * 1024);
 		byte[] replies = RandomNumberGenerator.GetBytes(1024 * 1024);
@@ -179,15 +179,15 @@ public sealed partial class X11Tests
 		byte[] fake = session.Channel.GetX11Forwarding()!.Cookie.ToArray();
 
 		await using InMemoryCarrier program = server.Listeners.Connect(new SshForwardingEndpoint("127.0.0.1", 40000));
-		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		byte[] setup = Setup(bigEndian: false, fake);
 		await WriteAsync(program.Stream, setup);
+		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		await ReadAsync(far.Stream, setup.Length);
 		byte[] wrong = RandomNumberGenerator.GetBytes(16);
 		await using InMemoryCarrier stranger = server.Listeners.Connect(new SshForwardingEndpoint("127.0.0.1", 40001));
-		await using InMemoryCarrier unused = await display.AcceptAsync(Token);
 		await WriteAsync(stranger.Stream, Setup(bigEndian: false, wrong));
 		Assert.Empty(await ReadToEndAsync(stranger.Stream));
+		Assert.Equal(1, display.Connections);
 
 		Assert.Contains(log.Lines, line => line.StartsWith("17200 ", StringComparison.Ordinal));
 		Assert.NotEmpty(audit.Events);
@@ -214,8 +214,8 @@ public sealed partial class X11Tests
 		(_, ISshConnection server, ISshChannel session) = await ForwardAsync(host, client, display);
 		byte[] setup = Setup(bigEndian: false, FakeCookie(host));
 		await using ISshChannel channel = await X11PeerHost.OpenX11Async(server, Token);
-		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		await WriteAsync(channel.Stream, setup);
+		await using InMemoryCarrier far = await display.AcceptAsync(Token);
 		await ReadAsync(far.Stream, setup.Length);
 
 		await session.DisposeAsync();
@@ -224,6 +224,29 @@ public sealed partial class X11Tests
 		await AssertRefusedAsync(server, SshChannelOpenFailureReason.AdministrativelyProhibited);
 		await WriteAsync(channel.Stream, "still here"u8.ToArray());
 		Assert.Equal("still here"u8.ToArray(), await ReadAsync(far.Stream, 10));
+	}
+
+	// A local account of the server can connect and say nothing, as often as it likes.
+	[Fact]
+	[Trait("Case", "TC-X11-026")]
+	public async Task SilentPrograms_NeverReachTheDisplayAndAreClosed()
+	{
+		await using X11PeerHost host = new();
+		await using X11Client client = new(
+			host.Connector,
+			configure: builder => builder.Services.Configure<SshLimits>(limits => limits.ForwardingConnectTimeout = TimeSpan.FromSeconds(1)));
+		DisplayDouble display = new();
+		(_, ISshConnection server, _) = await ForwardAsync(host, client, display);
+		List<ISshChannel> silent = [];
+
+		for (int index = 0; index < 8; index++)
+		{
+			silent.Add(await X11PeerHost.OpenX11Async(server, Token));
+		}
+
+		await Task.WhenAll(silent.Select(static channel => channel.Closed)).WaitAsync(Token);
+
+		Assert.Equal(0, display.Connections);
 	}
 
 	private static byte[] FakeCookie(X11PeerHost host) => Convert.FromHexString(CookieOf(Assert.Single(host.Requests)));
