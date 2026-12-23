@@ -20,7 +20,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Tunnels.Socks5` | SOCKS5 dynamic forwarding | `Ssh.Protocol` |
 | `Ssh.Tunnels.HttpConnect` | HTTP CONNECT forwarding | `Ssh.Protocol` |
 | `Ssh.Tunnels.X11` | X11 forwarding | `Ssh.Protocol` |
-| `Ssh.Carriers.Proxy` | connections through an outbound proxy | `Ssh.Abstractions` |
+| `Ssh.Carriers.Proxy` | connections through an outbound proxy | `Ssh.Protocol` |
 | `Ssh.Carriers.Tls` | SSH over TLS | `Ssh.Abstractions` |
 | `Ssh.Carriers.WebSocket` | SSH over WebSocket | `Ssh.Abstractions` |
 | `Ssh.Carriers.ProxyProtocol` | the PROXY protocol | `Ssh.Abstractions` |

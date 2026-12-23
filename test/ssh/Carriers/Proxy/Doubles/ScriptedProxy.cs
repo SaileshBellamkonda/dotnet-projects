@@ -34,7 +34,7 @@ internal sealed class ScriptedProxy : ISshCarrierConnector
 }
 
 /// <summary>A proxy that cannot be reached.</summary>
-internal sealed class UnreachableProxy : ISshCarrierConnector
+internal sealed class UnreachableProxy(Exception? failure = null) : ISshCarrierConnector
 {
 	public ConcurrentQueue<EndPoint> Targets { get; } = new();
 
@@ -42,7 +42,7 @@ internal sealed class UnreachableProxy : ISshCarrierConnector
 	{
 		Targets.Enqueue(target);
 
-		throw new IOException("Nothing listens there.");
+		throw failure ?? new IOException("Nothing listens there.");
 	}
 }
 

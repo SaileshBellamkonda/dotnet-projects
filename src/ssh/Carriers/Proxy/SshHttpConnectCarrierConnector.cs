@@ -79,7 +79,7 @@ public sealed class SshHttpConnectCarrierConnector : ISshCarrierConnector
 			_password = credential.Password;
 		}
 
-		_proxyConnector = proxyConnector ?? new SshProxyTcpConnector();
+		_proxyConnector = proxyConnector ?? new SshTcpCarrierConnector();
 		_proxy = options.Proxy;
 		_maximumHeaderLength = options.MaximumResponseHeaderLength;
 		_timeout = options.HandshakeTimeout;

@@ -36,6 +36,10 @@ internal static class SshProxyDial
 	/// <summary>
 	/// Runs a handshake within its time. Whatever stops it fails the connect: there is no other way to the server.
 	/// </summary>
+	/// <remarks>
+	/// A TCP failure means that the proxy was not reached, so it is the proxy's failure. A layer above TCP that fails on
+	/// the way to the proxy keeps its own name.
+	/// </remarks>
 	/// <param name="handshake">The work, which observes the token it is given.</param>
 	/// <param name="timeout">How long it has.</param>
 	/// <param name="time">The clock of the limit.</param>
@@ -56,11 +60,14 @@ internal static class SshProxyDial
 		{
 			return await handshake(either.Token).ConfigureAwait(false);
 		}
-		catch (Exception exception) when (exception is not SshCarrierException)
+		catch (Exception exception)
+			when (exception is not SshCarrierException or SshCarrierException { Layer: SshTcpCarrierConnector.LAYER_NAME })
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
-			throw failed(limit.IsCancellationRequested ? "did not answer in time" : "could not be used", exception);
+			Exception cause = exception is SshCarrierException { InnerException: { } inner } ? inner : exception;
+
+			throw failed(limit.IsCancellationRequested ? "did not answer in time" : "could not be used", cause);
 		}
 	}
 

@@ -74,6 +74,26 @@ public sealed class TelemetryTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-CLIENT-035")]
+	public async Task ConnectOverATcpConnectorTheCallerRegisters_NamesItsTransport()
+	{
+		using TelemetryRecorder telemetry = new();
+		using Socket taken = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+		taken.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+		ServiceCollection services = new();
+		services.AddSingleton<ISshCarrierConnector>(new SshTcpCarrierConnector());
+		services.AddSshClient();
+		await using ServiceProvider provider = services.BuildServiceProvider();
+
+		await Assert.ThrowsAsync<SshCarrierException>(
+			() => provider.GetRequiredService<ISshClient>()
+				.ConnectAsync(TestClient.Identity("127.0.0.1", ((IPEndPoint)taken.LocalEndPoint!).Port), Token)
+				.AsTask());
+
+		AssertReported(telemetry.Activities, "ssh.connect ", "network.transport=tcp");
+	}
+
+	[Fact]
 	[Trait("Case", "TC-CLIENT-036")]
 	public async Task Secrets_AreInNoLogActivityOrMetric()
 	{

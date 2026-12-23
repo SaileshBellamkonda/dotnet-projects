@@ -76,7 +76,7 @@ public sealed class SshSocks5CarrierConnector : ISshCarrierConnector
 			_password = Field(credential.Password, nameof(options));
 		}
 
-		_proxyConnector = proxyConnector ?? new SshProxyTcpConnector();
+		_proxyConnector = proxyConnector ?? new SshTcpCarrierConnector();
 		_proxy = options.Proxy;
 		_timeout = options.HandshakeTimeout;
 		_time = options.TimeProvider;

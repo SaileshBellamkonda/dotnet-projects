@@ -7,14 +7,37 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 
-namespace GoldBull.Ssh.Client.Connection;
+namespace GoldBull.Ssh.Protocol.Transport;
 
-/// <summary>The carrier a client uses when none is registered: a TCP connection.</summary>
-/// <remarks>Specification: RFC 4253 section 4.</remarks>
-internal sealed class SshTcpConnector : ISshCarrierConnector
+/// <summary>Opens a carrier over a TCP connection.</summary>
+/// <remarks>
+/// <para>
+/// The client uses it when no other connector is given, and the proxy connectors use it to reach their proxy. It holds no
+/// state, so one instance serves any number of connects.
+/// </para>
+/// <para>
+/// The connection sends small writes at once. On the carrier's stream a lost connection is a
+/// <see cref="SshDisconnectedException"/>, and use after disposal is an <see cref="ObjectDisposedException"/>. The
+/// connector sets no time limit of its own: cancel the token when the wait is over.
+/// </para>
+/// <para>Specification: RFC 4253 section 4.</para>
+/// </remarks>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+public sealed class SshTcpCarrierConnector : ISshCarrierConnector
 {
-	private const string LAYER = "tcp";
+	/// <summary>The name a <see cref="SshCarrierException"/> gives this layer.</summary>
+	public const string LAYER_NAME = "tcp";
 
+	/// <inheritdoc/>
+	/// <remarks>
+	/// Takes a <see cref="DnsEndPoint"/>, whose name is resolved here and whose addresses are tried, or an
+	/// <see cref="IPEndPoint"/>.
+	/// </remarks>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="target"/> is <see langword="null"/>.</exception>
+	/// <exception cref="SshCarrierException">
+	/// Thrown when the target is of another kind, or no TCP connection to it can be made.
+	/// </exception>
+	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is cancelled.</exception>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Disposed on failure; else the carrier owns it.")]
 	public async ValueTask<ISshCarrier> ConnectAsync(EndPoint target, CancellationToken cancellationToken = default)
 	{
@@ -33,7 +56,7 @@ internal sealed class SshTcpConnector : ISshCarrierConnector
 					await client.ConnectAsync(endpoint, cancellationToken).ConfigureAwait(false);
 					break;
 				default:
-					throw new SshCarrierException("TCP reaches a host name or an address only.") { Layer = LAYER };
+					throw new SshCarrierException("TCP reaches a host name or an address only.") { Layer = LAYER_NAME };
 			}
 
 			// Keystrokes and small requests go out at once.
@@ -45,7 +68,7 @@ internal sealed class SshTcpConnector : ISshCarrierConnector
 		{
 			client.Dispose();
 
-			throw new SshCarrierException("The server could not be reached over TCP.", exception) { Layer = LAYER };
+			throw new SshCarrierException("The TCP connection could not be opened.", exception) { Layer = LAYER_NAME };
 		}
 		catch
 		{

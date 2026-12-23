@@ -349,6 +349,18 @@ public sealed class ProxyCarrierTests : IDisposable
 		await AssertFailsAsync(connector.ConnectAsync(Server, Token).AsTask(), SshHttpConnectCarrierConnector.LAYER_NAME);
 	}
 
+	// What fails above TCP on the way to the proxy, such as TLS to it, is not the proxy refusing.
+	[Fact]
+	[Trait("Case", "TC-CARRIER-006")]
+	public async Task LayerAboveTcpThatFailsOnTheWayToTheProxy_KeepsItsName()
+	{
+		SshCarrierException below = new("The certificate is not trusted.") { Layer = "tls" };
+		SshHttpConnectCarrierConnector connector = new(
+			new SshHttpConnectProxyOptions { Proxy = ScriptedProxy.Address }, new UnreachableProxy(below));
+
+		Assert.Same(below, await AssertFailsAsync(connector.ConnectAsync(Server, Token).AsTask(), "tls"));
+	}
+
 	[Theory]
 	[InlineData("", PASSWORD)]
 	[InlineData("alice", "")]

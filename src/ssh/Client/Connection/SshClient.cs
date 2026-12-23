@@ -31,7 +31,7 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 {
 	private const string LOG_CATEGORY = "GoldBull.Ssh.Client";
 
-	private static readonly SshTcpConnector _tcp = new();
+	private static readonly SshTcpCarrierConnector _tcp = new();
 
 	/// <summary>Gets what the client logs to, or <see langword="null"/> when the container has no logger factory.</summary>
 	public ILogger? Logger => provider.GetService<ILoggerFactory>()?.CreateLogger(LOG_CATEGORY);
@@ -118,7 +118,7 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 		ISshCarrierConnector connector = identity.CarrierConnector ?? provider.GetService<ISshCarrierConnector>() ?? _tcp;
 
 		long started = clock.GetTimestamp();
-		using Activity? span = SshClientTelemetry.StartConnect(connector == _tcp);
+		using Activity? span = SshClientTelemetry.StartConnect(connector is SshTcpCarrierConnector);
 		SshTransport? transport = null;
 		SshActivityCarrier? activity;
 		SshConnection connection;
