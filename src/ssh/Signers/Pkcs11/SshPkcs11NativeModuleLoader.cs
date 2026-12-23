@@ -18,8 +18,8 @@ namespace GoldBull.Ssh.Signers.Pkcs11;
 /// for in the places the system searches.
 /// </para>
 /// <para>
-/// A module is initialized once in a process and finalized by whoever did it. Signers that use the same module should
-/// share one loader, so that disposing one signer does not finalize the module under another.
+/// A module is initialized once in a process. Once it is, it stays loaded and initialized until the process ends:
+/// <c>C_Finalize</c> is never called, since other code in the process can be using the module.
 /// </para>
 /// <para>
 /// Specification: <see href="https://docs.oasis-open.org/pkcs11/pkcs11-base/v2.40/pkcs11-base-v2.40.html">OASIS PKCS#11
@@ -29,9 +29,6 @@ namespace GoldBull.Ssh.Signers.Pkcs11;
 /// </remarks>
 public sealed class SshPkcs11NativeModuleLoader : ISshPkcs11ModuleLoader
 {
-	private readonly Lock _gate = new();
-	private readonly Dictionary<string, SshPkcs11Library> _loaded = new(StringComparer.Ordinal);
-
 	/// <summary>Gets a value indicating whether the module's structures have no padding between their members.</summary>
 	/// <value>
 	/// The default is <see langword="true"/> on Windows and <see langword="false"/> elsewhere, as modules are usually
@@ -49,18 +46,7 @@ public sealed class SshPkcs11NativeModuleLoader : ISshPkcs11ModuleLoader
 			throw Unavailable(modulePath, "is not the full path of a file");
 		}
 
-		lock (_gate)
-		{
-			if (_loaded.TryGetValue(modulePath, out SshPkcs11Library? library) && library.TryHold())
-			{
-				return new SshPkcs11NativeModule(library);
-			}
-
-			library = Open(modulePath);
-			_loaded[modulePath] = library;
-
-			return new SshPkcs11NativeModule(library);
-		}
+		return new SshPkcs11NativeModule(Open(modulePath));
 	}
 
 	private static SshKeyException Unavailable(string modulePath, string why, Exception? cause = null) =>
@@ -95,7 +81,7 @@ public sealed class SshPkcs11NativeModuleLoader : ISshPkcs11ModuleLoader
 				throw Unavailable(modulePath, $"gave no function list, with PKCS#11 error 0x{(ulong)result.Value:X8}");
 			}
 
-			return new SshPkcs11Library(functions, PackedStructures, _gate, () => NativeLibrary.Free(handle));
+			return new SshPkcs11Library(functions, PackedStructures);
 		}
 		catch (SshKeyException exception)
 		{

@@ -101,7 +101,6 @@ internal sealed class SshPkcs11NativeSession(SshPkcs11Library library, ulong ses
 
 		_disposed = true;
 		library.CloseSession(session);
-		library.Release();
 	}
 
 	private static SshKeyException Malformed(string what, Exception? cause = null) =>

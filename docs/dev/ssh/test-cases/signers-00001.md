@@ -221,3 +221,11 @@ configured by environment variable.
 - Input: Create the signer.
 - Expected: It fails with a module error; no library is searched for.
 
+## TC-SIGNER-031 Module shared in the process
+
+- Clause: GoldBull design
+- Preconditions: A function list double that counts `C_Finalize` calls, used by two modules or already initialized by
+  other code.
+- Input: Dispose the modules.
+- Expected: `C_Finalize` is never called.
+

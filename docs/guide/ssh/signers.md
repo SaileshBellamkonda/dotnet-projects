@@ -71,8 +71,8 @@ using SshPkcs11Signer signer = await SshPkcs11Signer.OpenAsync(options, cancella
 - After a failed signature, for example when the token was taken out, the next one opens a new session and asks for
   the PIN again. The token must still hold the same key.
 - A signer makes one call to the token at a time. Cancelling ends your wait, not a call the module is in.
-- Signers that use the same module should share one `SshPkcs11NativeModuleLoader`, set as `ModuleLoader`, so that
-  disposing one does not finalize the module under another.
+- Disposing a signer closes its session, which ends the login. The module stays loaded and initialized until the
+  process ends: `C_Finalize` is never called, since other signers or components can be using the module.
 - A key that asks for the PIN at every signature (`CKA_ALWAYS_AUTHENTICATE`) is not supported.
 
 The specification asks for structures without padding. Modules are usually built that way on Windows only, so the

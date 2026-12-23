@@ -7,6 +7,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Signers.Pkcs11.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\..\Abstractions\Ssh.Abstractions.csproj" />
 	</ItemGroup>
 </Project>

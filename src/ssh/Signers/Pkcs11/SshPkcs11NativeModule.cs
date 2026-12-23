@@ -6,7 +6,7 @@
 namespace GoldBull.Ssh.Signers.Pkcs11;
 
 /// <summary>
-/// One hold on a native module. Its sessions hold the module too, so it is finalized after the last of them.
+/// One use of a native module. Disposing it stops it opening sessions; the module stays initialized.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -16,29 +16,14 @@ namespace GoldBull.Ssh.Signers.Pkcs11;
 /// </remarks>
 internal sealed class SshPkcs11NativeModule(SshPkcs11Library library) : ISshPkcs11Module
 {
-	private int _disposed;
+	private bool _disposed;
 
 	public ISshPkcs11Session OpenSession(string? tokenLabel)
 	{
-		ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0 || !library.TryHold(), this);
+		ObjectDisposedException.ThrowIf(_disposed, this);
 
-		try
-		{
-			return new SshPkcs11NativeSession(library, library.OpenSession(tokenLabel));
-		}
-		catch
-		{
-			library.Release();
-
-			throw;
-		}
+		return new SshPkcs11NativeSession(library, library.OpenSession(tokenLabel));
 	}
 
-	public void Dispose()
-	{
-		if (Interlocked.Exchange(ref _disposed, 1) == 0)
-		{
-			library.Release();
-		}
-	}
+	public void Dispose() => _disposed = true;
 }

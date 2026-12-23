@@ -10,13 +10,17 @@ using System.Text;
 namespace GoldBull.Ssh.Signers.Pkcs11;
 
 /// <summary>
-/// The functions of a loaded module that a signer needs. It stays loaded and initialized while anything holds it.
+/// The functions of a loaded module that a signer needs. The module stays loaded and initialized.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The functions are reached through the list <c>C_GetFunctionList</c> gives, so nothing is bound by name. A
 /// <c>CK_ULONG</c> is the platform's <c>unsigned long</c>. Structures are laid out with their members next to each other
 /// or aligned, as <see cref="SshPkcs11NativeModuleLoader.PackedStructures"/> says.
+/// </para>
+/// <para>
+/// A module is initialized once in a process, and other signers and components can be using it without being known
+/// here. So <c>C_Finalize</c> is never called and the library is not freed. Closing the sessions ends the login.
 /// </para>
 /// <para>
 /// Specification: <see href="https://docs.oasis-open.org/pkcs11/pkcs11-base/v2.40/pkcs11-base-v2.40.html">OASIS PKCS#11
@@ -46,7 +50,6 @@ internal sealed unsafe class SshPkcs11Library
 
 	// The place of each function in CK_FUNCTION_LIST, which starts with the two bytes of its version.
 	private const int INITIALIZE = 0;
-	private const int FINALIZE = 1;
 	private const int GET_SLOT_LIST = 4;
 	private const int GET_TOKEN_INFO = 6;
 	private const int OPEN_SESSION = 12;
@@ -59,59 +62,20 @@ internal sealed unsafe class SshPkcs11Library
 	private const int SIGN_INIT = 42;
 	private const int SIGN = 43;
 
+	// C_Initialize must not run on two threads at once, and several instances can be over one module.
+	private static readonly Lock s_initializing = new();
+
 	private readonly nint _functions;
 	private readonly bool _packed;
-	private readonly Lock _gate;
-	private readonly Action _unload;
-	private int _holders = 1;
-	private bool _initialized;
 
-	/// <summary>Takes over a function list and initializes the module. The caller holds it once.</summary>
+	/// <summary>Takes over a function list and initializes the module.</summary>
 	/// <param name="functions">The address of the module's <c>CK_FUNCTION_LIST</c>.</param>
 	/// <param name="packed">Whether structures have no padding.</param>
-	/// <param name="gate">Held while the module is initialized, finalized or changes hands.</param>
-	/// <param name="unload">Frees the library.</param>
-	public SshPkcs11Library(nint functions, bool packed, Lock gate, Action unload)
+	public SshPkcs11Library(nint functions, bool packed)
 	{
 		_functions = functions;
 		_packed = packed;
-		_gate = gate;
-		_unload = unload;
 		Initialize();
-	}
-
-	public bool TryHold()
-	{
-		lock (_gate)
-		{
-			if (_holders == 0)
-			{
-				return false;
-			}
-
-			_holders++;
-
-			return true;
-		}
-	}
-
-	public void Release()
-	{
-		lock (_gate)
-		{
-			if (--_holders > 0)
-			{
-				return;
-			}
-
-			// A module someone else in the process initialized is theirs to finalize.
-			if (_initialized)
-			{
-				_ = ((delegate* unmanaged[Cdecl]<void*, CULong>)Function(FINALIZE))(null);
-			}
-
-			_unload();
-		}
 	}
 
 	/// <summary>Opens a read only session on the token with a label, or on the only token.</summary>
@@ -119,7 +83,7 @@ internal sealed unsafe class SshPkcs11Library
 	{
 		ulong result = TryGetSlots(out ulong[] slots);
 
-		// Another holder of the same module may have finalized it.
+		// Other code in the process may have finalized it.
 		if (result == NOT_INITIALIZED)
 		{
 			Initialize();
@@ -321,26 +285,26 @@ internal sealed unsafe class SshPkcs11Library
 		};
 	}
 
+	// Initialized already is as good: by an earlier load, or by other code in the process.
 	private void Initialize()
 	{
-		lock (_gate)
+		// CK_C_INITIALIZE_ARGS: four mutex functions, none given, the flags and a reserved pointer.
+		int flags = 4 * IntPtr.Size;
+		int reserved = Align(flags + sizeof(CULong));
+		byte* arguments = stackalloc byte[reserved + IntPtr.Size];
+		new Span<byte>(arguments, reserved + IntPtr.Size).Clear();
+		Unsafe.WriteUnaligned(arguments + flags, Number(OS_LOCKING_OK));
+
+		ulong result;
+
+		lock (s_initializing)
 		{
-			// CK_C_INITIALIZE_ARGS: four mutex functions, none given, the flags and a reserved pointer.
-			int flags = 4 * IntPtr.Size;
-			int reserved = Align(flags + sizeof(CULong));
-			byte* arguments = stackalloc byte[reserved + IntPtr.Size];
-			new Span<byte>(arguments, reserved + IntPtr.Size).Clear();
-			Unsafe.WriteUnaligned(arguments + flags, Number(OS_LOCKING_OK));
+			result = ((delegate* unmanaged[Cdecl]<void*, CULong>)Function(INITIALIZE))(arguments).Value;
+		}
 
-			ulong result = ((delegate* unmanaged[Cdecl]<void*, CULong>)Function(INITIALIZE))(arguments).Value;
-
-			if (result == ALREADY_INITIALIZED)
-			{
-				return;
-			}
-
+		if (result != ALREADY_INITIALIZED)
+		{
 			Check(result, "C_Initialize");
-			_initialized = true;
 		}
 	}
 

@@ -6,9 +6,12 @@
 namespace GoldBull.Ssh.Signers.Pkcs11;
 
 /// <summary>
-/// A loaded PKCS#11 module. Disposing it finalizes the module.
+/// A loaded PKCS#11 module. Disposing it releases what the loader holds for this use of the module.
 /// </summary>
 /// <remarks>
+/// <para>
+/// The module of <see cref="SshPkcs11NativeModuleLoader"/> stays loaded and initialized when disposed.
+/// </para>
 /// <para>
 /// Specification: none (GoldBull design).
 /// </para>
