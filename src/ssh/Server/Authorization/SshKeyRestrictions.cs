@@ -13,8 +13,9 @@ namespace GoldBull.Ssh.Server.Authorization;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The server has no forwarding yet, so it does not read the list of <c>port-forward</c> or <c>reverse-forward</c>: the
-/// attribute refuses all of its direction.
+/// The list of <c>port-forward</c> is read for the forwarding the server runs itself, which knows where a channel goes.
+/// A handler of a consumer does not say that, so the attribute refuses it whatever it lists. The server does not listen
+/// for its clients yet, so <c>reverse-forward</c> refuses all of its direction.
 /// </para>
 /// <para>
 /// Specification: RFC 4819 sections 3.1 and 4.1.
@@ -49,6 +50,18 @@ internal static class SshKeyRestrictions
 		Values(options, FROM).All(hosts => remoteEndPoint is IPEndPoint client
 			&& hosts.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
 				.Any(host => IPAddress.TryParse(host, out IPAddress? listed) && Plain(listed).Equals(Plain(client.Address))));
+
+	/// <summary>Says whether every <c>port-forward</c> list names the target of a forwarding.</summary>
+	/// <remarks>
+	/// An entry names the target as the client asked for it: by the same name whatever its case, or by the same address.
+	/// No name is resolved, and an empty list names none.
+	/// </remarks>
+	public static bool PermitsForwardTo(IReadOnlyList<SshAuthorizedKeyOption> options, string host) =>
+		Values(options, PORT_FORWARD).All(hosts => hosts.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+			.Any(listed => IsSameHost(listed, host)));
+
+	private static bool IsSameHost(string listed, string host) => string.Equals(listed, host, StringComparison.OrdinalIgnoreCase)
+		|| (IPAddress.TryParse(listed, out IPAddress? one) && IPAddress.TryParse(host, out IPAddress? other) && Plain(one).Equals(Plain(other)));
 
 	/// <summary>Gets the command that runs for <c>exec</c> and <c>shell</c> requests in place of what they ask.</summary>
 	/// <returns>The command, or <see langword="null"/> where no key sets one, or none that can run.</returns>

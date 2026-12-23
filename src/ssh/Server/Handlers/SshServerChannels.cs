@@ -9,9 +9,10 @@ using GoldBull.Ssh.Server.Hosting;
 namespace GoldBull.Ssh.Server.Handlers;
 
 /// <summary>
-/// The channel types one server connection takes: those of the consumer, and sessions unless a consumer handles them.
+/// The channel types one server connection takes: those of the consumer, then sessions and the targets of the forwarding
+/// protocols, unless a consumer handles them.
 /// </summary>
-/// <remarks>Specification: RFC 4254 sections 5.1 and 6.1.</remarks>
+/// <remarks>Specification: RFC 4254 sections 5.1, 6.1 and 7.2.</remarks>
 internal static class SshServerChannels
 {
 	public static IReadOnlyList<ISshChannelHandler> Create(SshServerConnection server)
@@ -21,6 +22,14 @@ internal static class SshServerChannels
 		if (!handlers.Exists(static handler => handler.ChannelType == SshChannelTypes.SESSION))
 		{
 			handlers.Add(new SshServerSessionChannel(server));
+		}
+
+		foreach ((ISshForwardingProtocol protocol, ISshForwardingConnector connector) in server.Settings.Forwardings)
+		{
+			if (!handlers.Exists(handler => handler.ChannelType == protocol.DirectChannelType))
+			{
+				handlers.Add(new SshServerForwardingChannel(server, protocol, connector));
+			}
 		}
 
 		return [.. handlers.Select(handler => new SshAuthorizedChannelHandler(server, handler))];

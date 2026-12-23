@@ -40,7 +40,9 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 
 		try
 		{
-			if (!await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
+			// A forwarding target is for the forwarding policies, which the forwarding of the server asks itself.
+			if (inner is not SshServerForwardingChannel
+				&& !await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
 			{
 				throw Refused();
 			}
