@@ -15,8 +15,7 @@ namespace GoldBull.Ssh.Tunnels.Tcp;
 /// Forwarding types of a consumer's own, added with public types only, and the types the library does not have.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class PrivateProtocolTests : IDisposable
+public sealed partial class PrivateProtocolTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
