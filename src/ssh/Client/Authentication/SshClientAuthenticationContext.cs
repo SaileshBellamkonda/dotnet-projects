@@ -131,6 +131,16 @@ internal sealed class SshClientAuthenticationContext(
 	}
 
 	/// <inheritdoc />
+	public void AbandonRequest()
+	{
+		if (_unanswered)
+		{
+			_unanswered = false;
+			_open = false;
+		}
+	}
+
+	/// <inheritdoc />
 	public ValueTask SendAsync(SshMessage message, CancellationToken cancellationToken = default)
 	{
 		ThrowIfOver();

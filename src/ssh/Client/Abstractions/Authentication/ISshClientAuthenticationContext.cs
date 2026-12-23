@@ -71,4 +71,20 @@ public interface ISshClientAuthenticationContext : ISshAuthenticationContext
 	/// Thrown when the connection has ended, also because the server sent a message the method did not declare.
 	/// </exception>
 	ValueTask<SshAuthenticationReply> ReceiveAsync(CancellationToken cancellationToken = default);
+
+	/// <summary>Gives up the open request, to which the server sends no answer.</summary>
+	/// <remarks>
+	/// <para>
+	/// For a method that cannot go on where the server waits for its next message, as after a client's GSS-API error
+	/// token. The method then sends a new request or returns, and the libraries go on as they do after a failure. An
+	/// answer the server sends all the same is taken for that of the next request. Nothing happens when no request is
+	/// waiting for an answer. The default does nothing.
+	/// </para>
+	/// <para>
+	/// Specification: RFC 4252 section 5.1; RFC 4462 sections 3.4 and 3.9.
+	/// </para>
+	/// </remarks>
+	void AbandonRequest()
+	{
+	}
 }
