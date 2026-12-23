@@ -214,4 +214,31 @@ public static class SshForwardingBuilderExtensions
 
 		return scope;
 	}
+
+	/// <summary>Selects what resolves the host names of forwarding requests on a server, in place of the system.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="resolver">The resolver.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshForwardingBuilder UseForwardingNameResolver(this ISshForwardingBuilder scope, string owner, ISshNameResolver resolver)
+	{
+		SshVerbs.Use(scope, owner, SshFeatureSeams.FORWARDING_NAME_RESOLVER, resolver);
+
+		return scope;
+	}
+
+	/// <summary>Selects a name resolver that needs services of the host.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="name">The key of the selection.</param>
+	/// <param name="factory">Makes it, once for the container.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	public static ISshForwardingBuilder UseForwardingNameResolver(this ISshForwardingBuilder scope, string owner, string name, Func<IServiceProvider, ISshNameResolver> factory)
+	{
+		SshVerbs.UseFactory(scope, owner, SshFeatureSeams.FORWARDING_NAME_RESOLVER, name, factory);
+
+		return scope;
+	}
 }

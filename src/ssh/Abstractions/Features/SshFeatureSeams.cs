@@ -91,6 +91,9 @@ public static class SshFeatureSeams
 	/// <summary>Forwarding policies, any number.</summary>
 	public const string FORWARDING_POLICY = "forwarding-policy";
 
+	/// <summary>What resolves the host names of forwarding requests on a server, exclusive.</summary>
+	public const string FORWARDING_NAME_RESOLVER = "forwarding-name-resolver";
+
 	/// <summary>Channel handlers, keyed by channel type.</summary>
 	public const string CHANNEL_HANDLER = "channel-handler";
 

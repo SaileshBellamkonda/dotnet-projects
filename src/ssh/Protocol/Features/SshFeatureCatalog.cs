@@ -38,7 +38,7 @@ internal sealed class SshFeatureCatalog(SshFeatureLog log) : ISshFeatureCatalog
 				or SshFeatureSeams.COMPRESSION or SshFeatureSeams.CARRIER_LAYER => SshSeamKind.Ordered,
 			SshFeatureSeams.LIMITS or SshFeatureSeams.CARRIER_CONNECTOR or SshFeatureSeams.HOST_KEY_VERIFIER or SshFeatureSeams.SIGNER
 				or SshFeatureSeams.KNOWN_HOST_STORE or SshFeatureSeams.AUTHORIZED_KEY_STORE or SshFeatureSeams.SECRET_PROVIDER
-				or SshFeatureSeams.SESSION_RECORDER => SshSeamKind.Exclusive,
+				or SshFeatureSeams.SESSION_RECORDER or SshFeatureSeams.FORWARDING_NAME_RESOLVER => SshSeamKind.Exclusive,
 			SshFeatureSeams.AUDIT_SINK or SshFeatureSeams.FORWARDING_POLICY or SshFeatureSeams.RESTRICTION => SshSeamKind.Multi,
 			SshFeatureSeams.KEY_TYPE or SshFeatureSeams.EXTENSION or SshFeatureSeams.AUTHENTICATION_METHOD or SshFeatureSeams.SUBSYSTEM
 				or SshFeatureSeams.FORWARDING_PROTOCOL or SshFeatureSeams.FORWARDING_CONNECTOR or SshFeatureSeams.FORWARDING_LISTENER
