@@ -13,9 +13,9 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// gap.
 /// </para>
 /// <para>
-/// Before a partial target is continued its length is held against the size of the source and, where the server offers
-/// <c>check-file</c>, its content against that of the source. What cannot be compared is not continued after a check that
-/// failed: the transfer starts again.
+/// Before a partial target is continued its length is held against the size of the source, and its content against that
+/// of the source: all of it where the server offers <c>check-file</c>, else its last <see cref="COMPARED"/> bytes, which
+/// are read. What differs or cannot be compared is not continued: the transfer starts again.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-secsh-filexfer-02 sections 6.3, 6.4 and 6.8; draft-ietf-secsh-filexfer-extensions-00
@@ -24,6 +24,11 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// </remarks>
 internal sealed partial class SshSftpFileTransfer
 {
+	// How much of the end of a partial target is compared when the server cannot compare the whole of it.
+	private const int COMPARED = 65536;
+
+	private const string TOO_LONG = "The file is longer than a download takes.";
+
 	private static readonly SshSftpOpenRequest Reading = new() { Access = SshSftpAccessModes.Read, Disposition = SshSftpOpenDisposition.OpenExisting };
 
 	private static readonly SshSftpOpenRequest Replacing = new() { Access = SshSftpAccessModes.Write, Disposition = SshSftpOpenDisposition.CreateOrTruncate };
@@ -49,6 +54,7 @@ internal sealed partial class SshSftpFileTransfer
 		string remotePath,
 		Stream destination,
 		bool resume,
+		long? limit,
 		IProgress<SshSftpProgress>? progress,
 		CancellationToken cancellationToken)
 	{
@@ -62,12 +68,17 @@ internal sealed partial class SshSftpFileTransfer
 			{
 				meter.Total = await SizeAsync(handle, cancellationToken).ConfigureAwait(false);
 
+				if (meter.Total > limit)
+				{
+					throw meter.Failed(TOO_LONG);
+				}
+
 				if (resume)
 				{
 					meter.Confirmed = await ContinueDownloadAsync(handle, destination, meter, cancellationToken).ConfigureAwait(false);
 				}
 
-				await ReceiveAsync(handle, destination, meter, cancellationToken).ConfigureAwait(false);
+				await ReceiveAsync(handle, destination, meter, limit, cancellationToken).ConfigureAwait(false);
 
 				// A file may have grown, but one that ends before its size is not all there.
 				if (meter.Confirmed < meter.Total)
@@ -125,7 +136,7 @@ internal sealed partial class SshSftpFileTransfer
 						throw meter.Failed("The file on the server is longer than the source.");
 					}
 
-					if (held is long there && await IsStartOfAsync(SshSftpContentCheck.OfPath(path, there), source, start, there, cancellationToken).ConfigureAwait(false))
+					if (held is long there && await IsStartOfFileAsync(path, source, start, there, cancellationToken).ConfigureAwait(false))
 					{
 						meter.Confirmed = there;
 					}
@@ -146,7 +157,12 @@ internal sealed partial class SshSftpFileTransfer
 				// A close that fails can mean that what was written is lost.
 				SshSftpStatusMessage? closed = await _session.CloseReplyAsync(_session.PostClose(handle)).AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);
 
-				if (closed is not null && closed.Code != SshSftpStatusCode.Ok)
+				if (closed is null)
+				{
+					throw meter.Failed("The server did not confirm that the file was closed, so what was written may be lost.");
+				}
+
+				if (closed.Code != SshSftpStatusCode.Ok)
 				{
 					throw SshSftpReplies.Failed(closed);
 				}
@@ -193,7 +209,7 @@ internal sealed partial class SshSftpFileTransfer
 			try
 			{
 				if (await SizeAsync(handle, cancellationToken).ConfigureAwait(false) != length
-					|| !await IsStartOfAsync(SshSftpContentCheck.OfHandle(handle, length), local, 0, length, cancellationToken).ConfigureAwait(false))
+					|| !await IsStartOfAsync(handle, local, 0, length, cancellationToken).ConfigureAwait(false))
 				{
 					return false;
 				}
@@ -255,7 +271,7 @@ internal sealed partial class SshSftpFileTransfer
 
 		// Without the size nothing says that what is there is a start of the file.
 		if (held > 0 && (meter.Total is null
-			|| !await IsStartOfAsync(SshSftpContentCheck.OfHandle(handle, held), destination, 0, held, cancellationToken).ConfigureAwait(false)))
+			|| !await IsStartOfAsync(handle, destination, 0, held, cancellationToken).ConfigureAwait(false)))
 		{
 			destination.SetLength(0);
 			held = 0;
@@ -266,16 +282,90 @@ internal sealed partial class SshSftpFileTransfer
 		return held;
 	}
 
-	// Nothing there is the start of anything, and a server that cannot compare is taken at the length.
+	// Whether the first bytes of an open file are those of a local stream. Nothing there is the start of anything.
 	private async ValueTask<bool> IsStartOfAsync(
-		SshSftpExtendedMessage check,
+		ReadOnlyMemory<byte> handle,
 		Stream local,
 		long start,
 		long length,
-		CancellationToken cancellationToken) =>
-		length == 0
-		|| !_features.Offers(SshSftpKnownExtensions.CHECK_FILE)
-		|| await SshSftpContentCheck.MatchesAsync(_session, check, local, start, length, cancellationToken).ConfigureAwait(false);
+		CancellationToken cancellationToken)
+	{
+		if (length == 0)
+		{
+			return true;
+		}
+
+		return _features.Offers(SshSftpKnownExtensions.CHECK_FILE)
+			? await SshSftpContentCheck.MatchesAsync(_session, SshSftpContentCheck.OfHandle(handle, length), local, start, length, cancellationToken).ConfigureAwait(false)
+			: await EndsAlikeAsync(handle, local, start, length, cancellationToken).ConfigureAwait(false);
+	}
+
+	// The same for the file at a path, which an upload has open for writing only.
+	private async ValueTask<bool> IsStartOfFileAsync(string path, Stream local, long start, long length, CancellationToken cancellationToken)
+	{
+		if (length == 0)
+		{
+			return true;
+		}
+
+		if (_features.Offers(SshSftpKnownExtensions.CHECK_FILE))
+		{
+			return await SshSftpContentCheck.MatchesAsync(_session, SshSftpContentCheck.OfPath(path, length), local, start, length, cancellationToken).ConfigureAwait(false);
+		}
+
+		ReadOnlyMemory<byte> handle;
+
+		try
+		{
+			handle = await _client.OpenHandleAsync(new SshSftpOpenMessage(0, path, Reading), cancellationToken).ConfigureAwait(false);
+		}
+		catch (SshSftpException)
+		{
+			// What cannot be read back cannot be compared.
+			return false;
+		}
+
+		try
+		{
+			return await EndsAlikeAsync(handle, local, start, length, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			await CloseAsync(handle, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	// Reads the last bytes of the range from the server and holds them against the local ones.
+	private async ValueTask<bool> EndsAlikeAsync(
+		ReadOnlyMemory<byte> handle,
+		Stream local,
+		long start,
+		long length,
+		CancellationToken cancellationToken)
+	{
+		byte[] held = new byte[(int)Math.Min(length, COMPARED)];
+		long from = length - held.Length;
+		local.Position = start + from;
+		await local.ReadExactlyAsync(held, cancellationToken).ConfigureAwait(false);
+		int empty = 0;
+
+		for (int compared = 0; compared < held.Length;)
+		{
+			int asked = Math.Min(held.Length - compared, _settings.RequestLength);
+			SshSftpPendingRequest read = await ReadAsync(handle, from + compared, asked, cancellationToken).ConfigureAwait(false);
+
+			if (await read.Reply.ConfigureAwait(false) is not SshSftpDataMessage data
+				|| !data.Data.Span.SequenceEqual(held.AsSpan(compared, data.Data.Length))
+				|| (data.Data.IsEmpty && ++empty >= _settings.EmptyReplyLimit))
+			{
+				return false;
+			}
+
+			compared += data.Data.Length;
+		}
+
+		return true;
+	}
 
 	/// <summary>How far one transfer is.</summary>
 	private sealed class Meter

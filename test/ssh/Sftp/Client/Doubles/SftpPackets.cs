@@ -58,6 +58,7 @@ internal static class SftpPackets
 	public const uint EOF = 1;
 	public const uint NO_SUCH_FILE = 2;
 	public const uint FAILURE = 4;
+	public const uint PERMISSION_DENIED = 3;
 	public const uint OP_UNSUPPORTED = 8;
 
 	public const byte REGULAR = 1;

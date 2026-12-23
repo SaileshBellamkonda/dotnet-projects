@@ -14,13 +14,15 @@ internal sealed partial class SshSftpClient
 		ArgumentException.ThrowIfNullOrEmpty(remotePath);
 		ArgumentNullException.ThrowIfNull(destination);
 		bool resume = options?.Resume == true;
+		long? limit = options?.MaximumDownloadSize;
+		ArgumentOutOfRangeException.ThrowIfNegative(limit ?? 0, nameof(options));
 
 		if (!destination.CanWrite || (resume && !(destination.CanRead && destination.CanSeek)))
 		{
 			throw new ArgumentException("The destination is written, and to resume it is also read and sought.", nameof(destination));
 		}
 
-		return await Files().DownloadAsync(remotePath, destination, resume, progress, cancellationToken).ConfigureAwait(false);
+		return await Files().DownloadAsync(remotePath, destination, resume, limit, progress, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
@@ -62,6 +64,7 @@ internal sealed partial class SshSftpClient
 		ArgumentOutOfRangeException.ThrowIfLessThan(options.MaximumParallelFiles, 1, nameof(options));
 		ArgumentOutOfRangeException.ThrowIfLessThan(options.MaximumDepth, 1, nameof(options));
 		ArgumentOutOfRangeException.ThrowIfLessThan(options.MaximumEntries, 1, nameof(options));
+		ArgumentOutOfRangeException.ThrowIfNegative(options.MaximumDownloadSize ?? 0, nameof(options));
 
 		return options;
 	}

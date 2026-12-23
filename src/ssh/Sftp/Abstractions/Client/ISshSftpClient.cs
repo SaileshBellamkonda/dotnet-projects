@@ -205,8 +205,7 @@ public interface ISshSftpClient : IAsyncDisposable
 	/// <param name="remotePath">The file.</param>
 	/// <param name="destination">
 	/// Receives the data and stays the caller's. To resume it has to be readable and seekable: what it holds is taken as
-	/// the start of the file. Where the server can check a file it is compared first, and a difference starts again at
-	/// offset 0.
+	/// the start of the file, once compared as <see cref="SshSftpTransferOptions.Resume"/> says.
 	/// </param>
 	/// <param name="options">The terms, or <see langword="null"/> for the defaults.</param>
 	/// <param name="progress">Told how far the transfer is, or <see langword="null"/>.</param>
@@ -214,8 +213,8 @@ public interface ISshSftpClient : IAsyncDisposable
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the length of the file.</returns>
 	/// <exception cref="SshSftpTransferException">
 	/// Thrown when a request fails, when a destination to resume is longer than the file, when the file ends before the
-	/// size the server gave, and when as many replies in a row as <see cref="SshSftpClientOptions.EmptyReplyLimit"/> carry
-	/// no data and no end of file.
+	/// size the server gave, when it is longer than <see cref="SshSftpTransferOptions.MaximumDownloadSize"/>, and when as
+	/// many replies in a row as <see cref="SshSftpClientOptions.EmptyReplyLimit"/> carry no data and no end of file.
 	/// </exception>
 	/// <exception cref="ArgumentException">
 	/// Thrown, before anything is sent, when the destination cannot be written, or to resume not read and sought.
@@ -223,9 +222,18 @@ public interface ISshSftpClient : IAsyncDisposable
 	ValueTask<long> DownloadAsync(string remotePath, Stream destination, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default);
 
 	/// <summary>Copies a stream into a remote file, with several requests outstanding.</summary>
+	/// <remarks>
+	/// <para>
+	/// The file is written where it is: unless the transfer resumes it is truncated as it is opened, so a transfer that
+	/// fails or is cancelled leaves it incomplete and what it held before is gone.
+	/// </para>
+	/// <para>
+	/// Specification: none (GoldBull design).
+	/// </para>
+	/// </remarks>
 	/// <param name="source">
 	/// The data, which stays the caller's. To resume it has to be seekable: the transfer starts at the size of the remote
-	/// file. Where the server can check a file that part is compared first, and a difference starts again at offset 0.
+	/// file, once that part is compared as <see cref="SshSftpTransferOptions.Resume"/> says.
 	/// </param>
 	/// <param name="remotePath">The file, which is replaced unless the transfer resumes.</param>
 	/// <param name="options">The terms, or <see langword="null"/> for the defaults.</param>
@@ -233,7 +241,8 @@ public interface ISshSftpClient : IAsyncDisposable
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the length of the file.</returns>
 	/// <exception cref="SshSftpTransferException">
-	/// Thrown when a request fails, and when a remote file to resume is longer than the source.
+	/// Thrown when a request fails, when a remote file to resume is longer than the source, and when the server does not
+	/// confirm that it closed the file.
 	/// </exception>
 	/// <exception cref="ArgumentException">
 	/// Thrown, before anything is sent, when the source cannot be read, or to resume not sought.
@@ -247,7 +256,9 @@ public interface ISshSftpClient : IAsyncDisposable
 	/// its name followed by <c>.sftp-part</c>, a very long name under a hash of it followed by that, and renamed when it is
 	/// whole, so a name with that end is never a whole file:
 	/// the server's names with it are passed over. To resume, such a file is continued, and a whole file is kept only when
-	/// the server can check that it is the same. Devices, sockets and other special files are passed over.
+	/// the server can check that it is the same. Devices, sockets and other special files of the server are passed over.
+	/// A local link is looked for before a file is opened and again after; a program that changes the folder while the
+	/// transfer runs can still get between a check and the use of a path.
 	/// </para>
 	/// <para>
 	/// Specification: none (GoldBull design).
@@ -267,8 +278,9 @@ public interface ISshSftpClient : IAsyncDisposable
 	/// <exception cref="SshSftpTransferException">
 	/// Thrown when a request fails, when a file or folder would be written through a local link, when the tree is deeper
 	/// or has more entries than the options allow, and when the server sends a name with a separator, a backslash or a
-	/// drive prefix, an absolute one, one it could not translate, one twice, or one of more than 255 characters; on
-	/// Windows also a name Windows reserves. <c>.</c> and <c>..</c> are passed over. The first failure stops the transfer.
+	/// drive prefix, an absolute one, one it could not translate, one twice, or one of more than 255 bytes, on Windows
+	/// characters; on Windows also a name Windows reserves. <c>.</c> and <c>..</c> are passed over. A file longer than
+	/// <see cref="SshSftpTransferOptions.MaximumDownloadSize"/> fails too. The first failure stops the transfer.
 	/// </exception>
 	ValueTask DownloadDirectoryAsync(string remotePath, string localPath, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default);
 
@@ -278,8 +290,15 @@ public interface ISshSftpClient : IAsyncDisposable
 	/// Several files move at once, up to <see cref="SshSftpTransferOptions.MaximumParallelFiles"/>. Each is written under
 	/// its name followed by <c>.sftp-part</c>, a very long name under a hash of it followed by that, and renamed when it is
 	/// whole; local names with that end are passed over.
-	/// Versions 3 and 4 cannot rename onto a file, which is therefore removed first. To resume, a part is continued, and a
-	/// whole file is kept only when the server can check that it is the same.
+	/// Versions 3 and 4 cannot rename onto a file, which is therefore removed first: between the two there is no file of
+	/// that name. A failure to rename says where the new content is, and leaves it there. To resume, a part is continued,
+	/// and a whole file is kept only when the server can check that it is the same.
+	/// </para>
+	/// <para>
+	/// A local file of no length, which a named pipe, a socket and a device are too, is made empty on the server without
+	/// being opened. A local link is looked for before a file is opened and again after; a program that changes the folder
+	/// while the transfer runs can still get between a check and the use of a path, and one that puts a named pipe there
+	/// can keep that file waiting.
 	/// </para>
 	/// <para>
 	/// Specification: none (GoldBull design).

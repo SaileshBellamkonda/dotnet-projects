@@ -16,12 +16,24 @@ namespace GoldBull.Ssh.Sftp.Client;
 public sealed record SshSftpTransferOptions
 {
 	/// <summary>Gets a value that indicates whether a partial target is continued.</summary>
-	/// <value><see langword="false"/> by default.</value>
+	/// <value>
+	/// <see langword="false"/> by default. What is there is compared first: all of it when the server offers
+	/// <c>check-file</c>, else its last 64 KiB, which are read back; a difference, or what cannot be compared, starts
+	/// again at offset 0. Without <c>check-file</c> a source that changed before those bytes and grew is not noticed, and
+	/// the result then mixes the old and the new content.
+	/// </value>
 	public bool Resume { get; init; }
 
 	/// <summary>Gets a value that indicates whether a folder transfer follows symbolic links.</summary>
 	/// <value><see langword="false"/> by default: a link is skipped.</value>
 	public bool FollowLinks { get; init; }
+
+	/// <summary>Gets the most bytes of one file that a download takes.</summary>
+	/// <value>
+	/// <see langword="null"/> by default: no limit, and a server can send a file of any length. A download of a longer
+	/// file fails, before anything is read when the server says its length.
+	/// </value>
+	public long? MaximumDownloadSize { get; init; }
 
 	/// <summary>Gets how many files a folder transfer moves at once.</summary>
 	/// <value>4 by default; at least 1. The requests of all of them share the limit of the client.</value>

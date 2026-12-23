@@ -263,13 +263,19 @@ public sealed partial class ResumeTests
 			Assert.Equal(_content, await File.ReadAllBytesAsync(file, Token));
 			Assert.False(File.Exists(file + PART));
 
+			// What is there can be read for a comparison before the copy, so only a copy from the start reads no further in.
 			if (start < 0)
 			{
 				Assert.Empty(server.Received(READ));
 			}
+			else if (start == 0)
+			{
+				Assert.Equal(0UL, FirstOffset(server, READ));
+				Assert.DoesNotContain((ulong)PARTIAL, Offsets(server, READ));
+			}
 			else
 			{
-				Assert.Equal((ulong)start, FirstOffset(server, READ));
+				Assert.Contains((ulong)start, Offsets(server, READ));
 			}
 		}
 		finally

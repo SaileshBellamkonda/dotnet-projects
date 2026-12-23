@@ -9,7 +9,7 @@ namespace GoldBull.Ssh.Sftp.Client;
 // The requests of one file, several at once, taken up in the order of the file.
 internal sealed partial class SshSftpFileTransfer
 {
-	private async Task ReceiveAsync(ReadOnlyMemory<byte> handle, Stream destination, Meter meter, CancellationToken cancellationToken)
+	private async Task ReceiveAsync(ReadOnlyMemory<byte> handle, Stream destination, Meter meter, long? limit, CancellationToken cancellationToken)
 	{
 		using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		Queue<(long Offset, SshSftpPendingRequest Read)> outstanding = new();
@@ -50,6 +50,13 @@ internal sealed partial class SshSftpFileTransfer
 					if (!piece.Data.IsEmpty)
 					{
 						empty = 0;
+
+						// A server can give a smaller size than it sends, or none.
+						if (offset + filled + piece.Data.Length > limit)
+						{
+							throw meter.Failed(TOO_LONG);
+						}
+
 						await destination.WriteAsync(piece.Data, cancellationToken).ConfigureAwait(false);
 						filled += piece.Data.Length;
 						meter.Advance(offset + filled);

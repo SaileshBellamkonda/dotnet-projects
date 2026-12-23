@@ -31,7 +31,14 @@ internal static class SshSftpLocalPaths
 
 	private static readonly SearchValues<char> Separators = SearchValues.Create("/\\\0");
 
-	// Names Windows gives to devices, with or without an extension.
+	// Besides the separators: what Windows takes in no name.
+	private static readonly SearchValues<char> WindowsInvalid = SearchValues.Create(
+		"<>:\"|?*\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f"
+		+ "\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f");
+
+	// Names Windows gives to devices, with or without an extension, from Microsoft Learn, "Naming Files, Paths, and
+	// Namespaces" (https://learn.microsoft.com/windows/win32/fileio/naming-a-file). CONIN$ and CONOUT$ are not on its
+	// list: they are our own addition, refused to be careful.
 	private static readonly FrozenSet<string> Devices = FrozenSet.Create(
 		StringComparer.OrdinalIgnoreCase,
 		"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
@@ -60,17 +67,22 @@ internal static class SshSftpLocalPaths
 	}
 
 	/// <summary>Gets a value that says whether a name, which is not <c>.</c> or <c>..</c>, is one part of a local path.</summary>
-	public static bool IsSafeName(string name)
+	public static bool IsSafeName(string name) => IsSafeName(name, OperatingSystem.IsWindows());
+
+	/// <summary>Gets a value that says whether a name is one part of a local path on Windows, or elsewhere.</summary>
+	public static bool IsSafeName(string name, bool windows)
 	{
-		if (name.Length is 0 or > LONGEST_NAME
+		// Windows counts the characters of a name, the others the bytes of its UTF-8 form.
+		if (name is "" or "." or ".."
+			|| (windows ? name.Length : Encoding.UTF8.GetByteCount(name)) > LONGEST_NAME
 			|| name.AsSpan().ContainsAny(Separators)
 			|| (name.Length > 1 && name[1] == ':' && char.IsAsciiLetter(name[0])))
 		{
 			return false;
 		}
 
-		return !OperatingSystem.IsWindows()
-			|| (name.AsSpan().IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+		return !windows
+			|| (!name.AsSpan().ContainsAny(WindowsInvalid)
 				&& name[^1] is not ('.' or ' ')
 				&& !Devices.Contains(name.Split('.')[0].TrimEnd(' ')));
 	}
@@ -78,14 +90,14 @@ internal static class SshSftpLocalPaths
 	/// <summary>Gets a value that says whether something at a local path is a symbolic link or a junction.</summary>
 	public static bool IsLink(string path) => new FileInfo(path).LinkTarget is not null || new DirectoryInfo(path).LinkTarget is not null;
 
-	/// <summary>Fails the transfer when writing at a path would go through a link.</summary>
+	/// <summary>Fails the transfer when reading or writing at a path would go through a link.</summary>
 	/// <param name="path">The local path.</param>
-	/// <param name="remotePath">What would have been written there.</param>
+	/// <param name="remotePath">The file or folder of the server that was to go there, or to come from there.</param>
 	public static void RefuseLink(string path, string remotePath)
 	{
 		if (IsLink(path))
 		{
-			throw new SshSftpTransferException($"A link is in the way of the download: {path}") { RemotePath = remotePath };
+			throw new SshSftpTransferException($"A link is in the way of the transfer: {path}") { RemotePath = remotePath };
 		}
 	}
 }

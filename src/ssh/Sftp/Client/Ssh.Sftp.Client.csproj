@@ -14,6 +14,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Sftp.Client.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\Protocol\Ssh.Sftp.Protocol.csproj" />
 		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
 		<ProjectReference Include="..\..\Client\Abstractions\Ssh.Client.Abstractions.csproj" />

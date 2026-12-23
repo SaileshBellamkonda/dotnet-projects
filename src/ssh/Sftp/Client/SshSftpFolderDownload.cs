@@ -236,12 +236,15 @@ internal sealed class SshSftpFolderDownload
 		SshSftpLocalPaths.RefuseLink(target, source);
 		SshSftpLocalPaths.RefuseLink(partial, source);
 
-		if (_options.Resume && File.Exists(target) && await IsThereAsync(source, target, cancellationToken).ConfigureAwait(false))
+		// What has no length is not opened: opening a named pipe waits for its other end, and it has none.
+		if (_options.Resume && HasContent(target) && await IsThereAsync(source, target, cancellationToken).ConfigureAwait(false))
 		{
 			return;
 		}
 
-		bool continued = _options.Resume && File.Exists(partial);
+		// The comparison took requests, in which time another program could have changed the folder.
+		SshSftpLocalPaths.RefuseLink(partial, source);
+		bool continued = _options.Resume && HasContent(partial);
 
 		// A new file is made as one that was not there, which nothing that appears in the meantime can stand in for.
 		if (!continued)
@@ -253,13 +256,17 @@ internal sealed class SshSftpFolderDownload
 
 		await using (destination.ConfigureAwait(false))
 		{
-			_ = await _files.DownloadAsync(source, destination, _options.Resume, _progress, cancellationToken).ConfigureAwait(false);
+			// Looked at again now that it is open, before anything is written.
+			SshSftpLocalPaths.RefuseLink(partial, source);
+			_ = await _files.DownloadAsync(source, destination, _options.Resume, _options.MaximumDownloadSize, _progress, cancellationToken).ConfigureAwait(false);
 		}
 
 		// The rename replaces what is there, a link too, and follows none.
 		SshSftpLocalPaths.RefuseLink(target, source);
 		File.Move(partial, target, overwrite: true);
 	}
+
+	private static bool HasContent(string path) => File.Exists(path) && new FileInfo(path).Length > 0;
 
 	private async Task<bool> IsThereAsync(string source, string target, CancellationToken cancellationToken)
 	{

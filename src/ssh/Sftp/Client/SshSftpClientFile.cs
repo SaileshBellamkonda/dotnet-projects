@@ -216,7 +216,20 @@ internal sealed class SshSftpClientFile : ISshSftpFile
 		_closed = true;
 		SshSftpStatusMessage? status = await _session.CloseReplyAsync(_session.PostClose(_handle)).ConfigureAwait(false);
 
-		if (_written && status is not null && status.Code != SshSftpStatusCode.Ok)
+		if (!_written)
+		{
+			return;
+		}
+
+		if (status is null)
+		{
+			throw new SshSftpException("The server did not confirm that the file was closed, so what was written may be lost.")
+			{
+				Status = SshSftpStatusCode.ConnectionLost,
+			};
+		}
+
+		if (status.Code != SshSftpStatusCode.Ok)
 		{
 			throw SshSftpReplies.Failed(status);
 		}

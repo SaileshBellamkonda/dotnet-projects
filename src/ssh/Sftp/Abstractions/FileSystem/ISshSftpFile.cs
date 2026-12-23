@@ -15,6 +15,8 @@ namespace GoldBull.Ssh.Sftp.FileSystem;
 /// Reads and writes name their offset, as the requests do, so there is no position to keep. A server calls the members
 /// of one file one at a time, in the order the client asked. A file a client opened takes several reads and writes at
 /// once, which take effect in the order they were called. A member that fails throws <see cref="SshSftpException"/>.
+/// Disposing a file a client wrote to is such a member: it throws when the server refuses the close or does not confirm
+/// it, since what was written may then be lost.
 /// </para>
 /// <para>
 /// A file a client opened with <see cref="Models.SshSftpOpenOptions.Text"/>, from version 4, is read and written in

@@ -29,14 +29,17 @@ public sealed partial class ResumeTests : IDisposable
 
 	public void Dispose() => _timeout.Dispose();
 
-	/// <summary>Gets where the first request of a type starts.</summary>
-	private static ulong FirstOffset(FakeSftpServer server, byte type) => server.Received(type).Min(request =>
+	/// <summary>Gets where the requests of a type start.</summary>
+	private static List<ulong> Offsets(FakeSftpServer server, byte type) => [.. server.Received(type).Select(request =>
 	{
 		PeerDataReader body = request.Read();
 		_ = body.ReadString();
 
 		return body.ReadUInt64();
-	});
+	})];
+
+	/// <summary>Gets where the first request of a type starts.</summary>
+	private static ulong FirstOffset(FakeSftpServer server, byte type) => Offsets(server, type).Min();
 
 	private MemoryStream Target(int length)
 	{
@@ -58,7 +61,9 @@ public sealed partial class ResumeTests : IDisposable
 		long length = await client.DownloadAsync("/a", target, Resume, cancellationToken: Token);
 
 		Assert.Equal(LENGTH, length);
-		Assert.Equal((ulong)PARTIAL, FirstOffset(server, READ));
+
+		// The end of what is there is read first, to compare it; the copy then goes on at the local length.
+		Assert.Contains((ulong)PARTIAL, Offsets(server, READ));
 		Assert.Equal(_content, target.ToArray());
 	}
 

@@ -65,6 +65,12 @@ internal sealed class SshSftpFolderUpload
 	{
 		await EnsureFolderAsync(remote, batch.Token).ConfigureAwait(false);
 
+		// Another program can have put a link where the folder was since it was listed.
+		if (depth > 0)
+		{
+			SshSftpLocalPaths.RefuseLink(local.FullName, remote);
+		}
+
 		foreach (FileSystemInfo entry in local.EnumerateFileSystemInfos())
 		{
 			if (SshSftpLocalPaths.IsPartial(entry.Name))
@@ -164,12 +170,22 @@ internal sealed class SshSftpFolderUpload
 		}
 	}
 
+	// Opening a named pipe waits for somebody to write to it, and pipes, sockets and devices have no length: what has
+	// none is sent as an empty file without being opened.
+	private static Stream Open(string file) => new FileInfo(file).Length == 0
+		? Stream.Null
+		: new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1, useAsync: true);
+
 	private async Task CopyFileAsync(string file, string partial, string target, CancellationToken cancellationToken)
 	{
-		FileStream source = new(file, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1, useAsync: true);
+		// Another program can have put a link where the file was since it was listed. Looked at again once it is open.
+		SshSftpLocalPaths.RefuseLink(file, target);
+		Stream source = Open(file);
 
 		await using (source.ConfigureAwait(false))
 		{
+			SshSftpLocalPaths.RefuseLink(file, target);
+
 			if (_options.Resume && await IsThereAsync(target, source, cancellationToken).ConfigureAwait(false))
 			{
 				return;
@@ -183,7 +199,7 @@ internal sealed class SshSftpFolderUpload
 			}
 			catch (SshSftpException failure)
 			{
-				throw Failed("The file was written but could not be given its name.", target, failure, length);
+				throw Failed($"The file was written to {partial} but could not be given its name.", target, failure, length);
 			}
 		}
 	}
@@ -218,8 +234,15 @@ internal sealed class SshSftpFolderUpload
 				throw;
 			}
 
-			await _client.RemoveFileAsync(target, cancellationToken).ConfigureAwait(false);
-			await _client.RenameAsync(partial, target, cancellationToken: cancellationToken).ConfigureAwait(false);
+			// Once the old file is gone the rename has to follow: both are sent whether or not the caller still waits.
+			cancellationToken.ThrowIfCancellationRequested();
+			await RemoveAndRenameAsync(partial, target).WaitAsync(cancellationToken).ConfigureAwait(false);
 		}
+	}
+
+	private async Task RemoveAndRenameAsync(string partial, string target)
+	{
+		await _client.RemoveFileAsync(target, CancellationToken.None).ConfigureAwait(false);
+		await _client.RenameAsync(partial, target, cancellationToken: CancellationToken.None).ConfigureAwait(false);
 	}
 }
