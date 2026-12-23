@@ -19,8 +19,8 @@ namespace GoldBull.Ssh.Server.Authorization;
 /// either attribute refuses it whatever it lists.
 /// </para>
 /// <para>
-/// A <c>port-forward</c> list names hosts, as RFC 4819 defines it: a listed host is reached on every port. A
-/// <c>reverse-forward</c> list names ports.
+/// A <c>port-forward</c> list names hosts, as RFC 4819 defines it. The attribute says nothing of ports, which we read
+/// as: a listed host is reached on every port. A <c>reverse-forward</c> list names ports.
 /// </para>
 /// <para>
 /// A <c>subsystem</c> list names what may be started when the key is in use, and <c>command-override</c> speaks of
