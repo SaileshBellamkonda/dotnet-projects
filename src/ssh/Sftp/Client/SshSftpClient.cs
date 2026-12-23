@@ -16,7 +16,7 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// Specification: draft-ietf-secsh-filexfer-02 section 6.
 /// </para>
 /// </remarks>
-internal sealed class SshSftpClient : ISshSftpClient
+internal sealed partial class SshSftpClient : ISshSftpClient
 {
 	private readonly SshSftpSession _session;
 	private readonly SshSftpClientOptions _settings;
@@ -45,7 +45,7 @@ internal sealed class SshSftpClient : ISshSftpClient
 	{
 		ArgumentException.ThrowIfNullOrEmpty(path);
 
-		return NameAsync(SshSftpPacketTypes.REALPATH, path, cancellationToken);
+		return NameAsync(new SshSftpPathMessage(0, SshSftpPacketTypes.REALPATH, path), cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -120,7 +120,7 @@ internal sealed class SshSftpClient : ISshSftpClient
 	{
 		ArgumentException.ThrowIfNullOrEmpty(path);
 
-		return NameAsync(SshSftpPacketTypes.READLINK, path, cancellationToken);
+		return NameAsync(new SshSftpPathMessage(0, SshSftpPacketTypes.READLINK, path), cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -133,12 +133,6 @@ internal sealed class SshSftpClient : ISshSftpClient
 	}
 
 	/// <inheritdoc/>
-	public ValueTask<string> GetHomeDirectoryAsync(string userName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public ValueTask<string> CreateTemporaryDirectoryAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-	/// <inheritdoc/>
 	public ValueTask CreateHardLinkAsync(string newPath, string existingPath, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(newPath);
@@ -147,17 +141,6 @@ internal sealed class SshSftpClient : ISshSftpClient
 		// Version 6 has it; an earlier version fails it before anything is sent.
 		return ConfirmedAsync(new SshSftpLinkMessage(0, newPath, existingPath, Symbolic: false), cancellationToken);
 	}
-
-	/// <inheritdoc/>
-	public ValueTask<SshSftpSpace> GetSpaceAsync(string path, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public ValueTask CopyFileAsync(string sourcePath, string targetPath, bool overwrite = false, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public ValueTask<SshSftpExtensionReply> SendExtensionRequestAsync(string name, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
 
 	/// <inheritdoc/>
 	public ValueTask<long> DownloadAsync(string remotePath, Stream destination, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default) =>
@@ -194,9 +177,9 @@ internal sealed class SshSftpClient : ISshSftpClient
 		await SshSftpReplies.ConfirmAsync(pending).ConfigureAwait(false);
 	}
 
-	private async ValueTask<string> NameAsync(byte type, string path, CancellationToken cancellationToken)
+	private async ValueTask<string> NameAsync(SshSftpIdentifiedMessage request, CancellationToken cancellationToken)
 	{
-		SshSftpPendingRequest pending = await PostAsync(new SshSftpPathMessage(0, type, path), cancellationToken).ConfigureAwait(false);
+		SshSftpPendingRequest pending = await PostAsync(request, cancellationToken).ConfigureAwait(false);
 		SshSftpEntry entry = (await SshSftpReplies.ValueAsync<SshSftpNameMessage>(pending).ConfigureAwait(false)).Entries[0];
 
 		// A changed name would lead a caller to another file.

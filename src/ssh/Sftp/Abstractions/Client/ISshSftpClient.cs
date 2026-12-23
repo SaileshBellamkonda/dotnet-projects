@@ -175,12 +175,30 @@ public interface ISshSftpClient : IAsyncDisposable
 	ValueTask CopyFileAsync(string sourcePath, string targetPath, bool overwrite = false, CancellationToken cancellationToken = default);
 
 	/// <summary>Sends an extended request, for an extension the libraries do not know.</summary>
+	/// <remarks>
+	/// <para>
+	/// The server has to have announced the name, in its answer to the start or, from version 5, among what it supports.
+	/// The reply is handed over as it came: an extended reply, a status of OK, another reply of the protocol or, from
+	/// version 4, a packet type of the extension's own. Nothing in it is checked except a status. A handle in it is the
+	/// caller's to use; the client closes none. A cancelled request can still reach the server.
+	/// </para>
+	/// <para>
+	/// Specification: draft-ietf-secsh-filexfer-02 section 8; draft-ietf-secsh-filexfer-13 sections 4 and 5.4.
+	/// </para>
+	/// </remarks>
 	/// <param name="name">The name of the extension, <c>name@domain</c>.</param>
 	/// <param name="data">The data after the name. It is not used after the returned task completes.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>
 	/// A <see cref="ValueTask{TResult}"/> that returns the reply, whose data the caller reads as untrusted input.
 	/// </returns>
+	/// <exception cref="ArgumentException">
+	/// Thrown when the name has no <c>@</c>: those names are the IETF's, and such a request could change the session.
+	/// </exception>
+	/// <exception cref="SshSftpException">
+	/// Thrown with a status of the server other than OK, and with <see cref="SshSftpStatusCode.OperationUnsupported"/>,
+	/// before anything is sent, when the server has not announced the name.
+	/// </exception>
 	ValueTask<SshSftpExtensionReply> SendExtensionRequestAsync(string name, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default);
 
 	/// <summary>Copies a remote file into a stream, with several requests outstanding.</summary>

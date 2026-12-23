@@ -42,6 +42,9 @@ internal sealed class SshSftpPendingRequest
 	/// <summary>Gets or sets a value that says whether the packet was handed to the channel; a reply before that is none.</summary>
 	public bool Sent { get; set; }
 
+	/// <summary>Gets or sets the packet of the reply, kept for a request of a consumer only.</summary>
+	public ReadOnlyMemory<byte> ReplyPacket { get; set; }
+
 	/// <summary>Gets what is done with a reply that arrives after its caller stopped waiting.</summary>
 	public Action<SshSftpIdentifiedMessage>? Abandoned { get; init; }
 

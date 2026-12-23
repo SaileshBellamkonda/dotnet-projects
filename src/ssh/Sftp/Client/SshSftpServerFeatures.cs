@@ -37,6 +37,9 @@ internal sealed class SshSftpServerFeatures
 	private readonly (uint OpenFlags, int OpenLocks, int Locks)? _supported;
 	private readonly uint? _openFlagsOfVersion5;
 
+	// The extensions announced to INIT, and the extended requests versions 5 and 6 list among what they support.
+	private readonly HashSet<string> _offered = new(StringComparer.Ordinal);
+
 	public SshSftpServerFeatures(int version, IReadOnlyList<SshSftpExtension> extensions)
 	{
 		_version = version;
@@ -44,13 +47,15 @@ internal sealed class SshSftpServerFeatures
 
 		foreach (SshSftpExtension extension in extensions)
 		{
+			_ = _offered.Add(extension.Name);
+
 			if (version >= 4 && extension.Name == NEWLINE)
 			{
 				Newline = extension.Data.Length is > 0 and <= LONGEST_NEWLINE ? extension.Data.ToArray() : default;
 			}
 			else if (version == 5 && extension.Name == SUPPORTED_VERSION_5)
 			{
-				_openFlagsOfVersion5 = ReadList(extension.Data.Span, ReadOpenFlags);
+				_openFlagsOfVersion5 = ReadList(extension.Data.Span, ReadSupportedByVersion5);
 			}
 			else if (version >= 6 && extension.Name == SUPPORTED)
 			{
@@ -60,6 +65,16 @@ internal sealed class SshSftpServerFeatures
 	}
 
 	private delegate T ListReader<T>(ref SshDataReader reader);
+
+	/// <summary>Fails a request for an extension the server did not offer, before it is sent.</summary>
+	/// <param name="name">The name of the extension.</param>
+	public void Require(string name)
+	{
+		if (!_offered.Contains(name))
+		{
+			throw Unsupported($"The server does not offer the {name} extension.");
+		}
+	}
 
 	/// <summary>Gets what ends a line in the text the server sends and takes.</summary>
 	/// <value>Empty when the server names one that cannot be converted.</value>
@@ -131,14 +146,39 @@ internal sealed class SshSftpServerFeatures
 		return reader.ReadUInt32();
 	}
 
-	// Only the fields that are used; attribute mask, attribute bits, access mask and read size are passed over.
-	private static (uint OpenFlags, int OpenLocks, int Locks) ReadSupported(ref SshDataReader reader)
+	// Version 5 ends in the names of extensions, without a count.
+	private uint ReadSupportedByVersion5(ref SshDataReader reader)
+	{
+		uint openFlags = ReadOpenFlags(ref reader);
+		_ = reader.ReadUInt32();
+		_ = reader.ReadUInt32();
+
+		while (reader.Remaining > 0)
+		{
+			_ = _offered.Add(reader.ReadText());
+		}
+
+		return openFlags;
+	}
+
+	// The attribute mask, attribute bits, access mask, read size and attribute extensions are passed over.
+	private (uint OpenFlags, int OpenLocks, int Locks) ReadSupported(ref SshDataReader reader)
 	{
 		uint openFlags = ReadOpenFlags(ref reader);
 		_ = reader.ReadUInt32();
 		_ = reader.ReadUInt32();
 		int openLocks = (reader.ReadByte() << 8) | reader.ReadByte();
 		int locks = (reader.ReadByte() << 8) | reader.ReadByte();
+
+		for (uint left = reader.ReadUInt32(); left > 0; left--)
+		{
+			_ = reader.ReadString();
+		}
+
+		for (uint left = reader.ReadUInt32(); left > 0; left--)
+		{
+			_ = _offered.Add(reader.ReadText());
+		}
 
 		return (openFlags, openLocks, locks);
 	}

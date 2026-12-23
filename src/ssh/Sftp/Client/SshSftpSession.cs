@@ -26,6 +26,12 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// </remarks>
 internal sealed class SshSftpSession : IAsyncDisposable
 {
+	// The type and the identifier.
+	private const int HEADER_LENGTH = sizeof(byte) + sizeof(uint);
+
+	// The first of the packet types version 4 and later leave to extensions.
+	private const byte FIRST_EXTENSION_TYPE = 210;
+
 	/// <summary>How long a close waits for its reply before the caller is let go.</summary>
 	private static readonly TimeSpan CloseWait = TimeSpan.FromSeconds(30);
 
@@ -238,7 +244,7 @@ internal sealed class SshSftpSession : IAsyncDisposable
 		{
 			while (await _transport.ReadAsync(_stop.Token).ConfigureAwait(false) is ReadOnlyMemory<byte> packet)
 			{
-				if (SshSftpCodec.Decode(packet, Version) is not SshSftpIdentifiedMessage reply || !Deliver(reply))
+				if (Read(packet) is not SshSftpIdentifiedMessage reply || !Deliver(reply, packet))
 				{
 					Fail(SshSftpStatusCode.BadMessage, "The server sent a reply that no request asked for.");
 
@@ -258,7 +264,31 @@ internal sealed class SshSftpSession : IAsyncDisposable
 		}
 	}
 
-	private bool Deliver(SshSftpIdentifiedMessage reply)
+	// The reply to a consumer's request is handed over unread: the extension says what it holds. A status is read, since it
+	// says whether the request failed.
+	private SshSftpMessage Read(ReadOnlyMemory<byte> packet)
+	{
+		if (packet.Length >= HEADER_LENGTH && IsExtensionReply(packet.Span[0]))
+		{
+			uint id = BinaryPrimitives.ReadUInt32BigEndian(packet.Span[1..]);
+
+			lock (_gate)
+			{
+				if (_pending.TryGetValue(id, out SshSftpPendingRequest? pending) && SshSftpKnownExtensions.IsConsumers(pending.Request))
+				{
+					return new SshSftpExtendedReplyMessage(id, packet[HEADER_LENGTH..]);
+				}
+			}
+		}
+
+		return SshSftpCodec.Decode(packet, Version);
+	}
+
+	// What an extension may answer with: a standard reply, an extended one or, from version 4, a type of its own.
+	private bool IsExtensionReply(byte type) => type is (>= SshSftpPacketTypes.HANDLE and <= SshSftpPacketTypes.ATTRS) or SshSftpPacketTypes.EXTENDED_REPLY
+		|| (type >= FIRST_EXTENSION_TYPE && Version > 3);
+
+	private bool Deliver(SshSftpIdentifiedMessage reply, ReadOnlyMemory<byte> packet)
 	{
 		SshSftpPendingRequest? pending;
 
@@ -270,6 +300,11 @@ internal sealed class SshSftpSession : IAsyncDisposable
 			}
 
 			_ = _pending.Remove(reply.RequestId);
+		}
+
+		if (SshSftpKnownExtensions.IsConsumers(pending.Request))
+		{
+			pending.ReplyPacket = packet;
 		}
 
 		if (pending.HoldsSlot)
@@ -285,8 +320,17 @@ internal sealed class SshSftpSession : IAsyncDisposable
 	// A request for a value is answered with that value or with a status that says why not; every other one with a status.
 	private static bool Answers(SshSftpIdentifiedMessage request, SshSftpIdentifiedMessage reply)
 	{
+		// Any status is an answer to a consumer, OK among them.
+		if (SshSftpKnownExtensions.IsConsumers(request))
+		{
+			return reply is SshSftpExtendedReplyMessage or SshSftpStatusMessage;
+		}
+
 		bool? value = request switch
 		{
+			SshSftpExtendedMessage { Name: SshSftpKnownExtensions.HOME_DIRECTORY or SshSftpKnownExtensions.MAKE_TEMPORARY_FOLDER } =>
+				reply is SshSftpNameMessage { Entries.Count: 1 },
+			SshSftpExtendedMessage { Name: SshSftpKnownExtensions.SPACE_AVAILABLE } => reply is SshSftpExtendedReplyMessage,
 			SshSftpOpenMessage or SshSftpPathMessage { Type: SshSftpPacketTypes.OPENDIR } => reply is SshSftpHandleReplyMessage,
 			SshSftpReadMessage read => reply is SshSftpDataMessage data && data.Data.Length <= read.Length,
 			SshSftpHandleMessage { Type: SshSftpPacketTypes.READDIR } => reply is SshSftpNameMessage,
