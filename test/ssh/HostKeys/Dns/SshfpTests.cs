@@ -13,7 +13,6 @@ using static GoldBull.Ssh.HostKeys.Dns.Doubles.TestRecords;
 namespace GoldBull.Ssh.HostKeys.Dns;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class SshfpTests : IDisposable
 {
 	private const string FULL_NAME = "server.example.test";
@@ -180,6 +179,79 @@ public sealed class SshfpTests : IDisposable
 
 		AssertRefusedAsUnknown(outcome);
 		Assert.Single(failing.Asked);
+	}
+
+	// A resolver that ignores its token must not hold the connection, and one answer must not be unbounded.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-SSHFP-011")]
+	public async Task Lookup_IsBoundedInTimeAndSize(bool tooMany)
+	{
+		SshPublicKey key = EcdsaKey();
+		ISshSshfpResolver resolver = tooMany
+			? new TestResolver([.. Enumerable.Repeat(For(key), 3)])
+			: new SilentResolver();
+		SshSshfpOptions options = new() { LookupTimeout = TimeSpan.FromMilliseconds(100), MaximumRecords = 2 };
+
+		Assert.Equal(SshHostKeyDecision.Unknown, await DecideAsync(new SshSshfpHostKeyVerifier(resolver, options: options), key));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SSHFP-011")]
+	public async Task Lookup_CancelledByTheCaller_Throws()
+	{
+		using CancellationTokenSource stop = new(TimeSpan.FromMilliseconds(50));
+		SshSshfpHostKeyVerifier verifier = new(new SilentResolver());
+		SshPublicKey key = EcdsaKey();
+		SshHostKeyContext context = new() { HostName = FULL_NAME, Port = 22, HostKey = key, Algorithm = key.KeyType };
+
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await verifier.VerifyAsync(context, stop.Token));
+	}
+
+	[Theory]
+	[InlineData("192.0.2.10")]
+	[InlineData("2001:db8::10")]
+	[Trait("Case", "TC-SSHFP-012")]
+	public async Task AnAddress_IsNotLookedUp(string address)
+	{
+		SshPublicKey key = EcdsaKey();
+		TestResolver resolver = new(For(key));
+
+		Assert.Equal(SshHostKeyDecision.Unknown, await DecideAsync(new SshSshfpHostKeyVerifier(resolver), key, address));
+		Assert.Empty(resolver.Asked);
+	}
+
+	[Theory]
+	[InlineData("rsa", RSA_NUMBER)]
+	[InlineData("dss", DSS_NUMBER)]
+	[InlineData("ecdsa", ECDSA_NUMBER)]
+	[InlineData("certificate", null)]
+	[Trait("Case", "TC-SSHFP-013")]
+	public void RecordsToPublish_HoldTheNumberAndTheSha256Digest(string type, byte? number)
+	{
+		SshPublicKey key = type switch
+		{
+			"rsa" => RsaKey(),
+			"dss" => DssKey(),
+			"ecdsa" => EcdsaKey(),
+			_ => new SshPublicKey { KeyType = "ecdsa-sha2-nistp256-cert-v01@openssh.com", Blob = EcdsaKey().Blob },
+		};
+
+		bool made = SshSshfpRecordWriter.TryCreateRecords(key, out IReadOnlyList<SshSshfpRecord> records);
+
+		Assert.Equal(number is not null, made);
+
+		if (number is not byte expected)
+		{
+			Assert.Empty(records);
+
+			return;
+		}
+
+		SshSshfpRecord record = Assert.Single(records);
+		Assert.Equal((expected, SHA256_TYPE), (record.Algorithm, record.FingerprintType));
+		Assert.Equal(SHA256.HashData(key.Blob.Span), record.Fingerprint.ToArray());
 	}
 
 	public void Dispose() => _timeout.Dispose();

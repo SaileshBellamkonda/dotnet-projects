@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+
 namespace GoldBull.Ssh.HostKeys.Dns;
 
 /// <summary>
@@ -23,5 +25,13 @@ public static class SshSshfpRecordWriter
 	/// <param name="records">The records, with SHA-256 fingerprints; empty when the key type has no number.</param>
 	/// <returns><see langword="false"/> when the key type has no assigned algorithm number.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="hostKey"/> is <see langword="null"/>.</exception>
-	public static bool TryCreateRecords(SshPublicKey hostKey, out IReadOnlyList<SshSshfpRecord> records) => throw new NotImplementedException();
+	public static bool TryCreateRecords(SshPublicKey hostKey, out IReadOnlyList<SshSshfpRecord> records)
+	{
+		ArgumentNullException.ThrowIfNull(hostKey);
+		records = SshSshfpNumbers.TryGetAlgorithm(hostKey.KeyType, out byte algorithm)
+			? [new SshSshfpRecord(algorithm, SshSshfpNumbers.SHA256_TYPE, SHA256.HashData(hostKey.Blob.Span))]
+			: [];
+
+		return records.Count > 0;
+	}
 }

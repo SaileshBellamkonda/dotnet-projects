@@ -37,6 +37,13 @@ internal sealed class TestResolver : ISshSshfpResolver
 		new() { Records = records, IsDnssecValidated = true, IsTransportSecure = true };
 }
 
+/// <summary>A resolver that never answers and does not look at its token.</summary>
+internal sealed class SilentResolver : ISshSshfpResolver
+{
+	public ValueTask<SshSshfpAnswer> ResolveAsync(string hostName, CancellationToken cancellationToken = default) =>
+		new(new TaskCompletionSource<SshSshfpAnswer>().Task);
+}
+
 /// <summary>Records and keys made by the test.</summary>
 internal static class TestRecords
 {

@@ -244,6 +244,8 @@ A signer signs with a key it holds: an agent, a certificate store, a PKCS#11 mod
 | KEY-G21 | RFC 9987 section 10 | Increasing delays are given as an example, with no step. | One second longer for each failure in a row; a successful unlock starts again at one second. |
 | KEY-G22 | RFC 6187 section 2.1, RFC 6960 sections 3.2 and 4.2.2.2 | Which OCSP responses count: how old, how signed and by whom is partly left to the client. | GoldBull design: signed with SHA-2 by the issuer or a responder it delegated, whose own revocation is not checked; times within five minutes of the clock, and without a next update no older than that; HTTP or HTTPS, no redirects, at most 65536 bytes and three responders. |
 | KEY-G23 | RFC 6187 section 2.2.2 | Whether `anyExtendedKeyUsage` covers the Secure Shell purposes is not said. | A present ExtendedKeyUsage names the Secure Shell purpose itself. |
+| KEY-G24 | RFC 4255 section 2.1 | No bound on the lookup or on the size of an answer. | GoldBull design: the verifier stops after 5 seconds and drops an answer of more than 64 records; both are settings. Either gives no result. |
+| KEY-G25 | RFC 4255 section 2.1 | Records are published for a name; a host given as an address is not addressed. | GoldBull design: an address is not looked up and DNS gives no result. |
 
 ## What an extension contract must express
 

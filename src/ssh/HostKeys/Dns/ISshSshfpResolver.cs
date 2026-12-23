@@ -12,7 +12,9 @@ namespace GoldBull.Ssh.HostKeys.Dns;
 /// <remarks>
 /// <para>
 /// An implementation bounds its own time and answer size, and sets the flags of the answer only for what it can
-/// vouch for. It is safe to use from several threads at once.
+/// vouch for. The verifier stops waiting and drops an oversized answer on its own as well
+/// (<see cref="SshSshfpOptions.LookupTimeout"/>, <see cref="SshSshfpOptions.MaximumRecords"/>). It is safe to use
+/// from several threads at once.
 /// </para>
 /// <para>
 /// Specification: RFC 4255 sections 2.1 and 2.4.
