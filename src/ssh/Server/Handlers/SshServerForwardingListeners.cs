@@ -75,6 +75,10 @@ internal sealed class SshServerForwardingListeners(SshServerConnection server) :
 		foreach (Entry entry in entries)
 		{
 			await CloseAsync(entry).ConfigureAwait(false);
+
+			// The connection took the listener with it; the trail says so, and nothing waits for that.
+			_ = await SshServerForwardingChannel.RecordAsync(server, SshAuditOutcome.Success, "close", entry.Binding, CancellationToken.None)
+				.ConfigureAwait(false);
 		}
 
 		_closing.Dispose();
