@@ -91,6 +91,72 @@ internal sealed class NoRoute : ISshCarrierConnector
 		throw new IOException("No route to the collector.");
 }
 
+/// <summary>
+/// A collector that is slow to finish its handshake: what it writes after it has heard from the client a second time
+/// waits for <see cref="Release"/>.
+/// </summary>
+internal sealed class SlowCollectorStream(Stream inner) : Stream
+{
+	private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+	private bool _wrote;
+	private volatile bool _holds;
+
+	public override bool CanRead => true;
+
+	public override bool CanSeek => false;
+
+	public override bool CanWrite => true;
+
+	public override long Length => throw new NotSupportedException();
+
+	public override long Position
+	{
+		get => throw new NotSupportedException();
+		set => throw new NotSupportedException();
+	}
+
+	public void Release() => _released.TrySetResult();
+
+	public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+	{
+		int read = await inner.ReadAsync(buffer, cancellationToken);
+		_holds |= _wrote;
+
+		return read;
+	}
+
+	public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+	{
+		if (_holds)
+		{
+			await _released.Task.WaitAsync(cancellationToken);
+		}
+
+		_wrote = true;
+		await inner.WriteAsync(buffer, cancellationToken);
+	}
+
+	public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+		ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+	public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+		WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+	public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+	public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+	public override void Flush()
+	{
+	}
+
+	public override Task FlushAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+	public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+	public override void SetLength(long value) => throw new NotSupportedException();
+}
+
 /// <summary>The server end of TLS over an in-memory carrier.</summary>
 internal static class TlsCollector
 {

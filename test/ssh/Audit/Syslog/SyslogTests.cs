@@ -294,8 +294,11 @@ public sealed partial class SyslogTests : IDisposable
 		Assert.Equal("message"u8.ToArray(), await TlsCollector.ReadFrameAsync(stream, Token));
 		byte[] before = RecordTypes(tap.CopySeen());
 
-		await transport.DisposeAsync();
+		Task stopping = transport.DisposeAsync().AsTask();
 		Assert.Null(await TlsCollector.ReadFrameAsync(stream, Token));
+		// A receiver answers with its own close_notify (RFC 5425 section 4.4), which the sender waits for.
+		await stream.ShutdownAsync();
+		await stopping;
 		byte[] rest = new byte[1];
 		Assert.Equal(0, await tap.Stream.ReadAsync(rest, Token));
 

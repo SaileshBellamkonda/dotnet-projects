@@ -318,6 +318,35 @@ public sealed partial class SyslogTests
 		}
 	}
 
+	// In TLS 1.3 a collector still writes after the client has finished the handshake and may have sent all it has.
+	[Fact]
+	[Trait("Case", "TC-AUDIT-026")]
+	[SuppressMessage("Security", "CA5398:Avoid hardcoded SslProtocols values", Justification = "The order of the writes this needs is that of TLS 1.3.")]
+	[SuppressMessage("Reliability", "CA2025:Ensure tasks using 'IDisposable' instances complete before the instances are disposed", Justification = "The handshake is awaited before the end of the scope.")]
+	public async Task StoppingRightAfterASend_LetsTheCollectorFinishAndReceive()
+	{
+		InMemoryCarrierConnector network = new();
+		using X509Certificate2 certificate = TlsCollector.Certificate(_authority);
+		await using SshSyslogTlsTransport transport = new(TlsCollector.Options(network, _authority));
+		Task sending = transport.SendAsync("message"u8.ToArray(), Token).AsTask();
+		await using InMemoryCarrier carrier = await network.AcceptAsync(Token);
+		await using SlowCollectorStream slow = new(carrier.Stream);
+		Task<SslStream> accepting = TlsCollector.AcceptAsync(slow, certificate, SslProtocols.Tls13, Token);
+		await sending;
+
+		Task stopping = transport.DisposeAsync().AsTask();
+
+		// Long enough for a transport that does not wait for the collector to have closed.
+		await Task.WhenAny(stopping, Task.Delay(TimeSpan.FromMilliseconds(100), Token));
+		slow.Release();
+		await using SslStream stream = await accepting;
+
+		Assert.Equal("message"u8.ToArray(), await TlsCollector.ReadFrameAsync(stream, Token));
+		Assert.Null(await TlsCollector.ReadFrameAsync(stream, Token));
+		await stream.ShutdownAsync();
+		await stopping;
+	}
+
 	[Fact]
 	[Trait("Case", "TC-AUDIT-026")]
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The exporter disposes the transport it is given.")]
@@ -388,8 +417,10 @@ public sealed partial class SyslogTests
 		Assert.Null(without.GetSshAuditRecorder());
 
 		// The container made the exporter, so it is the container that ends it.
-		await provider.DisposeAsync();
+		Task stopping = provider.DisposeAsync().AsTask();
 		Assert.Null(await TlsCollector.ReadFrameAsync(stream, Token));
+		await stream.ShutdownAsync();
+		await stopping;
 	}
 
 	// Everything that is not shortened at its longest, and every value too long.

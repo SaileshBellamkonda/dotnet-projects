@@ -21,7 +21,9 @@ namespace GoldBull.Ssh.Audit.Syslog;
 /// It connects for the first message and again after a failure or after the collector ended the connection. The
 /// certificate of the collector has to chain to a trusted root and name <see cref="SshSyslogOptions.Host"/>, or match
 /// one of <see cref="SshSyslogOptions.CertificateFingerprints"/>, in which case nothing else of it is checked. Disposing
-/// sends <c>close_notify</c> and then closes. A connect or a send that takes 30 seconds is given up. Syslog has no
+/// sends <c>close_notify</c>, gives the collector two seconds to answer with its own, and then closes: a collector may
+/// still be writing when the client has sent all it has, and closing under it can cost it the last message. A connect or
+/// a send that takes 30 seconds is given up. Syslog has no
 /// acknowledgement: a message that was sent while the connection was being lost can be lost unnoticed, which the
 /// <c>sequenceId</c> shows to the collector.
 /// </para>
@@ -117,7 +119,7 @@ public sealed class SshSyslogTlsTransport : ISshSyslogTransport
 
 			if (_connection is { Ended.IsCompleted: true })
 			{
-				await CloseAsync().ConfigureAwait(false);
+				await CloseAsync(orderly: true).ConfigureAwait(false);
 			}
 
 			using CancellationTokenSource limit = new(Limit, _time);
@@ -132,7 +134,7 @@ public sealed class SshSyslogTlsTransport : ISshSyslogTransport
 			catch (Exception exception)
 			{
 				// What a connection holds after a failed send is not known, so the next message gets a new one.
-				await CloseAsync().ConfigureAwait(false);
+				await CloseAsync(orderly: false).ConfigureAwait(false);
 				cancellationToken.ThrowIfCancellationRequested();
 
 				if (limit.IsCancellationRequested)
@@ -157,7 +159,7 @@ public sealed class SshSyslogTlsTransport : ISshSyslogTransport
 		try
 		{
 			_disposed = true;
-			await CloseAsync().ConfigureAwait(false);
+			await CloseAsync(orderly: true).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -247,7 +249,8 @@ public sealed class SshSyslogTlsTransport : ISshSyslogTransport
 		return new Connection(carrier, tls, reading, ReadToEndAsync(tls, reading.Token));
 	}
 
-	private async Task CloseAsync()
+	// Not orderly after a failed send, where there is nothing to wait for.
+	private async Task CloseAsync(bool orderly)
 	{
 		if (_connection is not { } connection)
 		{
@@ -258,6 +261,13 @@ public sealed class SshSyslogTlsTransport : ISshSyslogTransport
 
 		// close_notify goes first (RFC 5425 section 4.4); a connection that is lost already takes none.
 		await QuietlyAsync(() => connection.Tls.ShutdownAsync()).ConfigureAwait(false);
+
+		if (orderly)
+		{
+			// The read ends with the close_notify of the collector, or with its end of the connection.
+			await QuietlyAsync(() => connection.Ended).ConfigureAwait(false);
+		}
+
 		await connection.Reading.CancelAsync().ConfigureAwait(false);
 		await QuietlyAsync(() => connection.Ended).ConfigureAwait(false);
 		await QuietlyAsync(async () => await connection.Tls.DisposeAsync().ConfigureAwait(false)).ConfigureAwait(false);
