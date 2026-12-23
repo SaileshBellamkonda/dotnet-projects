@@ -48,7 +48,19 @@ public sealed record SshSftpHandleMessage(uint RequestId, byte Type, ReadOnlyMem
 /// <param name="RequestId">The identifier of the request.</param>
 /// <param name="Type">The packet type.</param>
 /// <param name="Path">The path.</param>
-public sealed record SshSftpPathMessage(uint RequestId, byte Type, string Path) : SshSftpIdentifiedMessage(RequestId);
+public sealed record SshSftpPathMessage(uint RequestId, byte Type, string Path) : SshSftpIdentifiedMessage(RequestId)
+{
+	/// <summary>Gets what a <c>REALPATH</c> is to check, from version 6.</summary>
+	/// <value>
+	/// 0 when the request does not say, 1 to check nothing, 2 to describe what is there if anything is, 3 to require that
+	/// it is there.
+	/// </value>
+	public byte RealPathControl { get; init; }
+
+	/// <summary>Gets the paths a <c>REALPATH</c> puts after <see cref="Path"/> in turn, from version 6.</summary>
+	/// <value>None unless <see cref="RealPathControl"/> is given.</value>
+	public IReadOnlyList<string> ComposePaths { get; init; } = [];
+}
 
 /// <summary><c>SETSTAT</c> or <c>MKDIR</c>.</summary>
 /// <param name="RequestId">The identifier of the request.</param>

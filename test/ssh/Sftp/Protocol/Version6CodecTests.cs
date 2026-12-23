@@ -9,8 +9,7 @@ namespace GoldBull.Ssh.Sftp.Protocol.Tests;
 /// The packets of versions 4 to 6, where they differ from version 3.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class Version6CodecTests
+public sealed partial class Version6CodecTests
 {
 	private const byte REGULAR = 1;
 

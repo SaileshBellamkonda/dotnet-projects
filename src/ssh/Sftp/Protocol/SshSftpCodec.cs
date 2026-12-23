@@ -14,14 +14,15 @@ namespace GoldBull.Ssh.Sftp.Protocol;
 /// <para>
 /// A packet here is its type and fields, without the length, which <see cref="SshSftpPacketTransport"/> handles. The layouts
 /// of versions 3 to 6 differ, so every call names the version. <c>INIT</c> and <c>VERSION</c> read the same in all of
-/// them. Of the other packets only those of version 3 can be read and written so far.
+/// them. No packet type, field, flag or status code of another version than the one named is written or accepted.
 /// </para>
 /// <para>
 /// A packet comes from a peer that is not trusted: every length and count is compared with what the packet holds before
 /// anything of that size is made.
 /// </para>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-13 section 4; draft-ietf-secsh-filexfer-02 section 3.
+/// Specification: draft-ietf-secsh-filexfer-02 section 3; draft-ietf-secsh-filexfer-04 section 3;
+/// draft-ietf-secsh-filexfer-05 section 3; draft-ietf-secsh-filexfer-13 section 4.
 /// </para>
 /// </remarks>
 public static partial class SshSftpCodec
@@ -62,12 +63,12 @@ public static partial class SshSftpCodec
 				WriteOpening(ref writer, SshSftpPacketTypes.VERSION, answer.Version, answer.Extensions);
 				break;
 
-			case SshSftpIdentifiedMessage identified when version == LOWEST_VERSION:
-				WriteVersion3(packet, identified);
+			case SshSftpIdentifiedMessage identified:
+				WriteRequest(packet, identified, version);
 				break;
 
 			default:
-				throw new NotImplementedException();
+				throw new ArgumentException("The message is none of the protocol.", nameof(message));
 		}
 
 		return packet.WrittenMemory;
@@ -84,8 +85,8 @@ public static partial class SshSftpCodec
 	/// <returns>The message, whose memory can be that of <paramref name="packet"/>.</returns>
 	/// <exception cref="SshSftpException">
 	/// Thrown with <see cref="SshSftpStatusCode.BadMessage"/> when the packet is not well formed, a path or an extension
-	/// name is not UTF-8 or a flag is not one of the version, and with <see cref="SshSftpStatusCode.OperationUnsupported"/> for an unknown packet
-	/// type or attribute extension.
+	/// name is not UTF-8 or a flag is not one of the version, and with
+	/// <see cref="SshSftpStatusCode.OperationUnsupported"/> for a packet type the version does not have.
 	/// </exception>
 	public static SshSftpMessage Decode(ReadOnlyMemory<byte> packet, int version)
 	{
@@ -100,8 +101,7 @@ public static partial class SshSftpCodec
 			{
 				SshSftpPacketTypes.INIT => new SshSftpInitMessage(ReadVersion(ref reader), ReadExtensions(ref reader, packet)),
 				SshSftpPacketTypes.VERSION => new SshSftpVersionMessage(ReadVersion(ref reader), ReadExtensions(ref reader, packet)),
-				_ when version == LOWEST_VERSION => ReadVersion3(type, ref reader, packet),
-				_ => throw new NotImplementedException(),
+				_ => ReadIdentified(type, ref reader, packet, version),
 			};
 
 			return reader.Remaining == 0 || version == HIGHEST_VERSION
@@ -114,9 +114,32 @@ public static partial class SshSftpCodec
 		}
 	}
 
-	private static SshSftpException Bad(string message) => new(message) { Status = SshSftpStatusCode.BadMessage };
+	internal static SshSftpException Bad(string message) => new(message) { Status = SshSftpStatusCode.BadMessage };
 
-	private static SshSftpException Unsupported(string message) => new(message) { Status = SshSftpStatusCode.OperationUnsupported };
+	internal static SshSftpException Unsupported(string message) => new(message) { Status = SshSftpStatusCode.OperationUnsupported };
+
+	// The packet types each version has. SYMLINK ends with version 5, where LINK and the locks begin with version 6.
+	private static bool IsOfVersion(byte type, int version) => type switch
+	{
+		>= SshSftpPacketTypes.OPEN and <= SshSftpPacketTypes.READLINK => true,
+		SshSftpPacketTypes.SYMLINK => version < HIGHEST_VERSION,
+		>= SshSftpPacketTypes.LINK and <= SshSftpPacketTypes.UNBLOCK => version == HIGHEST_VERSION,
+		>= SshSftpPacketTypes.STATUS and <= SshSftpPacketTypes.ATTRS => true,
+		SshSftpPacketTypes.EXTENDED or SshSftpPacketTypes.EXTENDED_REPLY => true,
+		_ => false,
+	};
+
+	// The last status code each version defines.
+	private static SshSftpStatusCode LastStatus(int version) => version switch
+	{
+		3 => SshSftpStatusCode.OperationUnsupported,
+		4 => SshSftpStatusCode.NoMedia,
+		5 => SshSftpStatusCode.LockConflict,
+		_ => SshSftpStatusCode.NoMatchingByteRangeLock,
+	};
+
+	private static bool IsPathType(byte type) => type is SshSftpPacketTypes.LSTAT or SshSftpPacketTypes.STAT or SshSftpPacketTypes.OPENDIR
+		or SshSftpPacketTypes.REMOVE or SshSftpPacketTypes.RMDIR or SshSftpPacketTypes.REALPATH or SshSftpPacketTypes.READLINK;
 
 	private static void WriteOpening(ref SshDataWriter writer, byte type, int version, IReadOnlyList<SshSftpExtension> extensions)
 	{
@@ -148,7 +171,7 @@ public static partial class SshSftpCodec
 	}
 
 	// A string as a part of the packet, not a copy of it.
-	private static ReadOnlyMemory<byte> ReadBytes(ref SshDataReader reader, ReadOnlyMemory<byte> packet)
+	internal static ReadOnlyMemory<byte> ReadBytes(ref SshDataReader reader, ReadOnlyMemory<byte> packet)
 	{
 		int length = reader.ReadString().Length;
 

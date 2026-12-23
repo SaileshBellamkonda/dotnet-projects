@@ -72,7 +72,7 @@ internal static class SshSftpVersion3Attributes
 			Permissions = permissions,
 			AccessTime = accessTime,
 			ModifyTime = modifyTime,
-			ExtendedAttributes = (flags & EXTENDED) != 0 ? ReadExtended(ref reader, packet) : [],
+			ExtendedAttributes = (flags & EXTENDED) != 0 ? SshSftpExtendedAttributes.Read(ref reader, packet) : [],
 		};
 	}
 
@@ -143,13 +143,7 @@ internal static class SshSftpVersion3Attributes
 
 		if (attributes.ExtendedAttributes.Count > 0)
 		{
-			writer.WriteUInt32((uint)attributes.ExtendedAttributes.Count);
-
-			foreach (SshSftpExtendedAttribute extended in attributes.ExtendedAttributes)
-			{
-				SshSftpText.Write(ref writer, extended.Name);
-				writer.WriteString(extended.Value.Span);
-			}
+			SshSftpExtendedAttributes.Write(ref writer, attributes.ExtendedAttributes);
 		}
 	}
 
@@ -170,28 +164,6 @@ internal static class SshSftpVersion3Attributes
 		seconds = unchecked((uint)since);
 
 		return since is >= 0 and <= uint.MaxValue;
-	}
-
-	private static List<SshSftpExtendedAttribute> ReadExtended(ref SshDataReader reader, ReadOnlyMemory<byte> packet)
-	{
-		uint count = reader.ReadUInt32();
-
-		// Each pair has at least the two lengths.
-		if (count > reader.Remaining / (2 * sizeof(uint)))
-		{
-			throw Bad("A packet cannot hold as many attributes as it says.");
-		}
-
-		List<SshSftpExtendedAttribute> pairs = new((int)count);
-
-		for (uint i = 0; i < count; i++)
-		{
-			string name = reader.ReadText();
-			int length = reader.ReadString().Length;
-			pairs.Add(new SshSftpExtendedAttribute(name, packet.Slice(packet.Length - reader.Remaining - length, length)));
-		}
-
-		return pairs;
 	}
 
 	private static SshSftpFileType? TypeOf(uint mode) => (mode & TYPE_MASK) switch
