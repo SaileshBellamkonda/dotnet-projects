@@ -25,10 +25,12 @@ namespace GoldBull.Ssh.Client.Connection;
 /// <param name="pinned">
 /// Gets the keys of the connections this one takes the place of; none when it takes the place of no connection.
 /// </param>
+/// <param name="expected">The one key the server has to prove, or <see langword="null"/> for any trusted one.</param>
 internal sealed class SshHostKeyCheck(
 	ISshHostKeyVerifier verifier,
 	ISshUnknownHostKeyPolicy? unknownKeys,
-	Func<IReadOnlyList<SshPublicKey>>? pinned = null) : ISshHostKeyVerifier
+	Func<IReadOnlyList<SshPublicKey>>? pinned = null,
+	SshPublicKey? expected = null) : ISshHostKeyVerifier
 {
 	// The key the policy accepted, so that a later key exchange of this connection does not ask about it again.
 	private byte[]? _accepted;
@@ -48,6 +50,18 @@ internal sealed class SshHostKeyCheck(
 	public async ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default)
 	{
 		SshHostKeyVerification verification = await verifier.VerifyAsync(context, cancellationToken).ConfigureAwait(false);
+
+		// Whatever else is trusted, another key than the expected one is a changed key.
+		if (expected is not null && !expected.Blob.Span.SequenceEqual(context.HostKey.Blob.Span)
+			&& verification.Decision is SshHostKeyDecision.Trusted or SshHostKeyDecision.Unknown)
+		{
+			verification = new SshHostKeyVerification
+			{
+				Decision = SshHostKeyDecision.Changed,
+				KnownKey = expected,
+				Source = "the expected key of the identity",
+			};
+		}
 
 		// Only an unknown key is put to the policy: a changed, revoked or rejected one stays refused.
 		if (verification.Decision == SshHostKeyDecision.Unknown)

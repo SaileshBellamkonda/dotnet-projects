@@ -75,6 +75,15 @@ internal sealed partial class SshClient : ISshCarrierClient
 				};
 			}
 
+			if (server.ExpectedHostKey is { } expected && !expected.Blob.Span.SequenceEqual(match.Key!.Blob.Span))
+			{
+				throw new SshHostKeyException("The server presented another host key than the expected one.")
+				{
+					Decision = SshHostKeyDecision.Changed,
+					DisconnectReason = SshDisconnectReason.HostKeyNotVerifiable,
+				};
+			}
+
 			audit.UserName = server.UserName;
 			await audit.ExchangedAsync(transport, Fingerprint(match.Key), cancellationToken).ConfigureAwait(false);
 

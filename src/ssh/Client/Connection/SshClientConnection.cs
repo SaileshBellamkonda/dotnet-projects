@@ -18,10 +18,17 @@ internal sealed class SshClientConnection(
 	SshClientForwarding forwarding,
 	SshClientAudit audit,
 	SshHostKeyCheck? trust)
-	: ISshRemoteForwardingConnection
+	: ISshRemoteForwardingConnection, ISshServerKeySource, ISshDroppableConnection
 {
 	/// <summary>Gets the key the server was trusted with when the connection was made.</summary>
 	public SshPublicKey? HostKey => hostKey;
+
+	// The inner connection is one of the protocol library, which can be dropped.
+	public bool IsEnded => ((ISshDroppableConnection)inner).IsEnded;
+
+	public bool IsFlowControlled => ((ISshDroppableConnection)inner).IsFlowControlled;
+
+	public ValueTask DropAsync() => ((ISshDroppableConnection)inner).DropAsync();
 
 	/// <summary>Looks up again whether a host key this connection trusted is revoked or rejected by now.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>

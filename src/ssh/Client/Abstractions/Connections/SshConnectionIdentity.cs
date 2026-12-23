@@ -14,8 +14,8 @@ namespace GoldBull.Ssh.Client.Connections;
 /// <remarks>
 /// <para>
 /// Two identities are equal when the host names and user names are equal character by character, the ports are equal and
-/// the <see cref="Credentials"/>, <see cref="HostTrust"/> and <see cref="CarrierConnector"/> are the same instances. A
-/// connection is shared only between equal identities. Names that resolve to one address are not merged.
+/// the <see cref="Credentials"/>, <see cref="HostTrust"/>, <see cref="ExpectedHostKey"/> and
+/// <see cref="CarrierConnector"/> are the same instances. A connection is shared only between equal identities. Names that resolve to one address are not merged.
 /// </para>
 /// <para>
 /// Each named client has a pool of its own: equal identities share a connection within one client only.
@@ -48,6 +48,14 @@ public sealed record SshConnectionIdentity
 	/// <summary>Gets how the host key is judged.</summary>
 	/// <value><see langword="null"/> to use what is registered with the client.</value>
 	public SshHostTrust? HostTrust { get; init; }
+
+	/// <summary>Gets the one host key the server has to prove.</summary>
+	/// <value>
+	/// <see langword="null"/> by default. When set, the first key exchange must be signed with this key, on top of what
+	/// <see cref="HostTrust"/> or the registered verifier decide. Another key, and a key exchange that proves no host key,
+	/// fail the connect with <see cref="SshHostKeyException"/> before a credential is sent.
+	/// </value>
+	public SshPublicKey? ExpectedHostKey { get; init; }
 
 	/// <summary>Gets what opens the carrier to the server, such as the way through a jump host.</summary>
 	/// <value>

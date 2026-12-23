@@ -139,6 +139,18 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 
 			try
 			{
+				// A key exchange without a host key asks the verifier nothing, so the expectation is judged here.
+				if (identity.ExpectedHostKey is not null && hostKey.Key is null)
+				{
+					throw new SshHostKeyException($"The server {identity.HostName}:{identity.Port} proved no host key.")
+					{
+						HostName = identity.HostName,
+						Port = identity.Port,
+						Decision = SshHostKeyDecision.Rejected,
+						DisconnectReason = SshDisconnectReason.HostKeyNotVerifiable,
+					};
+				}
+
 				await audit.ExchangedAsync(transport, Fingerprint(hostKey.Key), cancellationToken).ConfigureAwait(false);
 			}
 			catch
@@ -363,7 +375,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 
 		bool mayAccept = !options.RefuseUnverifiedHostKeys && registry.Restriction is not { AllowsUnknownHostKeys: false };
 
-		return new SshHostKeyCheck(verifier, mayAccept ? unknownKeys : null, pinned);
+		return new SshHostKeyCheck(verifier, mayAccept ? unknownKeys : null, pinned, identity.ExpectedHostKey);
 	}
 
 	private static async ValueTask<ISshCarrier> OpenAsync(
