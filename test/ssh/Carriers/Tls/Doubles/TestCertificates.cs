@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
@@ -11,6 +12,9 @@ namespace GoldBull.Ssh.Carriers.Tls.Doubles;
 /// <summary>Certificates made for one test run.</summary>
 internal static class TestCertificates
 {
+	private const string SERVER_AUTHENTICATION = "1.3.6.1.5.5.7.3.1";
+	private const string CLIENT_AUTHENTICATION = "1.3.6.1.5.5.7.3.2";
+
 	public static X509Certificate2 Authority()
 	{
 		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -21,15 +25,33 @@ internal static class TestCertificates
 		return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-30), DateTimeOffset.UtcNow.AddDays(30));
 	}
 
-	/// <summary>Issues a server certificate, with its private key, for one host name.</summary>
-	public static X509Certificate2 Server(X509Certificate2 authority, string host = PeerSshServer.HOST, int firstDay = -1, int lastDay = 1)
+	/// <summary>Issues a server certificate, with its private key, for one host name or address.</summary>
+	public static X509Certificate2 Server(X509Certificate2 authority, string host = PeerSshServer.HOST, int firstDay = -1, int lastDay = 1) =>
+		Issue(authority, host, SERVER_AUTHENTICATION, firstDay, lastDay);
+
+	/// <summary>Issues a certificate, with its private key, for a client to present.</summary>
+	public static X509Certificate2 Client(X509Certificate2 authority) => Issue(authority, "client.example", CLIENT_AUTHENTICATION, -1, 1);
+
+	/// <summary>Issues a certificate that names the host but is for a client, not for a server.</summary>
+	public static X509Certificate2 ClientNaming(X509Certificate2 authority, string host) => Issue(authority, host, CLIENT_AUTHENTICATION, -1, 1);
+
+	private static X509Certificate2 Issue(X509Certificate2 authority, string host, string usage, int firstDay, int lastDay)
 	{
 		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 		CertificateRequest request = new($"CN={host}", key, HashAlgorithmName.SHA256);
 		SubjectAlternativeNameBuilder names = new();
-		names.AddDnsName(host);
+
+		if (IPAddress.TryParse(host, out IPAddress? address))
+		{
+			names.AddIpAddress(address);
+		}
+		else
+		{
+			names.AddDnsName(host);
+		}
+
 		request.CertificateExtensions.Add(names.Build());
-		request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], critical: false));
+		request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid(usage)], critical: false));
 
 		using X509Certificate2 issued = request.Create(
 			authority, DateTimeOffset.UtcNow.AddDays(firstDay), DateTimeOffset.UtcNow.AddDays(lastDay), RandomNumberGenerator.GetBytes(12));

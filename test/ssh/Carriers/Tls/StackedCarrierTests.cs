@@ -18,7 +18,6 @@ namespace GoldBull.Ssh.Carriers.Tls;
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The carrier on top owns the one under it.")]
-[Trait("Category", "Pending")]
 public sealed class StackedCarrierTests : IDisposable
 {
 	private const byte TLS_HANDSHAKE = 0x16;
