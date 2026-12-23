@@ -117,7 +117,6 @@ public sealed partial class Version3CodecTests
 
 	[Theory]
 	[InlineData("path")]
-	[InlineData("name")]
 	[InlineData("extension")]
 	[Trait("Case", "TC-SFTP3-026")]
 	public void NameThatIsNotUtf8_IsABadMessage(string where)
@@ -127,10 +126,29 @@ public sealed partial class Version3CodecTests
 		AssertBad(where switch
 		{
 			"path" => new PeerDataWriter().WriteByte(SshSftpPacketTypes.REMOVE).WriteUInt32(1).WriteString(bad).ToArray(),
-			"name" => new PeerDataWriter().WriteByte(SshSftpPacketTypes.NAME).WriteUInt32(1).WriteUInt32(1)
-				.WriteString(bad).WriteString("x").WriteUInt32(0).ToArray(),
 			_ => new PeerDataWriter().WriteByte(SshSftpPacketTypes.VERSION).WriteUInt32(3).WriteString(bad).WriteString("1").ToArray(),
 		});
+	}
+
+	// A server can hold such a name. The listing keeps it, marked, so that it does not pass for another one.
+	[Fact]
+	[Trait("Case", "TC-SFTP3-031")]
+	public void FileNameThatIsNotUtf8_IsFlaggedWithItsBytes_AndTheOtherNamesStay()
+	{
+		byte[] bad = [(byte)'a', 0xFF];
+		byte[] packet = new PeerDataWriter().WriteByte(SshSftpPacketTypes.NAME).WriteUInt32(1).WriteUInt32(2)
+			.WriteString(bad).WriteString("x").WriteUInt32(0)
+			.WriteString("b\uFFFD").WriteString("x").WriteUInt32(0).ToArray();
+
+		IReadOnlyList<SshSftpEntry> entries = Assert.IsType<SshSftpNameMessage>(SshSftpCodec.Decode(packet, VERSION)).Entries;
+
+		Assert.Equal("a\uFFFD", entries[0].Name);
+		Assert.Equal(bad, entries[0].Attributes.UntranslatedName?.ToArray());
+		Assert.Equal(SshSftpAttributeBits.TranslationError, entries[0].Attributes.AttributeBits);
+		Assert.Equal(SshSftpAttributeBits.TranslationError, entries[0].Attributes.ValidAttributeBits);
+		Assert.Equal("b\uFFFD", entries[1].Name);
+		Assert.Null(entries[1].Attributes.UntranslatedName);
+		Assert.Null(entries[1].Attributes.AttributeBits);
 	}
 
 	// The message of a status is only shown, so a peer with another encoding does not lose its result.

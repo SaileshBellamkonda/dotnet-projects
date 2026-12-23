@@ -4,6 +4,8 @@
 // ----------------------------------------------------------------------------------
 
 using System.Buffers;
+using System.Text;
+using System.Text.Unicode;
 
 namespace GoldBull.Ssh.Sftp.Protocol;
 
@@ -178,11 +180,25 @@ public static partial class SshSftpCodec
 
 		for (uint i = 0; i < count; i++)
 		{
-			string name = reader.ReadText();
+			ReadOnlyMemory<byte> name = ReadBytes(ref reader, packet);
 
 			// The long name is for a listing that is shown; it is not read for anything.
 			_ = reader.ReadString();
-			entries.Add(new SshSftpEntry(name, SshSftpVersion3Attributes.Read(ref reader, packet)));
+			SshSftpAttributes attributes = SshSftpVersion3Attributes.Read(ref reader, packet);
+
+			// A server can hold names that are not UTF-8. One of them must not take the others with it, nor pass for
+			// another name: it is read with replacement characters and flagged, with its bytes beside it.
+			if (!Utf8.IsValid(name.Span))
+			{
+				attributes = attributes with
+				{
+					UntranslatedName = name,
+					AttributeBits = SshSftpAttributeBits.TranslationError,
+					ValidAttributeBits = SshSftpAttributeBits.TranslationError,
+				};
+			}
+
+			entries.Add(new SshSftpEntry(Encoding.UTF8.GetString(name.Span), attributes));
 		}
 
 		return entries;

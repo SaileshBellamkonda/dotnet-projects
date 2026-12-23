@@ -74,12 +74,17 @@ public static partial class SshSftpCodec
 	}
 
 	/// <summary>Reads a packet. Data after the last field of a known packet is ignored from version 6.</summary>
+	/// <remarks>
+	/// A file name of a <c>NAME</c> reply that is not UTF-8 is read with replacement characters. Its entry then has
+	/// <see cref="SshSftpAttributeBits.TranslationError"/> set and its bytes in
+	/// <see cref="SshSftpAttributes.UntranslatedName"/>.
+	/// </remarks>
 	/// <param name="packet">The type and fields of the packet.</param>
 	/// <param name="version">The version in use, from 3 to 6.</param>
 	/// <returns>The message, whose memory can be that of <paramref name="packet"/>.</returns>
 	/// <exception cref="SshSftpException">
-	/// Thrown with <see cref="SshSftpStatusCode.BadMessage"/> when the packet is not well formed, a name is not UTF-8 or a
-	/// flag is not one of the version, and with <see cref="SshSftpStatusCode.OperationUnsupported"/> for an unknown packet
+	/// Thrown with <see cref="SshSftpStatusCode.BadMessage"/> when the packet is not well formed, a path or an extension
+	/// name is not UTF-8 or a flag is not one of the version, and with <see cref="SshSftpStatusCode.OperationUnsupported"/> for an unknown packet
 	/// type or attribute extension.
 	/// </exception>
 	public static SshSftpMessage Decode(ReadOnlyMemory<byte> packet, int version)

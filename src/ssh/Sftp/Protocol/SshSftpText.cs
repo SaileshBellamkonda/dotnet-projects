@@ -10,8 +10,8 @@ namespace GoldBull.Ssh.Sftp.Protocol;
 /// <summary>The text of SFTP packets.</summary>
 /// <remarks>
 /// <para>
-/// A name that is not UTF-8 is not changed into another one: reading it fails, as does writing text that holds half a
-/// character.
+/// A path that is not UTF-8 is not changed into another one: reading it fails, as does writing text that holds half a
+/// character. A file name in a reply is the exception, which is read and flagged.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-secsh-filexfer-02 sections 6 and 7.
