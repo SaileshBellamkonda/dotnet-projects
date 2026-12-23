@@ -42,6 +42,9 @@ but a tail of a quarter of its length, at most four characters, is masked. An ap
 form registers an `IRedactorProvider` of its own. A secret that a user types as the user name still leaves that tail in
 the server's debug log.
 
+The agent writes the comment of a key at `Debug` (events 17700 and 17701), which often names a user and a host. It is
+classified and redacted the same way; set `SshAgentOptions.Redactors` to change how.
+
 ## Protocol
 
 | Span | Tags |

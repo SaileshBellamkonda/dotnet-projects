@@ -188,6 +188,9 @@ public sealed partial class AgentServerTests
 		{
 			options.Confirmation = user;
 			options.Logger = log;
+
+			// The comment is redacted by default; here it is kept, to see the form in which it reaches the log.
+			options.Redactors = NullRedactorProvider.Instance;
 		});
 		await using AgentWire client = agent.OpenWire();
 		await AddConstrainedAsync(client, key.Add("\u001b[2J\nforged").WriteByte(CONFIRM));
@@ -200,6 +203,33 @@ public sealed partial class AgentServerTests
 			Assert.DoesNotContain('\u001b', shown);
 			Assert.DoesNotContain("\nforged", shown, StringComparison.Ordinal);
 		}
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AGENT-045")]
+	public async Task Comment_ThatNamesAPerson_IsRedactedInTheLog()
+	{
+		const string COMMENT = "alice.example@build.tests.invalid";
+		WireKey key = WireKey.Ecdsa();
+		byte[] data = [1, 2, 3];
+		ConfirmationDouble user = new();
+		RecordingLogger log = new();
+		await using AgentHarness agent = new(options =>
+		{
+			options.Confirmation = user;
+			options.Logger = log;
+		});
+		await using AgentWire client = agent.OpenWire();
+		await AddConstrainedAsync(client, key.Add(COMMENT).WriteByte(CONFIRM));
+
+		key.Verify(await client.RequestAsync(AgentNumbers.SIGN_REQUEST, Token, key.Sign(data)), data);
+
+		// The user who confirms has to know the key, and both records are written.
+		Assert.Contains(COMMENT, Assert.Single(user.Asked).Prompt, StringComparison.Ordinal);
+		Assert.Contains("added the key", log.Text, StringComparison.Ordinal);
+		Assert.Contains("asked about a signature", log.Text, StringComparison.Ordinal);
+		Assert.DoesNotContain("alice", log.Text, StringComparison.Ordinal);
+		Assert.DoesNotContain("@build", log.Text, StringComparison.Ordinal);
 	}
 
 	private static byte[] Length(int value)

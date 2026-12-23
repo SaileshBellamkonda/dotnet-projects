@@ -27,4 +27,10 @@ public sealed class SshAgentForwardingOptions
 	/// other request is answered with failure.
 	/// </value>
 	public bool PassAllRequests { get; set; }
+
+	/// <summary>Gets or sets how many agent channels are served at once.</summary>
+	/// <value>
+	/// 32 by default: for each forwarding session on a server, and for each connection on a client.
+	/// </value>
+	public int MaximumChannels { get; set; } = 32;
 }

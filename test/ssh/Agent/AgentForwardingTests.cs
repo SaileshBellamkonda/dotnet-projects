@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Agent;
 
 /// <summary>Agent forwarding as the client does it (RFC 9987 section 7).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed partial class AgentForwardingTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

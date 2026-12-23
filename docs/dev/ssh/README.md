@@ -25,7 +25,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Carriers.WebSocket` | SSH over WebSocket | `Ssh.Abstractions` |
 | `Ssh.Carriers.ProxyProtocol` | the PROXY protocol | `Ssh.Abstractions` |
 | `Ssh.Carriers.CallHome` | [SSH call home](call-home.md) | `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client.Abstractions` |
-| `Ssh.Agent` | the SSH agent protocol and agent forwarding | `Ssh.Protocol` |
+| `Ssh.Agent` | the SSH agent protocol and agent forwarding | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
 | `Ssh.Authentication.Gssapi` | GSS-API authentication and key exchange | `Ssh.Protocol`, `Ssh.Client.Abstractions`, `Ssh.Server.Abstractions` |
 | `Ssh.Certificates.X509` | X.509 certificate keys | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
 | `Ssh.PublicKeys` | the publickey subsystem | `Ssh.Protocol`, `Ssh.Server.Abstractions` |

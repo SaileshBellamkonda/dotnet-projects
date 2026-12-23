@@ -10,6 +10,8 @@ using System.Security.Principal;
 
 using GoldBull.Ssh.Agent.Doubles;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace GoldBull.Ssh.Agent;
 
 /// <summary>Agent forwarding as the server does it (RFC 9987 sections 7 and 10).</summary>
@@ -71,6 +73,40 @@ public sealed partial class AgentForwardingTests
 
 		Assert.False(accepted);
 		Assert.Equal(0, host.Unused.Calls);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AGENT-059")]
+	public async Task Program_IsGivenTheAddressOfItsSessionsForwardedAgent_AndAnotherSessionsNone()
+	{
+		await using AgentServerHost host = await AgentServerHost.StartAsync(Token);
+		await using AgentSshClient client = new(host.Connector, forwarding: false);
+		ISshConnection connection = await client.ConnectAsync(Token);
+
+		string address = await RunWithAgentAsync(host, connection, AgentPeerHost.STANDARD_REQUEST);
+		ISshChannel plain = await OpenSessionAsync(connection);
+		Assert.True(await plain.SendRequestAsync(SshSessionRequests.Command("run"), Token));
+
+		AgentServerHost.RunningProgram[] programs = [.. host.Commands.Started];
+		Assert.Equal(address, programs[0].Session.Environment["SSH_AUTH_SOCK"]);
+		Assert.DoesNotContain("SSH_AUTH_SOCK", programs[1].Session.Environment.Keys);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AGENT-059")]
+	public async Task EachNamedServerWithForwarding_HasTheSourceOfTheAddress()
+	{
+		ServiceCollection services = new();
+
+		foreach (string name in (string[])["first", "second"])
+		{
+			services.AddSshServer(name).ConfigureForwarding(static scope => scope.AddAgentForwarding(AgentHarness.OWNER));
+		}
+
+		await using ServiceProvider provider = services.BuildServiceProvider();
+
+		Assert.Single(provider.GetSshHandlers<ISshSessionEnvironmentSource>("first", SshBuilderRole.Server));
+		Assert.Single(provider.GetSshHandlers<ISshSessionEnvironmentSource>("second", SshBuilderRole.Server));
 	}
 
 	[Fact]

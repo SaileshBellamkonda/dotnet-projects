@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Agent;
 
 /// <summary>Listing and adding keys, on the wire (RFC 9987 sections 5.2 and 5.5).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed partial class AgentServerTests : IDisposable
 {
 	private const byte LIFETIME = 1;

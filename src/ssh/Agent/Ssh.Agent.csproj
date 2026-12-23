@@ -3,6 +3,8 @@
 	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<UseLogging>true</UseLogging>
+		<UseCompliance>true</UseCompliance>
 	</PropertyGroup>
 
 	<!-- The source generator of LibraryImport needs it for the call that asks for the effective user id. -->
@@ -12,5 +14,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Protocol\Ssh.Protocol.csproj" />
+		<ProjectReference Include="..\Server\Abstractions\Ssh.Server.Abstractions.csproj" />
 	</ItemGroup>
 </Project>

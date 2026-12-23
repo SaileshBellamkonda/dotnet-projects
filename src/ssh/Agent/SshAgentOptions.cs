@@ -37,7 +37,25 @@ public sealed class SshAgentOptions
 	/// <value>In bytes, without the length field; 256 KiB by default.</value>
 	public int MaximumMessageLength { get; set; } = 256 * 1024;
 
+	/// <summary>Gets or sets how many keys the agent holds at most.</summary>
+	/// <value>
+	/// 2048 by default. A key is also refused when the list of all keys would be longer than
+	/// <see cref="MaximumMessageLength"/>.
+	/// </value>
+	public int MaximumIdentities { get; set; } = 2048;
+
+	/// <summary>Gets or sets how many connections the agent serves at once.</summary>
+	/// <value>128 by default. A connection beyond it is closed.</value>
+	public int MaximumConnections { get; set; } = 128;
+
 	/// <summary>Gets or sets where the agent logs.</summary>
 	/// <value><see langword="null"/>, the default, to log nothing.</value>
 	public ILogger? Logger { get; set; }
+
+	/// <summary>Gets or sets what redacts the classified values of a log record.</summary>
+	/// <value>
+	/// <see langword="null"/>, the default, for <see cref="RedactorProvider.Default"/>. The comment of a key often names a
+	/// user and a host, so it is classified and a log shows only its tail.
+	/// </value>
+	public IRedactorProvider? Redactors { get; set; }
 }
