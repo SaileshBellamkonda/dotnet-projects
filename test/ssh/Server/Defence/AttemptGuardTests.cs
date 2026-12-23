@@ -115,6 +115,22 @@ public sealed class AttemptGuardTests
 		Assert.Equal(TimeSpan.Zero, (await guard.CheckAsync(Attempt("192.0.2.1", "alice"), Token)).Delay);
 	}
 
+	// Where names are not told apart by case, another spelling must not be another account to count.
+	[Fact]
+	[Trait("Case", "TC-DEFENCE-016")]
+	public async Task FailuresUnderAnotherCase_CountForTheSameAccount()
+	{
+		SshAttemptGuard guard = new(new SshServerDefenceOptions { AccountFailureThreshold = 3 }, _time);
+		string[] spellings = ["alice", "Alice", "ALICE", "aLiCe"];
+
+		for (int i = 0; i < spellings.Length; i++)
+		{
+			await guard.RecordAsync(Attempt($"198.51.100.{i}", spellings[i]), SshServerAuthenticationDecision.Rejected, Token);
+		}
+
+		Assert.Equal(TimeSpan.FromSeconds(2), (await guard.CheckAsync(Attempt("192.0.2.1", "alicE"), Token)).Delay);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-DEFENCE-017")]
 	public async Task State_StaysWithinItsBoundAndALockIsKept()

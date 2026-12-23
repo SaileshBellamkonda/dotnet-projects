@@ -16,7 +16,8 @@ namespace GoldBull.Ssh.Server.Defence;
 /// <para>
 /// It applies the lockout and account delay settings of <see cref="SshServerDefenceOptions"/> as
 /// <see cref="ISshAttemptGuard"/> describes them. A source is an IPv4 address or an IPv6 prefix; an attempt without an
-/// IP address counts for its account alone. Account names are kept as hashes, so that their length costs nothing.
+/// IP address counts for its account alone. Account names are compared without case and kept as hashes, so that their
+/// length costs nothing.
 /// </para>
 /// <para>
 /// When the bound is reached, what has waited longest since its latest failure is dropped, and a lock only when
@@ -119,13 +120,14 @@ public sealed class SshAttemptGuard : ISshAttemptGuard
 		{
 			Forget();
 
-			// The account first: when there is room for one entry only, the source has it.
+			// The account first, and never at the cost of the source of this attempt, or a full table would forget a
+			// source each time it tried a name it had not tried.
 			if (account is Key named)
 			{
-				_ = Fail(named, _accountFailures + 1L);
+				_ = Fail(named, _accountFailures + 1L, spared: source);
 			}
 
-			if (source is Key from && Fail(from, _failures) is { } node && node.Value.Failures.Count >= _failures)
+			if (source is Key from && Fail(from, _failures, spared: null) is { } node && node.Value.Failures.Count >= _failures)
 			{
 				node.Value.Failures.Clear();
 				node.Value.LockedAt = _time.GetTimestamp();
@@ -140,13 +142,14 @@ public sealed class SshAttemptGuard : ISshAttemptGuard
 	private static Key? AccountKey(string? userName) =>
 		string.IsNullOrEmpty(userName)
 			? null
-			: new Key(null, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(userName))));
+			// Without case, as some systems take their account names; two that differ in it alone share a delay.
+			: new Key(null, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(userName.ToUpperInvariant()))));
 
 	private Key? SourceKey(EndPoint? remoteEndPoint) =>
 		SshSourceAddress.Of(remoteEndPoint, _prefixLength) is IPAddress address ? new Key(address, null) : null;
 
 	// Counts a failure and keeps no more of them than the limit needs; null for a locked one or one there is no room for.
-	private LinkedListNode<Entry>? Fail(Key key, long kept)
+	private LinkedListNode<Entry>? Fail(Key key, long kept, Key? spared)
 	{
 		if (_entries.TryGetValue(key, out LinkedListNode<Entry>? node))
 		{
@@ -157,7 +160,7 @@ public sealed class SshAttemptGuard : ISshAttemptGuard
 
 			_counting.Remove(node);
 		}
-		else if (_entries.Count < _maximumEntries || MakeRoom(forSource: key.Source is not null))
+		else if (_entries.Count < _maximumEntries || MakeRoom(forSource: key.Source is not null, spared))
 		{
 			node = new LinkedListNode<Entry>(new Entry(key));
 			_entries.Add(key, node);
@@ -180,9 +183,16 @@ public sealed class SshAttemptGuard : ISshAttemptGuard
 		return node;
 	}
 
-	private bool MakeRoom(bool forSource)
+	private bool MakeRoom(bool forSource, Key? spared)
 	{
-		LinkedListNode<Entry>? oldest = _counting.First ?? (forSource ? _locked.First : null);
+		LinkedListNode<Entry>? oldest = _counting.First;
+
+		if (oldest is not null && oldest.Value.Key == spared)
+		{
+			oldest = oldest.Next;
+		}
+
+		oldest ??= forSource ? _locked.First : null;
 
 		if (oldest is null)
 		{
