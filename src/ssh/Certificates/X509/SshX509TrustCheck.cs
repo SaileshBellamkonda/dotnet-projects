@@ -27,7 +27,10 @@ internal sealed class SshX509TrustCheck
 		_revocation = options.RevocationChecker ?? new SshX509OcspRevocationChecker(
 			options.OcspClient ?? new SshX509HttpOcspClient(OwnClient()),
 			options.OcspTimeout,
-			options.TimeProvider);
+			options.TimeProvider)
+		{
+			AcceptsCertificatesWithoutResponder = options.AcceptsCertificatesWithoutResponder,
+		};
 	}
 
 	public SshX509Limits Limits { get; }

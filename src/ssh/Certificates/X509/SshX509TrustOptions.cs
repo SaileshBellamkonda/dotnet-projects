@@ -43,6 +43,16 @@ public abstract class SshX509TrustOptions
 	/// <value>The default is 10 seconds.</value>
 	public TimeSpan OcspTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
+	/// <summary>
+	/// Gets or sets whether the default revocation checker accepts a certificate that names no OCSP responder and has no
+	/// stapled response.
+	/// </summary>
+	/// <value>
+	/// <see langword="false"/> by default, so that such a certificate is refused. It goes for every certificate of a path
+	/// below the root. It has no effect when <see cref="RevocationChecker"/> is set.
+	/// </value>
+	public bool AcceptsCertificatesWithoutResponder { get; set; }
+
 	/// <summary>Gets or sets the clock of the default checks.</summary>
 	/// <value>The default is <see cref="TimeProvider.System"/>.</value>
 	public TimeProvider TimeProvider { get; set; } = TimeProvider.System;

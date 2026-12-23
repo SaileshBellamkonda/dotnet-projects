@@ -167,6 +167,26 @@ public sealed partial class X509Tests
 		Assert.Empty(responder.Asked);
 	}
 
+	// The same choice on the options, which keeps the client and the time limit that they set for the built-in checker.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-X509-034")]
+	public async Task OptionsAcceptACertificateThatNamesNoResponder(bool accepts)
+	{
+		TestIdentity alice = _intermediate.Issue("alice", ForHost);
+		BlobSigner signer = Stapled(alice);
+		SshX509HostKeyOptions host = HostOptions();
+		(host.RevocationChecker, host.OcspClient, host.AcceptsCertificatesWithoutResponder) = (null, new OcspResponder(), accepts);
+		SshX509UserKeyOptions user = UserOptions();
+		(user.RevocationChecker, user.OcspClient, user.AcceptsCertificatesWithoutResponder) = (null, new OcspResponder(), accepts);
+
+		HostKeyOutcome outcome = await CheckHostKeyAsync(signer, host);
+
+		Assert.Equal(accepts, outcome.ClientFailure is null);
+		Assert.Equal(accepts, await LogsInAsync(signer, user));
+	}
+
 	private static TOptions WithResponder<TOptions>(TOptions options, OcspResponder responder)
 		where TOptions : SshX509TrustOptions
 	{
