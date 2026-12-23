@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging;
 namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>The part of a client that runs on a carrier the server opened.</summary>
+/// <remarks>Specification: RFC 4251 section 4.1; RFC 4253 section 7; RFC 8071 section 3.1.</remarks>
 internal sealed partial class SshClient : ISshCarrierClient
 {
 	// Which server this is, is known only from its key. A method that needs the name before that finds no server.
