@@ -8,6 +8,7 @@ using System.Net.Sockets;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
+using System.Text;
 
 using GoldBull.Ssh.Broker.Doubles;
 using GoldBull.Ssh.Client.Authentication;
@@ -18,11 +19,10 @@ namespace GoldBull.Ssh.Broker;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "What is made goes into the list the test disposes.")]
-[Trait("Category", "Pending")]
-public sealed class BrokerTests : IAsyncLifetime
+public sealed partial class BrokerTests : IAsyncLifetime
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-	private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("broker-");
+	private readonly DirectoryInfo _folder = OwnFolder();
 	private readonly List<IAsyncDisposable> _owned = [];
 	private readonly Resolver _resolver = new();
 	private readonly SshSessionClient _sessions = new();
@@ -40,6 +40,19 @@ public sealed class BrokerTests : IAsyncLifetime
 	private SshBrokerOptions Sharing => new() { Enabled = true, Endpoint = _endpoint };
 
 	public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+	// Not under the temporary directory: the broker refuses a socket below a directory that others can write to.
+	private static DirectoryInfo OwnFolder()
+	{
+		string parent = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR") is { Length: > 0 } runtime
+			? runtime
+			: Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+		string folder = Path.Combine(parent, ".goldbull-broker-test-" + RandomNumberGenerator.GetHexString(8, lowercase: true));
+
+		return OperatingSystem.IsWindows()
+			? Directory.CreateDirectory(folder)
+			: Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+	}
 
 	public async ValueTask DisposeAsync()
 	{
@@ -125,7 +138,10 @@ public sealed class BrokerTests : IAsyncLifetime
 
 			foreach (PipeAccessRule rule in rules)
 			{
-				Assert.Equal(user.User, rule.IdentityReference);
+				if (rule.AccessControlType == AccessControlType.Allow)
+				{
+					Assert.Equal(user.User, rule.IdentityReference);
+				}
 			}
 		}
 	}
@@ -154,9 +170,10 @@ public sealed class BrokerTests : IAsyncLifetime
 	{
 		Assert.SkipWhen(OperatingSystem.IsWindows(), "The test makes the endpoint as a Unix domain socket.");
 		BrokerServer server = await StartServerAsync();
-		Directory.CreateDirectory(Path.GetDirectoryName(_endpoint)!);
+		MakeEndpointFolder();
 		using Socket theirs = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
 		theirs.Bind(new UnixDomainSocketEndPoint(_endpoint));
+		OwnerOnly(_endpoint);
 		theirs.Listen();
 		SshBrokerClient client = new(Sharing, server.Client, _resolver, new IdentityCheck { OwnEndpoint = false });
 
@@ -177,7 +194,7 @@ public sealed class BrokerTests : IAsyncLifetime
 	{
 		Assert.SkipWhen(OperatingSystem.IsWindows(), "A named pipe does not outlive its process.");
 		BrokerServer server = await StartServerAsync();
-		Directory.CreateDirectory(Path.GetDirectoryName(_endpoint)!);
+		MakeEndpointFolder();
 
 		using (Socket dead = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified))
 		{
@@ -198,7 +215,7 @@ public sealed class BrokerTests : IAsyncLifetime
 	{
 		Assert.SkipWhen(OperatingSystem.IsWindows(), "The test makes the name as a file.");
 		BrokerServer server = await StartServerAsync();
-		Directory.CreateDirectory(Path.GetDirectoryName(_endpoint)!);
+		MakeEndpointFolder();
 		await File.WriteAllTextAsync(_endpoint, "theirs", Token);
 		SshBroker broker = Own(new SshBroker(Sharing, server.Client, _resolver, new IdentityCheck { OwnEndpoint = false }));
 
@@ -352,14 +369,22 @@ public sealed class BrokerTests : IAsyncLifetime
 		await StartBrokerAsync(server, Sharing);
 		await using RawBrokerClient raw = await RawBrokerClient.OpenAsync(_endpoint, Token);
 		uint channel = await raw.ExecAsync(await raw.ConnectTargetAsync(), "line");
-		string line = new('x', RawBrokerClient.MAXIMUM_LENGTH - 15);
-		byte[] frame = RawBrokerClient.Frame(RawBrokerClient.DATA, new PeerDataWriter().WriteUInt32(channel).WriteUInt32(0).WriteString(line + "\n").ToArray());
 
+		// A request: data is held to the window of its channel, which is smaller than the largest message.
+		string value = new('x', RawBrokerClient.MAXIMUM_LENGTH - 18);
+		byte[] frame = RawBrokerClient.Frame(
+			RawBrokerClient.REQUEST,
+			new PeerDataWriter().WriteUInt32(channel).WriteString("env").WriteBoolean(true).WriteString(value).ToArray());
 		await raw.SendRawAsync(frame);
-		await raw.ReceiveAsync(RawBrokerClient.CLOSE);
+		PeerDataReader reply = (await raw.ReceiveAsync(RawBrokerClient.REPLY)).Reader;
 
+		// It was read and answered: too large for a server, so it failed, and the client goes on.
 		Assert.Equal(RawBrokerClient.MAXIMUM_LENGTH + 4, frame.Length);
-		Assert.Equal(line, Assert.Single((await server.ProgramAsync(0, Token)).Read));
+		Assert.Equal(channel, reply.ReadUInt32());
+		Assert.False(reply.ReadBoolean());
+		await raw.SendAsync(RawBrokerClient.DATA, new PeerDataWriter().WriteUInt32(channel).WriteUInt32(0).WriteString("after\n"));
+		await raw.ReceiveAsync(RawBrokerClient.CLOSE);
+		Assert.Equal("after", Assert.Single((await server.ProgramAsync(0, Token)).Read));
 	}
 
 	[Theory]
@@ -399,7 +424,7 @@ public sealed class BrokerTests : IAsyncLifetime
 		BrokerServer server = await StartServerAsync();
 		await StartBrokerAsync(server, Sharing);
 		await using RawBrokerClient stopped = await RawBrokerClient.OpenAsync(_endpoint, Token);
-		await stopped.ExecAsync(await stopped.ConnectTargetAsync(), "flood");
+		await stopped.ExecAsync(await stopped.ConnectTargetAsync(), "flood", window: 1u << 30);
 		long before = GC.GetTotalMemory(forceFullCollection: true);
 		ISshConnection other = await ConnectAsync(server, Sharing);
 		ISshChannel channel = await other.OpenChannelAsync("session", cancellationToken: Token);
@@ -412,6 +437,11 @@ public sealed class BrokerTests : IAsyncLifetime
 		Assert.Equal("done\n", await output.ReadToEndAsync(Token));
 		Assert.Equal(1, server.Connections);
 		Assert.InRange(GC.GetTotalMemory(forceFullCollection: true) - before, long.MinValue, 32 * 1024 * 1024);
+
+		// A write that makes no progress closes the client.
+		await Task.Delay(200, Token);
+		_time.Advance(TimeSpan.FromSeconds(30));
+		await stopped.UntilClosedAsync();
 	}
 
 	[Fact]
@@ -474,7 +504,29 @@ public sealed class BrokerTests : IAsyncLifetime
 		return owned;
 	}
 
-	private async Task<BrokerServer> StartServerAsync() => Own(await BrokerServer.StartAsync(Token));
+	private async Task<BrokerServer> StartServerAsync()
+	{
+		BrokerServer server = Own(await BrokerServer.StartAsync(Token));
+		_resolver.Trust = server.HostTrust;
+
+		return server;
+	}
+
+	private void MakeEndpointFolder()
+	{
+		if (!OperatingSystem.IsWindows())
+		{
+			Directory.CreateDirectory(Path.GetDirectoryName(_endpoint)!, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+		}
+	}
+
+	private static void OwnerOnly(string file)
+	{
+		if (!OperatingSystem.IsWindows())
+		{
+			File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+		}
+	}
 
 	private async Task<SshBroker> StartBrokerAsync(BrokerServer server, SshBrokerOptions options, ISshBrokerIdentityCheck? identityCheck = null, ISshAuditSink? audit = null)
 	{
@@ -509,14 +561,19 @@ public sealed class BrokerTests : IAsyncLifetime
 
 		public int Calls => Volatile.Read(ref _calls);
 
+		/// <summary>Gets or sets the trust in the server's host key that each identity carries.</summary>
+		public SshHostTrust? Trust { get; set; }
+
+		/// <summary>Gets or sets what changes an identity before it is returned.</summary>
+		public Func<SshBrokerTarget, SshConnectionIdentity, ValueTask<SshConnectionIdentity?>>? Change { get; set; }
+
 		public byte[] PrivateScalar => _key.ExportParameters(includePrivateParameters: true).D!;
 
 		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The resolver owns the key the signer uses.")]
 		public ValueTask<SshConnectionIdentity?> ResolveAsync(SshBrokerTarget target, CancellationToken cancellationToken = default)
 		{
 			Interlocked.Increment(ref _calls);
-
-			return ValueTask.FromResult<SshConnectionIdentity?>(new SshConnectionIdentity
+			SshConnectionIdentity identity = new()
 			{
 				HostName = target.HostName,
 				Port = target.Port,
@@ -525,7 +582,10 @@ public sealed class BrokerTests : IAsyncLifetime
 				{
 					Methods = [new SshPublicKeyAuthenticationMethod(new SshEcdsaPrivateKey(_key)), new SshPasswordAuthenticationMethod(this)],
 				},
-			});
+				HostTrust = Trust,
+			};
+
+			return Change is null ? ValueTask.FromResult<SshConnectionIdentity?>(identity) : Change(target, identity);
 		}
 
 		public ValueTask<char[]?> GetPasswordAsync(SshPasswordRequest request, CancellationToken cancellationToken = default) =>
@@ -543,7 +603,14 @@ public sealed class BrokerTests : IAsyncLifetime
 
 		public bool OwnEndpoint { get; init; } = true;
 
-		public ValueTask<bool> IsSameUserAsync(Stream connection, CancellationToken cancellationToken = default) => ValueTask.FromResult(SameUser);
+		public bool OwnBroker { get; init; } = true;
+
+		public bool Fails { get; init; }
+
+		public ValueTask<SshBrokerPeer> CheckClientAsync(Stream connection, CancellationToken cancellationToken = default) =>
+			Fails ? throw new IOException("The peer cannot be named.") : ValueTask.FromResult(new SshBrokerPeer { IsCurrentUser = SameUser, ProcessId = 4711 });
+
+		public ValueTask<bool> CheckBrokerAsync(Stream connection, CancellationToken cancellationToken = default) => ValueTask.FromResult(OwnBroker);
 
 		public ValueTask<bool> IsOwnEndpointAsync(string endpoint, CancellationToken cancellationToken = default) => ValueTask.FromResult(OwnEndpoint);
 	}
@@ -552,8 +619,16 @@ public sealed class BrokerTests : IAsyncLifetime
 	{
 		public ConcurrentQueue<SshAuditEvent> Events { get; } = new();
 
+		/// <summary>Gets the type of event the sink does not take.</summary>
+		public string? Refused { get; init; }
+
 		public ValueTask WriteAsync(SshAuditEvent auditEvent, SshAuditChainLink? chain = null, CancellationToken cancellationToken = default)
 		{
+			if (auditEvent.Type == Refused)
+			{
+				throw new IOException("The sink takes no event of the type.");
+			}
+
 			Events.Enqueue(auditEvent);
 
 			return ValueTask.CompletedTask;

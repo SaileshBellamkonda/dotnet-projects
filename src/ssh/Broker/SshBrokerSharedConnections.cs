@@ -1,0 +1,343 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Client.Authentication;
+using GoldBull.Ssh.Client.Connections;
+
+namespace GoldBull.Ssh.Broker;
+
+/// <summary>One connection that clients share. Its members change under the lock of the list that holds it.</summary>
+internal sealed class SshBrokerSharedConnection(SshBrokerTarget target)
+{
+	public SshBrokerTarget Target => target;
+
+	public uint Number { get; set; }
+
+	public ISshConnection? Connection { get; set; }
+
+	/// <summary>Gets the attempt, which gives 0 or the code of FAILED.</summary>
+	public Task<uint> Connecting { get; set; } = Task.FromResult(0u);
+
+	[SuppressMessage("Reliability", "CA2213:Disposable fields should be disposed", Justification = "It has no timer and no wait handle to release.")]
+	public CancellationTokenSource Cancel { get; } = new();
+
+	public ITimer? Idle { get; set; }
+
+	public int Waiters { get; set; }
+
+	public int Channels { get; set; }
+
+	public bool Ended { get; set; }
+
+	public HashSet<SshBrokerSession> Holders { get; } = [];
+}
+
+/// <summary>
+/// The connections the broker holds, one for each target: made once, kept while they have channels and then for the idle
+/// time.
+/// </summary>
+/// <remarks>Specification: none (GoldBull design).</remarks>
+internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idleTimeout, TimeProvider clock) : IAsyncDisposable
+{
+	private readonly Lock _gate = new();
+	private readonly Dictionary<SshBrokerTarget, SshBrokerSharedConnection> _byTarget = [];
+	private readonly Dictionary<uint, SshBrokerSharedConnection> _byNumber = [];
+	private readonly List<Task> _closing = [];
+	private uint _last;
+	private int _count;
+	private bool _disposed;
+
+	/// <summary>Gives the connection of a target, making it when there is none.</summary>
+	/// <returns>The connection and 0, or no connection and the code of FAILED.</returns>
+	public async ValueTask<(SshBrokerSharedConnection? Shared, uint Failure)> JoinAsync(
+		SshBrokerTarget target,
+		SshConnectionIdentity identity,
+		CancellationToken cancellationToken)
+	{
+		SshBrokerSharedConnection? shared;
+
+		lock (_gate)
+		{
+			if (_disposed)
+			{
+				return (null, SshBrokerProtocol.OTHER_FAILURE);
+			}
+
+			if (!_byTarget.TryGetValue(target, out shared))
+			{
+				if (_count >= SshBrokerProtocol.MAXIMUM_CONNECTIONS)
+				{
+					return (null, SshBrokerProtocol.TOO_MANY_CONNECTIONS);
+				}
+
+				shared = new SshBrokerSharedConnection(target);
+				_byTarget[target] = shared;
+				_count++;
+				SshBrokerSharedConnection made = shared;
+				shared.Connecting = Task.Run(() => ConnectAsync(made, identity));
+			}
+
+			shared.Waiters++;
+		}
+
+		try
+		{
+			uint failure = await shared.Connecting.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+			return failure == 0 ? (shared, 0) : (null, failure);
+		}
+		finally
+		{
+			lock (_gate)
+			{
+				// Nobody waits for the attempt any more. The next request for the target makes one of its own.
+				if (--shared.Waiters == 0 && shared.Connection is null && !shared.Ended)
+				{
+					Forget(shared);
+					_ = shared.Cancel.CancelAsync();
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// Runs <paramref name="action"/> while the connection lasts, so that what it queues comes before the end of the
+	/// connection is told.
+	/// </summary>
+	public bool WhileOpen(SshBrokerSharedConnection shared, Action action)
+	{
+		lock (_gate)
+		{
+			if (shared.Ended)
+			{
+				return false;
+			}
+
+			action();
+
+			return true;
+		}
+	}
+
+	/// <summary>Counts one channel more for a connection, or says why it cannot have one.</summary>
+	public SshBrokerSharedConnection? Reserve(uint number, out uint failure)
+	{
+		lock (_gate)
+		{
+			if (!_byNumber.TryGetValue(number, out SshBrokerSharedConnection? shared))
+			{
+				failure = (uint)SshChannelOpenFailureReason.ConnectFailed;
+
+				return null;
+			}
+
+			if (shared.Channels >= SshBrokerProtocol.MAXIMUM_CONNECTION_CHANNELS)
+			{
+				failure = (uint)SshChannelOpenFailureReason.ResourceShortage;
+
+				return null;
+			}
+
+			shared.Channels++;
+			shared.Idle?.Dispose();
+			shared.Idle = null;
+			failure = 0;
+
+			return shared;
+		}
+	}
+
+	public void Release(SshBrokerSharedConnection shared)
+	{
+		lock (_gate)
+		{
+			if (--shared.Channels == 0 && !shared.Ended)
+			{
+				StartIdle(shared);
+			}
+		}
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		SshBrokerSharedConnection[] all;
+
+		lock (_gate)
+		{
+			_disposed = true;
+			all = [.. _byTarget.Values];
+		}
+
+		foreach (SshBrokerSharedConnection shared in all)
+		{
+			await shared.Cancel.CancelAsync().ConfigureAwait(false);
+			await shared.Connecting.ConfigureAwait(false);
+			End(shared, SshDisconnectReason.ByApplication);
+		}
+
+		Task[] closing;
+
+		lock (_gate)
+		{
+			closing = [.. _closing];
+		}
+
+		await Task.WhenAll(closing).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever the attempt fails with, the clients are told a code.")]
+	private async Task<uint> ConnectAsync(SshBrokerSharedConnection shared, SshConnectionIdentity identity)
+	{
+		ISshConnection connection;
+
+		try
+		{
+			connection = await client.ConnectAsync(identity, shared.Cancel.Token).ConfigureAwait(false);
+		}
+		catch (Exception failure)
+		{
+			lock (_gate)
+			{
+				Forget(shared);
+			}
+
+			return failure switch
+			{
+				SshHostKeyException => SshBrokerProtocol.HOST_KEY_REFUSED,
+				SshAuthenticationException => SshBrokerProtocol.AUTHENTICATION_FAILED,
+				SshCarrierException or SshDisconnectedException => SshBrokerProtocol.NOT_REACHED,
+				_ => SshBrokerProtocol.OTHER_FAILURE,
+			};
+		}
+
+		bool given;
+
+		lock (_gate)
+		{
+			given = !shared.Ended;
+		}
+
+		if (!given)
+		{
+			await connection.DisposeAsync().ConfigureAwait(false);
+
+			return SshBrokerProtocol.NOT_REACHED;
+		}
+
+		lock (_gate)
+		{
+			shared.Connection = connection;
+			shared.Number = ++_last;
+			_byNumber[shared.Number] = shared;
+
+			// The time runs for a connection on which no channel is ever opened, too.
+			StartIdle(shared);
+		}
+
+		_ = WatchAsync(shared, connection);
+
+		return 0;
+	}
+
+	// The caller holds the lock, so the timer is kept before it can be answered.
+	private void StartIdle(SshBrokerSharedConnection shared)
+	{
+		ITimer? timer = null;
+		timer = clock.CreateTimer(
+			_ =>
+			{
+				lock (_gate)
+				{
+					// One that was stopped meanwhile says nothing.
+					if (shared.Channels == 0 && shared.Idle == timer)
+					{
+						End(shared, SshDisconnectReason.ByApplication);
+					}
+				}
+			},
+			state: null,
+			idleTimeout,
+			Timeout.InfiniteTimeSpan);
+		shared.Idle = timer;
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The reason is for the clients; without one they are told none.")]
+	[SuppressMessage("Roslynator", "RCS1075:Avoid empty catch clause that catches System.Exception", Justification = "There is nothing left to do with the failure.")]
+	private async Task WatchAsync(SshBrokerSharedConnection shared, ISshConnection connection)
+	{
+		await connection.Closed.ConfigureAwait(false);
+		SshDisconnectReason reason = default;
+
+		try
+		{
+			// Why a connection ended is said by what is asked of it afterwards.
+			await connection.RequestKeyExchangeAsync().ConfigureAwait(false);
+		}
+		catch (SshDisconnectedException ended)
+		{
+			reason = ended.Disconnect?.Reason ?? default;
+		}
+		catch (Exception)
+		{
+			// It ended without a reason to give.
+		}
+
+		End(shared, reason);
+	}
+
+	// The caller holds the lock.
+	private void Forget(SshBrokerSharedConnection shared)
+	{
+		if (shared.Ended)
+		{
+			return;
+		}
+
+		shared.Ended = true;
+		shared.Idle?.Dispose();
+		shared.Idle = null;
+		_count--;
+		_byTarget.Remove(shared.Target);
+		_byNumber.Remove(shared.Number);
+	}
+
+	private void End(SshBrokerSharedConnection shared, SshDisconnectReason reason)
+	{
+		lock (_gate)
+		{
+			if (shared.Ended)
+			{
+				return;
+			}
+
+			Forget(shared);
+
+			foreach (SshBrokerSession holder in shared.Holders)
+			{
+				holder.Ended(shared, reason);
+			}
+
+			shared.Holders.Clear();
+
+			if (shared.Connection is ISshConnection connection)
+			{
+				_closing.RemoveAll(static task => task.IsCompleted);
+				_closing.Add(Task.Run(() => connection.DisposeAsync().AsTask()));
+			}
+		}
+	}
+
+	/// <summary>Stops telling a session that is gone.</summary>
+	public void Leave(SshBrokerSession session)
+	{
+		lock (_gate)
+		{
+			foreach (SshBrokerSharedConnection shared in _byNumber.Values)
+			{
+				shared.Holders.Remove(session);
+			}
+		}
+	}
+}

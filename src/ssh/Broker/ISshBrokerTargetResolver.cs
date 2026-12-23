@@ -15,6 +15,17 @@ namespace GoldBull.Ssh.Broker;
 /// It runs in the process that makes the connection, so the credentials never leave it.
 /// </para>
 /// <para>
+/// A client chooses every member of the target, and any process of the user can be a client. An implementation therefore
+/// MUST bind each credential profile, the default one included, to the hosts, ports, users and host key policies it may
+/// be used with, and return no identity for any other combination. Otherwise a process could name a server of its own
+/// and be sent a password. Each host key policy it returns trusts only keys already known for that host.
+/// </para>
+/// <para>
+/// The broker asks no question, so the identity works without one. The broker also refuses an identity that has no
+/// <see cref="SshConnectionIdentity.Credentials"/> or no <see cref="SshConnectionIdentity.HostTrust"/> of its own, or
+/// whose host trust has an <see cref="Client.Authentication.SshHostTrust.UnknownKeys"/> policy.
+/// </para>
+/// <para>
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>

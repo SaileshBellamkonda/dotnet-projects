@@ -23,7 +23,7 @@ namespace GoldBull.Ssh.Broker.Doubles;
 
 /// <summary>A server in memory that counts what the broker does, and the client library that reaches it.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
-internal sealed class BrokerServer : ISshServerListener, ISshServerListenerFactory, ISshCarrierConnector, ISshPasswordVerifier, ISshAuthorizationPolicy, ISshCommandHandler, ISshKnownHostStore, IAsyncDisposable
+internal sealed class BrokerServer : ISshServerListener, ISshServerListenerFactory, ISshCarrierConnector, ISshPasswordVerifier, ISshAuthorizationPolicy, ISshCommandHandler, ISshKnownHostStore, ISshHostKeyVerifier, ISshChannelRequestHandler, ISshChannelHandler, IAsyncDisposable
 {
 	public const string OWNER = "tests";
 	public const string PASSWORD = "canary-password-4711";
@@ -33,6 +33,8 @@ internal sealed class BrokerServer : ISshServerListener, ISshServerListenerFacto
 	private readonly ServiceProvider _server;
 	private readonly ServiceProvider _client;
 	private int _authentications;
+	private int _probes;
+	private int _disposed;
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]
 	private BrokerServer()
@@ -46,6 +48,10 @@ internal sealed class BrokerServer : ISshServerListener, ISshServerListenerFacto
 		server.AddAuthorizationPolicy(OWNER, "test", this);
 		server.AddHostKey(OWNER, "test", _hostKey);
 		server.UseCommandHandler(OWNER, this);
+
+		// The broker's connections all come from one address, and one test opens more in a second than the default takes.
+		server.UpdateDefenceOptions(OWNER, defence => defence.MaximumNewConnectionsPerSecondPerSource = 100);
+		server.ConfigureChannels(channels => channels.AddChannelRequestHandler(OWNER, this).AddChannelHandler(OWNER, this));
 		_server = services.BuildServiceProvider();
 
 		ServiceCollection clients = new();
@@ -65,6 +71,12 @@ internal sealed class BrokerServer : ISshServerListener, ISshServerListenerFacto
 
 	/// <summary>Gets the number of authentications so far.</summary>
 	public int Authentications => Volatile.Read(ref _authentications);
+
+	/// <summary>Gets the trust in this server's host key, for an identity of its own.</summary>
+	public SshHostTrust HostTrust => new() { Verifier = this };
+
+	/// <summary>Gets the number of <c>probe@goldbull.test</c> requests that reached the server.</summary>
+	public int Probes => Volatile.Read(ref _probes);
 
 	/// <summary>Gets the programs started, in their order.</summary>
 	public ConcurrentQueue<ServerProgram> Programs { get; } = new();
@@ -117,6 +129,48 @@ internal sealed class BrokerServer : ISshServerListener, ISshServerListenerFacto
 		return ValueTask.FromResult<ISshCarrier>(client);
 	}
 
+	// A channel request the server knows, so that a test sees whether a request reached it.
+	string ISshChannelRequestHandler.ChannelType => SshChannelTypes.SESSION;
+
+	string ISshChannelRequestHandler.RequestName => "probe@goldbull.test";
+
+	ValueTask<bool> ISshChannelRequestHandler.HandleAsync(ISshChannel channel, SshRequest request, CancellationToken cancellationToken)
+	{
+		Interlocked.Increment(ref _probes);
+
+		return ValueTask.FromResult(true);
+	}
+
+	// A connection the server opens for a client, which only says where it was asked to go.
+	string ISshChannelHandler.ChannelType => "direct-tcpip";
+
+	async ValueTask ISshChannelHandler.HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken)
+	{
+		SshDataReader fields = new(request.Data.Span);
+		string said = fields.ReadText() + ":" + fields.ReadUInt32();
+		await using ISshChannel channel = await request.AcceptAsync(cancellationToken: cancellationToken);
+		await channel.Stream.WriteAsync(Encoding.UTF8.GetBytes(said), cancellationToken);
+		await channel.CompleteWritesAsync(cancellationToken);
+		await channel.Closed;
+	}
+
+	/// <summary>Ends every connection, as a server that shuts down does.</summary>
+	public async Task DisconnectAllAsync(CancellationToken cancellationToken)
+	{
+		ISshServerConnections connections = _server.GetRequiredService<ISshServerConnections>();
+
+		foreach (SshServerConnectionInfo connection in connections.List())
+		{
+			await connections.DisconnectAsync(connection.ConnectionId, cancellationToken: cancellationToken);
+		}
+	}
+
+	public ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default) =>
+		ValueTask.FromResult(new SshHostKeyVerification
+		{
+			Decision = context.HostKey.Blob.Span.SequenceEqual(_hostKey.PublicKey.Blob.Span) ? SshHostKeyDecision.Trusted : SshHostKeyDecision.Rejected,
+		});
+
 	public ValueTask<SshPasswordVerification> VerifyAsync(SshPasswordAttempt attempt, CancellationToken cancellationToken = default)
 	{
 		Interlocked.Increment(ref _authentications);
@@ -134,12 +188,18 @@ internal sealed class BrokerServer : ISshServerListener, ISshServerListenerFacto
 		ValueTask.FromResult(SshAuthorizationDecision.Allow);
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes the program it is given.")]
-	public ValueTask<ISshSessionProgram> StartAsync(ISshServerSession session, string command, CancellationToken cancellationToken = default)
+	public async ValueTask<ISshSessionProgram> StartAsync(ISshServerSession session, string command, CancellationToken cancellationToken = default)
 	{
+		// A command the server never answers.
+		if (command == "hang")
+		{
+			await Task.Delay(Timeout.Infinite, cancellationToken);
+		}
+
 		ServerProgram program = new(session, command);
 		Programs.Enqueue(program);
 
-		return ValueTask.FromResult<ISshSessionProgram>(program);
+		return program;
 	}
 
 	public ValueTask<IReadOnlyList<SshKnownHost>> FindAsync(string hostName, int port, CancellationToken cancellationToken = default) =>
@@ -154,6 +214,12 @@ internal sealed class BrokerServer : ISshServerListener, ISshServerListenerFacto
 
 	public async ValueTask DisposeAsync()
 	{
+		// This object is also the server's listener, so stopping the server disposes it again.
+		if (Interlocked.Exchange(ref _disposed, 1) != 0)
+		{
+			return;
+		}
+
 		try
 		{
 			foreach (IHostedService service in _server.GetServices<IHostedService>())

@@ -9,8 +9,10 @@ namespace GoldBull.Ssh.Broker.Doubles;
 
 /// <summary>
 /// A command of the server: <c>echo text</c> writes the text, <c>line</c> writes back one line of its input,
-/// <c>wait</c> runs until it is disposed, <c>flood</c> writes 64 MiB, <c>sink</c> reads its input to the end and
-/// <c>open</c> tries to open a channel to the client. All but <c>wait</c> end with status 0.
+/// <c>wait</c> runs until it is disposed, <c>flood</c> writes 64 MiB, <c>sink</c> reads its input to the end,
+/// <c>bytes count</c> writes that many bytes, <c>error text</c> writes the text to standard error, <c>signal</c> ends
+/// by the signal TERM, <c>mixed</c> writes 200 KiB to standard error and then 400 KiB, and <c>open</c> tries to open a channel to the client. All but <c>wait</c> and <c>signal</c> end
+/// with status 0.
 /// </summary>
 internal sealed class ServerProgram : ISshSessionProgram
 {
@@ -78,6 +80,32 @@ internal sealed class ServerProgram : ISshSessionProgram
 		{
 			await stream.CopyToAsync(Stream.Null).ConfigureAwait(false);
 			await stream.WriteAsync("done\n"u8.ToArray()).ConfigureAwait(false);
+		}
+		else if (Command.StartsWith("bytes ", StringComparison.Ordinal))
+		{
+			int left = int.Parse(Command["bytes ".Length..], System.Globalization.CultureInfo.InvariantCulture);
+			byte[] block = new byte[64 * 1024];
+			block.AsSpan().Fill((byte)'b');
+
+			while (left > 0)
+			{
+				await stream.WriteAsync(block.AsMemory(0, Math.Min(left, block.Length))).ConfigureAwait(false);
+				left -= block.Length;
+			}
+		}
+		else if (Command.StartsWith("error ", StringComparison.Ordinal))
+		{
+			Stream errors = _session.Channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR);
+			await errors.WriteAsync(Encoding.UTF8.GetBytes(Command["error ".Length..])).ConfigureAwait(false);
+		}
+		else if (Command == "mixed")
+		{
+			await _session.Channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR).WriteAsync(new byte[200 * 1024]).ConfigureAwait(false);
+			await stream.WriteAsync(new byte[400 * 1024]).ConfigureAwait(false);
+		}
+		else if (Command == "signal")
+		{
+			return new SshSessionExit { SignalName = "TERM" };
 		}
 		else if (Command == "open")
 		{

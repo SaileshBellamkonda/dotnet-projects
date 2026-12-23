@@ -23,6 +23,7 @@ internal sealed class RawBrokerClient : IAsyncDisposable
 	public const int MAXIMUM_LENGTH = 262144;
 	public const byte CONNECT = 1;
 	public const byte CONNECTED = 2;
+	public const byte FAILED = 3;
 	public const byte OPEN = 4;
 	public const byte OPENED = 5;
 	public const byte DATA = 6;
@@ -31,6 +32,8 @@ internal sealed class RawBrokerClient : IAsyncDisposable
 	public const byte REPLY = 9;
 	public const byte EOF = 10;
 	public const byte CLOSE = 11;
+	public const byte DISCONNECTED = 12;
+	public const uint WINDOW_GRANT = 1024 * 1024;
 
 	private readonly Stream _stream;
 	private readonly CancellationToken _token;
@@ -103,19 +106,43 @@ internal sealed class RawBrokerClient : IAsyncDisposable
 		return message;
 	}
 
-	/// <summary>Connects to the server's default target and gives the broker's number of the connection.</summary>
-	public async Task<uint> ConnectTargetAsync()
-	{
-		await SendAsync(CONNECT, new PeerDataWriter().WriteString("server.example").WriteUInt32(22).WriteString("alice").WriteString(string.Empty).WriteString(string.Empty));
+	/// <summary>The fields of a CONNECT with the given request number.</summary>
+	public static PeerDataWriter Target(uint request = 1, string host = "server.example", uint port = 22, string user = "alice", string profile = "") =>
+		new PeerDataWriter().WriteUInt32(request).WriteString(host).WriteUInt32(port).WriteString(user).WriteString(profile).WriteString(string.Empty);
 
-		return (await ReceiveAsync(CONNECTED)).Reader.ReadUInt32();
+	/// <summary>Connects to the server's default target and gives the broker's number of the connection.</summary>
+	public async Task<uint> ConnectTargetAsync(string host = "server.example")
+	{
+		await SendAsync(CONNECT, Target(host: host));
+		PeerDataReader reply = (await ReceiveAsync(CONNECTED)).Reader;
+		Assert.Equal(1u, reply.ReadUInt32());
+
+		return reply.ReadUInt32();
+	}
+
+	/// <summary>Sends an OPEN for a session and gives the message that answers it.</summary>
+	public async Task<BrokerMessage> OpenSessionAsync(uint connection, uint request = 2)
+	{
+		await SendAsync(OPEN, new PeerDataWriter().WriteUInt32(request).WriteUInt32(connection).WriteString("session").WriteString(string.Empty));
+		BrokerMessage answer = await ReceiveAsync();
+
+		while (answer.Type is not (OPENED or FAILED))
+		{
+			answer = await ReceiveAsync();
+		}
+
+		return answer;
 	}
 
 	/// <summary>Opens a session channel, runs <paramref name="command"/> and gives the channel's number.</summary>
-	public async Task<uint> ExecAsync(uint connection, string command)
+	public async Task<uint> ExecAsync(uint connection, string command, uint window = WINDOW_GRANT)
 	{
-		await SendAsync(OPEN, new PeerDataWriter().WriteUInt32(connection).WriteString("session").WriteString(string.Empty));
-		uint channel = (await ReceiveAsync(OPENED)).Reader.ReadUInt32();
+		BrokerMessage answer = await OpenSessionAsync(connection);
+		Assert.Equal(OPENED, answer.Type);
+		PeerDataReader opened = answer.Reader;
+		Assert.Equal(2u, opened.ReadUInt32());
+		uint channel = opened.ReadUInt32();
+		await SendAsync(WINDOW, new PeerDataWriter().WriteUInt32(channel).WriteUInt32(window));
 		await SendAsync(REQUEST, new PeerDataWriter().WriteUInt32(channel).WriteString("exec").WriteBoolean(true).WriteString(new PeerDataWriter().WriteString(command).ToArray()));
 		PeerDataReader reply = (await ReceiveAsync(REPLY)).Reader;
 		Assert.Equal(channel, reply.ReadUInt32());

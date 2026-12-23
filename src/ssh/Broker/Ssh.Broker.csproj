@@ -5,8 +5,18 @@
 		<IsPackable>false</IsPackable>
 	</PropertyGroup>
 
+	<!-- The source generator of LibraryImport needs it for the calls that lock the endpoint and read its owner. -->
+	<PropertyGroup>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Broker.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\Protocol\Ssh.Protocol.csproj" />
 		<ProjectReference Include="..\Client\Abstractions\Ssh.Client.Abstractions.csproj" />
+		<ProjectReference Include="..\Client\Ssh.Client.csproj" />
 	</ItemGroup>
 </Project>
