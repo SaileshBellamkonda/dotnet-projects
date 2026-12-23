@@ -42,7 +42,7 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 
 		if (string.IsNullOrEmpty(target.Address)
 			|| !SshKeyRestrictions.PermitsForwardTo(server.User.KeyOptions, target.Address)
-			|| server.Settings.ForwardingPolicies.Count == 0)
+			|| !server.Settings.MayAllowForwarding)
 		{
 			throw Prohibited();
 		}
@@ -157,7 +157,7 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 					return false;
 				}
 
-				granted |= decision == SshForwardingDecision.Allow;
+				granted |= decision == SshForwardingDecision.Allow && policy is not ISshForwardingRestriction;
 			}
 			catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 			{

@@ -15,6 +15,9 @@ namespace GoldBull.Ssh.Forwarding;
 /// and safe to call from several threads at once.
 /// </para>
 /// <para>
+/// Nothing is allowed unless a policy allows it. One that never does implements <see cref="ISshForwardingRestriction"/>.
+/// </para>
+/// <para>
 /// Specification: RFC 4254 section 7.
 /// </para>
 /// </remarks>

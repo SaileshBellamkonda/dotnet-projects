@@ -82,6 +82,9 @@ internal sealed class SshServerSettings
 
 	public required IReadOnlyList<ISshForwardingPolicy> ForwardingPolicies { get; init; }
 
+	/// <summary>Gets whether any policy could allow a forwarding.</summary>
+	public bool MayAllowForwarding => ForwardingPolicies.Any(static policy => policy is not ISshForwardingRestriction);
+
 	/// <summary>Gets the forwarding protocols the server can listen for, each with what makes its listeners.</summary>
 	public required IReadOnlyList<(ISshForwardingProtocol Protocol, ISshForwardingListenerFactory Factory)> ForwardingListeners { get; init; }
 

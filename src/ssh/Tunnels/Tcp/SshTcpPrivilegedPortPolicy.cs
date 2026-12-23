@@ -9,10 +9,10 @@ namespace GoldBull.Ssh.Tunnels.Tcp;
 
 /// <summary>
 /// Refuses a server to listen on a port below 1024 for a user that is not listed in
-/// <see cref="SshTcpForwardingOptions.PrivilegedPortUsers"/>. It grants nothing.
+/// <see cref="SshTcpForwardingOptions.PrivilegedPortUsers"/>.
 /// </summary>
 /// <remarks>Specification: RFC 4254 section 7.1.</remarks>
-internal sealed class SshTcpPrivilegedPortPolicy(IOptionsMonitor<SshTcpForwardingOptions> options, string optionsName) : ISshForwardingPolicy
+internal sealed class SshTcpPrivilegedPortPolicy(IOptionsMonitor<SshTcpForwardingOptions> options, string optionsName) : ISshForwardingRestriction
 {
 	internal const string NAME = "tcpip-privileged-ports";
 
