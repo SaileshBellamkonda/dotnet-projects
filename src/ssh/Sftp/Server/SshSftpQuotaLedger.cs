@@ -10,9 +10,11 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The first time a user is asked about, what is below the home folder of the session is counted. From then on only what
-/// goes through the server is counted. The count of a user with a session is kept; of those without one, the last 1024
-/// are, and an older one is counted anew when the user comes back.
+/// The first time a user is asked about, what is below the home folder of the user's file system is counted, whoever put
+/// it there: where users share a folder, each of them is counted all of it. Files, links and folders are entries and
+/// count alike. From then on only what goes through the server is counted. What a folder that the server may not list
+/// holds is not counted. The count of a user with a session is kept; of those without one, the last 1024 are, and an
+/// older one is counted anew when the user comes back.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -187,7 +189,7 @@ public sealed class SshSftpQuotaLedger : ISshSftpQuotaLedger
 			}
 		}
 
-		// Links are counted as files and not followed; a folder that may not be listed is left out.
+		// Links are counted and not followed. A folder counts from the listing it is in, whether it can be listed or not.
 		private static async ValueTask<SshSftpUsage> BelowAsync(ISshSftpFileSystem files, CancellationToken cancellationToken)
 		{
 			long bytes = 0;
@@ -210,9 +212,8 @@ public sealed class SshSftpQuotaLedger : ISshSftpQuotaLedger
 							}
 
 							string path = $"{folder.TrimEnd('/')}/{entry.Name}";
-							SshSftpAttributes found = entry.Attributes.Type is null or SshSftpFileType.Unknown
-								? await files.GetAttributesAsync(path, cancellationToken).ConfigureAwait(false)
-								: entry.Attributes;
+							SshSftpAttributes found = await DescribedAsync(files, path, entry.Attributes, cancellationToken).ConfigureAwait(false);
+							count = Added(count, 1);
 
 							if (found.Type == SshSftpFileType.Directory)
 							{
@@ -220,7 +221,6 @@ public sealed class SshSftpQuotaLedger : ISshSftpQuotaLedger
 							}
 							else
 							{
-								count = Added(count, 1);
 								bytes = Added(bytes, SshSftpQuotaFileSystem.BytesOf(found));
 							}
 						}
@@ -233,6 +233,28 @@ public sealed class SshSftpQuotaLedger : ISshSftpQuotaLedger
 			}
 
 			return new SshSftpUsage(bytes, count);
+		}
+
+		// What a listing does not say is asked for. An entry that may not be read counts without bytes.
+		private static async ValueTask<SshSftpAttributes> DescribedAsync(
+			ISshSftpFileSystem files,
+			string path,
+			SshSftpAttributes listed,
+			CancellationToken cancellationToken)
+		{
+			if (listed.Type is not (null or SshSftpFileType.Unknown))
+			{
+				return listed;
+			}
+
+			try
+			{
+				return await files.GetAttributesAsync(path, cancellationToken).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (IsKept(exception))
+			{
+				return new SshSftpAttributes();
+			}
 		}
 
 		// A folder that may not be listed, or that is gone by now.

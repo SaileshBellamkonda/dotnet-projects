@@ -161,7 +161,8 @@ internal sealed partial class SshSftpServerSession
 
 	// The source is opened as for reading and the target as for writing, so both need what a client would need for that.
 	// The target is cut to size at the end rather than at the start: a source that is the same file by another name is
-	// then copied onto itself and loses nothing.
+	// then copied onto itself and loses nothing. A copy that fails part way, as on a full disk or an input or output
+	// failure, leaves the target partly written.
 	private async ValueTask<SshSftpMessage> CopyFileAsync(SshSftpExtendedMessage message, CancellationToken cancellationToken)
 	{
 		(string from, string to, bool overwrite) = ReadCopyFile(message.Data);
@@ -180,6 +181,12 @@ internal sealed partial class SshSftpServerSession
 
 			await using (target.ConfigureAwait(false))
 			{
+				// Refused before the first byte, so that a target that was there keeps what it had.
+				if (files is SshSftpQuotaFileSystem counted && found.Size is ulong wanted)
+				{
+					await counted.DemandRoomAsync(target, (long)Math.Min(wanted, long.MaxValue), cancellationToken).ConfigureAwait(false);
+				}
+
 				byte[] chunk = new byte[CHUNK];
 				long end = (long)Math.Min(found.Size ?? long.MaxValue, long.MaxValue);
 				long copied = 0;

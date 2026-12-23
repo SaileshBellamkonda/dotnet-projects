@@ -10,16 +10,29 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// <para>
 /// A session with a quota reaches its files through this only, so that requests, copies and what an added extension does
 /// are counted alike. The bytes of a user are those of each file name: a write to a file with two names adds twice, and
-/// removing a name frees the size it showed. A growth is counted before it is made, and given back when it fails.
+/// removing a name frees the size it showed. Files, links and folders are entries, and each counts once. A growth is
+/// counted before it is made, and given back when it fails. <see cref="SshSftpQuotaGates"/> says which changes of a
+/// user wait for each other.
+/// </para>
+/// <para>
+/// The size that a removal or a new size frees is read from the open file where one can be opened. A file that another
+/// user of the same folder or another program of the host changes is counted no better than it was seen, and one that is
+/// written through two names at once can be counted for more than it holds.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
-internal sealed class SshSftpQuotaFileSystem(ISshSftpFileSystem inner, SshSftpQuota quota) : ISshSftpFileSystem
+internal sealed partial class SshSftpQuotaFileSystem(ISshSftpFileSystem inner, SshSftpQuota quota) : ISshSftpFileSystem
 {
 	/// <summary>Gets the file system that is counted.</summary>
 	public ISshSftpFileSystem Inner => inner;
+
+	/// <summary>Sets the token of the session.</summary>
+	public CancellationToken Session
+	{
+		set => quota.Session = value;
+	}
 
 	public string HomeDirectory => inner.HomeDirectory;
 
@@ -46,37 +59,30 @@ internal sealed class SshSftpQuotaFileSystem(ISshSftpFileSystem inner, SshSftpQu
 			return new CountedFile(this, await inner.OpenFileAsync(path, request, cancellationToken).ConfigureAwait(false), path, request.Options);
 		}
 
-		await quota.EnterAsync(cancellationToken).ConfigureAwait(false);
+		(IDisposable held, SshSftpAttributes? before) = await HoldForSizeAsync(
+			path, truncates ? 0 : long.MaxValue, cancellationToken).ConfigureAwait(false);
+		using IDisposable scope = held;
+		long created = before is null && mayCreate ? 1 : 0;
+		await quota.HoldAsync(0, created, cancellationToken).ConfigureAwait(false);
+		ISshSftpFile file;
 
 		try
 		{
-			SshSftpAttributes? before = await FindAsync(path, cancellationToken).ConfigureAwait(false);
-			long created = before is null && mayCreate ? 1 : 0;
-			await quota.HoldAsync(0, created, cancellationToken).ConfigureAwait(false);
-			ISshSftpFile file;
-
-			try
-			{
-				file = await inner.OpenFileAsync(path, request, cancellationToken).ConfigureAwait(false);
-			}
-			catch
-			{
-				await quota.FreeAsync(0, created).ConfigureAwait(false);
-
-				throw;
-			}
-
-			if (before is not null && truncates)
-			{
-				await quota.FreeAsync(Times(BytesOf(before), LinksOf(before)), 0).ConfigureAwait(false);
-			}
-
-			return new CountedFile(this, file, path, request.Options);
+			file = await inner.OpenFileAsync(path, request, cancellationToken).ConfigureAwait(false);
 		}
-		finally
+		catch
 		{
-			quota.Leave();
+			await quota.FreeAsync(0, created).ConfigureAwait(false);
+
+			throw;
 		}
+
+		if (before is not null && truncates)
+		{
+			await quota.FreeAsync(Times(BytesOf(before), LinksOf(before)), 0).ConfigureAwait(false);
+		}
+
+		return new CountedFile(this, file, path, request.Options);
 	}
 
 	public ValueTask<ISshSftpDirectory> OpenDirectoryAsync(string path, CancellationToken cancellationToken = default) =>
@@ -94,72 +100,103 @@ internal sealed class SshSftpQuotaFileSystem(ISshSftpFileSystem inner, SshSftpQu
 			return;
 		}
 
-		await quota.EnterAsync(cancellationToken).ConfigureAwait(false);
+		long wanted = (long)Math.Min(size, long.MaxValue);
+		(IDisposable held, SshSftpAttributes? named) = await HoldForSizeAsync(path, wanted, cancellationToken).ConfigureAwait(false);
+		using IDisposable scope = held;
+		ISshSftpFile? file = await TryOpenAsync(path, named, SshSftpAccessModes.Write, cancellationToken).ConfigureAwait(false);
 
-		try
+		if (file is null)
 		{
-			SshSftpAttributes before = await inner.GetAttributesAsync(path, cancellationToken).ConfigureAwait(false);
 			await ResizeAsync(
-				before,
-				(long)Math.Min(size, long.MaxValue),
+				await inner.GetAttributesAsync(path, cancellationToken).ConfigureAwait(false),
+				wanted,
 				() => inner.SetAttributesAsync(path, attributes, cancellationToken),
 				() => inner.GetAttributesAsync(path, CancellationToken.None),
 				cancellationToken).ConfigureAwait(false);
+
+			return;
 		}
-		finally
+
+		await using (file.ConfigureAwait(false))
 		{
-			quota.Leave();
+			await ResizeAsync(
+				await file.GetAttributesAsync(cancellationToken).ConfigureAwait(false),
+				wanted,
+				() => file.SetAttributesAsync(new SshSftpAttributes { Size = size }, cancellationToken),
+				() => file.GetAttributesAsync(CancellationToken.None),
+				cancellationToken).ConfigureAwait(false);
+		}
+
+		// The rest of what was asked, after the size.
+		SshSftpAttributes rest = attributes with { Size = null };
+
+		if (rest != new SshSftpAttributes { Type = rest.Type })
+		{
+			await inner.SetAttributesAsync(path, rest, cancellationToken).ConfigureAwait(false);
 		}
 	}
 
 	public async ValueTask RemoveFileAsync(string path, CancellationToken cancellationToken = default)
 	{
-		await quota.EnterAsync(cancellationToken).ConfigureAwait(false);
+		using IDisposable held = await quota.HoldNamesAsync(cancellationToken, path).ConfigureAwait(false);
+		SshSftpAttributes? named = await FindAsync(path, cancellationToken).ConfigureAwait(false);
+		await quota.HoldAsync(0, 0, cancellationToken).ConfigureAwait(false);
+		ISshSftpFile? file = await TryOpenAsync(path, named, SshSftpAccessModes.Read, cancellationToken).ConfigureAwait(false);
+		SshSftpAttributes? gone;
 
 		try
 		{
-			SshSftpAttributes? before = await FindAsync(path, cancellationToken).ConfigureAwait(false);
-			await quota.HoldAsync(0, 0, cancellationToken).ConfigureAwait(false);
+			SshSftpAttributes? before = await HeldByAsync(file, named).ConfigureAwait(false);
 			await inner.RemoveFileAsync(path, cancellationToken).ConfigureAwait(false);
 
-			if (before is not null)
-			{
-				await quota.FreeAsync(BytesOf(before), 1).ConfigureAwait(false);
-			}
+			// What it held when it went, where the open file still says.
+			gone = await HeldByAsync(file, before).ConfigureAwait(false);
 		}
 		finally
 		{
-			quota.Leave();
+			if (file is not null)
+			{
+				await file.DisposeAsync().ConfigureAwait(false);
+			}
+		}
+
+		if (gone is not null)
+		{
+			await quota.FreeAsync(BytesOf(gone), 1).ConfigureAwait(false);
 		}
 	}
 
-	public ValueTask CreateDirectoryAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken = default) =>
-		inner.CreateDirectoryAsync(path, attributes, cancellationToken);
+	public async ValueTask CreateDirectoryAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken = default)
+	{
+		using IDisposable held = await quota.HoldNamesAsync(cancellationToken, path).ConfigureAwait(false);
+		await AddNameAsync(0, () => inner.CreateDirectoryAsync(path, attributes, cancellationToken), cancellationToken).ConfigureAwait(false);
+	}
 
-	public ValueTask RemoveDirectoryAsync(string path, CancellationToken cancellationToken = default) =>
-		inner.RemoveDirectoryAsync(path, cancellationToken);
+	public async ValueTask RemoveDirectoryAsync(string path, CancellationToken cancellationToken = default)
+	{
+		using IDisposable held = await quota.HoldNamesAsync(cancellationToken, path).ConfigureAwait(false);
+		SshSftpAttributes? before = await FindAsync(path, cancellationToken).ConfigureAwait(false);
+		await quota.HoldAsync(0, 0, cancellationToken).ConfigureAwait(false);
+		await inner.RemoveDirectoryAsync(path, cancellationToken).ConfigureAwait(false);
+
+		if (before is not null)
+		{
+			await quota.FreeAsync(0, 1).ConfigureAwait(false);
+		}
+	}
 
 	// What a rename replaces is freed.
 	public async ValueTask RenameAsync(string oldPath, string newPath, SshSftpRenameOptions options, CancellationToken cancellationToken = default)
 	{
-		await quota.EnterAsync(cancellationToken).ConfigureAwait(false);
+		using IDisposable held = await quota.HoldNamesAsync(cancellationToken, oldPath, newPath).ConfigureAwait(false);
+		SshSftpAttributes? replaced = oldPath == newPath ? null : await FindAsync(newPath, cancellationToken).ConfigureAwait(false);
+		await quota.HoldAsync(0, 0, cancellationToken).ConfigureAwait(false);
+		await inner.RenameAsync(oldPath, newPath, options, cancellationToken).ConfigureAwait(false);
 
-		try
+		// Two names of one file are left as they are by some systems, and then nothing was replaced.
+		if (replaced is not null && await FindAsync(oldPath, cancellationToken).ConfigureAwait(false) is null)
 		{
-			SshSftpAttributes? replaced = oldPath == newPath ? null : await FindAsync(newPath, cancellationToken).ConfigureAwait(false);
-			await quota.HoldAsync(0, 0, cancellationToken).ConfigureAwait(false);
-			await inner.RenameAsync(oldPath, newPath, options, cancellationToken).ConfigureAwait(false);
-
-			// Two names of one file are left as they are by some systems, and then nothing was replaced.
-			if (replaced is not null && replaced.Type != SshSftpFileType.Directory
-				&& await FindAsync(oldPath, cancellationToken).ConfigureAwait(false) is null)
-			{
-				await quota.FreeAsync(BytesOf(replaced), 1).ConfigureAwait(false);
-			}
-		}
-		finally
-		{
-			quota.Leave();
+			await quota.FreeAsync(BytesOf(replaced), 1).ConfigureAwait(false);
 		}
 	}
 
@@ -168,39 +205,24 @@ internal sealed class SshSftpQuotaFileSystem(ISshSftpFileSystem inner, SshSftpQu
 	// A symbolic link is a file that holds no bytes.
 	public async ValueTask CreateSymbolicLinkAsync(string linkPath, string targetPath, CancellationToken cancellationToken = default)
 	{
-		await quota.EnterAsync(cancellationToken).ConfigureAwait(false);
-
-		try
-		{
-			await AddNameAsync(0, () => inner.CreateSymbolicLinkAsync(linkPath, targetPath, cancellationToken), cancellationToken).ConfigureAwait(false);
-		}
-		finally
-		{
-			quota.Leave();
-		}
+		using IDisposable held = await quota.HoldNamesAsync(cancellationToken, linkPath).ConfigureAwait(false);
+		await AddNameAsync(0, () => inner.CreateSymbolicLinkAsync(linkPath, targetPath, cancellationToken), cancellationToken).ConfigureAwait(false);
 	}
 
 	public async ValueTask CreateHardLinkAsync(string newPath, string existingPath, CancellationToken cancellationToken = default)
 	{
-		await quota.EnterAsync(cancellationToken).ConfigureAwait(false);
+		// From here a write through either name counts for both.
+		using IDisposable alone = await quota.AloneAsync(cancellationToken).ConfigureAwait(false);
+		SshSftpAttributes? existing = await FindAsync(existingPath, cancellationToken).ConfigureAwait(false);
 
-		try
+		// Without the number of names a file has, a write to it could not be counted for each of them.
+		if (existing is { LinkCount: null })
 		{
-			SshSftpAttributes? existing = await FindAsync(existingPath, cancellationToken).ConfigureAwait(false);
-
-			// Without the number of names a file has, a write to it could not be counted for each of them.
-			if (existing is { LinkCount: null })
-			{
-				throw new SshSftpException("A further name cannot be counted.") { Status = SshSftpStatusCode.OperationUnsupported };
-			}
-
-			long bytes = existing is null ? 0 : BytesOf(existing);
-			await AddNameAsync(bytes, () => inner.CreateHardLinkAsync(newPath, existingPath, cancellationToken), cancellationToken).ConfigureAwait(false);
+			throw new SshSftpException("A further name cannot be counted.") { Status = SshSftpStatusCode.OperationUnsupported };
 		}
-		finally
-		{
-			quota.Leave();
-		}
+
+		long bytes = existing is null ? 0 : BytesOf(existing);
+		await AddNameAsync(bytes, () => inner.CreateHardLinkAsync(newPath, existingPath, cancellationToken), cancellationToken).ConfigureAwait(false);
 	}
 
 	// The room is no more than the quota leaves.
@@ -230,6 +252,24 @@ internal sealed class SshSftpQuotaFileSystem(ISshSftpFileSystem inner, SshSftpQu
 	// The session closes the file system it opened.
 	public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+	/// <summary>Refuses a content of a length that the quota has no room for, before any of it is written.</summary>
+	/// <exception cref="SshSftpException">
+	/// Thrown with <see cref="SshSftpStatusCode.QuotaExceeded"/> when it would pass a limit.
+	/// </exception>
+	public async ValueTask DemandRoomAsync(ISshSftpFile target, long size, CancellationToken cancellationToken)
+	{
+		SshSftpAttributes before = await target.GetAttributesAsync(cancellationToken).ConfigureAwait(false);
+		long was = BytesOf(before);
+
+		if (size > was)
+		{
+			// Counted and given back, so that a ledger with limits of its own is asked too.
+			long growth = Times(size - was, LinksOf(before));
+			await quota.HoldAsync(growth, 0, cancellationToken).ConfigureAwait(false);
+			await quota.FreeAsync(growth, 0).ConfigureAwait(false);
+		}
+	}
+
 	private static long LinksOf(SshSftpAttributes found) => Math.Max(1, found.LinkCount ?? 1);
 
 	private static long Times(long bytes, long links) => bytes > long.MaxValue / links ? long.MaxValue : bytes * links;
@@ -253,7 +293,115 @@ internal sealed class SshSftpQuotaFileSystem(ISshSftpFileSystem inner, SshSftpQu
 		_ => false,
 	};
 
-	// Adds a file name inside the gate.
+	// Holds what a change of a size needs: the name where nothing can be taken away, and everything of the user where
+	// something can, since a write under way through another name of the file would be freed before it is there.
+	private async ValueTask<(IDisposable Held, SshSftpAttributes? Before)> HoldForSizeAsync(
+		string path,
+		long size,
+		CancellationToken cancellationToken)
+	{
+		IDisposable held = await quota.HoldNamesAsync(cancellationToken, path).ConfigureAwait(false);
+
+		try
+		{
+			SshSftpAttributes? before = await FindAsync(path, cancellationToken).ConfigureAwait(false);
+
+			if (before is null || BytesOf(before) <= size)
+			{
+				return (held, before);
+			}
+		}
+		catch
+		{
+			held.Dispose();
+
+			throw;
+		}
+
+		held.Dispose();
+		held = await quota.AloneAsync(cancellationToken).ConfigureAwait(false);
+
+		try
+		{
+			return (held, await FindAsync(path, cancellationToken).ConfigureAwait(false));
+		}
+		catch
+		{
+			held.Dispose();
+
+			throw;
+		}
+	}
+
+	// The same for a file that is open.
+	private async ValueTask<IDisposable> HoldForSizeAsync(string path, ISshSftpFile file, long size, CancellationToken cancellationToken)
+	{
+		IDisposable held = await quota.HoldNamesAsync(cancellationToken, path).ConfigureAwait(false);
+
+		try
+		{
+			if (BytesOf(await file.GetAttributesAsync(cancellationToken).ConfigureAwait(false)) <= size)
+			{
+				return held;
+			}
+		}
+		catch
+		{
+			held.Dispose();
+
+			throw;
+		}
+
+		held.Dispose();
+
+		return await quota.AloneAsync(cancellationToken).ConfigureAwait(false);
+	}
+
+	// A file to read the size of what is about to change from; null when the name is no regular file or does not open.
+	private async ValueTask<ISshSftpFile?> TryOpenAsync(
+		string path,
+		SshSftpAttributes? named,
+		SshSftpAccessModes access,
+		CancellationToken cancellationToken)
+	{
+		if (named?.Type != SshSftpFileType.Regular)
+		{
+			return null;
+		}
+
+		try
+		{
+			SshSftpOpenRequest request = new() { Disposition = SshSftpOpenDisposition.OpenExisting, Access = access };
+
+			return await inner.OpenFileAsync(path, request, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (IsExpected(exception))
+		{
+			return null;
+		}
+	}
+
+	private static async ValueTask<SshSftpAttributes?> HeldByAsync(ISshSftpFile? file, SshSftpAttributes? named)
+	{
+		if (file is null)
+		{
+			return named;
+		}
+
+		try
+		{
+			return await file.GetAttributesAsync(CancellationToken.None).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (IsExpected(exception))
+		{
+			return named;
+		}
+	}
+
+	private static bool IsExpected(Exception exception) =>
+		exception is SshSftpException or IOException or UnauthorizedAccessException or NotSupportedException;
+
+	// Adds a name, which the caller holds.
 	private async ValueTask AddNameAsync(long bytes, Func<ValueTask> add, CancellationToken cancellationToken)
 	{
 		await quota.HoldAsync(bytes, 1, cancellationToken).ConfigureAwait(false);
@@ -270,7 +418,7 @@ internal sealed class SshSftpQuotaFileSystem(ISshSftpFileSystem inner, SshSftpQu
 		}
 	}
 
-	// Changes the size of a file inside the gate. When the change fails part way, what the file did not grow to is given back.
+	// Changes the size of a file whose name the caller holds. When the change fails part way, what the file did not grow to is given back.
 	private async ValueTask ResizeAsync(
 		SshSftpAttributes before,
 		long size,
@@ -307,112 +455,9 @@ internal sealed class SshSftpQuotaFileSystem(ISshSftpFileSystem inner, SshSftpQu
 			long reached = BytesOf(await look().ConfigureAwait(false));
 			await quota.FreeAsync(growth - Times(Math.Max(0, reached - was), links), 0).ConfigureAwait(false);
 		}
-		catch (Exception exception) when (exception is SshSftpException or IOException or UnauthorizedAccessException or NotSupportedException)
+		catch (Exception exception) when (IsExpected(exception))
 		{
 			// A file that cannot be looked at keeps what was counted for it, and the caller gets the failure of the change.
-		}
-	}
-
-	/// <summary>An open file whose growth is counted.</summary>
-	/// <remarks>
-	/// <para>
-	/// Specification: draft-ietf-secsh-filexfer-02 sections 6.3 and 6.4; draft-ietf-secsh-filexfer-13 section 8.1.1
-	/// (delete on close).
-	/// </para>
-	/// </remarks>
-	private sealed class CountedFile(SshSftpQuotaFileSystem files, ISshSftpFile file, string path, SshSftpOpenOptions options) : ISshSftpFile
-	{
-		public ValueTask<int> ReadAsync(long offset, Memory<byte> buffer, CancellationToken cancellationToken = default) =>
-			file.ReadAsync(offset, buffer, cancellationToken);
-
-		public async ValueTask WriteAsync(long offset, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
-		{
-			await files.Quota.EnterAsync(cancellationToken).ConfigureAwait(false);
-
-			try
-			{
-				SshSftpAttributes before = await file.GetAttributesAsync(cancellationToken).ConfigureAwait(false);
-				long was = BytesOf(before);
-				bool appends = (options & (SshSftpOpenOptions.Append | SshSftpOpenOptions.AtomicAppend)) != 0;
-				long from = appends ? was : offset;
-				long end = from > long.MaxValue - data.Length ? long.MaxValue : from + data.Length;
-
-				await files.ResizeAsync(
-					before,
-					Math.Max(was, end),
-					() => file.WriteAsync(offset, data, cancellationToken),
-					() => file.GetAttributesAsync(CancellationToken.None),
-					cancellationToken).ConfigureAwait(false);
-			}
-			finally
-			{
-				files.Quota.Leave();
-			}
-		}
-
-		public ValueTask<SshSftpAttributes> GetAttributesAsync(CancellationToken cancellationToken = default) =>
-			file.GetAttributesAsync(cancellationToken);
-
-		public async ValueTask SetAttributesAsync(SshSftpAttributes attributes, CancellationToken cancellationToken = default)
-		{
-			if (attributes.Size is not ulong size)
-			{
-				await file.SetAttributesAsync(attributes, cancellationToken).ConfigureAwait(false);
-
-				return;
-			}
-
-			await files.Quota.EnterAsync(cancellationToken).ConfigureAwait(false);
-
-			try
-			{
-				SshSftpAttributes before = await file.GetAttributesAsync(cancellationToken).ConfigureAwait(false);
-				await files.ResizeAsync(
-					before,
-					(long)Math.Min(size, long.MaxValue),
-					() => file.SetAttributesAsync(attributes, cancellationToken),
-					() => file.GetAttributesAsync(CancellationToken.None),
-					cancellationToken).ConfigureAwait(false);
-			}
-			finally
-			{
-				files.Quota.Leave();
-			}
-		}
-
-		public ValueTask LockAsync(long offset, long length, SshSftpLockModes modes, CancellationToken cancellationToken = default) =>
-			file.LockAsync(offset, length, modes, cancellationToken);
-
-		public ValueTask UnlockAsync(long offset, long length, CancellationToken cancellationToken = default) =>
-			file.UnlockAsync(offset, length, cancellationToken);
-
-		// A file that goes when it is closed is freed once its name is seen to be gone.
-		public async ValueTask DisposeAsync()
-		{
-			if ((options & SshSftpOpenOptions.DeleteOnClose) == 0)
-			{
-				await file.DisposeAsync().ConfigureAwait(false);
-
-				return;
-			}
-
-			await files.Quota.EnterAsync(CancellationToken.None).ConfigureAwait(false);
-
-			try
-			{
-				SshSftpAttributes? before = await files.FindAsync(path, CancellationToken.None).ConfigureAwait(false);
-				await files.Quota.HoldAsync(0, 0, CancellationToken.None).ConfigureAwait(false);
-				await file.DisposeAsync().ConfigureAwait(false);
-
-				if (before is not null && await files.FindAsync(path, CancellationToken.None).ConfigureAwait(false) is null)
-				{
-					await files.Quota.FreeAsync(BytesOf(before), 1).ConfigureAwait(false);
-				}
-			}
-			finally
-			{
-				files.Quota.Leave();
-			}
 		}
 	}
 

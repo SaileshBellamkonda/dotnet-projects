@@ -50,20 +50,15 @@ internal sealed partial class SshSftpServerSession
 		public async ValueTask<string> ResolvePathAsync(string path, bool followFinalLink, SshSftpAccessModes access, CancellationToken cancellationToken = default)
 		{
 			ArgumentNullException.ThrowIfNull(path);
-			string resolved = await session.ResolveForAsync(
-				path,
-				followFinalLink,
-				(access & SshSftpAccessModes.Write) != 0 ? SshPathOperation.Write
-					: (access & SshSftpAccessModes.Read) != 0 ? SshPathOperation.Read
-					: SshPathOperation.ReadAttributes,
-				cancellationToken).ConfigureAwait(false);
-
-			if (access == (SshSftpAccessModes.Read | SshSftpAccessModes.Write))
+			SshPathOperation[] uses = access switch
 			{
-				await session.Access.DemandAsync(resolved, SshPathOperation.Read, cancellationToken).ConfigureAwait(false);
-			}
+				SshSftpAccessModes.Read | SshSftpAccessModes.Write => [SshPathOperation.Write, SshPathOperation.Read],
+				_ when (access & SshSftpAccessModes.Write) != 0 => [SshPathOperation.Write],
+				_ when (access & SshSftpAccessModes.Read) != 0 => [SshPathOperation.Read],
+				_ => [SshPathOperation.ReadAttributes],
+			};
 
-			return resolved;
+			return await session.AllowedAsync(session.Access.Absolute(path), followFinalLink, uses, cancellationToken).ConfigureAwait(false);
 		}
 
 		// The file stays the client's: it does what was asked for here, and closing it leaves it open.
@@ -92,7 +87,7 @@ internal sealed partial class SshSftpServerSession
 		public string TemporaryDirectory => session.Files.TemporaryDirectory;
 
 		public ValueTask<string> ResolvePathAsync(string path, bool followFinalLink, CancellationToken cancellationToken = default) =>
-			session.Files.ResolvePathAsync(session.Access.Absolute(path), followFinalLink, cancellationToken);
+			session.AllowedAsync(session.Access.Absolute(path), followFinalLink, [SshPathOperation.ReadAttributes], cancellationToken);
 
 		public ValueTask<string?> FindHomeDirectoryAsync(string userName, CancellationToken cancellationToken = default) =>
 			userName == session.Access.UserName
@@ -124,8 +119,8 @@ internal sealed partial class SshSftpServerSession
 		public async ValueTask SetAttributesAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken = default)
 		{
 			ArgumentNullException.ThrowIfNull(attributes);
-			string resolved = await session.Files.ResolvePathAsync(session.Access.Absolute(path), followFinalLink: false, cancellationToken).ConfigureAwait(false);
-			await session.DemandChangeAsync(resolved, attributes, cancellationToken).ConfigureAwait(false);
+			string resolved = await session.AllowedAsync(
+				session.Access.Absolute(path), followFinalLink: false, ChangeUses(attributes), cancellationToken).ConfigureAwait(false);
 			await session.Files.SetAttributesAsync(resolved, attributes, cancellationToken).ConfigureAwait(false);
 		}
 
@@ -144,7 +139,7 @@ internal sealed partial class SshSftpServerSession
 		public async ValueTask RemoveDirectoryAsync(string path, CancellationToken cancellationToken = default)
 		{
 			string resolved = await CheckedAsync(path, SshPathOperation.Delete, cancellationToken).ConfigureAwait(false);
-			await session.Files.RemoveDirectoryAsync(resolved, cancellationToken).ConfigureAwait(false);
+			await session.RemoveFolderAsync(resolved, cancellationToken).ConfigureAwait(false);
 		}
 
 		public ValueTask RenameAsync(string oldPath, string newPath, SshSftpRenameOptions options, CancellationToken cancellationToken = default) =>
@@ -216,7 +211,7 @@ internal sealed partial class SshSftpServerSession
 				Demand(SshSftpAccessModes.Write);
 			}
 
-			await session.DemandChangeAsync(path, attributes, cancellationToken).ConfigureAwait(false);
+			await session.DemandAllAsync(path, ChangeUses(attributes), cancellationToken).ConfigureAwait(false);
 			await file.SetAttributesAsync(attributes, cancellationToken).ConfigureAwait(false);
 		}
 

@@ -22,8 +22,11 @@ internal sealed partial class SshSftpServerSession
 	// How long the end of a session waits for temporary folders to go.
 	private static readonly TimeSpan _removalTime = TimeSpan.FromSeconds(30);
 
-	// Kept only when they are to be removed.
-	private readonly List<string> _temporary = [];
+	// How many temporary folders one session can have at once.
+	private const int MOST_TEMPORARY_FOLDERS = 128;
+
+	// Those the session made and has not removed.
+	private readonly HashSet<string> _temporary = new(StringComparer.Ordinal);
 
 	// A request whose fields are cut short or are not text is a bad message.
 	private async ValueTask<SshSftpMessage> ExtendedAsync(SshSftpExtendedMessage message, CancellationToken cancellationToken)
@@ -104,15 +107,16 @@ internal sealed partial class SshSftpServerSession
 
 	private async ValueTask<SshSftpMessage> MakeTemporaryFolderAsync(SshSftpExtendedMessage message, CancellationToken cancellationToken)
 	{
+		if (_temporary.Count >= MOST_TEMPORARY_FOLDERS)
+		{
+			throw Invalid(SshSftpStatusCode.Failure);
+		}
+
 		string wanted = $"{files.TemporaryDirectory.TrimEnd('/')}/sftp-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16))}";
 		string folder = await ResolveForAsync(wanted, followFinalLink: false, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
 		SshSftpAttributes attributes = new() { Type = SshSftpFileType.Directory, Permissions = OWNER_ONLY };
 		await files.CreateDirectoryAsync(folder, attributes, cancellationToken).ConfigureAwait(false);
-
-		if (limits.RemoveTemporaryDirectoriesOnClose)
-		{
-			_temporary.Add(folder);
-		}
+		_ = _temporary.Add(folder);
 
 		return Name(message.RequestId, folder);
 	}
@@ -121,7 +125,7 @@ internal sealed partial class SshSftpServerSession
 
 	private async ValueTask RemoveTemporaryFoldersAsync()
 	{
-		if (_temporary.Count == 0)
+		if (!limits.RemoveTemporaryDirectoriesOnClose || _temporary.Count == 0)
 		{
 			return;
 		}

@@ -17,9 +17,21 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// <see cref="TimeProvider"/> of the container.
 /// </para>
 /// <para>
-/// The quotas are those of a user across all sessions. The quota ledger of the SFTP server counts what a user holds, the
-/// bytes of each file name, and a symbolic link is a file of no bytes. A bandwidth limit holds back the data of reads,
-/// writes and added extensions; copies within the server carry none.
+/// The quotas are those of a user across all sessions. The quota ledger of the SFTP server counts what a user holds: the
+/// bytes of each file name, and each file, link and folder as an entry. The built-in ledger first counts everything
+/// below the home folder of the user's file system, so users who share a folder are each counted all of it; give each
+/// their own for a quota of each. What a folder that cannot be listed holds is not counted. After that first count,
+/// what other users or programs change below the folder is not seen. A <c>copy-file</c> that would not fit is refused
+/// before it writes; one that fails on the way, as on a full disk, leaves its target partly written.
+/// </para>
+/// <para>
+/// A bandwidth limit holds back the data of reads, writes and added extensions. What is read and written within the
+/// server, by <c>copy-file</c>, <c>copy-data</c> and <c>check-file</c>, is not held back and not charged to it.
+/// </para>
+/// <para>
+/// A request on a handle is put to the path policies with the path the handle was opened with, and reading and writing
+/// with the access it was opened for. Renaming a file or folder while it is open does not change which rules its handle
+/// is under.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -66,14 +78,15 @@ public sealed class SshSftpServerOptions
 	/// <value><see langword="null"/>, the default, for no quota. A write that would pass it writes nothing.</value>
 	public long? MaximumBytesPerUser { get; set; }
 
-	/// <summary>Gets or sets the most files of one user.</summary>
+	/// <summary>Gets or sets the most entries of one user: files, links and folders.</summary>
 	/// <value><see langword="null"/>, the default, for no quota.</value>
 	public long? MaximumFilesPerUser { get; set; }
 
 	/// <summary>Gets or sets a value that indicates whether temporary folders are removed when the connection closes.</summary>
 	/// <value>
 	/// <see langword="false"/> by default: the client removes them. When set, a folder made by <c>make-temp-folder</c>
-	/// and its contents are removed, as far as the path policies let the user remove them.
+	/// and its contents are removed, as far as the path policies let the user remove them. Either way, one session can have
+	/// 128 such folders at once.
 	/// </value>
 	public bool RemoveTemporaryDirectoriesOnClose { get; set; }
 

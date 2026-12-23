@@ -32,6 +32,15 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 	/// <summary>Gets or sets a task that reads wait for.</summary>
 	public Task Held { get; set; } = Task.CompletedTask;
 
+	/// <summary>Gets or sets what a write or a removal waits for, given the call as it is recorded.</summary>
+	public Func<string, Task> Stall { get; set; } = _ => Task.CompletedTask;
+
+	/// <summary>Gets or sets the size a path answers with where it differs from what an open file says.</summary>
+	public Func<string, ulong?> NamedSize { get; set; } = _ => null;
+
+	/// <summary>Gets the files that are listed without a type and whose attributes may not be read.</summary>
+	public ConcurrentDictionary<string, bool> Hidden { get; } = new(StringComparer.Ordinal);
+
 	private int _open;
 	private int _started;
 
@@ -120,7 +129,14 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 	{
 		Record(nameof(GetAttributesAsync), path);
 
-		return ValueTask.FromResult(Describe(path));
+		if (Hidden.ContainsKey(path))
+		{
+			throw new SshSftpException("Not to be read.") { Status = SshSftpStatusCode.PermissionDenied };
+		}
+
+		SshSftpAttributes found = Describe(path);
+
+		return ValueTask.FromResult(NamedSize(path) is ulong size ? found with { Size = size } : found);
 	}
 
 	public ValueTask SetAttributesAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken = default)
@@ -141,12 +157,11 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 		return ValueTask.CompletedTask;
 	}
 
-	public ValueTask RemoveFileAsync(string path, CancellationToken cancellationToken = default)
+	public async ValueTask RemoveFileAsync(string path, CancellationToken cancellationToken = default)
 	{
 		Record(nameof(RemoveFileAsync), path);
+		await Stall($"{nameof(RemoveFileAsync)} {path}");
 		Files.TryRemove(path, out _);
-
-		return ValueTask.CompletedTask;
 	}
 
 	public ValueTask CreateDirectoryAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken = default)
@@ -249,15 +264,14 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 			return length;
 		}
 
-		public ValueTask WriteAsync(long offset, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
+		public async ValueTask WriteAsync(long offset, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
 		{
 			owner.Record(nameof(WriteAsync), path);
+			await owner.Stall($"{nameof(WriteAsync)} {path}");
 			byte[] content = owner.Files[path];
 			Array.Resize(ref content, Math.Max(content.Length, checked((int)offset + data.Length)));
 			data.Span.CopyTo(content.AsSpan((int)offset));
 			owner.Files[path] = content;
-
-			return ValueTask.CompletedTask;
 		}
 
 		public ValueTask<SshSftpAttributes> GetAttributesAsync(CancellationToken cancellationToken = default) =>
@@ -294,9 +308,9 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 
 			string prefix = path.TrimEnd('/') + "/";
 
-			foreach (string file in owner.Files.Keys.Where(name => name.StartsWith(prefix, StringComparison.Ordinal)))
+			foreach (string file in owner.Files.Keys.Where(name => name.StartsWith(prefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
 			{
-				yield return new SshSftpEntry(file[prefix.Length..], owner.Describe(file));
+				yield return new SshSftpEntry(file[prefix.Length..], owner.Hidden.ContainsKey(file) ? new SshSftpAttributes() : owner.Describe(file));
 			}
 		}
 

@@ -6,13 +6,13 @@
 namespace GoldBull.Ssh.Sftp.Server;
 
 /// <summary>
-/// Counts the bytes and files of each user, across all sessions, for quotas.
+/// Counts the bytes and entries of each user, across all sessions, for quotas.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A server asks before it grows a file or makes one, and tells what it freed. One ledger serves every session, so a
+/// A server asks before it grows a file or makes an entry, and tells what it freed. One ledger serves every session, so a
 /// check and the count it allows are one step. The bytes of a user are those of each of their file names, so a file with
-/// two names counts twice. A server with its own ledger asks it about every change, with or without a quota in its
+/// two names counts twice. Files, links and folders are the entries. A server with its own ledger asks it about every change, with or without a quota in its
 /// settings. A consumer with several servers, or with a file system that knows what a user holds, replaces the built-in
 /// <see cref="SshSftpQuotaLedger"/>.
 /// </para>

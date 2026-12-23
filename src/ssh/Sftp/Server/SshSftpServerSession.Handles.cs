@@ -47,7 +47,6 @@ internal sealed partial class SshSftpServerSession
 
 		// A file that must not exist yet is not made through a link either.
 		bool noFollow = (open.Options & SshSftpOpenOptions.NoFollow) != 0 || open.Disposition == SshSftpOpenDisposition.CreateNew;
-		string path = await files.ResolvePathAsync(access.Absolute(asked), !noFollow, cancellationToken).ConfigureAwait(false);
 		bool creates = open.Disposition is SshSftpOpenDisposition.CreateNew or SshSftpOpenDisposition.CreateOrTruncate or SshSftpOpenDisposition.OpenOrCreate;
 		bool truncates = open.Disposition is SshSftpOpenDisposition.CreateOrTruncate or SshSftpOpenDisposition.TruncateExisting;
 
@@ -78,10 +77,7 @@ internal sealed partial class SshSftpServerSession
 			uses.Add(SshPathOperation.ReadAttributes);
 		}
 
-		foreach (SshPathOperation use in uses)
-		{
-			await access.DemandAsync(path, use, cancellationToken).ConfigureAwait(false);
-		}
+		string path = await AllowedAsync(access.Absolute(asked), !noFollow, uses, cancellationToken).ConfigureAwait(false);
 
 		// Attributes of an open are those of a new file; they must not change one that is there. Text is the server's to
 		// keep: line ends pass as they are, in the convention "newline" announced, and only the offsets are not used.
@@ -254,7 +250,7 @@ internal sealed partial class SshSftpServerSession
 			throw SshSftpServerAccess.Denied();
 		}
 
-		await DemandChangeAsync(handle.Path, message.Attributes, cancellationToken).ConfigureAwait(false);
+		await DemandAllAsync(handle.Path, ChangeUses(message.Attributes), cancellationToken).ConfigureAwait(false);
 
 		if (handle is SshSftpServerFileHandle file)
 		{

@@ -56,6 +56,13 @@ internal sealed partial class SshSftpServerSession(
 		}
 
 		using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+		// What is closed after the requests are over must not wait for ever.
+		if (files is SshSftpQuotaFileSystem counted)
+		{
+			counted.Session = stop.Token;
+		}
+
 		using SemaphoreSlim room = new(limits.MaximumOutstandingRequests);
 		Channel<ReadOnlyMemory<byte>> waiting = System.Threading.Channels.Channel.CreateUnbounded<ReadOnlyMemory<byte>>();
 		Task reading = ReadRequestsAsync(transport, room, waiting.Writer, stop);

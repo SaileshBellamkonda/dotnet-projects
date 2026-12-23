@@ -28,10 +28,15 @@ internal sealed class SshSftpQuota(
 
 	public SshSftpUsage Limit => limit;
 
-	/// <summary>Waits until no other change of the user is under way, and starts one that <see cref="Leave"/> ends.</summary>
-	public Task EnterAsync(CancellationToken cancellationToken) => _lease.Gate.WaitAsync(cancellationToken);
+	/// <summary>Gets or sets the token of the session, for a wait of a call that has none of its own.</summary>
+	public CancellationToken Session { get; set; }
 
-	public void Leave() => _lease.Gate.Release();
+	/// <inheritdoc cref="SshSftpQuotaGates.Lease.HoldAsync"/>
+	public ValueTask<IDisposable> HoldNamesAsync(CancellationToken cancellationToken, params string[] names) =>
+		_lease.HoldAsync(cancellationToken, names);
+
+	/// <inheritdoc cref="SshSftpQuotaGates.Lease.AloneAsync"/>
+	public ValueTask<IDisposable> AloneAsync(CancellationToken cancellationToken) => _lease.AloneAsync(cancellationToken);
 
 	/// <summary>Counts a growth, or refuses it.</summary>
 	/// <exception cref="SshSftpException">
