@@ -33,9 +33,7 @@ public sealed partial class ProxyProtocolTests : IDisposable
 
 	private CancellationToken Token => _timeout.Token;
 
-	// The server records no audit events yet. The address it uses is checked against its other parts below.
 	[Fact]
-	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-PROXY-001")]
 	public async Task HeaderSource_IsTheClientOfAuditAndLimits()
 	{
@@ -51,7 +49,8 @@ public sealed partial class ProxyProtocolTests : IDisposable
 		await using InMemoryCarrier other = await DialAsync(server, ProxyHeader.Version1($"PROXY TCP4 203.0.113.10 10.0.0.9 {ProxyHeader.SOURCE_PORT} 22"));
 
 		Assert.StartsWith("SSH-2.0-", await ReadLineAsync(other), StringComparison.Ordinal);
-		Assert.Equal(Client, (await server.Audit.WaitForAsync(Client, Token)).RemoteEndPoint);
+		SshAuditEvent connected = await server.Audit.WaitForAsync(Client, Token);
+		Assert.Equal(SshAuditEventTypes.CONNECTION, connected.Type);
 	}
 
 	[Theory]
@@ -105,10 +104,8 @@ public sealed partial class ProxyProtocolTests : IDisposable
 		Assert.Equal(Client, carrier.RemoteEndPoint);
 	}
 
-	// A server that was not told of a relay treats the line as what it is: not an SSH identification. Waits for audit
-	// events, which the server does not record yet.
+	// A server that was not told of a relay treats the line as what it is: not an SSH identification.
 	[Fact]
-	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-PROXY-005")]
 	public async Task HeaderThatIsNotExpected_IsABadIdentification()
 	{
@@ -118,7 +115,8 @@ public sealed partial class ProxyProtocolTests : IDisposable
 		await using InMemoryCarrier relay = await DialAsync(server, ProxyHeader.Version1());
 		await DrainAsync(relay);
 
-		Assert.Equal(Relay, (await server.Audit.WaitForAsync(Relay, Token)).RemoteEndPoint);
+		SshAuditEvent connected = await server.Audit.WaitForAsync(Relay, Token);
+		Assert.Equal(SshAuditEventTypes.CONNECTION, connected.Type);
 		Assert.DoesNotContain(server.Audit.Events, audit => Client.Equals(audit.RemoteEndPoint));
 	}
 
