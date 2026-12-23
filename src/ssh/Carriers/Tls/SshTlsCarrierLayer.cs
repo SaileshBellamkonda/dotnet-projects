@@ -49,8 +49,8 @@ public sealed class SshTlsCarrierLayer : ISshCarrierLayer
 
 		SshTlsHandshake.Check(options.HandshakeTimeout, options.TimeProvider, nameof(options));
 
-		// Built once, from what the system holds: no handshake waits for a certificate to be fetched.
-		_certificate = SslStreamCertificateContext.Create(options.Certificate, additionalCertificates: null, offline: true);
+		// Built once, from what is given and what the system holds: no handshake waits for a certificate to be fetched.
+		_certificate = SslStreamCertificateContext.Create(options.Certificate, [.. options.IntermediateCertificates], offline: true);
 		_requireClientCertificate = options.RequireClientCertificate;
 		_clientRoots = [.. options.ClientTrustedRoots];
 		_revocation = options.RevocationMode;

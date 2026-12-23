@@ -28,8 +28,15 @@ namespace GoldBull.Ssh.Carriers.Tls;
 public sealed class SshTlsServerOptions
 {
 	/// <summary>Gets the certificate of the server, with its private key.</summary>
-	/// <value>Intermediate certificates are taken from the stores of the system.</value>
+	/// <value>What chains it to its root comes from <see cref="IntermediateCertificates"/> and the stores of the system.</value>
 	public required X509Certificate2 Certificate { get; init; }
+
+	/// <summary>Gets the certificates between <see cref="Certificate"/> and its root, which the server sends with it.</summary>
+	/// <value>
+	/// Empty by default, which leaves them to the stores of the system. Add the intermediate certificates that came with
+	/// the certificate, without their private keys and without the root; a client judges the chain against its own roots.
+	/// </value>
+	public X509Certificate2Collection IntermediateCertificates { get; } = [];
 
 	/// <summary>Gets or sets whether a client has to present a certificate.</summary>
 	/// <value><see langword="false"/> by default, which asks for none.</value>

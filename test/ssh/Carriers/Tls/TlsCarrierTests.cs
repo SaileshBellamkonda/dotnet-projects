@@ -81,6 +81,22 @@ public sealed partial class TlsCarrierTests : IDisposable
 		await AssertRefusedAsync(certificate, Options());
 	}
 
+	// The client trusts the root alone, so the server has to send what lies between that and its certificate.
+	[Fact]
+	[Trait("Case", "TC-CARRIER-007")]
+	public async Task IntermediateCertificatesOfTheServer_CompleteTheChain()
+	{
+		using X509Certificate2 intermediate = TestCertificates.Intermediate(_authority);
+		using X509Certificate2 published = X509CertificateLoader.LoadCertificate(intermediate.Export(X509ContentType.Cert));
+		using X509Certificate2 certificate = TestCertificates.Server(intermediate);
+		SshTlsServerOptions server = new() { Certificate = certificate };
+
+		await AssertRefusedAsync(certificate, Options());
+
+		server.IntermediateCertificates.Add(published);
+		await AssertAcceptedAsync(certificate, Options(), Server, server);
+	}
+
 	// With no root of its own named, a client trusts those of the system, which the test root is not one of.
 	[Fact]
 	[Trait("Case", "TC-CARRIER-010")]

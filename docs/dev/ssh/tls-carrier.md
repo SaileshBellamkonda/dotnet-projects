@@ -43,8 +43,10 @@ the client presents when the server asks.
 
 ## What a server checks
 
-The server presents `SshTlsServerOptions.Certificate`, which needs its private key. Intermediate certificates come from
-the stores of the system.
+The server presents `SshTlsServerOptions.Certificate`, which needs its private key, together with what chains it to its
+root. Put the intermediate certificates that came with it in `IntermediateCertificates`, without their private keys and
+without the root; what is not there is looked for in the stores of the system, and nothing is downloaded for it. A client
+that lacks an intermediate certificate refuses the server.
 
 A client certificate is asked for only with `RequireClientCertificate`. It has to chain to one of `ClientTrustedRoots`,
 or to a root of the system when that is empty. The roots of the system include public authorities, so name your own when

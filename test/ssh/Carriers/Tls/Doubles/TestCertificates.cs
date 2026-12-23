@@ -25,6 +25,20 @@ internal static class TestCertificates
 		return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-30), DateTimeOffset.UtcNow.AddDays(30));
 	}
 
+	/// <summary>Issues an authority under another one, with its private key.</summary>
+	public static X509Certificate2 Intermediate(X509Certificate2 authority)
+	{
+		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		CertificateRequest request = new("CN=GoldBull test intermediate", key, HashAlgorithmName.SHA256);
+		request.CertificateExtensions.Add(new X509BasicConstraintsExtension(certificateAuthority: true, hasPathLengthConstraint: true, pathLengthConstraint: 0, critical: true));
+		request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign, critical: true));
+
+		using X509Certificate2 issued = request.Create(
+			authority, DateTimeOffset.UtcNow.AddDays(-20), DateTimeOffset.UtcNow.AddDays(20), RandomNumberGenerator.GetBytes(12));
+
+		return issued.CopyWithPrivateKey(key);
+	}
+
 	/// <summary>Issues a server certificate, with its private key, for one host name or address.</summary>
 	public static X509Certificate2 Server(X509Certificate2 authority, string host = PeerSshServer.HOST, int firstDay = -1, int lastDay = 1) =>
 		Issue(authority, host, SERVER_AUTHENTICATION, firstDay, lastDay);
