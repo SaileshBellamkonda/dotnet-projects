@@ -57,3 +57,53 @@ The digest is plain SHA-256. It has no key and nothing is signed, so it says not
 
 The library does not sign or publish a head. That is the host's job: sign it, or copy it to a system that the writers of
 the store cannot change.
+
+## Export to syslog
+
+`Ssh.Audit.Syslog` adds a sink that sends each event to a syslog collector as an RFC 5424 message.
+
+```csharp
+services.AddSshServer().ConfigureGovernance(governance =>
+{
+    governance.AddSyslogExport("my-app", options =>
+    {
+        options.Host = "collector.example.com";
+        options.EnterpriseNumber = 32473; // yours: 32473 is the number reserved for examples
+    });
+});
+```
+
+`Host` and `EnterpriseNumber` are required. The number is the private enterprise number that names the structured data;
+the library has none of its own, and a host without one does not start.
+
+- **Transport.** TLS to port 6514 by default. `Transport = SshSyslogTransportKind.Udp` sends one datagram a message to
+  port 514, unprotected and unconfirmed; use it only on a network you trust not to lose or read them.
+- **Collector certificate.** It has to chain to a root of the system or of `TrustedRoots` and name `Host`, or match one
+  of `CertificateFingerprints` (`sha-1:...` or `sha-256:...`), in which case nothing else of it is checked.
+  `ClientCertificate` is shown to a collector that asks for one.
+- **Message.** The structured data holds `meta` (`sequenceId`), `event@N` (who, from where, what), `properties@N` and,
+  under the audit trail, `chain@N`. Values are escaped, so text of a peer adds no field and no line. A message over
+  `MaximumMessageLength` (8192 over TLS, 1180 over UDP) has its longest values cut and is marked `shortened="true"`;
+  check such a chain with `VerifyLinks`.
+- **Outage.** Up to `QueueCapacity` messages wait (10000) while the exporter tries again every `ReconnectDelay`
+  (5 seconds). Further ones are dropped, and an `events-lost` event says how many. The queue is in memory: what waits is
+  lost when the process ends, apart from what can be sent in the last two seconds.
+- **Log record.** A send that fails is logged as event 17602 with the type of the error, once until a send succeeds
+  again. Over UDP only a failure on this machine shows, such as a name that cannot be resolved.
+- **No acknowledgement.** Syslog confirms nothing, so a message sent while a connection is being lost can vanish. The
+  collector sees a gap in `sequenceId`.
+
+## Certificate properties
+
+When a user authenticates with an X.509 certificate (`Ssh.Certificates.X509`), the audit event of the attempt has two
+properties, in syslog under `properties@N`:
+
+| Property | Value |
+|----------|-------|
+| `certificate-issuer` | the distinguished name of the issuer |
+| `certificate-serial-number` | the serial number in hexadecimal |
+
+They are there for a refused attempt too, where they are only what the offered certificate claims. Properties that an
+authentication method adds are bounded: an event takes the first 16 by name, leaves out a name of over 64 characters and
+cuts a value to 512 characters, ending it with `...`.
+
