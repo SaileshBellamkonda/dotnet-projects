@@ -46,6 +46,7 @@ public sealed class TelemetryTests : IDisposable
 		AssertReported(telemetry.Activities, "ssh.channel.open ", "ssh.channel.type=session");
 		AssertReported(telemetry.Activities, "ssh.session.start ", "ssh.session.request=exec");
 		AssertReported(telemetry.Measurements, "ssh.client.connect.duration ");
+		AssertReported(telemetry.Measurements, "ssh.client.authentication.duration ", "ssh.auth.method=password");
 		AssertReported(telemetry.Measurements, "ssh.client.connections ");
 		AssertReported(telemetry.Measurements, "ssh.client.channels ", "ssh.channel.type=session");
 		AssertReported(telemetry.Measurements, "ssh.client.sessions ", "ssh.session.request=exec");
@@ -112,6 +113,7 @@ public sealed class TelemetryTests : IDisposable
 		AssertReported(telemetry.Activities, "ssh.connect ", refused);
 		AssertReported(telemetry.Activities, "ssh.authenticate ", refused);
 		AssertReported(telemetry.Measurements, "ssh.client.connect.duration ", refused);
+		AssertReported(telemetry.Measurements, "ssh.client.authentication.duration ", refused);
 		Assert.Contains(log.Entries, static entry => entry.Message.Contains(nameof(SshAuthenticationException), StringComparison.Ordinal));
 
 		foreach (string secret in new[] { WRONG_PASSWORD, TestServer.PASSWORD, COMMAND, OUTPUT })

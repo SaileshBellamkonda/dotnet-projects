@@ -46,6 +46,13 @@ internal static class SshClientTelemetry
 		tags: null,
 		advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30] });
 
+	private static readonly Histogram<double> AuthenticationDuration = Instruments.CreateHistogram(
+		"ssh.client.authentication.duration",
+		unit: "s",
+		description: "The time from the end of the key exchange until the user is accepted or refused.",
+		tags: null,
+		advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60] });
+
 	private static readonly UpDownCounter<long> OpenConnections =
 		Instruments.CreateUpDownCounter<long>("ssh.client.connections", "{connection}", "The connections that are open.");
 
@@ -70,6 +77,15 @@ internal static class SshClientTelemetry
 	}
 
 	public static Activity? StartAuthentication() => Source.StartActivity("ssh.authenticate", ActivityKind.Client);
+
+	/// <summary>Records how long an authentication took and how it ended.</summary>
+	/// <param name="duration">The time it took.</param>
+	/// <param name="method">The name of the method that got in, unless it failed.</param>
+	/// <param name="failure">What ended it, when it failed.</param>
+	public static void RecordAuthentication(TimeSpan duration, string? method, Exception? failure) =>
+		AuthenticationDuration.Record(
+			duration.TotalSeconds,
+			Outcome(method is null ? default : new TagList { { "ssh.auth.method", method } }, failure));
 
 	public static Activity? StartChannel(string channelType) =>
 		Source.StartActivity("ssh.channel.open", ActivityKind.Client)?.SetTag(CHANNEL_TYPE, Known(channelType));

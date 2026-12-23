@@ -238,11 +238,13 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 		using CancellationTokenSource limit = new(limits.AuthenticationTimeout, clock);
 		using CancellationTokenSource both = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
 		using Activity? span = SshClientTelemetry.StartAuthentication();
+		long started = clock.GetTimestamp();
 
 		try
 		{
 			string method = await authentication.RunAsync(transport, both.Token).ConfigureAwait(false);
 			span?.SetTag("ssh.auth.method", method);
+			SshClientTelemetry.RecordAuthentication(clock.GetElapsedTime(started), method, failure: null);
 
 			return method;
 		}
@@ -256,12 +258,14 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 				Disconnect = new SshDisconnect { Reason = SshDisconnectReason.ByApplication, SentByPeer = false },
 			};
 			SshClientTelemetry.Fail(span, late);
+			SshClientTelemetry.RecordAuthentication(clock.GetElapsedTime(started), method: null, late);
 
 			throw late;
 		}
 		catch (Exception failure)
 		{
 			SshClientTelemetry.Fail(span, failure);
+			SshClientTelemetry.RecordAuthentication(clock.GetElapsedTime(started), method: null, failure);
 
 			throw;
 		}
