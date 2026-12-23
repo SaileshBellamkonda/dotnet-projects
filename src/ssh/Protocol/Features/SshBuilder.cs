@@ -15,7 +15,7 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
-internal sealed class SshBuilder(IServiceCollection services, string? name)
+internal sealed class SshBuilder(IServiceCollection services, string? name, SshBuilderRole role = SshBuilderRole.Shared)
 	: ISshBuilder, ISshAlgorithmsBuilder, ISshAuthenticationBuilder, ISshChannelsBuilder, ISshForwardingBuilder, ISshGovernanceBuilder,
 		ISshObservabilityBuilder, ISshTransportBuilder
 {
@@ -24,4 +24,7 @@ internal sealed class SshBuilder(IServiceCollection services, string? name)
 
 	/// <inheritdoc />
 	public string? Name => name;
+
+	/// <inheritdoc />
+	public SshBuilderRole Role => role;
 }

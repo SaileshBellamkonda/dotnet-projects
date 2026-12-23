@@ -28,6 +28,9 @@ public static class SshFeatureOperations
 
 	private const string ADDED_BY_ANOTHER_OWNER = "Another package added the item before, so this call changed nothing. Add it from one package only.";
 
+	private const string ADDED_FOR_ONE_SIDE =
+		"The item was added for the client or the server only, so adding it for both changed nothing. Add it for each side, or for both only.";
+
 	private const string NOTHING_TO_REMOVE = "There was nothing to remove.";
 
 	private const string NOTHING_TO_UPDATE = "There was nothing to update, so this call changed nothing.";
@@ -75,15 +78,27 @@ public static class SshFeatureOperations
 	/// <see langword="true"/> when the caller registers the item. <see langword="false"/> when the same owner added it
 	/// before, or another one holds the key, which is a problem.
 	/// </returns>
+	/// <remarks>
+	/// <para>
+	/// A client and a server of one name each hold their own channel handlers, request handlers and subsystems, so both
+	/// can add one key. Adding it for both after one side added it is a problem, since the other side would be without it.
+	/// </para>
+	/// </remarks>
 	public static bool Add(ISshFeatureBuilder builder, string owner, string seam, string key, SshFeatureScope scope)
 	{
 		SshFeatureSetup setup = Check(builder, owner, seam, key);
 
-		if (setup.Log.InForce(new SshFeatureRecord(seam, key, SshFeatureAction.Added, scope, builder.Name, owner)) is { } existing)
+		SshBuilderRole role = SshFeatureRoles.Of(builder, seam);
+
+		if (setup.Log.Find(new SshFeatureRecord(seam, key, SshFeatureAction.Added, scope, builder.Name, owner), role) is { } existing)
 		{
-			if (existing.Owner != owner)
+			if (existing.Record.Owner != owner)
 			{
 				_ = builder.RecordFinding(seam, key, SshFeatureSeverity.Problem, ADDED_BY_ANOTHER_OWNER, owner);
+			}
+			else if (role == SshBuilderRole.Shared && existing.Role != SshBuilderRole.Shared)
+			{
+				_ = builder.RecordFinding(seam, key, SshFeatureSeverity.Problem, ADDED_FOR_ONE_SIDE, owner);
 			}
 
 			return false;
@@ -108,7 +123,7 @@ public static class SshFeatureOperations
 	{
 		SshFeatureSetup setup = Check(builder, owner, seam, key);
 
-		if (setup.Log.InForce(new SshFeatureRecord(seam, key, SshFeatureAction.Removed, scope, builder.Name, owner)) is null)
+		if (setup.Log.Find(new SshFeatureRecord(seam, key, SshFeatureAction.Removed, scope, builder.Name, owner), SshFeatureRoles.Of(builder, seam)) is null)
 		{
 			_ = builder.RecordFinding(seam, key, SshFeatureSeverity.Information, NOTHING_TO_REMOVE, owner);
 
@@ -134,7 +149,7 @@ public static class SshFeatureOperations
 	{
 		SshFeatureSetup setup = Check(builder, owner, seam, key);
 
-		if (setup.Log.InForce(new SshFeatureRecord(seam, key, SshFeatureAction.Updated, scope, builder.Name, owner)) is null)
+		if (setup.Log.Find(new SshFeatureRecord(seam, key, SshFeatureAction.Updated, scope, builder.Name, owner), SshFeatureRoles.Of(builder, seam)) is null)
 		{
 			_ = builder.RecordFinding(seam, key, SshFeatureSeverity.Problem, NOTHING_TO_UPDATE, owner);
 

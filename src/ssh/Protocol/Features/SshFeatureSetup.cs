@@ -88,11 +88,12 @@ internal sealed class SshFeatureSetup
 	/// <param name="key">The key of the item.</param>
 	/// <param name="domain">The name of its builder, or <see langword="null"/> for the unnamed one and for the container.</param>
 	/// <param name="service">What it registers.</param>
-	public void Register(IServiceCollection services, string seam, string key, string? domain, SshService service)
+	/// <param name="role">The side that takes the item.</param>
+	public void Register(IServiceCollection services, string seam, string key, string? domain, SshService service, SshBuilderRole role = SshBuilderRole.Shared)
 	{
 		ItemRegistrations registrations = new();
 		registrations.Record(services, set => set.Add(service.Descriptor));
-		_items.Add(new Item(seam, key, domain, registrations, service.Resolve));
+		_items.Add(new Item(seam, key, domain, role, registrations, service.Resolve));
 	}
 
 	/// <summary>Takes out what an item registered.</summary>
@@ -100,9 +101,12 @@ internal sealed class SshFeatureSetup
 	/// <param name="seam">The seam of the item.</param>
 	/// <param name="key">The key of the item, or <see langword="null"/> for every item of the seam.</param>
 	/// <param name="domain">The name of its builder, or <see langword="null"/> for the unnamed one and for the container.</param>
-	public void Withdraw(IServiceCollection services, string seam, string? key, string? domain)
+	/// <param name="role">The side that takes it out: items of the other side only stay.</param>
+	public void Withdraw(IServiceCollection services, string seam, string? key, string? domain, SshBuilderRole role = SshBuilderRole.Shared)
 	{
-		foreach (Item item in _items.Where(item => item.Seam == seam && item.Domain == domain && (key is null || item.Key == key)).ToArray())
+		foreach (Item item in _items
+			.Where(item => item.Seam == seam && item.Domain == domain && (key is null || item.Key == key) && SshFeatureRoles.Overlap(item.Role, role))
+			.ToArray())
 		{
 			item.Registrations.Withdraw(services);
 			_ = _items.Remove(item);
@@ -135,7 +139,13 @@ internal sealed class SshFeatureSetup
 
 	private sealed class ItemRegistrations : SshFeatureRegistrations;
 
-	private sealed record Item(string Seam, string Key, string? Domain, ItemRegistrations Registrations, Action<IServiceProvider>? Resolve);
+	private sealed record Item(
+		string Seam,
+		string Key,
+		string? Domain,
+		SshBuilderRole Role,
+		ItemRegistrations Registrations,
+		Action<IServiceProvider>? Resolve);
 
 	private sealed record OrderUpdate(string? Name, SshAlgorithmCategory Category, Func<IReadOnlyList<string>, IReadOnlyList<string>> Order);
 }

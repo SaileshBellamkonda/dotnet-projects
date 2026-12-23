@@ -39,7 +39,7 @@ public static class SshFeatureRecording
 			throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unknown scope.");
 		}
 
-		SshFeatureSetup.ForWriting(builder.Services).Log.Add(new SshFeatureRecord(seam, key, action, scope, builder.Name, owner));
+		SshFeatureSetup.ForWriting(builder.Services).Log.Add(new SshFeatureRecord(seam, key, action, scope, builder.Name, owner), SshFeatureRoles.Of(builder, seam));
 
 		return builder;
 	}

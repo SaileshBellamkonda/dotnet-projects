@@ -26,7 +26,8 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// </para>
 /// <para>
 /// What a verb registers is a service of the public contract of the item, such as <see cref="ISshAuditSink"/>: an
-/// unkeyed service for the unnamed builder, and for a named one a keyed service with the name as its key. The libraries
+/// unkeyed service for the unnamed builder, and for a named one a keyed service with the name as its key. A handler or
+/// subsystem of a client or a server only is the exception, see <see cref="Role"/>. The libraries
 /// take every registration of a contract in the order added. Where the contract names what it serves, such as
 /// <see cref="ISshChannelHandler.ChannelType"/> or <see cref="ISshForwardingConnector.ProtocolName"/>, they find an item
 /// by that property, which is unique on its seam.
@@ -49,4 +50,20 @@ public interface ISshFeatureBuilder
 	/// <summary>Gets the name of the client or server that is set up.</summary>
 	/// <value><see langword="null"/> for the unnamed one. It is the service key of its registry.</value>
 	string? Name { get; }
+
+	/// <summary>Gets the side of a connection the builder sets up.</summary>
+	/// <value>
+	/// <see cref="SshBuilderRole.Shared"/> unless the builder is one of a client or of a server. Its scopes have its role.
+	/// </value>
+	/// <remarks>
+	/// <para>
+	/// It matters for channel handlers, channel request handlers, global request handlers and subsystems. One registered
+	/// by a verb on a client's builder serves that client only, and likewise for a server, so that the handlers of a
+	/// server never serve a server that a client of the same name connects to. The same name can then be added once for
+	/// each. Such a registration has a key of its own: read it with
+	/// <see cref="SshHandlerServiceExtensions.GetSshHandlers{T}"/>. A removal on one side also takes out what was added for
+	/// both. Everything else under a name is one for both.
+	/// </para>
+	/// </remarks>
+	SshBuilderRole Role => SshBuilderRole.Shared;
 }

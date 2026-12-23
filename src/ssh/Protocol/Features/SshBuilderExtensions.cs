@@ -28,7 +28,7 @@ public static class SshBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(configure);
-		configure(new SshBuilder(builder.Services, builder.Name));
+		configure(new SshBuilder(builder.Services, builder.Name, builder.Role));
 
 		return builder;
 	}
@@ -43,7 +43,7 @@ public static class SshBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(configure);
-		configure(new SshBuilder(builder.Services, builder.Name));
+		configure(new SshBuilder(builder.Services, builder.Name, builder.Role));
 
 		return builder;
 	}
@@ -58,7 +58,7 @@ public static class SshBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(configure);
-		configure(new SshBuilder(builder.Services, builder.Name));
+		configure(new SshBuilder(builder.Services, builder.Name, builder.Role));
 
 		return builder;
 	}
@@ -73,7 +73,7 @@ public static class SshBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(configure);
-		configure(new SshBuilder(builder.Services, builder.Name));
+		configure(new SshBuilder(builder.Services, builder.Name, builder.Role));
 
 		return builder;
 	}
@@ -88,7 +88,7 @@ public static class SshBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(configure);
-		configure(new SshBuilder(builder.Services, builder.Name));
+		configure(new SshBuilder(builder.Services, builder.Name, builder.Role));
 
 		return builder;
 	}
@@ -103,7 +103,7 @@ public static class SshBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(configure);
-		configure(new SshBuilder(builder.Services, builder.Name));
+		configure(new SshBuilder(builder.Services, builder.Name, builder.Role));
 
 		return builder;
 	}
@@ -118,7 +118,7 @@ public static class SshBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(configure);
-		configure(new SshBuilder(builder.Services, builder.Name));
+		configure(new SshBuilder(builder.Services, builder.Name, builder.Role));
 
 		return builder;
 	}
@@ -140,7 +140,7 @@ public static class SshBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentException.ThrowIfNullOrWhiteSpace(seam);
 		ArgumentException.ThrowIfNullOrWhiteSpace(key);
-		SshFeatureSetup.ForWriting(builder.Services).Log.Require(seam, key, builder.Name);
+		SshFeatureSetup.ForWriting(builder.Services).Log.Require(seam, key, builder.Name, SshFeatureRoles.Of(builder, seam));
 
 		return builder;
 	}

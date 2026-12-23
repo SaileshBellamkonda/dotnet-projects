@@ -20,7 +20,8 @@ internal sealed class SshFeatureLog
 {
 	private readonly Lock _gate = new();
 
-	private readonly List<SshFeatureRecord> _history = [];
+	// A record with the side whose item it names: the two sides of one name hold their handlers apart.
+	private readonly List<(SshFeatureRecord Record, SshBuilderRole Role)> _history = [];
 
 	private readonly List<SshFeatureFinding> _findings = [];
 
@@ -34,7 +35,7 @@ internal sealed class SshFeatureLog
 		{
 			lock (_gate)
 			{
-				return [.. _history];
+				return [.. _history.Select(static entry => entry.Record)];
 			}
 		}
 	}
@@ -58,11 +59,12 @@ internal sealed class SshFeatureLog
 
 	/// <summary>Writes a record.</summary>
 	/// <param name="record">The record.</param>
-	public void Add(SshFeatureRecord record)
+	/// <param name="role">The side whose item it names.</param>
+	public void Add(SshFeatureRecord record, SshBuilderRole role = SshBuilderRole.Shared)
 	{
 		lock (_gate)
 		{
-			_history.Add(record);
+			_history.Add((record, role));
 		}
 	}
 
@@ -80,11 +82,12 @@ internal sealed class SshFeatureLog
 	/// <param name="seam">The seam.</param>
 	/// <param name="key">The key.</param>
 	/// <param name="builderName">The builder that needs it.</param>
-	public void Require(string seam, string key, string? builderName)
+	/// <param name="role">The side that needs it.</param>
+	public void Require(string seam, string key, string? builderName, SshBuilderRole role = SshBuilderRole.Shared)
 	{
 		lock (_gate)
 		{
-			_requirements.Add(new Requirement(seam, key, builderName));
+			_requirements.Add(new Requirement(seam, key, builderName, role));
 		}
 	}
 
@@ -99,16 +102,20 @@ internal sealed class SshFeatureLog
 			requirements = [.. _requirements];
 		}
 
-		return [.. requirements.Where(need => !Has(need.Seam, need.Key, need.BuilderName)).Select(static need => (need.Seam, need.Key)).Distinct()];
+		return [.. requirements.Where(need => !Has(need.Seam, need.Key, need.BuilderName, need.Role)).Select(static need => (need.Seam, need.Key)).Distinct()];
 	}
 
 	/// <summary>Determines whether an item is in force for a builder.</summary>
 	/// <param name="seam">The seam.</param>
 	/// <param name="key">The key.</param>
 	/// <param name="builderName">The builder.</param>
+	/// <param name="role">The side that asks.</param>
 	/// <returns><see langword="true"/> when it is there for that builder or for the whole container.</returns>
-	public bool Has(string seam, string key, string? builderName) =>
-		Effective().Any(record => record.Seam == seam && record.Key == key && (record.Scope == SshFeatureScope.Container || record.BuilderName == builderName));
+	public bool Has(string seam, string key, string? builderName, SshBuilderRole role = SshBuilderRole.Shared) =>
+		Entries().Any(entry => entry.Record.Seam == seam
+			&& entry.Record.Key == key
+			&& (entry.Record.Scope == SshFeatureScope.Container || entry.Record.BuilderName == builderName)
+			&& SshFeatureRoles.Overlap(entry.Role, role));
 
 	/// <summary>Determines whether a seam ever held an item for a builder.</summary>
 	/// <param name="seam">The seam.</param>
@@ -120,13 +127,19 @@ internal sealed class SshFeatureLog
 	/// <summary>Gets the record that put an item in force.</summary>
 	/// <param name="item">A record that names the item.</param>
 	/// <returns>The record, or <see langword="null"/> when the item is not in force.</returns>
-	public SshFeatureRecord? InForce(SshFeatureRecord item)
+	public SshFeatureRecord? InForce(SshFeatureRecord item) => Find(item, SshBuilderRole.Shared)?.Record;
+
+	/// <summary>Gets the record that put an item in force, with the side it was recorded for.</summary>
+	/// <param name="item">A record that names the item.</param>
+	/// <param name="role">The side that asks.</param>
+	/// <returns>The record and its side, or <see langword="null"/> when the item is not in force for that side.</returns>
+	public (SshFeatureRecord Record, SshBuilderRole Role)? Find(SshFeatureRecord item, SshBuilderRole role)
 	{
-		foreach (SshFeatureRecord record in Effective())
+		foreach ((SshFeatureRecord Record, SshBuilderRole Role) entry in Entries())
 		{
-			if (SameItem(record, item))
+			if (SameItem(entry, (item, role)))
 			{
-				return record;
+				return entry;
 			}
 		}
 
@@ -140,24 +153,33 @@ internal sealed class SshFeatureLog
 
 	/// <summary>Adds up the records.</summary>
 	/// <returns>The items in force.</returns>
-	public IReadOnlyList<SshFeatureRecord> Effective()
-	{
-		List<SshFeatureRecord> effective = [];
+	public IReadOnlyList<SshFeatureRecord> Effective() => [.. Entries().Select(static entry => entry.Record)];
 
-		foreach (SshFeatureRecord record in History)
+	private List<(SshFeatureRecord Record, SshBuilderRole Role)> Entries()
+	{
+		(SshFeatureRecord Record, SshBuilderRole Role)[] history;
+
+		lock (_gate)
 		{
-			switch (record.Action)
+			history = [.. _history];
+		}
+
+		List<(SshFeatureRecord Record, SshBuilderRole Role)> effective = [];
+
+		foreach ((SshFeatureRecord Record, SshBuilderRole Role) entry in history)
+		{
+			switch (entry.Record.Action)
 			{
 				case SshFeatureAction.Removed:
-					_ = effective.RemoveAll(existing => SameItem(existing, record));
+					_ = effective.RemoveAll(existing => SameItem(existing, entry));
 					break;
 				case SshFeatureAction.Selected or SshFeatureAction.Replaced:
-					_ = effective.RemoveAll(existing => SamePartition(existing, record));
-					effective.Add(record);
+					_ = effective.RemoveAll(existing => SamePartition(existing.Record, entry.Record));
+					effective.Add(entry);
 					break;
 				case SshFeatureAction.Added:
-					_ = effective.RemoveAll(existing => SameItem(existing, record));
-					effective.Add(record);
+					_ = effective.RemoveAll(existing => SameItem(existing, entry));
+					effective.Add(entry);
 					break;
 				default:
 					// An update changes how an item is set up, not which item is in force or who supplied it.
@@ -173,7 +195,8 @@ internal sealed class SshFeatureLog
 		left.Seam == right.Seam && left.Scope == right.Scope && (left.Scope == SshFeatureScope.Container || left.BuilderName == right.BuilderName);
 
 	// SSH names differ by case, so keys do too.
-	private static bool SameItem(SshFeatureRecord left, SshFeatureRecord right) => SamePartition(left, right) && left.Key == right.Key;
+	private static bool SameItem((SshFeatureRecord Record, SshBuilderRole Role) left, (SshFeatureRecord Record, SshBuilderRole Role) right) =>
+		SamePartition(left.Record, right.Record) && left.Record.Key == right.Record.Key && SshFeatureRoles.Overlap(left.Role, right.Role);
 
-	private readonly record struct Requirement(string Seam, string Key, string? BuilderName);
+	private readonly record struct Requirement(string Seam, string Key, string? BuilderName, SshBuilderRole Role);
 }

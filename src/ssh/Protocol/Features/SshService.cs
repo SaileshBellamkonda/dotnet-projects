@@ -24,7 +24,7 @@ internal readonly struct SshService
 	}
 
 	/// <summary>Gets the registration.</summary>
-	/// <value>Unkeyed for the unnamed builder, keyed with the name for a named one.</value>
+	/// <value>Unkeyed for the unnamed builder, keyed for a named one and for an item of one side only.</value>
 	public ServiceDescriptor Descriptor { get; }
 
 	/// <summary>Gets what makes a factory run at start.</summary>
@@ -33,20 +33,20 @@ internal readonly struct SshService
 
 	/// <summary>Registers an instance.</summary>
 	/// <typeparam name="T">The contract.</typeparam>
-	/// <param name="domain">The name of the builder, or <see langword="null"/>.</param>
+	/// <param name="domain">The service key, or <see langword="null"/> for none.</param>
 	/// <param name="item">The instance. The container does not dispose it.</param>
 	/// <returns>The registration.</returns>
-	public static SshService Of<T>(string? domain, T item)
+	public static SshService Of<T>(object? domain, T item)
 		where T : class =>
 		new(domain is null ? ServiceDescriptor.Singleton(item) : ServiceDescriptor.KeyedSingleton(domain, item), null);
 
 	/// <summary>Registers a factory, which runs once for the container.</summary>
 	/// <typeparam name="T">The contract.</typeparam>
-	/// <param name="domain">The name of the builder, or <see langword="null"/>.</param>
+	/// <param name="domain">The service key, or <see langword="null"/> for none.</param>
 	/// <param name="factory">The factory.</param>
 	/// <param name="check">Looks at what the factory made.</param>
 	/// <returns>The registration.</returns>
-	public static SshService Of<T>(string? domain, Func<IServiceProvider, T> factory, Action<T> check)
+	public static SshService Of<T>(object? domain, Func<IServiceProvider, T> factory, Action<T> check)
 		where T : class
 	{
 		T Make(IServiceProvider provider)

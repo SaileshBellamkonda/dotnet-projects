@@ -37,7 +37,8 @@ internal static class SshVerbs
 
 		if (IsNamed(builder, owner, seam, key, wireNames) && SshFeatureOperations.Add(builder, owner, seam, key!, SshFeatureScope.Builder))
 		{
-			Setup(builder).Register(builder.Services, seam, key!, builder.Name, SshService.Of(builder.Name, item));
+			SshBuilderRole role = SshFeatureRoles.Of(builder, seam);
+			Setup(builder).Register(builder.Services, seam, key!, builder.Name, SshService.Of(SshFeatureRoles.ServiceKey(builder.Name, role), item), role);
 		}
 	}
 
@@ -66,7 +67,9 @@ internal static class SshVerbs
 
 		if (IsNamed(builder, owner, seam, key, wireNames) && SshFeatureOperations.Add(builder, owner, seam, key, SshFeatureScope.Builder))
 		{
-			Setup(builder).Register(builder.Services, seam, key, builder.Name, SshService.Of(builder.Name, factory, NameCheck(builder, owner, seam, key, keyOf)));
+			SshBuilderRole role = SshFeatureRoles.Of(builder, seam);
+			SshService service = SshService.Of(SshFeatureRoles.ServiceKey(builder.Name, role), factory, NameCheck(builder, owner, seam, key, keyOf));
+			Setup(builder).Register(builder.Services, seam, key, builder.Name, service, role);
 		}
 	}
 
@@ -82,7 +85,7 @@ internal static class SshVerbs
 
 		if (SshFeatureOperations.Remove(builder, owner, seam, key, SshFeatureScope.Builder))
 		{
-			Setup(builder).Withdraw(builder.Services, seam, key, builder.Name);
+			Setup(builder).Withdraw(builder.Services, seam, key, builder.Name, SshFeatureRoles.Of(builder, seam));
 		}
 	}
 
