@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
+
 namespace GoldBull.Ssh.Sftp.Client;
 
 /// <summary>Moves one file, with several requests outstanding.</summary>
@@ -50,7 +52,7 @@ internal sealed partial class SshSftpFileTransfer
 
 	/// <summary>Copies a remote file into a stream, which to resume has to be readable and seekable.</summary>
 	/// <returns>The length of the file.</returns>
-	public async Task<long> DownloadAsync(
+	public Task<long> DownloadAsync(
 		string remotePath,
 		Stream destination,
 		bool resume,
@@ -58,8 +60,19 @@ internal sealed partial class SshSftpFileTransfer
 		IProgress<SshSftpProgress>? progress,
 		CancellationToken cancellationToken)
 	{
-		Meter meter = new(remotePath, progress);
+		Meter meter = new(remotePath, progress, SshSftpClientTelemetry.DOWNLOAD);
 
+		return MeasureAsync(meter, () => CopyDownAsync(remotePath, destination, resume, limit, meter, cancellationToken));
+	}
+
+	private async Task<long> CopyDownAsync(
+		string remotePath,
+		Stream destination,
+		bool resume,
+		long? limit,
+		Meter meter,
+		CancellationToken cancellationToken)
+	{
 		try
 		{
 			ReadOnlyMemory<byte> handle = await _client.OpenHandleAsync(new SshSftpOpenMessage(0, remotePath, Reading), cancellationToken).ConfigureAwait(false);
@@ -109,7 +122,7 @@ internal sealed partial class SshSftpFileTransfer
 	/// <param name="progress">Told how far the transfer is.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>The length of the file.</returns>
-	public async Task<long> UploadAsync(
+	public Task<long> UploadAsync(
 		Stream source,
 		string path,
 		string shownPath,
@@ -117,8 +130,38 @@ internal sealed partial class SshSftpFileTransfer
 		IProgress<SshSftpProgress>? progress,
 		CancellationToken cancellationToken)
 	{
+		Meter meter = new(shownPath, progress, SshSftpClientTelemetry.UPLOAD);
+
+		return MeasureAsync(meter, () => CopyUpAsync(source, path, resume, meter, cancellationToken));
+	}
+
+	// Every file that is moved is one span and one measurement, however it ends.
+	private static async Task<long> MeasureAsync(Meter meter, Func<Task<long>> copy)
+	{
+		using Activity? span = SshSftpClientTelemetry.StartTransfer(meter.Direction);
+		long started = Stopwatch.GetTimestamp();
+		Exception? failed = null;
+
+		try
+		{
+			return await copy().ConfigureAwait(false);
+		}
+		catch (Exception failure)
+		{
+			failed = failure;
+
+			throw;
+		}
+		finally
+		{
+			SshSftpClientTelemetry.EndTransfer(span, meter.Direction, meter.Moved, Stopwatch.GetElapsedTime(started), failed);
+		}
+	}
+
+	private async Task<long> CopyUpAsync(Stream source, string path, bool resume, Meter meter, CancellationToken cancellationToken)
+	{
 		long start = source.CanSeek ? source.Position : 0;
-		Meter meter = new(shownPath, progress) { Total = source.CanSeek ? source.Length - start : null };
+		meter.Total = source.CanSeek ? source.Length - start : null;
 
 		try
 		{
@@ -200,7 +243,8 @@ internal sealed partial class SshSftpFileTransfer
 
 		long length = local.Length;
 		long position = local.Position;
-		Meter meter = new(path, progress) { Total = length };
+		// Nothing is moved here; the meter only tells that the whole file is in place.
+		Meter meter = new(path, progress, SshSftpClientTelemetry.UPLOAD) { Total = length };
 
 		try
 		{
@@ -374,11 +418,18 @@ internal sealed partial class SshSftpFileTransfer
 		private readonly IProgress<SshSftpProgress>? _progress;
 		private long _told = -1;
 
-		public Meter(string path, IProgress<SshSftpProgress>? progress)
+		public Meter(string path, IProgress<SshSftpProgress>? progress, string direction)
 		{
 			_path = path;
 			_progress = progress;
+			Direction = direction;
 		}
+
+		/// <summary>Gets <c>upload</c> or <c>download</c>.</summary>
+		public string Direction { get; }
+
+		/// <summary>Gets the bytes this transfer put in place, without those that were there before it.</summary>
+		public long Moved { get; private set; }
 
 		public long? Total { get; set; }
 
@@ -387,6 +438,8 @@ internal sealed partial class SshSftpFileTransfer
 
 		public void Advance(long to)
 		{
+			Moved += to - Confirmed;
+			SshSftpClientTelemetry.CountBytes(Direction, to - Confirmed);
 			Confirmed = to;
 			Tell();
 		}
