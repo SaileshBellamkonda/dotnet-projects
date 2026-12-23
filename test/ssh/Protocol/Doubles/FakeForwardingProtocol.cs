@@ -6,13 +6,16 @@
 namespace GoldBull.Ssh.Protocol.Doubles;
 
 /// <summary>A forwarding protocol as a consumer would supply one; it encodes nothing.</summary>
-internal sealed class FakeForwardingProtocol(string name) : ISshForwardingProtocol
+internal sealed class FakeForwardingProtocol(
+	string name,
+	string directChannelType = "direct-pipe@example.com",
+	string forwardedChannelType = "forwarded-pipe@example.com") : ISshForwardingProtocol
 {
 	public string Name => name;
 
-	public string DirectChannelType => "direct-pipe@example.com";
+	public string DirectChannelType => directChannelType;
 
-	public string ForwardedChannelType => "forwarded-pipe@example.com";
+	public string ForwardedChannelType => forwardedChannelType;
 
 	public string ListenRequestName => "pipe-forward@example.com";
 

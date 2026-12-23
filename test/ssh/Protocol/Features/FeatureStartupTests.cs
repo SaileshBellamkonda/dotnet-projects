@@ -95,6 +95,64 @@ public sealed class FeatureStartupTests
 		Assert.Contains(failure.Failures, text => text.Contains(SshFeatureSeams.AUDIT_SINK, StringComparison.Ordinal) && text.Contains(SINK, StringComparison.Ordinal));
 	}
 
+	// A name without a domain is one IANA lists (RFC 4251 section 6).
+	[Theory]
+	[InlineData("tunnel")]
+	[InlineData("agent-req")]
+	[InlineData("Session")]
+	[InlineData("a@b@example.com")]
+	[InlineData("@example.com")]
+	[InlineData("tunnel@")]
+	[Trait("Case", "TC-FWD-038")]
+	public void Start_WithAChannelTypeThatIsNeitherListedNorPrivate_Fails(string channelType)
+	{
+		ServiceCollection services = new();
+		services.AddSsh().ConfigureChannels(channels => channels.AddChannelHandler(TestHost.OWNER, new FakeChannelHandler(channelType)));
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		OptionsValidationException failure = Assert.Throws<OptionsValidationException>(() => TestHost.Start(provider));
+
+		string text = Assert.Single(failure.Failures);
+		Assert.Contains(SshFeatureSeams.CHANNEL_HANDLER, text, StringComparison.Ordinal);
+		Assert.Contains(channelType, text, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("session")]
+	[InlineData("x11")]
+	[InlineData("direct-tcpip")]
+	[InlineData("forwarded-tcpip")]
+	[InlineData("agent-connect")]
+	[InlineData("tunnel@example.com")]
+	[Trait("Case", "TC-FWD-038")]
+	public void Start_WithAListedOrPrivateChannelType_Succeeds(string channelType)
+	{
+		ServiceCollection services = new();
+		services.AddSsh().ConfigureChannels(channels => channels.AddChannelHandler(TestHost.OWNER, new FakeChannelHandler(channelType)));
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		TestHost.Start(provider);
+	}
+
+	// A forwarding protocol brings channel types without adding a handler for them.
+	[Theory]
+	[InlineData("direct-pipe", "forwarded-pipe@example.com", "direct-pipe")]
+	[InlineData("direct-pipe@example.com", "forwarded-pipe", "forwarded-pipe")]
+	[Trait("Case", "TC-FWD-038")]
+	public void Start_WithAForwardingProtocolWhoseChannelTypeNeedsADomain_Fails(string direct, string forwarded, string wrong)
+	{
+		ServiceCollection services = new();
+		services.AddSsh().ConfigureForwarding(
+			scope => scope.AddForwardingProtocol(TestHost.OWNER, new FakeForwardingProtocol("pipe@example.com", direct, forwarded)));
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		OptionsValidationException failure = Assert.Throws<OptionsValidationException>(() => TestHost.Start(provider));
+
+		string text = Assert.Single(failure.Failures);
+		Assert.Contains(SshFeatureSeams.FORWARDING_PROTOCOL, text, StringComparison.Ordinal);
+		Assert.Contains($"'{wrong}'", text, StringComparison.Ordinal);
+	}
+
 	// The count in the start-up log line is asserted with the logging of the libraries, which does not exist yet.
 	[Fact]
 	[Trait("Case", "TC-FEAT-020")]

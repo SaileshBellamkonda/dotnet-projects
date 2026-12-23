@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Frozen;
+
 using GoldBull.Ssh.Protocol.Algorithms;
 using GoldBull.Ssh.Protocol.Registry;
 
@@ -22,7 +24,8 @@ internal sealed class SshStartupOptions;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Specification: RFC 4251 sections 6 and 7; RFC 4253 sections 6.3 and 7.1.
+/// Specification: RFC 4251 sections 6 and 7; RFC 4253 sections 6.3 and 7.1; RFC 4254 sections 6.1, 6.3.2 and 7.2;
+/// RFC 9987 section 9.9.
 /// </para>
 /// </remarks>
 internal sealed class SshStartupCheck(SshFeatureSetup setup, IServiceProvider provider) : IValidateOptions<SshStartupOptions>
@@ -31,6 +34,15 @@ internal sealed class SshStartupCheck(SshFeatureSetup setup, IServiceProvider pr
 	private const byte FIRST_METHOD_MESSAGE = 30;
 
 	private const byte LAST_METHOD_MESSAGE = 49;
+
+	// The channel types IANA lists (RFC 4254 sections 6.1, 6.3.2 and 7.2; RFC 9987 section 9.9). Any other is private.
+	private static readonly FrozenSet<string> _listedChannelTypes = FrozenSet.Create(
+		StringComparer.Ordinal,
+		"session",
+		"x11",
+		"forwarded-tcpip",
+		"direct-tcpip",
+		"agent-connect");
 
 	/// <inheritdoc />
 	public ValidateOptionsResult Validate(string? name, SshStartupOptions options)
@@ -114,6 +126,38 @@ internal sealed class SshStartupCheck(SshFeatureSetup setup, IServiceProvider pr
 		}
 
 		CheckConnectors(builderName, failures);
+		CheckChannelTypes(builderName, failures);
+	}
+
+	private static bool IsChannelType(string type) =>
+		_listedChannelTypes.Contains(type) || (SshNames.IsValid(type) && type.Contains('@', StringComparison.Ordinal));
+
+	// A channel is opened under these names, by a handler's own or by those a forwarding protocol brings.
+	private void CheckChannelTypes(string? builderName, List<string> failures)
+	{
+		const string RULE = "is not one IANA lists, so it has to be name@domain.";
+
+		foreach (SshBuilderRole side in (SshBuilderRole[])[SshBuilderRole.Client, SshBuilderRole.Server])
+		{
+			foreach (string type in provider.GetSshHandlers<ISshChannelHandler>(builderName, side).Select(static handler => handler.ChannelType))
+			{
+				if (!IsChannelType(type))
+				{
+					failures.Add(Message(SshFeatureSeams.CHANNEL_HANDLER, type, $"The channel type {RULE}"));
+				}
+			}
+
+			foreach (ISshForwardingProtocol protocol in provider.GetSshHandlers<ISshForwardingProtocol>(builderName, side))
+			{
+				foreach (string type in (string[])[protocol.DirectChannelType, protocol.ForwardedChannelType])
+				{
+					if (!IsChannelType(type))
+					{
+						failures.Add(Message(SshFeatureSeams.FORWARDING_PROTOCOL, protocol.Name, $"The channel type '{type}' {RULE}"));
+					}
+				}
+			}
+		}
 	}
 
 	// An item registered without a verb passed no check, and the registry leaves out what it cannot hold.
