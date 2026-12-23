@@ -29,7 +29,9 @@ public static class SshTcpForwardingBuilderExtensions
 	/// <remarks>
 	/// <para>
 	/// A server then serves <c>direct-tcpip</c> and <c>tcpip-forward</c> as far as its forwarding policies allow, and
-	/// without a policy it refuses both. A client accepts <c>forwarded-tcpip</c> channels for the forwardings its
+	/// without a policy it refuses both. It listens on a port below 1024 only for the users in
+	/// <see cref="SshTcpForwardingOptions.PrivilegedPortUsers"/>, which a policy named <c>tcpip-privileged-ports</c>
+	/// sees to. A client accepts <c>forwarded-tcpip</c> channels for the forwardings its
 	/// application asked for, and refuses <c>direct-tcpip</c> and <c>tcpip-forward</c> from the server. Each of the
 	/// three parts can be replaced on its own with the verbs of forwarding.
 	/// </para>
@@ -46,7 +48,13 @@ public static class SshTcpForwardingBuilderExtensions
 				static provider => new SshTcpForwardingConnector(provider.GetService<ILogger<SshTcpForwardingConnector>>()))
 			.AddForwardingListenerFactory(owner, new SshTcpForwardingListenerFactory());
 
-		OptionsBuilder<SshTcpForwardingOptions> options = scope.Services.AddOptions<SshTcpForwardingOptions>(scope.Name ?? Options.DefaultName);
+		string optionsName = scope.Name ?? Options.DefaultName;
+		scope.AddForwardingPolicy(
+			owner,
+			SshTcpPrivilegedPortPolicy.NAME,
+			provider => new SshTcpPrivilegedPortPolicy(provider.GetRequiredService<IOptionsMonitor<SshTcpForwardingOptions>>(), optionsName));
+
+		OptionsBuilder<SshTcpForwardingOptions> options = scope.Services.AddOptions<SshTcpForwardingOptions>(optionsName);
 
 		if (configure is not null)
 		{

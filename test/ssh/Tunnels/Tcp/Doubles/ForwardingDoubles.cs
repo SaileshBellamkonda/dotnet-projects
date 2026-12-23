@@ -180,3 +180,10 @@ internal sealed class TunnelProtocol : ISshForwardingProtocol
 
 	public SshForwardingEndpoint DecodeListenReply(SshForwardingEndpoint requested, ReadOnlySpan<byte> data) => requested;
 }
+
+/// <summary>Takes any key, with one attribute on it.</summary>
+internal sealed class OneRestriction(SshAuthorizedKeyOption option) : ISshPublicKeyVerifier
+{
+	public ValueTask<SshPublicKeyVerification> VerifyAsync(SshPublicKeyAttempt attempt, CancellationToken cancellationToken = default) =>
+		ValueTask.FromResult(new SshPublicKeyVerification { Accepted = true, Options = [option] });
+}

@@ -445,11 +445,4 @@ public sealed class LocalForwardingTests : IDisposable
 				? SshAuthorizationDecision.Allow
 				: SshAuthorizationDecision.Abstain);
 	}
-
-	// Takes any key, with one attribute on it.
-	private sealed class OneRestriction(SshAuthorizedKeyOption option) : ISshPublicKeyVerifier
-	{
-		public ValueTask<SshPublicKeyVerification> VerifyAsync(SshPublicKeyAttempt attempt, CancellationToken cancellationToken = default) =>
-			ValueTask.FromResult(new SshPublicKeyVerification { Accepted = true, Options = [option] });
-	}
 }

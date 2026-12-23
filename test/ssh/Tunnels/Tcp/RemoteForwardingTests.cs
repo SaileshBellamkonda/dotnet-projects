@@ -3,9 +3,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 
 using GoldBull.Ssh.Tunnels.Tcp.Doubles;
 
@@ -15,7 +18,6 @@ namespace GoldBull.Ssh.Tunnels.Tcp;
 /// Remote forwarding: <c>tcpip-forward</c>, its cancel and <c>forwarded-tcpip</c>.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class RemoteForwardingTests : IDisposable
 {
 	private const string DIRECT = "direct-tcpip";
@@ -26,6 +28,43 @@ public sealed class RemoteForwardingTests : IDisposable
 	public RemoteForwardingTests() => _timeout.CancelAfter(TimeSpan.FromSeconds(30));
 
 	private CancellationToken Token => _timeout.Token;
+
+	// The attribute lists the ports a key may have the server listen on, and comes before the policies.
+	[Theory]
+	[InlineData("", false)]
+	[InlineData("1", false)]
+	[InlineData("1,{0}", true)]
+	[Trait("Case", "TC-PKSUB-017")]
+	public async Task KeyWithReverseForward_ListensOnlyOnThePortsItLists(string ports, bool listens)
+	{
+		using ECDsa algorithm = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		using SshEcdsaPrivateKey key = new(algorithm);
+		int port = Sockets.FreePort();
+		ConcurrentQueue<SshForwardingContext> judged = new();
+		await using ForwardingServer server = ForwardingServer.Create(
+			ForwardingServer.Allow(context =>
+			{
+				judged.Enqueue(context);
+
+				return true;
+			}),
+			configure: builder => builder.UsePublicKeyVerifier(
+				ForwardingClient.OWNER,
+				new OneRestriction(new("reverse-forward", string.Format(CultureInfo.InvariantCulture, ports, port), IsCritical: true))));
+		await server.StartAsync(Token);
+		await using ForwardingClient client = new(server.Connector, tcpForwarding: false);
+		SshConnectionIdentity identity = ForwardingClient.Identity() with
+		{
+			Credentials = new SshCredentialSet { Methods = [new SshPublicKeyAuthenticationMethod(key)] },
+		};
+		await using ISshConnection connection = await client.Client.ConnectAsync(identity, Token);
+
+		SshRequestReply reply = await connection.SendGlobalRequestAsync(Wire.Listen("127.0.0.1", port), Token);
+
+		Assert.Equal(listens, reply.Succeeded);
+		Assert.Equal(listens, await Sockets.CanConnectAsync(IPAddress.Loopback, port, Token));
+		Assert.Equal(listens ? 1 : 0, judged.Count);
+	}
 
 	[Fact]
 	[Trait("Case", "TC-FWD-003")]

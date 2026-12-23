@@ -26,15 +26,22 @@ namespace GoldBull.Ssh.Tunnels.Tcp;
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The run of the forwarding disposes what it owns.")]
 public sealed class SshTcpForwarding : IAsyncDisposable
 {
-	private readonly ISshConnection _connection;
 	private readonly TaskCompletionSource _asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+	// A local forwarding: this side listens.
 	internal SshTcpForwarding(ISshConnection connection, ISshForwardingListener listener, SshForwardingEndpoint target)
 	{
-		_connection = connection;
 		Binding = listener.Binding;
 		Target = target;
-		Closed = RunAsync(listener);
+		Closed = RunAsync(connection, listener);
+	}
+
+	// A remote forwarding: the server listens, and the connection carries what arrives there.
+	internal SshTcpForwarding(ISshRemoteForwarding remote, SshForwardingEndpoint target)
+	{
+		Binding = remote.Binding;
+		Target = target;
+		Closed = WatchAsync(remote);
 	}
 
 	/// <summary>Gets the place that is listened on.</summary>
@@ -59,28 +66,34 @@ public sealed class SshTcpForwarding : IAsyncDisposable
 		await Closed.ConfigureAwait(false);
 	}
 
-	private async Task RunAsync(ISshForwardingListener listener)
+	private async Task WatchAsync(ISshRemoteForwarding remote)
+	{
+		await Task.WhenAny(remote.Closed, _asked.Task).ConfigureAwait(false);
+		await remote.DisposeAsync().ConfigureAwait(false);
+	}
+
+	private async Task RunAsync(ISshConnection connection, ISshForwardingListener listener)
 	{
 		using CancellationTokenSource stop = new();
-		Task accepting = AcceptAsync(listener, stop.Token);
-		await Task.WhenAny(accepting, _connection.Closed, _asked.Task).ConfigureAwait(false);
+		Task accepting = AcceptAsync(connection, listener, stop.Token);
+		await Task.WhenAny(accepting, connection.Closed, _asked.Task).ConfigureAwait(false);
 		await stop.CancelAsync().ConfigureAwait(false);
 		await accepting.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 		await listener.DisposeAsync().ConfigureAwait(false);
 	}
 
 	// A connection is carried on its own: it ends with its channel and not with the forwarding.
-	private async Task AcceptAsync(ISshForwardingListener listener, CancellationToken cancellationToken)
+	private async Task AcceptAsync(ISshConnection connection, ISshForwardingListener listener, CancellationToken cancellationToken)
 	{
 		while (true)
 		{
 			ISshForwardedConnection accepted = await listener.AcceptAsync(cancellationToken).ConfigureAwait(false);
-			_ = CarryAsync(accepted);
+			_ = CarryAsync(connection, accepted);
 		}
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "One connection that fails leaves the forwarding in place.")]
-	private async Task CarryAsync(ISshForwardedConnection local)
+	private async Task CarryAsync(ISshConnection connection, ISshForwardedConnection local)
 	{
 		await using (local.ConfigureAwait(false))
 		{
@@ -91,7 +104,7 @@ public sealed class SshTcpForwarding : IAsyncDisposable
 			{
 				SshForwardingOpen open = new(Target, local.Originator ?? default);
 				SshTcpForwardingProtocol protocol = new();
-				ISshChannel channel = await _connection
+				ISshChannel channel = await connection
 					.OpenChannelAsync(protocol.DirectChannelType, new SshChannelOptions { Data = protocol.EncodeChannelOpen(open) })
 					.ConfigureAwait(false);
 				SshTcpForwardingTelemetry.CountAttempt(SshTcpForwardingTelemetry.LISTENER, span, failure: null);

@@ -70,12 +70,39 @@ public static class SshTcpForwardingConnectionExtensions
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the forwarding, which the caller disposes.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="connection"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when the binding has no port, or the target has no address or no port.</exception>
+	/// <exception cref="NotSupportedException">Thrown when the connection is not one of a client.</exception>
+	/// <exception cref="InvalidOperationException">Thrown when TCP forwarding was not added to the client.</exception>
 	/// <exception cref="SshException">Thrown when the server refuses the forwarding.</exception>
 	public static ValueTask<SshTcpForwarding> ForwardRemoteTcpAsync(
 		this ISshConnection connection,
 		SshForwardingEndpoint binding,
 		SshForwardingEndpoint target,
-		CancellationToken cancellationToken = default) => throw new NotImplementedException();
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(connection);
+		ArgumentNullException.ThrowIfNull(binding.Address, nameof(binding));
+		ArgumentOutOfRangeException.ThrowIfNegative(binding.Port, nameof(binding));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(binding.Port, IPEndPoint.MaxPort, nameof(binding));
+		ThrowIfNoPlace(target);
+
+		return connection is ISshRemoteForwardingConnection remote
+			? AskAsync(remote, binding, target, cancellationToken)
+			: throw new NotSupportedException("The server can be asked to listen on a connection of a client only.");
+	}
+
+	private static async ValueTask<SshTcpForwarding> AskAsync(
+		ISshRemoteForwardingConnection connection,
+		SshForwardingEndpoint binding,
+		SshForwardingEndpoint target,
+		CancellationToken cancellationToken)
+	{
+		ISshRemoteForwarding forwarding = await connection
+			.ForwardRemoteAsync(SshTcpForwardingProtocol.PROTOCOL_NAME, binding, target, cancellationToken)
+			.ConfigureAwait(false);
+
+		return new SshTcpForwarding(forwarding, target);
+	}
 
 	private static void ThrowIfNoPlace(SshForwardingEndpoint target)
 	{
