@@ -3,9 +3,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
 
 using GoldBull.Ssh.Tunnels.Tcp.Doubles;
 
@@ -14,8 +17,8 @@ namespace GoldBull.Ssh.Tunnels.Tcp;
 /// <summary>
 /// Local forwarding and <c>direct-tcpip</c>: what the client listens for, and what the server connects to for it.
 /// </summary>
+/// <remarks>Specification: RFC 4254 section 7.2; RFC 4819 section 4.1.</remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class LocalForwardingTests : IDisposable
 {
 	private const string DIRECT = "direct-tcpip";
@@ -69,7 +72,11 @@ public sealed class LocalForwardingTests : IDisposable
 	public async Task ForwardedChannel_OutlivesASessionChannel()
 	{
 		await using TcpTarget target = new();
-		await using ForwardingServer server = ForwardingServer.Create(ForwardingServer.AllowAll());
+
+		// A session is for the authorization policies; a forwarding is not asked of them.
+		await using ForwardingServer server = ForwardingServer.Create(
+			ForwardingServer.AllowAll(),
+			configure: static builder => builder.AddAuthorizationPolicy(ForwardingClient.OWNER, "sessions", new SessionsOnly()));
 		await server.StartAsync(Token);
 		await using ForwardingClient client = new(server.Connector);
 		await using ISshConnection connection = await client.ConnectAsync(Token);
@@ -190,9 +197,19 @@ public sealed class LocalForwardingTests : IDisposable
 		TaskCompletionSource cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		RecordingConnector connector = new(async (_, cancellationToken) =>
 		{
-			await using CancellationTokenRegistration registration = cancellationToken.Register(cancelled.SetResult);
 			started.SetResult();
-			await Task.Delay(Timeout.Infinite, cancellationToken);
+
+			// A registration of its own can be disposed by the wait that ends first, and then never runs.
+			try
+			{
+				await Task.Delay(Timeout.Infinite, cancellationToken);
+			}
+			catch (OperationCanceledException)
+			{
+				cancelled.SetResult();
+				throw;
+			}
+
 			throw new InvalidOperationException("The wait ends by cancellation only.");
 		});
 		await using ForwardingServer server = ForwardingServer.Create(ForwardingServer.With(connector), timeProvider: time);
@@ -263,5 +280,176 @@ public sealed class LocalForwardingTests : IDisposable
 		Assert.InRange(written, 0, LIMIT);
 	}
 
+	[Fact]
+	[Trait("Case", "TC-FWD-034")]
+	public async Task HalfClose_ReachesTheOtherEndAndLeavesTheWayBack()
+	{
+		await using TcpTarget target = new(static async (stream, cancellationToken) =>
+		{
+			using MemoryStream request = new();
+			await stream.CopyToAsync(request, cancellationToken);
+			await stream.WriteAsync(Encoding.ASCII.GetBytes($"got {request.Length}"), cancellationToken);
+		});
+		await using ForwardingServer server = ForwardingServer.Create(ForwardingServer.AllowAll());
+		await server.StartAsync(Token);
+		await using ForwardingClient client = new(server.Connector);
+		await using ISshConnection connection = await client.ConnectAsync(Token);
+		await using SshTcpForwarding forwarding = await connection.ForwardLocalTcpAsync(target.Endpoint, cancellationToken: Token);
+		using TcpClient local = await Sockets.ConnectAsync(IPAddress.Loopback, forwarding.Binding.Port, Token);
+
+		// The stream is taken first: a socket that stopped sending no longer counts as connected.
+		NetworkStream stream = local.GetStream();
+		await stream.WriteAsync("request"u8.ToArray(), Token);
+		local.Client.Shutdown(SocketShutdown.Send);
+		using StreamReader reader = new(stream, Encoding.ASCII);
+
+		Assert.Equal("got 7", await reader.ReadToEndAsync(Token));
+	}
+
+	// Disposing a forwarding stops it listening; what it carries goes on.
+	[Fact]
+	[Trait("Case", "TC-FWD-001")]
+	public async Task DisposedForwarding_ClosesItsListenerAndKeepsOpenConnections()
+	{
+		await using TcpTarget target = new();
+		await using ForwardingServer server = ForwardingServer.Create(ForwardingServer.AllowAll());
+		await server.StartAsync(Token);
+		await using ForwardingClient client = new(server.Connector);
+		await using ISshConnection connection = await client.ConnectAsync(Token);
+		SshTcpForwarding forwarding = await connection.ForwardLocalTcpAsync(target.Endpoint, cancellationToken: Token);
+		using TcpClient local = await Sockets.ConnectAsync(IPAddress.Loopback, forwarding.Binding.Port, Token);
+		await Sockets.AssertEchoAsync(local.GetStream(), Token);
+
+		await forwarding.DisposeAsync();
+
+		await Sockets.AssertEchoAsync(local.GetStream(), Token);
+		Sockets.AssertCanListen(forwarding.Binding.Port);
+		Assert.True(forwarding.Closed.IsCompletedSuccessfully);
+	}
+
+	[Theory]
+	[InlineData("0.0.0.0")]
+	[InlineData("::")]
+	[InlineData("::ffff:0.0.0.0")]
+	[Trait("Case", "TC-FWD-022")]
+	public async Task UnspecifiedAddress_IsNoDestination(string host)
+	{
+		RecordingConnector connector = new();
+		await using ForwardingServer server = ForwardingServer.Create(ForwardingServer.With(connector));
+		await server.StartAsync(Token);
+		await using ForwardingClient client = new(server.Connector);
+		await using ISshConnection connection = await client.ConnectAsync(Token);
+
+		SshChannelOpenException refused = await Assert.ThrowsAsync<SshChannelOpenException>(
+			() => connection.OpenChannelAsync(DIRECT, Wire.Open(host, 80), Token).AsTask());
+
+		Assert.Equal(SshChannelOpenFailureReason.AdministrativelyProhibited, refused.FailureReason);
+		Assert.Empty(connector.Targets);
+	}
+
+	[Theory]
+	[InlineData("", false)]
+	[InlineData("other.example.com", false)]
+	[InlineData("other.example.com,127.0.0.1", true)]
+	[Trait("Case", "TC-PKSUB-017")]
+	public async Task KeyWithPortForward_ReachesOnlyTheHostsItLists(string hosts, bool reached)
+	{
+		using ECDsa algorithm = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		using SshEcdsaPrivateKey key = new(algorithm);
+		RecordingConnector connector = new();
+		ConcurrentQueue<SshForwardingContext> judged = new();
+		await using ForwardingServer server = ForwardingServer.Create(
+			scope =>
+			{
+				ForwardingServer.With(connector, allow: false)(scope);
+				ForwardingServer.Allow(context =>
+				{
+					judged.Enqueue(context);
+
+					return true;
+				})(scope);
+			},
+			configure: builder => builder.UsePublicKeyVerifier(ForwardingClient.OWNER, new OneRestriction(new("port-forward", hosts, IsCritical: true))));
+		await server.StartAsync(Token);
+		await using ForwardingClient client = new(server.Connector);
+		SshConnectionIdentity identity = ForwardingClient.Identity() with
+		{
+			Credentials = new SshCredentialSet { Methods = [new SshPublicKeyAuthenticationMethod(key)] },
+		};
+		await using ISshConnection connection = await client.Client.ConnectAsync(identity, Token);
+
+		if (reached)
+		{
+			await using ISshChannel channel = await connection.OpenChannelAsync(DIRECT, Wire.Open("127.0.0.1", 80), Token);
+		}
+		else
+		{
+			SshChannelOpenException refused = await Assert.ThrowsAsync<SshChannelOpenException>(
+				() => connection.OpenChannelAsync(DIRECT, Wire.Open("127.0.0.1", 80), Token).AsTask());
+			Assert.Equal(SshChannelOpenFailureReason.AdministrativelyProhibited, refused.FailureReason);
+		}
+
+		// The attribute comes before the policies: what it refuses is never put to them.
+		Assert.Equal(reached ? 1 : 0, judged.Count);
+		Assert.Equal(reached ? 1 : 0, connector.Targets.Count);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-FWD-022")]
+	public async Task PolicyThatFails_Refuses()
+	{
+		RecordingConnector connector = new();
+		await using ForwardingServer server = ForwardingServer.Create(scope =>
+		{
+			ForwardingServer.With(connector)(scope);
+			scope.AddForwardingPolicy(ForwardingClient.OWNER, "broken", new RulePolicy(static _ => throw new InvalidOperationException("Broken.")));
+		});
+		await server.StartAsync(Token);
+		await using ForwardingClient client = new(server.Connector);
+		await using ISshConnection connection = await client.ConnectAsync(Token);
+
+		SshChannelOpenException refused = await Assert.ThrowsAsync<SshChannelOpenException>(
+			() => connection.OpenChannelAsync(DIRECT, Wire.Open("127.0.0.1", 80), Token).AsTask());
+
+		Assert.Equal(SshChannelOpenFailureReason.AdministrativelyProhibited, refused.FailureReason);
+		Assert.Empty(connector.Targets);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-FWD-001")]
+	public async Task Forwarding_IsTracedAndMeasuredWithoutNamingAnyone()
+	{
+		using ForwardingTelemetry telemetry = new();
+		await using TcpTarget target = new();
+		await using ForwardingServer server = ForwardingServer.Create(ForwardingServer.AllowAll());
+		await server.StartAsync(Token);
+		await using ForwardingClient client = new(server.Connector);
+		await using ISshConnection connection = await client.ConnectAsync(Token);
+		await using SshTcpForwarding forwarding = await connection.ForwardLocalTcpAsync(target.Endpoint, cancellationToken: Token);
+		using TcpClient local = await Sockets.ConnectAsync(IPAddress.Loopback, forwarding.Binding.Port, Token);
+
+		await Sockets.AssertEchoAsync(local.GetStream(), Token);
+
+		Assert.Contains("ssh.forwarding.connect", telemetry.Spans);
+		Assert.Contains("ssh.forwarding.connections", telemetry.Instruments);
+		Assert.Contains("ssh.forwarding.attempts", telemetry.Instruments);
+		Assert.All(telemetry.Values, static value => Assert.True(value is "tcp" or "target" or "listener" || value.StartsWith("System.", StringComparison.Ordinal), value));
+	}
+
 	public void Dispose() => _timeout.Dispose();
+
+	private sealed class SessionsOnly : ISshAuthorizationPolicy
+	{
+		public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(request is { Kind: SshAuthorizationKind.ChannelOpen, ChannelType: "session" }
+				? SshAuthorizationDecision.Allow
+				: SshAuthorizationDecision.Abstain);
+	}
+
+	// Takes any key, with one attribute on it.
+	private sealed class OneRestriction(SshAuthorizedKeyOption option) : ISshPublicKeyVerifier
+	{
+		public ValueTask<SshPublicKeyVerification> VerifyAsync(SshPublicKeyAttempt attempt, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(new SshPublicKeyVerification { Accepted = true, Options = [option] });
+	}
 }

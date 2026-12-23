@@ -3,6 +3,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Protocol.Features;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
 namespace GoldBull.Ssh.Tunnels.Tcp;
 
 /// <summary>
@@ -29,5 +34,25 @@ public static class SshTcpForwardingBuilderExtensions
 	/// three parts can be replaced on its own with the verbs of forwarding.
 	/// </para>
 	/// </remarks>
-	public static ISshForwardingBuilder AddTcpForwarding(this ISshForwardingBuilder scope, string owner, Action<SshTcpForwardingOptions>? configure = null) => throw new NotImplementedException();
+	public static ISshForwardingBuilder AddTcpForwarding(this ISshForwardingBuilder scope, string owner, Action<SshTcpForwardingOptions>? configure = null)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		scope.AddForwardingProtocol(owner, new SshTcpForwardingProtocol())
+			.AddForwardingConnector(
+				owner,
+				SshTcpForwardingProtocol.PROTOCOL_NAME,
+				static provider => new SshTcpForwardingConnector(provider.GetService<ILogger<SshTcpForwardingConnector>>()))
+			.AddForwardingListenerFactory(owner, new SshTcpForwardingListenerFactory());
+
+		OptionsBuilder<SshTcpForwardingOptions> options = scope.Services.AddOptions<SshTcpForwardingOptions>(scope.Name ?? Options.DefaultName);
+
+		if (configure is not null)
+		{
+			options.Configure(configure);
+		}
+
+		return scope;
+	}
 }

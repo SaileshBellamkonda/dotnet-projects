@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Net;
+
 namespace GoldBull.Ssh.Tunnels.Tcp;
 
 /// <summary>
@@ -22,12 +24,19 @@ public static class SshTcpForwardingConnectionExtensions
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the channel as a connection to the target.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="connection"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when the target has no address or no port.</exception>
 	/// <exception cref="SshChannelOpenException">Thrown when the server refuses the channel.</exception>
 	public static ValueTask<ISshForwardedConnection> OpenTcpConnectionAsync(
 		this ISshConnection connection,
 		SshForwardingEndpoint target,
 		SshForwardingEndpoint originator,
-		CancellationToken cancellationToken = default) => throw new NotImplementedException();
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(connection);
+		ThrowIfNoPlace(target);
+
+		return OpenAsync(connection, new SshForwardingOpen(target, originator), cancellationToken);
+	}
 
 	/// <summary>Listens on this side and forwards each connection to a target that the server connects to.</summary>
 	/// <param name="connection">The connection.</param>
@@ -39,11 +48,20 @@ public static class SshTcpForwardingConnectionExtensions
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the forwarding, which the caller disposes.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="connection"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when the target has no address or no port.</exception>
+	/// <exception cref="SshDisconnectedException">Thrown when the connection has ended.</exception>
+	/// <exception cref="System.Net.Sockets.SocketException">Thrown when <paramref name="binding"/> cannot be listened on.</exception>
 	public static ValueTask<SshTcpForwarding> ForwardLocalTcpAsync(
 		this ISshConnection connection,
 		SshForwardingEndpoint target,
 		SshForwardingEndpoint? binding = null,
-		CancellationToken cancellationToken = default) => throw new NotImplementedException();
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(connection);
+		ThrowIfNoPlace(target);
+
+		return ListenAsync(connection, target, binding ?? new SshForwardingEndpoint("localhost", 0), cancellationToken);
+	}
 
 	/// <summary>Has the server listen and forwards each of its connections to a target on this side.</summary>
 	/// <param name="connection">The connection.</param>
@@ -58,4 +76,36 @@ public static class SshTcpForwardingConnectionExtensions
 		SshForwardingEndpoint binding,
 		SshForwardingEndpoint target,
 		CancellationToken cancellationToken = default) => throw new NotImplementedException();
+
+	private static void ThrowIfNoPlace(SshForwardingEndpoint target)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(target.Address, nameof(target));
+		ArgumentOutOfRangeException.ThrowIfLessThan(target.Port, 1, nameof(target));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(target.Port, IPEndPoint.MaxPort, nameof(target));
+	}
+
+	private static async ValueTask<ISshForwardedConnection> OpenAsync(ISshConnection connection, SshForwardingOpen open, CancellationToken cancellationToken)
+	{
+		SshTcpForwardingProtocol protocol = new();
+		SshChannelOptions options = new() { Data = protocol.EncodeChannelOpen(open) };
+		ISshChannel channel = await connection.OpenChannelAsync(protocol.DirectChannelType, options, cancellationToken).ConfigureAwait(false);
+
+		return new SshTcpChannelConnection(channel);
+	}
+
+	private static async ValueTask<SshTcpForwarding> ListenAsync(
+		ISshConnection connection,
+		SshForwardingEndpoint target,
+		SshForwardingEndpoint binding,
+		CancellationToken cancellationToken)
+	{
+		if (connection.Closed.IsCompleted)
+		{
+			throw new SshDisconnectedException("The connection has ended.");
+		}
+
+		ISshForwardingListener listener = await new SshTcpForwardingListenerFactory().ListenAsync(binding, cancellationToken).ConfigureAwait(false);
+
+		return new SshTcpForwarding(connection, listener, target);
+	}
 }

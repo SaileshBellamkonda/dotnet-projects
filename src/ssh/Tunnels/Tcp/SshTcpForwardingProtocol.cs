@@ -3,7 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable CA1065 // The stub has no behaviour yet, so its properties throw.
+using System.Buffers;
+using System.Net;
+
+using GoldBull.Ssh.Protocol.Packets;
 
 namespace GoldBull.Ssh.Tunnels.Tcp;
 
@@ -25,36 +28,128 @@ public sealed class SshTcpForwardingProtocol : ISshForwardingProtocol
 	/// <summary>The name that the protocol, its connector and its listener factory share.</summary>
 	public const string PROTOCOL_NAME = "tcpip";
 
-	/// <inheritdoc/>
-	public string Name => throw new NotImplementedException();
+	internal const string DIRECT = "direct-tcpip";
 
 	/// <inheritdoc/>
-	public string DirectChannelType => throw new NotImplementedException();
+	public string Name => PROTOCOL_NAME;
 
 	/// <inheritdoc/>
-	public string ForwardedChannelType => throw new NotImplementedException();
+	public string DirectChannelType => DIRECT;
 
 	/// <inheritdoc/>
-	public string ListenRequestName => throw new NotImplementedException();
+	public string ForwardedChannelType => "forwarded-tcpip";
 
 	/// <inheritdoc/>
-	public string CancelRequestName => throw new NotImplementedException();
+	public string ListenRequestName => "tcpip-forward";
 
 	/// <inheritdoc/>
-	public ReadOnlyMemory<byte> EncodeChannelOpen(SshForwardingOpen open) => throw new NotImplementedException();
+	public string CancelRequestName => "cancel-tcpip-forward";
 
 	/// <inheritdoc/>
-	public SshForwardingOpen DecodeChannelOpen(ReadOnlySpan<byte> data) => throw new NotImplementedException();
+	public ReadOnlyMemory<byte> EncodeChannelOpen(SshForwardingOpen open)
+	{
+		ArrayBufferWriter<byte> data = new();
+		SshDataWriter writer = new(data);
+		Write(ref writer, open.Target);
+		Write(ref writer, open.Originator);
+
+		return data.WrittenMemory;
+	}
 
 	/// <inheritdoc/>
-	public ReadOnlyMemory<byte> EncodeBinding(SshForwardingEndpoint binding) => throw new NotImplementedException();
+	public SshForwardingOpen DecodeChannelOpen(ReadOnlySpan<byte> data)
+	{
+		SshDataReader reader = new(data);
+		SshForwardingEndpoint target = Read(ref reader);
+		SshForwardingEndpoint originator = Read(ref reader);
+		End(ref reader);
+
+		return new SshForwardingOpen(target, originator);
+	}
 
 	/// <inheritdoc/>
-	public SshForwardingEndpoint DecodeBinding(ReadOnlySpan<byte> data) => throw new NotImplementedException();
+	public ReadOnlyMemory<byte> EncodeBinding(SshForwardingEndpoint binding)
+	{
+		ArrayBufferWriter<byte> data = new();
+		SshDataWriter writer = new(data);
+		Write(ref writer, binding);
+
+		return data.WrittenMemory;
+	}
 
 	/// <inheritdoc/>
-	public ReadOnlyMemory<byte> EncodeListenReply(SshForwardingEndpoint requested, SshForwardingEndpoint bound) => throw new NotImplementedException();
+	public SshForwardingEndpoint DecodeBinding(ReadOnlySpan<byte> data)
+	{
+		SshDataReader reader = new(data);
+		SshForwardingEndpoint binding = Read(ref reader);
+		End(ref reader);
+
+		return binding;
+	}
 
 	/// <inheritdoc/>
-	public SshForwardingEndpoint DecodeListenReply(SshForwardingEndpoint requested, ReadOnlySpan<byte> data) => throw new NotImplementedException();
+	public ReadOnlyMemory<byte> EncodeListenReply(SshForwardingEndpoint requested, SshForwardingEndpoint bound)
+	{
+		if (requested.Port != 0)
+		{
+			return default;
+		}
+
+		ArrayBufferWriter<byte> data = new();
+		SshDataWriter writer = new(data);
+		writer.WriteUInt32(Port(bound.Port));
+
+		return data.WrittenMemory;
+	}
+
+	/// <inheritdoc/>
+	public SshForwardingEndpoint DecodeListenReply(SshForwardingEndpoint requested, ReadOnlySpan<byte> data)
+	{
+		if (requested.Port != 0)
+		{
+			return requested;
+		}
+
+		SshDataReader reader = new(data);
+		SshForwardingEndpoint bound = requested with { Port = ReadPort(ref reader) };
+		End(ref reader);
+
+		return bound;
+	}
+
+	private static void Write(ref SshDataWriter writer, SshForwardingEndpoint endpoint)
+	{
+		writer.WriteString(endpoint.Address ?? string.Empty);
+		writer.WriteUInt32(Port(endpoint.Port));
+	}
+
+	private static uint Port(int port)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegative(port);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(port, IPEndPoint.MaxPort);
+
+		return (uint)port;
+	}
+
+	private static SshForwardingEndpoint Read(ref SshDataReader reader)
+	{
+		string address = reader.ReadText();
+
+		return new SshForwardingEndpoint(address, ReadPort(ref reader));
+	}
+
+	private static int ReadPort(ref SshDataReader reader)
+	{
+		uint port = reader.ReadUInt32();
+
+		return port <= IPEndPoint.MaxPort ? (int)port : throw new SshException("A port number is out of range.");
+	}
+
+	private static void End(ref SshDataReader reader)
+	{
+		if (reader.Remaining != 0)
+		{
+			throw new SshException("A forwarding message has more fields than it should.");
+		}
+	}
 }
