@@ -69,7 +69,6 @@ public sealed partial class GssKexTests
 	[InlineData(false)]
 	[InlineData(true)]
 	[Trait("Case", "TC-GSSAPI-057")]
-	[Trait("Category", "Pending")]
 	public async Task Server_ListsNull_OnlyWithoutAHostKey(bool hasHostKey)
 	{
 		await using TransportPair pair = new();
@@ -101,7 +100,6 @@ public sealed partial class GssKexTests
 
 	[Fact]
 	[Trait("Case", "TC-GSSAPI-058")]
-	[Trait("Category", "Pending")]
 	public async Task NullHostKey_WithAGssMethod_Completes()
 	{
 		await using TransportPair pair = new();
@@ -140,7 +138,6 @@ public sealed partial class GssKexTests
 	[InlineData(false)]
 	[InlineData(true)]
 	[Trait("Case", "TC-GSSAPI-056")]
-	[Trait("Category", "Pending")]
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The private key owns the key it is given.")]
 	public async Task NewHostKey_SeenThroughAGssExchange_IsNoWarning(bool storeHoldsAnotherKey)
 	{
@@ -159,6 +156,65 @@ public sealed partial class GssKexTests
 
 		Assert.True(connected);
 		Assert.Single(mechanism.ClientContexts);
+	}
+
+	[Theory]
+	[InlineData(false, SshKnownHostKind.Trusted, false, SshHostKeyDecision.Unknown)]
+	[InlineData(false, SshKnownHostKind.Trusted, true, SshHostKeyDecision.Changed)]
+	[InlineData(true, SshKnownHostKind.Trusted, false, SshHostKeyDecision.Trusted)]
+	[InlineData(true, SshKnownHostKind.Trusted, true, SshHostKeyDecision.Trusted)]
+	[InlineData(true, SshKnownHostKind.Revoked, false, SshHostKeyDecision.Revoked)]
+	[Trait("Case", "TC-GSSAPI-056")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The private keys own the keys they are given.")]
+	public async Task KnownHosts_TakeANewKey_OnlyFromAVerifiedExchange(bool proved, SshKnownHostKind kind, bool holdsAKey, SshHostKeyDecision expected)
+	{
+		using SshEcdsaPrivateKey shown = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
+		using SshEcdsaPrivateKey other = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
+		KnownHosts store = new();
+
+		if (holdsAKey || kind == SshKnownHostKind.Revoked)
+		{
+			SshPublicKey held = kind == SshKnownHostKind.Revoked ? shown.PublicKey : other.PublicKey;
+			store.Entries.Add(new SshKnownHost { HostName = "server.example.com", Port = 22, Key = held, Kind = kind });
+		}
+
+		SshHostKeyVerification verification = await new SshKnownHostVerifier(store).VerifyAsync(
+			new SshHostKeyContext
+			{
+				HostName = "server.example.com",
+				Port = 22,
+				HostKey = shown.PublicKey,
+				Algorithm = "ecdsa-sha2-nistp256",
+				ServerProvedByKeyExchange = proved,
+			},
+			Token);
+
+		Assert.Equal(expected, verification.Decision);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-GSSAPI-056")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The private key owns the key it is given.")]
+	public async Task NewHostKey_SeenThroughASignedExchange_IsStillRefused()
+	{
+		using SshEcdsaPrivateKey other = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
+		KnownHosts store = new();
+		store.Entries.Add(new SshKnownHost { HostName = "server.example.com", Port = 22, Key = other.PublicKey, Kind = SshKnownHostKind.Trusted });
+		await using TransportPair pair = new();
+		SshServerTransportOptions server = new() { Registry = pair.Registry(static _ => { }), HostKeys = [pair.HostKey] };
+		SshClientTransportOptions client = new()
+		{
+			Registry = pair.Registry(static _ => { }),
+			HostName = "server.example.com",
+			HostKeyVerifier = new SshKnownHostVerifier(store),
+		};
+		(InMemoryCarrier near, InMemoryCarrier far) = InMemoryCarrier.CreatePair();
+		Task<SshTransport> accepting = SshTransport.AcceptAsync(far, server, Token).AsTask();
+
+		SshException failure = await Assert.ThrowsAnyAsync<SshException>(() => SshTransport.ConnectAsync(near, client, Token).AsTask());
+
+		Assert.Equal(SshDisconnectReason.HostKeyNotVerifiable, failure.DisconnectReason);
+		await Ending.OfAsync(accepting);
 	}
 
 	[Fact]
@@ -196,7 +252,6 @@ public sealed partial class GssKexTests
 
 	[Fact]
 	[Trait("Case", "TC-GSSAPI-062")]
-	[Trait("Category", "Pending")]
 	public async Task PluggedInFiniteFieldMethod_UsesItsNumbersAndTheContext()
 	{
 		FiniteFieldMethod method = new("gss-group14-sha256-" + Suffix(), new GssMechanismDouble());

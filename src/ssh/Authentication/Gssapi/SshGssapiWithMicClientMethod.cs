@@ -20,8 +20,8 @@ namespace GoldBull.Ssh.Authentication.Gssapi;
 /// <para>
 /// The first step of each context is taken before the request: a mechanism that fails there, for example for lack of a
 /// ticket, is not listed, and with none left the method throws without having sent anything. A context that fails later,
-/// after the server's token, ends the connection with <see cref="SshDisconnectReason.ByApplication"/>: the server sends
-/// no answer to the client's error token, so the request cannot be given up and the next method cannot run.
+/// after the server's token, sends its error token, if it made one, and gives the request up
+/// (<see cref="ISshClientAuthenticationContext.AbandonRequest"/>), so that the next method can run.
 /// </para>
 /// <para>
 /// Specification: RFC 4462 sections 3.1 to 3.9, 7.1 to 7.3.
@@ -195,8 +195,13 @@ public sealed class SshGssapiWithMicClientMethod : ISshClientAuthenticationMetho
 		while (reply.Status == SshAuthenticationStatus.MethodMessage);
 	}
 
-	// RFC 4462 section 3.9 lets a client end the connection, the one way left to give up a request with no answer.
-	private static SshException Abandoned(string message) => new(message) { DisconnectReason = SshDisconnectReason.ByApplication };
+	// RFC 4462 sections 3.4 and 3.9: the server answers nothing more, and a new request replaces this one.
+	private static SshException GiveUp(ISshClientAuthenticationContext context, string message)
+	{
+		context.AbandonRequest();
+
+		return new SshException(message);
+	}
 
 	/// <summary>Creates the contexts and takes their first step.</summary>
 	/// <returns>The last failure, when a mechanism failed.</returns>
@@ -254,7 +259,7 @@ public sealed class SshGssapiWithMicClientMethod : ISshClientAuthenticationMetho
 			{
 				if (++sent > _maximumTokenRounds)
 				{
-					throw Abandoned("The GSS context takes more tokens than this client sends.");
+					throw GiveUp(context, "The GSS context takes more tokens than this client sends.");
 				}
 
 				await context.SendAsync(new SshMessage(SshGssMessages.TOKEN, SshGssMessages.Field(step.OutputToken.Span)), cancellationToken)
@@ -281,7 +286,7 @@ public sealed class SshGssapiWithMicClientMethod : ISshClientAuthenticationMetho
 						.ConfigureAwait(false);
 				}
 
-				throw Abandoned(error.Message);
+				throw GiveUp(context, error.Message);
 			}
 		}
 

@@ -144,6 +144,9 @@ internal sealed class GssMechanismDouble(GssScript? script = null, byte[]? oid =
 {
 	private readonly GssScript _script = script ?? new GssScript();
 
+	/// <summary>Gets how the contexts after the first behave; <see langword="null"/> keeps the script.</summary>
+	public GssScript? Later { get; init; }
+
 	public ReadOnlyMemory<byte> Oid { get; } = oid ?? Oids.KerberosV5;
 
 	public ConcurrentQueue<SshGssClientContextOptions> ClientOptions { get; } = new();
@@ -155,7 +158,7 @@ internal sealed class GssMechanismDouble(GssScript? script = null, byte[]? oid =
 	public ISshGssContext CreateClientContext(SshGssClientContextOptions options)
 	{
 		ClientOptions.Enqueue(options);
-		GssContextDouble context = new(server: false, _script);
+		GssContextDouble context = new(server: false, ClientContexts.IsEmpty ? _script : Later ?? _script);
 		ClientContexts.Enqueue(context);
 
 		return context;
@@ -163,7 +166,7 @@ internal sealed class GssMechanismDouble(GssScript? script = null, byte[]? oid =
 
 	public ISshGssContext CreateServerContext()
 	{
-		GssContextDouble context = new(server: true, _script);
+		GssContextDouble context = new(server: true, ServerContexts.IsEmpty ? _script : Later ?? _script);
 		ServerContexts.Enqueue(context);
 
 		return context;

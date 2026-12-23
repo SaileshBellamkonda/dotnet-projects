@@ -177,6 +177,48 @@ public sealed partial class GssapiTests
 		Assert.Equal(SshServerAuthenticationDecision.Accepted, keyex.Result.Decision);
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-GSSAPI-035")]
+	public async Task Server_ListsKeyEx_OnlyAfterAGssExchange(bool gssExchange)
+	{
+		GssMechanismDouble mechanism = new(new GssScript { Rounds = 1 });
+		await using GssServerHost host = await GssServerHost.StartAsync(
+			builder =>
+			{
+				builder.ConfigureAlgorithms(GssRegistration.Preferred(mechanism));
+				builder.AddAuthenticationMethod(GssServerHost.OWNER, new SshGssapiKeyExServerMethod(new MapperDouble()));
+				builder.AddAuthenticationMethod(GssServerHost.OWNER, new SshGssapiWithMicServerMethod([mechanism], new MapperDouble()));
+			},
+			Token);
+		SshTransport client = await host.ConnectAsync(Token, gssExchange ? GssRegistration.Preferred(mechanism) : null);
+
+		IReadOnlyList<string> methods = SshAuthenticationMessages.ParseFailure(await RequestAsync(client, "none", [])).Methods;
+
+		Assert.Contains("gssapi-with-mic", methods);
+		Assert.Equal(gssExchange, methods.Contains("gssapi-keyex"));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-GSSAPI-028")]
+	public async Task Client_AfterItsErrorToken_GoesOnWithTheNextMethod()
+	{
+		GssMechanismDouble served = new();
+		await using GssServerHost host = await GssServerHost.StartAsync(
+			builder => builder.AddAuthenticationMethod(GssServerHost.OWNER, new SshGssapiWithMicServerMethod([served], new MapperDouble())),
+			Token);
+		GssScript failing = new() { ClientError = new SshGssError { Message = "The reply is not for this ticket." }, ClientTokensBeforeError = 1 };
+
+		ISshConnection connection = await host.LogInAsync(
+			Token,
+			new SshGssapiWithMicClientMethod([new GssMechanismDouble(failing)]),
+			new SshGssapiWithMicClientMethod([new GssMechanismDouble()]));
+
+		Assert.NotNull(connection);
+		Assert.Equal(2, served.ServerContexts.Count);
+	}
+
 	private static byte[] OidList(params byte[][] mechanisms)
 	{
 		PeerDataWriter fields = new PeerDataWriter().WriteUInt32((uint)mechanisms.Length);

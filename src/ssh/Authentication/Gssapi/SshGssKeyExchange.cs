@@ -91,10 +91,8 @@ public sealed class SshGssKeyExchange : ISshKeyExchangeAlgorithm
 	public SshServerProof ServerProof => SshServerProof.Method;
 
 	/// <inheritdoc/>
-	/// <remarks>
-	/// The method signs nothing. A capability is named because every method names one; every host key in use signs.
-	/// </remarks>
-	public SshHostKeyCapabilities RequiredHostKeyCapabilities => SshHostKeyCapabilities.Signature;
+	/// <remarks>The method needs no host key, so it also runs with the <c>null</c> host key algorithm.</remarks>
+	public SshHostKeyCapabilities RequiredHostKeyCapabilities => SshHostKeyCapabilities.None;
 
 	/// <inheritdoc/>
 	public int SecurityStrength { get; }

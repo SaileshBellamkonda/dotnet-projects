@@ -63,7 +63,8 @@ of `alice` to the user `alice` and the server's defaults apply. From TC-GSSAPI-0
 - Clause: AUT-70 (RFC 4462 section 7.1); AUT-G10 (RFC 4462 sections 3.2 and 7.1)
 - Preconditions: The client connects to `server.example.com`.
 - Input: Authenticate with GSS.
-- Expected: The target name handed to GSS is exactly `host@server.example.com`.
+- Expected: The target name handed to GSS is exactly `host@server.example.com`, and the .NET negotiate API gets the
+  service principal name `host/server.example.com`.
 
 ## TC-GSSAPI-009 Rejected target name
 

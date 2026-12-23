@@ -105,6 +105,11 @@ internal sealed class ClientContext(IReadOnlyList<SshMessageDeclaration> declare
 
 	public SshClientAuthenticationOptions Options { get; } = new();
 
+	/// <summary>Gets a value indicating whether the method gave its request up.</summary>
+	public bool Abandoned { get; private set; }
+
+	public void AbandonRequest() => Abandoned = true;
+
 	public ValueTask SendRequestAsync(ReadOnlyMemory<byte> methodFields, CancellationToken cancellationToken = default) =>
 		RecordAsync(new SshMessage(GssNumbers.REQUEST, methodFields.ToArray()), cancellationToken);
 

@@ -208,8 +208,9 @@ public sealed partial class GssapiTests
 		SshMessage error = await context.NextAsync(run, Token);
 		Assert.Equal(GssNumbers.ERRTOK, error.Number);
 		SshException failure = await Assert.ThrowsAsync<SshException>(() => run);
-		// No reply comes for this request, so the connection ends rather than waits.
-		Assert.Equal(SshDisconnectReason.ByApplication, failure.DisconnectReason);
+		// No reply comes for this request, so the method gives it up and the next method can run.
+		Assert.True(context.Abandoned);
+		Assert.Null(failure.DisconnectReason);
 		SshGssapiWithMicServerMethod server = Server(new GssScript());
 
 		(SshServerAuthenticationResult result, IReadOnlyList<SshMessage> sent) = await ServeAsync(

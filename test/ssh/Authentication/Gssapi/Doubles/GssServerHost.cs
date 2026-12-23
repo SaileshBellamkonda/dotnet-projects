@@ -83,6 +83,27 @@ internal sealed class GssServerHost : IAsyncDisposable
 		return transport;
 	}
 
+	/// <summary>Logs <c>alice</c> in with the client library.</summary>
+	public async Task<ISshConnection> LogInAsync(CancellationToken cancellationToken, params ISshClientAuthenticationMethod[] methods)
+	{
+		ServiceCollection services = new();
+		services.AddSshClient().ConfigureTransport(transport => transport.UseCarrierConnector(OWNER, Connector));
+		ServiceProvider provider = services.BuildServiceProvider();
+		_clients.Add(provider);
+		ISshConnection connection = await provider.GetRequiredService<ISshClient>().ConnectAsync(
+			new SshConnectionIdentity
+			{
+				HostName = "server.example.com",
+				UserName = "alice",
+				HostTrust = new SshHostTrust { Verifier = new TrustingVerifier() },
+				Credentials = new SshCredentialSet { Methods = methods },
+			},
+			cancellationToken);
+		_clients.Add(connection);
+
+		return connection;
+	}
+
 	public async ValueTask DisposeAsync()
 	{
 		foreach (IAsyncDisposable client in Enumerable.Reverse(_clients))

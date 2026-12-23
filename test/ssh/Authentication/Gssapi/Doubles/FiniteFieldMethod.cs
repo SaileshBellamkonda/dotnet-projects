@@ -65,9 +65,11 @@ internal sealed class FiniteFieldMethod(string name, ISshGssMechanism mechanism)
 		SshMessage more = await ExpectAsync(context, CONTINUE, ReceivedByClient, cancellationToken);
 		await context.SendAsync(new SshMessage(CONTINUE, Token(gss.ProcessToken(Read(more)))), cancellationToken);
 		SshMessage complete = await ExpectAsync(context, COMPLETE, ReceivedByClient, cancellationToken);
-		gss.ProcessToken([]);
+		PeerDataReader last = new(complete.Body);
+		byte[] code = last.ReadString().ToArray();
+		gss.ProcessToken(last.ReadString().Span);
 		byte[] hash = ExchangeHash(context);
-		Assert.True(gss.VerifyIntegrityCode(hash, Read(complete)));
+		Assert.True(gss.VerifyIntegrityCode(hash, code));
 
 		return new SshKeyExchangeResult { SharedSecret = Secret.ToArray(), ExchangeHash = hash };
 	}
@@ -83,10 +85,11 @@ internal sealed class FiniteFieldMethod(string name, ISshGssMechanism mechanism)
 		await context.SendAsync(new SshMessage(ERROR, default), cancellationToken);
 		await context.SendAsync(new SshMessage(CONTINUE, Token(step)), cancellationToken);
 		SshMessage second = await ExpectAsync(context, CONTINUE, ReceivedByServer, cancellationToken);
-		gss.ProcessToken(Read(second));
+		SshGssStep final = gss.ProcessToken(Read(second));
 		byte[] hash = ExchangeHash(context);
 		byte[] code = gss.ComputeIntegrityCode(hash);
-		await context.SendAsync(new SshMessage(COMPLETE, new PeerDataWriter().WriteString(code).ToArray()), cancellationToken);
+		byte[] body = new PeerDataWriter().WriteString(code).WriteString(final.OutputToken.Span).ToArray();
+		await context.SendAsync(new SshMessage(COMPLETE, body), cancellationToken);
 
 		return new SshKeyExchangeResult { SharedSecret = Secret.ToArray(), ExchangeHash = hash };
 	}

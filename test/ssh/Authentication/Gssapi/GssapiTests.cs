@@ -66,6 +66,11 @@ public sealed partial class GssapiTests : IDisposable
 		await OfferAsync(new SshGssapiWithMicClientMethod([mechanism]));
 
 		Assert.Equal("host@server.example.com", Assert.Single(mechanism.ClientOptions).TargetName);
+
+		// The negotiate API of .NET takes the service principal name of that host based name.
+		PlatformDouble platform = new();
+		await OfferAsync(new SshGssapiWithMicClientMethod([new SshKerberosMechanism(platform)]));
+		Assert.Equal("host/server.example.com", Assert.Single(platform.ClientOptions).TargetName);
 	}
 
 	[Fact]
@@ -209,6 +214,26 @@ public sealed partial class GssapiTests : IDisposable
 		Assert.False(server.IsCompleted);
 		Assert.Null(server.PeerName);
 		Assert.Throws<InvalidOperationException>(() => server.ComputeIntegrityCode("data"u8));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-GSSAPI-030")]
+	public async Task Client_GivesTheRequestUpAtTheEleventhToken()
+	{
+		SshGssapiWithMicClientMethod method = new([new GssMechanismDouble(new GssScript { Rounds = 100 })]);
+		ClientContext context = new(method.Messages);
+		Task run = method.AuthenticateAsync(context, Token).AsTask();
+		await context.NextAsync(run, Token);
+		context.Reply(GssNumbers.RESPONSE, new PeerDataWriter().WriteString(Oids.KerberosV5));
+
+		for (int round = 1; round <= 10; round++)
+		{
+			Assert.Equal(GssNumbers.TOKEN, (await context.NextAsync(run, Token)).Number);
+			context.Reply(GssNumbers.TOKEN, new PeerDataWriter().WriteString($"s{round}"));
+		}
+
+		await Assert.ThrowsAsync<SshException>(() => run);
+		Assert.True(context.Abandoned);
 	}
 
 	private static byte[] ReadString(SshMessage message) => new PeerDataReader(message.Body).ReadString().ToArray();

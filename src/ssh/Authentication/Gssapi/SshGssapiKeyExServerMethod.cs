@@ -10,7 +10,8 @@ namespace GoldBull.Ssh.Authentication.Gssapi;
 /// </summary>
 /// <remarks>
 /// <para>
-/// It refuses a request when the first key exchange of the connection left no <see cref="SshGssKeyExchangeState"/>, when
+/// It is listed only when the first key exchange of the connection left a <see cref="SshGssKeyExchangeState"/>. It
+/// refuses a request when that exchange left none, when
 /// the integrity code is wrong and when <see cref="ISshGssPrincipalMapper"/> refuses the principal.
 /// </para>
 /// <para>
@@ -38,6 +39,9 @@ public sealed class SshGssapiKeyExServerMethod : ISshServerAuthenticationMethod
 
 	/// <inheritdoc/>
 	public IReadOnlyList<SshMessageDeclaration> Messages { get; } = [];
+
+	/// <inheritdoc/>
+	public bool IsAvailable(IDisposable? keyExchangeState) => keyExchangeState is SshGssKeyExchangeState;
 
 	/// <inheritdoc/>
 	public async ValueTask<SshServerAuthenticationResult> AuthenticateAsync(ISshServerAuthenticationContext context, CancellationToken cancellationToken = default)

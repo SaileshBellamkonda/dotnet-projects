@@ -17,6 +17,10 @@ namespace GoldBull.Ssh.Authentication.Gssapi;
 /// mechanism; when that package is not available, a context fails. No channel binding is passed.
 /// </para>
 /// <para>
+/// GSS-API names the server as the host based service <c>host@name</c>. The negotiate API takes a service principal
+/// name, so the platform is given <c>host/name</c>, and no other form is tried.
+/// </para>
+/// <para>
 /// The platform gives less than GSS-API: no major and minor status codes and no status text, so an error carries zero
 /// codes and a text of this library; and it demands a protection level where GSS-API requests one, so a context that
 /// lacks integrity fails instead of completing without it.
@@ -45,7 +49,7 @@ public sealed class SshKerberosMechanism : ISshGssMechanism
 		NegotiateAuthenticationClientOptions client = new()
 		{
 			Package = PACKAGE,
-			TargetName = options.TargetName,
+			TargetName = ServicePrincipalName(options.TargetName),
 			RequiredProtectionLevel = ProtectionLevel.Sign,
 			RequireMutualAuthentication = options.RequireMutualAuthentication,
 		};
@@ -65,4 +69,12 @@ public sealed class SshKerberosMechanism : ISshGssMechanism
 
 	/// <inheritdoc/>
 	public ISshGssContext CreateServerContext() => _platform.CreateServer(new NegotiateAuthenticationServerOptions { Package = PACKAGE });
+
+	// service@host, the GSS-API form, as service/host, the form NegotiateAuthenticationClientOptions.TargetName takes.
+	private static string ServicePrincipalName(string hostBasedName)
+	{
+		int at = hostBasedName.IndexOf('@', StringComparison.Ordinal);
+
+		return at < 0 ? hostBasedName : string.Concat(hostBasedName.AsSpan(0, at), "/", hostBasedName.AsSpan(at + 1));
+	}
 }

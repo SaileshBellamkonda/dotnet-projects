@@ -214,7 +214,7 @@ adds GROUPREQ 40 and GROUP 41 (RFC 4462 section 6, RFC 8732 section 5.1).
 | AUT-G7 | RFC 4256 sections 3.2 and 3.4 | The count types are written `int`. | Read them as uint32, and check them against the bytes left before allocating. |
 | AUT-G8 | RFC 4256 section 3.2 | A server sends an empty prompt. | Protocol error. |
 | AUT-G9 | RFC 4462 section 3.2 | The order against other methods when several OIDs are offered. | Send one request per priority level, as the section suggests. |
-| AUT-G10 | RFC 4462 sections 3.2 and 7.1 | The target name form `host@name` against platform service names such as `host/name`. | Pass `host@` plus the server name unchanged, as the protocol defines, and try no other form; a rejected name fails the method. |
+| AUT-G10 | RFC 4462 sections 3.2 and 7.1, Microsoft Learn `NegotiateAuthenticationClientOptions.TargetName` | The target name form `host@name` against platform service names such as `host/name`. | The GSS name is `host@` plus the server name. The .NET negotiate API takes a service principal name, so the Kerberos mechanism gives it `host/` plus the server name. No other form is tried; a rejected name fails the method. |
 | AUT-G11 | RFC 4462 section 7.3, Microsoft Learn `NegotiateAuthenticationClientOptions.Package` | The mechanism must not be SPNEGO; the .NET default package is `Negotiate`, which can fall back to NTLM. | Request the `Kerberos` package by name, never the default; if that fails, the method fails. |
 | AUT-G12 | RFC 8732 section 5.1 | The order K is derived: the text cites an octet string conversion, H encodes K as mpint. | Encode K as mpint, as in RFC 5656. |
 | AUT-G13 | RFC 8732 section 5.2 | The table writes `X22519`. | A typing error for X25519; the method is not offered. |
