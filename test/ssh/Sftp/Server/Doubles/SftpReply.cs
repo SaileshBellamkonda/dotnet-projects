@@ -172,6 +172,15 @@ internal sealed record SftpFileAttributes(byte Type, ulong? Size, uint? Permissi
 			_ = body.ReadString();
 		}
 
-		return new SftpFileAttributes(type, size, (flags & 0x4) != 0 ? body.ReadUInt32() : null) { UserId = userId };
+		uint? permissions = (flags & 0x4) != 0 ? body.ReadUInt32() : null;
+
+		// The two times of version 3 come last.
+		if (version == 3 && (flags & 0x8) != 0)
+		{
+			_ = body.ReadUInt32();
+			_ = body.ReadUInt32();
+		}
+
+		return new SftpFileAttributes(type, size, permissions) { UserId = userId };
 	}
 }

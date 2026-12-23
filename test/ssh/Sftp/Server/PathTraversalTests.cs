@@ -13,8 +13,7 @@ namespace GoldBull.Ssh.Sftp.Server.Tests;
 /// That no path, link or name leads out of the root of the built-in file system.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class PathTraversalTests : IDisposable
+public sealed partial class PathTraversalTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
@@ -203,6 +202,23 @@ public sealed class PathTraversalTests : IDisposable
 		SftpReply reply = await client.OpenFileAsync(name, FXF_WRITE | FXF_CREAT, Token);
 
 		Assert.Equal(PERMISSION_DENIED, reply.Status);
+	}
+
+	// Split at "/" alone, such a target is one name; Windows reads it as several.
+	[Theory]
+	[Trait("Case", "TC-SFTPSRV-007")]
+	[InlineData("/a\\..\\..\\x")]
+	[InlineData("/C:/x")]
+	public async Task LinkTargetThatWindowsReadsOtherwise_IsRefusedThere(string target)
+	{
+		(SftpHost host, SftpClient client, _) = await StartAsync(6);
+		await using SftpHost owned = host;
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "The case is about Windows names.");
+
+		SftpReply reply = await client.RequestAsync(LINK, Token, fields => fields.WriteString("l").WriteString(target).WriteByte(1));
+
+		Assert.Equal(PERMISSION_DENIED, reply.Status);
+		Assert.Empty(Directory.EnumerateFileSystemEntries(host.Root));
 	}
 
 	[Fact]

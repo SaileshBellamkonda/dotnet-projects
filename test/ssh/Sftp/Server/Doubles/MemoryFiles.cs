@@ -82,6 +82,12 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 		Record(nameof(OpenFileAsync), path);
 		LastOpen = request;
 
+		// It keeps no locks, and says so as the contract asks.
+		if ((request.Options & (SshSftpOpenOptions.BlockRead | SshSftpOpenOptions.BlockWrite | SshSftpOpenOptions.BlockDelete)) != 0)
+		{
+			throw new SshSftpException("No locks.") { Status = SshSftpStatusCode.OperationUnsupported };
+		}
+
 		if (request.Disposition is SshSftpOpenDisposition.CreateNew or SshSftpOpenDisposition.CreateOrTruncate)
 		{
 			Files[path] = [];

@@ -107,7 +107,13 @@ public static class SshSftpServerBuilderExtensions
 	/// Thrown when an argument is <see langword="null"/>, the owner is blank, or the folder is not a full path to an existing
 	/// folder.
 	/// </exception>
-	public static ISshChannelsBuilder UseSftpLocalFileSystem(this ISshChannelsBuilder scope, string owner, string rootDirectory) => throw new NotImplementedException();
+	public static ISshChannelsBuilder UseSftpLocalFileSystem(this ISshChannelsBuilder scope, string owner, string rootDirectory)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		return scope.UseSftpFileSystem(owner, new SshSftpLocalFileSystemProvider(rootDirectory));
+	}
 
 	/// <summary>Adds an extension under the name it announces.</summary>
 	/// <param name="scope">The scope.</param>
