@@ -21,7 +21,11 @@ namespace GoldBull.Ssh.Client.Connection;
 /// <see cref="SshHostKeyDecision.Unknown"/>. It never adds an entry.
 /// </para>
 /// <para>
-/// Specification: RFC 4251 sections 4.1 and 9.3.4.
+/// Where the key exchange proved the server by itself (<see cref="SshHostKeyContext.ServerProvedByKeyExchange"/>), the
+/// host key is not what authenticates the server: a key that is not revoked is trusted, known or not.
+/// </para>
+/// <para>
+/// Specification: RFC 4251 sections 4.1 and 9.3.4; RFC 4462 section 2.1.
 /// </para>
 /// </remarks>
 public sealed class SshKnownHostVerifier : ISshHostKeyVerifier
@@ -50,6 +54,12 @@ public sealed class SshKnownHostVerifier : ISshHostKeyVerifier
 		if (Entry(entries, SshKnownHostKind.Revoked, key) is SshKnownHost revoked)
 		{
 			return new SshHostKeyVerification { Decision = SshHostKeyDecision.Revoked, Source = revoked.Source };
+		}
+
+		// A new key is no alarm here: the exchange, verified already, is what proved the server (RFC 4462 section 2.1).
+		if (context.ServerProvedByKeyExchange)
+		{
+			return new SshHostKeyVerification { Decision = SshHostKeyDecision.Trusted };
 		}
 
 		if (Entry(entries, SshKnownHostKind.Trusted, key) is SshKnownHost trusted)
