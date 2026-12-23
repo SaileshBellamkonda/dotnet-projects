@@ -77,6 +77,9 @@ internal sealed class SshServerSettings
 
 	public required IReadOnlyList<ISshSubsystem> Subsystems { get; init; }
 
+	/// <summary>Gets the path policies, which a subsystem that serves files asks.</summary>
+	public required IReadOnlyList<ISshPathPolicy> PathPolicies { get; init; }
+
 	/// <summary>Gets the forwarding protocols that have a connector, with it.</summary>
 	public required IReadOnlyList<(ISshForwardingProtocol Protocol, ISshForwardingConnector Connector)> Forwardings { get; init; }
 
@@ -146,6 +149,7 @@ internal sealed class SshServerSettings
 			ChannelRequestHandlers = [.. Serving<ISshChannelRequestHandler>(provider, name)],
 			GlobalRequestHandlers = [.. Serving<ISshGlobalRequestHandler>(provider, name)],
 			Subsystems = [.. Serving<ISshSubsystem>(provider, name)],
+			PathPolicies = [.. setup.Items<ISshPathPolicy>(provider, name, SshServerPolicyFeatureSeams.PATH_POLICY).Select(static item => item.Item)],
 			Forwardings = Forwarded(provider, name),
 			ForwardingPolicies = [.. Serving<ISshForwardingPolicy>(provider, name)],
 			ForwardingListeners = Listened(provider, name),

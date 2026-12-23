@@ -243,7 +243,7 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 
 		try
 		{
-			await inner.RunAsync(new Started(request, starting), cancellationToken).ConfigureAwait(false);
+			await inner.RunAsync(new Started(request, server.User, server.Settings.PathPolicies, starting), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 		{
@@ -255,9 +255,17 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 	}
 
 	// The subsystem has started when it accepts its request; one that ends without doing so has not.
-	private sealed class Started(ISshSubsystemRequest request, SshServerOperation starting) : ISshSubsystemRequest
+	private sealed class Started(
+		ISshSubsystemRequest request,
+		SshAuthenticatedUser user,
+		IReadOnlyList<ISshPathPolicy> pathPolicies,
+		SshServerOperation starting) : ISshServerSubsystemRequest
 	{
 		public ISshConnection Connection => request.Connection;
+
+		public SshAuthenticatedUser User => user;
+
+		public IReadOnlyList<ISshPathPolicy> PathPolicies => pathPolicies;
 
 		public async ValueTask<ISshChannel> AcceptAsync(CancellationToken cancellationToken = default)
 		{

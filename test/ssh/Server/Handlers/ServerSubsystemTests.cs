@@ -6,6 +6,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
+using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Doubles;
 
 namespace GoldBull.Ssh.Server.Handlers;
@@ -38,6 +39,41 @@ public sealed class ServerSubsystemTests : IDisposable
 		using StreamReader reader = new(channel.Stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
 
 		Assert.Equal("11:hello there", await reader.ReadToEndAsync(Token));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SERVER-001")]
+	public async Task Subsystem_IsToldTheUserAndHowTheyAuthenticated()
+	{
+		UserSubsystem subsystem = new();
+		await using ServerHost host = await HandlerHost.StartAsync(
+			Token,
+			configure: builder => builder.ConfigureChannels(channels => channels.AddSubsystem(ServerHost.OWNER, subsystem)));
+		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(), Token);
+		await using ISshChannel channel = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
+
+		Assert.True(await channel.SendRequestAsync(SshSessionRequests.Subsystem(UserSubsystem.NAME), Token));
+
+		SshAuthenticatedUser? user = await subsystem.Told.Task.WaitAsync(Token);
+		Assert.NotNull(user);
+		Assert.Equal(ClientPeer.USER, user.UserName);
+		Assert.Equal(["password"], user.Methods);
+	}
+
+	/// <summary>Keeps the user its request names.</summary>
+	private sealed class UserSubsystem : ISshSubsystem
+	{
+		public const string NAME = "user@tests.invalid";
+
+		public TaskCompletionSource<SshAuthenticatedUser?> Told { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public string Name => NAME;
+
+		public async ValueTask RunAsync(ISshSubsystemRequest request, CancellationToken cancellationToken = default)
+		{
+			Told.TrySetResult((request as ISshServerSubsystemRequest)?.User);
+			await using ISshChannel channel = await request.AcceptAsync(cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	/// <summary>Reads its input to the end and writes its length and the input back.</summary>

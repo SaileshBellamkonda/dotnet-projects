@@ -62,6 +62,56 @@ public sealed class HostRegistrationTests : IDisposable
 		await host.StopAsync(new CancellationToken(canceled: true));
 	}
 
+	[Fact]
+	[Trait("Case", "TC-SERVER-025")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes the listeners it was given.")]
+	public async Task PathPolicies_ReachTheSubsystemsOfTheServerTheyWereAddedTo()
+	{
+		using SshEcdsaPrivateKey hostKey = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
+		QueueListener first = new();
+		QueueListener second = new();
+		PolicySubsystem onFirst = new();
+		PolicySubsystem onSecond = new();
+		AllowPaths given = new();
+		AllowPaths later = new();
+		AllowPaths made = new();
+		HostApplicationBuilder builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+		ISshServerBuilder one = Server("first", first, onFirst);
+		one.AddPathPolicy(ServerHost.OWNER, "given", given);
+		one.AddPathPolicy(ServerHost.OWNER, "removed", new AllowPaths());
+		one.RemovePathPolicy(ServerHost.OWNER, "removed");
+		one.AddPathPolicy(ServerHost.OWNER, "later", later);
+		Server("second", second, onSecond).AddPathPolicy(ServerHost.OWNER, "made", _ => made);
+
+		using IHost host = builder.Build();
+		await host.StartAsync(Token);
+
+		Assert.Equal([given, later], await GivenAsync(first, onFirst));
+		Assert.Equal([made], await GivenAsync(second, onSecond));
+		await host.StopAsync(new CancellationToken(canceled: true));
+
+		ISshServerBuilder Server(string name, QueueListener listener, PolicySubsystem subsystem)
+		{
+			ISshServerBuilder server = builder.Services.AddSshServer(name);
+			server.AddHostKey(ServerHost.OWNER, "test", hostKey);
+			server.UseListener(ServerHost.OWNER, listener);
+			server.AddAuthorizationPolicy(ServerHost.OWNER, "test", new ServerHost.AllowEverything());
+			server.UsePasswordVerifier(ServerHost.OWNER, new ServerHost.AnyUserPassword());
+			server.ConfigureChannels(channels => channels.AddSubsystem(ServerHost.OWNER, subsystem));
+
+			return server;
+		}
+
+		async Task<IReadOnlyList<ISshPathPolicy>> GivenAsync(QueueListener listener, PolicySubsystem subsystem)
+		{
+			await using ClientPeer client = await ClientPeer.LoginAsync(listener.Connect(), Token);
+			await using ISshChannel channel = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
+			Assert.True(await channel.SendRequestAsync(SshSessionRequests.Subsystem(PolicySubsystem.NAME), Token));
+
+			return await subsystem.Given.Task.WaitAsync(Token);
+		}
+	}
+
 	[Theory]
 	[InlineData(false)]
 	[InlineData(true)]
@@ -187,6 +237,28 @@ public sealed class HostRegistrationTests : IDisposable
 	{
 		public ValueTask<IReadOnlyDictionary<string, string>> GetVariablesAsync(ISshServerSession session, CancellationToken cancellationToken = default) =>
 			ValueTask.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(StringComparer.Ordinal) { ["GIVEN"] = "value" });
+	}
+
+	private sealed class AllowPaths : ISshPathPolicy
+	{
+		public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshPathRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(SshAuthorizationDecision.Allow);
+	}
+
+	/// <summary>Keeps the path policies its request names.</summary>
+	private sealed class PolicySubsystem : ISshSubsystem
+	{
+		public const string NAME = "policies@tests.invalid";
+
+		public TaskCompletionSource<IReadOnlyList<ISshPathPolicy>> Given { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public string Name => NAME;
+
+		public async ValueTask RunAsync(ISshSubsystemRequest request, CancellationToken cancellationToken = default)
+		{
+			Given.TrySetResult(((ISshServerSubsystemRequest)request).PathPolicies);
+			await using ISshChannel channel = await request.AcceptAsync(cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	private sealed class Layer : ISshCarrierLayer
