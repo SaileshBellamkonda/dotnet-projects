@@ -75,11 +75,13 @@ public sealed partial class AgentForwardingTests
 		Assert.Equal(0, host.Unused.Calls);
 	}
 
-	[Fact]
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
 	[Trait("Case", "TC-AGENT-059")]
-	public async Task Program_IsGivenTheAddressOfItsSessionsForwardedAgent_AndAnotherSessionsNone()
+	public async Task Program_IsGivenTheAddressOfItsSessionsForwardedAgent_AndAnotherSessionsNone(bool recorded)
 	{
-		await using AgentServerHost host = await AgentServerHost.StartAsync(Token);
+		await using AgentServerHost host = await AgentServerHost.StartAsync(Token, recorded: recorded);
 		await using AgentSshClient client = new(host.Connector, forwarding: false);
 		ISshConnection connection = await client.ConnectAsync(Token);
 
@@ -89,6 +91,7 @@ public sealed partial class AgentForwardingTests
 
 		AgentServerHost.RunningProgram[] programs = [.. host.Commands.Started];
 		Assert.Equal(address, programs[0].Session.Environment["SSH_AUTH_SOCK"]);
+		Assert.Equal(address, programs[0].Session.Channel.GetAgentAddress());
 		Assert.DoesNotContain("SSH_AUTH_SOCK", programs[1].Session.Environment.Keys);
 	}
 

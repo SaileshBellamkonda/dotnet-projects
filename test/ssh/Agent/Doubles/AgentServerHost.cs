@@ -25,7 +25,7 @@ internal sealed class AgentServerHost : IAsyncDisposable
 	private readonly ConcurrentQueue<InMemoryCarrier> _carriers = new();
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]
-	private AgentServerHost(bool forwarding, bool permitted)
+	private AgentServerHost(bool forwarding, bool permitted, bool recorded)
 	{
 		Connector = new InMemoryCarrierConnector { Configure = (client, _) => _carriers.Enqueue(client) };
 		ServiceCollection services = new();
@@ -36,6 +36,11 @@ internal sealed class AgentServerHost : IAsyncDisposable
 		builder.AddAuthorizationPolicy(AgentHarness.OWNER, "test", new AllowSessions());
 		builder.UseListener(AgentHarness.OWNER, new CarrierListenerFactory(Connector));
 		builder.UseCommandHandler(AgentHarness.OWNER, Commands);
+
+		if (recorded)
+		{
+			builder.ConfigureObservability(static observability => observability.UseSessionRecorder(AgentHarness.OWNER, new UnkeptRecorder()));
+		}
 
 		if (forwarding)
 		{
@@ -69,9 +74,14 @@ internal sealed class AgentServerHost : IAsyncDisposable
 	/// <param name="cancellationToken">Observed while the server starts.</param>
 	/// <param name="forwarding">Whether agent forwarding is added.</param>
 	/// <param name="permitted">Whether a policy allows it.</param>
-	public static async Task<AgentServerHost> StartAsync(CancellationToken cancellationToken, bool forwarding = true, bool permitted = true)
+	/// <param name="recorded">Whether the sessions are recorded.</param>
+	public static async Task<AgentServerHost> StartAsync(
+		CancellationToken cancellationToken,
+		bool forwarding = true,
+		bool permitted = true,
+		bool recorded = false)
 	{
-		AgentServerHost host = new(forwarding, permitted);
+		AgentServerHost host = new(forwarding, permitted, recorded);
 		host._provider.GetService<IStartupValidator>()?.Validate();
 
 		foreach (IHostedService service in host._provider.GetServices<IHostedService>())
@@ -153,6 +163,29 @@ internal sealed class AgentServerHost : IAsyncDisposable
 
 			throw new IOException("No endpoint can be made.");
 		}
+	}
+
+	// Records every session and keeps nothing of it.
+	private sealed class UnkeptRecorder : ISshSessionRecorder, ISshSessionRecording
+	{
+		public bool RecordsInput => false;
+
+		public bool RecordsUnechoedInput => false;
+
+		public ValueTask<ISshSessionRecording?> StartAsync(SshRecordingContext context, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<ISshSessionRecording?>(this);
+
+		public ValueTask WriteOutputAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+
+		public ValueTask WriteInputAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+
+		public ValueTask WriteResizeAsync(uint columns, uint rows, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+
+		public ValueTask WriteExitStatusAsync(uint exitStatus, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+
+		public ValueTask WriteExitSignalAsync(string signalName, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+
+		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 	}
 
 	private sealed class AnyPassword : ISshPasswordVerifier

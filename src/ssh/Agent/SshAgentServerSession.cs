@@ -28,8 +28,9 @@ internal sealed class SshAgentServerSession
 	private static readonly TimeSpan Linger = TimeSpan.FromSeconds(5);
 
 	// The public members that ask for an agent and give its address are extensions of the channel, so what belongs to a
-	// channel is found from it. The entry lives no longer than the channel.
-	private static readonly ConditionalWeakTable<ISshChannel, SshAgentServerSession> Sessions = [];
+	// channel is found from the task of its end: a program of a recorded session has a channel that wraps the one asked,
+	// with that task. The entry lives no longer than the channel.
+	private static readonly ConditionalWeakTable<Task, SshAgentServerSession> Sessions = [];
 
 	private readonly ISshChannel _channel;
 	private string? _address;
@@ -41,13 +42,13 @@ internal sealed class SshAgentServerSession
 	{
 		SshAgentServerSession session = new(channel);
 
-		return Sessions.TryAdd(channel, session) ? session : null;
+		return Sessions.TryAdd(channel.Closed, session) ? session : null;
 	}
 
-	public static void Release(ISshChannel channel) => Sessions.Remove(channel);
+	public static void Release(ISshChannel channel) => Sessions.Remove(channel.Closed);
 
 	public static string? AddressOf(ISshChannel channel) =>
-		Sessions.TryGetValue(channel, out SshAgentServerSession? session) ? Volatile.Read(ref session._address) : null;
+		Sessions.TryGetValue(channel.Closed, out SshAgentServerSession? session) ? Volatile.Read(ref session._address) : null;
 
 	/// <summary>Serves the endpoint until the session ends.</summary>
 	public void Start(ISshForwardingListener listener, string channelType, int maximumChannels, TimeProvider time, ILogger logger)
