@@ -9,11 +9,11 @@ namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>A channel a client opened, with where the end of its program is kept.</summary>
 /// <remarks>Specification: RFC 4254 sections 5 and 6.10.</remarks>
-internal sealed class SshClientChannel(ISshConnection connection, ISshChannel inner, SshExitReport report, SshClientAudit audit) : ISshChannel
+internal sealed class SshClientChannel(ISshConnection connection, ISshChannel inner, SshExitReport report, SshClientAudit audit) : ISshChannel, ISshSessionExitSource
 {
 	private Action? _disposed;
 
-	public SshExitReport Report => report;
+	public SshSessionExit? ProgramExit => report.Exit;
 
 	public ISshConnection Connection => connection;
 

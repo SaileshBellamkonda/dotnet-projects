@@ -11,7 +11,7 @@ namespace GoldBull.Ssh.Client.Sessions;
 /// <remarks>Specification: RFC 4254 sections 6.5, 6.7, 6.9 and 6.10; RFC 4335 section 3.</remarks>
 internal sealed class SshRemoteProgram : ISshRemoteProgram
 {
-	public SshRemoteProgram(ISshChannel channel, SshExitReport? report)
+	public SshRemoteProgram(ISshChannel channel, ISshSessionExitSource? report)
 	{
 		Channel = channel;
 		Completion = EndAsync(channel, report);
@@ -32,11 +32,11 @@ internal sealed class SshRemoteProgram : ISshRemoteProgram
 
 	public ValueTask DisposeAsync() => Channel.DisposeAsync();
 
-	private static async Task<SshSessionExit> EndAsync(ISshChannel channel, SshExitReport? report)
+	private static async Task<SshSessionExit> EndAsync(ISshChannel channel, ISshSessionExitSource? report)
 	{
 		await channel.Closed.ConfigureAwait(false);
 
-		if (report?.Exit is SshSessionExit exit)
+		if (report?.ProgramExit is SshSessionExit exit)
 		{
 			return exit;
 		}

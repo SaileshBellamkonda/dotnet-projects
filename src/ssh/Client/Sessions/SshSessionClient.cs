@@ -152,6 +152,6 @@ public sealed class SshSessionClient : ISshSessionClient
 			throw;
 		}
 
-		return new SshRemoteProgram(channel, (channel as SshClientChannel)?.Report);
+		return new SshRemoteProgram(channel, channel as ISshSessionExitSource);
 	}
 }
