@@ -357,9 +357,7 @@ public sealed partial class ServerExtensionTests : IDisposable
 		}
 	}
 
-	// Quotas are not counted yet.
 	[Fact]
-	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-SFTPEXT-025")]
 	public async Task CopyDataPastTheQuota_WritesNothing()
 	{

@@ -33,6 +33,7 @@ internal sealed partial class SshSftpServerSession(
 	SshSftpServerAccess access,
 	SshSftpServerExtensions extensions,
 	SshSftpServerLimits limits,
+	ISshSftpBandwidthSession bandwidth,
 	ILogger logger) : IAsyncDisposable
 {
 	private const int OLDEST_VERSION = 3;
@@ -267,6 +268,7 @@ internal sealed partial class SshSftpServerSession(
 		SshSftpStatusCode.BadMessage => "Bad message",
 		SshSftpStatusCode.OperationUnsupported => "Operation unsupported",
 		SshSftpStatusCode.InvalidHandle => "Invalid handle",
+		SshSftpStatusCode.QuotaExceeded => "Quota exceeded",
 		_ => "Failure",
 	});
 

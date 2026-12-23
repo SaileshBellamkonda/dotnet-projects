@@ -42,7 +42,7 @@ internal sealed partial class SshSftpServerSession
 		0xFFFF,
 		0xFFFF);
 
-	private SshSftpSupport Support => files is ISshSftpDeclaredSupport declared
+	private SshSftpSupport Support => (files is SshSftpQuotaFileSystem counted ? counted.Inner : files) is ISshSftpDeclaredSupport declared
 		? declared.Support
 		: Undeclared with { OpenOptions = Undeclared.OpenOptions | limits.AllowedPrivilegedOpenOptions };
 

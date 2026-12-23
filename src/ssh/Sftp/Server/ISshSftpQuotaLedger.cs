@@ -11,8 +11,10 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// <remarks>
 /// <para>
 /// A server asks before it grows a file or makes one, and tells what it freed. One ledger serves every session, so a
-/// check and the count it allows are one step. A consumer with several servers, or with a file system that knows what a
-/// user holds, replaces the built-in <see cref="SshSftpQuotaLedger"/>.
+/// check and the count it allows are one step. The bytes of a user are those of each of their file names, so a file with
+/// two names counts twice. A server with its own ledger asks it about every change, with or without a quota in its
+/// settings. A consumer with several servers, or with a file system that knows what a user holds, replaces the built-in
+/// <see cref="SshSftpQuotaLedger"/>.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -23,8 +25,8 @@ public interface ISshSftpQuotaLedger
 	/// <summary>Counts a change, unless it would take the user past a limit.</summary>
 	/// <param name="userName">The user.</param>
 	/// <param name="files">The files of the session that asks, for a ledger that counts what is already there.</param>
-	/// <param name="change">What the operation adds or frees.</param>
-	/// <param name="limit">The most the user may hold.</param>
+	/// <param name="change">What the operation adds or frees; nothing, before an operation that only frees.</param>
+	/// <param name="limit">The most the user may hold; <see cref="long.MaxValue"/> where the settings set none.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>
 	/// A <see cref="ValueTask{TResult}"/> that returns <see langword="false"/>, with nothing counted, when a growth would
@@ -36,4 +38,11 @@ public interface ISshSftpQuotaLedger
 		SshSftpUsage change,
 		SshSftpUsage limit,
 		CancellationToken cancellationToken = default);
+
+	/// <summary>Gets what a user holds.</summary>
+	/// <param name="userName">The user.</param>
+	/// <param name="files">The files of the session that asks, for a ledger that counts what is already there.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the bytes and files of the user.</returns>
+	ValueTask<SshSftpUsage> GetUsageAsync(string userName, ISshSftpFileSystem files, CancellationToken cancellationToken = default);
 }

@@ -13,8 +13,7 @@ namespace GoldBull.Ssh.Sftp.Server.Tests;
 /// The bandwidth limits, which delay and never fail.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class ThrottlingTests : IDisposable
+public sealed partial class ThrottlingTests : IDisposable
 {
 	private const int MEBIBYTE = 1024 * 1024;
 	private const int CHUNK = 32768;
@@ -66,7 +65,9 @@ public sealed class ThrottlingTests : IDisposable
 		await AdvanceAsync(TimeSpan.FromSeconds(2.5));
 
 		Assert.InRange(Volatile.Read(ref received), 1, (3 * MEBIBYTE) - 1);
-		await AdvanceAsync(TimeSpan.FromSeconds(1));
+		await AdvanceAsync(TimeSpan.FromSeconds(0.4));
+		Assert.False(download.IsCompleted);
+		await AdvanceAsync(TimeSpan.FromSeconds(0.6));
 		await download;
 		Assert.Equal(3 * MEBIBYTE, received);
 	}

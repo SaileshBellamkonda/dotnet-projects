@@ -11,7 +11,8 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// <remarks>
 /// <para>
 /// The first time a user is asked about, what is below the home folder of the session is counted. From then on only what
-/// goes through the server is counted.
+/// goes through the server is counted. The count of a user with a session is kept; of those without one, the last 1024
+/// are, and an older one is counted anew when the user comes back.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -19,11 +20,228 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// </remarks>
 public sealed class SshSftpQuotaLedger : ISshSftpQuotaLedger
 {
+	private const int MOST_IDLE = 1024;
+
+	private readonly Lock _gate = new();
+	private readonly Dictionary<string, Account> _accounts = new(StringComparer.Ordinal);
+
+	// The accounts nobody holds, the one unused the longest first.
+	private readonly LinkedList<Account> _idle = new();
+
 	/// <inheritdoc/>
-	public ValueTask<bool> TryChangeAsync(
+	public async ValueTask<bool> TryChangeAsync(
 		string userName,
 		ISshSftpFileSystem files,
 		SshSftpUsage change,
 		SshSftpUsage limit,
-		CancellationToken cancellationToken = default) => throw new NotImplementedException();
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userName);
+		ArgumentNullException.ThrowIfNull(files);
+		Account account = Hold(userName);
+
+		try
+		{
+			await account.CountAsync(files, cancellationToken).ConfigureAwait(false);
+
+			lock (account)
+			{
+				SshSftpUsage held = account.Usage;
+
+				if ((change.Bytes > 0 && change.Bytes > limit.Bytes - held.Bytes) || (change.Files > 0 && change.Files > limit.Files - held.Files))
+				{
+					return false;
+				}
+
+				account.Usage = new SshSftpUsage(Added(held.Bytes, change.Bytes), Added(held.Files, change.Files));
+
+				return true;
+			}
+		}
+		finally
+		{
+			Release(account);
+		}
+	}
+
+	/// <inheritdoc/>
+	public async ValueTask<SshSftpUsage> GetUsageAsync(string userName, ISshSftpFileSystem files, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userName);
+		ArgumentNullException.ThrowIfNull(files);
+		Account account = Hold(userName);
+
+		try
+		{
+			await account.CountAsync(files, cancellationToken).ConfigureAwait(false);
+
+			lock (account)
+			{
+				return account.Usage;
+			}
+		}
+		finally
+		{
+			Release(account);
+		}
+	}
+
+	/// <summary>Keeps the count of a user while a session of theirs lasts.</summary>
+	internal IDisposable Join(string userName)
+	{
+		Account account = Hold(userName);
+
+		return new Holding(() => Release(account));
+	}
+
+	private Account Hold(string userName)
+	{
+		lock (_gate)
+		{
+			if (!_accounts.TryGetValue(userName, out Account? account))
+			{
+				account = new Account(userName);
+				_accounts.Add(userName, account);
+			}
+			else if (account.Holders == 0)
+			{
+				_idle.Remove(account.Node);
+			}
+
+			account.Holders++;
+
+			return account;
+		}
+	}
+
+	private void Release(Account account)
+	{
+		lock (_gate)
+		{
+			if (--account.Holders > 0)
+			{
+				return;
+			}
+
+			_idle.AddLast(account.Node);
+
+			if (_idle.Count > MOST_IDLE)
+			{
+				Account oldest = _idle.First!.Value;
+				_idle.RemoveFirst();
+				_ = _accounts.Remove(oldest.UserName);
+				oldest.Dispose();
+			}
+		}
+	}
+
+	// A count never goes below nothing, and stays at the largest number rather than wrapping.
+	private static long Added(long held, long change) => change > long.MaxValue - held ? long.MaxValue : Math.Max(0, held + change);
+
+	// Given back once, however often it is disposed of.
+	private sealed class Holding(Action release) : IDisposable
+	{
+		private Action? _release = release;
+
+		public void Dispose() => Interlocked.Exchange(ref _release, null)?.Invoke();
+	}
+
+	private sealed class Account : IDisposable
+	{
+		private readonly SemaphoreSlim _counting = new(1);
+		private bool _counted;
+
+		public Account(string userName)
+		{
+			UserName = userName;
+			Node = new LinkedListNode<Account>(this);
+		}
+
+		public string UserName { get; }
+
+		public LinkedListNode<Account> Node { get; }
+
+		public int Holders { get; set; }
+
+		/// <summary>Gets or sets what the user holds, under the lock of this account.</summary>
+		public SshSftpUsage Usage { get; set; }
+
+		public void Dispose() => _counting.Dispose();
+
+		// Once, by whoever asks first; the others wait. A count that fails is tried again by the next.
+		public async ValueTask CountAsync(ISshSftpFileSystem files, CancellationToken cancellationToken)
+		{
+			await _counting.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+			try
+			{
+				if (!_counted)
+				{
+					Usage = await BelowAsync(files, cancellationToken).ConfigureAwait(false);
+					_counted = true;
+				}
+			}
+			finally
+			{
+				_ = _counting.Release();
+			}
+		}
+
+		// Links are counted as files and not followed; a folder that may not be listed is left out.
+		private static async ValueTask<SshSftpUsage> BelowAsync(ISshSftpFileSystem files, CancellationToken cancellationToken)
+		{
+			long bytes = 0;
+			long count = 0;
+			Stack<string> folders = new([files.HomeDirectory]);
+
+			while (folders.TryPop(out string? folder))
+			{
+				try
+				{
+					ISshSftpDirectory listing = await files.OpenDirectoryAsync(folder, cancellationToken).ConfigureAwait(false);
+
+					await using (listing.ConfigureAwait(false))
+					{
+						await foreach (SshSftpEntry entry in listing.ReadEntriesAsync(cancellationToken).ConfigureAwait(false))
+						{
+							if (entry.Name is "." or ".." || entry.Name.Contains('/', StringComparison.Ordinal))
+							{
+								continue;
+							}
+
+							string path = $"{folder.TrimEnd('/')}/{entry.Name}";
+							SshSftpAttributes found = entry.Attributes.Type is null or SshSftpFileType.Unknown
+								? await files.GetAttributesAsync(path, cancellationToken).ConfigureAwait(false)
+								: entry.Attributes;
+
+							if (found.Type == SshSftpFileType.Directory)
+							{
+								folders.Push(path);
+							}
+							else
+							{
+								count = Added(count, 1);
+								bytes = Added(bytes, SshSftpQuotaFileSystem.BytesOf(found));
+							}
+						}
+					}
+				}
+				catch (Exception exception) when (IsKept(exception))
+				{
+					// What the server cannot list it cannot count.
+				}
+			}
+
+			return new SshSftpUsage(bytes, count);
+		}
+
+		// A folder that may not be listed, or that is gone by now.
+		private static bool IsKept(Exception exception) => exception switch
+		{
+			UnauthorizedAccessException => true,
+			SshSftpException failure => failure.Status is SshSftpStatusCode.PermissionDenied or SshSftpStatusCode.NoSuchFile
+				or SshSftpStatusCode.NoSuchPath,
+			_ => false,
+		};
+	}
 }

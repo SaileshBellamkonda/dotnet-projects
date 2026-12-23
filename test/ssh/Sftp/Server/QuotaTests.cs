@@ -13,8 +13,7 @@ namespace GoldBull.Ssh.Sftp.Server.Tests;
 /// The limits on the bytes and files of a user.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class QuotaTests : IDisposable
+public sealed partial class QuotaTests : IDisposable
 {
 	private const int MEBIBYTE = 1024 * 1024;
 

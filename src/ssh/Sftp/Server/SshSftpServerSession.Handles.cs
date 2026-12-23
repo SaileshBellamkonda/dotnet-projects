@@ -184,6 +184,7 @@ internal sealed partial class SshSftpServerSession
 
 		long offset = handle.Text ? 0 : (long)message.Offset;
 		int read = await ReadFromAsync(handle, offset, _data.AsMemory(0, length), cancellationToken).ConfigureAwait(false);
+		await bandwidth.WaitAsync(read, cancellationToken).ConfigureAwait(false);
 
 		return read == 0
 			? Status(message.RequestId, SshSftpStatusCode.Eof)
@@ -192,6 +193,8 @@ internal sealed partial class SshSftpServerSession
 
 	private async ValueTask<SshSftpMessage> WriteAsync(SshSftpWriteMessage message, CancellationToken cancellationToken)
 	{
+		// The bytes have crossed the connection whether or not they are written.
+		await bandwidth.WaitAsync(message.Data.Length, cancellationToken).ConfigureAwait(false);
 		SshSftpServerFileHandle handle = FileFor(message.Handle, SshSftpAccessModes.Write);
 
 		ulong offset = handle.Text ? (ulong)handle.Position : message.Offset;

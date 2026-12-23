@@ -26,6 +26,7 @@ internal sealed class SshSftpSubsystem(IServiceProvider services, string? name) 
 
 	public string Name => NAME;
 
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The counting file system has nothing of its own to dispose of; the one it counts is disposed of.")]
 	public async ValueTask RunAsync(ISshSubsystemRequest request, CancellationToken cancellationToken = default)
 	{
 		SshSftpServerOptions options = services.GetRequiredService<IOptionsMonitor<SshSftpServerOptions>>().Get(name ?? Options.DefaultName);
@@ -45,16 +46,40 @@ internal sealed class SshSftpSubsystem(IServiceProvider services, string? name) 
 
 		await using (files.ConfigureAwait(false))
 		{
-			SshSftpServerAccess access = new(files, server.PathPolicies, server.User, request.Connection, logger);
+			string user = server.User.UserName;
+			using SshSftpQuota? quota = QuotaFor(options, user, files);
+			ISshSftpFileSystem counted = quota is null ? files : new SshSftpQuotaFileSystem(files, quota);
+			using ISshSftpBandwidthSession bandwidth = Of<ISshSftpBandwidthLimiter>().Open(
+				user,
+				new SshSftpBandwidth(options.MaximumBytesPerSecondPerSession, options.MaximumBytesPerSecondPerUser, options.BandwidthBurstBytes));
+			SshSftpServerAccess access = new(counted, server.PathPolicies, server.User, request.Connection, logger);
 			ISshChannel channel = await request.AcceptAsync(cancellationToken).ConfigureAwait(false);
 			SshSftpServerExtensions extensions = services.GetRequiredService<SshSftpExtensionCatalog>()
 				.Resolve(services, name, limits.DisabledExtensions);
-			SshSftpServerSession session = new(files, access, extensions, limits, logger);
+			SshSftpServerSession session = new(counted, access, extensions, limits, bandwidth, logger);
 
 			await using (session.ConfigureAwait(false))
 			{
 				await session.RunAsync(channel.Stream, cancellationToken).ConfigureAwait(false);
 			}
 		}
+	}
+
+	private T Of<T>()
+		where T : class => name is null ? services.GetRequiredService<T>() : services.GetRequiredKeyedService<T>(name);
+
+	// Nothing is counted where the settings set no quota and the ledger is the built-in one, which has none of its own.
+	private SshSftpQuota? QuotaFor(SshSftpServerOptions options, string user, ISshSftpFileSystem files)
+	{
+		ISshSftpQuotaLedger ledger = Of<ISshSftpQuotaLedger>();
+
+		if (options.MaximumBytesPerUser is null && options.MaximumFilesPerUser is null && ledger is SshSftpQuotaLedger)
+		{
+			return null;
+		}
+
+		SshSftpUsage limit = new(options.MaximumBytesPerUser ?? long.MaxValue, options.MaximumFilesPerUser ?? long.MaxValue);
+
+		return new SshSftpQuota(ledger, user, files, limit, services.GetRequiredService<SshSftpQuotaGates>());
 	}
 }

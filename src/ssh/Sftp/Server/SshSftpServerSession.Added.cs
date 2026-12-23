@@ -16,6 +16,8 @@ internal sealed partial class SshSftpServerSession
 {
 	private async ValueTask<ReadOnlyMemory<byte>> AddedAsync(ISshSftpExtensionHandler handler, byte type, uint id, ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
 	{
+		// What an added extension takes and gives crosses the connection, whatever it holds.
+		await bandwidth.WaitAsync(data.Length, cancellationToken).ConfigureAwait(false);
 		SshSftpExtensionReply reply = await handler.HandleAsync(new ExtensionRequest(this, type, data), cancellationToken).ConfigureAwait(false);
 		byte answer = reply.PacketType;
 
@@ -28,6 +30,7 @@ internal sealed partial class SshSftpServerSession
 			return SshSftpCodec.Encode(Status(id, SshSftpStatusCode.Failure), _version);
 		}
 
+		await bandwidth.WaitAsync(reply.Data.Length, cancellationToken).ConfigureAwait(false);
 		byte[] packet = new byte[SHORTEST_REQUEST + reply.Data.Length];
 		packet[0] = answer;
 		BinaryPrimitives.WriteUInt32BigEndian(packet.AsSpan(1), id);

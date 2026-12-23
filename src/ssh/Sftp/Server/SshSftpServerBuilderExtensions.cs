@@ -19,7 +19,9 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// The server runs the subsystem only when <see cref="SshSftpServerOptions.Enabled"/> is set and a file system is
 /// registered. Every path the client names is resolved by the file system and then put to the path policies added to the
 /// server with <c>AddPathPolicy</c>, which deny what none of them allows; with no policy every path is denied. Without a
-/// quota ledger of its own the server counts with <see cref="SshSftpQuotaLedger"/>.
+/// quota ledger of its own the server counts with <see cref="SshSftpQuotaLedger"/>, and without a bandwidth limiter of its
+/// own it delays with <see cref="SshSftpBandwidthLimiter"/>, on the <see cref="TimeProvider"/> of the services when
+/// there is one.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -30,6 +32,10 @@ public static class SshSftpServerBuilderExtensions
 	/// <summary>The seam of the quota ledger, one of which serves the server.</summary>
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 	public const string QUOTA_LEDGER_SEAM = "sftp-quota-ledger";
+
+	/// <summary>The seam of the bandwidth limiter, one of which serves the server.</summary>
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+	public const string BANDWIDTH_LIMITER_SEAM = "sftp-bandwidth-limiter";
 
 	private const string OPTIONS_KEY = "options";
 
@@ -54,6 +60,11 @@ public static class SshSftpServerBuilderExtensions
 		{
 			_ = settings.Configure(configure);
 		}
+
+		// The built-in ones, unless others are used before or after.
+		AddDefault<ISshSftpQuotaLedger>(scope, static _ => new SshSftpQuotaLedger());
+		AddDefault<ISshSftpBandwidthLimiter>(scope, static provider => new SshSftpBandwidthLimiter(provider.GetService<TimeProvider>()));
+		scope.Services.TryAddSingleton<SshSftpQuotaGates>();
 
 		SshSftpExtensionCatalog catalog = SshSftpExtensionCatalog.For(scope.Services);
 		_ = settings
@@ -218,7 +229,48 @@ public static class SshSftpServerBuilderExtensions
 	/// <param name="ledger">The ledger.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/>, or the owner is blank.</exception>
-	public static ISshChannelsBuilder UseSftpQuotaLedger(this ISshChannelsBuilder scope, string owner, ISshSftpQuotaLedger ledger) => throw new NotImplementedException();
+	public static ISshChannelsBuilder UseSftpQuotaLedger(this ISshChannelsBuilder scope, string owner, ISshSftpQuotaLedger ledger) =>
+		UseOne(scope, owner, QUOTA_LEDGER_SEAM, ledger);
+
+	/// <summary>Uses a limiter for the bandwidth, in place of the built-in one.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="limiter">The limiter.</param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/>, or the owner is blank.</exception>
+	public static ISshChannelsBuilder UseSftpBandwidthLimiter(this ISshChannelsBuilder scope, string owner, ISshSftpBandwidthLimiter limiter) =>
+		UseOne(scope, owner, BANDWIDTH_LIMITER_SEAM, limiter);
+
+	private static void AddDefault<T>(ISshChannelsBuilder scope, Func<IServiceProvider, T> factory)
+		where T : class
+	{
+		if (scope.Name is null)
+		{
+			scope.Services.TryAddSingleton(factory);
+		}
+		else
+		{
+			scope.Services.TryAddKeyedSingleton<T>(scope.Name, (provider, _) => factory(provider));
+		}
+	}
+
+	// A server has one of these: the one chosen last.
+	private static ISshChannelsBuilder UseOne<T>(ISshChannelsBuilder scope, string owner, string seam, T item)
+		where T : class
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+		ArgumentNullException.ThrowIfNull(item);
+
+		Type type = item.GetType();
+		bool replaced = SshFeatureRecording.Effective(scope).Any(record => record.Seam == seam && record.BuilderName == scope.Name);
+		SshFeatureAction action = replaced ? SshFeatureAction.Replaced : SshFeatureAction.Selected;
+		_ = scope.RecordFeature(seam, type.FullName ?? type.Name, action, SshFeatureScope.Builder, owner);
+		_ = scope.Services.RemoveAllKeyed<T>(scope.Name);
+		scope.Services.Add(ServiceDescriptor.KeyedSingleton(scope.Name, item));
+
+		return scope;
+	}
 
 	private static bool IsServable(SshSftpServerOptions options) =>
 		options is { MaximumOpenHandles: > 0, MaximumOutstandingRequests: > 0, BandwidthBurstBytes: >= 0, MinimumVersion: >= 3, MaximumVersion: <= 6 }
