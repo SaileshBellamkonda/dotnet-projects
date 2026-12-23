@@ -72,16 +72,72 @@ public sealed partial class PathPolicyTests
 			decision == SshAuthorizationDecision.RequireApproval ? SshAuthorizationDecision.Deny : decision;
 	}
 
-	[Fact]
-	[Trait("Case", "TC-POLICY-014")]
-	public async Task Names_AreComparedAsThePlatformComparesThem()
+	// A file system that ignores case can be served from any platform, so a restriction holds however a name is cased.
+	[Theory]
+	[InlineData("/srv/SECRET/key", READ, SshAuthorizationDecision.Deny)]
+	[InlineData("/SRV/Secret", READ, SshAuthorizationDecision.Deny)]
+	[InlineData("/Srv/HELD/key", READ, SshAuthorizationDecision.RequireApproval)]
+	[InlineData("/SRV", DELETE, SshAuthorizationDecision.Deny)]
+	[InlineData("/SRV/Held", DELETE, SshAuthorizationDecision.RequireApproval)]
+	[InlineData("/srv/Other", READ, SshAuthorizationDecision.Allow)]
+	[Trait("Case", "TC-POLICY-016")]
+	public async Task DeniedOrHeldFolder_IsMatchedInAnyCase(string path, SshPathOperation operation, SshAuthorizationDecision expected)
 	{
-		SshAccessPolicy policy = Paths(Rule("/srv/data", SshAccessRuleEffect.Allow));
+		SshAccessPolicy policy = Paths(
+			Rule("/", SshAccessRuleEffect.Allow),
+			Rule("/srv/secret", SshAccessRuleEffect.Deny),
+			Rule("/srv/held/inner", SshAccessRuleEffect.RequireApproval),
+			Rule("/srv/held", SshAccessRuleEffect.RequireApproval));
 
-		SshAuthorizationDecision decision = await AskAsync(policy, "/SRV/Data/file", READ);
-
-		Assert.Equal(OperatingSystem.IsWindows() ? SshAuthorizationDecision.Allow : SshAuthorizationDecision.Abstain, decision);
+		// The delete of /SRV also moves the held folders, and the denial wins.
+		Assert.Equal(expected, await AskAsync(policy, path, operation));
 	}
+
+	// A grant follows the platform: without case on Windows, and elsewhere only as written.
+	[Theory]
+	[InlineData("/SRV/data/file")]
+	[InlineData("/srv/Data/file")]
+	[InlineData("/srv/DATA")]
+	[Trait("Case", "TC-POLICY-016")]
+	public async Task AllowedFolder_IsMatchedAsThePlatformComparesNames(string path) =>
+		Assert.Equal(
+			OperatingSystem.IsWindows() ? SshAuthorizationDecision.Allow : SshAuthorizationDecision.Abstain,
+			await AskAsync(Paths(Rule("/srv/data", SshAccessRuleEffect.Allow)), path, READ));
+
+	// FAT and SMB shares, mounted anywhere, read a name without its trailing dots and spaces.
+	[Theory]
+	[InlineData("/srv/secret./key", READ, SshAuthorizationDecision.Deny)]
+	[InlineData("/srv/secret /key", READ, SshAuthorizationDecision.Deny)]
+	[InlineData("/srv./SECRET. . /key", READ, SshAuthorizationDecision.Deny)]
+	[InlineData("/srv/odd", READ, SshAuthorizationDecision.Deny)]
+	[InlineData("/srv/held./key", READ, SshAuthorizationDecision.RequireApproval)]
+	[InlineData("/srv.", DELETE, SshAuthorizationDecision.Deny)]
+	[InlineData("/srv/secret.d/key", READ, SshAuthorizationDecision.Allow)]
+	[InlineData("/srv/.secret/key", READ, SshAuthorizationDecision.Allow)]
+	// A name of dots and spaces alone stays as it is: it is neither nothing nor "..".
+	[InlineData("/srv/.../secret", READ, SshAuthorizationDecision.Allow)]
+	[InlineData("/srv/.. ", READ, SshAuthorizationDecision.Allow)]
+	[Trait("Case", "TC-POLICY-016")]
+	public async Task DeniedOrHeldFolder_IsMatchedWithoutTrailingDotsAndSpaces(string path, SshPathOperation operation, SshAuthorizationDecision expected)
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows paths with such names are refused outright.");
+		SshAccessPolicy policy = Paths(
+			Rule("/", SshAccessRuleEffect.Allow),
+			Rule("/srv/secret", SshAccessRuleEffect.Deny),
+			Rule("/srv/odd. ", SshAccessRuleEffect.Deny),
+			Rule("/srv/held", SshAccessRuleEffect.RequireApproval));
+
+		Assert.Equal(expected, await AskAsync(policy, path, operation));
+	}
+
+	[Theory]
+	[InlineData("/srv/data./file")]
+	[InlineData("/srv/data /file")]
+	[Trait("Case", "TC-POLICY-016")]
+	public async Task AllowedFolder_DoesNotCoverANameWithTrailingDotsOrSpaces(string path) =>
+		Assert.Equal(
+			OperatingSystem.IsWindows() ? SshAuthorizationDecision.Deny : SshAuthorizationDecision.Abstain,
+			await AskAsync(Paths(Rule("/srv/data", SshAccessRuleEffect.Allow)), path, READ));
 
 	[Theory]
 	[InlineData("/open./file")]

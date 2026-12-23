@@ -11,8 +11,19 @@ namespace GoldBull.Ssh.Server.Policy;
 /// <remarks>
 /// <para>
 /// It is compared with the path that is then used, with <c>..</c> and links resolved, by whole segments, so
-/// <c>/srv/data</c> does not cover <c>/srv/data-other</c>. Names are compared as the file system compares them: on
-/// Windows without case, and however a name is written, short names included.
+/// <c>/srv/data</c> does not cover <c>/srv/data-other</c>.
+/// </para>
+/// <para>
+/// A rule that denies or requires approval ignores, on every platform, the case of names and dots and spaces at their
+/// end, since a file system that reads two such names as one can be served from any of them. Where the file system keeps
+/// them apart, the rule therefore also covers folders that differ from <see cref="Folder"/> in those alone. A rule that
+/// allows covers names as the platform compares them: on Windows without case, and elsewhere as written.
+/// </para>
+/// <para>
+/// 8.3 short names, such as <c>SECRET~1</c>, are not covered: the policy cannot know which folder one stands for. The
+/// SFTP server on Windows asks about the long names, but on a FAT or SMB share served from another platform a short name
+/// gets past a rule that denies or requires approval, so allow only what is wanted there. Nor are composed and
+/// decomposed forms of a letter taken as one.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).

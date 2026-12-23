@@ -32,12 +32,13 @@ internal sealed class SshPathAccessRules(IEnumerable<SshPathAccessRule> rules)
 				continue;
 			}
 
-			bool covers = Below(rule.Folder, path);
+			bool restricts = rule.Effect != SshAccessRuleEffect.Allow;
+			bool covers = Below(rule.Folder, path, restricts);
 
 			// What a rule restricts is not to be deleted or moved, as it is or with a folder above it.
 			bool moves = request.Operation == SshPathOperation.Delete
-				&& rule.Effect != SshAccessRuleEffect.Allow
-				&& (covers || Below(path, rule.Folder));
+				&& restricts
+				&& (covers || Below(path, rule.Folder, restricts));
 
 			if (!moves && !(covers && (rule.Operations.Length == 0 || rule.Operations.Contains(request.Operation))))
 			{
@@ -83,10 +84,11 @@ internal sealed class SshPathAccessRules(IEnumerable<SshPathAccessRule> rules)
 			: names;
 	}
 
-	// Whether a path is the folder or lies under it, name by name.
-	private static bool Below(string[] folder, string[] path)
+	// Whether a path is the folder or lies under it, name by name. A file system that ignores case, or trailing dots and
+	// spaces, can be served from any platform, so a restriction ignores them everywhere.
+	private static bool Below(string[] folder, string[] path, bool restricts)
 	{
-		StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+		StringComparison comparison = restricts || OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
 		if (path.Length < folder.Length)
 		{
@@ -95,7 +97,11 @@ internal sealed class SshPathAccessRules(IEnumerable<SshPathAccessRule> rules)
 
 		for (int index = 0; index < folder.Length; index++)
 		{
-			if (!string.Equals(folder[index], path[index], comparison))
+			bool same = restricts
+				? Bare(folder[index]).Equals(Bare(path[index]), comparison)
+				: string.Equals(folder[index], path[index], comparison);
+
+			if (!same)
 			{
 				return false;
 			}
@@ -103,6 +109,10 @@ internal sealed class SshPathAccessRules(IEnumerable<SshPathAccessRule> rules)
 
 		return true;
 	}
+
+	// A name of dots and spaces alone is kept as it is, so that none becomes empty, "." or "..".
+	private static ReadOnlySpan<char> Bare(string name) =>
+		name.AsSpan().TrimEnd(". ") is { IsEmpty: false } bare ? bare : name;
 
 	private sealed record Rule(SshAccessRuleEffect Effect, string[] Folder, SshPathOperation[] Operations, string? UserName);
 }
