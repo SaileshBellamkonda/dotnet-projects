@@ -40,6 +40,10 @@ public static class SshServerServiceCollectionExtensions
 	/// until the token of the stop is cancelled and then disconnects them.
 	/// </para>
 	/// <para>
+	/// A server lets nobody log in until an authorization policy allows it: register one, such as the access policy of
+	/// <c>AddAccessPolicy</c>. Correct credentials alone are not enough.
+	/// </para>
+	/// <para>
 	/// What measures time, the built-in guards and limits among it, reads the <see cref="TimeProvider"/> of the
 	/// container, and the system clock when none is registered. A plug-in that measures time takes it from there too.
 	/// </para>

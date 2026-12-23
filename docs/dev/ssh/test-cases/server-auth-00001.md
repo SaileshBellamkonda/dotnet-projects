@@ -40,9 +40,9 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 ## TC-SRVAUTH-006 Authorization denies by default
 
 - Clause: OPS-34 (NISTIR 7966 section 5.1.1)
-- Preconditions: Authentication succeeds and no policy grants anything.
-- Input: Shell, exec, subsystem, forwarding and file requests.
-- Expected: Each gets failure.
+- Preconditions: Correct credentials; no policy, a policy that abstains, or one that allows the login and nothing else.
+- Input: Log in, then ask for a shell, exec, a subsystem, forwarding and a file.
+- Expected: Without an allow for the login, authentication fails and is audited. With it, each request gets failure.
 
 ## TC-SRVAUTH-007 Authorization allows per request
 

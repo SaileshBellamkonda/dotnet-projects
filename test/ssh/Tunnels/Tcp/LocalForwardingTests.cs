@@ -441,7 +441,7 @@ public sealed class LocalForwardingTests : IDisposable
 	private sealed class SessionsOnly : ISshAuthorizationPolicy
 	{
 		public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
-			ValueTask.FromResult(request is { Kind: SshAuthorizationKind.ChannelOpen, ChannelType: "session" }
+			ValueTask.FromResult(request is { Kind: SshAuthorizationKind.ChannelOpen, ChannelType: "session" } or { Kind: SshAuthorizationKind.Login }
 				? SshAuthorizationDecision.Allow
 				: SshAuthorizationDecision.Abstain);
 	}

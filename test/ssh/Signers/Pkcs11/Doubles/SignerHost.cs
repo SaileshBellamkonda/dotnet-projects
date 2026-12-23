@@ -36,6 +36,7 @@ internal sealed class SignerHost : IAsyncDisposable
 		server.AddHostKey(OWNER, "test", _hostKey);
 		server.UsePublicKeyVerifier(OWNER, _trusted);
 		server.UseListener(OWNER, new CarrierListenerFactory(connector));
+		server.AddAuthorizationPolicy(OWNER, "login", new LoginOnly());
 		server.UpdateServerOptions(OWNER, options => options.Banner = banner);
 		serverServices.AddSingleton<ILoggerFactory>(Log);
 
@@ -171,4 +172,11 @@ internal sealed class RecordingLogs : ILoggerFactory, ILogger
 	public void Dispose()
 	{
 	}
+}
+
+/// <summary>Lets every user log in and grants nothing else.</summary>
+internal sealed class LoginOnly : ISshAuthorizationPolicy
+{
+	public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
+		ValueTask.FromResult(request.Kind == SshAuthorizationKind.Login ? SshAuthorizationDecision.Allow : SshAuthorizationDecision.Abstain);
 }

@@ -38,6 +38,7 @@ internal sealed class GssServerHost : IAsyncDisposable
 		}
 
 		builder.UseListener(OWNER, new CarrierListenerFactory(Connector));
+		builder.AddAuthorizationPolicy(OWNER, "login", new LoginOnly());
 		configure(builder);
 		_provider = services.BuildServiceProvider();
 		ServiceCollection client = new();
@@ -172,4 +173,11 @@ internal sealed class GssServerHost : IAsyncDisposable
 			_disposed.Dispose();
 		}
 	}
+}
+
+/// <summary>Lets every user log in and grants nothing else.</summary>
+internal sealed class LoginOnly : ISshAuthorizationPolicy
+{
+	public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
+		ValueTask.FromResult(request.Kind == SshAuthorizationKind.Login ? SshAuthorizationDecision.Allow : SshAuthorizationDecision.Abstain);
 }

@@ -52,7 +52,7 @@ public sealed partial class CommandPolicyTests
 		Assert.Equal(SshAuthorizationDecision.RequireApproval, await AskAsync(policy, "exec", "deploy", "Alice"));
 	}
 
-	// The server stops a login on a denial alone, so a list of who may log in has to deny everyone else.
+	// A list of who may log in denies everyone else, also where another policy would allow them.
 	[Fact]
 	[Trait("Case", "TC-POLICY-001")]
 	public async Task LoginRules_ThatGrantAreAListOfWhoMayLogIn()
@@ -65,7 +65,7 @@ public sealed partial class CommandPolicyTests
 		Assert.Equal(SshAuthorizationDecision.Deny, await LoginAsync(listed, "Alice"));
 		Assert.Equal(SshAuthorizationDecision.Deny, await LoginAsync(refusing, "Mallory"));
 		Assert.Equal(SshAuthorizationDecision.Abstain, await LoginAsync(refusing, "bob"));
-		Assert.Equal(SshAuthorizationDecision.Abstain, await LoginAsync(Sessions(Rule(COMMAND, ALLOW)), "bob"));
+		Assert.Equal(SshAuthorizationDecision.Allow, await LoginAsync(Sessions(Rule(COMMAND, ALLOW)), "bob"));
 	}
 
 	[Theory]

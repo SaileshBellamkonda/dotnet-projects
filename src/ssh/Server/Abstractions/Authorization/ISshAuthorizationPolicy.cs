@@ -6,7 +6,7 @@
 namespace GoldBull.Ssh.Server.Authorization;
 
 /// <summary>
-/// Decides what an authenticated user may do. What no policy allows is denied.
+/// Decides whether an authenticated user may log in and what that user may do. What no policy allows is denied.
 /// </summary>
 /// <remarks>
 /// <para>

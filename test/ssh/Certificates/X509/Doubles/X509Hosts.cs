@@ -103,6 +103,7 @@ internal sealed class UserKeyHost : IAsyncDisposable
 		server.UsePublicKeyVerifier(HostKeyCheck.OWNER, new SshX509PublicKeyVerifier(users, new TypedLogger<SshX509PublicKeyVerifier>(Log)));
 		server.UsePasswordVerifier(HostKeyCheck.OWNER, new OnePassword());
 		server.UseListener(HostKeyCheck.OWNER, new CarrierListenerFactory(connector));
+		server.AddAuthorizationPolicy(HostKeyCheck.OWNER, "test", new LoginOnly());
 		configure?.Invoke(server);
 
 		ServiceCollection clientServices = new();
@@ -249,4 +250,11 @@ internal sealed class RecordingAuditSink : ISshAuditSink
 
 		return ValueTask.CompletedTask;
 	}
+}
+
+/// <summary>Lets every user in and grants nothing else: these tests are about who the certificate says the user is.</summary>
+internal sealed class LoginOnly : ISshAuthorizationPolicy
+{
+	public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
+		ValueTask.FromResult(request.Kind == SshAuthorizationKind.Login ? SshAuthorizationDecision.Allow : SshAuthorizationDecision.Abstain);
 }

@@ -15,7 +15,10 @@ namespace GoldBull.Ssh.Server.Authorization;
 /// </remarks>
 public enum SshAuthorizationKind
 {
-	/// <summary>Logging in, asked when the required methods have passed. A denial fails authentication.</summary>
+	/// <summary>
+	/// Logging in, asked when the required methods have passed. Authentication fails unless a policy allows the login or
+	/// holds it for approval, and none denies it.
+	/// </summary>
 	Login = 0,
 
 	/// <summary>Opening a channel.</summary>

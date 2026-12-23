@@ -24,9 +24,37 @@ public sealed class AuthorizationTests : IDisposable
 
 	public void Dispose() => _timeout.Dispose();
 
+	// Correct credentials are not enough: with nothing that allows the login, it fails and is audited.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-SRVAUTH-006")]
+	public async Task NoAllowForTheLogin_RefusesItAndAuditsIt(bool abstainingPolicy)
+	{
+		RecordingAudit audit = new();
+		await using ServerHost host = await StartAsync(
+			builder =>
+			{
+				builder.ConfigureGovernance(governance => governance.AddAuditSink(ServerHost.OWNER, "test", audit));
+
+				if (abstainingPolicy)
+				{
+					builder.AddAuthorizationPolicy(ServerHost.OWNER, "abstaining", new PolicyDouble(static _ => false));
+				}
+			},
+			allowAll: false);
+
+		await Assert.ThrowsAnyAsync<Exception>(async () => await ClientPeer.LoginAsync(host.Listener.Connect(), Token, USER));
+
+		await Waiting.UntilAsync(
+			() => audit.Events.Any(static record => record.Type == SshAuditEventTypes.POLICY_DECISION && record.Action == "login" && record.Outcome == SshAuditOutcome.Denied),
+			Token);
+		Assert.DoesNotContain(audit.Events, static record => record.Type == SshAuditEventTypes.AUTHENTICATION && record.Outcome == SshAuditOutcome.Success);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-SRVAUTH-006")]
-	public async Task NoPolicy_EveryRequestIsRefused()
+	public async Task LoginAllowedAlone_EveryRequestIsRefused()
 	{
 		SubsystemDouble echo = new("echo");
 		SubsystemDouble files = new("sftp");
@@ -38,7 +66,8 @@ public sealed class AuthorizationTests : IDisposable
 				.ConfigureChannels(channels => channels
 					.AddSubsystem(ServerHost.OWNER, echo)
 					.AddSubsystem(ServerHost.OWNER, files)
-					.AddGlobalRequestHandler(ServerHost.OWNER, forwarding)),
+					.AddGlobalRequestHandler(ServerHost.OWNER, forwarding))
+				.AddAuthorizationPolicy(ServerHost.OWNER, "login", new PolicyDouble(static request => request.Kind == SshAuthorizationKind.Login)),
 			allowAll: false);
 		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(), Token, USER);
 
@@ -179,6 +208,18 @@ public sealed class AuthorizationTests : IDisposable
 			Requests.Enqueue(request);
 
 			return ValueTask.FromResult(allows(request) ? SshAuthorizationDecision.Allow : SshAuthorizationDecision.Abstain);
+		}
+	}
+
+	private sealed class RecordingAudit : ISshAuditSink
+	{
+		public ConcurrentQueue<SshAuditEvent> Events { get; } = new();
+
+		public ValueTask WriteAsync(SshAuditEvent auditEvent, SshAuditChainLink? chain = null, CancellationToken cancellationToken = default)
+		{
+			Events.Enqueue(auditEvent);
+
+			return ValueTask.CompletedTask;
 		}
 	}
 

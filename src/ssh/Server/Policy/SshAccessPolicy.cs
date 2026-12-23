@@ -27,9 +27,10 @@ namespace GoldBull.Ssh.Server.Policy;
 /// here.
 /// </para>
 /// <para>
-/// Logins: the server stops a login whose credentials passed only on a denial. Once a rule allows or holds a login,
-/// those rules are the list of who may log in, and every other user is denied. Without such a rule, logging in is left
-/// to the authentication and to other policies.
+/// Logins: the server refuses a login that no policy allows. Once a rule allows or holds a login, those rules are the
+/// list of who may log in, and every other user is denied. Without such a rule, a user may log in when a rule allows or
+/// holds something for that user: a shell, a command, a subsystem, a variable, a forwarding or a path. Any other user
+/// gets no answer, so that the login fails unless another policy allows it.
 /// </para>
 /// <para>
 /// Forwarding: a network is compared with the resolved address. A request without one is matched by every rule that
@@ -84,7 +85,17 @@ public sealed class SshAccessPolicy : ISshAuthorizationPolicy, ISshPathPolicy, I
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		return ValueTask.FromResult(_sessions.Decide(request));
+		SshAuthorizationDecision decision = _sessions.Decide(request);
+
+		// The server needs an answer that allows a login; without a list of who may log in, any grant is one.
+		if (decision == SshAuthorizationDecision.Abstain
+			&& request is { Kind: SshAuthorizationKind.Login, User.UserName: { } user }
+			&& (_sessions.Grants(user) || _forwarding.GrantsTo(user) || _paths.GrantsTo(user)))
+		{
+			decision = SshAuthorizationDecision.Allow;
+		}
+
+		return ValueTask.FromResult(decision);
 	}
 
 	/// <inheritdoc/>

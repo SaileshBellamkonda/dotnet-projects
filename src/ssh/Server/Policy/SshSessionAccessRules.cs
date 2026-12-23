@@ -31,6 +31,10 @@ internal sealed class SshSessionAccessRules(IEnumerable<SshSessionAccessRule> ru
 		};
 	}
 
+	/// <summary>Gets whether a rule gives a user something to do once logged in.</summary>
+	public bool Grants(string user) =>
+		Enum.GetValues<SshSessionAccessKind>().Any(kind => kind != SshSessionAccessKind.Login && Granted(user, kind));
+
 	private SshAuthorizationDecision Request(string user, string? name, string? target) => name switch
 	{
 		SshSessionRequestNames.SHELL => Judge(user, SshSessionAccessKind.Shell, value: null),
@@ -49,7 +53,7 @@ internal sealed class SshSessionAccessRules(IEnumerable<SshSessionAccessRule> ru
 	{
 		SshAuthorizationDecision decision = Judge(user, SshSessionAccessKind.Login, value: null);
 
-		// The server lets an abstention through, so a list of who may log in has to deny whoever is not on it.
+		// A list of who may log in denies whoever is not on it, also where another policy would allow.
 		return decision == SshAuthorizationDecision.Abstain && _rules.Any(static rule => rule.Kind == SshSessionAccessKind.Login && rule.Effect != SshAccessRuleEffect.Deny)
 			? SshAuthorizationDecision.Deny
 			: decision;

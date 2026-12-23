@@ -24,6 +24,9 @@ internal sealed class SshForwardingAccessRules(IEnumerable<SshForwardingAccessRu
 
 	public bool Grants => _rules.Any(static rule => rule.Effect != SshAccessRuleEffect.Deny);
 
+	public bool GrantsTo(string user) =>
+		_rules.Any(rule => rule.Effect != SshAccessRuleEffect.Deny && SshAccessRuleMatch.IsFor(rule.UserName, user, rule.Effect));
+
 	public SshForwardingDecision Decide(SshForwardingContext context)
 	{
 		if (context.Connection?.UserName is not { Length: > 0 } user || context.Endpoint is not { Address: { } host })

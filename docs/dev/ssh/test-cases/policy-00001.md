@@ -200,3 +200,11 @@ controlled. "Denied" means the request gets the protocol failure reply and nothi
 - Preconditions: A policy double that answers only when its token is cancelled.
 - Input: A request, then close the connection.
 - Expected: The call is cancelled with the connection and the request was never allowed.
+
+## TC-POLICY-029 Login needs a grant
+
+- Clause: OPS-34 (NISTIR 7966 section 5.1.1); OPS-77 (GoldBull design)
+- Preconditions: The access policy alone, with no login rule or with a login rule.
+- Input: A login, with rules that grant the user something, only deny, or grant another user.
+- Expected: Without a login rule, only a user some allow or approval rule grants something may log in. With login
+  rules, only a user they list may.

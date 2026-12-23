@@ -14,6 +14,9 @@ internal sealed class SshPathAccessRules(IEnumerable<SshPathAccessRule> rules)
 		.. rules.Select(static rule => new Rule(rule.Effect, Names(rule.Folder)!, [.. rule.Operations], rule.UserName)),
 	];
 
+	public bool GrantsTo(string user) =>
+		_rules.Any(rule => rule.Effect != SshAccessRuleEffect.Deny && SshAccessRuleMatch.IsFor(rule.UserName, user, rule.Effect));
+
 	public SshAuthorizationDecision Decide(SshPathRequest request)
 	{
 		if (request.User?.UserName is not { Length: > 0 } user || Names(request.Path) is not { } path)
