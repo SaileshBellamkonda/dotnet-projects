@@ -16,7 +16,6 @@ namespace GoldBull.Ssh.Tunnels.HttpConnect;
 /// The local HTTP CONNECT endpoint. The client side of HTTP CONNECT is tested with the proxy carrier.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class HttpConnectTests : IDisposable
 {
 	private const string TARGET = "db.example.com:5432";

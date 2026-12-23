@@ -34,17 +34,22 @@ public sealed class SshHttpConnectForwardingOptions
 	/// <summary>Gets the targets a client can ask for.</summary>
 	/// <value>
 	/// Empty by default, which leaves the decision to the server's forwarding policies; otherwise any other target gets
-	/// status 403.
+	/// status 403. Host names are compared as written, without regard to case, and a name is not resolved, so an address
+	/// does not match a name that stands for it.
 	/// </value>
 	public ICollection<SshForwardingEndpoint> AllowedTargets { get; } = [];
 
 	/// <summary>Gets or sets the length of the header section of a request.</summary>
-	/// <value>In bytes; 16 KiB by default.</value>
+	/// <value>In bytes; 16 KiB by default. A longer one gets status 431.</value>
 	public int MaximumRequestHeaderLength { get; set; } = 16 * 1024;
 
 	/// <summary>Gets or sets the time a client has to send its request.</summary>
 	/// <value>30 seconds by default.</value>
 	public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+	/// <summary>Gets or sets the number of clients that can be in their handshake or wait for their channel at once.</summary>
+	/// <value>128 by default; a client beyond it is closed at once. Tunnels that are open do not count.</value>
+	public int MaximumPendingClients { get; set; } = 128;
 
 	/// <summary>Gets or sets the clock of the time limits.</summary>
 	/// <value>The system clock by default.</value>

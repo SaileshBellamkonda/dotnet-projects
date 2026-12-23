@@ -14,13 +14,17 @@ namespace GoldBull.Ssh.Tunnels.HttpConnect;
 /// shared and safe to call from several threads at once.
 /// </para>
 /// <para>
+/// The endpoint answers credentials that are refused one second late, whichever the authenticator, so it need not wait
+/// itself.
+/// </para>
+/// <para>
 /// Specification: RFC 9110 section 11.7.
 /// </para>
 /// </remarks>
 public interface ISshHttpConnectAuthenticator
 {
 	/// <summary>Gets what the endpoint asks for when it refuses a request.</summary>
-	/// <value>The value of <c>Proxy-Authenticate</c>, without a line break.</value>
+	/// <value>The value of <c>Proxy-Authenticate</c>, on one line of printable US-ASCII.</value>
 	string Challenge { get; }
 
 	/// <summary>Judges the credentials of a request.</summary>
