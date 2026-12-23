@@ -12,7 +12,10 @@ namespace GoldBull.Ssh.Server.Hosting;
 // Specification: none (GoldBull design).
 internal sealed partial class SshServerConnection
 {
-	/// <summary>Asks the policies about something the client asks for, and records a denial.</summary>
+	/// <summary>
+	/// Asks the policies about something the client asks for, and records a denial, and an allowance where what is
+	/// allowed leaves no event of its own. What cannot be recorded is not allowed.
+	/// </summary>
 	public async ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, CancellationToken cancellationToken)
 	{
 		bool allowed = await _settings.Authorization.AllowsAsync(request, cancellationToken).ConfigureAwait(false);
@@ -20,10 +23,21 @@ internal sealed partial class SshServerConnection
 		if (!allowed)
 		{
 			_ = await Audit.DeniedAsync(request, cancellationToken).ConfigureAwait(false);
+
+			return false;
 		}
 
-		return allowed;
+		return HasEventOfItsOwn(request) || await Audit.AllowedAsync(request, cancellationToken).ConfigureAwait(false);
 	}
+
+	// An accepted channel, a command, a shell and a subsystem are recorded as such where they start.
+	private static bool HasEventOfItsOwn(SshAuthorizationRequest request) => request.Kind switch
+	{
+		SshAuthorizationKind.ChannelOpen => true,
+		SshAuthorizationKind.ChannelRequest => request.ChannelType == SshChannelTypes.SESSION
+			&& request.RequestName is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL or SshSessionRequestNames.SUBSYSTEM,
+		_ => false,
+	};
 
 	// A carrier that is turned away gives this one event.
 	private static SshAuditEvent Refused(SshDisconnectReason reason) => new()

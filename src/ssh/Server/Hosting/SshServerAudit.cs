@@ -60,9 +60,16 @@ internal sealed class SshServerAudit(SshServerConnection connection, ISshAuditRe
 
 	/// <summary>Records that the policies did not allow something.</summary>
 	public ValueTask<bool> DeniedAsync(SshAuthorizationRequest request, CancellationToken cancellationToken) =>
+		DecidedAsync(request, SshAuditOutcome.Denied, cancellationToken);
+
+	/// <summary>Records that the policies allowed something.</summary>
+	public ValueTask<bool> AllowedAsync(SshAuthorizationRequest request, CancellationToken cancellationToken) =>
+		DecidedAsync(request, SshAuditOutcome.Success, cancellationToken);
+
+	private ValueTask<bool> DecidedAsync(SshAuthorizationRequest request, SshAuditOutcome outcome, CancellationToken cancellationToken) =>
 		RecordAsync(
 			SshAuditEventTypes.POLICY_DECISION,
-			SshAuditOutcome.Denied,
+			outcome,
 			request.RequestName ?? "channel-open",
 			request.RequestName is null ? request.ChannelType : request.Target,
 			cancellationToken);

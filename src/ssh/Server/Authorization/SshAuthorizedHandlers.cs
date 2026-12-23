@@ -23,12 +23,6 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 		using SshServerOperation opening = SshServerTelemetry.StartChannel(request.ChannelType);
 
 		// What a handler of a consumer does with a session is out of sight, so no attribute could be applied there.
-		if (request.ChannelType == SshChannelTypes.SESSION && inner is not SshServerSessionChannel
-			&& SshKeyRestrictions.LimitsSessions(server.User.KeyOptions))
-		{
-			throw Refused();
-		}
-
 		SshAuthorizationRequest asked = new()
 		{
 			Kind = SshAuthorizationKind.ChannelOpen,
@@ -37,6 +31,14 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 			ChannelType = request.ChannelType,
 			Data = request.Data,
 		};
+
+		if (request.ChannelType == SshChannelTypes.SESSION && inner is not SshServerSessionChannel
+			&& SshKeyRestrictions.LimitsSessions(server.User.KeyOptions))
+		{
+			_ = await server.Audit.DeniedAsync(asked, cancellationToken).ConfigureAwait(false);
+
+			throw Refused();
+		}
 
 		try
 		{
@@ -159,12 +161,14 @@ internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, IS
 		bool replaced = request.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL
 			&& SshKeyRestrictions.ForcesCommand(server.User.KeyOptions);
 
+		SshAuthorizationRequest asked = SshAuthorizationTarget.Request(server.User, channel, request);
+
 		if (replaced)
 		{
+			_ = await server.Audit.DeniedAsync(asked, cancellationToken).ConfigureAwait(false);
+
 			return false;
 		}
-
-		SshAuthorizationRequest asked = SshAuthorizationTarget.Request(server.User, channel, request);
 
 		if (!await server.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
 		{

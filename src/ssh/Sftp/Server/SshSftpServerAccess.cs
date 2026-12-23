@@ -64,7 +64,7 @@ internal sealed class SshSftpServerAccess(
 		}
 	}
 
-	/// <summary>Passes when the user may use a resolved path in a way.</summary>
+	/// <summary>Passes when the user may use a resolved path in a way, and the decision can be recorded.</summary>
 	/// <exception cref="SshSftpException">Thrown with <see cref="SshSftpStatusCode.PermissionDenied"/> otherwise.</exception>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A policy that fails denies.")]
 	public async ValueTask DemandAsync(string path, SshPathOperation operation, CancellationToken cancellationToken)
@@ -95,7 +95,7 @@ internal sealed class SshSftpServerAccess(
 			granted |= decision == SshAuthorizationDecision.Allow;
 		}
 
-		if (!granted)
+		if (!granted || !await DecidedAsync(path, operation, SshAuditOutcome.Success, cancellationToken).ConfigureAwait(false))
 		{
 			throw await RefusedAsync(path, operation, cancellationToken).ConfigureAwait(false);
 		}
@@ -131,19 +131,22 @@ internal sealed class SshSftpServerAccess(
 
 	private async ValueTask<SshSftpException> RefusedAsync(string path, SshPathOperation operation, CancellationToken cancellationToken)
 	{
-		_ = await audit.RecordAsync(
+		_ = await DecidedAsync(path, operation, SshAuditOutcome.Denied, cancellationToken).ConfigureAwait(false);
+
+		return Denied();
+	}
+
+	private ValueTask<bool> DecidedAsync(string path, SshPathOperation operation, SshAuditOutcome outcome, CancellationToken cancellationToken) =>
+		audit.RecordAsync(
 			new SshAuditEvent
 			{
 				Type = SshAuditEventTypes.POLICY_DECISION,
 				Time = default,
-				Outcome = SshAuditOutcome.Denied,
+				Outcome = outcome,
 				Action = operation.ToString(),
 				Target = path,
 			},
-			cancellationToken).ConfigureAwait(false);
-
-		return Denied();
-	}
+			cancellationToken);
 
 	public static SshSftpException Denied() => new("Permission denied.") { Status = SshSftpStatusCode.PermissionDenied };
 }
