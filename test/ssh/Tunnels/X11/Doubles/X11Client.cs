@@ -14,9 +14,21 @@ internal sealed class X11Client : IAsyncDisposable
 
 	private readonly ServiceProvider _provider;
 
-	public X11Client(ISshCarrierConnector connector, bool x11Forwarding = true, Action<ISshClientBuilder>? configure = null)
+	private readonly List<ISshConnection> _connections = [];
+
+	public X11Client(
+		ISshCarrierConnector connector,
+		bool x11Forwarding = true,
+		Action<ISshClientBuilder>? configure = null,
+		ILoggerFactory? log = null)
 	{
 		ServiceCollection services = new();
+
+		if (log is not null)
+		{
+			services.AddSingleton(log);
+		}
+
 		ISshClientBuilder builder = services.AddSshClient();
 		builder.ConfigureTransport(transport => transport.UseCarrierConnector(OWNER, connector));
 
@@ -31,8 +43,9 @@ internal sealed class X11Client : IAsyncDisposable
 
 	public ISshSessionClient Sessions => _provider.GetRequiredService<ISshSessionClient>();
 
-	public Task<ISshConnection> ConnectAsync(CancellationToken cancellationToken) =>
-		_provider.GetRequiredService<ISshClient>().ConnectAsync(
+	public async Task<ISshConnection> ConnectAsync(CancellationToken cancellationToken)
+	{
+		ISshConnection connection = await _provider.GetRequiredService<ISshClient>().ConnectAsync(
 			new SshConnectionIdentity
 			{
 				HostName = PeerSshServer.HOST,
@@ -40,9 +53,22 @@ internal sealed class X11Client : IAsyncDisposable
 				HostTrust = new SshHostTrust { Verifier = new TrustingVerifier() },
 				Credentials = new SshCredentialSet { Methods = [new PasswordMethod()] },
 			},
-			cancellationToken).AsTask();
+			cancellationToken);
+		_connections.Add(connection);
 
-	public ValueTask DisposeAsync() => _provider.DisposeAsync();
+		return connection;
+	}
+
+	// The connections are closed first: a server that is stopped waits for those still open.
+	public async ValueTask DisposeAsync()
+	{
+		foreach (ISshConnection connection in _connections)
+		{
+			await connection.DisposeAsync();
+		}
+
+		await _provider.DisposeAsync();
+	}
 
 	private sealed class TrustingVerifier : ISshHostKeyVerifier
 	{

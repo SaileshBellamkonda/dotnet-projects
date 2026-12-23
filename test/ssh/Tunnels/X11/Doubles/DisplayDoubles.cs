@@ -68,12 +68,14 @@ internal sealed class DisplayListenerFactory : ISshForwardingListenerFactory
 		return ValueTask.FromResult<ISshForwardingListener>(new Listener(this, binding));
 	}
 
-	/// <summary>Lets a program of the server connect to the forwarded display.</summary>
+	/// <summary>Lets a program of the server connect to the forwarded display, and returns the program's end.</summary>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The accepted connection owns its carrier.")]
-	public void Connect(SshForwardingEndpoint originator)
+	public InMemoryCarrier Connect(SshForwardingEndpoint originator)
 	{
-		(InMemoryCarrier near, _) = InMemoryCarrier.CreatePair();
+		(InMemoryCarrier near, InMemoryCarrier far) = InMemoryCarrier.CreatePair();
 		_programs.Writer.TryWrite(new ProgramConnection(near, originator));
+
+		return far;
 	}
 
 	private sealed class Listener(DisplayListenerFactory factory, SshForwardingEndpoint binding) : ISshForwardingListener

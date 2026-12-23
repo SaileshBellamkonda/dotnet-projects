@@ -19,7 +19,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Tunnels.Tcp` | local and remote TCP forwarding, jump hosts | `Ssh.Protocol` |
 | `Ssh.Tunnels.Socks5` | SOCKS5 dynamic forwarding | `Ssh.Protocol` |
 | `Ssh.Tunnels.HttpConnect` | HTTP CONNECT forwarding | `Ssh.Protocol` |
-| `Ssh.Tunnels.X11` | X11 forwarding | `Ssh.Protocol` |
+| `Ssh.Tunnels.X11` | X11 forwarding | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
 | `Ssh.Carriers.Proxy` | connections through an outbound proxy | `Ssh.Protocol` |
 | `Ssh.Carriers.Tls` | SSH over TLS | `Ssh.Protocol` |
 | `Ssh.Carriers.WebSocket` | SSH over WebSocket | `Ssh.Abstractions` |
@@ -139,6 +139,8 @@ Allowed sources:
 - nist.gov, csrc.nist.gov, pages.nist.gov, w3.org, opentelemetry.io
 - the NTRU Prime specification, the PROXY protocol specification, the OASIS PKCS#11 specification, ECMA-48
 - Microsoft Learn and the .NET reference pack XML
+- for the byte layout of the X11 connection setup and nothing else, the X.Org
+  [X Window System Protocol](https://www.x.org/releases/current/doc/xproto/x11protocol.html)
 
 Two kinds of data from elsewhere are allowed, in test projects only:
 

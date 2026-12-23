@@ -25,11 +25,25 @@ internal sealed class X11Server : IAsyncDisposable
 	private readonly ConcurrentQueue<InMemoryCarrier> _carriers = new();
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]
-	private X11Server(bool permitted)
+	private X11Server(bool permitted, bool loopback, ILoggerFactory? log, ISshAuditSink? audit)
 	{
 		Connector = new InMemoryCarrierConnector { Configure = (client, _) => _carriers.Enqueue(client) };
 		ServiceCollection services = new();
+
+		if (log is not null)
+		{
+			services.AddSingleton(log);
+		}
+
 		ISshServerBuilder builder = services.AddSshServer();
+
+		if (audit is not null)
+		{
+			builder.ConfigureGovernance(governance => governance.AddAuditSink(X11Client.OWNER, "test", audit));
+		}
+
+		builder.UseShellHandler(X11Client.OWNER, Shell);
+		builder.AddAuthorizationPolicy(X11Client.OWNER, "test", new EveryRequest());
 		_hostKey = new SshEcdsaPrivateKey(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 		builder.AddHostKey(X11Client.OWNER, "test", _hostKey);
 		builder.UsePasswordVerifier(X11Client.OWNER, new SinglePassword());
@@ -37,8 +51,12 @@ internal sealed class X11Server : IAsyncDisposable
 		builder.ConfigureForwarding(scope =>
 		{
 			scope.AddX11Forwarding(X11Client.OWNER);
-			scope.RemoveForwardingListenerFactory(X11Client.OWNER, SshX11ListenerFactory.PROTOCOL_NAME);
-			scope.AddForwardingListenerFactory(X11Client.OWNER, Listeners);
+
+			if (!loopback)
+			{
+				scope.RemoveForwardingListenerFactory(X11Client.OWNER, SshX11ListenerFactory.PROTOCOL_NAME);
+				scope.AddForwardingListenerFactory(X11Client.OWNER, Listeners);
+			}
 
 			if (permitted)
 			{
@@ -52,12 +70,23 @@ internal sealed class X11Server : IAsyncDisposable
 
 	public DisplayListenerFactory Listeners { get; } = new();
 
+	/// <summary>Gets what keeps the sessions whose shell was started.</summary>
+	public ShellRecorder Shell { get; } = new();
+
 	/// <summary>Makes a started server.</summary>
 	/// <param name="permitted">Whether a policy allows forwarding; a server has none by default.</param>
 	/// <param name="cancellationToken">Observed while the server starts.</param>
-	public static async Task<X11Server> StartAsync(bool permitted, CancellationToken cancellationToken)
+	/// <param name="loopback">Whether the server listens on a TCP port of its own, as it does by default.</param>
+	/// <param name="log">What the server logs to.</param>
+	/// <param name="audit">What takes the server's audit events.</param>
+	public static async Task<X11Server> StartAsync(
+		bool permitted,
+		CancellationToken cancellationToken,
+		bool loopback = false,
+		ILoggerFactory? log = null,
+		ISshAuditSink? audit = null)
 	{
-		X11Server server = new(permitted);
+		X11Server server = new(permitted, loopback, log, audit);
 		server._provider.GetService<IStartupValidator>()?.Validate();
 
 		foreach (IHostedService service in server._provider.GetServices<IHostedService>())
@@ -92,6 +121,12 @@ internal sealed class X11Server : IAsyncDisposable
 	{
 		public ValueTask<SshForwardingDecision> AuthorizeAsync(SshForwardingContext context, CancellationToken cancellationToken = default) =>
 			ValueTask.FromResult(SshForwardingDecision.Allow);
+	}
+
+	private sealed class EveryRequest : ISshAuthorizationPolicy
+	{
+		public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(SshAuthorizationDecision.Allow);
 	}
 
 	private sealed class SinglePassword : ISshPasswordVerifier

@@ -55,8 +55,12 @@ internal sealed class X11PeerHost : IAsyncDisposable
 	{
 		public string ChannelType => "session";
 
-		public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default) =>
-			await request.AcceptAsync(cancellationToken: cancellationToken);
+		// The channel is closed when the handler returns, so the handler stays as long as the session is open.
+		public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default)
+		{
+			ISshChannel channel = await request.AcceptAsync(cancellationToken: cancellationToken);
+			await channel.Closed.WaitAsync(cancellationToken);
+		}
 	}
 
 	private sealed class RequestRecorder(string name, X11PeerHost host) : ISshChannelRequestHandler

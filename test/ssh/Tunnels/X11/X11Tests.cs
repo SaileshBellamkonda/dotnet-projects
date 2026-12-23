@@ -13,8 +13,7 @@ namespace GoldBull.Ssh.Tunnels.X11;
 /// X11 forwarding: the request, the <c>x11</c> channels and what is refused.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class X11Tests : IDisposable
+public sealed partial class X11Tests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
@@ -152,6 +151,30 @@ public sealed class X11Tests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-X11-014")]
+	public async Task SingleConnectionOfAnotherSession_IsServedWhileTheFirstIsCarried()
+	{
+		await using X11PeerHost host = new();
+		await using X11Client client = new(host.Connector);
+		DisplayDouble display = new();
+		(ISshConnection connection, ISshConnection server, _) = await ForwardAsync(host, client, display, singleConnection: true);
+		await using ISshChannel second = await OpenSessionAsync(connection);
+		Assert.True(await second.RequestX11ForwardingAsync(display, singleConnection: true, Token));
+		string[] cookies = [.. host.Requests.Select(static request => CookieOf(request))];
+
+		await using ISshChannel first = await X11PeerHost.OpenX11Async(server, Token);
+		await using InMemoryCarrier firstFar = await display.AcceptAsync(Token);
+		byte[] setup = Setup(bigEndian: false, Convert.FromHexString(cookies[0]));
+		await WriteAsync(first.Stream, setup);
+		await ReadAsync(firstFar.Stream, setup.Length);
+		await using ISshChannel other = await X11PeerHost.OpenX11Async(server, Token);
+		await using InMemoryCarrier otherFar = await display.AcceptAsync(Token);
+		await WriteAsync(other.Stream, Setup(bigEndian: false, Convert.FromHexString(cookies[1])));
+
+		Assert.Equal(Setup(bigEndian: false, DisplayDouble.RealCookie), await ReadAsync(otherFar.Stream, setup.Length));
+	}
+
+	[Fact]
 	[Trait("Case", "TC-X11-016")]
 	public async Task ServerWithoutAPolicy_RefusesAndListensNowhere()
 	{
@@ -222,7 +245,8 @@ public sealed class X11Tests : IDisposable
 		await AssertRefusedAsync(server, SshChannelOpenFailureReason.ConnectFailed);
 	}
 
-	// The session channel may count against the client's limit, so the last accepted open is the 99th or the 100th.
+	// The channels of programs are forwarded connections, which share a limit of their own below that of all channels,
+	// so that whoever can reach the server's display cannot take the channels of the application.
 	[Fact]
 	[Trait("Case", "TC-X11-021")]
 	public async Task FloodOfPrograms_IsStoppedAtTheChannelLimit()
@@ -247,7 +271,7 @@ public sealed class X11Tests : IDisposable
 		}
 
 		Assert.Equal(SshChannelOpenFailureReason.ResourceShortage, refused?.FailureReason);
-		Assert.InRange(open.Count, 99, 100);
+		Assert.Equal(new SshLimits().MaximumForwardingChannels, open.Count);
 	}
 
 	[Fact]
