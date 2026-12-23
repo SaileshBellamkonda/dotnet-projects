@@ -627,10 +627,14 @@ public sealed partial class BrokerTests : IAsyncLifetime
 
 		public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+		/// <summary>Gets what completes when the sink holds an event.</summary>
+		public TaskCompletionSource Holding { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
 		public async ValueTask WriteAsync(SshAuditEvent auditEvent, SshAuditChainLink? chain = null, CancellationToken cancellationToken = default)
 		{
 			if (auditEvent.Type == Held)
 			{
+				Holding.TrySetResult();
 				await Release.Task.WaitAsync(cancellationToken);
 			}
 

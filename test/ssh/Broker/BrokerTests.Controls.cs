@@ -272,13 +272,17 @@ public sealed partial class BrokerTests
 		await StartBrokerAsync(server, Sharing, audit: sink);
 		ISshConnection connection = await ConnectAsync(server, Sharing);
 		ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: Token);
-		await using ISshRemoteProgram program = await _sessions.StartCommandAsync(channel, "line", cancellationToken: Token);
-		await channel.Stream.WriteAsync("x\n"u8.ToArray(), Token);
+		await using ISshRemoteProgram program = await _sessions.StartCommandAsync(channel, "wait", cancellationToken: Token);
 		Task<bool> asked = channel.SendRequestAsync(SshSessionRequests.Subsystem("sftp"), Token).AsTask();
-		using StreamReader output = new(channel.Stream);
-		Assert.Equal("got:x\n", await output.ReadToEndAsync(Token));
 
-		// The server has closed; the CLOSE waits for the reply.
+		// The command is ended, by disposing it, only when the broker holds the request: the request is then the earlier one.
+		await sink.Holding.Task.WaitAsync(Token);
+		await (await server.ProgramAsync(0, Token)).DisposeAsync();
+		using StreamReader output = new(channel.Stream);
+		Assert.Empty(await output.ReadToEndAsync(Token));
+
+		// No CLOSE may arrive while the request is held. That nothing arrives can only be watched for a while; a pass does not
+		// depend on how long.
 		Assert.NotSame(asked, await Task.WhenAny(asked, Task.Delay(TimeSpan.FromMilliseconds(500), Token)));
 		sink.Release.SetResult();
 
