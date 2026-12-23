@@ -70,6 +70,27 @@ public sealed partial class VersionNegotiationTests
 		Assert.Equal(5, read);
 	}
 
+	// Version 6 takes a REALPATH without a control byte as one that resolves nothing, so the client asks for the check
+	// that resolves what is there and does not fail for what is not (draft-ietf-secsh-filexfer-13 section 8.9).
+	[Theory]
+	[InlineData(3, null)]
+	[InlineData(4, null)]
+	[InlineData(5, null)]
+	[InlineData(6, 2)]
+	[Trait("Case", "TC-SFTP6-038")]
+	public async Task RealPath_AsksToHaveLinksResolved(int version, int? control)
+	{
+		await using FakeSftpServer server = new() { Version = version };
+		await using ISshSftpClient client = await server.OpenClientAsync(Token);
+
+		_ = await client.GetRealPathAsync("x", Token);
+
+		PeerDataReader body = Assert.Single(server.Received(REALPATH)).Read();
+		Assert.Equal("x", body.ReadText());
+		Assert.Equal(control, body.Remaining == 0 ? null : (int?)body.ReadByte());
+		Assert.Equal(0, body.Remaining);
+	}
+
 	[Theory]
 	[InlineData(4)]
 	[InlineData(5)]

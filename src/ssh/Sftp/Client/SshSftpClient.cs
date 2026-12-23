@@ -13,11 +13,14 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// No local path is made from anything the server sends by the operations here.
 /// </para>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-02 section 6.
+/// Specification: draft-ietf-secsh-filexfer-02 section 6; draft-ietf-secsh-filexfer-13 section 8.9.
 /// </para>
 /// </remarks>
 internal sealed partial class SshSftpClient : ISshSftpClient
 {
+	// The control byte of a REALPATH of version 6 that describes what is there, if anything is.
+	private const byte STAT_IF = 2;
+
 	private readonly SshSftpSession _session;
 	private readonly SshSftpClientOptions _settings;
 	private readonly SshSftpServerFeatures _features;
@@ -48,7 +51,14 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 	{
 		ArgumentException.ThrowIfNullOrEmpty(path);
 
-		return NameAsync(new SshSftpPathMessage(0, SshSftpPacketTypes.REALPATH, path), cancellationToken);
+		// Version 6 takes a request without a control byte as one that resolves no link. STAT_IF resolves what is there
+		// and does not fail for what is not (draft-ietf-secsh-filexfer-13 section 8.9).
+		SshSftpPathMessage request = new(0, SshSftpPacketTypes.REALPATH, path)
+		{
+			RealPathControl = _session.Version >= 6 ? STAT_IF : (byte)0,
+		};
+
+		return NameAsync(request, cancellationToken);
 	}
 
 	/// <inheritdoc/>
