@@ -260,6 +260,32 @@ public sealed partial class BrokerTests
 		Assert.Equal(1, server.Connections);
 	}
 
+	// The server closes the channel while a request of the client is still with the broker, here held by the audit. The
+	// CLOSE comes after the reply, as a server sends it: ahead of it, the request would fail for a closed channel, which a
+	// server that answers and closes at once brings about by itself.
+	[Fact]
+	[Trait("Case", "TC-BROKER-002")]
+	public async Task ServerClose_FollowsTheReplyToAnEarlierRequest()
+	{
+		BrokerServer server = await StartServerAsync();
+		RecordingSink sink = new() { Held = SshAuditEventTypes.SUBSYSTEM };
+		await StartBrokerAsync(server, Sharing, audit: sink);
+		ISshConnection connection = await ConnectAsync(server, Sharing);
+		ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: Token);
+		await using ISshRemoteProgram program = await _sessions.StartCommandAsync(channel, "line", cancellationToken: Token);
+		await channel.Stream.WriteAsync("x\n"u8.ToArray(), Token);
+		Task<bool> asked = channel.SendRequestAsync(SshSessionRequests.Subsystem("sftp"), Token).AsTask();
+		using StreamReader output = new(channel.Stream);
+		Assert.Equal("got:x\n", await output.ReadToEndAsync(Token));
+
+		// The server has closed; the CLOSE waits for the reply.
+		Assert.NotSame(asked, await Task.WhenAny(asked, Task.Delay(TimeSpan.FromMilliseconds(500), Token)));
+		sink.Release.SetResult();
+
+		Assert.False(await asked);
+		await channel.Closed.WaitAsync(Token);
+	}
+
 	[Theory]
 	[InlineData(SshAuditEventTypes.CONNECTION)]
 	[InlineData(SshAuditEventTypes.COMMAND)]

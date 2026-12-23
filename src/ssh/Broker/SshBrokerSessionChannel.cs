@@ -44,6 +44,8 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 	private bool _grantQueued;
 
 	private bool _started;
+	private long _asked;
+	private long _answered;
 	private bool _clientEof;
 	private bool _clientClosed;
 	private bool _closeSent;
@@ -123,6 +125,9 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 
 			_early.Clear();
 
+			// A channel the server has closed by now waits for this before it is closed here.
+			_down.Set();
+
 			if (_xonXoff is not null && !_closeSent && !_session.Outbox.TryAdd(TakeXonXoff))
 			{
 				_session.Abort();
@@ -190,6 +195,7 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 
 			// What is too large for a server is refused in its turn, and not kept until then.
 			_requests.Enqueue((name, wantReply, IsSmallEnough(name, data) ? data : null, _received));
+			_asked++;
 		}
 
 		_up.Set();
@@ -403,6 +409,8 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 			{
 				return;
 			}
+
+			await AnswerAsync(stop).ConfigureAwait(false);
 		}
 		catch (SshDisconnectedException)
 		{
@@ -420,6 +428,36 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 		lock (_gate)
 		{
 			SendClose();
+		}
+	}
+
+	// Before the CLOSE of a channel the server closed: what was told ahead of OPENED is sent, and what was asked up to now
+	// is answered. A CLOSE that overtook a reply would end the client's request as one for a closed channel, although the
+	// server answered it. Requests that come later are not waited for, so a client cannot hold the channel open.
+	private async Task AnswerAsync(CancellationToken stop)
+	{
+		long last;
+
+		lock (_gate)
+		{
+			last = _asked;
+		}
+
+		while (true)
+		{
+			Task changed;
+
+			lock (_gate)
+			{
+				changed = _down.Next;
+
+				if (_started && _answered >= last)
+				{
+					return;
+				}
+			}
+
+			await changed.WaitAsync(stop).ConfigureAwait(false);
 		}
 	}
 
@@ -659,7 +697,11 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 					{
 						_session.Answered();
 					}
+
+					_answered++;
 				}
+
+				_down.Set();
 
 				_up.Set();
 			}

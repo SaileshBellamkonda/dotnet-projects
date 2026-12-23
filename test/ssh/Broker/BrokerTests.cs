@@ -622,16 +622,24 @@ public sealed partial class BrokerTests : IAsyncLifetime
 		/// <summary>Gets the type of event the sink does not take.</summary>
 		public string? Refused { get; init; }
 
-		public ValueTask WriteAsync(SshAuditEvent auditEvent, SshAuditChainLink? chain = null, CancellationToken cancellationToken = default)
+		/// <summary>Gets the type of event the sink does not take until <see cref="Release"/> completes.</summary>
+		public string? Held { get; init; }
+
+		public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public async ValueTask WriteAsync(SshAuditEvent auditEvent, SshAuditChainLink? chain = null, CancellationToken cancellationToken = default)
 		{
+			if (auditEvent.Type == Held)
+			{
+				await Release.Task.WaitAsync(cancellationToken);
+			}
+
 			if (auditEvent.Type == Refused)
 			{
 				throw new IOException("The sink takes no event of the type.");
 			}
 
 			Events.Enqueue(auditEvent);
-
-			return ValueTask.CompletedTask;
 		}
 	}
 }
