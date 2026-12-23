@@ -51,7 +51,16 @@ internal sealed partial class SshSftpWindowsDisk
 
 		bool deletes = (request.Options & SshSftpOpenOptions.DeleteOnClose) != 0;
 		uint access = Access(request) | (deletes ? SshSftpWindows.DELETE : 0);
-		SafeFileHandle file = OpenFile(full, access, disposition, deletes ? SshSftpWindows.DELETE_ON_CLOSE : 0, out bool made);
+		SafeFileHandle file = OpenFile(full, access, disposition, 0, out bool made);
+
+		// Asked for only once what was opened is known to be a file, or a link put there just now would be deleted with
+		// the handle. The reopening is of that same file, whatever its name stands for by then.
+		if (deletes)
+		{
+			using SafeFileHandle checkedFile = file;
+			file = SshSftpWindows.Require(SshSftpWindows.ReOpenFile(
+				checkedFile, access, SshSftpWindows.SHARE_ALL, SshSftpWindows.DELETE_ON_CLOSE));
+		}
 
 		if (created || made)
 		{
@@ -82,6 +91,15 @@ internal sealed partial class SshSftpWindowsDisk
 
 	public IEnumerable<SshSftpEntry> List(SafeFileHandle folder, string[] path)
 	{
+		// The names are read by path, so every folder of it is held while they are, and the path must still lead to the
+		// folder that was opened: one above it can have been renamed and another, or a link, put in its place.
+		using Held held = Hold(path, path.Length);
+
+		if (Identify(held.Last) != Identify(folder))
+		{
+			throw SshSftpDiskFailure.Denied();
+		}
+
 		EnumerationOptions options = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
 		FileSystemEnumerable<SshSftpEntry> entries = new(Full(path), Entry, options);
 		using IEnumerator<SshSftpEntry> listing = entries.GetEnumerator();

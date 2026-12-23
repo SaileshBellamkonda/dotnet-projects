@@ -17,7 +17,9 @@ namespace GoldBull.Ssh.Sftp.Server;
 [SupportedOSPlatform("windows")]
 internal sealed partial class SshSftpWindowsDisk(string root) : ISshSftpDisk
 {
-	// Names that are devices whatever folder they are asked for in, with or without an extension.
+	// Names that are devices whatever folder they are asked for in, with or without an extension: those Microsoft Learn
+	// reserves ("Naming Files, Paths, and Namespaces"), and CLOCK$, CONIN$ and CONOUT$, which that page does not list and
+	// which are refused on purpose.
 	private static readonly FrozenSet<string> Devices = FrozenSet.Create(
 		StringComparer.OrdinalIgnoreCase,
 		"CON", "PRN", "AUX", "NUL", "CLOCK$", "CONIN$", "CONOUT$",
@@ -346,6 +348,9 @@ internal sealed partial class SshSftpWindowsDisk(string root) : ISshSftpDisk
 	private sealed class Held : IDisposable
 	{
 		private readonly List<SafeFileHandle> _folders = [];
+
+		/// <summary>Gets the folder that was added last.</summary>
+		public SafeFileHandle Last => _folders[^1];
 
 		public void Add(SafeFileHandle folder) => _folders.Add(folder);
 

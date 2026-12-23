@@ -268,17 +268,40 @@ internal sealed partial class SshSftpLinuxDisk : ISshSftpDisk
 		if (kind != SshSftpFileType.Directory)
 		{
 			SshSftpLinux.Require(SshSftpLinux.LinkAt(source, from, target, to, 0));
-			SshSftpLinux.Require(SshSftpLinux.UnlinkAt(source, from, 0));
+			RemoveMovedName(source, from, target, to);
 
 			return;
 		}
 
+		// What another program puts at the new name after this look is replaced; only an empty folder can be.
 		if (TryStat(target, to) is not null)
 		{
 			throw SshSftpDiskFailure.Of(SshSftpStatusCode.FileAlreadyExists);
 		}
 
 		SshSftpLinux.Require(SshSftpLinux.RenameAt(source, from, target, to));
+	}
+
+	/// <summary>Removes the old name of a file that was given its new one.</summary>
+	/// <remarks>
+	/// Only when both names still stand for one file: another program can have put something else at either. What is put
+	/// at the old name between that look and the removal is removed, which without <c>renameat2</c> cannot be helped.
+	/// </remarks>
+	/// <exception cref="SshSftpException">Thrown when the names stand for different files.</exception>
+	internal static void RemoveMovedName(SafeFileHandle source, string from, SafeFileHandle target, string to)
+	{
+		// Gone by itself: the file has the new name, which is what was asked.
+		if (TryStat(source, from) is not { } old)
+		{
+			return;
+		}
+
+		if (TryStat(target, to) is not { } moved || Identity(old) != Identity(moved))
+		{
+			throw SshSftpDiskFailure.Of(SshSftpStatusCode.Failure);
+		}
+
+		SshSftpLinux.Require(SshSftpLinux.UnlinkAt(source, from, 0));
 	}
 
 	// The open folder that holds the last name of a path.

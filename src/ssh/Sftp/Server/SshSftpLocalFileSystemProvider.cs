@@ -10,10 +10,14 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The folder is <c>/</c> to the client and the home folder of every user. A link that starts at <c>/</c> and is made by
+/// The folder is <c>/</c> to the client and the home folder of the user. A link that starts at <c>/</c> and is made by
 /// a client leads there too, and no path of the host is told to a client. Files are made and read as the account of the
 /// server process; a file or folder made without a mode is for that account alone, and a set-user-id or set-group-id
 /// bit on a file is refused. Only regular files are opened.
+/// </para>
+/// <para>
+/// One folder is served to every user, or one for each user. A quota counts the whole folder a user is served, so where
+/// users share one, each user's count holds what all of them put there. A quota for each user needs a folder for each.
 /// </para>
 /// <para>
 /// It runs on Linux, on x64 and Arm64 with <c>/proc</c>, and on Windows. On Windows a part of a path that is a reserved
@@ -36,45 +40,87 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// </remarks>
 public sealed class SshSftpLocalFileSystemProvider : ISshSftpFileSystemProvider
 {
-	private readonly string _root;
+	private readonly Func<ISshConnection, string> _rootOf;
 	private readonly SshSftpLockTable _locks = new();
 
-	/// <summary>Initializes a new instance of the <see cref="SshSftpLocalFileSystemProvider"/> class.</summary>
+	/// <summary>
+	/// Initializes a new instance of the <see cref="SshSftpLocalFileSystemProvider"/> class that serves one folder to
+	/// every user.
+	/// </summary>
 	/// <param name="rootDirectory">The folder, which has to exist. A link on the way to it is followed once, here.</param>
 	/// <exception cref="ArgumentException">Thrown when the folder is not a full path to an existing folder.</exception>
 	/// <exception cref="PlatformNotSupportedException">Thrown on a system other than those named above.</exception>
 	public SshSftpLocalFileSystemProvider(string rootDirectory)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(rootDirectory);
+		DemandSystem();
 
-		if (!Path.IsPathFullyQualified(rootDirectory) || !Directory.Exists(rootDirectory))
+		if (!IsFolder(rootDirectory))
 		{
 			throw new ArgumentException("The root has to be a full path to an existing folder.", nameof(rootDirectory));
 		}
 
-		if (OperatingSystem.IsWindows())
+		string root = Canonical(rootDirectory);
+		_rootOf = _ => root;
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="SshSftpLocalFileSystemProvider"/> class that serves each user a folder
+	/// of their own.
+	/// </summary>
+	/// <param name="rootDirectoryOfUser">
+	/// Gives the folder of a user name, as a full path to a folder that exists. It is asked for each session. A user name
+	/// can hold path separators and <c>..</c>, so it must not be put into a path unchecked.
+	/// </param>
+	/// <exception cref="PlatformNotSupportedException">Thrown on a system other than those named above.</exception>
+	public SshSftpLocalFileSystemProvider(Func<string, string> rootDirectoryOfUser)
+	{
+		ArgumentNullException.ThrowIfNull(rootDirectoryOfUser);
+		DemandSystem();
+
+		_rootOf = connection =>
 		{
-			_root = SshSftpWindowsDisk.Canonical(rootDirectory);
-		}
-		else if (OperatingSystem.IsLinux())
+			string userName = connection.UserName ?? throw new InvalidOperationException("The connection has no user.");
+			string root = rootDirectoryOfUser(userName);
+
+			return !string.IsNullOrWhiteSpace(root) && IsFolder(root)
+				? Canonical(root)
+				: throw new InvalidOperationException("The folder of a user has to be a full path to an existing folder.");
+		};
+	}
+
+	/// <inheritdoc/>
+	/// <exception cref="InvalidOperationException">
+	/// Thrown when users have folders of their own and the connection has no user, or the user's folder is not one.
+	/// </exception>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller disposes the file system, which owns the disk.")]
+	public ValueTask<ISshSftpFileSystem> OpenAsync(ISshConnection connection, CancellationToken cancellationToken = default)
+	{
+		string root = _rootOf(connection);
+		ISshSftpDisk disk = OperatingSystem.IsWindows() ? new SshSftpWindowsDisk(root)
+			: OperatingSystem.IsLinux() ? new SshSftpLinuxDisk(root)
+			: throw new PlatformNotSupportedException("The built-in SFTP file system runs on Linux and Windows.");
+
+		return ValueTask.FromResult<ISshSftpFileSystem>(new SshSftpLocalFileSystem(disk, _locks));
+	}
+
+	private static bool IsFolder(string rootDirectory) => Path.IsPathFullyQualified(rootDirectory) && Directory.Exists(rootDirectory);
+
+	private static void DemandSystem()
+	{
+		if (OperatingSystem.IsLinux())
 		{
 			SshSftpLinux.DemandSupport();
-			_root = SshSftpLinuxDisk.Canonical(rootDirectory);
 		}
-		else
+		else if (!OperatingSystem.IsWindows())
 		{
 			throw new PlatformNotSupportedException("The built-in SFTP file system runs on Linux and Windows.");
 		}
 	}
 
-	/// <inheritdoc/>
-	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller disposes the file system, which owns the disk.")]
-	public ValueTask<ISshSftpFileSystem> OpenAsync(ISshConnection connection, CancellationToken cancellationToken = default)
-	{
-		ISshSftpDisk disk = OperatingSystem.IsWindows() ? new SshSftpWindowsDisk(_root)
-			: OperatingSystem.IsLinux() ? new SshSftpLinuxDisk(_root)
-			: throw new PlatformNotSupportedException("The built-in SFTP file system runs on Linux and Windows.");
-
-		return ValueTask.FromResult<ISshSftpFileSystem>(new SshSftpLocalFileSystem(disk, _locks));
-	}
+	// The folder with every link on the way to it followed.
+	private static string Canonical(string rootDirectory) =>
+		OperatingSystem.IsWindows() ? SshSftpWindowsDisk.Canonical(rootDirectory)
+		: OperatingSystem.IsLinux() ? SshSftpLinuxDisk.Canonical(rootDirectory)
+		: throw new PlatformNotSupportedException("The built-in SFTP file system runs on Linux and Windows.");
 }
