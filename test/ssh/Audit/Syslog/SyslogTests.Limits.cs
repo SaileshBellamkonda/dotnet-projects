@@ -384,6 +384,47 @@ public sealed partial class SyslogTests
 	}
 
 	[Fact]
+	[Trait("Case", "TC-AUDIT-040")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The exporter disposes the transport it is given.")]
+	public async Task StoppingWithMessagesStillQueued_CountsThemAndLogsOneWarning()
+	{
+		SshSyslogOptions options = Options();
+		options.QueueCapacity = 3;
+		options.ReconnectDelay = TimeSpan.FromHours(1);
+		using LogDouble log = new();
+		SshSyslogExporter exporter = new(options, new TransportDouble { Down = true }, log);
+
+		for (int number = 0; number < 3; number++)
+		{
+			await exporter.WriteAsync(Event("secret-target"), cancellationToken: Token);
+		}
+
+		// One more than the queue holds.
+		await Assert.ThrowsAsync<InvalidOperationException>(async () => await exporter.WriteAsync(Event(), cancellationToken: Token));
+		await exporter.DisposeAsync();
+
+		Assert.Equal(4, exporter.DroppedMessages);
+		(int _, string text) = Assert.Single(log.Records, static record => record.Id == 17604);
+		Assert.Contains(" 4 ", text, StringComparison.Ordinal);
+		Assert.DoesNotContain("secret-target", text, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUDIT-040")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The exporter disposes the transport it is given.")]
+	public async Task StoppingWithEverythingSent_LogsNothing()
+	{
+		using LogDouble log = new();
+		SshSyslogExporter exporter = new(Options(), new TransportDouble(), log);
+		await exporter.WriteAsync(Event(), cancellationToken: Token);
+
+		await exporter.DisposeAsync();
+
+		Assert.Equal(0, exporter.DroppedMessages);
+		Assert.Empty(log.Records);
+	}
+
+	[Fact]
 	[Trait("Case", "TC-AUDIT-024")]
 	public async Task ExportAddedToAServer_ReceivesItsEventsUntilItIsRemoved()
 	{

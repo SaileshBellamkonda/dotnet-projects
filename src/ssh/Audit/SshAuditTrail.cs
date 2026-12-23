@@ -35,7 +35,7 @@ namespace GoldBull.Ssh.Audit;
 /// <para>
 /// A failure is known only once a sink has been called, so what <see cref="SshAuditFailurePolicy.Refuse"/> refuses is
 /// what comes after it. Disposing gives the sinks two seconds to take what is queued, then cancels the writes; events
-/// not taken by then are lost.
+/// not taken by then are lost. A trail that stops with events lost, then or earlier, logs their number as event 17603.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -308,9 +308,17 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 		// A sink that does not heed the cancellation is left.
 		await written.WaitAsync(Drain).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
+		long lost;
+
 		lock (_gate)
 		{
 			_lost += _queues.Sum(static queue => queue.Pending);
+			lost = _lost;
+		}
+
+		if (lost > 0)
+		{
+			SshAuditTrailLog.StoppedWithLoss(_logger, lost);
 		}
 
 		if (written.IsCompleted)

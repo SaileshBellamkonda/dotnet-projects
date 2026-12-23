@@ -259,6 +259,43 @@ public sealed class AuditQueueTests : IDisposable
 		await sink.WaitForAsync("custom@example.com", Token);
 	}
 
+	// Without the warning, events that are still queued when the process stops are gone without a trace.
+	[Fact]
+	[Trait("Case", "TC-AUDIT-040")]
+	public async Task StoppingWithEventsNotTaken_LogsOneWarningWithTheirNumber()
+	{
+		using LogDouble log = new();
+		SshAuditTrail trail = new(new SshAuditOptions(), [new GatedSink()], log);
+
+		for (int count = 0; count < 3; count++)
+		{
+			Assert.True(await trail.RecordAsync(Custom("secret-target"), Token));
+		}
+
+		await trail.DisposeAsync();
+
+		(int id, string text) = Assert.Single(log.Records);
+		Assert.Equal(17603, id);
+		Assert.Contains(" 3 ", text, StringComparison.Ordinal);
+		Assert.DoesNotContain("secret-target", text, StringComparison.Ordinal);
+		Assert.Equal(3, trail.LostEvents);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUDIT-040")]
+	public async Task StoppingWithEveryEventTaken_LogsNothing()
+	{
+		using LogDouble log = new();
+		RecordingSink sink = new();
+		SshAuditTrail trail = new(new SshAuditOptions(), [sink], log);
+		Assert.True(await trail.RecordAsync(Custom(), Token));
+
+		await trail.DisposeAsync();
+
+		Assert.Empty(log.Records);
+		Assert.Single(sink.Events);
+	}
+
 	private async Task FillAsync(SshAuditTrail trail, int capacity)
 	{
 		// The session so far fits, so nothing was refused yet.

@@ -16,4 +16,7 @@ internal static partial class SshAuditTrailLog
 
 	[LocalizedLoggerMessage(17601, LogLevel.Warning, "An audit sink is {Capacity} events behind, and events are lost.")]
 	public static partial void SinkBehind(ILogger? logger, int capacity);
+
+	[LocalizedLoggerMessage(17603, LogLevel.Warning, "The audit trail stopped with {Count} events lost, summed over its sinks.")]
+	public static partial void StoppedWithLoss(ILogger? logger, long count);
 }

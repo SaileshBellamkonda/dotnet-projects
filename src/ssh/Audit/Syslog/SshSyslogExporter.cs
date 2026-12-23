@@ -26,7 +26,8 @@ namespace GoldBull.Ssh.Audit.Syslog;
 /// </para>
 /// <para>
 /// Disposing sends what waits as far as the transport takes it at once, for two seconds at most, and then disposes the
-/// transport. What was not sent is gone.
+/// transport. What was not sent is gone and counted as dropped, and an exporter that stops with dropped events logs
+/// their number as event 17604.
 /// </para>
 /// <para>
 /// Specification: RFC 5424 section 7.3.1.
@@ -93,7 +94,7 @@ public sealed class SshSyslogExporter : ISshAuditSink, IAsyncDisposable
 		_sending = Task.Run(SendAllAsync);
 	}
 
-	/// <summary>Gets how many events were not queued because the queue was full.</summary>
+	/// <summary>Gets how many events were dropped: the queue was full, or the exporter stopped before it sent them.</summary>
 	/// <value>It only rises.</value>
 	public long DroppedMessages
 	{
@@ -267,6 +268,19 @@ public sealed class SshSyslogExporter : ISshAuditSink, IAsyncDisposable
 
 		// A transport that does not heed the cancellation is left.
 		await _sending.WaitAsync(Drain).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+		long dropped;
+
+		lock (_gate)
+		{
+			_dropped += _pending;
+			dropped = _dropped;
+		}
+
+		if (dropped > 0)
+		{
+			SshSyslogLog.StoppedWithLoss(_logger, dropped);
+		}
+
 		await DisposeTransportAsync().WaitAsync(Drain).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
 		if (_sending.IsCompleted)

@@ -88,6 +88,8 @@ the library has none of its own, and a host without one does not start.
 - **Outage.** Up to `QueueCapacity` messages wait (10000) while the exporter tries again every `ReconnectDelay`
   (5 seconds). Further ones are dropped, and an `events-lost` event says how many. The queue is in memory: what waits is
   lost when the process ends, apart from what can be sent in the last two seconds.
+- **Shutdown.** An exporter that stops with events dropped logs their number as event 17604, and `DroppedMessages`
+  counts what was still queued. The audit trail does the same for events its sinks did not take, as event 17603.
 - **Log record.** A send that fails is logged as event 17602 with the type of the error, once until a send succeeds
   again. Over UDP only a failure on this machine shows, such as a name that cannot be resolved.
 - **No acknowledgement.** Syslog confirms nothing, so a message sent while a connection is being lost can vanish. The
