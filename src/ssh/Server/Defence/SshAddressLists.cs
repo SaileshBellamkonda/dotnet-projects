@@ -19,10 +19,15 @@ internal sealed class SshAddressLists(SshServerDefenceOptions options)
 	private readonly IPNetwork[] _allowed = Read(options.AllowedNetworks);
 	private readonly IPNetwork[] _denied = Read(options.DeniedNetworks);
 
-	/// <summary>Reads a network in CIDR form; one of IPv4-mapped addresses is read as its IPv4 network.</summary>
+	/// <summary>
+	/// Reads a network in CIDR form; one of IPv4-mapped addresses is read as its IPv4 network. An address with bits beyond
+	/// its prefix is not read as its whole network, which would be wider than what was written.
+	/// </summary>
 	public static bool TryParse([NotNullWhen(true)] string? text, out IPNetwork network)
 	{
-		if (text is null || !text.Contains('/', StringComparison.Ordinal) || !IPNetwork.TryParse(text, out network))
+		if (text is null || !text.Contains('/', StringComparison.Ordinal) || !IPNetwork.TryParse(text, out network)
+			|| !IPAddress.TryParse(text.AsSpan(0, text.IndexOf('/', StringComparison.Ordinal)), out IPAddress? written)
+			|| !written.Equals(network.BaseAddress))
 		{
 			network = default;
 
