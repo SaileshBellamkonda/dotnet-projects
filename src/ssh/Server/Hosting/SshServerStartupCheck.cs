@@ -113,6 +113,7 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 	private static void CheckDefence(SshServerDefenceOptions defence, List<string> failures)
 	{
 		Require(defence.MaximumNewConnectionsPerSecond > 0, nameof(defence.MaximumNewConnectionsPerSecond), failures);
+		Require(defence.MaximumNewConnectionsPerSecondPerSource > 0, nameof(defence.MaximumNewConnectionsPerSecondPerSource), failures);
 		Require(defence.MaximumUnauthenticatedConnections > 0, nameof(defence.MaximumUnauthenticatedConnections), failures);
 		Require(defence.MaximumUnauthenticatedPerSource > 0, nameof(defence.MaximumUnauthenticatedPerSource), failures);
 		Require(defence.IPv6SourcePrefixLength is > 0 and <= 128, nameof(defence.IPv6SourcePrefixLength), failures);

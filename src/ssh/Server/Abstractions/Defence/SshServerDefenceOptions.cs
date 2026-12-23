@@ -27,6 +27,21 @@ public sealed class SshServerDefenceOptions
 	/// <value>100 by default.</value>
 	public int MaximumNewConnectionsPerSecond { get; set; } = 100;
 
+	/// <summary>Gets or sets the most new connections one source may bring in one second.</summary>
+	/// <value>
+	/// <para>
+	/// 20 by default. A source is what the lockout counts as one: an IPv4 address, or an IPv6 prefix of
+	/// <see cref="IPv6SourcePrefixLength"/> bits; behind a trusted relay, that of the address the relay names. A connection
+	/// over it is refused with TOO_MANY_CONNECTIONS and takes nothing from
+	/// <see cref="MaximumNewConnectionsPerSecond"/>, so that one source cannot use up the rate of all.
+	/// </para>
+	/// <para>
+	/// A relay or a load balancer that does not name its clients is one source to this limit: raise it there, to at most
+	/// <see cref="MaximumNewConnectionsPerSecond"/>.
+	/// </para>
+	/// </value>
+	public int MaximumNewConnectionsPerSecondPerSource { get; set; } = 20;
+
 	/// <summary>Gets or sets the most connections that have not authenticated.</summary>
 	/// <value>100 by default.</value>
 	public int MaximumUnauthenticatedConnections { get; set; } = 100;

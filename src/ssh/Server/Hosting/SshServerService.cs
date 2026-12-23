@@ -235,7 +235,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			return (null, SshDisconnectReason.TooManyConnections);
 		}
 
-		SshServerConnection connection = new(run.Settings, remoteEndPoint, served);
+		SshServerConnection connection = new(run.Settings, remoteEndPoint, run.Refusals, served);
 
 		// The stop may have taken the connections it waits for since it was checked for above.
 		if (!run.TryAdd(_connections, connection))

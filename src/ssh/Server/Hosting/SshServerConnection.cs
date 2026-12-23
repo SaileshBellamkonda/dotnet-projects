@@ -42,6 +42,10 @@ internal sealed partial class SshServerConnection
 	private readonly TaskCompletionSource _completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private readonly List<string> _channels = [];
 	private readonly SshServerSettings _settings;
+	private readonly SshRefusalRecords _refusals;
+
+	// Set while the layers come up, where the source they name is over its rate.
+	private bool _overRate;
 	private SshTransport? _transport;
 	private SshConnection? _connection;
 	private SshServerForwardingListeners? _listeners;
@@ -51,10 +55,11 @@ internal sealed partial class SshServerConnection
 	// Only for a carrier that was handed in: somebody waits for it to authenticate.
 	private readonly TaskCompletionSource<ISshConnection>? _ready;
 
-	public SshServerConnection(SshServerSettings settings, EndPoint? remoteEndPoint, bool served = false)
+	public SshServerConnection(SshServerSettings settings, EndPoint? remoteEndPoint, SshRefusalRecords refusals, bool served = false)
 	{
 		_ready = served ? new(TaskCreationOptions.RunContinuationsAsynchronously) : null;
 		_settings = settings;
+		_refusals = refusals;
 		RemoteEndPoint = remoteEndPoint;
 		Started = settings.TimeProvider.GetUtcNow();
 		Work = new SshServerWork();
@@ -190,6 +195,11 @@ internal sealed partial class SshServerConnection
 				recorded = await Audit.RecordAsync(SshAuditEventTypes.CONNECTION, SshAuditOutcome.Success, cancellationToken: _abort.Token)
 					.ConfigureAwait(false);
 				refusal = recorded ? null : SshDisconnectReason.ByApplication;
+			}
+			else if (_overRate)
+			{
+				// As a refusal at the accept: it took nothing from the rate, so nothing else bounds how often it comes.
+				_refusals.Record(RemoteEndPoint, refusal.Value);
 			}
 			else
 			{
@@ -354,7 +364,7 @@ internal sealed partial class SshServerConnection
 			return SshDisconnectReason.HostNotAllowedToConnect;
 		}
 
-		if (place is not null && !place.TryName(client))
+		if (place is not null && !place.TryName(client, out _overRate))
 		{
 			return SshDisconnectReason.TooManyConnections;
 		}

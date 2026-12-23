@@ -105,7 +105,7 @@ of Ecma-48.
 | Id | Strength | Requirement | Source |
 |---|---|---|---|
 | OPS-41 | Design | Limit attempts and time before authentication as the authentication requirements say. | RFC 4252 section 4 |
-| OPS-42 | Design | Rate limit connections; by default 100 new ones a second and 100 unauthenticated in total, 10 per source address. | GoldBull design |
+| OPS-42 | Design | Rate limit connections; by default 100 new ones a second (20 from one source address) and 100 unauthenticated in total, 10 per source address. | GoldBull design |
 | OPS-43 | Design | Repeated failures lock out a source or account, by default 10 in 10 minutes for 15 minutes, with state for at most 10000 entries. | GoldBull design |
 | OPS-44 | Design | Allow and deny lists of address ranges, checked before key exchange; deny wins. | GoldBull design |
 | OPS-45 | Design | Behind a relay, limits use the address from a trusted PROXY header. | PROXY protocol section 2 |

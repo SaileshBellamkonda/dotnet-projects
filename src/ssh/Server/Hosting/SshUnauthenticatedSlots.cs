@@ -11,8 +11,8 @@ using GoldBull.Ssh.Server.Defence;
 namespace GoldBull.Ssh.Server.Hosting;
 
 /// <summary>
-/// The room for new connections: how many are taken in a second, and the places of those that have not authenticated,
-/// in all and of one source.
+/// The room for new connections: how many are taken in a second, in all and of one source, and the places of those that
+/// have not authenticated, in all and of one source.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,8 +26,14 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 	private readonly Lock _gate = new();
 	private readonly Dictionary<IPAddress, int> _sources = [];
 
-	// When each connection of the last second was taken; never more of them than the rate allows.
-	private readonly Queue<long> _recent = new();
+	// When each connection of the last second was taken; never more of them than the rate allows. A list, so that one that
+	// is refused once its source is known can give its share of the rate back.
+	private readonly LinkedList<long> _recent = [];
+
+	// When each connection of the last second was counted for its source, and how many each source has. A connection is
+	// counted once, and only where it got a place, so there are no more of these than of places given within a second.
+	private readonly Queue<(long At, IPAddress Source)> _named = new();
+	private readonly Dictionary<IPAddress, int> _lately = [];
 	private int _taken;
 
 	/// <summary>
@@ -38,42 +44,43 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 	{
 		IPAddress? source = SshSourceAddress.Of(remoteEndPoint, options.IPv6SourcePrefixLength);
 
+		LinkedListNode<long> rate;
+
 		lock (_gate)
 		{
-			while (_recent.TryPeek(out long first) && time.GetElapsedTime(first) >= RateWindow)
-			{
-				_ = _recent.Dequeue();
-			}
+			Expire();
 
 			int ofSource = source is null ? 0 : _sources.GetValueOrDefault(source);
 
 			// What is refused counts for nothing, or a flood would keep the server closed to everyone for good.
 			if (_recent.Count >= options.MaximumNewConnectionsPerSecond
 				|| _taken >= options.MaximumUnauthenticatedConnections
-				|| (source is not null && ofSource >= options.MaximumUnauthenticatedPerSource))
+				|| (source is not null && (ofSource >= options.MaximumUnauthenticatedPerSource || IsOverItsRate(source))))
 			{
 				slot = null;
 
 				return false;
 			}
 
-			_recent.Enqueue(time.GetTimestamp());
+			rate = _recent.AddLast(time.GetTimestamp());
 			_taken++;
 
 			if (source is not null)
 			{
 				_sources[source] = ofSource + 1;
+				Count(source);
 			}
 		}
 
-		slot = new Slot(this, source);
+		slot = new Slot(this, source, rate);
 
 		return true;
 	}
 
-	private bool TryName(Slot slot, EndPoint? remoteEndPoint)
+	private bool TryName(Slot slot, EndPoint? remoteEndPoint, out bool overRate)
 	{
 		IPAddress? source = SshSourceAddress.Of(remoteEndPoint, options.IPv6SourcePrefixLength);
+		overRate = false;
 
 		if (source is null)
 		{
@@ -82,6 +89,23 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 
 		lock (_gate)
 		{
+			Expire();
+
+			if (IsOverItsRate(source))
+			{
+				// It takes nothing from the others: one that has left the second already has nothing to give back.
+				if (slot.Rate.List is not null)
+				{
+					_recent.Remove(slot.Rate);
+				}
+
+				overRate = true;
+
+				return false;
+			}
+
+			// Counted when it is named, however late that is, or holding the name back would pass the rate of the source.
+			Count(source);
 			int ofSource = _sources.GetValueOrDefault(source);
 
 			if (ofSource >= options.MaximumUnauthenticatedPerSource)
@@ -94,6 +118,37 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 		}
 
 		return true;
+	}
+
+	private void Expire()
+	{
+		while (_recent.First is { } first && time.GetElapsedTime(first.Value) >= RateWindow)
+		{
+			_recent.RemoveFirst();
+		}
+
+		while (_named.TryPeek(out (long At, IPAddress Source) oldest) && time.GetElapsedTime(oldest.At) >= RateWindow)
+		{
+			_ = _named.Dequeue();
+
+			if (_lately[oldest.Source] == 1)
+			{
+				_ = _lately.Remove(oldest.Source);
+			}
+			else
+			{
+				_lately[oldest.Source]--;
+			}
+		}
+	}
+
+	private bool IsOverItsRate(IPAddress source) =>
+		_lately.GetValueOrDefault(source) >= options.MaximumNewConnectionsPerSecondPerSource;
+
+	private void Count(IPAddress source)
+	{
+		_named.Enqueue((time.GetTimestamp(), source));
+		_lately[source] = _lately.GetValueOrDefault(source) + 1;
 	}
 
 	private void Release(Slot slot)
@@ -119,18 +174,21 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 	}
 
 	/// <summary>The place of one connection.</summary>
-	internal sealed class Slot(SshUnauthenticatedSlots owner, IPAddress? source) : IDisposable
+	internal sealed class Slot(SshUnauthenticatedSlots owner, IPAddress? source, LinkedListNode<long> rate) : IDisposable
 	{
 		private int _released;
 
 		/// <summary>Gets the source the place counts against. The lock of the slots guards it.</summary>
 		public IPAddress? Source { get; set; } = source;
 
+		/// <summary>Gets the share of the rate of all sources that the place took.</summary>
+		public LinkedListNode<long> Rate => rate;
+
 		/// <summary>
 		/// Counts a place that has no source yet against <paramref name="remoteEndPoint"/>; false when that source holds as
-		/// many as it may.
+		/// many as it may, or has brought as many in a second, which <paramref name="overRate"/> then says.
 		/// </summary>
-		public bool TryName(EndPoint? remoteEndPoint) => owner.TryName(this, remoteEndPoint);
+		public bool TryName(EndPoint? remoteEndPoint, out bool overRate) => owner.TryName(this, remoteEndPoint, out overRate);
 
 		public void Dispose()
 		{
