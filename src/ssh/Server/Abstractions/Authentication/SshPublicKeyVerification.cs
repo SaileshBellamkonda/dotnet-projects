@@ -23,6 +23,10 @@ public sealed class SshPublicKeyVerification
 	public bool Accepted { get; init; }
 
 	/// <summary>Gets the restrictions of the key.</summary>
-	/// <value>Empty when it has none.</value>
+	/// <value>
+	/// Empty when it has none. As RFC 4819 defines them, <c>port-forward</c> lists hosts, each reached on every port, and
+	/// a <c>subsystem</c> list names subsystems that start even where <c>command-override</c> forces a command for
+	/// <c>exec</c> and <c>shell</c>.
+	/// </value>
 	public IReadOnlyList<SshAuthorizedKeyOption> Options { get; init; } = [];
 }

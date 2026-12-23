@@ -133,6 +133,17 @@ public sealed class KeyRestrictionTests : IDisposable
 		Assert.Equal(expected, await AskAsync(client, SshSessionRequests.Subsystem(subsystem)));
 	}
 
+	// The list says what may be started with the key; the forced command speaks of exec and shell.
+	[Fact]
+	[Trait("Case", "TC-PKSUB-010")]
+	public async Task ListedSubsystem_StartsBesideAForcedCommand()
+	{
+		await using ServerHost host = await StartAsync([Option("command-override", "backup"), Option("subsystem", "accepting")]);
+		await using ClientPeer client = await LoginAsync(host);
+
+		Assert.True(await AskAsync(client, SshSessionRequests.Subsystem("accepting")));
+	}
+
 	[Theory]
 	[InlineData("x11", "x11-req")]
 	[InlineData("agent", "agent-req")]

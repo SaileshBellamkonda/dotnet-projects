@@ -19,6 +19,16 @@ namespace GoldBull.Ssh.Server.Authorization;
 /// either attribute refuses it whatever it lists.
 /// </para>
 /// <para>
+/// A <c>port-forward</c> list names hosts, as RFC 4819 defines it: a listed host is reached on every port. A
+/// <c>reverse-forward</c> list names ports.
+/// </para>
+/// <para>
+/// A <c>subsystem</c> list names what may be started when the key is in use, and <c>command-override</c> speaks of
+/// <c>exec</c> and <c>shell</c> only (RFC 4819 section 4.1), so a listed subsystem starts beside a forced command.
+/// Without a list, a forced command leaves no subsystem. A list that names <c>publickey</c> lets the key add keys that
+/// carry none of its restrictions.
+/// </para>
+/// <para>
 /// Specification: RFC 4819 sections 3.1 and 4.1.
 /// </para>
 /// </remarks>
@@ -55,7 +65,7 @@ internal static class SshKeyRestrictions
 	/// <summary>Says whether every <c>port-forward</c> list names the target of a forwarding.</summary>
 	/// <remarks>
 	/// An entry names the target as the client asked for it: by the same name whatever its case, or by the same address.
-	/// No name is resolved, and an empty list names none.
+	/// No name is resolved, and an empty list names none. The list limits hosts and not ports.
 	/// </remarks>
 	public static bool PermitsForwardTo(IReadOnlyList<SshAuthorizedKeyOption> options, string host) =>
 		Values(options, PORT_FORWARD).All(hosts => hosts.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
