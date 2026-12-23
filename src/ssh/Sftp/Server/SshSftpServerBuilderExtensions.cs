@@ -5,6 +5,10 @@
 
 using System.Diagnostics.CodeAnalysis;
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+
 namespace GoldBull.Ssh.Sftp.Server;
 
 /// <summary>
@@ -13,9 +17,9 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// <remarks>
 /// <para>
 /// The server runs the subsystem only when <see cref="SshSftpServerOptions.Enabled"/> is set and a file system is
-/// registered. Every path the client names is resolved by the file system and then put to the path policies of the server,
-/// which deny what none of them allows. Without a quota ledger of its own the server counts with
-/// <see cref="SshSftpQuotaLedger"/>.
+/// registered. Every path the client names is resolved by the file system and then put to the path policies added to the
+/// server with <c>AddPathPolicy</c>, which deny what none of them allows; with no policy every path is denied. Without a
+/// quota ledger of its own the server counts with <see cref="SshSftpQuotaLedger"/>.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -27,13 +31,34 @@ public static class SshSftpServerBuilderExtensions
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 	public const string QUOTA_LEDGER_SEAM = "sftp-quota-ledger";
 
+	private const string OPTIONS_KEY = "options";
+
 	/// <summary>Adds the <c>sftp</c> subsystem with the standard extensions. It stays off unless the settings enable it.</summary>
 	/// <param name="scope">The scope.</param>
 	/// <param name="owner">The package that adds it.</param>
 	/// <param name="configure">Changes the settings; <see langword="null"/> keeps the defaults.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when the scope or the owner is <see langword="null"/>, or the owner is blank.</exception>
-	public static ISshChannelsBuilder AddSftpServer(this ISshChannelsBuilder scope, string owner, Action<SshSftpServerOptions>? configure = null) => throw new NotImplementedException();
+	public static ISshChannelsBuilder AddSftpServer(this ISshChannelsBuilder scope, string owner, Action<SshSftpServerOptions>? configure = null)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		string? name = scope.Name;
+		OptionsBuilder<SshSftpServerOptions> settings = scope.Services.AddOptions<SshSftpServerOptions>(name ?? Options.DefaultName);
+
+		if (configure is not null)
+		{
+			_ = settings.Configure(configure);
+		}
+
+		_ = settings
+			.Validate(IsServable, "A limit of the SFTP server is zero or negative, or its range of versions is not one from 3 to 6.")
+			.ValidateOnStart();
+		_ = scope.RecordFeature(SshSftpFeatureSeams.SERVER_OPTIONS, OPTIONS_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, owner);
+
+		return scope.AddSubsystem(owner, SshSftpSubsystem.NAME, provider => new SshSftpSubsystem(provider, name));
+	}
 
 	/// <summary>Uses a provider for the file system of each session, in place of any used before.</summary>
 	/// <param name="scope">The scope.</param>
@@ -41,7 +66,16 @@ public static class SshSftpServerBuilderExtensions
 	/// <param name="provider">The provider.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/>, or the owner is blank.</exception>
-	public static ISshChannelsBuilder UseSftpFileSystem(this ISshChannelsBuilder scope, string owner, ISshSftpFileSystemProvider provider) => throw new NotImplementedException();
+	public static ISshChannelsBuilder UseSftpFileSystem(this ISshChannelsBuilder scope, string owner, ISshSftpFileSystemProvider provider)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+		ArgumentNullException.ThrowIfNull(provider);
+
+		Type type = provider.GetType();
+
+		return Select(scope, owner, type.FullName ?? type.Name, ServiceDescriptor.KeyedSingleton(scope.Name, provider));
+	}
 
 	/// <summary>Uses a file system provider that the container makes.</summary>
 	/// <param name="scope">The scope.</param>
@@ -50,7 +84,19 @@ public static class SshSftpServerBuilderExtensions
 	/// <param name="factory">Makes the provider.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/>, or a name is blank.</exception>
-	public static ISshChannelsBuilder UseSftpFileSystem(this ISshChannelsBuilder scope, string owner, string name, Func<IServiceProvider, ISshSftpFileSystemProvider> factory) => throw new NotImplementedException();
+	public static ISshChannelsBuilder UseSftpFileSystem(this ISshChannelsBuilder scope, string owner, string name, Func<IServiceProvider, ISshSftpFileSystemProvider> factory)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+		ArgumentNullException.ThrowIfNull(factory);
+
+		ServiceDescriptor registration = scope.Name is null
+			? ServiceDescriptor.Singleton(factory)
+			: ServiceDescriptor.KeyedSingleton<ISshSftpFileSystemProvider>(scope.Name, (provider, _) => factory(provider));
+
+		return Select(scope, owner, name, registration);
+	}
 
 	/// <summary>Uses <see cref="SshSftpLocalFileSystemProvider"/> on a folder.</summary>
 	/// <param name="scope">The scope.</param>
@@ -100,4 +146,24 @@ public static class SshSftpServerBuilderExtensions
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/>, or the owner is blank.</exception>
 	public static ISshChannelsBuilder UseSftpQuotaLedger(this ISshChannelsBuilder scope, string owner, ISshSftpQuotaLedger ledger) => throw new NotImplementedException();
+
+	private static bool IsServable(SshSftpServerOptions options) =>
+		options is { MaximumOpenHandles: > 0, MaximumOutstandingRequests: > 0, BandwidthBurstBytes: >= 0, MinimumVersion: >= 3, MaximumVersion: <= 6 }
+			&& options.MinimumVersion <= options.MaximumVersion
+			&& options.MaximumBytesPerSecondPerSession is null or > 0
+			&& options.MaximumBytesPerSecondPerUser is null or > 0
+			&& options.MaximumBytesPerUser is null or > 0
+			&& options.MaximumFilesPerUser is null or > 0;
+
+	// A server has one file system: the one chosen last.
+	private static ISshChannelsBuilder Select(ISshChannelsBuilder scope, string owner, string key, ServiceDescriptor registration)
+	{
+		bool replaced = SshFeatureRecording.Effective(scope).Any(record => record.Seam == SshSftpFeatureSeams.FILE_SYSTEM && record.BuilderName == scope.Name);
+		SshFeatureAction action = replaced ? SshFeatureAction.Replaced : SshFeatureAction.Selected;
+		_ = scope.RecordFeature(SshSftpFeatureSeams.FILE_SYSTEM, key, action, SshFeatureScope.Builder, owner);
+		_ = scope.Services.RemoveAllKeyed<ISshSftpFileSystemProvider>(scope.Name);
+		scope.Services.Add(registration);
+
+		return scope;
+	}
 }

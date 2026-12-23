@@ -33,6 +33,12 @@ internal sealed record SftpHostSettings
 	/// <summary>Gets the path policy; <see langword="null"/> allows every path.</summary>
 	public ISshPathPolicy? Policy { get; init; }
 
+	/// <summary>Gets whether no path policy is registered at all.</summary>
+	public bool WithoutPathPolicy { get; init; }
+
+	/// <summary>Gets the path policy of a second server; with one, the host has the two named servers.</summary>
+	public ISshPathPolicy? SecondPolicy { get; init; }
+
 	public TimeProvider? TimeProvider { get; init; }
 }
 
@@ -46,6 +52,7 @@ internal sealed class SftpHost : IAsyncDisposable
 	public const string PASSWORD = "correct-horse";
 
 	private readonly InMemoryListener _listener = new();
+	private readonly InMemoryListener _second = new();
 	private readonly List<SftpClient> _clients = [];
 	private readonly DirectoryInfo _base = Directory.CreateTempSubdirectory("sftp-");
 	private readonly SshEcdsaPrivateKey _hostKey;
@@ -65,11 +72,32 @@ internal sealed class SftpHost : IAsyncDisposable
 			services.AddSingleton(settings.TimeProvider);
 		}
 
-		ISshServerBuilder builder = services.AddSshServer();
-		builder.UseListener(OWNER, _listener);
+		ISshPathPolicy? policy = settings.WithoutPathPolicy ? null : settings.Policy ?? new AllowPaths();
+
+		if (settings.SecondPolicy is null)
+		{
+			Configure(services.AddSshServer(), _listener, policy, settings);
+		}
+		else
+		{
+			Configure(services.AddSshServer("first"), _listener, policy, settings);
+			Configure(services.AddSshServer("second"), _second, settings.SecondPolicy, settings);
+		}
+
+		_provider = services.BuildServiceProvider();
+	}
+
+	private void Configure(ISshServerBuilder builder, InMemoryListener listener, ISshPathPolicy? policy, SftpHostSettings settings)
+	{
+		builder.UseListener(OWNER, listener);
 		builder.UsePasswordVerifier(OWNER, new AnyUserPassword());
 		builder.AddAuthorizationPolicy(OWNER, "test", new AllowLogin());
-		builder.AddPathPolicy(OWNER, "test", settings.Policy ?? new AllowPaths());
+
+		if (policy is not null)
+		{
+			builder.AddPathPolicy(OWNER, "test", policy);
+		}
+
 		builder.AddHostKey(OWNER, "test", _hostKey);
 		builder.ConfigureChannels(channels =>
 		{
@@ -91,8 +119,6 @@ internal sealed class SftpHost : IAsyncDisposable
 			settings.Channels?.Invoke(channels);
 		});
 		settings.Server?.Invoke(builder);
-
-		_provider = services.BuildServiceProvider();
 	}
 
 	/// <summary>Gets the folder the built-in file system is confined to.</summary>
@@ -124,10 +150,18 @@ internal sealed class SftpHost : IAsyncDisposable
 	}
 
 	/// <summary>Logs a client in; it has no channel yet.</summary>
+	public Task<SftpClient> LogInAsync(CancellationToken cancellationToken, string user = USER) => LogInAsync(_listener, user, cancellationToken);
+
+	/// <summary>Logs a client in and starts the subsystem with a version.</summary>
+	public Task<SftpClient> OpenAsync(CancellationToken cancellationToken, uint version = 3) => OpenAsync(_listener, version, cancellationToken);
+
+	/// <summary>Does the same on the second server.</summary>
+	public Task<SftpClient> OpenSecondAsync(CancellationToken cancellationToken) => OpenAsync(_second, 3, cancellationToken);
+
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host disposes its clients.")]
-	public async Task<SftpClient> LogInAsync(CancellationToken cancellationToken, string user = USER)
+	private async Task<SftpClient> LogInAsync(InMemoryListener listener, string user, CancellationToken cancellationToken)
 	{
-		InMemoryCarrier client = _listener.Connect();
+		InMemoryCarrier client = listener.Connect();
 
 		SftpClient sftp = await SftpClient.LogInAsync(client, user, cancellationToken);
 		_clients.Add(sftp);
@@ -135,10 +169,9 @@ internal sealed class SftpHost : IAsyncDisposable
 		return sftp;
 	}
 
-	/// <summary>Logs a client in and starts the subsystem with a version.</summary>
-	public async Task<SftpClient> OpenAsync(CancellationToken cancellationToken, uint version = 3)
+	private async Task<SftpClient> OpenAsync(InMemoryListener listener, uint version, CancellationToken cancellationToken)
 	{
-		SftpClient client = await LogInAsync(cancellationToken);
+		SftpClient client = await LogInAsync(listener, USER, cancellationToken);
 
 		Assert.True(await client.RequestSubsystemAsync(cancellationToken));
 		await client.InitializeAsync(version, cancellationToken);
@@ -160,6 +193,7 @@ internal sealed class SftpHost : IAsyncDisposable
 
 		await _provider.DisposeAsync();
 		await _listener.DisposeAsync();
+		await _second.DisposeAsync();
 		_hostKey.Dispose();
 
 		foreach (FileInfo file in _base.EnumerateFiles("*", SearchOption.AllDirectories))

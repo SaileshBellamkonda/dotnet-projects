@@ -20,6 +20,12 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 	/// <summary>Gets the calls, each as its name and path.</summary>
 	public ConcurrentQueue<string> Calls { get; } = new();
 
+	/// <summary>Gets the resolutions, each with whether a last link was to be followed.</summary>
+	public ConcurrentQueue<(string Path, bool Follow)> Resolved { get; } = new();
+
+	/// <summary>Gets the terms of the last open.</summary>
+	public SshSftpOpenRequest? LastOpen { get; private set; }
+
 	/// <summary>Gets or sets what a call throws, given its name.</summary>
 	public Func<string, Exception?> Fail { get; set; } = _ => null;
 
@@ -45,6 +51,7 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 	public ValueTask<string> ResolvePathAsync(string path, bool followFinalLink, CancellationToken cancellationToken = default)
 	{
 		Record(nameof(ResolvePathAsync), path);
+		Resolved.Enqueue((path, followFinalLink));
 		List<string> parts = [];
 
 		foreach (string part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
@@ -73,6 +80,7 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 	public ValueTask<ISshSftpFile> OpenFileAsync(string path, SshSftpOpenRequest request, CancellationToken cancellationToken = default)
 	{
 		Record(nameof(OpenFileAsync), path);
+		LastOpen = request;
 
 		if (request.Disposition is SshSftpOpenDisposition.CreateNew or SshSftpOpenDisposition.CreateOrTruncate)
 		{
@@ -271,6 +279,13 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 		public async IAsyncEnumerable<SshSftpEntry> ReadEntriesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
 		{
 			await Task.CompletedTask;
+
+			// Not recorded as a call: a listing is read after its folder was opened.
+			if (owner.Fail(nameof(ReadEntriesAsync)) is Exception failure)
+			{
+				throw failure;
+			}
+
 			string prefix = path.TrimEnd('/') + "/";
 
 			foreach (string file in owner.Files.Keys.Where(name => name.StartsWith(prefix, StringComparison.Ordinal)))

@@ -1,0 +1,164 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Server.Policy;
+
+namespace GoldBull.Ssh.Sftp.Server;
+
+// Specification: draft-ietf-secsh-filexfer-02 sections 6.5, 6.6, 6.8, 6.9, 6.10 and 6.11; draft-ietf-secsh-filexfer-13
+// sections 8.3 to 8.5 and 8.9. Every path is made absolute and checked before the file system sees any of them, then
+// resolved, then put to the policies, and only then used.
+internal sealed partial class SshSftpServerSession
+{
+	private const int MOST_COMPOSED_PATHS = 64;
+
+	private async ValueTask<string> ResolveForAsync(string path, bool followFinalLink, SshPathOperation operation, CancellationToken cancellationToken)
+	{
+		string resolved = await files.ResolvePathAsync(access.Absolute(path), followFinalLink, cancellationToken).ConfigureAwait(false);
+		await access.DemandAsync(resolved, operation, cancellationToken).ConfigureAwait(false);
+
+		return resolved;
+	}
+
+	// A new size changes the content, so it needs leave to write beside that to change attributes.
+	private async ValueTask DemandChangeAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken)
+	{
+		if (attributes.Size > long.MaxValue)
+		{
+			throw Invalid(SshSftpStatusCode.InvalidParameter);
+		}
+
+		await access.DemandAsync(path, SshPathOperation.ChangeAttributes, cancellationToken).ConfigureAwait(false);
+
+		if (attributes.Size is not null)
+		{
+			await access.DemandAsync(path, SshPathOperation.Write, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	private async ValueTask<SshSftpMessage> DescribeAsync(SshSftpPathMessage message, CancellationToken cancellationToken)
+	{
+		bool follow = message.Type == SshSftpPacketTypes.STAT;
+		string path = await ResolveForAsync(message.Path, follow, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
+
+		return new SshSftpAttributesMessage(message.RequestId, await files.GetAttributesAsync(path, cancellationToken).ConfigureAwait(false));
+	}
+
+	private async ValueTask<SshSftpMessage> ChangeAsync(SshSftpPathAttributesMessage message, CancellationToken cancellationToken)
+	{
+		string path = await files.ResolvePathAsync(access.Absolute(message.Path), followFinalLink: true, cancellationToken).ConfigureAwait(false);
+		await DemandChangeAsync(path, message.Attributes, cancellationToken).ConfigureAwait(false);
+		await files.SetAttributesAsync(path, message.Attributes, cancellationToken).ConfigureAwait(false);
+
+		return Status(message.RequestId, SshSftpStatusCode.Ok);
+	}
+
+	private async ValueTask<SshSftpMessage> MakeFolderAsync(SshSftpPathAttributesMessage message, CancellationToken cancellationToken)
+	{
+		string path = await ResolveForAsync(message.Path, followFinalLink: false, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
+		await files.CreateDirectoryAsync(path, message.Attributes, cancellationToken).ConfigureAwait(false);
+
+		return Status(message.RequestId, SshSftpStatusCode.Ok);
+	}
+
+	private async ValueTask<SshSftpMessage> RemoveAsync(SshSftpPathMessage message, CancellationToken cancellationToken)
+	{
+		string path = await ResolveForAsync(message.Path, followFinalLink: false, SshPathOperation.Delete, cancellationToken).ConfigureAwait(false);
+
+		if (message.Type == SshSftpPacketTypes.REMOVE)
+		{
+			await files.RemoveFileAsync(path, cancellationToken).ConfigureAwait(false);
+		}
+		else
+		{
+			await files.RemoveDirectoryAsync(path, cancellationToken).ConfigureAwait(false);
+		}
+
+		return Status(message.RequestId, SshSftpStatusCode.Ok);
+	}
+
+	private async ValueTask<SshSftpMessage> RealPathAsync(SshSftpPathMessage message, CancellationToken cancellationToken)
+	{
+		// The checks a REALPATH of version 6 can ask for are not served yet.
+		if (message.RealPathControl > 1)
+		{
+			throw Invalid(SshSftpStatusCode.OperationUnsupported);
+		}
+
+		if (message.ComposePaths.Count > MOST_COMPOSED_PATHS)
+		{
+			throw Invalid(SshSftpStatusCode.InvalidParameter);
+		}
+
+		string asked = message.Path;
+
+		foreach (string further in message.ComposePaths)
+		{
+			// Checked each time, so that putting them together costs no more than a path may be long.
+			asked = access.Absolute(further.StartsWith('/') || asked.Length == 0 ? further : $"{asked.TrimEnd('/')}/{further}");
+		}
+
+		string path = await ResolveForAsync(asked, followFinalLink: true, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
+
+		return new SshSftpNameMessage(message.RequestId, [new SshSftpEntry(path, new SshSftpAttributes())], EndOfList: false);
+	}
+
+	private async ValueTask<SshSftpMessage> ReadLinkAsync(SshSftpPathMessage message, CancellationToken cancellationToken)
+	{
+		string path = await ResolveForAsync(message.Path, followFinalLink: false, SshPathOperation.Read, cancellationToken).ConfigureAwait(false);
+		string target = await files.ReadLinkAsync(path, cancellationToken).ConfigureAwait(false);
+
+		return new SshSftpNameMessage(message.RequestId, [new SshSftpEntry(target, new SshSftpAttributes())], EndOfList: false);
+	}
+
+	// Both paths are resolved and allowed before anything moves.
+	private async ValueTask<SshSftpMessage> RenameAsync(SshSftpRenameMessage message, CancellationToken cancellationToken)
+	{
+		string oldAsked = access.Absolute(message.OldPath);
+		string newAsked = access.Absolute(message.NewPath);
+		string oldPath = await files.ResolvePathAsync(oldAsked, followFinalLink: false, cancellationToken).ConfigureAwait(false);
+		string newPath = await files.ResolvePathAsync(newAsked, followFinalLink: false, cancellationToken).ConfigureAwait(false);
+		await access.DemandAsync(oldPath, SshPathOperation.Delete, cancellationToken).ConfigureAwait(false);
+		await access.DemandAsync(newPath, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
+
+		// Atomic replaces what is there, and native leaves the file system to decide.
+		if (message.Options != SshSftpRenameOptions.None)
+		{
+			await access.DemandAsync(newPath, SshPathOperation.Delete, cancellationToken).ConfigureAwait(false);
+		}
+
+		await files.RenameAsync(oldPath, newPath, message.Options, cancellationToken).ConfigureAwait(false);
+
+		return Status(message.RequestId, SshSftpStatusCode.Ok);
+	}
+
+	private async ValueTask<SshSftpMessage> LinkAsync(SshSftpLinkMessage message, CancellationToken cancellationToken)
+	{
+		string linkAsked = access.Absolute(message.LinkPath);
+
+		if (message.Symbolic)
+		{
+			// What the link points to stays as the client wrote it. Resolution judges it when it is followed.
+			SshSftpServerAccess.RefuseUnusable(message.TargetPath);
+			string link = await files.ResolvePathAsync(linkAsked, followFinalLink: false, cancellationToken).ConfigureAwait(false);
+			await access.DemandAsync(link, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
+			await files.CreateSymbolicLinkAsync(link, message.TargetPath, cancellationToken).ConfigureAwait(false);
+		}
+		else
+		{
+			string existingAsked = access.Absolute(message.TargetPath);
+			string existing = await files.ResolvePathAsync(existingAsked, followFinalLink: true, cancellationToken).ConfigureAwait(false);
+			string link = await files.ResolvePathAsync(linkAsked, followFinalLink: false, cancellationToken).ConfigureAwait(false);
+
+			// A further name reaches the same content, under whatever rules hold for that name.
+			await access.DemandAsync(existing, SshPathOperation.Read, cancellationToken).ConfigureAwait(false);
+			await access.DemandAsync(existing, SshPathOperation.Write, cancellationToken).ConfigureAwait(false);
+			await access.DemandAsync(link, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
+			await files.CreateHardLinkAsync(link, existing, cancellationToken).ConfigureAwait(false);
+		}
+
+		return Status(message.RequestId, SshSftpStatusCode.Ok);
+	}
+}
