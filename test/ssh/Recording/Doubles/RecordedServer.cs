@@ -29,7 +29,7 @@ internal sealed class RecordedServer : ISshServerListenerFactory, ISshShellHandl
 	private readonly ServiceProvider _provider;
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]
-	public RecordedServer(Action<SshRecordingOptions>? recording, TimeProvider? timeProvider = null, ILoggerFactory? logs = null)
+	public RecordedServer(Action<SshRecordingOptions>? recording, TimeProvider? timeProvider = null, ILoggerFactory? logs = null, Action<ISshServerBuilder>? configure = null)
 	{
 		_hostKey = new SshEcdsaPrivateKey(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 
@@ -54,6 +54,7 @@ internal sealed class RecordedServer : ISshServerListenerFactory, ISshShellHandl
 		builder.UseCommandHandler(OWNER, this);
 		builder.ConfigureObservability(observability => observability.AddSessionRecording(OWNER, recording));
 		builder.ConfigureGovernance(governance => governance.AddAuditSink(OWNER, "recording", this));
+		configure?.Invoke(builder);
 		_provider = services.BuildServiceProvider();
 	}
 

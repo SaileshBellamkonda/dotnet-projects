@@ -68,7 +68,7 @@ internal sealed partial class SshServerSessionRun
 	}
 
 	private async ValueTask<bool> RunAsync(ISshChannel channel, ISshCommandHandler commands, string command, CancellationToken cancellationToken) =>
-		await _server.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, target: command, cancellationToken: cancellationToken)
+		await _server.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, target: _server.Settings.Redaction.Redact(command), cancellationToken: cancellationToken)
 			.ConfigureAwait(false)
 		&& await StartAsync(channel, command, (session, token) => commands.StartAsync(session, command, token), cancellationToken).ConfigureAwait(false);
 
@@ -91,7 +91,7 @@ internal sealed partial class SshServerSessionRun
 			return false;
 		}
 
-		return await _server.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, "forced", command, cancellationToken)
+		return await _server.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, "forced", _server.Settings.Redaction.Redact(command), cancellationToken)
 				.ConfigureAwait(false)
 			&& await StartAsync(channel, command, (session, token) => commands.StartAsync(session, command, token), cancellationToken).ConfigureAwait(false);
 	}
@@ -156,7 +156,7 @@ internal sealed partial class SshServerSessionRun
 			ConnectionId = _server.Id,
 			UserName = _server.UserName,
 			RemoteEndPoint = _server.RemoteEndPoint,
-			Command = command,
+			Command = command is null ? null : _server.Settings.Redaction.Redact(command),
 			TerminalType = terminal?.Type,
 			Columns = terminal?.Size.Columns ?? 0,
 			Rows = terminal?.Size.Rows ?? 0,

@@ -29,6 +29,7 @@ internal sealed class SshServerApprovals(
 	TimeSpan timeout,
 	TimeProvider time,
 	ISshAuditRecorder? audit,
+	SshCommandRedaction redaction,
 	ILogger logger) : ISshApprover
 {
 	private const string APPROVED = "approved";
@@ -167,7 +168,7 @@ internal sealed class SshServerApprovals(
 	}
 
 	// What was asked for, and of what, as the other events of the connection name them.
-	private static (string Request, string? Target) Describe(SshApprovalRequest request)
+	private (string Request, string? Target) Describe(SshApprovalRequest request)
 	{
 		if (request.Authorization is { } held)
 		{
@@ -175,7 +176,7 @@ internal sealed class SshServerApprovals(
 			{
 				{ Kind: SshAuthorizationKind.Login } => ("login", null),
 				{ RequestName: null } => ("channel-open", held.ChannelType),
-				_ => (held.RequestName, held.Target),
+				_ => (held.RequestName, redaction.Target(held)),
 			};
 		}
 

@@ -15,6 +15,26 @@ services.AddSshServer().ConfigureGovernance(governance =>
 A sink implements `ISshAuditSink`. It gets every event together with its `SshAuditChainLink`: keep both, as an
 `SshAuditRecord`, if the chain is to be checked later.
 
+A server lets nobody log in until an authorization policy allows it, so register one too, for example with
+`AddAccessPolicy`. Every refused login is audited.
+
+## Keep secrets out of stored commands
+
+A server stores the command line of an `exec` request in audit events, and so in syslog, in the header of a session
+recording and in the record of an approval. A command line can hold a password or a token. Register an
+`ISshCommandRedactor` to mask them:
+
+```csharp
+services.AddSshServer().UseCommandRedactor("my-app", new MyCommandRedactor());
+```
+
+`Redact` gets the line as the client sent it and returns what is stored. The command handler, the authorization policies
+and the approver get the line as sent. When the redactor throws or returns `null`, `[command not recorded]` is stored
+instead. Without a redactor the whole line is stored.
+
+The redactor covers what a server stores as the command. It does not change what a program writes to its terminal or
+reads from it, which a session recording holds, and the audit events of the client library hold the whole line.
+
 ## The chain
 
 Each event has a sequence number, from 1, and a digest: SHA-256 over the event and the digest of the one before it.

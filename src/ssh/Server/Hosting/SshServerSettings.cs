@@ -87,7 +87,10 @@ internal sealed class SshServerSettings
 	public required TimeSpan ApprovalTimeout { get; init; }
 
 	/// <summary>Gets the approvals of one connection, recorded with <paramref name="audit"/>.</summary>
-	public SshServerApprovals ApprovalsFor(ISshAuditRecorder? audit) => new(Approver, ApprovalTimeout, TimeProvider, audit, Logger);
+	public SshServerApprovals ApprovalsFor(ISshAuditRecorder? audit) => new(Approver, ApprovalTimeout, TimeProvider, audit, Redaction, Logger);
+
+	/// <summary>Gets what gives the command lines that may be stored.</summary>
+	public required SshCommandRedaction Redaction { get; init; }
 
 	public required SshServerDefenceOptions Defence { get; init; }
 
@@ -153,8 +156,11 @@ internal sealed class SshServerSettings
 		ISshApprover? approver = setup.Selected<ISshApprover>(provider, name, SshServerPolicyFeatureSeams.APPROVER);
 		SshServerOptions options = provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(optionsName);
 
+		SshCommandRedaction redaction = new(setup.Selected<ISshCommandRedactor>(provider, name, SshServerPolicyFeatureSeams.COMMAND_REDACTOR), logger);
+
 		return new SshServerSettings
 		{
+			Redaction = redaction,
 			Registry = registry,
 			Limits = limits,
 			TimeProvider = time,
@@ -176,7 +182,7 @@ internal sealed class SshServerSettings
 				KeyUses = setup.Selected<ISshKeyUseRecorder>(provider, name, SshServerPolicyFeatureSeams.KEY_USE_RECORDER),
 				AuthorizeLogin = (user, audit, cancellationToken) => authorization.AllowsLoginAsync(
 					user,
-					new SshServerApprovals(approver, options.ApprovalTimeout, time, audit, logger),
+					new SshServerApprovals(approver, options.ApprovalTimeout, time, audit, redaction, logger),
 					cancellationToken),
 				IsAdministrator = userName => SshAdministratorAccounts.IsAdministrator(userName, logger),
 				Limits = limits,

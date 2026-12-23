@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Audit;
 using GoldBull.Ssh.Server.Policy;
 
 namespace GoldBull.Ssh.Server.Features;
@@ -83,6 +84,33 @@ public static class SshServerPolicyBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 
 		return SshServerVerbs.UseFactory(builder, owner, SshServerPolicyFeatureSeams.APPROVER, name, factory);
+	}
+
+	/// <summary>Selects what masks the secrets of a command line before it is stored.</summary>
+	/// <param name="builder">The builder.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="redactor">The redactor; see <see cref="ISshCommandRedactor"/> for where it is applied.</param>
+	/// <returns><paramref name="builder"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshServerBuilder UseCommandRedactor(this ISshServerBuilder builder, string owner, ISshCommandRedactor redactor)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshServerVerbs.Use(builder, owner, SshServerPolicyFeatureSeams.COMMAND_REDACTOR, redactor);
+	}
+
+	/// <summary>Selects what masks the secrets of a command line, made with services of the host.</summary>
+	/// <param name="builder">The builder.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="name">The key of the selection.</param>
+	/// <param name="factory">Makes it, once for the container.</param>
+	/// <returns><paramref name="builder"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshServerBuilder UseCommandRedactor(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshCommandRedactor> factory)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshServerVerbs.UseFactory(builder, owner, SshServerPolicyFeatureSeams.COMMAND_REDACTOR, name, factory);
 	}
 
 	/// <summary>Selects what records the use of keys.</summary>

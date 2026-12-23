@@ -181,7 +181,7 @@ internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, IS
 				SshAuditEventTypes.COMMAND,
 				SshAuditOutcome.Success,
 				request.Name == SshSessionRequestNames.SHELL ? SshSessionRequestNames.SHELL : null,
-				asked.Target,
+				server.Settings.Redaction.Target(asked),
 				cancellationToken).ConfigureAwait(false))
 		{
 			return false;

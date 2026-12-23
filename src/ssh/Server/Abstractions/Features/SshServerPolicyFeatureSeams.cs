@@ -27,6 +27,9 @@ public static class SshServerPolicyFeatureSeams
 	/// <summary>What approves held requests, exclusive.</summary>
 	public const string APPROVER = "approver";
 
+	/// <summary>What masks the secrets of a command line before it is stored, exclusive.</summary>
+	public const string COMMAND_REDACTOR = "command-redactor";
+
 	/// <summary>What records the use of keys, exclusive.</summary>
 	public const string KEY_USE_RECORDER = "key-use-recorder";
 

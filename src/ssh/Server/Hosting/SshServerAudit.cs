@@ -71,6 +71,6 @@ internal sealed class SshServerAudit(SshServerConnection connection, ISshAuditRe
 			SshAuditEventTypes.POLICY_DECISION,
 			outcome,
 			request.RequestName ?? "channel-open",
-			request.RequestName is null ? request.ChannelType : request.Target,
+			request.RequestName is null ? request.ChannelType : connection.Settings.Redaction.Target(request),
 			cancellationToken);
 }

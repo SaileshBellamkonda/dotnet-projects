@@ -87,6 +87,32 @@ public sealed partial class RecorderTests
 	}
 
 	[Fact]
+	[Trait("Case", "TC-AUDIT-041")]
+	public async Task RedactedCommand_IsTheOneInTheHeader()
+	{
+		await using RecordedServer server = new(
+			options => (options.Enabled, options.Directory) = (true, Folder),
+			configure: static builder => builder.UseCommandRedactor(RecordedServer.OWNER, new Masking()));
+		await server.StartServicesAsync(Token);
+		await using ShellClient client = await ShellClient.LoginAsync(server.Connect(), Token);
+		(ISshChannel channel, bool started) = await client.ExecuteAsync("login hunter2", Token);
+		Assert.True(started);
+		RecordedServer.Shell shell = await server.NextShellAsync(Token);
+		shell.Exit(0);
+		await channel.Stream.CopyToAsync(Stream.Null, Token);
+
+		await using Stream first = File.OpenRead(PartFiles()[0]);
+		SshRecordingHeader header = await SshRecordingReader.ReadHeaderAsync(first, Token);
+		Assert.Equal("login ***", header.Session.Command);
+		Assert.DoesNotContain(server.Events, static record => record.Target?.Contains("hunter2", StringComparison.Ordinal) == true);
+	}
+
+	private sealed class Masking : ISshCommandRedactor
+	{
+		public string Redact(string command) => command.Replace("hunter2", "***", StringComparison.Ordinal);
+	}
+
+	[Fact]
 	[Trait("Case", "TC-REC-004")]
 	public async Task InputRecording_MarksTheTypedBytesAsInput()
 	{

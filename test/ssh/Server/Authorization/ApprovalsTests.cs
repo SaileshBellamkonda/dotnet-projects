@@ -99,7 +99,7 @@ public sealed class ApprovalsTests : IDisposable
 	private static Task<SshApproval> Accepted() => Task.FromResult(new SshApproval { Approved = true, Approver = "bob" });
 
 	private static SshServerApprovals With(ISshApprover approver, ISshAuditRecorder recorder, TimeSpan? timeout = null) =>
-		new(approver, timeout ?? TimeSpan.FromMinutes(5), TimeProvider.System, recorder, NullLogger.Instance);
+		new(approver, timeout ?? TimeSpan.FromMinutes(5), TimeProvider.System, recorder, new SshCommandRedaction(redactor: null, NullLogger.Instance), NullLogger.Instance);
 
 	private static SshApprovalRequest Asked() => new(new SshAuthorizationRequest
 	{

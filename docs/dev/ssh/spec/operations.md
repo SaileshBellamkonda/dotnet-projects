@@ -98,6 +98,7 @@ of Ecma-48.
 | OPS-77 | Design | A deny rule wins over an allow rule, and what no rule allows is denied. | GoldBull design |
 | OPS-78 | Design | A command rule compares the exact string the handler receives; no shell parsing is assumed. | GoldBull design |
 | OPS-79 | Design | A forwarding rule is checked against the address that is then connected to, and a path rule against the normalised path that is then used. | GoldBull design |
+| OPS-93 | Design | A server can mask the secrets of a command line before it stores it; when that fails, none of the line is stored. | GoldBull design |
 | OPS-80 | Design | An approval is bound to one user, action and session and used once; the requester cannot give it. | NISTIR 7966 section 5.2 |
 
 ## Defences
