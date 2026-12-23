@@ -250,6 +250,7 @@ A signer signs with a key it holds: an agent, a certificate store, a PKCS#11 mod
 | KEY-G27 | RFC 4819 section 4.4 | A compulsory attribute is applied whatever the client asks; no value for it is said. | GoldBull design: one that refuses something gets the empty value, which refuses all of its kind; any other has to come from the client, else ACCESS_DENIED. |
 | KEY-G28 | RFC 7076 sections 3.3 and 5.1 | Which namespaces a server's public keys can go in. | GoldBull design: the key store holds the keys that log in, so keys are in `ssh` only; another namespace gets ACTION_NOT_AUTHORIZED, or CANNOT_CREATE_NAMESPACE when it does not exist. |
 | KEY-G29 | RFC 4819 section 3.2, RFC 7076 section 4 | No limit on attributes, certificates or the length of a whole answer. | Settings: 32 attributes per request and 100 certificates per user on the server, 16 MiB per answer on the client. |
+| KEY-G30 | RFC 6187 section 2.1 | It does not say what to do with a certificate that names no OCSP responder and comes with no response. | GoldBull design: refused, since nobody can say whether it was revoked; the checker can be told to accept it. |
 
 ## What an extension contract must express
 

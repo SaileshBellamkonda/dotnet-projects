@@ -284,7 +284,7 @@ public sealed partial class X509Tests : IDisposable
 
 	private SshX509HostKeyOptions HostOptions()
 	{
-		SshX509HostKeyOptions options = new() { TimeProvider = new FixedDateClock() };
+		SshX509HostKeyOptions options = new() { TimeProvider = new FixedDateClock(), RevocationChecker = Checker(new OcspResponder()) };
 		options.TrustedRoots.Add(_root.Certificate);
 
 		return options;
@@ -292,11 +292,15 @@ public sealed partial class X509Tests : IDisposable
 
 	private SshX509UserKeyOptions UserOptions()
 	{
-		SshX509UserKeyOptions options = new() { TimeProvider = new FixedDateClock(), UserMapper = new CommonNameMapper() };
+		SshX509UserKeyOptions options = new() { TimeProvider = new FixedDateClock(), UserMapper = new CommonNameMapper(), RevocationChecker = Checker(new OcspResponder()) };
 		options.TrustedRoots.Add(_root.Certificate);
 
 		return options;
 	}
+
+	// Most test certificates name no responder, which the checker refuses unless told otherwise.
+	private static SshX509OcspRevocationChecker Checker(OcspResponder responder, TimeSpan? timeout = null) =>
+		new(responder, timeout, new FixedDateClock()) { AcceptsCertificatesWithoutResponder = true };
 
 	private static ISshPublicKeyAlgorithm Registered(string name)
 	{

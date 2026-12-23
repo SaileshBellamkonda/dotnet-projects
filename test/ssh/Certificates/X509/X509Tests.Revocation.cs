@@ -144,11 +144,33 @@ public sealed partial class X509Tests
 		Assert.True(await LogsInAsync(signer, WithResponder(UserOptions(), responder)));
 	}
 
+	// Nobody can say whether such a certificate was revoked, so it is refused unless the checker is told to accept it.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-X509-034")]
+	public async Task CertificateThatNamesNoResponder_IsRefusedUnlessTheCheckerAcceptsIt(bool accepts)
+	{
+		TestIdentity alice = _intermediate.Issue("alice", ForHost);
+		BlobSigner signer = Stapled(alice);
+		OcspResponder responder = new();
+		SshX509OcspRevocationChecker checker = new(responder, timeProvider: new FixedDateClock()) { AcceptsCertificatesWithoutResponder = accepts };
+		SshX509HostKeyOptions host = HostOptions();
+		host.RevocationChecker = checker;
+		SshX509UserKeyOptions user = UserOptions();
+		user.RevocationChecker = checker;
+
+		HostKeyOutcome outcome = await CheckHostKeyAsync(signer, host);
+
+		Assert.Equal(accepts, outcome.ClientFailure is null);
+		Assert.Equal(accepts, await LogsInAsync(signer, user));
+		Assert.Empty(responder.Asked);
+	}
+
 	private static TOptions WithResponder<TOptions>(TOptions options, OcspResponder responder)
 		where TOptions : SshX509TrustOptions
 	{
-		options.OcspClient = responder;
-		options.OcspTimeout = TimeSpan.FromMilliseconds(200);
+		options.RevocationChecker = Checker(responder, TimeSpan.FromMilliseconds(200));
 
 		return options;
 	}

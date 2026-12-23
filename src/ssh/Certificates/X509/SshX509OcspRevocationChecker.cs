@@ -14,9 +14,9 @@ namespace GoldBull.Ssh.Certificates.X509;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A certificate that names no responder is good. One that names a responder is
-/// <see cref="SshX509RevocationStatus.Unavailable"/> when neither a stapled nor a fetched response passes the checks,
-/// so the key is refused.
+/// A certificate is <see cref="SshX509RevocationStatus.Unavailable"/>, so the key is refused, when neither a stapled
+/// nor a fetched response passes the checks. That goes for one that names no responder and has no stapled response too,
+/// unless <see cref="AcceptsCertificatesWithoutResponder"/> is set.
 /// </para>
 /// <para>
 /// Specification: RFC 6187 sections 2.1 and 5; RFC 6960 sections 3.2 and 4.2.2.2.
@@ -45,6 +45,13 @@ public sealed class SshX509OcspRevocationChecker : ISshX509RevocationChecker
 		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(_timeout, TimeSpan.Zero, nameof(timeout));
 		_time = timeProvider ?? TimeProvider.System;
 	}
+
+	/// <summary>Gets whether a certificate that names no responder, and has no stapled response, is good.</summary>
+	/// <value>
+	/// <see langword="false"/> by default, so that such a certificate is refused: nobody can say whether it was revoked.
+	/// It goes for every certificate of a path below the root, so an intermediate that names no responder needs it too.
+	/// </value>
+	public bool AcceptsCertificatesWithoutResponder { get; init; }
 
 	/// <inheritdoc />
 	public async ValueTask<SshX509RevocationStatus> CheckAsync(
@@ -103,7 +110,7 @@ public sealed class SshX509OcspRevocationChecker : ISshX509RevocationChecker
 
 			if (responders is null)
 			{
-				return SshX509RevocationStatus.Good;
+				return AcceptsCertificatesWithoutResponder ? SshX509RevocationStatus.Good : SshX509RevocationStatus.Unavailable;
 			}
 
 			request = SshX509OcspRequest.Write(certificate, issuer);
