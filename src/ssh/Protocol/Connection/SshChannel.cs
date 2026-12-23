@@ -223,8 +223,9 @@ internal sealed partial class SshChannel : ISshChannel
 		FailRequests(new SshException("The channel closed before the reply arrived."));
 		CancelHandlers();
 
-		// How the program ended arrived before this close, and whoever waits for the close wants it.
-		if (_exitsWaiting == 0)
+		// How the program ended arrived before this close, and whoever waits for the close wants it. A server runs the
+		// program, so one a client sends it delays nothing.
+		if (_exitsWaiting == 0 || _connection.IsServer)
 		{
 			_closed.TrySetResult();
 		}
