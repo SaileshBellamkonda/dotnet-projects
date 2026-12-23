@@ -8,34 +8,47 @@ using System.Collections.Frozen;
 namespace GoldBull.Json.Logic.Internal;
 
 /// <summary>
-/// Joins the custom operators of an engine to the built-in ones.
+/// Joins the extension and custom operators of an engine to the built-in ones.
 /// </summary>
 internal static class CustomOperators
 {
 	/// <summary>
 	/// Builds the operator table of an engine.
 	/// </summary>
+	/// <param name="builtIns">The built-in operators.</param>
+	/// <param name="extensions">The extension operators, or <see langword="null"/> when the engine does not enable them.</param>
 	/// <param name="operators">The custom operators, or <see langword="null"/> for none.</param>
-	/// <returns>The built-in operators when there are no custom ones; otherwise a table that holds both.</returns>
-	/// <exception cref="ArgumentException">Thrown when an operator is <see langword="null"/>, a name or alias is empty, or a name is used twice or is built in.</exception>
-	public static FrozenDictionary<string, LogicOperator> Join(IEnumerable<IJsonLogicOperator>? operators)
+	/// <returns>The built-in operators when there is nothing to add; otherwise a table that holds them all.</returns>
+	/// <exception cref="ArgumentException">
+	/// Thrown when an operator is <see langword="null"/>, a name or alias is empty, or a name is used twice, is built in or
+	/// belongs to an enabled extension.
+	/// </exception>
+	public static FrozenDictionary<string, LogicOperator> Join(
+		FrozenDictionary<string, LogicOperator> builtIns,
+		FrozenDictionary<string, LogicOperator>? extensions,
+		IEnumerable<IJsonLogicOperator>? operators)
 	{
-		if (operators is null)
+		if (extensions is null && operators is null)
 		{
-			return LogicOperators.BuiltIns;
+			return builtIns;
 		}
 
-		Dictionary<string, LogicOperator> table = new(LogicOperators.BuiltIns, StringComparer.Ordinal);
+		Dictionary<string, LogicOperator> table = new(builtIns, StringComparer.Ordinal);
+		foreach ((string name, LogicOperator definition) in extensions ?? FrozenDictionary<string, LogicOperator>.Empty)
+		{
+			table.Add(name, definition);
+		}
+
 		void Register(string name, LogicOperator definition)
 		{
 			ArgumentException.ThrowIfNullOrEmpty(name, nameof(operators));
-			if (!table.TryAdd(name, definition))
+			if ((extensions is not null && ExtensionOperators.Names.Contains(name)) || !table.TryAdd(name, definition))
 			{
 				throw new ArgumentException($"The operator name '{name}' is already taken.", nameof(operators));
 			}
 		}
 
-		foreach (IJsonLogicOperator custom in operators)
+		foreach (IJsonLogicOperator custom in operators ?? [])
 		{
 			ArgumentException.ThrowIfNullOrEmpty(custom?.Name, nameof(operators));
 			LogicOperator definition = new(custom.Name, custom.MinArguments, custom.MaxArguments, (arguments, evaluation) => Run(custom, arguments, evaluation), custom.ReadsData);
@@ -46,7 +59,7 @@ internal static class CustomOperators
 			}
 		}
 
-		return table.Count == LogicOperators.BuiltIns.Count ? LogicOperators.BuiltIns : table.ToFrozenDictionary(StringComparer.Ordinal);
+		return table.Count == builtIns.Count ? builtIns : table.ToFrozenDictionary(StringComparer.Ordinal);
 	}
 
 	// Anything the operator throws, except its own JsonLogicException and a cancellation, becomes a JsonLogicException with the cause.

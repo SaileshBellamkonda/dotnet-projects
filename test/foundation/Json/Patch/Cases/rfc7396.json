@@ -1,0 +1,25 @@
+[
+	{ "source": "RFC 7396 section 1", "target": { "a": "b", "c": { "d": "e", "f": "g" } }, "patch": { "a": "z", "c": { "f": null } }, "result": { "a": "z", "c": { "d": "e" } } },
+	{ "source": "RFC 7396 appendix A, row 1", "target": { "a": "b" }, "patch": { "a": "c" }, "result": { "a": "c" } },
+	{ "source": "RFC 7396 appendix A, row 2", "target": { "a": "b" }, "patch": { "b": "c" }, "result": { "a": "b", "b": "c" } },
+	{ "source": "RFC 7396 appendix A, row 3", "target": { "a": "b" }, "patch": { "a": null }, "result": {} },
+	{ "source": "RFC 7396 appendix A, row 4", "target": { "a": "b", "b": "c" }, "patch": { "a": null }, "result": { "b": "c" } },
+	{ "source": "RFC 7396 appendix A, row 5", "target": { "a": ["b"] }, "patch": { "a": "c" }, "result": { "a": "c" } },
+	{ "source": "RFC 7396 appendix A, row 6", "target": { "a": "c" }, "patch": { "a": ["b"] }, "result": { "a": ["b"] } },
+	{ "source": "RFC 7396 appendix A, row 7", "target": { "a": { "b": "c" } }, "patch": { "a": { "b": "d", "c": null } }, "result": { "a": { "b": "d" } } },
+	{ "source": "RFC 7396 appendix A, row 8", "target": { "a": [{ "b": "c" }] }, "patch": { "a": [1] }, "result": { "a": [1] } },
+	{ "source": "RFC 7396 appendix A, row 9", "target": ["a", "b"], "patch": ["c", "d"], "result": ["c", "d"] },
+	{ "source": "RFC 7396 appendix A, row 10", "target": { "a": "b" }, "patch": ["c"], "result": ["c"] },
+	{ "source": "RFC 7396 appendix A, row 11", "target": { "a": "foo" }, "patch": null, "result": null },
+	{ "source": "RFC 7396 appendix A, row 12", "target": { "a": "foo" }, "patch": "bar", "result": "bar" },
+	{ "source": "RFC 7396 appendix A, row 13", "target": { "e": null }, "patch": { "a": 1 }, "result": { "e": null, "a": 1 } },
+	{ "source": "RFC 7396 appendix A, row 14", "target": [1, 2], "patch": { "a": "b", "c": null }, "result": { "a": "b" } },
+	{ "source": "RFC 7396 appendix A, row 15", "target": {}, "patch": { "a": { "bb": { "ccc": null } } }, "result": { "a": { "bb": {} } } },
+
+	{ "source": "RFC 7396 section 2: a patch that is not an object replaces the target", "target": { "a": 1 }, "patch": 5, "result": 5 },
+	{ "source": "RFC 7396 section 2: an array replaces an array, it is not merged", "target": [1, 2, 3], "patch": [4], "result": [4] },
+	{ "source": "RFC 7396 section 2: removing a missing member is not an error", "target": { "a": 1 }, "patch": { "b": null }, "result": { "a": 1 } },
+	{ "source": "RFC 7396 section 2: an object patch on a value that is not an object starts from an empty one", "target": "text", "patch": { "a": 1 }, "result": { "a": 1 } },
+	{ "source": "RFC 7396 section 2: nested members are merged", "target": { "a": { "b": { "c": 1, "d": 2 } }, "e": 3 }, "patch": { "a": { "b": { "c": 4 } } }, "result": { "a": { "b": { "c": 4, "d": 2 } }, "e": 3 } },
+	{ "source": "RFC 7396 section 2: an array is taken as it is, nulls in its objects included", "target": { "a": 1 }, "patch": { "a": [{ "b": null }] }, "result": { "a": [{ "b": null }] } }
+]

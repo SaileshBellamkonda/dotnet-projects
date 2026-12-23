@@ -32,6 +32,23 @@ public sealed class DependencyInjectionTests
 	}
 
 	[Fact]
+	public void AddJsonLogic_WithExtensionsOn_ShouldRegisterAnEngineThatKnowsThem()
+	{
+		using ServiceProvider provider = new ServiceCollection().AddJsonLogic(new JsonLogicEngineOptions { EnableExtensions = true }).BuildServiceProvider();
+
+		Assert.True(provider.GetRequiredService<IJsonLogicEngine>().IsOperator("val"));
+		Assert.Equal("true", Apply(provider, """{ "exists": [] }"""));
+	}
+
+	[Fact]
+	public void AddJsonLogic_WithoutOptions_ShouldRegisterAnEngineWithoutExtensions()
+	{
+		using ServiceProvider provider = new ServiceCollection().AddJsonLogic().BuildServiceProvider();
+
+		Assert.False(provider.GetRequiredService<IJsonLogicEngine>().IsOperator("val"));
+	}
+
+	[Fact]
 	public void AddJsonLogic_ShouldReturnTheCollection()
 	{
 		ServiceCollection services = new();

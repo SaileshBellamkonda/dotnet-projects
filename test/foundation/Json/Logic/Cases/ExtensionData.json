@@ -1,0 +1,186 @@
+[
+  {
+    "description": "val reads a key",
+    "engine": "extensions",
+    "rule": {"val":"a"},
+    "data": {"a":1},
+    "result": 1,
+    "source": "json-logic-engine documentation: val takes the path as segments."
+  },
+  {
+    "description": "val takes a dotted string as one key",
+    "engine": "extensions",
+    "rule": {"val":"a.b"},
+    "data": {"a.b":2,"a":{"b":3}},
+    "result": 2,
+    "source": "json-logic-engine documentation: val takes the path as segments."
+  },
+  {
+    "description": "val does not split a dotted string into a path",
+    "engine": "extensions",
+    "rule": {"val":"a.b"},
+    "data": {"a":{"b":3}},
+    "result": null,
+    "source": "json-logic-engine documentation: val takes the path as segments."
+  },
+  {
+    "description": "val reads a nested value",
+    "engine": "extensions",
+    "rule": {"val":["a","b"]},
+    "data": {"a":{"b":3}},
+    "result": 3,
+    "source": "json-logic-engine documentation: val takes the path as segments."
+  },
+  {
+    "description": "val indexes an array",
+    "engine": "extensions",
+    "rule": {"val":["a",0]},
+    "data": {"a":[7,8]},
+    "result": 7,
+    "source": "json-logic-engine documentation: val takes the path as segments."
+  },
+  {
+    "description": "val without segments is the whole data",
+    "engine": "extensions",
+    "rule": {"val":[]},
+    "data": {"a":1,"b":[2]},
+    "result": {"a":1,"b":[2]},
+    "source": "json-logic-engine documentation: val takes the path as segments."
+  },
+  {
+    "description": "val of a missing path is null",
+    "engine": "extensions",
+    "rule": {"val":["a","c","d"]},
+    "data": {"a":{"b":3}},
+    "result": null,
+    "source": "json-logic-engine documentation: val takes the path as segments."
+  },
+  {
+    "description": "val takes a number on an object as a key",
+    "engine": "extensions",
+    "rule": {"val":["o",1]},
+    "data": {"o":{"1":"x"}},
+    "result": "x",
+    "source": "json-logic-engine documentation: val takes the path as segments."
+  },
+  {
+    "description": "val takes a computed segment as one key",
+    "engine": "extensions",
+    "rule": {"val":{"var":"name"}},
+    "data": {"name":"c.d","c.d":4},
+    "result": 4,
+    "source": "repository decision"
+  },
+  {
+    "description": "val of a null segment is null",
+    "engine": "extensions",
+    "rule": {"val":[null]},
+    "data": {"a":1},
+    "result": null,
+    "source": "repository decision"
+  },
+  {
+    "description": "val inside map reads the current item",
+    "engine": "extensions",
+    "rule": {"map":[{"var":"items"},{"val":[]}]},
+    "data": {"items":[1,2]},
+    "result": [1,2],
+    "source": "json-logic-engine documentation: val takes the path as segments."
+  },
+  {
+    "description": "val inside map reads a member of the item",
+    "engine": "extensions",
+    "rule": {"map":[{"var":"items"},{"val":"n"}]},
+    "data": {"n":9,"items":[{"n":1},{"n":2}]},
+    "result": [1,2],
+    "source": "json-logic-engine documentation: val takes the path as segments."
+  },
+  {
+    "description": "val refuses a leading array",
+    "engine": "extensions",
+    "rule": {"val":[[1],"a"]},
+    "data": {"a":1},
+    "error": "evaluate",
+    "source": "repository decision: the level-up form is reserved."
+  },
+  {
+    "description": "val refuses a computed leading array",
+    "engine": "extensions",
+    "rule": {"val":{"var":"path"}},
+    "data": {"path":["a"],"a":1},
+    "error": "evaluate",
+    "source": "repository decision: the level-up form is reserved."
+  },
+  {
+    "description": "exists is true for a present key",
+    "engine": "extensions",
+    "rule": {"exists":"a"},
+    "data": {"a":1},
+    "result": true,
+    "source": "json-logic-engine documentation: exists tells whether the path is there."
+  },
+  {
+    "description": "exists is false for a missing key",
+    "engine": "extensions",
+    "rule": {"exists":"b"},
+    "data": {"a":1},
+    "result": false,
+    "source": "json-logic-engine documentation: exists tells whether the path is there."
+  },
+  {
+    "description": "exists is true for a present null",
+    "engine": "extensions",
+    "rule": {"exists":"a"},
+    "data": {"a":null},
+    "result": true,
+    "source": "json-logic-engine documentation: exists tells whether the path is there."
+  },
+  {
+    "description": "exists follows a nested path",
+    "engine": "extensions",
+    "rule": {"exists":["a","b"]},
+    "data": {"a":{"b":false}},
+    "result": true,
+    "source": "json-logic-engine documentation: exists tells whether the path is there."
+  },
+  {
+    "description": "exists is false for a path through a scalar",
+    "engine": "extensions",
+    "rule": {"exists":["a","b"]},
+    "data": {"a":1},
+    "result": false,
+    "source": "json-logic-engine documentation: exists tells whether the path is there."
+  },
+  {
+    "description": "exists counts an array index",
+    "engine": "extensions",
+    "rule": {"exists":["a",1]},
+    "data": {"a":[1,2]},
+    "result": true,
+    "source": "json-logic-engine documentation: exists tells whether the path is there."
+  },
+  {
+    "description": "exists is false past the end of an array",
+    "engine": "extensions",
+    "rule": {"exists":["a",2]},
+    "data": {"a":[1,2]},
+    "result": false,
+    "source": "json-logic-engine documentation: exists tells whether the path is there."
+  },
+  {
+    "description": "exists without segments is true",
+    "engine": "extensions",
+    "rule": {"exists":[]},
+    "data": null,
+    "result": true,
+    "source": "repository decision"
+  },
+  {
+    "description": "exists refuses a leading array",
+    "engine": "extensions",
+    "rule": {"exists":[[1],"a"]},
+    "data": {"a":1},
+    "error": "evaluate",
+    "source": "repository decision: the level-up form is reserved."
+  }
+]

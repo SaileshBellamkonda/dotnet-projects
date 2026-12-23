@@ -10,7 +10,8 @@ namespace GoldBull.Json.Logic;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A rule or an evaluation that exceeds a limit fails with a <see cref="JsonLogicException"/>.
+/// A rule or an evaluation that exceeds a limit fails with a <see cref="JsonLogicException"/>. The engine constructor rejects
+/// a limit below one.
 /// </para>
 /// </remarks>
 public sealed record JsonLogicEngineOptions
@@ -32,6 +33,15 @@ public sealed record JsonLogicEngineOptions
 	/// </summary>
 	/// <value>The number of work units; the default is 1,000,000.</value>
 	public int MaxWork { get; init; } = 1_000_000;
+
+	/// <summary>
+	/// Gets a value indicating whether the engine also knows the extension operators, which jsonlogic.com does not define.
+	/// </summary>
+	/// <value>
+	/// <see langword="false"/> (the default) for the jsonlogic.com operators; <see langword="true"/> to add the extension
+	/// operators, whose names a custom operator then cannot use.
+	/// </value>
+	public bool EnableExtensions { get; init; }
 
 	/// <summary>
 	/// Gets the delegate the <c>log</c> operator writes to.

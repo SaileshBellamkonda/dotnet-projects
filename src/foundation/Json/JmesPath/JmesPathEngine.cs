@@ -17,12 +17,17 @@ namespace GoldBull.Json.JmesPath;
 /// A built-in function cannot be replaced. The limits of <see cref="JmesPathOptions"/> apply to custom functions as they do
 /// to built-in ones.
 /// </para>
+/// <para>
+/// The engine keeps the last <see cref="JmesPathOptions.MaxCachedExpressions"/> expressions it was asked for, so parsing
+/// the same text again returns the same <see cref="JmesPathExpression"/>. An expression that fails to parse is not kept.
+/// </para>
 /// </remarks>
 public sealed class JmesPathEngine : IJmesPathEngine
 {
 	private readonly JmesPathOptions _options;
 	private readonly FrozenDictionary<string, IJmesPathFunction> _functions;
 	private readonly FrozenDictionary<string, FunctionSignature> _signatures;
+	private readonly ExpressionCache _cache;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="JmesPathEngine"/> class.
@@ -44,6 +49,8 @@ public sealed class JmesPathEngine : IJmesPathEngine
 		ArgumentOutOfRangeException.ThrowIfLessThan(_options.MaxDepth, 1, nameof(options));
 		ArgumentOutOfRangeException.ThrowIfLessThan(_options.MaxDocumentDepth, 1, nameof(options));
 		ArgumentOutOfRangeException.ThrowIfLessThan(_options.MaxWork, 1, nameof(options));
+		ArgumentOutOfRangeException.ThrowIfLessThan(_options.MaxCachedExpressions, 1, nameof(options));
+		_cache = new(_options.MaxCachedExpressions);
 
 		Dictionary<string, IJmesPathFunction> custom = new(StringComparer.Ordinal);
 		Dictionary<string, FunctionSignature> signatures = new(FunctionSignature.BuiltIns, StringComparer.Ordinal);
@@ -75,11 +82,22 @@ public sealed class JmesPathEngine : IJmesPathEngine
 	/// <value>One shared instance, which no dependency-injection registration changes.</value>
 	public static JmesPathEngine Default { get; } = new();
 
+	// The tests look at what is cached.
+	internal ExpressionCache Cache => _cache;
+
 	/// <inheritdoc/>
 	public JmesPathExpression Parse(string expression)
 	{
 		ArgumentNullException.ThrowIfNull(expression);
-		return new(ExpressionParser.Parse(expression, _options, _signatures), _options, _functions);
+
+		// A text over the limit is not even hashed; the parser refuses it, so it is never added either.
+		if (expression.Length <= _options.MaxExpressionLength && _cache.TryGet(expression, out JmesPathExpression? cached))
+		{
+			return cached;
+		}
+
+		JmesPathExpression parsed = new(ExpressionParser.Parse(expression, _options, _signatures), _options, _functions);
+		return _cache.Add(expression, parsed);
 	}
 
 	/// <inheritdoc/>

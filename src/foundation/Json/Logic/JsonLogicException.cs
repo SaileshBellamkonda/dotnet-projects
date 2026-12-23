@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Json.Logic.Internal;
+
 namespace GoldBull.Json.Logic;
 
 /// <summary>
@@ -47,4 +49,10 @@ public sealed class JsonLogicException : Exception
 	/// </summary>
 	/// <value>A JSON Pointer to the rule node, or <see langword="null"/> when it is not known.</value>
 	public string? Path { get; init; }
+
+	// What throw raised, which the last arm of try reads.
+	internal LogicValue? Thrown { get; init; }
+
+	// A limit of the engine was reached, which try does not handle.
+	internal bool IsLimit { get; init; }
 }

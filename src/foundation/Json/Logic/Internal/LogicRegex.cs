@@ -251,8 +251,8 @@ internal static class LogicRegex
 	}
 
 	private static JsonLogicException TooLong()
-		=> new($"The replaced text is longer than the limit of {JsonLogicTextTransforms.MAX_TEXT_LENGTH} characters.");
+		=> LogicErrors.Limit($"The replaced text is longer than the limit of {JsonLogicTextTransforms.MAX_TEXT_LENGTH} characters.");
 
 	private static JsonLogicException TimedOut()
-		=> new($"The regular expression did not finish within {MATCH_TIMEOUT.TotalSeconds:0.#} second(s).");
+		=> LogicErrors.Limit($"The regular expression did not finish within {MATCH_TIMEOUT.TotalSeconds:0.#} second(s).");
 }

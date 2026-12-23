@@ -73,7 +73,12 @@ internal sealed partial class Evaluator
 	/// </summary>
 	private void ChargeProduced(JsonElement element)
 	{
-		// ValueJson.Read bounds the depth, so this walk does too.
+		// The depth is within the limit of ValueJson.Read, which can be raised past what the stack holds.
+		if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
+		{
+			throw JmesPathErrors.Limit("A value is nested too deeply.");
+		}
+
 		switch (element.ValueKind)
 		{
 			case JsonValueKind.Object:

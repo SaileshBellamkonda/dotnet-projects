@@ -1,0 +1,162 @@
+[
+  {
+    "description": "try takes the next arm after a throw",
+    "engine": "extensions",
+    "rule": {"try":[{"throw":"x"},"fallback"]},
+    "data": null,
+    "result": "fallback",
+    "source": "json-logic-engine documentation: try takes the arms in order, throw raises an error."
+  },
+  {
+    "description": "try gives the first arm that does not fail",
+    "engine": "extensions",
+    "rule": {"try":[{"val":"a"},"fallback"]},
+    "data": {"a":1},
+    "result": 1,
+    "source": "json-logic-engine documentation: try takes the arms in order, throw raises an error."
+  },
+  {
+    "description": "try keeps a null result",
+    "engine": "extensions",
+    "rule": {"try":[null,"fallback"]},
+    "data": null,
+    "result": null,
+    "source": "json-logic-engine documentation: try takes the arms in order, throw raises an error."
+  },
+  {
+    "description": "try with one arm gives its value",
+    "engine": "extensions",
+    "rule": {"try":[{"val":"a"}]},
+    "data": {"a":1},
+    "result": 1,
+    "source": "repository decision"
+  },
+  {
+    "description": "try takes a single arm without an array",
+    "engine": "extensions",
+    "rule": {"try":{"val":"a"}},
+    "data": {"a":1},
+    "result": 1,
+    "source": "repository decision"
+  },
+  {
+    "description": "try gives the last arm the thrown text as type",
+    "engine": "extensions",
+    "rule": {"try":[{"throw":"x"},{"val":"type"}]},
+    "data": null,
+    "result": "x",
+    "source": "json-logic-engine documentation: try takes the arms in order, throw raises an error."
+  },
+  {
+    "description": "try gives an earlier arm the data of the rule",
+    "engine": "extensions",
+    "rule": {"try":[{"throw":"x"},{"val":"a"},0]},
+    "data": {"a":5},
+    "result": 5,
+    "source": "repository decision"
+  },
+  {
+    "description": "try passes a thrown object as type",
+    "engine": "extensions",
+    "rule": {"try":[{"throw":{"var":"e"}},{"val":["type","code"]}]},
+    "data": {"e":{"code":404}},
+    "result": 404,
+    "source": "repository decision"
+  },
+  {
+    "description": "try reads a throw from inside other operators",
+    "engine": "extensions",
+    "rule": {"try":[{"!":{"!":{"throw":"x"}}},{"val":"type"}]},
+    "data": null,
+    "result": "x",
+    "source": "repository decision"
+  },
+  {
+    "description": "try catches an overflow of the engine",
+    "engine": "extensions",
+    "rule": {"try":[{"*":[10000000000000000000000000000,100]},"caught"]},
+    "data": null,
+    "result": "caught",
+    "source": "repository decision"
+  },
+  {
+    "description": "try catches what the last arm of an inner try throws",
+    "engine": "extensions",
+    "rule": {"try":[{"try":[{"throw":"a"},{"throw":"b"}]},{"val":"type"}]},
+    "data": null,
+    "result": "b",
+    "source": "repository decision"
+  },
+  {
+    "description": "try restores the data after its last arm fails",
+    "engine": "extensions",
+    "rule": {"try":[{"try":[{"throw":"a"},{"throw":"b"}]},{"val":"k"},0]},
+    "data": {"k":7},
+    "result": 7,
+    "source": "repository decision"
+  },
+  {
+    "description": "try inside map restores the item after its last arm",
+    "engine": "extensions",
+    "rule": {"map":[{"var":"items"},{"cat":[{"try":[{"throw":"x"},{"val":"type"}]},{"val":[]}]}]},
+    "data": {"items":[1,2]},
+    "result": ["x1","x2"],
+    "source": "repository decision"
+  },
+  {
+    "description": "try fails with the failure of the last arm",
+    "engine": "extensions",
+    "rule": {"try":[{"throw":"a"},{"throw":"b"}]},
+    "data": null,
+    "error": "evaluate",
+    "source": "json-logic-engine documentation: try takes the arms in order, throw raises an error."
+  },
+  {
+    "description": "throw outside try fails the evaluation",
+    "engine": "extensions",
+    "rule": {"throw":"x"},
+    "data": null,
+    "error": "evaluate",
+    "source": "json-logic-engine documentation: try takes the arms in order, throw raises an error."
+  },
+  {
+    "description": "throw refuses a number",
+    "engine": "extensions",
+    "rule": {"throw":5},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision: a throw takes a text or an object."
+  },
+  {
+    "description": "throw refuses no value",
+    "engine": "extensions",
+    "rule": {"throw":null},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision: a throw takes a text or an object."
+  },
+  {
+    "description": "throw needs an argument",
+    "engine": "extensions",
+    "rule": {"throw":[]},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision"
+  },
+  {
+    "description": "throw takes one argument only",
+    "engine": "extensions",
+    "rule": {"throw":["a","b"]},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision"
+  },
+  {
+    "description": "try needs an arm",
+    "engine": "extensions",
+    "rule": {"try":[]},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision"
+  }
+]

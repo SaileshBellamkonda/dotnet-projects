@@ -1,0 +1,207 @@
+[
+	{
+		"description": "index_of(s, `\"b\"`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(s, `\"b\"`)",
+		"result": "1",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(s, `\"cab\"`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(s, `\"cab\"`)",
+		"result": "2",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(s, `\"abc\"`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(s, `\"abc\"`)",
+		"result": "0",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(s, `\"abcabcd\"`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(s, `\"abcabcd\"`)",
+		"result": "null",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(s, `\"B\"`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(s, `\"B\"`)",
+		"result": "null",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(s, `\"\"`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(s, `\"\"`)",
+		"result": "0",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of('', '')",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of('', '')",
+		"result": "0",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of('', 'a')",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of('', 'a')",
+		"result": "null",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(e, 'b')",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(e, 'b')",
+		"result": "2",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(e, '\ud83d\ude00')",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(e, '\ud83d\ude00')",
+		"result": "1",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(items, `\"a\"`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(items, `\"a\"`)",
+		"result": "0",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(items, `1.0`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(items, `1.0`)",
+		"result": "1",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(items, `[1,2.0]`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(items, `[1,2.0]`)",
+		"result": "2",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(items, `{\"k\":1}`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(items, `{\"k\":1}`)",
+		"result": "3",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(items, `null`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(items, `null`)",
+		"result": "4",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(items, `true`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(items, `true`)",
+		"result": "5",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(items, `\"1\"`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(items, `\"1\"`)",
+		"result": "null",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(items, `[2,1]`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(items, `[2,1]`)",
+		"result": "null",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(none, `1`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(none, `1`)",
+		"result": "null",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(`[12345678901234567891]`, `12345678901234567890`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(`[12345678901234567891]`, `12345678901234567890`)",
+		"result": "null",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(o, `\"a\"`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(o, `\"a\"`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(n, `1`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(n, `1`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(`null`, `1`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(`null`, `1`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(s, `1`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(s, `1`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(s, `null`)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(s, `null`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(s, &a)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(s, &a)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(items, &a)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(items, &a)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(s)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(s)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	},
+	{
+		"description": "index_of(s, s, s)",
+		"document": "{\"s\":\"abcabc\",\"e\":\"a\ud83d\ude00b\ud83d\ude00\",\"items\":[\"a\",1,[1,2],{\"k\":1},null,true,\"a\"],\"none\":[],\"o\":{\"a\":1},\"n\":1}",
+		"expression": "index_of(s, s, s)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	}
+]

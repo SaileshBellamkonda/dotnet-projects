@@ -109,6 +109,38 @@ public sealed class DependencyInjectionTests
 	}
 
 	[Fact]
+	public void AddJmesPath_WithACacheCapacity_ShouldApplyIt()
+	{
+		using ServiceProvider provider = new ServiceCollection().AddJmesPath(new() { MaxCachedExpressions = 1 }).BuildServiceProvider();
+		IJmesPathEngine engine = provider.GetRequiredService<IJmesPathEngine>();
+
+		JmesPathExpression first = engine.Parse("a");
+
+		Assert.Same(first, engine.Parse("a"));
+		engine.Parse("b");
+		Assert.NotSame(first, engine.Parse("a"));
+	}
+
+	[Fact]
+	public void AddJmesPath_WithACacheCapacityBelowOne_ShouldThrowWhenTheEngineIsBuilt()
+	{
+		using ServiceProvider provider = new ServiceCollection().AddJmesPath(new() { MaxCachedExpressions = 0 }).BuildServiceProvider();
+
+		Assert.Throws<ArgumentOutOfRangeException>(() => provider.GetRequiredService<IJmesPathEngine>());
+	}
+
+	// The cache of the default engine is shared with the tests that run at the same time, so only results are checked.
+	[Fact]
+	public void DefaultEngine_WithARepeatedExpression_ShouldGiveTheSameResult()
+	{
+		for (int round = 0; round < 2; round++)
+		{
+			Assert.Equal("1", JmesPathExpression.Parse("a").EvaluateJson("""{"a":1}"""));
+			Assert.Equal("2", JmesPathEngine.Default.Parse("a").EvaluateJson("""{"a":2}"""));
+		}
+	}
+
+	[Fact]
 	public void AddJmesPathFunction_ShouldRegisterTheEngineAndInjectTheFunctionsDependencies()
 	{
 		using ServiceProvider provider = new ServiceCollection()

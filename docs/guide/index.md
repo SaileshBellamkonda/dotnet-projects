@@ -22,7 +22,7 @@ namespaces are the same: `GoldBull.<Product>[.<Component>]`. This guide explains
 | Product | What it does |
 |---|---|
 | [TextExtract](textextract/index.md) | A declarative text-to-records engine with its own template language, and a command-line tool. |
-| [JSON](json/index.md) | The JMESPath query engine and the JSON Logic rule engine of `GoldBull.Json`, with custom functions and operators. |
+| [JSON](json/index.md) | The JMESPath query engine (with added functions, expression analysis and cache) and the JSON Logic rule engine (with opt-in extension operators) of `GoldBull.Json`, custom functions and operators, and JSON Pointer, JSON Patch and JSON Merge Patch. |
 | [Logging](logging.md) | A source generator for localized, redaction-aware log messages. |
 | [Compliance](compliance/index.md) | A data-classification taxonomy and masking redactors on `Microsoft.Extensions.Compliance`. |
 | [SAP RFC](sap/index.md) | A layer over the SAP .NET Connector for RFC function modules and BAPIs. Built from source only. |

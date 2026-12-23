@@ -6,6 +6,8 @@
 using System.Globalization;
 using System.Text.Json;
 
+using GoldBull.Json.Logic.Internal;
+
 namespace GoldBull.Json.Logic;
 
 /// <summary>
@@ -375,6 +377,87 @@ public sealed partial class EngineTests
 	public void ReadsDataDynamically_ShouldBeFalseForBuiltInOperators()
 	{
 		Assert.False(JsonLogic.Parse("""{ "map": [{ "var": "items" }, { "var": "x" }] }""").ReadsDataDynamically);
+	}
+
+	private static JsonLogicEngine Extended()
+		=> new(options: new() { EnableExtensions = true });
+
+	// val and exists take one segment for each argument, so their path is the segments joined with dots.
+	[Fact]
+	public void Variables_ShouldListTheConstantPathsOfValAndExists()
+	{
+		JsonLogicRule rule = Extended().Parse(
+			"""{ "and": [{ "val": ["a", "b", 0] }, { "exists": "c" }, { "val": [] }, { "missing": ["m"] }, { "missing_some": [1, ["n"]] }] }""");
+
+		Assert.Equal([new("a.b.0", false), new("c", false), new JsonLogicVariable(string.Empty, false)], rule.Variables);
+		Assert.Equal(["and", "exists", "missing", "missing_some", "val"], rule.Operators.Order(StringComparer.Ordinal));
+	}
+
+	// A joined path cannot say these: a segment that holds a dot or nothing, and one that is not a written text or number.
+	[Theory]
+	[InlineData("""{ "val": "a.b" }""")]
+	[InlineData("""{ "exists": ["a", "b.c"] }""")]
+	[InlineData("""{ "val": ["a", ""] }""")]
+	[InlineData("""{ "val": [null] }""")]
+	[InlineData("""{ "exists": [true] }""")]
+	[InlineData("""{ "val": ["a", { "cat": ["b"] }] }""")]
+	public void Variables_ShouldHaveNoPathWhenTheSegmentsDoNotJoin(string json)
+	{
+		JsonLogicRule rule = Extended().Parse(json);
+
+		Assert.Equal([new JsonLogicVariable(null, false)], rule.Variables);
+		Assert.False(rule.ReadsDataDynamically);
+	}
+
+	[Fact]
+	public void Variables_ShouldMarkTheValReadsInsideAnElementOperator()
+	{
+		JsonLogicRule rule = Extended().Parse("""{ "map": [{ "val": "items" }, { "val": "x" }] }""");
+
+		Assert.Equal([new("items", false), new JsonLogicVariable("x", true)], rule.Variables);
+	}
+
+	// The last of several arms reads the failure, not the data.
+	[Fact]
+	public void Variables_ShouldTreatOnlyTheLastArmOfTryAsAnElementContext()
+	{
+		JsonLogicRule rule = Extended().Parse("""{ "try": [{ "val": "a" }, { "var": "b" }, { "val": "type" }] }""");
+
+		Assert.Equal([new("a", false), new("b", false), new JsonLogicVariable("type", true)], rule.Variables);
+	}
+
+	[Fact]
+	public void Variables_ShouldTreatASingleArmOfTryAsTheRule()
+	{
+		JsonLogicRule rule = Extended().Parse("""{ "try": [{ "val": "a" }] }""");
+
+		Assert.Equal([new JsonLogicVariable("a", false)], rule.Variables);
+	}
+
+	// The engine has no sort operator yet, so the nodes are built by hand.
+	[Fact]
+	public void Variables_ShouldTreatTheKeyRuleOfSortAsAnElementContext()
+	{
+		LogicOperator sort = new("sort", 1, 3, (_, _) => default, IsExtension: true);
+		OperationNode Read(string name)
+			=> new(ExtensionOperators.Table["val"], "val", [new LiteralNode(LogicValue.From(name))], string.Empty);
+
+		OperationNode rule = new(sort, "sort", [Read("items"), Read("ascending"), Read("key")], string.Empty);
+
+		Assert.Equal([new("items", false), new("ascending", false), new JsonLogicVariable("key", true)], RuleAnalysis.Of(rule).Variables);
+	}
+
+	// Without the switch these names are free, and a custom operator that has one says nothing about the data.
+	[Fact]
+	public void Variables_ShouldNotTakeACustomOperatorForAnExtension()
+	{
+		TestOperator val = new("val", _ => null);
+		TestOperator attempt = new("try", _ => null);
+		JsonLogicEngine engine = new([val, attempt]);
+
+		JsonLogicRule rule = engine.Parse("""{ "try": [{ "val": "a" }, { "var": "b" }] }""");
+
+		Assert.Equal([new JsonLogicVariable("b", false)], rule.Variables);
 	}
 
 	#endregion

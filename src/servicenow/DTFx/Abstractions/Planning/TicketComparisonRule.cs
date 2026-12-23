@@ -34,6 +34,10 @@ internal sealed class TicketComparisonRule
 	// The first argument of each is read in the current context; the rest is read once for every element, with the element as the data.
 	private static readonly FrozenSet<string> _elementContextOperators = FrozenSet.Create(StringComparer.Ordinal, ["all", "some", "none", "map", "filter", "reduce"]);
 
+	// The extension operators whose arguments the walker reads differently. A custom operator may have one of these names on an
+	// engine without the extensions, and is then walked like any other.
+	private static readonly FrozenSet<string> _extensionOperators = FrozenSet.Create(StringComparer.Ordinal, ["val", "exists", "sort", "try"]);
+
 	private TicketComparisonRule(JsonNode node, JsonLogicRule parsed, TicketRuleAnalysis analysis)
 	{
 		Node = node;
@@ -129,7 +133,7 @@ internal sealed class TicketComparisonRule
 			return false;
 		}
 
-		Walker walker = new();
+		Walker walker = new(parsed.Operators.Any(_extensionOperators.Contains) && HasExtensions(engine));
 		walker.Walk(node, innerContext: false);
 		if (walker.Error is not null)
 		{
@@ -154,6 +158,10 @@ internal sealed class TicketComparisonRule
 		return Parsed.IsMatch(data);
 	}
 
+	// The engine does not say whether its extensions are on. Only the extension exists lists the path it reads.
+	private static bool HasExtensions(IJsonLogicEngine engine)
+		=> engine.TryParse(new JsonObject { ["exists"] = "a" }, out JsonLogicRule? probe, out _) && probe.Variables.Count == 1;
+
 	private static string Bound(string text, int limit)
 		=> text.Length > limit ? text[..limit] + "..." : text;
 
@@ -162,7 +170,7 @@ internal sealed class TicketComparisonRule
 	/// <summary>
 	/// Walks a rule tree and collects what it reads.
 	/// </summary>
-	private sealed class Walker
+	private sealed class Walker(bool extensions)
 	{
 		private readonly HashSet<string> _fieldSet = new(StringComparer.Ordinal);
 
@@ -215,6 +223,25 @@ internal sealed class TicketComparisonRule
 			if (op == "var")
 			{
 				WalkVariable(arguments, innerContext);
+			}
+			else if (extensions && op is "val" or "exists")
+			{
+				WalkSegments(arguments, innerContext);
+			}
+			else if (extensions && op == "sort" && arguments is JsonArray { Count: 3 } sorting)
+			{
+				// The third argument is the key, which is read with an item as the data.
+				Walk(sorting[0], innerContext);
+				Walk(sorting[1], innerContext);
+				Walk(sorting[2], innerContext: true);
+			}
+			else if (extensions && op == "try" && arguments is JsonArray { Count: >= 2 } arms)
+			{
+				// The last arm is read with the failure as the data.
+				for (int index = 0; index < arms.Count; index++)
+				{
+					Walk(arms[index], innerContext || index == arms.Count - 1);
+				}
 			}
 			else if (op is "missing" or "missing_some")
 			{
@@ -282,6 +309,49 @@ internal sealed class TicketComparisonRule
 			{
 				Walk(child, innerContext);
 			}
+		}
+
+		// val and exists take one segment for each argument. They name a field only when every segment is a written text or number
+		// that a dotted path can hold; otherwise the caller has to name the fields, and the rules among the segments are walked.
+		private void WalkSegments(JsonNode? arguments, bool innerContext)
+		{
+			List<JsonNode?> segments = arguments is JsonArray list ? [.. list] : [arguments];
+			string?[] texts = [.. segments.Select(Segment)];
+			if (innerContext || texts.Any(static text => text is null))
+			{
+				RequiresComparisonFields = true;
+			}
+			else
+			{
+				// No segment is the whole data, which the empty path stands for.
+				Attribute(string.Join('.', texts));
+			}
+
+			foreach (JsonNode? segment in segments)
+			{
+				Walk(segment, innerContext);
+			}
+		}
+
+		private static string? Segment(JsonNode? node)
+		{
+			string? text = node switch
+			{
+				JsonValue value when value.TryGetValue(out string? written) => written,
+				JsonValue value when value.GetValueKind() == JsonValueKind.Number => Integer(value.ToJsonString()),
+				_ => null,
+			};
+
+			return string.IsNullOrEmpty(text) || text.Contains('.', StringComparison.Ordinal) ? null : text;
+		}
+
+		// The engine reads a number segment as JavaScript writes the number, so 1e3 is the segment 1000. Only a text that is already
+		// written that way names a field: a whole number below 1e21 without a leading zero, an exponent, a fraction or a negative zero.
+		private static string? Integer(string text)
+		{
+			ReadOnlySpan<char> digits = text.AsSpan(text.StartsWith('-') ? 1 : 0);
+			bool plain = text == "0" || (digits.Length is >= 1 and <= 21 && digits[0] != '0' && !digits.ContainsAnyExceptInRange('0', '9'));
+			return plain ? text : null;
 		}
 
 		private void Attribute(string path)

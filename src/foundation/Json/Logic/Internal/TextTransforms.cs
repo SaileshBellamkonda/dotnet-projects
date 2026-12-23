@@ -253,6 +253,6 @@ internal static class TextTransforms
 
 	internal static string EnsureLength(string text)
 		=> text.Length > JsonLogicTextTransforms.MAX_TEXT_LENGTH
-			? throw new JsonLogicException($"The text is {text.Length} characters long; the limit is {JsonLogicTextTransforms.MAX_TEXT_LENGTH}.")
+			? throw LogicErrors.Limit($"The text is {text.Length} characters long; the limit is {JsonLogicTextTransforms.MAX_TEXT_LENGTH}.")
 			: text;
 }

@@ -72,4 +72,53 @@ public sealed class FunctionTests
 	{
 		Assert.Equal(expected, Run(expression));
 	}
+
+	[Theory]
+	[InlineData("round(s)")]
+	[InlineData("round(`1`, z)")]
+	[InlineData("pow(o, `1`)")]
+	[InlineData("pow(`1`, z)")]
+	[InlineData("sqrt(s)")]
+	[InlineData("index_of(o, 'a')")]
+	[InlineData("index_of(s, z)")]
+	[InlineData("index_of(s, &s)")]
+	[InlineData("unique(o)")]
+	[InlineData("chunk(s, `1`)")]
+	[InlineData("chunk(`[]`, s)")]
+	[InlineData("range(`0`, z)")]
+	[InlineData("pick(s, `[]`)")]
+	[InlineData("pick(o, s)")]
+	[InlineData("omit(o, `[1]`)")]
+	[InlineData("flatten_deep(o)")]
+	public void ExtensionFunctions_WithAWrongType_ShouldBeRefused(string expression)
+	{
+		Assert.Equal(JmesPathErrorType.InvalidType, Refused(expression));
+	}
+
+	[Theory]
+	[InlineData("round()")]
+	[InlineData("round(`1`, `1`, `1`)")]
+	[InlineData("pow(`1`)")]
+	[InlineData("sqrt()")]
+	[InlineData("index_of(s)")]
+	[InlineData("unique()")]
+	[InlineData("chunk(`[]`)")]
+	[InlineData("range(`1`)")]
+	[InlineData("pick(o)")]
+	[InlineData("omit(o)")]
+	[InlineData("flatten_deep(`[]`, `[]`)")]
+	public void ExtensionFunctions_WithAWrongNumberOfArguments_ShouldBeRefused(string expression)
+	{
+		Assert.Equal(JmesPathErrorType.InvalidArity, Refused(expression));
+	}
+
+	// Millions of digits, or an exponent far beyond them, are answered from the digit text.
+	[Theory]
+	[InlineData("round(`1e-999999999999999`, `28`)", "0")]
+	[InlineData("round(`1000000000000000000000000000000e-30`)", "1")]
+	[InlineData("round(`0e999999999999`)", "0")]
+	public void Round_OfAnExtremeNumber_ShouldNotWriteItOut(string expression, string expected)
+	{
+		Assert.Equal(expected, Run(expression));
+	}
 }

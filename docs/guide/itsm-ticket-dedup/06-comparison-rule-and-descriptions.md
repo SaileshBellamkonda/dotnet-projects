@@ -39,6 +39,19 @@ list every field the rule reads, when the rule uses:
   the initial value of `reduce`, are still read in the outer context);
 - a custom operator that reads the current data ([6.2](#62-custom-operators)).
 
+The ticket dedup registrations do not enable the
+[JSON Logic extension operators](../json/index.md#26-extension-operators). When a host registers an engine that does, the
+analysis reads `val` and `exists` like `var`: `{"val":["primary","short_description"]}` names the field
+`short_description`. `ComparisonFields` must then also list the fields when:
+
+- a segment of `val` or `exists` is computed, `null`, a boolean or empty, or holds a dot, or is a number that is not
+  written as a plain whole number (`1e3`, `1.0` or `-0`), or there is no segment;
+- a `var`, `val` or `exists` is in the key rule of `sort`, or in the last of two or more rules of `try`, which read other
+  data than the ticket pair.
+
+A rule that uses an extension operator has the lower comparison ceiling of the text rules
+([5.4](index.md#54-the-comparison-budget)).
+
 An unknown operator, a malformed rule, an undefined `derived.<name>` and invalid JsonLogic are all rejected at validation.
 
 **Empty values match each other.** In JsonLogic `"" == ""` and `null == null` are both true, so a rule on a field that

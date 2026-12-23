@@ -37,7 +37,7 @@ internal sealed class LogicEvaluation(JsonLogicEngineOptions options, LogicValue
 		_remaining -= units;
 		if (_remaining < 0)
 		{
-			throw new JsonLogicException("The evaluation needs more work than the limit of the engine allows.");
+			throw LogicErrors.Limit("The evaluation needs more work than the limit of the engine allows.");
 		}
 	}
 }

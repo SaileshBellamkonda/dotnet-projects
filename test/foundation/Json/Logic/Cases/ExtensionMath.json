@@ -1,0 +1,386 @@
+[
+  {
+    "description": "abs of a negative number",
+    "engine": "extensions",
+    "rule": {"abs":-5},
+    "data": null,
+    "result": 5,
+    "source": "datalogic-rs operator documentation: abs, ceil and floor of a number."
+  },
+  {
+    "description": "abs of zero",
+    "engine": "extensions",
+    "rule": {"abs":0},
+    "data": null,
+    "result": 0,
+    "source": "datalogic-rs operator documentation: abs, ceil and floor of a number."
+  },
+  {
+    "description": "abs of a decimal",
+    "engine": "extensions",
+    "rule": {"abs":{"var":"n"}},
+    "data": {"n":-1.25},
+    "result": 1.25,
+    "source": "datalogic-rs operator documentation: abs, ceil and floor of a number."
+  },
+  {
+    "description": "abs reads a number text",
+    "engine": "extensions",
+    "rule": {"abs":"-3.5"},
+    "data": null,
+    "result": 3.5,
+    "source": "repository decision: values convert as for the other numeric operators, and NaN or infinity ends as null."
+  },
+  {
+    "description": "abs of null is zero",
+    "engine": "extensions",
+    "rule": {"abs":null},
+    "data": null,
+    "result": 0,
+    "source": "repository decision: values convert as for the other numeric operators, and NaN or infinity ends as null."
+  },
+  {
+    "description": "abs of a text that is no number is null",
+    "engine": "extensions",
+    "rule": {"abs":"x"},
+    "data": null,
+    "result": null,
+    "source": "repository decision: values convert as for the other numeric operators, and NaN or infinity ends as null."
+  },
+  {
+    "description": "abs of a negative infinity is above any number",
+    "engine": "extensions",
+    "rule": {">":[{"abs":"-Infinity"},1]},
+    "data": null,
+    "result": true,
+    "source": "repository decision: values convert as for the other numeric operators, and NaN or infinity ends as null."
+  },
+  {
+    "description": "abs of infinity ends as null",
+    "engine": "extensions",
+    "rule": {"abs":"-Infinity"},
+    "data": null,
+    "result": null,
+    "source": "repository decision: values convert as for the other numeric operators, and NaN or infinity ends as null."
+  },
+  {
+    "description": "ceil of a positive half",
+    "engine": "extensions",
+    "rule": {"ceil":4.5},
+    "data": null,
+    "result": 5,
+    "source": "datalogic-rs operator documentation: abs, ceil and floor of a number."
+  },
+  {
+    "description": "ceil of a negative half",
+    "engine": "extensions",
+    "rule": {"ceil":-4.5},
+    "data": null,
+    "result": -4,
+    "source": "datalogic-rs operator documentation: abs, ceil and floor of a number."
+  },
+  {
+    "description": "ceil of a whole number",
+    "engine": "extensions",
+    "rule": {"ceil":4},
+    "data": null,
+    "result": 4,
+    "source": "datalogic-rs operator documentation: abs, ceil and floor of a number."
+  },
+  {
+    "description": "ceil of infinity ends as null",
+    "engine": "extensions",
+    "rule": {"ceil":"Infinity"},
+    "data": null,
+    "result": null,
+    "source": "repository decision: values convert as for the other numeric operators, and NaN or infinity ends as null."
+  },
+  {
+    "description": "floor of a positive half",
+    "engine": "extensions",
+    "rule": {"floor":4.5},
+    "data": null,
+    "result": 4,
+    "source": "datalogic-rs operator documentation: abs, ceil and floor of a number."
+  },
+  {
+    "description": "floor of a negative half",
+    "engine": "extensions",
+    "rule": {"floor":-4.5},
+    "data": null,
+    "result": -5,
+    "source": "datalogic-rs operator documentation: abs, ceil and floor of a number."
+  },
+  {
+    "description": "floor of a text that is no number is null",
+    "engine": "extensions",
+    "rule": {"floor":"x"},
+    "data": null,
+    "result": null,
+    "source": "repository decision: values convert as for the other numeric operators, and NaN or infinity ends as null."
+  },
+  {
+    "description": "round takes a half away from zero",
+    "engine": "extensions",
+    "rule": {"round":2.5},
+    "data": null,
+    "result": 3,
+    "source": "repository decision: round takes ties away from zero and up to 28 digits."
+  },
+  {
+    "description": "round takes a negative half away from zero",
+    "engine": "extensions",
+    "rule": {"round":-2.5},
+    "data": null,
+    "result": -3,
+    "source": "repository decision: round takes ties away from zero and up to 28 digits."
+  },
+  {
+    "description": "round goes down below a half",
+    "engine": "extensions",
+    "rule": {"round":2.4},
+    "data": null,
+    "result": 2,
+    "source": "repository decision: round takes ties away from zero and up to 28 digits."
+  },
+  {
+    "description": "round keeps the digits asked for",
+    "engine": "extensions",
+    "rule": {"round":[1.005,2]},
+    "data": null,
+    "result": 1.01,
+    "source": "repository decision: round takes ties away from zero and up to 28 digits."
+  },
+  {
+    "description": "round to no digits",
+    "engine": "extensions",
+    "rule": {"round":[7.5,0]},
+    "data": null,
+    "result": 8,
+    "source": "repository decision: round takes ties away from zero and up to 28 digits."
+  },
+  {
+    "description": "round to 28 digits",
+    "engine": "extensions",
+    "rule": {"round":[0.1234567890123456789012345678,28]},
+    "data": null,
+    "result": 0.1234567890123456789012345678,
+    "source": "repository decision: round takes ties away from zero and up to 28 digits."
+  },
+  {
+    "description": "round takes digits from a text",
+    "engine": "extensions",
+    "rule": {"round":[1.25,"1"]},
+    "data": null,
+    "result": 1.3,
+    "source": "repository decision: round takes ties away from zero and up to 28 digits."
+  },
+  {
+    "description": "round truncates a fraction of digits",
+    "engine": "extensions",
+    "rule": {"round":[1.25,1.9]},
+    "data": null,
+    "result": 1.3,
+    "source": "repository decision: round takes ties away from zero and up to 28 digits."
+  },
+  {
+    "description": "round of a text that is no number is null",
+    "engine": "extensions",
+    "rule": {"round":"x"},
+    "data": null,
+    "result": null,
+    "source": "repository decision: values convert as for the other numeric operators, and NaN or infinity ends as null."
+  },
+  {
+    "description": "round of infinity ends as null",
+    "engine": "extensions",
+    "rule": {"round":["Infinity",2]},
+    "data": null,
+    "result": null,
+    "source": "repository decision: values convert as for the other numeric operators, and NaN or infinity ends as null."
+  },
+  {
+    "description": "round refuses 29 digits",
+    "engine": "extensions",
+    "rule": {"round":[1,29]},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision: round takes ties away from zero and up to 28 digits."
+  },
+  {
+    "description": "round refuses a negative number of digits",
+    "engine": "extensions",
+    "rule": {"round":[1,-1]},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision: round takes ties away from zero and up to 28 digits."
+  },
+  {
+    "description": "round refuses digits that are no number",
+    "engine": "extensions",
+    "rule": {"round":[1,"x"]},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision: round takes ties away from zero and up to 28 digits."
+  },
+  {
+    "description": "round refuses endless digits",
+    "engine": "extensions",
+    "rule": {"round":[1,"Infinity"]},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision: round takes ties away from zero and up to 28 digits."
+  },
+  {
+    "description": "abs refuses a number outside the range",
+    "engine": "extensions",
+    "rule": {"abs":{"var":"n"}},
+    "data": {"n":1e300},
+    "error": "evaluate",
+    "source": "repository decision: values convert as for the other numeric operators, and NaN or infinity ends as null."
+  },
+  {
+    "description": "abs takes one argument only",
+    "engine": "extensions",
+    "rule": {"abs":[1,2]},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision"
+  },
+  {
+    "description": "ceil needs an argument",
+    "engine": "extensions",
+    "rule": {"ceil":[]},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision"
+  },
+  {
+    "description": "floor takes one argument only",
+    "engine": "extensions",
+    "rule": {"floor":[1,2]},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision"
+  },
+  {
+    "description": "round takes at most two arguments",
+    "engine": "extensions",
+    "rule": {"round":[1,2,3]},
+    "data": null,
+    "error": "parse",
+    "source": "repository decision"
+  },
+  {
+    "description": "abs refuses a written array",
+    "engine": "extensions",
+    "rule": {"abs":[[5]]},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "abs refuses an array from the data",
+    "engine": "extensions",
+    "rule": {"abs":{"var":"a"}},
+    "data": {"a":[5]},
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "abs refuses an object",
+    "engine": "extensions",
+    "rule": {"abs":{"var":"o"}},
+    "data": {"o":{"x":5}},
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "round refuses a written array",
+    "engine": "extensions",
+    "rule": {"round":[[5]]},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "round refuses an array from the data",
+    "engine": "extensions",
+    "rule": {"round":{"var":"a"}},
+    "data": {"a":[5]},
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "round refuses an object",
+    "engine": "extensions",
+    "rule": {"round":{"var":"o"}},
+    "data": {"o":{"x":5}},
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "ceil refuses a written array",
+    "engine": "extensions",
+    "rule": {"ceil":[[5]]},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "ceil refuses an array from the data",
+    "engine": "extensions",
+    "rule": {"ceil":{"var":"a"}},
+    "data": {"a":[5]},
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "ceil refuses an object",
+    "engine": "extensions",
+    "rule": {"ceil":{"var":"o"}},
+    "data": {"o":{"x":5}},
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "floor refuses a written array",
+    "engine": "extensions",
+    "rule": {"floor":[[5]]},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "floor refuses an array from the data",
+    "engine": "extensions",
+    "rule": {"floor":{"var":"a"}},
+    "data": {"a":[5]},
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "floor refuses an object",
+    "engine": "extensions",
+    "rule": {"floor":{"var":"o"}},
+    "data": {"o":{"x":5}},
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "round refuses digits in an array",
+    "engine": "extensions",
+    "rule": {"round":[1.25,[1]]},
+    "data": null,
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  },
+  {
+    "description": "round refuses digits in an object",
+    "engine": "extensions",
+    "rule": {"round":[1.25,{"var":"o"}]},
+    "data": {"o":{"x":1}},
+    "error": "evaluate",
+    "source": "repository decision: abs, round, ceil and floor take a single value, not an array or an object."
+  }
+]

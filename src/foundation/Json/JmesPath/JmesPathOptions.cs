@@ -39,4 +39,13 @@ public sealed record JmesPathOptions
 	/// </summary>
 	/// <value>The number of work units; the default is 1,000,000.</value>
 	public int MaxWork { get; init; } = 1_000_000;
+
+	/// <summary>
+	/// Gets the most parsed expressions an engine keeps for reuse.
+	/// </summary>
+	/// <value>The number of expressions; the default is 256.</value>
+	/// <remarks>
+	/// <para>The least recently used expression is evicted when there is no room for another one.</para>
+	/// </remarks>
+	public int MaxCachedExpressions { get; init; } = 256;
 }

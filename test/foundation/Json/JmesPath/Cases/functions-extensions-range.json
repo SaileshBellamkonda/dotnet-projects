@@ -1,0 +1,235 @@
+[
+	{
+		"description": "range(`0`, `3`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `3`)",
+		"result": "[0,1,2]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`3`, `0`, `-1`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`3`, `0`, `-1`)",
+		"result": "[3,2,1]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, n)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, n)",
+		"result": "[0,1,2]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`-2`, `3`, `2`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`-2`, `3`, `2`)",
+		"result": "[-2,0,2]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `10`, `3`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `10`, `3`)",
+		"result": "[0,3,6,9]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `9`, `3`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `9`, `3`)",
+		"result": "[0,3,6]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`10`, `0`, `-4`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`10`, `0`, `-4`)",
+		"result": "[10,6,2]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`3`, `3`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`3`, `3`)",
+		"result": "[]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`3`, `0`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`3`, `0`)",
+		"result": "[]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `3`, `-1`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `3`, `-1`)",
+		"result": "[]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`1.0`, `0.3e1`, `1e0`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`1.0`, `0.3e1`, `1e0`)",
+		"result": "[1,2]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`-0`, `1`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`-0`, `1`)",
+		"result": "[0]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`9223372036854775805`, `9223372036854775807`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`9223372036854775805`, `9223372036854775807`)",
+		"result": "[9223372036854775805,9223372036854775806]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`-9223372036854775808`, `-9223372036854775806`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`-9223372036854775808`, `-9223372036854775806`)",
+		"result": "[-9223372036854775808,-9223372036854775807]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `9223372036854775807`, `9223372036854775807`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `9223372036854775807`, `9223372036854775807`)",
+		"result": "[0]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`9223372036854775807`, `-9223372036854775808`, `-9223372036854775808`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`9223372036854775807`, `-9223372036854775808`, `-9223372036854775808`)",
+		"result": "[9223372036854775807,-1]",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `3`, `0`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `3`, `0`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`3`, `3`, `0`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`3`, `3`, `0`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `1.5`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `1.5`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0.5`, `3`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0.5`, `3`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `3`, `0.5`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `3`, `0.5`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `1e300`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `1e300`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `9223372036854775808`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `9223372036854775808`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`-9223372036854775809`, `0`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`-9223372036854775809`, `0`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `1e999999999999`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `1e999999999999`)",
+		"error": "InvalidValue",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `1000000000000`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `1000000000000`)",
+		"error": "LimitExceeded",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`-9223372036854775808`, `9223372036854775807`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`-9223372036854775808`, `9223372036854775807`)",
+		"error": "LimitExceeded",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`9223372036854775807`, `-9223372036854775808`, `-1`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`9223372036854775807`, `-9223372036854775808`, `-1`)",
+		"error": "LimitExceeded",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(s, `3`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(s, `3`)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, s)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, s)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `3`, s)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `3`, s)",
+		"error": "InvalidType",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	},
+	{
+		"description": "range(`0`, `1`, `1`, `1`)",
+		"document": "{\"n\":3,\"s\":\"1\"}",
+		"expression": "range(`0`, `1`, `1`, `1`)",
+		"error": "InvalidArity",
+		"phase": "parse",
+		"source": "repository decision"
+	}
+]

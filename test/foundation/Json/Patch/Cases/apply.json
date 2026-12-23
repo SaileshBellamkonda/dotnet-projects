@@ -1,0 +1,282 @@
+[
+	{
+		"description": "add replaces the document",
+		"source": "RFC 6902 section 4.1",
+		"document": {"a":1},
+		"patch": [{"op":"add","path":"","value":[1]}],
+		"result": [1]
+	},
+	{
+		"description": "replace replaces the document",
+		"source": "RFC 6902 section 4.3",
+		"document": [1],
+		"patch": [{"op":"replace","path":"","value":{"a":null}}],
+		"result": {"a":null}
+	},
+	{
+		"description": "add at the root of a null document",
+		"source": "RFC 6902 section 4.1",
+		"document": null,
+		"patch": [{"op":"add","path":"","value":1}],
+		"result": 1
+	},
+	{
+		"description": "the document can become null",
+		"source": "RFC 6902 section 4.3",
+		"document": {},
+		"patch": [{"op":"replace","path":"","value":null}],
+		"result": null
+	},
+	{
+		"description": "remove of the whole document is an error",
+		"source": "repository decision",
+		"document": {"a":1},
+		"patch": [{"op":"remove","path":""}],
+		"error": 0
+	},
+	{
+		"description": "add at the index equal to the length",
+		"source": "RFC 6902 section 4.1",
+		"document": [1,2],
+		"patch": [{"op":"add","path":"/2","value":3}],
+		"result": [1,2,3]
+	},
+	{
+		"description": "add with - appends",
+		"source": "RFC 6902 section 4.1",
+		"document": [],
+		"patch": [{"op":"add","path":"/-","value":1}],
+		"result": [1]
+	},
+	{
+		"description": "add past the length is an error",
+		"source": "RFC 6902 section 4.1",
+		"document": [1],
+		"patch": [{"op":"add","path":"/2","value":3}],
+		"error": 0
+	},
+	{
+		"description": "add into a scalar is an error",
+		"source": "RFC 6902 section 4.1",
+		"document": {"a":1},
+		"patch": [{"op":"add","path":"/a/b","value":3}],
+		"error": 0
+	},
+	{
+		"description": "add below a null document is an error",
+		"source": "RFC 6902 section 4.1",
+		"document": null,
+		"patch": [{"op":"add","path":"/a","value":3}],
+		"error": 0
+	},
+	{
+		"description": "add replaces an existing member",
+		"source": "RFC 6902 section 4.1",
+		"document": {"a":1},
+		"patch": [{"op":"add","path":"/a","value":2}],
+		"result": {"a":2}
+	},
+	{
+		"description": "remove of a missing member is an error",
+		"source": "RFC 6902 section 4.2",
+		"document": {},
+		"patch": [{"op":"remove","path":"/a"}],
+		"error": 0
+	},
+	{
+		"description": "remove with - is an error",
+		"source": "RFC 6902 section 4.2",
+		"document": [1],
+		"patch": [{"op":"remove","path":"/-"}],
+		"error": 0
+	},
+	{
+		"description": "replace of a missing member is an error",
+		"source": "RFC 6902 section 4.3",
+		"document": {},
+		"patch": [{"op":"replace","path":"/a","value":1}],
+		"error": 0
+	},
+	{
+		"description": "replace with - is an error",
+		"source": "RFC 6902 section 4.3",
+		"document": [1],
+		"patch": [{"op":"replace","path":"/-","value":1}],
+		"error": 0
+	},
+	{
+		"description": "replace past the end is an error",
+		"source": "RFC 6902 section 4.3",
+		"document": [1],
+		"patch": [{"op":"replace","path":"/1","value":1}],
+		"error": 0
+	},
+	{
+		"description": "move to a later index",
+		"source": "RFC 6902 section 4.4",
+		"document": [1,2,3],
+		"patch": [{"op":"move","from":"/0","path":"/2"}],
+		"result": [2,3,1]
+	},
+	{
+		"description": "move to an earlier index",
+		"source": "RFC 6902 section 4.4",
+		"document": [1,2,3],
+		"patch": [{"op":"move","from":"/2","path":"/0"}],
+		"result": [3,1,2]
+	},
+	{
+		"description": "move to the same place",
+		"source": "RFC 6902 section 4.4",
+		"document": {"a":1},
+		"patch": [{"op":"move","from":"/a","path":"/a"}],
+		"result": {"a":1}
+	},
+	{
+		"description": "move of a missing value is an error",
+		"source": "RFC 6902 section 4.4",
+		"document": {},
+		"patch": [{"op":"move","from":"/a","path":"/a"}],
+		"error": 0
+	},
+	{
+		"description": "move of a value into its child is an error",
+		"source": "RFC 6902 section 4.4",
+		"document": {"a":{"b":1}},
+		"patch": [{"op":"move","from":"/a","path":"/a/c"}],
+		"error": 0
+	},
+	{
+		"description": "move of the document into itself is an error",
+		"source": "RFC 6902 section 4.4",
+		"document": {"a":1},
+		"patch": [{"op":"move","from":"","path":"/b"}],
+		"error": 0
+	},
+	{
+		"description": "move of a member over the document",
+		"source": "RFC 6902 section 4.4",
+		"document": {"a":{"b":1}},
+		"patch": [{"op":"move","from":"/a","path":""}],
+		"result": {"b":1}
+	},
+	{
+		"description": "move of a null",
+		"source": "RFC 6902 section 4.4",
+		"document": {"a":null},
+		"patch": [{"op":"move","from":"/a","path":"/b"}],
+		"result": {"b":null}
+	},
+	{
+		"description": "copy then change leaves the original",
+		"source": "RFC 6902 section 4.5",
+		"document": {"a":{"n":1}},
+		"patch": [{"op":"copy","from":"/a","path":"/b"},{"op":"replace","path":"/b/n","value":2}],
+		"result": {"a":{"n":1},"b":{"n":2}}
+	},
+	{
+		"description": "a moved value can be changed",
+		"source": "repository decision",
+		"document": {"a":{"n":1}},
+		"patch": [{"op":"move","from":"/a","path":"/b"},{"op":"add","path":"/b/m","value":2},{"op":"copy","from":"/b","path":"/c"}],
+		"result": {"b":{"n":1,"m":2},"c":{"n":1,"m":2}}
+	},
+	{
+		"description": "copy of a value into its own child",
+		"source": "RFC 6902 section 4.5",
+		"document": {"a":{"b":1}},
+		"patch": [{"op":"copy","from":"/a","path":"/a/c"}],
+		"result": {"a":{"b":1,"c":{"b":1}}}
+	},
+	{
+		"description": "copy of a missing value is an error",
+		"source": "RFC 6902 section 4.5",
+		"document": {},
+		"patch": [{"op":"copy","from":"/a","path":"/b"}],
+		"error": 0
+	},
+	{
+		"description": "test with another member order",
+		"source": "RFC 6902 section 4.6",
+		"document": {"a":{"x":1,"y":[2]}},
+		"patch": [{"op":"test","path":"/a","value":{"y":[2],"x":1}}],
+		"result": {"a":{"x":1,"y":[2]}}
+	},
+	{
+		"description": "test of 1 against 1.0",
+		"source": "RFC 6902 section 4.6",
+		"document": {"a":1},
+		"patch": [{"op":"test","path":"/a","value":1.0}],
+		"result": {"a":1}
+	},
+	{
+		"description": "test of 100 against 1e2",
+		"source": "RFC 6902 section 4.6",
+		"document": [100],
+		"patch": [{"op":"test","path":"/0","value":1e2}],
+		"result": [100]
+	},
+	{
+		"description": "test of a number beyond double precision",
+		"source": "RFC 6902 section 4.6",
+		"document": [9007199254740993],
+		"patch": [{"op":"test","path":"/0","value":9007199254740992}],
+		"error": 0
+	},
+	{
+		"description": "test with a huge exponent",
+		"source": "repository decision",
+		"document": [1e99999999999999999],
+		"patch": [{"op":"test","path":"/0","value":1}],
+		"error": 0
+	},
+	{
+		"description": "test of a string against a number",
+		"source": "RFC 6902 section 4.6",
+		"document": {"a":1},
+		"patch": [{"op":"test","path":"/a","value":"1"}],
+		"error": 0
+	},
+	{
+		"description": "test of null",
+		"source": "RFC 6902 section 4.6",
+		"document": {"a":null},
+		"patch": [{"op":"test","path":"/a","value":null}],
+		"result": {"a":null}
+	},
+	{
+		"description": "test of null against a missing member is an error",
+		"source": "RFC 6902 section 4.6",
+		"document": {},
+		"patch": [{"op":"test","path":"/a","value":null}],
+		"error": 0
+	},
+	{
+		"description": "test of arrays in another order",
+		"source": "RFC 6902 section 4.6",
+		"document": [[1,2]],
+		"patch": [{"op":"test","path":"/0","value":[2,1]}],
+		"error": 0
+	},
+	{
+		"description": "test of an object with one member more",
+		"source": "RFC 6902 section 4.6",
+		"document": {"a":{"x":1}},
+		"patch": [{"op":"test","path":"/a","value":{"x":1,"y":2}}],
+		"error": 0
+	},
+	{
+		"description": "a later operation fails",
+		"source": "repository decision",
+		"document": {"a":1},
+		"patch": [{"op":"remove","path":"/a"},{"op":"test","path":"/a","value":1}],
+		"error": 1
+	},
+	{
+		"description": "a repeated member name in the document is an error",
+		"source": "repository decision",
+		"document": {"o":{"a":1,"a":2}},
+		"patch": [{"op":"add","path":"/b","value":1}],
+		"error": -1
+	}
+]

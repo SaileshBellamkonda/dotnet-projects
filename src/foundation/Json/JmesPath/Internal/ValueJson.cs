@@ -14,6 +14,9 @@ namespace GoldBull.Json.JmesPath.Internal;
 /// </summary>
 internal static class ValueJson
 {
+	// The depth a writer accepts by default, to which a node may be left to write itself: it recurses once for each level.
+	private const int MAX_RECURSIVE_DEPTH = 1000;
+
 	/// <summary>
 	/// Writes a value as JSON text.
 	/// </summary>
@@ -51,8 +54,17 @@ internal static class ValueJson
 		using Utf8JsonWriter writer = new(buffer, new JsonWriterOptions { MaxDepth = maxDepth });
 		try
 		{
-			// The writer refuses to go deeper than its limit, which also ends the recursion of the node.
-			node.WriteTo(writer);
+			// The writer refuses to go deeper than its limit, which ends the recursion of a node only while the limit is small.
+			// A caller deep in its own stack has no room for that either.
+			if (maxDepth <= MAX_RECURSIVE_DEPTH && RuntimeHelpers.TryEnsureSufficientExecutionStack())
+			{
+				node.WriteTo(writer);
+			}
+			else
+			{
+				WriteWithoutRecursion(writer, node);
+			}
+
 			writer.Flush();
 			return JsonElement.Parse(buffer.WrittenSpan, new JsonDocumentOptions { MaxDepth = maxDepth });
 		}
@@ -64,6 +76,64 @@ internal static class ValueJson
 		{
 			// For example a number that is not finite, or a value the serializer of the node cannot write.
 			throw JmesPathErrors.InvalidValue("The node holds a value that is no JSON value.", exception);
+		}
+	}
+
+	// Writes what JsonNode.WriteTo writes, keeping the open arrays and objects on a stack of its own.
+	private static void WriteWithoutRecursion(Utf8JsonWriter writer, JsonNode root)
+	{
+		Stack<(IEnumerator<KeyValuePair<string?, JsonNode?>> Children, bool IsObject)> open = new();
+		JsonNode? node = root;
+		while (true)
+		{
+			switch (node)
+			{
+				case null:
+					writer.WriteNullValue();
+					break;
+				case JsonObject members:
+					writer.WriteStartObject();
+					open.Push((members.Select(member => KeyValuePair.Create((string?)member.Key, member.Value)).GetEnumerator(), true));
+					break;
+				case JsonArray items:
+					writer.WriteStartArray();
+					open.Push((items.Select(item => KeyValuePair.Create((string?)null, item)).GetEnumerator(), false));
+					break;
+				default:
+					node.WriteTo(writer);
+					break;
+			}
+
+			// Every array and object without a further child is closed, up to the one that has the next node.
+			while (true)
+			{
+				if (!open.TryPeek(out (IEnumerator<KeyValuePair<string?, JsonNode?>> Children, bool IsObject) parent))
+				{
+					return;
+				}
+
+				if (parent.Children.MoveNext())
+				{
+					(string? name, node) = parent.Children.Current;
+					if (name is not null)
+					{
+						writer.WritePropertyName(name);
+					}
+
+					break;
+				}
+
+				if (parent.IsObject)
+				{
+					writer.WriteEndObject();
+				}
+				else
+				{
+					writer.WriteEndArray();
+				}
+
+				_ = open.Pop();
+			}
 		}
 	}
 
