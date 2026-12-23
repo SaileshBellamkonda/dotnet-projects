@@ -12,7 +12,7 @@ namespace GoldBull.Ssh.Server.Doubles;
 /// <summary>A listener that hands out the in-memory carriers a test connects, in the order they were made.</summary>
 internal sealed class QueueListener : ISshServerListenerFactory, ISshServerListener
 {
-	private readonly Channel<(InMemoryCarrier? Carrier, Exception? Error)> _queue = Channel.CreateUnbounded<(InMemoryCarrier?, Exception?)>();
+	private readonly Channel<(ISshCarrier? Carrier, Exception? Error)> _queue = Channel.CreateUnbounded<(ISshCarrier?, Exception?)>();
 	private readonly TaskCompletionSource _disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 	public EndPoint? LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 22);
@@ -31,6 +31,9 @@ internal sealed class QueueListener : ISshServerListenerFactory, ISshServerListe
 		return client;
 	}
 
+	/// <summary>Gives <paramref name="server"/> to the next accept.</summary>
+	public void Hand(ISshCarrier server) => _queue.Writer.TryWrite((server, null));
+
 	/// <summary>Makes the next accept fail with <paramref name="error"/>.</summary>
 	public void Fail(Exception error) => _queue.Writer.TryWrite((null, error));
 
@@ -42,7 +45,7 @@ internal sealed class QueueListener : ISshServerListenerFactory, ISshServerListe
 
 		try
 		{
-			(InMemoryCarrier? carrier, Exception? error) = await _queue.Reader.ReadAsync(cancellationToken);
+			(ISshCarrier? carrier, Exception? error) = await _queue.Reader.ReadAsync(cancellationToken);
 
 			return carrier ?? throw error!;
 		}

@@ -78,6 +78,27 @@ public sealed class ListenerTests : IDisposable
 		Assert.DoesNotContain(log.Entries, entry => entry.Everything.Contains("accept-fault-marker", StringComparison.Ordinal));
 	}
 
+	// The address is asked for after the stop has been checked for, so the stop passes while it is being asked.
+	[Fact]
+	[Trait("Case", "TC-SERVER-004")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server owns its end, and the client's is disposed.")]
+	public async Task Stop_WhileACarrierIsBeingAdmitted_DoesNotLeaveItServed()
+	{
+		using ManualResetEventSlim release = new();
+		await using ServerHost host = await ServerHost.StartAsync(Token);
+		(InMemoryCarrier client, InMemoryCarrier server) = InMemoryCarrier.CreatePair();
+		await using InMemoryCarrier held = client;
+		SlowCarrier slow = new(server, release);
+		host.Listener.Hand(slow);
+		await slow.Asked.WaitAsync(Token);
+
+		await host.StopServicesAsync(new CancellationToken(canceled: true));
+		release.Set();
+
+		Assert.Equal(string.Empty, await Waiting.UntilDroppedAsync(client, Token));
+		Assert.Empty(host.Connections.List());
+	}
+
 	[Fact]
 	[Trait("Case", "TC-SERVER-024")]
 	public async Task Start_WithAConsumerListener_BindsNoSocket()
@@ -126,5 +147,31 @@ public sealed class ListenerTests : IDisposable
 
 		options.Port = 70000;
 		await Assert.ThrowsAnyAsync<ArgumentException>(() => factory.ListenAsync(Token).AsTask());
+	}
+
+	private sealed class SlowCarrier(ISshCarrier inner, ManualResetEventSlim release) : ISshCarrier
+	{
+		private readonly TaskCompletionSource _asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public Task Asked => _asked.Task;
+
+		public Stream Stream => inner.Stream;
+
+		public EndPoint? RemoteEndPoint
+		{
+			get
+			{
+				_asked.TrySetResult();
+				_ = release.Wait(TimeSpan.FromSeconds(30));
+
+				return inner.RemoteEndPoint;
+			}
+		}
+
+		public EndPoint? LocalEndPoint => inner.LocalEndPoint;
+
+		public ValueTask CompleteWritesAsync(CancellationToken cancellationToken = default) => inner.CompleteWritesAsync(cancellationToken);
+
+		public ValueTask DisposeAsync() => inner.DisposeAsync();
 	}
 }

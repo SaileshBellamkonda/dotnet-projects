@@ -176,7 +176,16 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		}
 
 		SshServerConnection connection = new(run.Settings, remoteEndPoint);
-		_connections[connection.Id] = connection;
+
+		// The stop may have taken the connections it waits for since it was checked for above.
+		if (!run.TryAdd(_connections, connection))
+		{
+			slot.Dispose();
+			_ = DropAsync(run, carrier);
+
+			return;
+		}
+
 		_ = Task.Run(() => ServeAsync(connection, carrier, slot));
 	}
 
@@ -265,7 +274,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			SshServerLog.ListenerLeftBehind(run.Settings.Logger);
 		}
 
-		SshServerConnection[] open = [.. _connections.Values];
+		SshServerConnection[] open = run.Close(_connections);
 		Task drained = Task.WhenAll(open.Select(static connection => connection.Completed));
 		await drained.WaitAsync(run.Drain.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
@@ -297,6 +306,10 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	private sealed class Run(SshServerSettings settings, ISshServerListener listener)
 	{
 		private readonly Lock _gate = new();
+
+		// Its own, as the stop holds the other one while it begins.
+		private readonly Lock _admission = new();
+		private bool _closed;
 		private Task? _stop;
 		private int _refusing;
 
@@ -319,6 +332,33 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			lock (_gate)
 			{
 				return _stop ??= stop();
+			}
+		}
+
+		/// <summary>Adds a connection, unless the stop has taken the ones it waits for.</summary>
+		public bool TryAdd(ConcurrentDictionary<string, SshServerConnection> connections, SshServerConnection connection)
+		{
+			lock (_admission)
+			{
+				if (_closed)
+				{
+					return false;
+				}
+
+				connections[connection.Id] = connection;
+
+				return true;
+			}
+		}
+
+		/// <summary>Takes the connections the stop waits for; none is added after that.</summary>
+		public SshServerConnection[] Close(ConcurrentDictionary<string, SshServerConnection> connections)
+		{
+			lock (_admission)
+			{
+				_closed = true;
+
+				return [.. connections.Values];
 			}
 		}
 
