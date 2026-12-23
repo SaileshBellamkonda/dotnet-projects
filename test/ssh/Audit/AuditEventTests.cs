@@ -369,10 +369,8 @@ public sealed class AuditEventTests : IDisposable
 		Assert.Equal(Enumerable.Range(1, events.Count).Select(static number => (long)number), events.Select(static item => item.Sequence));
 	}
 
-	// Pending: no chain is kept yet.
 	[Fact]
 	[Trait("Case", "TC-AUDIT-038")]
-	[Trait("Category", "Pending")]
 	public async Task EventTypeTurnedOff_IsNotRecordedAndTheChainHolds()
 	{
 		RecordingSink sink = new();

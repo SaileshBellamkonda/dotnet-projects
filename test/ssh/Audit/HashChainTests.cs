@@ -6,6 +6,10 @@
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Audit.Tests.Doubles;
+using GoldBull.Ssh.Protocol.Features;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Audit.Tests;
 
@@ -14,7 +18,6 @@ namespace GoldBull.Ssh.Audit.Tests;
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [Collection(SessionGroup.NAME)]
-[Trait("Category", "Pending")]
 public sealed class HashChainTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -166,6 +169,50 @@ public sealed class HashChainTests : IDisposable
 		Assert.Equal(new SshAuditVerification { Fault = SshAuditChainFault.Altered, Position = 4, Sequence = 4, LastIntactSequence = 3 }, result);
 	}
 
+	// The chain has no key, so a store that was rewritten holds together: only the head kept apart shows it.
+	[Fact]
+	[Trait("Case", "TC-AUDIT-007")]
+	public void RebuiltChain_ShowsOnlyAgainstAHeadKeptApart()
+	{
+		SshAuditChain original = new();
+		_ = Chain(10, original);
+		SshAuditChain forger = new();
+		SshAuditRecord[] rebuilt = [.. Enumerable.Range(1, 12).Select(number => forger.Append(Event(number == 4 ? 40 : number)))];
+
+		Assert.Equal(SshAuditChainFault.None, SshAuditChainVerifier.Verify(rebuilt).Fault);
+		Assert.Equal(
+			new SshAuditVerification { Fault = SshAuditChainFault.NotLinked, Position = 10, Sequence = 10, LastIntactSequence = 0 },
+			SshAuditChainVerifier.Verify(rebuilt, original.Head));
+	}
+
+	// A plug-in may keep the collection it put in an event, and a sink may get the event much later.
+	[Fact]
+	[Trait("Case", "TC-AUDIT-006")]
+	public void PropertiesChangedAfterwards_DoNotChangeTheRecord()
+	{
+		Dictionary<string, string> properties = new() { ["a"] = "1" };
+		SshAuditRecord record = new SshAuditChain().Append(Event(1) with { Properties = properties });
+
+		properties["a"] = "2";
+
+		Assert.Equal("1", record.Event.Properties["a"]);
+		Assert.Equal(SshAuditChainFault.None, SshAuditChainVerifier.Verify([record]).Fault);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUDIT-006")]
+	public void EventThatCannotBeEncoded_TakesNoPlaceInTheChain()
+	{
+		SshAuditChain chain = new();
+
+		// A caller without nullable checks can put null into the properties.
+		Dictionary<string, string> properties = new() { ["a"] = null! };
+
+		Assert.Throws<ArgumentException>(() => chain.Append(Event(1) with { Properties = properties }));
+		Assert.Null(chain.Head);
+		Assert.Equal(1, chain.Append(Event(2)).Event.Sequence);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-AUDIT-008")]
 	public void RemovedEvent_IsReportedAtTheEventThatFollowedIt()
@@ -206,6 +253,47 @@ public sealed class HashChainTests : IDisposable
 		Assert.Equal(SshAuditChainFault.None, SshAuditChainVerifier.Verify(records, head).Fault);
 	}
 
+	// What an export that shortens values can still be checked for.
+	[Fact]
+	[Trait("Case", "TC-AUDIT-009")]
+	public void LinksAlone_ShowWhatWasRemovedAndATailThatIsGone()
+	{
+		SshAuditChain chain = new();
+		SshAuditChainPoint[] points =
+		[
+			.. Chain(10, chain).Select(static record => new SshAuditChainPoint(record.Event.Sequence, record.Chain.PreviousDigest, record.Chain.Digest)),
+		];
+
+		Assert.Equal(
+			new SshAuditVerification { Fault = SshAuditChainFault.None, LastIntactSequence = 10 },
+			SshAuditChainVerifier.VerifyLinks(points, chain.Head));
+		Assert.Equal(
+			new SshAuditVerification { Fault = SshAuditChainFault.NotLinked, Position = 4, Sequence = 5, LastIntactSequence = 3 },
+			SshAuditChainVerifier.VerifyLinks([.. points[..3], .. points[4..]]));
+		Assert.Equal(
+			new SshAuditVerification { Fault = SshAuditChainFault.TailMissing, LastIntactSequence = 8 },
+			SshAuditChainVerifier.VerifyLinks(points[..8], chain.Head));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUDIT-008")]
+	public async Task EventASinkDidNotTake_ShowsAsAGapInWhatItStored()
+	{
+		DroppingSink sink = new("command 2");
+		await using SshAuditTrail trail = new(new SshAuditOptions { FailurePolicy = SshAuditFailurePolicy.Continue }, [sink]);
+
+		for (int number = 1; number <= 3; number++)
+		{
+			Assert.True(await trail.RecordAsync(Event(number), Token));
+		}
+
+		await trail.DisposeAsync();
+
+		Assert.Equal(
+			new SshAuditVerification { Fault = SshAuditChainFault.NotLinked, Position = 2, Sequence = 3, LastIntactSequence = 1 },
+			SshAuditChainVerifier.Verify(sink.Kept.Records));
+	}
+
 	[Fact]
 	[Trait("Case", "TC-AUDIT-011")]
 	public async Task ConcurrentWriters_ShareNoPredecessor()
@@ -230,6 +318,67 @@ public sealed class HashChainTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-AUDIT-011")]
+	public async Task EventsRecordedAtOnce_ReachEverySinkAsOneChain()
+	{
+		RecordingSink first = new();
+		RecordingSink second = new();
+		await using SshAuditTrail trail = new(new SshAuditOptions { QueueCapacity = 2000 }, [first, second]);
+		Assert.Null(trail.Head);
+
+		await Task.WhenAll(Enumerable.Range(0, 20).Select(writer => Task.Run(
+			async () =>
+			{
+				for (int number = 0; number < 50; number++)
+				{
+					Assert.True(await trail.RecordAsync(Event((writer * 50) + number), Token));
+				}
+			},
+			Token)));
+
+		SshAuditChainHead head = Assert.IsType<SshAuditChainHead>(trail.Head);
+		await trail.DisposeAsync();
+
+		Assert.Equal(1000, head.Sequence);
+		SshAuditVerification whole = new() { Fault = SshAuditChainFault.None, LastIntactSequence = 1000 };
+		Assert.Equal(whole, SshAuditChainVerifier.Verify(first.Records, head));
+		Assert.Equal(whole, SshAuditChainVerifier.Verify(second.Records, head));
+	}
+
+	[Theory]
+	[Trait("Case", "TC-AUDIT-012")]
+	[InlineData(0, 32)]
+	[InlineData(5, 31)]
+	[InlineData(5, 0)]
+	public void HeadThatNoChainCouldHaveGiven_IsNotGoneOnFrom(long sequence, int length)
+	{
+		SshAuditChainHead head = new() { Sequence = sequence, Digest = new byte[length] };
+		ServiceCollection services = new();
+		services.AddSsh().ConfigureGovernance(governance => governance.AddAuditTrail(AuditHost.OWNER, options => options.ResumeFrom = head));
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		Assert.Throws<ArgumentException>(() => new SshAuditChain(head));
+		Assert.Throws<ArgumentException>(() => new SshAuditTrail(new SshAuditOptions { ResumeFrom = head }, []));
+		Assert.Throws<OptionsValidationException>(() => provider.GetSshAuditRecorder());
+		Assert.Throws<ArgumentException>(() => SshAuditChainVerifier.Verify([], head));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUDIT-012")]
+	public void HeadThatIsGoneOnFrom_IsKeptAsItWas()
+	{
+		byte[] digest = [.. Enumerable.Repeat((byte)7, 32)];
+		SshAuditChain chain = new(new SshAuditChainHead { Sequence = 5, Digest = digest });
+
+		digest[0] = 0;
+
+		Assert.Equal(5, chain.Head?.Sequence);
+		SshAuditRecord next = chain.Append(Event(6));
+		Assert.Equal(6, next.Event.Sequence);
+		Assert.Equal(7, next.Chain.PreviousDigest.Span[0]);
+	}
+
+	[Fact]
 	[Trait("Case", "TC-AUDIT-012")]
 	public async Task RestartedServer_GoesOnWithTheSameChain()
 	{
@@ -250,5 +399,16 @@ public sealed class HashChainTests : IDisposable
 		Assert.InRange(all.Length, 10, 100);
 		Assert.Equal(6, all[5].Event.Sequence);
 		Assert.Equal(new SshAuditVerification { Fault = SshAuditChainFault.None, LastIntactSequence = all.Length }, SshAuditChainVerifier.Verify(all));
+	}
+
+	/// <summary>Keeps every event but the one for a target, which it fails to take.</summary>
+	private sealed class DroppingSink(string target) : ISshAuditSink
+	{
+		public RecordingSink Kept { get; } = new();
+
+		public ValueTask WriteAsync(SshAuditEvent auditEvent, SshAuditChainLink? chain = null, CancellationToken cancellationToken = default) =>
+			auditEvent.Target == target
+				? ValueTask.FromException(new IOException("The sink failed."))
+				: Kept.WriteAsync(auditEvent, chain, cancellationToken);
 	}
 }
