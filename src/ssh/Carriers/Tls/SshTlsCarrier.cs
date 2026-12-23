@@ -12,7 +12,7 @@ namespace GoldBull.Ssh.Carriers.Tls;
 /// The bytes inside TLS. An end of file is a <c>close_notify</c>, a lost connection is a disconnect, and disposal closes
 /// the carrier under TLS.
 /// </summary>
-/// <remarks>Specification: none (GoldBull design).</remarks>
+/// <remarks>Specification: RFC 8446 section 6.1. Carrying SSH inside TLS is GoldBull design.</remarks>
 internal sealed class SshTlsCarrier : ISshCarrier
 {
 	private readonly SslStream _tls;
@@ -66,9 +66,15 @@ internal sealed class SshTlsCarrier : ISshCarrier
 
 		_disposed = true;
 
-		// The connection goes first, which ends what is pending on it.
-		await _inner.DisposeAsync().ConfigureAwait(false);
-		await _tls.DisposeAsync().ConfigureAwait(false);
+		// The connection goes first, which ends what is pending on it. TLS is let go also when that fails.
+		try
+		{
+			await _inner.DisposeAsync().ConfigureAwait(false);
+		}
+		finally
+		{
+			await _tls.DisposeAsync().ConfigureAwait(false);
+		}
 	}
 
 	private void Close()
@@ -81,8 +87,14 @@ internal sealed class SshTlsCarrier : ISshCarrier
 		_disposed = true;
 
 		// Disposing the stream of a carrier is disposing the carrier.
-		_inner.Stream.Dispose();
-		_tls.Dispose();
+		try
+		{
+			_inner.Stream.Dispose();
+		}
+		finally
+		{
+			_tls.Dispose();
+		}
 	}
 
 	private static SshDisconnectedException Lost(Exception cause) =>

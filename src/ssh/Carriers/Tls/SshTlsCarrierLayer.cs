@@ -19,7 +19,7 @@ namespace GoldBull.Ssh.Carriers.Tls;
 /// threads at once.
 /// </para>
 /// <para>
-/// Specification: none (GoldBull design).
+/// Specification: RFC 8446 section 2. Carrying SSH inside TLS is GoldBull design.
 /// </para>
 /// </remarks>
 public sealed class SshTlsCarrierLayer : ISshCarrierLayer
@@ -37,8 +37,8 @@ public sealed class SshTlsCarrierLayer : ISshCarrierLayer
 	/// </summary>
 	/// <param name="options">The certificate and the checks.</param>
 	/// <exception cref="ArgumentException">
-	/// Thrown when <paramref name="options"/> is <see langword="null"/>, the certificate has no private key, or another
-	/// setting cannot be used.
+	/// Thrown when <paramref name="options"/> is <see langword="null"/>, the certificate has no private key, a client
+	/// certificate is required and no root is named to judge it by, or another setting cannot be used.
 	/// </exception>
 	public SshTlsCarrierLayer(SshTlsServerOptions options)
 	{
@@ -48,6 +48,12 @@ public sealed class SshTlsCarrierLayer : ISshCarrierLayer
 		}
 
 		SshTlsHandshake.Check(options.HandshakeTimeout, options.TimeProvider, nameof(options));
+
+		// The roots of the system include public ones, so anyone could present a certificate that passes.
+		if (options.RequireClientCertificate && options.ClientTrustedRoots.Count == 0)
+		{
+			throw new ArgumentException("A required client certificate needs the roots it can chain to.", nameof(options));
+		}
 
 		// Built once, from what is given and what the system holds: no handshake waits for a certificate to be fetched.
 		_certificate = SslStreamCertificateContext.Create(options.Certificate, [.. options.IntermediateCertificates], offline: true);
@@ -89,7 +95,7 @@ public sealed class SshTlsCarrierLayer : ISshCarrierLayer
 			CertificateRevocationCheckMode = _revocation,
 		};
 
-		if (_requireClientCertificate && _clientRoots.Count > 0)
+		if (_requireClientCertificate)
 		{
 			X509ChainPolicy policy = SshTlsHandshake.TrustingOnly(_clientRoots, _revocation);
 

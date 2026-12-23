@@ -213,6 +213,17 @@ public sealed partial class TlsCarrierTests : IDisposable
 		await AssertAcceptedAsync(certificate, options, Server, RequiringClientCertificate(certificate));
 	}
 
+	// The roots of the system include public ones, so without roots of its own anyone's certificate would do.
+	[Fact]
+	[Trait("Case", "TC-CARRIER-010")]
+	public void ClientCertificateRequiredWithoutRootsToJudgeItBy_IsRefused()
+	{
+		using X509Certificate2 certificate = TestCertificates.Server(_authority);
+		SshTlsServerOptions options = new() { Certificate = certificate, RequireClientCertificate = true };
+
+		Assert.Throws<ArgumentException>(() => new SshTlsCarrierLayer(options));
+	}
+
 	[Theory]
 	[InlineData(false)]
 	[InlineData(true)]

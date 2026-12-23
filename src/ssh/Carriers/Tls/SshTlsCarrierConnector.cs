@@ -25,7 +25,7 @@ namespace GoldBull.Ssh.Carriers.Tls;
 /// connects, also at once.
 /// </para>
 /// <para>
-/// Specification: none (GoldBull design).
+/// Specification: RFC 8446 section 2. Carrying SSH inside TLS is GoldBull design.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]

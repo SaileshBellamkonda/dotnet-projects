@@ -44,8 +44,8 @@ public sealed class SshTlsServerOptions
 
 	/// <summary>Gets the roots a client certificate can chain to.</summary>
 	/// <value>
-	/// Empty by default, which trusts the roots of the system; otherwise only these. The roots of the system include public
-	/// ones, so name your own when the certificate is to limit who connects.
+	/// Empty by default. They are needed with <see cref="RequireClientCertificate"/>, and only these are trusted: the roots
+	/// of the system include public ones, whose certificates anyone can get.
 	/// </value>
 	public X509Certificate2Collection ClientTrustedRoots { get; } = [];
 
