@@ -152,8 +152,16 @@ internal sealed class RecordingSink : ISshAuditSink
 	/// <summary>Gets the administration events so far, in their order.</summary>
 	public IReadOnlyList<SshAuditEvent> Administration => [.. _events.Where(static item => item.Type == SshAuditEventTypes.ADMINISTRATION)];
 
+	/// <summary>Gets or sets whether the sink takes nothing.</summary>
+	public bool Fail { get; set; }
+
 	public ValueTask WriteAsync(SshAuditEvent auditEvent, SshAuditChainLink? chain = null, CancellationToken cancellationToken = default)
 	{
+		if (Fail)
+		{
+			return ValueTask.FromException(new IOException("The sink failed."));
+		}
+
 		_events.Enqueue(auditEvent);
 
 		return ValueTask.CompletedTask;

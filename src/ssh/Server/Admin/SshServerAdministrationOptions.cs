@@ -28,6 +28,10 @@ public sealed class SshServerAdministrationOptions
 	/// <value>In bytes; 1 MiB by default.</value>
 	public int WatcherBufferSize { get; set; } = 1024 * 1024;
 
+	/// <summary>Gets or sets the most watches that run at once.</summary>
+	/// <value>8 by default. Each holds up to <see cref="WatcherBufferSize"/> bytes.</value>
+	public int MaximumWatches { get; set; } = 8;
+
 	/// <summary>Gets or sets the notice the user of a session gets when a watch starts and the policy says to tell.</summary>
 	/// <value>Written to the standard error of each session channel.</value>
 	public string WatchNotice { get; set; } = "An administrator is watching this session.";

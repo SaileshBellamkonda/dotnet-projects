@@ -14,7 +14,6 @@ using Microsoft.Extensions.Options;
 namespace GoldBull.Ssh.Server.Admin;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class SessionAdministrationTests : AdminTestBase
 {
 	[Fact]
@@ -312,6 +311,37 @@ public sealed class SessionAdministrationTests : AdminTestBase
 		}
 
 		Assert.False(await host.Administration.TerminateAsync(Ops, alice.Id, cancellationToken: Token));
+	}
+
+	// What leaves no trace is not carried out, so an administrator cannot act while the trail is down.
+	[Fact]
+	[Trait("Case", "TC-ADMIN-023")]
+	public async Task ActionThatCannotBeAudited_IsNotCarriedOut()
+	{
+		await using AdminHost host = await AdminHost.StartAsync(Token);
+		Session alice = await host.OpenShellAsync("alice", Token);
+		host.Audit.Fail = true;
+
+		await Assert.ThrowsAsync<SshAdministrationDeniedException>(async () => await host.Administration.ListSessionsAsync(Ops, Token));
+		await Assert.ThrowsAsync<SshAdministrationDeniedException>(async () => await host.Administration.WatchAsync(Ops, alice.Id, Token));
+		await Assert.ThrowsAsync<SshAdministrationDeniedException>(async () => await host.Administration.TerminateAsync(Ops, alice.Id, cancellationToken: Token));
+
+		Assert.Equal(alice.Id, Assert.Single(host.Connections.List()).ConnectionId);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-ADMIN-024")]
+	public async Task WatchesAboveTheLimit_AreRefusedUntilOneEnds()
+	{
+		await using AdminHost host = await AdminHost.StartAsync(Token, new AdminSettings { Options = static options => options.MaximumWatches = 1 });
+		Session alice = await host.OpenShellAsync("alice", Token);
+		ISshSessionWatch first = await WatchAsync(host, alice);
+
+		await Assert.ThrowsAsync<SshAdministrationDeniedException>(async () => await host.Administration.WatchAsync(Ops, alice.Id, Token));
+		await first.DisposeAsync();
+
+		await using ISshSessionWatch second = await WatchAsync(host, alice);
+		Assert.Equal(SshAuditOutcome.Denied, host.Audit.Administration[1].Outcome);
 	}
 
 	private async Task<ISshSessionWatch> WatchAsync(AdminHost host, Session session)

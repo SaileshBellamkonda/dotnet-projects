@@ -83,10 +83,8 @@ public sealed class AuditEventTests : IDisposable
 		Assert.Equal("sftp", events[7].Target);
 	}
 
-	// Pending: the server has no administration yet.
 	[Fact]
 	[Trait("Case", "TC-AUDIT-002")]
-	[Trait("Category", "Pending")]
 	public async Task DeniedCommandAndEndedSession_AreRecorded()
 	{
 		RecordingSink sink = new();
