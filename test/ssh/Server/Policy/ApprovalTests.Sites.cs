@@ -324,7 +324,10 @@ public sealed partial class ApprovalTests
 		PolicyServer.StartWithRulesAsync(
 			Token,
 			static rules => rules.Session(SshSessionAccessKind.Login, effect: HELD),
-			builder => builder.UseApprover(PolicyServer.OWNER, approver),
+			// A held login must be approved within the time for authentication, which these tests are not about.
+			builder => builder
+				.UseApprover(PolicyServer.OWNER, approver)
+				.ConfigureTransport(static transport => transport.UpdateLimits(PolicyServer.OWNER, static limits => limits.AuthenticationTimeout = TimeSpan.FromMinutes(30))),
 			time);
 
 	private static bool Recorded(PolicyServer server, SshAuditOutcome outcome, string result) =>

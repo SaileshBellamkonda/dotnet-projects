@@ -93,14 +93,14 @@ public sealed partial class TransportLimitTests
 
 	[Fact]
 	[Trait("Case", "TC-LIMITS-010")]
-	public async Task Authentication_MustEndWithinTenMinutes()
+	public async Task Authentication_MustEndWithinTwoMinutes()
 	{
 		ManualTimeProvider time = new();
 		await using PolicyServer server = await PolicyServer.StartAsync(Token, timeProvider: time);
 		await using PolicyPeer intime = await PolicyPeer.HandshakeAsync(server.Listener.Connect(), Token);
 		await using PolicyPeer late = await PolicyPeer.HandshakeAsync(server.Listener.Connect(), Token);
 
-		time.Advance(TimeSpan.FromMinutes(10) - TimeSpan.FromSeconds(1));
+		time.Advance(TimeSpan.FromMinutes(2) - TimeSpan.FromSeconds(1));
 		Assert.Equal(SshMessageNumbers.USERAUTH_SUCCESS, await intime.PasswordAsync(PolicyServer.USER, PolicyServer.PASSWORD, Token));
 		Task ended = AssertEndsAsync(late, SshDisconnectReason.ByApplication);
 		Assert.False(ended.IsCompleted);

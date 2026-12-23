@@ -62,7 +62,7 @@ await caller.StartAsync(cancellationToken);
   loopback on a free port, as above, or selects a listener of its own.
 - A served connection is like any other of the server: its methods, policies, limits, address lists and connection list
   apply, with the manager's address as the client's.
-- Opening the connection can take 30 seconds. The manager then has 10 minutes to authenticate, and the server's own
+- Opening the connection can take 30 seconds. The manager then has 2 minutes to authenticate, and the server's own
   authentication timeout applies too.
 - A keepalive goes out every 30 seconds. After 3 intervals without an answer the connection is closed.
 - The caller calls again when a connection ends or a call fails, after 1 second at first, then twice as long each time up

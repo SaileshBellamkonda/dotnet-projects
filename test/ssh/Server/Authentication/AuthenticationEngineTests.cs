@@ -166,7 +166,7 @@ public sealed class AuthenticationEngineTests : IDisposable
 		await using AuthenticationSession session = await StartAsync(new() { Methods = [Method.Word()], TimeProvider = time });
 		Task<SshDisconnectedException> ended = Replies.DisconnectedAsync(session.Client, Token);
 
-		time.Advance(TimeSpan.FromMinutes(9));
+		time.Advance(TimeSpan.FromMinutes(1));
 		await Task.Delay(100, Token);
 		Assert.False(ended.IsCompleted);
 		await Waiting.AdvanceUntilAsync(time, ended, TimeSpan.FromSeconds(61), Token);

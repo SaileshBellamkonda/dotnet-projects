@@ -86,8 +86,8 @@ The line count and line length caps before the identification are in
 ## TC-LIMITS-010 Authentication time limit
 
 - Clause: AUT-4 (RFC 4252 section 4); AUT-G16 (RFC 4252 section 4)
-- Preconditions: The default of 10 minutes.
-- Input: An authentication that succeeds at 9:59; a client still unauthenticated at 10:00.
+- Preconditions: The default of 2 minutes.
+- Input: An authentication that succeeds at 1:59; a client still unauthenticated at 2:00.
 - Expected: The first stays connected. The second is disconnected with BY_APPLICATION.
 
 ## TC-LIMITS-011 Failed authentication attempts

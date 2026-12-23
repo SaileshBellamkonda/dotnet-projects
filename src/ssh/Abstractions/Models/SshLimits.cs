@@ -157,8 +157,8 @@ public sealed class SshLimits
 	public int MaximumQueuedBytes { get; set; } = 1024 * 1024;
 
 	/// <summary>Gets or sets the time a server gives a client to authenticate.</summary>
-	/// <value>10 minutes by default.</value>
-	public TimeSpan AuthenticationTimeout { get; set; } = TimeSpan.FromMinutes(10);
+	/// <value>2 minutes by default.</value>
+	public TimeSpan AuthenticationTimeout { get; set; } = TimeSpan.FromMinutes(2);
 
 	/// <summary>Gets or sets the time to wait for the connection to a forwarding destination.</summary>
 	/// <value>30 seconds by default.</value>

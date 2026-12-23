@@ -69,7 +69,7 @@ Clause ids are requirements and gaps of [the forwarding requirements](../spec/fo
 
 - Clause: FWD-48 (RFC 8071 section 4.1 (S5)); AUT-4 (RFC 4252 section 4)
 - Preconditions: A caller and a listener double that never authenticates.
-- Input: Time advances 10 minutes.
+- Input: Time advances 2 minutes.
 - Expected: The caller closes the connection.
 
 ## TC-CALLHOME-011 Authentication fails

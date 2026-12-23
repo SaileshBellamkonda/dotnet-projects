@@ -159,8 +159,8 @@ Clause ids are requirements and gaps of [the authentication requirements](../spe
 ## TC-AUTHPK-026 Authentication timeout
 
 - Clause: AUT-4 (RFC 4252 section 4); GoldBull design
-- Preconditions: A server with a controlled clock and the default authentication timeout of 10 minutes.
-- Input: The client sends nothing for 10 minutes and one second.
+- Preconditions: A server with a controlled clock and the default authentication timeout of 2 minutes.
+- Input: The client sends nothing for 2 minutes and one second.
 - Expected: The server disconnects; no timer or session state remains.
 
 ## TC-AUTHPK-027 Failed attempt limit

@@ -31,7 +31,7 @@ public sealed class AuthenticationLimitTests : IDisposable
 		await using ClientPeer peer = await ClientPeer.HandshakeAsync(host.Listener.Connect(), Token);
 
 		Task<SshDisconnectedException> ended = Replies.DisconnectedAsync(peer, Token);
-		time.Advance(TimeSpan.FromMinutes(9));
+		time.Advance(TimeSpan.FromMinutes(1));
 		await Task.Delay(100, Token);
 		Assert.False(ended.IsCompleted);
 

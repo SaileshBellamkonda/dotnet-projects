@@ -53,8 +53,8 @@ public sealed class SshCallHomeCallerOptions
 	public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
 	/// <summary>Gets or sets how long the called client has to authenticate.</summary>
-	/// <value>10 minutes by default.</value>
-	public TimeSpan AuthenticationTimeout { get; set; } = TimeSpan.FromMinutes(10);
+	/// <value>2 minutes by default.</value>
+	public TimeSpan AuthenticationTimeout { get; set; } = TimeSpan.FromMinutes(2);
 
 	/// <summary>Gets or sets the clock of the waits and time limits.</summary>
 	/// <value>The system clock by default.</value>

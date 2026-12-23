@@ -12,7 +12,7 @@ public sealed partial class CallHomeTests
 {
 	[Fact]
 	[Trait("Case", "TC-CALLHOME-010")]
-	public async Task ClientThatDoesNotAuthenticate_IsClosedAfterTenMinutes()
+	public async Task ClientThatDoesNotAuthenticate_IsClosedAfterTwoMinutes()
 	{
 		TaskCompletionSource serving = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		DialDouble network = new(_time) { Connects = static call => call == 1 };
@@ -31,7 +31,7 @@ public sealed partial class CallHomeTests
 		Assert.True(network.Reached.TryPeek(out InMemoryCarrier? client));
 		Task<byte[]> closed = ReadToCloseAsync(client);
 
-		_time.Advance(TimeSpan.FromMinutes(10) - TimeSpan.FromSeconds(1));
+		_time.Advance(TimeSpan.FromMinutes(2) - TimeSpan.FromSeconds(1));
 		Assert.NotSame(closed, await Task.WhenAny(closed, Task.Delay(TimeSpan.FromMilliseconds(200), Token)));
 		_time.Advance(TimeSpan.FromSeconds(1));
 
