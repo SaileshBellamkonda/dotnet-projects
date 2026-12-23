@@ -146,8 +146,8 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		}
 	}
 
-	// Nothing here waits for the peer: the connection runs on its own task. Under a carrier layer the client can be
-	// another than the one that connected, so its lists and its share are settled once the layers are up.
+	// Nothing here waits for the peer: the connection runs on its own task. Under a carrier layer the lists are asked once
+	// the layers are up, and so is the share of the source where a layer names another client than the one that connected.
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connection gives its place back.")]
 	[SuppressMessage("Reliability", "CA2025:Ensure tasks using 'IDisposable' instances complete before the instances are disposed", Justification = "Only the connection's task disposes the place from here on.")]
 	private void Admit(Run run, ISshCarrier carrier)
@@ -171,7 +171,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			return;
 		}
 
-		if (!run.Slots.TryTake(layered ? null : remoteEndPoint, out SshUnauthenticatedSlots.Slot? slot))
+		if (!run.Slots.TryTake(run.Settings.LayersNameTheClient ? null : remoteEndPoint, out SshUnauthenticatedSlots.Slot? slot))
 		{
 			if (layered)
 			{

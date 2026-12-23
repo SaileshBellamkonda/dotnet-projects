@@ -26,6 +26,18 @@ namespace GoldBull.Ssh.Carriers;
 /// </remarks>
 public interface ISshCarrierLayer
 {
+	/// <summary>
+	/// Gets whether the layer gives its result another remote address than that of the carrier under it, such as the
+	/// client a relay header names.
+	/// </summary>
+	/// <value>
+	/// <see langword="false"/> by default. A server then holds its limit of unauthenticated connections per source against
+	/// the peer that connected, from the start. Where one of its layers says <see langword="true"/>, the client is known
+	/// only once the layers are up, and the limit applies from then on. A layer that replaces the address has to say so,
+	/// or all clients behind one relay share the limit of the relay.
+	/// </value>
+	bool ReplacesRemoteEndPoint => false;
+
 	/// <summary>Sets the layer up on an accepted carrier.</summary>
 	/// <param name="inner">
 	/// The carrier under the layer. The call takes it over: the result disposes it, and a failed or cancelled call

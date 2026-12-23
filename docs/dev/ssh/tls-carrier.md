@@ -57,7 +57,9 @@ In TLS 1.3 a client finishes its handshake before the server has judged the clie
 reach the client as a lost connection on its first read.
 
 A hosted server takes the layer with `AddCarrierLayer` and sets it up on every connection it accepts, before SSH runs
-on it. Where a relay sends a [PROXY protocol header](proxy-protocol.md) ahead of TLS, add the PROXY layer first.
+on it. The TLS layer keeps the address of the client, so the limit of unauthenticated connections for one source holds
+during the handshake. Where a relay sends a [PROXY protocol header](proxy-protocol.md) ahead of TLS, add the PROXY layer
+first.
 
 ## Stacking
 

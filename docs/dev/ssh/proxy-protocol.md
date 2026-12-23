@@ -34,8 +34,11 @@ connection list all use the address of the header. The relay's own address is no
 One handshake timeout (`SshLimits.HandshakeTimeout`) bounds all layers together; the header has its own limit of 5
 seconds by default, never below 3.
 
-While layers are being set up, the limit for one source cannot apply, since the source is not known yet. With the PROXY
-layer this costs nothing: only relays get to that point.
+A layer says whether it replaces the address of the client (`ISshCarrierLayer.ReplacesRemoteEndPoint`, `false` by
+default). The PROXY layer does. While it is being set up the limit for one source cannot apply, since the source is not
+known yet; only relays get that far. Where no layer of a server replaces the address, as with TLS alone, the limit applies
+to the peer that connected from the start, so one peer cannot take every place while its layers come up. A layer of your
+own that replaces the address has to say so, or all clients behind one relay share the relay's limit.
 
 ## What is accepted
 

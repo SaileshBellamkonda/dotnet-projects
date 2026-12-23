@@ -263,7 +263,8 @@ internal sealed class SshServerConnection
 			return SshDisconnectReason.HostNotAllowedToConnect;
 		}
 
-		return slot.TryName(client) ? null : SshDisconnectReason.TooManyConnections;
+		// Where no layer names the client, the place already counts against the peer that connected.
+		return !_settings.LayersNameTheClient || slot.TryName(client) ? null : SshDisconnectReason.TooManyConnections;
 	}
 
 	// The name is what a client sent, so it is escaped and cut for the log.

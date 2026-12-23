@@ -58,6 +58,9 @@ internal sealed class SshServerSettings
 	/// <summary>Gets the layers over what the listener accepts, the outermost first.</summary>
 	public required IReadOnlyList<ISshCarrierLayer> CarrierLayers { get; init; }
 
+	/// <summary>Gets whether a layer gives the client another address than the one that connected.</summary>
+	public required bool LayersNameTheClient { get; init; }
+
 	public required SshServerAuthentication Authentication { get; init; }
 
 	public required SshServerAuthorization Authorization { get; init; }
@@ -116,6 +119,8 @@ internal sealed class SshServerSettings
 		ISshAttemptGuard guard = setup.Selected<ISshAttemptGuard>(provider, name, SshServerFeatureSeams.ATTEMPT_GUARD)
 			?? new SshAttemptGuard(defence, time);
 
+		IReadOnlyList<ISshCarrierLayer> layers = [.. Registered<ISshCarrierLayer>(provider, name)];
+
 		return new SshServerSettings
 		{
 			Registry = registry,
@@ -126,7 +131,8 @@ internal sealed class SshServerSettings
 			HostKeyProviders = [.. setup.Items<ISshHostKeyProvider>(provider, name, SshServerHandlerFeatureSeams.HOST_KEY).Select(static item => item.Item)],
 			Listener = setup.Selected<ISshServerListenerFactory>(provider, name, SshServerHandlerFeatureSeams.LISTENER)
 				?? new SshTcpServerListenerFactory(listen),
-			CarrierLayers = [.. Registered<ISshCarrierLayer>(provider, name)],
+			CarrierLayers = layers,
+			LayersNameTheClient = layers.Any(static layer => layer.ReplacesRemoteEndPoint),
 			Authentication = new SshServerAuthentication(new SshServerAuthenticationSettings
 			{
 				Methods = Methods(provider, setup, name, registry, time),

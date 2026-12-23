@@ -11,7 +11,8 @@ namespace GoldBull.Ssh.Server.Hosting;
 /// <remarks>
 /// <para>
 /// The server applies the carrier layers to what it accepts, without waiting for them before it accepts again. Address
-/// policies and the limits per source then use the address of the carrier that comes out of the layers.
+/// policies then use the address of the carrier that comes out of the layers. So does the limit per source where a layer
+/// replaces the address (<see cref="ISshCarrierLayer.ReplacesRemoteEndPoint"/>); else it applies to the accepted one.
 /// </para>
 /// <para>
 /// Disposing it stops listening. Carriers it handed out stay open. The server calls <see cref="AcceptAsync"/> once at a

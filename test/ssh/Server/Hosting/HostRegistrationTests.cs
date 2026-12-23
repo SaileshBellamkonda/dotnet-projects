@@ -254,21 +254,50 @@ public sealed class HostRegistrationTests : IDisposable
 	}
 
 	// Lists, limits, lockout, policy and the connection list are to see this address, not who connected.
-	[Fact]
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
 	[Trait("Case", "TC-SERVER-025")]
-	public async Task CarrierLayerThatNamesTheClient_IsWhoTheServerSees()
+	public async Task CarrierLayerThatNamesTheClient_IsWhoTheServerSees(bool saysSo)
 	{
 		IPEndPoint client = new(IPAddress.Parse("192.0.2.9"), 50000);
 		await using ServerHost host = await ServerHost.StartAsync(
 			Token,
 			configure: builder => builder.ConfigureTransport(
-				transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", new NamingLayer(client))));
+				transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", new NamingLayer(client, saysSo))));
 
 		await using ClientPeer peer = await ClientPeer.LoginAsync(host.Listener.Connect(), Token);
 		SshServerConnectionInfo served = Assert.Single(host.Connections.List());
 
 		Assert.Equal(client, served.RemoteEndPoint);
 		Assert.Equal(client, served.User?.RemoteEndPoint);
+	}
+
+	// The peer is known from the start under a layer that does not replace its address, so its limit holds while the
+	// layer is still coming up, and it is counted once.
+	[Fact]
+	[Trait("Case", "TC-DEFENCE-003")]
+	public async Task SlowCarrierLayer_LeavesOnePeerItsOwnShareAndNoMore()
+	{
+		IPEndPoint greedy = new(IPAddress.Parse("192.0.2.1"), 50000);
+		await using ServerHost host = await ServerHost.StartAsync(Token, configure: builder =>
+		{
+			builder.ConfigureTransport(transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", new StuckLayer(greedy)));
+			builder.UpdateDefenceOptions(ServerHost.OWNER, static defence =>
+			{
+				defence.MaximumUnauthenticatedConnections = 3;
+				defence.MaximumUnauthenticatedPerSource = 1;
+			});
+		});
+
+		await using InMemoryCarrier held = host.Listener.Connect(greedy);
+		await using InMemoryCarrier second = host.Listener.Connect(greedy);
+		await using InMemoryCarrier third = host.Listener.Connect(greedy);
+		Assert.Equal(0, await second.Stream.ReadAsync(new byte[1], Token));
+		Assert.Equal(0, await third.Stream.ReadAsync(new byte[1], Token));
+
+		IPEndPoint other = new(IPAddress.Parse("192.0.2.2"), 50000);
+		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(other), Token);
 	}
 
 	// A layer takes no longer than the start of a connection may.
@@ -377,8 +406,10 @@ public sealed class HostRegistrationTests : IDisposable
 		}
 	}
 
-	private sealed class NamingLayer(EndPoint client) : ISshCarrierLayer
+	private sealed class NamingLayer(EndPoint client, bool saysSo) : ISshCarrierLayer
 	{
+		public bool ReplacesRemoteEndPoint => saysSo;
+
 		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes what a layer hands it.")]
 		public ValueTask<ISshCarrier> AcceptAsync(ISshCarrier inner, CancellationToken cancellationToken = default) =>
 			ValueTask.FromResult<ISshCarrier>(new Named(inner, client));
@@ -397,10 +428,16 @@ public sealed class HostRegistrationTests : IDisposable
 		}
 	}
 
-	private sealed class StuckLayer : ISshCarrierLayer
+	/// <summary>Never comes up, for one peer only when it is given.</summary>
+	private sealed class StuckLayer(EndPoint? only = null) : ISshCarrierLayer
 	{
 		public async ValueTask<ISshCarrier> AcceptAsync(ISshCarrier inner, CancellationToken cancellationToken = default)
 		{
+			if (only is not null && !only.Equals(inner.RemoteEndPoint))
+			{
+				return inner;
+			}
+
 			await using ISshCarrier owned = inner;
 			await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
 

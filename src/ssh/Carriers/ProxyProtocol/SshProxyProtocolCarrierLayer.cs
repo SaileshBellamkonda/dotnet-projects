@@ -73,6 +73,10 @@ public sealed class SshProxyProtocolCarrierLayer : ISshCarrierLayer
 	}
 
 	/// <inheritdoc/>
+	/// <value>Always <see langword="true"/>: the client is the one the header names.</value>
+	public bool ReplacesRemoteEndPoint => true;
+
+	/// <inheritdoc/>
 	public async ValueTask<ISshCarrier> AcceptAsync(ISshCarrier inner, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(inner);
