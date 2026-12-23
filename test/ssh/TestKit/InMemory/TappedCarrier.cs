@@ -18,6 +18,7 @@ public sealed class TappedCarrier : ISshCarrier
 	private readonly TapStream _stream;
 	private readonly ConcurrentQueue<byte> _seen = new();
 	private volatile bool _cut;
+	private volatile TaskCompletionSource? _hold;
 
 	/// <summary>Initializes a new instance of the <see cref="TappedCarrier"/> class.</summary>
 	/// <param name="inner">The carrier under it, which it takes over.</param>
@@ -43,6 +44,12 @@ public sealed class TappedCarrier : ISshCarrier
 
 	/// <summary>Makes the next data that arrives end after half of it.</summary>
 	public void CutNextRead() => _cut = true;
+
+	/// <summary>Keeps what arrives from here on back from the reader until <see cref="ReleaseReads"/>.</summary>
+	public void HoldReads() => _hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+	/// <summary>Hands the reader what <see cref="HoldReads"/> kept back.</summary>
+	public void ReleaseReads() => _hold?.TrySetResult();
 
 	/// <summary>Copies every byte that was read through the carrier.</summary>
 	/// <returns>The bytes in the order they were read.</returns>
@@ -85,6 +92,11 @@ public sealed class TappedCarrier : ISshCarrier
 
 			Memory<byte> part = buffer[..Math.Min(buffer.Length, owner.ChunkSize)];
 			int read = await owner._inner.Stream.ReadAsync(part, cancellationToken).ConfigureAwait(false);
+
+			if (owner._hold is { } hold)
+			{
+				await hold.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+			}
 
 			if (owner._cut && read > 0)
 			{

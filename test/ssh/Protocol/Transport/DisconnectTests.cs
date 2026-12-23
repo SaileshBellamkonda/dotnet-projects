@@ -74,6 +74,47 @@ public sealed class DisconnectTests
 		Assert.True(outcome is null or SshDisconnectedException, outcome?.ToString());
 	}
 
+	// The peer says why and closes, and this side sends before it has read that.
+	[Fact]
+	[Trait("Case", "TC-TRANSPORT-054")]
+	public async Task SendThatFindsThePeerGone_GivesTheReasonThePeerSent()
+	{
+		await using PeerSession session = new();
+		await using TappedCarrier slow = new(session.SutEnd);
+		Task<SshTransport> accepting = SshTransport.AcceptAsync(session.PeerEnd, PeerSession.ServerOptions(), session.Token).AsTask();
+		await using SshTransport client = await SshTransport.ConnectAsync(slow, PeerSession.ClientOptions(), session.Token);
+		await using SshTransport server = await accepting;
+		slow.HoldReads();
+		await server.DisconnectAsync(SshDisconnectReason.NoMoreAuthMethodsAvailable, cancellationToken: session.Token);
+
+		Task send = client.SendAsync(ServiceRequest(), session.Token).AsTask();
+		Assert.NotSame(send, await Task.WhenAny(send, Task.Delay(TimeSpan.FromMilliseconds(200), session.Token)));
+		slow.ReleaseReads();
+
+		SshDisconnectedException ended = await Assert.ThrowsAsync<SshDisconnectedException>(() => send);
+		Assert.Equal(SshDisconnectReason.NoMoreAuthMethodsAvailable, ended.Disconnect?.Reason);
+		Assert.True(ended.Disconnect?.SentByPeer);
+	}
+
+	// Nothing more may ever be read, so the wait for the peer's last word has an end.
+	[Fact]
+	[Trait("Case", "TC-TRANSPORT-054")]
+	public async Task SendThatFindsThePeerGone_IsALostConnectionWhenNothingMoreArrives()
+	{
+		await using PeerSession session = new();
+		await using TappedCarrier silent = new(session.SutEnd);
+		Task<SshTransport> accepting = SshTransport.AcceptAsync(session.PeerEnd, PeerSession.ServerOptions(), session.Token).AsTask();
+		await using SshTransport client = await SshTransport.ConnectAsync(silent, PeerSession.ClientOptions(), session.Token);
+		await using SshTransport server = await accepting;
+		silent.HoldReads();
+		await session.PeerEnd.DisposeAsync();
+
+		SshDisconnectedException ended = await Assert.ThrowsAsync<SshDisconnectedException>(
+			() => client.SendAsync(ServiceRequest(), session.Token).AsTask().WaitAsync(TimeSpan.FromSeconds(10), session.Token));
+
+		Assert.Equal(SshDisconnectReason.ConnectionLost, ended.DisconnectReason);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-TRANSPORT-054")]
 	public async Task ReceivedDisconnect_StopsDelivery()
@@ -170,4 +211,7 @@ public sealed class DisconnectTests
 
 	private static byte[] Disconnect(SshDisconnectReason reason, string description) =>
 		new PeerDataWriter().WriteByte(SshMessageNumbers.DISCONNECT).WriteUInt32((uint)reason).WriteString(description).WriteString("").ToArray();
+
+	private static SshMessage ServiceRequest() =>
+		new(SshMessageNumbers.SERVICE_REQUEST, new PeerDataWriter().WriteString("ssh-userauth").ToArray());
 }

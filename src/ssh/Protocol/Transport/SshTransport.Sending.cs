@@ -247,6 +247,8 @@ public sealed partial class SshTransport
 		}
 		catch (IOException exception)
 		{
+			await AwaitPeerFarewellAsync().ConfigureAwait(false);
+
 			throw new SshDisconnectedException("The connection was lost.", exception) { DisconnectReason = SshDisconnectReason.ConnectionLost };
 		}
 

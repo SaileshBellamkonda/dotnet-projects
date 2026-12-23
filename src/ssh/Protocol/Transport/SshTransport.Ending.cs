@@ -14,6 +14,7 @@ namespace GoldBull.Ssh.Protocol.Transport;
 public sealed partial class SshTransport
 {
 	private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(5);
+	private static readonly TimeSpan FarewellTimeout = TimeSpan.FromSeconds(1);
 
 	private static SshDisconnectedException Describe(Exception cause)
 	{
@@ -53,6 +54,16 @@ public sealed partial class SshTransport
 	};
 
 	private static byte[] Farewell(SshDisconnectReason reason) => SshTransportMessages.Disconnect(reason, Explain(reason));
+
+	// A write can fail because the peer closed, while what it sent before, its reason among it, is not read yet. The
+	// reading flow gets a moment to come to that, so that callers learn why and not only that the write failed.
+	private async ValueTask AwaitPeerFarewellAsync()
+	{
+		if (Volatile.Read(ref _end) is null)
+		{
+			await _closed.Task.WaitAsync(FarewellTimeout, _options.TimeProvider).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+		}
+	}
 
 	/// <summary>Ends the connection because of an exception, and tells the peer why where that is possible.</summary>
 	private ValueTask EndAsync(Exception cause)
