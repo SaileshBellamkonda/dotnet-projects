@@ -9,7 +9,6 @@ using GoldBull.Ssh.Server.Terminal.Doubles;
 namespace GoldBull.Ssh.Server.Terminal;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 [Collection("terminal")]
 public sealed class WindowsTerminalTests : TerminalTests
 {
