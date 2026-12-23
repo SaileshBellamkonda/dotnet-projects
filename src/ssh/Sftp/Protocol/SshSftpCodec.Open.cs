@@ -19,8 +19,9 @@ public static partial class SshSftpCodec
 	private const uint TEXT_FLAG = 0x40;
 	private const uint VERSION_3_FLAGS = READ_FLAG | WRITE_FLAG | APPEND_FLAG | CREATE_FLAG | TRUNCATE_FLAG | EXCLUSIVE_FLAG;
 
-	// From version 5 the low bits hold the disposition, and the access has a field of its own with the bits of the
-	// access mask of NFS version 4 (RFC 7530 section 6.2.1.3).
+	// From version 5 the low bits hold the disposition, and the access has a field of its own, an access mask
+	// (draft-ietf-secsh-filexfer-13 sections 8.1.1.2 and 7.8) with the values of NFS version 4 (RFC 7530 section
+	// 6.2.1.3).
 	private const uint DISPOSITION_MASK = 0x7;
 	private const uint READ_DATA = 0x1;
 	private const uint WRITE_DATA = 0x2;
