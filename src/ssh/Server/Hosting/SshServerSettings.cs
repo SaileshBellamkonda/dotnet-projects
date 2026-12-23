@@ -94,6 +94,9 @@ internal sealed class SshServerSettings
 
 	public required SshServerDefenceOptions Defence { get; init; }
 
+	/// <summary>Gets what counts the failed attempts.</summary>
+	public required ISshAttemptGuard Guard { get; init; }
+
 	/// <summary>Gets the built-in guard of attempts, or <see langword="null"/> where another one is selected.</summary>
 	public SshAttemptGuard? BuiltInGuard { get; init; }
 
@@ -200,6 +203,7 @@ internal sealed class SshServerSettings
 			Approver = approver,
 			ApprovalTimeout = options.ApprovalTimeout,
 			Defence = defence,
+			Guard = guard,
 			BuiltInGuard = builtIn,
 			Addresses = new SshAddressLists(defence),
 			Admission = new SshServerAdmission(

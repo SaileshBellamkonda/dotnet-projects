@@ -22,7 +22,11 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 		using IDisposable work = server.Work.Enter();
 		using SshServerOperation opening = SshServerTelemetry.StartChannel(request.ChannelType);
 
-		if (server.Draining && request.ChannelType == SshChannelTypes.SESSION)
+		// A session under a name of its own is a session to every rule; the policies are asked when it is accepted, so
+		// that its handler refuses first what nobody is to be asked about.
+		bool session = inner is ISshServerSessionChannelHandler;
+
+		if (server.Draining && (session || request.ChannelType == SshChannelTypes.SESSION))
 		{
 			throw Refused();
 		}
@@ -48,13 +52,14 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 		try
 		{
 			// A forwarding target is for the forwarding policies, which the forwarding of the server asks itself.
-			if (inner is not SshServerForwardingChannel
+			if (!session && inner is not SshServerForwardingChannel
 				&& !await server.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
 			{
 				throw Refused();
 			}
 
-			await inner.HandleAsync(new Listed(server, request, opening), cancellationToken).ConfigureAwait(false);
+			ISshChannelOpenRequest listed = new Listed(server, request, opening, session ? SshChannelTypes.SESSION : request.ChannelType);
+			await inner.HandleAsync(session ? new SshServerSessionOpen(server, listed) : listed, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
@@ -70,7 +75,7 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 		FailureReason = SshChannelOpenFailureReason.AdministrativelyProhibited,
 	};
 
-	private sealed class Listed(SshServerConnection server, ISshChannelOpenRequest request, SshServerOperation opening) : ISshChannelOpenRequest
+	private sealed class Listed(SshServerConnection server, ISshChannelOpenRequest request, SshServerOperation opening, string listedAs) : ISshChannelOpenRequest
 	{
 		public ISshConnection Connection => request.Connection;
 
@@ -80,7 +85,7 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 
 		public async ValueTask<ISshChannel> AcceptAsync(SshChannelOptions? options = null, CancellationToken cancellationToken = default)
 		{
-			string type = request.ChannelType;
+			string type = listedAs;
 
 			if (!await server.Audit.RecordAsync(SshAuditEventTypes.CHANNEL, SshAuditOutcome.Success, target: type, cancellationToken: cancellationToken)
 				.ConfigureAwait(false))

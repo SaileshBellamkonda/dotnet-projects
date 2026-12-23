@@ -72,6 +72,43 @@ internal sealed partial class SshServerConnection
 
 	public string Id { get; } = Guid.NewGuid().ToString("N");
 
+	/// <summary>Gets the sessions of the server that can outlive their connection.</summary>
+	public required SshServerDetachedSessions Detached { get; init; }
+
+	/// <summary>Gets what keeps the configuration of the connection until the returned value is disposed.</summary>
+	public required Func<IAsyncDisposable> Retain { get; init; }
+
+	/// <summary>Gets whether the transport was lost and neither side said that it ends the connection.</summary>
+	public bool IsTransportLost
+	{
+		get
+		{
+			lock (_gate)
+			{
+				return _disconnect is null && !_draining
+					&& _connection?.Disconnection is { SentByPeer: false, Reason: SshDisconnectReason.ConnectionLost };
+			}
+		}
+	}
+
+	/// <summary>Counts a failed attempt against the client. A guard that fails counts nothing.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The guard is a plug-in; the refusal does not depend on it.")]
+	public async ValueTask RecordFailedAttemptAsync(string method, CancellationToken cancellationToken)
+	{
+		SshAuthenticationAttempt attempt = new() { RemoteEndPoint = RemoteEndPoint, UserName = UserName, Method = method };
+
+		try
+		{
+			await _settings.Guard
+				.RecordAsync(attempt, SshServerAuthenticationDecision.Rejected, cancellationToken)
+				.ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			SshServerLog.PluginFailed(_settings.Logger, "attempt guard", SshServerTelemetry.ErrorType(exception));
+		}
+	}
+
 	public DateTimeOffset Started { get; }
 
 	/// <summary>Gets the address of the client: that of the accepted carrier until its layers are up.</summary>

@@ -49,21 +49,39 @@ internal sealed partial class SshServerSessionRun
 		// What follows means something only to a program, and a consumer's own handler of a request takes its place.
 		if (handlers.Count > 0)
 		{
-			Add(SshSessionRequestNames.PSEUDO_TERMINAL, (_, request, _) => ValueTask.FromResult(SetTerminal(request)));
-			Add(SshSessionRequestNames.ENVIRONMENT, (_, request, _) => ValueTask.FromResult(SetVariable(request)));
-			Add(SshSessionRequestNames.WINDOW_CHANGE, (_, request, token) => ResizeAsync(request, token));
-			Add(SshSessionRequestNames.SIGNAL, (_, request, token) => SignalAsync(request, token));
-			Add(SshSessionRequestNames.BREAK, (_, request, token) => BreakAsync(request, token));
+			Add(handlers, SshSessionRequestNames.PSEUDO_TERMINAL, (_, request, _) => ValueTask.FromResult(SetTerminal(request)));
+			Add(handlers, SshSessionRequestNames.ENVIRONMENT, (_, request, _) => ValueTask.FromResult(SetVariable(request)));
+			handlers.AddRange(CreateRunningHandlers());
+		}
+
+		// A hosted session takes no subsystem, whose channel could not move to another connection.
+		if (_io is not null)
+		{
+			handlers.Add(new Refusing(SshSessionRequestNames.SUBSYSTEM));
 		}
 
 		return handlers;
+	}
 
-		void Add(string name, Func<ISshChannel, SshRequest, CancellationToken, ValueTask<bool>> act)
+	// What acts on a program that runs.
+	private List<ISshChannelRequestHandler> CreateRunningHandlers()
+	{
+		List<ISshChannelRequestHandler> handlers = [];
+		Add(handlers, SshSessionRequestNames.WINDOW_CHANGE, (_, request, token) => ResizeAsync(request, token));
+		Add(handlers, SshSessionRequestNames.SIGNAL, (_, request, token) => SignalAsync(request, token));
+		Add(handlers, SshSessionRequestNames.BREAK, (_, request, token) => BreakAsync(request, token));
+
+		return handlers;
+	}
+
+	private void Add(
+		List<ISshChannelRequestHandler> handlers,
+		string name,
+		Func<ISshChannel, SshRequest, CancellationToken, ValueTask<bool>> act)
+	{
+		if (!_server.Settings.ChannelRequestHandlers.Any(handler => handler.ChannelType == SshChannelTypes.SESSION && handler.RequestName == name))
 		{
-			if (!settings.ChannelRequestHandlers.Any(handler => handler.ChannelType == SshChannelTypes.SESSION && handler.RequestName == name))
-			{
-				handlers.Add(new Asked(_server, name, act));
-			}
+			handlers.Add(new Asked(_server, name, act));
 		}
 	}
 
@@ -112,7 +130,13 @@ internal sealed partial class SshServerSessionRun
 		}
 
 		// Under the recording, so that an observer sees only what the recording took.
-		ISshChannel observed = _server.Output.Attach(channel);
+		ISshChannel observed = _server.Output.Attach(_io ?? channel);
+
+		lock (_gate)
+		{
+			_observed = observed;
+		}
+
 		(bool allowed, SshServerRecording? recording) = await RecordedAsync(observed, command, terminal, cancellationToken).ConfigureAwait(false);
 
 		if (!allowed)
@@ -320,6 +344,17 @@ internal sealed partial class SshServerSessionRun
 	// The input, local, output and control modes, IUTF8 among them, take 0 or 1; the rest are characters and speeds.
 	private static bool IsFlag(byte opcode) => opcode is (>= 30 and <= 42) or (>= 50 and <= 62) or (>= 70 and <= 75) or (>= 90 and <= 93);
 
+	// A request the channel does not take, whatever is registered for it.
+	private sealed class Refusing(string requestName) : ISshChannelRequestHandler
+	{
+		public string ChannelType => SshChannelTypes.SESSION;
+
+		public string RequestName => requestName;
+
+		public ValueTask<bool> HandleAsync(ISshChannel channel, SshRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(false);
+	}
+
 	// One request of the session: authorization first, then what it asks for.
 	private sealed class Asked(
 		SshServerConnection server,
@@ -356,6 +391,11 @@ internal sealed partial class SshServerSessionRun
 
 				if (started)
 				{
+					lock (run._gate)
+					{
+						run._startedWith = request;
+					}
+
 					starting.Succeed();
 				}
 

@@ -27,6 +27,31 @@ internal sealed class SshServerOutput(ILogger logger)
 	/// <summary>Gives the channel a program writes to, whose output is observed on its way.</summary>
 	public ISshChannel Attach(ISshChannel channel)
 	{
+		Watch(channel);
+		ObservedChannel observed = new(channel, this);
+
+		_ = channel.Closed.ContinueWith(
+			_ => observed.Output.Detach(channel),
+			CancellationToken.None,
+			TaskContinuationOptions.ExecuteSynchronously,
+			TaskScheduler.Default);
+
+		return observed;
+	}
+
+	/// <summary>Takes over a channel another connection attached, so that it is observed here from now on.</summary>
+	public void Adopt(ISshChannel attached)
+	{
+		if (attached is ObservedChannel observed)
+		{
+			observed.Output.Detach(observed.Inner);
+			observed.Output = this;
+			Watch(observed.Inner);
+		}
+	}
+
+	private void Watch(ISshChannel channel)
+	{
 		Observation[] told;
 
 		lock (_gate)
@@ -39,14 +64,6 @@ internal sealed class SshServerOutput(ILogger logger)
 		{
 			_ = TellAsync(channel, observation.Notice);
 		}
-
-		_ = channel.Closed.ContinueWith(
-			_ => Detach(channel),
-			CancellationToken.None,
-			TaskContinuationOptions.ExecuteSynchronously,
-			TaskScheduler.Default);
-
-		return new ObservedChannel(channel, this);
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller owns the observation.")]
@@ -167,6 +184,16 @@ internal sealed class SshServerOutput(ILogger logger)
 	{
 		private readonly ConcurrentDictionary<uint, Stream> _extended = new();
 		private ObservedStream? _stream;
+		private volatile SshServerOutput _output = output;
+
+		public ISshChannel Inner => inner;
+
+		/// <summary>Gets or sets the output of the connection that has the channel now.</summary>
+		public SshServerOutput Output
+		{
+			get => _output;
+			set => _output = value;
+		}
 
 		public ISshConnection Connection => inner.Connection;
 
@@ -176,12 +203,12 @@ internal sealed class SshServerOutput(ILogger logger)
 
 		public Task Closed => inner.Closed;
 
-		public Stream Stream => LazyInitializer.EnsureInitialized(ref _stream, () => new ObservedStream(inner.Stream, output));
+		public Stream Stream => LazyInitializer.EnsureInitialized(ref _stream, () => new ObservedStream(inner.Stream, this));
 
 		public Stream GetExtendedDataStream(uint dataType) => _extended.GetOrAdd(
 			dataType,
-			static (type, given) => new ObservedStream(given.inner.GetExtendedDataStream(type), given.output),
-			(inner, output));
+			static (type, given) => new ObservedStream(given.Inner.GetExtendedDataStream(type), given),
+			this);
 
 		public ValueTask<bool> SendRequestAsync(SshRequest request, CancellationToken cancellationToken = default) =>
 			inner.SendRequestAsync(request, cancellationToken);
@@ -191,7 +218,7 @@ internal sealed class SshServerOutput(ILogger logger)
 		public ValueTask DisposeAsync() => inner.DisposeAsync();
 	}
 
-	private sealed class ObservedStream(Stream inner, SshServerOutput output) : Stream
+	private sealed class ObservedStream(Stream inner, ObservedChannel owner) : Stream
 	{
 		public override bool CanRead => inner.CanRead;
 
@@ -213,7 +240,7 @@ internal sealed class SshServerOutput(ILogger logger)
 
 		public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
 		{
-			output.Publish(buffer.Span);
+			owner.Output.Publish(buffer.Span);
 
 			return inner.WriteAsync(buffer, cancellationToken);
 		}

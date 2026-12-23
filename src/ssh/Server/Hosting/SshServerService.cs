@@ -37,6 +37,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 {
 	private readonly ConcurrentDictionary<string, SshServerConnection> _connections = new(StringComparer.Ordinal);
 	private Run? _run;
+	private SshServerDetachedSessions? _detached;
 
 	private static TimeSpan FirstDelay => TimeSpan.FromMilliseconds(5);
 
@@ -176,7 +177,13 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		}
 	}
 
-	public IReadOnlyList<SshServerConnectionInfo> List() => [.. _connections.Values.Select(static connection => connection.Describe())];
+	// What outlives its connection is the server's, whatever configuration made it.
+	private SshServerDetachedSessions Detached => LazyInitializer.EnsureInitialized(
+		ref _detached,
+		() => new SshServerDetachedSessions(() => _run is { Draining: false, Stopping.IsCancellationRequested: false }));
+
+	public IReadOnlyList<SshServerConnectionInfo> List() =>
+		[.. _connections.Values.Select(static connection => connection.Describe()), .. Detached.Held()];
 
 	public async ValueTask<bool> DisconnectAsync(
 		string connectionId,
@@ -190,15 +197,16 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		_ = SshTransportMessages.Disconnect(reason, description ?? string.Empty);
 		cancellationToken.ThrowIfCancellationRequested();
 
-		if (!_connections.TryGetValue(connectionId, out SshServerConnection? connection))
+		bool open = _connections.TryGetValue(connectionId, out SshServerConnection? connection);
+
+		if (open)
 		{
-			return false;
+			await connection!.DisconnectAsync(reason, description).WaitAsync(cancellationToken).ConfigureAwait(false);
+			await connection.Completed.WaitAsync(cancellationToken).ConfigureAwait(false);
 		}
 
-		await connection.DisconnectAsync(reason, description).WaitAsync(cancellationToken).ConfigureAwait(false);
-		await connection.Completed.WaitAsync(cancellationToken).ConfigureAwait(false);
-
-		return true;
+		// After the connection, which holds nothing once it was asked to end.
+		return await Detached.EndAsync(connectionId).WaitAsync(cancellationToken).ConfigureAwait(false) || open;
 	}
 
 	public IDisposable? Observe(string connectionId, ISshSessionOutputObserver observer, ReadOnlyMemory<byte> notice)
@@ -304,7 +312,11 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			return (null, SshDisconnectReason.TooManyConnections);
 		}
 
-		SshServerConnection connection = new(settings, remoteEndPoint, run.Refusals, served);
+		SshServerConnection connection = new(settings, remoteEndPoint, run.Refusals, served)
+		{
+			Detached = Detached,
+			Retain = () => run.Retain(configuration),
+		};
 
 		// The stop may have taken the connections it waits for since it was checked for above.
 		if (!run.TryAdd(_connections, connection))
@@ -424,6 +436,9 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 
 		SshServerConnection[] open = run.Close(_connections);
 
+		// No held session outlives the drain or the stop; the connected ones end with their connections.
+		await EndWithinGraceAsync(run, Detached.EndHeldAsync()).ConfigureAwait(false);
+
 		if (run.Draining)
 		{
 			foreach (SshServerConnection connection in open)
@@ -455,9 +470,15 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			}
 		}
 
+		// The sessions whose connections have ended with the stop, before what made them is disposed.
+		await EndWithinGraceAsync(run, Detached.EndAsync(connectionId: null)).ConfigureAwait(false);
 		await run.DisposeConfigurationsAsync().ConfigureAwait(false);
 		_run = null;
 	}
+
+	// A program that does not come back holds the stop only so long.
+	private static async Task EndWithinGraceAsync(Run run, Task ending) =>
+		await ending.WaitAsync(Grace, run.Settings.TimeProvider).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A service of a consumer that fails to close stops nothing.")]
 	private static async ValueTask CloseConfigurationAsync(IServiceProvider configuration)
@@ -590,6 +611,25 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 
 				return _current;
 			}
+		}
+
+		/// <summary>Counts one more user of a configuration, which keeps it until the returned value is disposed.</summary>
+		public IAsyncDisposable Retain(Configuration configuration)
+		{
+			lock (_admission)
+			{
+				configuration.Users++;
+			}
+
+			return new Retained(this, configuration);
+		}
+
+		private sealed class Retained(Run run, Configuration configuration) : IAsyncDisposable
+		{
+			private int _released;
+
+			public ValueTask DisposeAsync() =>
+				Interlocked.Exchange(ref _released, 1) == 0 ? run.ReleaseAsync(configuration) : ValueTask.CompletedTask;
 		}
 
 		public ValueTask ReleaseAsync(Configuration configuration)

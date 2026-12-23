@@ -17,15 +17,56 @@ internal sealed partial class SshServerSessionRun
 
 	// Set once the channel's fate is in the program's hands, or a start failed that no reply tells of.
 	private readonly TaskCompletionSource _decided = new(TaskCreationOptions.RunContinuationsAsynchronously);
-	private readonly SshServerConnection _server;
+	// The connection the session is under; a hosted session moves to another one.
+	private volatile SshServerConnection _server;
+
+	// What the program reads and writes, where it is not the channel of the request.
+	private readonly ISshChannel? _io;
+	private ISshChannel? _observed;
+	private SshRequest? _startedWith;
 	private ISshSessionProgram? _program;
 	private SshServerRecording? _recording;
 	private bool _over;
 
-	public SshServerSessionRun(SshServerConnection server)
+	public SshServerSessionRun(SshServerConnection server, ISshChannel? io = null)
 	{
 		_server = server;
+		_io = io;
 		Handlers = CreateHandlers();
+	}
+
+	/// <summary>Gets whether a program has started.</summary>
+	public bool HasProgram => Program() is not null;
+
+	/// <summary>Gets the request that started the program.</summary>
+	public SshRequest? StartedWith
+	{
+		get
+		{
+			lock (_gate)
+			{
+				return _startedWith;
+			}
+		}
+	}
+
+	/// <summary>Puts the session under another connection and gives the handlers of its channel there.</summary>
+	public IReadOnlyList<ISshChannelRequestHandler> Move(SshServerConnection next)
+	{
+		ISshChannel? observed;
+
+		lock (_gate)
+		{
+			_server = next;
+			observed = _observed;
+		}
+
+		if (observed is not null)
+		{
+			next.Output.Adopt(observed);
+		}
+
+		return CreateRunningHandlers();
 	}
 
 	/// <summary>Gets the request handlers of the channel.</summary>
