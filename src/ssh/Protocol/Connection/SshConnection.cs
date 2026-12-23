@@ -54,6 +54,7 @@ public sealed partial class SshConnection : ISshConnection
 	private readonly int _maximumQueuedReplies;
 	private readonly int _maximumChannels;
 	private readonly int _maximumPendingOpens;
+	private readonly int _maximumForwarding;
 	private readonly long _maximumTasks;
 	private readonly long _bufferBudget;
 	private readonly uint _defaultWindowSize;
@@ -78,7 +79,9 @@ public sealed partial class SshConnection : ISshConnection
 			&& limits.DefaultWindowSize > 0
 			&& limits.DefaultMaximumChannelPacketSize > 0
 			&& !(limits.ConnectionIdleTimeout <= TimeSpan.Zero)
-			&& !(limits.ChannelIdleTimeout <= TimeSpan.Zero);
+			&& !(limits.ChannelIdleTimeout <= TimeSpan.Zero)
+			&& limits.MaximumForwardingChannels > 0
+			&& !(limits.ForwardingIdleTimeout <= TimeSpan.Zero);
 
 		if (!usable
 			|| options.ChannelHandlers is null
@@ -112,6 +115,7 @@ public sealed partial class SshConnection : ISshConnection
 		MaximumEnvironmentVariables = limits.MaximumChannelEnvironmentVariables;
 		_maximumChannels = limits.MaximumChannels;
 		_maximumPendingOpens = limits.MaximumPendingChannelOpens;
+		_maximumForwarding = limits.MaximumForwardingChannels;
 
 		// A channel can have its handler, a subsystem and a request being served, and each may still be finishing when
 		// the channel is already free for the next one.
@@ -122,6 +126,9 @@ public sealed partial class SshConnection : ISshConnection
 		_time = options.TimeProvider ?? throw new ArgumentException("The clock is required.", nameof(options));
 		_connectionIdle = limits.ConnectionIdleTimeout;
 		_channelIdle = limits.ChannelIdleTimeout;
+		_forwardingIdle = limits.ForwardingIdleTimeout is TimeSpan forwarded
+			? Earlier(forwarded, _channelIdle ?? forwarded)
+			: _channelIdle;
 		IsServer = transport.IsServer;
 		UserName = options.UserName;
 	}
@@ -192,6 +199,8 @@ public sealed partial class SshConnection : ISshConnection
 		lock (Gate)
 		{
 			ThrowIfEnded();
+
+			ThrowIfForwardingFull(options);
 
 			if (!HasRoom())
 			{

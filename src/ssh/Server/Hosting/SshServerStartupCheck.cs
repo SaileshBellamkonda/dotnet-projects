@@ -85,6 +85,8 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 		Require(IsTime(limits.AuthenticationTimeout), nameof(limits.AuthenticationTimeout), failures);
 		Require(limits.ConnectionIdleTimeout is not TimeSpan connection || IsTime(connection), nameof(limits.ConnectionIdleTimeout), failures);
 		Require(limits.ChannelIdleTimeout is not TimeSpan channel || IsTime(channel), nameof(limits.ChannelIdleTimeout), failures);
+		Require(limits.MaximumForwardingChannels > 0, nameof(limits.MaximumForwardingChannels), failures);
+		Require(limits.ForwardingIdleTimeout is not TimeSpan forwarded || IsTime(forwarded), nameof(limits.ForwardingIdleTimeout), failures);
 	}
 
 	private static void CheckListen(SshServerListenOptions listen, List<string> failures)

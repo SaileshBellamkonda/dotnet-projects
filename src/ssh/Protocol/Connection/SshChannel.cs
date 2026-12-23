@@ -66,6 +66,9 @@ internal sealed partial class SshChannel : ISshChannel
 	/// <summary>Gets or sets the timestamp of the latest activity, kept while the connection has idle limits.</summary>
 	public long LastActive { get; set; }
 
+	/// <summary>Gets a value indicating whether the channel carries a forwarded connection.</summary>
+	public bool IsForwarding { get; init; }
+
 	/// <summary>Gets a value indicating whether the channel is open and this side has not closed it.</summary>
 	public bool IsInUse => !IsOpening && !_closeSent && _end is null;
 

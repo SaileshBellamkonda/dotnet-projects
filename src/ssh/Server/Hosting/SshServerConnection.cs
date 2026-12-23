@@ -285,34 +285,34 @@ internal sealed class SshServerConnection
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Teardown goes on whatever one part of it does.")]
 	private async Task EndAsync(ISshCarrier? carrier)
 	{
+		// Each part ends on its own, so that one that fails leaves none of the others open. The listeners go with the
+		// connection.
+		await EndPartAsync(carrier).ConfigureAwait(false);
+		await EndPartAsync(_connection).ConfigureAwait(false);
+		await EndPartAsync(_listeners).ConfigureAwait(false);
+		await EndPartAsync(_transport).ConfigureAwait(false);
+
 		try
 		{
-			if (carrier is not null)
-			{
-				await carrier.DisposeAsync().ConfigureAwait(false);
-			}
-
-			if (_connection is not null)
-			{
-				await _connection.DisposeAsync().ConfigureAwait(false);
-			}
-
-			// Its listeners go with the connection.
-			if (_listeners is not null)
-			{
-				await _listeners.DisposeAsync().ConfigureAwait(false);
-			}
-
-			if (_transport is not null)
-			{
-				await _transport.DisposeAsync().ConfigureAwait(false);
-			}
-
 			await Work.Idle.WaitAsync(Grace, _settings.TimeProvider).ConfigureAwait(false);
 		}
 		catch (TimeoutException)
 		{
 			SshServerLog.LeftBehind(_settings.Logger, Id);
+		}
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Teardown goes on whatever one part of it does.")]
+	private async ValueTask EndPartAsync(IAsyncDisposable? part)
+	{
+		if (part is null)
+		{
+			return;
+		}
+
+		try
+		{
+			await part.DisposeAsync().ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{

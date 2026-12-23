@@ -231,7 +231,7 @@ internal sealed class SshClientForwarding(
 
 			await using (connected.ConfigureAwait(false))
 			{
-				ISshChannel channel = await request.AcceptAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+				ISshChannel channel = await request.AcceptAsync(new SshChannelOptions { IsForwarding = true }, cancellationToken).ConfigureAwait(false);
 				await SshDuplexRelay.RelayAsync(channel, connected, Linger, owner.Clock, cancellationToken).ConfigureAwait(false);
 			}
 		}

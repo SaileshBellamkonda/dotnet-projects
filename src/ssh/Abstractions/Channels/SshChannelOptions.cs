@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Models;
+
 namespace GoldBull.Ssh.Channels;
 
 /// <summary>
@@ -32,4 +34,13 @@ public sealed class SshChannelOptions
 	/// They are asked before the registered handlers, so they can hold the state of this channel. Empty by default.
 	/// </value>
 	public IReadOnlyList<ISshChannelRequestHandler> RequestHandlers { get; init; } = [];
+
+	/// <summary>Gets a value indicating whether the channel carries a forwarded connection.</summary>
+	/// <value>
+	/// <see langword="false"/> by default. Such a channel counts toward <see cref="SshLimits.MaximumForwardingChannels"/>,
+	/// so that opening or accepting one beyond it throws <see cref="SshChannelOpenException"/> with
+	/// <see cref="SshChannelOpenFailureReason.ResourceShortage"/>, and it ends after
+	/// <see cref="SshLimits.ForwardingIdleTimeout"/> without data.
+	/// </value>
+	public bool IsForwarding { get; init; }
 }

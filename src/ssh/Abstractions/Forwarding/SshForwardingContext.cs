@@ -38,8 +38,13 @@ public sealed class SshForwardingContext
 	/// <summary>Gets the address that is then connected to or listened on.</summary>
 	/// <value>
 	/// What the name of <see cref="Endpoint"/> resolved to, which is not resolved again; <see langword="null"/> when
-	/// there is no network address. An IPv4-mapped IPv6 address is given as its IPv4 address. A rule about addresses
-	/// judges this.
+	/// there is no network address, and then nothing of that name is connected to or listened on. An IPv4-mapped IPv6
+	/// address is given as its IPv4 address. A rule about addresses judges this.
+	/// <para>
+	/// To listen, the empty address gives <see cref="IPAddress.Any"/> and stands for every address of every family, so a
+	/// rule against wildcards refuses it with <see cref="IPAddress.Any"/> and <see cref="IPAddress.IPv6Any"/>;
+	/// <c>localhost</c> gives <see cref="IPAddress.Loopback"/> and stands for the loopback addresses of every family.
+	/// </para>
 	/// </value>
 	public IPAddress? ResolvedAddress { get; init; }
 

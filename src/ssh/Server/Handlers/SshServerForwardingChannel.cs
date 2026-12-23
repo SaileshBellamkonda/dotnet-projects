@@ -20,7 +20,8 @@ namespace GoldBull.Ssh.Server.Handlers;
 /// <remarks>
 /// <para>
 /// A name is resolved once, the policies see the address, and that address is connected to. A name that does not resolve
-/// is judged without one and is left to the connector, which may reach names of its own.
+/// is judged without one and then not connected to, as connecting by name would resolve it again. A target without a
+/// port names no place on the network: it is judged as it is and left to the connector.
 /// </para>
 /// <para>
 /// Specification: RFC 4254 section 7.2; RFC 4819 section 4.1.
@@ -47,7 +48,9 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 			throw Prohibited();
 		}
 
-		IPAddress? address = await ResolveAsync(target, cancellationToken).ConfigureAwait(false);
+		// A protocol of a consumer need not name a place on the network, and then has no port.
+		bool networked = target.Port is > 0 and <= IPEndPoint.MaxPort;
+		IPAddress? address = networked ? await ResolveAsync(server, target.Address, cancellationToken).ConfigureAwait(false) : null;
 
 		// Connecting to the unspecified address reaches this machine, past a rule about its loopback addresses.
 		if (address is not null && (address.Equals(IPAddress.Any) || address.Equals(IPAddress.IPv6Any)))
@@ -70,12 +73,17 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 			throw Prohibited();
 		}
 
+		if (networked && address is null)
+		{
+			throw Unreachable();
+		}
+
 		SshForwardingEndpoint judged = address is null ? target : new SshForwardingEndpoint(address.ToString(), target.Port);
 		ISshForwardedConnection connected = await ConnectAsync(judged, cancellationToken).ConfigureAwait(false);
 
 		await using (connected.ConfigureAwait(false))
 		{
-			ISshChannel channel = await request.AcceptAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+			ISshChannel channel = await request.AcceptAsync(new SshChannelOptions { IsForwarding = true }, cancellationToken).ConfigureAwait(false);
 			await SshDuplexRelay.RelayAsync(channel, connected, Linger, server.Settings.TimeProvider, cancellationToken).ConfigureAwait(false);
 		}
 	}
@@ -104,16 +112,13 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 		}
 	}
 
-	// The address that is then connected to, or null where the target has none to be judged by.
-	private async Task<IPAddress?> ResolveAsync(SshForwardingEndpoint target, CancellationToken cancellationToken)
+	/// <summary>
+	/// Gets the address that a name or an address stands for, which is then connected to or listened on;
+	/// <see langword="null"/> when it does not resolve in time.
+	/// </summary>
+	internal static async Task<IPAddress?> ResolveAsync(SshServerConnection server, string name, CancellationToken cancellationToken)
 	{
-		// A protocol of a consumer need not name a place on the network, and then has no port.
-		if (target.Port is <= 0 or > IPEndPoint.MaxPort)
-		{
-			return null;
-		}
-
-		if (IPAddress.TryParse(target.Address, out IPAddress? literal))
+		if (IPAddress.TryParse(name, out IPAddress? literal))
 		{
 			return Plain(literal);
 		}
@@ -123,7 +128,7 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 
 		try
 		{
-			IPAddress[] found = await Dns.GetHostAddressesAsync(target.Address, either.Token).ConfigureAwait(false);
+			IPAddress[] found = await Dns.GetHostAddressesAsync(name, either.Token).ConfigureAwait(false);
 
 			// One address is judged. IPv4 first, as a name such as localhost often stands for a service that listens there.
 			return found.OrderBy(static address => address.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).Select(Plain).FirstOrDefault();
@@ -134,7 +139,7 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{
-			throw Unreachable();
+			return null;
 		}
 	}
 

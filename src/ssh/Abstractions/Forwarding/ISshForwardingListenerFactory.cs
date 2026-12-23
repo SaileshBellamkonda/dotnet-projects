@@ -10,8 +10,9 @@ namespace GoldBull.Ssh.Forwarding;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The libraries listen for a peer only after the policies have allowed the binding. An instance is shared and safe to
-/// call from several threads at once.
+/// The libraries listen for a peer only after the policies have allowed the binding. A server gives a name as the
+/// address its policies judged, so that nothing resolves it again; the empty address and <c>localhost</c> are given as
+/// they are. An instance is shared and safe to call from several threads at once.
 /// </para>
 /// <para>
 /// Specification: RFC 4254 section 7.1.

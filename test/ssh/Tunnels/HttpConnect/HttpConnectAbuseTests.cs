@@ -329,6 +329,36 @@ public sealed class HttpConnectAbuseTests : IDisposable
 		await Assert.ThrowsAsync<ArgumentException>(() => connection.ForwardHttpConnectAsync(options, Token).AsTask());
 	}
 
+	// The default leaves room for the application's own channels, whatever the clients of the endpoint hold open.
+	[Fact]
+	[Trait("Case", "TC-CONN-019")]
+	public async Task TunnelBeyondTheForwardingLimit_GetsStatus503()
+	{
+		await using ProxyEndpoint endpoint = new();
+		ISshConnection connection = await endpoint.ConnectAsync(Token);
+		await using SshHttpConnectForwarding forwarding = await connection.ForwardHttpConnectAsync(cancellationToken: Token);
+		List<RawClient> open = [];
+
+		try
+		{
+			for (int index = 0; index < 64; index++)
+			{
+				open.Add(await RawClient.DialAsync(forwarding.Binding.Port, Token));
+				await open[^1].SendAsync(REQUEST, Token);
+				Assert.StartsWith("HTTP/1.1 200 ", await open[^1].ReadHeaderAsync(Token), StringComparison.Ordinal);
+			}
+
+			using RawClient over = await RawClient.DialAsync(forwarding.Binding.Port, Token);
+			await over.SendAsync(REQUEST, Token);
+
+			Assert.StartsWith("HTTP/1.1 503 ", await over.ReadHeaderAsync(Token), StringComparison.Ordinal);
+		}
+		finally
+		{
+			open.ForEach(static client => client.Dispose());
+		}
+	}
+
 	[Fact]
 	[Trait("Case", "TC-FWD-032")]
 	public async Task DisposedEndpoint_ClosesWaitingClientsAndKeepsTunnels()

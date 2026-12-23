@@ -216,7 +216,7 @@ public sealed class LocalForwardingTests : IDisposable
 		await server.StartAsync(Token);
 		await using ForwardingClient client = new(server.Connector);
 		await using ISshConnection connection = await client.ConnectAsync(Token);
-		Task<ISshChannel> open = connection.OpenChannelAsync(DIRECT, Wire.Open("slow.example.com", 80), Token).AsTask();
+		Task<ISshChannel> open = connection.OpenChannelAsync(DIRECT, Wire.Open("192.0.2.80", 80), Token).AsTask();
 		await started.Task.WaitAsync(Token);
 
 		time.Advance(TimeSpan.FromSeconds(29));
@@ -259,7 +259,7 @@ public sealed class LocalForwardingTests : IDisposable
 		await server.StartAsync(Token);
 		await using ForwardingClient client = new(server.Connector);
 		await using ISshConnection connection = await client.ConnectAsync(Token);
-		await using ISshChannel channel = await connection.OpenChannelAsync(DIRECT, Wire.Open("slow.example.com", 80), Token);
+		await using ISshChannel channel = await connection.OpenChannelAsync(DIRECT, Wire.Open("192.0.2.80", 80), Token);
 		byte[] chunk = new byte[64 * 1024];
 		long written = 0;
 

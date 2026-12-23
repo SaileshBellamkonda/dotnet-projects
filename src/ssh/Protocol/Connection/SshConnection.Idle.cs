@@ -20,6 +20,7 @@ public sealed partial class SshConnection
 	private readonly TimeProvider _time;
 	private readonly TimeSpan? _connectionIdle;
 	private readonly TimeSpan? _channelIdle;
+	private readonly TimeSpan? _forwardingIdle;
 	private ITimer? _idle;
 	private long _lastActive;
 
@@ -43,7 +44,8 @@ public sealed partial class SshConnection
 
 	private void WatchIdle()
 	{
-		if (_connectionIdle is null && _channelIdle is null)
+		// The limit of a forwarded channel is never above that of the others, so it says whether any channel has one.
+		if (_connectionIdle is null && _forwardingIdle is null)
 		{
 			return;
 		}
@@ -51,7 +53,7 @@ public sealed partial class SshConnection
 		lock (Gate)
 		{
 			_lastActive = _time.GetTimestamp();
-			TimeSpan first = Earlier(_connectionIdle ?? LongestTimer, _channelIdle ?? LongestTimer);
+			TimeSpan first = Earlier(_connectionIdle ?? LongestTimer, _forwardingIdle ?? LongestTimer);
 			_idle = _time.CreateTimer(
 				static state => ((SshConnection)state!).EndIdle(),
 				this,
@@ -70,13 +72,18 @@ public sealed partial class SshConnection
 			}
 
 			// A channel opened from here on has the whole limit, so this is early enough for it.
-			TimeSpan next = Earlier(_channelIdle ?? LongestTimer, LongestTimer);
+			TimeSpan next = Earlier(_forwardingIdle ?? LongestTimer, LongestTimer);
 			bool closed = false;
 
-			if (_channelIdle is TimeSpan ofChannel)
+			if (_forwardingIdle is not null)
 			{
 				foreach (SshChannel channel in _channels.Values.Where(static channel => channel.IsInUse).ToArray())
 				{
+					if ((channel.IsForwarding ? _forwardingIdle : _channelIdle) is not TimeSpan ofChannel)
+					{
+						continue;
+					}
+
 					TimeSpan left = ofChannel - _time.GetElapsedTime(channel.LastActive);
 
 					if (left > TimeSpan.Zero)

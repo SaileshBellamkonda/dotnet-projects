@@ -23,6 +23,7 @@ public sealed partial class SshConnection
 	private int _slots;
 	private int _givenUp;
 	private int _pendingOpens;
+	private int _forwarding;
 	private long _tasksRunning;
 	private int _reservations;
 	private long _reserved;
@@ -41,6 +42,8 @@ public sealed partial class SshConnection
 				throw new InvalidOperationException("The channel open was already answered.");
 			}
 
+			// Before the open is taken as answered, so that the throw of the handler refuses it.
+			ThrowIfForwardingFull(options);
 			request.IsAnswered = true;
 			_pendingOpens--;
 			SshChannel channel = CreateChannel(request.ChannelType, options, maximumReceived);
@@ -60,6 +63,27 @@ public sealed partial class SshConnection
 		_slots--;
 		_reservations--;
 		_reserved -= channel.Reservation;
+
+		if (channel.IsForwarding)
+		{
+			_forwarding--;
+		}
+	}
+
+	// Forwarded connections come from whoever reaches a listener, so they do not get every place. The caller holds the lock.
+	private void ThrowIfForwardingFull(SshChannelOptions options)
+	{
+		if (!options.IsForwarding || _forwarding < _maximumForwarding)
+		{
+			return;
+		}
+
+		Refused(nameof(SshLimits.MaximumForwardingChannels));
+
+		throw new SshChannelOpenException($"The connection has no room for another forwarded channel. Limit reached: {nameof(SshLimits.MaximumForwardingChannels)}.")
+		{
+			FailureReason = SshChannelOpenFailureReason.ResourceShortage,
+		};
 	}
 
 	// RFC 4254 section 5.1 has no way to withdraw an open. Its number waits for the answer; its place and budget are given
@@ -115,7 +139,16 @@ public sealed partial class SshConnection
 			_nextNumber++;
 		}
 
-		SshChannel channel = new(this, channelType, _nextNumber++, window, maximumReceived, reservation, [.. options.RequestHandlers ?? []]);
+		SshChannel channel = new(this, channelType, _nextNumber++, window, maximumReceived, reservation, [.. options.RequestHandlers ?? []])
+		{
+			IsForwarding = options.IsForwarding,
+		};
+
+		if (channel.IsForwarding)
+		{
+			_forwarding++;
+		}
+
 		_channels.Add(channel.Number, channel);
 		Active(channel);
 		_reservations++;

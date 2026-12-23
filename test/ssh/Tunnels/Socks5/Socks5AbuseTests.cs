@@ -138,6 +138,36 @@ public sealed class Socks5AbuseTests : IDisposable
 		Assert.Empty(endpoint.Channels.Targets);
 	}
 
+	// The default leaves room for the application's own channels, whatever the clients of the endpoint hold open.
+	[Fact]
+	[Trait("Case", "TC-CONN-019")]
+	public async Task RequestBeyondTheForwardingLimit_IsAnsweredWithAGeneralFailure()
+	{
+		await using SocksEndpoint endpoint = new();
+		ISshConnection connection = await endpoint.ConnectAsync(Token);
+		await using SshSocks5Forwarding forwarding = await connection.ForwardDynamicSocks5Async(cancellationToken: Token);
+		List<SocksDialogue> open = [];
+
+		try
+		{
+			for (int index = 0; index < 64; index++)
+			{
+				open.Add(await DialAsync(forwarding.Binding.Port));
+				Assert.Equal(0, await open[^1].OfferAsync([0], Token));
+				Assert.Equal(0, await open[^1].RequestAsync(SocksDialogue.ConnectTo(Destination), Token));
+			}
+
+			using SocksDialogue over = await DialAsync(forwarding.Binding.Port);
+			Assert.Equal(0, await over.OfferAsync([0], Token));
+
+			Assert.Equal(1, await over.RequestAsync(SocksDialogue.ConnectTo(Destination), Token));
+		}
+		finally
+		{
+			open.ForEach(static client => client.Dispose());
+		}
+	}
+
 	[Fact]
 	[Trait("Case", "TC-FWD-032")]
 	public async Task DisposedEndpoint_ClosesWaitingClientsAndKeepsForwardedOnes()

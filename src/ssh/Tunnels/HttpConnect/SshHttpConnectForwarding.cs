@@ -257,7 +257,7 @@ public sealed class SshHttpConnectForwarding : IAsyncDisposable
 			SshTcpForwardingProtocol protocol = new();
 			SshForwardingOpen open = new(target, client.Originator ?? new SshForwardingEndpoint("127.0.0.1", 0));
 			ISshChannel channel = await _connection
-				.OpenChannelAsync(protocol.DirectChannelType, new SshChannelOptions { Data = protocol.EncodeChannelOpen(open) }, stopped)
+				.OpenChannelAsync(protocol.DirectChannelType, new SshChannelOptions { Data = protocol.EncodeChannelOpen(open), IsForwarding = true }, stopped)
 				.ConfigureAwait(false);
 			SshHttpConnectTelemetry.CountAnswer(200);
 			SshHttpConnectLog.Forwarded(_settings.Logger);

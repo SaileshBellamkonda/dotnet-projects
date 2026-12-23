@@ -17,8 +17,8 @@ namespace GoldBull.Ssh.Server.Handlers;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A request is judged by the restrictions of the key and then by the forwarding policies before anything listens. A
-/// connection has a bounded number of listeners, only it can cancel them, and they are closed when it ends.
+/// A request is judged by the restrictions of the key and then by the forwarding policies before anything listens. A name
+/// is resolved once, before the policies, and the address they saw is what is listened on. A connection has a bounded number of listeners, only it can cancel them, and they are closed when it ends.
 /// </para>
 /// <para>
 /// Specification: RFC 4254 sections 7.1 and 7.2; RFC 4819 section 4.1.
@@ -70,7 +70,7 @@ internal sealed class SshServerForwardingListeners(SshServerConnection server) :
 			_entries.Clear();
 		}
 
-		await _closing.CancelAsync().ConfigureAwait(false);
+		await CancelAsync(_closing).ConfigureAwait(false);
 
 		foreach (Entry entry in entries)
 		{
@@ -89,10 +89,18 @@ internal sealed class SshServerForwardingListeners(SshServerConnection server) :
 	{
 		SshForwardingEndpoint requested = protocol.DecodeBinding(data.Span);
 
-		if (!SshKeyRestrictions.PermitsListenOn(server.User.KeyOptions, requested.Port))
+		// No name of the client is looked up where nothing could allow what it asks.
+		if (!SshKeyRestrictions.PermitsListenOn(server.User.KeyOptions, requested.Port) || !server.Settings.MayAllowForwarding)
 		{
 			return Refused;
 		}
+
+		// RFC 4254 section 7.1: the empty address is every address, and localhost the loopback ones, of every family.
+		bool anyAddress = requested.Address.Length == 0;
+		bool loopback = string.Equals(requested.Address, "localhost", StringComparison.OrdinalIgnoreCase);
+		IPAddress? address = anyAddress ? IPAddress.Any
+			: loopback ? IPAddress.Loopback
+			: await SshServerForwardingChannel.ResolveAsync(server, requested.Address, cancellationToken).ConfigureAwait(false);
 
 		SshForwardingContext context = new()
 		{
@@ -100,10 +108,12 @@ internal sealed class SshServerForwardingListeners(SshServerConnection server) :
 			Operation = SshForwardingOperation.Listen,
 			ProtocolName = protocol.Name,
 			Endpoint = requested,
-			ResolvedAddress = IPAddress.TryParse(requested.Address, out IPAddress? address) ? address : null,
+			ResolvedAddress = address,
 		};
 
+		// A name that did not resolve was judged without an address, and listening on it would resolve it again.
 		if (!await SshServerForwardingChannel.AllowsAsync(server, context, cancellationToken).ConfigureAwait(false)
+			|| address is null
 			|| !Reserve(protocol.Name, requested))
 		{
 			return Refused;
@@ -114,7 +124,8 @@ internal sealed class SshServerForwardingListeners(SshServerConnection server) :
 
 		try
 		{
-			ISshForwardingListener listener = await factory.ListenAsync(requested, cancellationToken).ConfigureAwait(false);
+			SshForwardingEndpoint judged = anyAddress || loopback ? requested : requested with { Address = address.ToString() };
+			ISshForwardingListener listener = await factory.ListenAsync(judged, cancellationToken).ConfigureAwait(false);
 			entry = new Entry(protocol, requested with { Port = listener.Binding.Port }, listener);
 		}
 		catch (Exception failure)
@@ -206,10 +217,24 @@ internal sealed class SshServerForwardingListeners(SshServerConnection server) :
 		}
 	}
 
+	// What a listener of a consumer registered on a token runs when it is cancelled, and may throw.
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "What fails here keeps nothing else open.")]
+	private async Task CancelAsync(CancellationTokenSource source)
+	{
+		try
+		{
+			await source.CancelAsync().ConfigureAwait(false);
+		}
+		catch (Exception failure)
+		{
+			SshServerLog.CloseFailed(server.Settings.Logger, SshServerTelemetry.ErrorType(failure));
+		}
+	}
+
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A listener of a consumer that fails to close is left.")]
 	private async Task CloseAsync(Entry entry)
 	{
-		await entry.Stopped.CancelAsync().ConfigureAwait(false);
+		await CancelAsync(entry.Stopped).ConfigureAwait(false);
 
 		try
 		{
@@ -263,7 +288,7 @@ internal sealed class SshServerForwardingListeners(SshServerConnection server) :
 				ISshChannel channel = await connection
 					.OpenChannelAsync(
 						entry.Protocol.ForwardedChannelType,
-						new SshChannelOptions { Data = entry.Protocol.EncodeChannelOpen(open) },
+						new SshChannelOptions { Data = entry.Protocol.EncodeChannelOpen(open), IsForwarding = true },
 						closing)
 					.ConfigureAwait(false);
 

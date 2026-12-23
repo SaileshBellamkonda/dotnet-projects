@@ -229,7 +229,7 @@ public sealed class SshSocks5Forwarding : IAsyncDisposable
 			SshTcpForwardingProtocol protocol = new();
 			SshForwardingOpen open = new(target, client.Originator ?? new SshForwardingEndpoint("127.0.0.1", 0));
 			ISshChannel channel = await _connection
-				.OpenChannelAsync(protocol.DirectChannelType, new SshChannelOptions { Data = protocol.EncodeChannelOpen(open) }, stopped)
+				.OpenChannelAsync(protocol.DirectChannelType, new SshChannelOptions { Data = protocol.EncodeChannelOpen(open), IsForwarding = true }, stopped)
 				.ConfigureAwait(false);
 			SshSocks5Telemetry.CountForwarded();
 			SshSocks5Log.Forwarded(_settings.Logger);

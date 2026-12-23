@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Channels;
+
 namespace GoldBull.Ssh.Models;
 
 /// <summary>
@@ -104,6 +106,20 @@ public sealed class SshLimits
 	/// <summary>Gets or sets the number of remote forwarding listeners a server holds for the connection.</summary>
 	/// <value>16 by default.</value>
 	public int MaximumForwardingListeners { get; set; } = 16;
+
+	/// <summary>Gets or sets the number of channels that forwarded connections hold at once, both ways counted.</summary>
+	/// <value>
+	/// 64 by default, which leaves the rest of <see cref="MaximumChannels"/> to the channels of the application. A
+	/// forwarded connection beyond it is closed. <see cref="SshChannelOptions.IsForwarding"/> says which channels count.
+	/// </value>
+	public int MaximumForwardingChannels { get; set; } = 64;
+
+	/// <summary>Gets or sets the time without data after which a forwarded connection ends.</summary>
+	/// <value>
+	/// <see langword="null"/>, the default, for no limit of its own. It is as <see cref="ChannelIdleTimeout"/>, for the
+	/// channels of forwarded connections only; where both are set the shorter one holds.
+	/// </value>
+	public TimeSpan? ForwardingIdleTimeout { get; set; }
 
 	/// <summary>Gets or sets the number of failed authentication attempts.</summary>
 	/// <value>20 by default.</value>
