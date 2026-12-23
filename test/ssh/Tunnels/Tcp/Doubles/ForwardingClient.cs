@@ -38,6 +38,8 @@ internal sealed class ForwardingClient : IAsyncDisposable
 
 	public ISshClient Client { get; }
 
+	public ISshConnectionPool Pool => _provider.GetRequiredService<ISshConnectionPool>();
+
 	/// <summary>Makes an identity that trusts the server's key and offers one password.</summary>
 	public static SshConnectionIdentity Identity(
 		string hostName = HOST,

@@ -69,7 +69,6 @@ internal sealed class RequestRecorder(string requestName, Func<SshRequest, Task<
 internal sealed class RelayHandler(Func<string, ISshCarrierConnector> next) : ISshChannelHandler
 {
 	private readonly ConcurrentQueue<byte> _seen = new();
-	private readonly ConcurrentBag<Task> _pumps = [];
 
 	public string ChannelType => "direct-tcpip";
 
@@ -79,10 +78,12 @@ internal sealed class RelayHandler(Func<string, ISshCarrierConnector> next) : IS
 	public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default)
 	{
 		SshForwardingEndpoint target = Wire.ReadOpen(request.Data).Target;
-		ISshCarrier carrier = await next(target.Address).ConnectAsync(new DnsEndPoint(target.Address, target.Port), cancellationToken);
+		await using ISshCarrier carrier = await next(target.Address).ConnectAsync(new DnsEndPoint(target.Address, target.Port), cancellationToken);
 		ISshChannel channel = await request.AcceptAsync(cancellationToken: cancellationToken);
-		_pumps.Add(PumpAsync(channel, carrier));
-		_pumps.Add(PumpAsync(carrier, channel));
+
+		// The channel is closed when the handler completes, so it waits for both directions to end. When the connection
+		// ends, the link to the next server is dropped, as a jump host drops it.
+		await Task.WhenAll(PumpAsync(channel, carrier), PumpAsync(carrier, channel)).WaitAsync(cancellationToken);
 	}
 
 	private async Task PumpAsync(ISshDuplex source, ISshDuplex destination)

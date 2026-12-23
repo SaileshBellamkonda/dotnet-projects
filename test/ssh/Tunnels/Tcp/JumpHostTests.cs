@@ -14,7 +14,6 @@ namespace GoldBull.Ssh.Tunnels.Tcp;
 /// Connections through jump hosts. Every server is a double, and only the first one can be reached without a jump.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class JumpHostTests : IDisposable
 {
 	private const string JUMP = "jump.example";
@@ -135,6 +134,94 @@ public sealed class JumpHostTests : IDisposable
 		Assert.Equal(second.HostName, failed.HostName);
 		Assert.NotNull(failed.InnerException);
 		SshConnection firstHop = await opened;
+		await firstHop.Closed.WaitAsync(Token);
+	}
+
+	// What the caller did not hand over for a jump host, the client's registered methods among it, must not reach one.
+	[Fact]
+	[Trait("Case", "TC-FWD-029")]
+	public async Task JumpHostWithoutCredentialsOfItsOwn_IsRefusedBeforeAnyConnection()
+	{
+		HostConnector connector = new();
+		await using ForwardingClient client = new(connector);
+		SshConnectionIdentity jump = ForwardingClient.Identity(JUMP) with { Credentials = null };
+
+		await Assert.ThrowsAnyAsync<ArgumentException>(
+			() => client.Client.ConnectThroughAsync([jump], ForwardingClient.Identity(TARGET), cancellationToken: Token).AsTask());
+
+		Assert.Empty(connector.Attempts);
+	}
+
+	// The route opens what carries each server after the first, so a connector there would be left out without a word.
+	[Fact]
+	[Trait("Case", "TC-FWD-027")]
+	public async Task ServerBehindAJumpHostWithAConnectorOfItsOwn_IsRefused()
+	{
+		HostConnector connector = new();
+		await using ForwardingClient client = new(connector);
+		SshConnectionIdentity target = ForwardingClient.Identity(TARGET) with { CarrierConnector = new HostConnector() };
+
+		await Assert.ThrowsAnyAsync<ArgumentException>(
+			() => client.Client.ConnectThroughAsync([ForwardingClient.Identity(JUMP)], target, cancellationToken: Token).AsTask());
+
+		Assert.Empty(connector.Attempts);
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData(0)]
+	[InlineData(2)]
+	[Trait("Case", "TC-FWD-027")]
+	public async Task EndOfTheConnection_ReleasesEveryJumpHost(int? dropped)
+	{
+		await using PeerHost target = new(TARGET);
+		await using PeerHost second = new("jump2.example");
+		await using PeerHost first = new("jump1.example");
+		first.ChannelHandlers.Add(new RelayHandler(_ => second.Connector));
+		second.ChannelHandlers.Add(new RelayHandler(_ => target.Connector));
+		await using ForwardingClient client = new(new HostConnector(first));
+		Task<SshConnection>[] accepted = [first.AcceptAsync(Token), second.AcceptAsync(Token), target.AcceptAsync(Token)];
+		ISshConnection connection = await client.Client.ConnectThroughAsync(
+			[ForwardingClient.Identity(first.HostName), ForwardingClient.Identity(second.HostName)],
+			ForwardingClient.Identity(TARGET),
+			cancellationToken: Token);
+		SshConnection[] servers = await Task.WhenAll(accepted);
+		Assert.All(servers, static server => Assert.False(server.Closed.IsCompleted));
+
+		// The caller ends it, or one of the servers of the route does.
+		if (dropped is int server)
+		{
+			await servers[server].DisposeAsync();
+		}
+		else
+		{
+			await connection.DisposeAsync();
+		}
+
+		await Task.WhenAll(servers.Select(static server => server.Closed)).WaitAsync(Token);
+		await connection.Closed.WaitAsync(Token);
+		await connection.DisposeAsync();
+	}
+
+	// A caller that gives up gets the cancellation, not a failure of a server, and nothing of the route stays.
+	[Fact]
+	[Trait("Case", "TC-FWD-031")]
+	public async Task CancelledAtTheSecondHop_ClosesTheFirst()
+	{
+		await using PeerHost target = new(TARGET);
+		await using PeerHost jump = new(JUMP);
+		jump.ChannelHandlers.Add(new RelayHandler(_ => target.Connector));
+		await using ForwardingClient client = new(new HostConnector(jump));
+		Task<SshConnection> first = jump.AcceptAsync(Token);
+		using CancellationTokenSource given = CancellationTokenSource.CreateLinkedTokenSource(Token);
+
+		// Nobody answers at the target, so the route waits there.
+		Task<ISshConnection> connecting = client.Client.ConnectThroughAsync(
+			[ForwardingClient.Identity(JUMP)], ForwardingClient.Identity(TARGET), cancellationToken: given.Token).AsTask();
+		SshConnection firstHop = await first;
+		await given.CancelAsync();
+
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connecting);
 		await firstHop.Closed.WaitAsync(Token);
 	}
 
