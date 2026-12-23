@@ -218,20 +218,32 @@
       "feeds": [
         "json"
       ],
-      "line": 95.8,
-      "branch": 89.4,
+      "line": 96.8,
+      "branch": 91.9,
       "folders": {
         "(root)": {
           "line": 99.0,
           "branch": null
         },
+        "Internal": {
+          "line": 97.5,
+          "branch": 89.9
+        },
         "JmesPath": {
-          "line": 98.3,
-          "branch": 91.9
+          "line": 98.4,
+          "branch": 92.5
         },
         "Logic": {
-          "line": 92.6,
-          "branch": 86.5
+          "line": 93.9,
+          "branch": 88.6
+        },
+        "Patch": {
+          "line": 98.5,
+          "branch": 98.3
+        },
+        "Pointer": {
+          "line": 98.0,
+          "branch": 99.0
         }
       }
     },
