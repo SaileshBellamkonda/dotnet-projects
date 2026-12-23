@@ -52,7 +52,7 @@ internal sealed class SshSftpSubsystem(IServiceProvider services, string? name) 
 			using ISshSftpBandwidthSession bandwidth = Of<ISshSftpBandwidthLimiter>().Open(
 				user,
 				new SshSftpBandwidth(options.MaximumBytesPerSecondPerSession, options.MaximumBytesPerSecondPerUser, options.BandwidthBurstBytes));
-			SshSftpServerAccess access = new(counted, server.PathPolicies, server.User, request.Connection, server.Audit, logger);
+			SshSftpServerAccess access = new(counted, server.PathPolicies, server.User, request.Connection, server.Approver, server.Audit, logger);
 			ISshChannel channel = await request.AcceptAsync(cancellationToken).ConfigureAwait(false);
 			SshSftpServerExtensions extensions = services.GetRequiredService<SshSftpExtensionCatalog>()
 				.Resolve(services, name, limits.DisabledExtensions);

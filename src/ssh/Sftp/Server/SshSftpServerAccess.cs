@@ -17,7 +17,7 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// <remarks>
 /// <para>
 /// The policies combine as authorization policies do: one that refuses, or fails, denies, and what none of them allows
-/// is denied too. Approval cannot be asked for here, so a policy that wants it denies.
+/// is denied too. A use that a policy holds needs the approval of the server's approver besides, once for each use.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-secsh-filexfer-02 section 6.2.
@@ -28,6 +28,7 @@ internal sealed class SshSftpServerAccess(
 	IReadOnlyList<ISshPathPolicy> policies,
 	SshAuthenticatedUser user,
 	ISshConnection connection,
+	ISshApprover approver,
 	ISshAuditRecorder audit,
 	ILogger logger)
 {
@@ -71,6 +72,7 @@ internal sealed class SshSftpServerAccess(
 	{
 		SshPathRequest asked = new() { User = user, Connection = connection, Path = path, Operation = operation };
 		bool granted = false;
+		bool held = false;
 
 		foreach (ISshPathPolicy policy in policies)
 		{
@@ -87,15 +89,18 @@ internal sealed class SshSftpServerAccess(
 				throw await RefusedAsync(path, operation, cancellationToken).ConfigureAwait(false);
 			}
 
-			if (decision is not (SshAuthorizationDecision.Abstain or SshAuthorizationDecision.Allow))
+			if (decision is not (SshAuthorizationDecision.Abstain or SshAuthorizationDecision.Allow or SshAuthorizationDecision.RequireApproval))
 			{
 				throw await RefusedAsync(path, operation, cancellationToken).ConfigureAwait(false);
 			}
 
-			granted |= decision == SshAuthorizationDecision.Allow;
+			granted |= decision != SshAuthorizationDecision.Abstain;
+			held |= decision == SshAuthorizationDecision.RequireApproval;
 		}
 
-		if (!granted || !await DecidedAsync(path, operation, SshAuditOutcome.Success, cancellationToken).ConfigureAwait(false))
+		if (!granted
+			|| (held && !(await approver.ApproveAsync(new SshApprovalRequest(asked), cancellationToken).ConfigureAwait(false)).Approved)
+			|| !await DecidedAsync(path, operation, SshAuditOutcome.Success, cancellationToken).ConfigureAwait(false))
 		{
 			throw await RefusedAsync(path, operation, cancellationToken).ConfigureAwait(false);
 		}

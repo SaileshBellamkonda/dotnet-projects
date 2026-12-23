@@ -9,8 +9,7 @@ namespace GoldBull.Ssh.Server.Policy;
 
 /// <summary>Held requests and who may release them.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class ApprovalTests : IDisposable
+public sealed partial class ApprovalTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
