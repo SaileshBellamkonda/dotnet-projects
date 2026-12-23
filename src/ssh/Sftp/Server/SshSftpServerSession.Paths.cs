@@ -13,6 +13,7 @@ namespace GoldBull.Ssh.Sftp.Server;
 internal sealed partial class SshSftpServerSession
 {
 	private const int MOST_COMPOSED_PATHS = 64;
+	private const byte NO_CHECK = 1;
 
 	private async ValueTask<string> ResolveForAsync(string path, bool followFinalLink, SshPathOperation operation, CancellationToken cancellationToken)
 	{
@@ -100,10 +101,18 @@ internal sealed partial class SshSftpServerSession
 			asked = access.Absolute(further.StartsWith('/') || asked.Length == 0 ? further : $"{asked.TrimEnd('/')}/{further}");
 		}
 
-		string path = await ResolveForAsync(asked, followFinalLink: true, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
+		// With "no check" the file system is not looked at, so no link is resolved and the policies have nothing to say.
+		// A ".." stays, since only the file system knows where it leads after a link (draft 13 section 8.9).
+		string path = message.RealPathControl == NO_CHECK
+			? Tidy(access.Absolute(asked))
+			: await ResolveForAsync(asked, followFinalLink: true, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
 
 		return new SshSftpNameMessage(message.RequestId, [new SshSftpEntry(path, new SshSftpAttributes())], EndOfList: false);
 	}
+
+	// The path without what never changes where it leads: empty parts and ".".
+	private static string Tidy(string path) =>
+		"/" + string.Join('/', path.Split('/', StringSplitOptions.RemoveEmptyEntries).Where(static name => name != "."));
 
 	private async ValueTask<SshSftpMessage> ReadLinkAsync(SshSftpPathMessage message, CancellationToken cancellationToken)
 	{
