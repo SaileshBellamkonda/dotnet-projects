@@ -290,3 +290,18 @@ Clause ids are requirements and gaps of [the SFTP requirements](../spec/sftp.md)
 - Preconditions: A server with an audit sink.
 - Input: Create, read, rename and remove.
 - Expected: There is one event for each operation.
+
+## TC-SFTPSRV-042 Telemetry of a session
+
+- Clause: OPS-70 (GoldBull design)
+- Preconditions: Listeners for the activity source and the meter `GoldBull.Ssh.Sftp.Server`.
+- Input: An upload, a download, a request that fails, a refused read and a file that is left open.
+- Expected: The session, each request with its status and each transfer with its duration and bytes are reported; the
+  transfer of a file left open or refused is failed.
+
+## TC-SFTPSRV-043 Made up names in telemetry
+
+- Clause: OPS-72 (GoldBull design)
+- Preconditions: Listeners for the activity source and the meter `GoldBull.Ssh.Sftp.Server`.
+- Input: An extension and a request type the server does not know, and requests with paths and data of their own.
+- Expected: The unknown ones appear as `extended` and `other`, and no span or tag holds a name, path or data.

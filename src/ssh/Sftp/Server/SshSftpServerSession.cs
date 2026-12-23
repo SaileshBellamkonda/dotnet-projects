@@ -66,6 +66,7 @@ internal sealed partial class SshSftpServerSession(
 		using SemaphoreSlim room = new(limits.MaximumOutstandingRequests);
 		Channel<ReadOnlyMemory<byte>> waiting = System.Threading.Channels.Channel.CreateUnbounded<ReadOnlyMemory<byte>>();
 		Task reading = ReadRequestsAsync(transport, room, waiting.Writer, stop);
+		SshSftpServerTelemetry.SessionStarted();
 
 		try
 		{
@@ -90,6 +91,7 @@ internal sealed partial class SshSftpServerSession(
 		{
 			await stop.CancelAsync().ConfigureAwait(false);
 			await reading.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			SshSftpServerTelemetry.SessionEnded();
 		}
 	}
 
@@ -99,6 +101,9 @@ internal sealed partial class SshSftpServerSession(
 	{
 		foreach (SshSftpServerHandle handle in _handles.Values)
 		{
+			SshSftpServerTransfer? transfer = (handle as SshSftpServerFileHandle)?.Transfer;
+			transfer?.Failed(SshSftpServerTransfer.ABANDONED);
+
 			try
 			{
 				await handle.DisposeAsync().ConfigureAwait(false);
@@ -106,6 +111,10 @@ internal sealed partial class SshSftpServerSession(
 			catch (Exception exception)
 			{
 				SshSftpServerLog.FileSystemFailed(logger, exception.GetType().Name);
+			}
+			finally
+			{
+				transfer?.End();
 			}
 		}
 
@@ -195,6 +204,8 @@ internal sealed partial class SshSftpServerSession(
 			reply = SshSftpCodec.Encode(Status(id, Failure(exception)), _version);
 		}
 
+		// Before the reply goes out, so that whoever has the reply finds the request counted.
+		SshSftpServerTelemetry.CountRequest(packet.Span[0], reply.Span);
 		await transport.WriteAsync(reply, cancellationToken).ConfigureAwait(false);
 	}
 
@@ -235,8 +246,8 @@ internal sealed partial class SshSftpServerSession(
 		_ when _version >= 6 && AttributesOf(request) is { ExtendedAttributes.Count: > 0 } =>
 			ValueTask.FromResult<SshSftpMessage>(Status(request.RequestId, SshSftpStatusCode.OperationUnsupported)),
 		SshSftpOpenMessage open => OpenAsync(open, cancellationToken),
-		SshSftpReadMessage read => ReadAsync(read, cancellationToken),
-		SshSftpWriteMessage write => WriteAsync(write, cancellationToken),
+		SshSftpReadMessage read => MeasureReadAsync(read, cancellationToken),
+		SshSftpWriteMessage write => MeasureWriteAsync(write, cancellationToken),
 		SshSftpHandleMessage { Type: SshSftpPacketTypes.CLOSE } close => CloseAsync(close),
 		SshSftpHandleMessage { Type: SshSftpPacketTypes.FSTAT } describe => DescribeAsync(describe, cancellationToken),
 		SshSftpHandleMessage { Type: SshSftpPacketTypes.READDIR } list => ListAsync(list, cancellationToken),

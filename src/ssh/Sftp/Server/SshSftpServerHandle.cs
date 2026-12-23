@@ -36,6 +36,9 @@ internal sealed class SshSftpServerFileHandle(string path, ISshSftpFile file, Ss
 	/// <summary>Gets or sets where text is read and written next.</summary>
 	public long Position { get; set; }
 
+	/// <summary>Gets or sets what measures the reads and writes, from the first one on.</summary>
+	public SshSftpServerTransfer? Transfer { get; set; }
+
 	public override ValueTask DisposeAsync() => File.DisposeAsync();
 }
 

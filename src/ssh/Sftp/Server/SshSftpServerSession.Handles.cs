@@ -105,7 +105,22 @@ internal sealed partial class SshSftpServerSession
 	{
 		SshSftpServerHandle handle = Held(message.Handle);
 		_ = _handles.Remove(BinaryPrimitives.ReadUInt128BigEndian(message.Handle.Span));
-		await handle.DisposeAsync().ConfigureAwait(false);
+		SshSftpServerTransfer? transfer = (handle as SshSftpServerFileHandle)?.Transfer;
+
+		try
+		{
+			await handle.DisposeAsync().ConfigureAwait(false);
+		}
+		catch (Exception failure)
+		{
+			transfer?.Failed(TypeOf(failure));
+
+			throw;
+		}
+		finally
+		{
+			transfer?.End();
+		}
 
 		return Status(message.RequestId, SshSftpStatusCode.Ok);
 	}
