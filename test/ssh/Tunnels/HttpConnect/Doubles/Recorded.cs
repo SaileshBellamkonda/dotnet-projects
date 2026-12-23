@@ -55,11 +55,17 @@ internal sealed class Recorded : ILogger, IDisposable
 	public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
 		_lines.Enqueue($"{formatter(state, exception)} {exception}");
 
-	/// <summary>Waits for a line that holds a text, which the endpoint may write after the client has its answer.</summary>
+	/// <summary>
+	/// Waits for a line that holds a text, which the endpoint may write after the client has its answer. It fails when
+	/// none came in ten seconds.
+	/// </summary>
 	public async Task UntilAsync(string text, CancellationToken cancellationToken)
 	{
+		long start = Stopwatch.GetTimestamp();
+
 		while (!_lines.Any(line => line.Contains(text, StringComparison.Ordinal)))
 		{
+			Assert.True(Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(10), $"No line holds '{text}'.");
 			await Task.Delay(TimeSpan.FromMilliseconds(10), cancellationToken);
 		}
 	}
