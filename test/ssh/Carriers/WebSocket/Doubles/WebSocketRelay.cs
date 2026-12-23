@@ -17,8 +17,8 @@ internal static class WebSocketRelay
 {
 	private static readonly int[] Sizes = [1, 7, 4096];
 
-	public static RawSocket Create(Stream stream, bool isServer) =>
-		RawSocket.CreateFromStream(stream, new WebSocketCreationOptions { IsServer = isServer });
+	public static RawSocket Create(Stream stream, bool isServer, string? subProtocol = SshWebSocketCarrier.SUB_PROTOCOL) =>
+		RawSocket.CreateFromStream(stream, new WebSocketCreationOptions { IsServer = isServer, SubProtocol = subProtocol });
 
 	public static void Start(RawSocket socket, ISshCarrier link, bool fragmented, CancellationToken cancellationToken)
 	{

@@ -119,8 +119,9 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 
 [SSH libraries](dev/ssh/README.md) covers the scope, the algorithms, the specification-only rule and the architecture
 checks. [Key store formats](dev/ssh/key-formats.md) defines the known-hosts and authorized-keys files.
-[Connection broker](dev/ssh/broker.md) and [session resume](dev/ssh/resume.md) define our own protocols, and
-[TLS carrier](dev/ssh/tls-carrier.md) our arrangement of SSH inside TLS.
+[Connection broker](dev/ssh/broker.md) and [session resume](dev/ssh/resume.md) define our own protocols.
+[TLS carrier](dev/ssh/tls-carrier.md) and [WebSocket carrier](dev/ssh/websocket-carrier.md) describe how SSH runs inside
+TLS and inside a WebSocket.
 
 ### SSH specification digest
 

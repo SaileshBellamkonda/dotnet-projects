@@ -20,10 +20,10 @@ namespace GoldBull.Ssh.Carriers.WebSocket;
 /// <summary>
 /// SSH bytes in the binary messages of a WebSocket.
 /// </summary>
+/// <remarks>Specification: RFC 6455 sections 4, 5, 7 and 10.</remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The carriers and connections own what they are given.")]
-[Trait("Category", "Pending")]
-public sealed class WebSocketCarrierTests : IDisposable
+public sealed partial class WebSocketCarrierTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
@@ -80,6 +80,10 @@ public sealed class WebSocketCarrierTests : IDisposable
 
 		await Assert.ThrowsAnyAsync<IOException>(() => carrier.Stream.ReadAsync(new byte[64], Token).AsTask());
 		Assert.Equal(WebSocketMessageType.Close, (await received).MessageType);
+		Assert.Equal(WebSocketCloseStatus.InvalidMessageType, peer.CloseStatus);
+
+		// It stays failed: what the peer sent is never read as SSH.
+		await Assert.ThrowsAnyAsync<IOException>(() => carrier.Stream.ReadAsync(new byte[64], Token).AsTask());
 	}
 
 	[Fact]
@@ -96,6 +100,11 @@ public sealed class WebSocketCarrierTests : IDisposable
 		await carrier.Stream.ReadExactlyAsync(data, Token);
 		Assert.Equal("last"u8.ToArray(), data);
 		Assert.Equal(0, await carrier.Stream.ReadAsync(data, Token));
+		Assert.Equal(0, await carrier.Stream.ReadAsync(data, Token));
+
+		// The close is answered at once, and nothing can be sent after it.
+		Assert.Equal(WebSocketMessageType.Close, (await peer.ReceiveAsync(new byte[16].AsMemory(), Token)).MessageType);
+		await Assert.ThrowsAsync<SshDisconnectedException>(() => carrier.Stream.WriteAsync(new byte[1], Token).AsTask());
 	}
 
 	// A callback could accept any certificate, so an endpoint with an untrusted one would be served.
