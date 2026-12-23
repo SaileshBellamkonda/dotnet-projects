@@ -5,6 +5,8 @@
 
 using System.Threading.Channels;
 
+using Microsoft.Extensions.Logging;
+
 namespace GoldBull.Ssh.Audit.Syslog;
 
 /// <summary>
@@ -17,6 +19,10 @@ namespace GoldBull.Ssh.Audit.Syslog;
 /// 1. When <see cref="SshSyslogOptions.QueueCapacity"/> messages wait, further ones are dropped and counted, and after
 /// the waiting ones are sent an event of type <see cref="SshAuditEventTypes.EVENTS_LOST"/> with the property
 /// <c>count</c> says how many. That event is not part of a chain.
+/// </para>
+/// <para>
+/// A failed send is logged as event 17602 with the type of the error, once until a send succeeds again. Over UDP only a
+/// failure on this machine shows, such as a name that cannot be resolved: nothing tells whether a collector is there.
 /// </para>
 /// <para>
 /// Disposing sends what waits as far as the transport takes it at once, for two seconds at most, and then disposes the
@@ -43,6 +49,7 @@ public sealed class SshSyslogExporter : ISshAuditSink, IAsyncDisposable
 	private readonly TimeProvider _time;
 	private readonly TimeSpan _delay;
 	private readonly int _capacity;
+	private readonly ILogger? _logger;
 	private readonly Task _sending;
 	private int _sequenceId;
 	private int _pending;
@@ -50,21 +57,28 @@ public sealed class SshSyslogExporter : ISshAuditSink, IAsyncDisposable
 	private Waiting? _report;
 	private Task? _disposal;
 
+	// Only the sending task reads and writes it.
+	private bool _unreachable;
+
 	/// <summary>Initializes a new instance of the <see cref="SshSyslogExporter"/> class with a built-in transport.</summary>
 	/// <param name="options">The settings.</param>
+	/// <param name="loggerFactory">What logs a collector that cannot be reached, or <see langword="null"/> for none.</param>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">Thrown when the settings cannot be used.</exception>
-	public SshSyslogExporter(SshSyslogOptions options)
-		: this(options, BuiltIn(options))
+	public SshSyslogExporter(SshSyslogOptions options, ILoggerFactory? loggerFactory = null)
+		: this(options, BuiltIn(options), loggerFactory)
 	{
 	}
 
 	/// <summary>Initializes a new instance of the <see cref="SshSyslogExporter"/> class with a transport.</summary>
 	/// <param name="options">The settings.</param>
 	/// <param name="transport">The transport, which the exporter disposes.</param>
-	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+	/// <param name="loggerFactory">What logs a collector that cannot be reached, or <see langword="null"/> for none.</param>
+	/// <exception cref="ArgumentNullException">
+	/// Thrown when <paramref name="options"/> or <paramref name="transport"/> is <see langword="null"/>.
+	/// </exception>
 	/// <exception cref="ArgumentException">Thrown when the settings cannot be used.</exception>
-	public SshSyslogExporter(SshSyslogOptions options, ISshSyslogTransport transport)
+	public SshSyslogExporter(SshSyslogOptions options, ISshSyslogTransport transport, ILoggerFactory? loggerFactory = null)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 		ArgumentNullException.ThrowIfNull(transport);
@@ -75,6 +89,7 @@ public sealed class SshSyslogExporter : ISshAuditSink, IAsyncDisposable
 		_time = options.TimeProvider;
 		_delay = options.ReconnectDelay;
 		_capacity = options.QueueCapacity;
+		_logger = loggerFactory?.CreateLogger("GoldBull.Ssh.Audit");
 		_sending = Task.Run(SendAllAsync);
 	}
 
@@ -201,11 +216,19 @@ public sealed class SshSyslogExporter : ISshAuditSink, IAsyncDisposable
 		try
 		{
 			await _transport.SendAsync(message, _abort.Token).ConfigureAwait(false);
+			_unreachable = false;
 
 			return true;
 		}
-		catch (Exception) when (!_abort.IsCancellationRequested)
+		catch (Exception exception) when (!_abort.IsCancellationRequested)
 		{
+			// Once for an outage, not once for every attempt.
+			if (!_unreachable)
+			{
+				_unreachable = true;
+				SshSyslogLog.CollectorUnreachable(_logger, exception.GetType().Name);
+			}
+
 			return false;
 		}
 	}

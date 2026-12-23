@@ -5,6 +5,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Audit.Syslog;
@@ -44,6 +45,8 @@ public static class SshSyslogBuilderExtensions
 		return scope.AddAuditSink(
 			owner,
 			SshSyslogExporter.SINK_NAME,
-			provider => new SshSyslogExporter(provider.GetRequiredService<IOptionsMonitor<SshSyslogOptions>>().Get(name)));
+			provider => new SshSyslogExporter(
+				provider.GetRequiredService<IOptionsMonitor<SshSyslogOptions>>().Get(name),
+				provider.GetService<ILoggerFactory>()));
 	}
 }

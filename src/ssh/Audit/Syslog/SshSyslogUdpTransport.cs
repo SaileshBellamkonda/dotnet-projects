@@ -12,8 +12,9 @@ namespace GoldBull.Ssh.Audit.Syslog;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The checksum of the operating system stays on. Nothing tells whether a datagram arrived. A name is resolved for the
-/// first datagram and again after a failure, and its first address is used.
+/// The checksum of the operating system stays on. Nothing tells whether a datagram arrived: the socket is not connected,
+/// so that a collector that is not there fails no send. A name is resolved for the first datagram and again after a
+/// failure, and its first address is used.
 /// </para>
 /// <para>
 /// Specification: RFC 5426 sections 3.1 to 3.6.
@@ -27,6 +28,7 @@ public sealed class SshSyslogUdpTransport : ISshSyslogTransport
 	private readonly string _host;
 	private readonly int _port;
 	private Socket? _socket;
+	private IPEndPoint? _collector;
 	private bool _disposed;
 
 	/// <summary>Initializes a new instance of the <see cref="SshSyslogUdpTransport"/> class.</summary>
@@ -60,8 +62,13 @@ public sealed class SshSyslogUdpTransport : ISshSyslogTransport
 
 			try
 			{
-				_socket ??= await OpenAsync(cancellationToken).ConfigureAwait(false);
-				_ = await _socket.SendAsync(message, SocketFlags.None, cancellationToken).ConfigureAwait(false);
+				if (_socket is null)
+				{
+					_collector = await ResolveAsync(cancellationToken).ConfigureAwait(false);
+					_socket = new Socket(_collector.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
+				}
+
+				_ = await _socket.SendToAsync(message, SocketFlags.None, _collector!, cancellationToken).ConfigureAwait(false);
 			}
 			catch (SocketException)
 			{
@@ -94,26 +101,15 @@ public sealed class SshSyslogUdpTransport : ISshSyslogTransport
 		}
 	}
 
-	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Disposed on failure; else the transport owns it.")]
-	private async Task<Socket> OpenAsync(CancellationToken cancellationToken)
+	private async Task<IPEndPoint> ResolveAsync(CancellationToken cancellationToken)
 	{
-		IPAddress address = Target is IPEndPoint known
-			? known.Address
-			: (await Dns.GetHostAddressesAsync(_host, cancellationToken).ConfigureAwait(false)).FirstOrDefault()
-				?? throw new SocketException((int)SocketError.HostNotFound);
-		Socket socket = new(address.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
-
-		try
+		if (Target is IPEndPoint known)
 		{
-			await socket.ConnectAsync(new IPEndPoint(address, _port), cancellationToken).ConfigureAwait(false);
-		}
-		catch
-		{
-			socket.Dispose();
-
-			throw;
+			return known;
 		}
 
-		return socket;
+		IPAddress[] addresses = await Dns.GetHostAddressesAsync(_host, cancellationToken).ConfigureAwait(false);
+
+		return addresses.Length > 0 ? new IPEndPoint(addresses[0], _port) : throw new SocketException((int)SocketError.HostNotFound);
 	}
 }

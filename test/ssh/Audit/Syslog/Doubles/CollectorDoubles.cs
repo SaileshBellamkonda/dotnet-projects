@@ -9,12 +9,15 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
+using Microsoft.Extensions.Logging;
+
 namespace GoldBull.Ssh.Audit.Syslog.Tests.Doubles;
 
 /// <summary>A transport that keeps what it is sent, can lose messages and can be taken down.</summary>
 internal sealed class TransportDouble(Func<int, bool>? drops = null) : ISshSyslogTransport
 {
 	private int _sent;
+	private int _refused;
 	private volatile bool _down;
 
 	public ConcurrentQueue<byte[]> Received { get; } = new();
@@ -25,10 +28,14 @@ internal sealed class TransportDouble(Func<int, bool>? drops = null) : ISshSyslo
 		set => _down = value;
 	}
 
+	/// <summary>Gets how many sends failed while the collector was down.</summary>
+	public int Refused => Volatile.Read(ref _refused);
+
 	public ValueTask SendAsync(ReadOnlyMemory<byte> message, CancellationToken cancellationToken = default)
 	{
 		if (_down)
 		{
+			Interlocked.Increment(ref _refused);
 			throw new IOException("The collector is gone.");
 		}
 
@@ -51,6 +58,37 @@ internal sealed class TransportDouble(Func<int, bool>? drops = null) : ISshSyslo
 	}
 
 	public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
+
+/// <summary>Keeps every log record with its identifier.</summary>
+internal sealed class LogDouble : ILoggerFactory, ILogger
+{
+	public ConcurrentQueue<(int Id, string Text)> Records { get; } = new();
+
+	public ILogger CreateLogger(string categoryName) => this;
+
+	public void AddProvider(ILoggerProvider provider)
+	{
+	}
+
+	public IDisposable? BeginScope<TState>(TState state)
+		where TState : notnull => null;
+
+	public bool IsEnabled(LogLevel logLevel) => true;
+
+	public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+		Records.Enqueue((eventId.Id, $"{formatter(state, exception)} {exception}"));
+
+	public void Dispose()
+	{
+	}
+}
+
+/// <summary>A connector with no way to anywhere.</summary>
+internal sealed class NoRoute : ISshCarrierConnector
+{
+	public ValueTask<ISshCarrier> ConnectAsync(EndPoint target, CancellationToken cancellationToken = default) =>
+		throw new IOException("No route to the collector.");
 }
 
 /// <summary>The server end of TLS over an in-memory carrier.</summary>

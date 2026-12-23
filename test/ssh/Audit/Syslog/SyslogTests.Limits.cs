@@ -8,6 +8,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Security;
+using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -17,6 +18,7 @@ using GoldBull.Ssh.Protocol.Features;
 using GoldBull.Ssh.Server.Features;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace GoldBull.Ssh.Audit.Syslog.Tests;
 
@@ -231,6 +233,89 @@ public sealed partial class SyslogTests
 		byte[] second = Assert.IsType<byte[]>(await TlsCollector.ReadFrameAsync(again, Token));
 		Assert.Equal("second", SyslogText.Parse(second)["event@32473"]["target"]);
 		Assert.Equal("2", SyslogText.Parse(second)["meta"]["sequenceId"]);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUDIT-031")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The exporter disposes the transport it is given.")]
+	public async Task CollectorThatCannotBeReached_IsLoggedOncePerOutage()
+	{
+		SshSyslogOptions options = Options();
+		options.ReconnectDelay = TimeSpan.FromMilliseconds(5);
+		using LogDouble log = new();
+		TransportDouble transport = new() { Down = true };
+		await using SshSyslogExporter exporter = new(options, transport, log);
+		await exporter.WriteAsync(Event("first"), cancellationToken: Token);
+		await exporter.WriteAsync(Event("second"), cancellationToken: Token);
+		await RefusedAsync(transport, 5);
+
+		(int id, string text) = Assert.Single(log.Records);
+		Assert.Equal(17602, id);
+		Assert.Contains(nameof(IOException), text, StringComparison.Ordinal);
+		Assert.DoesNotContain("The collector is gone.", text, StringComparison.Ordinal);
+
+		transport.Down = false;
+		await transport.WaitAsync(2, Token);
+		transport.Down = true;
+		await exporter.WriteAsync(Event("third"), cancellationToken: Token);
+		await RefusedAsync(transport, transport.Refused + 5);
+
+		Assert.Equal([17602, 17602], log.Records.Select(static record => record.Id));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUDIT-031")]
+	public async Task ExportAddedToAHost_LogsWithTheLoggerOfTheHost()
+	{
+		using LogDouble log = new();
+		ServiceCollection services = new();
+		services.AddSingleton<ILoggerFactory>(log);
+		services.AddSsh().ConfigureGovernance(static governance => governance.AddSyslogExport("tests", static options =>
+		{
+			options.Host = TlsCollector.Address.Host;
+			options.EnterpriseNumber = 32473;
+			options.Connector = new NoRoute();
+		}));
+		await using ServiceProvider provider = services.BuildServiceProvider();
+
+		ISshAuditRecorder recorder = Assert.IsType<ISshAuditRecorder>(provider.GetSshAuditRecorder(), exactMatch: false);
+		Assert.True(await recorder.RecordAsync(Event(), Token));
+
+		while (log.Records.All(static record => record.Id != 17602))
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(10), Token);
+		}
+	}
+
+	// A closed port answers with an ICMP message, which says nothing about later datagrams and must not fail them.
+	[Fact]
+	[Trait("Case", "TC-AUDIT-031")]
+	public async Task UdpCollectorThatIsNotThere_FailsNoSend()
+	{
+		SshSyslogOptions options = Options();
+		options.Host = "127.0.0.1";
+		options.Transport = SshSyslogTransportKind.Udp;
+
+		using (UdpClient closed = new(new IPEndPoint(IPAddress.Loopback, 0)))
+		{
+			options.Port = ((IPEndPoint)closed.Client.LocalEndPoint!).Port;
+		}
+
+		await using SshSyslogUdpTransport transport = new(options);
+
+		for (int number = 0; number < 6; number++)
+		{
+			await transport.SendAsync("message"u8.ToArray(), Token);
+			await Task.Delay(TimeSpan.FromMilliseconds(20), Token);
+		}
+	}
+
+	private async Task RefusedAsync(TransportDouble transport, int count)
+	{
+		while (transport.Refused < count)
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(5), Token);
+		}
 	}
 
 	[Fact]
