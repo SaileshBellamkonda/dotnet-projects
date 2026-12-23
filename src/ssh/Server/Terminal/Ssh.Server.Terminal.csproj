@@ -3,6 +3,8 @@
 	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<!-- The source generator of LibraryImport needs it for the calls to the C library. -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
 	<ItemGroup>

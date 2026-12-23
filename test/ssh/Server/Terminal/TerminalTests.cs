@@ -16,7 +16,6 @@ namespace GoldBull.Ssh.Server.Terminal;
 /// The cases that hold on every system. A class for each system gives the commands and skips on the others.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public abstract partial class TerminalTests : IDisposable
 {
 	private const int LOCAL_MEMORY_BOUND = 64 * 1024 * 1024;
