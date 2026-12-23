@@ -37,7 +37,7 @@ namespace GoldBull.Ssh.Protocol.Connection;
 /// Specification: RFC 4254 sections 4 to 6; RFC 8308 sections 3.3 and 3.4.
 /// </para>
 /// </remarks>
-public sealed partial class SshConnection : ISshConnection
+public sealed partial class SshConnection : ISshDroppableConnection
 {
 	private readonly SshTransport _transport;
 	private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -154,6 +154,12 @@ public sealed partial class SshConnection : ISshConnection
 	/// <summary>Gets why the connection ended.</summary>
 	/// <value><see langword="null"/> while it is open, and where the end had no SSH reason.</value>
 	public SshDisconnect? Disconnection => Volatile.Read(ref _end)?.Disconnect;
+
+	/// <inheritdoc/>
+	public bool IsEnded => Volatile.Read(ref _end) is not null;
+
+	/// <inheritdoc/>
+	bool ISshDroppableConnection.IsFlowControlled => !_transport.IsFlowControlDisabled;
 
 	/// <summary>Gets the token that is cancelled when the connection ends.</summary>
 	internal CancellationToken Closing => _closing;
@@ -290,6 +296,17 @@ public sealed partial class SshConnection : ISshConnection
 			Disconnect = new SshDisconnect { Reason = reason, Description = description ?? string.Empty, SentByPeer = false },
 		});
 		await _transport.DisconnectAsync(reason, description, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc/>
+	public async ValueTask DropAsync()
+	{
+		End(new SshDisconnectedException("The connection was dropped by this side.")
+		{
+			DisconnectReason = SshDisconnectReason.ConnectionLost,
+			Disconnect = new SshDisconnect { Reason = SshDisconnectReason.ConnectionLost, SentByPeer = false },
+		});
+		await _transport.DropAsync().ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>

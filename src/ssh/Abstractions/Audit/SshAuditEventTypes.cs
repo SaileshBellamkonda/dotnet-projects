@@ -57,4 +57,16 @@ public static class SshAuditEventTypes
 
 	/// <summary>Audit events were lost; <see cref="SshAuditEvent.Properties"/> says how many.</summary>
 	public const string EVENTS_LOST = "events-lost";
+
+	/// <summary>A session whose connection was lost is held for a resume.</summary>
+	public const string SESSION_HELD = "session-held";
+
+	/// <summary>A session was attached to a new connection.</summary>
+	public const string SESSION_ATTACHED = "session-attached";
+
+	/// <summary>An attach to a session was refused.</summary>
+	public const string SESSION_ATTACH_REFUSED = "session-attach-refused";
+
+	/// <summary>A held session ended; <see cref="SshAuditEvent.Action"/> says why.</summary>
+	public const string SESSION_ENDED = "session-ended";
 }

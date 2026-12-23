@@ -27,11 +27,21 @@ internal sealed partial class SshChannel
 
 	private bool _serving;
 	private bool _started;
+
+	// Set on a channel that takes over a program: nothing but what acts on it is taken.
+	private bool _onlyActs;
 	private bool _hasTerminal;
 	private bool _exitReported;
 	private int _environmentVariables;
 	private int _unanswered;
 	private int _exitsWaiting;
+
+	/// <summary>Says that a program already runs, before the channel is confirmed.</summary>
+	public void ProgramRuns()
+	{
+		_started = true;
+		_onlyActs = true;
+	}
 
 	public async ValueTask<bool> SendRequestAsync(SshRequest request, CancellationToken cancellationToken = default)
 	{
@@ -268,6 +278,11 @@ internal sealed partial class SshChannel
 		if (name.Length == 0 || ChannelType != SshChannelTypes.SESSION)
 		{
 			return name.Length > 0;
+		}
+
+		if (_onlyActs && name is not (SshSessionRequestNames.WINDOW_CHANGE or SshSessionRequestNames.SIGNAL or SshSessionRequestNames.BREAK) && !request.IsExit)
+		{
+			return false;
 		}
 
 		bool starts = name is SshSessionRequestNames.SHELL or SshSessionRequestNames.EXEC or SshSessionRequestNames.SUBSYSTEM;

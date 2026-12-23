@@ -43,4 +43,20 @@ public sealed class SshChannelOptions
 	/// <see cref="SshLimits.ForwardingIdleTimeout"/> without data.
 	/// </value>
 	public bool IsForwarding { get; init; }
+
+	/// <summary>Gets a value indicating whether a channel of another type name is a session channel.</summary>
+	/// <value>
+	/// <see langword="false"/> by default. When set, <see cref="ISshChannel.ChannelType"/> reads <c>session</c> on this
+	/// side, and the rules, the request handlers and the subsystems of session channels apply to it. The type name the
+	/// channel was opened with stays on the wire. It is for a private channel type that carries a session.
+	/// </value>
+	public bool IsSession { get; init; }
+
+	/// <summary>Gets a value indicating whether a program already runs on a session channel.</summary>
+	/// <value>
+	/// <see langword="false"/> by default. When set, the channel takes the requests of the peer that act on a running
+	/// program, <c>window-change</c>, <c>signal</c> and <c>break</c>, and refuses every other. It has a meaning on a
+	/// session channel only.
+	/// </value>
+	public bool IsProgramRunning { get; init; }
 }

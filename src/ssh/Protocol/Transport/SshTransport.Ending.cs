@@ -65,6 +65,16 @@ public sealed partial class SshTransport
 		}
 	}
 
+	/// <summary>Ends the connection as a lost one: the carrier is closed and nothing is said.</summary>
+	internal ValueTask DropAsync() => EndAsync(
+		new SshDisconnectedException("The connection was dropped by this side.")
+		{
+			DisconnectReason = SshDisconnectReason.ConnectionLost,
+			Disconnect = new SshDisconnect { Reason = SshDisconnectReason.ConnectionLost, SentByPeer = false },
+		},
+		payload: null,
+		CancellationToken.None);
+
 	/// <summary>Ends the connection because of an exception, and tells the peer why where that is possible.</summary>
 	private ValueTask EndAsync(Exception cause)
 	{

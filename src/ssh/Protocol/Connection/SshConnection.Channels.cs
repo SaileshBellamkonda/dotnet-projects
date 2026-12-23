@@ -139,10 +139,17 @@ public sealed partial class SshConnection
 			_nextNumber++;
 		}
 
-		SshChannel channel = new(this, channelType, _nextNumber++, window, maximumReceived, reservation, [.. options.RequestHandlers ?? []])
+		// A session under another name follows the rules of a session from here on.
+		string type = options.IsSession ? SshChannelTypes.SESSION : channelType;
+		SshChannel channel = new(this, type, _nextNumber++, window, maximumReceived, reservation, [.. options.RequestHandlers ?? []])
 		{
 			IsForwarding = options.IsForwarding,
 		};
+
+		if (options.IsProgramRunning)
+		{
+			channel.ProgramRuns();
+		}
 
 		if (channel.IsForwarding)
 		{
