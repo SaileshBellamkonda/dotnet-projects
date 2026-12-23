@@ -6,6 +6,7 @@
 using System.Text;
 
 using GoldBull.Ssh.Protocol.KeyExchange;
+using GoldBull.Ssh.Protocol.Negotiation;
 
 namespace GoldBull.Ssh.Protocol.Transport;
 
@@ -14,7 +15,10 @@ namespace GoldBull.Ssh.Protocol.Transport;
 public sealed class SshServerTransportOptions : SshTransportOptions
 {
 	/// <summary>Gets or sets the signers of the host keys.</summary>
-	/// <value>Required, at least one.</value>
+	/// <value>
+	/// Required. At least one, unless a registered key exchange method proves the server itself and needs no host key: a
+	/// server without one offers the <c>null</c> host key algorithm alone (RFC 4462 section 5).
+	/// </value>
 	public required IReadOnlyList<ISshSigner> HostKeys { get; set; }
 
 	/// <summary>Gets or sets the services the server provides.</summary>
@@ -39,12 +43,13 @@ public sealed class SshServerTransportOptions : SshTransportOptions
 
 	private protected override void ValidateRole()
 	{
-		if (HostKeys is null || HostKeys.Count == 0 || Services is null || PreIdentificationLines is null)
+		if (HostKeys is null || Services is null || PreIdentificationLines is null
+			|| (HostKeys.Count == 0 && !Registry.KeyExchanges.Any(SshNegotiator.RunsWithoutHostKey)))
 		{
 			throw new ArgumentException("A server needs at least one host key, its services and its lines.");
 		}
 
-		if (!HostKeys.Any(signer => signer.Algorithms.Any(name => Registry.PublicKeyAlgorithms.TryGet(name, out _) && Signs(signer, name))))
+		if (HostKeys.Count > 0 && !HostKeys.Any(signer => signer.Algorithms.Any(name => Registry.PublicKeyAlgorithms.TryGet(name, out _) && Signs(signer, name))))
 		{
 			throw new ArgumentException("No host key has an algorithm that the registry holds.");
 		}

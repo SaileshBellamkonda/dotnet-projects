@@ -53,8 +53,11 @@ public sealed partial class SshTransport
 		_discardGuessed = (IsServer ? client : server).FirstKexPacketFollows && !negotiated.IsGuessRight;
 
 		ISshKeyExchangeAlgorithm method = Find(_options.Registry.KeyExchanges, algorithms.KeyExchange);
-		ISshPublicKeyAlgorithm hostKey = Find(_options.Registry.PublicKeyAlgorithms, algorithms.HostKey);
-		SshExchangeContext context = CreateContext(method, hostKey.Name);
+		// "null" names no algorithm: there is no key to verify, and the method has to prove the server by itself.
+		ISshPublicKeyAlgorithm? hostKey = algorithms.HostKey == SshNegotiator.NULL_HOST_KEY
+			? null
+			: Find(_options.Registry.PublicKeyAlgorithms, algorithms.HostKey);
+		SshExchangeContext context = CreateContext(method, algorithms.HostKey);
 		context.ClientInit = clientInit;
 		context.ServerInit = serverInit;
 
@@ -117,7 +120,9 @@ public sealed partial class SshTransport
 
 	private SshExchangeContext CreateContext(ISshKeyExchangeAlgorithm method, string hostKeyAlgorithm)
 	{
-		ISshSigner? signer = (_options as SshServerTransportOptions)?.HostKeys.First(candidate => ((SshServerTransportOptions)_options).Signs(candidate, hostKeyAlgorithm));
+		ISshSigner? signer = hostKeyAlgorithm == SshNegotiator.NULL_HOST_KEY
+			? null
+			: (_options as SshServerTransportOptions)?.HostKeys.First(candidate => ((SshServerTransportOptions)_options).Signs(candidate, hostKeyAlgorithm));
 
 		return new SshExchangeContext(this, method)
 		{
@@ -144,11 +149,28 @@ public sealed partial class SshTransport
 
 		return all with
 		{
-			ServerHostKeyAlgorithms = _options is SshServerTransportOptions server
-				? [.. all.ServerHostKeyAlgorithms.Where(name => server.HostKeys.Any(signer => server.Signs(signer, name)))]
-				: all.ServerHostKeyAlgorithms,
+			ServerHostKeyAlgorithms = HostKeyOffer(all.ServerHostKeyAlgorithms),
 			KeyExchangeAlgorithms = [.. all.KeyExchangeAlgorithms, .. indicators, .. markers],
 		};
+	}
+
+	// RFC 4462 section 5: a client lists "null" last and only while a method can run with it; a server lists it only when
+	// it has no host key, and then alone.
+	private List<string> HostKeyOffer(IReadOnlyList<string> registered)
+	{
+		SshServerTransportOptions? server = _options as SshServerTransportOptions;
+		List<string> offer =
+		[
+			.. registered.Where(name => name != SshNegotiator.NULL_HOST_KEY
+				&& (server is null || server.HostKeys.Any(signer => server.Signs(signer, name)))),
+		];
+
+		if (server is not { HostKeys.Count: > 0 } && _options.Registry.KeyExchanges.Any(SshNegotiator.RunsWithoutHostKey))
+		{
+			offer.Add(SshNegotiator.NULL_HOST_KEY);
+		}
+
+		return offer;
 	}
 
 	private static T Find<T>(ISshRegistryList<T> list, string name)
@@ -186,7 +208,7 @@ public sealed partial class SshTransport
 	/// </returns>
 	private async ValueTask<bool> AuthenticateServerAsync(
 		ISshKeyExchangeAlgorithm method,
-		ISshPublicKeyAlgorithm algorithm,
+		ISshPublicKeyAlgorithm? algorithm,
 		SshKeyExchangeResult result,
 		bool reExchange)
 	{
@@ -200,6 +222,14 @@ public sealed partial class SshTransport
 		}
 
 		bool signed = proof == SshServerProof.HostSignature;
+
+		if (algorithm is null)
+		{
+			// With "null" the server can send no host key, and only the method proves who it is.
+			return proof == SshServerProof.Method && result.HostKeyBlob.IsEmpty
+				? true
+				: throw ExchangeFailed("A key exchange without a host key got one, or does not prove the server.");
+		}
 
 		if (result.HostKeyBlob.IsEmpty)
 		{

@@ -88,7 +88,8 @@ internal sealed class SshStartupCheck(SshFeatureSetup setup, IServiceProvider pr
 
 		foreach (ISshKeyExchangeAlgorithm method in registry.KeyExchanges)
 		{
-			if (method.RequiredHostKeyCapabilities == SshHostKeyCapabilities.None)
+			// Only a method that proves the server itself can do without a host key.
+			if (method.RequiredHostKeyCapabilities == SshHostKeyCapabilities.None && method.ServerProof != SshServerProof.Method)
 			{
 				failures.Add(Message(SshFeatureSeams.KEY_EXCHANGE, method.Name, "The method states no need of the host key."));
 			}

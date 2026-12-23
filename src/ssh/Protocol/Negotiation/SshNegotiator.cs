@@ -72,6 +72,16 @@ public static class SshNegotiator
 		};
 	}
 
+	/// <summary>The host key algorithm with no key (RFC 4462 section 5).</summary>
+	internal const string NULL_HOST_KEY = "null";
+
+	/// <summary>
+	/// Says whether a method can run without a host key: it proves the server itself and needs nothing of a key. Only
+	/// such a method is matched with <see cref="NULL_HOST_KEY"/>, whatever either side lists.
+	/// </summary>
+	internal static bool RunsWithoutHostKey(ISshKeyExchangeAlgorithm method) =>
+		method.ServerProof == SshServerProof.Method && method.RequiredHostKeyCapabilities == SshHostKeyCapabilities.None;
+
 	/// <summary>Chooses the method and the host key algorithm together, as the method decides what the key must do.</summary>
 	private static (string KeyExchange, string HostKey) Method(SshKeyExchangeInit client, SshKeyExchangeInit server, ISshRegistry registry)
 	{
@@ -81,12 +91,14 @@ public static class SshNegotiator
 
 		foreach (string name in client.ServerHostKeyAlgorithms.Distinct(StringComparer.Ordinal))
 		{
-			if (serverHostKeys.Contains(name) && registry.PublicKeyAlgorithms.TryGet(name, out ISshPublicKeyAlgorithm? algorithm))
+			// An algorithm registered under the name of no key would pass for a key.
+			if (name != NULL_HOST_KEY && serverHostKeys.Contains(name) && registry.PublicKeyAlgorithms.TryGet(name, out ISshPublicKeyAlgorithm? algorithm))
 			{
 				hostKeys.Add(algorithm);
 			}
 		}
 
+		bool withoutHostKey = serverHostKeys.Contains(NULL_HOST_KEY) && client.ServerHostKeyAlgorithms.Contains(NULL_HOST_KEY);
 		HashSet<string> serverMethods = new(server.KeyExchangeAlgorithms, StringComparer.Ordinal);
 		SshAlgorithmCategory missing = SshAlgorithmCategory.KeyExchange;
 
@@ -105,6 +117,11 @@ public static class SshNegotiator
 				{
 					return (name, hostKey.Name);
 				}
+			}
+
+			if (withoutHostKey && RunsWithoutHostKey(method))
+			{
+				return (name, NULL_HOST_KEY);
 			}
 
 			missing = SshAlgorithmCategory.HostKey;

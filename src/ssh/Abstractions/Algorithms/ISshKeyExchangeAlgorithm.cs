@@ -46,7 +46,11 @@ public interface ISshKeyExchangeAlgorithm : ISshAlgorithm
 	SshServerProof ServerProof { get; }
 
 	/// <summary>Gets what the method needs of the host key algorithm.</summary>
-	/// <value>At least one capability. A negotiated host key algorithm has all of those named.</value>
+	/// <value>
+	/// A negotiated host key algorithm has all of the capabilities named. At least one, or none for a method whose
+	/// <see cref="ServerProof"/> is <see cref="SshServerProof.Method"/> and that needs no host key at all; only such a
+	/// method also runs with the <c>null</c> host key algorithm of RFC 4462 section 5.
+	/// </value>
 	SshHostKeyCapabilities RequiredHostKeyCapabilities { get; }
 
 	/// <summary>Gets the security strength of the method.</summary>
