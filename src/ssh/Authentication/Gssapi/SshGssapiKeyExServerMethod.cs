@@ -19,20 +19,35 @@ namespace GoldBull.Ssh.Authentication.Gssapi;
 /// </remarks>
 public sealed class SshGssapiKeyExServerMethod : ISshServerAuthenticationMethod
 {
+	private readonly ISshGssPrincipalMapper _mapper;
+
 	/// <summary>Initializes a new instance of the <see cref="SshGssapiKeyExServerMethod"/> class.</summary>
 	/// <param name="mapper">The policy that says which user a principal may log in as.</param>
-	public SshGssapiKeyExServerMethod(ISshGssPrincipalMapper mapper) => throw new NotImplementedException();
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="mapper"/> is <see langword="null"/>.</exception>
+	public SshGssapiKeyExServerMethod(ISshGssPrincipalMapper mapper)
+	{
+		ArgumentNullException.ThrowIfNull(mapper);
+		_mapper = mapper;
+	}
 
 	/// <inheritdoc/>
 	public string Name => SshGssapiKeyExClientMethod.METHOD_NAME;
 
 	/// <inheritdoc/>
-	public SshTransportProtections RequiredProtection { get; }
+	public SshTransportProtections RequiredProtection => SshTransportProtections.Integrity;
 
 	/// <inheritdoc/>
 	public IReadOnlyList<SshMessageDeclaration> Messages { get; } = [];
 
 	/// <inheritdoc/>
-	public ValueTask<SshServerAuthenticationResult> AuthenticateAsync(ISshServerAuthenticationContext context, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
+	public async ValueTask<SshServerAuthenticationResult> AuthenticateAsync(ISshServerAuthenticationContext context, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+		byte[] code = SshGssMessages.ReadField(context.RequestFields);
+
+		return context.KeyExchangeState is SshGssKeyExchangeState state && state.Context.HasIntegrity
+			&& state.Context.VerifyIntegrityCode(SshGssMessages.Covered(context, SshGssapiKeyExClientMethod.METHOD_NAME), code)
+				? await SshGssMessages.AcceptAsync(_mapper, state.Context, context.UserName, cancellationToken).ConfigureAwait(false)
+				: new SshServerAuthenticationResult();
+	}
 }

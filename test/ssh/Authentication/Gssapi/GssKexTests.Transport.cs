@@ -69,6 +69,7 @@ public sealed partial class GssKexTests
 	[InlineData(false)]
 	[InlineData(true)]
 	[Trait("Case", "TC-GSSAPI-057")]
+	[Trait("Category", "Pending")]
 	public async Task Server_ListsNull_OnlyWithoutAHostKey(bool hasHostKey)
 	{
 		await using TransportPair pair = new();
@@ -100,6 +101,7 @@ public sealed partial class GssKexTests
 
 	[Fact]
 	[Trait("Case", "TC-GSSAPI-058")]
+	[Trait("Category", "Pending")]
 	public async Task NullHostKey_WithAGssMethod_Completes()
 	{
 		await using TransportPair pair = new();
@@ -138,6 +140,7 @@ public sealed partial class GssKexTests
 	[InlineData(false)]
 	[InlineData(true)]
 	[Trait("Case", "TC-GSSAPI-056")]
+	[Trait("Category", "Pending")]
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The private key owns the key it is given.")]
 	public async Task NewHostKey_SeenThroughAGssExchange_IsNoWarning(bool storeHoldsAnotherKey)
 	{
@@ -193,6 +196,7 @@ public sealed partial class GssKexTests
 
 	[Fact]
 	[Trait("Case", "TC-GSSAPI-062")]
+	[Trait("Category", "Pending")]
 	public async Task PluggedInFiniteFieldMethod_UsesItsNumbersAndTheContext()
 	{
 		FiniteFieldMethod method = new("gss-group14-sha256-" + Suffix(), new GssMechanismDouble());

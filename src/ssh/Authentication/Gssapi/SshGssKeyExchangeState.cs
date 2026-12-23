@@ -20,16 +20,24 @@ namespace GoldBull.Ssh.Authentication.Gssapi;
 /// </remarks>
 public sealed class SshGssKeyExchangeState : IDisposable
 {
+	private int _used;
+
 	/// <summary>Initializes a new instance of the <see cref="SshGssKeyExchangeState"/> class.</summary>
 	/// <param name="context">The established context, which the new instance owns.</param>
-	public SshGssKeyExchangeState(ISshGssContext context) => throw new NotImplementedException();
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="context"/> is <see langword="null"/>.</exception>
+	public SshGssKeyExchangeState(ISshGssContext context)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+		Context = context;
+	}
 
 	/// <summary>Gets the context of the exchange.</summary>
 	/// <value>An established context with integrity.</value>
 	public ISshGssContext Context { get; }
 
-#pragma warning disable CA1065 // The stub has no behaviour yet, so it throws.
 	/// <inheritdoc/>
-	public void Dispose() => throw new NotImplementedException();
-#pragma warning restore CA1065
+	public void Dispose() => Context.Dispose();
+
+	// RFC 4462 section 4: a client tries gssapi-keyex once in a connection, and the state is one per connection.
+	internal bool TryBeginAuthentication() => Interlocked.Exchange(ref _used, 1) == 0;
 }

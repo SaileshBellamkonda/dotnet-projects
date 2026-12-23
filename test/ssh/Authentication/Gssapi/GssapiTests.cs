@@ -13,7 +13,6 @@ namespace GoldBull.Ssh.Authentication.Gssapi;
 
 /// <summary>The <c>gssapi-with-mic</c> method of a client (RFC 4462 sections 3 and 7).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed partial class GssapiTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -74,10 +73,15 @@ public sealed partial class GssapiTests : IDisposable
 	public async Task RejectedTargetName_FailsTheMethod_WithoutASecondForm()
 	{
 		GssMechanismDouble mechanism = new(new GssScript { ClientError = new SshGssError { Message = "The name is not known." } });
+		SshGssapiWithMicClientMethod method = new([mechanism]);
+		ClientContext context = new(method.Messages);
 
-		await Assert.ThrowsAsync<SshException>(() => OfferAsync(new SshGssapiWithMicClientMethod([mechanism])));
+		SshException failure = await Assert.ThrowsAsync<SshException>(() => method.AuthenticateAsync(context, Token).AsTask());
 
 		Assert.Single(mechanism.ClientOptions);
+		// The first step failed, so no request is left without an answer and the next method can run.
+		Assert.Empty(context.Sent);
+		Assert.Null(failure.DisconnectReason);
 	}
 
 	[Fact]
@@ -186,6 +190,25 @@ public sealed partial class GssapiTests : IDisposable
 
 		Assert.Equal(GssNumbers.EXCHANGE_COMPLETE, linked.FromClient[^1].Number);
 		Assert.Equal(SshServerAuthenticationDecision.Accepted, linked.Result.Decision);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-GSSAPI-007")]
+	public async Task PlatformKerberos_WithNoWayToTheTarget_FailsAndSendsNothing()
+	{
+		SshKerberosMechanism kerberos = new();
+		SshGssapiWithMicClientMethod method = new([kerberos], new SshGssapiClientOptions { ServerName = "no-such-host.invalid" });
+		ClientContext context = new(method.Messages);
+
+		await Assert.ThrowsAsync<SshException>(() => method.AuthenticateAsync(context, Token).AsTask());
+		using ISshGssContext server = kerberos.CreateServerContext();
+		SshGssStep step = server.ProcessToken("not a token"u8);
+
+		Assert.Empty(context.Sent);
+		Assert.NotNull(step.Error);
+		Assert.False(server.IsCompleted);
+		Assert.Null(server.PeerName);
+		Assert.Throws<InvalidOperationException>(() => server.ComputeIntegrityCode("data"u8));
 	}
 
 	private static byte[] ReadString(SshMessage message) => new PeerDataReader(message.Body).ReadString().ToArray();

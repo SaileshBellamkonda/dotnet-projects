@@ -21,9 +21,21 @@ public static class SshGssapiBuilderExtensions
 	/// <param name="mechanism">The mechanism of the contexts.</param>
 	/// <param name="configure">Changes the settings of the three methods.</param>
 	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
 	public static ISshAlgorithmsBuilder AddGssKeyExchange(
 		this ISshAlgorithmsBuilder scope,
 		string owner,
 		ISshGssMechanism mechanism,
-		Action<SshGssKeyExchangeOptions>? configure = null) => throw new NotImplementedException();
+		Action<SshGssKeyExchangeOptions>? configure = null)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentNullException.ThrowIfNull(mechanism);
+		SshGssKeyExchangeOptions options = new();
+		configure?.Invoke(options);
+		scope.AddKeyExchange(owner, SshGssKeyExchange.NistP256(mechanism, options));
+		scope.AddKeyExchange(owner, SshGssKeyExchange.NistP384(mechanism, options));
+		scope.AddKeyExchange(owner, SshGssKeyExchange.NistP521(mechanism, options));
+
+		return scope;
+	}
 }

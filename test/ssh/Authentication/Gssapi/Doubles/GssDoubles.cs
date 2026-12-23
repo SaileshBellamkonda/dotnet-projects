@@ -56,8 +56,11 @@ internal sealed record GssScript
 	/// <summary>Gets the error of the first step of a server.</summary>
 	public SshGssError? ServerError { get; init; }
 
-	/// <summary>Gets the error of the first step of a client.</summary>
+	/// <summary>Gets the error of a client's step.</summary>
 	public SshGssError? ClientError { get; init; }
+
+	/// <summary>Gets how many tokens a client makes before <see cref="ClientError"/>; none by default.</summary>
+	public int ClientTokensBeforeError { get; init; }
 }
 
 /// <summary>A context that follows a <see cref="GssScript"/> and makes integrity codes with a shared test key.</summary>
@@ -85,7 +88,7 @@ internal sealed class GssContextDouble(bool server, GssScript script) : ISshGssC
 	{
 		Assert.False(IsDisposed, "A disposed context was used.");
 		Assert.False(IsCompleted, "A completed context was stepped.");
-		SshGssError? error = server ? script.ServerError : script.ClientError;
+		SshGssError? error = server ? script.ServerError : _tokens >= script.ClientTokensBeforeError ? script.ClientError : null;
 
 		if (error is not null)
 		{

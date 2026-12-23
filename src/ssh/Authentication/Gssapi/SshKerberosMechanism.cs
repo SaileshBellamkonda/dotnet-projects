@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Net.Security;
+using System.Security.Principal;
+
 namespace GoldBull.Ssh.Authentication.Gssapi;
 
 /// <summary>
@@ -24,16 +27,42 @@ namespace GoldBull.Ssh.Authentication.Gssapi;
 /// </remarks>
 public sealed class SshKerberosMechanism : ISshGssMechanism
 {
+	private const string PACKAGE = "Kerberos";
+
+	private readonly ISshNegotiatePlatform _platform;
+
 	/// <summary>Initializes a new instance of the <see cref="SshKerberosMechanism"/> class.</summary>
 	/// <param name="platform">Where the contexts come from; <see langword="null"/> uses .NET.</param>
-	public SshKerberosMechanism(ISshNegotiatePlatform? platform = null) => throw new NotImplementedException();
+	public SshKerberosMechanism(ISshNegotiatePlatform? platform = null) => _platform = platform ?? new SshSystemNegotiatePlatform();
 
 	/// <inheritdoc/>
 	public ReadOnlyMemory<byte> Oid => new byte[] { 0x06, 0x09, 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x12, 0x01, 0x02, 0x02 };
 
 	/// <inheritdoc/>
-	public ISshGssContext CreateClientContext(SshGssClientContextOptions options) => throw new NotImplementedException();
+	public ISshGssContext CreateClientContext(SshGssClientContextOptions options)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+		NegotiateAuthenticationClientOptions client = new()
+		{
+			Package = PACKAGE,
+			TargetName = options.TargetName,
+			RequiredProtectionLevel = ProtectionLevel.Sign,
+			RequireMutualAuthentication = options.RequireMutualAuthentication,
+		};
+
+		if (options.DelegateCredentials)
+		{
+			client.AllowedImpersonationLevel = TokenImpersonationLevel.Delegation;
+		}
+
+		if (options.Credential is not null)
+		{
+			client.Credential = options.Credential;
+		}
+
+		return _platform.CreateClient(client);
+	}
 
 	/// <inheritdoc/>
-	public ISshGssContext CreateServerContext() => throw new NotImplementedException();
+	public ISshGssContext CreateServerContext() => _platform.CreateServer(new NegotiateAuthenticationServerOptions { Package = PACKAGE });
 }

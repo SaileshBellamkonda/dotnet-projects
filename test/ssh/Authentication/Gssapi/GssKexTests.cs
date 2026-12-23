@@ -12,7 +12,6 @@ namespace GoldBull.Ssh.Authentication.Gssapi;
 
 /// <summary>GSS-API key exchange through the public key exchange contract (RFC 4462 section 2, RFC 8732 section 5.1).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed partial class GssKexTests : IDisposable
 {
 	private static readonly GssScript OneRound = new() { Rounds = 1 };
@@ -82,6 +81,20 @@ public sealed partial class GssKexTests : IDisposable
 	[InlineData(true, false)]
 	[Trait("Case", "TC-GSSAPI-047")]
 	public Task Client_WithoutIntegrity_Fails(bool mutual, bool integrity) => AssertClientRefusesContextAsync(mutual, integrity);
+
+	[Fact]
+	[Trait("Case", "TC-GSSAPI-011")]
+	public async Task Address_AsTheHostName_FailsTheExchange_WithoutAContext()
+	{
+		GssMechanismDouble mechanism = new(OneRound);
+		SshGssKeyExchange method = SshGssKeyExchange.NistP256(mechanism);
+		ClientKexContext client = new(method.Messages) { HostName = "192.0.2.1" };
+
+		await AssertFailsAsync(method.RunClientAsync(client, Token).AsTask());
+
+		Assert.Empty(mechanism.ClientContexts);
+		Assert.Empty(client.Sent);
+	}
 
 	[Fact]
 	[Trait("Case", "TC-GSSAPI-048")]
@@ -231,6 +244,64 @@ public sealed partial class GssKexTests : IDisposable
 
 		await AssertFailsAsync(run);
 		Assert.Equal(10, client.Sent.Count);
+	}
+
+	[Theory]
+	[InlineData(false, true)]
+	[InlineData(true, false)]
+	[Trait("Case", "TC-GSSAPI-046")]
+	public async Task Server_WithoutMutualAuthenticationOrIntegrity_Fails(bool mutual, bool integrity)
+	{
+		SshGssKeyExchange method = Method(new GssScript { Rounds = 1, Mutual = mutual, Integrity = integrity });
+		ServerKexContext server = new(method.Messages);
+		using ECDiffieHellman key = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+		server.Push(KexNumbers.INIT, new PeerDataWriter().WriteString("c1").WriteString(Point(key)));
+
+		await AssertFailsAsync(method.RunServerAsync(server, Token).AsTask());
+
+		Assert.Empty(server.Sent);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-GSSAPI-046")]
+	public async Task Client_AsksForMutualAuthentication_AndDelegationOnlyWhenSet(bool delegated)
+	{
+		GssMechanismDouble mechanism = new(OneRound);
+		SshGssKeyExchange method = SshGssKeyExchange.NistP256(mechanism, new SshGssKeyExchangeOptions { DelegateCredentials = delegated });
+		ClientKexContext client = new(method.Messages);
+		using CancellationTokenSource abandoned = CancellationTokenSource.CreateLinkedTokenSource(Token);
+		Task<SshKeyExchangeResult> run = method.RunClientAsync(client, abandoned.Token).AsTask();
+		await client.NextAsync(run, Token);
+
+		SshGssClientContextOptions options = Assert.Single(mechanism.ClientOptions);
+		Assert.True(options.RequireMutualAuthentication);
+		Assert.Equal(delegated, options.DelegateCredentials);
+		Assert.Equal("host@server.example.com", options.TargetName);
+
+		await abandoned.CancelAsync();
+		await Ending.OfAsync(run);
+		Assert.True(Assert.Single(mechanism.ClientContexts).IsDisposed);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-GSSAPI-060")]
+	public async Task Server_FailsAtTheEleventhToken()
+	{
+		SshGssKeyExchange method = Method(new GssScript { Rounds = 100 });
+		ServerKexContext server = new(method.Messages);
+		using ECDiffieHellman key = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+		server.Push(KexNumbers.INIT, new PeerDataWriter().WriteString("c1").WriteString(Point(key)));
+
+		for (int token = 2; token <= 11; token++)
+		{
+			server.Push(KexNumbers.CONTINUE, new PeerDataWriter().WriteString($"c{token}"));
+		}
+
+		await AssertFailsAsync(method.RunServerAsync(server, Token).AsTask());
+
+		Assert.Equal(10, server.Sent.Count);
 	}
 
 	private static SshGssKeyExchange Method(GssScript script) => SshGssKeyExchange.NistP256(new GssMechanismDouble(script));

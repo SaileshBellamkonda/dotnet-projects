@@ -196,14 +196,20 @@ public sealed partial class GssapiTests
 	[Trait("Case", "TC-GSSAPI-028")]
 	public async Task ClientErrorToken_IsSent_AndNoFailureAnswersIt()
 	{
-		SshGssapiWithMicClientMethod client = new([new GssMechanismDouble(new GssScript { ClientError = new SshGssError { Message = "No ticket." } })]);
+		// An error token answers a token of the server, so the context fails at its second step.
+		GssScript script = new() { ClientError = new SshGssError { Message = "The reply is not for this ticket." }, ClientTokensBeforeError = 1 };
+		SshGssapiWithMicClientMethod client = new([new GssMechanismDouble(script)]);
 		ClientContext context = new(client.Messages);
 		Task run = client.AuthenticateAsync(context, Token).AsTask();
 		await context.NextAsync(run, Token);
 		context.Reply(GssNumbers.RESPONSE, Data(Oids.KerberosV5));
+		Assert.Equal(GssNumbers.TOKEN, (await context.NextAsync(run, Token)).Number);
+		context.Reply(GssNumbers.TOKEN, Data("s1"u8));
 		SshMessage error = await context.NextAsync(run, Token);
 		Assert.Equal(GssNumbers.ERRTOK, error.Number);
-		await Assert.ThrowsAsync<SshException>(() => run);
+		SshException failure = await Assert.ThrowsAsync<SshException>(() => run);
+		// No reply comes for this request, so the connection ends rather than waits.
+		Assert.Equal(SshDisconnectReason.ByApplication, failure.DisconnectReason);
 		SshGssapiWithMicServerMethod server = Server(new GssScript());
 
 		(SshServerAuthenticationResult result, IReadOnlyList<SshMessage> sent) = await ServeAsync(

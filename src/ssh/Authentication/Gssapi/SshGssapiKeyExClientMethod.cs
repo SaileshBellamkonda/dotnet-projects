@@ -25,19 +25,27 @@ public sealed class SshGssapiKeyExClientMethod : ISshClientAuthenticationMethod
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 	public const string METHOD_NAME = "gssapi-keyex";
 
-	/// <summary>Initializes a new instance of the <see cref="SshGssapiKeyExClientMethod"/> class.</summary>
-	public SshGssapiKeyExClientMethod() => throw new NotImplementedException();
-
 	/// <inheritdoc/>
 	public string Name => METHOD_NAME;
 
 	/// <inheritdoc/>
-	public SshTransportProtections RequiredProtection { get; }
+	public SshTransportProtections RequiredProtection => SshTransportProtections.ServerAuthentication;
 
 	/// <inheritdoc/>
 	public IReadOnlyList<SshMessageDeclaration> Messages { get; } = [];
 
 	/// <inheritdoc/>
-	public ValueTask AuthenticateAsync(ISshClientAuthenticationContext context, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
+	public async ValueTask AuthenticateAsync(ISshClientAuthenticationContext context, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+
+		if (context.KeyExchangeState is not SshGssKeyExchangeState state || !state.Context.HasIntegrity || !state.TryBeginAuthentication())
+		{
+			return;
+		}
+
+		byte[] code = state.Context.ComputeIntegrityCode(SshGssMessages.Covered(context, METHOD_NAME));
+		await context.SendRequestAsync(SshGssMessages.Field(code), cancellationToken).ConfigureAwait(false);
+		await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+	}
 }
