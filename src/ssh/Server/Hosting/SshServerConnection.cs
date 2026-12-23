@@ -44,6 +44,8 @@ internal sealed partial class SshServerConnection
 	private readonly SshServerSettings _settings;
 	private readonly SshRefusalRecords _refusals;
 
+	private bool _draining;
+
 	// Set while the layers come up, where the source they name is over its rate.
 	private bool _overRate;
 	private SshTransport? _transport;
@@ -79,6 +81,26 @@ internal sealed partial class SshServerConnection
 	public EndPoint? LocalEndPoint { get; private set; }
 
 	public SshServerSettings Settings => _settings;
+
+	/// <summary>Gets whether the server is draining, so that no new session is to start.</summary>
+	public bool Draining => Volatile.Read(ref _draining);
+
+	/// <summary>Refuses new sessions from now on; a connection that has not authenticated ends at once.</summary>
+	public void Drain()
+	{
+		bool early;
+
+		lock (_gate)
+		{
+			_draining = true;
+			early = _user is null;
+		}
+
+		if (early)
+		{
+			_ = DisconnectAsync(SshDisconnectReason.ByApplication, "The server is stopping.");
+		}
+	}
 
 	/// <summary>Gets what takes the audit events of the connection.</summary>
 	public SshServerAudit Audit { get; }

@@ -35,6 +35,10 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 	private readonly Queue<(long At, IPAddress Source)> _named = new();
 	private readonly Dictionary<IPAddress, int> _lately = [];
 	private int _taken;
+	private volatile SshServerDefenceOptions _options = options;
+
+	/// <summary>Takes other limits over, keeping what is counted.</summary>
+	public void Update(SshServerDefenceOptions next) => _options = next;
 
 	/// <summary>
 	/// Takes a place for a new connection; disposing it, more than once too, gives it back. With no end point, the place
@@ -42,7 +46,7 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 	/// </summary>
 	public bool TryTake(EndPoint? remoteEndPoint, [NotNullWhen(true)] out Slot? slot)
 	{
-		IPAddress? source = SshSourceAddress.Of(remoteEndPoint, options.IPv6SourcePrefixLength);
+		IPAddress? source = SshSourceAddress.Of(remoteEndPoint, _options.IPv6SourcePrefixLength);
 
 		LinkedListNode<long> rate;
 
@@ -53,9 +57,9 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 			int ofSource = source is null ? 0 : _sources.GetValueOrDefault(source);
 
 			// What is refused counts for nothing, or a flood would keep the server closed to everyone for good.
-			if (_recent.Count >= options.MaximumNewConnectionsPerSecond
-				|| _taken >= options.MaximumUnauthenticatedConnections
-				|| (source is not null && (ofSource >= options.MaximumUnauthenticatedPerSource || IsOverItsRate(source))))
+			if (_recent.Count >= _options.MaximumNewConnectionsPerSecond
+				|| _taken >= _options.MaximumUnauthenticatedConnections
+				|| (source is not null && (ofSource >= _options.MaximumUnauthenticatedPerSource || IsOverItsRate(source))))
 			{
 				slot = null;
 
@@ -79,7 +83,7 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 
 	private bool TryName(Slot slot, EndPoint? remoteEndPoint, out bool overRate)
 	{
-		IPAddress? source = SshSourceAddress.Of(remoteEndPoint, options.IPv6SourcePrefixLength);
+		IPAddress? source = SshSourceAddress.Of(remoteEndPoint, _options.IPv6SourcePrefixLength);
 		overRate = false;
 
 		if (source is null)
@@ -108,7 +112,7 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 			Count(source);
 			int ofSource = _sources.GetValueOrDefault(source);
 
-			if (ofSource >= options.MaximumUnauthenticatedPerSource)
+			if (ofSource >= _options.MaximumUnauthenticatedPerSource)
 			{
 				return false;
 			}
@@ -143,7 +147,7 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 	}
 
 	private bool IsOverItsRate(IPAddress source) =>
-		_lately.GetValueOrDefault(source) >= options.MaximumNewConnectionsPerSecondPerSource;
+		_lately.GetValueOrDefault(source) >= _options.MaximumNewConnectionsPerSecondPerSource;
 
 	private void Count(IPAddress source)
 	{

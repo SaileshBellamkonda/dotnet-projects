@@ -94,6 +94,9 @@ internal sealed class SshServerSettings
 
 	public required SshServerDefenceOptions Defence { get; init; }
 
+	/// <summary>Gets the built-in guard of attempts, or <see langword="null"/> where another one is selected.</summary>
+	public SshAttemptGuard? BuiltInGuard { get; init; }
+
 	public required SshAddressLists Addresses { get; init; }
 
 	public required SshServerAdmission Admission { get; init; }
@@ -134,7 +137,7 @@ internal sealed class SshServerSettings
 
 	public required SshServerSessionOptions SessionOptions { get; init; }
 
-	public static SshServerSettings Resolve(IServiceProvider provider, string? name)
+	public static SshServerSettings Resolve(IServiceProvider provider, string? name, SshAttemptGuard? kept = null)
 	{
 		string optionsName = name ?? Options.DefaultName;
 		SshServerSetup setup = provider.GetRequiredService<SshServerSetup>();
@@ -149,8 +152,11 @@ internal sealed class SshServerSettings
 		SshServerDefenceOptions defence = provider.GetRequiredService<IOptionsMonitor<SshServerDefenceOptions>>().Get(optionsName);
 
 		// One for the attempts and for the connections, so that a locked source is refused at the accept.
-		ISshAttemptGuard guard = setup.Selected<ISshAttemptGuard>(provider, name, SshServerFeatureSeams.ATTEMPT_GUARD)
-			?? new SshAttemptGuard(defence, time);
+		ISshAttemptGuard? selected = setup.Selected<ISshAttemptGuard>(provider, name, SshServerFeatureSeams.ATTEMPT_GUARD);
+
+		// The one of the configuration before keeps its count, so that a reload lets no locked out source back in.
+		SshAttemptGuard? builtIn = selected is null ? kept ?? new SshAttemptGuard(defence, time) : null;
+		ISshAttemptGuard guard = selected ?? builtIn!;
 
 		IReadOnlyList<ISshCarrierLayer> layers = [.. Registered<ISshCarrierLayer>(provider, name)];
 		ISshApprover? approver = setup.Selected<ISshApprover>(provider, name, SshServerPolicyFeatureSeams.APPROVER);
@@ -194,6 +200,7 @@ internal sealed class SshServerSettings
 			Approver = approver,
 			ApprovalTimeout = options.ApprovalTimeout,
 			Defence = defence,
+			BuiltInGuard = builtIn,
 			Addresses = new SshAddressLists(defence),
 			Admission = new SshServerAdmission(
 				[.. setup.Items<ISshAddressPolicy>(provider, name, SshServerFeatureSeams.ADDRESS_POLICY).Select(static item => item.Item)],

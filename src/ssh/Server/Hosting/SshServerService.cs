@@ -26,10 +26,14 @@ namespace GoldBull.Ssh.Server.Hosting;
 /// carrier is closed with nothing sent on it.
 /// </para>
 /// <para>
+/// A connection keeps the configuration it was accepted with. A replaced configuration is disposed once no connection
+/// has it; the one the server started with belongs to the container of the host.
+/// </para>
+/// <para>
 /// Specification: RFC 4251 section 9.3.5; RFC 4253 section 11.1.
 /// </para>
 /// </remarks>
-internal sealed class SshServerService(IServiceProvider services, string? name) : IHostedService, ISshServerConnections, ISshServerSessionOutput, ISshCarrierServer, IAsyncDisposable
+internal sealed class SshServerService(IServiceProvider services, string? name) : IHostedService, ISshServerConnections, ISshServerSessionOutput, ISshCarrierServer, ISshServerControl, IAsyncDisposable
 {
 	private readonly ConcurrentDictionary<string, SshServerConnection> _connections = new(StringComparer.Ordinal);
 	private Run? _run;
@@ -81,6 +85,56 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	}
 
 	public async ValueTask DisposeAsync() => await StopAsync(new CancellationToken(canceled: true)).ConfigureAwait(false);
+
+	public async ValueTask<ISshPreparedConfiguration> PrepareAsync(IServiceProvider configuration, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(configuration);
+		bool prepared = false;
+
+		try
+		{
+			// What the start of a host does, in its order.
+			configuration.GetService<IStartupValidator>()?.Validate();
+
+			foreach (IHostedLifecycleService check in configuration.GetServices<IHostedService>().OfType<IHostedLifecycleService>())
+			{
+				await check.StartingAsync(cancellationToken).ConfigureAwait(false);
+			}
+
+			_ = configuration.GetRequiredService<IOptionsMonitor<SshServerStartupOptions>>().Get(name ?? Options.DefaultName);
+			Run? run = _run;
+			SshServerSettings settings = SshServerSettings.Resolve(configuration, name, run?.Current.Settings.BuiltInGuard);
+			settings.TransportOptions(await settings.GetHostKeysAsync(cancellationToken).ConfigureAwait(false)).Validate();
+			prepared = true;
+
+			return new Prepared(run, new Configuration(settings, configuration));
+		}
+		finally
+		{
+			if (!prepared)
+			{
+				await CloseConfigurationAsync(configuration).ConfigureAwait(false);
+			}
+		}
+	}
+
+	public Task DrainAsync(CancellationToken deadline)
+	{
+		if (_run is not { } run)
+		{
+			return Task.CompletedTask;
+		}
+
+		run.Draining = true;
+
+		// Before the listener closes, so that from here on none of these starts a session; the stop sees to later ones.
+		foreach (SshServerConnection connection in _connections.Values)
+		{
+			connection.Drain();
+		}
+
+		return StopAsync(deadline);
+	}
 
 	public async ValueTask<ISshConnection> ServeAsync(ISshCarrier carrier, CancellationToken cancellationToken = default)
 	{
@@ -209,11 +263,14 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			return default;
 		}
 
+		// One configuration for all of this connection, counted as used from here so that no reload disposes it meanwhile.
+		Configuration configuration = run.Use();
+		SshServerSettings settings = configuration.Settings;
 		EndPoint? remoteEndPoint = SshSourceAddress.Unmapped(carrier.RemoteEndPoint);
-		bool layered = run.Settings.CarrierLayers.Count > 0;
+		bool layered = settings.CarrierLayers.Count > 0;
 
 		// Before the counters, so that a source that is denied takes no room from others.
-		if (!run.Settings.LayersNameTheClient && !run.Settings.Addresses.Admits(remoteEndPoint))
+		if (!settings.LayersNameTheClient && !settings.Addresses.Admits(remoteEndPoint))
 		{
 			if (layered)
 			{
@@ -225,10 +282,12 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 				Refuse(run, carrier, remoteEndPoint, SshDisconnectReason.HostNotAllowedToConnect);
 			}
 
+			_ = run.ReleaseAsync(configuration).AsTask();
+
 			return (null, SshDisconnectReason.HostNotAllowedToConnect);
 		}
 
-		if (!run.Slots.TryTake(run.Settings.LayersNameTheClient ? null : remoteEndPoint, out SshUnauthenticatedSlots.Slot? slot))
+		if (!run.Slots.TryTake(settings.LayersNameTheClient ? null : remoteEndPoint, out SshUnauthenticatedSlots.Slot? slot))
 		{
 			if (layered)
 			{
@@ -240,26 +299,34 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 				Refuse(run, carrier, remoteEndPoint, SshDisconnectReason.TooManyConnections);
 			}
 
+			_ = run.ReleaseAsync(configuration).AsTask();
+
 			return (null, SshDisconnectReason.TooManyConnections);
 		}
 
-		SshServerConnection connection = new(run.Settings, remoteEndPoint, run.Refusals, served);
+		SshServerConnection connection = new(settings, remoteEndPoint, run.Refusals, served);
 
 		// The stop may have taken the connections it waits for since it was checked for above.
 		if (!run.TryAdd(_connections, connection))
 		{
+			_ = run.ReleaseAsync(configuration).AsTask();
 			slot.Dispose();
 			_ = DropAsync(run, carrier);
 
 			return default;
 		}
 
-		_ = Task.Run(() => RunAsync(connection, carrier, slot));
+		_ = Task.Run(() => RunAsync(run, configuration, connection, carrier, slot));
 
 		return (connection, null);
 	}
 
-	private async Task RunAsync(SshServerConnection connection, ISshCarrier carrier, SshUnauthenticatedSlots.Slot slot)
+	private async Task RunAsync(
+		Run run,
+		Configuration configuration,
+		SshServerConnection connection,
+		ISshCarrier carrier,
+		SshUnauthenticatedSlots.Slot slot)
 	{
 		SshServerTelemetry.ConnectionOpened();
 		await connection.RunAsync(carrier, slot).ConfigureAwait(false);
@@ -267,6 +334,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 
 		// Out of the list before anyone learns that it is gone.
 		_ = _connections.TryRemove(connection.Id, out _);
+		await run.ReleaseAsync(configuration).ConfigureAwait(false);
 		connection.Complete();
 	}
 
@@ -355,6 +423,15 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		}
 
 		SshServerConnection[] open = run.Close(_connections);
+
+		if (run.Draining)
+		{
+			foreach (SshServerConnection connection in open)
+			{
+				connection.Drain();
+			}
+		}
+
 		Task drained = Task.WhenAll(open.Select(static connection => connection.Completed));
 		await drained.WaitAsync(run.Drain.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
@@ -378,7 +455,60 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			}
 		}
 
+		await run.DisposeConfigurationsAsync().ConfigureAwait(false);
 		_run = null;
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A service of a consumer that fails to close stops nothing.")]
+	private static async ValueTask CloseConfigurationAsync(IServiceProvider configuration)
+	{
+		try
+		{
+			if (configuration is IAsyncDisposable asynchronous)
+			{
+				await asynchronous.DisposeAsync().ConfigureAwait(false);
+			}
+			else
+			{
+				(configuration as IDisposable)?.Dispose();
+			}
+		}
+		catch (Exception exception)
+		{
+			ILogger? logger = null;
+			SshServerLog.CloseFailed(logger, SshServerTelemetry.ErrorType(exception));
+		}
+	}
+
+	/// <summary>One configuration and how many connections have it.</summary>
+	private sealed class Configuration(SshServerSettings settings, IServiceProvider? owned)
+	{
+		public SshServerSettings Settings => settings;
+
+		/// <summary>Gets the container to dispose with it, or <see langword="null"/> where it is the host's.</summary>
+		public IServiceProvider? Owned { get; set; } = owned;
+
+		public int Users { get; set; }
+
+		public bool Replaced { get; set; }
+	}
+
+	private sealed class Prepared(Run? run, Configuration configuration) : ISshPreparedConfiguration
+	{
+		private int _taken;
+
+		public void Apply()
+		{
+			ObjectDisposedException.ThrowIf(Interlocked.Exchange(ref _taken, 1) != 0, this);
+
+			if (run?.TryReplace(configuration) != true)
+			{
+				_ = CloseConfigurationAsync(configuration.Owned!).AsTask();
+			}
+		}
+
+		public ValueTask DisposeAsync() =>
+			Interlocked.Exchange(ref _taken, 1) == 0 ? CloseConfigurationAsync(configuration.Owned!) : ValueTask.CompletedTask;
 	}
 
 	/// <summary>What one start of the server has made.</summary>
@@ -389,11 +519,18 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 
 		// Its own, as the stop holds the other one while it begins.
 		private readonly Lock _admission = new();
+		private readonly List<Configuration> _replaced = [];
+		private Configuration _current = new(settings, owned: null);
 		private bool _closed;
 		private Task? _stop;
 		private int _refusing;
 
+		/// <summary>Gets the settings the server started with, for what outlasts a reload.</summary>
 		public SshServerSettings Settings => settings;
+
+		public Configuration Current => Volatile.Read(ref _current);
+
+		public volatile bool Draining;
 
 		public ISshServerListener Listener => listener;
 
@@ -444,10 +581,101 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			}
 		}
 
+		/// <summary>Gets the current configuration and counts one more user of it.</summary>
+		public Configuration Use()
+		{
+			lock (_admission)
+			{
+				_current.Users++;
+
+				return _current;
+			}
+		}
+
+		public ValueTask ReleaseAsync(Configuration configuration)
+		{
+			IServiceProvider? unused = null;
+
+			lock (_admission)
+			{
+				if (--configuration.Users == 0 && configuration.Replaced)
+				{
+					unused = configuration.Owned;
+					configuration.Owned = null;
+					_ = _replaced.Remove(configuration);
+				}
+			}
+
+			return unused is null ? ValueTask.CompletedTask : CloseConfigurationAsync(unused);
+		}
+
+		/// <summary>Uses another configuration from now on, unless the stop has begun.</summary>
+		public bool TryReplace(Configuration next)
+		{
+			IServiceProvider? unused = null;
+
+			lock (_admission)
+			{
+				if (_closed || Stopping.IsCancellationRequested)
+				{
+					return false;
+				}
+
+				Configuration before = _current;
+				before.Replaced = true;
+
+				if (before.Users == 0)
+				{
+					unused = before.Owned;
+					before.Owned = null;
+				}
+				else
+				{
+					_replaced.Add(before);
+				}
+
+				Slots.Update(next.Settings.Defence);
+				next.Settings.BuiltInGuard?.Update(next.Settings.Defence);
+				Volatile.Write(ref _current, next);
+			}
+
+			if (unused is not null)
+			{
+				_ = CloseConfigurationAsync(unused).AsTask();
+			}
+
+			return true;
+		}
+
+		/// <summary>Disposes what the reloads made, once no connection is left or those left are given up.</summary>
+		public async ValueTask DisposeConfigurationsAsync()
+		{
+			List<IServiceProvider> owned = [];
+
+			lock (_admission)
+			{
+				foreach (Configuration configuration in _replaced.Append(_current))
+				{
+					if (configuration.Owned is { } made)
+					{
+						owned.Add(made);
+						configuration.Owned = null;
+					}
+				}
+
+				_replaced.Clear();
+			}
+
+			foreach (IServiceProvider made in owned)
+			{
+				await CloseConfigurationAsync(made).ConfigureAwait(false);
+			}
+		}
+
 		// As many at once as may be waiting to authenticate.
 		public bool TryBeginRefusal()
 		{
-			if (Interlocked.Increment(ref _refusing) <= settings.Defence.MaximumUnauthenticatedConnections)
+			if (Interlocked.Increment(ref _refusing) <= Current.Settings.Defence.MaximumUnauthenticatedConnections)
 			{
 				return true;
 			}

@@ -22,6 +22,11 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 		using IDisposable work = server.Work.Enter();
 		using SshServerOperation opening = SshServerTelemetry.StartChannel(request.ChannelType);
 
+		if (server.Draining && request.ChannelType == SshChannelTypes.SESSION)
+		{
+			throw Refused();
+		}
+
 		// What a handler of a consumer does with a session is out of sight, so no attribute could be applied there.
 		SshAuthorizationRequest asked = new()
 		{

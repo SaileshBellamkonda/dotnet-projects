@@ -39,13 +39,13 @@ public sealed class SshAttemptGuard : ISshAttemptGuard
 	private readonly LinkedList<Entry> _locked = [];
 
 	private readonly TimeProvider _time;
-	private readonly int _failures;
-	private readonly TimeSpan _window;
-	private readonly TimeSpan _duration;
-	private readonly int _accountFailures;
-	private readonly TimeSpan _accountDelay;
-	private readonly int _maximumEntries;
-	private readonly int _prefixLength;
+	private int _failures;
+	private TimeSpan _window;
+	private TimeSpan _duration;
+	private int _accountFailures;
+	private TimeSpan _accountDelay;
+	private int _maximumEntries;
+	private int _prefixLength;
 
 	/// <summary>Initializes a new instance of the <see cref="SshAttemptGuard"/> class.</summary>
 	/// <param name="options">The settings.</param>
@@ -62,6 +62,21 @@ public sealed class SshAttemptGuard : ISshAttemptGuard
 		_accountDelay = options.AccountDelay;
 		_maximumEntries = options.MaximumTrackedEntries;
 		_prefixLength = options.IPv6SourcePrefixLength;
+	}
+
+	/// <summary>Takes other limits over, keeping what was counted and locked.</summary>
+	internal void Update(SshServerDefenceOptions options)
+	{
+		lock (_gate)
+		{
+			_failures = options.LockoutFailures;
+			_window = options.LockoutWindow;
+			_duration = options.LockoutDuration;
+			_accountFailures = options.AccountFailureThreshold;
+			_accountDelay = options.AccountDelay;
+			_maximumEntries = options.MaximumTrackedEntries;
+			_prefixLength = options.IPv6SourcePrefixLength;
+		}
 	}
 
 	/// <summary>Gets how many sources and accounts have failures or a lock remembered.</summary>

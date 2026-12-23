@@ -87,6 +87,9 @@ public static class SshServerServiceCollectionExtensions
 			? ServiceDescriptor.Singleton<ISshServerSessionOutput>(provider => provider.GetRequiredKeyedService<SshServerService>(key))
 			: ServiceDescriptor.KeyedSingleton<ISshServerSessionOutput>(name, (provider, _) => provider.GetRequiredKeyedService<SshServerService>(key)));
 		services.Add(name is null
+			? ServiceDescriptor.Singleton<ISshServerControl>(provider => provider.GetRequiredKeyedService<SshServerService>(key))
+			: ServiceDescriptor.KeyedSingleton<ISshServerControl>(name, (provider, _) => provider.GetRequiredKeyedService<SshServerService>(key)));
+		services.Add(name is null
 			? ServiceDescriptor.Singleton<ISshCarrierServer>(provider => provider.GetRequiredKeyedService<SshServerService>(key))
 			: ServiceDescriptor.KeyedSingleton<ISshCarrierServer>(name, (provider, _) => provider.GetRequiredKeyedService<SshServerService>(key)));
 
