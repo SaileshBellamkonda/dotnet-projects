@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers;
+using System.Collections.Frozen;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -27,16 +29,15 @@ internal static class SshSftpLocalPaths
 
 	private const int LONGEST_NAME = 255;
 
-	private static readonly char[] Separators = ['/', '\\', '\0'];
+	private static readonly SearchValues<char> Separators = SearchValues.Create("/\\\0");
 
 	// Names Windows gives to devices, with or without an extension.
-	private static readonly HashSet<string> Devices = new(StringComparer.OrdinalIgnoreCase)
-	{
+	private static readonly FrozenSet<string> Devices = FrozenSet.Create(
+		StringComparer.OrdinalIgnoreCase,
 		"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
 		"COM0", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
 		"LPT0", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
-		"COM\u00b9", "COM\u00b2", "COM\u00b3", "LPT\u00b9", "LPT\u00b2", "LPT\u00b3",
-	};
+		"COM\u00b9", "COM\u00b2", "COM\u00b3", "LPT\u00b9", "LPT\u00b2", "LPT\u00b3");
 
 	/// <summary>Gets how names are told apart where they land.</summary>
 	public static StringComparer Names { get; } = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
@@ -62,7 +63,7 @@ internal static class SshSftpLocalPaths
 	public static bool IsSafeName(string name)
 	{
 		if (name.Length is 0 or > LONGEST_NAME
-			|| name.AsSpan().IndexOfAny(Separators) >= 0
+			|| name.AsSpan().ContainsAny(Separators)
 			|| (name.Length > 1 && name[1] == ':' && char.IsAsciiLetter(name[0])))
 		{
 			return false;
