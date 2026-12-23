@@ -166,7 +166,7 @@ The carrier packages and the audit trail write log records but have no spans or 
 | 18000-18099 | `Ssh.Protocol`, transport | that of the client or server that uses it |
 | 18100-18199 | `Ssh.Protocol`, connection and audit sinks | that of the client or server that uses it; 18150: `GoldBull.Ssh.Protocol` |
 | 18200-18299 | `Ssh.Server`; `Ssh.Server.Terminal`: 18250 a program could not be started | `GoldBull.Ssh.Server`; 18250: `GoldBull.Ssh.Server.Terminal` |
-| 18300-18399 | `Ssh.Client` | `GoldBull.Ssh.Client` |
+| 18300-18399 | `Ssh.Client`; `Ssh.Automation`: 18390 a step sends its answer, 18391 a step failed | `GoldBull.Ssh.Client`; 18390 and 18391: the logger the caller sets |
 | 18400-18499 | `Ssh.Tunnels.Tcp` | the logger the caller sets |
 | 18500-18599 | `Ssh.Tunnels.Socks5` | the logger the caller sets |
 | 18600-18699 | `Ssh.Tunnels.HttpConnect` | the logger the caller sets |
