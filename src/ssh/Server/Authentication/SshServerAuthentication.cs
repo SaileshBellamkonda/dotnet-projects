@@ -59,7 +59,23 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 	/// Thrown when nobody logged in: the client broke the protocol, failed too often or took too long, or the connection
 	/// ended. The connection is disconnected.
 	/// </exception>
-	public async Task<SshAuthenticatedUser> RunAsync(SshTransport transport, EndPoint? remoteEndPoint, CancellationToken cancellationToken = default)
+	public Task<SshAuthenticatedUser> RunAsync(SshTransport transport, EndPoint? remoteEndPoint, CancellationToken cancellationToken = default) =>
+		RunAsync(transport, remoteEndPoint, accepted: null, cancellationToken);
+
+	/// <summary>
+	/// Does what <see cref="RunAsync(SshTransport, EndPoint?, CancellationToken)"/> does, and tells of the user before the
+	/// client is told of its success.
+	/// </summary>
+	/// <param name="transport">The server side of a connection that nothing has been read from yet.</param>
+	/// <param name="remoteEndPoint">The address of the client, or <see langword="null"/> when the carrier has none.</param>
+	/// <param name="accepted">What to tell, which has to return at once.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the user that logged in.</returns>
+	public async Task<SshAuthenticatedUser> RunAsync(
+		SshTransport transport,
+		EndPoint? remoteEndPoint,
+		Action<SshAuthenticatedUser>? accepted,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(transport);
 		using CancellationTokenSource timeout = new(settings.Limits.AuthenticationTimeout, settings.TimeProvider);
@@ -67,7 +83,7 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 
 		try
 		{
-			return await AuthenticateAsync(new Run(transport, remoteEndPoint), ending.Token).ConfigureAwait(false);
+			return await AuthenticateAsync(new Run(transport, remoteEndPoint, accepted), ending.Token).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
 		{
@@ -511,6 +527,7 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		}
 
 		await RecordAsync(run, request, SshServerAuthenticationDecision.Accepted, cancellationToken).ConfigureAwait(false);
+		run.Accepted?.Invoke(user);
 		await run.Transport.SendAsync(SshAuthenticationMessages.Success(), cancellationToken).ConfigureAwait(false);
 
 		return user;
@@ -609,7 +626,7 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 	}
 
 	/// <summary>What one connection has come to.</summary>
-	private sealed class Run(SshTransport transport, EndPoint? remoteEndPoint)
+	private sealed class Run(SshTransport transport, EndPoint? remoteEndPoint, Action<SshAuthenticatedUser>? accepted)
 	{
 		private string? _userName;
 		private string? _serviceName;
@@ -617,6 +634,8 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		public SshTransport Transport => transport;
 
 		public EndPoint? RemoteEndPoint => remoteEndPoint;
+
+		public Action<SshAuthenticatedUser>? Accepted => accepted;
 
 		/// <summary>Gets or sets a request that was read while the one before it ran.</summary>
 		public SshMessage? Next { get; set; }

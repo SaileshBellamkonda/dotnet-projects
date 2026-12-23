@@ -16,6 +16,7 @@ using GoldBull.Ssh.Server.Doubles;
 using GoldBull.Ssh.Server.Features;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace GoldBull.Ssh.Server.Hosting;
 
@@ -167,6 +168,27 @@ public sealed class AdmissionTests : IDisposable
 		Refusal.AssertRefused(answer, SshDisconnectReason.HostNotAllowedToConnect);
 	}
 
+	// A client acts on its success at once, so by then the list names its user and its place is free again. The log
+	// holds the connection where the server reports the login, so that nothing done after it can be in time.
+	[Fact]
+	[Trait("Case", "TC-SERVER-005")]
+	public async Task Login_IsRecordedAndItsPlaceFreeBeforeTheClientHearsOfSuccess()
+	{
+		using HeldLog log = new(18214);
+		await using ServerHost host = await ServerHost.StartAsync(
+			Token,
+			builder =>
+			{
+				builder.Services.AddSingleton<ILoggerFactory>(log);
+				builder.UpdateDefenceOptions(ServerHost.OWNER, static defence => defence.MaximumUnauthenticatedPerSource = 1);
+			});
+
+		await using ClientPeer first = await ClientPeer.LoginAsync(host.Listener.Connect(From("192.0.2.1")), Token);
+		Assert.Equal(ClientPeer.USER, Assert.Single(host.Connections.List()).User?.UserName);
+		await using ClientPeer second = await ClientPeer.LoginAsync(host.Listener.Connect(From("192.0.2.1")), Token);
+		log.Release();
+	}
+
 	// Over a real socket, with what the client has sent still unread when the refusal starts.
 	[Fact]
 	[Trait("Case", "TC-SERVER-006")]
@@ -229,6 +251,36 @@ public sealed class AdmissionTests : IDisposable
 
 			return SshAuthorizationDecision.Allow;
 		}
+	}
+
+	/// <summary>A log that does not come back from one event until it is released, or after ten seconds.</summary>
+	private sealed class HeldLog(int held) : ILoggerFactory, ILogger
+	{
+		private readonly ManualResetEventSlim _released = new();
+
+		public void Release() => _released.Set();
+
+		public ILogger CreateLogger(string categoryName) => this;
+
+		public void AddProvider(ILoggerProvider provider)
+		{
+		}
+
+		public IDisposable? BeginScope<TState>(TState state)
+			where TState : notnull => null;
+
+		public bool IsEnabled(LogLevel logLevel) => true;
+
+		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+		{
+			if (eventId.Id == held)
+			{
+				_ = _released.Wait(TimeSpan.FromSeconds(10));
+			}
+		}
+
+		// The host, declared after this, is gone by now, so nothing waits any more.
+		public void Dispose() => _released.Dispose();
 	}
 
 	private sealed class GuardDouble : ISshAttemptGuard

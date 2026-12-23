@@ -192,8 +192,7 @@ internal sealed class SshServerConnection
 				return;
 			}
 
-			SshAuthenticatedUser user = await AuthenticateAsync(transport).ConfigureAwait(false);
-			slot.Dispose();
+			SshAuthenticatedUser user = await AuthenticateAsync(transport, slot).ConfigureAwait(false);
 
 			// Before the connection starts, whose own work is no part of the accept.
 			accepting.Succeed();
@@ -271,13 +270,27 @@ internal sealed class SshServerConnection
 	private static string ForLog(string userName) =>
 		SshPeerText.ForLog(userName.Length <= LOGGED_NAME_LENGTH ? userName : string.Concat(userName.AsSpan(0, LOGGED_NAME_LENGTH), "..."));
 
-	private async Task<SshAuthenticatedUser> AuthenticateAsync(SshTransport transport)
+	private async Task<SshAuthenticatedUser> AuthenticateAsync(SshTransport transport, SshUnauthenticatedSlots.Slot slot)
 	{
 		using Activity? span = SshServerTelemetry.StartAuthentication();
 
 		try
 		{
-			SshAuthenticatedUser user = await _settings.Authentication.RunAsync(transport, RemoteEndPoint, _abort.Token).ConfigureAwait(false);
+			// Before the client can act on its success: the list names its user by then, and its place among the
+			// unauthenticated is free for its next connection.
+			SshAuthenticatedUser user = await _settings.Authentication.RunAsync(
+				transport,
+				RemoteEndPoint,
+				accepted =>
+				{
+					lock (_gate)
+					{
+						_user = accepted;
+					}
+
+					slot.Dispose();
+				},
+				_abort.Token).ConfigureAwait(false);
 			_ = span?.SetTag("ssh.auth.method", string.Join(',', user.Methods));
 
 			return user;
@@ -303,11 +316,6 @@ internal sealed class SshServerConnection
 
 	private SshConnection Start(SshTransport transport, SshAuthenticatedUser user)
 	{
-		lock (_gate)
-		{
-			_user = user;
-		}
-
 		SshServerForwardingListeners listeners = new(this);
 		_listeners = listeners;
 		SshConnection connection = SshConnection.Start(transport, new SshConnectionOptions
