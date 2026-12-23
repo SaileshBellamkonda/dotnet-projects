@@ -48,6 +48,7 @@ internal static partial class SshNameRules
 	public static readonly ImmutableArray<SshNameAllowance> Allowances =
 	[
 		new("publickey@p6r.com", "RFC 7076 section 3"),
+		new("auth-agent-req@openssh.com", "RFC 9987 section 7.2"),
 		new("aes128-gcm", "draft-miller-sshm-aes-gcm-01"),
 		new("aes256-gcm", "draft-miller-sshm-aes-gcm-01"),
 		new("aes128-gcm@openssh.com", "draft-miller-sshm-aes-gcm-01"),
