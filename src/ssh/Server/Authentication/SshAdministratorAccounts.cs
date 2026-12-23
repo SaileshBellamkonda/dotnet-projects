@@ -36,8 +36,7 @@ internal static partial class SshAdministratorAccounts
 	private const int TOO_SMALL = 34;
 	private const int LARGEST_ENTRY = 1 << 20;
 
-	// Win32 values: the account is not known, and groups held through other groups count.
-	private const int USER_NOT_FOUND = 2221;
+	// A Win32 value: groups held through other groups count.
 	private const int INCLUDE_INDIRECT = 1;
 
 	public static bool IsAdministrator(string userName, ILogger logger)
@@ -155,28 +154,12 @@ internal static partial class SshAdministratorAccounts
 
 		try
 		{
-			if (error != 0)
-			{
-				if (error == USER_NOT_FOUND)
-				{
-					return false;
-				}
-
-				SshServerLog.AccountLookupFailed(logger, error);
-
-				return true;
-			}
-
 			// Each element is a structure of one pointer to a name.
-			for (int i = 0; i < count; i++)
-			{
-				if (string.Equals(Marshal.PtrToStringUni(Marshal.ReadIntPtr(groups, i * nint.Size)), administrators, StringComparison.OrdinalIgnoreCase))
-				{
-					return true;
-				}
-			}
-
-			return false;
+			return IsAmongAdministrators(
+				error,
+				Enumerable.Range(0, error == 0 ? count : 0).Select(i => Marshal.PtrToStringUni(Marshal.ReadIntPtr(groups, i * nint.Size))),
+				administrators,
+				logger);
 		}
 		finally
 		{
@@ -185,6 +168,23 @@ internal static partial class SshAdministratorAccounts
 				_ = FreeBuffer(groups);
 			}
 		}
+	}
+
+	/// <summary>What the system's answer about the groups of an account comes to.</summary>
+	/// <remarks>
+	/// The account exists, as its name has mapped to it: a system that then does not know it as a user, or says nothing
+	/// else, has not said that it is no administrator.
+	/// </remarks>
+	public static bool IsAmongAdministrators(int error, IEnumerable<string?> groups, string administrators, ILogger logger)
+	{
+		if (error != 0)
+		{
+			SshServerLog.AccountLookupFailed(logger, error);
+
+			return true;
+		}
+
+		return groups.Contains(administrators, StringComparer.OrdinalIgnoreCase);
 	}
 
 	[LibraryImport("libc", EntryPoint = "getpwnam_r", StringMarshalling = StringMarshalling.Utf8)]
