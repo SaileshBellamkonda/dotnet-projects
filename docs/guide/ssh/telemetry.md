@@ -156,7 +156,7 @@ The carrier packages and the audit trail write log records but have no spans or 
 | 17300-17399 | `Ssh.PublicKeys`: 17300 a request failed, 17301 the access policy failed | `GoldBull.Ssh.PublicKeys` |
 | 17400-17499 | `Ssh.HostKeys.Dns` | the logger the caller sets |
 | 17500-17599 | `Ssh.Certificates.X509` | the logger the caller sets |
-| 17600-17699 | `Ssh.Audit` and `Ssh.Audit.Syslog`: 17600 a sink failed, 17601 a sink is behind, 17602 the syslog collector cannot be reached | `GoldBull.Ssh.Audit` |
+| 17600-17699 | `Ssh.Audit` and `Ssh.Audit.Syslog`: 17600 a sink failed, 17601 a sink is behind, 17602 the syslog collector cannot be reached, 17603 the trail stopped with events lost, 17604 the syslog exporter stopped with events dropped; `Ssh.Recording`: 17650 the recording directory is open to other accounts | `GoldBull.Ssh.Audit`; 17650: `GoldBull.Ssh.Recording` |
 | 17700-17799 | `Ssh.Agent` | the logger the caller sets; forwarding: `GoldBull.Ssh.Agent.SshAgentListenerFactory` |
 | 17800-17899 | `Ssh.Carriers.CallHome` | the logger the caller sets |
 | 17900-17999 | `Ssh.Carriers.WebSocket` | the logger the caller sets |
