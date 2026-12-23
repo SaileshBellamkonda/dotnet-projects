@@ -31,6 +31,14 @@ public interface ISshSessionRecording : IAsyncDisposable
 	/// </value>
 	bool RecordsInput { get; }
 
+	/// <summary>Gets a value that indicates whether input typed while the terminal does not echo is recorded too.</summary>
+	/// <value>
+	/// <see langword="false"/> unless asked for. What is typed without echo is mostly a password, so while the program
+	/// says that echo is off, the caller passes input to <see cref="WriteInputAsync"/> only when this is
+	/// <see langword="true"/>. It counts only with <see cref="RecordsInput"/>.
+	/// </value>
+	bool RecordsUnechoedInput { get; }
+
 	/// <summary>Records data the session put out.</summary>
 	/// <param name="data">The bytes.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
@@ -39,8 +47,8 @@ public interface ISshSessionRecording : IAsyncDisposable
 
 	/// <summary>Records data typed into the session.</summary>
 	/// <param name="data">
-	/// The bytes. The side that sends an answer marked secret does not record it. The receiving side cannot know that it
-	/// is secret.
+	/// The bytes. The side that sends an answer marked secret does not record it. The receiving side knows of a secret
+	/// only that the program turned echo off for it.
 	/// </param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask"/> that completes when the data is taken.</returns>

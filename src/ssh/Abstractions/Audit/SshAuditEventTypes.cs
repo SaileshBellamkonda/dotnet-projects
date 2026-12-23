@@ -49,7 +49,7 @@ public static class SshAuditEventTypes
 	/// <summary>A connection ended.</summary>
 	public const string DISCONNECT = "disconnect";
 
-	/// <summary>Session recording stopped or could not start.</summary>
+	/// <summary>A session recording started, was completed, stopped or could not start.</summary>
 	public const string RECORDING = "recording";
 
 	/// <summary>A source or an account reached a limit on failed attempts.</summary>

@@ -101,6 +101,8 @@ internal sealed class PromptingClient : IAsyncDisposable
 
 		public bool RecordsInput => true;
 
+		public bool RecordsUnechoedInput => true;
+
 		public ValueTask<ISshSessionRecording?> StartAsync(SshRecordingContext context, CancellationToken cancellationToken = default)
 		{
 			Append(context.Command);
