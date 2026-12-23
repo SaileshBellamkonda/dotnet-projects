@@ -69,13 +69,14 @@ channel, the network is a transport double the test can cut and time is controll
 - Clause: OPS-58 (GoldBull design); OPS-88 (GoldBull design)
 - Preconditions: A session resumed once with secret S.
 - Input: Cut again and present S.
-- Expected: Refused; the secret issued at the first resume still works.
+- Expected: Refused; the next secret of the first resume still works.
 
 ## TC-RESUME-010 Secret used on two connections at once
 
 - Clause: OPS-58 (GoldBull design); OPS-88 (GoldBull design)
 - Preconditions: One held session.
-- Input: Two authenticated connections of the user send the resume request with the same secret together.
+- Input: Two authenticated connections of the user send the resume request with the same secret together, each with its
+  own next secret.
 - Expected: Exactly one is attached and the other is refused.
 
 ## TC-RESUME-011 Refusals look alike
