@@ -384,11 +384,10 @@ reserved earlier in the same process (only exactly the same block of the same ow
 which `Check` does not enforce, new first-party packages take 14000-18999, test packages 19000-19999 and third parties
 20000 and above.
 
-**SSH blocks.** The SSH libraries use 17900 to 19099, one block of a hundred ids for each package or layer. The activity
+**SSH blocks.** The SSH libraries use 17800 to 18999, one block of a hundred ids for each package or layer. The activity
 source and meter `GoldBull.Ssh.Protocol` go with 18000-18199, `GoldBull.Ssh.Client` with 18300-18399 and
 `GoldBull.Ssh.Server` with 18200-18299. [SSH telemetry and logs](ssh/telemetry.md) has the table of blocks and the names
-of every source, meter, span and instrument. The block of call home, 19000-19099, lies in the range that the convention
-above gives to test packages.
+of every source, meter, span and instrument.
 
 ## 14. Diagnostics
 

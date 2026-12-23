@@ -145,6 +145,7 @@ The carrier packages write log records but have no spans or metrics. The event i
 
 | Event ids | Package | Category |
 |-----------|---------|----------|
+| 17800-17899 | `Ssh.Carriers.CallHome` | the logger the caller sets |
 | 17900-17999 | `Ssh.Carriers.WebSocket` | the logger the caller sets |
 | 18000-18099 | `Ssh.Protocol`, transport | that of the client or server that uses it |
 | 18100-18199 | `Ssh.Protocol`, connection | that of the client or server that uses it |
@@ -156,4 +157,3 @@ The carrier packages write log records but have no spans or metrics. The event i
 | 18700-18799 | `Ssh.Sftp.Server` | `GoldBull.Ssh.Sftp.Server` |
 | 18800-18899 | `Ssh.Carriers.Tls` | the logger the caller sets |
 | 18900-18999 | `Ssh.Carriers.Proxy` | the logger the caller sets |
-| 19000-19099 | `Ssh.Carriers.CallHome` | the logger the caller sets |
