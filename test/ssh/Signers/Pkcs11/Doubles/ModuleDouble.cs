@@ -18,12 +18,16 @@ internal sealed class ModuleDouble : ISshPkcs11ModuleLoader, IDisposable
 	private readonly Dictionary<string, AsymmetricAlgorithm> _keys = [];
 	private int _active;
 	private int _signs;
+	private int _open;
 
 	public ConcurrentQueue<string> Loaded { get; } = new();
 
 	public ConcurrentQueue<byte[]> Logins { get; } = new();
 
 	public int Signs => _signs;
+
+	/// <summary>The sessions and modules that are open.</summary>
+	public int Open => _open;
 
 	/// <summary>Whether the token is gone when a signature is asked for.</summary>
 	public bool Removed { get; set; }
@@ -53,9 +57,17 @@ internal sealed class ModuleDouble : ISshPkcs11ModuleLoader, IDisposable
 		return key;
 	}
 
+	/// <summary>Puts another key of the same kind under a label, as a token that was set up again has.</summary>
+	public void ReplaceEcdsa(string label)
+	{
+		_keys[label].Dispose();
+		_keys[label] = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+	}
+
 	public ISshPkcs11Module Load(string modulePath)
 	{
 		Loaded.Enqueue(modulePath);
+		Interlocked.Increment(ref _open);
 
 		return new Module(this);
 	}
@@ -112,16 +124,29 @@ internal sealed class ModuleDouble : ISshPkcs11ModuleLoader, IDisposable
 
 	private sealed class Module(ModuleDouble owner) : ISshPkcs11Module
 	{
-		public ISshPkcs11Session OpenSession(string? tokenLabel) => new Session(owner);
+		private bool _closed;
+
+		public ISshPkcs11Session OpenSession(string? tokenLabel)
+		{
+			Interlocked.Increment(ref owner._open);
+
+			return new Session(owner);
+		}
 
 		public void Dispose()
 		{
+			if (!_closed)
+			{
+				_closed = true;
+				Interlocked.Decrement(ref owner._open);
+			}
 		}
 	}
 
 	private sealed class Session(ModuleDouble owner) : ISshPkcs11Session
 	{
 		private bool _loggedIn;
+		private bool _closed;
 
 		public SshPkcs11Key? FindKey(string keyLabel) => owner._keys.TryGetValue(keyLabel, out AsymmetricAlgorithm? key)
 			? new SshPkcs11Key { PublicKey = PublicKeyOf(key), Handle = (ulong)owner._keys.Keys.ToList().IndexOf(keyLabel) + 1 }
@@ -177,6 +202,11 @@ internal sealed class ModuleDouble : ISshPkcs11ModuleLoader, IDisposable
 
 		public void Dispose()
 		{
+			if (!_closed)
+			{
+				_closed = true;
+				Interlocked.Decrement(ref owner._open);
+			}
 		}
 
 		private byte[] SignEcdsa(ECDsa key, byte[] data)

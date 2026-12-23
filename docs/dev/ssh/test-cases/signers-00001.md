@@ -177,3 +177,47 @@ configured by environment variable.
 - Preconditions: Linux. A signer over a stored certificate.
 - Input: Remove the certificate from the store, then sign.
 - Expected: The signature is made, since the signer holds the key.
+
+## TC-SIGNER-025 Refused PIN
+
+- Clause: KEY-78 (GoldBull design)
+- Preconditions: A module double that counts login calls; a provider that gives a wrong PIN twice, then the right one.
+- Input: Sign three times.
+- Expected: The token sees the wrong PIN once; the second signature fails with a wrong PIN error without a login and
+  the third succeeds.
+
+## TC-SIGNER-026 No PIN
+
+- Clause: KEY-77 (GoldBull design)
+- Preconditions: A provider that gives no PIN.
+- Input: Sign.
+- Expected: The signature fails and the token sees no login.
+
+## TC-SIGNER-027 RSA key on the token
+
+- Clause: KEY-74 (GoldBull design)
+- Preconditions: A module double with an RSA key.
+- Input: Sign with `rsa-sha2-512` and `rsa-sha2-256`.
+- Expected: Each signature verifies against the public key.
+
+## TC-SIGNER-028 Another key after removal
+
+- Clause: KEY-78 (GoldBull design)
+- Preconditions: A module double; the token is removed and comes back with another key under the label.
+- Input: Sign.
+- Expected: The signature fails with a missing key error and the other key is not used.
+
+## TC-SIGNER-029 Disposed signer
+
+- Clause: KEY-79 (GoldBull design)
+- Preconditions: A signer that has signed.
+- Input: Dispose it twice, then sign.
+- Expected: Its session and module are closed; signing fails.
+
+## TC-SIGNER-030 Module name without a path
+
+- Clause: KEY-76 (KEY-51)
+- Preconditions: A configured module path that is a bare library name.
+- Input: Create the signer.
+- Expected: It fails with a module error; no library is searched for.
+

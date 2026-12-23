@@ -11,7 +11,6 @@ using GoldBull.Ssh.Signers.Pkcs11.Doubles;
 namespace GoldBull.Ssh.Signers.Pkcs11;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class Pkcs11Tests : IDisposable
 {
 	private const string LABEL = "test key";
@@ -253,6 +252,105 @@ public sealed class Pkcs11Tests : IDisposable
 		Assert.Contains(host.Attempts, attempt => !attempt.IsQuery);
 	}
 
+	// A few wrong tries lock a token, so a PIN it refused is not sent to it again.
+	[Fact]
+	[Trait("Case", "TC-SIGNER-025")]
+	public async Task RefusedPin_IsNotSentAgain_AndAnotherStillIs()
+	{
+		_module.AddEcdsa(LABEL);
+		ChangingPin pin = new("000000", "000000", ModuleDouble.PIN);
+		using SshPkcs11Signer signer = await SshPkcs11Signer.OpenAsync(
+			new SshPkcs11SignerOptions { ModulePath = ModuleDouble.PATH, KeyLabel = LABEL, PinProvider = pin, ModuleLoader = _module },
+			Token);
+
+		Assert.Equal(SshKeyFailure.WrongPin, (await SignFailsAsync(signer, "ecdsa-sha2-nistp256")).Failure);
+		Assert.Equal(SshKeyFailure.WrongPin, (await SignFailsAsync(signer, "ecdsa-sha2-nistp256")).Failure);
+		Assert.Single(_module.Logins);
+		ReadOnlyMemory<byte> signature = await signer.SignAsync("ecdsa-sha2-nistp256", new byte[32], Token);
+
+		Assert.False(signature.IsEmpty);
+		Assert.Equal(2, _module.Logins.Count);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SIGNER-026")]
+	public async Task NoPin_FailsWithoutALogin()
+	{
+		_module.AddEcdsa(LABEL);
+		using SshPkcs11Signer signer = await SshPkcs11Signer.OpenAsync(
+			new SshPkcs11SignerOptions { ModulePath = ModuleDouble.PATH, KeyLabel = LABEL, PinProvider = new ChangingPin([null]), ModuleLoader = _module },
+			Token);
+
+		SshKeyException failure = await SignFailsAsync(signer, "ecdsa-sha2-nistp256");
+
+		Assert.Equal(SshKeyFailure.Passphrase, failure.Failure);
+		Assert.Empty(_module.Logins);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SIGNER-027")]
+	public async Task RsaKey_SignsWithBothSha2Algorithms()
+	{
+		RSA key = _module.AddRsa(LABEL);
+		using SshPkcs11Signer signer = await OpenAsync(new PinDouble());
+		byte[] data = RandomNumberGenerator.GetBytes(64);
+
+		foreach ((string algorithm, HashAlgorithmName hash) in new[] { ("rsa-sha2-512", HashAlgorithmName.SHA512), ("rsa-sha2-256", HashAlgorithmName.SHA256) })
+		{
+			PeerDataReader blob = new(await signer.SignAsync(algorithm, data, Token));
+
+			Assert.Equal(algorithm, blob.ReadText());
+			Assert.True(key.VerifyData(data, blob.ReadString().ToArray(), hash, RSASignaturePadding.Pkcs1));
+		}
+
+		Assert.Equal(["rsa-sha2-512", "rsa-sha2-256"], signer.Algorithms);
+		Assert.Equal(ModuleDouble.PublicKeyOf(key).Blob.ToArray(), signer.PublicKey.Blob.ToArray());
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SIGNER-028")]
+	public async Task OtherKeyUnderTheLabel_AfterRemoval_IsRefused()
+	{
+		_module.AddEcdsa(LABEL);
+		using SshPkcs11Signer signer = await OpenAsync(new PinDouble());
+		_module.Removed = true;
+		await SignFailsAsync(signer, "ecdsa-sha2-nistp256");
+		_module.Removed = false;
+		_module.ReplaceEcdsa(LABEL);
+
+		SshKeyException failure = await SignFailsAsync(signer, "ecdsa-sha2-nistp256");
+
+		Assert.Equal(SshKeyFailure.KeyNotFound, failure.Failure);
+		Assert.Equal(1, _module.Signs);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SIGNER-029")]
+	public async Task DisposedSigner_HasClosedItsSessionAndModule()
+	{
+		_module.AddEcdsa(LABEL);
+		SshPkcs11Signer signer = await OpenAsync(new PinDouble());
+		await signer.SignAsync("ecdsa-sha2-nistp256", new byte[32], Token);
+
+		signer.Dispose();
+		signer.Dispose();
+
+		Assert.Equal(0, _module.Open);
+		await Assert.ThrowsAsync<ObjectDisposedException>(async () => await signer.SignAsync("ecdsa-sha2-nistp256", new byte[32], Token));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SIGNER-030")]
+	public async Task ModuleNameThatIsNoFullPath_IsNotSearchedFor()
+	{
+		SshPkcs11SignerOptions options = new() { ModulePath = "libc.so.6", KeyLabel = LABEL, PinProvider = new PinDouble() };
+
+		SshKeyException failure = await Assert.ThrowsAsync<SshKeyException>(async () => await SshPkcs11Signer.OpenAsync(options, Token));
+
+		Assert.Equal(SshKeyFailure.DeviceUnavailable, failure.Failure);
+		Assert.Contains("full path", failure.Message, StringComparison.Ordinal);
+	}
+
 	public void Dispose()
 	{
 		_module.Dispose();
@@ -274,4 +372,13 @@ public sealed class Pkcs11Tests : IDisposable
 
 	private Task<SshKeyException> SignFailsAsync(SshPkcs11Signer signer, string algorithm) =>
 		Assert.ThrowsAsync<SshKeyException>(async () => await signer.SignAsync(algorithm, new byte[32], Token));
+
+	/// <summary>Gives the PINs in turn.</summary>
+	private sealed class ChangingPin(params string?[] pins) : ISshPkcs11PinProvider
+	{
+		private int _next;
+
+		public ValueTask<char[]?> GetPinAsync(SshPkcs11PinRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(pins[_next++]?.ToCharArray());
+	}
 }

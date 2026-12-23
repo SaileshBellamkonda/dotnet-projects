@@ -44,3 +44,41 @@ The default store is the current user's personal store; `StoreName` and `StoreLo
 - There is no prompt, and no key can be marked as not exportable: whoever can read the user's files can take it.
 - A signer holds its key from the start, so it still signs after the certificate is removed from the store. Dispose
   of the signer to stop using the key.
+
+## PKCS#11 signer
+
+`Ssh.Signers.Pkcs11` signs with a key pair on a PKCS#11 token, such as a smart card, a hardware security module or a
+software token. It is not published as a package yet.
+
+```csharp
+SshPkcs11SignerOptions options = new()
+{
+    ModulePath = configuration["Ssh:Pkcs11Module"]!,
+    TokenLabel = "work",
+    KeyLabel = "ssh key",
+    PinProvider = pinProvider,
+};
+using SshPkcs11Signer signer = await SshPkcs11Signer.OpenAsync(options, cancellationToken);
+```
+
+- The module is a native library that runs in your process with all its rights. Take `ModulePath` from your own
+  configuration, never from data a server or a file sends. It has to be a full path.
+- The key pair is found by the label of its public key. The private key has the same identifier (`CKA_ID`), or the
+  same label. `TokenLabel` can be left out when the module has one token.
+- Opening reads the public key without a PIN. The first signature asks your `ISshPkcs11PinProvider` and logs in.
+  Return a new array each time: the signer clears it.
+- A PIN the token refused is not sent to it again, because a few wrong tries lock a token.
+- After a failed signature, for example when the token was taken out, the next one opens a new session and asks for
+  the PIN again. The token must still hold the same key.
+- A signer makes one call to the token at a time. Cancelling ends your wait, not a call the module is in.
+- Signers that use the same module should share one `SshPkcs11NativeModuleLoader`, set as `ModuleLoader`, so that
+  disposing one does not finalize the module under another.
+- A key that asks for the PIN at every signature (`CKA_ALWAYS_AUTHENTICATE`) is not supported.
+
+The specification asks for structures without padding. Modules are usually built that way on Windows only, so the
+loader packs them there and aligns them elsewhere. Set `PackedStructures` on the loader for a module built
+otherwise; a wrong setting makes calls fail or crash.
+
+A failure is an `SshKeyException` that names the key label and the module path: `DeviceUnavailable` for a module or
+token that cannot be had, `KeyNotFound`, `WrongPin`, `Passphrase` when no PIN was given and `DeviceRemoved`.
+
