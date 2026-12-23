@@ -10,10 +10,12 @@ requirements are in [the operations requirements](spec/operations.md) and the ca
 | Party | Trust |
 |---|---|
 | Other local users and their processes | Hostile. They must not reach the endpoint, and a client must not talk to an endpoint of theirs. |
-| Processes of the same user | May use a shared connection. Must never obtain its keys, credentials or session secrets, or reach another client's channels. |
+| Processes of the same user | Trusted as the user. The protocol gives a client no key, credential, session secret or channel of another client. |
 | SSH server | May be hostile. It must not reach a broker client with a channel nobody asked for. |
 
-Out of scope: an administrator of the machine, and code that reads the memory of the user's processes.
+Out of scope: an administrator of the machine, code that reads the memory of the user's processes, and a hostile
+process of the same user that takes over the endpoint. Such a process can replace the socket, or add an instance of the
+pipe, and stand between a client and the broker, where it sees and changes what that client sends and receives.
 
 A process that may use a shared connection can do on the server what the account can: run commands, start subsystems
 and open TCP connections from the server. It needs no access to the key for that. The same holds for a key that asks for
@@ -27,17 +29,20 @@ this, and is off by default.
 | A malicious local user connects to the broker | [Endpoint rights and the peer check](#who-may-connect) |
 | A remote machine opens the pipe | The pipe refuses remote clients. |
 | Socket or pipe squatting: the name is taken before the broker starts | [The broker fails, and the client sends nothing](#taking-the-name) |
-| A false broker impersonates the client that connects to it (Windows) | The client does not allow the other end to impersonate it. |
-| The endpoint is swapped or is a link to something else | [Owned directory, no links followed, the connected end checked](#who-may-connect) |
+| A false broker impersonates the client that connects to it (Windows) | [The client allows identification only](#peer-checks) |
+| Another user swaps the endpoint, a directory above it or a link | [Owned directories and a check of the connected end](#who-may-connect) |
 | Stale socket of a broker that was killed | [Replaced only by the holder of the lock](#taking-the-name) |
 | Two brokers start at once and one removes the other's socket | [The lock](#taking-the-name) |
-| A client reads or writes another client's channel | [Numbers belong to one client](#channels) |
-| A client asks for keys, passwords or session secrets | [No message carries them](#what-a-client-never-gets) |
+| A process has a password or key used on a server of its choice | [The resolver binds each credential](#what-a-client-may-ask-for) |
+| A client of the protocol names another client's channel | [Numbers belong to one client](#channels) |
+| A client of the protocol asks for keys or session secrets | [No message carries them](#what-a-client-never-gets) |
 | Sharing gives a process a forwarding another one asked for | [Forwarding is never shared](#what-is-shared) |
 | Requests that differ in user, key or policy share a connection | [All of the target must be equal](#what-is-shared) |
-| A client sends large, partial, unknown or many messages | [Limits](#limits) |
-| A client stops reading | [Flow control for each channel](#flow-control) |
+| A client sends large, partial, unknown, silent or many messages | [Limits](#limits) |
+| A client stops reading | [Flow control and a bounded queue](#flow-control) |
+| One client's request makes the server end the shared connection | [Requests and opens are bounded](#channels) |
 | The server opens a channel or floods requests | [The broker refuses or drops them](#what-a-client-never-gets) |
+| A process without elevation uses an elevated broker | [No elevated start unless set](#who-may-connect) |
 | A command runs twice after a failure | [Nothing is sent again](#lifetime-and-loss) |
 
 ## Parts
@@ -51,47 +56,85 @@ Sharing is off by default. A client with sharing off makes its own connection wi
 an endpoint; a broker with sharing off creates none. A client never starts a broker. With sharing on and no broker at
 the endpoint, the client fails; it does not connect on its own instead.
 
+## What a client may ask for
+
+A client chooses the host, port, user, credential profile and host key policy of CONNECT, so these are not to be
+trusted. A process could otherwise name its own server and a lenient policy, and be sent the password of a profile.
+
+The resolver MUST bind each credential profile, the default one included, to the hosts, ports, users and host key
+policies it may be used with, and return no identity for any other combination. Such a policy MUST be strict: it trusts
+only keys already known for that host, never an unknown or changed one.
+
+The broker also refuses a resolved identity, with FAILED code 1, when it has no `Credentials` or no `HostTrust` of its
+own, or when its `HostTrust` has an `UnknownKeys` policy. What is registered with the client is never used in their
+place. The broker cannot judge a verifier; that is the resolver's part.
+
 ## Who may connect
 
 Processes of the user that runs the broker, on the same machine.
 
+The broker does not start in an elevated process on Windows, or with the effective user id 0 on Linux, unless it is set
+to: every process of that user can use what it holds.
+
 ### Linux
 
-The endpoint is a Unix domain socket of mode 0600 in a directory of mode 0700, both owned by the user. The broker
-creates a missing directory. It does not start when an existing one is owned by another user or open to group or others.
-An abstract socket name is not accepted, since it has no rights. Links are not followed.
+The endpoint is a Unix domain socket of mode 0600 in a directory of mode 0700, both owned by the user. Every directory
+above it is owned by the user or root and is not writable by group or others. The directory, the socket and the lock
+file must not be links; a link higher up is resolved, and the directories it leads to are checked the same way. An
+abstract socket name is not accepted, since it has no rights.
 
-The default is `goldbull-ssh/broker.sock` in the directory `XDG_RUNTIME_DIR` names, or `.goldbull-ssh/broker.sock` in
-the home directory when it is not set. The default is never in a directory that others can write to. A path too long
-for a socket stops the start.
+The broker creates a missing directory and then checks it like an existing one, as another process may have made it
+meanwhile. It does not start, and a client does not connect, when any of these rules does not hold.
+
+The default is `goldbull-ssh/broker.sock` under `XDG_RUNTIME_DIR`, or `.goldbull-ssh/<machine name>/broker.sock` under
+the home directory when that variable is not set. A value that is not an absolute path is an error. A path too long for
+a socket stops the start.
+
+A home directory may be on a network file system that several machines share. The machine name keeps their sockets and
+locks apart. Such a file system may not allow a socket or honour a lock, and where it does not honour locks, two brokers
+of one machine could remove each other's socket. Set `Endpoint` to a directory on a local file system there.
 
 ### Windows
 
 The endpoint is a named pipe whose owner is the user, whose access list grants that user only, and which refuses remote
 clients. The default name holds the user's SID. The owner is set explicitly, as an elevated process would otherwise
-give it to the administrators group. Run the broker without elevation: every process of the user can use what it holds.
+give it to the administrators group.
 
 ### Peer checks
 
 Both sides ask the operating system about the other end (`ISshBrokerIdentityCheck`). A check that fails or throws is a
-refusal.
+refusal. Another user is closed with nothing sent, and the refusal is audited. A configured endpoint follows the same
+rules as the default one. A process id is never used to decide who the peer is, since another process can get it.
 
-- The broker checks the user of each peer before it reads a byte. Another user is closed with nothing sent, and the
-  refusal is audited.
-- The client checks that the endpoint belongs to its own user before it connects, and the user of the connected end
-  before it sends a byte. The second check holds even if the name was replaced between the two.
+On Linux:
 
-A configured endpoint follows the same rules as the default one.
+- The broker asks for the user of the peer of the connected socket before it reads a byte.
+- The client checks the directories and the socket before it connects, and the user of the peer of the connected socket
+  before it sends a byte.
+
+On Windows the system names the user of a pipe client only after the server has read from the pipe:
+
+- The broker reads the four length bytes of the first message, impersonates the client, takes the user SID from that
+  token and reverts. It parses and acts on nothing before the check has passed.
+- The client connects at the identification level, so that the other end can learn who it is and cannot act as it. A
+  client whose user the broker cannot read is refused.
+- The client reads the owner of the pipe from the handle it has opened and sends nothing unless that is its own user.
+  The name is not checked before it connects.
 
 ## Taking the name
 
-While it runs, the broker holds an exclusive lock: on Linux on a file next to the socket, on Windows by creating the
-pipe as its first instance. A second broker does not get it and its start fails, so a running broker is never replaced.
+While it runs, the broker holds an exclusive lock, so a second broker fails to start and a running one is never replaced
+by another broker.
 
-A socket file that is left over is removed only when all of this holds: the lock is held, the file is a socket owned by
-the user, and nothing answers on it. The system releases the lock of a broker that was killed. In every other case the
-start fails and nothing is removed or changed. Another user who holds the pipe name can keep the broker from starting,
-but gets nothing from a client.
+On Linux the lock is on a file next to the socket, named after it with `.lock` added: a regular file of mode 0600 owned
+by the user, opened without following a link, and never deleted, since a second broker could then lock a new file of the
+same name. The system releases the lock of a broker that was killed. A socket file that is left over is removed only
+when all of this holds: the lock is held, the file is a socket owned by the user, and nothing answers on it. In every
+other case the start fails and nothing is removed or changed.
+
+On Windows the broker creates the pipe as its first instance and keeps one instance open until it ends, so the name is
+never free while it runs. Another user who holds the name first can keep the broker from starting, but gets nothing from
+a client.
 
 ## What is shared
 
@@ -100,10 +143,16 @@ compared byte for byte. The broker asks the resolver for each request, so a targ
 served from an open connection. Each new connection runs its own host key check and authentication. Requests for a
 target whose connection is being made wait for it. A failed attempt is not kept.
 
-A target that asks for forwarding (agent, X11 or remote) is never sent to the broker: the client makes a connection of
-its own, so that no other process gains the forwarding.
+A forwarding reaches whoever can use the connection (see RFC 9987 section 10 for the agent), so none is shared:
+
+- A target that asks for forwarding (agent, X11 or remote) is never sent to the broker. The client makes a connection of
+  its own.
+- The broker requests no forwarding on a shared connection, whatever the resolved identity or the setup of its client
+  would allow. A resolved identity that asks for forwarding is refused with FAILED code 1.
 
 ## What a client never gets
+
+Through the protocol, a client gets none of these:
 
 - Passwords, private keys, passphrases, session keys and the session identifier. No message carries them.
   `ISshConnection.SessionId` of a shared connection is empty, and so is `PeerExtensions`.
@@ -143,30 +192,48 @@ The algorithm names are in the order of the properties of the record, with an em
 
 The client speaks first. There is no negotiation: a message of another version closes the client, so a broker and a
 client of different versions do not work together. So do a length above 262144, a message cut short, an unknown type, a
-type sent in the wrong direction, fields that do not parse or leave bytes over, and a number the client was not given.
-Only that client is closed. A client that receives such a message from a broker closes the endpoint.
+type sent in the wrong direction, fields that do not parse or leave bytes over, a DATA with no bytes, and a number the
+client was not given. Only that client is closed. A client that receives such a message from a broker closes the
+endpoint.
 
-The client chooses the request numbers of CONNECT and OPEN, and the answer repeats it. The code of FAILED is, for
-CONNECT, 1 (target refused), 2 (not reached), 3 (host key refused), 4 (authentication failed) or 5 (other). For OPEN it
-is the reason code of RFC 4254 section 5.1. A host or user name of more than 255 bytes, a profile or policy name of more
-than 256 bytes and a port outside 1 to 65535 are answered with FAILED.
+The client chooses the request numbers of CONNECT and OPEN, and the answer repeats it. The code of FAILED for CONNECT
+is one of these:
+
+| Code | Meaning |
+|---|---|
+| 1 | target refused |
+| 2 | not reached |
+| 3 | host key refused |
+| 4 | authentication failed |
+| 5 | other |
+| 6 | too many shared connections |
+| 7 | a field is out of range |
+
+A field is out of range when the host or user name has more than 255 bytes, the profile or policy name more than 256, or
+the port is outside 1 to 65535. For OPEN the code is a reason code of RFC 4254 section 5.1.
 
 ### Channels
 
 The channel types are `session` and `direct-tcpip`; an OPEN of another type is answered with FAILED, code 3. The open
 data is empty for a session and, for `direct-tcpip`, the fields of RFC 4254 section 7.2.
 
-A client may send these requests: `pty-req`, `env`, `shell`, `exec`, `subsystem`, `window-change`, `signal` and
-`break`. Any other, forwarding requests included, is not passed on and is answered with a failed REPLY when one is
+A client may send these requests: `pty-req`, `env`, `shell`, `exec`, `subsystem`, `window-change`, `signal` and `break`
+(RFC 4335). Any other, forwarding requests included, is not passed on and is answered with a failed REPLY when one is
 wanted. The replies of one channel come in the order of its requests (RFC 4254 section 5.4). A request from the server
 never asks the client for a reply.
 
-Connection and channel numbers are the broker's own. A number is used once in the life of the broker, and a client may
-name only the numbers it was given, so no client can name what belongs to another.
+An OPEN or a REQUEST whose SSH message would have a payload of more than 32768 bytes, the size every implementation has
+to accept (RFC 4253 section 6.1), is not sent to the server: the OPEN is answered with FAILED, code 1, and the REQUEST
+with a failed REPLY when one is wanted. A server could otherwise end the connection for all clients over it.
+
+Connection and channel numbers are the broker's own. A connection number stands for one shared connection, and a client
+that asks for it again is given the same number. A number is used once in the life of the broker, and a client may name
+only the numbers it was given, so no client can name what belongs to another.
 
 A channel closes as RFC 4254 section 5.3 describes: each side sends CLOSE once, and the number is gone when both have.
-Until the client's CLOSE arrives, the broker drops what the client still sends for a channel the broker closed. The
-broker sends CLOSE after the data and requests that came before the server's close.
+Until the client's CLOSE arrives, the broker drops what the client still sends for a channel the broker closed. DATA or
+a second EOF after the client's own EOF, and anything for a channel after its own CLOSE, closes the client. The broker
+sends CLOSE after the data and requests that came before the server's close.
 
 ### Flow control
 
@@ -175,28 +242,46 @@ as RFC 4254 section 5.2 does with `SSH_MSG_CHANNEL_WINDOW_ADJUST`. More data tha
 window above 4294967295, closes the client. So both ends can always read the stream, and a stalled channel holds up no
 other.
 
-The broker reads a channel's data from the server only while the client has window for it, so a client that stops
-reading stops the server's window. It opens each channel with a window of a 64th of `MaximumBufferedBytes`, and a
-connection carries at most 64 channels. A stalled channel holds only its own share, and one connection never holds more
-than `MaximumBufferedBytes` of undelivered server data. Towards the server, the broker grants a client at most 64 KiB
-for a channel and grants more as the server takes it.
+The broker reads a channel's data from the server only while the client has window for it and the client's queue has
+room, so a client that stops reading stops the server's window. It opens each channel with a window of a 64th of
+`MaximumBufferedBytes`, and a connection carries at most 64 channels. A stalled channel holds only its own share, and
+one connection never holds more than `MaximumBufferedBytes` of undelivered server data. Towards the server, the broker
+grants a client at most 64 KiB for a channel and grants more as the server takes it.
+
+What waits to be written to a client is bounded too, whatever window the client grants. A CONNECT, an OPEN and a REQUEST
+that wants a reply count as unanswered until the answer has been written, so a client that stops reading and goes on
+asking reaches the limit and is closed. A write that makes no progress closes the client as well.
 
 ## Limits
 
 | Limit | Value |
 |---|---|
 | Length of a message | 262144 bytes |
+| Time for the first message after a client connects | 10 seconds |
 | Time for a message to arrive after its first byte | 30 seconds |
+| Time a write to a client may make no progress | 30 seconds |
+| Messages waiting to be written to one client | 2 MiB, of which channel data 1 MiB |
 | Clients connected at once | 64 |
 | CONNECT, OPEN and REQUEST of one client not yet answered or passed on | 64 |
+| Shared connections at once | 32 |
+| Channels of one client | 32 |
 | Channels of one shared connection | 64 |
+| SSH payload of a channel open or channel request | 32768 bytes |
 | Undelivered server data of one connection | `MaximumBufferedBytes`, 16 MiB by default, at least 2 MiB |
 | Client data held for one channel | 64 KiB |
 | Time a connection without channels stays | `IdleTimeout`, 10 minutes by default |
 
-A client beyond the client limit is closed when it connects. Passing the length, time or waiting limit closes the
-client. An OPEN on a connection with 64 channels is answered with FAILED, code 4 (resource shortage). The broker does
-not start with a `MaximumBufferedBytes` below the least value. All but the two settings are fixed.
+A client beyond the client limit is closed when it connects. Passing the length, a time, the waiting messages or the
+unanswered limit closes the client. A CONNECT that needs one more shared connection is answered with FAILED, code 6, and
+an OPEN beyond a channel limit with FAILED, code 4 (resource shortage). The broker does not start with a
+`MaximumBufferedBytes` below the least value. All but `MaximumBufferedBytes` and `IdleTimeout` are fixed.
+
+## Audit
+
+The broker audits each peer it refuses, each CONNECT with its target and outcome, and each `exec`, `shell` and
+`subsystem` request and `direct-tcpip` OPEN with what it asks for. Every event names the process id of the peer, as the
+system gave it, for the record only. A request whose event the audit sink does not take is refused. No event holds a
+credential of the broker.
 
 ## Lifetime and loss
 
@@ -204,8 +289,9 @@ The broker runs until it is disposed or its process ends. It writes no credentia
 
 A shared connection lasts while it has a channel, and then for the idle time. That time also runs for a connection on
 which no channel was ever opened. When a connection ends, for that reason or because the server or the network ends it,
-the broker sends DISCONNECTED to every client that was given it, with the reason code of RFC 4253 section 11.1 or 0, and
-then CLOSE for each of its channels. An OPEN for an ended connection is answered with FAILED, code 2.
+the broker sends DISCONNECTED to every client that was given it, and then CLOSE for each of its channels. The reason is
+a code of RFC 4253 section 11.1, or 0, the broker's own value for no reason. An OPEN for an ended connection is answered
+with FAILED, code 2.
 
 - A client that goes away has its channels closed, and what it was still waiting for is given up. The other clients
   and the connection go on.
