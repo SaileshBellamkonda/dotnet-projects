@@ -4,6 +4,8 @@
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
 		<UseLogging>true</UseLogging>
+		<!-- The generated code of the native calls that reach a file relative to an open folder needs it. -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
 	<!-- SFTP is specified by Internet-Drafts only, so the whole assembly is experimental. -->
