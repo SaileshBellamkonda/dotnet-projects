@@ -156,6 +156,35 @@ public sealed partial class FileSystemBackendTests
 		Assert.Equal((1024, BYTE_RANGE_LOCK_REFUSED), (granted, status));
 	}
 
+	// The ranges are shared by everyone, so what one user can take leaves room for the others.
+	[Fact]
+	[Trait("Case", "TC-SFTP6-045")]
+	public async Task LocksOfOneUser_LeaveRoomForAnother()
+	{
+		(SftpHost host, SftpClient client, byte[] first, byte[] second) = await StartLockingAsync();
+		await using SftpHost owned = host;
+		byte[] third = (await client.OpenFileAsync("a", ACE_READ_DATA | ACE_WRITE_DATA, OPEN_EXISTING, Token)).Handle;
+		uint status = OK;
+		int granted = 0;
+
+		foreach (byte[] handle in new[] { first, second, third })
+		{
+			for (int range = 0; range < 1024 && status == OK; range++)
+			{
+				status = (await LockAsync(client, handle, (ulong)granted * 2, 1)).Status;
+				granted += status == OK ? 1 : 0;
+			}
+		}
+
+		Assert.Equal((2048, BYTE_RANGE_LOCK_REFUSED), (granted, status));
+
+		SftpClient other = await host.LogInAsync(Token, "other");
+		Assert.True(await other.RequestSubsystemAsync(Token));
+		await other.InitializeAsync(6, Token);
+		byte[] theirs = (await other.OpenFileAsync("a", ACE_READ_DATA | ACE_WRITE_DATA, OPEN_EXISTING, Token)).Handle;
+		Assert.Equal(OK, (await LockAsync(other, theirs, 1_000_000, 1)).Status);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-SFTP6-016")]
 	public async Task LockOfAFolder_IsUnsupported()

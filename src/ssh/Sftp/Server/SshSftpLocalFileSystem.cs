@@ -11,7 +11,8 @@ namespace GoldBull.Ssh.Sftp.Server;
 
 // Specification: draft-ietf-secsh-filexfer-02 sections 6 and 9; draft-ietf-secsh-filexfer-13 sections 5.4 and 8. The
 // folder of the disk is "/". Every member takes resolved paths only and checks that it was given one.
-internal sealed partial class SshSftpLocalFileSystem(ISshSftpDisk disk, SshSftpLockTable locks) : ISshSftpFileSystem, ISshSftpDeclaredSupport
+internal sealed partial class SshSftpLocalFileSystem(ISshSftpDisk disk, SshSftpLockTable locks, string user)
+	: ISshSftpFileSystem, ISshSftpDeclaredSupport
 {
 	private const string ROOT = "/";
 
@@ -52,7 +53,7 @@ internal sealed partial class SshSftpLocalFileSystem(ISshSftpDisk disk, SshSftpL
 		string[] names = Below(path);
 		SafeFileHandle file = disk.Open(names, request);
 
-		return ValueTask.FromResult<ISshSftpFile>(new SshSftpLocalFile(disk, locks, names, file, request));
+		return ValueTask.FromResult<ISshSftpFile>(new SshSftpLocalFile(disk, locks, user, names, file, request));
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller disposes the folder, which owns the handle.")]

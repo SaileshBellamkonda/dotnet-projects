@@ -101,7 +101,7 @@ public sealed class SshSftpLocalFileSystemProvider : ISshSftpFileSystemProvider
 			: OperatingSystem.IsLinux() ? new SshSftpLinuxDisk(root)
 			: throw new PlatformNotSupportedException("The built-in SFTP file system runs on Linux and Windows.");
 
-		return ValueTask.FromResult<ISshSftpFileSystem>(new SshSftpLocalFileSystem(disk, _locks));
+		return ValueTask.FromResult<ISshSftpFileSystem>(new SshSftpLocalFileSystem(disk, _locks, connection?.UserName ?? string.Empty));
 	}
 
 	private static bool IsFolder(string rootDirectory) => Path.IsPathFullyQualified(rootDirectory) && Directory.Exists(rootDirectory);

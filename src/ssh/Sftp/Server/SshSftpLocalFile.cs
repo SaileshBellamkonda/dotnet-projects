@@ -9,8 +9,13 @@ namespace GoldBull.Ssh.Sftp.Server;
 
 // Specification: draft-ietf-secsh-filexfer-02 sections 6.4 and 6.8; draft-ietf-secsh-filexfer-13 sections 8.2 and 8.8.
 // A file opened to append writes at its end whatever the offset, which the system sees to.
-internal sealed class SshSftpLocalFile(ISshSftpDisk disk, SshSftpLockTable locks, string[] path, SafeFileHandle file, SshSftpOpenRequest request)
-	: ISshSftpFile
+internal sealed class SshSftpLocalFile(
+	ISshSftpDisk disk,
+	SshSftpLockTable locks,
+	string user,
+	string[] path,
+	SafeFileHandle file,
+	SshSftpOpenRequest request) : ISshSftpFile
 {
 	// Where the file is on the disk, once it holds a lock.
 	private (ulong Volume, ulong File)? _locked;
@@ -73,7 +78,7 @@ internal sealed class SshSftpLocalFile(ISshSftpDisk disk, SshSftpLockTable locks
 		}
 
 		(ulong Volume, ulong File) place = disk.Identify(file);
-		locks.Add(place, this, offset, length, (long)(disk.Describe(file).Size ?? 0));
+		locks.Add(place, user, this, offset, length, (long)(disk.Describe(file).Size ?? 0));
 		_locked = place;
 
 		return ValueTask.CompletedTask;

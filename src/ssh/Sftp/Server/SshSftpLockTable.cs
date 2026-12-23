@@ -10,7 +10,8 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// <para>
 /// A file is told apart by its place on the disk, so that two names of it are one file. A range that overlaps a granted
 /// one is refused, whoever holds that. The locks bind those who ask for one through this server and no other program.
-/// The ranges of one holder, of one file and of all files are bounded.
+/// The ranges of one holder, of one user, of one file and of all files are bounded, and those of one user leave room for
+/// the others.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-secsh-filexfer-13 section 8.8.
@@ -21,6 +22,9 @@ internal sealed class SshSftpLockTable
 	/// <summary>The most ranges one handle holds, so that it cannot fill the memory with them.</summary>
 	public const int MOST_OF_ONE_HOLDER = 1024;
 
+	/// <summary>The most ranges of one user, below what one file or all files take.</summary>
+	public const int MOST_OF_ONE_USER = 2048;
+
 	/// <summary>The most ranges one file has, each of which a further one is compared with.</summary>
 	public const int MOST_OF_ONE_FILE = 4096;
 
@@ -29,16 +33,18 @@ internal sealed class SshSftpLockTable
 
 	private readonly Lock _gate = new();
 	private readonly Dictionary<(ulong Volume, ulong File), List<Held>> _files = [];
+	private readonly Dictionary<string, int> _users = new(StringComparer.Ordinal);
 	private int _count;
 
 	/// <summary>Locks a range.</summary>
 	/// <param name="file">The place of the file.</param>
+	/// <param name="user">The user whose handle it is.</param>
 	/// <param name="holder">What the lock belongs to.</param>
 	/// <param name="offset">Where the range starts.</param>
 	/// <param name="length">Its length; 0 for all up to the end of the file.</param>
 	/// <param name="size">The size of the file now.</param>
 	/// <exception cref="SshSftpException">Thrown when the range is not to be had.</exception>
-	public void Add((ulong Volume, ulong File) file, object holder, long offset, long length, long size)
+	public void Add((ulong Volume, ulong File) file, string user, object holder, long offset, long length, long size)
 	{
 		// Draft 13 section 8.8.1 defines a length of 0 as up to the current end of the file, so what is appended after the
 		// lock was granted is no part of it.
@@ -48,7 +54,10 @@ internal sealed class SshSftpLockTable
 		{
 			List<Held> held = _files.TryGetValue(file, out List<Held>? known) ? known : [];
 
+			int ofUser = _users.GetValueOrDefault(user);
+
 			if (_count >= MOST_AT_ALL
+				|| ofUser >= MOST_OF_ONE_USER
 				|| held.Count >= MOST_OF_ONE_FILE
 				|| held.Exists(range => offset < range.End && range.Offset < end)
 				|| held.Count(range => ReferenceEquals(range.Holder, holder)) >= MOST_OF_ONE_HOLDER)
@@ -56,8 +65,9 @@ internal sealed class SshSftpLockTable
 				throw SshSftpDiskFailure.Of(SshSftpStatusCode.ByteRangeLockRefused);
 			}
 
-			held.Add(new Held(holder, offset, length, end));
+			held.Add(new Held(user, holder, offset, length, end));
 			_files[file] = held;
+			_users[user] = ofUser + 1;
 			_count++;
 		}
 	}
@@ -81,8 +91,8 @@ internal sealed class SshSftpLockTable
 				throw SshSftpDiskFailure.Of(SshSftpStatusCode.NoMatchingByteRangeLock);
 			}
 
-			held!.RemoveAt(index);
-			_count--;
+			Uncount(held![index].User, 1);
+			held.RemoveAt(index);
 			Forget(file, held);
 		}
 	}
@@ -96,7 +106,12 @@ internal sealed class SshSftpLockTable
 		{
 			if (_files.TryGetValue(file, out List<Held>? held))
 			{
-				_count -= held.RemoveAll(range => ReferenceEquals(range.Holder, holder));
+				foreach (Held range in held.FindAll(range => ReferenceEquals(range.Holder, holder)))
+				{
+					Uncount(range.User, 1);
+				}
+
+				_ = held.RemoveAll(range => ReferenceEquals(range.Holder, holder));
 				Forget(file, held);
 			}
 		}
@@ -110,5 +125,20 @@ internal sealed class SshSftpLockTable
 		}
 	}
 
-	private readonly record struct Held(object Holder, long Offset, long Length, long End);
+	private void Uncount(string user, int ranges)
+	{
+		_count -= ranges;
+		int left = _users[user] - ranges;
+
+		if (left == 0)
+		{
+			_ = _users.Remove(user);
+		}
+		else
+		{
+			_users[user] = left;
+		}
+	}
+
+	private readonly record struct Held(string User, object Holder, long Offset, long Length, long End);
 }

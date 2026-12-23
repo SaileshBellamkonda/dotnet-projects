@@ -16,7 +16,8 @@ namespace GoldBull.Ssh.Sftp.Server.Tests;
 // The folders of users, and what of the built-in file system a client cannot reach by asking.
 public sealed partial class FileSystemBackendTests
 {
-	// Ranges that never meet, a thousand to a holder, until one is refused; gives how many were granted.
+	// Ranges that never meet, a thousand to a holder and two thousand to a user, until one is refused; gives how many
+	// were granted.
 	private static int GrantUntilRefused(SshSftpLockTable locks, Func<int, ulong> fileOf)
 	{
 		object holder = new();
@@ -30,7 +31,7 @@ public sealed partial class FileSystemBackendTests
 
 			try
 			{
-				locks.Add((1, fileOf(granted)), holder, granted * 2L, 1, 0);
+				locks.Add((1, fileOf(granted)), $"user{granted / 2000}", holder, granted * 2L, 1, 0);
 			}
 			catch (SshSftpException refused)
 			{
@@ -53,17 +54,45 @@ public sealed partial class FileSystemBackendTests
 	{
 		SshSftpLockTable locks = new();
 		object holder = new();
-		locks.Add((1, 1000), holder, 0, 1, 0);
-		locks.Add((1, 1000), holder, 2, 1, 0);
+		locks.Add((1, 1000), "one", holder, 0, 1, 0);
+		locks.Add((1, 1000), "one", holder, 2, 1, 0);
 
 		Assert.Equal(65534, GrantUntilRefused(locks, static granted => (ulong)(granted / 4000)));
 
 		// Released ranges make room again, one by one and by holder.
 		locks.Remove((1, 1000), holder, 0, 1);
-		locks.Add((2, 1), holder, 0, 1, 0);
+		locks.Add((2, 1), "one", holder, 0, 1, 0);
 		locks.Release((1, 1000), holder);
-		locks.Add((2, 2), holder, 0, 1, 0);
-		Assert.Throws<SshSftpException>(() => locks.Add((2, 3), holder, 0, 1, 0));
+		locks.Add((2, 2), "one", holder, 0, 1, 0);
+		Assert.Throws<SshSftpException>(() => locks.Add((2, 3), "one", holder, 0, 1, 0));
+	}
+
+	// However many handles and files the ranges are spread over.
+	[Fact]
+	[Trait("Case", "TC-SFTP6-045")]
+	public void LocksOfOneUser_AreBoundedAndGivenBack()
+	{
+		SshSftpLockTable locks = new();
+		object[] holders = [new(), new(), new()];
+
+		for (int range = 0; range < 2048; range++)
+		{
+			locks.Add((1, (ulong)(range % 3)), "one", holders[range % 3], range * 2L, 1, 0);
+		}
+
+		Assert.Throws<SshSftpException>(() => locks.Add((1, 9), "one", holders[0], 0, 1, 0));
+		locks.Release((1, 0), holders[0]);
+		locks.Remove((1, 1), holders[1], 2, 1);
+
+		object further = new();
+
+		// Those of a file and the one given back by itself.
+		for (int range = 0; range < 684; range++)
+		{
+			locks.Add((2, 1), "one", further, range * 2L, 1, 0);
+		}
+
+		Assert.Throws<SshSftpException>(() => locks.Add((1, 9), "one", holders[0], 0, 1, 0));
 	}
 
 	[Fact]
