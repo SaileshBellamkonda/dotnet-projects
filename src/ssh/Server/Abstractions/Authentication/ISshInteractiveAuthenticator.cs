@@ -10,7 +10,9 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// </summary>
 /// <remarks>
 /// <para>
-/// An unknown user is asked the usual questions too. An instance is safe to use from several threads at once.
+/// An unknown user is asked the usual questions too. How long the questions and the answer take can tell a client whether
+/// a user exists, and the server only holds back a failure by its set delay: an implementation takes as long for an
+/// unknown user as for a known one. An instance is safe to use from several threads at once.
 /// </para>
 /// <para>
 /// Specification: RFC 4256 sections 3.1 to 3.4.

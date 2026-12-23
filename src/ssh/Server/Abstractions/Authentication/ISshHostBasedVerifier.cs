@@ -12,7 +12,9 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// <para>
 /// The <c>hostbased</c> method checks the signature itself. This checks that the key belongs to the named host, that the
 /// host's user may log in and, where wanted, that the address matches the host name. Without a verifier nothing is
-/// admitted. An instance is safe to use from several threads at once.
+/// admitted. How long an answer takes can tell a client whether a user exists, and the server does not even it out: an
+/// implementation takes as long for an unknown user as for one it does not admit. An instance is safe to use from
+/// several threads at once.
 /// </para>
 /// <para>
 /// Specification: RFC 4252 section 9.

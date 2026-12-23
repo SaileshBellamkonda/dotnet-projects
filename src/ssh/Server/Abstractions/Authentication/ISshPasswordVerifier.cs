@@ -10,8 +10,9 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Passwords are prepared as RFC 4013 says before they arrive. An implementation spends the same work on an unknown user
-/// as on a wrong password, keeps no copy and logs none. An instance is safe to use from several threads at once.
+/// Passwords are prepared as RFC 4013 says before they arrive. How long an answer takes can tell a client whether a
+/// user exists, and the server does not even it out: an implementation spends the same work on an unknown user as on a
+/// wrong password. It keeps no copy of a password and logs none. An instance is safe to use from several threads at once.
 /// </para>
 /// <para>
 /// Specification: RFC 4252 section 8; RFC 4013 section 2.

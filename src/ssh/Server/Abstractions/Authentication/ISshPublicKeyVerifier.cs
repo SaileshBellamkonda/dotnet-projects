@@ -11,7 +11,9 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// <remarks>
 /// <para>
 /// The <c>publickey</c> method checks the signature itself; this only says whether the key may be used. The built-in one
-/// reads the <see cref="ISshAuthorizedKeyStore"/>. An instance is safe to use from several threads at once.
+/// reads the <see cref="ISshAuthorizedKeyStore"/>. How long an answer takes can tell a client whether a user exists, and
+/// the server does not even it out: an implementation takes as long for an unknown user as for a key that is not the
+/// user's. An instance is safe to use from several threads at once.
 /// </para>
 /// <para>
 /// Specification: RFC 4252 section 7.
