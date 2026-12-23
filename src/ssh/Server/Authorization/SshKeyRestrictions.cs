@@ -55,13 +55,13 @@ internal static class SshKeyRestrictions
 
 	/// <summary>Says whether every <c>from</c> list names the client.</summary>
 	/// <remarks>
-	/// A list is matched by address only: an entry that is not an IP address admits nobody, and neither does a client
-	/// without an address.
+	/// A list is matched by address only: an entry is an IP address or a network in CIDR form, one that is neither admits
+	/// nobody, and neither does a client without an address. An IPv4-mapped IPv6 address counts as its IPv4 address.
 	/// </remarks>
 	public static bool Admits(IReadOnlyList<SshAuthorizedKeyOption> options, EndPoint? remoteEndPoint) =>
 		Values(options, FROM).All(hosts => remoteEndPoint is IPEndPoint client
 			&& hosts.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-				.Any(host => IPAddress.TryParse(host, out IPAddress? listed) && Plain(listed).Equals(Plain(client.Address))));
+				.Any(host => IsListed(host, Plain(client.Address))));
 
 	/// <summary>Says whether every <c>port-forward</c> list names the target of a forwarding.</summary>
 	/// <remarks>
@@ -77,6 +77,26 @@ internal static class SshKeyRestrictions
 	public static bool PermitsListenOn(IReadOnlyList<SshAuthorizedKeyOption> options, int port) =>
 		Values(options, REVERSE_FORWARD).All(ports => ports.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
 			.Any(listed => int.TryParse(listed, NumberStyles.None, CultureInfo.InvariantCulture, out int one) && one == port));
+
+	private static bool IsListed(string entry, IPAddress client)
+	{
+		if (IPAddress.TryParse(entry, out IPAddress? one))
+		{
+			return Plain(one).Equals(client);
+		}
+
+		// An address with bits beyond the prefix is not taken for its whole network, which the framework would do.
+		if (!IPNetwork.TryParse(entry, out IPNetwork network)
+			|| !IPAddress.TryParse(entry.AsSpan(0, entry.IndexOf('/', StringComparison.Ordinal)), out IPAddress? written)
+			|| !written.Equals(network.BaseAddress))
+		{
+			return false;
+		}
+
+		return network.BaseAddress.IsIPv4MappedToIPv6 && network.PrefixLength >= 96
+			? new IPNetwork(network.BaseAddress.MapToIPv4(), network.PrefixLength - 96).Contains(client)
+			: network.BaseAddress.AddressFamily == client.AddressFamily && network.Contains(client);
+	}
 
 	private static bool IsSameHost(string listed, string host) => string.Equals(listed, host, StringComparison.OrdinalIgnoreCase)
 		|| (IPAddress.TryParse(listed, out IPAddress? one) && IPAddress.TryParse(host, out IPAddress? other) && Plain(one).Equals(Plain(other)));

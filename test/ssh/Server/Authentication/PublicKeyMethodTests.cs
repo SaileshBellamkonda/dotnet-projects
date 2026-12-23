@@ -192,6 +192,12 @@ public sealed class PublicKeyMethodTests : IDisposable
 	[InlineData("192.0.2.11", false)]
 	[InlineData("host.example", false)]
 	[InlineData("", false)]
+	[InlineData("192.0.2.0/24", true)]
+	[InlineData("::ffff:192.0.2.0/120", true)]
+	[InlineData("198.51.100.0/24", false)]
+	// An address with bits beyond the prefix is not read as its whole network.
+	[InlineData("192.0.2.11/24", false)]
+	[InlineData("192.0.2.0/33", false)]
 	[Trait("Case", "TC-PKSUB-014")]
 	public async Task KeyWithAFromList_WorksOnlyFromTheAddressesInIt(string from, bool accepted)
 	{
