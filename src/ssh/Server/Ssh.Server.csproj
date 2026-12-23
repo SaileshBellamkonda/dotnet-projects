@@ -4,6 +4,7 @@
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
 		<UseLogging>true</UseLogging>
+		<UseCompliance>true</UseCompliance>
 		<!-- The generated code of the native calls that ask the system about an account needs it. -->
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>

@@ -9,8 +9,8 @@ namespace GoldBull.Ssh.Server.Hosting;
 
 /// <summary>
 /// The log messages of the server, with the event ids from 18200 on. Of what a peer sent, they carry its address and,
-/// once it has authenticated, the user name it gave, escaped and cut. A failure is named by the type of its exception
-/// alone, whose message can hold anything.
+/// once it has authenticated, the user name it gave, escaped, cut and redacted as an identifier. A failure is named by
+/// the type of its exception alone, whose message can hold anything.
 /// </summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
 internal static partial class SshServerLog
@@ -58,8 +58,9 @@ internal static partial class SshServerLog
 	[LocalizedLoggerMessage(18213, LogLevel.Warning, "An address policy or the attempt guard did not answer for a connection, so it is refused. Error type: {ErrorType}.")]
 	public static partial void AdmissionFailed(ILogger? logger, string errorType);
 
+	// The name can single a person out, and now and then it is a password typed in the wrong field.
 	[LocalizedLoggerMessage(18214, LogLevel.Debug, "Connection {ConnectionId}: {User} authenticated with {Methods}.")]
-	public static partial void Authenticated(ILogger? logger, string connectionId, string user, string methods);
+	public static partial void Authenticated(ILogger? logger, IRedactorProvider redactors, string connectionId, [IdentifierData] string user, string methods);
 
 	[LocalizedLoggerMessage(18215, LogLevel.Debug, "Connection {ConnectionId}: the server listens for a {Protocol} forwarding.")]
 	public static partial void ForwardingListening(ILogger? logger, string connectionId, string protocol);

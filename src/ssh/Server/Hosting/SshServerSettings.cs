@@ -49,6 +49,9 @@ internal sealed class SshServerSettings
 
 	public required ILogger Logger { get; init; }
 
+	/// <summary>Gets what redacts the classified values of a log record.</summary>
+	public required IRedactorProvider Redactors { get; init; }
+
 	public required IReadOnlyList<ISshSigner> HostKeys { get; init; }
 
 	public required IReadOnlyList<ISshHostKeyProvider> HostKeyProviders { get; init; }
@@ -133,6 +136,7 @@ internal sealed class SshServerSettings
 			Limits = limits,
 			TimeProvider = time,
 			Logger = logger,
+			Redactors = provider.GetService<IRedactorProvider>() ?? RedactorProvider.Default,
 			HostKeys = [.. setup.Items<ISshSigner>(provider, name, SshServerHandlerFeatureSeams.HOST_KEY).Select(static item => item.Item)],
 			HostKeyProviders = [.. setup.Items<ISshHostKeyProvider>(provider, name, SshServerHandlerFeatureSeams.HOST_KEY).Select(static item => item.Item)],
 			Listener = setup.Selected<ISshServerListenerFactory>(provider, name, SshServerHandlerFeatureSeams.LISTENER)
@@ -169,7 +173,8 @@ internal sealed class SshServerSettings
 			Forwardings = Forwarded(provider, name),
 			ForwardingPolicies = [.. Serving<ISshForwardingPolicy>(provider, name)],
 			ForwardingListeners = Listened(provider, name),
-			EnvironmentSources = [.. setup.Items<ISshSessionEnvironmentSource>(provider, name, SshServerHandlerFeatureSeams.SESSION_ENVIRONMENT).Select(static item => item.Item)],
+			// Those of a package that is registered as a service come first: one added with the verb has the last word.
+			EnvironmentSources = [.. Serving<ISshSessionEnvironmentSource>(provider, name), .. setup.Items<ISshSessionEnvironmentSource>(provider, name, SshServerHandlerFeatureSeams.SESSION_ENVIRONMENT).Select(static item => item.Item)],
 			SessionOptions = provider.GetRequiredService<IOptionsMonitor<SshServerSessionOptions>>().Get(optionsName),
 		};
 	}

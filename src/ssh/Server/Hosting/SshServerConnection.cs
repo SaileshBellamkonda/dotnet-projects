@@ -201,7 +201,7 @@ internal sealed class SshServerConnection
 
 			// Before the connection starts, whose own work is no part of the accept.
 			accepting.Succeed();
-			SshServerLog.Authenticated(_settings.Logger, Id, ForLog(user.UserName), string.Join(',', user.Methods));
+			SshServerLog.Authenticated(_settings.Logger, _settings.Redactors, Id, ForLog(user.UserName), string.Join(',', user.Methods));
 			SshConnection connection = Start(transport, user);
 			_ = _ready?.TrySetResult(connection);
 			await connection.Closed.ConfigureAwait(false);

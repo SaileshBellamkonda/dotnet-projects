@@ -6,7 +6,11 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 
+using GoldBull.Compliance;
 using GoldBull.Ssh.Server.Doubles;
+
+using Microsoft.Extensions.Compliance.Redaction;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GoldBull.Ssh.Server.Hosting;
 
@@ -32,10 +36,20 @@ public sealed class RedactionTests : IDisposable
 		ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP384);
 		byte[] scalar = key.ExportParameters(includePrivateParameters: true).D!;
 		using SshEcdsaPrivateKey added = new(key);
+		string[] pem = [.. SshPrivateKeyFile.Write(added, new SshPrivateKeyWriteOptions { Unencrypted = true })
+			.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+			.Where(static line => !line.StartsWith('-'))];
+
+		// The host key is read from an encrypted file, once with a wrong passphrase first.
+		string encrypted = SshPrivateKeyFile.Write(added, new SshPrivateKeyWriteOptions { Passphrase = "canary-passphrase".AsMemory(), Iterations = 10_000 });
+		await using ServiceProvider services = Registry();
+		ISshRegistry registry = services.GetRequiredService<ISshRegistry>();
+		SshKeyException refused = Assert.Throws<SshKeyException>(() => SshPrivateKeyFile.Parse(encrypted, registry, "canary-wrong-passphrase"));
+		using ISshPrivateKey loaded = SshPrivateKeyFile.Parse(encrypted, registry, "canary-passphrase");
 		PromptingAuthenticator prompting = new();
 		await using ServerHost host = await ServerHost.StartAsync(Token, log: log, configure: builder =>
 		{
-			builder.AddHostKey(ServerHost.OWNER, "added", added);
+			builder.AddHostKey(ServerHost.OWNER, "added", loaded);
 			builder.UseInteractiveAuthenticator(ServerHost.OWNER, prompting);
 			builder.UpdateServerOptions(ServerHost.OWNER, options => options.InteractiveFailureDelay = TimeSpan.Zero);
 		});
@@ -57,8 +71,12 @@ public sealed class RedactionTests : IDisposable
 			"canary-channel-data",
 			Convert.ToHexString(scalar),
 			Convert.ToBase64String(scalar),
+			"canary-passphrase",
+			"canary-wrong-passphrase",
+			.. pem,
 		];
-		string[] everything = [.. log.Entries.Select(entry => entry.Everything), .. telemetry.Activities, .. telemetry.Measurements];
+		string[] everything = [.. log.Entries.Select(entry => entry.Everything), .. telemetry.Activities, .. telemetry.Measurements, refused.ToString()];
+		Assert.NotEmpty(pem);
 		Assert.Equal("canary-prompt-answer", prompting.Answer);
 		Assert.NotEmpty(log.Entries);
 		Assert.NotEmpty(telemetry.Activities);
@@ -66,12 +84,73 @@ public sealed class RedactionTests : IDisposable
 		Assert.All(secrets, secret => Assert.DoesNotContain(everything, text => text.Contains(secret, StringComparison.OrdinalIgnoreCase)));
 	}
 
+	// An authenticator of the application may well say the answer in its error; the server reports the type alone.
+	[Fact]
+	[Trait("Case", "TC-SRVTEL-003")]
+	public async Task AuthenticatorThatFailsWithTheAnswer_PutsItInNoLogOrSpan()
+	{
+		using TelemetryRecorder telemetry = new();
+		using RecordingLoggerFactory log = new();
+		PromptingAuthenticator prompting = new() { FailWithTheAnswer = true };
+		await using ServerHost host = await ServerHost.StartAsync(Token, log: log, configure: builder =>
+		{
+			builder.UseInteractiveAuthenticator(ServerHost.OWNER, prompting);
+			builder.UpdateServerOptions(ServerHost.OWNER, options => options.InteractiveFailureDelay = TimeSpan.Zero);
+		});
+		await using ClientPeer client = await ClientPeer.HandshakeAsync(host.Listener.Connect(), Token);
+
+		await AnswerPromptAsync(client, "canary-prompt-answer");
+		await client.DisposeAsync();
+		await Waiting.UntilAsync(() => host.Connections.List().Count == 0, Token);
+
+		Assert.Equal("canary-prompt-answer", prompting.Answer);
+		string[] everything = [.. log.Entries.Select(entry => entry.Everything), .. telemetry.Activities, .. telemetry.Measurements];
+		Assert.NotEmpty(log.Entries);
+		Assert.NotEmpty(telemetry.Activities);
+		Assert.DoesNotContain(everything, static text => text.Contains("canary", StringComparison.Ordinal));
+	}
+
+	// A user name can single a person out, and now and then it is a password typed in the wrong field.
+	[Fact]
+	[Trait("Case", "TC-SRVTEL-003")]
+	public async Task AuthenticatedUserName_IsMaskedInTheLog()
+	{
+		using TelemetryRecorder telemetry = new();
+		using RecordingLoggerFactory log = new();
+		await using ServerHost host = await ServerHost.StartAsync(Token, log: log);
+
+		await LogInAndLeaveAsync(host, "canary-user-4410");
+
+		string[] everything = [.. log.Entries.Select(entry => entry.Everything), .. telemetry.Activities, .. telemetry.Measurements];
+		Assert.Contains(everything, static text => text.Contains(": ************4410 authenticated with password", StringComparison.Ordinal));
+		Assert.DoesNotContain(everything, static text => text.Contains("canary", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SRVTEL-003")]
+	public async Task AuthenticatedUserName_IsWhatARegisteredRedactorMakesOfIt()
+	{
+		using RecordingLoggerFactory log = new();
+		await using ServerHost host = await ServerHost.StartAsync(
+			Token,
+			log: log,
+			configure: static builder => builder.Services.AddSingleton<IRedactorProvider>(NullRedactorProvider.Instance));
+
+		await LogInAndLeaveAsync(host, "named-user");
+
+		Assert.Contains(log.Entries, static entry => entry.Message.Contains(": named-user authenticated with password", StringComparison.Ordinal));
+	}
+
 	[Fact]
 	[Trait("Case", "TC-SRVTEL-005")]
 	public async Task Logs_ControlCharactersFromThePeer_AreEscaped()
 	{
 		using RecordingLoggerFactory log = new();
-		await using ServerHost host = await ServerHost.StartAsync(Token, log: log);
+		// The name is let through, so that what the log does with the rest of it is seen.
+		await using ServerHost host = await ServerHost.StartAsync(
+			Token,
+			log: log,
+			configure: static builder => builder.Services.AddSingleton<IRedactorProvider>(NullRedactorProvider.Instance));
 		const string HOSTILE = "\u001b[31m\r\nforged-entry";
 		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(), Token, user: "peer-marker" + HOSTILE);
 
@@ -81,6 +160,21 @@ public sealed class RedactionTests : IDisposable
 
 		Assert.Contains(log.Entries, entry => entry.Message.Contains("peer-marker", StringComparison.Ordinal));
 		Assert.All(log.Entries, entry => Assert.DoesNotContain(entry.Message, char.IsControl));
+	}
+
+	private static ServiceProvider Registry()
+	{
+		ServiceCollection services = new();
+		services.AddSsh();
+
+		return services.BuildServiceProvider();
+	}
+
+	private async Task LogInAndLeaveAsync(ServerHost host, string user)
+	{
+		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(), Token, user: user);
+		await client.Connection.DisconnectAsync(cancellationToken: Token);
+		await Waiting.UntilAsync(() => host.Connections.List().Count == 0, Token);
 	}
 
 	// One keyboard-interactive exchange of RFC 4256: the request, the server's prompt, the answer and its refusal.
@@ -98,13 +192,15 @@ public sealed class RedactionTests : IDisposable
 	{
 		public string? Answer { get; private set; }
 
+		public bool FailWithTheAnswer { get; init; }
+
 		public async ValueTask<bool> AuthenticateAsync(ISshInteractiveConversation conversation, CancellationToken cancellationToken = default)
 		{
 			SshPromptRound round = new() { Prompts = [new SshPrompt("Code: ", Echo: false)] };
 			IReadOnlyList<char[]> answers = await conversation.AskAsync(round, cancellationToken).ConfigureAwait(false);
 			Answer = new string(answers[0]);
 
-			return false;
+			return FailWithTheAnswer ? throw new InvalidOperationException($"No account takes {Answer}.") : false;
 		}
 	}
 }

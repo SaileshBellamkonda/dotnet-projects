@@ -220,15 +220,15 @@ public sealed class TelemetryContentTests : IDisposable
 				&& text.Contains("System.InvalidOperationException", StringComparison.Ordinal));
 		}
 
-		// The user's name is logged once it has authenticated, and nowhere else.
-		Assert.Contains(messages, static text => text.Contains("canary-user authenticated with password", StringComparison.Ordinal));
+		// The user's name is logged once it has authenticated, masked, and nowhere else.
+		Assert.Contains(messages, static text => text.Contains("*********er authenticated with password", StringComparison.Ordinal));
 		string[] traced = [.. telemetry.Activities, .. telemetry.Measurements];
 		Assert.DoesNotContain(traced, static text => text.Contains("canary", StringComparison.Ordinal));
 
-		// The one text of a client in a log besides its name is what the transport reports of its farewell, escaped.
+		// The one text of a client in a log is what the transport reports of its farewell, escaped.
 		Assert.All(
 			log.Entries.Select(static entry => entry.Everything).Where(static text => !text.Contains("canary-goodbye", StringComparison.Ordinal)),
-			static text => Assert.DoesNotContain("canary-", text.Replace("canary-user", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal));
+			static text => Assert.DoesNotContain("canary-", text, StringComparison.Ordinal));
 		Assert.All(log.Entries, static entry => Assert.Empty(entry.Exception));
 	}
 
@@ -284,7 +284,8 @@ public sealed class TelemetryContentTests : IDisposable
 		Assert.True(await client.TryPasswordAsync(new string('u', 200), ServerHost.PASSWORD, Token));
 
 		await Waiting.UntilAsync(() => log.Entries.Any(static entry => entry.Message.Contains(" authenticated with ", StringComparison.Ordinal)), Token);
-		Assert.Contains(log.Entries, static entry => entry.Message.Contains(": " + new string('u', 64) + "... authenticated with password", StringComparison.Ordinal));
+		// 64 characters and the three dots are cut to, of which the mask leaves the last four.
+		Assert.Contains(log.Entries, static entry => entry.Message.Contains(": " + new string('*', 63) + "u... authenticated with password", StringComparison.Ordinal));
 	}
 
 	private static IEnumerable<double> Values(TelemetryRecorder telemetry, string instrument) =>
