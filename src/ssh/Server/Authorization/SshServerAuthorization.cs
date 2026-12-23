@@ -23,22 +23,27 @@ namespace GoldBull.Ssh.Server.Authorization;
 /// </remarks>
 internal sealed class SshServerAuthorization(IReadOnlyList<ISshAuthorizationPolicy> policies, ILogger logger)
 {
-	public ValueTask<bool> AllowsLoginAsync(SshAuthenticatedUser user, CancellationToken cancellationToken = default) =>
-		DecideAsync(new SshAuthorizationRequest { Kind = SshAuthorizationKind.Login, User = user }, needsGrant: false, cancellationToken);
+	public ValueTask<bool> AllowsLoginAsync(SshAuthenticatedUser user, ISshApprover approver, CancellationToken cancellationToken = default) =>
+		DecideAsync(new SshAuthorizationRequest { Kind = SshAuthorizationKind.Login, User = user }, needsGrant: false, approver, cancellationToken);
 
-	public ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
+	public ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, ISshApprover approver, CancellationToken cancellationToken = default) =>
 		SshKeyRestrictions.Permits(request.User.KeyOptions, request)
-			? DecideAsync(request, needsGrant: true, cancellationToken)
+			? DecideAsync(request, needsGrant: true, approver, cancellationToken)
 			: ValueTask.FromResult(false);
 
 	/// <summary>Asks the policies alone, about a command that a key sets, which its other attributes do not judge.</summary>
-	public ValueTask<bool> AllowsForcedCommandAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
-		DecideAsync(request, needsGrant: true, cancellationToken);
+	public ValueTask<bool> AllowsForcedCommandAsync(SshAuthorizationRequest request, ISshApprover approver, CancellationToken cancellationToken = default) =>
+		DecideAsync(request, needsGrant: true, approver, cancellationToken);
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A policy that fails denies.")]
-	private async ValueTask<bool> DecideAsync(SshAuthorizationRequest request, bool needsGrant, CancellationToken cancellationToken)
+	private async ValueTask<bool> DecideAsync(
+		SshAuthorizationRequest request,
+		bool needsGrant,
+		ISshApprover approver,
+		CancellationToken cancellationToken)
 	{
 		bool granted = false;
+		bool held = false;
 
 		foreach (ISshAuthorizationPolicy policy in policies)
 		{
@@ -46,13 +51,13 @@ internal sealed class SshServerAuthorization(IReadOnlyList<ISshAuthorizationPoli
 			{
 				SshAuthorizationDecision decision = await policy.AuthorizeAsync(request, cancellationToken).ConfigureAwait(false);
 
-				// An approval needs an approver, and there is none to ask.
-				if (decision is not (SshAuthorizationDecision.Abstain or SshAuthorizationDecision.Allow))
+				if (decision is not (SshAuthorizationDecision.Abstain or SshAuthorizationDecision.Allow or SshAuthorizationDecision.RequireApproval))
 				{
 					return false;
 				}
 
-				granted |= decision == SshAuthorizationDecision.Allow;
+				granted |= decision != SshAuthorizationDecision.Abstain;
+				held |= decision == SshAuthorizationDecision.RequireApproval;
 			}
 			catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 			{
@@ -62,6 +67,8 @@ internal sealed class SshServerAuthorization(IReadOnlyList<ISshAuthorizationPoli
 			}
 		}
 
-		return granted || !needsGrant;
+		// Only once no policy refuses, so that an approver is not asked about what cannot happen anyway.
+		return (granted || !needsGrant)
+			&& (!held || (await approver.ApproveAsync(new SshApprovalRequest(request), cancellationToken).ConfigureAwait(false)).Approved);
 	}
 }

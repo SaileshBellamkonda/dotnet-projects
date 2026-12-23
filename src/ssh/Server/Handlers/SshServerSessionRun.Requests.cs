@@ -82,7 +82,9 @@ internal sealed partial class SshServerSessionRun
 	{
 		SshAuthorizationRequest runs = SshAuthorizationTarget.Request(_server.User, channel, SshSessionRequests.Command(command));
 
-		if (!await _server.Settings.Authorization.AllowsForcedCommandAsync(runs, cancellationToken).ConfigureAwait(false))
+		if (!await _server.Settings.Authorization
+			.AllowsForcedCommandAsync(runs, _server.Approvals.While(channel.Closed), cancellationToken)
+			.ConfigureAwait(false))
 		{
 			_ = await _server.Audit.DeniedAsync(runs, cancellationToken).ConfigureAwait(false);
 
@@ -329,7 +331,7 @@ internal sealed partial class SshServerSessionRun
 		{
 			using IDisposable work = server.Work.Enter();
 
-			return await server.AllowsAsync(SshAuthorizationTarget.Request(server.User, channel, request), cancellationToken).ConfigureAwait(false)
+			return await server.AllowsAsync(SshAuthorizationTarget.Request(server.User, channel, request), channel, cancellationToken).ConfigureAwait(false)
 				&& await act(channel, request, cancellationToken).ConfigureAwait(false);
 		}
 	}

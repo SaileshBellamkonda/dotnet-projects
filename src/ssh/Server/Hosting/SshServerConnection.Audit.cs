@@ -3,8 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Protocol.Transport;
 using GoldBull.Ssh.Server.Authorization;
+using GoldBull.Ssh.Server.Policy;
 
 namespace GoldBull.Ssh.Server.Hosting;
 
@@ -16,9 +18,16 @@ internal sealed partial class SshServerConnection
 	/// Asks the policies about something the client asks for, and records a denial, and an allowance where what is
 	/// allowed leaves no event of its own. What cannot be recorded is not allowed.
 	/// </summary>
-	public async ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, CancellationToken cancellationToken)
+	public ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, CancellationToken cancellationToken) =>
+		AllowsAsync(request, Approvals, cancellationToken);
+
+	/// <summary>Does the same for a request of a channel, which is not left held for a channel that has closed.</summary>
+	public ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, ISshChannel channel, CancellationToken cancellationToken) =>
+		AllowsAsync(request, Approvals.While(channel.Closed), cancellationToken);
+
+	private async ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, ISshApprover approver, CancellationToken cancellationToken)
 	{
-		bool allowed = await _settings.Authorization.AllowsAsync(request, cancellationToken).ConfigureAwait(false);
+		bool allowed = await _settings.Authorization.AllowsAsync(request, approver, cancellationToken).ConfigureAwait(false);
 
 		if (!allowed)
 		{

@@ -64,7 +64,12 @@ public static class SshServerPolicyBuilderExtensions
 	/// <param name="approver">What is selected.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshServerBuilder UseApprover(this ISshServerBuilder builder, string owner, ISshApprover approver) => throw new NotImplementedException();
+	public static ISshServerBuilder UseApprover(this ISshServerBuilder builder, string owner, ISshApprover approver)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshServerVerbs.Use(builder, owner, SshServerPolicyFeatureSeams.APPROVER, approver);
+	}
 
 	/// <summary>Selects what approves held requests, made with services of the host.</summary>
 	/// <param name="builder">The builder.</param>
@@ -73,7 +78,12 @@ public static class SshServerPolicyBuilderExtensions
 	/// <param name="factory">Makes it, once for the container.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshServerBuilder UseApprover(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshApprover> factory) => throw new NotImplementedException();
+	public static ISshServerBuilder UseApprover(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshApprover> factory)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshServerVerbs.UseFactory(builder, owner, SshServerPolicyFeatureSeams.APPROVER, name, factory);
+	}
 
 	/// <summary>Selects what records the use of keys.</summary>
 	/// <param name="builder">The builder.</param>

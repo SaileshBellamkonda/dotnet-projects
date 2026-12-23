@@ -80,6 +80,15 @@ internal sealed class SshServerSettings
 
 	public required SshServerAuthorization Authorization { get; init; }
 
+	/// <summary>Gets what approves held requests; without one they are denied.</summary>
+	public ISshApprover? Approver { get; init; }
+
+	/// <summary>Gets how long a held request waits for its approval.</summary>
+	public required TimeSpan ApprovalTimeout { get; init; }
+
+	/// <summary>Gets the approvals of one connection, recorded with <paramref name="audit"/>.</summary>
+	public SshServerApprovals ApprovalsFor(ISshAuditRecorder? audit) => new(Approver, ApprovalTimeout, TimeProvider, audit, Logger);
+
 	public required SshServerDefenceOptions Defence { get; init; }
 
 	public required SshAddressLists Addresses { get; init; }
@@ -141,6 +150,8 @@ internal sealed class SshServerSettings
 			?? new SshAttemptGuard(defence, time);
 
 		IReadOnlyList<ISshCarrierLayer> layers = [.. Registered<ISshCarrierLayer>(provider, name)];
+		ISshApprover? approver = setup.Selected<ISshApprover>(provider, name, SshServerPolicyFeatureSeams.APPROVER);
+		SshServerOptions options = provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(optionsName);
 
 		return new SshServerSettings
 		{
@@ -163,14 +174,19 @@ internal sealed class SshServerSettings
 				Policy = setup.Selected<ISshAuthenticationPolicy>(provider, name, SshServerFeatureSeams.AUTHENTICATION_POLICY),
 				Guard = guard,
 				KeyUses = setup.Selected<ISshKeyUseRecorder>(provider, name, SshServerPolicyFeatureSeams.KEY_USE_RECORDER),
-				AuthorizeLogin = authorization.AllowsLoginAsync,
+				AuthorizeLogin = (user, audit, cancellationToken) => authorization.AllowsLoginAsync(
+					user,
+					new SshServerApprovals(approver, options.ApprovalTimeout, time, audit, logger),
+					cancellationToken),
 				IsAdministrator = userName => SshAdministratorAccounts.IsAdministrator(userName, logger),
 				Limits = limits,
-				Options = provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(optionsName),
+				Options = options,
 				TimeProvider = time,
 				Logger = logger,
 			}),
 			Authorization = authorization,
+			Approver = approver,
+			ApprovalTimeout = options.ApprovalTimeout,
 			Defence = defence,
 			Addresses = new SshAddressLists(defence),
 			Admission = new SshServerAdmission(

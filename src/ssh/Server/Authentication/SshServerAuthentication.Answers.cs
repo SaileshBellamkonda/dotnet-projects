@@ -108,7 +108,7 @@ internal sealed partial class SshServerAuthentication
 		{
 			try
 			{
-				authorized = await BoundedAsync(run, token => authorize(user, token), cancellationToken).ConfigureAwait(false);
+				authorized = await BoundedAsync(run, token => authorize(user, run.Audit, token), cancellationToken).ConfigureAwait(false);
 			}
 			catch (Exception exception) when (!IsFatal(exception, cancellationToken))
 			{

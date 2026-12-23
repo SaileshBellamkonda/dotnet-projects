@@ -40,7 +40,7 @@ public sealed class PluginFailureLogTests : IDisposable
 			Methods = [thrown],
 			Policy = part == "authentication policy" ? thrown : null,
 			Guard = part == "attempt guard" ? thrown : null,
-			AuthorizeLogin = part == "login authorization" ? static (_, _) => throw new InvalidOperationException(MARKER) : null,
+			AuthorizeLogin = part == "login authorization" ? static (_, _, _) => throw new InvalidOperationException(MARKER) : null,
 			IsAdministrator = part == "administrator check" ? static _ => throw new InvalidOperationException(MARKER) : static _ => false,
 			Logger = log.CreateLogger("test"),
 		};

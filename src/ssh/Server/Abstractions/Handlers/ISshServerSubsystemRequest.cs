@@ -3,14 +3,15 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Policy;
 
 namespace GoldBull.Ssh.Server.Handlers;
 
 /// <summary>
-/// The request a server hands to a subsystem, which also says who asks, what decides about their paths and where to
-/// record what they do.
+/// The request a server hands to a subsystem, which also says who asks, what decides about their paths, what approves
+/// what is held and where to record what they do.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -35,6 +36,14 @@ public interface ISshServerSubsystemRequest : ISshSubsystemRequest
 	/// files then denies every path.
 	/// </value>
 	IReadOnlyList<ISshPathPolicy> PathPolicies { get; }
+
+	/// <summary>Gets what decides about a request of the subsystem that a policy holds for approval.</summary>
+	/// <value>
+	/// It asks the <see cref="ISshApprover"/> of the server and records the answer. It accepts nothing without an
+	/// approver, after <see cref="SshServerOptions.ApprovalTimeout"/>, on a failure, or on an approval that names nobody
+	/// or the user who asks. A subsystem asks this, not an approver of its own, so that these hold.
+	/// </value>
+	ISshApprover Approver { get; }
 
 	/// <summary>Gets what takes the audit events of the connection.</summary>
 	/// <value>

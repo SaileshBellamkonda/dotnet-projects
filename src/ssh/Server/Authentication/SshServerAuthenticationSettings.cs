@@ -25,8 +25,10 @@ internal sealed class SshServerAuthenticationSettings
 	public ISshAttemptGuard? Guard { get; init; }
 
 	/// <summary>Gets what decides about a login after its credentials passed.</summary>
-	/// <value><see langword="null"/> allows every login.</value>
-	public Func<SshAuthenticatedUser, CancellationToken, ValueTask<bool>>? AuthorizeLogin { get; init; }
+	/// <value>
+	/// <see langword="null"/> allows every login. It is given what takes the audit events of the connection.
+	/// </value>
+	public Func<SshAuthenticatedUser, ISshAuditRecorder?, CancellationToken, ValueTask<bool>>? AuthorizeLogin { get; init; }
 
 	/// <summary>Gets what is told of the keys of a login that succeeded.</summary>
 	/// <value><see langword="null"/> for nothing.</value>

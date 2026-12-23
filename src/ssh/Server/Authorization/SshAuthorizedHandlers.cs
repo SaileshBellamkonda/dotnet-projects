@@ -170,7 +170,7 @@ internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, IS
 			return false;
 		}
 
-		if (!await server.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
+		if (!await server.AllowsAsync(asked, channel, cancellationToken).ConfigureAwait(false))
 		{
 			return false;
 		}
@@ -297,6 +297,8 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 		public SshAuthenticatedUser User => server.User;
 
 		public IReadOnlyList<ISshPathPolicy> PathPolicies => server.Settings.PathPolicies;
+
+		public ISshApprover Approver => server.Approvals;
 
 		public ISshAuditRecorder Audit => server.Audit;
 

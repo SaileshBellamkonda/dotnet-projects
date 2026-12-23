@@ -61,7 +61,7 @@ internal sealed class SshServerAdmission(
 		{
 			SshAuthorizationDecision decision = await policy.AuthorizeAsync(remoteEndPoint, cancellationToken).ConfigureAwait(false);
 
-			// An approval needs an approver, and there is none to ask.
+			// An approval is bound to a user, and there is none yet, so a policy that wants one refuses.
 			if (decision is not (SshAuthorizationDecision.Abstain or SshAuthorizationDecision.Allow))
 			{
 				return default;

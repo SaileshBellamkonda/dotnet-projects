@@ -451,7 +451,7 @@ public sealed class AuthenticationEngineTests : IDisposable
 		await using AuthenticationSession session = await StartAsync(new()
 		{
 			Methods = [Method.Word()],
-			AuthorizeLogin = (user, _) =>
+			AuthorizeLogin = (user, _, _) =>
 			{
 				asked.Enqueue(user);
 

@@ -10,7 +10,9 @@ namespace GoldBull.Ssh.Server.Policy;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A result that sets nothing refuses. An approval that names nobody, or names the user who asks, refuses too.
+/// A result that sets nothing refuses, and so does an approval that names nobody. An approval that names the user who
+/// asks does not count: the request stays held until its time is up and is then denied. Names are compared without
+/// case.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).

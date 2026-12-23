@@ -10,6 +10,7 @@ using System.Net.Sockets;
 using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Policy;
 
 namespace GoldBull.Ssh.Server.Handlers;
 
@@ -190,11 +191,13 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 		return allowed;
 	}
 
-	// One denial wins, one allowance is needed, and there is nobody to ask for an approval.
+	// One denial wins and one allowance is needed. What is held needs an approval besides, and a restriction that holds
+	// grants nothing.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A policy that fails denies.")]
 	private static async ValueTask<bool> DecideAsync(SshServerConnection server, SshForwardingContext context, CancellationToken cancellationToken)
 	{
 		bool granted = false;
+		bool held = false;
 
 		foreach (ISshForwardingPolicy policy in server.Settings.ForwardingPolicies)
 		{
@@ -202,12 +205,13 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 			{
 				SshForwardingDecision decision = await policy.AuthorizeAsync(context, cancellationToken).ConfigureAwait(false);
 
-				if (decision is not (SshForwardingDecision.Abstain or SshForwardingDecision.Allow))
+				if (decision is not (SshForwardingDecision.Abstain or SshForwardingDecision.Allow or SshForwardingDecision.RequireApproval))
 				{
 					return false;
 				}
 
-				granted |= decision == SshForwardingDecision.Allow && policy is not ISshForwardingRestriction;
+				granted |= decision != SshForwardingDecision.Abstain && policy is not ISshForwardingRestriction;
+				held |= decision == SshForwardingDecision.RequireApproval;
 			}
 			catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 			{
@@ -217,7 +221,8 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 			}
 		}
 
-		return granted;
+		return granted
+			&& (!held || (await server.Approvals.ApproveAsync(new SshApprovalRequest(server.User, context), cancellationToken).ConfigureAwait(false)).Approved);
 	}
 
 	/// <summary>Records a forwarding of one kind to or on an endpoint.</summary>

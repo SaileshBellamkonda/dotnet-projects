@@ -59,6 +59,7 @@ internal sealed partial class SshServerConnection
 		Started = settings.TimeProvider.GetUtcNow();
 		Work = new SshServerWork();
 		Audit = new SshServerAudit(this, settings.Audit);
+		Approvals = settings.ApprovalsFor(Audit);
 	}
 
 	public string Id { get; } = Guid.NewGuid().ToString("N");
@@ -75,6 +76,9 @@ internal sealed partial class SshServerConnection
 
 	/// <summary>Gets what takes the audit events of the connection.</summary>
 	public SshServerAudit Audit { get; }
+
+	/// <summary>Gets what decides about the requests of this connection that a policy holds.</summary>
+	public SshServerApprovals Approvals { get; }
 
 	/// <summary>Gets the name of the user, once there is one.</summary>
 	public string? UserName => _user?.UserName;
