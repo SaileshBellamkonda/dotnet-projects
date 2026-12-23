@@ -267,6 +267,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	{
 		SshServerLog.Refused(run.Settings.Logger, remoteEndPoint?.ToString(), reason);
 		SshServerTelemetry.CountRefused(reason);
+		run.Refusals.Record(remoteEndPoint, reason);
 		_ = DropAsync(run, carrier);
 	}
 
@@ -275,6 +276,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	{
 		SshServerLog.Refused(run.Settings.Logger, remoteEndPoint?.ToString(), reason);
 		SshServerTelemetry.CountRefused(reason);
+		run.Refusals.Record(remoteEndPoint, reason);
 		_ = run.TryBeginRefusal() ? RefuseAsync(run, carrier, reason) : DropAsync(run, carrier);
 	}
 
@@ -388,6 +390,8 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		public ISshServerListener Listener => listener;
 
 		public SshUnauthenticatedSlots Slots { get; } = new(settings.Defence, settings.TimeProvider);
+
+		public SshRefusalRecords Refusals { get; } = new(settings.Audit, settings.TimeProvider, settings.Logger);
 
 		public CancellationTokenSource Stopping { get; } = new();
 

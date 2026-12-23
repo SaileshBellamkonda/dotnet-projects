@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Server.Policy;
 
 /// <summary>Bounds on connections, sources and the settings that set them.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class RateLimitTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -46,6 +45,9 @@ public sealed class RateLimitTests : IDisposable
 
 		await using InMemoryCarrier refused = server.Listener.Connect();
 		Assert.Equal(SshDisconnectReason.TooManyConnections, await Waiting.RefusalAsync(refused, Token));
+		await Waiting.UntilAsync(
+			() => server.Audit.Events.Any(static record => record.Outcome == SshAuditOutcome.Denied && record.DisconnectReason == SshDisconnectReason.TooManyConnections),
+			Token);
 
 		foreach (InMemoryCarrier carrier in served)
 		{

@@ -13,7 +13,6 @@ namespace GoldBull.Ssh.Server.Policy;
 
 /// <summary>Which client addresses are served, directly or behind a relay.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class AddressListTests : IDisposable
 {
 	private const string RELAY = "192.0.2.1";
@@ -93,6 +92,51 @@ public sealed class AddressListTests : IDisposable
 		OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => server.StartServicesAsync(Token));
 
 		Assert.Contains(error.Failures, static text => text.Contains("192.0.2.0/33", StringComparison.Ordinal));
+	}
+
+	// Read as its whole network, "192.0.2.7/24" in an allow list would serve 255 addresses that nobody wrote.
+	[Theory]
+	[InlineData(true, "192.0.2.7/24")]
+	[InlineData(false, "192.0.2.7/24")]
+	[InlineData(true, "2001:db8::1/64")]
+	[InlineData(true, "::ffff:192.0.2.7/120")]
+	[Trait("Case", "TC-DEFENCE-009")]
+	public async Task NetworkWithBitsBeyondItsPrefix_StopsTheStartAndIsNamed(bool allow, string network)
+	{
+		await using PolicyServer server = new(builder => builder.UpdateDefenceOptions(
+			PolicyServer.OWNER,
+			options => (allow ? options.AllowedNetworks : options.DeniedNetworks).Add(network)));
+
+		OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => server.StartServicesAsync(Token));
+
+		Assert.Contains(error.Failures, text => text.Contains(network, StringComparison.Ordinal));
+	}
+
+	// Anyone can bring refusals about as fast as they can connect, so only so many of them are recorded one by one.
+	[Fact]
+	[Trait("Case", "TC-DEFENCE-006")]
+	public async Task RefusalsAtTheAccept_AreRecordedAndBoundedInNumber()
+	{
+		ManualTimeProvider time = new();
+		await using PolicyServer server = await PolicyServer.StartAsync(
+			Token,
+			static builder => builder.UpdateDefenceOptions(PolicyServer.OWNER, static options => options.DeniedNetworks.Add("198.51.100.0/24")),
+			time);
+
+		for (int index = 0; index < 30; index++)
+		{
+			await AssertRefusedAsync(server, "198.51.100.7");
+		}
+
+		time.Advance(TimeSpan.FromSeconds(1));
+		await AssertRefusedAsync(server, "198.51.100.8");
+
+		await Waiting.UntilAsync(() => Refusals(server).Any(static record => record.Properties.ContainsKey("unrecorded")), Token);
+		SshAuditEvent[] refusals = Refusals(server);
+		Assert.Equal(11, refusals.Length);
+		Assert.Equal("20", refusals[^1].Properties["unrecorded"]);
+		Assert.All(refusals, static record => Assert.Equal(SshDisconnectReason.HostNotAllowedToConnect, record.DisconnectReason));
+		Assert.Equal(IPAddress.Parse("198.51.100.7"), Assert.IsType<IPEndPoint>(refusals[0].RemoteEndPoint).Address);
 	}
 
 	[Fact]
@@ -182,6 +226,11 @@ public sealed class AddressListTests : IDisposable
 			await PolicyPeer.HandshakeAsync(server.Listener.Connect(), Token, builder => builder.ConfigureAlgorithms(exchange.Only)));
 		Assert.True(exchange.Runs > 0);
 	}
+
+	private static SshAuditEvent[] Refusals(PolicyServer server) =>
+	[
+		.. server.Audit.Events.Where(static record => record.Type == SshAuditEventTypes.CONNECTION && record.Outcome == SshAuditOutcome.Denied),
+	];
 
 	private Task<PolicyServer> StartAsync(Action<SshServerDefenceOptions> update) =>
 		PolicyServer.StartAsync(Token, builder => builder.UpdateDefenceOptions(PolicyServer.OWNER, update));

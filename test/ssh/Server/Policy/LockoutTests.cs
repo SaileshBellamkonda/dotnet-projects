@@ -9,7 +9,6 @@ namespace GoldBull.Ssh.Server.Policy;
 
 /// <summary>What repeated failures lock out, and for how long.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class LockoutTests : IDisposable
 {
 	private const string ATTACKER = "198.51.100.5";
@@ -133,6 +132,38 @@ public sealed class LockoutTests : IDisposable
 
 		Assert.InRange(guard.TrackedEntries, 1, 10_000);
 		Assert.False((await guard.CheckAsync(locked, Token)).Allowed);
+	}
+
+	// The bound of the settings reaches the guard the server makes itself: one other source is enough to push the failure
+	// of the first out of a table of one. Without that other source the second failure locks, so the test can fail.
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	[Trait("Case", "TC-DEFENCE-017")]
+	public async Task BuiltInGuard_KeepsNoMoreEntriesThanTheSettingsSay(bool another)
+	{
+		await using PolicyServer server = await StartAsync(static options =>
+		{
+			options.LockoutFailures = 2;
+			options.MaximumTrackedEntries = 1;
+		});
+		await FailAsync(server, ATTACKER, 1);
+
+		if (another)
+		{
+			await FailAsync(server, "203.0.113.20", 1);
+		}
+
+		await FailAsync(server, ATTACKER, 1);
+
+		if (another)
+		{
+			await using PolicyPeer peer = await PolicyPeer.LoginAsync(server.Listener.Connect(ATTACKER), Token);
+		}
+		else
+		{
+			await AssertLockedAsync(server, ATTACKER);
+		}
 	}
 
 	[Fact]

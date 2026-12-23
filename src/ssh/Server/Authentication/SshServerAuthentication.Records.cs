@@ -56,6 +56,16 @@ internal sealed partial class SshServerAuthentication
 
 		if (verdict.Delay > TimeSpan.Zero)
 		{
+			if (run.Audit is { } trail)
+			{
+				// The attempt goes on, only later, so nothing is refused for want of this event.
+				_ = await trail
+					.RecordAsync(
+						Event(SshAuditEventTypes.LOCKOUT, SshAuditOutcome.Success, request.UserName, request.MethodName) with { Action = "delay" },
+						cancellationToken)
+					.ConfigureAwait(false);
+			}
+
 			await Task.Delay(verdict.Delay, settings.TimeProvider, cancellationToken).ConfigureAwait(false);
 		}
 	}
