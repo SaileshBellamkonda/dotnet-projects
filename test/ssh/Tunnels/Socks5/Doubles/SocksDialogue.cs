@@ -20,7 +20,8 @@ internal sealed class SocksDialogue(TcpClient client) : IDisposable
 	/// <summary>Gets or sets whether every octet is sent on its own.</summary>
 	public bool Fragmented { get; set; }
 
-	private NetworkStream Stream => client.GetStream();
+	// Taken at once: a socket that has stopped sending no longer counts as connected, and then gives no stream.
+	private NetworkStream Stream { get; } = client.GetStream();
 
 	public static byte[] NameAddress(string name) => [(byte)name.Length, .. Encoding.ASCII.GetBytes(name)];
 

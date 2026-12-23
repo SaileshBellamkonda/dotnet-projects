@@ -11,7 +11,8 @@ namespace GoldBull.Ssh.Tunnels.Socks5;
 /// <remarks>
 /// <para>
 /// A consumer adds one to require a method of its own, or to check names and passwords another way. An instance is
-/// shared and safe to call from several threads at once.
+/// shared and safe to call from several threads at once. A method of its own that checks a secret should answer a
+/// refusal late by itself, as <see cref="SshSocks5PasswordAuthenticator"/> does.
 /// </para>
 /// <para>
 /// Specification: RFC 1928 section 3.

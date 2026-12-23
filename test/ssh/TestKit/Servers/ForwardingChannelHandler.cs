@@ -39,7 +39,8 @@ public sealed class ForwardingChannelHandler : ISshChannelHandler
 		}
 
 		ISshChannel channel = await request.AcceptAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-		_ = EchoAsync(channel);
+		// The channel is closed when the handler completes, so it lasts as long as the echo.
+		await EchoAsync(channel).ConfigureAwait(false);
 	}
 
 	private static async Task EchoAsync(ISshChannel channel)

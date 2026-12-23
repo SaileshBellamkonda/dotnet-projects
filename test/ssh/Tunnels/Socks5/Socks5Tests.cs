@@ -16,7 +16,6 @@ namespace GoldBull.Ssh.Tunnels.Socks5;
 /// The local SOCKS5 endpoint of dynamic forwarding. The client side of SOCKS5 is tested with the proxy carrier.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class Socks5Tests : IDisposable
 {
 	private const byte NO_METHOD = 0xff;

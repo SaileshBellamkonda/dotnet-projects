@@ -31,7 +31,11 @@ public sealed class SshSocks5ForwardingOptions
 	/// <value>30 seconds by default.</value>
 	public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
-	/// <summary>Gets or sets the clock of the time limits.</summary>
+	/// <summary>Gets or sets the number of clients that can be in their handshake or wait for their channel at once.</summary>
+	/// <value>128 by default; a client beyond it is closed at once. Connections that are forwarded do not count.</value>
+	public int MaximumPendingClients { get; set; } = 128;
+
+	/// <summary>Gets or sets the clock of the time limits and of the delay before a password is refused.</summary>
 	/// <value>The system clock by default.</value>
 	public TimeProvider TimeProvider { get; set; } = TimeProvider.System;
 
