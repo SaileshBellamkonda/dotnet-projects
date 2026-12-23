@@ -308,7 +308,8 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	}
 
 	private static bool Protects(Run run, ISshServerAuthenticationMethod method) =>
-		(run.Transport.Protection & method.RequiredProtection) == method.RequiredProtection && Allows(run, method.Name);
+		(run.Transport.Protection & method.RequiredProtection) == method.RequiredProtection && Allows(run, method.Name)
+		&& method.IsAvailable(run.Transport.KeyExchangeState);
 
 	private static bool Allows(Run run, string method) => run.Transport.Registry.Restriction?.AllowsAuthenticationMethod(method) ?? true;
 

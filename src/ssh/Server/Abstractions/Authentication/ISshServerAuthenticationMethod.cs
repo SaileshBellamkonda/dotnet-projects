@@ -29,6 +29,22 @@ public interface ISshServerAuthenticationMethod
 	/// <value>The libraries fail a request on a transport that protects less.</value>
 	SshTransportProtections RequiredProtection { get; }
 
+	/// <summary>Says whether the method can be used on a connection.</summary>
+	/// <param name="keyExchangeState">
+	/// What the first key exchange of the connection left, such as a GSS-API context; <see langword="null"/> when it left
+	/// nothing. It is only looked at, never disposed.
+	/// </param>
+	/// <returns>
+	/// <see langword="true"/> by default. A method that returns <see langword="false"/> is not listed, and a request for
+	/// it fails.
+	/// </returns>
+	/// <remarks>
+	/// <para>
+	/// Specification: RFC 4462 section 4.
+	/// </para>
+	/// </remarks>
+	bool IsAvailable(IDisposable? keyExchangeState) => true;
+
 	/// <summary>Gets the messages of the method, numbered 60 to 79.</summary>
 	/// <value>Empty for a method that has none. The list does not change.</value>
 	IReadOnlyList<SshMessageDeclaration> Messages { get; }
