@@ -97,6 +97,9 @@ internal sealed class AdminHost : IAsyncDisposable
 
 	public ISshServerAdministration Administration => _server.GetRequiredService<ISshServerAdministration>();
 
+	/// <summary>Gets the server's hosted services.</summary>
+	public IReadOnlyList<IHostedService> Services => [.. _server.GetServices<IHostedService>()];
+
 	public ISshServerConnections Connections => _server.GetRequiredService<ISshServerConnections>();
 
 	public static async Task<AdminHost> StartAsync(CancellationToken cancellationToken, AdminSettings? settings = null)

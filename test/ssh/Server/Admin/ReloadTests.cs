@@ -8,6 +8,8 @@ using GoldBull.Ssh.Client.Authentication;
 using GoldBull.Ssh.Server.Admin.Doubles;
 using GoldBull.Ssh.Server.Features;
 
+using Microsoft.Extensions.Hosting;
+
 namespace GoldBull.Ssh.Server.Admin;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -83,6 +85,58 @@ public sealed class ReloadTests : AdminTestBase
 		while (!last);
 
 		await reload;
+	}
+
+	// A configuration that is checked and then dropped must not look like one that is in use.
+	[Theory]
+	[InlineData("drains")]
+	[InlineData("stopped")]
+	[InlineData("drains-while-recording")]
+	[Trait("Case", "TC-ADMIN-028")]
+	public async Task Reload_OfAServerThatDrainsOrStops_Fails(string when)
+	{
+		await using AdminHost host = await AdminHost.StartAsync(Token);
+		host.Next = new ServerConfiguration { HostKey = host.NewHostKey };
+		Task ending = Task.CompletedTask;
+
+		// An open session keeps the drain under way.
+		_ = await host.OpenShellAsync("alice", Token);
+		using CancellationTokenSource deadline = new();
+
+		if (when == "drains")
+		{
+			ending = host.Administration.DrainAsync(Ops, deadline.Token).AsTask();
+		}
+		else if (when == "stopped")
+		{
+			await StopAsync(new CancellationToken(canceled: true));
+		}
+		else
+		{
+			host.Audit.Writing = written =>
+			{
+				if (written.Action == SshAdministrationAuditActions.RELOAD && written.Outcome == SshAuditOutcome.Success)
+				{
+					ending = StopAsync(deadline.Token);
+				}
+			};
+		}
+
+		SshServerReloadException failure = await Assert.ThrowsAsync<SshServerReloadException>(async () => await host.Administration.ReloadAsync(Ops, Token));
+
+		Assert.Contains("drains or stops", failure.Message, StringComparison.Ordinal);
+		SshAuditOutcome[] outcomes = [.. host.Audit.Administration.Where(static item => item.Action == SshAdministrationAuditActions.RELOAD).Select(static item => item.Outcome)];
+		Assert.Equal(when == "drains-while-recording" ? [SshAuditOutcome.Success, SshAuditOutcome.Failure] : [SshAuditOutcome.Failure], outcomes);
+		await deadline.CancelAsync();
+		await Task.WhenAny(ending).WaitAsync(Token);
+
+		async Task StopAsync(CancellationToken cancellationToken)
+		{
+			foreach (IHostedService service in host.Services)
+			{
+				await service.StopAsync(cancellationToken);
+			}
+		}
 	}
 
 	// A reload must not give a locked out source a fresh start.

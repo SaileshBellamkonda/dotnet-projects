@@ -160,6 +160,9 @@ internal sealed class RecordingSink : ISshAuditSink
 	/// <summary>Gets or sets whether the sink takes nothing.</summary>
 	public bool Fail { get; set; }
 
+	/// <summary>Gets or sets what runs while an event is written, before the write ends.</summary>
+	public Action<SshAuditEvent>? Writing { get; set; }
+
 	public ValueTask WriteAsync(SshAuditEvent auditEvent, SshAuditChainLink? chain = null, CancellationToken cancellationToken = default)
 	{
 		if (Fail)
@@ -168,6 +171,7 @@ internal sealed class RecordingSink : ISshAuditSink
 		}
 
 		_events.Enqueue(auditEvent);
+		Writing?.Invoke(auditEvent);
 
 		return ValueTask.CompletedTask;
 	}

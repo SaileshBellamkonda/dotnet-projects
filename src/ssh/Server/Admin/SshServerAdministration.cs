@@ -154,7 +154,15 @@ internal sealed class SshServerAdministration(
 			{
 				await RecordOrRefuseAsync(principal, SshAdministrationAction.Reload, SshAdministrationAuditActions.RELOAD, target: null, cancellationToken)
 					.ConfigureAwait(false);
-				prepared.Apply();
+
+				// A drain or stop can begin after the check; the success that was recorded is then put right.
+				if (!prepared.Apply())
+				{
+					_ = await RecordAsync(principal, SshAdministrationAuditActions.RELOAD, SshAuditOutcome.Failure, target: null, CancellationToken.None)
+						.ConfigureAwait(false);
+
+					throw new SshServerReloadException("The configuration was not reloaded: the server drains or stops.");
+				}
 			}
 		}
 		finally

@@ -37,6 +37,9 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 {
 	private readonly ConcurrentDictionary<string, SshServerConnection> _connections = new(StringComparer.Ordinal);
 	private Run? _run;
+
+	// Tells a server that has stopped from one that was never started, which have no run alike.
+	private volatile bool _stopped;
 	private SshServerDetachedSessions? _detached;
 
 	private static TimeSpan FirstDelay => TimeSpan.FromMilliseconds(5);
@@ -66,6 +69,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 
 		ISshServerListener listener = await settings.Listener.ListenAsync(cancellationToken).ConfigureAwait(false);
 		Run run = new(settings, listener);
+		_stopped = false;
 		_run = run;
 		SshServerLog.Listening(settings.Logger, listener.LocalEndPoint?.ToString());
 		run.Accepting = Task.Run(() => AcceptAsync(run), CancellationToken.None);
@@ -104,6 +108,12 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 
 			_ = configuration.GetRequiredService<IOptionsMonitor<SshServerStartupOptions>>().Get(name ?? Options.DefaultName);
 			Run? run = _run;
+
+			if (run is { Draining: true } or { Stopping.IsCancellationRequested: true } || (run is null && _stopped))
+			{
+				throw new InvalidOperationException("The server drains or stops.");
+			}
+
 			SshServerSettings settings = SshServerSettings.Resolve(configuration, name, run?.Current.Settings.BuiltInGuard);
 			settings.TransportOptions(await settings.GetHostKeysAsync(cancellationToken).ConfigureAwait(false)).Validate();
 			prepared = true;
@@ -473,6 +483,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		// The sessions whose connections have ended with the stop, before what made them is disposed.
 		await EndWithinGraceAsync(run, Detached.EndAsync(connectionId: null)).ConfigureAwait(false);
 		await run.DisposeConfigurationsAsync().ConfigureAwait(false);
+		_stopped = true;
 		_run = null;
 	}
 
@@ -518,14 +529,17 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	{
 		private int _taken;
 
-		public void Apply()
+		public bool Apply()
 		{
 			ObjectDisposedException.ThrowIf(Interlocked.Exchange(ref _taken, 1) != 0, this);
+			bool used = run?.TryReplace(configuration) == true;
 
-			if (run?.TryReplace(configuration) != true)
+			if (!used)
 			{
 				_ = CloseConfigurationAsync(configuration.Owned!).AsTask();
 			}
+
+			return used || run is null;
 		}
 
 		public ValueTask DisposeAsync() =>
@@ -649,14 +663,14 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			return unused is null ? ValueTask.CompletedTask : CloseConfigurationAsync(unused);
 		}
 
-		/// <summary>Uses another configuration from now on, unless the stop has begun.</summary>
+		/// <summary>Uses another configuration from now on, unless a drain or stop has begun.</summary>
 		public bool TryReplace(Configuration next)
 		{
 			IServiceProvider? unused = null;
 
 			lock (_admission)
 			{
-				if (_closed || Stopping.IsCancellationRequested)
+				if (_closed || Draining || Stopping.IsCancellationRequested)
 				{
 					return false;
 				}
