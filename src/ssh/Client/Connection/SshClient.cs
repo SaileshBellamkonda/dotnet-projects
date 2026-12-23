@@ -101,12 +101,13 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 			BannerHandler = Optional<ISshBannerHandler>(),
 		});
 		SshExitReports exits = new();
+		SshClientForwarding forwarding = new([.. Handlers<ISshForwardingProtocol>()], [.. Handlers<ISshForwardingConnector>()], limits, clock);
 		SshConnectionOptions connectionOptions = new()
 		{
 			UserName = identity.UserName,
 			Limits = limits,
 			TimeProvider = clock,
-			ChannelHandlers = [.. Handlers<ISshChannelHandler>()],
+			ChannelHandlers = forwarding.Handlers(Handlers<ISshChannelHandler>()),
 			ChannelRequestHandlers = exits.Combine(Handlers<ISshChannelRequestHandler>()),
 			GlobalRequestHandlers = [.. Handlers<ISshGlobalRequestHandler>()],
 			Subsystems = [.. Handlers<ISshSubsystem>()],
@@ -166,7 +167,7 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 			SshKeepalive.Start(connection, activity, interval!.Value, mostMissed, clock, logger);
 		}
 
-		return new SshClientConnection(connection, exits, hostKey.Key);
+		return new SshClientConnection(connection, exits, hostKey.Key, forwarding);
 	}
 
 	private static async ValueTask<string> AuthenticateAsync(

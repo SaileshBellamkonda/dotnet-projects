@@ -11,7 +11,8 @@ namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>A connection of a client, whose channels carry how their program ended.</summary>
 /// <remarks>Specification: RFC 4254 sections 5 and 6.10.</remarks>
-internal sealed class SshClientConnection(ISshConnection inner, SshExitReports exits, SshPublicKey? hostKey) : ISshConnection
+internal sealed class SshClientConnection(ISshConnection inner, SshExitReports exits, SshPublicKey? hostKey, SshClientForwarding forwarding)
+	: ISshRemoteForwardingConnection
 {
 	/// <summary>Gets the key the server was trusted with when the connection was made.</summary>
 	public SshPublicKey? HostKey => hostKey;
@@ -53,6 +54,14 @@ internal sealed class SshClientConnection(ISshConnection inner, SshExitReports e
 
 		return new SshClientChannel(this, channel, exits.Of(channel));
 	}
+
+	// The channels of a forwarding are matched by the connection the handlers were given to, which is the inner one.
+	public ValueTask<ISshRemoteForwarding> ForwardRemoteAsync(
+		string protocolName,
+		SshForwardingEndpoint binding,
+		SshForwardingEndpoint target,
+		CancellationToken cancellationToken = default) =>
+		forwarding.ForwardAsync(inner, protocolName, binding, target, cancellationToken);
 
 	public ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default) =>
 		inner.SendGlobalRequestAsync(request, cancellationToken);
