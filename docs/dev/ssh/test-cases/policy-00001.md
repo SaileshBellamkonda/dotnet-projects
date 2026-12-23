@@ -42,10 +42,10 @@ controlled. "Denied" means the request gets the protocol failure reply and nothi
 
 ## TC-POLICY-006 Forced command
 
-- Clause: OPS-35 (NISTIR 7966 section 5.1.2)
+- Clause: OPS-35 (NISTIR 7966 section 5.1.2); RFC 4819 section 4.1 (`command-override`)
 - Preconditions: The key of `alice` is limited to the command `backup`.
 - Input: `exec rm -rf /`, then a `shell`.
-- Expected: Both are denied and only `exec backup` runs.
+- Expected: Both succeed and run `backup` in place of what was asked; neither `rm -rf /` nor a shell starts.
 
 ## TC-POLICY-007 Key limited to source addresses
 
