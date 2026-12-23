@@ -41,6 +41,7 @@ internal static class SftpPackets
 	public const byte REALPATH = 16;
 	public const byte STAT = 17;
 	public const byte RENAME = 18;
+	public const byte READLINK = 19;
 	public const byte SYMBOLIC_LINK = 20;
 	public const byte LINK = 21;
 	public const byte BLOCK = 22;

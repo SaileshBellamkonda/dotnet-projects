@@ -213,8 +213,12 @@ public interface ISshSftpClient : IAsyncDisposable
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the length of the file.</returns>
 	/// <exception cref="SshSftpTransferException">
-	/// Thrown when a request fails, when a destination to resume is longer than the file, and when as many replies in a
-	/// row as <see cref="SshSftpClientOptions.EmptyReplyLimit"/> carry no data and no end of file.
+	/// Thrown when a request fails, when a destination to resume is longer than the file, when the file ends before the
+	/// size the server gave, and when as many replies in a row as <see cref="SshSftpClientOptions.EmptyReplyLimit"/> carry
+	/// no data and no end of file.
+	/// </exception>
+	/// <exception cref="ArgumentException">
+	/// Thrown, before anything is sent, when the destination cannot be written, or to resume not read and sought.
 	/// </exception>
 	ValueTask<long> DownloadAsync(string remotePath, Stream destination, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default);
 
@@ -231,32 +235,67 @@ public interface ISshSftpClient : IAsyncDisposable
 	/// <exception cref="SshSftpTransferException">
 	/// Thrown when a request fails, and when a remote file to resume is longer than the source.
 	/// </exception>
+	/// <exception cref="ArgumentException">
+	/// Thrown, before anything is sent, when the source cannot be read, or to resume not sought.
+	/// </exception>
 	ValueTask<long> UploadAsync(Stream source, string remotePath, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default);
 
 	/// <summary>Copies a remote folder and what is in it to a local one.</summary>
+	/// <remarks>
+	/// <para>
+	/// Several files move at once, up to <see cref="SshSftpTransferOptions.MaximumParallelFiles"/>. Each is written under
+	/// its name followed by <c>.sftp-part</c>, a very long name under a hash of it followed by that, and renamed when it is
+	/// whole, so a name with that end is never a whole file:
+	/// the server's names with it are passed over. To resume, such a file is continued, and a whole file is kept only when
+	/// the server can check that it is the same. Devices, sockets and other special files are passed over.
+	/// </para>
+	/// <para>
+	/// Specification: none (GoldBull design).
+	/// </para>
+	/// </remarks>
 	/// <param name="remotePath">The folder on the server.</param>
 	/// <param name="localPath">
 	/// The local folder. Nothing is written outside it, whatever names the server sends and whatever is already in it: a
 	/// symbolic link or junction under it is never written through, whatever the options say.
 	/// </param>
 	/// <param name="options">The terms, or <see langword="null"/> for the defaults.</param>
-	/// <param name="progress">Told how far each file is, or <see langword="null"/>.</param>
+	/// <param name="progress">
+	/// Told how far each file is, or <see langword="null"/>. Calls for different files can overlap.
+	/// </param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask"/> that completes when the folder is copied.</returns>
 	/// <exception cref="SshSftpTransferException">
-	/// Thrown when a request fails, when a file or folder would be written through a local link, and when the server
-	/// sends a name with a separator, a backslash or a drive prefix, or an absolute one. <c>.</c> and <c>..</c> are passed
-	/// over. The rule on names is the same on every platform.
+	/// Thrown when a request fails, when a file or folder would be written through a local link, when the tree is deeper
+	/// or has more entries than the options allow, and when the server sends a name with a separator, a backslash or a
+	/// drive prefix, an absolute one, one it could not translate, one twice, or one of more than 255 characters; on
+	/// Windows also a name Windows reserves. <c>.</c> and <c>..</c> are passed over. The first failure stops the transfer.
 	/// </exception>
 	ValueTask DownloadDirectoryAsync(string remotePath, string localPath, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default);
 
 	/// <summary>Copies a local folder and what is in it to the server.</summary>
+	/// <remarks>
+	/// <para>
+	/// Several files move at once, up to <see cref="SshSftpTransferOptions.MaximumParallelFiles"/>. Each is written under
+	/// its name followed by <c>.sftp-part</c>, a very long name under a hash of it followed by that, and renamed when it is
+	/// whole; local names with that end are passed over.
+	/// Versions 3 and 4 cannot rename onto a file, which is therefore removed first. To resume, a part is continued, and a
+	/// whole file is kept only when the server can check that it is the same.
+	/// </para>
+	/// <para>
+	/// Specification: none (GoldBull design).
+	/// </para>
+	/// </remarks>
 	/// <param name="localPath">The local folder.</param>
 	/// <param name="remotePath">The folder on the server.</param>
 	/// <param name="options">The terms, or <see langword="null"/> for the defaults.</param>
-	/// <param name="progress">Told how far each file is, or <see langword="null"/>.</param>
+	/// <param name="progress">
+	/// Told how far each file is, or <see langword="null"/>. Calls for different files can overlap.
+	/// </param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask"/> that completes when the folder is copied.</returns>
-	/// <exception cref="SshSftpTransferException">Thrown when a request fails.</exception>
+	/// <exception cref="SshSftpTransferException">
+	/// Thrown when a request fails, and when the tree is deeper or has more entries than the options allow.
+	/// </exception>
+	/// <exception cref="DirectoryNotFoundException">Thrown when there is no folder at the local path.</exception>
 	ValueTask UploadDirectoryAsync(string localPath, string remotePath, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default);
 }

@@ -13,8 +13,7 @@ namespace GoldBull.Ssh.Sftp.Client.Tests;
 /// Whole files and folders: pipelining, short and failed replies, hostile names and cancellation.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class TransferTests : IDisposable
+public sealed partial class TransferTests : IDisposable
 {
 	private const int CHUNK = 32768;
 
@@ -132,6 +131,9 @@ public sealed class TransferTests : IDisposable
 
 		await Assert.ThrowsAsync<SshSftpTransferException>(
 			async () => await client.DownloadAsync("/a", target, cancellationToken: Token));
+
+		// The first read and two more for the same place.
+		Assert.Equal(3, server.Received(READ).Count());
 	}
 
 	[Fact]

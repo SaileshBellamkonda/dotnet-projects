@@ -13,8 +13,7 @@ namespace GoldBull.Ssh.Sftp.Client.Tests;
 /// Transfers that continue a partial target.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class ResumeTests : IDisposable
+public sealed partial class ResumeTests : IDisposable
 {
 	private const int LENGTH = 100_000;
 	private const int PARTIAL = 40_000;

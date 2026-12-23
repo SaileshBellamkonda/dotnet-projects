@@ -330,7 +330,10 @@ internal sealed class SshSftpSession : IAsyncDisposable
 		{
 			SshSftpExtendedMessage { Name: SshSftpKnownExtensions.HOME_DIRECTORY or SshSftpKnownExtensions.MAKE_TEMPORARY_FOLDER } =>
 				reply is SshSftpNameMessage { Entries.Count: 1 },
-			SshSftpExtendedMessage { Name: SshSftpKnownExtensions.SPACE_AVAILABLE } => reply is SshSftpExtendedReplyMessage,
+			SshSftpExtendedMessage
+			{
+				Name: SshSftpKnownExtensions.SPACE_AVAILABLE or SshSftpKnownExtensions.CHECK_FILE_HANDLE or SshSftpKnownExtensions.CHECK_FILE_NAME
+			} => reply is SshSftpExtendedReplyMessage,
 			SshSftpOpenMessage or SshSftpPathMessage { Type: SshSftpPacketTypes.OPENDIR } => reply is SshSftpHandleReplyMessage,
 			SshSftpReadMessage read => reply is SshSftpDataMessage data && data.Data.Length <= read.Length,
 			SshSftpHandleMessage { Type: SshSftpPacketTypes.READDIR } => reply is SshSftpNameMessage,

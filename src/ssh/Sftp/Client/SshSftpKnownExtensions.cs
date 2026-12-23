@@ -16,7 +16,7 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// is told apart.
 /// </para>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-extensions-00 sections 4 to 6 and 8.
+/// Specification: draft-ietf-secsh-filexfer-extensions-00 sections 3 to 6 and 8.
 /// </para>
 /// </remarks>
 internal static class SshSftpKnownExtensions
@@ -26,6 +26,11 @@ internal static class SshSftpKnownExtensions
 	public const string SPACE_AVAILABLE = "space-available";
 	public const string COPY_FILE = "copy-file";
 
+	// Announced as one name, asked for under two.
+	public const string CHECK_FILE = "check-file";
+	public const string CHECK_FILE_HANDLE = "check-file-handle";
+	public const string CHECK_FILE_NAME = "check-file-name";
+
 	private static readonly UTF8Encoding Strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
 	/// <summary>Gets a value that says whether the name is one a consumer defines, <c>name@domain</c>.</summary>
@@ -34,6 +39,9 @@ internal static class SshSftpKnownExtensions
 	/// <summary>Gets a value that says whether the request is one of a consumer, whose reply is not read here.</summary>
 	public static bool IsConsumers(SshSftpIdentifiedMessage request) =>
 		request is SshSftpExtendedMessage extended && IsConsumers(extended.Name);
+
+	/// <summary>Gets text as the bytes a packet holds.</summary>
+	public static byte[] Encoded(string text) => Strict.GetBytes(text);
 
 	/// <summary>Writes strings as the fields of a request.</summary>
 	public static ReadOnlyMemory<byte> Fields(params ReadOnlySpan<string> texts)

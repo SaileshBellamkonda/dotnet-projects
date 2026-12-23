@@ -66,6 +66,9 @@ internal sealed class SshSftpServerFeatures
 
 	private delegate T ListReader<T>(ref SshDataReader reader);
 
+	/// <summary>Gets a value that says whether the server offered an extension.</summary>
+	public bool Offers(string name) => _offered.Contains(name);
+
 	/// <summary>Fails a request for an extension the server did not offer, before it is sent.</summary>
 	/// <param name="name">The name of the extension.</param>
 	public void Require(string name)

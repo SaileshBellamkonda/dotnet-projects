@@ -48,6 +48,9 @@ internal sealed class FakeSftpServer : IAsyncDisposable
 	/// <summary>Gets the paths that are symbolic links.</summary>
 	public HashSet<string> Links { get; } = new(StringComparer.Ordinal);
 
+	/// <summary>Gets where the links that lead somewhere lead, as absolute paths.</summary>
+	public Dictionary<string, string> Targets { get; } = new(StringComparer.Ordinal);
+
 	public ConcurrentQueue<FakeRequest> Requests { get; } = new();
 
 	/// <summary>Gets or sets the answer of a test: the packets to send, or <see langword="null"/> for the usual one.</summary>
@@ -195,13 +198,13 @@ internal sealed class FakeSftpServer : IAsyncDisposable
 				return Status(id, OK);
 
 			case STAT or LSTAT:
-				return Describe(id, version, body.ReadText(), request.Type == LSTAT);
+				return Describe(id, version, Resolve(body.ReadText(), request.Type == STAT), request.Type == LSTAT);
 
 			case FSTAT:
 				return Describe(id, version, _handles[body.ReadText()].Path, noFollow: false);
 
 			case OPENDIR:
-				string folder = body.ReadText();
+				string folder = Resolve(body.ReadText(), followLast: true);
 
 				return Folders.ContainsKey(folder) ? NewHandle(id, folder, 0) : Status(id, NO_SUCH_FILE);
 
@@ -212,14 +215,23 @@ internal sealed class FakeSftpServer : IAsyncDisposable
 				string path = body.ReadText();
 				string full = path.StartsWith('/') ? path : $"/users/tester/{path}".TrimEnd('/', '.');
 
-				return Names(id, version, [(full, DIRECTORY, 0)], Longname);
+				return Names(id, version, [(Resolve(full, followLast: true), DIRECTORY, 0)], Longname);
+
+			case READLINK:
+				return Names(id, version, [(Targets[Resolve(body.ReadText(), followLast: false)], SYMLINK, 0)], Longname);
 
 			case MKDIR:
-				Folders.TryAdd(body.ReadText(), []);
+				return Folders.TryAdd(body.ReadText(), []) ? Status(id, OK) : Status(id, FAILURE);
+
+			case REMOVE:
+				Files.Remove(body.ReadText());
 
 				return Status(id, OK);
 
-			case SETSTAT or FSETSTAT or REMOVE or RMDIR or RENAME or SYMBOLIC_LINK or LINK or BLOCK or UNBLOCK:
+			case RENAME:
+				return Rename(id, version, body);
+
+			case SETSTAT or FSETSTAT or RMDIR or SYMBOLIC_LINK or LINK or BLOCK or UNBLOCK:
 				return Status(id, OK);
 
 			case EXTENDED:
@@ -228,6 +240,50 @@ internal sealed class FakeSftpServer : IAsyncDisposable
 			default:
 				return Status(id, OP_UNSUPPORTED);
 		}
+	}
+
+	private string Resolve(string path, bool followLast)
+	{
+		if (Targets.Count == 0)
+		{
+			return path;
+		}
+
+		string[] parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+		string resolved = string.Empty;
+
+		for (int i = 0; i < parts.Length; i++)
+		{
+			resolved = $"{resolved}/{parts[i]}";
+
+			if ((followLast || i < parts.Length - 1) && Targets.TryGetValue(resolved, out string? target))
+			{
+				resolved = target;
+			}
+		}
+
+		return resolved;
+	}
+
+	// A target that is there stays unless a version 5 request says to replace it.
+	private byte[] Rename(uint id, int version, PeerDataReader body)
+	{
+		string from = body.ReadText();
+		string to = body.ReadText();
+		bool replace = version >= 5 && (body.ReadUInt32() & 1) != 0;
+
+		if (Files.TryGetValue(from, out MemoryStream? file))
+		{
+			if (Files.ContainsKey(to) && !replace)
+			{
+				return Status(id, FAILURE);
+			}
+
+			Files.Remove(from);
+			Files[to] = file;
+		}
+
+		return Status(id, OK);
 	}
 
 	private byte[] NewHandle(uint id, string path, uint flags)
@@ -240,7 +296,7 @@ internal sealed class FakeSftpServer : IAsyncDisposable
 
 	private byte[] Open(uint id, int version, PeerDataReader body)
 	{
-		string path = body.ReadText();
+		string path = Resolve(body.ReadText(), followLast: true);
 		uint access = version >= 5 ? body.ReadUInt32() : 0;
 		uint flags = body.ReadUInt32();
 

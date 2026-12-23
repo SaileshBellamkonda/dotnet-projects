@@ -143,22 +143,6 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 	}
 
 	/// <inheritdoc/>
-	public ValueTask<long> DownloadAsync(string remotePath, Stream destination, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public ValueTask<long> UploadAsync(Stream source, string remotePath, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public ValueTask DownloadDirectoryAsync(string remotePath, string localPath, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public ValueTask UploadDirectoryAsync(string localPath, string remotePath, SshSftpTransferOptions? options = null, IProgress<SshSftpProgress>? progress = null, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
-
-	/// <inheritdoc/>
 	public ValueTask DisposeAsync() => _session.DisposeAsync();
 
 	private static SshSftpPathMessage PathRequest(byte type, string path)
@@ -191,7 +175,7 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 			: throw new SshSftpException("The server answered with a path that is not UTF-8.") { Status = SshSftpStatusCode.InvalidFilename };
 	}
 
-	private async ValueTask<ReadOnlyMemory<byte>> OpenHandleAsync(SshSftpIdentifiedMessage request, CancellationToken cancellationToken)
+	internal async ValueTask<ReadOnlyMemory<byte>> OpenHandleAsync(SshSftpIdentifiedMessage request, CancellationToken cancellationToken)
 	{
 		// The server can open it after the caller gave up; what it then hands out is closed at once.
 		SshSftpPendingRequest pending = await _session.PostAsync(
