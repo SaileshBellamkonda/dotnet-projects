@@ -1564,6 +1564,20 @@
         }
       }
     },
+    "GoldBull.Workflow.Store.InMemory": {
+      "root": "src/workflow/Store/InMemory",
+      "feeds": [
+        "workflow-store-inmemory"
+      ],
+      "line": 1.0,
+      "branch": null,
+      "folders": {
+        "(root)": {
+          "line": 1.0,
+          "branch": null
+        }
+      }
+    },
     "GoldBull.Workflow.Ui": {
       "root": "src/workflow/Ui",
       "feeds": [

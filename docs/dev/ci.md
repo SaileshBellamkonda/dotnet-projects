@@ -487,6 +487,7 @@ do not add a Docker-backed figure to the gate.
 | `workflow-ui` | `test-workflow` | `Workflow.Ui.Tests` | the whole project |
 | `workflow-ui-approvals` | `test-workflow` | `Workflow.Ui.Approvals.Tests` | the whole project |
 | `workflow-store-http` | `test-workflow` | `Workflow.Store.Http.Tests` | the whole project |
+| `workflow-store-inmemory` | `test-workflow` | `Workflow.Store.InMemory.Tests` | the whole project |
 | `workflow-api` | `test-workflow` | `Workflow.Api.Tests` | the whole project |
 | `dtfx-core` | `test-dtfx` | `DTFx.Core.Tests` | the whole project |
 | `dtfx-activities-data` | `test-dtfx` | `DTFx.Activities.Data.Tests` | the whole project |
@@ -634,6 +635,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-ui test/workflow/Ui/Workflow.Ui.Tests.csproj
   leg workflow-ui-approvals test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
   leg workflow-store-http test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
+  leg workflow-store-inmemory test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj
   leg workflow-api test/workflow/Api/Workflow.Api.Tests.csproj
   leg dtfx-core test/dtfx/Core/DTFx.Core.Tests.csproj
   leg dtfx-activities-data test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj
