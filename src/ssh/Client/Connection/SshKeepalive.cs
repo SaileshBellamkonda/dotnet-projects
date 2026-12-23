@@ -8,7 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>
-/// Asks a quiet peer whether it is still there, and ends the connection when it stops answering.
+/// Asks a quiet peer whether it is still there, and drops the connection when it stops answering.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -143,8 +143,16 @@ internal sealed class SshKeepalive
 
 		try
 		{
-			// Calls that wait fail at once; telling a peer that does not listen can take longer.
-			await _connection.DisconnectAsync(SshDisconnectReason.ConnectionLost, "The peer stopped answering.").ConfigureAwait(false);
+			// A connection that can be dropped is: a disconnect message would reach nobody now, and one that arrived later
+			// would say that this side ended the connection on purpose, where the network lost it.
+			if (_connection is ISshDroppableConnection droppable)
+			{
+				await droppable.DropAsync().ConfigureAwait(false);
+			}
+			else
+			{
+				await _connection.DisconnectAsync(SshDisconnectReason.ConnectionLost, "The peer stopped answering.").ConfigureAwait(false);
+			}
 		}
 		catch (SshException)
 		{
