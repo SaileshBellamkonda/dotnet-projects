@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Client.Connection;
 using GoldBull.Ssh.Protocol.Transport;
 
 namespace GoldBull.Ssh.Client.Authentication;
@@ -73,6 +74,8 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 
 			if (reply.Status == SshAuthenticationStatus.Success)
 			{
+				await RecordAsync(NONE, keyFingerprint: null, SshAuditOutcome.Success, action: null, cancellationToken).ConfigureAwait(false);
+
 				return NONE;
 			}
 
@@ -109,6 +112,16 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 
 			await context.SettleAsync(cancellationToken).ConfigureAwait(false);
 
+			if (context.Outcome?.Status is SshAuthenticationStatus status)
+			{
+				await RecordAsync(
+					method.Name,
+					context.SentKeyFingerprint,
+					status == SshAuthenticationStatus.Failure ? SshAuditOutcome.Failure : SshAuditOutcome.Success,
+					status == SshAuthenticationStatus.PartialSuccess ? "partial" : null,
+					cancellationToken).ConfigureAwait(false);
+			}
+
 			switch (context.Outcome?.Status)
 			{
 				case SshAuthenticationStatus.Success:
@@ -133,6 +146,35 @@ internal sealed class SshClientAuthentication(SshClientAuthenticationSettings se
 		}
 
 		throw await ExhaustedAsync(transport, remaining, partialSuccesses > 0, failure).ConfigureAwait(false);
+	}
+
+	// A success that cannot be recorded ends the connection; a failure is one already.
+	private async ValueTask RecordAsync(
+		string method,
+		string? keyFingerprint,
+		SshAuditOutcome outcome,
+		string? action,
+		CancellationToken cancellationToken)
+	{
+		if (settings.Audit is not { } audit)
+		{
+			return;
+		}
+
+		SshAuditEvent attempt = new()
+		{
+			Type = SshAuditEventTypes.AUTHENTICATION,
+			Time = default,
+			Outcome = outcome,
+			Method = method,
+			KeyFingerprint = keyFingerprint,
+			Action = action,
+		};
+
+		if (!await audit.RecordAsync(attempt, cancellationToken).ConfigureAwait(false) && outcome == SshAuditOutcome.Success)
+		{
+			throw new SshException("The login could not be recorded.") { DisconnectReason = SshDisconnectReason.ByApplication };
+		}
 	}
 
 	private static bool Allows(SshTransport transport, string method) =>
@@ -198,4 +240,7 @@ internal sealed class SshClientAuthenticationSettings
 	/// <summary>Gets what takes the banners of the server.</summary>
 	/// <value><see langword="null"/> to drop them.</value>
 	public ISshBannerHandler? BannerHandler { get; init; }
+
+	/// <summary>Gets what each attempt is recorded with, or <see langword="null"/> for none.</summary>
+	public SshClientAudit? Audit { get; init; }
 }

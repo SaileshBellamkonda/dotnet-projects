@@ -86,6 +86,9 @@ internal sealed class SshClientAuthenticationContext(
 	/// <summary>Gets the last success or failure the server answered with.</summary>
 	public SshAuthenticationReply? Outcome { get; private set; }
 
+	/// <summary>Gets the fingerprint of the key the last request of a method that signs with one named.</summary>
+	public string? SentKeyFingerprint { get; private set; }
+
 	/// <inheritdoc />
 	public async ValueTask SendRequestAsync(ReadOnlyMemory<byte> methodFields, CancellationToken cancellationToken = default)
 	{
@@ -94,6 +97,11 @@ internal sealed class SshClientAuthenticationContext(
 		if (_unanswered)
 		{
 			throw new InvalidOperationException("The last request has not been answered.");
+		}
+
+		if (methodName is "publickey" or "hostbased")
+		{
+			SentKeyFingerprint = Named(methodFields.Span);
 		}
 
 		SshMessage request = SshAuthenticationMessages.Request(new SshAuthenticationRequest
@@ -259,6 +267,35 @@ internal sealed class SshClientAuthenticationContext(
 		Outcome = outcome;
 
 		return outcome;
+	}
+
+	// The key of the request, for the audit. A request of a plug-in that cannot be read names none.
+	private string? Named(ReadOnlySpan<byte> fields)
+	{
+		try
+		{
+			(string algorithm, ReadOnlyMemory<byte> blob) = methodName == "publickey"
+				? Of(SshAuthenticationFields.ParsePublicKey(fields))
+				: Of(SshAuthenticationFields.ParseHostBased(fields));
+			ISshRegistry registry = transport.Registry;
+
+			return registry.PublicKeyAlgorithms.TryGet(algorithm, out ISshPublicKeyAlgorithm? known)
+				&& registry.KeyTypes.TryGet(known.KeyType, out ISshKeyType? type)
+				&& type.IsValidPublicKey(blob.Span)
+					? SshFingerprint.Sha256(type.GetFingerprintInput(new SshPublicKey { KeyType = type.Name, Blob = blob }).Span)
+					: null;
+		}
+		catch (SshException)
+		{
+			return null;
+		}
+
+		static (string, ReadOnlyMemory<byte>) Of<T>(T request) => request switch
+		{
+			SshPublicKeyFields publicKey => (publicKey.Algorithm, publicKey.PublicKey),
+			SshHostBasedFields hostBased => (hostBased.Algorithm, hostBased.HostKey),
+			_ => default,
+		};
 	}
 
 	private bool Take(byte number, bool sentByServer)

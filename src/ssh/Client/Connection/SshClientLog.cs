@@ -32,4 +32,7 @@ internal static partial class SshClientLog
 
 	[LocalizedLoggerMessage(18306, LogLevel.Warning, "Reconnecting stopped, because it failed with {ErrorType}.")]
 	public static partial void ReconnectFailed(ILogger? logger, string errorType);
+
+	[LocalizedLoggerMessage(18307, LogLevel.Error, "The audit recorder failed, so what it was told of is refused. Error type: {ErrorType}.")]
+	public static partial void AuditRecorderFailed(ILogger? logger, string errorType);
 }

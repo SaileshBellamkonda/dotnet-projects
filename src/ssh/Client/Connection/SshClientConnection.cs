@@ -11,7 +11,12 @@ namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>A connection of a client, whose channels carry how their program ended.</summary>
 /// <remarks>Specification: RFC 4254 sections 5 and 6.10.</remarks>
-internal sealed class SshClientConnection(ISshConnection inner, SshExitReports exits, SshPublicKey? hostKey, SshClientForwarding forwarding)
+internal sealed class SshClientConnection(
+	ISshConnection inner,
+	SshExitReports exits,
+	SshPublicKey? hostKey,
+	SshClientForwarding forwarding,
+	SshClientAudit audit)
 	: ISshRemoteForwardingConnection
 {
 	/// <summary>Gets the key the server was trusted with when the connection was made.</summary>
@@ -40,6 +45,7 @@ internal sealed class SshClientConnection(ISshConnection inner, SshExitReports e
 
 		try
 		{
+			await audit.DemandAsync(SshAuditEventTypes.CHANNEL, action: null, channelType, cancellationToken).ConfigureAwait(false);
 			channel = await inner.OpenChannelAsync(channelType, options, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception failure)
@@ -52,16 +58,21 @@ internal sealed class SshClientConnection(ISshConnection inner, SshExitReports e
 
 		SshClientTelemetry.CountChannel(channelType, failure: null);
 
-		return new SshClientChannel(this, channel, exits.Of(channel));
+		return new SshClientChannel(this, channel, exits.Of(channel), audit);
 	}
 
 	// The channels of a forwarding are matched by the connection the handlers were given to, which is the inner one.
-	public ValueTask<ISshRemoteForwarding> ForwardRemoteAsync(
+	public async ValueTask<ISshRemoteForwarding> ForwardRemoteAsync(
 		string protocolName,
 		SshForwardingEndpoint binding,
 		SshForwardingEndpoint target,
-		CancellationToken cancellationToken = default) =>
-		forwarding.ForwardAsync(inner, protocolName, binding, target, cancellationToken);
+		CancellationToken cancellationToken = default)
+	{
+		await audit.DemandAsync(SshAuditEventTypes.FORWARDING, "listen", $"{binding.Address}:{binding.Port}", cancellationToken)
+			.ConfigureAwait(false);
+
+		return await forwarding.ForwardAsync(inner, protocolName, binding, target, cancellationToken).ConfigureAwait(false);
+	}
 
 	public ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default) =>
 		inner.SendGlobalRequestAsync(request, cancellationToken);

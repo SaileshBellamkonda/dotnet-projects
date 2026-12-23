@@ -9,7 +9,7 @@ namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>A channel a client opened, with where the end of its program is kept.</summary>
 /// <remarks>Specification: RFC 4254 sections 5 and 6.10.</remarks>
-internal sealed class SshClientChannel(ISshConnection connection, ISshChannel inner, SshExitReport report) : ISshChannel
+internal sealed class SshClientChannel(ISshConnection connection, ISshChannel inner, SshExitReport report, SshClientAudit audit) : ISshChannel
 {
 	private Action? _disposed;
 
@@ -27,13 +27,32 @@ internal sealed class SshClientChannel(ISshConnection connection, ISshChannel in
 
 	public Stream GetExtendedDataStream(uint dataType) => inner.GetExtendedDataStream(dataType);
 
-	public ValueTask<bool> SendRequestAsync(SshRequest request, CancellationToken cancellationToken = default) =>
-		inner.SendRequestAsync(request, cancellationToken);
+	public async ValueTask<bool> SendRequestAsync(SshRequest request, CancellationToken cancellationToken = default)
+	{
+		// The requests that start something on the server are what is recorded.
+		if (inner.ChannelType == SshChannelTypes.SESSION)
+		{
+			await RecordAsync(request, cancellationToken).ConfigureAwait(false);
+		}
+
+		return await inner.SendRequestAsync(request, cancellationToken).ConfigureAwait(false);
+	}
 
 	public ValueTask CompleteWritesAsync(CancellationToken cancellationToken = default) => inner.CompleteWritesAsync(cancellationToken);
 
 	/// <summary>Says what is told when the holder disposes the channel.</summary>
 	public void OnDisposed(Action disposed) => _disposed = disposed;
+
+	private ValueTask RecordAsync(SshRequest request, CancellationToken cancellationToken) => request.Name switch
+	{
+		SshSessionRequestNames.EXEC =>
+			audit.DemandAsync(SshAuditEventTypes.COMMAND, action: null, SshSessionRequests.ParseCommand(request), cancellationToken),
+		SshSessionRequestNames.SHELL =>
+			audit.DemandAsync(SshAuditEventTypes.COMMAND, SshSessionRequestNames.SHELL, target: null, cancellationToken),
+		SshSessionRequestNames.SUBSYSTEM =>
+			audit.DemandAsync(SshAuditEventTypes.SUBSYSTEM, action: null, SshSessionRequests.ParseSubsystem(request), cancellationToken),
+		_ => ValueTask.CompletedTask,
+	};
 
 	public async ValueTask DisposeAsync()
 	{

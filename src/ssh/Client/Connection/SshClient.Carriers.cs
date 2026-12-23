@@ -32,6 +32,7 @@ internal sealed partial class SshClient : ISshCarrierClient
 		long started = clock.GetTimestamp();
 		Activity? span = SshClientTelemetry.StartConnect(overTcp: false);
 		SshTransport? transport = null;
+		SshClientAudit audit = Audit(clock, logger);
 
 		try
 		{
@@ -42,6 +43,7 @@ internal sealed partial class SshClient : ISshCarrierClient
 			SshClientSettings settings = CurrentSettings();
 			SshClientTransportOptions transportOptions =
 				TransportOptions(registry, UNKNOWN_HOST, port: 22, match, settings.Limits, clock, logger);
+			await audit.OpenedAsync(carrier, cancellationToken).ConfigureAwait(false);
 			SshActivityCarrier? activity = settings.Keepalive.Interval is null ? null : new SshActivityCarrier(carrier, clock);
 
 			try
@@ -73,13 +75,17 @@ internal sealed partial class SshClient : ISshCarrierClient
 				};
 			}
 
-			SshClientExchange exchange = new(transport, activity, match.Key, settings, clock, logger, span, started);
+			audit.UserName = server.UserName;
+			await audit.ExchangedAsync(transport, Fingerprint(match.Key), cancellationToken).ConfigureAwait(false);
+
+			SshClientExchange exchange = new(transport, activity, match.Key, settings, clock, logger, span, started, audit);
 
 			return new SshServerHandshake(this, server, exchange);
 		}
 		catch (Exception failure)
 		{
 			Failed(span, logger, clock, started, failure);
+			await audit.FailedAsync(failure).ConfigureAwait(false);
 
 			span?.Dispose();
 
@@ -111,7 +117,7 @@ internal sealed partial class SshClient : ISshCarrierClient
 
 		try
 		{
-			session = Prepare(server, Copy(exchange.Settings.Authentication), exchange.Settings.Limits, exchange.Clock);
+			session = Prepare(server, Copy(exchange.Settings.Authentication), exchange.Settings.Limits, exchange.Clock, exchange.Audit);
 		}
 		catch (Exception failure)
 		{

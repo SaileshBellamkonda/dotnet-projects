@@ -38,7 +38,8 @@ internal sealed record SshClientExchange(
 	TimeProvider Clock,
 	ILogger? Logger,
 	Activity? Span,
-	long Started);
+	long Started,
+	SshClientAudit Audit);
 
 /// <summary>One client of a container: it opens the carrier, checks the host key and authenticates.</summary>
 /// <remarks>Specification: RFC 4251 section 4.1; RFC 4252 section 5; RFC 4253 sections 4, 7 and 10.</remarks>
@@ -98,7 +99,10 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 		SshHostKeyCheck hostKey = HostKeyCheck(identity, options, registry, pinned);
 		ILogger? logger = Logger;
 		SshClientTransportOptions transportOptions = TransportOptions(registry, identity.HostName, identity.Port, hostKey, limits, clock, logger);
-		SshClientSession session = Prepare(identity, options, limits, clock);
+		SshClientAudit audit = Audit(clock, logger);
+		audit.UserName = identity.UserName;
+		audit.RemoteEndPoint = Target(identity);
+		SshClientSession session = Prepare(identity, options, limits, clock, audit);
 		ISshCarrierConnector connector = identity.CarrierConnector ?? provider.GetService<ISshCarrierConnector>() ?? _tcp;
 
 		long started = clock.GetTimestamp();
@@ -109,6 +113,18 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 		try
 		{
 			ISshCarrier carrier = await OpenAsync(connector, identity, limits, clock, cancellationToken).ConfigureAwait(false);
+
+			try
+			{
+				await audit.OpenedAsync(carrier, cancellationToken).ConfigureAwait(false);
+			}
+			catch
+			{
+				await carrier.DisposeAsync().ConfigureAwait(false);
+
+				throw;
+			}
+
 			activity = settings.Keepalive.Interval is null ? null : new SshActivityCarrier(carrier, clock);
 
 			try
@@ -119,15 +135,27 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 			{
 				throw hostKey.Failure(registry, exception);
 			}
+
+			try
+			{
+				await audit.ExchangedAsync(transport, Fingerprint(hostKey.Key), cancellationToken).ConfigureAwait(false);
+			}
+			catch
+			{
+				await transport.DisposeAsync().ConfigureAwait(false);
+
+				throw;
+			}
 		}
 		catch (Exception failure)
 		{
 			Failed(span, logger, clock, started, failure);
+			await audit.FailedAsync(failure).ConfigureAwait(false);
 
 			throw;
 		}
 
-		SshClientExchange exchange = new(transport, activity, hostKey.Key, settings, clock, logger, span, started);
+		SshClientExchange exchange = new(transport, activity, hostKey.Key, settings, clock, logger, span, started, audit);
 
 		return await CompleteAsync(session, exchange, cancellationToken).ConfigureAwait(false);
 	}
@@ -135,8 +163,22 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 	/// <summary>Gets the clock of the container, or the system clock.</summary>
 	private TimeProvider Clock => provider.GetService<TimeProvider>() ?? TimeProvider.System;
 
+	// Nothing is recorded where nothing takes events.
+	private SshClientAudit Audit(TimeProvider clock, ILogger? logger) => new(provider.GetSshAuditRecorder(name), clock, logger);
+
+	private static string? Fingerprint(SshPublicKey? key) => key is null ? null : SshFingerprint.Sha256(key.Blob.Span);
+
+	private static EndPoint Target(SshConnectionIdentity identity) => IPAddress.TryParse(identity.HostName, out IPAddress? address)
+		? new IPEndPoint(address, identity.Port)
+		: new DnsEndPoint(identity.HostName, identity.Port);
+
 	// What the connection of an identity authenticates with and serves.
-	private SshClientSession Prepare(SshConnectionIdentity identity, SshClientAuthenticationOptions options, SshLimits limits, TimeProvider clock)
+	private SshClientSession Prepare(
+		SshConnectionIdentity identity,
+		SshClientAuthenticationOptions options,
+		SshLimits limits,
+		TimeProvider clock,
+		SshClientAudit audit)
 	{
 		SshClientAuthentication authentication = new(new SshClientAuthenticationSettings
 		{
@@ -146,6 +188,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 			Methods = identity.Credentials?.Methods ?? methods,
 			Options = options,
 			BannerHandler = Optional<ISshBannerHandler>(),
+			Audit = audit,
 		});
 		SshExitReports exits = new();
 		SshClientForwarding forwarding = new([.. Handlers<ISshForwardingProtocol>()], [.. Handlers<ISshForwardingConnector>()], limits, clock);
@@ -186,7 +229,8 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 	// Authenticates and starts the connection; on failure the transport is closed.
 	private static async ValueTask<ISshConnection> CompleteAsync(SshClientSession session, SshClientExchange exchange, CancellationToken cancellationToken)
 	{
-		(SshTransport transport, SshActivityCarrier? activity, _, SshClientSettings settings, TimeProvider clock, ILogger? logger, Activity? span, long started) = exchange;
+		(SshTransport transport, SshActivityCarrier? activity, _, SshClientSettings settings, TimeProvider clock, ILogger? logger, Activity? span, long started,
+			SshClientAudit audit) = exchange;
 		int mostMissed = settings.Keepalive.MaximumMissedReplies;
 		TimeSpan? interval = settings.Keepalive.Interval;
 		SshConnection connection;
@@ -212,13 +256,14 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 		SshClientTelemetry.RecordConnect(clock.GetElapsedTime(started), failure: null);
 		SshClientTelemetry.CountOpen(connection.Closed);
 		SshClientLog.Connected(logger, method);
+		audit.Watch(connection);
 
 		if (activity is not null)
 		{
 			SshKeepalive.Start(connection, activity, interval!.Value, mostMissed, clock, logger);
 		}
 
-		return new SshClientConnection(connection, session.Exits, exchange.HostKey, session.Forwarding);
+		return new SshClientConnection(connection, session.Exits, exchange.HostKey, session.Forwarding, audit);
 	}
 
 	private static void Failed(Activity? span, ILogger? logger, TimeProvider clock, long started, Exception failure)
@@ -327,9 +372,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 		TimeProvider clock,
 		CancellationToken cancellationToken)
 	{
-		EndPoint target = IPAddress.TryParse(identity.HostName, out IPAddress? address)
-			? new IPEndPoint(address, identity.Port)
-			: new DnsEndPoint(identity.HostName, identity.Port);
+		EndPoint target = Target(identity);
 		using CancellationTokenSource limit = new(limits.HandshakeTimeout, clock);
 		using CancellationTokenSource both = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
 
