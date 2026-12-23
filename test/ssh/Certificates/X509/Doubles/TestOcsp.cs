@@ -15,6 +15,8 @@ internal static class TestOcsp
 	private const string BASIC_RESPONSE = "1.3.6.1.5.5.7.48.1.1";
 	private const string SHA1 = "1.3.14.3.2.26";
 	private const string ECDSA_WITH_SHA256 = "1.2.840.10045.4.3.2";
+	private const string ECDSA_WITH_SHA1 = "1.2.840.10045.4.1";
+	private const string RSA_WITH_SHA256 = "1.2.840.113549.1.1.11";
 
 	/// <summary>The response of RFC 6960 section 4.2.1 for one certificate.</summary>
 	/// <param name="issuer">The authority that issued the certificate and, unless another is named, signs.</param>
@@ -22,12 +24,16 @@ internal static class TestOcsp
 	/// <param name="revoked">Whether it says revoked rather than good.</param>
 	/// <param name="nextUpdate">The end of its life; a day after now by default.</param>
 	/// <param name="signer">Who signs, to make a signature that does not verify.</param>
+	/// <param name="delegated">A responder that signs instead of an authority, whose certificate is sent along.</param>
+	/// <param name="sha1">Whether the authority signs with SHA-1.</param>
 	public static byte[] Response(
 		TestAuthority issuer,
 		X509Certificate2 certificate,
 		bool revoked = false,
 		DateTimeOffset? nextUpdate = null,
-		TestAuthority? signer = null)
+		TestAuthority? signer = null,
+		TestIdentity? delegated = null,
+		bool sha1 = false)
 	{
 		byte[] data = ResponseData(issuer, certificate, revoked, nextUpdate ?? TestAuthority.NOW.AddDays(1));
 
@@ -39,10 +45,19 @@ internal static class TestOcsp
 
 			using (basic.PushSequence())
 			{
-				basic.WriteObjectIdentifier(ECDSA_WITH_SHA256);
+				basic.WriteObjectIdentifier(delegated?.Key is RSA ? RSA_WITH_SHA256 : sha1 ? ECDSA_WITH_SHA1 : ECDSA_WITH_SHA256);
 			}
 
-			basic.WriteBitString((signer ?? issuer).SignData(data));
+			basic.WriteBitString(delegated is null ? (signer ?? issuer).SignData(data, sha1) : Sign(delegated.Key, data));
+
+			if (delegated is not null)
+			{
+				using (basic.PushSequence(new Asn1Tag(TagClass.ContextSpecific, 0, isConstructed: true)))
+				using (basic.PushSequence())
+				{
+					basic.WriteEncodedValue(delegated.Certificate.RawData);
+				}
+			}
 		}
 
 		AsnWriter response = new(AsnEncodingRules.DER);
@@ -61,6 +76,10 @@ internal static class TestOcsp
 
 		return response.Encode();
 	}
+
+	private static byte[] Sign(AsymmetricAlgorithm key, byte[] data) => key is RSA rsa
+		? rsa.SignData(data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+		: ((ECDsa)key).SignData(data, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
 
 	private static byte[] ResponseData(TestAuthority issuer, X509Certificate2 certificate, bool revoked, DateTimeOffset nextUpdate)
 	{

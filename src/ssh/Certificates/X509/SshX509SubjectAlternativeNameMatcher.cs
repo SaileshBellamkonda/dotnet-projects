@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 namespace GoldBull.Ssh.Certificates.X509;
@@ -19,5 +20,19 @@ namespace GoldBull.Ssh.Certificates.X509;
 public sealed class SshX509SubjectAlternativeNameMatcher : ISshX509NameMatcher
 {
 	/// <inheritdoc />
-	public bool Matches(X509Certificate2 certificate, string hostName) => throw new NotImplementedException();
+	public bool Matches(X509Certificate2 certificate, string hostName)
+	{
+		ArgumentNullException.ThrowIfNull(certificate);
+		ArgumentNullException.ThrowIfNull(hostName);
+
+		try
+		{
+			// dNSName entries with a wildcard as the whole left-most label (RFC 6125 section 6.4.3), and iPAddress entries.
+			return certificate.MatchesHostname(hostName, allowWildcards: true, allowCommonName: false);
+		}
+		catch (Exception exception) when (exception is ArgumentException or CryptographicException)
+		{
+			return false;
+		}
+	}
 }

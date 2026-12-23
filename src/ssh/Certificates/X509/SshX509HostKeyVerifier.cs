@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography.X509Certificates;
+
 using Microsoft.Extensions.Logging;
 
 namespace GoldBull.Ssh.Certificates.X509;
@@ -23,12 +25,63 @@ namespace GoldBull.Ssh.Certificates.X509;
 /// </remarks>
 public sealed class SshX509HostKeyVerifier : ISshHostKeyVerifier
 {
+	private readonly SshX509TrustCheck _check;
+	private readonly bool _checkHostName;
+	private readonly ISshX509NameMatcher _names;
+	private readonly ILogger? _logger;
+
 	/// <summary>Initializes a new instance of the <see cref="SshX509HostKeyVerifier"/> class.</summary>
 	/// <param name="options">The roots and checks.</param>
 	/// <param name="logger">Where refusals are logged.</param>
-	public SshX509HostKeyVerifier(SshX509HostKeyOptions options, ILogger<SshX509HostKeyVerifier>? logger = null) => throw new NotImplementedException();
+	public SshX509HostKeyVerifier(SshX509HostKeyOptions options, ILogger<SshX509HostKeyVerifier>? logger = null)
+	{
+		_check = new SshX509TrustCheck(options);
+		_checkHostName = options.CheckHostName;
+		_names = options.NameMatcher ?? new SshX509SubjectAlternativeNameMatcher();
+		_logger = logger;
+	}
 
 	/// <inheritdoc />
-	public ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever a check throws refuses the key.")]
+	public async ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+
+		if (!SshX509Format.TryGet(context.HostKey.KeyType, out _))
+		{
+			return new SshHostKeyVerification { Decision = SshHostKeyDecision.Unknown };
+		}
+
+		try
+		{
+			using SshX509PublicKey key = SshX509PublicKey.Parse(context.HostKey, _check.Limits);
+			(IReadOnlyList<X509Certificate2> path, string? refusal) = await _check
+				.CheckChainAsync(key, SshX509Purpose.ServerAuthentication, cancellationToken)
+				.ConfigureAwait(false);
+			refusal ??= await _check.CheckRevocationAsync(path, key.OcspResponses, cancellationToken).ConfigureAwait(false);
+
+			if (refusal is null && _checkHostName && !_names.Matches(key.Certificates[0], context.HostName))
+			{
+				refusal = "the certificate does not name the host";
+			}
+
+			if (refusal is null)
+			{
+				return new SshHostKeyVerification { Decision = SshHostKeyDecision.Trusted };
+			}
+
+			X509Certificate2 certificate = key.Certificates[0];
+			SshX509Log.HostKeyRefused(_logger, Address(context.RemoteEndPoint), Now(), refusal, certificate.Issuer, certificate.SerialNumber);
+		}
+		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			SshX509Log.CheckFailed(_logger, Address(context.RemoteEndPoint), Now(), exception.GetType().Name);
+		}
+
+		return new SshHostKeyVerification { Decision = SshHostKeyDecision.Rejected };
+	}
+
+	private static string Address(EndPoint? remoteEndPoint) => remoteEndPoint?.ToString() ?? "an unknown address";
+
+	private string Now() => _check.Time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture);
 }

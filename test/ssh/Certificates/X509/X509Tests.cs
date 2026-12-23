@@ -16,7 +16,6 @@ using static GoldBull.Ssh.Certificates.X509.SshX509AlgorithmNames;
 namespace GoldBull.Ssh.Certificates.X509;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed partial class X509Tests : IDisposable
 {
 	private const string HOST = "server.example.test";
@@ -156,8 +155,8 @@ public sealed partial class X509Tests : IDisposable
 	{
 		using DSA dsa = DSA.Create(1024);
 		TestIdentity server = algorithm == X509V3_SSH_RSA ? _intermediate.IssueRsa("server", 2048, ForHost) : _intermediate.IssueDsa("server", dsa);
-		using SshRsaPrivateKey? rsaKey = server.Key is RSA rsa ? new SshRsaPrivateKey(rsa) : null;
-		ISshSigner inner = rsaKey is null ? new DsaSigner(dsa) : rsaKey;
+		// SshRsaPrivateKey signs with SHA-2 only, so a double signs ssh-rsa.
+		ISshSigner inner = server.Key is RSA rsa ? new RsaSha1Signer(rsa) : new DsaSigner(dsa);
 		SshX509Signer signer = new(algorithm, [server.Certificate, _intermediate.Certificate], inner);
 		SshX509HostKeyOptions options = HostOptions();
 		options.CheckHostName = algorithm == X509V3_SSH_RSA;

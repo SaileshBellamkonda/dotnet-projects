@@ -23,7 +23,14 @@ public static class SshX509AlgorithmsBuilderExtensions
 	/// <param name="configure">Changes the limits on a received chain.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	public static ISshAlgorithmsBuilder AddX509Algorithms(this ISshAlgorithmsBuilder scope, string owner, Action<SshX509Limits>? configure = null) =>
-		throw new NotImplementedException();
+		Add(
+			scope,
+			owner,
+			configure,
+			SshX509AlgorithmNames.X509V3_ECDSA_SHA2_NISTP256,
+			SshX509AlgorithmNames.X509V3_ECDSA_SHA2_NISTP384,
+			SshX509AlgorithmNames.X509V3_ECDSA_SHA2_NISTP521,
+			SshX509AlgorithmNames.X509V3_RSA2048_SHA256);
 
 	/// <summary>Adds the legacy <c>x509v3-ssh-rsa</c> and <c>x509v3-ssh-dss</c>, which sign with SHA-1.</summary>
 	/// <param name="scope">The algorithm scope.</param>
@@ -31,5 +38,28 @@ public static class SshX509AlgorithmsBuilderExtensions
 	/// <param name="configure">Changes the limits on a received chain.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	public static ISshAlgorithmsBuilder AddX509Sha1Algorithms(this ISshAlgorithmsBuilder scope, string owner, Action<SshX509Limits>? configure = null) =>
-		throw new NotImplementedException();
+		Add(scope, owner, configure, SshX509AlgorithmNames.X509V3_SSH_RSA, SshX509AlgorithmNames.X509V3_SSH_DSS);
+
+	private static ISshAlgorithmsBuilder Add(
+		ISshAlgorithmsBuilder scope,
+		string owner,
+		Action<SshX509Limits>? configure,
+		params ReadOnlySpan<string> names)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+		SshX509Limits limits = new();
+		configure?.Invoke(limits);
+
+		foreach (string name in names)
+		{
+			if (SshX509Format.TryGet(name, out SshX509Format? format))
+			{
+				SshX509Algorithm algorithm = new(format, limits);
+				scope.AddKeyType(owner, algorithm).AddPublicKeyAlgorithm(owner, algorithm);
+			}
+		}
+
+		return scope;
+	}
 }

@@ -113,7 +113,10 @@ internal sealed class TestAuthority : IDisposable
 	}
 
 	/// <summary>Signs data as this authority does, with the signature as a DER sequence.</summary>
-	public byte[] SignData(byte[] data) => _key.SignData(data, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
+	public byte[] SignData(byte[] data, bool sha1 = false) =>
+#pragma warning disable CA5350 // Only to show that such a signature is refused.
+		_key.SignData(data, sha1 ? HashAlgorithmName.SHA1 : HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
+#pragma warning restore CA5350
 
 	public void Dispose()
 	{

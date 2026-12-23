@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
@@ -91,6 +92,54 @@ public sealed partial class X509Tests
 		TestIdentity alice = issuer.Issue("alice", ForHost);
 
 		await AssertRefusedBothWaysAsync(BlobSigner.For(X509V3_ECDSA_SHA2_NISTP256, alice, issuer.Certificate), alice);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-X509-012")]
+	public async Task UntrustedRoot_SentByThePeer_IsStillUntrusted()
+	{
+		using TestAuthority other = TestAuthority.CreateRoot("CN=other root");
+		TestIdentity alice = other.Issue("alice", ForHost);
+
+		await AssertRefusedBothWaysAsync(BlobSigner.For(X509V3_ECDSA_SHA2_NISTP256, alice, other.Certificate), alice);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-X509-012")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The identity owns the key it is given.")]
+	public async Task CertificateIssuedByAnEndEntity_IsRefused()
+	{
+		TestIdentity bob = _intermediate.Issue("bob");
+		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		CertificateRequest request = new("CN=alice", key, HashAlgorithmName.SHA256);
+		SubjectAlternativeNameBuilder names = new();
+		names.AddDnsName(HOST);
+		request.CertificateExtensions.Add(names.Build());
+		using X509Certificate2 forged = request.Create(
+			bob.Certificate.SubjectName,
+			X509SignatureGenerator.CreateForECDsa((ECDsa)bob.Key),
+			TestAuthority.NOW.AddDays(-1),
+			TestAuthority.NOW.AddDays(1),
+			[0x20]);
+		using TestIdentity alice = new(X509CertificateLoader.LoadCertificate(forged.RawData), ECDsa.Create(key.ExportParameters(includePrivateParameters: true)));
+
+		await AssertRefusedBothWaysAsync(
+			BlobSigner.For(X509V3_ECDSA_SHA2_NISTP256, alice, bob.Certificate, _intermediate.Certificate),
+			alice);
+	}
+
+	[Theory]
+	[InlineData(3)]
+	[InlineData(30)]
+	[InlineData(-1)]
+	[Trait("Case", "TC-X509-028")]
+	public void TruncatedBlob_IsAMalformedKey(int kept)
+	{
+		TestIdentity alice = _intermediate.Issue("alice");
+		byte[] whole = TestBlob.Write(X509V3_ECDSA_SHA2_NISTP256, TestBlob.Encode(alice.Certificate, _intermediate.Certificate));
+		byte[] blob = whole[..(kept < 0 ? whole.Length + kept : kept)];
+
+		Assert.Throws<SshKeyException>(() => SshX509PublicKey.Parse(new SshPublicKey { KeyType = X509V3_ECDSA_SHA2_NISTP256, Blob = blob }));
 	}
 
 	[Theory]

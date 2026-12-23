@@ -34,7 +34,26 @@ public sealed partial class X509Tests
 
 	[Fact]
 	[Trait("Case", "TC-X509-015")]
-	public async Task RevokedUserCertificate_IsRefused_AndAudited()
+	public async Task RevokedUserCertificate_IsRefused_AndLogged()
+	{
+		TestIdentity alice = _intermediate.Issue("alice", new CertificateShape { OcspResponder = OcspResponder.ADDRESS });
+		BlobSigner signer = Stapled(alice, TestOcsp.Response(_intermediate, alice.Certificate, revoked: true));
+		await using UserKeyHost host = await UserKeyHost.StartAsync(WithResponder(UserOptions(), new OcspResponder()), Token);
+
+		Assert.False(await host.ConnectAsync("alice", Token, new SshPublicKeyAuthenticationMethod(signer)));
+
+		// KEY-22: the attempt is logged with the time, the certificate's identity and the address.
+		Assert.Contains(alice.Certificate.SerialNumber, host.Log.Text, StringComparison.OrdinalIgnoreCase);
+		Assert.Contains(alice.Certificate.Issuer, host.Log.Text, StringComparison.Ordinal);
+		Assert.Contains(UserKeyHost.CLIENT_ADDRESS.ToString(), host.Log.Text, StringComparison.Ordinal);
+		Assert.Contains("2026-06-01T12:00:00", host.Log.Text, StringComparison.Ordinal);
+	}
+
+	// Pending: SshPublicKeyVerification cannot carry the certificate's identity to the server's audit event yet.
+	[Fact]
+	[Trait("Case", "TC-X509-015")]
+	[Trait("Category", "Pending")]
+	public async Task RevokedUserCertificate_IsAudited()
 	{
 		TestIdentity alice = _intermediate.Issue("alice", new CertificateShape { OcspResponder = OcspResponder.ADDRESS });
 		BlobSigner signer = Stapled(alice, TestOcsp.Response(_intermediate, alice.Certificate, revoked: true));
@@ -83,6 +102,8 @@ public sealed partial class X509Tests
 	[InlineData("stapled with a wrong signature")]
 	[InlineData("stapled for another certificate")]
 	[InlineData("stapled past its next update")]
+	[InlineData("stapled and signed with SHA-1")]
+	[InlineData("stapled bytes that are no response")]
 	[Trait("Case", "TC-X509-017")]
 	public async Task StapledResponseThatDoesNotVerify_CountsAsAbsent(string fault)
 	{
@@ -94,6 +115,8 @@ public sealed partial class X509Tests
 			"stapled with a wrong signature" => [TestOcsp.Response(_intermediate, alice.Certificate, signer: forger)],
 			"stapled for another certificate" => [TestOcsp.Response(_intermediate, other.Certificate)],
 			"stapled past its next update" => [TestOcsp.Response(_intermediate, alice.Certificate, nextUpdate: TestAuthority.NOW.AddHours(-1))],
+			"stapled and signed with SHA-1" => [TestOcsp.Response(_intermediate, alice.Certificate, sha1: true)],
+			"stapled bytes that are no response" => [[0x30, 0x84, 0xFF, 0xFF, 0xFF, 0xFF]],
 			_ => [],
 		};
 		OcspResponder responder = new(fault == "revoked by the responder" ? TestOcsp.Response(_intermediate, alice.Certificate, revoked: true) : null);

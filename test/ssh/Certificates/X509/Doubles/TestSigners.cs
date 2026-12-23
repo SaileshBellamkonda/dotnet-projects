@@ -72,6 +72,35 @@ internal sealed class BlobSigner(string algorithm, ReadOnlyMemory<byte> blob, As
 	}
 }
 
+/// <summary>ssh-rsa of RFC 4253 section 6.6, which signs with SHA-1.</summary>
+internal sealed class RsaSha1Signer(RSA key) : ISshSigner
+{
+	public SshPublicKey PublicKey { get; } = Blob(key);
+
+	public IReadOnlyList<string> Algorithms { get; } = ["ssh-rsa"];
+
+	public ValueTask<ReadOnlyMemory<byte>> SignAsync(string algorithm, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
+	{
+#pragma warning disable CA5350 // ssh-rsa signs with SHA-1 by definition.
+		byte[] value = key.SignData(data.ToArray(), HashAlgorithmName.SHA1, RSASignaturePadding.Pkcs1);
+#pragma warning restore CA5350
+
+		return ValueTask.FromResult<ReadOnlyMemory<byte>>(new PeerDataWriter().WriteString("ssh-rsa").WriteString(value).ToArray());
+	}
+
+	private static SshPublicKey Blob(RSA key)
+	{
+		RSAParameters values = key.ExportParameters(includePrivateParameters: false);
+		byte[] blob = new PeerDataWriter()
+			.WriteString("ssh-rsa")
+			.WriteMpint(new BigInteger(values.Exponent!, isUnsigned: true, isBigEndian: true))
+			.WriteMpint(new BigInteger(values.Modulus!, isUnsigned: true, isBigEndian: true))
+			.ToArray();
+
+		return new SshPublicKey { KeyType = "ssh-rsa", Blob = blob };
+	}
+}
+
 /// <summary>A plain <c>ssh-dss</c> signer, for the legacy certificate name.</summary>
 internal sealed class DsaSigner(DSA key) : ISshSigner
 {
