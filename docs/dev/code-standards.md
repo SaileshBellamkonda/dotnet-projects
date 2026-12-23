@@ -207,6 +207,9 @@ Extension method classes are always declared `static partial class`.
 
 - **Never tag a metric with an instance id or an execution id, anywhere, including step bodies.** Put these ids on the
   **span**. `TelemetryCardinalityRuleTests` enforces it.
+- In the `ssh` product every metric tag key is one of a list whose values are bounded, held in
+  `TelemetryCardinalityRules`; a user, host, address, path, command or session id has no key there. Add a key only when
+  its values are a closed set.
 - A caller-controlled string (application id, table name, URL, recipient, message id) is never a tag. This applies to the
   meters `GoldBull.OpsRotaPlus`, `GoldBull.LogMgmt`, `GoldBull.Http` and `GoldBull.ServiceNow` as to `GoldBull.DTFx` and
   `GoldBull.NetTiller`. Where a tag takes a name, map it to a closed set first.
