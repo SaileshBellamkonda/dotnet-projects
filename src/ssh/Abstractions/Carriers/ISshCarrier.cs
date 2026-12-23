@@ -17,9 +17,9 @@ namespace GoldBull.Ssh.Carriers;
 /// </para>
 /// <para>
 /// It delivers every byte in order, and a read can return fewer bytes than were asked for. Whatever message boundaries
-/// a layer has carry no meaning. A read returns zero bytes when the peer closed, and a failure of the carrier throws
-/// <see cref="IOException"/>. Where the carrier cannot end one direction on its own,
-/// <see cref="ISshDuplex.CompleteWritesAsync"/> only flushes what was written.
+/// a layer has carry no meaning. A read returns zero bytes when the peer closed, and a lost connection throws
+/// <see cref="Models.SshDisconnectedException"/>, as <see cref="ISshDuplex"/> says. Where the carrier cannot end one direction
+/// on its own, <see cref="ISshDuplex.CompleteWritesAsync"/> only flushes what was written.
 /// </para>
 /// <para>
 /// Whoever is handed a carrier to run SSH on owns it and disposes it. Disposing it closes the layers under it too. One
