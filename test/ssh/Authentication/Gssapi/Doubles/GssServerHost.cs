@@ -26,12 +26,17 @@ internal sealed class GssServerHost : IAsyncDisposable
 	private readonly List<IAsyncDisposable> _clients = [];
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]
-	private GssServerHost(Action<ISshServerBuilder> configure)
+	private GssServerHost(Action<ISshServerBuilder> configure, bool withHostKey)
 	{
 		ServiceCollection services = new();
 		ISshServerBuilder builder = services.AddSshServer();
 		_hostKey = new SshEcdsaPrivateKey(ECDsa.Create(ECCurve.NamedCurves.nistP256));
-		builder.AddHostKey(OWNER, "test", _hostKey);
+
+		if (withHostKey)
+		{
+			builder.AddHostKey(OWNER, "test", _hostKey);
+		}
+
 		builder.UseListener(OWNER, new CarrierListenerFactory(Connector));
 		configure(builder);
 		_provider = services.BuildServiceProvider();
@@ -43,9 +48,15 @@ internal sealed class GssServerHost : IAsyncDisposable
 	public InMemoryCarrierConnector Connector { get; } = new();
 
 	/// <summary>Makes a started server with the methods <paramref name="configure"/> adds.</summary>
-	public static async Task<GssServerHost> StartAsync(Action<ISshServerBuilder> configure, CancellationToken cancellationToken)
+	public static Task<GssServerHost> StartAsync(Action<ISshServerBuilder> configure, CancellationToken cancellationToken) =>
+		StartAsync(new GssServerHost(configure, withHostKey: true), cancellationToken);
+
+	/// <summary>As <see cref="StartAsync(Action{ISshServerBuilder}, CancellationToken)"/>, with no host key registered.</summary>
+	public static Task<GssServerHost> StartWithoutHostKeyAsync(Action<ISshServerBuilder> configure, CancellationToken cancellationToken) =>
+		StartAsync(new GssServerHost(configure, withHostKey: false), cancellationToken);
+
+	private static async Task<GssServerHost> StartAsync(GssServerHost host, CancellationToken cancellationToken)
 	{
-		GssServerHost host = new(configure);
 		host._provider.GetService<IStartupValidator>()?.Validate();
 
 		foreach (IHostedService service in host._provider.GetServices<IHostedService>())

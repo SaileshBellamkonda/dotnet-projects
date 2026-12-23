@@ -16,6 +16,33 @@ public sealed partial class GssKexTests
 	private const string ECDH = "ecdh-sha2-nistp256";
 	private const string SHAPED = "x-shaped@contoso.com";
 
+	[Fact]
+	[Trait("Case", "TC-GSSAPI-063")]
+	public async Task ServerLibrary_WithoutAHostKey_StartsAndIsProvedByGss()
+	{
+		GssMechanismDouble mechanism = new(new GssScript { Rounds = 1 });
+		await using GssServerHost host = await GssServerHost.StartWithoutHostKeyAsync(
+			builder => builder.ConfigureAlgorithms(GssRegistration.Preferred(mechanism)),
+			Token);
+
+		SshTransport client = await host.ConnectAsync(Token, GssRegistration.Preferred(mechanism));
+
+		Assert.Equal("null", client.Algorithms?.HostKey);
+		Assert.True(client.Protection.HasFlag(SshTransportProtections.ServerAuthentication));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-GSSAPI-063")]
+	public async Task ServerLibrary_WithoutAHostKey_RefusesAClientWithoutSuchAMethod()
+	{
+		GssMechanismDouble mechanism = new(new GssScript { Rounds = 1 });
+		await using GssServerHost host = await GssServerHost.StartWithoutHostKeyAsync(
+			builder => builder.ConfigureAlgorithms(GssRegistration.Preferred(mechanism)),
+			Token);
+
+		await Assert.ThrowsAsync<SshNegotiationException>(() => host.ConnectAsync(Token));
+	}
+
 	[Theory]
 	[InlineData(false, ECDH)]
 	[InlineData(true, "")]

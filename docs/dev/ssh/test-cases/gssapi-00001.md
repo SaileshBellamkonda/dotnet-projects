@@ -454,3 +454,11 @@ of `alice` to the user `alice` and the server's defaults apply. From TC-GSSAPI-0
 - Input: Run the exchange.
 - Expected: The method can send and receive numbers 30 to 34, 40 and 41, obtain a MIC over H from the context and
   complete.
+
+## TC-GSSAPI-063 Server library without a host key
+
+- Clause: AUT-79, AUT-G22 (RFC 4462 section 5)
+- Preconditions: A server built with the server library, a GSS key exchange method and no host key.
+- Input: Start it; a client with the GSS method connects, then a client without it.
+- Expected: The server starts. The first client gets `null` and a server proved by the exchange; the second cannot
+  connect, as the two sides agree on no algorithm.

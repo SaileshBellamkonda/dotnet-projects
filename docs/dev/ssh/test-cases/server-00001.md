@@ -78,7 +78,7 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 ## TC-SERVER-023 No host key configured
 
 - Clause: GoldBull design
-- Preconditions: A server without host keys.
+- Preconditions: A server without host keys and without a key exchange method that runs without one.
 - Input: Start.
 - Expected: Start fails with an options validation error that names the missing host key.
 

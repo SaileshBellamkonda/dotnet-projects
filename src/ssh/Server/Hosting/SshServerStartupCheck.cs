@@ -43,12 +43,28 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 		CheckMethods(server, failures);
 		CheckHandlerNames(server, failures);
 
-		if (setup.Count(server, SshServerHandlerFeatureSeams.HOST_KEY) == 0)
-		{
-			failures.Add(Problem(SshServerHandlerFeatureSeams.HOST_KEY, "No host key is registered, and a server cannot start without one."));
-		}
+		CheckHostKeys(server, failures);
 
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
+	}
+
+	// A method that proves the server itself needs no key (RFC 4462 section 5). The transport checks the same again.
+	private void CheckHostKeys(string? server, List<string> failures)
+	{
+		if (setup.Count(server, SshServerHandlerFeatureSeams.HOST_KEY) > 0)
+		{
+			return;
+		}
+
+		ISshRegistry registry = server is null ? provider.GetRequiredService<ISshRegistry>() : provider.GetRequiredKeyedService<ISshRegistry>(server);
+
+		if (!registry.KeyExchanges.Any(static method =>
+			method.ServerProof == SshServerProof.Method && method.RequiredHostKeyCapabilities == SshHostKeyCapabilities.None))
+		{
+			failures.Add(Problem(
+				SshServerHandlerFeatureSeams.HOST_KEY,
+				"No host key is registered, and no registered key exchange method runs without one."));
+		}
 	}
 
 	private static string Problem(string seam, string text) => $"SSH server problem on the seam '{seam}': {text}";

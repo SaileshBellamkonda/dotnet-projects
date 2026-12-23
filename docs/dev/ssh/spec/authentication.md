@@ -226,6 +226,7 @@ adds GROUPREQ 40 and GROUP 41 (RFC 4462 section 6, RFC 8732 section 5.1).
 | AUT-G19 | RFC 4462 sections 2.1 and 3.4 | No limit on the number of token rounds. | At most 10 rounds by default; then the method or the exchange fails. |
 | AUT-G20 | RFC 4462 section 2.1 | SSH_MSG_KEXGSS_ERROR reports the GSS major and minor status, a message and a language tag; no SSH disconnect reason is named for the failed exchange. | KEY_EXCHANGE_FAILED. |
 | AUT-G21 | RFC 4462 sections 3.5 and 4 | An invalid MIC is given an outcome for `gssapi-keyex` only. | GoldBull design: `gssapi-with-mic` answers FAILURE too, as section 4 does for `gssapi-keyex`. |
+| AUT-G22 | RFC 4462 section 5 | Nothing says when a server may start without a host key. | GoldBull design: only when a registered key exchange method proves the server itself and needs no key; otherwise it does not start. |
 
 ## What an extension contract must express
 
