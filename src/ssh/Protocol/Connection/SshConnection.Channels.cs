@@ -184,7 +184,7 @@ public sealed partial class SshConnection
 
 		if (refusal is SshChannelOpenFailureReason reason)
 		{
-			ReplyRefused(sender, reason, null);
+			ReplyRefused(name, sender, reason, null);
 
 			return;
 		}
@@ -220,8 +220,10 @@ public sealed partial class SshConnection
 	// Which of the two keeps a further channel out, once HasRoom says one does. The caller holds the lock.
 	private string ChannelBound() => _slots >= _maximumChannels ? nameof(SshLimits.MaximumChannels) : SshExtensionInfo.NO_FLOW_CONTROL;
 
-	private void ReplyRefused(uint sender, SshChannelOpenFailureReason reason, string? description)
+	private void ReplyRefused(string channelType, uint sender, SshChannelOpenFailureReason reason, string? description)
 	{
+		SshConnectionTelemetry.CountRefused(IsServer, channelType, reason);
+
 		if (string.IsNullOrEmpty(description))
 		{
 			description = "The channel was not accepted.";
@@ -265,7 +267,7 @@ public sealed partial class SshConnection
 
 				if (_end is null)
 				{
-					ReplyRefused(request.Sender, refusal?.FailureReason ?? SshChannelOpenFailureReason.AdministrativelyProhibited, refusal?.Description);
+					ReplyRefused(request.ChannelType, request.Sender, refusal?.FailureReason ?? SshChannelOpenFailureReason.AdministrativelyProhibited, refusal?.Description);
 				}
 			}
 		}

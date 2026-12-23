@@ -270,6 +270,8 @@ public sealed partial class SshTransport : IAsyncDisposable
 			throw;
 		}
 
+		long started = options.TimeProvider.GetTimestamp();
+
 		// The span ends before the reading starts, so that nothing later hangs below it.
 		using (Activity? span = SshTransportTelemetry.StartHandshake(transport.IsServer))
 		{
@@ -282,6 +284,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 			{
 				await transport.EndFailedHandshakeAsync(exception).ConfigureAwait(false);
 				SshTransportTelemetry.Fail(span, transport._end!.DisconnectReason);
+				SshTransportTelemetry.RecordHandshake(options.TimeProvider.GetElapsedTime(started), transport.IsServer, algorithms: null, transport._end!);
 				await transport.DisposeAsync().ConfigureAwait(false);
 				cancellationToken.ThrowIfCancellationRequested();
 
@@ -290,6 +293,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 			}
 		}
 
+		SshTransportTelemetry.RecordHandshake(options.TimeProvider.GetElapsedTime(started), transport.IsServer, transport.Algorithms, failure: null);
 		transport._reading = Task.Run(transport.ReadLoopAsync, CancellationToken.None);
 
 		return transport;

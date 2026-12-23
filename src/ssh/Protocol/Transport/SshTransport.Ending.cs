@@ -115,7 +115,7 @@ public sealed partial class SshTransport
 			Volatile.Read(ref _guess)?.Context.AbandonGuess();
 			_received.Writer.TryComplete();
 			Volatile.Read(ref _exchange)?.TrySetResult(false);
-			StopRekeyTrace(error.DisconnectReason);
+			StopRekeyTrace(error);
 			_closed.TrySetResult();
 
 			// What was queued and not sent is cleared, and who waits for it is told. Last, as it disposes plug-ins.

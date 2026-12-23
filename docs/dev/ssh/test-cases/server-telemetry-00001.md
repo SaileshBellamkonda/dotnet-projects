@@ -37,3 +37,12 @@ Clause ids are requirements of [the operations requirements](../spec/operations.
 - Preconditions: A peer whose user name, command and disconnect description hold escape sequences and newlines.
 - Input: Log them.
 - Expected: Every control character is escaped and no record spans two lines.
+
+## TC-SRVTEL-006 Telemetry of the transport and its channels
+
+- Clause: OPS-70 (GoldBull design); OPS-72 (GoldBull design)
+- Preconditions: A listener for the meter `GoldBull.Ssh.Protocol`.
+- Input: A handshake and a key re-exchange on each side, ones that fail, channels that are opened and closed, and opens
+  that are refused, one of a made up type.
+- Expected: The durations of the handshake and the re-exchange, the number of open channels and the refused opens are
+  measured; the made up type appears as `other`.

@@ -169,6 +169,7 @@ internal sealed partial class SshChannel : ISshChannel
 	public void Confirm(uint peerNumber, uint window, uint maximumPacket, ReadOnlySpan<byte> data)
 	{
 		IsOpening = false;
+		SshConnectionTelemetry.CountOpen(_connection.IsServer, ChannelType, 1);
 		_connection.Active(this);
 		_peerNumber = peerNumber;
 		_sendWindow = window;
@@ -208,6 +209,8 @@ internal sealed partial class SshChannel : ISshChannel
 
 	public void ReceiveClose()
 	{
+		// The connection no longer holds the channel, so its end does not count it again.
+		SshConnectionTelemetry.CountOpen(_connection.IsServer, ChannelType, -1);
 		_peerClosed = true;
 		_peerEof = true;
 
@@ -233,6 +236,11 @@ internal sealed partial class SshChannel : ISshChannel
 	/// <summary>Ends the channel with its connection.</summary>
 	public void End(SshDisconnectedException end)
 	{
+		if (!IsOpening)
+		{
+			SshConnectionTelemetry.CountOpen(_connection.IsServer, ChannelType, -1);
+		}
+
 		_end = end;
 		FailRequests(end);
 		_opened.TrySetException(end);
