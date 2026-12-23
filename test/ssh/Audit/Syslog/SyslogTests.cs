@@ -11,6 +11,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 using GoldBull.Ssh.Audit.Syslog.Tests.Doubles;
+using GoldBull.Ssh.Protocol.Features;
 using GoldBull.Ssh.Server.Features;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -23,8 +24,7 @@ namespace GoldBull.Ssh.Audit.Syslog.Tests;
 /// The syslog export: the message, what cannot get into it, and the TLS and UDP transports.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class SyslogTests : IDisposable
+public sealed partial class SyslogTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 	private readonly X509Certificate2 _authority = TlsCollector.Authority();
@@ -125,8 +125,9 @@ public sealed class SyslogTests : IDisposable
 		SshAuditChainLink link = new() { PreviousDigest = ReadOnlyMemory<byte>.Empty, Digest = new byte[32] };
 		SshSyslogOptions unnumbered = Options();
 		unnumbered.EnterpriseNumber = null;
+		// Neither a client nor a server: nothing but the export can stop this host.
 		ServiceCollection services = new();
-		services.AddSshServer().ConfigureGovernance(governance => governance.AddSyslogExport("tests", static options => options.Host = TlsCollector.Address.Host));
+		services.AddSsh().ConfigureGovernance(governance => governance.AddSyslogExport("tests", static options => options.Host = TlsCollector.Address.Host));
 		await using ServiceProvider provider = services.BuildServiceProvider();
 
 		SyslogText message = SyslogText.Parse(new SshSyslogMessageWriter(Options()).Write(item, link, sequenceId: 1));

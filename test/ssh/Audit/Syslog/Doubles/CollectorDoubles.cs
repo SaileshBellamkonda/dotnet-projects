@@ -89,6 +89,17 @@ internal static class TlsCollector
 		return X509CertificateLoader.LoadPkcs12((keyed ?? issued).Export(X509ContentType.Pkcs12), password: null);
 	}
 
+	/// <summary>A self signed certificate a sender authenticates with.</summary>
+	public static X509Certificate2 ClientCertificate()
+	{
+		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		CertificateRequest request = new("CN=GoldBull test sender", key, HashAlgorithmName.SHA256);
+		request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.2")], critical: false));
+		using X509Certificate2 issued = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+
+		return X509CertificateLoader.LoadPkcs12(issued.Export(X509ContentType.Pkcs12), password: null);
+	}
+
 	/// <summary>Settings that send to the collector through <paramref name="network"/>.</summary>
 	public static SshSyslogOptions Options(InMemoryCarrierConnector network, X509Certificate2 authority)
 	{
