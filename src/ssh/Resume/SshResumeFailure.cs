@@ -29,4 +29,7 @@ public enum SshResumeFailure
 
 	/// <summary>Data that was not received can no longer be sent again; the session ended.</summary>
 	ReplayLost = 4,
+
+	/// <summary>The server cannot decide now; the session is still held and a later attempt may succeed.</summary>
+	TryLater = 5,
 }

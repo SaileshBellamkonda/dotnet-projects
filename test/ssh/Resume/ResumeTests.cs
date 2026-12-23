@@ -14,7 +14,6 @@ using Microsoft.Extensions.DependencyInjection;
 namespace GoldBull.Ssh.Resume;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed partial class ResumeTests : ResumeTestBase
 {
 	[Fact]
@@ -76,8 +75,11 @@ public sealed partial class ResumeTests : ResumeTestBase
 
 		Assert.Contains(SshResumeNames.EXTENSION, session.Connection.PeerExtensions.Keys);
 		Assert.Contains(SshResumeNames.EXTENSION, program.Channel.Connection.PeerExtensions.Keys);
-		Assert.Equal(SshResumeNames.EXTENSION, program.Channel.ChannelType);
-		Assert.Matches(@"^[^@,\s]+@[^@,\s]+$", program.Channel.ChannelType);
+		Assert.True(session.CanResume);
+		Assert.Matches(@"^[^@,\s]+@[^@,\s]+$", SshResumeNames.EXTENSION);
+
+		// The type on the wire is the private one; every rule of the server sees a session.
+		Assert.Equal("session", program.Channel.ChannelType);
 	}
 
 	[Fact]
@@ -126,10 +128,8 @@ public sealed partial class ResumeTests : ResumeTestBase
 			.WriteUInt32(0)
 			.WriteUInt32(65536)
 			.WriteUInt32(32768)
-			.WriteByte(1)
-			.WriteString(secret)
-			.WriteUInt64(0)
 			.ToArray();
+		open = [.. open, .. AttachData([secret], RandomNumberGenerator.GetBytes(32))];
 
 		await transport.SendAsync(new SshMessage(SshMessageNumbers.CHANNEL_OPEN, open), Token);
 
@@ -142,7 +142,10 @@ public sealed partial class ResumeTests : ResumeTestBase
 	[Trait("Case", "TC-RESUME-006")]
 	public async Task Secrets_AreLongDifferentAndNeverInTheClear()
 	{
-		ResumeServer server = await StartServerAsync(new ServerSettings { Options = static options => options.MaximumSessionsPerUser = 1001 });
+		ResumeServer server = await StartServerAsync(new ServerSettings
+		{
+			Options = static options => (options.MaximumSessionsPerUser, options.MaximumSessions) = (1001, 1001),
+		});
 		ISshConnection connection = await ConnectRawAsync();
 		List<byte[]> secrets = [];
 
@@ -307,9 +310,9 @@ public sealed partial class ResumeTests : ResumeTestBase
 	}
 
 	/// <summary>Starts a session by hand, loses it and gives its secret.</summary>
-	private async Task<byte[]> HoldAsync(ResumeServer server)
+	private async Task<byte[]> HoldAsync(ResumeServer server, ISshConnection? on = null)
 	{
-		ISshConnection connection = await ConnectRawAsync();
+		ISshConnection connection = on ?? await ConnectRawAsync();
 		(ISshChannel _, byte[] secret) = await StartRawAsync(connection);
 		int held = server.Connections.List().Count(static entry => entry.Held);
 		Network.CutLast();

@@ -6,31 +6,30 @@
 namespace GoldBull.Ssh.Resume;
 
 /// <summary>
-/// The settings of session resume.
+/// The settings of session resume on a client.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The limits of sessions apply to the server. It is settable, so that configuration can bind it.
+/// It is settable, so that configuration can bind it. The server has settings of its own.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public sealed class SshResumeOptions
 {
-	/// <summary>Gets or sets how much sent data a side keeps for each channel and direction.</summary>
-	/// <value>In bytes; 1 MiB by default. It is also the most data in flight.</value>
+	/// <summary>The smallest replay size.</summary>
+	public const int MINIMUM_REPLAY_BUFFER_SIZE = 32 * 1024;
+
+	/// <summary>The largest replay size.</summary>
+	public const int MAXIMUM_REPLAY_BUFFER_SIZE = 16 * 1024 * 1024;
+
+	/// <summary>Gets or sets how much sent data a side keeps for a session and direction.</summary>
+	/// <value>
+	/// In bytes; 1 MiB by default, from <see cref="MINIMUM_REPLAY_BUFFER_SIZE"/> to
+	/// <see cref="MAXIMUM_REPLAY_BUFFER_SIZE"/>. It is also the most data in flight. A server refuses a session whose size
+	/// is above what it accepts.
+	/// </value>
 	public int ReplayBufferSize { get; set; } = 1024 * 1024;
-
-	/// <summary>Gets or sets how long the server holds a session whose connection is lost.</summary>
-	/// <value>5 minutes by default.</value>
-	public TimeSpan HeldSessionLifetime { get; set; } = TimeSpan.FromMinutes(5);
-
-	/// <summary>Gets or sets the most resumable sessions of one user, connected and held together.</summary>
-	/// <value>10 by default. A further session is refused.</value>
-	public int MaximumSessionsPerUser { get; set; } = 10;
-
-	/// <summary>Gets or sets the most held sessions of one user.</summary>
-	/// <value>5 by default. A further session ends when its connection is lost.</value>
-	public int MaximumHeldSessionsPerUser { get; set; } = 5;
 }

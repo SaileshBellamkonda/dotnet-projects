@@ -5,11 +5,13 @@
 
 using System.Threading.Channels;
 
+using GoldBull.Ssh.Resume.Server;
 using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Handlers;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Policy;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -22,7 +24,7 @@ internal sealed record ServerSettings
 {
 	public bool Resume { get; init; } = true;
 
-	public Action<SshResumeOptions>? Options { get; init; }
+	public Action<SshResumeServerOptions>? Options { get; init; }
 
 	public Action<ISshServerBuilder>? Server { get; init; }
 
@@ -31,8 +33,8 @@ internal sealed record ServerSettings
 
 /// <summary>A server with resume whose programs the test drives.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
-internal sealed class ResumeServer : ISshServerListener, ISshServerListenerFactory, ISshPasswordVerifier, ISshAuthorizationPolicy, ISshForwardingPolicy,
-	ISshShellHandler, ISshCommandHandler, ISshAuditSink, IAsyncDisposable
+internal sealed class ResumeServer : ISshServerListenerFactory, ISshPasswordVerifier, ISshAuthorizationPolicy, ISshForwardingPolicy,
+	ISshShellHandler, ISshCommandHandler, ISshAuditSink, ISshPublicKeyVerifier, ISshInteractiveAuthenticator, ISshApprover, IAsyncDisposable
 {
 	public const string OWNER = "tests";
 	public const string PASSWORD = "correct-horse";
@@ -41,6 +43,7 @@ internal sealed class ResumeServer : ISshServerListener, ISshServerListenerFacto
 	private readonly Channel<ResumeProgram> _started = System.Threading.Channels.Channel.CreateUnbounded<ResumeProgram>();
 	private readonly ServiceProvider _provider;
 	private int _authentications;
+	private int _approvals;
 
 	private ResumeServer(ISshSigner hostKey, ServerSettings settings)
 	{
@@ -54,6 +57,9 @@ internal sealed class ResumeServer : ISshServerListener, ISshServerListenerFacto
 		ISshServerBuilder server = services.AddSshServer();
 		server.UseListener(OWNER, this);
 		server.UsePasswordVerifier(OWNER, this);
+		server.UsePublicKeyVerifier(OWNER, this);
+		server.UseInteractiveAuthenticator(OWNER, this);
+		server.UseApprover(OWNER, this);
 		server.AddAuthorizationPolicy(OWNER, "test", this);
 		server.AddHostKey(OWNER, "test", hostKey);
 		server.UseShellHandler(OWNER, this);
@@ -67,17 +73,30 @@ internal sealed class ResumeServer : ISshServerListener, ISshServerListenerFacto
 
 		if (settings.Resume)
 		{
-			server.AddSessionResume(OWNER, settings.Options);
+			server.AddSessionResumeServer(OWNER, settings.Options);
 		}
 
 		settings.Server?.Invoke(server);
 		_provider = services.BuildServiceProvider();
 	}
 
-	public EndPoint? LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 22);
-
 	/// <summary>Gets or sets which requests are denied from now on.</summary>
 	public Func<SshAuthorizationRequest, bool>? Denies { get; set; }
+
+	/// <summary>Gets or sets which requests are held for approval from now on.</summary>
+	public Func<SshAuthorizationRequest, bool>? Holds { get; set; }
+
+	/// <summary>Gets or sets whether the approver approves.</summary>
+	public bool Approves { get; set; }
+
+	/// <summary>Gets how many approvals were asked for.</summary>
+	public int Approvals => Volatile.Read(ref _approvals);
+
+	/// <summary>Gets or sets the options every accepted key gets.</summary>
+	public IReadOnlyList<SshAuthorizedKeyOption> KeyOptions { get; set; } = [];
+
+	/// <summary>Gets or sets which audit events the sink fails to take.</summary>
+	public Func<SshAuditEvent, bool>? Fails { get; set; }
 
 	public ConcurrentQueue<ResumeProgram> Programs { get; } = new();
 
@@ -114,19 +133,9 @@ internal sealed class ResumeServer : ISshServerListener, ISshServerListenerFacto
 		}
 	}
 
-	public ValueTask<ISshServerListener> ListenAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult<ISshServerListener>(this);
-
-	public async ValueTask<ISshCarrier> AcceptAsync(CancellationToken cancellationToken = default)
-	{
-		try
-		{
-			return await _queue.Reader.ReadAsync(cancellationToken);
-		}
-		catch (ChannelClosedException)
-		{
-			throw new ObjectDisposedException(nameof(ResumeServer));
-		}
-	}
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes its listener.")]
+	public ValueTask<ISshServerListener> ListenAsync(CancellationToken cancellationToken = default) =>
+		ValueTask.FromResult<ISshServerListener>(new Listener(_queue));
 
 	public ValueTask<SshPasswordVerification> VerifyAsync(SshPasswordAttempt attempt, CancellationToken cancellationToken = default)
 	{
@@ -142,7 +151,9 @@ internal sealed class ResumeServer : ISshServerListener, ISshServerListenerFacto
 		ValueTask.FromResult(new SshPasswordVerification { Status = SshPasswordStatus.Rejected });
 
 	public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
-		ValueTask.FromResult(Denies?.Invoke(request) == true ? SshAuthorizationDecision.Deny : SshAuthorizationDecision.Allow);
+		ValueTask.FromResult(Denies?.Invoke(request) == true
+			? SshAuthorizationDecision.Deny
+			: Holds?.Invoke(request) == true ? SshAuthorizationDecision.RequireApproval : SshAuthorizationDecision.Allow);
 
 	public ValueTask<SshForwardingDecision> AuthorizeAsync(SshForwardingContext context, CancellationToken cancellationToken = default) =>
 		ValueTask.FromResult(SshForwardingDecision.Allow);
@@ -151,8 +162,26 @@ internal sealed class ResumeServer : ISshServerListener, ISshServerListenerFacto
 
 	public ValueTask<ISshSessionProgram> StartAsync(ISshServerSession session, string command, CancellationToken cancellationToken = default) => Start(session);
 
+	ValueTask<SshPublicKeyVerification> ISshPublicKeyVerifier.VerifyAsync(SshPublicKeyAttempt attempt, CancellationToken cancellationToken) =>
+		ValueTask.FromResult(new SshPublicKeyVerification { Accepted = true, Options = KeyOptions });
+
+	public ValueTask<bool> AuthenticateAsync(ISshInteractiveConversation conversation, CancellationToken cancellationToken = default) =>
+		ValueTask.FromResult(true);
+
+	public ValueTask<SshApproval> ApproveAsync(SshApprovalRequest request, CancellationToken cancellationToken = default)
+	{
+		Interlocked.Increment(ref _approvals);
+
+		return ValueTask.FromResult(new SshApproval { Approved = Approves, Approver = OWNER });
+	}
+
 	public ValueTask WriteAsync(SshAuditEvent auditEvent, SshAuditChainLink? chain = null, CancellationToken cancellationToken = default)
 	{
+		if (Fails?.Invoke(auditEvent) == true)
+		{
+			throw new IOException("The sink cannot write.");
+		}
+
 		Events.Enqueue(auditEvent);
 
 		return ValueTask.CompletedTask;
@@ -183,6 +212,31 @@ internal sealed class ResumeServer : ISshServerListener, ISshServerListenerFacto
 
 		return ValueTask.FromResult<ISshSessionProgram>(program);
 	}
+
+	// Apart from the server of the test, so that the server closing its listener stops nothing else.
+	private sealed class Listener(Channel<ISshCarrier> queue) : ISshServerListener
+	{
+		public EndPoint? LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 22);
+
+		public async ValueTask<ISshCarrier> AcceptAsync(CancellationToken cancellationToken = default)
+		{
+			try
+			{
+				return await queue.Reader.ReadAsync(cancellationToken);
+			}
+			catch (ChannelClosedException)
+			{
+				throw new ObjectDisposedException(nameof(Listener));
+			}
+		}
+
+		public ValueTask DisposeAsync()
+		{
+			queue.Writer.TryComplete();
+
+			return ValueTask.CompletedTask;
+		}
+	}
 }
 
 /// <summary>One program of a session, which runs until it is disposed.</summary>
@@ -206,7 +260,7 @@ internal sealed class ResumeProgram(ISshServerSession session) : ISshSessionProg
 		await Stream.FlushAsync(cancellationToken);
 	}
 
-	public void End() => _exit.TrySetResult(new SshSessionExit { ExitStatus = 0 });
+	public void End(uint status = 0) => _exit.TrySetResult(new SshSessionExit { ExitStatus = status });
 
 	public ValueTask ResizeAsync(SshTerminalSize size, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
 

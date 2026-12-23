@@ -22,6 +22,7 @@ namespace GoldBull.Ssh.Resume;
 public abstract class ResumeTestBase : IAsyncLifetime
 {
 	private const string PASSWORD = "correct-horse";
+	private const int REPLAY = 1024 * 1024;
 
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 	private readonly List<IAsyncDisposable> _owned = [];
@@ -116,39 +117,59 @@ public abstract class ResumeTestBase : IAsyncLifetime
 		Credentials = new SshCredentialSet { Methods = [new SshPasswordAuthenticationMethod(new FixedPassword(password))] },
 	};
 
+	/// <summary>Gets an identity that logs in with another method than a password.</summary>
+	private protected static SshConnectionIdentity Identity(ISshClientAuthenticationMethod method, string user = "alice") =>
+		Identity(user) with { Credentials = new SshCredentialSet { Methods = [method] } };
+
 	/// <summary>Connects a client that offers resume but drives the channel by hand.</summary>
-	private protected async Task<ISshConnection> ConnectRawAsync(string user = "alice", string password = PASSWORD)
+	private protected Task<ISshConnection> ConnectRawAsync(string user = "alice", string password = PASSWORD) =>
+		ConnectRawAsync(Identity(user, password));
+
+	private protected async Task<ISshConnection> ConnectRawAsync(SshConnectionIdentity identity)
 	{
 		ISshClient client = BuildClient(resume: false, announced: new Announcement()).GetRequiredService<ISshClient>();
-		ISshConnection connection = await client.ConnectAsync(Identity(user, password), Token);
+		ISshConnection connection = await client.ConnectAsync(identity, Token);
 		_owned.Add(connection);
 
 		return connection;
 	}
 
 	/// <summary>Opens a new resumable session with a shell and gives its secret.</summary>
-	private protected async Task<(ISshChannel Channel, byte[] Secret)> StartRawAsync(ISshConnection connection)
+	private protected async Task<(ISshChannel Channel, byte[] Secret)> StartRawAsync(ISshConnection connection, int replaySize = REPLAY)
 	{
-		ISshChannel channel = await connection.OpenChannelAsync(
-			SshResumeNames.EXTENSION,
-			new SshChannelOptions { Data = new byte[] { 0 } },
-			Token);
+		ISshChannel channel = await OpenRawAsync(connection, new PeerDataWriter().WriteByte(0).WriteUInt32((uint)replaySize).ToArray(), replaySize);
 		byte[] secret = new PeerDataReader(channel.PeerData).ReadString().ToArray();
 		Assert.True(await channel.SendRequestAsync(SshSessionRequests.Shell(), Token));
 
 		return (channel, secret);
 	}
 
-	/// <summary>Attaches to a held session and gives its new secret.</summary>
+	/// <summary>Attaches to a session and gives its new secret.</summary>
 	private protected async Task<(ISshChannel Channel, byte[] Secret)> AttachRawAsync(ISshConnection connection, byte[] secret, ulong received = 0)
 	{
-		ISshChannel channel = await connection.OpenChannelAsync(
-			SshResumeNames.EXTENSION,
-			new SshChannelOptions { Data = new PeerDataWriter().WriteByte(1).WriteString(secret).WriteUInt64(received).ToArray() },
-			Token);
+		byte[] next = RandomNumberGenerator.GetBytes(32);
 
-		return (channel, new PeerDataReader(channel.PeerData).ReadString().ToArray());
+		return (await OpenRawAsync(connection, AttachData([secret], next, received)), next);
 	}
+
+	/// <summary>Gets the open data of an attach.</summary>
+	private protected static byte[] AttachData(IReadOnlyList<byte[]> candidates, byte[] next, ulong received = 0)
+	{
+		PeerDataWriter data = new PeerDataWriter().WriteByte(1).WriteUInt32((uint)candidates.Count);
+
+		foreach (byte[] candidate in candidates)
+		{
+			data.WriteString(candidate);
+		}
+
+		return data.WriteString(next).WriteUInt64(received).ToArray();
+	}
+
+	private protected async Task<ISshChannel> OpenRawAsync(ISshConnection connection, byte[] data, int window = REPLAY) =>
+		await connection.OpenChannelAsync(
+			SshResumeNames.EXTENSION,
+			new SshChannelOptions { Data = data, WindowSize = (uint)window, IsSession = true },
+			Token);
 
 	/// <summary>Expects the attach to be refused and gives how.</summary>
 	private protected async Task<SshChannelOpenException> RefusedAsync(ISshConnection connection, byte[] secret, ulong received = 0) =>

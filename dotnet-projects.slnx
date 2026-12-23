@@ -200,6 +200,7 @@
     <Project Path="src/ssh/Recording/Ssh.Recording.csproj" />
     <Project Path="src/ssh/Broker/Ssh.Broker.csproj" />
     <Project Path="src/ssh/Resume/Ssh.Resume.csproj" />
+    <Project Path="src/ssh/Resume/Server/Ssh.Resume.Server.csproj" />
     <Project Path="src/ssh/Automation/Ssh.Automation.csproj" />
     <Project Path="src/ssh/Signatures/Ssh.Signatures.csproj" />
     <Project Path="src/ssh/Testing/Ssh.Testing.csproj" />

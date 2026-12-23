@@ -203,6 +203,7 @@
       "src/ssh/Server/Terminal/Ssh.Server.Terminal.csproj",
       "src/ssh/Broker/Ssh.Broker.csproj",
       "src/ssh/Resume/Ssh.Resume.csproj",
+      "src/ssh/Resume/Server/Ssh.Resume.Server.csproj",
       "src/ssh/Automation/Ssh.Automation.csproj",
       "src/ssh/Certificates/Ssh.Certificates.csproj",
       "src/ssh/Signatures/Ssh.Signatures.csproj",

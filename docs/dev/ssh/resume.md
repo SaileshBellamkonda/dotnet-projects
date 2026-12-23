@@ -5,7 +5,8 @@ connection. It is our own design: no RFC or Internet-Draft specifies it, and it 
 server. It uses the extension points of SSH: a `name@domain` name (RFC 4251 section 6), the extension message
 (RFC 8308) and a channel type of its own (RFC 4254 section 5). The requirements are in
 [the operations requirements](spec/operations.md) and the cases in [the resume cases](test-cases/resume-00001.md).
-`GoldBull.Ssh.Resume` holds both sides. It is off by default.
+`GoldBull.Ssh.Resume` holds the client half and what both sides share, and `GoldBull.Ssh.Resume.Server` the server half,
+so that a client brings in nothing of a server. It is off by default, and each side enables its own half.
 
 ## Threat model
 
@@ -93,7 +94,10 @@ A resumable session is a channel whose type is the extension name. Its open data
 | Confirmation of an attach | uint64 bytes the server has read |
 
 - The session takes the requests of a `session` channel (RFC 4254 section 6) and starts one shell or command. A
-  subsystem is refused. After an attach only `window-change`, `signal` and `break` (RFC 4335) are accepted.
+  subsystem is refused. After an attach only `window-change`, `signal` and `break` (RFC 4335) are accepted, also where
+  a consumer serves a request of its own on session channels.
+- A request handler that a consumer puts in the place of `shell` or `exec` runs on the channel itself. Its session has
+  no program that could move and is never held.
 - To the authorization policy, the audit and the session recorder it is a `session` channel. Every rule that a server
   has for sessions applies to it, forced commands and recording included.
 - There is one stream each way. What the program writes to standard error is sent as ordinary channel data, as with a
@@ -153,6 +157,7 @@ An attach is refused as follows.
 | An approval is not given | prohibited | No | Stays |
 | The policy cannot answer, or the attach cannot be audited | try later | No | Stays |
 | A count that the server cannot serve | connect failed | No | Ends; no data is sent |
+| The right secret while no program runs yet, or from the connection that has the session | try later | No | Stays |
 
 "Prohibited" is `SSH_OPEN_ADMINISTRATIVELY_PROHIBITED` with one same description in every case. "Try later" is
 `SSH_OPEN_RESOURCE_SHORTAGE`, and "connect failed" is `SSH_OPEN_CONNECT_FAILED` (RFC 4254 section 5.1). Only a caller
@@ -240,6 +245,8 @@ that was sent while the connection was lost is not repeated.
 | Time a session is held | 5 minutes by default, at most 24 hours |
 | Candidate secrets of one attach | 16 |
 
+A session that cannot be resumed counts against none of these, as an ordinary session does not.
+
 A new session over the limit of the user or of the server is refused with `SSH_OPEN_RESOURCE_SHORTAGE`. When holding a
 session would pass a limit on held sessions, the session whose connection was just lost ends at once, and held sessions
 are left as they are. A setting out of range stops the server at start.
@@ -257,22 +264,23 @@ creates held sessions, within the limits above, or presents a secret at all.
 
 ## Audit
 
-The server writes an event when a session is held, attached (with the old and the new connection id), refused, and ended
-while held, with the cause. No event holds a secret or session data. An attach that cannot be written is refused, and a
+The server writes an event when a session is held (`session-held`), attached (`session-attached`, with the old and the
+new connection id), refused (`session-attach-refused`), and ended while held (`session-ended`, with the cause). No event
+holds a secret or session data. An attach that cannot be written is refused, and a
 session whose hold cannot be written is not held. A recorded session stays one recording across its connections.
 
 ## What the libraries have to offer
 
-`GoldBull.Ssh.Resume` uses public contracts only. It needs public contracts of the server to:
+`GoldBull.Ssh.Resume` and `GoldBull.Ssh.Resume.Server` use public contracts only. Those that resume needs, and that any
+other extension can use:
 
-- run a session whose channel outlives its connection, under the policy, audit and recorder of a `session` channel;
-- learn whether a connection was lost or ended on purpose, and drop one without a disconnect message;
-- read the authenticated user of the connection that opens a channel, with methods, fingerprints and key options;
-- ask the authorization policy and an approver, write audit events and learn whether they were written, and count a
-  failed authentication attempt;
-- list and end held sessions with the connections of the server.
+| Contract | What it gives |
+|---|---|
+| `SshChannelOptions.IsSession`, `IsProgramRunning` | A channel of another type name is a session channel to every rule; one that takes over a program starts none |
+| `ISshDroppableConnection` | Whether a connection has ended or has flow control, and dropping it without a disconnect message |
+| `ISshServerSessionChannelHandler`, `ISshServerSessionOpenRequest`, `ISshServerHostedSession` | Running a session over a channel of the handler, moving it to another connection under its policy, audit and recorder, the authenticated user, whether the transport was lost, and counting a failed attempt |
+| `ISshServerDetachableSessions`, `ISshServerDetachableSession` | Listing and ending held sessions with the connections of the server |
+| `ISshServerKeySource`, `SshConnectionIdentity.ExpectedHostKey` | The host key that the key exchange of a connection proved, and requiring one |
 
-And of the client, to:
-
-- read the host key that the key exchange of a connection proved, or that it proved none;
-- drop a connection without a disconnect message.
+The client drops, without a disconnect message, a connection whose peer stops answering its keepalives. A server sends
+none of its own, so it notices a lost connection when the transport fails, or when an attach takes the session over.

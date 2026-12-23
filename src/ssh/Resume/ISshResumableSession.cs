@@ -33,6 +33,13 @@ public interface ISshResumableSession : IAsyncDisposable
 	/// <value>A task that completes when the program ends; a lost connection does not complete it.</value>
 	Task<SshSessionExit> Completion { get; }
 
+	/// <summary>Gets a value indicating whether the session can be resumed after its connection is lost.</summary>
+	/// <value>
+	/// <see langword="false"/> where the server does not support it or keeps nothing for this login, where the key
+	/// exchange proved no host key, once the server has refused a resume, and once the session is over.
+	/// </value>
+	bool CanResume { get; }
+
 	/// <summary>Connects again and attaches the program.</summary>
 	/// <param name="cancellationToken">
 	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete.

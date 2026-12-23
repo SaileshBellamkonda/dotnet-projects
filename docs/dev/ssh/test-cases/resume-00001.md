@@ -177,3 +177,84 @@ channel, the network is a transport double the test can cut and time is controll
 - Preconditions: A limit of 2 held sessions per user; the default replay buffer of 1 MiB.
 - Input: Cut three sessions of one user with full buffers.
 - Expected: Two are held within their buffer limits and the third ends at once.
+
+## TC-RESUME-025 The same authentication
+
+- Clause: OPS-57 (GoldBull design); OPS-88 (GoldBull design)
+- Preconditions: A held session started with a password, and one started with a key that carries options.
+- Input: The same user presents the secret of the first after a public key login and after a keyboard-interactive login,
+  and that of the second with the same key without the options.
+- Expected: Each is refused as an unknown secret, and both sessions stay held.
+
+## TC-RESUME-026 A session that still looks connected
+
+- Clause: OPS-57 (GoldBull design)
+- Preconditions: A connected resumable session.
+- Input: Another connection of the same user attaches it.
+- Expected: The old connection is dropped without a disconnect message and the output reaches the new one.
+
+## TC-RESUME-027 A lost answer
+
+- Clause: OPS-58 (GoldBull design)
+- Preconditions: A held session.
+- Input: An attach whose answer never arrives, then one that offers the last known secret and the unanswered next one.
+- Expected: The second attaches, and the secrets of the first are then refused.
+
+## TC-RESUME-028 Sizes and settings out of range
+
+- Clause: OPS-59 (GoldBull design)
+- Preconditions: Default settings.
+- Input: A new session with a replay size under 32 KiB, one above the size of the server, and a server with a setting out
+  of range.
+- Expected: Both sessions are refused with RESOURCE_SHORTAGE, and the server does not start.
+
+## TC-RESUME-029 Limits of the server
+
+- Clause: OPS-60 (GoldBull design)
+- Preconditions: A limit of 2 sessions on the server, one of `alice` and one of `bob`.
+- Input: A third session.
+- Expected: It is refused with RESOURCE_SHORTAGE.
+
+## TC-RESUME-030 Ended on purpose
+
+- Clause: OPS-60 (GoldBull design); GoldBull design
+- Preconditions: A connected resumable session.
+- Input: An administrator disconnects the connection.
+- Expected: Nothing is held, the program ends and the secret is refused.
+
+## TC-RESUME-031 The program ends while held
+
+- Clause: OPS-59 (GoldBull design); GoldBull design
+- Preconditions: A held session.
+- Input: The program writes and ends, then the client resumes.
+- Expected: The client reads all of the output and learns the exit status.
+
+## TC-RESUME-032 Approval at an attach
+
+- Clause: OPS-57 (GoldBull design)
+- Preconditions: A held session; the policy now holds a shell for approval.
+- Input: Attach while the approver refuses, then while it approves.
+- Expected: The first is refused and the session stays held; the second attaches after a new approval.
+
+## TC-RESUME-033 Audit
+
+- Clause: OPS-60 (GoldBull design); GoldBull design
+- Preconditions: A resumable session, with an audit sink that can be made to fail.
+- Input: Hold, attach, refuse and expire a session; then make the attach event and the held event fail.
+- Expected: Each step is written. An attach that cannot be written is refused and the session stays held; a session whose
+  hold cannot be written ends.
+
+## TC-RESUME-034 A login that names no credential
+
+- Clause: OPS-57 (GoldBull design)
+- Preconditions: A user that logs in by keyboard-interactive only.
+- Input: Start a shell, then lose the network.
+- Expected: The server keeps no secret, the client reports that the session cannot be resumed, and the program ends.
+
+## TC-RESUME-035 Nothing starts after an attach
+
+- Clause: OPS-57 (GoldBull design)
+- Preconditions: An attached session.
+- Input: Requests for a shell, a command, a subsystem, one that a consumer serves on session channels, and a signal, on
+  the attached channel.
+- Expected: All but the signal are refused and no program starts.
