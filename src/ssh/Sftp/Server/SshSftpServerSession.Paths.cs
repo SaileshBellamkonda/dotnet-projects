@@ -124,6 +124,7 @@ internal sealed partial class SshSftpServerSession
 	{
 		string asked = access.Absolute(message.Path);
 		string path = await AllowedAsync(asked, followFinalLink: true, ChangeUses(message.Attributes), cancellationToken).ConfigureAwait(false);
+		await access.RecordAsync("set-attributes", path, cancellationToken).ConfigureAwait(false);
 		await files.SetAttributesAsync(path, message.Attributes, cancellationToken).ConfigureAwait(false);
 
 		return Status(message.RequestId, SshSftpStatusCode.Ok);
@@ -132,6 +133,7 @@ internal sealed partial class SshSftpServerSession
 	private async ValueTask<SshSftpMessage> MakeFolderAsync(SshSftpPathAttributesMessage message, CancellationToken cancellationToken)
 	{
 		string path = await ResolveForAsync(message.Path, followFinalLink: false, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
+		await access.RecordAsync("make-directory", path, cancellationToken).ConfigureAwait(false);
 		await files.CreateDirectoryAsync(path, message.Attributes, cancellationToken).ConfigureAwait(false);
 
 		return Status(message.RequestId, SshSftpStatusCode.Ok);
@@ -140,6 +142,9 @@ internal sealed partial class SshSftpServerSession
 	private async ValueTask<SshSftpMessage> RemoveAsync(SshSftpPathMessage message, CancellationToken cancellationToken)
 	{
 		string path = await ResolveForAsync(message.Path, followFinalLink: false, SshPathOperation.Delete, cancellationToken).ConfigureAwait(false);
+
+		string action = message.Type == SshSftpPacketTypes.REMOVE ? "remove" : "remove-directory";
+		await access.RecordAsync(action, path, cancellationToken).ConfigureAwait(false);
 
 		if (message.Type == SshSftpPacketTypes.REMOVE)
 		{
@@ -244,6 +249,7 @@ internal sealed partial class SshSftpServerSession
 			: [SshPathOperation.Create, SshPathOperation.Delete];
 		string oldPath = await AllowedAsync(oldAsked, followFinalLink: false, [SshPathOperation.Delete], cancellationToken).ConfigureAwait(false);
 		string newPath = await AllowedAsync(newAsked, followFinalLink: false, target, cancellationToken).ConfigureAwait(false);
+		await access.RecordAsync("rename", oldPath, cancellationToken, newPath).ConfigureAwait(false);
 		await files.RenameAsync(oldPath, newPath, options, cancellationToken).ConfigureAwait(false);
 	}
 
@@ -266,6 +272,7 @@ internal sealed partial class SshSftpServerSession
 		// What the link points to stays as the client wrote it. Resolution judges it when it is followed.
 		SshSftpServerAccess.RefuseUnusable(target);
 		string link = await ResolveForAsync(linkPath, followFinalLink: false, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
+		await access.RecordAsync("symbolic-link", link, cancellationToken, target).ConfigureAwait(false);
 		await files.CreateSymbolicLinkAsync(link, target, cancellationToken).ConfigureAwait(false);
 	}
 
@@ -278,6 +285,7 @@ internal sealed partial class SshSftpServerSession
 		string existing = await AllowedAsync(
 			existingAsked, followFinalLink: true, [SshPathOperation.Read, SshPathOperation.Write], cancellationToken).ConfigureAwait(false);
 		string link = await AllowedAsync(linkAsked, followFinalLink: false, [SshPathOperation.Create], cancellationToken).ConfigureAwait(false);
+		await access.RecordAsync("link", link, cancellationToken, existing).ConfigureAwait(false);
 		await files.CreateHardLinkAsync(link, existing, cancellationToken).ConfigureAwait(false);
 	}
 }

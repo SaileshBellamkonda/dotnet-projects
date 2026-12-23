@@ -11,7 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace GoldBull.Ssh.Sftp.Server;
 
 /// <summary>
-/// Turns a path of the client into the one that is used, and asks the path policies of the server about each use of it.
+/// Turns a path of the client into the one that is used, asks the path policies of the server about each use of it, and
+/// records for the audit trail what is done to it and what was refused.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -27,6 +28,7 @@ internal sealed class SshSftpServerAccess(
 	IReadOnlyList<ISshPathPolicy> policies,
 	SshAuthenticatedUser user,
 	ISshConnection connection,
+	ISshAuditRecorder audit,
 	ILogger logger)
 {
 	private const int LONGEST_PATH = 4096;
@@ -82,12 +84,12 @@ internal sealed class SshSftpServerAccess(
 			{
 				SshSftpServerLog.PolicyFailed(logger, exception.GetType().Name);
 
-				throw Denied();
+				throw await RefusedAsync(path, operation, cancellationToken).ConfigureAwait(false);
 			}
 
 			if (decision is not (SshAuthorizationDecision.Abstain or SshAuthorizationDecision.Allow))
 			{
-				throw Denied();
+				throw await RefusedAsync(path, operation, cancellationToken).ConfigureAwait(false);
 			}
 
 			granted |= decision == SshAuthorizationDecision.Allow;
@@ -95,8 +97,52 @@ internal sealed class SshSftpServerAccess(
 
 		if (!granted)
 		{
-			throw Denied();
+			throw await RefusedAsync(path, operation, cancellationToken).ConfigureAwait(false);
 		}
+	}
+
+	/// <summary>Records what is about to be done to a path, once it was allowed.</summary>
+	/// <param name="action">What is done, such as <c>remove</c>.</param>
+	/// <param name="path">The resolved path it is done to.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <param name="other">Where to, for what has a second path.</param>
+	/// <exception cref="SshSftpException">Thrown when the event cannot be taken; the operation is then not carried out.</exception>
+	public async ValueTask RecordAsync(string action, string path, CancellationToken cancellationToken, string? other = null)
+	{
+		SshAuditEvent done = new()
+		{
+			Type = SshAuditEventTypes.FILE_OPERATION,
+			Time = default,
+			Outcome = SshAuditOutcome.Success,
+			Action = action,
+			Target = path,
+		};
+
+		if (other is not null)
+		{
+			done = done with { Properties = new Dictionary<string, string>(StringComparer.Ordinal) { ["to"] = other } };
+		}
+
+		if (!await audit.RecordAsync(done, cancellationToken).ConfigureAwait(false))
+		{
+			throw new SshSftpException("The operation could not be recorded.") { Status = SshSftpStatusCode.Failure };
+		}
+	}
+
+	private async ValueTask<SshSftpException> RefusedAsync(string path, SshPathOperation operation, CancellationToken cancellationToken)
+	{
+		_ = await audit.RecordAsync(
+			new SshAuditEvent
+			{
+				Type = SshAuditEventTypes.POLICY_DECISION,
+				Time = default,
+				Outcome = SshAuditOutcome.Denied,
+				Action = operation.ToString(),
+				Target = path,
+			},
+			cancellationToken).ConfigureAwait(false);
+
+		return Denied();
 	}
 
 	public static SshSftpException Denied() => new("Permission denied.") { Status = SshSftpStatusCode.PermissionDenied };

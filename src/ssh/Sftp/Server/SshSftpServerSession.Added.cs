@@ -121,24 +121,28 @@ internal sealed partial class SshSftpServerSession
 			ArgumentNullException.ThrowIfNull(attributes);
 			string resolved = await session.AllowedAsync(
 				session.Access.Absolute(path), followFinalLink: false, ChangeUses(attributes), cancellationToken).ConfigureAwait(false);
+			await session.Access.RecordAsync("set-attributes", resolved, cancellationToken).ConfigureAwait(false);
 			await session.Files.SetAttributesAsync(resolved, attributes, cancellationToken).ConfigureAwait(false);
 		}
 
 		public async ValueTask RemoveFileAsync(string path, CancellationToken cancellationToken = default)
 		{
 			string resolved = await CheckedAsync(path, SshPathOperation.Delete, cancellationToken).ConfigureAwait(false);
+			await session.Access.RecordAsync("remove", resolved, cancellationToken).ConfigureAwait(false);
 			await session.Files.RemoveFileAsync(resolved, cancellationToken).ConfigureAwait(false);
 		}
 
 		public async ValueTask CreateDirectoryAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken = default)
 		{
 			string resolved = await CheckedAsync(path, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
+			await session.Access.RecordAsync("make-directory", resolved, cancellationToken).ConfigureAwait(false);
 			await session.Files.CreateDirectoryAsync(resolved, attributes, cancellationToken).ConfigureAwait(false);
 		}
 
 		public async ValueTask RemoveDirectoryAsync(string path, CancellationToken cancellationToken = default)
 		{
 			string resolved = await CheckedAsync(path, SshPathOperation.Delete, cancellationToken).ConfigureAwait(false);
+			await session.Access.RecordAsync("remove-directory", resolved, cancellationToken).ConfigureAwait(false);
 			await session.RemoveFolderAsync(resolved, cancellationToken).ConfigureAwait(false);
 		}
 
@@ -212,6 +216,7 @@ internal sealed partial class SshSftpServerSession
 			}
 
 			await session.DemandAllAsync(path, ChangeUses(attributes), cancellationToken).ConfigureAwait(false);
+			await session.Access.RecordAsync("set-attributes", path, cancellationToken).ConfigureAwait(false);
 			await file.SetAttributesAsync(attributes, cancellationToken).ConfigureAwait(false);
 		}
 

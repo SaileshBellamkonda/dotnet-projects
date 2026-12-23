@@ -87,6 +87,9 @@ internal sealed partial class SshSftpServerSession
 			Attributes = creates ? open.Attributes : new SshSftpAttributes(),
 		};
 
+		string action = uses.Contains(SshPathOperation.Write) ? "open-write" : "open-read";
+		await access.RecordAsync(action, path, cancellationToken).ConfigureAwait(false);
+
 		return (path, await files.OpenFileAsync(path, passed, cancellationToken).ConfigureAwait(false));
 	}
 
@@ -266,6 +269,7 @@ internal sealed partial class SshSftpServerSession
 		}
 
 		await DemandAllAsync(handle.Path, ChangeUses(message.Attributes), cancellationToken).ConfigureAwait(false);
+		await access.RecordAsync("set-attributes", handle.Path, cancellationToken).ConfigureAwait(false);
 
 		if (handle is SshSftpServerFileHandle file)
 		{

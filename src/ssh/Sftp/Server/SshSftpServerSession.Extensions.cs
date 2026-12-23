@@ -115,6 +115,7 @@ internal sealed partial class SshSftpServerSession
 		string wanted = $"{files.TemporaryDirectory.TrimEnd('/')}/sftp-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16))}";
 		string folder = await ResolveForAsync(wanted, followFinalLink: false, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
 		SshSftpAttributes attributes = new() { Type = SshSftpFileType.Directory, Permissions = OWNER_ONLY };
+		await access.RecordAsync("make-directory", folder, cancellationToken).ConfigureAwait(false);
 		await files.CreateDirectoryAsync(folder, attributes, cancellationToken).ConfigureAwait(false);
 		_ = _temporary.Add(folder);
 
