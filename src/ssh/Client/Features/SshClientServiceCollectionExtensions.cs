@@ -54,13 +54,13 @@ public static class SshClientServiceCollectionExtensions
 	/// </para>
 	/// <para>
 	/// The channel handlers, channel request handlers, global request handlers and subsystems registered under the name
-	/// serve the connections of the client. A handler of <c>exit-status</c> or <c>exit-signal</c> is called after the
+	/// on this client's builder, or for both sides, serve the connections of the client; those of a server's builder never
+	/// do. A handler of <c>exit-status</c> or <c>exit-signal</c> is called after the
 	/// client kept the report. A client accepts no <c>session</c> channel and starts no program or subsystem for a server,
 	/// whatever is registered.
 	/// </para>
 	/// <para>
-	/// A server registered under the same name shares what is registered, handlers included. Give the client a name of its
-	/// own when the server it connects to must not reach the handlers of your server.
+	/// A server registered under the same name shares everything else, the algorithms among it.
 	/// </para>
 	/// </remarks>
 	public static ISshClientBuilder AddSshClient(this IServiceCollection services, string? name = null)

@@ -106,10 +106,10 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 			UserName = identity.UserName,
 			Limits = limits,
 			TimeProvider = clock,
-			ChannelHandlers = [.. Services<ISshChannelHandler>()],
-			ChannelRequestHandlers = exits.Combine(Services<ISshChannelRequestHandler>()),
-			GlobalRequestHandlers = [.. Services<ISshGlobalRequestHandler>()],
-			Subsystems = [.. Services<ISshSubsystem>()],
+			ChannelHandlers = [.. Handlers<ISshChannelHandler>()],
+			ChannelRequestHandlers = exits.Combine(Handlers<ISshChannelRequestHandler>()),
+			GlobalRequestHandlers = [.. Handlers<ISshGlobalRequestHandler>()],
+			Subsystems = [.. Handlers<ISshSubsystem>()],
 		};
 
 		TimeSpan? interval = settings.Keepalive.Interval;
@@ -288,6 +288,10 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 
 	private IEnumerable<T> Services<T>()
 		where T : class => name is null ? provider.GetServices<T>() : provider.GetKeyedServices<T>(name);
+
+	// Never those of a server, one of the same name included.
+	private IEnumerable<T> Handlers<T>()
+		where T : class => provider.GetSshHandlers<T>(name, SshBuilderRole.Client);
 
 	private sealed class NothingKnown : ISshHostKeyVerifier
 	{

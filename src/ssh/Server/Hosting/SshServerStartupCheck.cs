@@ -135,19 +135,19 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 	{
 		CheckNames(
 			SshFeatureSeams.CHANNEL_HANDLER,
-			SshServerSettings.Registered<ISshChannelHandler>(provider, server).Select(static handler => handler.ChannelType),
+			SshServerSettings.Serving<ISshChannelHandler>(provider, server).Select(static handler => handler.ChannelType),
 			failures);
 		CheckNames(
 			SshFeatureSeams.CHANNEL_REQUEST_HANDLER,
-			SshServerSettings.Registered<ISshChannelRequestHandler>(provider, server).Select(static handler => $"{handler.ChannelType} {handler.RequestName}"),
+			SshServerSettings.Serving<ISshChannelRequestHandler>(provider, server).Select(static handler => $"{handler.ChannelType} {handler.RequestName}"),
 			failures);
 		CheckNames(
 			SshFeatureSeams.GLOBAL_REQUEST_HANDLER,
-			SshServerSettings.Registered<ISshGlobalRequestHandler>(provider, server).Select(static handler => handler.RequestName),
+			SshServerSettings.Serving<ISshGlobalRequestHandler>(provider, server).Select(static handler => handler.RequestName),
 			failures);
 		CheckNames(
 			SshFeatureSeams.SUBSYSTEM,
-			SshServerSettings.Registered<ISshSubsystem>(provider, server).Select(static subsystem => subsystem.Name),
+			SshServerSettings.Serving<ISshSubsystem>(provider, server).Select(static subsystem => subsystem.Name),
 			failures);
 	}
 

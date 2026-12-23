@@ -131,10 +131,10 @@ internal sealed class SshServerSettings
 				logger),
 			Commands = setup.Selected<ISshCommandHandler>(provider, name, SshServerHandlerFeatureSeams.COMMAND_HANDLER),
 			Shell = setup.Selected<ISshShellHandler>(provider, name, SshServerHandlerFeatureSeams.SHELL_HANDLER),
-			ChannelHandlers = [.. Registered<ISshChannelHandler>(provider, name)],
-			ChannelRequestHandlers = [.. Registered<ISshChannelRequestHandler>(provider, name)],
-			GlobalRequestHandlers = [.. Registered<ISshGlobalRequestHandler>(provider, name)],
-			Subsystems = [.. Registered<ISshSubsystem>(provider, name)],
+			ChannelHandlers = [.. Serving<ISshChannelHandler>(provider, name)],
+			ChannelRequestHandlers = [.. Serving<ISshChannelRequestHandler>(provider, name)],
+			GlobalRequestHandlers = [.. Serving<ISshGlobalRequestHandler>(provider, name)],
+			Subsystems = [.. Serving<ISshSubsystem>(provider, name)],
 			EnvironmentSources = [.. setup.Items<ISshSessionEnvironmentSource>(provider, name, SshServerHandlerFeatureSeams.SESSION_ENVIRONMENT).Select(static item => item.Item)],
 			SessionOptions = provider.GetRequiredService<IOptionsMonitor<SshServerSessionOptions>>().Get(optionsName),
 		};
@@ -162,6 +162,10 @@ internal sealed class SshServerSettings
 		HostKeys = hostKeys,
 		KeyExchangeListener = static algorithms => SshServerTelemetry.CountKeyExchange(algorithms.KeyExchange),
 	};
+
+	// The handlers and subsystems that serve the clients of a server: never those of a client, one of its name included.
+	public static IEnumerable<T> Serving<T>(IServiceProvider provider, string? name)
+		where T : class => provider.GetSshHandlers<T>(name, SshBuilderRole.Server);
 
 	// What the channels and authentication verbs of Ssh.Protocol register.
 	public static IEnumerable<T> Registered<T>(IServiceProvider provider, string? name)

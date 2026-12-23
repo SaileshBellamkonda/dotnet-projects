@@ -20,5 +20,9 @@ namespace GoldBull.Ssh.Client.Features;
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
-[SuppressMessage("Design", "CA1040:Avoid empty interfaces", Justification = "A builder that verbs of any package extend.")]
-public interface ISshClientBuilder : ISshBuilder;
+[SuppressMessage("Design", "CA1033:Interface methods should be callable by child types", Justification = "The role is read through the base interface.")]
+public interface ISshClientBuilder : ISshBuilder
+{
+	/// <inheritdoc/>
+	SshBuilderRole ISshFeatureBuilder.Role => SshBuilderRole.Client;
+}
