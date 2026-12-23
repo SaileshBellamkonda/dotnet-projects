@@ -2,7 +2,8 @@
 
 Requirements for TCP/IP and X11 forwarding, private channel types, SOCKS, HTTP CONNECT, the PROXY protocol and call
 home. Paraphrased from RFC 4254 (sections 6.3 and 7), RFC 1928 and 1929 (SOCKS), RFC 9110, 9112 and 7617 (HTTP),
-RFC 8071 (call home), RFC 4251 (private names) and the published PROXY protocol specification (versions 1 and 2). Each requirement has an id, a
+RFC 8071 (call home), RFC 4251 (private names), the published PROXY protocol specification (versions 1 and 2) and, for
+the layout of the X11 connection setup only, the X.Org X Window System Protocol. Each requirement has an id, a
 strength (the source's RFC 2119 keyword) and a source. Agent forwarding is in the
 key requirements.
 
@@ -57,12 +58,36 @@ listed as MUST, and advice worded without a keyword as SHOULD.
 | FWD-13 | SHOULD | Forwarding stops when the session channel closes; open forwarded channels stay. | RFC 4254 section 6.3.1 |
 | FWD-14 | MUST | Reject `x11` opens when X11 forwarding was not requested. | RFC 4254 section 6.3.2 |
 
+## X11 connection setup
+
+The cookie is in the first message an X client sends on a display connection. Its layout is that of the
+[X Window System Protocol](https://www.x.org/releases/current/doc/xproto/x11protocol.html), X Version 11, Release 7.7, Appendix B
+"Protocol Encoding", sections "Syntactic Conventions" and "Connection Setup". Nothing else of that document is used.
+
+| Octets | Content |
+|---|---|
+| 1 | byte order: `0x42` most significant first, `0x6C` least significant first |
+| 1 | unused |
+| 2 | protocol major version |
+| 2 | protocol minor version |
+| 2 | n, the length of the authorization protocol name |
+| 2 | d, the length of the authorization protocol data |
+| 2 | unused |
+| n | authorization protocol name |
+| pad(n) | unused |
+| d | authorization protocol data |
+| pad(d) | unused |
+
+pad(E) is (4 - (E mod 4)) mod 4. Every two-octet value has the byte order that the first octet names.
+
 ## X11 forwarding defaults
 
 | Id | Strength | Requirement | Source |
 |---|---|---|---|
 | FWD-58 | Design | The fake cookie is 16 random octets per session from the .NET cryptographic random generator. A connection with another cookie is closed before any byte reaches the display. Neither cookie appears in a log, event or error. | GoldBull design |
 | FWD-59 | Design | With `single connection` true, `x11` opens after the first are refused. | RFC 4254 section 6.3.1 |
+| FWD-84 | Design | A server listens for X programs on the IPv4 loopback address only, at the first free display from 10 up by default, and only where a forwarding policy allows it. | GoldBull design |
+| FWD-85 | Design | The sessions of one connection that forward X11 forward one display. | RFC 4254 section 6.3.2 (an `x11` open names no session) |
 
 ## Private channel and request types
 
@@ -220,9 +245,12 @@ Carriers are listed in [the operations requirements](operations.md); these rows 
 | FWD-G1 | RFC 4254 section 7.1 | Port 0 without a reply wanted leaves the client not knowing the port. | The client always asks for a reply. |
 | FWD-G2 | RFC 4254 section 7.2 | Which address and port a `forwarded-tcpip` open is matched against. | The requested bind address and port, or the allocated port. |
 | FWD-G3 | RFC 4254 section 7.1 | How cancel matches a forwarding requested with port 0. | By the allocated port. |
-| FWD-G4 | RFC 4254 section 6.3 | No layout for `x11` display connection data beyond the channel. | The bytes of the X11 connection, unchanged except for the cookie. |
+| FWD-G4 | RFC 4254 section 6.3 | No layout for `x11` display connection data beyond the channel. | The bytes of the X11 connection, unchanged except for the cookie in its [connection setup](#x11-connection-setup). |
 | FWD-G5 | RFC 1928 section 3 | GSS-API is mandatory (RFC 1961, not in our sources). | Not offered; the method list is open to a plugged-in method. |
 | FWD-G6 | RFC 1928 section 3, RFC 1929 section 2 | No timeouts or limits during the handshake. | Caller-set limits; FWD-61 gives the default timeout. |
 | FWD-G7 | RFC 9110 section 9.3.6 | No limit on the response header section. | Caller-set limit; fail beyond it (FWD-66). |
 | FWD-G8 | PROXY protocol section 2.2 | Header length is up to 65535 plus 16. | Caller-set limit, default 4 KiB. |
 | FWD-G9 | RFC 4254 section 7 | No forwarding of Unix domain sockets; widely used private names exist, but no specification we may read defines them. | Not offered. |
+| FWD-G10 | RFC 4254 section 6.3; [IANA registry](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml) | IANA registers ports 6000 to 6063 to X; no source of ours says which display each serves. | Display N is port 6000 + N, above 63 too. |
+| FWD-G11 | RFC 4254 section 6.3 | No source of ours says how a display name is written or where a local display listens. | `[host]:number[.screen]`. Without a host, or with `unix`, the display is local: on Linux the Unix socket `X<number>` in a directory the application can set, `/tmp/.X11-unix` by default; on Windows the loopback TCP port. |
+| FWD-G12 | RFC 4254 section 6.3.1 | A server's X programs need the cookie in their authority file, whose format no source of ours gives. | The application is given the cookie; the library writes no file. |
