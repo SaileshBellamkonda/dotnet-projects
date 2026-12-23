@@ -203,7 +203,8 @@ Clause ids are requirements and gaps of [the SFTP requirements](../spec/sftp.md)
 - Clause: SFT-64 (GoldBull design)
 - Preconditions: A local partial file and no `check-file` on the server.
 - Input: Download with resume.
-- Expected: READ starts at the local length.
+- Expected: The last block of the partial file, up to 64 KiB, is read first and compared. When it matches, the transfer
+  reads on from the local length.
 
 ## TC-SFTPSRV-030 Resume upload
 
