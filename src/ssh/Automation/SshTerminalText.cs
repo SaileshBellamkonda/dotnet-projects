@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
+using System.Text;
+
 namespace GoldBull.Ssh.Automation;
 
 /// <summary>
@@ -22,5 +25,23 @@ public static class SshTerminalText
 	/// hexadecimal digits.
 	/// </returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is <see langword="null"/>.</exception>
-	public static string Escape(string text) => throw new NotImplementedException();
+	public static string Escape(string text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+		StringBuilder escaped = new(text.Length);
+
+		foreach (char character in text)
+		{
+			if (char.IsControl(character) && character is not ('\n' or '\t'))
+			{
+				escaped.Append(CultureInfo.InvariantCulture, $"\\x{(int)character:x2}");
+			}
+			else
+			{
+				escaped.Append(character);
+			}
+		}
+
+		return escaped.ToString();
+	}
 }

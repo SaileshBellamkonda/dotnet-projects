@@ -8,7 +8,6 @@ using GoldBull.Ssh.Automation.Doubles;
 namespace GoldBull.Ssh.Automation;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class AutomationTests : IAsyncLifetime
 {
 	private const string CANARY = "canary-secret-4711";
@@ -257,6 +256,53 @@ public sealed class AutomationTests : IAsyncLifetime
 		Assert.NotEqual(string.Empty, _log.Text);
 		Assert.DoesNotContain(CANARY, _log.Text, StringComparison.Ordinal);
 		Assert.DoesNotContain(CANARY, client.Recorder.Text, StringComparison.Ordinal);
+	}
+
+	// The server may echo what it was sent, whole or with control sequences between the characters.
+	[Theory]
+	[InlineData("canary-secret-4711")]
+	[InlineData("canary\u001b[0m-secret\u001b[1m-4711")]
+	[InlineData("\u001b]0;canary-secret-4711\a")]
+	[Trait("Case", "TC-AUTO-015")]
+	public async Task SecretThatTheOutputRepeats_IsInNoTranscriptOrMatch(string echo)
+	{
+		Task<SshAutomationResult> running = Automation().RunAsync(
+			[new SshAutomationStep { ExpectText = "Password:", Send = CANARY + "\n", Secret = true }, new SshAutomationStep { ExpectPattern = "(?s)^.*\\$ " }],
+			Token);
+		await _shell.WriteAsync("Password:");
+		await _shell.UntilSentAsync(CANARY, Token);
+
+		await _shell.WriteAsync(echo + "\r\n$ ");
+		SshAutomationResult result = await running;
+
+		Assert.DoesNotContain(CANARY, result.Transcript, StringComparison.Ordinal);
+		Assert.All(result.Matches, static match => Assert.DoesNotContain(CANARY, match, StringComparison.Ordinal));
+		Assert.DoesNotContain(CANARY, _log.Text, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("(a+)+$", null)]
+	[InlineData(null, "never> ")]
+	[Trait("Case", "TC-AUTO-014")]
+	public async Task Failure_CarriesNoOutputInItsMessageOrCause(string? pattern, string? text)
+	{
+		Task<SshAutomationResult> running = Automation(new SshAutomationOptions { BufferLimit = 32 })
+			.RunAsync([new SshAutomationStep { ExpectPattern = pattern, ExpectText = text }], Token);
+
+		await _shell.WriteAsync(new string('a', 40) + "!");
+
+		SshAutomationException failure = await Assert.ThrowsAsync<SshAutomationException>(() => running);
+		Assert.DoesNotContain("aaaa", failure.ToString(), StringComparison.Ordinal);
+		Assert.Null(failure.InnerException);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUTO-012")]
+	public void LimitsThatWouldNotBound_AreRefused()
+	{
+		Assert.Throws<ArgumentOutOfRangeException>(() => Automation(new SshAutomationOptions { Timeout = System.Threading.Timeout.InfiniteTimeSpan }));
+		Assert.Throws<ArgumentOutOfRangeException>(() => Automation(new SshAutomationOptions { MatchTimeout = TimeSpan.Zero }));
+		Assert.Throws<ArgumentOutOfRangeException>(() => Automation(new SshAutomationOptions { BufferLimit = 0 }));
 	}
 
 	[Fact]
