@@ -32,7 +32,8 @@ public interface ISshServerSession
 	ISshChannel Channel { get; }
 
 	/// <summary>Gets the pseudo-terminal the client asked for.</summary>
-	/// <value><see langword="null"/> when it asked for none. Dimensions above 32767 are cut to 32767.</value>
+	/// <value><see langword="null"/> when it asked for none. Dimensions above 32767 are cut to 32767. A request
+	/// whose type holds anything but visible ASCII, or a <c>/</c>, is refused.</value>
 	SshTerminalRequest? Terminal { get; }
 
 	/// <summary>Gets the environment variables of the session.</summary>

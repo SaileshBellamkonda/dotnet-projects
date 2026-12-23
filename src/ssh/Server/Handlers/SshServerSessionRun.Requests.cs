@@ -218,8 +218,9 @@ internal sealed partial class SshServerSessionRun
 	{
 		SshTerminalRequest asked = SshSessionRequests.ParsePseudoTerminal(request);
 
-		// A zero would cut the type short for whoever hands it to the system.
-		if (asked.Type.Length > _server.Settings.SessionOptions.MaximumTerminalTypeLength || asked.Type.Contains('\0', StringComparison.Ordinal))
+		// The type reaches programs, which look up a file of that name: only visible ASCII, and no path.
+		if (asked.Type.Length > _server.Settings.SessionOptions.MaximumTerminalTypeLength
+			|| asked.Type.AsSpan().ContainsAnyExceptInRange('!', '~') || asked.Type.Contains('/', StringComparison.Ordinal))
 		{
 			return false;
 		}
