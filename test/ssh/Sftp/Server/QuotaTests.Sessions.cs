@@ -165,6 +165,66 @@ public sealed partial class QuotaTests
 		Assert.Equal(OK, await hanging);
 	}
 
+	// What the session that gave up could not free is found out when the user is counted anew, with no session left.
+	[Fact]
+	[Trait("Case", "TC-SFTPSRV-019")]
+	public async Task UserWhoseCloseGaveUp_IsCountedAnew()
+	{
+		await using MemoryFiles files = new();
+		(Task reached, TaskCompletionSource release) = HoldFirst(files, "WriteAsync /t");
+		(SftpHost host, SftpClient first, SftpClient second) = await StartTwoAsync(files);
+		await using SftpHost owned = host;
+		Assert.Equal(HANDLE, (await first.OpenFileAsync("t", ACE_WRITE_DATA | ACE_DELETE, CREATE_NEW | DELETE_ON_CLOSE, Token)).Type);
+		byte[] other = (await second.OpenFileAsync("t", ACE_WRITE_DATA, OPEN_EXISTING, Token)).Handle;
+		Task<uint> hanging = second.WriteAsync(other, 0, new byte[10], Token);
+		await reached.WaitAsync(Token);
+		await first.DisposeAsync();
+
+		using CancellationTokenSource soon = CancellationTokenSource.CreateLinkedTokenSource(Token);
+		soon.CancelAfter(TimeSpan.FromSeconds(10));
+
+		while (files.OpenHandles > 1)
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(20), soon.Token);
+		}
+
+		release.SetResult();
+		Assert.Equal(OK, await hanging);
+		await second.DisposeAsync();
+
+		// The last session ends a moment after its client is gone, so a new one is asked until it says so.
+		ulong unused = 0;
+
+		while (unused != 100)
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(50), soon.Token);
+			await using SftpClient asking = await host.OpenAsync(Token, 6);
+			PeerDataReader reply = (await asking.ExtendedAsync("space-available", Token, static fields => fields.WriteString("/"))).Read();
+			_ = reply.ReadUInt64();
+			_ = reply.ReadUInt64();
+			_ = reply.ReadUInt64();
+			unused = reply.ReadUInt64();
+		}
+	}
+
+	// A rename that fails after it made the new name leaves the file with two, and both count.
+	[Theory]
+	[Trait("Case", "TC-SFTPSRV-020")]
+	[InlineData(SshSftpStatusCode.Failure, 60)]
+	[InlineData(SshSftpStatusCode.FileAlreadyExists, 30)]
+	public async Task RenameThatLeavesBothNames_CountsBoth(SshSftpStatusCode failure, int held)
+	{
+		await using MemoryFiles files = new() { HalfRename = new SshSftpException("Half done.") { Status = failure } };
+		files.Files["/a"] = new byte[30];
+		await using SftpHost host = await SftpHost.StartAsync(Token, Held(files, 100));
+		SftpClient client = await host.OpenAsync(Token, 6);
+
+		SftpReply reply = await client.RequestAsync(RENAME, Token, static fields => fields.WriteString("a").WriteString("b").WriteUInt32(0));
+
+		Assert.NotEqual(OK, reply.Status);
+		await AssertHeldAsync(client, held);
+	}
+
 	// The file that is removed or cut may no longer be what its name said a moment before.
 	[Theory]
 	[Trait("Case", "TC-SFTPSRV-020")]

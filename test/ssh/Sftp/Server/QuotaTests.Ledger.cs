@@ -146,18 +146,103 @@ public sealed partial class QuotaTests
 		Assert.Equal(2002, Counted());
 	}
 
+	// A count that was given up, as with the end of a session, is nobody's count.
 	[Fact]
 	[Trait("Case", "TC-SFTPSRV-021")]
-	public async Task CountThatFails_IsTriedAgain()
+	public async Task CountThatIsCancelled_IsTriedAgain()
 	{
 		SshSftpQuotaLedger ledger = new();
-		await using MemoryFiles files = new() { Fail = static call => call == "OpenDirectoryAsync" ? new IOException("broken") : null };
+		using CancellationTokenSource session = CancellationTokenSource.CreateLinkedTokenSource(Token);
+		await using MemoryFiles files = new();
 		files.Files["/a"] = new byte[10];
+		files.Fail = call =>
+		{
+			if (call != "OpenDirectoryAsync")
+			{
+				return null;
+			}
 
-		await Assert.ThrowsAsync<IOException>(async () => await ledger.TryChangeAsync("u", files, default, Unlimited, Token));
+			session.Cancel();
+
+			return new OperationCanceledException(session.Token);
+		};
+
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await ledger.TryChangeAsync("u", files, default, Unlimited, session.Token));
 		files.Fail = static _ => null;
 
 		Assert.Equal(new SshSftpUsage(10, 1), await ledger.GetUsageAsync("u", files, Token));
+	}
+
+	// What cannot be read below the home folder is left out, and the count is kept: a count that failed would be made
+	// at every change.
+	[Theory]
+	[Trait("Case", "TC-SFTPSRV-021")]
+	[InlineData("folder", 70, 3, 2)]
+	[InlineData("entry", 60, 2, 1)]
+	public async Task CountWithAFailureBelowTheHomeFolder_IsKept(string failing, long bytes, long entries, int listings)
+	{
+		SshSftpQuotaLedger ledger = new();
+		await using MemoryFiles files = new();
+		files.Files["/a"] = new byte[10];
+		files.Files["/b"] = new byte[60];
+
+		if (failing == "folder")
+		{
+			files.Unlistable["/d"] = true;
+		}
+		else
+		{
+			files.Broken["/a"] = true;
+		}
+
+		Assert.Equal(new SshSftpUsage(bytes, entries), await ledger.GetUsageAsync("u", files, Token));
+		Assert.True(await ledger.TryChangeAsync("u", files, new SshSftpUsage(1, 0), Unlimited, Token));
+
+		Assert.Equal(listings, files.Calls.Count(static call => call.StartsWith("OpenDirectoryAsync ", StringComparison.Ordinal)));
+	}
+
+	// A home folder that cannot be listed says nothing of what the user holds, which is not the same as nothing.
+	[Theory]
+	[Trait("Case", "TC-SFTPSRV-021")]
+	[InlineData("OpenDirectoryAsync", false)]
+	[InlineData("ReadEntriesAsync", false)]
+	[InlineData("OpenDirectoryAsync", true)]
+	public async Task HomeFolderThatCannotBeListed_LeavesTheUserUncounted(string failing, bool denied)
+	{
+		SshSftpQuotaLedger ledger = new();
+		Exception failure = denied
+			? new SshSftpException("Denied.") { Status = SshSftpStatusCode.PermissionDenied }
+			: new IOException("broken");
+		await using MemoryFiles files = new() { Fail = call => call == failing ? failure : null };
+		files.Files["/a"] = new byte[10];
+
+		Assert.Same(failure, await Record.ExceptionAsync(async () => await ledger.TryChangeAsync("u", files, default, Unlimited, Token)));
+		Assert.Same(failure, await Record.ExceptionAsync(async () => await ledger.GetUsageAsync("u", files, Token)));
+		files.Fail = static _ => null;
+
+		Assert.Equal(new SshSftpUsage(10, 1), await ledger.GetUsageAsync("u", files, Token));
+	}
+
+	// Nothing is written while the user is not counted, and what is open is still closed.
+	[Fact]
+	[Trait("Case", "TC-SFTPSRV-021")]
+	public async Task UserWhoCannotBeCounted_WritesNothing()
+	{
+		await using MemoryFiles files = new() { Fail = static call => call == "OpenDirectoryAsync" ? new IOException("broken") : null };
+		files.Files["/a"] = new byte[10];
+		await using SftpHost host = await SftpHost.StartAsync(Token, Held(files, 100));
+		SftpClient client = await host.OpenAsync(Token, 6);
+		byte[] writing = (await client.OpenFileAsync("a", ACE_WRITE_DATA, OPEN_EXISTING, Token)).Handle;
+		byte[] leaving = (await client.OpenFileAsync("a", ACE_WRITE_DATA | ACE_DELETE, OPEN_EXISTING | DELETE_ON_CLOSE, Token)).Handle;
+
+		Assert.NotEqual(OK, await client.WriteAsync(writing, 10, new byte[1], Token));
+		Assert.Equal(10, files.Files["/a"].Length);
+		_ = await client.HandleAsync(CLOSE, leaving, Token);
+		Assert.Equal(1, files.OpenHandles);
+
+		files.Fail = static _ => null;
+		files.Files["/a"] = new byte[10];
+		Assert.Equal(OK, await client.WriteAsync(writing, 10, new byte[1], Token));
 	}
 
 	/// <summary>A ledger that refuses every growth.</summary>

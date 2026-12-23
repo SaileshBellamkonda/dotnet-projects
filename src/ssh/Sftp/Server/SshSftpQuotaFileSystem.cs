@@ -191,7 +191,17 @@ internal sealed partial class SshSftpQuotaFileSystem(ISshSftpFileSystem inner, S
 		using IDisposable held = await quota.HoldNamesAsync(cancellationToken, oldPath, newPath).ConfigureAwait(false);
 		SshSftpAttributes? replaced = oldPath == newPath ? null : await FindAsync(newPath, cancellationToken).ConfigureAwait(false);
 		await quota.HoldAsync(0, 0, cancellationToken).ConfigureAwait(false);
-		await inner.RenameAsync(oldPath, newPath, options, cancellationToken).ConfigureAwait(false);
+
+		try
+		{
+			await inner.RenameAsync(oldPath, newPath, options, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (replaced is null && oldPath != newPath && MayLeaveBoth(exception))
+		{
+			await CountLeftNameAsync(oldPath, newPath).ConfigureAwait(false);
+
+			throw;
+		}
 
 		// Two names of one file are left as they are by some systems, and then nothing was replaced.
 		if (replaced is not null && await FindAsync(oldPath, cancellationToken).ConfigureAwait(false) is null)
@@ -395,6 +405,28 @@ internal sealed partial class SshSftpQuotaFileSystem(ISshSftpFileSystem inner, S
 		catch (Exception exception) when (IsExpected(exception))
 		{
 			return named;
+		}
+	}
+
+	// A rename that found the target there made nothing.
+	private static bool MayLeaveBoth(Exception exception) =>
+		IsExpected(exception) && exception is not SshSftpException { Status: SshSftpStatusCode.FileAlreadyExists };
+
+	// Where a rename goes by a second name and fails before the first is gone, the file has both. The name is there
+	// whether the quota has room for it or not.
+	private async ValueTask CountLeftNameAsync(string oldPath, string newPath)
+	{
+		try
+		{
+			if (await FindAsync(newPath, CancellationToken.None).ConfigureAwait(false) is { } left
+				&& await FindAsync(oldPath, CancellationToken.None).ConfigureAwait(false) is not null)
+			{
+				await quota.CountAsync(BytesOf(left), 1).ConfigureAwait(false);
+			}
+		}
+		catch (Exception exception) when (IsExpected(exception))
+		{
+			// What cannot be looked at cannot be counted, and the caller gets the failure of the rename.
 		}
 	}
 

@@ -41,6 +41,15 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 	/// <summary>Gets the files that are listed without a type and whose attributes may not be read.</summary>
 	public ConcurrentDictionary<string, bool> Hidden { get; } = new(StringComparer.Ordinal);
 
+	/// <summary>Gets the files that are listed without a type and whose attributes fail to be read.</summary>
+	public ConcurrentDictionary<string, bool> Broken { get; } = new(StringComparer.Ordinal);
+
+	/// <summary>Gets the folders that their parent lists and that cannot be listed themselves.</summary>
+	public ConcurrentDictionary<string, bool> Unlistable { get; } = new(StringComparer.Ordinal);
+
+	/// <summary>Gets or sets what a rename fails with after it has made the new name and left the old one.</summary>
+	public Exception? HalfRename { get; set; }
+
 	private int _open;
 	private int _started;
 
@@ -113,7 +122,7 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 
 		Interlocked.Increment(ref _open);
 
-		return ValueTask.FromResult<ISshSftpFile>(new MemoryFile(this, path));
+		return ValueTask.FromResult<ISshSftpFile>(new MemoryFile(this, path, request.Options));
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes what it opens, which the handle count shows.")]
@@ -132,6 +141,11 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 		if (Hidden.ContainsKey(path))
 		{
 			throw new SshSftpException("Not to be read.") { Status = SshSftpStatusCode.PermissionDenied };
+		}
+
+		if (Broken.ContainsKey(path))
+		{
+			throw new IOException("broken");
 		}
 
 		SshSftpAttributes found = Describe(path);
@@ -183,6 +197,13 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 	public ValueTask RenameAsync(string oldPath, string newPath, SshSftpRenameOptions options, CancellationToken cancellationToken = default)
 	{
 		Record(nameof(RenameAsync), oldPath);
+
+		if (HalfRename is Exception half)
+		{
+			Files[newPath] = Files[oldPath];
+
+			throw half;
+		}
 
 		if (Files.TryRemove(oldPath, out byte[]? content))
 		{
@@ -245,7 +266,7 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 			: throw new SshSftpException("No such file.") { Status = SshSftpStatusCode.NoSuchFile };
 	}
 
-	private sealed class MemoryFile(MemoryFiles owner, string path) : ISshSftpFile
+	private sealed class MemoryFile(MemoryFiles owner, string path, SshSftpOpenOptions options) : ISshSftpFile
 	{
 		public async ValueTask<int> ReadAsync(long offset, Memory<byte> buffer, CancellationToken cancellationToken = default)
 		{
@@ -268,7 +289,13 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 		{
 			owner.Record(nameof(WriteAsync), path);
 			await owner.Stall($"{nameof(WriteAsync)} {path}");
-			byte[] content = owner.Files[path];
+
+			// What is written to a file that was removed meanwhile is gone with it.
+			if (!owner.Files.TryGetValue(path, out byte[]? content))
+			{
+				return;
+			}
+
 			Array.Resize(ref content, Math.Max(content.Length, checked((int)offset + data.Length)));
 			data.Span.CopyTo(content.AsSpan((int)offset));
 			owner.Files[path] = content;
@@ -288,6 +315,11 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 
 		public ValueTask DisposeAsync()
 		{
+			if ((options & SshSftpOpenOptions.DeleteOnClose) != 0)
+			{
+				owner.Files.TryRemove(path, out _);
+			}
+
 			Interlocked.Decrement(ref owner._open);
 
 			return ValueTask.CompletedTask;
@@ -306,11 +338,21 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 				throw failure;
 			}
 
+			if (owner.Unlistable.ContainsKey(path))
+			{
+				throw new IOException("broken");
+			}
+
 			string prefix = path.TrimEnd('/') + "/";
+
+			foreach (string folder in owner.Unlistable.Keys.Where(name => name.StartsWith(prefix, StringComparison.Ordinal)))
+			{
+				yield return new SshSftpEntry(folder[prefix.Length..], new SshSftpAttributes { Type = SshSftpFileType.Directory });
+			}
 
 			foreach (string file in owner.Files.Keys.Where(name => name.StartsWith(prefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
 			{
-				yield return new SshSftpEntry(file[prefix.Length..], owner.Hidden.ContainsKey(file) ? new SshSftpAttributes() : owner.Describe(file));
+				yield return new SshSftpEntry(file[prefix.Length..], owner.Hidden.ContainsKey(file) || owner.Broken.ContainsKey(file) ? new SshSftpAttributes() : owner.Describe(file));
 			}
 		}
 

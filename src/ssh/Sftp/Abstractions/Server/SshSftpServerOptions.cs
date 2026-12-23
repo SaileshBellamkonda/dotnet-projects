@@ -20,7 +20,8 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// The quotas are those of a user across all sessions. The quota ledger of the SFTP server counts what a user holds: the
 /// bytes of each file name, and each file, link and folder as an entry. The built-in ledger first counts everything
 /// below the home folder of the user's file system, so users who share a folder are each counted all of it; give each
-/// their own for a quota of each. What a folder that cannot be listed holds is not counted. After that first count,
+/// their own for a quota of each. What cannot be listed or looked at below the home folder is not
+/// counted; while the home folder itself cannot be listed, changes that need the count fail. After that first count,
 /// what other users or programs change below the folder is not seen. A <c>copy-file</c> that would not fit is refused
 /// before it writes; one that fails on the way, as on a full disk, leaves its target partly written.
 /// </para>

@@ -82,7 +82,9 @@ internal sealed partial class SshSftpQuotaFileSystem
 			}
 			catch (OperationCanceledException)
 			{
-				// The session is over and a change of the name does not end: the file goes, and its room stays counted.
+				// The session is over and a change of the name does not end: the file goes, and its room is found to be free
+				// when the user is counted anew.
+				files.Quota.CountAnewLater();
 				await file.DisposeAsync().ConfigureAwait(false);
 
 				return;
@@ -90,10 +92,19 @@ internal sealed partial class SshSftpQuotaFileSystem
 
 			using (held)
 			{
-				SshSftpAttributes? named = await files.FindAsync(path, CancellationToken.None).ConfigureAwait(false);
-				SshSftpAttributes? before = named is null ? null : await HeldByAsync(file, named).ConfigureAwait(false);
-				await files.Quota.HoldAsync(0, 0, CancellationToken.None).ConfigureAwait(false);
-				await file.DisposeAsync().ConfigureAwait(false);
+				SshSftpAttributes? before;
+
+				// The file is closed whether or not the user can be counted.
+				try
+				{
+					SshSftpAttributes? named = await files.FindAsync(path, CancellationToken.None).ConfigureAwait(false);
+					before = named is null ? null : await HeldByAsync(file, named).ConfigureAwait(false);
+					await files.Quota.HoldAsync(0, 0, CancellationToken.None).ConfigureAwait(false);
+				}
+				finally
+				{
+					await file.DisposeAsync().ConfigureAwait(false);
+				}
 
 				if (before is not null && await files.FindAsync(path, CancellationToken.None).ConfigureAwait(false) is null)
 				{

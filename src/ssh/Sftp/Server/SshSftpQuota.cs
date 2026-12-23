@@ -50,6 +50,14 @@ internal sealed class SshSftpQuota(
 		}
 	}
 
+	/// <summary>Counts what is there already, past a limit if need be.</summary>
+	public async ValueTask CountAsync(long bytes, long count) => _ = await ledger.TryChangeAsync(
+		userName, files, new SshSftpUsage(bytes, count), new SshSftpUsage(long.MaxValue, long.MaxValue), CancellationToken.None).ConfigureAwait(false);
+
+	/// <summary>Has the built-in ledger count the user again once no session of theirs is left.</summary>
+	/// <remarks>A ledger of a consumer keeps what it counted.</remarks>
+	public void CountAnewLater() => (ledger as SshSftpQuotaLedger)?.CountAnewLater(userName);
+
 	// What is gone is gone whether or not the request goes on, so it is counted without its token.
 	public async ValueTask FreeAsync(long bytes, long count)
 	{

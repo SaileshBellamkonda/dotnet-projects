@@ -12,9 +12,11 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// <para>
 /// The first time a user is asked about, what is below the home folder of the user's file system is counted, whoever put
 /// it there: where users share a folder, each of them is counted all of it. Files, links and folders are entries and
-/// count alike. From then on only what goes through the server is counted. What a folder that the server may not list
-/// holds is not counted. The count of a user with a session is kept; of those without one, the last 1024 are, and an
-/// older one is counted anew when the user comes back.
+/// count alike. From then on only what goes through the server is counted. An entry or a folder below the home folder
+/// that cannot be listed or looked at is left out of that first count. When the home folder itself cannot be listed,
+/// the user is not counted: the change that asked fails, and the next counts anew. The count of a user with a session is kept; of those without one,
+/// the last 1024 are, and an older one is counted anew when the user comes back. So is one whose session could not say
+/// what it freed, once none of theirs is left.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -96,6 +98,19 @@ public sealed class SshSftpQuotaLedger : ISshSftpQuotaLedger
 		return new Holding(() => Release(account));
 	}
 
+	/// <summary>Counts a user with a session anew when the last of their sessions has ended.</summary>
+	/// <remarks>Not before: a change under way is counted and not yet on the disk.</remarks>
+	internal void CountAnewLater(string userName)
+	{
+		lock (_gate)
+		{
+			if (_accounts.TryGetValue(userName, out Account? account))
+			{
+				account.Stale = true;
+			}
+		}
+	}
+
 	private Account Hold(string userName)
 	{
 		lock (_gate)
@@ -123,6 +138,11 @@ public sealed class SshSftpQuotaLedger : ISshSftpQuotaLedger
 			if (--account.Holders > 0)
 			{
 				return;
+			}
+
+			if (account.Stale)
+			{
+				account.Forget();
 			}
 
 			_idle.AddLast(account.Node);
@@ -165,12 +185,22 @@ public sealed class SshSftpQuotaLedger : ISshSftpQuotaLedger
 
 		public int Holders { get; set; }
 
+		/// <summary>Gets or sets a value that indicates whether the count is wrong and to be made again.</summary>
+		public bool Stale { get; set; }
+
 		/// <summary>Gets or sets what the user holds, under the lock of this account.</summary>
 		public SshSftpUsage Usage { get; set; }
 
 		public void Dispose() => _counting.Dispose();
 
-		// Once, by whoever asks first; the others wait. A count that fails is tried again by the next.
+		// Only while nobody holds the account, so that no count is under way.
+		public void Forget()
+		{
+			_counted = false;
+			Stale = false;
+		}
+
+		// Once, by whoever asks first; the others wait. A count that fails or is given up is made by the next.
 		public async ValueTask CountAsync(ISshSftpFileSystem files, CancellationToken cancellationToken)
 		{
 			await _counting.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -226,16 +256,17 @@ public sealed class SshSftpQuotaLedger : ISshSftpQuotaLedger
 						}
 					}
 				}
-				catch (Exception exception) when (IsKept(exception))
+				// A home folder that cannot be listed says nothing of what the user holds, so that failure is the count's.
+				catch (Exception exception) when (folder != files.HomeDirectory && IsLeftOut(exception, cancellationToken))
 				{
-					// What the server cannot list it cannot count.
+					// What cannot be listed cannot be counted, and a count that failed would be made at every change.
 				}
 			}
 
 			return new SshSftpUsage(bytes, count);
 		}
 
-		// What a listing does not say is asked for. An entry that may not be read counts without bytes.
+		// What a listing does not say is asked for. An entry that cannot be read counts without bytes.
 		private static async ValueTask<SshSftpAttributes> DescribedAsync(
 			ISshSftpFileSystem files,
 			string path,
@@ -251,19 +282,14 @@ public sealed class SshSftpQuotaLedger : ISshSftpQuotaLedger
 			{
 				return await files.GetAttributesAsync(path, cancellationToken).ConfigureAwait(false);
 			}
-			catch (Exception exception) when (IsKept(exception))
+			catch (Exception exception) when (IsLeftOut(exception, cancellationToken))
 			{
 				return new SshSftpAttributes();
 			}
 		}
 
-		// A folder that may not be listed, or that is gone by now.
-		private static bool IsKept(Exception exception) => exception switch
-		{
-			UnauthorizedAccessException => true,
-			SshSftpException failure => failure.Status is SshSftpStatusCode.PermissionDenied or SshSftpStatusCode.NoSuchFile
-				or SshSftpStatusCode.NoSuchPath,
-			_ => false,
-		};
+		// Whatever the file system fails with, but not the giving up of the count.
+		private static bool IsLeftOut(Exception exception, CancellationToken cancellationToken) =>
+			exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested;
 	}
 }
