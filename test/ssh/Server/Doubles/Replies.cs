@@ -51,7 +51,7 @@ internal static class Replies
 
 	/// <summary>
 	/// Makes requests until the server disconnects, and returns how many were answered with
-	/// <paramref name="expected"/>.
+	/// <paramref name="expected"/>. The disconnect has to be that of a limit on attempts.
 	/// </summary>
 	public static async Task<int> UntilDisconnectedAsync(int requests, Func<int, Task<SshMessage>> request, byte expected)
 	{
@@ -65,8 +65,10 @@ internal static class Replies
 				answered++;
 			}
 		}
-		catch (SshDisconnectedException)
+		catch (SshDisconnectedException ended)
 		{
+			Assert.Equal(SshDisconnectReason.NoMoreAuthMethodsAvailable, ended.Disconnect?.Reason);
+
 			return answered;
 		}
 

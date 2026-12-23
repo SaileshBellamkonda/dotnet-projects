@@ -36,6 +36,7 @@ public sealed class AuthenticationLimitTests : IDisposable
 		Assert.False(ended.IsCompleted);
 
 		await Waiting.AdvanceUntilAsync(time, ended, TimeSpan.FromSeconds(61), Token);
+		Assert.Equal(SshDisconnectReason.ByApplication, (await ended).Disconnect?.Reason);
 		await Waiting.UntilAsync(() => host.Connections.List().Count == 0, Token);
 	}
 

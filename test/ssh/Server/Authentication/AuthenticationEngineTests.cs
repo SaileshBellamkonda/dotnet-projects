@@ -191,6 +191,7 @@ public sealed class AuthenticationEngineTests : IDisposable
 		Task<SshDisconnectedException> ended = Replies.DisconnectedAsync(session.Client, Token);
 		await Waiting.AdvanceUntilAsync(time, ended, TimeSpan.FromMinutes(1), Token);
 
+		Assert.Equal(SshDisconnectReason.ByApplication, (await ended).Disconnect?.Reason);
 		await Assert.ThrowsAsync<SshDisconnectedException>(() => session.Login.WaitAsync(Token));
 		Assert.Equal(watchesItsToken, hanging.Cancelled.IsCompleted);
 	}
