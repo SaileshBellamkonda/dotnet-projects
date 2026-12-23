@@ -133,6 +133,32 @@ public sealed class CarrierClientTests : IDisposable
 		await Assert.ThrowsAsync<ObjectDisposedException>(() => handshake.AuthenticateAsync(Token).AsTask());
 	}
 
+	// Such a key exchange has not shown, when the credential is chosen, that the other end holds the key.
+	[Fact]
+	[Trait("Case", "TC-CALLHOME-005")]
+	public async Task KeyTheServerDidNotSignWith_FindsNoServer()
+	{
+		static void Unsigned(ISshAlgorithmsBuilder algorithms) => algorithms
+			.AddKeyExchange(TestClient.OWNER, new UnsignedProofKeyExchange())
+			.UpdateAlgorithmOrder(
+				TestClient.OWNER,
+				SshAlgorithmCategory.KeyExchange,
+				static names => [.. names.OrderByDescending(static name => name == UnsignedProofKeyExchange.NAME)]);
+		ServiceCollection services = new();
+		_ = services.AddSshClient().ConfigureAlgorithms(Unsigned);
+		await using ServiceProvider provider = services.BuildServiceProvider();
+		await using TestServer server = new(Unsigned);
+		(InMemoryCarrier client, InMemoryCarrier called) = InMemoryCarrier.CreatePair();
+		Task<SshConnection> serving = server.ServeAsync(called, TestServer.AnswerPassword, Token);
+
+		SshHostKeyException failure = await Assert.ThrowsAsync<SshHostKeyException>(() =>
+			provider.GetRequiredService<ISshCarrierClient>().HandshakeAsync(client, [Registered(server, "device-1")], Token).AsTask());
+
+		Assert.Equal(SshHostKeyDecision.Rejected, failure.Decision);
+		await Assert.ThrowsAnyAsync<SshException>(() => serving);
+		Assert.Empty(server.AuthenticationRequests);
+	}
+
 	public void Dispose()
 	{
 		_provider.Dispose();

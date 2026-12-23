@@ -131,6 +131,37 @@ public sealed class HostKeyProofTests
 		Assert.Empty(verifier.Asked);
 	}
 
+	// A verifier that is told the method proved the server may take any key. That holds only where the key is not what
+	// proves the server; a method proven by the use of the new keys relies on the key, so it must not be told so.
+	[Theory]
+	[InlineData(SshServerProof.Method, true)]
+	[InlineData(SshServerProof.Implicit, false)]
+	[Trait("Case", "TC-KEX-016")]
+	public async Task VerifierIsToldTheMethodProvedTheServer_OnlyWhenItDid(SshServerProof proof, bool told)
+	{
+		const string NAME = "proof@goldbull.test";
+		await using PeerSession session = new();
+		RecordingVerifier verifier = new();
+		SshClientTransportOptions options = KexPeer.Client(new ToyKeyExchange(NAME) { ServerProof = proof }, new CryptoLog());
+		options.HostKeyVerifier = verifier;
+		Task<SshTransport> transport = session.StartClient(options);
+		await session.ExchangeIdentificationAsync();
+		await session.ExchangeKexInitAsync(KexPeer.Init(NAME));
+		await session.ExpectAsync(ToyKeyExchange.CLIENT_MESSAGE);
+		await session.SendAsync(new PeerDataWriter()
+			.WriteByte(ToyKeyExchange.SERVER_MESSAGE)
+			.WriteString(ToySigner.Blob(TestRegistry.HOST_KEY, "first"))
+			.WriteString(ToyKeyExchange.ServerValue.Span)
+			.WriteString(Array.Empty<byte>())
+			.ToArray());
+		await session.SendAsync([SshMessageNumbers.NEWKEYS]);
+		await session.ExpectAsync(SshMessageNumbers.NEWKEYS);
+
+		await using SshTransport connected = await transport;
+
+		Assert.Equal(told, Assert.Single(verifier.Asked).ServerProvedByKeyExchange);
+	}
+
 	private static async Task<Task<SshTransport>> ReplyAsync(PeerSession session, Proof proof)
 	{
 		using EcdsaHostKey hostKey = new();

@@ -242,7 +242,7 @@ public sealed partial class SshTransport
 				Algorithm = algorithm.Name,
 				RemoteEndPoint = _carrier.RemoteEndPoint,
 				IsReExchange = reExchange,
-				ServerProvedByKeyExchange = !signed,
+				ServerProvedByKeyExchange = proof == SshServerProof.Method,
 			};
 			verification = await options.HostKeyVerifier.VerifyAsync(context, _lifetime.Token).ConfigureAwait(false);
 		}

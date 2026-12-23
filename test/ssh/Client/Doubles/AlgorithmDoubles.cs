@@ -98,3 +98,34 @@ internal sealed class NoneMac : ISshMacAlgorithm
 		}
 	}
 }
+
+/// <summary>
+/// ECDH that says the server is proven by the use of the new keys, so that the client does not read its signature. The
+/// server side is the real one.
+/// </summary>
+internal sealed class UnsignedProofKeyExchange : ISshKeyExchangeAlgorithm
+{
+	public const string NAME = "implicit@goldbull.test";
+
+	private static readonly SshEcdhKeyExchange Inner = SshEcdhKeyExchange.NistP256;
+
+	public string Name => NAME;
+
+	public ISshHash Hash => Inner.Hash;
+
+	public SshSharedSecretEncoding SharedSecretEncoding => Inner.SharedSecretEncoding;
+
+	public SshServerProof ServerProof => SshServerProof.Implicit;
+
+	public SshHostKeyCapabilities RequiredHostKeyCapabilities => Inner.RequiredHostKeyCapabilities;
+
+	public int SecurityStrength => Inner.SecurityStrength;
+
+	public IReadOnlyList<SshMessageDeclaration> Messages => Inner.Messages;
+
+	public ValueTask<SshKeyExchangeResult> RunClientAsync(ISshClientKeyExchangeContext context, CancellationToken cancellationToken = default) =>
+		Inner.RunClientAsync(context, cancellationToken);
+
+	public ValueTask<SshKeyExchangeResult> RunServerAsync(ISshServerKeyExchangeContext context, CancellationToken cancellationToken = default) =>
+		Inner.RunServerAsync(context, cancellationToken);
+}

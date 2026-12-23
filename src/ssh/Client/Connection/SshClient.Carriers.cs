@@ -53,6 +53,17 @@ internal sealed partial class SshClient : ISshCarrierClient
 				throw match.Failure(registry, exception);
 			}
 
+			// Only a signature shows, before a credential is chosen, that the other end holds the key that chooses it.
+			if (!registry.KeyExchanges.TryGet(transport.Algorithms!.KeyExchange, out ISshKeyExchangeAlgorithm? exchanged)
+				|| exchanged.ServerProof != SshServerProof.HostSignature)
+			{
+				throw new SshHostKeyException("The server did not sign the key exchange with its host key.")
+				{
+					Decision = SshHostKeyDecision.Rejected,
+					DisconnectReason = SshDisconnectReason.HostKeyNotVerifiable,
+				};
+			}
+
 			// A key exchange without a host key asks nobody, so nothing says who this is.
 			if (match.Server is not SshConnectionIdentity server)
 			{

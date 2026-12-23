@@ -46,8 +46,9 @@ public sealed class SshHostKeyContext
 
 	/// <summary>Gets a value that indicates whether the key exchange method proved the server by itself.</summary>
 	/// <value>
-	/// <see langword="true"/> for a method such as GSS-API, where the host key is not what authenticates the server and
-	/// a new key is no cause for alarm.
+	/// <see langword="true"/> for a method such as GSS-API (<see cref="Algorithms.SshServerProof.Method"/>), where the
+	/// host key is not what authenticates the server and a new key is no cause for alarm. <see langword="false"/> wherever
+	/// the key is what proves the server, a method that proves it by the use of the new keys included.
 	/// </value>
 	public bool ServerProvedByKeyExchange { get; init; }
 }
