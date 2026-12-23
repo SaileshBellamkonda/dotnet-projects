@@ -25,7 +25,7 @@ namespace GoldBull.Ssh.Audit;
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
-public sealed class SshAuditEvent
+public sealed record SshAuditEvent
 {
 	/// <summary>Gets the kind of event.</summary>
 	/// <value>
@@ -36,8 +36,9 @@ public sealed class SshAuditEvent
 
 	/// <summary>Gets the sequence number.</summary>
 	/// <value>
-	/// Rises by 1 from one event a sink receives to the next, over all connections, starting at 1. Whoever hands events
-	/// to the sinks sets it; it is 0 until then.
+	/// Rises by 1 with each event, over all connections, starting at 1; it is 0 until a recorder sets it. The audit
+	/// library hands the events to each sink in this order. Without it, events of different connections can reach a sink
+	/// out of order.
 	/// </value>
 	public long Sequence { get; init; }
 

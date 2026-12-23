@@ -59,6 +59,7 @@ public static class SshServiceCollectionExtensions
 		_ = setup.TryAddName(name);
 		services.AddOptions<SshLimits>(name ?? Options.DefaultName);
 		services.TryAddSingleton<ISshRandom, SshSystemRandom>();
+		services.TryAddSingleton(static _ => new SshDirectAuditRecorders());
 		services.Add(name is null
 			? ServiceDescriptor.Singleton<ISshRegistry>(provider => SshRegistryComposer.Compose(provider, null, setup))
 			: ServiceDescriptor.KeyedSingleton<ISshRegistry>(name, (provider, _) => SshRegistryComposer.Compose(provider, name, setup)));

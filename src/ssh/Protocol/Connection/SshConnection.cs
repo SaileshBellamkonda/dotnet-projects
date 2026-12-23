@@ -151,6 +151,10 @@ public sealed partial class SshConnection : ISshConnection
 	/// <inheritdoc/>
 	public Task Closed => _closed.Task;
 
+	/// <summary>Gets why the connection ended.</summary>
+	/// <value><see langword="null"/> while it is open, and where the end had no SSH reason.</value>
+	public SshDisconnect? Disconnection => Volatile.Read(ref _end)?.Disconnect;
+
 	/// <summary>Gets the token that is cancelled when the connection ends.</summary>
 	internal CancellationToken Closing => _closing;
 

@@ -70,6 +70,9 @@ public static class SshFeatureSeams
 	/// <summary>Audit sinks, any number.</summary>
 	public const string AUDIT_SINK = "audit-sink";
 
+	/// <summary>The audit trail between the libraries and the sinks.</summary>
+	public const string AUDIT_TRAIL = "audit-trail";
+
 	/// <summary>The session recorder, exclusive.</summary>
 	public const string SESSION_RECORDER = "session-recorder";
 
