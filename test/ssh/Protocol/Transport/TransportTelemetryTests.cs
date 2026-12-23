@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol.Connection;
@@ -62,6 +63,25 @@ public sealed class TransportTelemetryTests
 		Assert.Contains($"error.type={typeof(SshDisconnectedException).FullName}", tags, StringComparison.Ordinal);
 		Assert.EndsWith("ssh.role=server", tags, StringComparison.Ordinal);
 		Assert.DoesNotContain("ssh.kex.algorithm", tags, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData((uint)SshDisconnectReason.ByApplication, "ByApplication")]
+	[InlineData(4_242_424_242U, "other")]
+	[Trait("Case", "TC-SRVTEL-004")]
+	public async Task ReasonThePeerGave_IsAKnownNameOrOther_OnSpanAndMetric(uint sent, string reported)
+	{
+		using TelemetryRecorder telemetry = new();
+		await using PeerSession session = new();
+		Task<SshTransport> transport = session.StartServer();
+		await session.ExchangeIdentificationAsync();
+		await session.SendAsync(new PeerDataWriter().WriteByte(SshMessageNumbers.DISCONNECT).WriteUInt32(sent).WriteString("bye").WriteString("").ToArray());
+
+		await Assert.ThrowsAnyAsync<SshException>(() => transport);
+
+		Activity span = Assert.Single(telemetry.Stopped);
+		Assert.Equal(reported, span.GetTagItem("ssh.disconnect.reason"));
+		Assert.Contains($"ssh.disconnect.reason={reported};", Assert.Single(telemetry.Of(HANDSHAKE)).Tags, StringComparison.Ordinal);
 	}
 
 	[Fact]

@@ -49,7 +49,7 @@ internal static class SshTransportTelemetry
 		.SetTag("ssh.cipher.receive", isServer ? algorithms.CipherClientToServer : algorithms.CipherServerToClient);
 
 	public static void Fail(Activity? span, SshDisconnectReason? reason) => span?
-		.SetTag("ssh.disconnect.reason", reason?.ToString())
+		.SetTag("ssh.disconnect.reason", reason is SshDisconnectReason given ? Known(given) : null)
 		.SetStatus(ActivityStatusCode.Error);
 
 	/// <summary>Records how long the first key exchange took and how it ended.</summary>
@@ -88,14 +88,16 @@ internal static class SshTransportTelemetry
 
 		tags.Add("error.type", failure.GetType().FullName);
 
-		// The reason can be any number the peer chose.
 		if (failure.DisconnectReason is SshDisconnectReason reason)
 		{
-			tags.Add("ssh.disconnect.reason", Enum.IsDefined(reason) ? reason.ToString() : "other");
+			tags.Add("ssh.disconnect.reason", Known(reason));
 		}
 
 		return tags;
 	}
+
+	// The reason can be any number the peer chose.
+	private static string Known(SshDisconnectReason reason) => Enum.IsDefined(reason) ? reason.ToString() : "other";
 
 	private static ActivityKind Kind(bool isServer) => isServer ? ActivityKind.Server : ActivityKind.Client;
 }
