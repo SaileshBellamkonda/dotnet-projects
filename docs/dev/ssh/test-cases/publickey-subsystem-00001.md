@@ -72,8 +72,9 @@ exchanged `version`. Status names and numbers are those of the status code parag
 
 - Clause: KEY-34 (RFC 4819 section 3.1)
 - Preconditions: `alice` authenticated with a key that carries a `command-override` restriction.
-- Input: Request the subsystem.
-- Expected: CHANNEL_FAILURE; nothing is read from or written to the store.
+- Input: Request the subsystem; then with a key that has a restriction and a `subsystem` list naming it.
+- Expected: CHANNEL_FAILURE each time; nothing is read from or written to the store. A key whose only restriction is a
+  `subsystem` list naming the subsystem may start it.
 
 ## TC-PKSUB-011 Policy forbids the subsystem
 
@@ -124,8 +125,9 @@ exchanged `version`. Status names and numbers are those of the status code parag
 - Preconditions: Keys added with an empty `command-override`, an empty `subsystem`, an empty `port-forward` and an
   empty `reverse-forward`.
 - Input: Log in with each and try `exec`, `shell`, a subsystem, `direct-tcpip` and `tcpip-forward`.
-- Expected: With the empty `command-override` `exec` and `shell` fail; each other empty list refuses everything of
-  its kind.
+- Expected: With the empty `command-override` `exec` and `shell` fail, and so does a subsystem, since the key has no
+  `subsystem` list of its own (our reading, stricter than the text); each other empty list refuses everything of its
+  kind.
 
 ## TC-PKSUB-018 Version 3 name
 
@@ -206,3 +208,61 @@ exchanged `version`. Status names and numbers are those of the status code parag
 - Preconditions: A raw client.
 - Input: An `add` whose attribute count is larger than the attributes that follow.
 - Expected: Status GENERAL_FAILURE and nothing is stored.
+
+## TC-PKSUB-029 Expiry time of an administrator
+
+- Clause: KEY-38 (RFC 4819 section 5); KEY-G26
+- Preconditions: Two keys of `alice` with an expiry time, one stored by an administrator and one by `alice`.
+- Input: Overwrite and remove the administrator's key; overwrite the other.
+- Expected: ACCESS_DENIED twice; the overwrite succeeds and keeps the expiry time.
+
+## TC-PKSUB-030 Compulsory attributes
+
+- Clause: the request list paragraph (RFC 4819 section 4.4); KEY-G27
+- Preconditions: A server with compulsory `x11` and `port-forward`, then one with compulsory `from`.
+- Input: `add` with a `port-forward` list; `add` without and with `from`.
+- Expected: The stored key carries empty `x11` and `port-forward`; without `from` ACCESS_DENIED, with it success.
+
+## TC-PKSUB-031 Policy that refuses or fails
+
+- Clause: KEY-40 (RFC 7076 sections 4.1, 4.2 and 6); KEY-33 (RFC 4819 sections 3 and 5)
+- Preconditions: An access policy that answers no, and one that throws.
+- Input: `remove` of a key and `add-certificate`.
+- Expected: ACCESS_DENIED and ACTION_NOT_AUTHORIZED; nothing changes.
+
+## TC-PKSUB-032 Certificate and attribute limits
+
+- Clause: the status code paragraph (RFC 4819 section 3.3.1); KEY-G29
+- Preconditions: At most 1 certificate per user and 2 attributes per request.
+- Input: A second certificate; an `add` with 3 attributes.
+- Expected: STORAGE_EXCEEDED and GENERAL_FAILURE.
+
+## TC-PKSUB-033 Answer length limit of the client
+
+- Clause: KEY-G29
+- Preconditions: A client that accepts 200 bytes for one answer and a server with two keys.
+- Input: `list`, then `listattributes`.
+- Expected: Both calls fail; without a status the client is not used again.
+
+## TC-PKSUB-034 Visible namespaces
+
+- Clause: the namespace paragraph (RFC 7076 sections 4.4 and 6)
+- Preconditions: Certificates of `alice` in one namespace and of `bob` in another.
+- Input: `list-namespaces`, with and without permission to manage certificates.
+- Expected: `ssh` and the user's own; the other one only with the permission.
+
+## TC-PKSUB-035 Key of another namespace
+
+- Clause: KEY-67 (RFC 7076 sections 4.1 and 5.1); KEY-G28
+- Preconditions: Version 3, a namespace `kmip` that exists.
+- Input: `add` naming `kmip` and a new namespace; `remove` and `list` naming `kmip`.
+- Expected: ACTION_NOT_AUTHORIZED, CANNOT_CREATE_NAMESPACE, KEY_NOT_FOUND and an empty list; nothing is stored.
+
+## TC-PKSUB-036 Key-only policy
+
+- Clause: KEY-39 (RFC 4819 section 1)
+- Preconditions: `alice` has a key; wrapped policies that demand a second factor, or admit nobody.
+- Input: Ask for the requirement of `alice` and of a user without a key.
+- Expected: The public key takes the place of the password and the second factor stays; an account that admits nobody
+  stays closed; a user without a key gets the wrapped requirement.
+

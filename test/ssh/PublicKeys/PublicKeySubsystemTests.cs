@@ -10,7 +10,6 @@ using GoldBull.Ssh.PublicKeys.Doubles;
 namespace GoldBull.Ssh.PublicKeys;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed partial class PublicKeySubsystemTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

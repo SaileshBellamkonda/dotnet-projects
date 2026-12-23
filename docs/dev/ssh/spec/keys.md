@@ -246,6 +246,10 @@ A signer signs with a key it holds: an agent, a certificate store, a PKCS#11 mod
 | KEY-G23 | RFC 6187 section 2.2.2 | Whether `anyExtendedKeyUsage` covers the Secure Shell purposes is not said. | A present ExtendedKeyUsage names the Secure Shell purpose itself. |
 | KEY-G24 | RFC 4255 section 2.1 | No bound on the lookup or on the size of an answer. | GoldBull design: the verifier stops after 5 seconds and drops an answer of more than 64 records; both are settings. Either gives no result. |
 | KEY-G25 | RFC 4255 section 2.1 | Records are published for a name; a host given as an address is not addressed. | GoldBull design: an address is not looked up and DNS gives no result. |
+| KEY-G26 | RFC 4819 section 5 | A client must not override an administrator's presets; how one is recognised is not said. | GoldBull design: without an access policy, a key with attributes or an expiry time whose owner is not the user is neither replaced nor removed. |
+| KEY-G27 | RFC 4819 section 4.4 | A compulsory attribute is applied whatever the client asks; no value for it is said. | GoldBull design: one that refuses something gets the empty value, which refuses all of its kind; any other has to come from the client, else ACCESS_DENIED. |
+| KEY-G28 | RFC 7076 sections 3.3 and 5.1 | Which namespaces a server's public keys can go in. | GoldBull design: the key store holds the keys that log in, so keys are in `ssh` only; another namespace gets ACTION_NOT_AUTHORIZED, or CANNOT_CREATE_NAMESPACE when it does not exist. |
+| KEY-G29 | RFC 4819 section 3.2, RFC 7076 section 4 | No limit on attributes, certificates or the length of a whole answer. | Settings: 32 attributes per request and 100 certificates per user on the server, 16 MiB per answer on the client. |
 
 ## What an extension contract must express
 

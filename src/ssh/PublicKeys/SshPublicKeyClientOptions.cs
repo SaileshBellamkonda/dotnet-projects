@@ -24,4 +24,8 @@ public sealed class SshPublicKeyClientOptions
 	/// <summary>Gets or sets the longest packet accepted from the server.</summary>
 	/// <value>The default is 262144.</value>
 	public int MaximumPacketLength { get; set; } = 262144;
+
+	/// <summary>Gets or sets the most bytes one answer may take, all its packets together.</summary>
+	/// <value>The default is 16777216.</value>
+	public int MaximumResponseLength { get; set; } = 16777216;
 }

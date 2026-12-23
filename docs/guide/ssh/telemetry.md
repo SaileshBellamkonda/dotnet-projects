@@ -153,6 +153,7 @@ The carrier packages and the audit trail write log records but have no spans or 
 
 | Event ids | Package | Category |
 |-----------|---------|----------|
+| 17300-17399 | `Ssh.PublicKeys`: 17300 a request failed, 17301 the access policy failed | `GoldBull.Ssh.PublicKeys` |
 | 17400-17499 | `Ssh.HostKeys.Dns` | the logger the caller sets |
 | 17500-17599 | `Ssh.Certificates.X509` | the logger the caller sets |
 | 17600-17699 | `Ssh.Audit` and `Ssh.Audit.Syslog`: 17600 a sink failed, 17601 a sink is behind, 17602 the syslog collector cannot be reached | `GoldBull.Ssh.Audit` |

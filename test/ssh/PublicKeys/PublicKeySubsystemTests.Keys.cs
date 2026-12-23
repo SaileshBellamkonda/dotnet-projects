@@ -192,7 +192,8 @@ public sealed partial class PublicKeySubsystemTests
 
 		Assert.Equal(attribute != "command-override", exec);
 		Assert.Equal(attribute != "command-override", shell);
-		Assert.Equal(attribute != "subsystem", subsystem);
+		// A forced command with no subsystem list of its own leaves no subsystem either.
+		Assert.Equal(attribute is not ("subsystem" or "command-override"), subsystem);
 		Assert.Equal(attribute != "port-forward", direct);
 		Assert.Equal(attribute != "reverse-forward", reverse.Succeeded);
 	}
