@@ -18,6 +18,7 @@ Each package that reports spans or metrics has an activity source and a meter wi
 | `GoldBull.Ssh.Tunnels.Tcp` | TCP port forwarding |
 | `GoldBull.Ssh.Tunnels.Socks5` | SOCKS forwarding |
 | `GoldBull.Ssh.Tunnels.HttpConnect` | HTTP CONNECT forwarding |
+| `GoldBull.Ssh.Tunnels.X11` | X11 forwarding |
 
 The OpenTelemetry SDK takes a wildcard, which covers all of them:
 
@@ -134,7 +135,7 @@ one that is both. `error.type` is `abandoned` when the session ends while the fi
 
 ## Forwarding
 
-The three forwarding packages share the instrument names `ssh.forwarding.connections`, the connections that are open,
+The four forwarding packages share the instrument names `ssh.forwarding.connections`, the connections that are open,
 and `ssh.forwarding.attempts`. Each reports a span `ssh.forwarding.open`; TCP forwarding also reports
 `ssh.forwarding.connect` for a connect to a target.
 
@@ -143,6 +144,7 @@ and `ssh.forwarding.attempts`. Each reports a span `ssh.forwarding.open`; TCP fo
 | `GoldBull.Ssh.Tunnels.Tcp` | `ssh.forwarding.side` (`listener` or `target`), `error.type` on attempts |
 | `GoldBull.Ssh.Tunnels.Socks5` | `ssh.socks.reply` on attempts |
 | `GoldBull.Ssh.Tunnels.HttpConnect` | `http.response.status_code` on attempts |
+| `GoldBull.Ssh.Tunnels.X11` | `ssh.forwarding.side`, `error.type` on attempts |
 
 A connection that a server accepts for a remote forwarding is not reported by the server.
 
@@ -153,6 +155,7 @@ The carrier packages and the audit trail write log records but have no spans or 
 
 | Event ids | Package | Category |
 |-----------|---------|----------|
+| 17200-17299 | `Ssh.Tunnels.X11`: 17200 an X program was closed for its cookie, 17204 a server could not listen | `GoldBull.Ssh.Tunnels.X11` |
 | 17300-17399 | `Ssh.PublicKeys`: 17300 a request failed, 17301 the access policy failed | `GoldBull.Ssh.PublicKeys` |
 | 17400-17499 | `Ssh.HostKeys.Dns` | the logger the caller sets |
 | 17500-17599 | `Ssh.Certificates.X509` | the logger the caller sets |
