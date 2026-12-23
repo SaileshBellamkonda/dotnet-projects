@@ -45,6 +45,11 @@ public interface ISshSftpExtensionRequest
 	ValueTask<string> ResolvePathAsync(string path, bool followFinalLink, SshSftpAccessModes access, CancellationToken cancellationToken = default);
 
 	/// <summary>Finds an open file of the session.</summary>
+	/// <remarks>
+	/// <para>
+	/// The file does what <paramref name="access"/> names, and disposing of it leaves the handle of the client open.
+	/// </para>
+	/// </remarks>
 	/// <param name="handle">A handle from the data, which is untrusted.</param>
 	/// <param name="access">What it is used for.</param>
 	/// <returns>The file.</returns>
@@ -54,6 +59,12 @@ public interface ISshSftpExtensionRequest
 	ISshSftpFile GetFile(ReadOnlySpan<byte> handle, SshSftpAccessModes access);
 
 	/// <summary>Gets the file system of the session, for what takes a resolved path.</summary>
+	/// <remarks>
+	/// <para>
+	/// A call resolves its paths and asks the path policies, as a request of the client does, and throws
+	/// <see cref="SshSftpException"/> when the user may not.
+	/// </para>
+	/// </remarks>
 	/// <value>The file system.</value>
 	ISshSftpFileSystem FileSystem { get; }
 }

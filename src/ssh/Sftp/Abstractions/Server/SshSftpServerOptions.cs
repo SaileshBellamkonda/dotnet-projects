@@ -72,7 +72,7 @@ public sealed class SshSftpServerOptions
 	/// <summary>Gets or sets a value that indicates whether temporary folders are removed when the connection closes.</summary>
 	/// <value>
 	/// <see langword="false"/> by default: the client removes them. When set, a folder made by <c>make-temp-folder</c>
-	/// and its contents are removed.
+	/// and its contents are removed, as far as the path policies let the user remove them.
 	/// </value>
 	public bool RemoveTemporaryDirectoriesOnClose { get; set; }
 
