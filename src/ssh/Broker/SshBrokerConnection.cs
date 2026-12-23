@@ -290,8 +290,9 @@ internal sealed class SshBrokerConnection : ISshConnection
 					byte[] data = reader.ReadString().ToArray();
 					SshBrokerProtocol.End(ref reader);
 					Require(dataType is 0 or SshExtendedDataTypes.STANDARD_ERROR && data.Length > 0);
+					Channel(first).Receive(dataType, data);
 
-					return Channel(first).ReceiveAsync(dataType, data);
+					return ValueTask.CompletedTask;
 				}
 
 			case SshBrokerProtocol.WINDOW:

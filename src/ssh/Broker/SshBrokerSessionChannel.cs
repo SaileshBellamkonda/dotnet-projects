@@ -11,7 +11,7 @@ namespace GoldBull.Ssh.Broker;
 /// One channel of one client, carried to its channel on the server. Data flows toward the client only within the window
 /// it granted, and toward the server within the window granted to it here.
 /// </summary>
-/// <remarks>Specification: RFC 4254 sections 5.2 to 5.4 and 6; RFC 4335.</remarks>
+/// <remarks>Specification: RFC 4254 sections 5.2 to 5.4 and 6; RFC 4335 section 3.</remarks>
 internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 {
 	private const int CHUNK = 16 * 1024;
@@ -30,6 +30,7 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 	private Task _upData = Task.CompletedTask;
 	private Task _work = Task.CompletedTask;
 	private uint _clientWindow;
+	private bool _windowGiven;
 	private int _held;
 
 	// The data of the client that waits for the server, in a ring.
@@ -170,6 +171,7 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 
 			Require(bytes <= uint.MaxValue - _clientWindow);
 			_clientWindow += bytes;
+			_windowGiven |= bytes > 0;
 		}
 
 		_down.Set();
@@ -453,14 +455,17 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 
 		while (true)
 		{
-			// Nothing is read from the server while the client has no window for it or enough is held here.
+			// No more is read from the server than the client has window for, and nothing while enough is held here. When
+			// the window is used up, one byte is still read: no window holds back the end of the data, and only a read
+			// says that it came.
 			int room;
 			Task changed;
 
 			lock (_gate)
 			{
 				changed = _down.Next;
-				room = (int)Math.Min(Math.Min(buffer.Length, _clientWindow), Math.Max(0, _share - _held));
+				uint window = _clientWindow > 0 || !_windowGiven ? _clientWindow : 1;
+				room = (int)Math.Min(Math.Min(buffer.Length, window), Math.Max(0, _share - _held));
 			}
 
 			if (room == 0)

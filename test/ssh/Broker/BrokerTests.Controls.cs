@@ -531,6 +531,43 @@ public sealed partial class BrokerTests
 		Assert.Equal(400 * 1024, (await RunAsync(connection, "mixed")).Length);
 	}
 
+	// The output was read before the error output, which nobody reads, used up the window. What was read has to be
+	// granted then, since no later read is coming to do it. The test is the broker, so that the order is this one.
+	[Fact]
+	[Trait("Case", "TC-BROKER-016")]
+	public async Task DataThatUsesUpTheWindow_GrantsWhatWasReadBefore()
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "The test makes the broker as a Unix domain socket.");
+		BrokerServer server = await StartServerAsync();
+		(NetworkStream broker, _, ISshChannel channel) = await OpenOnFakeBrokerAsync(server, window: 1024);
+		await using NetworkStream owned = broker;
+		_ = channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR);
+		Assert.Equal(1024u, await GrantedAsync(broker));
+
+		await broker.WriteAsync(RawBrokerClient.Frame(RawBrokerClient.DATA, new PeerDataWriter().WriteUInt32(5).WriteUInt32(0).WriteString(new byte[100]).ToArray()), Token);
+		await channel.Stream.ReadExactlyAsync(new byte[100], Token);
+		await broker.WriteAsync(RawBrokerClient.Frame(RawBrokerClient.DATA, new PeerDataWriter().WriteUInt32(5).WriteUInt32(1).WriteString(new byte[924]).ToArray()), Token);
+
+		Assert.Equal(100u, await GrantedAsync(broker));
+	}
+
+	// The error output fills the window and nobody reads it. The end of the output is not held by any window, so it
+	// still has to arrive.
+	[Fact]
+	[Trait("Case", "TC-BROKER-016")]
+	public async Task ErrorOutputThatFillsTheWindow_DoesNotHoldTheEnd()
+	{
+		BrokerServer server = await StartServerAsync();
+		await StartBrokerAsync(server, Sharing);
+		ISshConnection connection = await ConnectAsync(server, Sharing);
+		ISshChannel channel = await connection.OpenChannelAsync("session", new SshChannelOptions { WindowSize = 4096 }, Token);
+		await using ISshRemoteProgram program = await _sessions.StartCommandAsync(channel, "error " + new string('e', 4096), cancellationToken: Token);
+		using StreamReader output = new(channel.Stream);
+
+		Assert.Equal(string.Empty, await output.ReadToEndAsync(Token));
+		Assert.Equal(0u, (await program.Completion.WaitAsync(Token)).ExitStatus);
+	}
+
 	// What a closed channel never passed on no longer counts as waiting.
 	[Fact]
 	[Trait("Case", "TC-BROKER-016")]
@@ -716,28 +753,8 @@ public sealed partial class BrokerTests
 	{
 		Assert.SkipWhen(OperatingSystem.IsWindows(), "The test makes the broker as a Unix domain socket.");
 		BrokerServer server = await StartServerAsync();
-		MakeEndpointFolder();
-		using Socket listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
-		listener.Bind(new UnixDomainSocketEndPoint(_endpoint));
-		OwnerOnly(_endpoint);
-		listener.Listen();
-		SshBrokerClient client = new(Sharing, server.Client, _resolver);
-		Task<ISshConnection> connecting = client.ConnectAsync(Target(), Token).AsTask();
-		await using NetworkStream broker = new(await listener.AcceptAsync(Token), ownsSocket: true);
-		await ReadMessageAsync(broker);
-		PeerDataWriter connected = new PeerDataWriter().WriteUInt32(1).WriteUInt32(1);
-
-		for (int name = 0; name < 8; name++)
-		{
-			connected.WriteString("name");
-		}
-
-		await broker.WriteAsync(RawBrokerClient.Frame(RawBrokerClient.CONNECTED, connected.ToArray()), Token);
-		ISshConnection connection = Own(await connecting);
-		Task<ISshChannel> opening = connection.OpenChannelAsync("session", new SshChannelOptions { WindowSize = 1024 }, Token).AsTask();
-		PeerDataReader open = (await ReadMessageAsync(broker)).Reader;
-		await broker.WriteAsync(RawBrokerClient.Frame(RawBrokerClient.OPENED, new PeerDataWriter().WriteUInt32(open.ReadUInt32()).WriteUInt32(5).ToArray()), Token);
-		ISshChannel channel = await opening;
+		(NetworkStream broker, ISshConnection connection, ISshChannel channel) = await OpenOnFakeBrokerAsync(server, window: 1024);
+		await using NetworkStream owned = broker;
 
 		PeerDataWriter Channel(uint number = 5) => new PeerDataWriter().WriteUInt32(number);
 		byte[] bad = fault switch
@@ -760,6 +777,44 @@ public sealed partial class BrokerTests
 		{
 			// The window the client granted comes first.
 		}
+	}
+
+	// The test is the broker: it answers a CONNECT and an OPEN, and gives the channel the number 5.
+	private async Task<(NetworkStream Broker, ISshConnection Connection, ISshChannel Channel)> OpenOnFakeBrokerAsync(BrokerServer server, uint window)
+	{
+		MakeEndpointFolder();
+		using Socket listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+		listener.Bind(new UnixDomainSocketEndPoint(_endpoint));
+		OwnerOnly(_endpoint);
+		listener.Listen();
+		SshBrokerClient client = new(Sharing, server.Client, _resolver);
+		Task<ISshConnection> connecting = client.ConnectAsync(Target(), Token).AsTask();
+		NetworkStream broker = new(await listener.AcceptAsync(Token), ownsSocket: true);
+		await ReadMessageAsync(broker);
+		PeerDataWriter connected = new PeerDataWriter().WriteUInt32(1).WriteUInt32(1);
+
+		for (int name = 0; name < 8; name++)
+		{
+			connected.WriteString("name");
+		}
+
+		await broker.WriteAsync(RawBrokerClient.Frame(RawBrokerClient.CONNECTED, connected.ToArray()), Token);
+		ISshConnection connection = Own(await connecting);
+		Task<ISshChannel> opening = connection.OpenChannelAsync("session", new SshChannelOptions { WindowSize = window }, Token).AsTask();
+		PeerDataReader open = (await ReadMessageAsync(broker)).Reader;
+		await broker.WriteAsync(RawBrokerClient.Frame(RawBrokerClient.OPENED, new PeerDataWriter().WriteUInt32(open.ReadUInt32()).WriteUInt32(5).ToArray()), Token);
+
+		return (broker, connection, await opening);
+	}
+
+	private async Task<uint> GrantedAsync(Stream stream)
+	{
+		BrokerMessage window = await ReadMessageAsync(stream);
+		Assert.Equal(RawBrokerClient.WINDOW, window.Type);
+		PeerDataReader fields = window.Reader;
+		Assert.Equal(5u, fields.ReadUInt32());
+
+		return fields.ReadUInt32();
 	}
 
 	private async Task<BrokerMessage> ReadMessageAsync(Stream stream)

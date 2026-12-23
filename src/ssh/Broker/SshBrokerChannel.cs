@@ -241,9 +241,9 @@ internal sealed class SshBrokerChannel : ISshChannel, ISshSessionExitSource
 		},
 		CancellationToken.None);
 
-	public ValueTask ReceiveAsync(uint dataType, byte[] data)
+	public void Receive(uint dataType, byte[] data)
 	{
-		bool discarded;
+		bool grant;
 
 		lock (_gate)
 		{
@@ -255,7 +255,7 @@ internal sealed class SshBrokerChannel : ISshChannel, ISshSessionExitSource
 			_receivable -= data.Length;
 
 			// Nobody asked for this kind: it is dropped, and its room given back.
-			discarded = _disposed || (dataType != 0 && _errorStream is null);
+			bool discarded = _disposed || (dataType != 0 && _errorStream is null);
 
 			if (!discarded)
 			{
@@ -265,11 +265,19 @@ internal sealed class SshBrokerChannel : ISshChannel, ISshSessionExitSource
 			{
 				_consumed += (uint)data.Length;
 			}
+
+			// With the window used up, what was read before has to be granted now: the data that used it up may be of
+			// the kind nobody reads, and then no read comes to grant it.
+			grant = discarded || (_receivable == 0 && _consumed > 0);
 		}
 
 		_changed.Set();
 
-		return discarded ? new ValueTask(GrantConsumedAsync()) : ValueTask.CompletedTask;
+		if (grant)
+		{
+			// The reading of the endpoint does not wait for it.
+			_ = GrantConsumedAsync();
+		}
 	}
 
 	public void ReceiveWindow(uint bytes)

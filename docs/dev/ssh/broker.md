@@ -246,7 +246,8 @@ window above 4294967295, closes the client. So both ends can always read the str
 other.
 
 The broker reads a channel's data from the server only while the client has window for it and the client's queue has
-room, so a client that stops reading stops the server's window. A connection carries at most 64 channels, and each has a
+room, so a client that stops reading stops the server's window. When a client's window is used up, the broker still
+reads one byte of each kind and holds it, since only a read says that the data ended, and no window holds that back. A connection carries at most 64 channels, and each has a
 64th of `MaximumBufferedBytes`: half is the window it gives the server, half the most the broker has read and not yet
 written to the client. A stalled channel holds only its own share, and one connection never holds more than
 `MaximumBufferedBytes` of undelivered server data. Towards the server, the broker grants a client at most 64 KiB for a
