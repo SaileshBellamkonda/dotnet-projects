@@ -153,6 +153,7 @@ The carrier packages and the audit trail write log records but have no spans or 
 
 | Event ids | Package | Category |
 |-----------|---------|----------|
+| 17500-17599 | `Ssh.Certificates.X509` | the logger the caller sets |
 | 17600-17699 | `Ssh.Audit` | `GoldBull.Ssh.Audit` |
 | 17700-17799 | `Ssh.Agent` | the logger the caller sets; forwarding: `GoldBull.Ssh.Agent.SshAgentListenerFactory` |
 | 17800-17899 | `Ssh.Carriers.CallHome` | the logger the caller sets |
