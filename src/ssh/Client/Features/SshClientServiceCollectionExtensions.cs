@@ -124,6 +124,7 @@ public static class SshClientServiceCollectionExtensions
 		{
 			services.AddSingleton(provider => new SshClient(provider, null, setup.Methods(provider, null)));
 			services.AddSingleton<ISshClient>(static provider => provider.GetRequiredService<SshClient>());
+			services.AddSingleton<ISshCarrierClient>(static provider => provider.GetRequiredService<SshClient>());
 			services.AddSingleton<ISshSessionClient, SshSessionClient>();
 			services.AddSingleton<ISshConnectionPool>(static provider => new SshConnectionPool(
 				provider.GetRequiredService<SshClient>(),
@@ -137,6 +138,7 @@ public static class SshClientServiceCollectionExtensions
 		{
 			services.AddKeyedSingleton(name, (provider, _) => new SshClient(provider, name, setup.Methods(provider, name)));
 			services.AddKeyedSingleton<ISshClient>(name, (provider, _) => provider.GetRequiredKeyedService<SshClient>(name));
+			services.AddKeyedSingleton<ISshCarrierClient>(name, (provider, _) => provider.GetRequiredKeyedService<SshClient>(name));
 			services.AddKeyedSingleton<ISshSessionClient, SshSessionClient>(name);
 			services.AddKeyedSingleton<ISshConnectionPool>(name, (provider, _) => new SshConnectionPool(
 				provider.GetRequiredKeyedService<SshClient>(name),

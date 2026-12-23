@@ -29,7 +29,7 @@ namespace GoldBull.Ssh.Server.Hosting;
 /// Specification: RFC 4251 section 9.3.5; RFC 4253 section 11.1.
 /// </para>
 /// </remarks>
-internal sealed class SshServerService(IServiceProvider services, string? name) : IHostedService, ISshServerConnections, IAsyncDisposable
+internal sealed class SshServerService(IServiceProvider services, string? name) : IHostedService, ISshServerConnections, ISshCarrierServer, IAsyncDisposable
 {
 	private readonly ConcurrentDictionary<string, SshServerConnection> _connections = new(StringComparer.Ordinal);
 	private Run? _run;
@@ -82,6 +82,46 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 
 	public async ValueTask DisposeAsync() => await StopAsync(new CancellationToken(canceled: true)).ConfigureAwait(false);
 
+	public async ValueTask<ISshConnection> ServeAsync(ISshCarrier carrier, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(carrier);
+
+		if (cancellationToken.IsCancellationRequested || _run is not { Stopping.IsCancellationRequested: false } run)
+		{
+			await carrier.DisposeAsync().ConfigureAwait(false);
+			cancellationToken.ThrowIfCancellationRequested();
+
+			throw new InvalidOperationException("The server is not running.");
+		}
+
+		(SshServerConnection? connection, SshDisconnectReason? refusal) = Admit(run, carrier, served: true);
+
+		if (connection is null)
+		{
+			throw refusal is SshDisconnectReason reason
+				? new SshDisconnectedException("The server refused the carrier.") { DisconnectReason = reason }
+				: new InvalidOperationException("The server is not running.");
+		}
+
+		try
+		{
+			return await connection.Ready.WaitAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			_ = connection.DisconnectAsync(SshDisconnectReason.ByApplication, description: null);
+
+			// Nobody waits for the connection any more, so its failure is looked at here.
+			_ = connection.Ready.ContinueWith(
+				static ready => ready.Exception,
+				CancellationToken.None,
+				TaskContinuationOptions.OnlyOnFaulted,
+				TaskScheduler.Default);
+
+			throw;
+		}
+	}
+
 	public IReadOnlyList<SshServerConnectionInfo> List() => [.. _connections.Values.Select(static connection => connection.Describe())];
 
 	public async ValueTask<bool> DisconnectAsync(
@@ -119,7 +159,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			{
 				ISshCarrier carrier = await run.Listener.AcceptAsync(stopping).ConfigureAwait(false);
 				delay = TimeSpan.Zero;
-				Admit(run, carrier);
+				_ = Admit(run, carrier, served: false);
 			}
 			catch (OperationCanceledException) when (stopping.IsCancellationRequested)
 			{
@@ -146,18 +186,19 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		}
 	}
 
-	// Nothing here waits for the peer: the connection runs on its own task. Under a carrier layer the lists are asked once
+	// Gives the connection, or why it was refused; neither when the server is stopping. Nothing here waits for the peer:
+	// the connection runs on its own task. Under a carrier layer the lists are asked once
 	// the layers are up, and so is the share of the source where a layer names another client than the one that connected.
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connection gives its place back.")]
 	[SuppressMessage("Reliability", "CA2025:Ensure tasks using 'IDisposable' instances complete before the instances are disposed", Justification = "Only the connection's task disposes the place from here on.")]
-	private void Admit(Run run, ISshCarrier carrier)
+	private (SshServerConnection? Connection, SshDisconnectReason? Refusal) Admit(Run run, ISshCarrier carrier, bool served)
 	{
 		// From a listener that handed it out too late: the stop may no longer see the connection.
 		if (run.Stopping.IsCancellationRequested)
 		{
 			_ = DropAsync(run, carrier);
 
-			return;
+			return default;
 		}
 
 		EndPoint? remoteEndPoint = SshSourceAddress.Unmapped(carrier.RemoteEndPoint);
@@ -168,7 +209,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		{
 			Refuse(run, carrier, remoteEndPoint, SshDisconnectReason.HostNotAllowedToConnect);
 
-			return;
+			return (null, SshDisconnectReason.HostNotAllowedToConnect);
 		}
 
 		if (!run.Slots.TryTake(run.Settings.LayersNameTheClient ? null : remoteEndPoint, out SshUnauthenticatedSlots.Slot? slot))
@@ -185,10 +226,10 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 				Refuse(run, carrier, remoteEndPoint, SshDisconnectReason.TooManyConnections);
 			}
 
-			return;
+			return (null, SshDisconnectReason.TooManyConnections);
 		}
 
-		SshServerConnection connection = new(run.Settings, remoteEndPoint);
+		SshServerConnection connection = new(run.Settings, remoteEndPoint, served);
 
 		// The stop may have taken the connections it waits for since it was checked for above.
 		if (!run.TryAdd(_connections, connection))
@@ -196,13 +237,15 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			slot.Dispose();
 			_ = DropAsync(run, carrier);
 
-			return;
+			return default;
 		}
 
-		_ = Task.Run(() => ServeAsync(connection, carrier, slot));
+		_ = Task.Run(() => RunAsync(connection, carrier, slot));
+
+		return (connection, null);
 	}
 
-	private async Task ServeAsync(SshServerConnection connection, ISshCarrier carrier, SshUnauthenticatedSlots.Slot slot)
+	private async Task RunAsync(SshServerConnection connection, ISshCarrier carrier, SshUnauthenticatedSlots.Slot slot)
 	{
 		SshServerTelemetry.ConnectionOpened();
 		await connection.RunAsync(carrier, slot).ConfigureAwait(false);

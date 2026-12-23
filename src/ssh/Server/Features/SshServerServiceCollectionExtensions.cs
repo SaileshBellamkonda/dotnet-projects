@@ -34,7 +34,8 @@ public static class SshServerServiceCollectionExtensions
 	/// <remarks>
 	/// <para>
 	/// It does what <c>AddSsh</c> does and registers the server as an <c>IHostedService</c>, so that it starts and
-	/// stops with its host, and its <see cref="Hosting.ISshServerConnections"/>, a keyed service when a name is given.
+	/// stops with its host, and its <see cref="Hosting.ISshServerConnections"/> and <see cref="Hosting.ISshCarrierServer"/>, keyed services when a
+	/// name is given.
 	/// Calling it again with the same name adds nothing. Stopping accepts no further connection, waits for the open ones
 	/// until the token of the stop is cancelled and then disconnects them.
 	/// </para>
@@ -78,6 +79,9 @@ public static class SshServerServiceCollectionExtensions
 		services.Add(name is null
 			? ServiceDescriptor.Singleton<ISshServerConnections>(provider => provider.GetRequiredKeyedService<SshServerService>(key))
 			: ServiceDescriptor.KeyedSingleton<ISshServerConnections>(name, (provider, _) => provider.GetRequiredKeyedService<SshServerService>(key)));
+		services.Add(name is null
+			? ServiceDescriptor.Singleton<ISshCarrierServer>(provider => provider.GetRequiredKeyedService<SshServerService>(key))
+			: ServiceDescriptor.KeyedSingleton<ISshCarrierServer>(name, (provider, _) => provider.GetRequiredKeyedService<SshServerService>(key)));
 
 		return builder;
 	}

@@ -47,8 +47,12 @@ internal sealed class SshServerConnection
 	private SshAuthenticatedUser? _user;
 	private (SshDisconnectReason Reason, string? Description)? _disconnect;
 
-	public SshServerConnection(SshServerSettings settings, EndPoint? remoteEndPoint)
+	// Only for a carrier that was handed in: somebody waits for it to authenticate.
+	private readonly TaskCompletionSource<ISshConnection>? _ready;
+
+	public SshServerConnection(SshServerSettings settings, EndPoint? remoteEndPoint, bool served = false)
 	{
+		_ready = served ? new(TaskCreationOptions.RunContinuationsAsynchronously) : null;
 		_settings = settings;
 		RemoteEndPoint = remoteEndPoint;
 		Started = settings.TimeProvider.GetUtcNow();
@@ -72,6 +76,9 @@ internal sealed class SshServerConnection
 
 	/// <summary>Gets a task that completes when the connection and what ran on it are gone.</summary>
 	public Task Completed => _completed.Task;
+
+	/// <summary>Gets a task with the connection once the client has authenticated; only for a carrier that was handed in.</summary>
+	public Task<ISshConnection> Ready => _ready?.Task ?? throw new InvalidOperationException("Nobody waits for this connection.");
 
 	public SshServerConnectionInfo Describe()
 	{
@@ -173,6 +180,7 @@ internal sealed class SshServerConnection
 				SshServerLog.Refused(_settings.Logger, RemoteEndPoint?.ToString(), reason);
 				SshServerTelemetry.CountRefused(reason);
 				accepting.Refuse(reason);
+				Unready(new SshDisconnectedException("The server refused the carrier.") { DisconnectReason = reason });
 				unused = null;
 				await SshTransport.RefuseAsync(carrier, _settings.TransportOptions([]), reason, cancellationToken: _abort.Token)
 					.ConfigureAwait(false);
@@ -198,6 +206,7 @@ internal sealed class SshServerConnection
 			accepting.Succeed();
 			SshServerLog.Authenticated(_settings.Logger, Id, ForLog(user.UserName), string.Join(',', user.Methods));
 			SshConnection connection = Start(transport, user);
+			_ = _ready?.TrySetResult(connection);
 			await connection.Closed.ConfigureAwait(false);
 		}
 		catch (OperationCanceledException exception) when (_abort.IsCancellationRequested)
@@ -209,6 +218,7 @@ internal sealed class SshServerConnection
 		{
 			// A peer can bring this about as often as it likes.
 			accepting.Fail(exception);
+			Unready(exception);
 			SshServerLog.LayerFailed(
 				_settings.Logger,
 				RemoteEndPoint?.ToString(),
@@ -218,19 +228,28 @@ internal sealed class SshServerConnection
 		catch (SshException exception)
 		{
 			accepting.Fail(exception);
+			Unready(exception);
 			SshServerLog.Ended(_settings.Logger, Id, exception.DisconnectReason);
 		}
 		catch (Exception exception)
 		{
 			accepting.Fail(exception);
+			Unready(exception);
 			SshServerLog.Failed(_settings.Logger, SshServerTelemetry.ErrorType(exception), Id);
 		}
 		finally
 		{
+			Unready(cause: null);
 			await EndAsync(unused).ConfigureAwait(false);
 			slot.Dispose();
 		}
 	}
+
+	// Tells whoever handed the carrier in that no connection comes of it.
+	private void Unready(Exception? cause) => _ = _ready?.TrySetException(cause as SshException
+		?? (cause is null
+			? new SshDisconnectedException("The connection ended before the client had authenticated.") { DisconnectReason = _disconnect?.Reason }
+			: new SshException("The connection failed before the client had authenticated.", cause)));
 
 	// The layers are part of the start of the connection, so one handshake timeout bounds them all; a layer can be
 	// stricter by itself.

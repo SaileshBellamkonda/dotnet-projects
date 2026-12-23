@@ -77,10 +77,17 @@ internal sealed class SshHostKeyCheck(
 	/// <summary>Gets the failure of the refused key.</summary>
 	/// <param name="registry">What knows how a key of its type is fingerprinted.</param>
 	/// <param name="cause">How the connection ended.</param>
-	public SshHostKeyException Failure(ISshRegistry registry, Exception cause)
+	public SshHostKeyException Failure(ISshRegistry registry, Exception cause) =>
+		Failure(registry, _refused!.Value.Context, _refused.Value.Verification, cause);
+
+	/// <summary>Gets the failure of a key that was refused with <paramref name="verification"/>.</summary>
+	/// <param name="registry">What knows how a key of its type is fingerprinted.</param>
+	/// <param name="context">What was asked; its host name is empty when the key belongs to no known server.</param>
+	/// <param name="verification">The answer.</param>
+	/// <param name="cause">How the connection ended.</param>
+	public static SshHostKeyException Failure(ISshRegistry registry, SshHostKeyContext context, SshHostKeyVerification verification, Exception cause)
 	{
-		(SshHostKeyContext context, SshHostKeyVerification verification) = _refused!.Value;
-		string server = $"{context.HostName}:{context.Port}";
+		string server = context.HostName.Length == 0 ? "the server that connected" : $"{context.HostName}:{context.Port}";
 
 		return verification.Decision == SshHostKeyDecision.Changed
 			? new SshHostKeyChangedException($"The host key of {server} has changed.", cause)

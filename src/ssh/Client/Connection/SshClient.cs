@@ -22,12 +22,30 @@ namespace GoldBull.Ssh.Client.Connection;
 /// <summary>The settings of a client that one connect works with.</summary>
 internal sealed record SshClientSettings(SshLimits Limits, SshClientAuthenticationOptions Authentication, SshKeepaliveOptions Keepalive);
 
+/// <summary>What the connection of one identity authenticates with and serves.</summary>
+internal sealed record SshClientSession(
+	SshClientAuthentication Authentication,
+	SshConnectionOptions Options,
+	SshExitReports Exits,
+	SshClientForwarding Forwarding);
+
+/// <summary>A connect between its first key exchange and its authentication.</summary>
+internal sealed record SshClientExchange(
+	SshTransport Transport,
+	SshActivityCarrier? Traffic,
+	SshPublicKey? HostKey,
+	SshClientSettings Settings,
+	TimeProvider Clock,
+	ILogger? Logger,
+	Activity? Span,
+	long Started);
+
 /// <summary>One client of a container: it opens the carrier, checks the host key and authenticates.</summary>
 /// <remarks>Specification: RFC 4251 section 4.1; RFC 4252 section 5; RFC 4253 sections 4, 7 and 10.</remarks>
 /// <param name="provider">The services of the container.</param>
 /// <param name="name">The name of the client, or <see langword="null"/> for the unnamed one.</param>
 /// <param name="methods">The authentication methods registered with the client, in their order.</param>
-internal sealed class SshClient(IServiceProvider provider, string? name, IReadOnlyList<ISshClientAuthenticationMethod> methods) : ISshClient
+internal sealed partial class SshClient(IServiceProvider provider, string? name, IReadOnlyList<ISshClientAuthenticationMethod> methods) : ISshClient
 {
 	private const string LOG_CATEGORY = "GoldBull.Ssh.Client";
 
@@ -75,22 +93,51 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 		// Everything is looked up before the carrier is opened, so that a registration that is wrong leaves none behind.
 		ISshRegistry registry = Required<ISshRegistry>();
 		SshLimits limits = settings.Limits;
-		TimeProvider clock = provider.GetService<TimeProvider>() ?? TimeProvider.System;
+		TimeProvider clock = Clock;
 		SshClientAuthenticationOptions options = Copy(settings.Authentication);
 		SshHostKeyCheck hostKey = HostKeyCheck(identity, options, registry, pinned);
 		ILogger? logger = Logger;
-		SshClientTransportOptions transportOptions = new()
+		SshClientTransportOptions transportOptions = TransportOptions(registry, identity.HostName, identity.Port, hostKey, limits, clock, logger);
+		SshClientSession session = Prepare(identity, options, limits, clock);
+		ISshCarrierConnector connector = identity.CarrierConnector ?? provider.GetService<ISshCarrierConnector>() ?? _tcp;
+
+		long started = clock.GetTimestamp();
+		using Activity? span = SshClientTelemetry.StartConnect(connector is SshTcpCarrierConnector);
+		SshActivityCarrier? activity;
+		SshTransport transport;
+
+		try
 		{
-			Registry = registry,
-			HostName = identity.HostName,
-			Port = identity.Port,
-			HostKeyVerifier = hostKey,
-			Limits = limits,
-			TimeProvider = clock,
-			Random = provider.GetService<ISshRandom>(),
-			Extensions = [.. Services<ISshExtension>()],
-			Logger = logger,
-		};
+			ISshCarrier carrier = await OpenAsync(connector, identity, limits, clock, cancellationToken).ConfigureAwait(false);
+			activity = settings.Keepalive.Interval is null ? null : new SshActivityCarrier(carrier, clock);
+
+			try
+			{
+				transport = await SshTransport.ConnectAsync(activity ?? carrier, transportOptions, cancellationToken).ConfigureAwait(false);
+			}
+			catch (SshException exception) when (hostKey.Refused)
+			{
+				throw hostKey.Failure(registry, exception);
+			}
+		}
+		catch (Exception failure)
+		{
+			Failed(span, logger, clock, started, failure);
+
+			throw;
+		}
+
+		SshClientExchange exchange = new(transport, activity, hostKey.Key, settings, clock, logger, span, started);
+
+		return await CompleteAsync(session, exchange, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>Gets the clock of the container, or the system clock.</summary>
+	private TimeProvider Clock => provider.GetService<TimeProvider>() ?? TimeProvider.System;
+
+	// What the connection of an identity authenticates with and serves.
+	private SshClientSession Prepare(SshConnectionIdentity identity, SshClientAuthenticationOptions options, SshLimits limits, TimeProvider clock)
+	{
 		SshClientAuthentication authentication = new(new SshClientAuthenticationSettings
 		{
 			HostName = identity.HostName,
@@ -113,47 +160,51 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 			Subsystems = [.. Handlers<ISshSubsystem>()],
 		};
 
-		TimeSpan? interval = settings.Keepalive.Interval;
-		int mostMissed = settings.Keepalive.MaximumMissedReplies;
-		ISshCarrierConnector connector = identity.CarrierConnector ?? provider.GetService<ISshCarrierConnector>() ?? _tcp;
+		return new SshClientSession(authentication, connectionOptions, exits, forwarding);
+	}
 
-		long started = clock.GetTimestamp();
-		using Activity? span = SshClientTelemetry.StartConnect(connector is SshTcpCarrierConnector);
-		SshTransport? transport = null;
-		SshActivityCarrier? activity;
+	private SshClientTransportOptions TransportOptions(
+		ISshRegistry registry,
+		string hostName,
+		int port,
+		ISshHostKeyVerifier verifier,
+		SshLimits limits,
+		TimeProvider clock,
+		ILogger? logger) => new()
+		{
+			Registry = registry,
+			HostName = hostName,
+			Port = port,
+			HostKeyVerifier = verifier,
+			Limits = limits,
+			TimeProvider = clock,
+			Random = provider.GetService<ISshRandom>(),
+			Extensions = [.. Services<ISshExtension>()],
+			Logger = logger,
+		};
+
+	// Authenticates and starts the connection; on failure the transport is closed.
+	private static async ValueTask<ISshConnection> CompleteAsync(SshClientSession session, SshClientExchange exchange, CancellationToken cancellationToken)
+	{
+		(SshTransport transport, SshActivityCarrier? activity, _, SshClientSettings settings, TimeProvider clock, ILogger? logger, Activity? span, long started) = exchange;
+		int mostMissed = settings.Keepalive.MaximumMissedReplies;
+		TimeSpan? interval = settings.Keepalive.Interval;
 		SshConnection connection;
 		string method;
+		using Activity? connecting = span;
 
 		try
 		{
-			ISshCarrier carrier = await OpenAsync(connector, identity, limits, clock, cancellationToken).ConfigureAwait(false);
-			activity = interval is null ? null : new SshActivityCarrier(carrier, clock);
-
-			try
-			{
-				transport = await SshTransport.ConnectAsync(activity ?? carrier, transportOptions, cancellationToken).ConfigureAwait(false);
-			}
-			catch (SshException exception) when (hostKey.Refused)
-			{
-				throw hostKey.Failure(registry, exception);
-			}
-
-			method = await AuthenticateAsync(authentication, transport, limits, clock, cancellationToken).ConfigureAwait(false);
+			method = await AuthenticateAsync(session.Authentication, transport, settings.Limits, clock, cancellationToken).ConfigureAwait(false);
 
 			// What the connection starts from here on is no part of the connect.
 			span?.Stop();
-			connection = SshConnection.Start(transport, connectionOptions);
+			connection = SshConnection.Start(transport, session.Options);
 		}
 		catch (Exception failure)
 		{
-			SshClientTelemetry.Fail(span, failure);
-			SshClientTelemetry.RecordConnect(clock.GetElapsedTime(started), failure);
-			SshClientLog.ConnectFailed(logger, SshClientTelemetry.ErrorType(failure));
-
-			if (transport is not null)
-			{
-				await transport.DisposeAsync().ConfigureAwait(false);
-			}
+			Failed(span, logger, clock, started, failure);
+			await transport.DisposeAsync().ConfigureAwait(false);
 
 			throw;
 		}
@@ -167,7 +218,14 @@ internal sealed class SshClient(IServiceProvider provider, string? name, IReadOn
 			SshKeepalive.Start(connection, activity, interval!.Value, mostMissed, clock, logger);
 		}
 
-		return new SshClientConnection(connection, exits, hostKey.Key, forwarding);
+		return new SshClientConnection(connection, session.Exits, exchange.HostKey, session.Forwarding);
+	}
+
+	private static void Failed(Activity? span, ILogger? logger, TimeProvider clock, long started, Exception failure)
+	{
+		SshClientTelemetry.Fail(span, failure);
+		SshClientTelemetry.RecordConnect(clock.GetElapsedTime(started), failure);
+		SshClientLog.ConnectFailed(logger, SshClientTelemetry.ErrorType(failure));
 	}
 
 	private static async ValueTask<string> AuthenticateAsync(
