@@ -14,7 +14,6 @@ namespace GoldBull.Ssh.Carriers.Proxy;
 /// What every carrier has to give the protocol, and that no layer is gone around.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connections of the server double own the carriers.")]
 public sealed class CarrierContractTests : IDisposable
 {
@@ -123,7 +122,8 @@ public sealed class CarrierContractTests : IDisposable
 		public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default)
 		{
 			ISshChannel channel = await request.AcceptAsync(cancellationToken: cancellationToken);
-			_ = channel.Stream.CopyToAsync(channel.Stream, CancellationToken.None);
+			// The channel is closed when the handler completes, so it lasts as long as the echo.
+			await channel.Stream.CopyToAsync(channel.Stream, cancellationToken);
 		}
 	}
 

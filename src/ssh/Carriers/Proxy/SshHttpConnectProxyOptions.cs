@@ -30,11 +30,13 @@ public sealed class SshHttpConnectProxyOptions
 	public NetworkCredential? Credential { get; init; }
 
 	/// <summary>Gets or sets the length of the header section of an answer.</summary>
-	/// <value>In bytes; 16 KiB by default.</value>
+	/// <value>In bytes; 16 KiB by default. Interim answers before the final one count toward it.</value>
 	public int MaximumResponseHeaderLength { get; set; } = 16 * 1024;
 
 	/// <summary>Gets or sets the time the proxy has to answer.</summary>
-	/// <value>30 seconds by default.</value>
+	/// <value>
+	/// 30 seconds by default, from the start of the connection to the proxy to the tunnel, a second attempt included.
+	/// </value>
 	public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
 	/// <summary>Gets or sets the clock of the time limit.</summary>

@@ -14,7 +14,6 @@ namespace GoldBull.Ssh.Carriers.Proxy;
 /// Reaching a server through a SOCKS5 proxy. The test speaks for the proxy.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class Socks5CarrierTests : IDisposable
 {
 	private const byte NONE = 0;

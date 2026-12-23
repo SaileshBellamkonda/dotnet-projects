@@ -15,7 +15,6 @@ namespace GoldBull.Ssh.Carriers.Proxy;
 /// Reaching a server through an HTTP proxy with CONNECT. The test speaks for the proxy.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class HttpConnectCarrierTests : IDisposable
 {
 	private const string OK = "HTTP/1.1 200 OK\r\n\r\n";

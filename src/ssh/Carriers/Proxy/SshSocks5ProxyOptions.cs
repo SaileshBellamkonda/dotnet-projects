@@ -28,7 +28,7 @@ public sealed class SshSocks5ProxyOptions
 	public NetworkCredential? Credential { get; init; }
 
 	/// <summary>Gets or sets the time the proxy has to answer the request.</summary>
-	/// <value>30 seconds by default.</value>
+	/// <value>30 seconds by default, from the start of the connection to the proxy to the tunnel.</value>
 	public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
 	/// <summary>Gets or sets the clock of the time limit.</summary>
