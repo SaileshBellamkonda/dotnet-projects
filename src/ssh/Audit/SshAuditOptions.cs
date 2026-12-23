@@ -35,6 +35,9 @@ public sealed class SshAuditOptions
 	public ICollection<string> ExcludedEventTypes { get; } = new HashSet<string>(StringComparer.Ordinal);
 
 	/// <summary>Gets or sets the head the chain goes on from, as kept from an earlier run.</summary>
-	/// <value><see langword="null"/> starts a new chain at sequence number 1.</value>
+	/// <value>
+	/// <see langword="null"/> starts a new chain at sequence number 1. Give the newest point the store holds: going on
+	/// from an older one numbers two events alike, which a check of the chain reports.
+	/// </value>
 	public SshAuditChainHead? ResumeFrom { get; set; }
 }

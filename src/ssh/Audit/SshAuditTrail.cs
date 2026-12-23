@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-#pragma warning disable CA1065 // The chain is not kept yet, so its head throws.
-
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Globalization;
@@ -22,6 +20,11 @@ namespace GoldBull.Ssh.Audit;
 /// With <see cref="SshAuditBuilderExtensions.AddAuditTrail"/> the events of a client or a server go through the trail of
 /// its container to the sinks registered there. Every sink gets the same events in the same order, at its own pace: a
 /// slow one delays neither the others nor the connection.
+/// </para>
+/// <para>
+/// The events form one chain, as <see cref="SshAuditChain"/> describes, and every sink is handed each event with its
+/// link. An event a sink does not take is a gap in what that sink holds, which a check of its chain reports. A trail
+/// starts a new chain unless <see cref="SshAuditOptions.ResumeFrom"/> names the one to go on from.
 /// </para>
 /// <para>
 /// An event a sink cannot take, because it failed or is <see cref="SshAuditOptions.QueueCapacity"/> events behind, is
@@ -53,7 +56,7 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 	private readonly SshAuditFailurePolicy _policy;
 	private readonly TimeProvider _time;
 	private readonly ILogger? _logger;
-	private long _sequence;
+	private readonly SshAuditChain _chain;
 	private long _lost;
 	private Task? _disposal;
 
@@ -64,8 +67,8 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 	/// <param name="timeProvider">The clock of the events the trail raises itself; the system clock by default.</param>
 	/// <exception cref="ArgumentNullException">Thrown when the settings or the sinks are <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">
-	/// Thrown when the settings leave out a kind of event that is always recorded, or give a queue that holds nothing or
-	/// an unknown policy.
+	/// Thrown when the settings leave out a kind of event that is always recorded, or give a queue that holds nothing, an
+	/// unknown policy or a head that no chain has.
 	/// </exception>
 	public SshAuditTrail(
 		SshAuditOptions options,
@@ -87,11 +90,7 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 			throw new ArgumentException($"The event type '{type}' is always recorded.", nameof(options));
 		}
 
-		if (options.ResumeFrom is not null)
-		{
-			throw new NotImplementedException("No chain is kept yet to go on from.");
-		}
-
+		_chain = new SshAuditChain(options.ResumeFrom);
 		_capacity = options.QueueCapacity;
 		_policy = options.FailurePolicy;
 		_excluded = options.ExcludedEventTypes.ToFrozenSet(StringComparer.Ordinal);
@@ -132,8 +131,11 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 	}
 
 	/// <summary>Gets the newest point of the chain, which a host keeps to check the chain and to go on from it.</summary>
-	/// <value><see langword="null"/> before the first event of a new chain.</value>
-	public SshAuditChainHead? Head => throw new NotImplementedException();
+	/// <value>
+	/// <see langword="null"/> before the first event of a new chain. It is that of the newest event recorded, which sinks
+	/// that are behind do not hold yet.
+	/// </value>
+	public SshAuditChainHead? Head => _chain.Head;
 
 	/// <summary>Records an event, of the libraries, a plug-in or the application.</summary>
 	/// <remarks>It waits for no sink.</remarks>
@@ -145,6 +147,7 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 	/// that can take it still gets the event.
 	/// </returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="auditEvent"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when a property or a text the event needs has no value.</exception>
 	public ValueTask<bool> RecordAsync(SshAuditEvent auditEvent, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(auditEvent);
@@ -154,12 +157,14 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 			return ValueTask.FromResult(true);
 		}
 
+		// Out of the gate: the properties are a collection of the caller.
+		SshAuditEvent snapshot = SshAuditEncoding.Snapshot(auditEvent);
 		bool taken;
 		bool fellBehind;
 
 		lock (_gate)
 		{
-			taken = Take(auditEvent, out fellBehind);
+			taken = Take(snapshot, out fellBehind);
 		}
 
 		if (fellBehind)
@@ -181,7 +186,7 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 		}
 	}
 
-	// Numbers an event and queues it for every sink that has room. The caller holds the gate.
+	// Chains an event and queues it for every sink that has room. The caller holds the gate.
 	private bool Take(SshAuditEvent auditEvent, out bool fellBehind)
 	{
 		fellBehind = false;
@@ -193,7 +198,7 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 			return _policy == SshAuditFailurePolicy.Continue;
 		}
 
-		SshAuditEvent numbered = auditEvent with { Sequence = ++_sequence };
+		SshAuditRecord record = _chain.AppendSnapshot(auditEvent);
 		bool taken = true;
 
 		foreach (SinkQueue queue in _queues)
@@ -209,7 +214,7 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 			}
 
 			queue.Pending++;
-			_ = queue.Events.Writer.TryWrite(numbered);
+			_ = queue.Events.Writer.TryWrite(record);
 			taken &= !queue.Failing;
 		}
 
@@ -220,13 +225,13 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A sink is a plug-in; its failure is a loss that is counted.")]
 	private async Task WriteAllAsync(SinkQueue queue)
 	{
-		await foreach (SshAuditEvent auditEvent in queue.Events.Reader.ReadAllAsync(_stop.Token).ConfigureAwait(false))
+		await foreach (SshAuditRecord record in queue.Events.Reader.ReadAllAsync(_stop.Token).ConfigureAwait(false))
 		{
 			Exception? failure = null;
 
 			try
 			{
-				await queue.Sink.WriteAsync(auditEvent, chain: null, _stop.Token).ConfigureAwait(false);
+				await queue.Sink.WriteAsync(record.Event, record.Chain, _stop.Token).ConfigureAwait(false);
 			}
 			catch (Exception exception) when (!_stop.IsCancellationRequested)
 			{
@@ -238,7 +243,7 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 			lock (_gate)
 			{
 				failed = failure is not null && !queue.Failing;
-				Settle(queue, auditEvent.Sequence, failure is null);
+				Settle(queue, record.Event.Sequence, failure is null);
 			}
 
 			if (failed)
@@ -270,7 +275,7 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 
 		long count = queue.Unreported;
 		queue.Unreported = 0;
-		queue.Report = (_sequence + 1, count);
+		queue.Report = (_chain.NextSequence, count);
 		_ = Take(
 			new SshAuditEvent
 			{
@@ -319,7 +324,7 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 	{
 		public ISshAuditSink Sink => sink;
 
-		public Channel<SshAuditEvent> Events { get; } = Channel.CreateUnbounded<SshAuditEvent>(new UnboundedChannelOptions { SingleReader = true });
+		public Channel<SshAuditRecord> Events { get; } = Channel.CreateUnbounded<SshAuditRecord>(new UnboundedChannelOptions { SingleReader = true });
 
 		public Task Writing { get; set; } = Task.CompletedTask;
 

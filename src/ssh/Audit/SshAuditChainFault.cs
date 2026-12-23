@@ -21,7 +21,10 @@ public enum SshAuditChainFault
 	/// <summary>The digest of an event is not the one of its content.</summary>
 	Altered = 1,
 
-	/// <summary>An event does not follow the one before it: something was removed, moved or put in.</summary>
+	/// <summary>
+	/// An event does not follow the one before it: something was removed, moved or put in. Also when the events do not
+	/// lead to a head kept apart.
+	/// </summary>
 	NotLinked = 2,
 
 	/// <summary>The newest events, known from a head kept apart, are gone.</summary>

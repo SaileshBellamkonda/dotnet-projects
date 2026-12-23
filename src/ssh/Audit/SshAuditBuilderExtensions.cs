@@ -52,6 +52,9 @@ public static class SshAuditBuilderExtensions
 			options.Validate(set => !set.ExcludedEventTypes.Contains(type), $"The event type '{type}' is always recorded.");
 		}
 
+		options.Validate(
+			static set => set.ResumeFrom is null || SshAuditChain.IsHead(set.ResumeFrom),
+			"The head to go on from needs a sequence number of at least 1 and a SHA-256 digest.");
 		options.ValidateOnStart();
 
 		if (name is null)

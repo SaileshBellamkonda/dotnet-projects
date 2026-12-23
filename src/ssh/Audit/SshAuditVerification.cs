@@ -28,6 +28,9 @@ public sealed record SshAuditVerification
 	public long? Sequence { get; init; }
 
 	/// <summary>Gets the sequence number of the last event before the fault.</summary>
-	/// <value>That of the last event when nothing is wrong; 0 when the first one is broken or none was given.</value>
+	/// <value>
+	/// That of the last event when nothing is wrong; 0 when the first one is broken, when none was given and when the
+	/// events do not lead to the head, which leaves none of them vouched for.
+	/// </value>
 	public required long LastIntactSequence { get; init; }
 }
