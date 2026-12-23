@@ -25,8 +25,9 @@ namespace GoldBull.Ssh.Server.Authorization;
 /// <para>
 /// A <c>subsystem</c> list names what may be started when the key is in use, and <c>command-override</c> speaks of
 /// <c>exec</c> and <c>shell</c> only (RFC 4819 section 4.1), so a listed subsystem starts beside a forced command.
-/// Without a list, a forced command leaves no subsystem. A list that names <c>publickey</c> lets the key add keys that
-/// carry none of its restrictions.
+/// Without a list, a forced command leaves no subsystem. The public key subsystem is refused to a key with any other
+/// restriction, whatever its list says, since a key added through it would carry none of them. A list that names
+/// <c>publickey</c> on a key with no other restriction lets it add keys that are free of the list.
 /// </para>
 /// <para>
 /// Specification: RFC 4819 sections 3.1 and 4.1.
@@ -130,17 +131,23 @@ internal static class SshKeyRestrictions
 			return false;
 		}
 
+		// The public key subsystem adds keys, which would be free of what restricts this one. A list that names it is no
+		// restriction of it; every other one is.
+		bool addsKeys = name == "publickey" || name.StartsWith("publickey@", StringComparison.Ordinal);
+
+		if (addsKeys && options.Any(static option => option.Name is COMMAND_OVERRIDE or X11 or SHELL or EXEC or AGENT or ENV or FROM
+			or PORT_FORWARD or REVERSE_FORWARD))
+		{
+			return false;
+		}
+
 		if (Has(options, SUBSYSTEM))
 		{
 			return Values(options, SUBSYSTEM).All(value => value.Split(',', StringSplitOptions.TrimEntries).Contains(name, StringComparer.Ordinal));
 		}
 
-		// Without a list of its own, a forced command stands for all a key may run. The public key subsystem adds keys,
-		// which would be free of what restricts this one.
-		bool addsKeys = name == "publickey" || name.StartsWith("publickey@", StringComparison.Ordinal);
-
-		return !ForcesCommand(options)
-			&& !(addsKeys && (LimitsSessions(options) || Has(options, FROM) || Has(options, PORT_FORWARD) || Has(options, REVERSE_FORWARD)));
+		// Without a list of its own, a forced command stands for all a key may run.
+		return !ForcesCommand(options);
 	}
 
 	private static IPAddress Plain(IPAddress address) => address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;

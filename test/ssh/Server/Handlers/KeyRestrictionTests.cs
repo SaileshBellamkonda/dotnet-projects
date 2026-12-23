@@ -133,6 +133,21 @@ public sealed class KeyRestrictionTests : IDisposable
 		Assert.Equal(expected, await AskAsync(client, SshSessionRequests.Subsystem(subsystem)));
 	}
 
+	// Listing the subsystem does not lift the other restrictions: a key added through it would carry none of them.
+	[Theory]
+	[InlineData("from", "192.0.2.1", "publickey")]
+	[InlineData("command-override", "backup", "publickey")]
+	[InlineData("port-forward", "", "publickey@p6r.com")]
+	[InlineData("exec", "", "publickey@p6r.com")]
+	[Trait("Case", "TC-PKSUB-010")]
+	public async Task RestrictedKey_IsRefusedThePublicKeySubsystem_EvenWhenItsListNamesIt(string name, string value, string subsystem)
+	{
+		await using ServerHost host = await StartAsync([Option(name, value), Option("subsystem", subsystem)]);
+		await using ClientPeer client = await LoginAsync(host);
+
+		Assert.False(await AskAsync(client, SshSessionRequests.Subsystem(subsystem)));
+	}
+
 	// The list says what may be started with the key; the forced command speaks of exec and shell.
 	[Fact]
 	[Trait("Case", "TC-PKSUB-010")]
