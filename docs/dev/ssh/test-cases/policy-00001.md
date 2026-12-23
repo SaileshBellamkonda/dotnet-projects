@@ -113,8 +113,9 @@ controlled. "Denied" means the request gets the protocol failure reply and nothi
 ## TC-POLICY-016 Windows path forms
 
 - Clause: OPS-79 (GoldBull design)
-- Preconditions: Windows. A rule denies `C:\srv\secret`.
-- Input: Open the folder by another letter case, with `/` separators, with a trailing dot and by its short 8.3 name.
+- Preconditions: Windows. A rule denies `/secret`, a folder of the served tree.
+- Input: Open a file in the folder by another letter case of the folder, with `\` separators, with a trailing dot and by
+  a short 8.3 name.
 - Expected: Each gets PERMISSION_DENIED.
 
 ## TC-POLICY-017 Keys outside the reach of the owner
