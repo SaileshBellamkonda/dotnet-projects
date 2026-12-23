@@ -112,7 +112,8 @@ internal sealed class AuditHost : IAsyncDisposable
 		client.ConfigureAuthentication(authentication => authentication.UseKnownHostStore(
 			OWNER,
 			new TrustedHost(new SshKnownHost { HostName = "server.example", Port = 22, Kind = SshKnownHostKind.Trusted, Key = _hostKey.PublicKey })));
-		client.ConfigureChannels(static channels => channels.AddSftpClient(OWNER, static options => options.Enabled = true));
+		client.ConfigureChannels(static channels => channels.AddSftpClient(OWNER));
+		clients.Configure<SshSftpClientOptions>(static options => options.Enabled = true);
 
 		if (settings.ClientSink is { } sink)
 		{
