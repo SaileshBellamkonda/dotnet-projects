@@ -82,6 +82,9 @@ internal sealed class SshServerSettings
 
 	public required IReadOnlyList<ISshForwardingPolicy> ForwardingPolicies { get; init; }
 
+	/// <summary>Gets the forwarding protocols the server can listen for, each with what makes its listeners.</summary>
+	public required IReadOnlyList<(ISshForwardingProtocol Protocol, ISshForwardingListenerFactory Factory)> ForwardingListeners { get; init; }
+
 	public required IReadOnlyList<ISshSessionEnvironmentSource> EnvironmentSources { get; init; }
 
 	public required SshServerSessionOptions SessionOptions { get; init; }
@@ -141,7 +144,8 @@ internal sealed class SshServerSettings
 			GlobalRequestHandlers = [.. Serving<ISshGlobalRequestHandler>(provider, name)],
 			Subsystems = [.. Serving<ISshSubsystem>(provider, name)],
 			Forwardings = Forwarded(provider, name),
-			ForwardingPolicies = [.. Registered<ISshForwardingPolicy>(provider, name)],
+			ForwardingPolicies = [.. Serving<ISshForwardingPolicy>(provider, name)],
+			ForwardingListeners = Listened(provider, name),
 			EnvironmentSources = [.. setup.Items<ISshSessionEnvironmentSource>(provider, name, SshServerHandlerFeatureSeams.SESSION_ENVIRONMENT).Select(static item => item.Item)],
 			SessionOptions = provider.GetRequiredService<IOptionsMonitor<SshServerSessionOptions>>().Get(optionsName),
 		};
@@ -183,14 +187,14 @@ internal sealed class SshServerSettings
 	{
 		Dictionary<string, ISshForwardingConnector> connectors = new(StringComparer.Ordinal);
 
-		foreach (ISshForwardingConnector connector in Registered<ISshForwardingConnector>(provider, name))
+		foreach (ISshForwardingConnector connector in Serving<ISshForwardingConnector>(provider, name))
 		{
 			connectors[connector.ProtocolName] = connector;
 		}
 
 		List<(ISshForwardingProtocol, ISshForwardingConnector)> forwardings = [];
 
-		foreach (ISshForwardingProtocol protocol in Registered<ISshForwardingProtocol>(provider, name))
+		foreach (ISshForwardingProtocol protocol in Serving<ISshForwardingProtocol>(provider, name))
 		{
 			if (connectors.TryGetValue(protocol.Name, out ISshForwardingConnector? connector))
 			{
@@ -199,6 +203,28 @@ internal sealed class SshServerSettings
 		}
 
 		return forwardings;
+	}
+
+	private static List<(ISshForwardingProtocol, ISshForwardingListenerFactory)> Listened(IServiceProvider provider, string? name)
+	{
+		Dictionary<string, ISshForwardingListenerFactory> factories = new(StringComparer.Ordinal);
+
+		foreach (ISshForwardingListenerFactory factory in Serving<ISshForwardingListenerFactory>(provider, name))
+		{
+			factories[factory.ProtocolName] = factory;
+		}
+
+		List<(ISshForwardingProtocol, ISshForwardingListenerFactory)> listened = [];
+
+		foreach (ISshForwardingProtocol protocol in Serving<ISshForwardingProtocol>(provider, name))
+		{
+			if (factories.TryGetValue(protocol.Name, out ISshForwardingListenerFactory? factory))
+			{
+				listened.Add((protocol, factory));
+			}
+		}
+
+		return listened;
 	}
 
 	// A built-in method is offered while it is in force and has something to decide with.

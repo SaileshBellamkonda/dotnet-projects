@@ -178,18 +178,32 @@ internal sealed class SshStartupCheck(SshFeatureSetup setup, IServiceProvider pr
 		}
 	}
 
+	// A connector is of use when a side that reads it reads its protocol too.
 	private void CheckConnectors(string? builderName, List<string> failures)
 	{
-		HashSet<string> protocols = new(
-			SshRegistryComposer.Items<ISshForwardingProtocol>(provider, builderName).Select(static protocol => protocol.Name),
-			StringComparer.Ordinal);
+		HashSet<ISshForwardingConnector> all = [];
+		HashSet<ISshForwardingConnector> used = [];
 
-		foreach (ISshForwardingConnector connector in SshRegistryComposer.Items<ISshForwardingConnector>(provider, builderName))
+		foreach (SshBuilderRole side in (SshBuilderRole[])[SshBuilderRole.Client, SshBuilderRole.Server])
 		{
-			if (!protocols.Contains(connector.ProtocolName))
+			HashSet<string> protocols = new(
+				provider.GetSshHandlers<ISshForwardingProtocol>(builderName, side).Select(static protocol => protocol.Name),
+				StringComparer.Ordinal);
+
+			foreach (ISshForwardingConnector connector in provider.GetSshHandlers<ISshForwardingConnector>(builderName, side))
 			{
-				failures.Add(Message(SshFeatureSeams.FORWARDING_CONNECTOR, connector.ProtocolName, "No forwarding protocol of this name is registered, so nothing would use the connector."));
+				all.Add(connector);
+
+				if (protocols.Contains(connector.ProtocolName))
+				{
+					used.Add(connector);
+				}
 			}
+		}
+
+		foreach (ISshForwardingConnector connector in all.Except(used))
+		{
+			failures.Add(Message(SshFeatureSeams.FORWARDING_CONNECTOR, connector.ProtocolName, "No forwarding protocol of this name is registered, so nothing would use the connector."));
 		}
 	}
 }

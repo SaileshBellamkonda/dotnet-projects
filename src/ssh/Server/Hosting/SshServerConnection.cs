@@ -42,6 +42,7 @@ internal sealed class SshServerConnection
 	private readonly SshServerSettings _settings;
 	private SshTransport? _transport;
 	private SshConnection? _connection;
+	private SshServerForwardingListeners? _listeners;
 	private SshAuthenticatedUser? _user;
 	private (SshDisconnectReason Reason, string? Description)? _disconnect;
 
@@ -246,6 +247,8 @@ internal sealed class SshServerConnection
 			_user = user;
 		}
 
+		SshServerForwardingListeners listeners = new(this);
+		_listeners = listeners;
 		SshConnection connection = SshConnection.Start(transport, new SshConnectionOptions
 		{
 			Limits = _settings.Limits,
@@ -257,10 +260,10 @@ internal sealed class SshServerConnection
 			[
 				.. _settings.ChannelRequestHandlers.Select(handler => new SshAuthorizedRequestHandler(this, handler)),
 			],
-			GlobalRequestHandlers =
+			GlobalRequestHandlers = listeners.Handlers(
 			[
 				.. _settings.GlobalRequestHandlers.Select(handler => new SshAuthorizedGlobalRequestHandler(this, handler)),
-			],
+			]),
 		});
 
 		(SshDisconnectReason Reason, string? Description)? asked;
@@ -292,6 +295,12 @@ internal sealed class SshServerConnection
 			if (_connection is not null)
 			{
 				await _connection.DisposeAsync().ConfigureAwait(false);
+			}
+
+			// Its listeners go with the connection.
+			if (_listeners is not null)
+			{
+				await _listeners.DisposeAsync().ConfigureAwait(false);
 			}
 
 			if (_transport is not null)

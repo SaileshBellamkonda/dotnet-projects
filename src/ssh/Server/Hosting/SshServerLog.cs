@@ -60,4 +60,13 @@ internal static partial class SshServerLog
 
 	[LocalizedLoggerMessage(18214, LogLevel.Debug, "Connection {ConnectionId}: {User} authenticated with {Methods}.")]
 	public static partial void Authenticated(ILogger? logger, string connectionId, string user, string methods);
+
+	[LocalizedLoggerMessage(18215, LogLevel.Debug, "Connection {ConnectionId}: the server listens for a {Protocol} forwarding.")]
+	public static partial void ForwardingListening(ILogger? logger, string connectionId, string protocol);
+
+	[LocalizedLoggerMessage(18216, LogLevel.Warning, "Connection {ConnectionId}: listening for a forwarding failed. Error type: {ErrorType}.")]
+	public static partial void ListeningFailed(ILogger? logger, string connectionId, string errorType);
+
+	[LocalizedLoggerMessage(18217, LogLevel.Debug, "Connection {ConnectionId}: a forwarded connection ended with a failure. Error type: {ErrorType}.")]
+	public static partial void ForwardedConnectionEnded(ILogger? logger, string connectionId, string errorType);
 }

@@ -14,6 +14,10 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// of them can be replaced alone.
 /// </para>
 /// <para>
+/// What a verb of a client's builder adds serves that client only, and likewise for a server; see
+/// <see cref="ISshFeatureBuilder.Role"/>.
+/// </para>
+/// <para>
 /// Specification: RFC 4254 section 7.
 /// </para>
 /// </remarks>
@@ -92,7 +96,7 @@ public static class SshForwardingBuilderExtensions
 		// What serves only this protocol goes with it.
 		foreach (string part in (string[])[SshFeatureSeams.FORWARDING_CONNECTOR, SshFeatureSeams.FORWARDING_LISTENER])
 		{
-			if (SshFeatureRecording.Effective(scope).Any(record => record.Seam == part && record.Key == protocolName && record.BuilderName == scope.Name))
+			if (SshFeatureSetup.Find(scope.Services)?.Log.Has(part, protocolName, scope.Name, SshFeatureRoles.Of(scope, part)) == true)
 			{
 				SshVerbs.Remove(scope, owner, part, protocolName);
 			}

@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace GoldBull.Ssh.Protocol.Features;
 
 /// <summary>
-/// Reads the handlers and subsystems that serve one side of a connection.
+/// Reads the handlers, subsystems and forwarding items that serve one side of a connection.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -17,10 +17,11 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// </remarks>
 public static class SshHandlerServiceExtensions
 {
-	/// <summary>Gets the handlers or subsystems of one client or server.</summary>
+	/// <summary>Gets the handlers, subsystems or forwarding items of one client or server.</summary>
 	/// <typeparam name="T">
-	/// <see cref="ISshChannelHandler"/>, <see cref="ISshChannelRequestHandler"/>, <see cref="ISshGlobalRequestHandler"/>
-	/// or <see cref="ISshSubsystem"/>.
+	/// <see cref="ISshChannelHandler"/>, <see cref="ISshChannelRequestHandler"/>, <see cref="ISshGlobalRequestHandler"/>,
+	/// <see cref="ISshSubsystem"/>, <see cref="ISshForwardingProtocol"/>, <see cref="ISshForwardingConnector"/>,
+	/// <see cref="ISshForwardingListenerFactory"/> or <see cref="ISshForwardingPolicy"/>.
 	/// </typeparam>
 	/// <param name="provider">The container.</param>
 	/// <param name="name">The name of the client or server, or <see langword="null"/> for the unnamed one.</param>

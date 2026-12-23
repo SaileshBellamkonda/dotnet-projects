@@ -65,7 +65,7 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 			Originator = open.Originator,
 		};
 
-		if (!await AllowsAsync(context, cancellationToken).ConfigureAwait(false))
+		if (!await AllowsAsync(server, context, cancellationToken).ConfigureAwait(false))
 		{
 			throw Prohibited();
 		}
@@ -142,7 +142,7 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 
 	// One denial wins, one allowance is needed, and there is nobody to ask for an approval.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A policy that fails denies.")]
-	private async ValueTask<bool> AllowsAsync(SshForwardingContext context, CancellationToken cancellationToken)
+	internal static async ValueTask<bool> AllowsAsync(SshServerConnection server, SshForwardingContext context, CancellationToken cancellationToken)
 	{
 		bool granted = false;
 
@@ -170,51 +170,18 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 		return granted;
 	}
 
-	// The time to connect holds for a connector that does not look at its token too.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever stops the connect refuses the channel.")]
 	private async Task<ISshForwardedConnection> ConnectAsync(SshForwardingEndpoint target, CancellationToken cancellationToken)
 	{
-		using CancellationTokenSource timeout = new(server.Settings.Limits.ForwardingConnectTimeout, server.Settings.TimeProvider);
-		using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
-		Task<ISshForwardedConnection>? connecting = null;
-
 		try
 		{
-			connecting = connector.ConnectAsync(target, either.Token).AsTask();
-
-			return await connecting.WaitAsync(either.Token).ConfigureAwait(false);
+			return await connector
+				.ConnectWithinAsync(target, server.Settings.Limits.ForwardingConnectTimeout, server.Settings.TimeProvider, cancellationToken)
+				.ConfigureAwait(false);
 		}
 		catch (Exception) when (!cancellationToken.IsCancellationRequested)
 		{
-			Abandon(connecting);
-
 			throw Unreachable();
-		}
-		catch
-		{
-			Abandon(connecting);
-
-			throw;
-		}
-	}
-
-	// A connection that is made after it was given up is closed.
-	private static void Abandon(Task<ISshForwardedConnection>? connecting)
-	{
-		if (connecting is not null)
-		{
-			_ = DiscardAsync(connecting);
-		}
-	}
-
-	private static async Task DiscardAsync(Task<ISshForwardedConnection> connecting)
-	{
-		await ((Task)connecting).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-
-		if (connecting.IsCompletedSuccessfully)
-		{
-			ISshForwardedConnection late = await connecting.ConfigureAwait(false);
-			await late.DisposeAsync().ConfigureAwait(false);
 		}
 	}
 }

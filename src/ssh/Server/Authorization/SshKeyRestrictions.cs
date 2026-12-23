@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Net;
 
 namespace GoldBull.Ssh.Server.Authorization;
@@ -13,9 +14,9 @@ namespace GoldBull.Ssh.Server.Authorization;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The list of <c>port-forward</c> is read for the forwarding the server runs itself, which knows where a channel goes.
-/// A handler of a consumer does not say that, so the attribute refuses it whatever it lists. The server does not listen
-/// for its clients yet, so <c>reverse-forward</c> refuses all of its direction.
+/// The lists of <c>port-forward</c> and <c>reverse-forward</c> are read for the forwarding the server runs itself, which
+/// knows where a channel goes and what a client asks it to listen on. A handler of a consumer does not say that, so
+/// either attribute refuses it whatever it lists.
 /// </para>
 /// <para>
 /// Specification: RFC 4819 sections 3.1 and 4.1.
@@ -59,6 +60,12 @@ internal static class SshKeyRestrictions
 	public static bool PermitsForwardTo(IReadOnlyList<SshAuthorizedKeyOption> options, string host) =>
 		Values(options, PORT_FORWARD).All(hosts => hosts.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
 			.Any(listed => IsSameHost(listed, host)));
+
+	/// <summary>Gets whether the key may have the server listen on a port.</summary>
+	/// <remarks>A <c>reverse-forward</c> attribute lists the ports; an empty one allows none.</remarks>
+	public static bool PermitsListenOn(IReadOnlyList<SshAuthorizedKeyOption> options, int port) =>
+		Values(options, REVERSE_FORWARD).All(ports => ports.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+			.Any(listed => int.TryParse(listed, NumberStyles.None, CultureInfo.InvariantCulture, out int one) && one == port));
 
 	private static bool IsSameHost(string listed, string host) => string.Equals(listed, host, StringComparison.OrdinalIgnoreCase)
 		|| (IPAddress.TryParse(listed, out IPAddress? one) && IPAddress.TryParse(host, out IPAddress? other) && Plain(one).Equals(Plain(other)));

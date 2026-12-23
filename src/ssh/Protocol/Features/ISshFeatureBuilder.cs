@@ -26,8 +26,8 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// </para>
 /// <para>
 /// What a verb registers is a service of the public contract of the item, such as <see cref="ISshAuditSink"/>: an
-/// unkeyed service for the unnamed builder, and for a named one a keyed service with the name as its key. A handler or
-/// subsystem of a client or a server only is the exception, see <see cref="Role"/>. The libraries
+/// unkeyed service for the unnamed builder, and for a named one a keyed service with the name as its key. A handler,
+/// subsystem or forwarding item of a client or a server only is the exception, see <see cref="Role"/>. The libraries
 /// take every registration of a contract in the order added. Where the contract names what it serves, such as
 /// <see cref="ISshChannelHandler.ChannelType"/> or <see cref="ISshForwardingConnector.ProtocolName"/>, they find an item
 /// by that property, which is unique on its seam.
@@ -57,9 +57,10 @@ public interface ISshFeatureBuilder
 	/// </value>
 	/// <remarks>
 	/// <para>
-	/// It matters for channel handlers, channel request handlers, global request handlers and subsystems. One registered
-	/// by a verb on a client's builder serves that client only, and likewise for a server, so that the handlers of a
-	/// server never serve a server that a client of the same name connects to. The same name can then be added once for
+	/// It matters for channel handlers, channel request handlers, global request handlers, subsystems and the forwarding
+	/// protocols, connectors, listener factories and policies. One registered by a verb on a client's builder serves that
+	/// client only, and likewise for a server, so that what a server offers is never offered to a server that a client of
+	/// the same name connects to. The same name can then be added once for
 	/// each. Such a registration has a key of its own: read it with
 	/// <see cref="SshHandlerServiceExtensions.GetSshHandlers{T}"/>. A removal on one side also takes out what was added for
 	/// both. Everything else under a name is one for both.

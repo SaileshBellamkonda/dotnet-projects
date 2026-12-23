@@ -167,7 +167,7 @@ public sealed class KeyRestrictionTests : IDisposable
 	private static SshRequest Asking(string request) =>
 		request == "exec" ? SshSessionRequests.Command("uptime") : new SshRequest(request, default, WantReply: true);
 
-	// Forwarding is not part of the server yet, so a list of hosts or ports is not read: the attribute refuses all.
+	// The handlers here are of the consumer, so a list of hosts or ports is not read: the attribute refuses all.
 	[Theory]
 	[InlineData("port-forward", "", false, true)]
 	[InlineData("port-forward", "db.example", false, true)]
