@@ -1,0 +1,241 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Buffers.Binary;
+
+using GoldBull.Ssh.Server.Policy;
+
+namespace GoldBull.Ssh.Sftp.Server;
+
+// Specification: draft-ietf-secsh-filexfer-02 section 8 (extensions and their packet types); draft-ietf-secsh-filexfer-13
+// section 4.3. What an added extension reaches the files with resolves and asks the policies on every call, so that
+// leaving the check out does not leave it undone.
+internal sealed partial class SshSftpServerSession
+{
+	private async ValueTask<ReadOnlyMemory<byte>> AddedAsync(ISshSftpExtensionHandler handler, byte type, uint id, ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
+	{
+		SshSftpExtensionReply reply = await handler.HandleAsync(new ExtensionRequest(this, type, data), cancellationToken).ConfigureAwait(false);
+		byte answer = reply.PacketType;
+
+		// The responses of the protocol, the extended reply, or a type the handler has for its own.
+		if (answer is not ((>= SshSftpPacketTypes.STATUS and <= SshSftpPacketTypes.ATTRS) or SshSftpPacketTypes.EXTENDED_REPLY)
+			&& !handler.PacketTypes.Contains(answer))
+		{
+			SshSftpServerLog.ReplyRefused(logger);
+
+			return SshSftpCodec.Encode(Status(id, SshSftpStatusCode.Failure), _version);
+		}
+
+		byte[] packet = new byte[SHORTEST_REQUEST + reply.Data.Length];
+		packet[0] = answer;
+		BinaryPrimitives.WriteUInt32BigEndian(packet.AsSpan(1), id);
+		reply.Data.CopyTo(packet.AsMemory(SHORTEST_REQUEST));
+
+		return packet;
+	}
+
+	private sealed class ExtensionRequest(SshSftpServerSession session, byte packetType, ReadOnlyMemory<byte> data) : ISshSftpExtensionRequest
+	{
+		public byte PacketType => packetType;
+
+		public ReadOnlyMemory<byte> Data => data;
+
+		public ISshSftpFileSystem FileSystem { get; } = new CheckedFileSystem(session);
+
+		public async ValueTask<string> ResolvePathAsync(string path, bool followFinalLink, SshSftpAccessModes access, CancellationToken cancellationToken = default)
+		{
+			ArgumentNullException.ThrowIfNull(path);
+			string resolved = await session.ResolveForAsync(
+				path,
+				followFinalLink,
+				(access & SshSftpAccessModes.Write) != 0 ? SshPathOperation.Write
+					: (access & SshSftpAccessModes.Read) != 0 ? SshPathOperation.Read
+					: SshPathOperation.ReadAttributes,
+				cancellationToken).ConfigureAwait(false);
+
+			if (access == (SshSftpAccessModes.Read | SshSftpAccessModes.Write))
+			{
+				await session.Access.DemandAsync(resolved, SshPathOperation.Read, cancellationToken).ConfigureAwait(false);
+			}
+
+			return resolved;
+		}
+
+		// The file stays the client's: it does what was asked for here, and closing it leaves it open.
+		public ISshSftpFile GetFile(ReadOnlySpan<byte> handle, SshSftpAccessModes access)
+		{
+			SshSftpServerFileHandle file = session.OpenedFile(handle.ToArray(), access);
+
+			return new CheckedFile(session, file.File, file.Path, access, owned: false);
+		}
+	}
+
+	private SshSftpServerAccess Access => access;
+
+	private ISshSftpFileSystem Files => files;
+
+	/// <summary>The file system as an added extension gets it.</summary>
+	/// <remarks>
+	/// <para>
+	/// Specification: draft-ietf-secsh-filexfer-02 section 6.2.
+	/// </para>
+	/// </remarks>
+	private sealed class CheckedFileSystem(SshSftpServerSession session) : ISshSftpFileSystem
+	{
+		public string HomeDirectory => session.Files.HomeDirectory;
+
+		public string TemporaryDirectory => session.Files.TemporaryDirectory;
+
+		public ValueTask<string> ResolvePathAsync(string path, bool followFinalLink, CancellationToken cancellationToken = default) =>
+			session.Files.ResolvePathAsync(session.Access.Absolute(path), followFinalLink, cancellationToken);
+
+		public ValueTask<string?> FindHomeDirectoryAsync(string userName, CancellationToken cancellationToken = default) =>
+			userName == session.Access.UserName
+				? session.Files.FindHomeDirectoryAsync(userName, cancellationToken)
+				: throw SshSftpServerAccess.Denied();
+
+		public async ValueTask<ISshSftpFile> OpenFileAsync(string path, SshSftpOpenRequest request, CancellationToken cancellationToken = default)
+		{
+			ArgumentNullException.ThrowIfNull(request);
+			(string resolved, ISshSftpFile file) = await session.OpenCheckedAsync(path, request, cancellationToken).ConfigureAwait(false);
+
+			return new CheckedFile(session, file, resolved, request.Access, owned: true);
+		}
+
+		public async ValueTask<ISshSftpDirectory> OpenDirectoryAsync(string path, CancellationToken cancellationToken = default)
+		{
+			string resolved = await CheckedAsync(path, SshPathOperation.List, cancellationToken).ConfigureAwait(false);
+
+			return await session.Files.OpenDirectoryAsync(resolved, cancellationToken).ConfigureAwait(false);
+		}
+
+		public async ValueTask<SshSftpAttributes> GetAttributesAsync(string path, CancellationToken cancellationToken = default)
+		{
+			string resolved = await CheckedAsync(path, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
+
+			return await session.Files.GetAttributesAsync(resolved, cancellationToken).ConfigureAwait(false);
+		}
+
+		public async ValueTask SetAttributesAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken = default)
+		{
+			ArgumentNullException.ThrowIfNull(attributes);
+			string resolved = await session.Files.ResolvePathAsync(session.Access.Absolute(path), followFinalLink: false, cancellationToken).ConfigureAwait(false);
+			await session.DemandChangeAsync(resolved, attributes, cancellationToken).ConfigureAwait(false);
+			await session.Files.SetAttributesAsync(resolved, attributes, cancellationToken).ConfigureAwait(false);
+		}
+
+		public async ValueTask RemoveFileAsync(string path, CancellationToken cancellationToken = default)
+		{
+			string resolved = await CheckedAsync(path, SshPathOperation.Delete, cancellationToken).ConfigureAwait(false);
+			await session.Files.RemoveFileAsync(resolved, cancellationToken).ConfigureAwait(false);
+		}
+
+		public async ValueTask CreateDirectoryAsync(string path, SshSftpAttributes attributes, CancellationToken cancellationToken = default)
+		{
+			string resolved = await CheckedAsync(path, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
+			await session.Files.CreateDirectoryAsync(resolved, attributes, cancellationToken).ConfigureAwait(false);
+		}
+
+		public async ValueTask RemoveDirectoryAsync(string path, CancellationToken cancellationToken = default)
+		{
+			string resolved = await CheckedAsync(path, SshPathOperation.Delete, cancellationToken).ConfigureAwait(false);
+			await session.Files.RemoveDirectoryAsync(resolved, cancellationToken).ConfigureAwait(false);
+		}
+
+		public ValueTask RenameAsync(string oldPath, string newPath, SshSftpRenameOptions options, CancellationToken cancellationToken = default) =>
+			session.RenameCheckedAsync(oldPath, newPath, options, cancellationToken);
+
+		public async ValueTask<string> ReadLinkAsync(string path, CancellationToken cancellationToken = default)
+		{
+			string resolved = await CheckedAsync(path, SshPathOperation.Read, cancellationToken).ConfigureAwait(false);
+
+			return await session.Files.ReadLinkAsync(resolved, cancellationToken).ConfigureAwait(false);
+		}
+
+		public ValueTask CreateSymbolicLinkAsync(string linkPath, string targetPath, CancellationToken cancellationToken = default) =>
+			session.SymbolicLinkCheckedAsync(linkPath, targetPath, cancellationToken);
+
+		public ValueTask CreateHardLinkAsync(string newPath, string existingPath, CancellationToken cancellationToken = default) =>
+			session.HardLinkCheckedAsync(newPath, existingPath, cancellationToken);
+
+		public async ValueTask<SshSftpSpace> GetSpaceAsync(string path, CancellationToken cancellationToken = default)
+		{
+			string resolved = await CheckedAsync(path, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
+
+			return await session.Files.GetSpaceAsync(resolved, cancellationToken).ConfigureAwait(false);
+		}
+
+		// The session closes the file system, not an extension.
+		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+		// A last link is not followed, as no member of a file system follows one.
+		private ValueTask<string> CheckedAsync(string path, SshPathOperation operation, CancellationToken cancellationToken) =>
+			session.ResolveForAsync(path, followFinalLink: false, operation, cancellationToken);
+	}
+
+	/// <summary>An open file as an added extension gets it.</summary>
+	/// <remarks>
+	/// <para>
+	/// Specification: draft-ietf-secsh-filexfer-02 sections 6.4 and 6.9.
+	/// </para>
+	/// </remarks>
+	private sealed class CheckedFile(SshSftpServerSession session, ISshSftpFile file, string path, SshSftpAccessModes allowed, bool owned) : ISshSftpFile
+	{
+		public ValueTask<int> ReadAsync(long offset, Memory<byte> buffer, CancellationToken cancellationToken = default)
+		{
+			Demand(SshSftpAccessModes.Read);
+
+			return file.ReadAsync(offset, buffer, cancellationToken);
+		}
+
+		public ValueTask WriteAsync(long offset, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
+		{
+			Demand(SshSftpAccessModes.Write);
+
+			return file.WriteAsync(offset, data, cancellationToken);
+		}
+
+		public async ValueTask<SshSftpAttributes> GetAttributesAsync(CancellationToken cancellationToken = default)
+		{
+			await session.Access.DemandAsync(path, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
+
+			return await file.GetAttributesAsync(cancellationToken).ConfigureAwait(false);
+		}
+
+		public async ValueTask SetAttributesAsync(SshSftpAttributes attributes, CancellationToken cancellationToken = default)
+		{
+			ArgumentNullException.ThrowIfNull(attributes);
+
+			if (attributes.Size is not null)
+			{
+				Demand(SshSftpAccessModes.Write);
+			}
+
+			await session.DemandChangeAsync(path, attributes, cancellationToken).ConfigureAwait(false);
+			await file.SetAttributesAsync(attributes, cancellationToken).ConfigureAwait(false);
+		}
+
+		// Whoever locks against writing or removal has to be able to write.
+		public ValueTask LockAsync(long offset, long length, SshSftpLockModes modes, CancellationToken cancellationToken = default)
+		{
+			Demand((modes & (SshSftpLockModes.Write | SshSftpLockModes.Delete)) != 0 ? SshSftpAccessModes.Write : SshSftpAccessModes.Read);
+
+			return file.LockAsync(offset, length, modes, cancellationToken);
+		}
+
+		public ValueTask UnlockAsync(long offset, long length, CancellationToken cancellationToken = default) =>
+			file.UnlockAsync(offset, length, cancellationToken);
+
+		public ValueTask DisposeAsync() => owned ? file.DisposeAsync() : ValueTask.CompletedTask;
+
+		private void Demand(SshSftpAccessModes needed)
+		{
+			if ((allowed & needed) != needed)
+			{
+				throw SshSftpServerAccess.Denied();
+			}
+		}
+	}
+}

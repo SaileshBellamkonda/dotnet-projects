@@ -6,6 +6,8 @@
 using System.Buffers;
 using System.Text;
 
+using static GoldBull.Ssh.Sftp.Server.SshSftpExtensionNames;
+
 namespace GoldBull.Ssh.Sftp.Server;
 
 // Specification: draft-ietf-secsh-filexfer-04 section 4.3 (newline); draft-ietf-secsh-filexfer-05 section 4.4
@@ -13,10 +15,6 @@ namespace GoldBull.Ssh.Sftp.Server;
 // draft-ietf-secsh-filexfer-extensions-00 section 2 (vendor-id).
 internal sealed partial class SshSftpServerSession
 {
-	private const string VERSION_SELECT = "version-select";
-	private const string VERSIONS = "versions";
-	private const string VENDOR_ID = "vendor-id";
-
 	// The disposition has the three low bits of the flags of an open.
 	private const uint DISPOSITION = 0x7;
 
@@ -48,46 +46,78 @@ internal sealed partial class SshSftpServerSession
 		? declared.Support
 		: Undeclared with { OpenOptions = Undeclared.OpenOptions | limits.AllowedPrivilegedOpenOptions };
 
-	private bool Disabled(string extension) => limits.DisabledExtensions.Contains(extension);
+	// A temporary folder is made where the file system says, when it says anywhere.
+	private bool Serves(string extension) => extensions.BuiltIn.Contains(extension)
+		&& (extension != MAKE_TEMPORARY_FOLDER || files.TemporaryDirectory is ['/', ..]);
+
+	// The names of the extended requests that are served, which versions 5 and 6 list.
+	private IEnumerable<string> ServedRequests()
+	{
+		foreach (string name in (string[])[VENDOR_ID, CHECK_FILE, SPACE_AVAILABLE, HOME_DIRECTORY, COPY_FILE, COPY_DATA, MAKE_TEMPORARY_FOLDER])
+		{
+			if (Serves(name))
+			{
+				yield return name;
+			}
+		}
+
+		foreach ((string name, _) in extensions.Added)
+		{
+			yield return name;
+		}
+	}
 
 	private IEnumerable<string> ServedVersions() => Enumerable
 		.Range(limits.MinimumVersion, limits.MaximumVersion - limits.MinimumVersion + 1)
 		.Select(static version => version.ToString(CultureInfo.InvariantCulture));
 
-	private bool ListsVersions() => limits.MaximumVersion > limits.MinimumVersion && !Disabled(VERSION_SELECT) && !Disabled(VERSIONS);
+	private bool ListsVersions() => limits.MaximumVersion > limits.MinimumVersion && Serves(VERSION_SELECT) && Serves(VERSIONS);
 
 	private List<SshSftpExtension> Announced()
 	{
-		List<SshSftpExtension> extensions = [];
+		List<SshSftpExtension> announced = [];
 
 		// Text passes as it is, so the line end of this system is the one on the wire.
 		if (limits.MaximumVersion >= 4)
 		{
-			extensions.Add(new SshSftpExtension("newline", Encoding.ASCII.GetBytes(Environment.NewLine)));
+			announced.Add(new SshSftpExtension("newline", Encoding.ASCII.GetBytes(Environment.NewLine)));
 		}
 
 		if (ListsVersions())
 		{
-			extensions.Add(new SshSftpExtension(VERSIONS, Encoding.ASCII.GetBytes(string.Join(',', ServedVersions()))));
+			announced.Add(new SshSftpExtension(VERSIONS, Encoding.ASCII.GetBytes(string.Join(',', ServedVersions()))));
 		}
 
 		if (_version == 5)
 		{
-			extensions.Add(new SshSftpExtension("supported", SupportedByVersion5()));
+			announced.Add(new SshSftpExtension("supported", SupportedByVersion5()));
 		}
 
 		// A client that selects version 6 afterwards has no other answer to read it from.
 		if (limits.MaximumVersion >= 6)
 		{
-			extensions.Add(new SshSftpExtension("supported2", Supported2()));
+			announced.Add(new SshSftpExtension("supported2", Supported2()));
 		}
 
-		if (limits.VendorId is { } vendor && !Disabled(VENDOR_ID))
+		if (limits.VendorId is { } vendor && Serves(VENDOR_ID))
 		{
-			extensions.Add(new SshSftpExtension(VENDOR_ID, VendorData(vendor)));
+			announced.Add(new SshSftpExtension(VENDOR_ID, VendorData(vendor)));
 		}
 
-		return extensions;
+		// Versions 3 and 4 have no list of requests, so each is named as an extension of its own.
+		foreach (string name in ServedRequests())
+		{
+			if (extensions.Named(name) is { } added)
+			{
+				announced.Add(added.Announcement);
+			}
+			else if (name != VENDOR_ID)
+			{
+				announced.Add(new SshSftpExtension(name, "1"u8.ToArray()));
+			}
+		}
+
+		return announced;
 	}
 
 	private ReadOnlyMemory<byte> SupportedByVersion5()
@@ -101,6 +131,12 @@ internal sealed partial class SshSftpServerSession
 		writer.WriteUInt32((DISPOSITION | (uint)options) & OPEN_FLAGS_OF_VERSION_5);
 		writer.WriteUInt32(ACCESS_MASK);
 		writer.WriteUInt32(LONGEST_READ);
+
+		// The names end the list, without a count.
+		foreach (string name in ServedRequests())
+		{
+			writer.WriteString(Encoding.UTF8.GetBytes(name));
+		}
 
 		return data.WrittenMemory;
 	}
@@ -122,9 +158,15 @@ internal sealed partial class SshSftpServerSession
 			writer.WriteByte((byte)vector);
 		}
 
-		// No extension of an attribute is known, and no extended request is served.
+		// No extension of an attribute is known.
 		writer.WriteUInt32(0);
-		writer.WriteUInt32(0);
+		string[] requests = [.. ServedRequests()];
+		writer.WriteUInt32((uint)requests.Length);
+
+		foreach (string name in requests)
+		{
+			writer.WriteString(Encoding.UTF8.GetBytes(name));
+		}
 
 		return data.WrittenMemory;
 	}

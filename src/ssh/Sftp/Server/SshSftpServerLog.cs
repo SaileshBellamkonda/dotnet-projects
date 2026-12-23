@@ -26,4 +26,10 @@ internal static partial class SshSftpServerLog
 
 	[LocalizedLoggerMessage(18703, LogLevel.Warning, "A path policy failed, so the request was denied. Error type: {ErrorType}.")]
 	public static partial void PolicyFailed(ILogger? logger, string errorType);
+
+	[LocalizedLoggerMessage(18704, LogLevel.Warning, "An SFTP extension replied with a packet type that is not its own.")]
+	public static partial void ReplyRefused(ILogger? logger);
+
+	[LocalizedLoggerMessage(18705, LogLevel.Debug, "A temporary SFTP folder was not removed whole. Error type: {ErrorType}.")]
+	public static partial void TemporaryFolderKept(ILogger? logger, string errorType);
 }

@@ -151,49 +151,61 @@ internal sealed partial class SshSftpServerSession
 	// Both paths are resolved and allowed before anything moves.
 	private async ValueTask<SshSftpMessage> RenameAsync(SshSftpRenameMessage message, CancellationToken cancellationToken)
 	{
-		string oldAsked = access.Absolute(message.OldPath);
-		string newAsked = access.Absolute(message.NewPath);
+		await RenameCheckedAsync(message.OldPath, message.NewPath, message.Options, cancellationToken).ConfigureAwait(false);
+
+		return Status(message.RequestId, SshSftpStatusCode.Ok);
+	}
+
+	private async ValueTask RenameCheckedAsync(string from, string to, SshSftpRenameOptions options, CancellationToken cancellationToken)
+	{
+		string oldAsked = access.Absolute(from);
+		string newAsked = access.Absolute(to);
 		string oldPath = await files.ResolvePathAsync(oldAsked, followFinalLink: false, cancellationToken).ConfigureAwait(false);
 		string newPath = await files.ResolvePathAsync(newAsked, followFinalLink: false, cancellationToken).ConfigureAwait(false);
 		await access.DemandAsync(oldPath, SshPathOperation.Delete, cancellationToken).ConfigureAwait(false);
 		await access.DemandAsync(newPath, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
 
 		// Atomic replaces what is there, and native leaves the file system to decide.
-		if (message.Options != SshSftpRenameOptions.None)
+		if (options != SshSftpRenameOptions.None)
 		{
 			await access.DemandAsync(newPath, SshPathOperation.Delete, cancellationToken).ConfigureAwait(false);
 		}
 
-		await files.RenameAsync(oldPath, newPath, message.Options, cancellationToken).ConfigureAwait(false);
-
-		return Status(message.RequestId, SshSftpStatusCode.Ok);
+		await files.RenameAsync(oldPath, newPath, options, cancellationToken).ConfigureAwait(false);
 	}
 
 	private async ValueTask<SshSftpMessage> LinkAsync(SshSftpLinkMessage message, CancellationToken cancellationToken)
 	{
-		string linkAsked = access.Absolute(message.LinkPath);
-
 		if (message.Symbolic)
 		{
-			// What the link points to stays as the client wrote it. Resolution judges it when it is followed.
-			SshSftpServerAccess.RefuseUnusable(message.TargetPath);
-			string link = await files.ResolvePathAsync(linkAsked, followFinalLink: false, cancellationToken).ConfigureAwait(false);
-			await access.DemandAsync(link, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
-			await files.CreateSymbolicLinkAsync(link, message.TargetPath, cancellationToken).ConfigureAwait(false);
+			await SymbolicLinkCheckedAsync(message.LinkPath, message.TargetPath, cancellationToken).ConfigureAwait(false);
 		}
 		else
 		{
-			string existingAsked = access.Absolute(message.TargetPath);
-			string existing = await files.ResolvePathAsync(existingAsked, followFinalLink: true, cancellationToken).ConfigureAwait(false);
-			string link = await files.ResolvePathAsync(linkAsked, followFinalLink: false, cancellationToken).ConfigureAwait(false);
-
-			// A further name reaches the same content, under whatever rules hold for that name.
-			await access.DemandAsync(existing, SshPathOperation.Read, cancellationToken).ConfigureAwait(false);
-			await access.DemandAsync(existing, SshPathOperation.Write, cancellationToken).ConfigureAwait(false);
-			await access.DemandAsync(link, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
-			await files.CreateHardLinkAsync(link, existing, cancellationToken).ConfigureAwait(false);
+			await HardLinkCheckedAsync(message.LinkPath, message.TargetPath, cancellationToken).ConfigureAwait(false);
 		}
 
 		return Status(message.RequestId, SshSftpStatusCode.Ok);
+	}
+
+	private async ValueTask SymbolicLinkCheckedAsync(string linkPath, string target, CancellationToken cancellationToken)
+	{
+		// What the link points to stays as the client wrote it. Resolution judges it when it is followed.
+		SshSftpServerAccess.RefuseUnusable(target);
+		string link = await ResolveForAsync(linkPath, followFinalLink: false, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
+		await files.CreateSymbolicLinkAsync(link, target, cancellationToken).ConfigureAwait(false);
+	}
+
+	private async ValueTask HardLinkCheckedAsync(string linkPath, string existingPath, CancellationToken cancellationToken)
+	{
+		string linkAsked = access.Absolute(linkPath);
+		string existing = await files.ResolvePathAsync(access.Absolute(existingPath), followFinalLink: true, cancellationToken).ConfigureAwait(false);
+		string link = await files.ResolvePathAsync(linkAsked, followFinalLink: false, cancellationToken).ConfigureAwait(false);
+
+		// A further name reaches the same content, under whatever rules hold for that name.
+		await access.DemandAsync(existing, SshPathOperation.Read, cancellationToken).ConfigureAwait(false);
+		await access.DemandAsync(existing, SshPathOperation.Write, cancellationToken).ConfigureAwait(false);
+		await access.DemandAsync(link, SshPathOperation.Create, cancellationToken).ConfigureAwait(false);
+		await files.CreateHardLinkAsync(link, existing, cancellationToken).ConfigureAwait(false);
 	}
 }

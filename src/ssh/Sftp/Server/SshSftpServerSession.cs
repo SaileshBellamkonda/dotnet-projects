@@ -20,16 +20,18 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// ends the session, since nothing after it can be understood or answered.
 /// </para>
 /// <para>
-/// A handle is 16 random bytes that only the session that made it knows.
+/// A handle is 16 random bytes that only the session that made it knows. Extensions go through the same resolution and
+/// policy checks as the requests of the protocol.
 /// </para>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-02 sections 3, 4, 5, 6.1 and 7; draft-ietf-secsh-filexfer-13 sections 4,
+/// Specification: draft-ietf-secsh-filexfer-02 sections 3, 4, 5, 6.1, 7 and 8; draft-ietf-secsh-filexfer-13 sections 4,
 /// 7.14 and 9.
 /// </para>
 /// </remarks>
 internal sealed partial class SshSftpServerSession(
 	ISshSftpFileSystem files,
 	SshSftpServerAccess access,
+	SshSftpServerExtensions extensions,
 	SshSftpServerLimits limits,
 	ILogger logger) : IAsyncDisposable
 {
@@ -83,7 +85,7 @@ internal sealed partial class SshSftpServerSession(
 		}
 	}
 
-	/// <summary>Closes every handle that is still open.</summary>
+	/// <summary>Closes every handle that is still open, and removes the temporary folders when that is configured.</summary>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "One handle that does not close must not keep the others open.")]
 	public async ValueTask DisposeAsync()
 	{
@@ -100,6 +102,7 @@ internal sealed partial class SshSftpServerSession(
 		}
 
 		_handles.Clear();
+		await RemoveTemporaryFoldersAsync().ConfigureAwait(false);
 	}
 
 	// The client names the newest version it speaks, and the lower of that and ours is used. A client older than what is
@@ -177,12 +180,7 @@ internal sealed partial class SshSftpServerSession(
 
 		try
 		{
-			SshSftpMessage answer = SshSftpCodec.Decode(packet, _version) is SshSftpIdentifiedMessage request
-				? await DispatchAsync(request, cancellationToken).ConfigureAwait(false)
-				: Status(id, SshSftpStatusCode.OperationUnsupported);
-
-			// A name or an attribute of the file system that cannot be written fails the request here.
-			reply = SshSftpCodec.Encode(answer, _version);
+			reply = await ReplyAsync(packet, id, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 		{
@@ -190,6 +188,36 @@ internal sealed partial class SshSftpServerSession(
 		}
 
 		await transport.WriteAsync(reply, cancellationToken).ConfigureAwait(false);
+	}
+
+	// What an added extension answers is passed on as it is; everything else is a message of the protocol.
+	private async ValueTask<ReadOnlyMemory<byte>> ReplyAsync(ReadOnlyMemory<byte> packet, uint id, CancellationToken cancellationToken)
+	{
+		byte type = packet.Span[0];
+
+		if (extensions.OfType(type) is { } own)
+		{
+			return await AddedAsync(own, type, id, packet[SHORTEST_REQUEST..], cancellationToken).ConfigureAwait(false);
+		}
+
+		SshSftpMessage answer;
+
+		switch (SshSftpCodec.Decode(packet, _version))
+		{
+			case SshSftpExtendedMessage extended when extensions.Named(extended.Name) is { } named:
+				return await AddedAsync(named, type, id, extended.Data, cancellationToken).ConfigureAwait(false);
+
+			case SshSftpIdentifiedMessage request:
+				answer = await DispatchAsync(request, cancellationToken).ConfigureAwait(false);
+				break;
+
+			default:
+				answer = Status(id, SshSftpStatusCode.OperationUnsupported);
+				break;
+		}
+
+		// A name or an attribute of the file system that cannot be written fails the request here.
+		return SshSftpCodec.Encode(answer, _version);
 	}
 
 	private ValueTask<SshSftpMessage> DispatchAsync(SshSftpIdentifiedMessage request, CancellationToken cancellationToken) => request switch
@@ -215,9 +243,9 @@ internal sealed partial class SshSftpServerSession(
 		SshSftpRenameMessage rename => RenameAsync(rename, cancellationToken),
 		SshSftpLinkMessage link => LinkAsync(link, cancellationToken),
 		SshSftpLockMessage held => LockAsync(held, cancellationToken),
-		SshSftpExtendedMessage { Name: VERSION_SELECT } select => ValueTask.FromResult<SshSftpMessage>(SelectVersion(select)),
+		SshSftpExtendedMessage extended => ExtendedAsync(extended, cancellationToken),
 
-		// Other extensions and what only a server sends.
+		// What only a server sends.
 		_ => ValueTask.FromResult<SshSftpMessage>(Status(request.RequestId, SshSftpStatusCode.OperationUnsupported)),
 	};
 

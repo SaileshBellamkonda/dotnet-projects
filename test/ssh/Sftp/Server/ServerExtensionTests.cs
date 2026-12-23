@@ -17,8 +17,7 @@ namespace GoldBull.Ssh.Sftp.Server.Tests;
 /// The extensions of the server: the standard ones, a consumer's and their removal.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class ServerExtensionTests : IDisposable
+public sealed partial class ServerExtensionTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
@@ -358,7 +357,9 @@ public sealed class ServerExtensionTests : IDisposable
 		}
 	}
 
+	// Quotas are not counted yet.
 	[Fact]
+	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-SFTPEXT-025")]
 	public async Task CopyDataPastTheQuota_WritesNothing()
 	{

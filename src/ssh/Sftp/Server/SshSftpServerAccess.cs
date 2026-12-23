@@ -31,6 +31,8 @@ internal sealed class SshSftpServerAccess(
 {
 	private const int LONGEST_PATH = 4096;
 
+	public string UserName => user.UserName;
+
 	/// <summary>Makes a path of the client absolute, and refuses one that no file system is to see.</summary>
 	/// <exception cref="SshSftpException">Thrown when the path holds a null character or is too long.</exception>
 	public string Absolute(string path)

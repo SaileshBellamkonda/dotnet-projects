@@ -33,6 +33,9 @@ public static class SshSftpServerBuilderExtensions
 
 	private const string OPTIONS_KEY = "options";
 
+	// Who the built-in extensions are recorded as, so that one of a consumer cannot take their place by accident.
+	private const string LIBRARY = "GoldBull.Ssh.Sftp.Server";
+
 	/// <summary>Adds the <c>sftp</c> subsystem with the standard extensions. It stays off unless the settings enable it.</summary>
 	/// <param name="scope">The scope.</param>
 	/// <param name="owner">The package that adds it.</param>
@@ -52,10 +55,26 @@ public static class SshSftpServerBuilderExtensions
 			_ = settings.Configure(configure);
 		}
 
+		SshSftpExtensionCatalog catalog = SshSftpExtensionCatalog.For(scope.Services);
 		_ = settings
 			.Validate(IsServable, "A limit of the SFTP server is zero or negative, or its range of versions is not one from 3 to 6.")
+			.Validate<IServiceProvider>(
+				(_, services) => catalog.IsSound(services, name),
+				"An SFTP extension announces another name than it was added under, or a packet type that is taken or outside 210 to 255.")
 			.ValidateOnStart();
 		_ = scope.RecordFeature(SshSftpFeatureSeams.SERVER_OPTIONS, OPTIONS_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, owner);
+
+		// Only the first time, so that adding the server again brings back nothing that was removed.
+		if (catalog.TakesStandard(name))
+		{
+			foreach (string extension in SshSftpExtensionNames.BuiltIn)
+			{
+				if (SshFeatureOperations.Add(scope, LIBRARY, SshSftpFeatureSeams.EXTENSION, extension, SshFeatureScope.Builder))
+				{
+					catalog.Add(name, extension);
+				}
+			}
+		}
 
 		return scope.AddSubsystem(owner, SshSftpSubsystem.NAME, provider => new SshSftpSubsystem(provider, name));
 	}
@@ -123,10 +142,26 @@ public static class SshSftpServerBuilderExtensions
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/>, or the owner is blank.</exception>
 	/// <remarks>
 	/// <para>
-	/// A name that is not one of the standard extensions has to be <c>name@domain</c>, or the host does not start.
+	/// A name that is not one of the standard extensions has to be <c>name@domain</c>, or the host does not start. One the
+	/// server serves itself has to be removed before it is added.
 	/// </para>
 	/// </remarks>
-	public static ISshChannelsBuilder AddSftpExtension(this ISshChannelsBuilder scope, string owner, ISshSftpExtensionHandler handler) => throw new NotImplementedException();
+	public static ISshChannelsBuilder AddSftpExtension(this ISshChannelsBuilder scope, string owner, ISshSftpExtensionHandler handler)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+		ArgumentNullException.ThrowIfNull(handler);
+
+		// Blank when the handler names nothing, which is reported like any name that cannot be used.
+		string name = handler.Announcement.Name ?? "";
+
+		if (Admits(scope, owner, name))
+		{
+			SshSftpExtensionCatalog.For(scope.Services).Add(scope.Name, name, handler);
+		}
+
+		return scope;
+	}
 
 	/// <summary>Adds an extension that the container makes.</summary>
 	/// <param name="scope">The scope.</param>
@@ -135,7 +170,22 @@ public static class SshSftpServerBuilderExtensions
 	/// <param name="factory">Makes the extension.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/>, or a name is blank.</exception>
-	public static ISshChannelsBuilder AddSftpExtension(this ISshChannelsBuilder scope, string owner, string name, Func<IServiceProvider, ISshSftpExtensionHandler> factory) => throw new NotImplementedException();
+	public static ISshChannelsBuilder AddSftpExtension(this ISshChannelsBuilder scope, string owner, string name, Func<IServiceProvider, ISshSftpExtensionHandler> factory)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+		ArgumentNullException.ThrowIfNull(factory);
+
+		if (Admits(scope, owner, name))
+		{
+			object key = new();
+			_ = scope.Services.AddKeyedSingleton<ISshSftpExtensionHandler>(key, (provider, _) => factory(provider));
+			SshSftpExtensionCatalog.For(scope.Services).Add(scope.Name, name, serviceKey: key);
+		}
+
+		return scope;
+	}
 
 	/// <summary>Removes an extension, standard or added, so that it is neither announced nor answered.</summary>
 	/// <param name="scope">The scope.</param>
@@ -143,7 +193,24 @@ public static class SshSftpServerBuilderExtensions
 	/// <param name="name">The name of the extension, such as <c>copy-data</c>.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/>, or a name is blank.</exception>
-	public static ISshChannelsBuilder RemoveSftpExtension(this ISshChannelsBuilder scope, string owner, string name) => throw new NotImplementedException();
+	/// <remarks>
+	/// <para>
+	/// It removes what is there when it is called, so it comes after <see cref="AddSftpServer"/> for a standard extension.
+	/// </para>
+	/// </remarks>
+	public static ISshChannelsBuilder RemoveSftpExtension(this ISshChannelsBuilder scope, string owner, string name)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+		if (SshFeatureOperations.Remove(scope, owner, SshSftpFeatureSeams.EXTENSION, name, SshFeatureScope.Builder))
+		{
+			SshSftpExtensionCatalog.For(scope.Services).Remove(scope.Name, name);
+		}
+
+		return scope;
+	}
 
 	/// <summary>Uses a ledger to count for quotas, in place of the built-in one.</summary>
 	/// <param name="scope">The scope.</param>
@@ -160,6 +227,24 @@ public static class SshSftpServerBuilderExtensions
 			&& options.MaximumBytesPerSecondPerUser is null or > 0
 			&& options.MaximumBytesPerUser is null or > 0
 			&& options.MaximumFilesPerUser is null or > 0;
+
+	// Records an added extension; true when the caller registers it.
+	private static bool Admits(ISshChannelsBuilder scope, string owner, string name)
+	{
+		if (!SshSftpExtensionNames.CanBeAdded(name))
+		{
+			_ = scope.RecordFinding(
+				SshSftpFeatureSeams.EXTENSION,
+				string.IsNullOrWhiteSpace(name) ? "(blank)" : name,
+				SshFeatureSeverity.Problem,
+				"An extension that the drafts do not define is named name@domain.",
+				owner);
+
+			return false;
+		}
+
+		return SshFeatureOperations.Add(scope, owner, SshSftpFeatureSeams.EXTENSION, name, SshFeatureScope.Builder);
+	}
 
 	// A server has one file system: the one chosen last.
 	private static ISshChannelsBuilder Select(ISshChannelsBuilder scope, string owner, string key, ServiceDescriptor registration)

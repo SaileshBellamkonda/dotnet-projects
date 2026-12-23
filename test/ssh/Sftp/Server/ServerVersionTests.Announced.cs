@@ -96,7 +96,16 @@ public sealed partial class ServerVersionTests
 		Assert.Equal(0x3FU, body.ReadUInt32());
 		Assert.NotEqual(0U, body.ReadUInt32());
 		Assert.NotEqual(0U, body.ReadUInt32());
-		Assert.Equal(0, body.Remaining);
+
+		// The names of the extended requests end the list, without a count.
+		List<string> names = [];
+
+		while (body.Remaining > 0)
+		{
+			names.Add(body.ReadText());
+		}
+
+		Assert.Contains("copy-file", names);
 	}
 
 	[Theory]

@@ -31,16 +31,23 @@ internal sealed partial class SshSftpServerSession
 	private async ValueTask<SshSftpMessage> OpenAsync(SshSftpOpenMessage message, CancellationToken cancellationToken)
 	{
 		SshSftpOpenRequest open = message.Request;
+		DemandRoomForAHandle();
+		(string path, ISshSftpFile file) = await OpenCheckedAsync(message.Path, open, cancellationToken).ConfigureAwait(false);
 
+		return Keep(message.RequestId, new SshSftpServerFileHandle(path, file, open.Access, open.Options));
+	}
+
+	// Every file is opened through this, whoever asks: the path is resolved and every use of it is put to the policies.
+	private async ValueTask<(string Path, ISshSftpFile File)> OpenCheckedAsync(string asked, SshSftpOpenRequest open, CancellationToken cancellationToken)
+	{
 		if ((open.Options & PRIVILEGED & ~limits.AllowedPrivilegedOpenOptions) != 0)
 		{
 			throw SshSftpServerAccess.Denied();
 		}
 
-		DemandRoomForAHandle();
 		// A file that must not exist yet is not made through a link either.
 		bool noFollow = (open.Options & SshSftpOpenOptions.NoFollow) != 0 || open.Disposition == SshSftpOpenDisposition.CreateNew;
-		string path = await files.ResolvePathAsync(access.Absolute(message.Path), !noFollow, cancellationToken).ConfigureAwait(false);
+		string path = await files.ResolvePathAsync(access.Absolute(asked), !noFollow, cancellationToken).ConfigureAwait(false);
 		bool creates = open.Disposition is SshSftpOpenDisposition.CreateNew or SshSftpOpenDisposition.CreateOrTruncate or SshSftpOpenDisposition.OpenOrCreate;
 		bool truncates = open.Disposition is SshSftpOpenDisposition.CreateOrTruncate or SshSftpOpenDisposition.TruncateExisting;
 
@@ -83,9 +90,8 @@ internal sealed partial class SshSftpServerSession
 			Options = open.Options & ~SshSftpOpenOptions.Text,
 			Attributes = creates ? open.Attributes : new SshSftpAttributes(),
 		};
-		ISshSftpFile file = await files.OpenFileAsync(path, passed, cancellationToken).ConfigureAwait(false);
 
-		return Keep(message.RequestId, new SshSftpServerFileHandle(path, file, open.Access, open.Options));
+		return (path, await files.OpenFileAsync(path, passed, cancellationToken).ConfigureAwait(false));
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The session keeps the handle and closes it.")]
@@ -176,13 +182,8 @@ internal sealed partial class SshSftpServerSession
 			_data = new byte[length];
 		}
 
-		long offset = handle.Text ? handle.Position : (long)message.Offset;
-		int read = await handle.File.ReadAsync(offset, _data.AsMemory(0, length), cancellationToken).ConfigureAwait(false);
-
-		if (handle.Text)
-		{
-			handle.Position += read;
-		}
+		long offset = handle.Text ? 0 : (long)message.Offset;
+		int read = await ReadFromAsync(handle, offset, _data.AsMemory(0, length), cancellationToken).ConfigureAwait(false);
 
 		return read == 0
 			? Status(message.RequestId, SshSftpStatusCode.Eof)
@@ -200,15 +201,33 @@ internal sealed partial class SshSftpServerSession
 			throw Invalid(SshSftpStatusCode.InvalidParameter);
 		}
 
-		await handle.File.WriteAsync((long)offset, message.Data, cancellationToken).ConfigureAwait(false);
+		await WriteToAsync(handle, (long)offset, message.Data, cancellationToken).ConfigureAwait(false);
+
+		return Status(message.RequestId, SshSftpStatusCode.Ok);
+	}
+
+	// A handle opened for text has a position of its own, and the offset a request names is not used.
+	private static async ValueTask<int> ReadFromAsync(SshSftpServerFileHandle handle, long offset, Memory<byte> buffer, CancellationToken cancellationToken)
+	{
+		int read = await handle.File.ReadAsync(handle.Text ? handle.Position : offset, buffer, cancellationToken).ConfigureAwait(false);
+
+		if (handle.Text)
+		{
+			handle.Position += read;
+		}
+
+		return read;
+	}
+
+	private static async ValueTask WriteToAsync(SshSftpServerFileHandle handle, long offset, ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
+	{
+		await handle.File.WriteAsync(handle.Text ? handle.Position : offset, data, cancellationToken).ConfigureAwait(false);
 
 		// What is appended goes to the end, and leaves the place where text is read.
 		if (handle.Text && !handle.Appends)
 		{
-			handle.Position += message.Data.Length;
+			handle.Position += data.Length;
 		}
-
-		return Status(message.RequestId, SshSftpStatusCode.Ok);
 	}
 
 	private async ValueTask<SshSftpMessage> DescribeAsync(SshSftpHandleMessage message, CancellationToken cancellationToken)

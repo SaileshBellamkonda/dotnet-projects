@@ -47,7 +47,9 @@ internal sealed class SshSftpSubsystem(IServiceProvider services, string? name) 
 		{
 			SshSftpServerAccess access = new(files, server.PathPolicies, server.User, request.Connection, logger);
 			ISshChannel channel = await request.AcceptAsync(cancellationToken).ConfigureAwait(false);
-			SshSftpServerSession session = new(files, access, limits, logger);
+			SshSftpServerExtensions extensions = services.GetRequiredService<SshSftpExtensionCatalog>()
+				.Resolve(services, name, limits.DisabledExtensions);
+			SshSftpServerSession session = new(files, access, extensions, limits, logger);
 
 			await using (session.ConfigureAwait(false))
 			{

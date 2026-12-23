@@ -43,7 +43,7 @@ internal sealed class MemoryFiles : ISshSftpFileSystemProvider, ISshSftpFileSyst
 
 	public string HomeDirectory => "/";
 
-	public string TemporaryDirectory => "/tmp";
+	public string TemporaryDirectory { get; init; } = "/tmp";
 
 	public ValueTask<ISshSftpFileSystem> OpenAsync(ISshConnection connection, CancellationToken cancellationToken = default) =>
 		ValueTask.FromResult<ISshSftpFileSystem>(this);
