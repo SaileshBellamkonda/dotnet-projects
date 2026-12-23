@@ -3,14 +3,13 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-// Specification: none (GoldBull design).
-
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
 namespace GoldBull.Ssh.Tunnels.HttpConnect;
 
 /// <summary>The spans and metrics of the endpoint. None holds a destination, a credential or a forwarded byte.</summary>
+/// <remarks>Specification: none (GoldBull design).</remarks>
 internal static class SshHttpConnectTelemetry
 {
 	private const string NAME = "GoldBull.Ssh.Tunnels.HttpConnect";

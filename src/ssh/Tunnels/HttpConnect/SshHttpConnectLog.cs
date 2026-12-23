@@ -3,13 +3,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-// Specification: none (GoldBull design).
-
 using Microsoft.Extensions.Logging;
 
 namespace GoldBull.Ssh.Tunnels.HttpConnect;
 
 /// <summary>The log messages of the endpoint. None holds a destination, a credential or a forwarded byte.</summary>
+/// <remarks>Specification: none (GoldBull design).</remarks>
 internal static partial class SshHttpConnectLog
 {
 	[LocalizedLoggerMessage(18600, LogLevel.Debug, "An HTTP CONNECT request is forwarded.")]
