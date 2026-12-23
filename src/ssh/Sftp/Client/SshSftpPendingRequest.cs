@@ -36,8 +36,11 @@ internal sealed class SshSftpPendingRequest
 
 	public ReadOnlyMemory<byte> Packet { get; }
 
-	/// <summary>Gets a value that says whether the request counts towards the most that are outstanding.</summary>
-	public bool HoldsSlot { get; init; }
+	/// <summary>Gets or sets a value that says whether the request counts towards the most that are outstanding.</summary>
+	public bool HoldsSlot { get; set; }
+
+	/// <summary>Gets or sets a value that says whether the caller stopped waiting after the request was sent.</summary>
+	public bool GivenUp { get; set; }
 
 	/// <summary>Gets or sets a value that says whether the packet was handed to the channel; a reply before that is none.</summary>
 	public bool Sent { get; set; }
@@ -50,10 +53,17 @@ internal sealed class SshSftpPendingRequest
 
 	public Task<SshSftpIdentifiedMessage> Reply => _reply.Task;
 
-	/// <summary>Ends the wait when the token of the caller is cancelled.</summary>
-	public void CancelWith(CancellationToken cancellationToken) => _cancellation = cancellationToken.UnsafeRegister(
-		static (state, token) => ((TaskCompletionSource<SshSftpIdentifiedMessage>)state!).TrySetCanceled(token),
-		_reply);
+	/// <summary>Ends the wait when the token of the caller is cancelled, and then says so.</summary>
+	public void CancelWith(Action<SshSftpPendingRequest> givenUp, CancellationToken cancellationToken) =>
+		_cancellation = cancellationToken.UnsafeRegister(
+			(_, token) =>
+			{
+				if (_reply.TrySetCanceled(token))
+				{
+					givenUp(this);
+				}
+			},
+			null);
 
 	public void Complete(SshSftpIdentifiedMessage reply)
 	{

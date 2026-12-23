@@ -31,7 +31,10 @@ public sealed class SshSftpClientOptions
 	public int MaximumVersion { get; set; } = 6;
 
 	/// <summary>Gets or sets the most requests a client has outstanding, all its calls and transfers together.</summary>
-	/// <value>64 by default.</value>
+	/// <value>
+	/// 64 by default. A request whose caller stopped waiting frees its place; when more than four times as many of them
+	/// are without a reply, the client gives the session up.
+	/// </value>
 	public int MaximumOutstandingRequests { get; set; } = 64;
 
 	/// <summary>Gets or sets the data bytes one request of a transfer reads or writes.</summary>

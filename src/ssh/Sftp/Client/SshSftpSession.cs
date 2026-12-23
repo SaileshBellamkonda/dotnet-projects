@@ -17,8 +17,9 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// <remarks>
 /// <para>
 /// The server is not trusted. A reply that no request waits for, or that does not answer the one it names, ends the
-/// session. The requests that are outstanding are counted until their replies arrive, whether or not anybody still waits,
-/// so a server that stops answering cannot make the client hold more than that.
+/// session. A request counts towards the most that are outstanding until its reply arrives or its caller stops waiting.
+/// One that was sent and given up is still remembered, so that its reply is known when it comes; when more than four
+/// times the most are remembered the session ends, so a server that stops answering cannot make the client hold more.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-secsh-filexfer-02 sections 3 and 7.
@@ -28,6 +29,9 @@ internal sealed class SshSftpSession : IAsyncDisposable
 {
 	// The type and the identifier.
 	private const int HEADER_LENGTH = sizeof(byte) + sizeof(uint);
+
+	// Times the most outstanding requests: how many given up ones are remembered before the session ends.
+	private const int REMEMBERED = 4;
 
 	// The first of the packet types version 4 and later leave to extensions.
 	private const byte FIRST_EXTENSION_TYPE = 210;
@@ -49,6 +53,8 @@ internal sealed class SshSftpSession : IAsyncDisposable
 	private (SshSftpStatusCode Status, string Reason, Exception? Cause)? _failure;
 	private Task _reading = Task.CompletedTask;
 	private Task _writing = Task.CompletedTask;
+	private readonly long _mostGivenUp;
+	private long _givenUp;
 	private uint _lastId;
 	private bool _disposed;
 
@@ -58,6 +64,7 @@ internal sealed class SshSftpSession : IAsyncDisposable
 		_transport = transport;
 		_timeProvider = timeProvider;
 		_slots = new SemaphoreSlim(maximumOutstandingRequests);
+		_mostGivenUp = (long)REMEMBERED * maximumOutstandingRequests;
 		Version = version;
 	}
 
@@ -157,6 +164,9 @@ internal sealed class SshSftpSession : IAsyncDisposable
 		_stop.Dispose();
 	}
 
+	/// <summary>Gets the number of further requests that can be outstanding now.</summary>
+	public int FreeRequests => _slots.CurrentCount;
+
 	private SshSftpPendingRequest Post(
 		SshSftpIdentifiedMessage request,
 		bool holdsSlot,
@@ -184,12 +194,39 @@ internal sealed class SshSftpSession : IAsyncDisposable
 			BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(1), _lastId);
 
 			SshSftpPendingRequest pending = new(_lastId, request, packet) { HoldsSlot = holdsSlot, Abandoned = abandoned };
-			pending.CancelWith(cancellationToken);
 			_pending.Add(_lastId, pending);
 			_ = _outbox.Writer.TryWrite(pending);
 
+			// Last, since a token that is cancelled by now runs this at once.
+			pending.CancelWith(GiveUp, cancellationToken);
+
 			return pending;
 		}
+	}
+
+	// The caller stopped waiting: the place of a request that was sent is free for another one, and its identifier stays
+	// known while a reply can still come. One that is still queued keeps its place until the writer passes over it, so
+	// that the queue cannot grow while nothing is read.
+	private void GiveUp(SshSftpPendingRequest pending)
+	{
+		lock (_gate)
+		{
+			if (!pending.Sent || !pending.HoldsSlot || !_pending.TryGetValue(pending.Id, out SshSftpPendingRequest? known) || known != pending)
+			{
+				return;
+			}
+
+			pending.HoldsSlot = false;
+			pending.GivenUp = true;
+			_ = _slots.Release();
+
+			if (++_givenUp <= _mostGivenUp)
+			{
+				return;
+			}
+		}
+
+		Fail(SshSftpStatusCode.ConnectionLost, "The server leaves too many requests without a reply.");
 	}
 
 	private void ThrowIfOver()
@@ -300,6 +337,11 @@ internal sealed class SshSftpSession : IAsyncDisposable
 			}
 
 			_ = _pending.Remove(reply.RequestId);
+
+			if (pending.GivenUp)
+			{
+				_givenUp--;
+			}
 		}
 
 		if (SshSftpKnownExtensions.IsConsumers(pending.Request))

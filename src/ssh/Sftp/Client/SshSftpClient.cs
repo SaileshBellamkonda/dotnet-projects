@@ -34,6 +34,9 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 		ServerExtensions = serverExtensions;
 	}
 
+	/// <summary>Gets the number of further requests that can be outstanding now.</summary>
+	public int FreeRequests => _session.FreeRequests;
+
 	/// <inheritdoc/>
 	public int Version => _session.Version;
 

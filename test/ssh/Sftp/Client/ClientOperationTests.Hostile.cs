@@ -160,10 +160,11 @@ public sealed partial class ClientOperationTests
 		Assert.Equal(20, server.Received(REMOVE).Select(static request => request.Id).Distinct().Count());
 	}
 
-	// A request that was given up still counts until its reply is there, and that reply is taken without complaint.
+	// A request that was given up frees its place, and its reply is still taken without complaint. One that still waited
+	// for a place is never sent.
 	[Fact]
 	[Trait("Case", "TC-SFTP3-008")]
-	public async Task CancelledRequests_CountUntilTheirReplies_AndUnsentOnesAreNotSent()
+	public async Task CancelledRequests_FreeTheirPlaces_AndUnsentOnesAreNotSent()
 	{
 		await using FakeSftpServer server = new();
 		server.Override = request => request.Type == REMOVE ? [] : null;
@@ -178,10 +179,9 @@ public sealed partial class ClientOperationTests
 		await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await queued);
 
 		Task next = client.RemoveFileAsync("/next", Token).AsTask();
-		Assert.Null(await server.NextWithinAsync(REMOVE, Pause, Token));
+		FakeRequest after = await server.NextAsync(REMOVE, Token);
 
 		await server.SendAsync(Status(sent.Id, OK), Token);
-		FakeRequest after = await server.NextAsync(REMOVE, Token);
 		await server.SendAsync(Status(after.Id, OK), Token);
 		await next;
 
