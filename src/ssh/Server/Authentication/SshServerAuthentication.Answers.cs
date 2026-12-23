@@ -14,6 +14,8 @@ namespace GoldBull.Ssh.Server.Authentication;
 // Specification: RFC 4252 sections 4, 5.1 and 7.
 internal sealed partial class SshServerAuthentication
 {
+	private static readonly TimeSpan KeyUseLimit = TimeSpan.FromSeconds(5);
+
 	private async Task<SshAuthenticatedUser?> PassAsync(
 		Run run,
 		SshAuthenticationRequest request,
@@ -62,6 +64,11 @@ internal sealed partial class SshServerAuthentication
 		if (result.KeyFingerprint is string fingerprint)
 		{
 			run.Fingerprints.Add(fingerprint);
+		}
+
+		if (result.PublicKey is { } used)
+		{
+			run.Keys.Add(used);
 		}
 
 		if (requirement.Sequences.Any(sequence => sequence.Count > 0 && Passed(sequence, run.History) == sequence.Count))
@@ -132,8 +139,34 @@ internal sealed partial class SshServerAuthentication
 		await RecordAsync(run, request, SshServerAuthenticationDecision.Accepted, cancellationToken).ConfigureAwait(false);
 		run.Accepted?.Invoke(user);
 		await run.Transport.SendAsync(SshAuthenticationMessages.Success(), cancellationToken).ConfigureAwait(false);
+		await RecordKeyUsesAsync(run, userName, cancellationToken).ConfigureAwait(false);
 
 		return user;
+	}
+
+	// A login stands whether or not its keys could be noted, and one that hangs holds the connection only so long.
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A recorder is a plug-in, and a login does not depend on it.")]
+	private async Task RecordKeyUsesAsync(Run run, string userName, CancellationToken cancellationToken)
+	{
+		if (settings.KeyUses is not { } uses)
+		{
+			return;
+		}
+
+		foreach (SshPublicKey key in run.Keys)
+		{
+			try
+			{
+				await uses.RecordAsync(userName, key, settings.TimeProvider.GetUtcNow(), cancellationToken)
+					.AsTask()
+					.WaitAsync(KeyUseLimit, settings.TimeProvider, cancellationToken)
+					.ConfigureAwait(false);
+			}
+			catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+			{
+				Failed("key use recorder", exception);
+			}
+		}
 	}
 
 	private async Task RejectAsync(

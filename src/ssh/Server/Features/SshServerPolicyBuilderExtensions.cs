@@ -81,7 +81,12 @@ public static class SshServerPolicyBuilderExtensions
 	/// <param name="recorder">What is selected.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshServerBuilder UseKeyUseRecorder(this ISshServerBuilder builder, string owner, ISshKeyUseRecorder recorder) => throw new NotImplementedException();
+	public static ISshServerBuilder UseKeyUseRecorder(this ISshServerBuilder builder, string owner, ISshKeyUseRecorder recorder)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshServerVerbs.Use(builder, owner, SshServerPolicyFeatureSeams.KEY_USE_RECORDER, recorder);
+	}
 
 	/// <summary>Selects what records the use of keys, made with services of the host.</summary>
 	/// <param name="builder">The builder.</param>
@@ -90,5 +95,10 @@ public static class SshServerPolicyBuilderExtensions
 	/// <param name="factory">Makes it, once for the container.</param>
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshServerBuilder UseKeyUseRecorder(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshKeyUseRecorder> factory) => throw new NotImplementedException();
+	public static ISshServerBuilder UseKeyUseRecorder(this ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshKeyUseRecorder> factory)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		return SshServerVerbs.UseFactory(builder, owner, SshServerPolicyFeatureSeams.KEY_USE_RECORDER, name, factory);
+	}
 }

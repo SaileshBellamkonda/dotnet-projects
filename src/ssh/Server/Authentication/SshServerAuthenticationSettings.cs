@@ -28,6 +28,10 @@ internal sealed class SshServerAuthenticationSettings
 	/// <value><see langword="null"/> allows every login.</value>
 	public Func<SshAuthenticatedUser, CancellationToken, ValueTask<bool>>? AuthorizeLogin { get; init; }
 
+	/// <summary>Gets what is told of the keys of a login that succeeded.</summary>
+	/// <value><see langword="null"/> for nothing.</value>
+	public ISshKeyUseRecorder? KeyUses { get; init; }
+
 	/// <summary>Gets the limits on attempts, queries and time.</summary>
 	/// <value>The defaults unless set.</value>
 	public SshLimits Limits { get; init; } = new();

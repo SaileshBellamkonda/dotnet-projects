@@ -79,6 +79,8 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 
 		if (networked && address is null)
 		{
+			_ = await RecordAsync(server, SshAuditOutcome.Failure, "connect", target, cancellationToken).ConfigureAwait(false);
+
 			throw Unreachable();
 		}
 
@@ -137,6 +139,7 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 	/// Gets the address that a name or an address stands for, which is then connected to or listened on;
 	/// <see langword="null"/> when it does not resolve in time.
 	/// </summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A resolver is a plug-in; one that fails leaves the name unresolved.")]
 	internal static async Task<IPAddress?> ResolveAsync(SshServerConnection server, string name, CancellationToken cancellationToken)
 	{
 		if (IPAddress.TryParse(name, out IPAddress? literal))
@@ -149,17 +152,24 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 
 		try
 		{
-			IPAddress[] found = await Dns.GetHostAddressesAsync(name, either.Token).ConfigureAwait(false);
+			// The wait ends with the token even where a resolver does not look at it.
+			IReadOnlyList<IPAddress> found = await server.Settings.NameResolver
+				.ResolveAsync(name, either.Token)
+				.AsTask()
+				.WaitAsync(either.Token)
+				.ConfigureAwait(false);
 
 			// One address is judged. IPv4 first, as a name such as localhost often stands for a service that listens there.
 			return found.OrderBy(static address => address.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).Select(Plain).FirstOrDefault();
 		}
-		catch (Exception exception) when (exception is SocketException or ArgumentException)
+		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 		{
-			return null;
-		}
-		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-		{
+			// A name that is unknown or does not answer is the client's doing; anything else is the resolver's.
+			if (exception is not (SocketException or ArgumentException or OperationCanceledException))
+			{
+				SshServerLog.PluginFailed(server.Settings.Logger, "name resolver", SshServerTelemetry.ErrorType(exception));
+			}
+
 			return null;
 		}
 	}

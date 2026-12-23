@@ -44,6 +44,8 @@ internal sealed partial class SshServerAuthentication
 
 		public List<SshAuthorizedKeyOption> Options { get; } = [];
 
+		public List<SshPublicKey> Keys { get; } = [];
+
 		public int Failures { get; set; }
 
 		public int Queries { get; set; }
@@ -69,6 +71,7 @@ internal sealed partial class SshServerAuthentication
 			History.Clear();
 			Fingerprints.Clear();
 			Options.Clear();
+			Keys.Clear();
 		}
 
 		public SshAuthenticationAttempt Attempt(SshAuthenticationRequest request) => new()

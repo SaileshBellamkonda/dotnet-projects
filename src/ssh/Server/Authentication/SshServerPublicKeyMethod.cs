@@ -83,6 +83,8 @@ internal sealed class SshServerPublicKeyMethod(ISshRegistry registry, ISshPublic
 			{
 				Decision = SshServerAuthenticationDecision.Accepted,
 				KeyFingerprint = fingerprint,
+				// Copied, since the request it lies in does not outlive the attempt.
+				PublicKey = new SshPublicKey { KeyType = type.Name, Blob = fields.PublicKey.ToArray() },
 				KeyOptions = verification.Options,
 				AuditProperties = verification.AuditProperties,
 			};

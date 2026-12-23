@@ -32,6 +32,14 @@ public sealed class SshServerAuthenticationResult
 	/// </value>
 	public string? KeyFingerprint { get; init; }
 
+	/// <summary>Gets the key of the user that the request authenticated with.</summary>
+	/// <value>
+	/// <see langword="null"/> when no key of the user is involved. A method sets it with
+	/// <see cref="SshServerAuthenticationDecision.Accepted"/> once the client has proved that it holds the private half;
+	/// the key use recorder is told of it when the login succeeds. Its blob stays valid after the request.
+	/// </value>
+	public SshPublicKey? PublicKey { get; init; }
+
 	/// <summary>Gets the restrictions that come with the credential.</summary>
 	/// <value>Empty when it has none. Authorization is given them.</value>
 	public IReadOnlyList<SshAuthorizedKeyOption> KeyOptions { get; init; } = [];

@@ -109,6 +109,9 @@ internal sealed class SshServerSettings
 
 	public required IReadOnlyList<ISshForwardingPolicy> ForwardingPolicies { get; init; }
 
+	/// <summary>Gets what resolves the host names of forwarding requests.</summary>
+	public required ISshNameResolver NameResolver { get; init; }
+
 	/// <summary>Gets whether any policy could allow a forwarding.</summary>
 	public bool MayAllowForwarding => ForwardingPolicies.Any(static policy => policy is not ISshForwardingRestriction);
 
@@ -159,6 +162,7 @@ internal sealed class SshServerSettings
 				Methods = Methods(provider, setup, name, registry, time, logger),
 				Policy = setup.Selected<ISshAuthenticationPolicy>(provider, name, SshServerFeatureSeams.AUTHENTICATION_POLICY),
 				Guard = guard,
+				KeyUses = setup.Selected<ISshKeyUseRecorder>(provider, name, SshServerPolicyFeatureSeams.KEY_USE_RECORDER),
 				AuthorizeLogin = authorization.AllowsLoginAsync,
 				IsAdministrator = userName => SshAdministratorAccounts.IsAdministrator(userName, logger),
 				Limits = limits,
@@ -185,6 +189,7 @@ internal sealed class SshServerSettings
 			PathPolicies = [.. setup.Items<ISshPathPolicy>(provider, name, SshServerPolicyFeatureSeams.PATH_POLICY).Select(static item => item.Item)],
 			Forwardings = Forwarded(provider, name),
 			ForwardingPolicies = [.. Serving<ISshForwardingPolicy>(provider, name)],
+			NameResolver = Registered<ISshNameResolver>(provider, name).LastOrDefault() ?? new SshDnsNameResolver(),
 			ForwardingListeners = Listened(provider, name),
 			// Those of a package that is registered as a service come first: one added with the verb has the last word.
 			EnvironmentSources = [.. Serving<ISshSessionEnvironmentSource>(provider, name), .. setup.Items<ISshSessionEnvironmentSource>(provider, name, SshServerHandlerFeatureSeams.SESSION_ENVIRONMENT).Select(static item => item.Item)],
