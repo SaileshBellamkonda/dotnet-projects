@@ -39,6 +39,9 @@ internal sealed record AdminSettings
 	public ISshAdministrationTransport? Transport { get; init; }
 
 	public TimeProvider? TimeProvider { get; init; }
+
+	/// <summary>Gets what the start and every reload set up besides.</summary>
+	public Action<ISshServerBuilder>? Extra { get; init; }
 }
 
 /// <summary>One session of a client: its connection, its channel and the program the server started.</summary>
@@ -213,6 +216,7 @@ internal sealed class AdminHost : IAsyncDisposable
 			server.AddAdministrationTransport(OWNER, "test", transport);
 		}
 
+		_settings.Extra?.Invoke(server);
 		configuration.Extra?.Invoke(server);
 	}
 

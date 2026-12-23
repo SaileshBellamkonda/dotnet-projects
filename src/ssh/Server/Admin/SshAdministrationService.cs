@@ -29,9 +29,10 @@ internal sealed class SshAdministrationValidation(IServiceProvider services, str
 				.Select(static transport => $"The administration transport '{transport.Name}' supplies no principal, so it would let anybody in."),
 		];
 
-		if (options.DrainTimeout < TimeSpan.Zero || options.WatcherBufferSize < 1 || options.MaximumWatches < 1 || options.WatchNotice is null)
+		// A timer takes up to this many milliseconds.
+		if (options.DrainTimeout < TimeSpan.Zero || options.DrainTimeout.TotalMilliseconds > uint.MaxValue - 1 || options.WatcherBufferSize < 1 || options.MaximumWatches < 1 || options.WatchNotice is null)
 		{
-			failures.Add("The drain time is not negative, the watcher buffer and the number of watches are at least 1 and the notice is set.");
+			failures.Add("The drain time is from nothing to 49 days, the watcher buffer and the number of watches are at least 1 and the notice is set.");
 		}
 
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);

@@ -19,15 +19,20 @@ namespace GoldBull.Ssh.Server.Admin;
 /// Specification: RFC 4253 section 11.1.
 /// </para>
 /// </remarks>
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The semaphore has no wait handle.")]
 internal sealed class SshServerAdministration(
 	SshServerAdministrationOptions options,
 	ISshServerConnections connections,
 	ISshServerSessionOutput output,
+	ISshServerControl control,
+	SshServerReconfiguration reconfiguration,
 	ISshAdministrationAuthorizer? authorizer,
 	ISshSessionWatchPolicy? watchPolicy,
 	ISshAuditRecorder? audit,
 	TimeProvider time) : ISshServerAdministration
 {
+	// One reload at a time, so that the last one recorded is the one in force.
+	private readonly SemaphoreSlim _reloading = new(1);
 	private int _watches;
 
 	public async ValueTask<IReadOnlyList<SshServerConnectionInfo>> ListSessionsAsync(SshAdminPrincipal principal, CancellationToken cancellationToken = default)
@@ -122,18 +127,56 @@ internal sealed class SshServerAdministration(
 			.ConfigureAwait(false);
 	}
 
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever makes the new configuration fail, the old one stays.")]
 	public async ValueTask ReloadAsync(SshAdminPrincipal principal, CancellationToken cancellationToken = default)
 	{
 		await AuthorizeAsync(principal, SshAdministrationAction.Reload, session: null, target: null, cancellationToken).ConfigureAwait(false);
+		await _reloading.WaitAsync(cancellationToken).ConfigureAwait(false);
 
-		throw new NotImplementedException();
+		try
+		{
+			ISshPreparedConfiguration prepared;
+
+			try
+			{
+				// The server takes the container over, also where it refuses it.
+				prepared = await control.PrepareAsync(reconfiguration.Build(), cancellationToken).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+			{
+				_ = await RecordAsync(principal, SshAdministrationAuditActions.RELOAD, SshAuditOutcome.Failure, target: null, cancellationToken)
+					.ConfigureAwait(false);
+
+				throw new SshServerReloadException("The configuration was not reloaded: " + exception.Message, exception);
+			}
+
+			await using (prepared.ConfigureAwait(false))
+			{
+				await RecordOrRefuseAsync(principal, SshAdministrationAction.Reload, SshAdministrationAuditActions.RELOAD, target: null, cancellationToken)
+					.ConfigureAwait(false);
+				prepared.Apply();
+			}
+		}
+		finally
+		{
+			_ = _reloading.Release();
+		}
 	}
 
 	public async ValueTask DrainAsync(SshAdminPrincipal principal, CancellationToken cancellationToken = default)
 	{
 		await AuthorizeAsync(principal, SshAdministrationAction.Drain, session: null, target: null, cancellationToken).ConfigureAwait(false);
+		await RecordOrRefuseAsync(principal, SshAdministrationAction.Drain, SshAdministrationAuditActions.DRAIN, target: null, cancellationToken)
+			.ConfigureAwait(false);
 
-		throw new NotImplementedException();
+		// The drain goes on when the caller stops waiting for it.
+		await DrainToTheEndAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
+	}
+
+	private async Task DrainToTheEndAsync()
+	{
+		using CancellationTokenSource deadline = new(options.DrainTimeout, time);
+		await control.DrainAsync(deadline.Token).ConfigureAwait(false);
 	}
 
 	private static string NameOf(SshAdministrationAction action) => action switch

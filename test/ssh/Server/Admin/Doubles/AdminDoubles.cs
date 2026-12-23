@@ -52,12 +52,17 @@ internal sealed class Listener : ISshServerListener, ISshServerListenerFactory, 
 		return ValueTask.FromResult<ISshCarrier>(client);
 	}
 
-	public ValueTask DisposeAsync()
+	// As a socket that closes, it resets the connections that were never accepted.
+	public async ValueTask DisposeAsync()
 	{
 		_queue.Writer.TryComplete();
-		_disposed.TrySetResult();
 
-		return ValueTask.CompletedTask;
+		while (_queue.Reader.TryRead(out InMemoryCarrier? waiting))
+		{
+			await waiting.DisposeAsync();
+		}
+
+		_disposed.TrySetResult();
 	}
 }
 

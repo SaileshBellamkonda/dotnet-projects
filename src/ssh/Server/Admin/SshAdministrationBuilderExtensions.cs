@@ -205,6 +205,11 @@ public static class SshAdministrationBuilderExtensions
 		provider.GetRequiredService<IOptionsMonitor<SshServerAdministrationOptions>>().Get(name ?? Options.DefaultName),
 		Of<ISshServerConnections>(provider, name) ?? throw new InvalidOperationException("There is no SSH server to administer."),
 		Of<ISshServerSessionOutput>(provider, name) ?? throw new InvalidOperationException("There is no SSH server to administer."),
+		Of<ISshServerControl>(provider, name) ?? throw new InvalidOperationException("There is no SSH server to administer."),
+		new SshServerReconfiguration(
+			provider,
+			name,
+			provider.GetRequiredService<IOptionsMonitor<SshServerAdministrationOptions>>().Get(name ?? Options.DefaultName).Reconfigure),
 		Of<ISshAdministrationAuthorizer>(provider, name),
 		Of<ISshSessionWatchPolicy>(provider, name),
 		provider.GetSshAuditRecorder(name),

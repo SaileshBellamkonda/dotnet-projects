@@ -65,7 +65,10 @@ public interface ISshServerAdministration
 	/// <returns>A <see cref="ValueTask"/> that completes when the new configuration is in force.</returns>
 	/// <remarks>
 	/// The configuration is what <see cref="SshServerAdministrationOptions.Reconfigure"/> sets up. It is checked as a
-	/// whole before any of it is used, and connections that exist keep theirs, also at a later key exchange.
+	/// whole before any of it is used, and connections that exist keep theirs, also at a later key exchange. Its limits
+	/// on new connections and on attempts apply at once, and the built-in guard keeps what it counted. State that a
+	/// plug-in holds starts anew where the plug-in is made anew. While the server accepts no connections, the
+	/// configuration is only checked.
 	/// </remarks>
 	/// <exception cref="SshAdministrationDeniedException">Thrown when the action is not allowed.</exception>
 	/// <exception cref="SshServerReloadException">
@@ -82,7 +85,8 @@ public interface ISshServerAdministration
 	/// <remarks>
 	/// Connections that have not authenticated are disconnected at once and new session channels are refused. The others
 	/// may end by themselves until <see cref="SshServerAdministrationOptions.DrainTimeout"/> has passed, then they are
-	/// disconnected.
+	/// disconnected. Cancelling ends the wait of the caller, not the drain. A drained server accepts nothing until the
+	/// host starts it again.
 	/// </remarks>
 	/// <exception cref="SshAdministrationDeniedException">Thrown when the action is not allowed.</exception>
 	ValueTask DrainAsync(SshAdminPrincipal principal, CancellationToken cancellationToken = default);

@@ -183,5 +183,5 @@ A carrier is the byte stream under SSH. SSH itself is unchanged by any of them.
 | OPS-G13 | OPS-39, OPS-40 | No default times. | An approval times out after 5 minutes; no idle limit is set. |
 | OPS-G14 | OPS-44, OPS-43, OPS-42 | No reason code for a refused connection. | Deny list and lockout: HOST_NOT_ALLOWED_TO_CONNECT. Rate and concurrency limits: TOO_MANY_CONNECTIONS (TRN-G34). Both follow the server identification, with no KEXINIT. |
 | OPS-G15 | OPS-42, OPS-43 | What one IPv6 source is. | IPv6 sources are counted by their /64 prefix by default. |
-| OPS-G16 | OPS-50, OPS-51, OPS-84 | The drain time, what a reload does to existing sessions and the watcher buffer size. | Drain waits 30 seconds by default. Sessions set up before a reload keep their configuration. A watcher buffer holds 1 MiB by default. |
+| OPS-G16 | OPS-50, OPS-51, OPS-84 | The drain time, what a reload does to existing sessions and the watcher buffer size. | Drain waits 30 seconds by default. Sessions set up before a reload keep their configuration; limits on new connections and attempts apply at once, and counted failures are kept. A reload keeps the listener and the audit trail. A watcher buffer holds 1 MiB by default. |
 | OPS-G17 | OPS-60 | No default lifetime for a held session. | 5 minutes. |

@@ -6,10 +6,11 @@
 using GoldBull.Ssh.Server.Admin.Doubles;
 using GoldBull.Ssh.Server.Hosting;
 
+using Microsoft.Extensions.Options;
+
 namespace GoldBull.Ssh.Server.Admin;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class DrainTests : AdminTestBase
 {
 	private readonly ManualTimeProvider _time = new();
@@ -111,6 +112,16 @@ public sealed class DrainTests : AdminTestBase
 		await Task.WhenAll(clients).WaitAsync(Token);
 
 		Assert.Empty(await administration.ListSessionsAsync(Ops, Token));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-ADMIN-027")]
+	public async Task DrainTimeThatNoTimerTakes_FailsTheStart()
+	{
+		OptionsValidationException failure = await Assert.ThrowsAsync<OptionsValidationException>(
+			async () => await AdminHost.StartAsync(Token, new AdminSettings { Options = static options => options.DrainTimeout = TimeSpan.FromDays(50) }));
+
+		Assert.Contains("drain time", failure.Message, StringComparison.Ordinal);
 	}
 
 	private Task<AdminHost> StartAsync() => AdminHost.StartAsync(Token, new AdminSettings { TimeProvider = _time });

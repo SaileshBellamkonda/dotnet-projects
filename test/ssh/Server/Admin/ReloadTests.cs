@@ -3,13 +3,14 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Audit;
+using GoldBull.Ssh.Client.Authentication;
 using GoldBull.Ssh.Server.Admin.Doubles;
 using GoldBull.Ssh.Server.Features;
 
 namespace GoldBull.Ssh.Server.Admin;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class ReloadTests : AdminTestBase
 {
 	[Fact]
@@ -82,6 +83,56 @@ public sealed class ReloadTests : AdminTestBase
 		while (!last);
 
 		await reload;
+	}
+
+	// A reload must not give a locked out source a fresh start.
+	[Fact]
+	[Trait("Case", "TC-ADMIN-025")]
+	public async Task LockoutOfASource_OutlastsAReload()
+	{
+		await using AdminHost host = await AdminHost.StartAsync(Token, new AdminSettings
+		{
+			Extra = static server => server.UpdateDefenceOptions(AdminHost.OWNER, static defence => defence.LockoutFailures = 1),
+		});
+		await Assert.ThrowsAnyAsync<Exception>(async () => await host.ConnectAsync("alice", Token, password: new FixedPassword("wrong")));
+		await Assert.ThrowsAnyAsync<Exception>(async () => await host.ConnectAsync("alice", Token));
+
+		await host.Administration.ReloadAsync(Ops, Token);
+
+		await Assert.ThrowsAnyAsync<Exception>(async () => await host.ConnectAsync("alice", Token));
+	}
+
+	// What a configuration made is released once nothing uses it any more.
+	[Fact]
+	[Trait("Case", "TC-ADMIN-026")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The container that makes them disposes them, which is under test.")]
+	public async Task ReplacedConfiguration_IsDisposedAfterItsLastConnection()
+	{
+		await using AdminHost host = await AdminHost.StartAsync(Token);
+		DisposableRedactor first = new();
+		DisposableRedactor second = new();
+		host.Next = host.Next with { Extra = server => server.UseCommandRedactor(AdminHost.OWNER, "first", _ => first) };
+		await host.Administration.ReloadAsync(Ops, Token);
+		ISshConnection held = await host.ConnectAsync("alice", Token);
+		host.Next = host.Next with { Extra = server => server.UseCommandRedactor(AdminHost.OWNER, "second", _ => second) };
+
+		await host.Administration.ReloadAsync(Ops, Token);
+
+		Assert.False(first.Disposed.IsCompleted);
+		await held.DisposeAsync();
+		await first.Disposed.WaitAsync(Token);
+		Assert.False(second.Disposed.IsCompleted);
+	}
+
+	private sealed class DisposableRedactor : ISshCommandRedactor, IDisposable
+	{
+		private readonly TaskCompletionSource _disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public Task Disposed => _disposed.Task;
+
+		public string Redact(string command) => command;
+
+		public void Dispose() => _disposed.TrySetResult();
 	}
 
 	private static void Break(ISshServerBuilder server, string fault)

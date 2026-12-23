@@ -21,7 +21,7 @@ namespace GoldBull.Ssh.Server.Admin;
 public sealed class SshServerAdministrationOptions
 {
 	/// <summary>Gets or sets how long a drain waits for connections to end by themselves.</summary>
-	/// <value>30 seconds by default.</value>
+	/// <value>30 seconds by default, at most 49 days. With nothing, connections are disconnected at once.</value>
 	public TimeSpan DrainTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
 	/// <summary>Gets or sets the most output held for a watcher that has not read it.</summary>
@@ -38,8 +38,12 @@ public sealed class SshServerAdministrationOptions
 
 	/// <summary>Gets or sets what sets up the server again at a reload.</summary>
 	/// <value>
-	/// Called once for each reload with a new builder, which it configures as at the start of the host.
-	/// <see langword="null"/>, the default, makes every reload fail.
+	/// Called once for each reload with a new builder, which it configures as at the start of the host: everything, since
+	/// nothing is taken from the configuration in force. <see langword="null"/>, the default, makes every reload fail.
+	///
+	/// The builder has a container of its own, so what a factory asks for has to be registered there. The clock, the
+	/// logger factory, the redactor of logs and the audit recorder are those of the host, whatever is registered for
+	/// them. What the server listens on does not change.
 	/// </value>
 	public Action<ISshServerBuilder>? Reconfigure { get; set; }
 }
