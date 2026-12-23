@@ -10,7 +10,7 @@ namespace GoldBull.Ssh.Server.Policy;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Specification: RFC 4252 section 5; RFC 4254 section 6.5.
+/// Specification: RFC 4252 section 5; RFC 4254 sections 6.4 and 6.5.
 /// </para>
 /// </remarks>
 public enum SshSessionAccessKind
@@ -26,4 +26,7 @@ public enum SshSessionAccessKind
 
 	/// <summary>A subsystem, such as <c>sftp</c>.</summary>
 	Subsystem = 3,
+
+	/// <summary>A variable of an <c>env</c> request, by its name.</summary>
+	Environment = 4,
 }

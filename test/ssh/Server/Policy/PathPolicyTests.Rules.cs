@@ -1,0 +1,157 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Server.Policy.Doubles;
+
+namespace GoldBull.Ssh.Server.Policy;
+
+/// <summary>The path rules asked directly, and through a file transfer for moving what a rule restricts.</summary>
+/// <remarks>Specification: none (GoldBull design).</remarks>
+public sealed partial class PathPolicyTests
+{
+	private const SshPathOperation READ = SshPathOperation.Read;
+	private const SshPathOperation DELETE = SshPathOperation.Delete;
+
+	// A file service of a consumer may pass a path it did not normalize; the policy then refuses it.
+	[Theory]
+	[InlineData("")]
+	[InlineData("srv/data/file")]
+	[InlineData("/srv/data/../etc/passwd")]
+	[InlineData("/srv/data/./file")]
+	[InlineData("/srv//data/file")]
+	[InlineData("//srv/data/file")]
+	[InlineData("/srv/data/..")]
+	[InlineData("/srv/data/file\0.txt")]
+	[Trait("Case", "TC-POLICY-014")]
+	public async Task PathThatIsNotNormalized_IsDenied(string path) =>
+		Assert.Equal(SshAuthorizationDecision.Deny, await AskAsync(Paths(Rule("/", SshAccessRuleEffect.Allow)), path, READ));
+
+	[Fact]
+	[Trait("Case", "TC-POLICY-014")]
+	public async Task Folder_IsMatchedByWholeNamesAndADenialUnderItWins()
+	{
+		SshAccessPolicy policy = Paths(
+			Rule("/srv/data/", SshAccessRuleEffect.Allow),
+			Rule("/srv/data/secret", SshAccessRuleEffect.Deny),
+			Rule("/srv/data/held", SshAccessRuleEffect.RequireApproval));
+
+		Assert.Equal(SshAuthorizationDecision.Allow, await AskAsync(policy, "/srv/data", READ));
+		Assert.Equal(SshAuthorizationDecision.Allow, await AskAsync(policy, "/srv/data/secrets", READ));
+		Assert.Equal(SshAuthorizationDecision.Abstain, await AskAsync(policy, "/srv", READ));
+		Assert.Equal(SshAuthorizationDecision.Abstain, await AskAsync(policy, "/srv/database", READ));
+		Assert.Equal(SshAuthorizationDecision.Deny, await AskAsync(policy, "/srv/data/secret", READ));
+		Assert.Equal(SshAuthorizationDecision.Deny, await AskAsync(policy, "/srv/data/secret/key", READ));
+		Assert.Equal(SshAuthorizationDecision.RequireApproval, await AskAsync(policy, "/srv/data/held/key", READ));
+	}
+
+	// A rename asks about deleting what is moved. What a rule restricts would be out of its reach afterwards.
+	[Theory]
+	[InlineData("/srv/secret/key", SshAuthorizationDecision.Deny)]
+	[InlineData("/srv/secret", SshAuthorizationDecision.Deny)]
+	[InlineData("/srv", SshAuthorizationDecision.Deny)]
+	[InlineData("/", SshAuthorizationDecision.Deny)]
+	[InlineData("/srv/held", SshAuthorizationDecision.Deny)]
+	[InlineData("/srv/other", SshAuthorizationDecision.Allow)]
+	[InlineData("/srv/secrets", SshAuthorizationDecision.Allow)]
+	[Trait("Case", "TC-POLICY-014")]
+	public async Task RestrictedContent_CannotBeMovedAway(string path, SshAuthorizationDecision expected)
+	{
+		SshPathAccessRule unreadable = Rule("/srv/secret", SshAccessRuleEffect.Deny);
+		unreadable.Operations.Add(READ);
+		SshPathAccessRule held = Rule("/srv/held/inner", SshAccessRuleEffect.RequireApproval);
+		held.Operations.Add(READ);
+		SshAccessPolicy policy = Paths(Rule("/", SshAccessRuleEffect.Allow), unreadable, held);
+
+		SshAuthorizationDecision decision = await AskAsync(policy, path, DELETE);
+
+		Assert.Equal(expected, path == "/srv/held" ? Refused(decision) : decision);
+
+		static SshAuthorizationDecision Refused(SshAuthorizationDecision decision) =>
+			decision == SshAuthorizationDecision.RequireApproval ? SshAuthorizationDecision.Deny : decision;
+	}
+
+	[Fact]
+	[Trait("Case", "TC-POLICY-014")]
+	public async Task Names_AreComparedAsThePlatformComparesThem()
+	{
+		SshAccessPolicy policy = Paths(Rule("/srv/data", SshAccessRuleEffect.Allow));
+
+		SshAuthorizationDecision decision = await AskAsync(policy, "/SRV/Data/file", READ);
+
+		Assert.Equal(OperatingSystem.IsWindows() ? SshAuthorizationDecision.Allow : SshAuthorizationDecision.Abstain, decision);
+	}
+
+	[Theory]
+	[InlineData("/open./file")]
+	[InlineData("/open /file")]
+	[InlineData("/open/file::$DATA")]
+	[InlineData("/open\\file")]
+	[Trait("Case", "TC-POLICY-016")]
+	public async Task NameThatWindowsReadsAsAnother_IsDeniedOnWindows(string path)
+	{
+		SshAccessPolicy policy = Paths(Rule("/", SshAccessRuleEffect.Allow));
+
+		SshAuthorizationDecision decision = await AskAsync(policy, path, READ);
+
+		Assert.Equal(OperatingSystem.IsWindows() ? SshAuthorizationDecision.Deny : SshAuthorizationDecision.Allow, decision);
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("srv")]
+	[InlineData("/srv/../etc")]
+	[InlineData("/srv//data")]
+	[Trait("Case", "TC-POLICY-014")]
+	public void FolderThatIsNotAbsoluteAndNormalized_IsRefused(string folder) =>
+		Assert.Throws<ArgumentException>(() => Paths(Rule(folder, SshAccessRuleEffect.Deny)));
+
+	[Fact]
+	[Trait("Case", "TC-POLICY-015")]
+	public async Task RenamingAFolderAboveARestrictedOne_IsDeniedOverSftp()
+	{
+		await using PolicyServer server = await PolicyServer.StartWithRulesAsync(Token, static rules => rules
+			.Sessions()
+			.Session(SshSessionAccessKind.Subsystem, "sftp")
+			.Path("/")
+			.Path("/srv/secret", SshAccessRuleEffect.Deny, SshPathOperation.Read));
+		Write(server.Root, "srv/secret", "key", "hidden");
+		await using PolicyPeer peer = await PolicyPeer.LoginAsync(server.Listener.Connect(), Token);
+		await using ISshSftpClient sftp = await peer.SftpAsync(Token);
+
+		foreach ((string from, string to) in new[] { ("/srv", "/moved"), ("/srv/secret", "/moved"), ("/srv/secret/key", "/key") })
+		{
+			SshSftpException denied = await Assert.ThrowsAsync<SshSftpException>(async () => await sftp.RenameAsync(from, to, cancellationToken: Token));
+			Assert.Equal(SshSftpStatusCode.PermissionDenied, denied.Status);
+		}
+
+		await AssertDeniedAsync(sftp, "/srv/secret/key");
+		Assert.True(File.Exists(Path.Combine(server.Root, "srv", "secret", "key")));
+	}
+
+	private static SshPathAccessRule Rule(string folder, SshAccessRuleEffect effect) => new() { Folder = folder, Effect = effect };
+
+	private static SshAccessPolicy Paths(params SshPathAccessRule[] rules)
+	{
+		SshAccessPolicyOptions options = new();
+
+		foreach (SshPathAccessRule rule in rules)
+		{
+			options.Paths.Add(rule);
+		}
+
+		return new SshAccessPolicy(options);
+	}
+
+	private ValueTask<SshAuthorizationDecision> AskAsync(SshAccessPolicy policy, string path, SshPathOperation operation) =>
+		policy.AuthorizeAsync(
+			new SshPathRequest
+			{
+				User = new SshAuthenticatedUser { UserName = PolicyServer.USER, Methods = ["publickey"] },
+				Connection = new NamedConnection(PolicyServer.USER),
+				Path = path,
+				Operation = operation,
+			},
+			Token);
+}

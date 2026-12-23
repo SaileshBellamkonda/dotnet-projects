@@ -148,6 +148,19 @@ internal sealed class GatedApprover : ISshApprover
 	}
 }
 
+/// <summary>Answers any name with each of the addresses in turn, and then with the last one.</summary>
+internal sealed class ScriptedResolver(params IPAddress[] answers) : ISshNameResolver
+{
+	public ConcurrentQueue<string> Names { get; } = new();
+
+	public ValueTask<IReadOnlyList<IPAddress>> ResolveAsync(string name, CancellationToken cancellationToken = default)
+	{
+		Names.Enqueue(name);
+
+		return ValueTask.FromResult<IReadOnlyList<IPAddress>>([answers[Math.Min(Names.Count, answers.Length) - 1]]);
+	}
+}
+
 /// <summary>Records every question and answers with <paramref name="answer"/>.</summary>
 internal sealed class SpyPolicy(SshAuthorizationDecision answer) : ISshAuthorizationPolicy, ISshPathPolicy, ISshForwardingPolicy
 {

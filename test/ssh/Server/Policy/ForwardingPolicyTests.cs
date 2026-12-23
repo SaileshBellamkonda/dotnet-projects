@@ -12,8 +12,7 @@ namespace GoldBull.Ssh.Server.Policy;
 
 /// <summary>Which targets and listeners are served.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class ForwardingPolicyTests : IDisposable
+public sealed partial class ForwardingPolicyTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
@@ -47,6 +46,7 @@ public sealed class ForwardingPolicyTests : IDisposable
 	[InlineData("localhost")]
 	[InlineData("2130706433")]
 	[InlineData("127.0.0.1")]
+	[InlineData("loopback.test")]
 	[Trait("Case", "TC-POLICY-010")]
 	public async Task DeniedNetwork_IsMatchedOnTheResolvedAddress(string host)
 	{
@@ -57,7 +57,8 @@ public sealed class ForwardingPolicyTests : IDisposable
 			.Sessions()
 			.Forward()
 			.Forward("127.0.0.0/8", SshAccessRuleEffect.Deny)
-			.Forward("::1/128", SshAccessRuleEffect.Deny));
+			.Forward("::1/128", SshAccessRuleEffect.Deny),
+			builder => builder.ConfigureForwarding(static forwarding => forwarding.UseForwardingNameResolver(PolicyServer.OWNER, new ScriptedResolver(IPAddress.Loopback))));
 		await using PolicyPeer peer = await PolicyPeer.LoginAsync(server.Listener.Connect(), Token);
 
 		SshChannelOpenException refused = await Assert.ThrowsAsync<SshChannelOpenException>(async () => await peer.DirectAsync(host, port, Token));
@@ -71,30 +72,29 @@ public sealed class ForwardingPolicyTests : IDisposable
 		await Waiting.UntilAsync(target.Pending, Token);
 	}
 
+	// The resolver answers an allowed address first and a denied one from then on, as a rebinding name server does.
 	[Fact]
 	[Trait("Case", "TC-POLICY-011")]
 	public async Task AllowedName_IsConnectedToByTheAddressThatWasChecked()
 	{
-		SpyPolicy spy = new(SshAuthorizationDecision.Abstain);
+		ScriptedResolver resolver = new(IPAddress.Parse("192.0.2.80"), IPAddress.Loopback);
 		RecordingConnector connector = new();
 		await using PolicyServer server = await PolicyServer.StartWithRulesAsync(
 			Token,
-			static rules => rules.Sessions().Forward(),
+			static rules => rules.Sessions().Forward().Forward("127.0.0.0/8", SshAccessRuleEffect.Deny),
 			builder => builder.ConfigureForwarding(forwarding =>
 			{
-				forwarding.AddForwardingPolicy(PolicyServer.OWNER, "spy", spy);
+				forwarding.UseForwardingNameResolver(PolicyServer.OWNER, resolver);
+				forwarding.RemoveForwardingConnector(PolicyServer.OWNER, SshTcpForwardingProtocol.PROTOCOL_NAME);
 				forwarding.AddForwardingConnector(PolicyServer.OWNER, connector);
 			}));
 		await using PolicyPeer peer = await PolicyPeer.LoginAsync(server.Listener.Connect(), Token);
 
-		SshChannelOpenException refused = await Assert.ThrowsAsync<SshChannelOpenException>(async () => await peer.DirectAsync("localhost", 80, Token));
+		SshChannelOpenException refused = await Assert.ThrowsAsync<SshChannelOpenException>(async () => await peer.DirectAsync("rebinding.test", 80, Token));
 
 		Assert.Equal(SshChannelOpenFailureReason.ConnectFailed, refused.FailureReason);
-		SshForwardingContext judged = Assert.Single(spy.Forwardings);
-		Assert.Equal("localhost", judged.Endpoint.Address);
-		Assert.NotNull(judged.ResolvedAddress);
-		SshForwardingEndpoint connected = Assert.Single(connector.Targets);
-		Assert.Equal(judged.ResolvedAddress, IPAddress.Parse(connected.Address));
+		Assert.Equal("192.0.2.80", Assert.Single(connector.Targets).Address);
+		Assert.Equal(["rebinding.test"], resolver.Names);
 	}
 
 	[Fact]

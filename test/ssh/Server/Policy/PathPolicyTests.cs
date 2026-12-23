@@ -13,8 +13,7 @@ namespace GoldBull.Ssh.Server.Policy;
 
 /// <summary>Which paths of a file service a user reaches.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class PathPolicyTests : IDisposable
+public sealed partial class PathPolicyTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
@@ -160,7 +159,8 @@ public sealed class PathPolicyTests : IDisposable
 
 	private async Task AssertDeniedAsync(ISshSftpClient sftp, string path)
 	{
-		SshSftpException denied = await Assert.ThrowsAsync<SshSftpException>(async () => await sftp.DownloadAsync(path, Stream.Null, cancellationToken: Token));
+		SshSftpTransferException failed = await Assert.ThrowsAsync<SshSftpTransferException>(async () => await sftp.DownloadAsync(path, Stream.Null, cancellationToken: Token));
+		SshSftpException denied = Assert.IsType<SshSftpException>(failed.InnerException);
 		Assert.Equal(SshSftpStatusCode.PermissionDenied, denied.Status);
 	}
 

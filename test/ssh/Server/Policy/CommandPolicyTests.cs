@@ -11,7 +11,6 @@ namespace GoldBull.Ssh.Server.Policy;
 
 /// <summary>What a user may run and how the decisions are asked for.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed partial class CommandPolicyTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -50,7 +49,8 @@ public sealed partial class CommandPolicyTests : IDisposable
 		await using PolicyPeer reader = await PolicyPeer.LoginAsync(files.Listener.Connect(), Token);
 		await using ISshSftpClient sftp = await reader.SftpAsync(Token);
 
-		SshSftpException denied = await Assert.ThrowsAsync<SshSftpException>(async () => await sftp.DownloadAsync("/file.txt", Stream.Null, cancellationToken: Token));
+		SshSftpTransferException failed = await Assert.ThrowsAsync<SshSftpTransferException>(async () => await sftp.DownloadAsync("/file.txt", Stream.Null, cancellationToken: Token));
+		SshSftpException denied = Assert.IsType<SshSftpException>(failed.InnerException);
 		Assert.Equal(SshSftpStatusCode.PermissionDenied, denied.Status);
 		await Waiting.UntilAsync(() => Denials(files) >= 1, Token);
 
@@ -126,9 +126,10 @@ public sealed partial class CommandPolicyTests : IDisposable
 		ISshChannel channel = await peer.Connection.OpenChannelAsync("session", cancellationToken: Token);
 
 		await channel.SendRequestAsync(SshSessionRequests.Command("date", wantReply: false), Token);
-		await channel.Stream.WriteAsync("secret input"u8.ToArray(), Token);
-		// The server answers requests in order, so both refusals mean the first request has been dealt with.
-		Assert.False(await channel.SendRequestAsync(SshSessionRequests.Command("date"), Token));
+		// The close may overtake the data; either way nothing reads it.
+		_ = await Record.ExceptionAsync(async () => await channel.Stream.WriteAsync("secret input"u8.ToArray(), Token));
+		// A reply was not wanted, so the close is what says that the command was not run.
+		await channel.Closed.WaitAsync(Token);
 		Assert.True((await peer.SessionAsync(SshSessionRequests.Command("true"), Token)).Accepted);
 		Assert.Equal(["true"], server.Commands.Started);
 	}
@@ -187,5 +188,5 @@ public sealed partial class CommandPolicyTests : IDisposable
 	}
 
 	private static int Denials(PolicyServer server) =>
-		server.Audit.Events.Count(static record => record.Type == SshAuditEventTypes.POLICY_DECISION && record.Outcome == SshAuditOutcome.Failure);
+		server.Audit.Events.Count(static record => record.Type == SshAuditEventTypes.POLICY_DECISION && record.Outcome == SshAuditOutcome.Denied);
 }

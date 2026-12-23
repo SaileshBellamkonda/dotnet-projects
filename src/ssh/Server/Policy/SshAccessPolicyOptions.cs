@@ -10,7 +10,8 @@ namespace GoldBull.Ssh.Server.Policy;
 /// </summary>
 /// <remarks>
 /// <para>
-/// With no rule, nothing is allowed, logging in included. It is settable, so that configuration can bind it.
+/// With no rule, the policy allows nothing. It does not refuse a login then, which the server stops on a denial alone:
+/// see <see cref="SshAccessPolicy"/>. The rules are settable, so that configuration can bind them.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).

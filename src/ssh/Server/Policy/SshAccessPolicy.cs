@@ -6,14 +6,43 @@
 namespace GoldBull.Ssh.Server.Policy;
 
 /// <summary>
-/// Decides from a list of rules what a user may do, run, forward and reach.
+/// Decides from a list of rules what a user may do, run, forward and reach. What no rule allows is not allowed.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A deny rule wins over every other rule. Where no rule matches, the answer is to abstain, so that the server denies
-/// unless another policy allows. It also allows what only prepares or steers an allowed session: opening a
-/// <c>session</c> channel, <c>pty-req</c>, <c>window-change</c>, <c>signal</c> and <c>break</c>. Anything else needs a
-/// rule or another policy.
+/// Precedence: all rules that match a request count, in whatever order and however specific they are. A rule that
+/// denies wins over every other one, then a rule that requires approval, then a rule that allows. Where none matches,
+/// the answer is to abstain, so that the server denies unless another policy allows. A request without the command,
+/// subsystem, variable, user or path it is about is denied.
+/// </para>
+/// <para>
+/// Rules that deny or require approval ignore the case of user names; rules that allow do not.
+/// </para>
+/// <para>
+/// Sessions: commands, subsystems and variables are compared character by character with the string the handler gets.
+/// No shell reads it, so a rule that denies one command does not deny another spelling of it; allow the commands that
+/// are wanted instead. A rule for a shell also grants <c>pty-req</c>, <c>window-change</c>, <c>signal</c> and
+/// <c>break</c>; a rule for a command does not. A variable is allowed only by a rule that names it. A <c>session</c>
+/// channel, which does nothing by itself, opens for a user some session rule allows something. Nothing else is decided
+/// here.
+/// </para>
+/// <para>
+/// Logins: the server stops a login whose credentials passed only on a denial. Once a rule allows or holds a login,
+/// those rules are the list of who may log in, and every other user is denied. Without such a rule, logging in is left
+/// to the authentication and to other policies.
+/// </para>
+/// <para>
+/// Forwarding: a network is compared with the resolved address. A request without one is matched by every rule that
+/// denies, and by no rule that allows unless the rule names its protocol and no network. To listen, the empty address
+/// and <c>localhost</c> stand for the addresses of both families: all of them have to be allowed, and a denial of any
+/// denies. A wildcard address is allowed only by a rule without a network or with one of prefix length 0, and is denied
+/// by any rule that denies an address it would listen on. Connecting to the unspecified address is denied. Where the
+/// client leaves the port to the server, a rule that denies a port matches too.
+/// </para>
+/// <para>
+/// Paths: a folder covers whole names below it. A path that is not absolute and normalized is denied. Deleting, which a
+/// rename asks for its source, is denied where a rule denies or holds anything at, below or above the path, since what
+/// is moved would leave the reach of the rule.
 /// </para>
 /// <para>
 /// An instance is safe to use from several threads at once.
@@ -24,21 +53,52 @@ namespace GoldBull.Ssh.Server.Policy;
 /// </remarks>
 public sealed class SshAccessPolicy : ISshAuthorizationPolicy, ISshPathPolicy, ISshForwardingPolicy
 {
+	private readonly SshSessionAccessRules _sessions;
+	private readonly SshForwardingAccessRules _forwarding;
+	private readonly SshPathAccessRules _paths;
+
 	/// <summary>Initializes a new instance of the <see cref="SshAccessPolicy"/> class.</summary>
 	/// <param name="options">The rules; they are copied.</param>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> is <see langword="null"/>.</exception>
-	/// <exception cref="ArgumentException">Thrown when a network cannot be read or a folder is empty.</exception>
-	public SshAccessPolicy(SshAccessPolicyOptions options) => throw new NotImplementedException();
+	/// <exception cref="ArgumentException">Thrown when a rule cannot be applied, such as a network that cannot be read or an empty folder.</exception>
+	public SshAccessPolicy(SshAccessPolicyOptions options)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+
+		if (SshAccessPolicyValidation.Errors(options) is { Count: > 0 } errors)
+		{
+			throw new ArgumentException(string.Join(' ', errors), nameof(options));
+		}
+
+		_sessions = new SshSessionAccessRules(options.Sessions);
+		_forwarding = new SshForwardingAccessRules(options.Forwarding);
+		_paths = new SshPathAccessRules(options.Paths);
+	}
+
+	/// <summary>Gets whether any rule could let a forwarding through.</summary>
+	internal bool GrantsForwarding => _forwarding.Grants;
 
 	/// <inheritdoc/>
-	public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
+	public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		return ValueTask.FromResult(_sessions.Decide(request));
+	}
 
 	/// <inheritdoc/>
-	public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshPathRequest request, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
+	public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshPathRequest request, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		return ValueTask.FromResult(_paths.Decide(request));
+	}
 
 	/// <inheritdoc/>
-	public ValueTask<SshForwardingDecision> AuthorizeAsync(SshForwardingContext context, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
+	public ValueTask<SshForwardingDecision> AuthorizeAsync(SshForwardingContext context, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(context);
+
+		return ValueTask.FromResult(_forwarding.Decide(context));
+	}
 }

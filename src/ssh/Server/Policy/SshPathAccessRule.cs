@@ -25,7 +25,10 @@ public sealed class SshPathAccessRule
 	public SshAccessRuleEffect Effect { get; set; }
 
 	/// <summary>Gets or sets the folder, or the file, in the name space of the file service.</summary>
-	/// <value>An absolute path with <c>/</c> separators. A server does not start with an empty one.</value>
+	/// <value>
+	/// An absolute path with <c>/</c> separators and without <c>.</c> or <c>..</c>. A server does not start with an empty
+	/// or another one.
+	/// </value>
 	public string Folder { get; set; } = string.Empty;
 
 	/// <summary>Gets the operations the rule is for.</summary>

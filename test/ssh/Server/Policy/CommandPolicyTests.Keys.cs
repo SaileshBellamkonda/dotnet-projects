@@ -12,6 +12,8 @@ namespace GoldBull.Ssh.Server.Policy;
 /// <summary>What the restrictions, owners and ages of keys do.</summary>
 public sealed partial class CommandPolicyTests
 {
+	// RFC 4819 section 4.1: the command of a key runs in place of the command or shell that was asked for, so both
+	// requests succeed and neither starts what the client named.
 	[Fact]
 	[Trait("Case", "TC-POLICY-006")]
 	public async Task ForcedCommandKey_RunsOnlyThatCommand()
@@ -21,10 +23,10 @@ public sealed partial class CommandPolicyTests
 		await using PolicyServer server = await StartWithKeysAsync(store);
 		await using PolicyPeer peer = await LoginWithKeyAsync(server, key);
 
-		Assert.False((await peer.SessionAsync(SshSessionRequests.Command("rm -rf /"), Token)).Accepted);
-		Assert.False((await peer.SessionAsync(SshSessionRequests.Shell(), Token)).Accepted);
+		Assert.True((await peer.SessionAsync(SshSessionRequests.Command("rm -rf /"), Token)).Accepted);
+		Assert.True((await peer.SessionAsync(SshSessionRequests.Shell(), Token)).Accepted);
 		Assert.True((await peer.SessionAsync(SshSessionRequests.Command("backup"), Token)).Accepted);
-		Assert.Equal(["backup"], server.Commands.Started);
+		Assert.Equal(["backup", "backup", "backup"], server.Commands.Started);
 	}
 
 	[Theory]
@@ -89,6 +91,18 @@ public sealed partial class CommandPolicyTests
 		Assert.Equal(used.Blob, key.Blob.ToArray());
 	}
 
+	[Fact]
+	[Trait("Case", "TC-POLICY-019")]
+	public async Task KeyUseThatCannotBeRecorded_DoesNotFailTheLogin()
+	{
+		using UserKey key = new();
+		KeyStore store = new(new SshAuthorizedKey { Key = key.PublicKey });
+		await using PolicyServer server = await StartWithKeysAsync(store, configure: static builder => builder.UseKeyUseRecorder(PolicyServer.OWNER, new FailingKeyUses()));
+		await using PolicyPeer peer = await LoginWithKeyAsync(server, key);
+
+		Assert.True((await peer.SessionAsync(SshSessionRequests.Command("date"), Token)).Accepted);
+	}
+
 	private Task<PolicyServer> StartWithKeysAsync(KeyStore store, TimeProvider? time = null, Action<ISshServerBuilder>? configure = null) =>
 		PolicyServer.StartWithRulesAsync(
 			Token,
@@ -107,6 +121,12 @@ public sealed partial class CommandPolicyTests
 		peer.StartConnection();
 
 		return peer;
+	}
+
+	private sealed class FailingKeyUses : ISshKeyUseRecorder
+	{
+		public ValueTask RecordAsync(string userName, SshPublicKey key, DateTimeOffset time, CancellationToken cancellationToken = default) =>
+			throw new InvalidOperationException("The double fails.");
 	}
 
 	private sealed class KeyUses : ISshKeyUseRecorder

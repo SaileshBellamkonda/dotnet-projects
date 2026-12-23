@@ -38,6 +38,13 @@ public sealed class SshForwardingAccessRule
 	/// <value><see langword="null"/>, the default, for every port.</value>
 	public int? Port { get; set; }
 
+	/// <summary>Gets or sets the forwarding protocol the rule is for.</summary>
+	/// <value>
+	/// The <see cref="ISshForwardingProtocol.Name"/>; <see langword="null"/>, the default, for every one. A request
+	/// without a network address, such as agent forwarding, is allowed only by a rule that names its protocol.
+	/// </value>
+	public string? ProtocolName { get; set; }
+
 	/// <summary>Gets or sets the user the rule is for.</summary>
 	/// <value><see langword="null"/>, the default, for every user.</value>
 	public string? UserName { get; set; }
