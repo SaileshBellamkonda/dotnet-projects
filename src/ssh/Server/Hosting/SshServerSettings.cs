@@ -55,6 +55,9 @@ internal sealed class SshServerSettings
 
 	public required ISshServerListenerFactory Listener { get; init; }
 
+	/// <summary>Gets the layers over what the listener accepts, the outermost first.</summary>
+	public required IReadOnlyList<ISshCarrierLayer> CarrierLayers { get; init; }
+
 	public required SshServerAuthentication Authentication { get; init; }
 
 	public required SshServerAuthorization Authorization { get; init; }
@@ -123,6 +126,7 @@ internal sealed class SshServerSettings
 			HostKeyProviders = [.. setup.Items<ISshHostKeyProvider>(provider, name, SshServerHandlerFeatureSeams.HOST_KEY).Select(static item => item.Item)],
 			Listener = setup.Selected<ISshServerListenerFactory>(provider, name, SshServerHandlerFeatureSeams.LISTENER)
 				?? new SshTcpServerListenerFactory(listen),
+			CarrierLayers = [.. Registered<ISshCarrierLayer>(provider, name)],
 			Authentication = new SshServerAuthentication(new SshServerAuthenticationSettings
 			{
 				Methods = Methods(provider, setup, name, registry, time),

@@ -30,8 +30,11 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 	private readonly Queue<long> _recent = new();
 	private int _taken;
 
-	/// <summary>Takes a place for a new connection; disposing it, more than once too, gives it back.</summary>
-	public bool TryTake(EndPoint? remoteEndPoint, [NotNullWhen(true)] out IDisposable? slot)
+	/// <summary>
+	/// Takes a place for a new connection; disposing it, more than once too, gives it back. With no end point, the place
+	/// counts against no source until <see cref="Slot.TryName"/>.
+	/// </summary>
+	public bool TryTake(EndPoint? remoteEndPoint, [NotNullWhen(true)] out Slot? slot)
 	{
 		IPAddress? source = SshSourceAddress.Of(remoteEndPoint, options.IPv6SourcePrefixLength);
 
@@ -68,13 +71,38 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 		return true;
 	}
 
-	private void Release(IPAddress? source)
+	private bool TryName(Slot slot, EndPoint? remoteEndPoint)
+	{
+		IPAddress? source = SshSourceAddress.Of(remoteEndPoint, options.IPv6SourcePrefixLength);
+
+		if (source is null)
+		{
+			return true;
+		}
+
+		lock (_gate)
+		{
+			int ofSource = _sources.GetValueOrDefault(source);
+
+			if (ofSource >= options.MaximumUnauthenticatedPerSource)
+			{
+				return false;
+			}
+
+			_sources[source] = ofSource + 1;
+			slot.Source = source;
+		}
+
+		return true;
+	}
+
+	private void Release(Slot slot)
 	{
 		lock (_gate)
 		{
 			_taken--;
 
-			if (source is null)
+			if (slot.Source is not { } source)
 			{
 				return;
 			}
@@ -90,15 +118,25 @@ internal sealed class SshUnauthenticatedSlots(SshServerDefenceOptions options, T
 		}
 	}
 
-	private sealed class Slot(SshUnauthenticatedSlots owner, IPAddress? source) : IDisposable
+	/// <summary>The place of one connection.</summary>
+	internal sealed class Slot(SshUnauthenticatedSlots owner, IPAddress? source) : IDisposable
 	{
 		private int _released;
+
+		/// <summary>Gets the source the place counts against. The lock of the slots guards it.</summary>
+		public IPAddress? Source { get; set; } = source;
+
+		/// <summary>
+		/// Counts a place that has no source yet against <paramref name="remoteEndPoint"/>; false when that source holds as
+		/// many as it may.
+		/// </summary>
+		public bool TryName(EndPoint? remoteEndPoint) => owner.TryName(this, remoteEndPoint);
 
 		public void Dispose()
 		{
 			if (Interlocked.Exchange(ref _released, 1) == 0)
 			{
-				owner.Release(source);
+				owner.Release(this);
 			}
 		}
 	}

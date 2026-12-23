@@ -69,4 +69,7 @@ internal static partial class SshServerLog
 
 	[LocalizedLoggerMessage(18217, LogLevel.Debug, "Connection {ConnectionId}: a forwarded connection ended with a failure. Error type: {ErrorType}.")]
 	public static partial void ForwardedConnectionEnded(ILogger? logger, string connectionId, string errorType);
+
+	[LocalizedLoggerMessage(18218, LogLevel.Debug, "A connection from {EndPoint} was dropped while the carrier layer {Layer} was set up. Error type: {ErrorType}.")]
+	public static partial void LayerFailed(ILogger? logger, string? endPoint, string? layer, string errorType);
 }

@@ -3,7 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Server.Doubles;
@@ -164,45 +166,128 @@ public sealed class HostRegistrationTests : IDisposable
 		Assert.Contains(error.Failures, text => text.Contains($"'{seam}'", StringComparison.Ordinal));
 	}
 
-	// A server applies no carrier layer yet, so one that is registered would be left out without a word: a PROXY layer
-	// would leave the lists and the lockout looking at the relay, a TLS layer the traffic as it arrives.
+	// Left out without a word, a layer that names the client would leave the lists and the lockout looking at the relay,
+	// a TLS layer the traffic as it arrives.
 	[Theory]
 	[InlineData("instance")]
 	[InlineData("factory")]
 	[InlineData("shared")]
 	[InlineData("container")]
 	[Trait("Case", "TC-SERVER-025")]
-	public async Task Start_WithACarrierLayerForTheServer_Fails(string registered)
+	public async Task Start_WithACarrierLayerForTheServer_AppliesItToWhatItAccepts(string registered)
 	{
-		await using ServerHost host = new(builder => _ = registered switch
+		Layer layer = new();
+		await using ServerHost host = await ServerHost.StartAsync(Token, configure: builder => _ = registered switch
 		{
-			"instance" => builder.ConfigureTransport(static transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", new Layer())).Services,
-			"factory" => builder.ConfigureTransport(static transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", static _ => new Layer())).Services,
+			"instance" => builder.ConfigureTransport(transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", layer)).Services,
+			"factory" => builder.ConfigureTransport(transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", _ => layer)).Services,
 			// The unnamed server and the unnamed SSH builder share what is registered.
-			"shared" => builder.Services.AddSsh().ConfigureTransport(static transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", new Layer())).Services,
-			_ => builder.Services.AddSingleton<ISshCarrierLayer>(new Layer()),
+			"shared" => builder.Services.AddSsh().ConfigureTransport(transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", layer)).Services,
+			_ => builder.Services.AddSingleton<ISshCarrierLayer>(layer),
 		});
 
-		OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartServicesAsync(Token));
+		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(), Token);
 
-		Assert.Contains(error.Failures, static text => text.Contains($"'{SshFeatureSeams.CARRIER_LAYER}'", StringComparison.Ordinal));
+		Assert.Equal(1, layer.Accepted);
 	}
 
 	[Fact]
 	[Trait("Case", "TC-SERVER-025")]
 	public async Task Start_WithACarrierLayerThatIsRemovedOrAnothers_Serves()
 	{
-		await using ServerHost host = await ServerHost.StartAsync(Token, configure: static builder =>
+		Layer removed = new();
+		Layer others = new();
+		await using ServerHost host = await ServerHost.StartAsync(Token, configure: builder =>
 		{
-			builder.ConfigureTransport(static transport =>
+			builder.ConfigureTransport(transport =>
 			{
-				transport.AddCarrierLayer(ServerHost.OWNER, "layer", new Layer());
+				transport.AddCarrierLayer(ServerHost.OWNER, "layer", removed);
 				transport.RemoveCarrierLayer(ServerHost.OWNER, "layer");
 			});
-			builder.Services.AddSsh("other").ConfigureTransport(static transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", new Layer()));
+			builder.Services.AddSsh("other").ConfigureTransport(transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", others));
 		});
 
 		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(), Token);
+
+		Assert.Equal((0, 0), (removed.Accepted, others.Accepted));
+	}
+
+	// The first added is the closest to what the listener accepted.
+	[Fact]
+	[Trait("Case", "TC-SERVER-025")]
+	public async Task CarrierLayers_AreSetUpInTheOrderTheyWereAdded()
+	{
+		ConcurrentQueue<string> order = new();
+		await using ServerHost host = await ServerHost.StartAsync(Token, configure: builder => builder.ConfigureTransport(transport =>
+		{
+			transport.AddCarrierLayer(ServerHost.OWNER, "outer", new Layer(() => order.Enqueue("outer")));
+			transport.AddCarrierLayer(ServerHost.OWNER, "inner", new Layer(() => order.Enqueue("inner")));
+		}));
+
+		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(), Token);
+
+		Assert.Equal(["outer", "inner"], order);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SERVER-025")]
+	public async Task CarrierLayerThatFails_DropsThatConnectionAlone()
+	{
+		int calls = 0;
+		Layer layer = new(() =>
+		{
+			if (Interlocked.Increment(ref calls) == 1)
+			{
+				throw new SshCarrierException("The double fails once.") { Layer = "double" };
+			}
+		});
+		await using ServerHost host = await ServerHost.StartAsync(
+			Token,
+			configure: builder => builder.ConfigureTransport(transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", layer)));
+
+		InMemoryCarrier dropped = host.Listener.Connect();
+		await using InMemoryCarrier owned = dropped;
+		Assert.Equal(0, await dropped.Stream.ReadAsync(new byte[1], Token));
+		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(), Token);
+
+		Assert.Single(host.Connections.List());
+	}
+
+	// Lists, limits, lockout, policy and the connection list are to see this address, not who connected.
+	[Fact]
+	[Trait("Case", "TC-SERVER-025")]
+	public async Task CarrierLayerThatNamesTheClient_IsWhoTheServerSees()
+	{
+		IPEndPoint client = new(IPAddress.Parse("192.0.2.9"), 50000);
+		await using ServerHost host = await ServerHost.StartAsync(
+			Token,
+			configure: builder => builder.ConfigureTransport(
+				transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", new NamingLayer(client))));
+
+		await using ClientPeer peer = await ClientPeer.LoginAsync(host.Listener.Connect(), Token);
+		SshServerConnectionInfo served = Assert.Single(host.Connections.List());
+
+		Assert.Equal(client, served.RemoteEndPoint);
+		Assert.Equal(client, served.User?.RemoteEndPoint);
+	}
+
+	// A layer takes no longer than the start of a connection may.
+	[Fact]
+	[Trait("Case", "TC-SERVER-025")]
+	public async Task CarrierLayerThatDoesNotComeUp_IsGivenTheHandshakeTimeAndNoMore()
+	{
+		await using ServerHost host = await ServerHost.StartAsync(
+			Token,
+			configure: static builder =>
+			{
+				builder.ConfigureTransport(static transport => transport.AddCarrierLayer(ServerHost.OWNER, "layer", new StuckLayer()));
+				builder.Services.Configure<SshLimits>(static limits => limits.HandshakeTimeout = TimeSpan.FromMilliseconds(200));
+			});
+
+		InMemoryCarrier dropped = host.Listener.Connect();
+		await using InMemoryCarrier owned = dropped;
+
+		Assert.Equal(0, await dropped.Stream.ReadAsync(new byte[1], Token));
 	}
 
 	[Theory]
@@ -261,9 +346,66 @@ public sealed class HostRegistrationTests : IDisposable
 		}
 	}
 
-	private sealed class Layer : ISshCarrierLayer
+	private sealed class Layer(Action? accepting = null) : ISshCarrierLayer
 	{
-		public ValueTask<ISshCarrier> AcceptAsync(ISshCarrier inner, CancellationToken cancellationToken = default) => ValueTask.FromResult(inner);
+		private int _accepted;
+
+		public int Accepted => Volatile.Read(ref _accepted);
+
+		public ValueTask<ISshCarrier> AcceptAsync(ISshCarrier inner, CancellationToken cancellationToken = default)
+		{
+			Interlocked.Increment(ref _accepted);
+
+			try
+			{
+				accepting?.Invoke();
+			}
+			catch (SshCarrierException)
+			{
+				// As the contract asks of a layer that fails.
+				return FailAsync(inner);
+			}
+
+			return ValueTask.FromResult(inner);
+		}
+
+		private static async ValueTask<ISshCarrier> FailAsync(ISshCarrier inner)
+		{
+			await inner.DisposeAsync();
+
+			throw new SshCarrierException("The double fails.") { Layer = "double" };
+		}
+	}
+
+	private sealed class NamingLayer(EndPoint client) : ISshCarrierLayer
+	{
+		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes what a layer hands it.")]
+		public ValueTask<ISshCarrier> AcceptAsync(ISshCarrier inner, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<ISshCarrier>(new Named(inner, client));
+
+		private sealed class Named(ISshCarrier inner, EndPoint client) : ISshCarrier
+		{
+			public Stream Stream => inner.Stream;
+
+			public EndPoint? RemoteEndPoint => client;
+
+			public EndPoint? LocalEndPoint => inner.LocalEndPoint;
+
+			public ValueTask CompleteWritesAsync(CancellationToken cancellationToken = default) => inner.CompleteWritesAsync(cancellationToken);
+
+			public ValueTask DisposeAsync() => inner.DisposeAsync();
+		}
+	}
+
+	private sealed class StuckLayer : ISshCarrierLayer
+	{
+		public async ValueTask<ISshCarrier> AcceptAsync(ISshCarrier inner, CancellationToken cancellationToken = default)
+		{
+			await using ISshCarrier owned = inner;
+			await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+
+			return inner;
+		}
 	}
 
 	// One name for every kind of handler.

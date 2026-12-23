@@ -146,8 +146,10 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		}
 	}
 
-	// Nothing here waits for the peer: the connection runs on its own task.
+	// Nothing here waits for the peer: the connection runs on its own task. Under a carrier layer the client can be
+	// another than the one that connected, so its lists and its share are settled once the layers are up.
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connection gives its place back.")]
+	[SuppressMessage("Reliability", "CA2025:Ensure tasks using 'IDisposable' instances complete before the instances are disposed", Justification = "Only the connection's task disposes the place from here on.")]
 	private void Admit(Run run, ISshCarrier carrier)
 	{
 		// From a listener that handed it out too late: the stop may no longer see the connection.
@@ -159,18 +161,29 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		}
 
 		EndPoint? remoteEndPoint = SshSourceAddress.Unmapped(carrier.RemoteEndPoint);
+		bool layered = run.Settings.CarrierLayers.Count > 0;
 
 		// Before the counters, so that a source that is denied takes no room from others.
-		if (!run.Settings.Addresses.Admits(remoteEndPoint))
+		if (!layered && !run.Settings.Addresses.Admits(remoteEndPoint))
 		{
 			Refuse(run, carrier, remoteEndPoint, SshDisconnectReason.HostNotAllowedToConnect);
 
 			return;
 		}
 
-		if (!run.Slots.TryTake(remoteEndPoint, out IDisposable? slot))
+		if (!run.Slots.TryTake(layered ? null : remoteEndPoint, out SshUnauthenticatedSlots.Slot? slot))
 		{
-			Refuse(run, carrier, remoteEndPoint, SshDisconnectReason.TooManyConnections);
+			if (layered)
+			{
+				// Nothing of SSH can be sent before the layers are up.
+				SshServerLog.Refused(run.Settings.Logger, remoteEndPoint?.ToString(), SshDisconnectReason.TooManyConnections);
+				SshServerTelemetry.CountRefused(SshDisconnectReason.TooManyConnections);
+				_ = DropAsync(run, carrier);
+			}
+			else
+			{
+				Refuse(run, carrier, remoteEndPoint, SshDisconnectReason.TooManyConnections);
+			}
 
 			return;
 		}
@@ -189,7 +202,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		_ = Task.Run(() => ServeAsync(connection, carrier, slot));
 	}
 
-	private async Task ServeAsync(SshServerConnection connection, ISshCarrier carrier, IDisposable slot)
+	private async Task ServeAsync(SshServerConnection connection, ISshCarrier carrier, SshUnauthenticatedSlots.Slot slot)
 	{
 		SshServerTelemetry.ConnectionOpened();
 		await connection.RunAsync(carrier, slot).ConfigureAwait(false);
