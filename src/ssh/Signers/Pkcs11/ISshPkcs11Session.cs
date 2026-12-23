@@ -14,7 +14,9 @@ namespace GoldBull.Ssh.Signers.Pkcs11;
 /// <see cref="SshKeyFailure.DeviceRemoved"/>.
 /// </para>
 /// <para>
-/// Specification: none (GoldBull design).
+/// Specification: RFC 8017 section 8.2;
+/// <see href="https://docs.oasis-open.org/pkcs11/pkcs11-curr/v2.40/pkcs11-curr-v2.40.html">OASIS PKCS#11
+/// Mechanisms v2.40</see>, sections 2.1 and 2.3.
 /// </para>
 /// </remarks>
 public interface ISshPkcs11Session : IDisposable

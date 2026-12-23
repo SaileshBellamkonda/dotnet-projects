@@ -37,7 +37,7 @@ namespace GoldBull.Ssh.Signers.CertificateStore;
 /// keeps signing after the certificate is removed from the store.
 /// </para>
 /// <para>
-/// Specification: none (GoldBull design).
+/// Specification: RFC 8332 section 3; RFC 5656 sections 3.1.2 and 6.2.
 /// </para>
 /// </remarks>
 public sealed class SshCertificateStoreSigner : ISshSigner, IDisposable

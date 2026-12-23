@@ -12,7 +12,7 @@ namespace GoldBull.Ssh.Certificates.X509;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Specification: none (GoldBull design).
+/// Specification: RFC 6187 sections 2.1 and 5; RFC 5280 section 6.
 /// </para>
 /// </remarks>
 public sealed class SshX509ChainResult
