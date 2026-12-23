@@ -56,7 +56,6 @@ internal static partial class SshTestCaseRules
 		"test/ssh/Testing/ScaffoldTests.cs",
 		"test/ssh/Audit/ScaffoldTests.cs",
 		"test/ssh/Audit/Syslog/ScaffoldTests.cs",
-		"test/ssh/Recording/ScaffoldTests.cs",
 		"test/ssh/Server/Policy/ScaffoldTests.cs",
 		"test/ssh/Server/Admin/ScaffoldTests.cs",
 		"test/ssh/Server/Terminal/ScaffoldTests.cs",

@@ -13,7 +13,6 @@ namespace GoldBull.Ssh.Recording;
 
 /// <summary>What a recording holds, and what a reader does with a damaged one.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 [Collection(RecorderGroup.NAME)]
 public sealed partial class RecorderTests : IDisposable
 {
@@ -67,9 +66,11 @@ public sealed partial class RecorderTests : IDisposable
 		await RecordStoryAsync();
 		List<Stream> parts = [.. PartFiles().Select(File.OpenRead)];
 		using MemoryStream output = new();
+		WaitedClock clock = new(_time);
 
-		Task playing = SshRecordingPlayer.PlayAsync(parts, output, _time, Token);
-		await UntilAsync(() => output.Length == 3);
+		Task playing = SshRecordingPlayer.PlayAsync(parts, output, clock, Token);
+		await clock.Waiting.WaitAsync(Token);
+		Assert.Equal(3, output.Length);
 		_time.Advance(TimeSpan.FromSeconds(2) - TimeSpan.FromMilliseconds(1));
 		await Task.Delay(100, Token);
 		Assert.Equal("one", Encoding.ASCII.GetString(output.ToArray()));
@@ -135,6 +136,13 @@ public sealed partial class RecorderTests : IDisposable
 		Assert.NotNull(error);
 		Assert.Equal(SshRecordingFault.Truncated, error.Fault);
 		Assert.Equal((1, offset), (error.Part, error.Position));
+
+		// Cut between two frames: every frame is whole, and the missing end frame is what tells.
+		int end = FramesOf(recording)[3].Offset;
+		(read, error) = await ReadAsync(recording[..end]);
+		Assert.Equal(3, read.Count);
+		Assert.Equal(SshRecordingFault.Truncated, error?.Fault);
+		Assert.Equal((1, end), (error!.Part, error.Position));
 	}
 
 	[Fact]
@@ -164,13 +172,7 @@ public sealed partial class RecorderTests : IDisposable
 		RandomNumberGenerator.Fill(output);
 		SshSessionRecorder recorder = new(Options(static options => options.MaximumPartBytes = 1024 * 1024), timeProvider: _time);
 
-		await using (ISshSessionRecording recording = await StartAsync(recorder))
-		{
-			for (int offset = 0; offset < output.Length; offset += 64 * 1024)
-			{
-				await recording.WriteOutputAsync(output.AsMemory(offset, 64 * 1024), Token);
-			}
-		}
+		await RecordLargeOutputAsync(recorder, output);
 
 		List<byte[]> parts = [.. PartFiles().Select(File.ReadAllBytes)];
 		Assert.Equal(3, parts.Count);
@@ -178,6 +180,18 @@ public sealed partial class RecorderTests : IDisposable
 		(List<SshRecordingFrame> frames, SshRecordingException? error) = await ReadAsync([.. parts]);
 		Assert.Null(error);
 		Assert.Equal(output, frames.SelectMany(static frame => frame.Data.ToArray()).ToArray());
+
+		(_, error) = await ReadAsync([.. parts[..2]]);
+		Assert.Equal(SshRecordingFault.Truncated, error?.Fault);
+		(_, error) = await ReadAsync(parts[1], parts[2]);
+		Assert.Equal((SshRecordingFault.BrokenChain, 1), (error?.Fault, error?.Part));
+
+		// A second part of another recording does not fit.
+		string[] first = PartFiles();
+		await RecordLargeOutputAsync(recorder, output);
+		byte[] foreign = await File.ReadAllBytesAsync(PartFiles().Except(first).Single(static name => name.EndsWith("-0002" + SshRecordingFormat.FILE_EXTENSION, StringComparison.Ordinal)), Token);
+		(_, error) = await ReadAsync(parts[0], foreign, parts[2]);
+		Assert.Equal((SshRecordingFault.BrokenChain, 2, 0L), (error?.Fault, error?.Part, error?.Position));
 	}
 
 	[Fact]
@@ -205,6 +219,18 @@ public sealed partial class RecorderTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-REC-014")]
+	public async Task Retention_KeepsARecordingThatIsStillRunning()
+	{
+		SshSessionRecorder recorder = new(Options(static options => options.Retention = TimeSpan.FromDays(7)), timeProvider: _time);
+		await using ISshSessionRecording idle = await StartAsync(recorder);
+		_time.Advance(TimeSpan.FromDays(8));
+
+		Assert.Equal(0, await recorder.ApplyRetentionAsync(Token));
+		Assert.Single(PartFiles());
+	}
+
+	[Fact]
+	[Trait("Case", "TC-REC-014")]
 	public async Task Retention_RemovesOnlyTheOlderRecording()
 	{
 		SshSessionRecorder recorder = new(Options(static options => options.Retention = TimeSpan.FromDays(7)), timeProvider: _time);
@@ -218,6 +244,22 @@ public sealed partial class RecorderTests : IDisposable
 
 		Assert.Equal(1, removed);
 		Assert.NotEqual(old, Assert.Single(PartFiles()));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-REC-014")]
+	public async Task Retention_IsNotStoppedByARecordingWithAnImpossibleTime()
+	{
+		SshSessionRecorder recorder = new(Options(static options => options.Retention = TimeSpan.FromDays(7)), timeProvider: _time);
+		await RecordOutputAsync(recorder, "damaged");
+		string file = Assert.Single(PartFiles());
+		byte[] recording = await File.ReadAllBytesAsync(file, Token);
+		BinaryPrimitives.WriteUInt64BigEndian(recording.AsSpan(FramesOf(recording)[0].Offset + sizeof(uint) + 1), ulong.MaxValue);
+		await File.WriteAllBytesAsync(file, recording, Token);
+		_time.Advance(TimeSpan.FromDays(8));
+
+		Assert.Equal(1, await recorder.ApplyRetentionAsync(Token));
+		Assert.Empty(PartFiles());
 	}
 
 	private SshRecordingOptions Options(Action<SshRecordingOptions>? configure = null)
@@ -245,6 +287,16 @@ public sealed partial class RecorderTests : IDisposable
 		foreach (string output in outputs)
 		{
 			await recording.WriteOutputAsync(Encoding.ASCII.GetBytes(output), Token);
+		}
+	}
+
+	private async Task RecordLargeOutputAsync(SshSessionRecorder recorder, byte[] output)
+	{
+		await using ISshSessionRecording recording = await StartAsync(recorder);
+
+		for (int offset = 0; offset < output.Length; offset += 64 * 1024)
+		{
+			await recording.WriteOutputAsync(output.AsMemory(offset, 64 * 1024), Token);
 		}
 	}
 
@@ -313,6 +365,26 @@ public sealed partial class RecorderTests : IDisposable
 		copy[index] ^= 1;
 
 		return copy;
+	}
+
+	// Says when the player has begun to wait, so that the test does not move the clock before there is a timer.
+	private sealed class WaitedClock(ManualTimeProvider clock) : TimeProvider
+	{
+		private readonly TaskCompletionSource _waiting = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public Task Waiting => _waiting.Task;
+
+		public override long TimestampFrequency => clock.TimestampFrequency;
+
+		public override long GetTimestamp() => clock.GetTimestamp();
+
+		public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+		{
+			ITimer timer = clock.CreateTimer(callback, state, dueTime, period);
+			_waiting.TrySetResult();
+
+			return timer;
+		}
 	}
 
 	private async Task UntilAsync(Func<bool> condition)

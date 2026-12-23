@@ -18,12 +18,20 @@ internal sealed class MemoryStorage(bool keep = true, TimeProvider? clock = null
 	private readonly bool _keep = keep;
 	private readonly TimeProvider? _clock = clock;
 	private readonly TimeSpan _delay = delay;
+	private readonly TaskCompletionSource _closing = new(TaskCreationOptions.RunContinuationsAsynchronously);
+	private TaskCompletionSource? _held;
 	private long _written;
 
 	/// <summary>Gets or sets a value that indicates whether every write from now on fails.</summary>
 	public bool Fails { get; set; }
 
 	public long Written => Interlocked.Read(ref _written);
+
+	/// <summary>Gets a task that completes when a part that is held is being closed.</summary>
+	public Task Closing => _closing.Task;
+
+	/// <summary>Holds every part that is closed from now on, until the returned source completes.</summary>
+	public TaskCompletionSource HoldClosing() => _held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
 	/// <summary>Gets the length of each part, in the order of their names.</summary>
 	public IReadOnlyList<long> Lengths => [.. _parts.OrderBy(static part => part.Key, StringComparer.Ordinal).Select(static part => part.Value.Count)];
@@ -119,6 +127,17 @@ internal sealed class MemoryStorage(bool keep = true, TimeProvider? clock = null
 
 			Interlocked.Add(ref _count, data.Length);
 			Interlocked.Add(ref storage._written, data.Length);
+		}
+
+		public override async ValueTask DisposeAsync()
+		{
+			if (storage._held is { } held)
+			{
+				storage._closing.TrySetResult();
+				await held.Task;
+			}
+
+			await base.DisposeAsync();
 		}
 
 		// The content stays readable after the recorder has closed the part.

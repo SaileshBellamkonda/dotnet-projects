@@ -55,9 +55,18 @@ internal sealed class ShellClient : IAsyncDisposable
 	public async Task<(ISshChannel Channel, bool Started)> ShellAsync(CancellationToken cancellationToken)
 	{
 		ISshChannel channel = await _connection.OpenChannelAsync("session", cancellationToken: cancellationToken);
+		_ = channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR);
 		await channel.SendRequestAsync(SshSessionRequests.PseudoTerminal(new SshTerminalRequest { Type = "xterm", Size = new SshTerminalSize(80, 24) }), cancellationToken);
 
 		return (channel, await channel.SendRequestAsync(SshSessionRequests.Shell(), cancellationToken));
+	}
+
+	/// <summary>Runs a command without a terminal and returns its channel and whether the server started it.</summary>
+	public async Task<(ISshChannel Channel, bool Started)> ExecuteAsync(string command, CancellationToken cancellationToken)
+	{
+		ISshChannel channel = await _connection.OpenChannelAsync("session", cancellationToken: cancellationToken);
+
+		return (channel, await channel.SendRequestAsync(SshSessionRequests.Command(command), cancellationToken));
 	}
 
 	public async ValueTask DisposeAsync()

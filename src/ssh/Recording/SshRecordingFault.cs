@@ -27,9 +27,12 @@ public enum SshRecordingFault
 	/// <summary>A hash does not fit the bytes before it: a frame or a part was changed, removed or moved.</summary>
 	BrokenChain = 3,
 
-	/// <summary>A length is impossible, such as one larger than the file.</summary>
+	/// <summary>A length is impossible, such as one larger than a frame can be, or a header does not fit in a part.</summary>
 	BadLength = 4,
 
 	/// <summary>The recording stops before its end frame.</summary>
 	Truncated = 5,
+
+	/// <summary>The audit pipeline does not take the start of the recording.</summary>
+	NotAudited = 6,
 }

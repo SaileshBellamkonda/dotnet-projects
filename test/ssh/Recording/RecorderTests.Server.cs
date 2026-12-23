@@ -9,6 +9,7 @@ using System.Text;
 
 using GoldBull.Ssh.Recording.Doubles;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Recording;
@@ -30,6 +31,62 @@ public sealed partial class RecorderTests
 	}
 
 	[Fact]
+	[Trait("Case", "TC-REC-002")]
+	public async Task ShellOfTheServer_RecordsBothOutputsTheResizeAndTheExit()
+	{
+		await using RecordedServer server = await RecordedServer.StartAsync(options => (options.Enabled, options.Directory) = (true, Folder), Token);
+		await using ShellClient client = await ShellClient.LoginAsync(server.Connect(), Token);
+		(ISshChannel channel, _) = await client.ShellAsync(Token);
+		RecordedServer.Shell shell = await server.NextShellAsync(Token);
+		await EchoAsync(shell, channel, "one");
+		await channel.SendRequestAsync(SshSessionRequests.WindowChange(new SshTerminalSize(100, 40)), Token);
+		await UntilAsync(() => shell.Size.Columns == 100);
+		await shell.Errors.WriteAsync("oops"u8.ToArray(), Token);
+		byte[] errors = new byte[4];
+		await channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR).ReadExactlyAsync(errors, Token);
+		shell.Exit(3);
+		await channel.Stream.CopyToAsync(Stream.Null, Token);
+
+		// The client saw the end of the session, so the recording is complete.
+		(List<SshRecordingFrame> frames, SshRecordingException? error) = await ReadAsync([.. PartFiles().Select(File.ReadAllBytes)]);
+		Assert.Null(error);
+		Assert.Equal(
+			[SshRecordingFrameKind.Output, SshRecordingFrameKind.Resize, SshRecordingFrameKind.Output, SshRecordingFrameKind.ExitStatus],
+			frames.Select(static frame => frame.Kind));
+		Assert.Equal("oneoops", Text(frames, SshRecordingFrameKind.Output));
+		Assert.Equal((100u, 40u), (frames[1].Columns, frames[1].Rows));
+		Assert.Equal(3u, frames[3].ExitStatus);
+
+		await using Stream first = File.OpenRead(PartFiles()[0]);
+		SshRecordingHeader header = await SshRecordingReader.ReadHeaderAsync(first, Token);
+		Assert.Equal(("alice", "xterm", 80u, 24u), (header.Session.UserName, header.Session.TerminalType, header.Session.Columns, header.Session.Rows));
+		Assert.Null(header.Session.Command);
+		Assert.Equal("192.0.2.7:50000", header.RemoteAddress);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-REC-002")]
+	public async Task CommandOfTheServer_IsRecordedWithItsLine()
+	{
+		await using RecordedServer server = await RecordedServer.StartAsync(options => (options.Enabled, options.Directory) = (true, Folder), Token);
+		await using ShellClient client = await ShellClient.LoginAsync(server.Connect(), Token);
+		(ISshChannel channel, bool started) = await client.ExecuteAsync("uname -a", Token);
+		Assert.True(started);
+		RecordedServer.Shell shell = await server.NextShellAsync(Token);
+		await EchoAsync(shell, channel, "Linux");
+		shell.Exit(0);
+		await channel.Stream.CopyToAsync(Stream.Null, Token);
+
+		(List<SshRecordingFrame> frames, SshRecordingException? error) = await ReadAsync([.. PartFiles().Select(File.ReadAllBytes)]);
+		Assert.Null(error);
+		Assert.Equal("Linux", Text(frames, SshRecordingFrameKind.Output));
+		await using Stream first = File.OpenRead(PartFiles()[0]);
+		SshRecordingHeader header = await SshRecordingReader.ReadHeaderAsync(first, Token);
+		Assert.Equal("uname -a", header.Session.Command);
+		Assert.Null(header.Session.TerminalType);
+	}
+
+	[Fact]
 	[Trait("Case", "TC-REC-004")]
 	public async Task InputRecording_MarksTheTypedBytesAsInput()
 	{
@@ -45,20 +102,35 @@ public sealed partial class RecorderTests
 		Assert.Contains("$ ", Text(frames, SshRecordingFrameKind.Output), StringComparison.Ordinal);
 	}
 
-	[Fact]
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
 	[Trait("Case", "TC-REC-005")]
-	public async Task SecretAnswer_IsInTheServerRecordingAndNowhereOnTheClient()
+	public async Task SecretTypedWithEchoOff_IsRecordedOnlyWhenAskedFor(bool keep)
 	{
 		RecordingLogger log = new();
-
-		await RunShellAsync(
-			options => (options.Enabled, options.RecordInput, options.Directory) = (true, true, Folder),
-			typed: "s3cret-answer\n",
-			clientLog: log);
+		await using (RecordedServer server = await RecordedServer.StartAsync(
+			options => (options.Enabled, options.RecordInput, options.RecordUnechoedInput, options.Directory) = (true, true, keep, Folder),
+			Token))
+		{
+			await using ShellClient client = await ShellClient.LoginAsync(server.Connect(), Token, logger: log);
+			(ISshChannel channel, _) = await client.ShellAsync(Token);
+			RecordedServer.Shell shell = await server.NextShellAsync(Token);
+			await TypeAsync(shell, channel, "sudo -v\n");
+			shell.Echoes = false;
+			await EchoAsync(shell, channel, "Password: ");
+			await TypeAsync(shell, channel, "s3cret-answer\n");
+			shell.Echoes = true;
+			await TypeAsync(shell, channel, "ok\n");
+			shell.Exit(0);
+			await channel.Stream.CopyToAsync(Stream.Null, Token);
+		}
 
 		(List<SshRecordingFrame> frames, SshRecordingException? error) = await ReadAsync([.. PartFiles().Select(File.ReadAllBytes)]);
 		Assert.Null(error);
-		Assert.Equal("s3cret-answer\n", Text(frames, SshRecordingFrameKind.Input));
+		Assert.Equal(keep ? "sudo -v\ns3cret-answer\nok\n" : "sudo -v\nok\n", Text(frames, SshRecordingFrameKind.Input));
+		byte[] written = await File.ReadAllBytesAsync(PartFiles()[0], Token);
+		Assert.Equal(keep, written.AsSpan().IndexOf("s3cret-answer"u8) >= 0);
 		Assert.NotEmpty(log.Text);
 		Assert.DoesNotContain("s3cret-answer", log.Text, StringComparison.Ordinal);
 		Assert.DoesNotContain(Convert.ToHexString("s3cret-answer"u8), log.Text, StringComparison.OrdinalIgnoreCase);
@@ -112,7 +184,7 @@ public sealed partial class RecorderTests
 		await EchoAsync(shell, channel, "first");
 
 		storage.Fails = true;
-		await shell.Stream.WriteAsync("second"u8.ToArray(), Token);
+		await Assert.ThrowsAsync<IOException>(async () => await shell.Stream.WriteAsync("second"u8.ToArray(), Token));
 
 		using MemoryStream rest = new();
 		await channel.Stream.CopyToAsync(rest, Token);
@@ -142,6 +214,9 @@ public sealed partial class RecorderTests
 		SshAuditEvent stopped = server.Events.First(static record => record.Type == SshAuditEventTypes.RECORDING && record.Outcome == SshAuditOutcome.Failure);
 		Assert.NotNull(stopped.ConnectionId);
 		Assert.Equal("alice", stopped.UserName);
+
+		(_, bool started) = await client.ShellAsync(Token);
+		Assert.True(started);
 	}
 
 	[Fact]
@@ -156,6 +231,30 @@ public sealed partial class RecorderTests
 		OptionsValidationException error = await Assert.ThrowsAsync<OptionsValidationException>(() => server.StartServicesAsync(Token));
 
 		Assert.Contains(error.Failures, text => text.Contains(blocked, StringComparison.Ordinal));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-REC-017")]
+	public async Task CommandTooLongForAPart_RefusesTheSessionEvenWhenSetToContinue()
+	{
+		SshSessionRecorder recorder = new(
+			Options(static options => (options.MaximumPartBytes, options.ContinueUnrecorded) = (64 * 1024, true)),
+			timeProvider: _time);
+		SshRecordingContext session = new() { ConnectionId = "connection-1", UserName = "alice", Command = new string('x', 70_000) };
+
+		await Assert.ThrowsAsync<SshRecordingException>(async () => await recorder.StartAsync(session, Token));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-REC-017")]
+	public async Task AuditThatRefusesTheStart_RefusesTheSessionAndLeavesNoFile()
+	{
+		SshSessionRecorder recorder = new(Options(), new RefusingAudit(), _time);
+
+		SshRecordingException error = await Assert.ThrowsAsync<SshRecordingException>(async () => await StartAsync(recorder));
+
+		Assert.Equal(SshRecordingFault.NotAudited, error.Fault);
+		Assert.Empty(PartFiles());
 	}
 
 	[Fact]
@@ -211,6 +310,59 @@ public sealed partial class RecorderTests
 		Assert.Equal(TOTAL, recorded);
 	}
 
+	[Fact]
+	[Trait("Case", "TC-REC-002")]
+	public async Task WhatComesWhileTheRecordingIsCompleted_IsNotSentAndDoesNotEndTheSession()
+	{
+		MemoryStorage storage = new();
+		await using RecordedServer server = await RecordedServer.StartAsync(options => (options.Enabled, options.Storage) = (true, storage), Token);
+		await using ShellClient client = await ShellClient.LoginAsync(server.Connect(), Token);
+		(ISshChannel channel, _) = await client.ShellAsync(Token);
+		RecordedServer.Shell shell = await server.NextShellAsync(Token);
+		await EchoAsync(shell, channel, "last");
+		TaskCompletionSource held = storage.HoldClosing();
+		shell.Exit(3);
+		await storage.Closing.WaitAsync(Token);
+
+		try
+		{
+			await Assert.ThrowsAsync<IOException>(() => shell.Stream.WriteAsync("late"u8.ToArray(), Token).AsTask().WaitAsync(Token));
+			await channel.SendRequestAsync(SshSessionRequests.WindowChange(new SshTerminalSize(100, 40)), Token);
+			await UntilAsync(() => shell.Size.Columns == 100);
+			Assert.False(channel.Closed.IsCompleted);
+		}
+		finally
+		{
+			held.SetResult();
+		}
+
+		using MemoryStream rest = new();
+		await channel.Stream.CopyToAsync(rest, Token);
+		Assert.Empty(rest.ToArray());
+		List<SshRecordingFrame> frames = [];
+
+		await foreach (SshRecordingFrame frame in SshRecordingReader.ReadAsync(storage.Parts(), Token))
+		{
+			frames.Add(frame);
+		}
+
+		Assert.Equal([SshRecordingFrameKind.Output, SshRecordingFrameKind.ExitStatus], frames.Select(static frame => frame.Kind));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-REC-002")]
+	public async Task AddedToANamedServer_GivesThatServerItsRecorder()
+	{
+		ServiceCollection services = new();
+		services.AddSshServer("edge").ConfigureObservability(observability => observability.AddSessionRecording(
+			RecordedServer.OWNER,
+			options => (options.Enabled, options.Directory) = (true, Folder)));
+
+		await using ServiceProvider provider = services.BuildServiceProvider();
+
+		Assert.NotNull(provider.GetRequiredKeyedService<SshSessionRecorder>("edge"));
+	}
+
 	/// <summary>Runs one shell that prompts, reads what the client types and ends with status 0.</summary>
 	private async Task RunShellAsync(Action<SshRecordingOptions> recording, string typed = "exit\n", string user = "alice", RecordingLogger? clientLog = null)
 	{
@@ -227,6 +379,21 @@ public sealed partial class RecorderTests
 		await channel.Stream.CopyToAsync(Stream.Null, Token);
 		await channel.DisposeAsync();
 		await Task.Delay(100, Token);
+	}
+
+	// The program reads what the client types, so the recorder has seen it.
+	private async Task TypeAsync(RecordedServer.Shell shell, ISshChannel channel, string typed)
+	{
+		byte[] bytes = Encoding.ASCII.GetBytes(typed);
+		await channel.Stream.WriteAsync(bytes, Token);
+		byte[] read = new byte[bytes.Length];
+		await shell.Stream.ReadExactlyAsync(read, Token);
+		Assert.Equal(bytes, read);
+	}
+
+	private sealed class RefusingAudit : ISshAuditRecorder
+	{
+		public ValueTask<bool> RecordAsync(SshAuditEvent auditEvent, CancellationToken cancellationToken = default) => ValueTask.FromResult(false);
 	}
 
 	// The output reaches the client, so the recorder has seen it.

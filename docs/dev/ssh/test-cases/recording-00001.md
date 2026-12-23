@@ -34,20 +34,24 @@ terminal case files and is not repeated.
 - Input: Type a command.
 - Expected: The typed bytes are recorded and marked as input.
 
-## TC-REC-005 Secret answer in an input recording
+## TC-REC-005 Secret typed with echo off
 
 - Clause: OPS-76 (GoldBull design); OPS-24 (NIST SP 800-92 section 5.1.3)
-- Preconditions: Input recording on; a client automation step that sends a secret answer.
-- Input: The step runs against a recorded server.
-- Expected: The server recording holds the typed answer, since the server cannot know it is secret. The sending
-  client logs it nowhere and records it nowhere.
+- Preconditions: Input recording on; a program that says when its terminal does not echo; a client that sends a secret
+  answer.
+- Input: A command is typed, then the secret while echo is off. Repeat with the setting that keeps input typed without
+  echo.
+- Expected: By default the recording holds the command and not the secret; with the setting it holds both. The sending
+  client logs the secret nowhere and records it nowhere.
 
 ## TC-REC-006 Chained recording
 
 - Clause: OPS-25 (NIST SP 800-92 section 5.1.3); OPS-73 (GoldBull design)
 - Preconditions: A finished recording.
-- Input: Change one byte of a frame, remove a frame, and swap two frames; read each copy.
-- Expected: Each read fails and names the first broken position.
+- Input: Change one byte of a frame, remove a frame, and swap two frames; read each copy. Then change a byte and
+  compute every later hash again.
+- Expected: Each read of the first three fails and names the first broken position. The recomputed copy reads without
+  error, and its last hash differs from the one in the audit event of the recording.
 
 ## TC-REC-007 Unknown format version
 
