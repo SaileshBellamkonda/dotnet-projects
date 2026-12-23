@@ -27,6 +27,9 @@ public static class SshClientFeatureSeams
 	/// <summary>What receives banners, exclusive.</summary>
 	public const string BANNER_HANDLER = "banner-handler";
 
+	/// <summary>What masks the secrets of a command line before it is stored, exclusive.</summary>
+	public const string COMMAND_REDACTOR = "command-redactor";
+
 	/// <summary>The settings of host key checking and authentication.</summary>
 	public const string AUTHENTICATION_OPTIONS = "client-authentication-options";
 }

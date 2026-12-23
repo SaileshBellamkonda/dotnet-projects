@@ -33,6 +33,7 @@ public sealed class SshBroker : IAsyncDisposable
 	private readonly ISshBrokerTargetResolver _targets;
 	private readonly ISshBrokerIdentityCheck _check;
 	private readonly ISshAuditSink? _audit;
+	private readonly ISshCommandRedactor? _redactor;
 	private readonly TimeProvider _clock;
 	private readonly CancellationTokenSource _stopping = new();
 
@@ -59,6 +60,10 @@ public sealed class SshBroker : IAsyncDisposable
 	/// does not take is refused.
 	/// </param>
 	/// <param name="timeProvider">The clock of the idle time and the other limits, or <see langword="null"/> for the system's.</param>
+	/// <param name="commandRedactor">
+	/// What masks the secrets of a command line before <paramref name="audit"/> gets it, or <see langword="null"/> to
+	/// record the whole line. The client the broker connects with records with a redactor of its own.
+	/// </param>
 	/// <exception cref="ArgumentNullException">
 	/// Thrown when <paramref name="options"/>, <paramref name="client"/> or <paramref name="targets"/> is
 	/// <see langword="null"/>.
@@ -69,7 +74,8 @@ public sealed class SshBroker : IAsyncDisposable
 		ISshBrokerTargetResolver targets,
 		ISshBrokerIdentityCheck? identityCheck = null,
 		ISshAuditSink? audit = null,
-		TimeProvider? timeProvider = null)
+		TimeProvider? timeProvider = null,
+		ISshCommandRedactor? commandRedactor = null)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 		ArgumentNullException.ThrowIfNull(client);
@@ -81,6 +87,7 @@ public sealed class SshBroker : IAsyncDisposable
 		_check = identityCheck ?? new SshBrokerSystemIdentityCheck();
 		_audit = audit;
 		_clock = timeProvider ?? TimeProvider.System;
+		_redactor = commandRedactor;
 	}
 
 	// What says whether this process is elevated. A test replaces it, as it cannot become elevated.
@@ -139,7 +146,7 @@ public sealed class SshBroker : IAsyncDisposable
 				Targets = _targets,
 				Check = _check,
 				Connections = _connections,
-				Audit = new SshBrokerAudit(_audit, _clock),
+				Audit = new SshBrokerAudit(_audit, _clock, _redactor),
 				Clock = _clock,
 				ChannelShare = buffered / SshBrokerProtocol.MAXIMUM_CONNECTION_CHANNELS / 2,
 				Stopping = _stopping.Token,

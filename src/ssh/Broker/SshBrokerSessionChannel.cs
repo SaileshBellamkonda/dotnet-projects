@@ -731,7 +731,7 @@ internal sealed class SshBrokerSessionChannel : IAsyncDisposable
 			SshRequest request = new(name, data, wantReply);
 			(string Type, string? Action, string? Asked)? audited = name switch
 			{
-				SshSessionRequestNames.EXEC => (SshAuditEventTypes.COMMAND, null, SshSessionRequests.ParseCommand(request)),
+				SshSessionRequestNames.EXEC => (SshAuditEventTypes.COMMAND, null, _session.Services.Audit.Stored(SshSessionRequests.ParseCommand(request))),
 				SshSessionRequestNames.SHELL => (SshAuditEventTypes.COMMAND, name, null),
 				SshSessionRequestNames.SUBSYSTEM => (SshAuditEventTypes.SUBSYSTEM, null, SshSessionRequests.ParseSubsystem(request)),
 				_ => null,

@@ -164,7 +164,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 	private TimeProvider Clock => provider.GetService<TimeProvider>() ?? TimeProvider.System;
 
 	// Nothing is recorded where nothing takes events.
-	private SshClientAudit Audit(TimeProvider clock, ILogger? logger) => new(provider.GetSshAuditRecorder(name), clock, logger);
+	private SshClientAudit Audit(TimeProvider clock, ILogger? logger) => new(provider.GetSshAuditRecorder(name), clock, logger, Optional<ISshCommandRedactor>());
 
 	private static string? Fingerprint(SshPublicKey? key) => key is null ? null : SshFingerprint.Sha256(key.Blob.Span);
 

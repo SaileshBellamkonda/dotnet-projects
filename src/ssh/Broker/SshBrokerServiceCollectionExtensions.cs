@@ -39,8 +39,8 @@ public static class SshBrokerServiceCollectionExtensions
 	/// <see cref="SshBroker.StartAsync"/>.
 	/// </para>
 	/// <para>
-	/// The broker connects with a client of its own, whose builder is returned: set its limits, its carrier and its audit
-	/// sinks there. It must have no handler for the channels or requests of a server and no forwarding, and the broker
+	/// The broker connects with a client of its own, whose builder is returned: set its limits, its carrier, its audit
+	/// sinks and its command redactor there. The redactor masks the command lines that the broker records too. It must have no handler for the channels or requests of a server and no forwarding, and the broker
 	/// cannot be made when it has one. A connection that is not shared is made with the client of
 	/// <paramref name="name"/>.
 	/// </para>
@@ -107,7 +107,8 @@ public static class SshBrokerServiceCollectionExtensions
 			name is null ? provider.GetRequiredService<ISshBrokerTargetResolver>() : provider.GetRequiredKeyedService<ISshBrokerTargetResolver>(name),
 			name is null ? provider.GetService<ISshBrokerIdentityCheck>() : provider.GetKeyedService<ISshBrokerIdentityCheck>(name),
 			provider.GetSshAuditRecorder(own) is ISshAuditRecorder recorder ? new RecordedAudit(recorder) : null,
-			provider.GetService<TimeProvider>());
+			provider.GetService<TimeProvider>(),
+			provider.GetKeyedService<ISshCommandRedactor>(own));
 	}
 
 	// A handler would take what a server opens or asks on a connection that several processes share.

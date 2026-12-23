@@ -35,4 +35,7 @@ internal static partial class SshClientLog
 
 	[LocalizedLoggerMessage(18307, LogLevel.Error, "The audit recorder failed, so what it was told of is refused. Error type: {ErrorType}.")]
 	public static partial void AuditRecorderFailed(ILogger? logger, string errorType);
+
+	[LocalizedLoggerMessage(18308, LogLevel.Error, "The command redactor failed, so nothing of the command line is stored. Error type: {ErrorType}.")]
+	public static partial void CommandRedactorFailed(ILogger? logger, string errorType);
 }

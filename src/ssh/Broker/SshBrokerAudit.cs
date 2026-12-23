@@ -11,9 +11,12 @@ namespace GoldBull.Ssh.Broker;
 
 /// <summary>Records what the broker refused and was asked. An event that is not taken refuses what it belongs to.</summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
-internal sealed class SshBrokerAudit(ISshAuditSink? sink, TimeProvider clock)
+internal sealed class SshBrokerAudit(ISshAuditSink? sink, TimeProvider clock, ISshCommandRedactor? redactor)
 {
 	private const string PROCESS = "processId";
+
+	/// <summary>Gives what may be stored of a command line.</summary>
+	public string Stored(string command) => SshStoredCommand.Of(redactor, command);
 
 	/// <summary>A client that was refused before anything it sent was used.</summary>
 	public ValueTask<bool> RefusedAsync(int? processId) =>

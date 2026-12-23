@@ -17,12 +17,19 @@ namespace GoldBull.Ssh.Client.Connection;
 /// without anything that takes events, each one counts as taken.
 /// </summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
-internal sealed class SshClientAudit(ISshAuditRecorder? recorder, TimeProvider clock, ILogger? logger) : ISshAuditRecorder
+internal sealed class SshClientAudit(ISshAuditRecorder? recorder, TimeProvider clock, ILogger? logger, ISshCommandRedactor? redactor = null) : ISshAuditRecorder
 {
 	private bool _opened;
 	private bool _exchanged;
 
 	public string ConnectionId { get; } = Guid.NewGuid().ToString("N");
+
+	/// <summary>Gives what may be stored of a command line.</summary>
+	public string Stored(string command) => SshStoredCommand.Of(
+		redactor,
+		command,
+		// The type alone: the message of the exception may quote the line.
+		exception => SshClientLog.CommandRedactorFailed(logger, SshClientTelemetry.ErrorType(exception)));
 
 	public string? UserName { get; set; }
 

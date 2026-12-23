@@ -9,6 +9,7 @@ using System.Text;
 
 using GoldBull.Ssh.Audit.Tests.Doubles;
 using GoldBull.Ssh.Client.Authentication;
+using GoldBull.Ssh.Client.Features;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Sftp.Client;
 
@@ -436,5 +437,43 @@ public sealed class AuditEventTests : IDisposable
 		Assert.NotNull(connected.ConnectionId);
 		Assert.Equal([connected.ConnectionId, connected.ConnectionId, connected.ConnectionId], new[] { authenticated.ConnectionId, ran.ConnectionId, ended.ConnectionId });
 		Assert.True(connected.Sequence < authenticated.Sequence && authenticated.Sequence < ran.Sequence && ran.Sequence < ended.Sequence);
+	}
+
+	// The client records the command it sends; the redactor of the client masks it there, and the server gets it whole.
+	[Theory]
+	[InlineData("none", "login s3cr3t")]
+	[InlineData("masks", "login ***")]
+	[InlineData("throws", "[command not recorded]")]
+	[Trait("Case", "TC-AUDIT-041")]
+	public async Task CommandOfTheClient_IsStoredAsItsRedactorGivesIt(string redactor, string stored)
+	{
+		RecordingSink client = new();
+		AuditSettings settings = new()
+		{
+			ClientSink = client,
+			Client = builder =>
+			{
+				if (redactor != "none")
+				{
+					builder.UseCommandRedactor(AuditHost.OWNER, new Redactor(redactor == "throws"));
+				}
+			},
+		};
+		await using AuditHost host = await AuditHost.StartAsync(settings, Token);
+
+		await using (ISshConnection connection = await host.ConnectAsync(Token))
+		{
+			await AuditHost.RunAsync(connection, "login s3cr3t", Token);
+		}
+
+		IReadOnlyList<SshAuditEvent> events = await client.WaitForAsync(SshAuditEventTypes.COMMAND, Token);
+		Assert.Equal(stored, Assert.Single(events, static item => item.Type == SshAuditEventTypes.COMMAND).Target);
+		Assert.Equal(["login s3cr3t"], host.Commands.Started);
+	}
+
+	private sealed class Redactor(bool fails) : ISshCommandRedactor
+	{
+		public string Redact(string command) =>
+			fails ? throw new InvalidOperationException("The redactor fails on " + command) : command.Replace("s3cr3t", "***", StringComparison.Ordinal);
 	}
 }

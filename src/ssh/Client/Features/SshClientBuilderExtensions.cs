@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Audit;
 using GoldBull.Ssh.Client.Authentication;
 using GoldBull.Ssh.Protocol.Features;
 
@@ -143,6 +144,36 @@ public static class SshClientBuilderExtensions
 		ArgumentNullException.ThrowIfNull(factory);
 
 		return Select(builder, owner, SshClientFeatureSeams.BANNER_HANDLER, name, factory);
+	}
+
+	/// <summary>Selects what masks the secrets of a command line before it is stored.</summary>
+	/// <param name="builder">The builder.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="redactor">The redactor; see <see cref="ISshCommandRedactor"/> for where it is applied.</param>
+	/// <returns><paramref name="builder"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshClientBuilder UseCommandRedactor(this ISshClientBuilder builder, string owner, ISshCommandRedactor redactor)
+	{
+		Check(builder, owner);
+		ArgumentNullException.ThrowIfNull(redactor);
+
+		return Select<ISshCommandRedactor>(builder, owner, SshClientFeatureSeams.COMMAND_REDACTOR, KeyOf(redactor), _ => redactor);
+	}
+
+	/// <summary>Selects what masks the secrets of a command line, made with services of the host.</summary>
+	/// <param name="builder">The builder.</param>
+	/// <param name="owner">The package that selects it.</param>
+	/// <param name="name">The key of the selection.</param>
+	/// <param name="factory">Makes it, once for the container.</param>
+	/// <returns><paramref name="builder"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	public static ISshClientBuilder UseCommandRedactor(this ISshClientBuilder builder, string owner, string name, Func<IServiceProvider, ISshCommandRedactor> factory)
+	{
+		Check(builder, owner);
+		ArgumentException.ThrowIfNullOrWhiteSpace(name);
+		ArgumentNullException.ThrowIfNull(factory);
+
+		return Select(builder, owner, SshClientFeatureSeams.COMMAND_REDACTOR, name, factory);
 	}
 
 	/// <summary>Changes the settings of host key checking and authentication.</summary>

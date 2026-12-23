@@ -46,7 +46,7 @@ internal sealed class SshClientChannel(ISshConnection connection, ISshChannel in
 	private ValueTask RecordAsync(SshRequest request, CancellationToken cancellationToken) => request.Name switch
 	{
 		SshSessionRequestNames.EXEC =>
-			audit.DemandAsync(SshAuditEventTypes.COMMAND, action: null, SshSessionRequests.ParseCommand(request), cancellationToken),
+			audit.DemandAsync(SshAuditEventTypes.COMMAND, action: null, audit.Stored(SshSessionRequests.ParseCommand(request)), cancellationToken),
 		SshSessionRequestNames.SHELL =>
 			audit.DemandAsync(SshAuditEventTypes.COMMAND, SshSessionRequestNames.SHELL, target: null, cancellationToken),
 		SshSessionRequestNames.SUBSYSTEM =>

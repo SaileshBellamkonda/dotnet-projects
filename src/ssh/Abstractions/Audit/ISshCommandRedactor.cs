@@ -10,7 +10,8 @@ namespace GoldBull.Ssh.Audit;
 /// <para>
 /// A server asks it about the command of an <c>exec</c> request, and about a command a key forces, before the line goes
 /// into an audit event, and with it to every audit sink, into the header of a session recording or into the record of
-/// an approval. The command handler, the authorization policies and the approver get the command as it was sent.
+/// an approval. A client and the broker ask it before they record the command they send or pass on. The command
+/// handler, the authorization policies, the approver and the server a command goes to get it as it was.
 /// </para>
 /// <para>
 /// When it throws or returns <see langword="null"/>, none of the line is stored: the text

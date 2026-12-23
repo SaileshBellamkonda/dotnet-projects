@@ -20,7 +20,7 @@ A server lets nobody log in until an authorization policy allows it, so register
 
 ## Keep secrets out of stored commands
 
-A server stores the command line of an `exec` request in audit events, and so in syslog, in the header of a session
+A server, a client and the broker record command lines. A server stores the line of an `exec` request in audit events, and so in syslog, in the header of a session
 recording and in the record of an approval. A command line can hold a password or a token. Register an
 `ISshCommandRedactor` to mask them:
 
@@ -32,8 +32,17 @@ services.AddSshServer().UseCommandRedactor("my-app", new MyCommandRedactor());
 and the approver get the line as sent. When the redactor throws or returns `null`, `[command not recorded]` is stored
 instead. Without a redactor the whole line is stored.
 
-The redactor covers what a server stores as the command. It does not change what a program writes to its terminal or
-reads from it, which a session recording holds, and the audit events of the client library hold the whole line.
+A client records the commands it sends, so register its redactor as well:
+
+```csharp
+services.AddSshClient().UseCommandRedactor("my-app", new MyCommandRedactor());
+```
+
+For the broker, register it on the builder that `AddSshBroker` returns; it covers what the broker records and what the
+broker's client records. A broker made with its constructor takes the redactor as an argument.
+
+The redactor covers what is stored as the command. It does not change what a program writes to its terminal or reads
+from it, which a session recording holds.
 
 ## The chain
 
