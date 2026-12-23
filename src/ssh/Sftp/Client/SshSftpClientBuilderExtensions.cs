@@ -3,6 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+
 namespace GoldBull.Ssh.Sftp.Client;
 
 /// <summary>
@@ -15,11 +19,43 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// </remarks>
 public static class SshSftpClientBuilderExtensions
 {
+	private const string CLIENT_KEY = "sftp";
+
 	/// <summary>Adds <see cref="ISshSftpClientFactory"/> with the settings given.</summary>
 	/// <param name="scope">The scope.</param>
 	/// <param name="owner">The package that adds it.</param>
 	/// <param name="configure">Changes the settings; file transfer stays off unless it is enabled here.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when the scope or the owner is <see langword="null"/>, or the owner is blank.</exception>
-	public static ISshChannelsBuilder AddSftpClient(this ISshChannelsBuilder scope, string owner, Action<SshSftpClientOptions>? configure = null) => throw new NotImplementedException();
+	public static ISshChannelsBuilder AddSftpClient(this ISshChannelsBuilder scope, string owner, Action<SshSftpClientOptions>? configure = null)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		string optionsName = scope.Name ?? Options.DefaultName;
+		OptionsBuilder<SshSftpClientOptions> options = scope.Services.AddOptions<SshSftpClientOptions>(optionsName);
+
+		if (SshFeatureOperations.Add(scope, owner, SshSftpFeatureSeams.CLIENT_OPTIONS, CLIENT_KEY, SshFeatureScope.Builder))
+		{
+			SshSftpClientFactory Create(IServiceProvider provider) => new(
+				provider.GetRequiredService<IOptionsMonitor<SshSftpClientOptions>>().Get(optionsName),
+				provider.GetService<TimeProvider>());
+
+			if (scope.Name is null)
+			{
+				scope.Services.TryAddSingleton<ISshSftpClientFactory>(Create);
+			}
+			else
+			{
+				scope.Services.TryAddKeyedSingleton<ISshSftpClientFactory>(scope.Name, (provider, _) => Create(provider));
+			}
+		}
+
+		if (configure is not null)
+		{
+			options.Configure(configure);
+		}
+
+		return scope;
+	}
 }

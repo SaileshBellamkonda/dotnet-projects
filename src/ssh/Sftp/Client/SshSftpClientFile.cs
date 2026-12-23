@@ -1,0 +1,297 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Ssh.Sftp.Client;
+
+/// <summary>A file the server opened for this client.</summary>
+/// <remarks>
+/// <para>
+/// A read or a write longer than one request is split, with several requests outstanding. The requests of one call are
+/// all sent before those of a later call. After the file is closed no request names its handle.
+/// </para>
+/// <para>
+/// Specification: draft-ietf-secsh-filexfer-02 sections 6.3 and 6.4.
+/// </para>
+/// </remarks>
+internal sealed class SshSftpClientFile : ISshSftpFile
+{
+	private readonly SshSftpSession _session;
+	private readonly ReadOnlyMemory<byte> _handle;
+	private readonly int _requestLength;
+	private readonly int _window;
+	private readonly int _emptyReplyLimit;
+	private readonly Lock _gate = new();
+	private Task _turn = Task.CompletedTask;
+	private volatile bool _closed;
+	private volatile bool _written;
+	private int _disposed;
+
+	public SshSftpClientFile(SshSftpSession session, ReadOnlyMemory<byte> handle, SshSftpClientOptions settings)
+	{
+		_session = session;
+		_handle = handle;
+		_requestLength = settings.RequestLength;
+		_window = settings.MaximumOutstandingRequests;
+		_emptyReplyLimit = settings.EmptyReplyLimit;
+	}
+
+	/// <inheritdoc/>
+	public async ValueTask<int> ReadAsync(long offset, Memory<byte> buffer, CancellationToken cancellationToken = default)
+	{
+		ThrowIfClosed();
+		ArgumentOutOfRangeException.ThrowIfNegative(offset);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(offset, long.MaxValue - buffer.Length);
+		cancellationToken.ThrowIfCancellationRequested();
+
+		using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		Queue<(Task<int> Read, int Asked)> outstanding = new();
+		int total = 0;
+		bool ended = false;
+
+		async ValueTask TakeOldestAsync()
+		{
+			(Task<int> read, int asked) = outstanding.Dequeue();
+			int count = await read.ConfigureAwait(false);
+
+			// Only what follows on from the start counts: a file can grow between two requests.
+			if (!ended)
+			{
+				total += count;
+				ended = count < asked;
+			}
+		}
+
+		TaskCompletionSource turn = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		Task previous = TakeTurn(turn);
+
+		try
+		{
+			try
+			{
+				await previous.WaitAsync(stop.Token).ConfigureAwait(false);
+
+				// The position moves by what each part takes, which cannot run past the end of the buffer.
+				for (int position = 0; position < buffer.Length && !ended;)
+				{
+					if (outstanding.Count == _window)
+					{
+						await TakeOldestAsync().ConfigureAwait(false);
+					}
+
+					if (ended)
+					{
+						break;
+					}
+
+					Memory<byte> part = buffer.Slice(position, Math.Min(_requestLength, buffer.Length - position));
+					SshSftpPendingRequest first = await PostReadAsync(offset + position, part.Length, stop.Token).ConfigureAwait(false);
+					outstanding.Enqueue((FillAsync(first, offset + position, part, stop.Token), part.Length));
+					position += part.Length;
+				}
+			}
+			finally
+			{
+				PassTurn(previous, turn);
+			}
+
+			while (outstanding.Count > 0)
+			{
+				await TakeOldestAsync().ConfigureAwait(false);
+			}
+
+			return total;
+		}
+		finally
+		{
+			// The buffer is the caller's again when this returns, so nothing may still be writing into it.
+			if (outstanding.Count > 0)
+			{
+				await stop.CancelAsync().ConfigureAwait(false);
+				await Task.WhenAll(outstanding.Select(static entry => (Task)entry.Read)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			}
+		}
+	}
+
+	/// <inheritdoc/>
+	public async ValueTask WriteAsync(long offset, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
+	{
+		ThrowIfClosed();
+		ArgumentOutOfRangeException.ThrowIfNegative(offset);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(offset, long.MaxValue - data.Length);
+		cancellationToken.ThrowIfCancellationRequested();
+
+		using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		Queue<SshSftpPendingRequest> outstanding = new();
+		TaskCompletionSource turn = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		Task previous = TakeTurn(turn);
+
+		try
+		{
+			try
+			{
+				await previous.WaitAsync(stop.Token).ConfigureAwait(false);
+
+				for (int position = 0; position < data.Length;)
+				{
+					if (outstanding.Count == _window)
+					{
+						await SshSftpReplies.ConfirmAsync(outstanding.Dequeue()).ConfigureAwait(false);
+					}
+
+					ReadOnlyMemory<byte> part = data.Slice(position, Math.Min(_requestLength, data.Length - position));
+					_written = true;
+					outstanding.Enqueue(await PostAsync(new SshSftpWriteMessage(0, _handle, (ulong)(offset + position), part), stop.Token).ConfigureAwait(false));
+					position += part.Length;
+				}
+			}
+			finally
+			{
+				PassTurn(previous, turn);
+			}
+
+			while (outstanding.Count > 0)
+			{
+				await SshSftpReplies.ConfirmAsync(outstanding.Dequeue()).ConfigureAwait(false);
+			}
+		}
+		finally
+		{
+			// After a failure what was not sent yet stays unsent.
+			await stop.CancelAsync().ConfigureAwait(false);
+		}
+	}
+
+	/// <inheritdoc/>
+	public async ValueTask<SshSftpAttributes> GetAttributesAsync(CancellationToken cancellationToken = default)
+	{
+		SshSftpPendingRequest pending = await PostInTurnAsync(new SshSftpHandleMessage(0, SshSftpPacketTypes.FSTAT, _handle), cancellationToken).ConfigureAwait(false);
+
+		return (await SshSftpReplies.ValueAsync<SshSftpAttributesMessage>(pending).ConfigureAwait(false)).Attributes;
+	}
+
+	/// <inheritdoc/>
+	public async ValueTask SetAttributesAsync(SshSftpAttributes attributes, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(attributes);
+		SshSftpPendingRequest pending = await PostInTurnAsync(new SshSftpHandleAttributesMessage(0, _handle, attributes), cancellationToken).ConfigureAwait(false);
+		await SshSftpReplies.ConfirmAsync(pending).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc/>
+	public ValueTask LockAsync(long offset, long length, SshSftpLockModes modes, CancellationToken cancellationToken = default) => throw Unlockable();
+
+	/// <inheritdoc/>
+	public ValueTask UnlockAsync(long offset, long length, CancellationToken cancellationToken = default) => throw Unlockable();
+
+	/// <summary>Closes the handle.</summary>
+	/// <remarks>
+	/// <para>
+	/// It waits a limited time for the server. A close that the server reports as failed throws when the file was written,
+	/// since data can then be lost.
+	/// </para>
+	/// </remarks>
+	/// <returns>A <see cref="ValueTask"/> that completes when the file is closed.</returns>
+	public async ValueTask DisposeAsync()
+	{
+		if (Interlocked.Exchange(ref _disposed, 1) == 1)
+		{
+			return;
+		}
+
+		_closed = true;
+		SshSftpStatusMessage? status = await _session.CloseReplyAsync(_session.PostClose(_handle)).ConfigureAwait(false);
+
+		if (_written && status is not null && status.Code != SshSftpStatusCode.Ok)
+		{
+			throw SshSftpReplies.Failed(status);
+		}
+	}
+
+	private SshSftpException Unlockable()
+	{
+		ThrowIfClosed();
+
+		return new SshSftpException("Version 3 has no locks.") { Status = SshSftpStatusCode.OperationUnsupported };
+	}
+
+	private void ThrowIfClosed() => ObjectDisposedException.ThrowIf(_closed, typeof(ISshSftpFile));
+
+	private ValueTask<SshSftpPendingRequest> PostAsync(SshSftpIdentifiedMessage request, CancellationToken cancellationToken) =>
+		_session.PostAsync(request, abandoned: null, ThrowIfClosed, cancellationToken);
+
+	private ValueTask<SshSftpPendingRequest> PostReadAsync(long offset, int length, CancellationToken cancellationToken) =>
+		PostAsync(new SshSftpReadMessage(0, _handle, (ulong)offset, (uint)length), cancellationToken);
+
+	private async ValueTask<SshSftpPendingRequest> PostInTurnAsync(SshSftpIdentifiedMessage request, CancellationToken cancellationToken)
+	{
+		ThrowIfClosed();
+		TaskCompletionSource turn = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		Task previous = TakeTurn(turn);
+
+		try
+		{
+			await previous.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+			return await PostAsync(request, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			PassTurn(previous, turn);
+		}
+	}
+
+	// Asks until the part is full or the file ends: fewer bytes than asked are not the end.
+	private async Task<int> FillAsync(SshSftpPendingRequest pending, long offset, Memory<byte> part, CancellationToken cancellationToken)
+	{
+		int total = 0;
+		int empty = 0;
+
+		while (true)
+		{
+			SshSftpIdentifiedMessage reply = await pending.Reply.ConfigureAwait(false);
+
+			if (reply is SshSftpStatusMessage status)
+			{
+				return status.Code == SshSftpStatusCode.Eof ? total : throw SshSftpReplies.Failed(status);
+			}
+
+			ReadOnlyMemory<byte> data = ((SshSftpDataMessage)reply).Data;
+			data.CopyTo(part[total..]);
+			total += data.Length;
+			empty = data.IsEmpty ? empty + 1 : 0;
+
+			if (total == part.Length)
+			{
+				return total;
+			}
+
+			if (empty >= _emptyReplyLimit)
+			{
+				throw new SshSftpException("The server keeps answering a read with no data and no end of the file.");
+			}
+
+			pending = await PostReadAsync(offset + total, part.Length - total, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	private Task TakeTurn(TaskCompletionSource turn)
+	{
+		lock (_gate)
+		{
+			Task previous = _turn;
+			_turn = turn.Task;
+
+			return previous;
+		}
+	}
+
+	// The next call goes once those before this one have sent, also when this one gave up while waiting for them.
+	private static void PassTurn(Task previous, TaskCompletionSource turn) => _ = previous.ContinueWith(
+		static (_, state) => ((TaskCompletionSource)state!).SetResult(),
+		turn,
+		CancellationToken.None,
+		TaskContinuationOptions.ExecuteSynchronously,
+		TaskScheduler.Default);
+}

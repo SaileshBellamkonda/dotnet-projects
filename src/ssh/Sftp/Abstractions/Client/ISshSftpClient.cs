@@ -86,7 +86,11 @@ public interface ISshSftpClient : IAsyncDisposable
 	/// <summary>Lists a folder. The handle it opens is closed when the listing ends, also with an error.</summary>
 	/// <param name="path">The path.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>The entries as the server sends them. A caller checks a name before it builds a local path from it.</returns>
+	/// <returns>
+	/// The entries as the server sends them. A caller checks a name before it builds a local path from it. A name that is
+	/// not UTF-8 has <see cref="SshSftpAttributeBits.TranslationError"/> set in its attributes: it does not name the file
+	/// as it is, and its bytes are in <see cref="SshSftpAttributes.UntranslatedName"/>.
+	/// </returns>
 	IAsyncEnumerable<SshSftpEntry> ReadDirectoryAsync(string path, CancellationToken cancellationToken = default);
 
 	/// <summary>Removes a file or a link.</summary>

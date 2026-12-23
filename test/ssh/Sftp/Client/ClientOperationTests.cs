@@ -13,8 +13,7 @@ namespace GoldBull.Ssh.Sftp.Client.Tests;
 /// Requests of the client, their replies and what a server can get wrong.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class ClientOperationTests : IDisposable
+public sealed partial class ClientOperationTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
@@ -23,6 +22,8 @@ public sealed class ClientOperationTests : IDisposable
 	private CancellationToken Token => _timeout.Token;
 
 	public void Dispose() => _timeout.Dispose();
+
+	private static SshSftpOpenRequest ForWriting => new() { Access = SshSftpAccessModes.Write, Disposition = SshSftpOpenDisposition.CreateOrTruncate };
 
 	private static SshSftpOpenRequest ForReading => new() { Access = SshSftpAccessModes.Read, Disposition = SshSftpOpenDisposition.OpenExisting };
 
@@ -163,33 +164,5 @@ public sealed class ClientOperationTests : IDisposable
 
 		Assert.Equal(SshSftpStatusCode.Failure, failure.Status);
 		Assert.Single(server.Received(CLOSE));
-	}
-
-	[Fact]
-	[Trait("Case", "TC-SFTP6-012")]
-	public async Task RefusedReadOfText_IsReportedAsUnsupported()
-	{
-		await using FakeSftpServer server = new() { Version = 4 };
-		server.Files["/a"] = new MemoryStream("one\ntwo\n"u8.ToArray());
-		server.Override = request => request.Type == READ ? [Status(request.Id, OP_UNSUPPORTED)] : null;
-		await using ISshSftpClient client = await server.OpenClientAsync(Token);
-		await using ISshSftpFile file = await client.OpenFileAsync("/a", ForReading with { Options = SshSftpOpenOptions.Text }, Token);
-
-		SshSftpException failure = await Assert.ThrowsAsync<SshSftpException>(async () => await file.ReadAsync(0, new byte[16], Token));
-
-		Assert.Equal(SshSftpStatusCode.OperationUnsupported, failure.Status);
-	}
-
-	[Fact]
-	[Trait("Case", "TC-SFTP6-040")]
-	public async Task UnknownStatusCode_IsAFailure()
-	{
-		await using FakeSftpServer server = new() { Version = 6 };
-		server.Override = request => request.Type == REMOVE ? [Status(request.Id, 200)] : null;
-		await using ISshSftpClient client = await server.OpenClientAsync(Token);
-
-		SshSftpException failure = await Assert.ThrowsAsync<SshSftpException>(async () => await client.RemoveFileAsync("/a", Token));
-
-		Assert.Equal(SshSftpStatusCode.Failure, failure.Status);
 	}
 }

@@ -66,6 +66,9 @@ internal sealed class FakeConnection : ISshConnection
 		/// <summary>Gets the requests that were sent on the channel.</summary>
 		public ConcurrentQueue<SshRequest> Requests { get; } = new();
 
+		/// <summary>Gets or sets a value that says whether the server refuses them.</summary>
+		public bool Refuses { get; set; }
+
 		public ISshConnection Connection => connection;
 
 		public string ChannelType => "session";
@@ -82,7 +85,7 @@ internal sealed class FakeConnection : ISshConnection
 		{
 			Requests.Enqueue(request);
 
-			return ValueTask.FromResult(true);
+			return ValueTask.FromResult(!Refuses);
 		}
 
 		public ValueTask CompleteWritesAsync(CancellationToken cancellationToken = default) => carrier.CompleteWritesAsync(cancellationToken);

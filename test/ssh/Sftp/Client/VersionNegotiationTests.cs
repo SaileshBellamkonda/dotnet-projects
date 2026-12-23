@@ -135,4 +135,32 @@ public sealed class VersionNegotiationTests : IDisposable
 		Assert.Equal(SshSftpStatusCode.OperationUnsupported, failure.Status);
 		Assert.Empty(server.Received(OPEN));
 	}
+
+	[Fact]
+	[Trait("Case", "TC-SFTP6-012")]
+	public async Task RefusedReadOfText_IsReportedAsUnsupported()
+	{
+		await using FakeSftpServer server = new() { Version = 4 };
+		server.Files["/a"] = new MemoryStream("one\ntwo\n"u8.ToArray());
+		server.Override = request => request.Type == READ ? [Status(request.Id, OP_UNSUPPORTED)] : null;
+		await using ISshSftpClient client = await server.OpenClientAsync(Token);
+		await using ISshSftpFile file = await client.OpenFileAsync("/a", new SshSftpOpenRequest { Access = SshSftpAccessModes.Read, Disposition = SshSftpOpenDisposition.OpenExisting, Options = SshSftpOpenOptions.Text }, Token);
+
+		SshSftpException failure = await Assert.ThrowsAsync<SshSftpException>(async () => await file.ReadAsync(0, new byte[16], Token));
+
+		Assert.Equal(SshSftpStatusCode.OperationUnsupported, failure.Status);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SFTP6-040")]
+	public async Task UnknownStatusCode_IsAFailure()
+	{
+		await using FakeSftpServer server = new() { Version = 6 };
+		server.Override = request => request.Type == REMOVE ? [Status(request.Id, 200)] : null;
+		await using ISshSftpClient client = await server.OpenClientAsync(Token);
+
+		SshSftpException failure = await Assert.ThrowsAsync<SshSftpException>(async () => await client.RemoveFileAsync("/a", Token));
+
+		Assert.Equal(SshSftpStatusCode.Failure, failure.Status);
+	}
 }
