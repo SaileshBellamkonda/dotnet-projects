@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- A real server: what is measured is the cost of commits and notifications. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Testcontainers.PostgreSql" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+	</ItemGroup>
+</Project>

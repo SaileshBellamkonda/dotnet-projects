@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -12,6 +14,14 @@ namespace GoldBull.Workflow.Api.Endpoints;
 
 internal static partial class WorkflowEndpoints
 {
+	/// <summary>The answer for a caller-chosen instance id that is already in use, whoever holds it.</summary>
+	/// <param name="instanceId">The id the caller asked for, which the answer repeats.</param>
+	/// <returns>The <c>409</c> problem, which says nothing of the instance that holds the id.</returns>
+	private static ProblemHttpResult InstanceIdTaken(string? instanceId)
+		=> TypedResults.Problem(
+			$"A workflow instance with id '{instanceId}' already exists.",
+			statusCode: StatusCodes.Status409Conflict);
+
 	private static void MapWorkflowControl(this RouteGroupBuilder group)
 	{
 		group.MapPost("/workflows", static async Task<Results<Created<StartWorkflowResponse>, NotFound, ProblemHttpResult>> (
@@ -37,6 +47,24 @@ internal static partial class WorkflowEndpoints
 					statusCode: StatusCodes.Status400BadRequest);
 			}
 
+			// Before anything else is read or created: a name outside the caller's patterns cannot be started, and the
+			// reserved entity call name was refused above.
+			IReadOnlyList<string>? patterns = await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+			if (patterns is not null && !WorkflowNamePatterns.IsAllowed(patterns, request.Name))
+			{
+				return TypedResults.Problem("The caller may not start workflows of this name.", statusCode: StatusCodes.Status403Forbidden);
+			}
+
+			// An explicit id of the shape an entity has addresses that entity, so the entity name is judged too: otherwise a start
+			// of an allowed name could occupy the address of a hidden entity, or learn from a taken id that it exists. The answer is
+			// the one a disallowed name gets, before anything is read or created.
+			if (patterns is not null
+				&& !string.IsNullOrWhiteSpace(request.InstanceId)
+				&& !WorkflowNamePatterns.IsExecutionAllowed(patterns, request.Name, request.InstanceId))
+			{
+				return TypedResults.Problem("The caller may not start workflows of this name.", statusCode: StatusCodes.Status403Forbidden);
+			}
+
 			if (request.ReuseIfStatus is not null && string.IsNullOrWhiteSpace(request.InstanceId))
 			{
 				return TypedResults.Problem("ReuseIfStatus requires an explicit InstanceId.", statusCode: StatusCodes.Status400BadRequest);
@@ -55,6 +83,25 @@ internal static partial class WorkflowEndpoints
 			// Generated here rather than through the client's own generate-id overload, so every path, with or
 			// without tags/a deferred start/reuse/hiding, goes through the one overload that accepts StartWorkflowOptions.
 			string instanceId = string.IsNullOrWhiteSpace(request.InstanceId) ? Guid.NewGuid().ToString("N") : request.InstanceId;
+
+			// ReuseIfStatus is the one way a start replaces what is there, history and all, with a run of the requested name.
+			// For a restricted caller it may only replace an instance the caller may see, so a hidden one counts as taken and
+			// is left alone. Without it the store replaces nothing, and a taken id answers as taken whoever holds it. The
+			// read and the create are two steps: see the report for what remains between them.
+			if (patterns is not null && request.ReuseIfStatus is not null)
+			{
+				// A store that cannot say what the id holds cannot be asked to replace it for a restricted caller.
+				if (context.ResolveState(taskHub) is not { } existing)
+				{
+					return NameFilteringUnavailable();
+				}
+
+				if (await existing.GetWorkflowStateAsync(instanceId, executionId: null, cancellationToken).ConfigureAwait(false) is { } current
+					&& !WorkflowNamePatterns.IsExecutionAllowed(patterns, current.Name, current.Instance.InstanceId))
+				{
+					return InstanceIdTaken(request.InstanceId);
+				}
+			}
 			StartWorkflowOptions? options = request.Tags is not null || request.StartAt is not null || request.ReuseIfStatus is not null || request.IsHidden
 				? new StartWorkflowOptions { Tags = request.Tags, StartAt = request.StartAt, ReuseIfStatus = request.ReuseIfStatus, IsHidden = request.IsHidden }
 				: null;
@@ -68,9 +115,7 @@ internal static partial class WorkflowEndpoints
 			{
 				// A caller-chosen id that is already taken is the caller's problem to see, not a 500. Retrying a
 				// create is an ordinary client behaviour, so this has to read as a conflict rather than an outage.
-				return TypedResults.Problem(
-					$"A workflow instance with id '{request.InstanceId}' already exists.",
-					statusCode: StatusCodes.Status409Conflict);
+				return InstanceIdTaken(request.InstanceId);
 			}
 			catch (ArgumentException exception)
 			{
@@ -84,11 +129,12 @@ internal static partial class WorkflowEndpoints
 				new StartWorkflowResponse { InstanceId = started.InstanceId, ExecutionId = started.ExecutionId });
 		})
 		.WithName("StartWorkflow")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict])
 		.WithSummary("Starts a workflow instance.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CREATE);
 
-		group.MapPost("/workflows/{instanceId}/terminate", static async Task<Results<Accepted, NotFound>> (
+		group.MapPost("/workflows/{instanceId}/terminate", static async Task<Results<Accepted, NotFound, ProblemHttpResult>> (
 			HttpContext context,
 			string taskHub,
 			string instanceId,
@@ -98,6 +144,11 @@ internal static partial class WorkflowEndpoints
 			if (context.ResolveClient(taskHub) is not { } client || StoreCannotHold(instanceId))
 			{
 				return TypedResults.NotFound();
+			}
+
+			if (await RefuseControlAsync(context, taskHub, instanceId, cancellationToken).ConfigureAwait(false) is { } refused)
+			{
+				return refused;
 			}
 
 			await client.TerminateAsync(instanceId, request?.Reason ?? string.Empty, cancellationToken).ConfigureAwait(false);
@@ -107,10 +158,11 @@ internal static partial class WorkflowEndpoints
 			return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
 		})
 		.WithName("TerminateWorkflow")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.WithSummary("Requests termination of a workflow instance.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CONTROL);
 
-		group.MapPost("/workflows/{instanceId}/rewind", static async Task<Results<Accepted, NotFound>> (
+		group.MapPost("/workflows/{instanceId}/rewind", static async Task<Results<Accepted, NotFound, ProblemHttpResult>> (
 			HttpContext context,
 			string taskHub,
 			string instanceId,
@@ -122,10 +174,16 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.NotFound();
 			}
 
+			if (await RefuseControlAsync(context, taskHub, instanceId, cancellationToken).ConfigureAwait(false) is { } refused)
+			{
+				return refused;
+			}
+
 			await client.RewindAsync(instanceId, request?.Reason ?? string.Empty, cancellationToken).ConfigureAwait(false);
 			return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
 		})
 		.WithName("RewindWorkflow")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.WithSummary("Rewinds a failed workflow instance so it can be retried.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CONTROL);
 
@@ -164,12 +222,20 @@ internal static partial class WorkflowEndpoints
 					statusCode: StatusCodes.Status409Conflict);
 			}
 
+			// After the entity refusal, which depends on the shape of the id and not on what is stored: it says nothing of a
+			// hidden entity that any other entity-shaped id would not.
+			if (await RefuseControlAsync(context, taskHub, instanceId, cancellationToken).ConfigureAwait(false) is { } refused)
+			{
+				return refused;
+			}
+
 			// The payload goes through as text, not as a deserialized object: the client serializes whatever it is
 			// given, so handing it a JsonElement would re-encode the caller's bytes on the way past.
 			await client.RaiseEventAsync(instanceId, eventName, new PreSerializedPayload(PayloadPassthrough.ToStoredText(input)), cancellationToken).ConfigureAwait(false);
 			return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
 		})
 		.WithName("RaiseWorkflowEvent")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict])
 		.WithSummary("Raises an external event into a workflow instance.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_RAISE_EVENT);
@@ -183,6 +249,14 @@ internal static partial class WorkflowEndpoints
 			if (context.ResolveState(taskHub) is not { } store)
 			{
 				return TypedResults.NotFound();
+			}
+
+			// The store applies the patterns itself, and only an instance whose every execution is allowed is purged, so a
+			// store that does not say it can is refused for a restricted caller before anything is sent.
+			(bool canServe, IReadOnlyList<string>? allowedNamePatterns) = await context.ResolveNamePatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+			if (!canServe)
+			{
+				return NameFilteringUnavailable();
 			}
 
 			// Targeted by instance id, which is the only predicate that names an instance rather than describing one.
@@ -201,6 +275,7 @@ internal static partial class WorkflowEndpoints
 					InstanceIds = [instanceId],
 					CreatedTimeFrom = DateTime.UnixEpoch,
 					RuntimeStatus = _terminalStatuses,
+					AllowedNamePatterns = allowedNamePatterns,
 				},
 				cancellationToken).ConfigureAwait(false);
 
@@ -221,6 +296,17 @@ internal static partial class WorkflowEndpoints
 			// not authorized to query directly. "Not terminal" is the whole answer the caller is owed. It also
 			// sidesteps a race: the re-read is not atomic with the purge, so any status named here may already be
 			// stale by the time it is read.
+			//
+			// A restricted caller hears the conflict only for an instance it may see whole: the current execution and every
+			// other one allowed, which is what the purge itself asked of the store. For any other the answer is the 404 of
+			// an instance that is not there, so a hidden instance never answers with the conflict of a running one. The
+			// purge is decided by the store in one step; only this answer is read afterwards, and a change between the two
+			// can alter the answer, never what was purged.
+			if (survivor is not null && allowedNamePatterns is not null && !await SeesEveryExecutionAsync(store, allowedNamePatterns, survivor, cancellationToken).ConfigureAwait(false))
+			{
+				return TypedResults.NotFound();
+			}
+
 			return survivor is null
 				? TypedResults.NotFound()
 				: TypedResults.Problem(
@@ -228,6 +314,7 @@ internal static partial class WorkflowEndpoints
 					statusCode: StatusCodes.Status409Conflict);
 		})
 		.WithName("PurgeWorkflow")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status409Conflict])
 		.WithSummary("Purges a single workflow instance and its history.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_PURGE);
@@ -275,10 +362,19 @@ internal static partial class WorkflowEndpoints
 					statusCode: StatusCodes.Status400BadRequest);
 			}
 
-			WorkflowPurgeResult result = await store.PurgeInstancesAsync(filter, cancellationToken).ConfigureAwait(false);
+			// Set here from what the caller may see, over whatever the body held: a restricted caller on a store that cannot apply
+			// the patterns is refused, and an empty list purges nothing.
+			(bool canServe, IReadOnlyList<string>? allowedNamePatterns) = await context.ResolveNamePatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+			if (!canServe)
+			{
+				return NameFilteringUnavailable();
+			}
+
+			WorkflowPurgeResult result = await store.PurgeInstancesAsync(filter with { AllowedNamePatterns = allowedNamePatterns }, cancellationToken).ConfigureAwait(false);
 			return TypedResults.Ok(new PurgeResponse { DeletedInstanceCount = result.DeletedInstanceCount });
 		})
 		.WithName("PurgeWorkflows")
+		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status400BadRequest])
 		.WithSummary("Purges every workflow instance matching a filter.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_PURGE);
@@ -286,6 +382,63 @@ internal static partial class WorkflowEndpoints
 		group.MapBulkControl();
 		group.MapWorkflowRestart();
 		group.MapWorkflowRerun();
+	}
+
+	/// <summary>Reports whether every execution of an instance is one a restricted caller may see.</summary>
+	/// <param name="store">The state store to read the executions from.</param>
+	/// <param name="patterns">The caller's name patterns.</param>
+	/// <param name="current">The current execution of the instance, already read.</param>
+	/// <param name="cancellationToken">A token to observe while reading.</param>
+	/// <returns>A task completing with <see langword="false"/> when any execution is not allowed.</returns>
+	/// <remarks>One more read by id, of every execution of the one instance, made only when a purge removed nothing.</remarks>
+	private static async Task<bool> SeesEveryExecutionAsync(
+		IWorkflowStateStore store,
+		IReadOnlyList<string> patterns,
+		WorkflowSnapshot current,
+		CancellationToken cancellationToken)
+	{
+		if (!WorkflowNamePatterns.IsExecutionAllowed(patterns, current.Name, current.Instance.InstanceId))
+		{
+			return false;
+		}
+
+		IReadOnlyList<WorkflowSnapshot> executions = await store.GetAllExecutionStatesAsync(current.Instance.InstanceId, cancellationToken).ConfigureAwait(false);
+		return executions.All(execution => WorkflowNamePatterns.IsExecutionAllowed(patterns, execution.Name, execution.Instance.InstanceId));
+	}
+
+	/// <summary>Decides whether a restricted caller may control an instance, before the control message is sent.</summary>
+	/// <returns>
+	/// A task completing with <see langword="null"/> to go on; otherwise the answer: <c>404</c> for an instance that is
+	/// hidden or missing, as one answer so the two cannot be told apart, or <c>403</c> when the hub cannot say what the
+	/// instance is called.
+	/// </returns>
+	/// <remarks>
+	/// An unrestricted caller is never asked anything, so it keeps the answer of the engine, which accepts a message
+	/// for an id that holds nothing; a restricted caller gets <c>404</c> for a missing id too. The check and the message
+	/// are two steps: see the report for what the store does when the id changes hands between them.
+	/// </remarks>
+	private static async Task<Results<Accepted, NotFound, ProblemHttpResult>?> RefuseControlAsync(
+		HttpContext context,
+		string taskHub,
+		string instanceId,
+		CancellationToken cancellationToken)
+	{
+		if (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is not { } patterns)
+		{
+			return null;
+		}
+
+		if (context.ResolveState(taskHub) is not { } state)
+		{
+			return NameFilteringUnavailable();
+		}
+
+		if (await IsExecutionVisibleAsync(state, patterns, instanceId, executionId: null, cancellationToken).ConfigureAwait(false))
+		{
+			return null;
+		}
+
+		return TypedResults.NotFound();
 	}
 
 	/// <summary>Maps a control operation that queues a message and reports acceptance.</summary>
@@ -298,7 +451,7 @@ internal static partial class WorkflowEndpoints
 		string summary,
 		string policy,
 		Func<IWorkflowClient, string, string, CancellationToken, Task> operation)
-		=> group.MapPost(pattern, async Task<Results<Accepted, NotFound>> (
+		=> group.MapPost(pattern, async Task<Results<Accepted, NotFound, ProblemHttpResult>> (
 				HttpContext context,
 				string taskHub,
 				string instanceId,
@@ -310,10 +463,16 @@ internal static partial class WorkflowEndpoints
 					return TypedResults.NotFound();
 				}
 
+				if (await RefuseControlAsync(context, taskHub, instanceId, cancellationToken).ConfigureAwait(false) is { } refused)
+				{
+					return refused;
+				}
+
 				await operation(client, instanceId, request?.Reason ?? string.Empty, cancellationToken).ConfigureAwait(false);
 				return TypedResults.Accepted(new Uri(InstanceRouteFor(context, taskHub, instanceId), UriKind.Relative));
 			})
 			.WithName(name)
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.WithSummary(summary)
 			.RequireAuthorization(policy);
 }

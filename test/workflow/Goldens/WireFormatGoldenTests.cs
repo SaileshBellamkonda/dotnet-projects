@@ -118,7 +118,8 @@ public sealed class WireFormatGoldenTests
 	{
 		// StepResponse and GenericInvocationArray are hosting-layer payload shapes, not engine model types:
 		// they have no WorkflowEvent counterpart and are pinned by HostingPayloadParityTests instead.
-		string[] notEngineTypes = ["StepResponse", "GenericInvocationArray"];
+		// WorkflowNamePatternVectors is no wire shape: it holds the test cases of WorkflowNamePatterns.
+		string[] notEngineTypes = ["StepResponse", "GenericInvocationArray", "WorkflowNamePatternVectors"];
 
 		string[] corpus = [.. Directory.EnumerateFiles(_goldensDirectory, "*.json")
 			.Select(Path.GetFileNameWithoutExtension)

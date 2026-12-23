@@ -48,6 +48,19 @@
 				<p id="@($"{ScopesId}-note")" class="ui-text-muted wf-field-hint">Separated by spaces. A worker needs workflow.store.</p>
 			}
 		</div>
+		<div class="wf-field">
+			<Label For="@NamesId">Workflow names</Label>
+			<Textarea id="@NamesId" rows="3" Value="@_workflowNames" ValueChanged="@(value => _workflowNames = value)" Invalid="@(_namesError is not null)"
+					  aria-describedby="@($"{NamesId}-note")" data-testid="wf-key-workflow-names" />
+			@if (_namesError is not null)
+			{
+				<p id="@($"{NamesId}-note")" class="wf-field-error" role="alert" data-testid="wf-key-workflow-names-error">@_namesError</p>
+			}
+			else
+			{
+				<p id="@($"{NamesId}-note")" class="ui-text-muted wf-field-hint">One pattern per line; empty means all names. * matches any run of characters and ? one character. A key limited by names cannot have the workflow.store or workflow.admin scope.</p>
+			}
+		</div>
 		<div class="wf-actions">
 			<Button Disabled="@(_busy || _secret is not null)" OnClick="CreateAsync">Create key</Button>
 		</div>
@@ -56,6 +69,10 @@
 	@if (_error is not null)
 	{
 		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_error</Alert>
+	}
+	else if (_limitWarning is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Warning" Class="wf-section" data-testid="wf-key-limit-warning">@_limitWarning</Alert>
 	}
 	else if (_message is not null)
 	{
@@ -92,6 +109,9 @@
 	private string? _scopes = DEFAULT_SCOPES;
 	private string? _nameError;
 	private string? _scopesError;
+	private string? _workflowNames;
+	private string? _namesError;
+	private string? _limitWarning;
 
 	// The raw key of the one just created. It is held only while it is shown and is never written anywhere.
 	private string? _secret;
@@ -107,6 +127,8 @@
 	private string NameId => $"{_id}-name";
 
 	private string ScopesId => $"{_id}-scopes";
+
+	private string NamesId => $"{_id}-names";
 
 	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
 	public AdminKeysView() => _lifetimeToken = _lifetime.Token;
@@ -175,15 +197,17 @@
 
 		_error = null;
 		_message = null;
+		_limitWarning = null;
 		_nameError = string.IsNullOrWhiteSpace(_name) ? "A name is required." : null;
 		_scopesError = string.IsNullOrWhiteSpace(_scopes) ? "At least one scope is required." : null;
+		IReadOnlyList<string>? workflowNames = ParseWorkflowNames(_workflowNames, out _namesError);
 
-		if (_nameError is not null || _scopesError is not null)
+		if (_nameError is not null || _scopesError is not null || _namesError is not null)
 		{
 			return;
 		}
 
-		CreateWorkflowApiKeyRequest request = new() { Name = _name!.Trim(), Scopes = _scopes!.Trim() };
+		CreateWorkflowApiKeyRequest request = new() { Name = _name!.Trim(), Scopes = _scopes!.Trim(), WorkflowNames = workflowNames };
 		_busy = true;
 
 		ApiResponse<WorkflowApiKeyCreatedResponse>? response = await WorkflowApiCall
@@ -206,8 +230,52 @@
 		_secret = created.RawKey;
 		_secretName = created.Name;
 		_name = null;
+
+		// A server that ignores the field answers with the unrestricted default: the key then exists without the limit asked for.
+		if (workflowNames is not null && !workflowNames.ToHashSet(StringComparer.Ordinal).SetEquals(created.WorkflowNames))
+		{
+			_limitWarning = $"The key '{created.Name}' was created WITHOUT the workflow-name limit you asked for: the API reports {DescribeNames(created.WorkflowNames)}. The API may be older than this screen. Revoke the key in the list below (its Revoke button) and do not use it.";
+		}
+
 		await LoadAsync().ConfigureAwait(true);
 	}
+
+	/// <summary>Reads the field: one pattern per line, a line break trimmed and nothing else, an empty line ignored.</summary>
+	/// <param name="text">What was typed.</param>
+	/// <param name="error">What to tell the user when a line holds only white space, or <see langword="null"/>.</param>
+	/// <returns>The patterns as typed, or <see langword="null"/> when there are none: the key is then not limited.</returns>
+	private static List<string>? ParseWorkflowNames(string? text, out string? error)
+	{
+		error = null;
+		if (string.IsNullOrEmpty(text))
+		{
+			return null;
+		}
+
+		List<string> names = [];
+		string[] lines = text.Split('\n');
+		for (int index = 0; index < lines.Length; index++)
+		{
+			string line = lines[index].TrimEnd('\r');
+			if (line.Length == 0)
+			{
+				continue;
+			}
+
+			if (string.IsNullOrWhiteSpace(line))
+			{
+				error = $"Line {index + 1} is blank. Remove it or write a pattern.";
+				return null;
+			}
+
+			names.Add(line);
+		}
+
+		return names.Count == 0 ? null : names;
+	}
+
+	private static string DescribeNames(IReadOnlyList<string> names)
+		=> names.Count == 1 && names[0] == "*" ? "all names" : names.Count == 0 ? "no names" : string.Join(", ", names.Select(static name => $"'{name}'"));
 
 	private async Task ConfirmRevokeAsync(WorkflowApiKeyResponse key)
 	{
@@ -219,6 +287,7 @@
 
 		_error = null;
 		_message = null;
+		_limitWarning = null;
 
 		_confirming = true;
 		(bool confirmed, _) = await ConfirmDialog.AskAsync(
@@ -264,6 +333,7 @@
 		new("Name") { Text = static key => key.Name },
 		new("Starts with") { Template = RenderPrefix },
 		new("Scopes") { Text = static key => key.Scopes },
+		new("Workflow names") { Template = RenderNames },
 		new("Created") { Template = RenderCreated },
 		new("Actions") { Template = RenderActions },
 	];
@@ -271,6 +341,27 @@
 	private static RenderFragment RenderPrefix(WorkflowApiKeyResponse key) => __builder =>
 	{
 		<span class="ui-mono">@key.KeyPrefix</span>
+	};
+
+	private static RenderFragment RenderNames(WorkflowApiKeyResponse key) => __builder =>
+	{
+		<div data-testid="wf-key-patterns">
+			@if (key.WorkflowNames is [var only] && only == "*")
+			{
+				<span>all names</span>
+			}
+			else if (key.WorkflowNames.Count == 0)
+			{
+				<span>no names</span>
+			}
+			else
+			{
+				@foreach (string pattern in key.WorkflowNames)
+				{
+					<div class="ui-mono" style="overflow-wrap:anywhere">@pattern</div>
+				}
+			}
+		</div>
 	};
 
 	private static RenderFragment RenderCreated(WorkflowApiKeyResponse key) => __builder =>

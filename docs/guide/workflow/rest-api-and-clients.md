@@ -18,6 +18,7 @@
 5. [Hosting it](rest-api-and-clients-hosting-and-the-refit-client.md#5-hosting-it)
 6. [The Refit client](rest-api-and-clients-hosting-and-the-refit-client.md#6-the-refit-client)
 7. [Deliberate 501s](rest-api-and-clients-hosting-and-the-refit-client.md#7-deliberate-501s)
+8. [Restricting callers to workflow names](#8-restricting-callers-to-workflow-names)
 
 ---
 
@@ -430,6 +431,91 @@ Moved to [Workflow REST API and Clients: contract stability, hosting, the Refit 
 ## 7. Deliberate 501s
 
 Moved to [Workflow REST API and Clients: contract stability, hosting, the Refit client and 501s](rest-api-and-clients-hosting-and-the-refit-client.md#7-deliberate-501s).
+
+## 8. Restricting callers to workflow names
+
+A caller can be limited to the workflows and entities whose names match a list of patterns. Without a source of patterns
+nothing changes: every caller sees every name. A caller whose list does not contain `*` is a **restricted caller**.
+Restriction works on names inside the task hubs the caller can already reach, so it also needs the
+[hub claim](rest-api-and-clients-planes-and-authorization.md#3-authorization-model) (see [Deployment](#deployment-of-a-restriction)).
+
+### Where a caller's patterns come from
+
+- **An API key carries its own.** `POST /admin/keys` takes `workflowNames` beside the name and the scopes. A list holding
+  only `*`, or no `workflowNames`, makes an unrestricted key. A list that contains `*` beside other patterns is
+  refused, because `*` alone allows every name: send only `*`, or leave the names out. A list has at most 64 patterns of
+  at most 256 characters each, none of them blank, and the list is not empty. A key with a list cannot hold the `workflow.store` or `workflow.admin` scope. A request
+  that breaks one of these answers `400`, and a deployment whose API key store cannot keep names answers `501`; neither
+  creates a key. The response and `GET /admin/keys` list the patterns the store kept. A server that predates the field
+  ignores it and answers with an unrestricted key, so check the answer: the Workflow screens show a warning for it, and
+  the key should be revoked. The admin screen has a "Workflow names" field for this
+  ([Workflow UI guide](../ui/workflow-screens.md)). A key from `Authentication:ApiKeys` takes
+  `WorkflowApiKeyOptions.WorkflowNames`: not set means unrestricted, and a blank entry stops the host at start. The
+  configuration binder cannot write an empty list, which would allow no name.
+- **Any other caller (a JWT) needs a name authorizer.** `AddWorkflowNameClaimAuthorizer(claimType)` reads one pattern from
+  each claim of that type. A value is one whole pattern and is never split on spaces, because a workflow name can
+  contain them. Once the authorizer is registered, a caller without the claim sees no name. To decide in another way,
+  register your own `IWorkflowNameAuthorizer`; its `GetNamePatternsAsync` is asked once for each request, after the
+  route's policy has passed, and an exception fails the request.
+- **No authorizer, no key patterns: unrestricted.** A host that registers no `IWorkflowNameAuthorizer` leaves every JWT
+  caller unrestricted. An API key is never passed to the authorizer: its own patterns apply. With
+  `DisableAuthorization` (development only) every caller is unrestricted.
+
+### Pattern rules
+
+- `*` matches any run of characters, including none. `?` matches exactly one character (one Unicode code point).
+  Everything else is literal, `%`, `_` and `\` included. A pattern has to match the whole name, case-sensitive and
+  ordinal.
+- A list that contains `*` is unrestricted. An empty list, or a name that matches no pattern, sees nothing.
+- The reserved name `Workflow/EntityCall` is never visible to a restricted caller, whatever the patterns say.
+- An entity id `@name@key` is judged on the entity name and on the name of the execution, and both must match.
+
+### What a restricted caller gets
+
+| Request | Answer for a name the caller may not see |
+|---|---|
+| Lists (`/workflows`, `/entities`, approvals, workers, definitions), counts, totals and the trend | Only allowed names are listed and counted |
+| Reads by id: an instance, its executions, history, logs, pending work, children, entity state and backlog, approvals | `404`, the same as for an id that does not exist |
+| Controls (terminate, rewind, suspend, resume, raise event, restart, rerun, purge, entity signal, force release) | `404`, and nothing is sent or changed. A purge removes an instance only when every execution of it is allowed |
+| `POST /workflows` with a name that no pattern allows | `403` |
+| The store plane (`/store/*`), the admin plane (`/admin/*`) and the entity call | `403`; the discovery document reports the `workflow.store` and `workflow.admin` policies as not authorized and the entity call as not available |
+| Any route that has not said how it handles names | `403` |
+| The live event stream of an instance (`/workflows/{instanceId}/events`) | `404` when it opens for a hidden instance. It ends when the instance id is reused under a name the caller may not see |
+
+The patterns are applied by the store in the same statement that pages and counts, so a page is not cut short by rows
+removed afterwards. A store has to declare that it applies them (`IWorkflowNameFilteringStore`). The PostgreSQL store
+does, and an `HttpWorkflowStore` that forwards to another server does not. On a store that does not, a restricted caller
+gets `403` on the routes that list or purge. An unrestricted caller is not affected.
+
+### Limits
+
+- An allowed instance's own history, logs, custom status and entity backlog are shown as they are. If they name other
+  workflows (children, results, ids), those names are visible to the caller.
+- A child list of an allowed parent can end in an empty page that still carries a continuation token, and the token can
+  hold the id and creation time of a child the caller may not see. An allowed child shows the instance id of its parent,
+  even when the caller may not see the parent.
+- A start with an id that a hidden instance holds answers `409`, which shows that the id is taken.
+- An id that is created again under another name keeps its older executions, and each execution is judged by its own
+  name. The current execution can answer `404` while `/executions` and the history of an older, allowed execution answer
+  `200`.
+- A start with `reuseIfStatus` and the single-instance controls read the instance and then act. Between the two, the id
+  can finish and be taken by an instance of another name, and a control is a message to whatever instance holds the id.
+  The window is one request.
+- A replaced `IWorkflowApprovalClient` has to apply the patterns itself.
+- On the PostgreSQL store, name matching needs a `UTF8` database
+  ([the name filter script](../database-setup.md#workflow-script-00003-workflow-name-filters) says why).
+- The failed-key throttle works as before, and a presented key that matches nothing is counted as before.
+
+### Deployment of a restriction
+
+- **Upgrade every API server first.** Run the [database script](../database-setup.md#workflow-script-00003-workflow-name-filters)
+  and upgrade every API server before you configure a pattern. A server of an earlier version knows nothing of the
+  patterns: it ignores the claim and it serves an unrestricted caller. A restricted key is refused by such a server and
+  a key created through it is created unrestricted.
+- **Issue `workflow_hub` to every user of a restricted deployment.** Name patterns limit names and say nothing about
+  hubs. A caller without the claim can address every task hub, and a claim-based authorizer gives it the same patterns
+  in each one, so a pattern meant for one hub's workflows would also select the names of every other hub. The claim
+  keeps the caller to its own hubs ([Authorization model](rest-api-and-clients-planes-and-authorization.md#3-authorization-model)).
 
 ## Related docs
 

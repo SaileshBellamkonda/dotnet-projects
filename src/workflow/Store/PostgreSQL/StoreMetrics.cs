@@ -65,6 +65,9 @@ internal sealed class StoreMetrics(IMeterFactory? meterFactory)
 	private readonly Counter<long> _listenReconnectCount = (meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance)
 		.CreateCounter<long>("workflow.store.postgresql.listen.reconnect.count");
 
+	private readonly Counter<long> _signalSendFailureCount = (meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance)
+		.CreateCounter<long>("workflow.store.postgresql.signal.send.failure.count");
+
 	/// <summary>Runs <paramref name="action"/>, recording its duration under <paramref name="operation"/> regardless of outcome.</summary>
 	/// <typeparam name="T">The action's result type.</typeparam>
 	/// <param name="operation">One of the <c>OPERATION_*</c> values.</param>
@@ -102,6 +105,9 @@ internal sealed class StoreMetrics(IMeterFactory? meterFactory)
 
 	/// <summary>Records that the dedicated LISTEN connection reconnected after a connection loss.</summary>
 	internal void RecordListenReconnect() => _listenReconnectCount.Add(1);
+
+	/// <summary>Records that the store failed to send its notifications after a commit, or waited too long for the send when it ended.</summary>
+	internal void RecordSignalSendFailure() => _signalSendFailureCount.Add(1);
 
 	/// <summary>
 	/// Records a command's duration directly, for a call site whose body does not fit <see cref="RecordCommandAsync{T}"/>'s

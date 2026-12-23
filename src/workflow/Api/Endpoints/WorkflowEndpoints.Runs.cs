@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -58,12 +60,20 @@ internal static partial class WorkflowEndpoints
 					return TypedResults.Problem("A workflow name is required.", statusCode: StatusCodes.Status400BadRequest);
 				}
 
+				// A name the caller may not see has no runs for them, which is what a name with none answers, and the store is
+				// not read. The limit and the hidden flag only narrow what the store returns under that name.
+				IReadOnlyList<string>? patterns = await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+				if (patterns is not null && !WorkflowNamePatterns.IsAllowed(patterns, name))
+				{
+					return TypedResults.Ok(new WorkflowRunsResponse { Name = name, Runs = [] });
+				}
+
 				IReadOnlyList<WorkflowSnapshot> runs = await insights
 					.GetRecentRunsAsync(name, limit is > 0 ? Math.Min(limit.Value, MAX_RUN_COUNT) : DEFAULT_RUN_COUNT, includeHidden == true, cancellationToken)
 					.ConfigureAwait(false);
 
 				List<WorkflowRunResponse> described = new(runs.Count);
-				foreach (WorkflowSnapshot run in runs)
+				foreach (WorkflowSnapshot run in runs.Where(run => patterns is null || WorkflowNamePatterns.IsExecutionAllowed(patterns, run.Name, run.Instance.InstanceId)))
 				{
 					described.Add(await DescribeRunAsync(insights, run, cancellationToken).ConfigureAwait(false));
 				}
@@ -71,6 +81,7 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.Ok(new WorkflowRunsResponse { Name = name, Runs = described });
 			})
 			.WithName("ListWorkflowRuns")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 			.WithSummary("Lists the recent runs of one workflow with where each of their steps stands.")
 			.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_LIST, WorkflowApiPolicies.WORKFLOWS_READ);

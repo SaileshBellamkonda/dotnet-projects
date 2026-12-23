@@ -136,7 +136,8 @@ which the renewal sets itself.
 
 **Claim routines** follow the skill's "Claim functions". The lease columns here are `lock_token`, `locked_by`,
 `locked_until` and `dequeue_count`; `fn_claim_step` also calls `pg_notify` on the hub's change-feed channel
-(`fn_change_channel`) after its lease write.
+(`fn_change_channel`) after its lease write, unless its trailing `p_signal` is `FALSE`, which is what the store passes: it
+sends the notification itself after the commit ([the change feed](workflow/engine-and-storage.md#6-the-postgresql-provider)).
 
 ## Row-Lock Order
 
@@ -267,7 +268,14 @@ a throwaway script of the version tests, shows the shape. In this order:
    cannot run in a transaction block, such as `CREATE INDEX CONCURRENTLY` or `VACUUM`. A script also leaves no session
    state (`SET`, `SET ROLE`) and no temporary object behind: a replay runs many scripts on one session, and the tool
    resets it only between transactions. A script that creates routines repeats the ownership and
-   `REVOKE` block: the baseline's block does not run again.
+   `REVOKE` block: the baseline's block does not run again. A script that adds a parameter to a routine, even one with
+   a default, creates a second routine and leaves the old one: `CREATE OR REPLACE` replaces only a routine of the same
+   signature. Create the routine under its new signature, copy the `EXECUTE` grants of the old signature to it (the grant
+   option included) and then drop the old signature, so that a caller of the old arguments still binds to the new routine
+   and loses no grant. Keep the copy re-runnable: when the old signature is gone, there is nothing to copy and the new
+   routine keeps its grants. Do not save the grants in a temporary table, which would outlive the script on a replay's
+   session; read them from `pg_proc.proacl` as you go. The order guard accepts the script's own number as well as the
+   previous one, so that the script can run again.
 4. **History row**, the last statement, so that a run that fails partway records nothing:
 
    ```sql
@@ -367,12 +375,17 @@ No built-in script declares a break today.
 
 ## Security
 
-- A script grants `EXECUTE` to no one; the deployer grants it to the application role
-  (see [the routine privileges](../guide/database-setup.md#routine-privileges)).
+- A script grants `EXECUTE` to no new role; the deployer grants it to the application role
+  (see [the routine privileges](../guide/database-setup.md#routine-privileges)). The one thing a script copies is the
+  existing grants of a routine it replaces under a new signature, as the scripts after the baseline do.
+- The matcher functions of script 00003 (`fn_name_pattern_to_like`, `fn_name_allowed`, `fn_execution_allowed`,
+  `fn_api_key_names_valid`) are pure invoker helpers with no `search_path` of their own, so the planner can inline them.
+  Every other routine of the script is `SECURITY DEFINER`, owned by `goldbull_owner`, with `EXECUTE` revoked from
+  `PUBLIC`.
 - `workflow.sp_revoke_api_key` is kept from the application role: it belongs to the
   [key admin role](../guide/database-setup.md#workflow-api-key-admin-role).
 - A routine that receives a secret as a parameter exposes it to statement and parameter logging, so none receives an
-  API key: `workflow.sp_create_api_key` and `workflow.fn_validate_api_key` take an HMAC of the key computed in the
+  API key: `workflow.sp_create_api_key`, `workflow.fn_validate_api_key` and `workflow.fn_validate_api_key_grant` take an HMAC of the key computed in the
   application, never the key, and the pepper is not in the database
   ([why](workflow/rest-api-and-clients.md#how-issued-api-keys-are-verified)).
 

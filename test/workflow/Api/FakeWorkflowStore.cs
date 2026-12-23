@@ -46,7 +46,7 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 	public WorkflowTrendQuery? LastTrendQuery { get; private set; }
 
 	/// <inheritdoc/>
-	public Task<IReadOnlyList<WorkflowTrendBucket>> GetTrendAsync(WorkflowTrendQuery query, CancellationToken cancellationToken = default)
+	public virtual Task<IReadOnlyList<WorkflowTrendBucket>> GetTrendAsync(WorkflowTrendQuery query, CancellationToken cancellationToken = default)
 	{
 		LastTrendQuery = query;
 		return Task.FromResult(Trend);
@@ -172,7 +172,7 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 	public Exception? QueryException { get; set; }
 
 	/// <inheritdoc/>
-	public Task<WorkflowQueryResult> QueryAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
+	public virtual Task<WorkflowQueryResult> QueryAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
 	{
 		LastQuery = query;
 		return QueryException is not null ? Task.FromException<WorkflowQueryResult>(QueryException) : Task.FromResult(QueryResult);
@@ -185,7 +185,7 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 	public WorkflowQuery? LastCountQuery { get; private set; }
 
 	/// <inheritdoc/>
-	public Task<WorkflowCountResult> CountAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
+	public virtual Task<WorkflowCountResult> CountAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
 	{
 		LastCountQuery = query;
 		return Task.FromResult(new WorkflowCountResult { CountsByStatus = Counts });
@@ -197,6 +197,9 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 
 	/// <summary>Gets or sets snapshots by instance id. When set, state reads are answered from it instead of <see cref="Snapshot"/>, and an id it lacks is "not found".</summary>
 	public IReadOnlyDictionary<string, WorkflowSnapshot>? SnapshotsById { get; set; }
+
+	/// <summary>Gets or sets snapshots by execution id. When set, a state read that names an execution is answered from it, and an id it lacks is "not found".</summary>
+	public IReadOnlyDictionary<string, WorkflowSnapshot>? SnapshotsByExecutionId { get; set; }
 
 	/// <summary>Gets or sets the one instance id whose state read fails with a store exception, or <see langword="null"/> for none.</summary>
 	public string? UnreadableInstanceId { get; set; }
@@ -214,6 +217,11 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 		if (string.Equals(instanceId, UnreadableInstanceId, StringComparison.Ordinal))
 		{
 			return Task.FromException<WorkflowSnapshot?>(new WorkflowStoreException("The store could not be read."));
+		}
+
+		if (executionId is not null && SnapshotsByExecutionId is not null)
+		{
+			return Task.FromResult(SnapshotsByExecutionId.GetValueOrDefault(executionId));
 		}
 
 		return Task.FromResult(SnapshotsById is null ? Snapshot : SnapshotsById.GetValueOrDefault(instanceId));
@@ -272,7 +280,13 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 
 	/// <inheritdoc/>
 	public Task<EntityCleanupResult> ListEntitiesForCleanupAsync(EntityCleanupRequest request, CancellationToken cancellationToken = default)
-		=> Task.FromResult(new EntityCleanupResult { InstanceIdsWithOrphanedLocks = [], EmptyEntityInstanceIds = [] });
+	{
+		LastCleanupRequest = request;
+		return Task.FromResult(new EntityCleanupResult { InstanceIdsWithOrphanedLocks = [], EmptyEntityInstanceIds = [] });
+	}
+
+	/// <summary>Gets the last cleanup report request this store was asked for.</summary>
+	public EntityCleanupRequest? LastCleanupRequest { get; private set; }
 
 	/// <summary>Gets or sets the entities that match the empty-entity cleanup predicate and have not been deleted, in the order they qualify.</summary>
 	/// <remarks>A cleanup apply deletes from this list only what its request names, as the store contract says, so what is left is what survived.</remarks>

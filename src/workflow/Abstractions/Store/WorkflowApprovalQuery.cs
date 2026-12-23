@@ -33,4 +33,15 @@ public sealed record WorkflowApprovalQuery
 	/// <summary>Gets the opaque token continuing a previous page, or <see langword="null"/> to start at the first.</summary>
 	/// <remarks>Opaque to callers: its encoding is the provider's business and must not be parsed or constructed.</remarks>
 	public string? ContinuationToken { get; init; }
+
+	/// <summary>Gets the name patterns the approvals are limited to, or <see langword="null"/> for no restriction.</summary>
+	/// <remarks>
+	/// The patterns are read as <see cref="WorkflowNamePatterns"/> describes, and an empty list selects nothing.
+	/// The names are those of the execution that requested the approval. Under a restriction, an approval whose execution
+	/// no longer exists is left out.
+	/// Only the server sets this, from what the caller may see. It is not part of the JSON form, so a request body cannot.
+	/// A store applies it only if it implements <see cref="IWorkflowNameFilteringStore"/>.
+	/// </remarks>
+	[JsonIgnore]
+	public IReadOnlyList<string>? AllowedNamePatterns { get; init; }
 }

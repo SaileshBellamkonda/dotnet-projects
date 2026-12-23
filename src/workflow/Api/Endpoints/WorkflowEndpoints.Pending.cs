@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -36,7 +38,9 @@ internal static partial class WorkflowEndpoints
 					.GetWorkflowStateAsync(instanceId, executionId: null, cancellationToken)
 					.ConfigureAwait(false);
 
-				if (snapshot is null)
+				if (snapshot is null
+					|| (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is { } patterns
+						&& !WorkflowNamePatterns.IsExecutionAllowed(patterns, snapshot.Name, snapshot.Instance.InstanceId)))
 				{
 					return TypedResults.NotFound();
 				}
@@ -51,6 +55,7 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.Ok(new WorkflowPendingResponse { Events = finished ? [] : snapshot.PendingEvents, Timers = timers });
 			})
 			.WithName("GetWorkflowPending")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.WithSummary("Reads what a workflow instance's current execution is waiting for.")
 			.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_READ);
 
@@ -76,7 +81,9 @@ internal static partial class WorkflowEndpoints
 					.GetWorkflowStateAsync(instanceId, executionId: null, cancellationToken)
 					.ConfigureAwait(false);
 
-				if (snapshot is null)
+				if (snapshot is null
+					|| (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is { } patterns
+						&& !WorkflowNamePatterns.IsExecutionAllowed(patterns, snapshot.Name, snapshot.Instance.InstanceId)))
 				{
 					return TypedResults.NotFound();
 				}
@@ -93,6 +100,7 @@ internal static partial class WorkflowEndpoints
 				});
 			})
 			.WithName("GetWorkflowPendingSteps")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.WithSummary("Reads which of a workflow instance's scheduled steps are queued and which are running.")
 			.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_READ);
 

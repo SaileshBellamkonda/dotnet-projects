@@ -125,7 +125,9 @@
 			"project": "src/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.csproj",
 			"files": [
 				"database/postgresql/core/00001-baseline.pgsql",
-				"database/postgresql/workflow/00001-baseline.pgsql"
+				"database/postgresql/workflow/00001-baseline.pgsql",
+				"database/postgresql/workflow/00002-signals-after-commit.pgsql",
+				"database/postgresql/workflow/00003-workflow-name-filters.pgsql"
 			]
 		}
 	}

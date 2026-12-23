@@ -121,7 +121,9 @@ Grouped by concern:
   facet. The conformance kit's log cases skip a store without it.
 - **Change feed** (`IWorkflowChangeFeed`): `WatchAsync(filter)` is an asynchronous sequence of small signals, each naming an
   instance, its execution and a kind (`WorkflowChange`): `Created`, `Checkpointed`, `StepClaimed`, `StepCompleted`,
-  `StepAbandoned` and `ApprovalResolved`, one for every commit that changes what an instance shows. A signal carries no
+  `StepAbandoned` and `ApprovalResolved`, one for every commit that changes what an instance shows, sent once the commit
+  has happened (the PostgreSQL provider sends it after the commit; a signal is lost if the process ends before the send,
+  so a watcher that must not miss a change also reads on a timer). A signal carries no
   history: a watcher reads afterwards, and the history after the last sequence number it holds is contiguous, so a delta
   read misses nothing. The filter names the hub's instance to watch, or none for every instance; the hub is always the
   store's own. Not signalled: log entries (read those as they are wanted), the removal of instances, a lease that ran out
@@ -180,6 +182,19 @@ builder.Services.AddPostgreSqlWorkflowMaintenanceDataSource(maintenanceConnectio
   `PartitionMaintenanceRefusedException`. The role is described in
   [database setup](../database-setup.md#workflow-partition-maintenance-role).
 
+**When the PostgreSQL provider signals.** A write sends its notifications after the commit, not inside the transaction:
+the store passes the routines a parameter that makes them send nothing, and a sender sends what the write raised once the
+call has returned. The sender has one send in flight, combines equal signals that wait and keeps at most 1024 different
+ones; it adds no delay of its own, so the first signal leaves at once and the ones raised meanwhile leave together. Stopping
+or disposing the store sends what waits, within a bounded time, and `WatchAsync` sends it before it starts to watch, so
+a watcher does not hear the late signal of a write that returned before the watch began. This needs the workflow schema at
+version 2 ([database setup](../database-setup.md#workflow-script-00002-signals-after-commit)); a store of this version
+refuses to start on an older one when the host starts (with a generic host).
+
+A signal can be lost: when the process ends between the commit and the send, when a send fails and when more than 1024
+different signals wait. The change feed then answers its watchers with `ResyncRequired`, so a watcher that must not miss
+a change also reads on a timer. A lost work-available signal costs latency only, because a worker that waits also polls.
+
 **Options of the PostgreSQL provider** (`PostgreSqlWorkflowStoreOptions`, set in the `AddPostgreSqlWorkflowStore`
 callback):
 
@@ -188,7 +203,7 @@ callback):
 | `HubName` | required | The task hub the store instance is bound to. |
 | `LeaseDuration` | 2 minutes | How long a claim lasts without a renewal before another worker may take the work over. |
 | `MaxMessagesPerClaim` | 100 | The most inbox messages one workflow or entity claim delivers; zero or less removes the bound. |
-| `EnableListenNotify` | `true` | Wake up on `LISTEN`/`NOTIFY` signals; `false` polls only. |
+| `EnableListenNotify` | `true` | Wake up on `LISTEN`/`NOTIFY` signals; `false` polls only. It governs listening; the store sends its signals either way. |
 | `WorkerId` | machine name and process id | Recorded with a claim, for troubleshooting only. |
 | `PartitionMonthsBack` / `PartitionMonthsAhead` | 1 / 3 | The monthly partitions a maintenance round keeps in place around the current month. |
 | `PartitionRetention` | 90 days | A maintenance round drops the partitions older than this, except those that still hold an unfinished instance. |

@@ -96,6 +96,7 @@ internal sealed partial class PostgreSqlWorkflowStore : PostgreSqlWorkflowStateS
 
 		await StopAsync(isForced: true, CancellationToken.None).ConfigureAwait(false);
 		await DisposeChangeFeedAsync().ConfigureAwait(false);
+		await DisposeSignalsAsync().ConfigureAwait(false);
 		_disposed = true;
 		GC.SuppressFinalize(this);
 	}
@@ -164,10 +165,21 @@ internal sealed partial class PostgreSqlWorkflowStore : PostgreSqlWorkflowStateS
 	/// Stops the <c>LISTEN</c> connections started by <see cref="StartAsync"/>, if any. <paramref name="isForced"/>
 	/// has no distinct effect here — stopping a <c>LISTEN</c> connection has no in-flight work to drain. Also ends every
 	/// watch of the change feed, which is started by watching and not by <see cref="StartAsync"/>, and closes its
-	/// connection; a watch begun later opens one again.
+	/// connection; a watch begun later opens one again. First sends the notifications that still wait, within a few seconds,
+	/// so that the watchers of other processes hear of the writes that have returned; a send that does not finish is reported
+	/// and abandoned, never thrown.
 	/// </remarks>
 	public async Task StopAsync(bool isForced, CancellationToken cancellationToken = default)
 	{
+		try
+		{
+			await FlushSignalsAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException)
+		{
+			// The caller gave up waiting; the listeners below still stop.
+		}
+
 		await StopChangeFeedAsync().ConfigureAwait(false);
 
 		if (_listenLoopCancellation is null)

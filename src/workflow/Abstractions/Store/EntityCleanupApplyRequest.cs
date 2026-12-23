@@ -35,4 +35,14 @@ public sealed record EntityCleanupApplyRequest
 	/// request instead of deleting.
 	/// </remarks>
 	public required IReadOnlyList<string> InstanceIds { get; init; }
+
+	/// <summary>Gets the name patterns the deletion is limited to, or <see langword="null"/> for no restriction.</summary>
+	/// <remarks>
+	/// The patterns are read as <see cref="WorkflowNamePatterns"/> describes, and an empty list selects nothing.
+	/// It narrows <see cref="InstanceIds"/> further: a named entity that is not allowed is not deleted.
+	/// Only the server sets this, from what the caller may see. It is not part of the JSON form, so a request body cannot.
+	/// A store applies it only if it implements <see cref="IWorkflowNameFilteringStore"/>.
+	/// </remarks>
+	[JsonIgnore]
+	public IReadOnlyList<string>? AllowedNamePatterns { get; init; }
 }

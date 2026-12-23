@@ -116,11 +116,31 @@ internal static class WorkflowAdminEndpoints
 				return ApiKeySubsystemUnavailable();
 			}
 
-			ApiKeyCreated created = await keyStore.CreateKeyAsync(taskHub, request.Name, request.Scopes, cancellationToken).ConfigureAwait(false);
+			if (request.WorkflowNames is null || IsUnrestrictedKeyRequest(request.WorkflowNames))
+			{
+				ApiKeyCreated unrestricted = await keyStore.CreateKeyAsync(taskHub, request.Name, request.Scopes, cancellationToken).ConfigureAwait(false);
+				return TypedResults.Ok(unrestricted);
+			}
+
+			// Every refusal comes before the store is asked for anything, so a refused request leaves it unchanged.
+			if (RefuseKeyNames(request.WorkflowNames, request.Scopes) is { } refusal)
+			{
+				return TypedResults.Problem(refusal, statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			if (keyStore is not IWorkflowNamedApiKeyStore namedStore)
+			{
+				return TypedResults.Problem(
+					"This deployment's API-key store does not keep workflow names, so it cannot create a key limited to some.",
+					statusCode: StatusCodes.Status501NotImplemented);
+			}
+
+			// The names go as given: they are literal patterns, so nothing is trimmed, reordered or merged.
+			ApiKeyCreated created = await namedStore.CreateKeyAsync(taskHub, request.Name, request.Scopes, request.WorkflowNames, cancellationToken).ConfigureAwait(false);
 			return TypedResults.Ok(created);
 		})
 		.WithName("CreateApiKey")
-		.ProducesProblemCodes([StatusCodes.Status501NotImplemented])
+		.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 		.WithSummary("Creates a new API key authorizing the store plane for this task hub. The raw key is returned exactly once, here.")
 		.RequireAuthorization(WorkflowApiPolicies.ADMIN);
 
@@ -224,6 +244,55 @@ internal static class WorkflowAdminEndpoints
 
 	private static IWorkflowStore? ResolveAdminStore(this HttpContext context, string taskHub)
 		=> context.RequestServices.GetKeyedService<IWorkflowStore>(taskHub);
+
+	private const int MAX_KEY_NAMES = 64;
+	private const int MAX_KEY_NAME_LENGTH = 256;
+
+	private static bool IsUnrestrictedKeyRequest(IReadOnlyList<string> names)
+		=> names.Count == 1 && string.Equals(names[0], "*", StringComparison.Ordinal);
+
+	/// <summary>Gets why a list of names cannot go on a new key, or <see langword="null"/> when it can.</summary>
+	/// <remarks>The same bounds the key store enforces, plus the two scopes a restricted key could never use.</remarks>
+	private static string? RefuseKeyNames(IReadOnlyList<string> names, string scopes)
+	{
+		if (names.Count == 0)
+		{
+			return "A key limited to no names could do nothing. Omit the names for an unrestricted key.";
+		}
+
+		// The matcher reads any list holding a lone * as no restriction, so a key that lists * beside other names would behave
+		// as unrestricted while looking restricted, and would be refused for the scopes only a restricted key may not hold.
+		if (names.Count > 1 && names.Contains("*", StringComparer.Ordinal))
+		{
+			return "A list that contains * allows every name: send only *, or leave the names out.";
+		}
+
+		if (names.Count > MAX_KEY_NAMES)
+		{
+			return $"A key holds at most {MAX_KEY_NAMES} name patterns.";
+		}
+
+		foreach (string? pattern in names)
+		{
+			if (string.IsNullOrWhiteSpace(pattern))
+			{
+				return "A name pattern must not be empty or blank.";
+			}
+
+			if (pattern.EnumerateRunes().Count() > MAX_KEY_NAME_LENGTH)
+			{
+				return $"A name pattern holds at most {MAX_KEY_NAME_LENGTH} characters.";
+			}
+		}
+
+		string[] granted = scopes.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		if (granted.Contains(WorkflowApiPolicies.STORE, StringComparer.Ordinal) || granted.Contains(WorkflowApiPolicies.ADMIN, StringComparer.Ordinal))
+		{
+			return $"A key limited to some names cannot hold the '{WorkflowApiPolicies.STORE}' or '{WorkflowApiPolicies.ADMIN}' scope: those planes are refused to it.";
+		}
+
+		return null;
+	}
 
 	private static ProblemHttpResult ApiKeySubsystemUnavailable()
 		=> TypedResults.Problem(

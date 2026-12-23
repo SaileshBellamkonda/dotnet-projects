@@ -12,6 +12,9 @@ namespace GoldBull.Workflow.ApiKeys;
 /// </remarks>
 public sealed record ApiKeyMetadata
 {
+	// One shared list, so that two records with the default stay equal.
+	private static readonly IReadOnlyList<string> _allNames = ["*"];
+
 	/// <summary>Gets the key's ID.</summary>
 	public required Guid Id { get; init; }
 
@@ -26,6 +29,10 @@ public sealed record ApiKeyMetadata
 
 	/// <summary>Gets the space-delimited scopes this key grants.</summary>
 	public required string Scopes { get; init; }
+
+	/// <summary>Gets the workflow name patterns this key is limited to.</summary>
+	/// <remarks>Read as <see cref="WorkflowNamePatterns"/> describes. Unless set, the single pattern <c>*</c>, which is no restriction; an empty list allows no name.</remarks>
+	public IReadOnlyList<string> WorkflowNames { get; init; } = _allNames;
 
 	/// <summary>Gets whether this key still authenticates.</summary>
 	public required bool IsActive { get; init; }

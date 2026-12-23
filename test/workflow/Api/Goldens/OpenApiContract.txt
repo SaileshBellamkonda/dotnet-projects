@@ -33,7 +33,7 @@ GET    /v1/api/{taskHub}/workflows/{instanceId}/pending -> GetWorkflowPending [2
 GET    /v1/api/{taskHub}/workflows/{instanceId}/pending/steps -> GetWorkflowPendingSteps [200,401,403,404]
 GET    /v1/api/{taskHub}/workflows/{instanceId}/rerun/preview -> PreviewRerunWorkflow [200,400,401,403,404,409,501]
 POST   /v1/api/{taskHub}/admin/create -> CreateHub [204,401,403,404]
-POST   /v1/api/{taskHub}/admin/keys -> CreateApiKey [200,401,403,404,501]
+POST   /v1/api/{taskHub}/admin/keys -> CreateApiKey [200,400,401,403,404,501]
 POST   /v1/api/{taskHub}/admin/maintenance -> RunMaintenance [204,401,403,404,409,500,501]
 POST   /v1/api/{taskHub}/approvals/{approvalId}/decision -> DecideApproval [202,400,401,403,404,409,410,501]
 POST   /v1/api/{taskHub}/entities/cleanup -> ListEntitiesForCleanup [200,400,401,403,404,501]

@@ -41,7 +41,14 @@ namespace GoldBull.Workflow.Api.Endpoints;
 /// </remarks>
 /// <param name="feed">The change feed to follow.</param>
 /// <param name="filter">Which changes to follow.</param>
-internal sealed class WorkflowEventStreamResult(IWorkflowChangeFeed feed, WorkflowChangeFilter filter) : IResult, IEndpointMetadataProvider
+/// <param name="admit">
+/// Decides, for each signal and before its frame is written, whether the caller may have it, or <see langword="null"/> to
+/// write every one. A signal that is not admitted ends the stream without a frame.
+/// </param>
+internal sealed class WorkflowEventStreamResult(
+	IWorkflowChangeFeed feed,
+	WorkflowChangeFilter filter,
+	Func<WorkflowChange, CancellationToken, ValueTask<bool>>? admit = null) : IResult, IEndpointMetadataProvider
 {
 	/// <summary>The media type of the stream.</summary>
 	internal const string CONTENT_TYPE = "text/event-stream";
@@ -125,6 +132,12 @@ internal sealed class WorkflowEventStreamResult(IWorkflowChangeFeed feed, Workfl
 				Task<bool> moved = pending;
 				pending = null;
 				if (!await moved.ConfigureAwait(false))
+				{
+					break;
+				}
+
+				// Ending here, with nothing written, is all the caller learns: no frame carries the refused signal.
+				if (admit is not null && !await admit(changes.Current, cancellationToken).ConfigureAwait(false))
 				{
 					break;
 				}

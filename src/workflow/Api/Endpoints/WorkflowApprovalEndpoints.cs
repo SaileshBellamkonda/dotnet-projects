@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -62,6 +64,13 @@ internal static class WorkflowApprovalEndpoints
 					return TypedResults.Problem("Unknown approval status.", statusCode: StatusCodes.Status400BadRequest);
 				}
 
+				// A store that does not apply name patterns would list every approval, so a restricted caller is refused.
+				(bool canServe, IReadOnlyList<string>? allowedNamePatterns) = await context.ResolveNamePatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+				if (!canServe)
+				{
+					return WorkflowEndpoints.NameFilteringUnavailable();
+				}
+
 				IReadOnlyList<string> groups = await ReadCallerGroupsAsync(context, taskHub, cancellationToken).ConfigureAwait(false);
 
 				// A requested group only ever narrows the caller's own.
@@ -86,6 +95,7 @@ internal static class WorkflowApprovalEndpoints
 							Statuses = status is { Length: > 0 } ? status : null,
 							PageSize = WorkflowEndpoints.ClampPageSize(pageSize),
 							ContinuationToken = continuationToken,
+							AllowedNamePatterns = allowedNamePatterns,
 						},
 						cancellationToken).ConfigureAwait(false);
 				}
@@ -103,6 +113,7 @@ internal static class WorkflowApprovalEndpoints
 				});
 			})
 			.WithName("ListApprovals")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 			.WithSummary("Lists the approvals of the caller's approval groups, oldest request first.")
 			.RequireAuthorization(WorkflowApiPolicies.APPROVALS_READ);
@@ -123,6 +134,7 @@ internal static class WorkflowApprovalEndpoints
 				return approval is null ? TypedResults.NotFound() : TypedResults.Ok(WorkflowApprovalResponse.From(approval));
 			})
 			.WithName("GetApproval")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status501NotImplemented])
 			.WithSummary("Reads one approval of the caller's approval groups.")
 			.RequireAuthorization(WorkflowApiPolicies.APPROVALS_READ);
@@ -159,6 +171,7 @@ internal static class WorkflowApprovalEndpoints
 					.ConfigureAwait(false);
 			})
 			.WithName("DecideApproval")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes(
 			[
 				StatusCodes.Status400BadRequest,
@@ -229,7 +242,21 @@ internal static class WorkflowApprovalEndpoints
 		}
 
 		WorkflowApproval? approval = await approvals.GetApprovalAsync(approvalId, cancellationToken).ConfigureAwait(false);
-		return approval is not null && IsAmong(groups, approval) ? approval : null;
+		if (approval is null || !IsAmong(groups, approval))
+		{
+			return null;
+		}
+
+		// The group rule came first and both must allow: an approval outside the caller's groups and one whose execution
+		// is hidden, missing or gone answer the same, so neither proves that the approval exists.
+		if (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is { } patterns
+			&& (context.ResolveState(taskHub) is not { } state
+				|| !await WorkflowEndpoints.IsExecutionVisibleAsync(state, patterns, approval.Request.InstanceId, approval.Request.ExecutionId, cancellationToken).ConfigureAwait(false)))
+		{
+			return null;
+		}
+
+		return approval;
 	}
 
 	/// <summary>Asks the host's authorizer which groups the caller is in.</summary>

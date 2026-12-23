@@ -79,6 +79,8 @@ internal static class WorkflowApiSecurityExtensions
 
 		ValidateApiKeyFailureThrottle(options.Authentication.ApiKeyFailureThrottle);
 
+		Dictionary<string, int> firstIndexOfKey = new(StringComparer.Ordinal);
+
 		for (int index = 0; index < options.Authentication.ApiKeys.Count; index++)
 		{
 			WorkflowApiKeyOptions apiKey = options.Authentication.ApiKeys[index];
@@ -91,6 +93,14 @@ internal static class WorkflowApiSecurityExtensions
 					$"{WorkflowApiOptions.SECTION_NAME}:Authentication:ApiKeys:{index}:Key is blank. Set the key, or remove the entry.");
 			}
 
+			// The handler stops at the first key that matches, so a repeated key is dead configuration, and an unrestricted entry
+			// ahead of a restricted one would silently win. The message names the entries, never the key.
+			if (!firstIndexOfKey.TryAdd(apiKey.Key, index))
+			{
+				throw new InvalidOperationException(
+					$"{WorkflowApiOptions.SECTION_NAME}:Authentication:ApiKeys:{index}:Key repeats the key of entry {firstIndexOfKey[apiKey.Key]}, so it could never be used. Give each key its own value, or remove the entry.");
+			}
+
 			if (string.IsNullOrWhiteSpace(apiKey.Scopes))
 			{
 				throw new InvalidOperationException(
@@ -101,6 +111,12 @@ internal static class WorkflowApiSecurityExtensions
 			{
 				throw new InvalidOperationException(
 					$"{WorkflowApiOptions.SECTION_NAME}:Authentication:ApiKeys:{index}:HubNames holds a blank name. Name the hubs, or leave the list empty for a key that reaches every hub.");
+			}
+
+			if (apiKey.WorkflowNames?.Any(string.IsNullOrWhiteSpace) == true)
+			{
+				throw new InvalidOperationException(
+					$"{WorkflowApiOptions.SECTION_NAME}:Authentication:ApiKeys:{index}:WorkflowNames holds a blank name. Name the workflows, or leave the list out for a key that sees every name.");
 			}
 		}
 

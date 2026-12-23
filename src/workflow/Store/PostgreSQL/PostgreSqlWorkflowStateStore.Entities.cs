@@ -62,7 +62,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowEntityStore
 
 		const string sql = """
 			SELECT * FROM WORKFLOW.FN_QUERY_ENTITIES(
-				@P_HUB, @P_INSTANCE_ID_PREFIX, @P_INCLUDE_STATE, @P_PAGE_SIZE, @P_CONTINUATION_INSTANCE_ID, @P_LOCKED_ONLY)
+				@P_HUB, @P_INSTANCE_ID_PREFIX, @P_INCLUDE_STATE, @P_PAGE_SIZE, @P_CONTINUATION_INSTANCE_ID, @P_LOCKED_ONLY, @P_NAME_PATTERNS)
 			""";
 
 		try
@@ -76,6 +76,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowEntityStore
 				parameters.AddWithValue("P_PAGE_SIZE", pageSize);
 				parameters.AddWithValue("P_CONTINUATION_INSTANCE_ID", (object?)continuationInstanceId ?? DBNull.Value);
 				parameters.AddWithValue("P_LOCKED_ONLY", (object?)query.LockedOnly ?? DBNull.Value);
+				parameters.Add(NamePatternsParameter("P_NAME_PATTERNS", query.AllowedNamePatterns));
 			}, cancellationToken: cancellationToken).ConfigureAwait(false))
 			{
 				results.Add(entity);
@@ -135,7 +136,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowEntityStore
 
 		const string sql = """
 			SELECT * FROM WORKFLOW.FN_LIST_ENTITIES_FOR_CLEANUP(
-				@P_HUB, @P_RELEASE_ORPHANED_LOCKS, @P_REMOVE_EMPTY_ENTITIES, @P_EMPTY_IDLE_WINDOW, @P_LIMIT, @P_AFTER_INSTANCE_ID)
+				@P_HUB, @P_RELEASE_ORPHANED_LOCKS, @P_REMOVE_EMPTY_ENTITIES, @P_EMPTY_IDLE_WINDOW, @P_LIMIT, @P_AFTER_INSTANCE_ID, @P_NAME_PATTERNS)
 			""";
 
 		try
@@ -158,6 +159,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowEntityStore
 					parameters.AddWithValue("P_EMPTY_IDLE_WINDOW", (object?)request.EmptyEntityIdleWindow ?? DBNull.Value);
 					parameters.AddWithValue("P_LIMIT", PostgreSqlWorkflowStoreOptions.MAX_ROUTINE_PAGE_SIZE);
 					parameters.AddWithValue("P_AFTER_INSTANCE_ID", NpgsqlDbType.Text, (object?)after ?? DBNull.Value);
+					parameters.Add(NamePatternsParameter("P_NAME_PATTERNS", request.AllowedNamePatterns));
 				}, cancellationToken: cancellationToken).ConfigureAwait(false))
 				{
 					read++;
@@ -200,7 +202,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowEntityStore
 		ArgumentNullException.ThrowIfNull(request);
 		ArgumentNullException.ThrowIfNull(request.InstanceIds);
 
-		const string sql = "CALL WORKFLOW.SP_APPLY_ENTITY_CLEANUP(@P_HUB, @P_EMPTY_IDLE_WINDOW, @P_LIMIT, NULL, @P_INSTANCE_IDS)";
+		const string sql = "CALL WORKFLOW.SP_APPLY_ENTITY_CLEANUP(@P_HUB, @P_EMPTY_IDLE_WINDOW, @P_LIMIT, NULL, @P_INSTANCE_IDS, @P_NAME_PATTERNS)";
 
 		try
 		{
@@ -210,6 +212,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowEntityStore
 				parameters.AddWithValue("P_EMPTY_IDLE_WINDOW", (object?)request.EmptyEntityIdleWindow ?? DBNull.Value);
 				parameters.AddWithValue("P_LIMIT", (object?)request.Limit ?? DBNull.Value);
 				parameters.AddWithValue("P_INSTANCE_IDS", request.InstanceIds.ToArray());
+				parameters.Add(NamePatternsParameter("P_NAME_PATTERNS", request.AllowedNamePatterns));
 			}, cancellationToken: cancellationToken).ConfigureAwait(false) ?? [];
 
 			return new EntityCleanupApplyResult { DeletedInstanceIds = deletedInstanceIds };

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Api.Security;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -40,7 +42,11 @@ internal static partial class WorkflowEndpoints
 				}
 
 				WorkflowSnapshot? parent = await store.GetWorkflowStateAsync(instanceId, executionId, cancellationToken).ConfigureAwait(false);
-				if (parent is null)
+				IReadOnlyList<string>? patterns = await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+
+				// A parent the caller may not see reads as no parent at all, before anything of its children is read.
+				if (parent is null
+					|| (patterns is not null && !WorkflowNamePatterns.IsExecutionAllowed(patterns, parent.Name, parent.Instance.InstanceId)))
 				{
 					return TypedResults.NotFound();
 				}
@@ -72,6 +78,13 @@ internal static partial class WorkflowEndpoints
 					children = page.Instances.Where(child => StartedBy(child, current) || asked.Contains(child.Instance.InstanceId));
 				}
 
+				// The page may come back short or empty with a token still set: the rows are cut, never refilled, so the
+				// response holds nothing that counts what was cut.
+				if (patterns is not null)
+				{
+					children = children.Where(child => WorkflowNamePatterns.IsExecutionAllowed(patterns, child.Name, child.Instance.InstanceId));
+				}
+
 				return TypedResults.Ok(new WorkflowPageResponse
 				{
 					Instances = [.. children.Select(WorkflowInstanceResponse.ListRow)],
@@ -79,6 +92,7 @@ internal static partial class WorkflowEndpoints
 				});
 			})
 			.WithName("ListChildWorkflows")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 			.WithSummary("Lists the direct child workflows of one execution, the current one by default.")
 			.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_LIST, WorkflowApiPolicies.WORKFLOWS_READ);

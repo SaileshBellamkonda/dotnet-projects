@@ -141,4 +141,26 @@ public static class WorkflowApiServiceCollectionExtensions
 
 		return services.AddSingleton<IWorkflowApprovalAuthorizer>(new ClaimWorkflowApprovalAuthorizer(claimType));
 	}
+
+	/// <summary>
+	/// Takes the workflow names a caller may see from its claims: registers an <see cref="IWorkflowNameAuthorizer"/> for
+	/// which each claim of one type is one name pattern.
+	/// </summary>
+	/// <param name="services">The service collection to configure.</param>
+	/// <param name="claimType">The claim type that holds a pattern, spelled as the issuer spells it.</param>
+	/// <returns><paramref name="services"/>, for chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException"><paramref name="claimType"/> is <see langword="null"/>, empty, or white space.</exception>
+	/// <remarks>
+	/// Optional, and never registered implicitly: with no authorizer every caller sees every name. Once registered, a caller
+	/// without the claim sees no name, and a value is one whole pattern, never split on spaces. A caller that authenticated
+	/// with an API key gets the names of its key instead.
+	/// </remarks>
+	public static IServiceCollection AddWorkflowNameClaimAuthorizer(this IServiceCollection services, string claimType)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+		ArgumentException.ThrowIfNullOrWhiteSpace(claimType);
+
+		return services.AddSingleton<IWorkflowNameAuthorizer>(new ClaimWorkflowNameAuthorizer(claimType));
+	}
 }

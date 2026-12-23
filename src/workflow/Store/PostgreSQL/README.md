@@ -41,7 +41,14 @@ GoldBull store in a database, run the core scripts only once.
 ```bash
 psql -X -v ON_ERROR_STOP=1 -f database/postgresql/core/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00002-signals-after-commit.pgsql
 ```
+
+The store sends its notifications after the commit of a write. This needs workflow script `00002-signals-after-commit.pgsql`
+(schema version 2): run it before you deploy this version, because the store refuses to start on an older schema when
+the host starts. A signal that has not been sent when the process ends is lost, so a watcher that must not miss a change
+also reads on a timer. A store of an older version still works against the upgraded schema, and its commits still queue
+the signals inside the transaction.
 
 Upgrade a database by running the scripts numbered above its schema version, as
 [Database setup](https://saileshbellamkonda.github.io/dotnet-projects/database-setup.html#upgrading) describes. The application's role needs grants,

@@ -87,7 +87,13 @@ bearer authentication only (§3); an API key, including one this plane just issu
   deactivates the keys of a hub it has a row for (`SP_DELETE_HUB` of the `workflow` scripts).
 - `POST /admin/keys`: issues an API key. A raw key is `wfk_`, a 12-character public id, `_` and the secret; the first
   16 characters are shown in listings and the secret never is. How the PostgreSQL key store keeps and verifies it, and
-  what it needs from the host, is [below](#keys-of-the-postgresql-key-store).
+  what it needs from the host, is [below](#keys-of-the-postgresql-key-store). The body can carry `workflowNames`, a list
+  of workflow name patterns that limits the key to the matching workflows and entities
+  ([Restricting callers to workflow names](rest-api-and-clients.md#8-restricting-callers-to-workflow-names)). Leave it
+  out, or send only `*`, for an unrestricted key. A list holds at most 64 patterns of at most 256 characters, none blank,
+  and not empty. A list that breaks that, or a key with a list that holds the `workflow.store` or `workflow.admin` scope, is refused with
+  `400` and creates nothing, and a deployment whose key store cannot keep names answers `501`. The response lists the
+  patterns the store kept.
 - `DELETE /admin/keys/{keyId}`: revokes an API key. The PostgreSQL key store needs the
   [key admin role](../database-setup.md#workflow-api-key-admin-role) for it.
 - `GET /admin/keys`: lists a hub's API keys.

@@ -20,6 +20,12 @@ namespace GoldBull.Workflow.Store;
 /// reads on a timer as well.
 /// </para>
 /// <para>
+/// <strong>When a signal is sent.</strong> After the change has committed, so that a watcher woken by it can read what
+/// changed. A provider may send it a short time after the commit, and a signal can be lost when the process ends before
+/// it is sent. A watcher that must not miss a change therefore also reads on a timer, and does not rely on a signal
+/// arriving for every commit.
+/// </para>
+/// <para>
 /// <strong>A signal is a hint, not data.</strong> It names an instance and an execution and carries no history. A
 /// watcher reads what it needs after one (the history after the last sequence number it holds is contiguous, so a delta
 /// read misses nothing), which is also why signals may be combined: a change that is signalled again before the
@@ -30,8 +36,8 @@ namespace GoldBull.Workflow.Store;
 /// watch is <see cref="WorkflowChangeKind.ResyncRequired"/>, delivered once the watch is live: every change committed
 /// after it is signalled, so a watcher that reads the state when it arrives, and then applies what follows, has no gap.
 /// <see cref="WorkflowChangeKind.ResyncRequired"/> comes again whenever a signal may have been dropped: after the
-/// provider's source of signals was lost and came back, and when a watcher fell so far behind that its buffer could
-/// not hold them. It is never hidden by a <see cref="WorkflowChangeFilter"/>. A watcher that gets it reads again.
+/// provider's source of signals was lost and came back, when a provider failed to send a signal, and when a watcher
+/// fell so far behind that its buffer could not hold them. It is never hidden by a <see cref="WorkflowChangeFilter"/>. A watcher that gets it reads again.
 /// </para>
 /// <para>
 /// <strong>A slow watcher costs the others nothing.</strong> Each watch has a bounded buffer of its own; one that

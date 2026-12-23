@@ -61,6 +61,31 @@ public sealed class FakeWorkflowClient : IWorkflowClient
 
 	public Task RewindAsync(string instanceId, string reason, CancellationToken cancellationToken = default) => Record("rewind", instanceId, reason);
 
+	/// <summary>Gets or sets a value indicating whether this client takes a run again and its preview, as a client written before they existed does not.</summary>
+	public bool SupportsRerun { get; set; }
+
+	public Task RerunFromAsync(string instanceId, string expectedExecutionId, long sequenceNumber, string reason, CancellationToken cancellationToken = default)
+		=> SupportsRerun
+			? Record("rerun", instanceId, $"{expectedExecutionId}:{sequenceNumber}")
+			: throw new NotSupportedException($"'{nameof(FakeWorkflowClient)}' cannot run an execution again from a task.");
+
+	/// <summary>Gets or sets the history a plan is made from, or <see langword="null"/> for an empty one, which the planner refuses.</summary>
+	public IReadOnlyList<WorkflowHistoryEnvelope>? PlanHistory { get; set; }
+
+	public Task<WorkflowRerunPlan> PlanRerunAsync(string instanceId, string expectedExecutionId, long sequenceNumber, CancellationToken cancellationToken = default)
+	{
+		if (!SupportsRerun)
+		{
+			throw new NotSupportedException($"'{nameof(FakeWorkflowClient)}' cannot run an execution again from a task.");
+		}
+
+		Calls.Add($"plan:{instanceId}:{expectedExecutionId}:{sequenceNumber}");
+		IReadOnlyList<WorkflowEvent> history = PlanHistory is null
+			? []
+			: [.. PlanHistory.Select(static envelope => (WorkflowEvent)JsonPayloadSerializer.Default.Deserialize(envelope.Payload, typeof(WorkflowEvent))!)];
+		return Task.FromResult(WorkflowRerunPlanner.Plan(history, sequenceNumber, DateTime.UtcNow));
+	}
+
 	public Task ForceReleaseEntityLockAsync(string instanceId, string lockedBy, string reason, CancellationToken cancellationToken = default)
 		=> Record("forceReleaseLock", instanceId, $"{lockedBy}:{reason}");
 

@@ -27,4 +27,13 @@ public sealed record WorkflowEntityQuery
 
 	/// <summary>Gets the lock-state filter: <see langword="null"/> for every entity, or <see langword="true"/>/<see langword="false"/> to narrow to locked/unlocked only.</summary>
 	public bool? LockedOnly { get; init; }
+
+	/// <summary>Gets the name patterns the entities are limited to, or <see langword="null"/> for no restriction.</summary>
+	/// <remarks>
+	/// The patterns are read as <see cref="WorkflowNamePatterns"/> describes, and an empty list selects nothing.
+	/// Only the server sets this, from what the caller may see. It is not part of the JSON form, so a request body cannot.
+	/// A store applies it only if it implements <see cref="IWorkflowNameFilteringStore"/>.
+	/// </remarks>
+	[JsonIgnore]
+	public IReadOnlyList<string>? AllowedNamePatterns { get; init; }
 }

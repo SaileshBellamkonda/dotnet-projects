@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Text.Json.Serialization.Metadata;
+
 using Microsoft.AspNetCore.Mvc.Testing;
 
 using Refit;
@@ -139,6 +140,12 @@ public sealed class RealStoreWorkerRoundTripTests(PostgreSqlContainerFixture fix
 				instance => instance?.ExecutionId is not null && instance.ExecutionId != firstExecutionId,
 				ct).ConfigureAwait(true);
 			Assert.NotEqual(firstExecutionId, secondExecution!.ExecutionId);
+
+			// A purge refuses a run that has not finished, and the new run may still be Running at this instant.
+			await PollUntilAsync(
+				() => GetWorkflow(client, taskHub, instanceId, ct),
+				instance => instance?.Status == "Failed",
+				ct).ConfigureAwait(true);
 
 			ApiResponse<PurgeResponse> purged = await client.PurgeWorkflowAsync(taskHub, instanceId, ct).ConfigureAwait(true);
 			Assert.True(purged.IsSuccessStatusCode, (purged.Error as ApiException)?.Content);
