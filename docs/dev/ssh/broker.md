@@ -73,8 +73,8 @@ place. The broker cannot judge a verifier; that is the resolver's part.
 
 Processes of the user that runs the broker, on the same machine.
 
-The broker does not start in an elevated process on Windows, or with the effective user id 0 on Linux, unless it is set
-to: every process of that user can use what it holds.
+The broker does not start in an elevated process on Windows, or with the effective user id 0 on Linux, unless
+`SshBrokerOptions.AllowElevated` is set: every process of that user can use what it holds.
 
 ### Linux
 
@@ -97,14 +97,15 @@ of one machine could remove each other's socket. Set `Endpoint` to a directory o
 ### Windows
 
 The endpoint is a named pipe whose owner is the user, whose access list grants that user only, and which refuses remote
-clients. The default name holds the user's SID. The owner is set explicitly, as an elevated process would otherwise
-give it to the administrators group.
+clients with a deny entry for the network SID. The default name holds the user's SID. The owner is set explicitly, as an
+elevated process would otherwise give it to the administrators group.
 
 ### Peer checks
 
 Both sides ask the operating system about the other end (`ISshBrokerIdentityCheck`). A check that fails or throws is a
 refusal. Another user is closed with nothing sent, and the refusal is audited. A configured endpoint follows the same
 rules as the default one. A process id is never used to decide who the peer is, since another process can get it.
+The rules of the socket's files hold besides the check, so a replaced check cannot relax them.
 
 On Linux:
 
@@ -147,8 +148,8 @@ A forwarding reaches whoever can use the connection (see RFC 9987 section 10 for
 
 - A target that asks for forwarding (agent, X11 or remote) is never sent to the broker. The client makes a connection of
   its own.
-- The broker requests no forwarding on a shared connection, whatever the resolved identity or the setup of its client
-  would allow. A resolved identity that asks for forwarding is refused with FAILED code 1.
+- The broker requests no forwarding on a shared connection: it passes on no forwarding request and sends no global
+  request.
 
 ## What a client never gets
 
@@ -160,7 +161,8 @@ Through the protocol, a client gets none of these:
   `ISshConnection` closes its own channels only.
 - Channels of another client.
 - Channels the server opens. The broker gets an `ISshClient` with no channel handler and no forwarding, so such an open
-  is refused with `SSH_MSG_CHANNEL_OPEN_FAILURE`.
+  is refused with `SSH_MSG_CHANNEL_OPEN_FAILURE`. `AddSshBroker` makes that client and refuses one with a handler or a
+  forwarding; who creates `SshBroker` directly gives it such a client.
 - Server requests other than `exit-status`, `exit-signal` and `xon-xoff`. The first two are passed on once for each
   channel, and of `xon-xoff` only the latest one waits for a slow client.
 - Error text of the broker. A failure is a code and a fixed phrase, never the text of an exception, which may name
@@ -215,7 +217,8 @@ the port is outside 1 to 65535. For OPEN the code is a reason code of RFC 4254 s
 ### Channels
 
 The channel types are `session` and `direct-tcpip`; an OPEN of another type is answered with FAILED, code 3. The open
-data is empty for a session and, for `direct-tcpip`, the fields of RFC 4254 section 7.2.
+data is empty for a session and, for `direct-tcpip`, the fields of RFC 4254 section 7.2. A client sends DATA of type 0
+only; standard error flows from the server.
 
 A client may send these requests: `pty-req`, `env`, `shell`, `exec`, `subsystem`, `window-change`, `signal` and `break`
 (RFC 4335). Any other, forwarding requests included, is not passed on and is answered with a failed REPLY when one is
@@ -243,10 +246,11 @@ window above 4294967295, closes the client. So both ends can always read the str
 other.
 
 The broker reads a channel's data from the server only while the client has window for it and the client's queue has
-room, so a client that stops reading stops the server's window. It opens each channel with a window of a 64th of
-`MaximumBufferedBytes`, and a connection carries at most 64 channels. A stalled channel holds only its own share, and
-one connection never holds more than `MaximumBufferedBytes` of undelivered server data. Towards the server, the broker
-grants a client at most 64 KiB for a channel and grants more as the server takes it.
+room, so a client that stops reading stops the server's window. A connection carries at most 64 channels, and each has a
+64th of `MaximumBufferedBytes`: half is the window it gives the server, half the most the broker has read and not yet
+written to the client. A stalled channel holds only its own share, and one connection never holds more than
+`MaximumBufferedBytes` of undelivered server data. Towards the server, the broker grants a client at most 64 KiB for a
+channel and grants more as the server takes it.
 
 What waits to be written to a client is bounded too, whatever window the client grants. A CONNECT, an OPEN and a REQUEST
 that wants a reply count as unanswered until the answer has been written, so a client that stops reading and goes on
