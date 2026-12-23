@@ -97,7 +97,7 @@ of Ecma-48.
 | OPS-40 | Design | Idle sessions and channels end after configurable times. | NISTIR 7966 section 5.1.1 |
 | OPS-77 | Design | A deny rule wins over an allow rule, and what no rule allows is denied. | GoldBull design |
 | OPS-78 | Design | A command rule compares the exact string the handler receives; no shell parsing is assumed. | GoldBull design |
-| OPS-79 | Design | A forwarding rule is checked against the address that is then connected to, and a path rule against the normalised path that is then used. | GoldBull design |
+| OPS-79 | Design | A forwarding rule is checked against the address that is then connected to, and a path rule against the normalised path that is then used. A path rule names operations, and making a file, folder or link, or renaming into a folder, is Create, which a rule for Write alone does not cover. | GoldBull design |
 | OPS-93 | Design | A server, a client and the broker can mask the secrets of a command line before they store it; when that fails, none of the line is stored. | GoldBull design |
 | OPS-80 | Design | An approval is bound to one user, action and session and used once; the requester cannot give it. | NISTIR 7966 section 5.2 |
 

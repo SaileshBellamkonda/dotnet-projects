@@ -16,3 +16,13 @@ still change, suppress that id only, in the smallest scope that needs it:
 // Code that uses the SFTP types.
 #pragma warning restore GBSSH001
 ```
+
+## Path rules
+
+An access policy, added with `AddAccessPolicy`, says which paths of the file service a user can use. A path rule of the
+policy can name the operations it is for; with none it is for all of them.
+
+`Write` is changing a file that is already there. Making a file, a folder or a link, and renaming something into a
+folder, are `Create`. A rule that lists only `Write` therefore covers neither `mkdir` nor a rename into the folder: a
+deny rule for `Write` alone leaves them to the other rules, and an allow rule for `Write` alone does not permit them.
+List `Create` too, and `Delete` for removing or moving something away.
