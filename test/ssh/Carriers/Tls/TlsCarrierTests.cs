@@ -10,8 +10,6 @@ using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
-using GoldBull.Ssh.Carriers.Tls.Doubles;
-
 namespace GoldBull.Ssh.Carriers.Tls;
 
 /// <summary>

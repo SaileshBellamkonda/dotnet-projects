@@ -6,8 +6,6 @@
 using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
 
-using GoldBull.Ssh.Carriers.Tls.Doubles;
-
 namespace GoldBull.Ssh.Carriers.Tls;
 
 /// <content>What the stream of a TLS carrier says when a direction or the connection ends.</content>
