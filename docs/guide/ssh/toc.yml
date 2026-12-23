@@ -14,6 +14,8 @@
   href: aes-gcm-draft-names.md
 - name: Certificates
   href: certificates.md
+- name: Signers
+  href: signers.md
 - name: Signature files
   href: signature-files.md
 - name: Host key rotation

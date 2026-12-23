@@ -142,3 +142,38 @@ configured by environment variable.
 - Preconditions: Token. A software token holding an RSA key and an nistp256 key.
 - Input: Authenticate with each.
 - Expected: Both succeed and no private value is read from the token.
+
+## TC-SIGNER-020 Thumbprint as a viewer shows it
+
+- Clause: KEY-75 (GoldBull design)
+- Preconditions: A stored certificate.
+- Input: Create the signer with its thumbprint in lower case, spaced and led by a left-to-right mark.
+- Expected: The signer uses that certificate's key.
+
+## TC-SIGNER-021 Machine store on Linux
+
+- Clause: KEY-78 (GoldBull design)
+- Preconditions: Linux.
+- Input: Create the signer for the machine's personal store.
+- Expected: The signer fails with a store error, not a missing key.
+
+## TC-SIGNER-022 Cancelled or disposed store signer
+
+- Clause: KEY-73 (GoldBull design)
+- Preconditions: A signer over a stored certificate.
+- Input: Sign with a cancelled token; dispose twice; sign again.
+- Expected: Cancellation, then an error for the disposed signer; the disposal does not fail.
+
+## TC-SIGNER-023 Concurrent signatures of a store key
+
+- Clause: KEY-73 (GoldBull design)
+- Preconditions: A signer over a stored RSA certificate.
+- Input: Twenty signatures at once, with `rsa-sha2-256` and `rsa-sha2-512`.
+- Expected: Each verifies against the public key.
+
+## TC-SIGNER-024 Certificate removed on Linux
+
+- Clause: KEY-75 (GoldBull design)
+- Preconditions: Linux. A signer over a stored certificate.
+- Input: Remove the certificate from the store, then sign.
+- Expected: The signature is made, since the signer holds the key.

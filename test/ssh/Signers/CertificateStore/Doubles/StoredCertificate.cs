@@ -35,9 +35,9 @@ internal sealed class StoredCertificate : IDisposable
 		return new StoredCertificate(Persisted(request, exportable), TestBlobs.Rsa(key));
 	}
 
-	public static StoredCertificate Ecdsa(bool exportable = true)
+	public static StoredCertificate Ecdsa(bool exportable = true, ECCurve? curve = null)
 	{
-		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		using ECDsa key = ECDsa.Create(curve ?? ECCurve.NamedCurves.nistP256);
 		CertificateRequest request = new(Name(), key, HashAlgorithmName.SHA256);
 
 		return new StoredCertificate(Persisted(request, exportable), TestBlobs.Ecdsa(key));

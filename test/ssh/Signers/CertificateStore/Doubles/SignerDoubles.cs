@@ -28,12 +28,12 @@ internal static class TestBlobs
 	{
 		ECPoint point = key.ExportParameters(includePrivateParameters: false).Q;
 		byte[] blob = new PeerDataWriter()
-			.WriteString("ecdsa-sha2-nistp256")
-			.WriteString("nistp256")
+			.WriteString($"ecdsa-sha2-nistp{key.KeySize}")
+			.WriteString($"nistp{key.KeySize}")
 			.WriteString([4, .. point.X!, .. point.Y!])
 			.ToArray();
 
-		return new SshPublicKey { KeyType = "ecdsa-sha2-nistp256", Blob = blob };
+		return new SshPublicKey { KeyType = $"ecdsa-sha2-nistp{key.KeySize}", Blob = blob };
 	}
 }
 
