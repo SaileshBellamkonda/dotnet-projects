@@ -162,13 +162,13 @@ public sealed partial class FileSystemBackendTests
 			}
 		});
 
-	private static (string Name, SftpFileAttributes Attributes) Named(SftpReply reply)
+	private static (string Name, ReplyAttributes Attributes) Named(SftpReply reply)
 	{
 		Assert.Equal(NAME, reply.Type);
 		PeerDataReader body = reply.Read();
 		Assert.Equal(1U, body.ReadUInt32());
 
-		return (body.ReadText(), SftpFileAttributes.Read(body, 6));
+		return (body.ReadText(), ReplyAttributes.Read(body, 6));
 	}
 
 	// Version 6 takes a request that does not say what to check as one that asks for no check.
@@ -192,7 +192,7 @@ public sealed partial class FileSystemBackendTests
 		(SftpHost host, SftpClient client) = await StartWithALinkAsync();
 		await using SftpHost owned = host;
 
-		(string name, SftpFileAttributes attributes) = Named(await RealPathAsync(client, "link", control));
+		(string name, ReplyAttributes attributes) = Named(await RealPathAsync(client, "link", control));
 
 		Assert.Equal(("/a", REGULAR, 3UL), (name, attributes.Type, attributes.Size!.Value));
 	}
@@ -207,7 +207,7 @@ public sealed partial class FileSystemBackendTests
 		(SftpHost host, SftpClient client) = await StartWithALinkAsync();
 		await using SftpHost owned = host;
 
-		(string name, SftpFileAttributes attributes) = Named(await RealPathAsync(client, path, STAT_IF));
+		(string name, ReplyAttributes attributes) = Named(await RealPathAsync(client, path, STAT_IF));
 
 		Assert.Equal((expected, UNKNOWN_TYPE, (ulong?)null), (name, attributes.Type, attributes.Size));
 	}
@@ -234,7 +234,7 @@ public sealed partial class FileSystemBackendTests
 		await File.WriteAllTextAsync(host.Local("private/a"), "x", Token);
 		File.CreateSymbolicLink(host.Local("way"), "private/a");
 
-		(string name, SftpFileAttributes attributes) = Named(await RealPathAsync(client, "way", STAT_IF));
+		(string name, ReplyAttributes attributes) = Named(await RealPathAsync(client, "way", STAT_IF));
 
 		Assert.Equal(("/way", UNKNOWN_TYPE), (name, attributes.Type));
 		Assert.Equal(PERMISSION_DENIED, (await RealPathAsync(client, "way", STAT_ALWAYS)).Status);

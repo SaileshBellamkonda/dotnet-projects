@@ -297,7 +297,7 @@ public sealed partial class FileSystemBackendTests : IDisposable
 			{
 				listed.Add(body.ReadText());
 				_ = body.ReadText();
-				_ = SftpFileAttributes.Read(body, 3);
+				_ = ReplyAttributes.Read(body, 3);
 			}
 
 			reply = await client.HandleAsync(READDIR, handle, Token);

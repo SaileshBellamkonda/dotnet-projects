@@ -23,7 +23,7 @@ public sealed partial class FileSystemBackendTests
 		byte[] handle = (await client.OpenFileAsync("a", ACE_WRITE_DATA, CREATE_TRUNCATE, Token)).Handle;
 
 		SftpReply attributes = await client.RequestAsync(FSTAT, Token, fields => fields.WriteString(handle).WriteUInt32(0x1));
-		Assert.Equal(0UL, SftpFileAttributes.Read(attributes.Read(), 5).Size);
+		Assert.Equal(0UL, ReplyAttributes.Read(attributes.Read(), 5).Size);
 	}
 
 	[Fact]

@@ -147,12 +147,12 @@ internal sealed record SftpReply(byte Type, uint Id, byte[] Body)
 /// <param name="Type">The file type; 0 in version 3, which has no field for it.</param>
 /// <param name="Size">The size, when the server sent it.</param>
 /// <param name="Permissions">The permissions, when the server sent them.</param>
-internal sealed record SftpFileAttributes(byte Type, ulong? Size, uint? Permissions)
+internal sealed record ReplyAttributes(byte Type, ulong? Size, uint? Permissions)
 {
 	/// <summary>Gets the user identifier; only version 3 sends one as a number.</summary>
 	public uint? UserId { get; init; }
 
-	public static SftpFileAttributes Read(PeerDataReader body, uint version)
+	public static ReplyAttributes Read(PeerDataReader body, uint version)
 	{
 		uint flags = body.ReadUInt32();
 		byte type = version >= 4 ? body.ReadByte() : (byte)0;
@@ -186,6 +186,6 @@ internal sealed record SftpFileAttributes(byte Type, ulong? Size, uint? Permissi
 			_ = body.ReadUInt32();
 		}
 
-		return new SftpFileAttributes(type, size, permissions) { UserId = userId };
+		return new ReplyAttributes(type, size, permissions) { UserId = userId };
 	}
 }

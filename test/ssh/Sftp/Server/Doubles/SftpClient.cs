@@ -209,7 +209,7 @@ internal sealed class SftpClient : IAsyncDisposable
 		})).Status;
 
 	/// <summary>Gets the attributes with <c>STAT</c> or <c>LSTAT</c>.</summary>
-	public async Task<SftpFileAttributes> StatAsync(string path, CancellationToken cancellationToken, byte type = STAT)
+	public async Task<ReplyAttributes> StatAsync(string path, CancellationToken cancellationToken, byte type = STAT)
 	{
 		SftpReply reply = await RequestAsync(type, cancellationToken, fields =>
 		{
@@ -222,7 +222,7 @@ internal sealed class SftpClient : IAsyncDisposable
 		});
 		Assert.Equal(ATTRS, reply.Type);
 
-		return SftpFileAttributes.Read(reply.Read(), Version);
+		return ReplyAttributes.Read(reply.Read(), Version);
 	}
 
 	public Task<SftpReply> ExtendedAsync(string name, CancellationToken cancellationToken, Action<PeerDataWriter>? fields = null) =>

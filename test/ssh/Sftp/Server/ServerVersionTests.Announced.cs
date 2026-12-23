@@ -159,7 +159,7 @@ public sealed partial class ServerVersionTests
 		SftpReply described = await client.ReceiveAsync(Token);
 		Assert.Equal((select, OK), (selected.Id, selected.Status));
 		Assert.Equal((stat, ATTRS), (described.Id, described.Type));
-		Assert.Equal(1, SftpFileAttributes.Read(described.Read(), 6).Type);
+		Assert.Equal(1, ReplyAttributes.Read(described.Read(), 6).Type);
 	}
 
 	[Fact]
