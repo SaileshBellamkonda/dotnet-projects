@@ -96,6 +96,30 @@ public sealed class TelemetryTests : IDisposable
 		Assert.DoesNotContain(telemetry.Everything, static text => text.Contains("canary", StringComparison.Ordinal));
 	}
 
+	// What a file holds is channel data, which no span, metric or error of the client may carry.
+	[Fact]
+	[Trait("Case", "TC-CLIENT-036")]
+	public async Task FileContent_IsInNoSpanMetricOrError()
+	{
+		using TelemetryRecorder telemetry = new();
+		await using FakeSftpServer server = new();
+		server.Override = static request => request.Type == WRITE ? [Status(request.Id, FAILURE)] : null;
+		await using ISshSftpClient client = await server.OpenClientAsync(Token);
+		byte[] content = [.. Enumerable.Repeat("canary-content;"u8.ToArray(), 4000).SelectMany(static part => part)];
+		using MemoryStream source = new(content);
+		using MemoryStream target = new();
+
+		SshSftpTransferException failure = await Assert.ThrowsAsync<SshSftpTransferException>(async () => await client.UploadAsync(source, PATH, cancellationToken: Token));
+		server.Override = null;
+		source.Position = 0;
+		await client.UploadAsync(source, PATH, cancellationToken: Token);
+		await client.DownloadAsync(PATH, target, cancellationToken: Token);
+
+		Assert.Equal(content, target.ToArray());
+		Assert.NotEmpty(telemetry.Stopped);
+		Assert.DoesNotContain([.. telemetry.Everything, failure.ToString()], static text => text.Contains("canary-content", StringComparison.Ordinal));
+	}
+
 	[Fact]
 	[Trait("Case", "TC-SFTP3-051")]
 	public async Task ResumedDownload_CountsOnlyWhatMoved()

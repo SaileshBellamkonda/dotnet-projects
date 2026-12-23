@@ -9,6 +9,7 @@ using System.Threading.Channels;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Sftp.Server.Tests.Doubles;
@@ -40,6 +41,9 @@ internal sealed record SftpHostSettings
 	public ISshPathPolicy? SecondPolicy { get; init; }
 
 	public TimeProvider? TimeProvider { get; init; }
+
+	/// <summary>Gets what the server logs to; <see langword="null"/> is nothing.</summary>
+	public ILoggerFactory? Log { get; init; }
 }
 
 /// <summary>
@@ -70,6 +74,11 @@ internal sealed class SftpHost : IAsyncDisposable
 		if (settings.TimeProvider is not null)
 		{
 			services.AddSingleton(settings.TimeProvider);
+		}
+
+		if (settings.Log is not null)
+		{
+			services.AddSingleton(settings.Log);
 		}
 
 		ISshPathPolicy? policy = settings.WithoutPathPolicy ? null : settings.Policy ?? new AllowPaths();
