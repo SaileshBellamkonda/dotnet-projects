@@ -104,10 +104,7 @@ public static partial class SshSftpCodec
 		switch (message)
 		{
 			case SshSftpStatusMessage status:
-				Begin(ref writer, SshSftpPacketTypes.STATUS, status);
-				writer.WriteUInt32((uint)(status.Code <= LastStatus(version) ? status.Code : SshSftpStatusCode.Failure));
-				SshSftpText.Write(ref writer, status.Message);
-				writer.WriteString(string.Empty);
+				WriteStatus(ref writer, status, version);
 				break;
 
 			case SshSftpHandleReplyMessage held:
@@ -158,6 +155,23 @@ public static partial class SshSftpCodec
 
 			default:
 				throw new ArgumentException("The message names a packet type it is not for.", nameof(message));
+		}
+	}
+
+	private static void WriteStatus(ref SshDataWriter writer, SshSftpStatusMessage status, int version)
+	{
+		SshSftpStatusCode code = status.Code <= LastStatus(version) ? status.Code : SshSftpStatusCode.Failure;
+		Begin(ref writer, SshSftpPacketTypes.STATUS, status);
+		writer.WriteUInt32((uint)code);
+		SshSftpText.Write(ref writer, status.Message);
+		writer.WriteString(string.Empty);
+
+		if (version >= 5 && code == SshSftpStatusCode.UnknownPrincipal)
+		{
+			foreach (string name in status.UnknownPrincipals)
+			{
+				SshSftpText.Write(ref writer, name);
+			}
 		}
 	}
 

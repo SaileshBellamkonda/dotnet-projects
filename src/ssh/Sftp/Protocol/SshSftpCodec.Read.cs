@@ -174,17 +174,27 @@ public static partial class SshSftpCodec
 		// Text for people: what of it is not UTF-8 is replaced, and does not lose the result.
 		string message = SshSftpText.ReadForPeople(ref reader);
 		_ = reader.ReadString();
-
-		// From version 5 data about the error can follow, which nothing here reads.
-		if (version >= 5)
-		{
-			reader = default;
-		}
-
-		return new SshSftpStatusMessage(
+		SshSftpStatusMessage status = new(
 			id,
 			code <= (uint)LastStatus(version) ? (SshSftpStatusCode)code : SshSftpStatusCode.Failure,
 			message);
+
+		// From version 5 data about the error can follow. Only that of an unknown principal has a form: their names.
+		if (version < 5)
+		{
+			return status;
+		}
+
+		List<string> unknown = [];
+
+		while (status.Code == SshSftpStatusCode.UnknownPrincipal && reader.Remaining > 0)
+		{
+			unknown.Add(SshSftpText.ReadForPeople(ref reader));
+		}
+
+		reader = default;
+
+		return status with { UnknownPrincipals = unknown };
 	}
 
 	// Version 6 can end DATA and NAME with a flag that there is no more.

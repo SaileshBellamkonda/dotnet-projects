@@ -167,7 +167,6 @@ public sealed partial class Version6CodecTests
 	[InlineData(5, "change time")]
 	[InlineData(5, "valid bits")]
 	[InlineData(5, "media type")]
-	[InlineData(5, "owner alone")]
 	[InlineData(6, "numbers")]
 	[InlineData(6, "text hint")]
 	[InlineData(6, "link count")]

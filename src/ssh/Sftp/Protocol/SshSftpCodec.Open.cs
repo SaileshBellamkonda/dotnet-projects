@@ -27,6 +27,7 @@ public static partial class SshSftpCodec
 	private const uint APPEND_DATA = 0x4;
 	private const uint READ_ATTRIBUTES = 0x80;
 	private const uint WRITE_ATTRIBUTES = 0x100;
+	private const uint WRITE_OWNER = 0x0008_0000;
 
 	private const SshSftpOpenOptions VERSION_4_OPTIONS = SshSftpOpenOptions.Append | SshSftpOpenOptions.Text;
 
@@ -87,7 +88,9 @@ public static partial class SshSftpCodec
 			bool append = (request.Options & (SshSftpOpenOptions.Append | SshSftpOpenOptions.AtomicAppend)) != 0;
 			writer.WriteUInt32(((request.Access & SshSftpAccessModes.Read) != 0 ? READ_DATA | READ_ATTRIBUTES : 0)
 				| ((request.Access & SshSftpAccessModes.Write) != 0 ? WRITE_DATA | WRITE_ATTRIBUTES : 0)
-				| (append ? APPEND_DATA : 0));
+				| (append ? APPEND_DATA : 0)
+				// Revision 13 wants the flag that overrides the owner always together with the right to write the owner.
+				| ((request.Options & SshSftpOpenOptions.OverrideOwner) != 0 ? WRITE_OWNER : 0));
 
 			if (request.Disposition is < SshSftpOpenDisposition.CreateNew or > SshSftpOpenDisposition.TruncateExisting)
 			{

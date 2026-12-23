@@ -121,7 +121,12 @@ public sealed record SshSftpExtendedMessage(uint RequestId, string Name, ReadOnl
 /// <param name="RequestId">The identifier of the request.</param>
 /// <param name="Code">The result. A number this library does not know reads as <see cref="SshSftpStatusCode.Failure"/>.</param>
 /// <param name="Message">Text for people.</param>
-public sealed record SshSftpStatusMessage(uint RequestId, SshSftpStatusCode Code, string Message) : SshSftpIdentifiedMessage(RequestId);
+public sealed record SshSftpStatusMessage(uint RequestId, SshSftpStatusCode Code, string Message) : SshSftpIdentifiedMessage(RequestId)
+{
+	/// <summary>Gets the names the data of an unknown principal status holds, from version 5.</summary>
+	/// <value>Empty for every other status.</value>
+	public IReadOnlyList<string> UnknownPrincipals { get; init; } = [];
+}
 
 /// <summary><c>HANDLE</c>.</summary>
 /// <param name="RequestId">The identifier of the request.</param>

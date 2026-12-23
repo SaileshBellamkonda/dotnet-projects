@@ -14,6 +14,10 @@ namespace GoldBull.Ssh.Sftp.Protocol;
 /// version than the one in use is neither written nor accepted.
 /// </para>
 /// <para>
+/// Version 4 is that of revision 04. Revision 03 also calls itself version 4, with times of 32 bits and no nanoseconds,
+/// and nothing on the wire tells the two apart: a peer built from revision 03 does not interoperate.
+/// </para>
+/// <para>
 /// Where the drafts leave a question open: PERMISSIONS is 0x4, as in revisions 03 and 05, since revision 04 prints the
 /// value of ACL for it. A time outside the years 1 to 9999 is read as the nearest one that can be held. An empty owner
 /// or group is one that is not given.
@@ -50,6 +54,9 @@ internal static class SshSftpVersion4Attributes
 	private const uint PERMISSION_BITS = 0xFFF;
 
 	private const SshSftpAttributeBits DEFINED_BITS = (SshSftpAttributeBits)0xFFF;
+
+	// Version 5 ends at SYNC; the bit for a name that could not be translated is of version 6.
+	private const uint VERSION_5_BITS = 0x7FF;
 
 	private const uint NANOSECONDS_PER_SECOND = 1_000_000_000;
 
@@ -151,6 +158,17 @@ internal static class SshSftpVersion4Attributes
 			Refuse(attributes, version);
 		}
 
+		// The name before translation goes out only with the bit that says the translation failed.
+		if (version >= 6 && attributes.UntranslatedName is not null)
+		{
+			attributes = attributes with
+			{
+				AttributeBits = (attributes.AttributeBits ?? SshSftpAttributeBits.None) | SshSftpAttributeBits.TranslationError,
+				ValidAttributeBits = (attributes.ValidAttributeBits ?? (attributes.AttributeBits is null ? SshSftpAttributeBits.None : DEFINED_BITS))
+					| SshSftpAttributeBits.TranslationError,
+			};
+		}
+
 		uint flags = Present(attributes) & Flags(version);
 		bool Has(uint flag) => (flags & flag) != 0;
 
@@ -195,7 +213,8 @@ internal static class SshSftpVersion4Attributes
 
 		if (Has(BITS))
 		{
-			writer.WriteUInt32((uint)(attributes.AttributeBits ?? SshSftpAttributeBits.None));
+			uint bits = (uint)(attributes.AttributeBits ?? SshSftpAttributeBits.None);
+			writer.WriteUInt32(version >= 6 ? bits : bits & VERSION_5_BITS);
 
 			if (version >= 6)
 			{
@@ -266,8 +285,7 @@ internal static class SshSftpVersion4Attributes
 
 		if (version < 6 && (attributes.AllocationSize is not null || attributes.ChangeTime is not null
 			|| attributes.ValidAttributeBits is not null || attributes.MimeType is not null
-			|| attributes.Owner is null != attributes.Group is null
-			|| (version < 5 && attributes.AttributeBits is not null)))
+			|| (version < 5 && (attributes.AttributeBits is not null || attributes.Owner is null != attributes.Group is null))))
 		{
 			throw SshSftpCodec.Unsupported($"Version {version} cannot set every attribute that is asked for.");
 		}

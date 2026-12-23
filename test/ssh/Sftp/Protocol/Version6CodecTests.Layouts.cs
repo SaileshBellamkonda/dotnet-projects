@@ -67,8 +67,15 @@ public sealed partial class Version6CodecTests
 			Flags = version >= 6 ? 3U : 0U,
 			Entries = [new SshSftpAccessControlEntry(1, 2, 4, "who@example.com")],
 		},
-		AttributeBits = version >= 5 ? SshSftpAttributeBits.Hidden : null,
-		ValidAttributeBits = version >= 6 ? SshSftpAttributeBits.Hidden | SshSftpAttributeBits.System : null,
+		AttributeBits = version switch
+		{
+			4 => null,
+			5 => SshSftpAttributeBits.Hidden,
+			_ => SshSftpAttributeBits.Hidden | SshSftpAttributeBits.TranslationError,
+		},
+		ValidAttributeBits = version >= 6
+			? SshSftpAttributeBits.Hidden | SshSftpAttributeBits.System | SshSftpAttributeBits.TranslationError
+			: null,
 		TextHint = version >= 6 ? SshSftpTextHint.KnownBinary : null,
 		MimeType = version >= 6 ? "text/plain" : null,
 		LinkCount = version >= 6 ? 2U : null,
@@ -107,12 +114,12 @@ public sealed partial class Version6CodecTests
 
 		if (version >= 5)
 		{
-			writer.WriteUInt32(0x4);
+			writer.WriteUInt32(version == 5 ? 0x4U : 0x804U);
 		}
 
 		if (version >= 6)
 		{
-			writer.WriteUInt32(0x6).WriteByte(2).WriteString("text/plain").WriteUInt32(2).WriteString(Content);
+			writer.WriteUInt32(0x806).WriteByte(2).WriteString("text/plain").WriteUInt32(2).WriteString(Content);
 		}
 
 		return writer.WriteUInt32(1).WriteString("a@example.com").WriteString(Content);
