@@ -19,6 +19,9 @@ internal sealed class FakeAgent(Func<AgentMessage, byte[]?> answer) : ISshAgentC
 	/// <summary>Gets every request of the client.</summary>
 	public ConcurrentQueue<AgentMessage> Received { get; } = new();
 
+	/// <summary>Gets the number of connections the client has opened.</summary>
+	public int Connections { get; private set; }
+
 	/// <summary>Gets a task that completes when the client has closed a connection.</summary>
 	public Task Closed => _closed.Task;
 
@@ -46,6 +49,7 @@ internal sealed class FakeAgent(Func<AgentMessage, byte[]?> answer) : ISshAgentC
 	public ValueTask<ISshDuplex> ConnectAsync(CancellationToken cancellationToken = default)
 	{
 		(InMemoryCarrier client, InMemoryCarrier server) = InMemoryCarrier.CreatePair();
+		Connections++;
 		_ = ServeAsync(server);
 
 		return ValueTask.FromResult<ISshDuplex>(client);

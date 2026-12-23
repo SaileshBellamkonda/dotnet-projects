@@ -15,22 +15,48 @@ namespace GoldBull.Ssh.Agent;
 /// </remarks>
 public sealed class SshAgentIdentity : ISshSigner
 {
-	internal SshAgentIdentity() => throw new NotImplementedException();
+	private readonly SshAgentClient _client;
+
+	internal SshAgentIdentity(SshAgentClient client, SshPublicKey publicKey, string comment)
+	{
+		_client = client;
+		PublicKey = publicKey;
+		Comment = comment;
+		Algorithms = publicKey.KeyType == SshPublicKeyAlgorithmNames.SSH_RSA_KEY_TYPE
+			? [SshPublicKeyAlgorithmNames.RSA_SHA2_512, SshPublicKeyAlgorithmNames.RSA_SHA2_256]
+			: [publicKey.KeyType];
+	}
 
 	/// <inheritdoc/>
 	public SshPublicKey PublicKey { get; }
 
 	/// <inheritdoc/>
 	/// <value>For an RSA key <c>rsa-sha2-512</c> and <c>rsa-sha2-256</c>; otherwise the key type.</value>
-	public IReadOnlyList<string> Algorithms { get; } = [];
+	public IReadOnlyList<string> Algorithms { get; }
 
 	/// <summary>Gets the comment the agent keeps with the key.</summary>
 	/// <value>Untrusted text.</value>
-	public string Comment { get; } = string.Empty;
+	public string Comment { get; }
 
 	/// <inheritdoc/>
 	/// <exception cref="SshKeyException">
-	/// Thrown when the agent refuses or does not answer in time, or answers with a signature of another algorithm.
+	/// Thrown with <see cref="SshKeyFailure.AlgorithmNotSupported"/> for an algorithm that is not listed, with
+	/// <see cref="SshKeyFailure.Unspecified"/> when the agent refuses, with
+	/// <see cref="SshKeyFailure.DeviceUnavailable"/> when it cannot be reached or does not answer in time, with
+	/// <see cref="SshKeyFailure.LimitExceeded"/> for a reply above the limit and with <see cref="SshKeyFailure.Malformed"/>
+	/// for a damaged reply or a signature of another algorithm.
 	/// </exception>
-	public ValueTask<ReadOnlyMemory<byte>> SignAsync(string algorithm, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	/// <exception cref="ObjectDisposedException">Thrown when the client is or gets disposed.</exception>
+	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is cancelled.</exception>
+	public async ValueTask<ReadOnlyMemory<byte>> SignAsync(string algorithm, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(algorithm);
+
+		if (!Algorithms.Contains(algorithm, StringComparer.Ordinal))
+		{
+			throw new SshKeyException($"The key cannot sign with '{algorithm}'.") { Failure = SshKeyFailure.AlgorithmNotSupported };
+		}
+
+		return await _client.SignAsync(PublicKey.Blob, algorithm, data, cancellationToken).ConfigureAwait(false);
+	}
 }

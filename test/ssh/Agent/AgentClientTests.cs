@@ -11,8 +11,7 @@ namespace GoldBull.Ssh.Agent;
 
 /// <summary>The client of an agent against a scripted one (RFC 9987 sections 5.5 and 5.6).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class AgentClientTests : IDisposable
+public sealed partial class AgentClientTests : IDisposable
 {
 	private const int REPLY_LIMIT = 256 * 1024;
 
