@@ -137,3 +137,10 @@ terminal case files and is not repeated.
 - Input: A program that writes 64 MiB.
 - Expected: The program is held back by back pressure, the connection buffers at most 16 MiB and no output is
   missing from the recording.
+
+## TC-REC-019 Existing folder open to other accounts
+
+- Clause: OPS-25 (NIST SP 800-92 section 5.1.3); GoldBull design
+- Preconditions: Linux. A recording folder that exists with group or other access, and one with owner access only.
+- Input: Start the server.
+- Expected: The first logs one warning that names the folder, the second none; the mode of neither changes.

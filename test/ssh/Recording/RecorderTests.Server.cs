@@ -418,6 +418,39 @@ public sealed partial class RecorderTests
 		return content.ToArray();
 	}
 
+	// A folder that was there already keeps its mode, so the operator has to be told that others can get at it.
+	[Theory]
+	[InlineData(UnixFileMode.GroupRead | UnixFileMode.GroupExecute, true)]
+	[InlineData(UnixFileMode.OtherExecute, true)]
+	[InlineData(UnixFileMode.None, false)]
+	[Trait("Case", "TC-REC-019")]
+	public async Task FolderOpenToOtherAccounts_IsWarnedAboutAtStartAndLeftAsItIs(UnixFileMode others, bool warned)
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Unix file modes.");
+		UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | others;
+
+		if (!OperatingSystem.IsWindows())
+		{
+			File.SetUnixFileMode(Folder, mode);
+		}
+
+		using LogDouble log = new();
+
+		await using RecordedServer server = await RecordedServer.StartAsync(
+			options => (options.Enabled, options.Directory) = (true, Folder),
+			Token,
+			logs: log);
+
+		(int Id, string Text)[] records = [.. log.Records.Where(static record => record.Id == 17650)];
+		Assert.Equal(warned ? 1 : 0, records.Length);
+		Assert.All(records, record => Assert.Contains(Folder, record.Text, StringComparison.Ordinal));
+
+		if (!OperatingSystem.IsWindows())
+		{
+			Assert.Equal(mode, File.GetUnixFileMode(Folder));
+		}
+	}
+
 	private static void AssertPrivate(string path)
 	{
 		if (OperatingSystem.IsWindows())

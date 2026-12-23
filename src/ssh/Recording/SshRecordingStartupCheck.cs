@@ -6,6 +6,7 @@
 using System.Diagnostics.CodeAnalysis;
 
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Recording;
@@ -32,7 +33,7 @@ internal sealed class SshRecordingStartupCheck : IValidateOptions<SshRecordingOp
 	}
 }
 
-/// <summary>Checks, before anything starts, that the storage can be written.</summary>
+/// <summary>Checks, before anything starts, that the storage can be written, and warns about an open directory.</summary>
 /// <remarks>
 /// <para>
 /// It is not part of the validation of the settings: the factory of the recorder reads them, and a check of the whole
@@ -43,7 +44,10 @@ internal sealed class SshRecordingStartupCheck : IValidateOptions<SshRecordingOp
 /// </para>
 /// </remarks>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container makes it.")]
-internal sealed class SshRecordingStorageCheck(IEnumerable<SshRecordingRegistration> registrations, IOptionsMonitor<SshRecordingOptions> options)
+internal sealed class SshRecordingStorageCheck(
+	IEnumerable<SshRecordingRegistration> registrations,
+	IOptionsMonitor<SshRecordingOptions> options,
+	ILoggerFactory? loggerFactory = null)
 	: IHostedLifecycleService
 {
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A storage is a plug-in; any failure of its check fails the start.")]
@@ -67,6 +71,12 @@ internal sealed class SshRecordingStorageCheck(IEnumerable<SshRecordingRegistrat
 			catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 			{
 				throw new OptionsValidationException(registration.OptionsName, typeof(SshRecordingOptions), [exception.Message]);
+			}
+
+			if (storage is SshRecordingDirectory directory && directory.OpenToOthers() is (string path, UnixFileMode mode))
+			{
+				SshRecordingLog.DirectoryOpenToOthers(
+					loggerFactory?.CreateLogger("GoldBull.Ssh.Recording"), path, Convert.ToString((int)mode, 8));
 			}
 		}
 	}

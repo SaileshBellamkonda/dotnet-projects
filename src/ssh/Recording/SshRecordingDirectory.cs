@@ -17,7 +17,8 @@ namespace GoldBull.Ssh.Recording;
 /// <para>
 /// Files are created with access for the account of the process alone: mode 600 on Unix, and on Windows an access list
 /// with that account only. A directory that is created gets the same, with mode 700; one that exists is left as it is,
-/// and should be writable by that account only. A name that is not a plain file name in the directory is refused.
+/// and should be open to that account only. On Unix a server warns at start-up about one that group or other accounts
+/// can use; on Windows its access list is not looked at. A name that is not a plain file name in the directory is refused.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -89,6 +90,22 @@ public sealed class SshRecordingDirectory : ISshRecordingStorage
 		File.Delete(PathOf(name));
 
 		return ValueTask.CompletedTask;
+	}
+
+	// The mode of a directory that group or other accounts can use; null for any other, and on Windows.
+	internal (string Path, UnixFileMode Mode)? OpenToOthers()
+	{
+		const UnixFileMode OTHERS = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+			| UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
+
+		if (OperatingSystem.IsWindows())
+		{
+			return null;
+		}
+
+		UnixFileMode mode = File.GetUnixFileMode(_path);
+
+		return (mode & OTHERS) == 0 ? null : (_path, mode);
 	}
 
 	private string PathOf(string name)

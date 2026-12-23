@@ -9,6 +9,7 @@ using System.Threading.Channels;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Recording.Doubles;
@@ -28,7 +29,7 @@ internal sealed class RecordedServer : ISshServerListenerFactory, ISshShellHandl
 	private readonly ServiceProvider _provider;
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]
-	public RecordedServer(Action<SshRecordingOptions>? recording, TimeProvider? timeProvider = null)
+	public RecordedServer(Action<SshRecordingOptions>? recording, TimeProvider? timeProvider = null, ILoggerFactory? logs = null)
 	{
 		_hostKey = new SshEcdsaPrivateKey(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 
@@ -37,6 +38,11 @@ internal sealed class RecordedServer : ISshServerListenerFactory, ISshShellHandl
 		if (timeProvider is not null)
 		{
 			services.AddSingleton(timeProvider);
+		}
+
+		if (logs is not null)
+		{
+			services.AddSingleton(logs);
 		}
 
 		ISshServerBuilder builder = services.AddSshServer();
@@ -55,9 +61,9 @@ internal sealed class RecordedServer : ISshServerListenerFactory, ISshShellHandl
 
 	public ConcurrentQueue<SshAuditEvent> Events { get; } = new();
 
-	public static async Task<RecordedServer> StartAsync(Action<SshRecordingOptions>? recording, CancellationToken cancellationToken, TimeProvider? timeProvider = null)
+	public static async Task<RecordedServer> StartAsync(Action<SshRecordingOptions>? recording, CancellationToken cancellationToken, TimeProvider? timeProvider = null, ILoggerFactory? logs = null)
 	{
-		RecordedServer server = new(recording, timeProvider);
+		RecordedServer server = new(recording, timeProvider, logs);
 		await server.StartServicesAsync(cancellationToken);
 
 		return server;

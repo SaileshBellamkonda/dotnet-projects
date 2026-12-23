@@ -64,7 +64,9 @@ text from the peer is part of a name.
 
 `SshRecordingDirectory` creates files that only the account of the process can read and write (mode `600` on Unix, an
 access list with that account alone on Windows). A directory that it creates gets the same, with mode `700`; an existing
-directory is left as it is. A file is only appended to.
+directory is left as it is. On Unix, the server logs warning 17650 at start-up when an existing directory gives group or
+other accounts access, and starts anyway. On Windows the access list of an existing directory is not looked at: keeping
+it to the account of the server is the host's responsibility. A file is only appended to.
 
 ## Layout
 
