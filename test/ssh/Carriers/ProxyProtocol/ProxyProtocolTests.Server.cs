@@ -153,6 +153,12 @@ public sealed partial class ProxyProtocolTests
 		await using InMemoryCarrier stalled = server.Connect(Relay);
 		await SendAsync(stalled, ProxyHeader.Version1().AsMemory(0, 10));
 
+		// A stop can only end what the server has taken: the listener of this test keeps what is still waiting open.
+		while (server.Connections.Count == 0)
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(10), Token);
+		}
+
 		await server.StopAtOnceAsync().WaitAsync(Token);
 
 		Assert.Empty(await ReadAllAsync(stalled));
