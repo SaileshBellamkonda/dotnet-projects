@@ -17,8 +17,9 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// <see cref="TimeProvider"/> of the container.
 /// </para>
 /// <para>
-/// The quotas are those of a user across all sessions. The file system contract does not say what a user already holds,
-/// so the SFTP server package has to define who counts a user's bytes and files.
+/// The quotas are those of a user across all sessions. The quota ledger of the SFTP server counts what a user holds, the
+/// bytes of each file name, and a symbolic link is a file of no bytes. A bandwidth limit holds back the data of reads,
+/// writes and added extensions; copies within the server carry none.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
