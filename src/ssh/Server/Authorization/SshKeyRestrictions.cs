@@ -1,0 +1,122 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Net;
+
+namespace GoldBull.Ssh.Server.Authorization;
+
+/// <summary>
+/// What the attributes of the keys a user logged in with keep it from. They come before the policies, and only ever take
+/// away. The attributes of several keys all apply.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The server has no forwarding yet, so it does not read the list of <c>port-forward</c> or <c>reverse-forward</c>: the
+/// attribute refuses all of its direction.
+/// </para>
+/// <para>
+/// Specification: RFC 4819 sections 3.1 and 4.1.
+/// </para>
+/// </remarks>
+internal static class SshKeyRestrictions
+{
+	private const string COMMENT = "comment";
+	private const string COMMENT_LANGUAGE = "comment-language";
+	private const string COMMAND_OVERRIDE = "command-override";
+	private const string SUBSYSTEM = "subsystem";
+	private const string X11 = "x11";
+	private const string SHELL = "shell";
+	private const string EXEC = "exec";
+	private const string AGENT = "agent";
+	private const string ENV = "env";
+	private const string FROM = "from";
+	private const string PORT_FORWARD = "port-forward";
+	private const string REVERSE_FORWARD = "reverse-forward";
+
+	/// <summary>Says whether every attribute that has to be applied is one of RFC 4819.</summary>
+	public static bool Understood(IReadOnlyList<SshAuthorizedKeyOption> options) => options.All(static option => !option.IsCritical
+		|| option.Name is COMMENT or COMMENT_LANGUAGE or COMMAND_OVERRIDE or SUBSYSTEM or X11 or SHELL or EXEC or AGENT or ENV or FROM
+			or PORT_FORWARD or REVERSE_FORWARD);
+
+	/// <summary>Says whether every <c>from</c> list names the client.</summary>
+	/// <remarks>
+	/// A list is matched by address only: an entry that is not an IP address admits nobody, and neither does a client
+	/// without an address.
+	/// </remarks>
+	public static bool Admits(IReadOnlyList<SshAuthorizedKeyOption> options, EndPoint? remoteEndPoint) =>
+		Values(options, FROM).All(hosts => remoteEndPoint is IPEndPoint client
+			&& hosts.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+				.Any(host => IPAddress.TryParse(host, out IPAddress? listed) && Plain(listed).Equals(Plain(client.Address))));
+
+	/// <summary>Gets the command that runs for <c>exec</c> and <c>shell</c> requests in place of what they ask.</summary>
+	/// <returns>The command, or <see langword="null"/> where no key sets one, or none that can run.</returns>
+	public static string? ForcedCommand(IReadOnlyList<SshAuthorizedKeyOption> options)
+	{
+		string[] commands = [.. Values(options, COMMAND_OVERRIDE).Distinct(StringComparer.Ordinal)];
+
+		return commands is [{ Length: > 0 } command] ? command : null;
+	}
+
+	/// <summary>Says whether a key sets a command, whether or not it can run.</summary>
+	public static bool ForcesCommand(IReadOnlyList<SshAuthorizedKeyOption> options) => Has(options, COMMAND_OVERRIDE);
+
+	/// <summary>Says whether a key limits what a session can do.</summary>
+	public static bool LimitsSessions(IReadOnlyList<SshAuthorizedKeyOption> options) => options.Any(static option =>
+		option.Name is COMMAND_OVERRIDE or SUBSYSTEM or X11 or SHELL or EXEC or AGENT or ENV);
+
+	/// <summary>Says whether the attributes leave a request to the policies.</summary>
+	public static bool Permits(IReadOnlyList<SshAuthorizedKeyOption> options, SshAuthorizationRequest request) =>
+		options.Count == 0
+		|| request.Kind switch
+		{
+			SshAuthorizationKind.ChannelOpen => request.ChannelType != "direct-tcpip" || !Has(options, PORT_FORWARD),
+			SshAuthorizationKind.GlobalRequest => request.RequestName != "tcpip-forward" || !Has(options, REVERSE_FORWARD),
+			SshAuthorizationKind.ChannelRequest => PermitsRequest(options, request),
+			_ => true,
+		};
+
+	private static bool PermitsRequest(IReadOnlyList<SshAuthorizedKeyOption> options, SshAuthorizationRequest request) => request.RequestName switch
+	{
+		SshSessionRequestNames.EXEC => !Has(options, EXEC) && RunsSomething(options),
+		SshSessionRequestNames.SHELL => !Has(options, SHELL) && RunsSomething(options),
+		// A variable of the client could change what the command of a key does.
+		SshSessionRequestNames.ENVIRONMENT => !Has(options, ENV) && !ForcesCommand(options),
+		SshSessionRequestNames.SUBSYSTEM => PermitsSubsystem(options, request.Target),
+		"x11-req" => !Has(options, X11),
+		// RFC 9987 sections 7.2 and 7.3, and the name RFC 4819 uses.
+		"agent-req" or "auth-agent-req@openssh.com" or "auth-agent-req" => !Has(options, AGENT),
+		_ => true,
+	};
+
+	// An empty command, or two that differ, leave nothing to run.
+	private static bool RunsSomething(IReadOnlyList<SshAuthorizedKeyOption> options) => !ForcesCommand(options) || ForcedCommand(options) is not null;
+
+	private static bool PermitsSubsystem(IReadOnlyList<SshAuthorizedKeyOption> options, string? name)
+	{
+		if (name is null)
+		{
+			return false;
+		}
+
+		if (Has(options, SUBSYSTEM))
+		{
+			return Values(options, SUBSYSTEM).All(value => value.Split(',', StringSplitOptions.TrimEntries).Contains(name, StringComparer.Ordinal));
+		}
+
+		// Without a list of its own, a forced command stands for all a key may run. The public key subsystem adds keys,
+		// which would be free of what restricts this one.
+		bool addsKeys = name == "publickey" || name.StartsWith("publickey@", StringComparison.Ordinal);
+
+		return !ForcesCommand(options)
+			&& !(addsKeys && (LimitsSessions(options) || Has(options, FROM) || Has(options, PORT_FORWARD) || Has(options, REVERSE_FORWARD)));
+	}
+
+	private static IPAddress Plain(IPAddress address) => address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+
+	private static bool Has(IReadOnlyList<SshAuthorizedKeyOption> options, string name) => options.Any(option => option.Name == name);
+
+	private static IEnumerable<string> Values(IReadOnlyList<SshAuthorizedKeyOption> options, string name) =>
+		options.Where(option => option.Name == name).Select(static option => option.Value);
+}

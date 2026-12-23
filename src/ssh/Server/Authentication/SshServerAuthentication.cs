@@ -9,6 +9,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Authorization;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -413,13 +414,34 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		bool again = result.KeyFingerprint is string key ? run.Fingerprints.Contains(key) : run.History.Contains(request.MethodName);
 		string? userName = request.UserName is { Length: > 0 } named ? named : result.UserName;
 
-		// A method names the user itself where the request names none.
-		if (again || string.IsNullOrEmpty(userName)
-			|| (userName != request.UserName && await IsRefusedAsync(run, userName, cancellationToken).ConfigureAwait(false)))
+		// A restriction that cannot be applied leaves the credential unusable.
+		if (again || string.IsNullOrEmpty(userName) || !SshKeyRestrictions.Understood(result.KeyOptions)
+			|| !SshKeyRestrictions.Admits(result.KeyOptions, run.RemoteEndPoint))
 		{
 			await RejectAsync(run, request, offered, cancellationToken).ConfigureAwait(false);
 
 			return null;
+		}
+
+		// A method names the user itself where the request names none. What the user has to pass is then what that name
+		// asks, and every method of the login has to name the same one.
+		if (userName != request.UserName)
+		{
+			SshAuthenticationRequirement? own = (run.Named is null || run.Named == userName)
+				&& !await IsRefusedAsync(run, userName, cancellationToken).ConfigureAwait(false)
+					? await RequirementAsync(run, userName, cancellationToken).ConfigureAwait(false)
+					: null;
+
+			if (own is null || !own.Sequences.Any(sequence => Passed(sequence, run.History) is int passed
+				&& passed < sequence.Count && sequence[passed] == request.MethodName))
+			{
+				await RejectAsync(run, request, offered, cancellationToken).ConfigureAwait(false);
+
+				return null;
+			}
+
+			run.Named = userName;
+			run.Requirement = requirement = own;
 		}
 
 		run.History.Add(request.MethodName);
@@ -601,6 +623,9 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 
 		public SshAuthenticationRequirement? Requirement { get; set; }
 
+		/// <summary>Gets or sets the user that methods named, where the requests name none.</summary>
+		public string? Named { get; set; }
+
 		/// <summary>Gets or sets whether the user is kept out as an administrator; <see langword="null"/> until asked.</summary>
 		public bool? Refused { get; set; }
 
@@ -631,6 +656,7 @@ internal sealed class SshServerAuthentication(SshServerAuthenticationSettings se
 		{
 			Requirement = null;
 			Refused = null;
+			Named = null;
 			History.Clear();
 			Fingerprints.Clear();
 			Options.Clear();

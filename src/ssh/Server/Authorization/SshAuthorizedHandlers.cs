@@ -22,6 +22,13 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 		using IDisposable work = server.Work.Enter();
 		using SshServerOperation opening = SshServerTelemetry.StartChannel(request.ChannelType);
 
+		// What a handler of a consumer does with a session is out of sight, so no attribute could be applied there.
+		if (request.ChannelType == SshChannelTypes.SESSION && inner is not SshServerSessionChannel
+			&& SshKeyRestrictions.LimitsSessions(server.User.KeyOptions))
+		{
+			throw Refused();
+		}
+
 		SshAuthorizationRequest asked = new()
 		{
 			Kind = SshAuthorizationKind.ChannelOpen,
@@ -35,10 +42,7 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 		{
 			if (!await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
 			{
-				throw new SshChannelOpenException("Authorization refused the channel.")
-				{
-					FailureReason = SshChannelOpenFailureReason.AdministrativelyProhibited,
-				};
+				throw Refused();
 			}
 
 			await inner.HandleAsync(new Listed(server, request, opening), cancellationToken).ConfigureAwait(false);
@@ -51,6 +55,11 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 			throw;
 		}
 	}
+
+	private static SshChannelOpenException Refused() => new("Authorization refused the channel.")
+	{
+		FailureReason = SshChannelOpenFailureReason.AdministrativelyProhibited,
+	};
 
 	private sealed class Listed(SshServerConnection server, ISshChannelOpenRequest request, SshServerOperation opening) : ISshChannelOpenRequest
 	{
@@ -137,7 +146,12 @@ internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, IS
 	{
 		using IDisposable work = server.Work.Enter();
 
-		if (!await server.Settings.Authorization.AllowsAsync(SshAuthorizationTarget.Request(server.User, channel, request), cancellationToken).ConfigureAwait(false))
+		// A handler of a consumer cannot be given another command, so a key that sets one does not reach it.
+		bool replaced = request.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL
+			&& SshKeyRestrictions.ForcesCommand(server.User.KeyOptions);
+
+		if (replaced
+			|| !await server.Settings.Authorization.AllowsAsync(SshAuthorizationTarget.Request(server.User, channel, request), cancellationToken).ConfigureAwait(false))
 		{
 			return false;
 		}

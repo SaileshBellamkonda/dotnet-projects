@@ -26,16 +26,23 @@ internal sealed partial class SshServerSessionRun
 		SshServerSettings settings = _server.Settings;
 		List<ISshChannelRequestHandler> handlers = [];
 
+		// A command that a key sets runs in place of what the client asks for.
+		string? forced = SshKeyRestrictions.ForcedCommand(_server.User.KeyOptions);
+
 		if (settings.Commands is { } commands)
 		{
 			handlers.Add(new Starting(this, new Asked(_server, SshSessionRequestNames.EXEC, (channel, request, token) =>
-				StartAsync(channel, (session, cancellationToken) => commands.StartAsync(session, SshSessionRequests.ParseCommand(request), cancellationToken), token))));
+				forced is null
+					? StartAsync(channel, (session, cancellationToken) => commands.StartAsync(session, SshSessionRequests.ParseCommand(request), cancellationToken), token)
+					: ForceAsync(channel, commands, forced, token))));
 		}
 
 		if (settings.Shell is { } shell)
 		{
 			handlers.Add(new Starting(this, new Asked(_server, SshSessionRequestNames.SHELL, (channel, _, token) =>
-				StartAsync(channel, shell.StartAsync, token))));
+				forced is null ? StartAsync(channel, shell.StartAsync, token)
+					: settings.Commands is { } runner ? ForceAsync(channel, runner, forced, token)
+					: ValueTask.FromResult(false))));
 		}
 
 		// What follows means something only to a program, and a consumer's own handler of a request takes its place.
@@ -57,6 +64,15 @@ internal sealed partial class SshServerSessionRun
 				handlers.Add(new Asked(_server, name, act));
 			}
 		}
+	}
+
+	// The policies are asked about what runs, besides what was asked.
+	private async ValueTask<bool> ForceAsync(ISshChannel channel, ISshCommandHandler commands, string command, CancellationToken cancellationToken)
+	{
+		SshAuthorizationRequest runs = SshAuthorizationTarget.Request(_server.User, channel, SshSessionRequests.Command(command));
+
+		return await _server.Settings.Authorization.AllowsForcedCommandAsync(runs, cancellationToken).ConfigureAwait(false)
+			&& await StartAsync(channel, (session, token) => commands.StartAsync(session, command, token), cancellationToken).ConfigureAwait(false);
 	}
 
 	private async ValueTask<bool> StartAsync(

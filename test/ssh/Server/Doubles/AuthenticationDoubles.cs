@@ -27,6 +27,14 @@ internal sealed class MemoryKeyStore : ISshAuthorizedKeyStore
 		return this;
 	}
 
+	/// <summary>Lists a key with its restrictions.</summary>
+	public MemoryKeyStore With(string user, TestKey key, params SshAuthorizedKeyOption[] options)
+	{
+		_keys.GetOrAdd(user, static _ => new ConcurrentQueue<SshAuthorizedKey>()).Enqueue(new SshAuthorizedKey { Key = key.PublicKey, Options = options });
+
+		return this;
+	}
+
 	public ValueTask<IReadOnlyList<SshAuthorizedKey>> FindAsync(string userName, CancellationToken cancellationToken = default)
 	{
 		Lookups.Enqueue(userName);

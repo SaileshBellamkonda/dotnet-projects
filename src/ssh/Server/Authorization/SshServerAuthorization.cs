@@ -27,6 +27,12 @@ internal sealed class SshServerAuthorization(IReadOnlyList<ISshAuthorizationPoli
 		DecideAsync(new SshAuthorizationRequest { Kind = SshAuthorizationKind.Login, User = user }, needsGrant: false, cancellationToken);
 
 	public ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
+		SshKeyRestrictions.Permits(request.User.KeyOptions, request)
+			? DecideAsync(request, needsGrant: true, cancellationToken)
+			: ValueTask.FromResult(false);
+
+	/// <summary>Asks the policies alone, about a command that a key sets, which its other attributes do not judge.</summary>
+	public ValueTask<bool> AllowsForcedCommandAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
 		DecideAsync(request, needsGrant: true, cancellationToken);
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A policy that fails denies.")]

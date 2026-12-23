@@ -30,7 +30,11 @@ public sealed class SshAuthenticatedUser
 	public IReadOnlyList<string> KeyFingerprints { get; init; } = [];
 
 	/// <summary>Gets the restrictions of the credentials that passed.</summary>
-	/// <value>All of them apply.</value>
+	/// <value>
+	/// All of them apply. The server refuses what the attributes of RFC 4819 take away, before any policy is asked, and
+	/// runs the command of <c>command-override</c> in place of what <c>exec</c> and <c>shell</c> ask. A login with a
+	/// critical attribute that is not one of them is refused.
+	/// </value>
 	public IReadOnlyList<SshAuthorizedKeyOption> KeyOptions { get; init; } = [];
 
 	/// <summary>Gets the address of the client.</summary>
