@@ -11,12 +11,12 @@ namespace GoldBull.Ssh.Carriers.Proxy;
 /// <remarks>Specification: none (GoldBull design).</remarks>
 internal static partial class SshProxyLog
 {
-	[LocalizedLoggerMessage(18700, LogLevel.Debug, "The {Layer} proxy opened the tunnel.")]
+	[LocalizedLoggerMessage(18900, LogLevel.Debug, "The {Layer} proxy opened the tunnel.")]
 	public static partial void TunnelOpened(ILogger? logger, string layer);
 
-	[LocalizedLoggerMessage(18701, LogLevel.Debug, "The {Layer} proxy asked for authentication.")]
+	[LocalizedLoggerMessage(18901, LogLevel.Debug, "The {Layer} proxy asked for authentication.")]
 	public static partial void AuthenticationAsked(ILogger? logger, string layer);
 
-	[LocalizedLoggerMessage(18702, LogLevel.Warning, "The {Layer} proxy did not open the tunnel: {ErrorType}.")]
+	[LocalizedLoggerMessage(18902, LogLevel.Warning, "The {Layer} proxy did not open the tunnel: {ErrorType}.")]
 	public static partial void ConnectFailed(ILogger? logger, string layer, string errorType);
 }
