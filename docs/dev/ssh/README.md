@@ -36,7 +36,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Profiles.Cnsa` | the CNSA compliance profile | `Ssh.Protocol` |
 | `Ssh.Audit` | audit events | `Ssh.Protocol` |
 | `Ssh.Audit.Syslog` | audit export to syslog | `Ssh.Audit` |
-| `Ssh.Recording` | terminal session recording | `Ssh.Protocol` |
+| `Ssh.Recording` | [terminal session recording](recording-format.md) | `Ssh.Protocol` |
 | `Ssh.Server.Policy` | server access policies | `Ssh.Protocol`, `Ssh.Server.Abstractions`, `Ssh.Server` |
 | `Ssh.Server.Admin` | live server administration | `Ssh.Protocol`, `Ssh.Server.Abstractions`, `Ssh.Server` |
 | `Ssh.Server.Terminal` | shell and command handlers for the server | `Ssh.Protocol`, `Ssh.Server.Abstractions`, `Ssh.Server` |

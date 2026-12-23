@@ -123,6 +123,7 @@ checks. [Key store formats](dev/ssh/key-formats.md) defines the known-hosts and 
 [TLS carrier](dev/ssh/tls-carrier.md) and [WebSocket carrier](dev/ssh/websocket-carrier.md) describe how SSH runs inside
 TLS and inside a WebSocket, [PROXY protocol](dev/ssh/proxy-protocol.md) how a server behind a relay learns the client's
 address, and [call home](dev/ssh/call-home.md) how a server opens the connection to its client.
+[Session recording](dev/ssh/recording-format.md) says what a server records and how the files are laid out.
 
 ### SSH specification digest
 
