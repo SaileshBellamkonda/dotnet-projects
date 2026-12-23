@@ -237,10 +237,8 @@ public sealed class PasswordServerTests : IDisposable
 		Assert.Equal(PASSWORD, _store.Passwords[USER]);
 	}
 
-	// Pending: the server raises no audit events yet.
 	[Fact]
 	[Trait("Case", "TC-AUTHPW-022")]
-	[Trait("Category", "Pending")]
 	public async Task Passwords_ReachNoLogAuditOrTrace_AndTheirBuffersAreCleared()
 	{
 		const string RIGHT = "canary-right-8f2";
@@ -271,10 +269,8 @@ public sealed class PasswordServerTests : IDisposable
 		Assert.All(new[] { RIGHT, WRONG, NEXT }, secret => Assert.DoesNotContain(everything, text => text.Contains(secret, StringComparison.Ordinal)));
 	}
 
-	// Pending: the server raises no audit events yet.
 	[Fact]
 	[Trait("Case", "TC-AUTHPW-023")]
-	[Trait("Category", "Pending")]
 	public async Task PasswordAttempts_SuccessAndFailure_AreAudited()
 	{
 		AuditRecorder audit = new();

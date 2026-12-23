@@ -228,10 +228,8 @@ public sealed class InteractiveServerTests : IDisposable
 		await cancelled.Task.WaitAsync(Token);
 	}
 
-	// Pending: the server raises no audit events yet.
 	[Fact]
 	[Trait("Case", "TC-AUTHKI-022")]
-	[Trait("Category", "Pending")]
 	public async Task Answers_ReachNoLogOrAuditEvent()
 	{
 		using RecordingLoggerFactory log = new();

@@ -58,6 +58,18 @@ internal sealed class RecordingSink(TimeSpan delay = default) : ISshAuditSink
 	}
 }
 
+/// <summary>A sink that throws while it is told to.</summary>
+internal sealed class FailingSink : ISshAuditSink
+{
+	public volatile bool Fail;
+
+	/// <summary>Gets which events it throws for; all of them unless set.</summary>
+	public Func<SshAuditEvent, bool> Of { get; init; } = static _ => true;
+
+	public ValueTask WriteAsync(SshAuditEvent auditEvent, SshAuditChainLink? chain = null, CancellationToken cancellationToken = default) =>
+		Fail && Of(auditEvent) ? ValueTask.FromException(new IOException("The sink failed.")) : ValueTask.CompletedTask;
+}
+
 /// <summary>A sink that takes nothing until it is opened.</summary>
 internal sealed class GatedSink : ISshAuditSink
 {

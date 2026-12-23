@@ -33,11 +33,18 @@ internal sealed record AuditSettings
 
 	public Action<ISshServerBuilder>? Server { get; init; }
 
+	public Action<ISshClientBuilder>? Client { get; init; }
+
+	public Func<SshForwardingContext, bool>? DeniesForwarding { get; init; }
+
 	public Func<SshAuthorizationRequest, bool>? Denies { get; init; }
 
 	public string Password { get; init; } = AuditHost.PASSWORD;
 
 	public TimeProvider? TimeProvider { get; init; }
+
+	/// <summary>Gets whether the sinks of the server get the events without the trail.</summary>
+	public bool WithoutTrail { get; init; }
 }
 
 /// <summary>A server with the audit trail and a client library that connects to it in memory.</summary>
@@ -66,7 +73,7 @@ internal sealed class AuditHost : IAsyncDisposable
 			services.AddSingleton(settings.TimeProvider);
 		}
 
-		Policy policy = new(settings.Denies);
+		Policy policy = new(settings.Denies, settings.DeniesForwarding);
 		ISshServerBuilder server = services.AddSshServer();
 		server.UseListener(OWNER, _listener);
 		server.UsePasswordVerifier(OWNER, new SinglePassword(settings.Password));
@@ -86,7 +93,10 @@ internal sealed class AuditHost : IAsyncDisposable
 		});
 		server.ConfigureGovernance(governance =>
 		{
-			governance.AddAuditTrail(OWNER, settings.Trail);
+			if (!settings.WithoutTrail)
+			{
+				governance.AddAuditTrail(OWNER, settings.Trail);
+			}
 
 			for (int index = 0; index < settings.Sinks.Count; index++)
 			{
@@ -109,6 +119,7 @@ internal sealed class AuditHost : IAsyncDisposable
 			client.ConfigureGovernance(governance => governance.AddAuditSink(OWNER, "client", sink));
 		}
 
+		settings.Client?.Invoke(client);
 		_client = clients.BuildServiceProvider();
 	}
 
@@ -116,6 +127,9 @@ internal sealed class AuditHost : IAsyncDisposable
 
 	/// <summary>Gets the folder the file server serves.</summary>
 	public string Root => _root.FullName;
+
+	/// <summary>Gets the services of the server.</summary>
+	public IServiceProvider Services => _server;
 
 	public SshAuditTrail Trail => _server.GetRequiredService<SshAuditTrail>();
 
@@ -154,6 +168,28 @@ internal sealed class AuditHost : IAsyncDisposable
 				},
 			},
 			cancellationToken);
+
+	/// <summary>Connects as <see cref="USER"/> over a carrier the server is taken to have opened.</summary>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client takes the carrier over.")]
+	public async Task<ISshConnection> ConnectCallHomeAsync(CancellationToken cancellationToken)
+	{
+		ISshCarrier carrier = await _listener.ConnectAsync(new DnsEndPoint("server.example", 22), cancellationToken);
+		SshConnectionIdentity server = new()
+		{
+			HostName = "server.example",
+			Port = 22,
+			UserName = USER,
+			HostTrust = new SshHostTrust
+			{
+				Verifier = new SshKnownHostVerifier(new TrustedHost(new SshKnownHost { HostName = "server.example", Port = 22, Kind = SshKnownHostKind.Trusted, Key = _hostKey.PublicKey })),
+			},
+			Credentials = new SshCredentialSet { Methods = [new SshPasswordAuthenticationMethod(new FixedPassword(PASSWORD))] },
+		};
+		await using ISshServerHandshake handshake = await _client.GetRequiredService<ISshCarrierClient>()
+			.HandshakeAsync(carrier, [server], cancellationToken);
+
+		return await handshake.AuthenticateAsync(cancellationToken);
+	}
 
 	/// <summary>Asks for a command on a session channel.</summary>
 	public static async Task<bool> ExecAsync(ISshChannel channel, string command, CancellationToken cancellationToken) =>

@@ -67,7 +67,9 @@ internal sealed class SinglePassword(string password) : ISshPasswordVerifier
 }
 
 /// <summary>Allows everything but what <paramref name="denies"/> picks, on every seam.</summary>
-internal sealed class Policy(Func<SshAuthorizationRequest, bool>? denies = null) : ISshAuthorizationPolicy, ISshPathPolicy, ISshForwardingPolicy
+internal sealed class Policy(
+	Func<SshAuthorizationRequest, bool>? denies = null,
+	Func<SshForwardingContext, bool>? deniesForwarding = null) : ISshAuthorizationPolicy, ISshPathPolicy, ISshForwardingPolicy
 {
 	public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
 		ValueTask.FromResult(denies?.Invoke(request) == true ? SshAuthorizationDecision.Deny : SshAuthorizationDecision.Allow);
@@ -76,7 +78,7 @@ internal sealed class Policy(Func<SshAuthorizationRequest, bool>? denies = null)
 		ValueTask.FromResult(SshAuthorizationDecision.Allow);
 
 	public ValueTask<SshForwardingDecision> AuthorizeAsync(SshForwardingContext context, CancellationToken cancellationToken = default) =>
-		ValueTask.FromResult(SshForwardingDecision.Allow);
+		ValueTask.FromResult(deniesForwarding?.Invoke(context) == true ? SshForwardingDecision.Deny : SshForwardingDecision.Allow);
 }
 
 /// <summary>Runs commands that end at once with status 0, except <see cref="WAIT"/>, which runs until the channel goes.</summary>

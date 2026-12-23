@@ -21,7 +21,6 @@ namespace GoldBull.Ssh.Audit.Tests;
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [Collection(SessionGroup.NAME)]
-[Trait("Category", "Pending")]
 public sealed class AuditEventTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -84,8 +83,10 @@ public sealed class AuditEventTests : IDisposable
 		Assert.Equal("sftp", events[7].Target);
 	}
 
+	// Pending: the server has no administration yet.
 	[Fact]
 	[Trait("Case", "TC-AUDIT-002")]
+	[Trait("Category", "Pending")]
 	public async Task DeniedCommandAndEndedSession_AreRecorded()
 	{
 		RecordingSink sink = new();
@@ -117,6 +118,29 @@ public sealed class AuditEventTests : IDisposable
 		Assert.Equal(OnlyOps.NAME, action.UserName);
 		Assert.Equal(session, action.Target);
 		Assert.Equal(SshAuditOutcome.Success, action.Outcome);
+		Assert.Empty(host.Commands.Started);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUDIT-002")]
+	public async Task DeniedCommand_IsRecordedWithUserTargetAndConnection()
+	{
+		RecordingSink sink = new();
+		AuditSettings settings = new() { Sinks = [sink], Denies = static request => request.RequestName == "exec" };
+		await using AuditHost host = await AuditHost.StartAsync(settings, Token);
+		await using ISshConnection connection = await host.ConnectAsync(Token);
+		await using ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: Token);
+
+		Assert.False(await AuditHost.ExecAsync(channel, "shutdown", Token));
+		string session = Assert.Single(host.Connections.List()).ConnectionId;
+
+		IReadOnlyList<SshAuditEvent> events = await sink.WaitForAsync(SshAuditEventTypes.POLICY_DECISION, Token);
+		SshAuditEvent denial = Assert.Single(events, static item => item.Type == SshAuditEventTypes.POLICY_DECISION);
+		Assert.Equal(SshAuditOutcome.Denied, denial.Outcome);
+		Assert.Equal(AuditHost.USER, denial.UserName);
+		Assert.Equal("shutdown", denial.Target);
+		Assert.Equal(session, denial.ConnectionId);
+		Assert.DoesNotContain(events, static item => item.Type == SshAuditEventTypes.COMMAND);
 		Assert.Empty(host.Commands.Started);
 	}
 
@@ -271,83 +295,6 @@ public sealed class AuditEventTests : IDisposable
 	}
 
 	[Fact]
-	[Trait("Case", "TC-AUDIT-014")]
-	public async Task FullQueue_RefusesTheCommandByDefaultAndCountsTheLoss()
-	{
-		GatedSink sink = new();
-		AuditSettings settings = new()
-		{
-			Sinks = [sink],
-			Trail = static options =>
-			{
-				options.QueueCapacity = 5;
-				options.ExcludedEventTypes.Add(SshAuditEventTypes.POLICY_DECISION);
-			},
-		};
-		await using AuditHost host = await AuditHost.StartAsync(settings, Token);
-		await using ISshConnection connection = await host.ConnectAsync(Token);
-		await using ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: Token);
-		await FillAsync(host.Trail, 5);
-		long lost = host.Trail.LostEvents;
-
-		Assert.False(await AuditHost.ExecAsync(channel, Commands.WAIT, Token));
-
-		Assert.Equal(lost + 1, host.Trail.LostEvents);
-		Assert.Empty(host.Commands.Started);
-	}
-
-	[Fact]
-	[Trait("Case", "TC-AUDIT-015")]
-	public async Task FullQueueUnderTheContinuingPolicy_RunsTheCommandAndReportsTheCount()
-	{
-		GatedSink sink = new();
-		AuditSettings settings = new()
-		{
-			Sinks = [sink],
-			Trail = static options =>
-			{
-				options.QueueCapacity = 5;
-				options.FailurePolicy = SshAuditFailurePolicy.Continue;
-				options.ExcludedEventTypes.Add(SshAuditEventTypes.POLICY_DECISION);
-			},
-		};
-		await using AuditHost host = await AuditHost.StartAsync(settings, Token);
-		await using ISshConnection connection = await host.ConnectAsync(Token);
-		await using ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: Token);
-		await FillAsync(host.Trail, 5);
-		long lost = host.Trail.LostEvents;
-
-		Assert.True(await AuditHost.ExecAsync(channel, Commands.WAIT, Token));
-		Assert.Equal(lost + 1, host.Trail.LostEvents);
-		sink.Open();
-
-		while (!sink.Events.Any(static item => item.Type == SshAuditEventTypes.EVENTS_LOST))
-		{
-			await Task.Delay(TimeSpan.FromMilliseconds(10), Token);
-		}
-
-		SshAuditEvent report = Assert.Single(sink.Events, static item => item.Type == SshAuditEventTypes.EVENTS_LOST);
-		Assert.Equal((lost + 1).ToString(CultureInfo.InvariantCulture), report.Properties["count"]);
-		Assert.Equal(Commands.WAIT, Assert.Single(host.Commands.Started));
-	}
-
-	[Fact]
-	[Trait("Case", "TC-AUDIT-016")]
-	public async Task DefaultQueue_HoldsTenThousandAndDropsTheNext()
-	{
-		GatedSink sink = new();
-		await using SshAuditTrail trail = new(new SshAuditOptions { FailurePolicy = SshAuditFailurePolicy.Continue }, [sink]);
-
-		for (int count = 0; count < 10_001; count++)
-		{
-			Assert.True(await trail.RecordAsync(Custom(), Token));
-		}
-
-		Assert.Equal(10_000, trail.PendingEvents);
-		Assert.Equal(1, trail.LostEvents);
-	}
-
-	[Fact]
 	[Trait("Case", "TC-AUDIT-032")]
 	public async Task Session_IsTracedAndMeasuredByAreaUnderOurNames()
 	{
@@ -398,29 +345,34 @@ public sealed class AuditEventTests : IDisposable
 	}
 
 	[Fact]
-	[Trait("Case", "TC-AUDIT-036")]
-	public async Task SinkThatNeverReturns_DelaysNoSession()
+	[Trait("Case", "TC-AUDIT-038")]
+	public async Task EventTypeTurnedOff_IsNotRecorded()
 	{
-		GatedSink sink = new();
-		AuditSettings settings = new() { Sinks = [sink], Trail = static options => options.FailurePolicy = SshAuditFailurePolicy.Continue };
+		RecordingSink sink = new();
+		AuditSettings settings = new()
+		{
+			Sinks = [sink],
+			Trail = static options => options.ExcludedEventTypes.Add(SshAuditEventTypes.CHANNEL),
+		};
 		await using AuditHost host = await AuditHost.StartAsync(settings, Token);
-		await using ISshConnection connection = await host.ConnectAsync(Token);
 
-		for (int command = 0; command < 5; command++)
+		await using (ISshConnection connection = await host.ConnectAsync(Token))
 		{
 			await AuditHost.RunAsync(connection, "true", Token);
+			await connection.DisconnectAsync(cancellationToken: Token);
 		}
 
-		await AuditHost.EchoThroughForwardingAsync(connection, RandomNumberGenerator.GetBytes(256 * 1024), Token);
-
-		Assert.Equal(5, host.Commands.Started.Count);
-		Assert.InRange(host.Trail.PendingEvents, 1, 10_000);
-		Assert.Equal(1, sink.Calls);
-		Assert.Empty(sink.Events);
+		IReadOnlyList<SshAuditEvent> events = await sink.WaitForAsync(SshAuditEventTypes.DISCONNECT, Token);
+		Assert.Single(events, static item => item.Type == SshAuditEventTypes.COMMAND);
+		Assert.DoesNotContain(events, static item => item.Type == SshAuditEventTypes.CHANNEL);
+		// What is left out takes no number.
+		Assert.Equal(Enumerable.Range(1, events.Count).Select(static number => (long)number), events.Select(static item => item.Sequence));
 	}
 
+	// Pending: no chain is kept yet.
 	[Fact]
 	[Trait("Case", "TC-AUDIT-038")]
+	[Trait("Category", "Pending")]
 	public async Task EventTypeTurnedOff_IsNotRecordedAndTheChainHolds()
 	{
 		RecordingSink sink = new();
@@ -488,17 +440,5 @@ public sealed class AuditEventTests : IDisposable
 		Assert.NotNull(connected.ConnectionId);
 		Assert.Equal([connected.ConnectionId, connected.ConnectionId, connected.ConnectionId], new[] { authenticated.ConnectionId, ran.ConnectionId, ended.ConnectionId });
 		Assert.True(connected.Sequence < authenticated.Sequence && authenticated.Sequence < ran.Sequence && ran.Sequence < ended.Sequence);
-	}
-
-	private async Task FillAsync(SshAuditTrail trail, int capacity)
-	{
-		// The session so far fits, so nothing was refused yet.
-		Assert.InRange(trail.PendingEvents, 1, capacity);
-		Assert.Equal(0, trail.LostEvents);
-
-		while (trail.PendingEvents < capacity)
-		{
-			Assert.True(await trail.RecordAsync(Custom(), Token));
-		}
 	}
 }

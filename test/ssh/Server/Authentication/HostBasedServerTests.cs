@@ -245,10 +245,8 @@ public sealed class HostBasedServerTests : IDisposable
 		Assert.Empty(rules.Attempts);
 	}
 
-	// Pending: the server raises no audit events yet.
 	[Fact]
 	[Trait("Case", "TC-AUTHHB-018")]
-	[Trait("Category", "Pending")]
 	public async Task Attempts_SuccessAndFailure_AreAuditedWithTheClientHostAndUser()
 	{
 		AuditRecorder audit = new();

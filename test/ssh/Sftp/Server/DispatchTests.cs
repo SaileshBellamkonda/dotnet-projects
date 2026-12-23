@@ -325,7 +325,6 @@ public sealed partial class DispatchTests : IDisposable
 	}
 
 	[Fact]
-	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-SFTPSRV-041")]
 	public async Task FileOperations_AreAudited()
 	{
