@@ -36,7 +36,11 @@ internal static class SshSftpReplies
 	}
 
 	public static SshSftpException Failed(SshSftpStatusMessage status) =>
-		new($"The server answered {status.Code}: {Shown(status.Message)}") { Status = status.Code };
+		new($"The server answered {status.Code}: {Shown(status.Message)}")
+		{
+			Status = status.Code,
+			UnknownPrincipals = status.UnknownPrincipals,
+		};
 
 	// The text is the server's: without control characters, which could forge lines of a log, and not without end.
 	private static string Shown(string text) => string.Create(Math.Min(text.Length, LONGEST_TEXT), text, static (shown, from) =>

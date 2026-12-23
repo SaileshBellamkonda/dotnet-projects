@@ -48,4 +48,11 @@ public sealed class SshSftpException : SshException
 	/// <summary>Gets the status.</summary>
 	/// <value><see cref="SshSftpStatusCode.Failure"/> by default.</value>
 	public SshSftpStatusCode Status { get; init; } = SshSftpStatusCode.Failure;
+
+	/// <summary>Gets the owners, groups or access control list entries that the server does not know.</summary>
+	/// <value>
+	/// The names, as the server sent them, so treat them as untrusted text. Versions 5 and 6 send them with the status for
+	/// an unknown principal; the list is empty otherwise.
+	/// </value>
+	public IReadOnlyList<string> UnknownPrincipals { get; init; } = [];
 }

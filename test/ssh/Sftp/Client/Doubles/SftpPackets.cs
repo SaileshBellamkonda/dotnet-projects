@@ -86,6 +86,23 @@ internal static class SftpPackets
 	/// <summary>A version 6 <c>DATA</c> that says the file ends with it.</summary>
 	public static byte[] LastData(uint id, ReadOnlySpan<byte> data) => Reply(DATA, id).WriteString(data).WriteByte(1).ToArray();
 
+	/// <summary>The status for an unknown principal, with the names it ends in from version 5.</summary>
+	public static byte[] UnknownPrincipal(uint id, params string[] names)
+	{
+		PeerDataWriter packet = Reply(STATUS, id).WriteUInt32(16).WriteString("text").WriteString("");
+
+		foreach (string name in names)
+		{
+			packet.WriteString(name);
+		}
+
+		return packet.ToArray();
+	}
+
+	/// <summary>The data of the <c>supported</c> extension of version 5, with the open flags the server has.</summary>
+	public static byte[] SupportedByVersion5(uint openFlags) => new PeerDataWriter()
+		.WriteUInt32(0).WriteUInt32(0).WriteUInt32(openFlags).WriteUInt32(0).WriteUInt32(0).ToArray();
+
 	/// <summary>The data of <c>supported2</c>: what a version 6 server can open and lock.</summary>
 	public static byte[] Supported(uint openFlags, ushort openLocks, ushort locks) => new PeerDataWriter()
 		.WriteUInt32(0).WriteUInt32(0).WriteUInt32(openFlags).WriteUInt32(0).WriteUInt32(0)

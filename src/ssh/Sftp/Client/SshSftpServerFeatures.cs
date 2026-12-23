@@ -9,7 +9,8 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// <remarks>
 /// <para>
 /// Version 6 lists the open flags and lock combinations a server has in <c>supported2</c>; a server that sends none has
-/// no optional one. Versions 4 and 5 say what a server cannot do when it is asked.
+/// no optional one. Version 5 can list its open flags, lock flags among them, in <c>supported</c>; without it, and in
+/// version 4, the server says what it cannot do when it is asked.
 /// </para>
 /// <para>
 /// Where the drafts leave a question open: a version 6 server without <c>supported2</c> is taken to have no open flag at
@@ -17,11 +18,13 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// opened as text.
 /// </para>
 /// <para>
-/// Specification: draft-ietf-secsh-filexfer-04 section 4; draft-ietf-secsh-filexfer-13 sections 5 and 8.
+/// Specification: draft-ietf-secsh-filexfer-04 section 4; draft-ietf-secsh-filexfer-05 section 4.4;
+/// draft-ietf-secsh-filexfer-13 sections 5 and 8.
 /// </para>
 /// </remarks>
 internal sealed class SshSftpServerFeatures
 {
+	private const string SUPPORTED_VERSION_5 = "supported";
 	private const string SUPPORTED = "supported2";
 	private const string NEWLINE = "newline";
 	private const int LONGEST_NEWLINE = 16;
@@ -32,6 +35,7 @@ internal sealed class SshSftpServerFeatures
 
 	private readonly int _version;
 	private readonly (uint OpenFlags, int OpenLocks, int Locks)? _supported;
+	private readonly uint? _openFlagsOfVersion5;
 
 	public SshSftpServerFeatures(int version, IReadOnlyList<SshSftpExtension> extensions)
 	{
@@ -44,12 +48,18 @@ internal sealed class SshSftpServerFeatures
 			{
 				Newline = extension.Data.Length is > 0 and <= LONGEST_NEWLINE ? extension.Data.ToArray() : default;
 			}
+			else if (version == 5 && extension.Name == SUPPORTED_VERSION_5)
+			{
+				_openFlagsOfVersion5 = ReadList(extension.Data.Span, ReadOpenFlags);
+			}
 			else if (version >= 6 && extension.Name == SUPPORTED)
 			{
-				_supported = ReadSupported(extension.Data.Span);
+				_supported = ReadList(extension.Data.Span, ReadSupported);
 			}
 		}
 	}
+
+	private delegate T ListReader<T>(ref SshDataReader reader);
 
 	/// <summary>Gets what ends a line in the text the server sends and takes.</summary>
 	/// <value>Empty when the server names one that cannot be converted.</value>
@@ -63,6 +73,11 @@ internal sealed class SshSftpServerFeatures
 		if ((request.Options & SshSftpOpenOptions.Text) != 0 && _version >= 4 && Newline.IsEmpty)
 		{
 			throw Unsupported("The server names a line end that cannot be converted.");
+		}
+
+		if (_openFlagsOfVersion5 is uint listed && (options & ~listed) != 0)
+		{
+			throw Unsupported("The server does not open on these terms.");
 		}
 
 		if (_version < 6 || options == 0)
@@ -93,25 +108,38 @@ internal sealed class SshSftpServerFeatures
 
 	private static SshSftpException Unsupported(string message) => new(message) { Status = SshSftpStatusCode.OperationUnsupported };
 
-	// Only the fields that are used; attribute mask, attribute bits, access mask and read size are passed over.
-	private static (uint OpenFlags, int OpenLocks, int Locks) ReadSupported(ReadOnlySpan<byte> data)
+	private static T ReadList<T>(ReadOnlySpan<byte> data, ListReader<T> read)
 	{
 		try
 		{
 			SshDataReader reader = new(data);
-			_ = reader.ReadUInt32();
-			_ = reader.ReadUInt32();
-			uint openFlags = reader.ReadUInt32();
-			_ = reader.ReadUInt32();
-			_ = reader.ReadUInt32();
-			int openLocks = (reader.ReadByte() << 8) | reader.ReadByte();
-			int locks = (reader.ReadByte() << 8) | reader.ReadByte();
 
-			return (openFlags, openLocks, locks);
+			return read(ref reader);
 		}
 		catch (SshException failure)
 		{
 			throw new SshSftpException("The server's list of what it supports is cut short.", failure) { Status = SshSftpStatusCode.BadMessage };
 		}
+	}
+
+	// Only the open flags are used; the attribute mask and bits before them are passed over.
+	private static uint ReadOpenFlags(ref SshDataReader reader)
+	{
+		_ = reader.ReadUInt32();
+		_ = reader.ReadUInt32();
+
+		return reader.ReadUInt32();
+	}
+
+	// Only the fields that are used; attribute mask, attribute bits, access mask and read size are passed over.
+	private static (uint OpenFlags, int OpenLocks, int Locks) ReadSupported(ref SshDataReader reader)
+	{
+		uint openFlags = ReadOpenFlags(ref reader);
+		_ = reader.ReadUInt32();
+		_ = reader.ReadUInt32();
+		int openLocks = (reader.ReadByte() << 8) | reader.ReadByte();
+		int locks = (reader.ReadByte() << 8) | reader.ReadByte();
+
+		return (openFlags, openLocks, locks);
 	}
 }

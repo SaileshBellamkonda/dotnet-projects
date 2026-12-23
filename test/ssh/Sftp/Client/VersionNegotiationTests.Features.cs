@@ -345,6 +345,63 @@ public sealed partial class VersionNegotiationTests
 	}
 
 	[Theory]
+	[InlineData(SshSftpOpenOptions.Append, 0x8U, true)]
+	[InlineData(SshSftpOpenOptions.BlockWrite, 0x88U, true)]
+	[InlineData(SshSftpOpenOptions.None, 0U, true)]
+	[InlineData(SshSftpOpenOptions.BlockRead, 0x88U, false)]
+	[InlineData(SshSftpOpenOptions.Text, 0x8U, false)]
+	[InlineData(SshSftpOpenOptions.BlockRead, null, true)]
+	[Trait("Case", "TC-SFTP6-028")]
+	public async Task OpenTermsOfVersion5_FollowTheListWhenThereIsOne(SshSftpOpenOptions options, uint? listed, bool sent)
+	{
+		await using FakeSftpServer server = new() { Version = 5 };
+
+		// Without the list the server says what it cannot do when it is asked.
+		if (listed is uint flags)
+		{
+			server.Extensions.Add(("supported", SupportedByVersion5(flags)));
+		}
+
+		server.Files["/a"] = new MemoryStream();
+		await using ISshSftpClient client = await server.OpenClientAsync(Token);
+
+		SshSftpException? failure = await Record.ExceptionAsync(async () =>
+		{
+			await using ISshSftpFile file = await client.OpenFileAsync("/a", Open(options), Token);
+		}) as SshSftpException;
+
+		Assert.Equal(sent ? null : SshSftpStatusCode.OperationUnsupported, failure?.Status);
+		Assert.Equal(sent ? 1 : 0, server.Received(OPEN).Count());
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SFTP6-028")]
+	public async Task ListOfVersion5ThatIsCutShort_OpensNothing()
+	{
+		await using FakeSftpServer server = new() { Version = 5 };
+		server.Extensions.Add(("supported", SupportedByVersion5(0)[..11]));
+
+		SshSftpException failure = await Assert.ThrowsAsync<SshSftpException>(async () => await server.OpenClientAsync(Token));
+
+		Assert.Equal(SshSftpStatusCode.BadMessage, failure.Status);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SFTP6-041")]
+	public async Task UnknownPrincipals_ReachTheCaller()
+	{
+		await using FakeSftpServer server = new() { Version = 6 };
+		server.Override = request => request.Type == SETSTAT ? [UnknownPrincipal(request.Id, "ann@example.com")] : null;
+		await using ISshSftpClient client = await server.OpenClientAsync(Token);
+
+		SshSftpException failure = await Assert.ThrowsAsync<SshSftpException>(async () =>
+			await client.SetAttributesAsync("/a", new SshSftpAttributes { Owner = "ann@example.com" }, Token));
+
+		Assert.Equal(SshSftpStatusCode.UnknownPrincipal, failure.Status);
+		Assert.Equal("ann@example.com", Assert.Single(failure.UnknownPrincipals));
+	}
+
+	[Theory]
 	[InlineData(5)]
 	[InlineData(6)]
 	[Trait("Case", "TC-SFTP6-029")]
