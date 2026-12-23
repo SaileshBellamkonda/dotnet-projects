@@ -11,7 +11,9 @@ using Microsoft.Win32.SafeHandles;
 namespace GoldBull.Ssh.Sftp.Server;
 
 // Specification: none (GoldBull design). The calls of the C library that work relative to an open folder, which .NET
-// does not give. The numbers are those of the Linux headers; the two that differ by processor are checked at start.
+// does not give. What they, their flags and their errors mean is in the Linux manual pages open(2), statx(2),
+// readlink(2), mkdir(2), unlink(2), rename(2), symlink(2), link(2), truncate(2), chmod(2), chown(2), utimensat(2) and
+// errno(3). The numbers are those of Linux on x64 and Arm64; the two that differ between them are checked at start.
 [SupportedOSPlatform("linux")]
 internal static partial class SshSftpLinux
 {

@@ -13,7 +13,9 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// <summary>The calls of Windows that open what a name stands for without following it, which .NET does not give.</summary>
 /// <remarks>
 /// <para>
-/// The numbers are those of the Windows headers.
+/// The numbers are those Microsoft Learn gives: "Access Mask" ([MS-DTYP] 2.4.3), "File Access Rights Constants",
+/// "CreateFileW" for sharing, disposition and flags, "File Attribute Constants", "Reparse Tags" ([MS-FSCC] 2.1.2.1),
+/// "MoveFileExW", "CreateSymbolicLinkW", "FILE_INFO_BY_HANDLE_CLASS" and "System Error Codes".
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
