@@ -22,6 +22,7 @@ internal readonly record struct SshBrokerOutgoing(byte[]? Frame, Func<byte[]>? L
 /// What waits to be written to one client, in its order and within its bounds. Nothing that adds to it waits for the
 /// client except <see cref="TryAddData"/>'s caller, which is what reads the data from the server.
 /// </summary>
+/// <remarks>Specification: none (GoldBull design); <c>docs/dev/ssh/broker.md</c>.</remarks>
 internal sealed class SshBrokerOutbox : IDisposable
 {
 	private readonly Lock _gate = new();

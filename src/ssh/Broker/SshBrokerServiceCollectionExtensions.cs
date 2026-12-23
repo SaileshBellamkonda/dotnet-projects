@@ -24,8 +24,10 @@ namespace GoldBull.Ssh.Broker;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
 public static class SshBrokerServiceCollectionExtensions
 {
-	/// <summary>The name of the SSH client the broker connects with, after the name of the broker and a dot.</summary>
-	public const string CLIENT_NAME = "ssh-broker";
+	/// <summary>
+	/// The name of the SSH client the unnamed broker connects with. A named broker's client has its name, a dot and this.
+	/// </summary>
+	public const string CLIENT_NAME = "GoldBull.Ssh.Broker";
 
 	/// <summary>Adds <see cref="SshBroker"/> and <see cref="SshBrokerClient"/>.</summary>
 	/// <remarks>

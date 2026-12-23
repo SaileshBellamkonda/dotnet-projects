@@ -10,8 +10,11 @@ using Microsoft.Win32.SafeHandles;
 
 namespace GoldBull.Ssh.Broker;
 
-/// <summary>The endpoint as a Unix domain socket, with the rules of its files.</summary>
-/// <remarks>Specification: none (GoldBull design); unix(7) of the Linux manual pages for the socket.</remarks>
+/// <summary>
+/// The endpoint as a Unix domain socket, with the rules of its files. unix(7) of the Linux manual pages describes the
+/// socket.
+/// </summary>
+/// <remarks>Specification: none (GoldBull design); <c>docs/dev/ssh/broker.md</c>.</remarks>
 [SupportedOSPlatform("linux")]
 internal static class SshBrokerUnixEndpoint
 {

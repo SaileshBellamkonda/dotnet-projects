@@ -17,8 +17,8 @@ internal interface ISshBrokerListener : IAsyncDisposable
 	ValueTask<Stream> AcceptAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>The endpoint as a named pipe of the current user.</summary>
-/// <remarks>Specification: none (GoldBull design); the named pipes of the Win32 API.</remarks>
+/// <summary>The endpoint as a named pipe of the current user, made with the named pipes of the Win32 API.</summary>
+/// <remarks>Specification: none (GoldBull design); <c>docs/dev/ssh/broker.md</c>.</remarks>
 [SupportedOSPlatform("windows")]
 internal static class SshBrokerPipeEndpoint
 {

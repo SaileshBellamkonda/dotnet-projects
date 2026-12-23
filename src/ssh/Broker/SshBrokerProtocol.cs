@@ -16,8 +16,11 @@ internal delegate void SshBrokerFields(ref SshDataWriter writer);
 /// <summary>One message as it arrived, without its length and version.</summary>
 internal readonly record struct SshBrokerMessage(byte Type, ReadOnlyMemory<byte> Fields);
 
-/// <summary>The numbers of the protocol between the broker and its clients, and its limits.</summary>
-/// <remarks>Specification: none (GoldBull design); the fields are encoded as RFC 4251 section 5 encodes them.</remarks>
+/// <summary>
+/// The numbers of the protocol between the broker and its clients, and its limits. The fields are encoded as SSH encodes
+/// its own.
+/// </summary>
+/// <remarks>Specification: none (GoldBull design); <c>docs/dev/ssh/broker.md</c>.</remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Constants of this repository are upper case.")]
 internal static class SshBrokerProtocol
 {
