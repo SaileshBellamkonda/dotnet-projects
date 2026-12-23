@@ -92,6 +92,9 @@ internal sealed class SshServerSettings
 
 	public required IReadOnlyList<ISshSubsystem> Subsystems { get; init; }
 
+	/// <summary>Gets the extensions the server tells its clients of.</summary>
+	public required IReadOnlyList<ISshExtension> Extensions { get; init; }
+
 	/// <summary>Gets the path policies, which a subsystem that serves files asks.</summary>
 	public required IReadOnlyList<ISshPathPolicy> PathPolicies { get; init; }
 
@@ -169,6 +172,7 @@ internal sealed class SshServerSettings
 			ChannelRequestHandlers = [.. Serving<ISshChannelRequestHandler>(provider, name)],
 			GlobalRequestHandlers = [.. Serving<ISshGlobalRequestHandler>(provider, name)],
 			Subsystems = [.. Serving<ISshSubsystem>(provider, name)],
+			Extensions = [.. Serving<ISshExtension>(provider, name)],
 			PathPolicies = [.. setup.Items<ISshPathPolicy>(provider, name, SshServerPolicyFeatureSeams.PATH_POLICY).Select(static item => item.Item)],
 			Forwardings = Forwarded(provider, name),
 			ForwardingPolicies = [.. Serving<ISshForwardingPolicy>(provider, name)],
@@ -212,6 +216,7 @@ internal sealed class SshServerSettings
 		TimeProvider = TimeProvider,
 		Logger = Logger,
 		HostKeys = hostKeys,
+		Extensions = Extensions,
 		KeyExchangeListener = static algorithms => SshServerTelemetry.CountKeyExchange(algorithms.KeyExchange),
 	};
 

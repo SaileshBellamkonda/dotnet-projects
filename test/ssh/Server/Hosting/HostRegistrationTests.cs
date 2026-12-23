@@ -138,6 +138,37 @@ public sealed class HostRegistrationTests : IDisposable
 		Assert.Equal(!removed, Assert.Single(handlers.Started).Session.Environment.ContainsKey("GIVEN"));
 	}
 
+	[Fact]
+	[Trait("Case", "TC-SERVER-025")]
+	public async Task SessionEnvironment_RegisteredAsAService_IsAsked_AndOneThatWasAddedWins()
+	{
+		SessionHandlers handlers = new();
+		await using ServerHost host = await HandlerHost.StartAsync(Token, handlers, configure: builder =>
+		{
+			builder.AddSessionEnvironment(ServerHost.OWNER, "test", new Variables());
+			builder.Services.AddSingleton<ISshSessionEnvironmentSource>(new ServiceVariables());
+		});
+		await using ClientPeer client = await ClientPeer.LoginAsync(host.Listener.Connect(), Token);
+		await using ISshChannel channel = await client.Connection.OpenChannelAsync("session", cancellationToken: Token);
+
+		Assert.True(await channel.SendRequestAsync(SshSessionRequests.Shell(), Token));
+
+		IReadOnlyDictionary<string, string> environment = Assert.Single(handlers.Started).Session.Environment;
+		Assert.Equal("value", environment["GIVEN"]);
+		Assert.Equal("asked", environment["SERVICE"]);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SERVER-025")]
+	public async Task Extension_ThatIsRegistered_IsAnnouncedToClients()
+	{
+		await using ServerHost host = await ServerHost.StartAsync(Token, configure: builder =>
+			builder.ConfigureTransport(transport => transport.AddExtension(ServerHost.OWNER, new Note())));
+		await using ClientPeer client = await ClientPeer.HandshakeAsync(host.Listener.Connect(), Token);
+
+		Assert.Equal("1"u8.ToArray(), client.Transport.PeerExtensions[Note.NAME].ToArray());
+	}
+
 	[Theory]
 	[InlineData(SshFeatureSeams.CHANNEL_HANDLER)]
 	[InlineData(SshFeatureSeams.CHANNEL_REQUEST_HANDLER)]
@@ -408,6 +439,22 @@ public sealed class HostRegistrationTests : IDisposable
 	{
 		public ValueTask<IReadOnlyDictionary<string, string>> GetVariablesAsync(ISshServerSession session, CancellationToken cancellationToken = default) =>
 			ValueTask.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(StringComparer.Ordinal) { ["GIVEN"] = "value" });
+	}
+
+	private sealed class ServiceVariables : ISshSessionEnvironmentSource
+	{
+		public ValueTask<IReadOnlyDictionary<string, string>> GetVariablesAsync(ISshServerSession session, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<IReadOnlyDictionary<string, string>>(
+				new Dictionary<string, string>(StringComparer.Ordinal) { ["GIVEN"] = "from the service", ["SERVICE"] = "asked" });
+	}
+
+	private sealed class Note : ISshExtension
+	{
+		public const string NAME = "note@tests.invalid";
+
+		public string Name => NAME;
+
+		public ReadOnlyMemory<byte>? GetValue(SshExtensionContext context) => "1"u8.ToArray();
 	}
 
 	private sealed class AllowPaths : ISshPathPolicy
