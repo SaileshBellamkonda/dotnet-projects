@@ -52,6 +52,9 @@ internal sealed class SshServerSettings
 	/// <summary>Gets what redacts the classified values of a log record.</summary>
 	public required IRedactorProvider Redactors { get; init; }
 
+	/// <summary>Gets what takes the audit events, or <see langword="null"/> when nothing does.</summary>
+	public ISshAuditRecorder? Audit { get; init; }
+
 	public required IReadOnlyList<ISshSigner> HostKeys { get; init; }
 
 	public required IReadOnlyList<ISshHostKeyProvider> HostKeyProviders { get; init; }
@@ -140,6 +143,7 @@ internal sealed class SshServerSettings
 			TimeProvider = time,
 			Logger = logger,
 			Redactors = provider.GetService<IRedactorProvider>() ?? RedactorProvider.Default,
+			Audit = provider.GetSshAuditRecorder(name),
 			HostKeys = [.. setup.Items<ISshSigner>(provider, name, SshServerHandlerFeatureSeams.HOST_KEY).Select(static item => item.Item)],
 			HostKeyProviders = [.. setup.Items<ISshHostKeyProvider>(provider, name, SshServerHandlerFeatureSeams.HOST_KEY).Select(static item => item.Item)],
 			Listener = setup.Selected<ISshServerListenerFactory>(provider, name, SshServerHandlerFeatureSeams.LISTENER)
@@ -148,7 +152,7 @@ internal sealed class SshServerSettings
 			LayersBeforeTheClientIsKnown = KnownAfter(layers),
 			Authentication = new SshServerAuthentication(new SshServerAuthenticationSettings
 			{
-				Methods = Methods(provider, setup, name, registry, time),
+				Methods = Methods(provider, setup, name, registry, time, logger),
 				Policy = setup.Selected<ISshAuthenticationPolicy>(provider, name, SshServerFeatureSeams.AUTHENTICATION_POLICY),
 				Guard = guard,
 				AuthorizeLogin = authorization.AllowsLoginAsync,
@@ -156,6 +160,7 @@ internal sealed class SshServerSettings
 				Limits = limits,
 				Options = provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(optionsName),
 				TimeProvider = time,
+				Logger = logger,
 			}),
 			Authorization = authorization,
 			Defence = defence,
@@ -279,7 +284,8 @@ internal sealed class SshServerSettings
 		SshServerSetup setup,
 		string? name,
 		ISshRegistry registry,
-		TimeProvider time)
+		TimeProvider time,
+		ILogger logger)
 	{
 		IReadOnlyList<SshFeatureRecord> effective = provider.GetRequiredService<ISshFeatureCatalog>().Effective;
 		List<ISshServerAuthenticationMethod> methods = [];
@@ -312,7 +318,7 @@ internal sealed class SshServerSettings
 		if (interactive is not null && InForce(INTERACTIVE))
 		{
 			TimeSpan delay = provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(name ?? Options.DefaultName).InteractiveFailureDelay;
-			methods.Add(new SshServerInteractiveMethod(interactive, delay, time));
+			methods.Add(new SshServerInteractiveMethod(interactive, delay, time, logger));
 		}
 
 		if (hosts is not null && InForce(HOST_BASED))

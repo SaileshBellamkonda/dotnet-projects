@@ -9,7 +9,8 @@ using GoldBull.Ssh.Server.Policy;
 namespace GoldBull.Ssh.Server.Handlers;
 
 /// <summary>
-/// The request a server hands to a subsystem, which also says who asks and what decides about their paths.
+/// The request a server hands to a subsystem, which also says who asks, what decides about their paths and where to
+/// record what they do.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -34,4 +35,11 @@ public interface ISshServerSubsystemRequest : ISshSubsystemRequest
 	/// files then denies every path.
 	/// </value>
 	IReadOnlyList<ISshPathPolicy> PathPolicies { get; }
+
+	/// <summary>Gets what takes the audit events of the connection.</summary>
+	/// <value>
+	/// It fills in the time, the connection, the user and the addresses of an event that leaves them unset, so a time of
+	/// <see langword="default"/> is the time of the call. It asks for no refusal when nothing takes events.
+	/// </value>
+	ISshAuditRecorder Audit { get; }
 }

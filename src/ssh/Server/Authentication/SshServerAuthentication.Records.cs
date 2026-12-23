@@ -1,0 +1,143 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+
+using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Hosting;
+
+namespace GoldBull.Ssh.Server.Authentication;
+
+// What is told of an attempt: to the guard that counts it, to telemetry, to the audit trail and, for a plug-in that
+// fails, to the log.
+// Specification: RFC 4252 section 5.
+internal sealed partial class SshServerAuthentication
+{
+	/// <summary>Asks the guard before an attempt, and holds the attempt back as long as it says.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The guard is a plug-in, and no answer means no.")]
+	private async Task GuardAsync(Run run, SshAuthenticationRequest request, CancellationToken cancellationToken)
+	{
+		if (settings.Guard is not ISshAttemptGuard guard)
+		{
+			return;
+		}
+
+		SshAttemptVerdict verdict;
+
+		try
+		{
+			verdict = await BoundedAsync(run, token => guard.CheckAsync(run.Attempt(request), token), cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+		{
+			Failed("attempt guard", exception);
+			verdict = default;
+		}
+
+		if (!verdict.Allowed)
+		{
+			if (run.Audit is { } audit)
+			{
+				_ = await audit
+					.RecordAsync(Event(SshAuditEventTypes.LOCKOUT, SshAuditOutcome.Denied, request.UserName, request.MethodName), cancellationToken)
+					.ConfigureAwait(false);
+			}
+
+			throw new SshDisconnectedException("No further attempt is taken.") { DisconnectReason = SshDisconnectReason.HostNotAllowedToConnect };
+		}
+
+		if (verdict.Delay > TimeSpan.Zero)
+		{
+			await Task.Delay(verdict.Delay, settings.TimeProvider, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The guard is a plug-in; the answer to the request does not depend on it.")]
+	private async Task RecordAsync(
+		Run run,
+		SshAuthenticationRequest request,
+		SshServerAuthenticationDecision outcome,
+		CancellationToken cancellationToken,
+		SshServerAuthenticationResult? result = null)
+	{
+		SshServerTelemetry.CountAuthentication(request.MethodName, settings.Methods.Select(static method => method.Name), outcome);
+
+		// A request for the list of methods tries no credential. A success is recorded before the client is told of it.
+		if (outcome == SshServerAuthenticationDecision.Rejected && request.MethodName != NONE && run.Audit is { } audit)
+		{
+			// Nothing is refused for want of this event: the request fails as it is.
+			_ = await audit
+				.RecordAsync(Attempted(request, SshAuditOutcome.Failure, request.UserName, result), cancellationToken)
+				.ConfigureAwait(false);
+		}
+
+		// A request for the list of methods tries no credential.
+		if (settings.Guard is not ISshAttemptGuard guard || request.MethodName == NONE)
+		{
+			return;
+		}
+
+		try
+		{
+			await BoundedAsync(run, token => guard.RecordAsync(run.Attempt(request), outcome, token), cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+		{
+			// The attempt is not counted; what the client is told does not change.
+			Failed("attempt guard", exception);
+		}
+	}
+
+	// A credential that passed is recorded before the client learns of it; where that cannot be done, it does not.
+	private static async ValueTask RecordPassedAsync(
+		Run run,
+		SshAuthenticationRequest request,
+		string userName,
+		SshServerAuthenticationResult? result,
+		string? action,
+		CancellationToken cancellationToken)
+	{
+		if (run.Audit is { } audit
+			&& !await audit.RecordAsync(Attempted(request, SshAuditOutcome.Success, userName, result) with { Action = action }, cancellationToken)
+				.ConfigureAwait(false))
+		{
+			throw new SshDisconnectedException("The login could not be recorded.") { DisconnectReason = SshDisconnectReason.ByApplication };
+		}
+	}
+
+	private static async ValueTask RecordRefusedAsync(Run run, string userName, CancellationToken cancellationToken)
+	{
+		if (run.Audit is { } audit)
+		{
+			_ = await audit
+				.RecordAsync(Event(SshAuditEventTypes.POLICY_DECISION, SshAuditOutcome.Denied, userName, method: null) with { Action = "login" }, cancellationToken)
+				.ConfigureAwait(false);
+		}
+	}
+
+	private static SshAuditEvent Attempted(
+		SshAuthenticationRequest request,
+		SshAuditOutcome outcome,
+		string? userName,
+		SshServerAuthenticationResult? result)
+	{
+		SshAuditEvent attempted = Event(SshAuditEventTypes.AUTHENTICATION, outcome, userName, request.MethodName);
+
+		return result is null ? attempted : attempted with { KeyFingerprint = result.KeyFingerprint, Properties = result.AuditProperties };
+	}
+
+	// The time and the connection are filled in by what takes the event.
+	private static SshAuditEvent Event(string type, SshAuditOutcome outcome, string? userName, string? method) => new()
+	{
+		Type = type,
+		Time = default,
+		Outcome = outcome,
+		UserName = userName,
+		Method = method,
+	};
+
+	private void Failed(string plugin, Exception exception) =>
+		SshServerLog.PluginFailed(settings.Logger, plugin, SshServerTelemetry.ErrorType(exception));
+}

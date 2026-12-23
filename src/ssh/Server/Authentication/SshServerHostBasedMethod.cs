@@ -47,11 +47,20 @@ internal sealed class SshServerHostBasedMethod(ISshRegistry registry, ISshHostBa
 		}
 
 		SshPublicKey key = new() { KeyType = type.Name, Blob = fields.HostKey };
+
+		// Who the client says it is goes to the audit, whether it passes or not.
+		string fingerprint = SshFingerprint.Sha256(type.GetFingerprintInput(key).Span);
+		Dictionary<string, string> claimed = new(StringComparer.Ordinal)
+		{
+			["client-host"] = fields.ClientHostName,
+			["client-user"] = fields.ClientUserName,
+		};
+		SshServerAuthenticationResult rejected = new() { KeyFingerprint = fingerprint, AuditProperties = claimed };
 		byte[] signed = SshAuthenticationFields.HostBasedSignedData(context.SessionId.Span, context.UserName, context.ServiceName, fields);
 
 		if (!algorithm.Verify(key, signed, fields.Signature.Span))
 		{
-			return new SshServerAuthenticationResult();
+			return rejected;
 		}
 
 		SshHostBasedAttempt attempt = new()
@@ -65,11 +74,12 @@ internal sealed class SshServerHostBasedMethod(ISshRegistry registry, ISshHostBa
 		};
 
 		return !await verifier.VerifyAsync(attempt, cancellationToken).ConfigureAwait(false)
-			? new SshServerAuthenticationResult()
+			? rejected
 			: new SshServerAuthenticationResult
 			{
 				Decision = SshServerAuthenticationDecision.Accepted,
-				KeyFingerprint = SshFingerprint.Sha256(type.GetFingerprintInput(key).Span),
+				KeyFingerprint = fingerprint,
+				AuditProperties = claimed,
 			};
 	}
 }

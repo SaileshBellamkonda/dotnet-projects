@@ -48,6 +48,7 @@ internal sealed class SshServerPublicKeyMethod(ISshRegistry registry, ISshPublic
 		}
 
 		SshPublicKey key = new() { KeyType = type.Name, Blob = fields.PublicKey };
+		string fingerprint = SshFingerprint.Sha256(type.GetFingerprintInput(key).Span);
 		SshPublicKeyAttempt attempt = new()
 		{
 			UserName = context.UserName,
@@ -60,7 +61,7 @@ internal sealed class SshServerPublicKeyMethod(ISshRegistry registry, ISshPublic
 
 		if (!verification.Accepted)
 		{
-			return new SshServerAuthenticationResult();
+			return new SshServerAuthenticationResult { KeyFingerprint = fingerprint };
 		}
 
 		if (fields.Signature is not ReadOnlyMemory<byte> signature)
@@ -75,11 +76,11 @@ internal sealed class SshServerPublicKeyMethod(ISshRegistry registry, ISshPublic
 			context.SessionId.Span, context.UserName, context.ServiceName, fields.Algorithm, fields.PublicKey.Span);
 
 		return !algorithm.Verify(key, signed, signature.Span)
-			? new SshServerAuthenticationResult()
+			? new SshServerAuthenticationResult { KeyFingerprint = fingerprint }
 			: new SshServerAuthenticationResult
 			{
 				Decision = SshServerAuthenticationDecision.Accepted,
-				KeyFingerprint = SshFingerprint.Sha256(type.GetFingerprintInput(key).Span),
+				KeyFingerprint = fingerprint,
 				KeyOptions = verification.Options,
 			};
 	}

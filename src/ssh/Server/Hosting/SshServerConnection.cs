@@ -30,7 +30,7 @@ namespace GoldBull.Ssh.Server.Hosting;
 /// </para>
 /// </remarks>
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "Its token source has no timer and no wait handle, and plug-ins may still hold the token.")]
-internal sealed class SshServerConnection
+internal sealed partial class SshServerConnection
 {
 	private const int LOGGED_NAME_LENGTH = 64;
 
@@ -58,6 +58,7 @@ internal sealed class SshServerConnection
 		RemoteEndPoint = remoteEndPoint;
 		Started = settings.TimeProvider.GetUtcNow();
 		Work = new SshServerWork();
+		Audit = new SshServerAudit(this, settings.Audit);
 	}
 
 	public string Id { get; } = Guid.NewGuid().ToString("N");
@@ -67,7 +68,16 @@ internal sealed class SshServerConnection
 	/// <summary>Gets the address of the client: that of the accepted carrier until its layers are up.</summary>
 	public EndPoint? RemoteEndPoint { get; private set; }
 
+	/// <summary>Gets the address the client connected to, once the carrier is up.</summary>
+	public EndPoint? LocalEndPoint { get; private set; }
+
 	public SshServerSettings Settings => _settings;
+
+	/// <summary>Gets what takes the audit events of the connection.</summary>
+	public SshServerAudit Audit { get; }
+
+	/// <summary>Gets the name of the user, once there is one.</summary>
+	public string? UserName => _user?.UserName;
 
 	/// <summary>Gets what of a consumer is running for the connection.</summary>
 	public SshServerWork Work { get; }
@@ -152,6 +162,8 @@ internal sealed class SshServerConnection
 	{
 		ISshCarrier? unused = carrier;
 		bool layering = false;
+		bool recorded = false;
+		SshDisconnectReason? endedBy = null;
 
 		// A connection is no part of whatever was traced where the server started.
 		Activity.Current = null;
@@ -166,8 +178,21 @@ internal sealed class SshServerConnection
 			(carrier, setUp.Refusal, setUp.Complete) = await SetUpAsync(carrier, slot).ConfigureAwait(false);
 			layering = false;
 			unused = carrier;
+			LocalEndPoint = carrier.LocalEndPoint;
+			SshDisconnectReason? refusal = setUp.Refusal;
 
-			if (setUp.Refusal is SshDisconnectReason reason)
+			if (refusal is null)
+			{
+				recorded = await Audit.RecordAsync(SshAuditEventTypes.CONNECTION, SshAuditOutcome.Success, cancellationToken: _abort.Token)
+					.ConfigureAwait(false);
+				refusal = recorded ? null : SshDisconnectReason.ByApplication;
+			}
+			else
+			{
+				_ = await Audit.RecordAsync(Refused(refusal.Value), _abort.Token).ConfigureAwait(false);
+			}
+
+			if (refusal is SshDisconnectReason reason)
 			{
 				SshServerLog.Refused(_settings.Logger, RemoteEndPoint?.ToString(), reason);
 				SshServerTelemetry.CountRefused(reason);
@@ -189,10 +214,9 @@ internal sealed class SshServerConnection
 
 			// The transport owns the carrier from this call on, also when the call fails.
 			unused = null;
-			SshTransport transport = await SshTransport.AcceptAsync(carrier, _settings.TransportOptions(hostKeys), _abort.Token)
-				.ConfigureAwait(false);
+			SshTransport transport = await ExchangeKeysAsync(carrier, hostKeys).ConfigureAwait(false);
 
-			if (!Keep(transport))
+			if (!Keep(transport) || !await ExchangedAsync(transport).ConfigureAwait(false))
 			{
 				return;
 			}
@@ -224,6 +248,7 @@ internal sealed class SshServerConnection
 		}
 		catch (SshException exception)
 		{
+			endedBy = exception.DisconnectReason;
 			accepting.Fail(exception);
 			Unready(exception);
 			SshServerLog.Ended(_settings.Logger, Id, exception.DisconnectReason);
@@ -238,6 +263,12 @@ internal sealed class SshServerConnection
 		{
 			Unready(cause: null);
 			await EndAsync(unused).ConfigureAwait(false);
+
+			if (recorded)
+			{
+				await DisconnectedAsync(_connection?.Disconnection?.Reason ?? _disconnect?.Reason ?? endedBy).ConfigureAwait(false);
+			}
+
 			slot.Dispose();
 		}
 	}
@@ -353,6 +384,7 @@ internal sealed class SshServerConnection
 
 					slot.Dispose();
 				},
+				Audit,
 				_abort.Token).ConfigureAwait(false);
 			_ = span?.SetTag("ssh.auth.method", string.Join(',', user.Methods));
 

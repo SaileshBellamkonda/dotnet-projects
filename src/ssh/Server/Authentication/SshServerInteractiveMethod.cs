@@ -9,6 +9,9 @@ using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Hosting;
+
+using Microsoft.Extensions.Logging;
 
 namespace GoldBull.Ssh.Server.Authentication;
 
@@ -30,7 +33,8 @@ namespace GoldBull.Ssh.Server.Authentication;
 internal sealed class SshServerInteractiveMethod(
 	ISshInteractiveAuthenticator authenticator,
 	TimeSpan failureDelay,
-	TimeProvider timeProvider) : ISshServerAuthenticationMethod
+	TimeProvider timeProvider,
+	ILogger? logger = null) : ISshServerAuthenticationMethod
 {
 	private const byte INFORMATION_REQUEST = 60;
 	private const byte INFORMATION_RESPONSE = 61;
@@ -68,6 +72,12 @@ internal sealed class SshServerInteractiveMethod(
 			&& exception is not SshException { DisconnectReason: not null })
 		{
 			passed = false;
+
+			// What the client caused is not a failure of the authenticator.
+			if (!conversation.Mismatched && conversation.Interrupted is null)
+			{
+				SshServerLog.PluginFailed(logger, "interactive authenticator", SshServerTelemetry.ErrorType(exception));
+			}
 		}
 		finally
 		{

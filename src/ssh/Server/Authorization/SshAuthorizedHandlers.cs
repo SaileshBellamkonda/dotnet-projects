@@ -42,7 +42,7 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 		{
 			// A forwarding target is for the forwarding policies, which the forwarding of the server asks itself.
 			if (inner is not SshServerForwardingChannel
-				&& !await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
+				&& !await server.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
 			{
 				throw Refused();
 			}
@@ -73,8 +73,15 @@ internal sealed class SshAuthorizedChannelHandler(SshServerConnection server, IS
 
 		public async ValueTask<ISshChannel> AcceptAsync(SshChannelOptions? options = null, CancellationToken cancellationToken = default)
 		{
-			// Listed before the client learns of the channel.
 			string type = request.ChannelType;
+
+			if (!await server.Audit.RecordAsync(SshAuditEventTypes.CHANNEL, SshAuditOutcome.Success, target: type, cancellationToken: cancellationToken)
+				.ConfigureAwait(false))
+			{
+				throw Refused();
+			}
+
+			// Listed before the client learns of the channel.
 			server.ChannelOpened(type);
 			ISshChannel channel;
 
@@ -152,8 +159,26 @@ internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, IS
 		bool replaced = request.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL
 			&& SshKeyRestrictions.ForcesCommand(server.User.KeyOptions);
 
-		if (replaced
-			|| !await server.Settings.Authorization.AllowsAsync(SshAuthorizationTarget.Request(server.User, channel, request), cancellationToken).ConfigureAwait(false))
+		if (replaced)
+		{
+			return false;
+		}
+
+		SshAuthorizationRequest asked = SshAuthorizationTarget.Request(server.User, channel, request);
+
+		if (!await server.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
+		{
+			return false;
+		}
+
+		// A handler of a consumer that runs a command or a shell starts it itself.
+		if (channel.ChannelType == SshChannelTypes.SESSION && request.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL
+			&& !await server.Audit.RecordAsync(
+				SshAuditEventTypes.COMMAND,
+				SshAuditOutcome.Success,
+				request.Name == SshSessionRequestNames.SHELL ? SshSessionRequestNames.SHELL : null,
+				asked.Target,
+				cancellationToken).ConfigureAwait(false))
 		{
 			return false;
 		}
@@ -207,7 +232,7 @@ internal sealed class SshAuthorizedGlobalRequestHandler(SshServerConnection serv
 			Data = request.Data,
 		};
 
-		return await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false)
+		return await server.AllowsAsync(asked, cancellationToken).ConfigureAwait(false)
 			? await inner.HandleAsync(connection, request, cancellationToken).ConfigureAwait(false)
 			: new SshRequestReply(Succeeded: false, Data: default);
 	}
@@ -236,14 +261,17 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 			Data = SshSessionRequests.Subsystem(inner.Name).Data,
 		};
 
-		if (!await server.Settings.Authorization.AllowsAsync(asked, cancellationToken).ConfigureAwait(false))
+		// A request that is not answered fails.
+		if (!await server.AllowsAsync(asked, cancellationToken).ConfigureAwait(false)
+			|| !await server.Audit.RecordAsync(SshAuditEventTypes.SUBSYSTEM, SshAuditOutcome.Success, target: inner.Name, cancellationToken: cancellationToken)
+				.ConfigureAwait(false))
 		{
 			return;
 		}
 
 		try
 		{
-			await inner.RunAsync(new Started(request, server.User, server.Settings.PathPolicies, starting), cancellationToken).ConfigureAwait(false);
+			await inner.RunAsync(new Started(request, server, starting), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 		{
@@ -257,15 +285,16 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 	// The subsystem has started when it accepts its request; one that ends without doing so has not.
 	private sealed class Started(
 		ISshSubsystemRequest request,
-		SshAuthenticatedUser user,
-		IReadOnlyList<ISshPathPolicy> pathPolicies,
+		SshServerConnection server,
 		SshServerOperation starting) : ISshServerSubsystemRequest
 	{
 		public ISshConnection Connection => request.Connection;
 
-		public SshAuthenticatedUser User => user;
+		public SshAuthenticatedUser User => server.User;
 
-		public IReadOnlyList<ISshPathPolicy> PathPolicies => pathPolicies;
+		public IReadOnlyList<ISshPathPolicy> PathPolicies => server.Settings.PathPolicies;
+
+		public ISshAuditRecorder Audit => server.Audit;
 
 		public async ValueTask<ISshChannel> AcceptAsync(CancellationToken cancellationToken = default)
 		{

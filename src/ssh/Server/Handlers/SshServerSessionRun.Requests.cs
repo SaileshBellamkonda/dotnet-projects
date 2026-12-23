@@ -33,14 +33,14 @@ internal sealed partial class SshServerSessionRun
 		{
 			handlers.Add(new Starting(this, new Asked(_server, SshSessionRequestNames.EXEC, (channel, request, token) =>
 				forced is null
-					? StartAsync(channel, (session, cancellationToken) => commands.StartAsync(session, SshSessionRequests.ParseCommand(request), cancellationToken), token)
+					? RunAsync(channel, commands, SshSessionRequests.ParseCommand(request), token)
 					: ForceAsync(channel, commands, forced, token))));
 		}
 
 		if (settings.Shell is { } shell)
 		{
 			handlers.Add(new Starting(this, new Asked(_server, SshSessionRequestNames.SHELL, (channel, _, token) =>
-				forced is null ? StartAsync(channel, shell.StartAsync, token)
+				forced is null ? ShellAsync(channel, shell, token)
 					: settings.Commands is { } runner ? ForceAsync(channel, runner, forced, token)
 					: ValueTask.FromResult(false))));
 		}
@@ -66,12 +66,30 @@ internal sealed partial class SshServerSessionRun
 		}
 	}
 
+	private async ValueTask<bool> RunAsync(ISshChannel channel, ISshCommandHandler commands, string command, CancellationToken cancellationToken) =>
+		await _server.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, target: command, cancellationToken: cancellationToken)
+			.ConfigureAwait(false)
+		&& await StartAsync(channel, (session, token) => commands.StartAsync(session, command, token), cancellationToken).ConfigureAwait(false);
+
+	private async ValueTask<bool> ShellAsync(ISshChannel channel, ISshShellHandler shell, CancellationToken cancellationToken) =>
+		await _server.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, SshSessionRequestNames.SHELL, cancellationToken: cancellationToken)
+			.ConfigureAwait(false)
+		&& await StartAsync(channel, shell.StartAsync, cancellationToken).ConfigureAwait(false);
+
 	// The policies are asked about what runs, besides what was asked.
 	private async ValueTask<bool> ForceAsync(ISshChannel channel, ISshCommandHandler commands, string command, CancellationToken cancellationToken)
 	{
 		SshAuthorizationRequest runs = SshAuthorizationTarget.Request(_server.User, channel, SshSessionRequests.Command(command));
 
-		return await _server.Settings.Authorization.AllowsForcedCommandAsync(runs, cancellationToken).ConfigureAwait(false)
+		if (!await _server.Settings.Authorization.AllowsForcedCommandAsync(runs, cancellationToken).ConfigureAwait(false))
+		{
+			_ = await _server.Audit.DeniedAsync(runs, cancellationToken).ConfigureAwait(false);
+
+			return false;
+		}
+
+		return await _server.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, "forced", command, cancellationToken)
+				.ConfigureAwait(false)
 			&& await StartAsync(channel, (session, token) => commands.StartAsync(session, command, token), cancellationToken).ConfigureAwait(false);
 	}
 
@@ -230,7 +248,7 @@ internal sealed partial class SshServerSessionRun
 		{
 			using IDisposable work = server.Work.Enter();
 
-			return await server.Settings.Authorization.AllowsAsync(SshAuthorizationTarget.Request(server.User, channel, request), cancellationToken).ConfigureAwait(false)
+			return await server.AllowsAsync(SshAuthorizationTarget.Request(server.User, channel, request), cancellationToken).ConfigureAwait(false)
 				&& await act(channel, request, cancellationToken).ConfigureAwait(false);
 		}
 	}

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.ObjectModel;
+
 namespace GoldBull.Ssh.Server.Authentication;
 
 /// <summary>
@@ -22,10 +24,11 @@ public sealed class SshServerAuthenticationResult
 	/// <value><see cref="SshServerAuthenticationDecision.Rejected"/> by default.</value>
 	public SshServerAuthenticationDecision Decision { get; init; }
 
-	/// <summary>Gets the fingerprint of the key that passed.</summary>
+	/// <summary>Gets the fingerprint of the key of the request.</summary>
 	/// <value>
 	/// <c>SHA256:</c> and the digest in base64 without padding; <see langword="null"/> when no key is involved. A key
-	/// that passed once does not count again in the same sequence.
+	/// that passed once does not count again in the same sequence. The audit event of the attempt carries it, also for
+	/// one that was rejected.
 	/// </value>
 	public string? KeyFingerprint { get; init; }
 
@@ -39,4 +42,8 @@ public sealed class SshServerAuthenticationResult
 	/// user name and the decision is <see cref="SshServerAuthenticationDecision.Accepted"/>; authorization is given it.
 	/// </value>
 	public string? UserName { get; init; }
+
+	/// <summary>Gets further named values for the audit event of the attempt.</summary>
+	/// <value>Empty by default, such as the host a client says it is on. They hold no secret.</value>
+	public IReadOnlyDictionary<string, string> AuditProperties { get; init; } = ReadOnlyDictionary<string, string>.Empty;
 }

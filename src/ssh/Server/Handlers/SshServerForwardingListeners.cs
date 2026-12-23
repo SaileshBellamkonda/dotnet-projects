@@ -92,6 +92,8 @@ internal sealed class SshServerForwardingListeners(SshServerConnection server) :
 		// No name of the client is looked up where nothing could allow what it asks.
 		if (!SshKeyRestrictions.PermitsListenOn(server.User.KeyOptions, requested.Port) || !server.Settings.MayAllowForwarding)
 		{
+			await SshServerForwardingChannel.DeniedAsync(server, "listen", requested, cancellationToken).ConfigureAwait(false);
+
 			return Refused;
 		}
 
@@ -116,6 +118,15 @@ internal sealed class SshServerForwardingListeners(SshServerConnection server) :
 			|| address is null
 			|| !Reserve(protocol.Name, requested))
 		{
+			return Refused;
+		}
+
+		if (!await SshServerForwardingChannel.RecordAsync(server, SshAuditOutcome.Success, "listen", requested, cancellationToken)
+			.ConfigureAwait(false))
+		{
+			// The place is given back.
+			_ = Keep(entry: null);
+
 			return Refused;
 		}
 
@@ -285,6 +296,13 @@ internal sealed class SshServerForwardingListeners(SshServerConnection server) :
 				// Read before anything is awaited: the source is disposed when the connection has ended.
 				CancellationToken closing = _closing.Token;
 				SshForwardingOpen open = new(entry.Binding, accepted.Originator ?? new SshForwardingEndpoint(string.Empty, 0));
+
+				if (!await SshServerForwardingChannel.RecordAsync(server, SshAuditOutcome.Success, "accept", entry.Binding, closing)
+					.ConfigureAwait(false))
+				{
+					return;
+				}
+
 				ISshChannel channel = await connection
 					.OpenChannelAsync(
 						entry.Protocol.ForwardedChannelType,

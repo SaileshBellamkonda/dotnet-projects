@@ -73,4 +73,7 @@ internal static partial class SshServerLog
 
 	[LocalizedLoggerMessage(18218, LogLevel.Debug, "A connection from {EndPoint} was dropped while the carrier layer {Layer} was set up. Error type: {ErrorType}.")]
 	public static partial void LayerFailed(ILogger? logger, string? endPoint, string? layer, string errorType);
+
+	[LocalizedLoggerMessage(18219, LogLevel.Warning, "A plug-in of the server failed: {Plugin}. Error type: {ErrorType}.")]
+	public static partial void PluginFailed(ILogger? logger, string plugin, string errorType);
 }

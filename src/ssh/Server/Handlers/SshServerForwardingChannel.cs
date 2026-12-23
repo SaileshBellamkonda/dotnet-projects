@@ -45,6 +45,8 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 			|| !SshKeyRestrictions.PermitsForwardTo(server.User.KeyOptions, target.Address)
 			|| !server.Settings.MayAllowForwarding)
 		{
+			await DeniedAsync(server, "connect", target, cancellationToken).ConfigureAwait(false);
+
 			throw Prohibited();
 		}
 
@@ -55,6 +57,8 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 		// Connecting to the unspecified address reaches this machine, past a rule about its loopback addresses.
 		if (address is not null && (address.Equals(IPAddress.Any) || address.Equals(IPAddress.IPv6Any)))
 		{
+			await DeniedAsync(server, "connect", target, cancellationToken).ConfigureAwait(false);
+
 			throw Prohibited();
 		}
 
@@ -79,10 +83,27 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 		}
 
 		SshForwardingEndpoint judged = address is null ? target : new SshForwardingEndpoint(address.ToString(), target.Port);
-		ISshForwardedConnection connected = await ConnectAsync(judged, cancellationToken).ConfigureAwait(false);
+		ISshForwardedConnection connected;
+
+		try
+		{
+			connected = await ConnectAsync(judged, cancellationToken).ConfigureAwait(false);
+		}
+		catch (SshChannelOpenException)
+		{
+			_ = await RecordAsync(server, SshAuditOutcome.Failure, "connect", target, cancellationToken).ConfigureAwait(false);
+
+			throw;
+		}
 
 		await using (connected.ConfigureAwait(false))
 		{
+			// A target that was reached is closed again where the forwarding cannot be recorded.
+			if (!await RecordAsync(server, SshAuditOutcome.Success, "connect", target, cancellationToken).ConfigureAwait(false))
+			{
+				throw Prohibited();
+			}
+
 			ISshChannel channel = await request.AcceptAsync(new SshChannelOptions { IsForwarding = true }, cancellationToken).ConfigureAwait(false);
 			await SshDuplexRelay.RelayAsync(channel, connected, Linger, server.Settings.TimeProvider, cancellationToken).ConfigureAwait(false);
 		}
@@ -145,9 +166,23 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 
 	private static IPAddress Plain(IPAddress address) => address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
 
+	/// <summary>Asks the forwarding policies, and records a denial.</summary>
+	internal static async ValueTask<bool> AllowsAsync(SshServerConnection server, SshForwardingContext context, CancellationToken cancellationToken)
+	{
+		bool allowed = await DecideAsync(server, context, cancellationToken).ConfigureAwait(false);
+
+		if (!allowed)
+		{
+			string action = context.Operation == SshForwardingOperation.Listen ? "listen" : "connect";
+			await DeniedAsync(server, action, context.Endpoint, cancellationToken).ConfigureAwait(false);
+		}
+
+		return allowed;
+	}
+
 	// One denial wins, one allowance is needed, and there is nobody to ask for an approval.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A policy that fails denies.")]
-	internal static async ValueTask<bool> AllowsAsync(SshServerConnection server, SshForwardingContext context, CancellationToken cancellationToken)
+	private static async ValueTask<bool> DecideAsync(SshServerConnection server, SshForwardingContext context, CancellationToken cancellationToken)
 	{
 		bool granted = false;
 
@@ -174,6 +209,29 @@ internal sealed class SshServerForwardingChannel(SshServerConnection server, ISs
 
 		return granted;
 	}
+
+	/// <summary>Records a forwarding of one kind to or on an endpoint.</summary>
+	internal static ValueTask<bool> RecordAsync(
+		SshServerConnection server,
+		SshAuditOutcome outcome,
+		string action,
+		SshForwardingEndpoint endpoint,
+		CancellationToken cancellationToken) =>
+		server.Audit.RecordAsync(SshAuditEventTypes.FORWARDING, outcome, action, Named(endpoint), cancellationToken);
+
+	/// <summary>Records that a forwarding was not allowed.</summary>
+	internal static async ValueTask DeniedAsync(
+		SshServerConnection server,
+		string action,
+		SshForwardingEndpoint endpoint,
+		CancellationToken cancellationToken) =>
+		_ = await server.Audit
+			.RecordAsync(SshAuditEventTypes.POLICY_DECISION, SshAuditOutcome.Denied, $"forward-{action}", Named(endpoint), cancellationToken)
+			.ConfigureAwait(false);
+
+	// A protocol of a consumer need not name a place on the network, and then has no port.
+	private static string Named(SshForwardingEndpoint endpoint) =>
+		endpoint.Port is 0 ? endpoint.Address : $"{endpoint.Address}:{endpoint.Port}";
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever stops the connect refuses the channel.")]
 	private async Task<ISshForwardedConnection> ConnectAsync(SshForwardingEndpoint target, CancellationToken cancellationToken)
