@@ -56,8 +56,8 @@ is downloaded on behalf of the client.
 In TLS 1.3 a client finishes its handshake before the server has judged the client certificate. A refusal can therefore
 reach the client as a lost connection on its first read.
 
-The hosted server does not apply carrier layers yet, and refuses to start with one registered. Until it does, the code
-that accepts connections calls `AcceptAsync` itself.
+A hosted server takes the layer with `AddCarrierLayer` and sets it up on every connection it accepts, before SSH runs
+on it. Where a relay sends a [PROXY protocol header](proxy-protocol.md) ahead of TLS, add the PROXY layer first.
 
 ## Stacking
 

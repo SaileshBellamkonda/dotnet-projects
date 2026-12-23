@@ -115,12 +115,24 @@ internal sealed class SshFeatureSetup
 
 	/// <summary>Runs the factories of the items, which run at the latest at start.</summary>
 	/// <param name="provider">The container.</param>
-	public void ResolveFactories(IServiceProvider provider)
+	/// <returns>What the settings of a carrier layer were refused for, by the layer that checks them as it is made.</returns>
+	public IReadOnlyList<(string Seam, string Text)> ResolveFactories(IServiceProvider provider)
 	{
+		List<(string, string)> problems = [];
+
 		foreach (Item item in _items)
 		{
-			item.Resolve?.Invoke(provider);
+			try
+			{
+				item.Resolve?.Invoke(provider);
+			}
+			catch (ArgumentException exception) when (item.Seam == SshFeatureSeams.CARRIER_LAYER)
+			{
+				problems.Add((item.Seam, $"A layer cannot be made: {exception.Message}"));
+			}
 		}
+
+		return problems;
 	}
 
 	/// <summary>Notes a change of the order of preference.</summary>

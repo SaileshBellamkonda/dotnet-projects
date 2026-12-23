@@ -47,13 +47,22 @@ internal static class ProxyHeader
 	public static byte[] Tlv(byte type, params byte[] value) => [type, (byte)(value.Length >> 8), (byte)value.Length, .. value];
 
 	/// <summary>
-	/// Writes a version 2 header that ends in a CRC32C TLV, with the checksum of the header in it (section 2.2.3) and
-	/// one bit of it turned over.
+	/// Writes a version 2 header that ends in a CRC32C TLV, with the checksum of the header in it (section 2.2.3), in
+	/// network byte order like every other number of the header.
 	/// </summary>
-	public static byte[] WithWrongChecksum()
+	public static byte[] WithChecksum()
 	{
 		byte[] header = Version2(PROXY, TCP4, [.. Addresses(), .. Tlv(CRC32C_TYPE, new byte[4])]);
-		BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(header.Length - 4), Crc32C(header) ^ 1);
+		BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(header.Length - 4), Crc32C(header));
+
+		return header;
+	}
+
+	/// <summary>Writes <see cref="WithChecksum"/> with one bit of the checksum turned over.</summary>
+	public static byte[] WithWrongChecksum()
+	{
+		byte[] header = WithChecksum();
+		header[^1] ^= 1;
 
 		return header;
 	}

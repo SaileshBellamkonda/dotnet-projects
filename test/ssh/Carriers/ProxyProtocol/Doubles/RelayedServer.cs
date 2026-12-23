@@ -11,6 +11,7 @@ using System.Threading.Channels;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Carriers.ProxyProtocol.Doubles;
@@ -33,6 +34,8 @@ internal sealed class RelayedServer : IAsyncDisposable
 		builder.AddHostKey(OWNER, "test", _hostKey);
 		builder.UsePasswordVerifier(OWNER, new NoPassword());
 		builder.UseListener(OWNER, new FedListenerFactory(_incoming.Reader));
+		builder.AddAddressPolicy(OWNER, "record", Addresses);
+		services.AddSingleton<ILoggerFactory>(new OneLoggerFactory(Log));
 		builder.ConfigureGovernance(governance => governance.AddAuditSink(OWNER, "test", Audit));
 		configure?.Invoke(builder);
 		_provider = services.BuildServiceProvider();
@@ -40,12 +43,19 @@ internal sealed class RelayedServer : IAsyncDisposable
 
 	public RecordingAuditSink Audit { get; } = new();
 
+	/// <summary>Gets what the server asked about every address it went on with.</summary>
+	public RecordingAddressPolicy Addresses { get; } = new();
+
+	public RecordingLogger Log { get; } = new();
+
+	public IReadOnlyList<SshServerConnectionInfo> Connections => _provider.GetRequiredService<ISshServerConnections>().List();
+
 	public static RelayedServer Create(Action<ISshServerBuilder>? configure = null) => new(configure);
 
 	/// <summary>Makes a server that reads the header of the relay at <paramref name="relay"/>.</summary>
-	public static RelayedServer Behind(IPEndPoint relay, Action<ISshServerBuilder>? configure = null)
+	public static RelayedServer Behind(IPEndPoint relay, Action<ISshServerBuilder>? configure = null, TimeProvider? time = null)
 	{
-		SshProxyProtocolOptions options = new();
+		SshProxyProtocolOptions options = new() { TimeProvider = time ?? TimeProvider.System };
 		options.TrustedRelays.Add(new IPNetwork(relay.Address, 32));
 
 		return new RelayedServer(builder =>
@@ -63,6 +73,15 @@ internal sealed class RelayedServer : IAsyncDisposable
 		foreach (IHostedService service in _provider.GetServices<IHostedService>())
 		{
 			await service.StartAsync(cancellationToken);
+		}
+	}
+
+	/// <summary>Stops what was started, with no time left for connections to end by themselves.</summary>
+	public async Task StopAtOnceAsync()
+	{
+		foreach (IHostedService service in _provider.GetServices<IHostedService>())
+		{
+			await service.StopAsync(new CancellationToken(canceled: true));
 		}
 	}
 
@@ -85,6 +104,19 @@ internal sealed class RelayedServer : IAsyncDisposable
 
 		await _provider.DisposeAsync();
 		_hostKey.Dispose();
+	}
+
+	private sealed class OneLoggerFactory(ILogger logger) : ILoggerFactory
+	{
+		public ILogger CreateLogger(string categoryName) => logger;
+
+		public void AddProvider(ILoggerProvider provider)
+		{
+		}
+
+		public void Dispose()
+		{
+		}
 	}
 
 	private sealed class NoPassword : ISshPasswordVerifier
@@ -129,6 +161,19 @@ internal sealed class RelayedServer : IAsyncDisposable
 			await _disposed.CancelAsync();
 			_disposed.Dispose();
 		}
+	}
+}
+
+/// <summary>Keeps every address it is asked about, and objects to none.</summary>
+internal sealed class RecordingAddressPolicy : ISshAddressPolicy
+{
+	public ConcurrentQueue<EndPoint?> Asked { get; } = new();
+
+	public ValueTask<SshAuthorizationDecision> AuthorizeAsync(EndPoint? remoteEndPoint, CancellationToken cancellationToken = default)
+	{
+		Asked.Enqueue(remoteEndPoint);
+
+		return ValueTask.FromResult(SshAuthorizationDecision.Abstain);
 	}
 }
 

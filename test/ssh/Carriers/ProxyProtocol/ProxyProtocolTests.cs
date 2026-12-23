@@ -18,8 +18,7 @@ namespace GoldBull.Ssh.Carriers.ProxyProtocol;
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The layer takes the server's end over.")]
-[Trait("Category", "Pending")]
-public sealed class ProxyProtocolTests : IDisposable
+public sealed partial class ProxyProtocolTests : IDisposable
 {
 	private const string IDENTIFICATION = "SSH-2.0-relayed\r\n";
 
@@ -34,7 +33,9 @@ public sealed class ProxyProtocolTests : IDisposable
 
 	private CancellationToken Token => _timeout.Token;
 
+	// The server records no audit events yet. The address it uses is checked against its other parts below.
 	[Fact]
+	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-PROXY-001")]
 	public async Task HeaderSource_IsTheClientOfAuditAndLimits()
 	{
@@ -104,8 +105,10 @@ public sealed class ProxyProtocolTests : IDisposable
 		Assert.Equal(Client, carrier.RemoteEndPoint);
 	}
 
-	// A server that was not told of a relay treats the line as what it is: not an SSH identification.
+	// A server that was not told of a relay treats the line as what it is: not an SSH identification. Waits for audit
+	// events, which the server does not record yet.
 	[Fact]
+	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-PROXY-005")]
 	public async Task HeaderThatIsNotExpected_IsABadIdentification()
 	{
@@ -179,6 +182,17 @@ public sealed class ProxyProtocolTests : IDisposable
 	[InlineData("PROXY  TCP4 203.0.113.9 10.0.0.9 51000 22\r\n")]
 	[InlineData("PROXY TCP4 203.0.113.9 10.0.0.9 05100 22\r\n")]
 	[InlineData("PROXY TCP4 203.0.113.9 10.0.0.9 51000 22\n")]
+	[InlineData("PROXY TCP4 203.0.113.9 10.0.0.9 51000 22\r \r\n")]
+	[InlineData("PROXY TCP4 203.0.113.09 10.0.0.9 51000 22\r\n")]
+	[InlineData("PROXY TCP4 203.0.113 10.0.0.9 51000 22\r\n")]
+	[InlineData("PROXY TCP4 2001:db8::9 2001:db8::1 51000 22\r\n")]
+	[InlineData("PROXY TCP6 203.0.113.9 10.0.0.9 51000 22\r\n")]
+	[InlineData("PROXY TCP6 2001:db8::9%1 2001:db8::1 51000 22\r\n")]
+	[InlineData("PROXY TCP6 00001:db8::9 2001:db8::1 51000 22\r\n")]
+	[InlineData("PROXY TCP4 203.0.113.9 10.0.0.9 65536 22\r\n")]
+	[InlineData("PROXY TCP4 203.0.113.9 10.0.0.9 51000 22 \r\n")]
+	[InlineData("PROXY TCP5 203.0.113.9 10.0.0.9 51000 22\r\n")]
+	[InlineData("PROXY UNKNOWNX\r\n")]
 	[Trait("Case", "TC-PROXY-011")]
 	public Task Version1WithBadSyntax_IsRefused(string header) =>
 		AssertRefusedAsync(SshProxyProtocolRefusal.Malformed, Encoding.ASCII.GetBytes(header + IDENTIFICATION), complete: true);
@@ -240,6 +254,81 @@ public sealed class ProxyProtocolTests : IDisposable
 
 		return AssertRefusedAsync(SshProxyProtocolRefusal.NoHeader, header, complete: true);
 	}
+
+	[Fact]
+	[Trait("Case", "TC-PROXY-001")]
+	public async Task Version1Tcp6_GivesTheAddressesOfTheLine()
+	{
+		await using ISshCarrier carrier = await AcceptAsync(ProxyHeader.Version1($"PROXY TCP6 2001:DB8::9 2001:db8:0:0:0:0:0:1 {ProxyHeader.SOURCE_PORT} 22"));
+
+		Assert.Equal(new IPEndPoint(IPAddress.Parse("2001:db8::9"), ProxyHeader.SOURCE_PORT), carrier.RemoteEndPoint);
+		Assert.Equal(new IPEndPoint(IPAddress.Parse("2001:db8::1"), 22), carrier.LocalEndPoint);
+	}
+
+	// A socket that takes both families gives an IPv4 relay as an IPv6 address.
+	[Fact]
+	[Trait("Case", "TC-PROXY-002")]
+	public async Task RelayInItsIPv6Form_IsTheSameRelay()
+	{
+		(InMemoryCarrier far, InMemoryCarrier near) = Pair(new IPEndPoint(Relay.Address.MapToIPv6(), Relay.Port));
+		await using InMemoryCarrier owned = far;
+		Task<ISshCarrier> accept = Layer().AcceptAsync(near, Token).AsTask();
+		await SendAsync(far, ProxyHeader.Version1());
+		await using ISshCarrier carrier = await accept;
+
+		Assert.Equal(Client, carrier.RemoteEndPoint);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PROXY-007")]
+	public void NoTrustedRelay_IsRefusedAsALayer() =>
+		Assert.Throws<ArgumentException>(() => new SshProxyProtocolCarrierLayer(new SshProxyProtocolOptions()));
+
+	[Theory]
+	[InlineData("0.0.0.0/0")]
+	[InlineData("::/0")]
+	[Trait("Case", "TC-PROXY-007")]
+	public void RelayNetworkOfEveryAddress_IsRefusedAsALayer(string network)
+	{
+		SshProxyProtocolOptions options = new();
+		options.TrustedRelays.Add(IPNetwork.Parse(network));
+
+		Assert.Throws<ArgumentException>(() => new SshProxyProtocolCarrierLayer(options));
+	}
+
+	[Theory]
+	[InlineData(0x00, 0)]
+	[InlineData(0x31, 216)]
+	[InlineData(0x12, 12)]
+	[Trait("Case", "TC-PROXY-015")]
+	public Task FamilyThatIsNotRead_KeepsTheAddressOfTheConnection(byte family, int length) =>
+		AssertRealPeerAsync(ProxyHeader.Version2(ProxyHeader.PROXY, family, new byte[length]));
+
+	[Theory]
+	[InlineData(new byte[] { 0xe0, 0x00, 0x09, 0x01 })]
+	[InlineData(new byte[] { 0x04, 0x00 })]
+	[Trait("Case", "TC-PROXY-017")]
+	public Task TlvThatOverrunsTheHeader_IsRefused(byte[] rest) =>
+		AssertRefusedAsync(SshProxyProtocolRefusal.Malformed, ProxyHeader.Version2(ProxyHeader.PROXY, ProxyHeader.TCP4, [.. ProxyHeader.Addresses(), .. rest]));
+
+	[Fact]
+	[Trait("Case", "TC-PROXY-016")]
+	public Task StatedLengthTooShortForTheAddresses_IsRefused() =>
+		AssertRefusedAsync(SshProxyProtocolRefusal.Malformed, ProxyHeader.Version2(ProxyHeader.PROXY, ProxyHeader.TCP4, new byte[8]));
+
+	[Fact]
+	[Trait("Case", "TC-PROXY-018")]
+	public async Task CorrectChecksum_IsAccepted()
+	{
+		await using ISshCarrier carrier = await AcceptAsync(ProxyHeader.WithChecksum());
+
+		Assert.Equal(Client, carrier.RemoteEndPoint);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PROXY-020")]
+	public Task OtherVersionUnderTheSignature_IsRefused() =>
+		AssertRefusedAsync(SshProxyProtocolRefusal.Malformed, ProxyHeader.Version2(0x11, ProxyHeader.TCP4, ProxyHeader.Addresses()));
 
 	public void Dispose() => _timeout.Dispose();
 
@@ -324,13 +413,16 @@ public sealed class ProxyProtocolTests : IDisposable
 	{
 		(InMemoryCarrier far, InMemoryCarrier near) = Pair(peer ?? Relay);
 		await using InMemoryCarrier owned = far;
-		Task<ISshCarrier> accept = Layer().AcceptAsync(near, Token).AsTask();
+
+		// Sent first: a peer that is no relay is closed before anything of it is read.
 		await SendAsync(far, sent);
 
 		if (complete)
 		{
 			await far.CompleteWritesAsync(Token);
 		}
+
+		Task<ISshCarrier> accept = Layer().AcceptAsync(near, Token).AsTask();
 
 		SshProxyProtocolException refused = await Assert.ThrowsAsync<SshProxyProtocolException>(() => accept);
 

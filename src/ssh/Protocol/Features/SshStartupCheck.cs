@@ -55,7 +55,7 @@ internal sealed class SshStartupCheck(SshFeatureSetup setup, IServiceProvider pr
 			CheckItems(builderName, failures);
 		}
 
-		setup.ResolveFactories(provider);
+		failures.AddRange(setup.ResolveFactories(provider).Select(static problem => $"SSH feature problem on the seam '{problem.Seam}': {problem.Text}"));
 
 		failures.InsertRange(0, setup.Log.OpenProblems.Select(static problem => Message(problem.Seam, problem.Key, problem.Text)));
 		failures.AddRange(setup.Log.Unmet().Select(static need => Message(need.Seam, need.Key, "The item is required and is not in force. Call the verb of the package that supplies it.")));
