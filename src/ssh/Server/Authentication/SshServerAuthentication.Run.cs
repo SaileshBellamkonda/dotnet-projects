@@ -13,6 +13,7 @@ namespace GoldBull.Ssh.Server.Authentication;
 internal sealed partial class SshServerAuthentication
 {
 	/// <summary>What one connection has come to.</summary>
+	/// <remarks>Specification: RFC 4252 section 5.</remarks>
 	private sealed class Run(SshTransport transport, EndPoint? remoteEndPoint, Action<SshAuthenticatedUser>? accepted, ISshAuditRecorder? audit)
 	{
 		private string? _userName;
