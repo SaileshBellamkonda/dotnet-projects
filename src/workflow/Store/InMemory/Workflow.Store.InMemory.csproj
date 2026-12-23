@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Store.InMemory
+	An IWorkflowStore that keeps every task hub in the memory of the process that hosts it, for demos, tests and local
+	development that must run without a database. Nothing is written to disk.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>An in-memory implementation of the workflow storage SPI for demos, tests and local development: it needs no database and keeps nothing after the process ends.</Description>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<!--
+		IsAotCompatible: the store works with history and payloads of Workflow.Abstractions, which serialises by
+		reflection. The package therefore does not claim it; the trim and AOT analyzers stay on for its own code.
+	-->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!--
+			The engine's store SPI this provider implements. The conformance kit is referenced by the tests only: it
+			would bring xUnit into the package.
+		-->
+		<ProjectReference Include="..\..\Abstractions\Workflow.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Store.InMemory.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

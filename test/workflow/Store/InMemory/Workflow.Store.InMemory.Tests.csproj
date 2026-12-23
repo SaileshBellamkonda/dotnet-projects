@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Store.InMemory.Tests
+	Runs the store conformance kit against the in-memory store. It needs no container.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- RootNamespace is derived via MSBuildProjectNameForNamespace — see test/workflow/Store/Directory.Build.props. -->
+
+	<ItemGroup>
+		<!-- The system under test. -->
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\InMemory\Workflow.Store.InMemory.csproj" />
+		<!-- WorkflowStoreConformanceTests and WorkflowStateStoreConformanceTests. -->
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\ConformanceKit\Workflow.Store.ConformanceKit.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Workflow.Store.Conformance" />
+	</ItemGroup>
+</Project>
