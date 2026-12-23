@@ -25,7 +25,9 @@ internal sealed class SshServerPublicKeyMethod(ISshRegistry registry, ISshPublic
 	public string Name => "publickey";
 
 	/// <inheritdoc />
-	public SshTransportProtections RequiredProtection => SshTransportProtections.None;
+	// Nothing secret is sent, but a login over a transport that does not detect a change hands the session to whoever is
+	// on the way.
+	public SshTransportProtections RequiredProtection => SshTransportProtections.Integrity;
 
 	/// <inheritdoc />
 	public IReadOnlyList<SshMessageDeclaration> Messages { get; } = [new SshMessageDeclaration(PUBLIC_KEY_ACCEPTED, SentByServer: true, MaximumCount: 1)];

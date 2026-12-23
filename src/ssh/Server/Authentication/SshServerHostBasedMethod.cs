@@ -24,7 +24,9 @@ internal sealed class SshServerHostBasedMethod(ISshRegistry registry, ISshHostBa
 	public string Name => "hostbased";
 
 	/// <inheritdoc />
-	public SshTransportProtections RequiredProtection => SshTransportProtections.None;
+	// Nothing secret is sent, but a login over a transport that does not detect a change hands the session to whoever is
+	// on the way.
+	public SshTransportProtections RequiredProtection => SshTransportProtections.Integrity;
 
 	/// <inheritdoc />
 	public IReadOnlyList<SshMessageDeclaration> Messages => [];

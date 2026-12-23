@@ -199,6 +199,31 @@ public sealed class AuthenticationTests : IDisposable
 		Assert.Empty(_passwords.Attempts);
 	}
 
+	// A login over a transport that does not detect a change hands whoever is on the way the session.
+	[Theory]
+	[InlineData("publickey")]
+	[InlineData("hostbased")]
+	[Trait("Case", "TC-AUTHPK-040")]
+	public async Task SignatureRequest_OnATransportWithoutIntegrity_IsNotAccepted(string method)
+	{
+		using TestKey key = TestKey.Ecdsa();
+		await using ServerHost host = await StartAsync(builder => builder
+			.WithKeys(new MemoryKeyStore().With(USER, key))
+			.ConfigureAlgorithms(PlainCipher.WithoutIntegrity)
+			.UseHostBasedVerifier(ServerHost.OWNER, new HostRules(static _ => true)));
+		await using ClientPeer peer = await ClientPeer.HandshakeAsync(
+			host.Listener.Connect(),
+			Token,
+			configure: ssh => ssh.ConfigureAlgorithms(PlainCipher.WithoutIntegrity));
+
+		SshAuthenticationFailure failure = Replies.Failure(method == "publickey"
+			? await peer.PublicKeyAsync(USER, key, Token)
+			: await peer.AuthenticateAsync(USER, method, Requests.HostBased(peer.SessionId, USER, key, "client.example", USER), Token));
+
+		Assert.DoesNotContain("publickey", failure.Methods);
+		Assert.DoesNotContain("hostbased", failure.Methods);
+	}
+
 	[Theory]
 	[InlineData("none")]
 	[InlineData("password")]
