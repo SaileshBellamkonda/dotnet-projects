@@ -44,6 +44,30 @@ public abstract class PlatformBaselineTests(string platform, params string[] dev
 	/// <param name="replacement">What takes its place.</param>
 	protected void AssertFound(string line, string replacement)
 	{
+		string text = Changed(line, replacement);
+		foreach (string deviceType in deviceTypes)
+		{
+			IReadOnlyList<ComplianceRuleResult> results = Applicable(deviceType, ConfigRedactor.Redact(text));
+
+			Assert.Empty(results.Where(static result => result.Outcome == ComplianceOutcome.Error).Select(static result => result.RuleId));
+			Assert.Contains(results, static result => result.Outcome == ComplianceOutcome.Failed);
+		}
+	}
+
+	/// <summary>Asserts that the rules take another way of writing a line of the hardened configuration.</summary>
+	/// <param name="line">The text to replace where it comes last.</param>
+	/// <param name="replacement">What takes its place.</param>
+	protected void AssertPasses(string line, string replacement)
+	{
+		string text = ConfigRedactor.Redact(Changed(line, replacement));
+		foreach (string deviceType in deviceTypes)
+		{
+			Assert.Empty(Applicable(deviceType, text).Where(static result => result.Outcome != ComplianceOutcome.Passed).Select(static result => (result.RuleId, result.Outcome)));
+		}
+	}
+
+	private string Changed(string line, string replacement)
+	{
 		ArgumentNullException.ThrowIfNull(line);
 		ArgumentNullException.ThrowIfNull(replacement);
 		string text = Read("hardened");
@@ -58,13 +82,7 @@ public abstract class PlatformBaselineTests(string platform, params string[] dev
 			text = string.Concat(text.AsSpan(0, at), replacement, text.AsSpan(at + line.Length));
 		}
 
-		foreach (string deviceType in deviceTypes)
-		{
-			IReadOnlyList<ComplianceRuleResult> results = Applicable(deviceType, ConfigRedactor.Redact(text));
-
-			Assert.Empty(results.Where(static result => result.Outcome == ComplianceOutcome.Error).Select(static result => result.RuleId));
-			Assert.Contains(results, static result => result.Outcome == ComplianceOutcome.Failed);
-		}
+		return text;
 	}
 
 	private static List<ComplianceRuleResult> Applicable(string deviceType, string text)
