@@ -223,7 +223,6 @@ public sealed partial class InventoryRestReader : IDisposable
 			}
 
 			JsonElement root = parsed.Clone();
-			JsonElement results = root.GetProperty("results");
 			string? nextQuery = null;
 			if (root.TryGetProperty("next", out JsonElement next) && next.ValueKind != JsonValueKind.Null)
 			{
@@ -237,7 +236,8 @@ public sealed partial class InventoryRestReader : IDisposable
 					: throw new InvalidDataException("The inventory server names a next page without a query, so it cannot be asked for.");
 			}
 
-			return new InventoryRestPage(root, [.. results.EnumerateArray()], nextQuery);
+			// Each item is copied on its own: an element of the copy of the page would keep the whole page for as long as the item is kept.
+			return new InventoryRestPage(root, [.. listed.EnumerateArray().Select(static item => item.Clone())], nextQuery);
 		}
 		catch (Exception exception) when (exception is JsonException or InvalidOperationException)
 		{

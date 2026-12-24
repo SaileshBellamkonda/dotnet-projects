@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 
@@ -125,6 +126,30 @@ public sealed partial class InventoryRestReaderTests
 		_ = Assert.IsType<InvalidDataException>(failure);
 		Assert.InRange(allocated, 0, 1_000_000);
 	}
+
+	// An item that is kept must not keep its page: else one tiny item on each of many large pages holds them all in memory.
+	[Fact]
+	public void ReadPage_ItemsThatAreKept_DoNotKeepThePage()
+	{
+		// Arrange: a page of 32 MiB, nearly all of it outside the items.
+		byte[] body = Encoding.UTF8.GetBytes("{\"next\":null,\"padding\":\"" + new string('a', 32 * 1024 * 1024) + "\",\"results\":[{\"id\":1}]}");
+		// The parser keeps the buffers it rented, so it has read the page once before anything is measured.
+		_ = ItemsOf(body);
+		long before = GC.GetTotalMemory(forceFullCollection: true);
+
+		// Act
+		IReadOnlyList<JsonElement> items = ItemsOf(body);
+		long kept = GC.GetTotalMemory(forceFullCollection: true) - before;
+
+		// Assert: the margin takes what tests that run beside this one hold.
+		Assert.Equal(1, items[0].GetProperty("id").GetInt32());
+		Assert.InRange(kept, long.MinValue, 16 * 1024 * 1024);
+		GC.KeepAlive(body);
+	}
+
+	// Not inlined, so that nothing of the page but the items is still referenced by the caller.
+	[MethodImpl(MethodImplOptions.NoInlining)]
+	private static IReadOnlyList<JsonElement> ItemsOf(byte[] body) => InventoryRestReader.ReadPage(body, 10).Items;
 
 	// Without a limit of this kind a server that always names a next page would be asked for ever.
 	[Fact]
