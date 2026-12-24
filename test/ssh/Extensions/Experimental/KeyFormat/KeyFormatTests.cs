@@ -5,6 +5,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
+using System.Text;
 
 using GoldBull.Ssh.Certificates.Types;
 using GoldBull.Ssh.Extensions.Experimental.Doubles;
@@ -13,11 +14,10 @@ using GoldBull.Ssh.TestKit.Peers;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace GoldBull.Ssh.Extensions.Experimental;
+namespace GoldBull.Ssh.Extensions.Experimental.KeyFormat;
 
 /// <summary>The revision of RFC 4716 (draft-josefsson-ssh-rfc4716-00).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class KeyFormatTests
 {
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -52,6 +52,37 @@ public sealed class KeyFormatTests
 		Assert.Equal(blob, read.Key.Blob.ToArray());
 		Assert.Equal(SshCertificateAlgorithmNames.ECDSA_SHA2_NISTP256, read.Key.KeyType);
 		Assert.Equal("a certificate", read.Comment);
+	}
+
+	// A certificate body is read only when it is a whole certificate, and no more is read than the limit.
+	[Theory]
+	[InlineData("cut")]
+	[InlineData("trailing")]
+	[InlineData("large")]
+	[InlineData("long-line")]
+	[InlineData("long-header")]
+	[Trait("Case", "TC-EXT-018")]
+	public async Task MalformedOrOversizedFile_IsRefused(string fault)
+	{
+		byte[] blob = await CertificateAsync();
+		using ServiceProvider provider = Registry(certificates: true);
+		string text = fault switch
+		{
+			"cut" => Armour(blob[..^5]),
+			"trailing" => Armour([.. blob, 0]),
+			"large" => Armour(blob),
+			"long-line" => Armour(blob).Replace("KEY ----\n", "KEY ----\nComment: " + new string('c', 80) + "\n", StringComparison.Ordinal),
+			_ => Armour(blob).Replace("KEY ----\n", "KEY ----\nComment: " + string.Concat(Enumerable.Repeat(new string('c', 60) + "\\\n", 20)) + "\n", StringComparison.Ordinal),
+		};
+		SshKeyFileOptions? options = fault == "large" ? new SshKeyFileOptions { MaximumFileSize = 64 } : null;
+
+		SshKeyException refused = Assert.Throws<SshKeyException>(
+			() => SshRfc4716RevisionFile.Parse(text, provider.GetRequiredService<ISshRegistry>(), options));
+
+		Assert.Equal(fault == "large" ? SshKeyFailure.LimitExceeded : SshKeyFailure.Malformed, refused.Failure);
+		using MemoryStream stream = new(Encoding.UTF8.GetBytes(text));
+		await Assert.ThrowsAsync<SshKeyException>(
+			async () => await SshRfc4716RevisionFile.ReadAsync(stream, provider.GetRequiredService<ISshRegistry>(), options, Token));
 	}
 
 	[Fact]

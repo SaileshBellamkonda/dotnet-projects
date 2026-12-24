@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Not packable while the product is being built. -->
+	<PropertyGroup>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+
+	<!-- The revision of RFC 4716: specified by an Internet-Draft only, so the whole assembly is experimental. -->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExperimentalAttribute">
+			<_Parameter1>GBSSH011</_Parameter1>
+			<UrlFormat>https://saileshbellamkonda.github.io/dotnet-projects/ssh/draft-extensions.html</UrlFormat>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\Protocol\Ssh.Protocol.csproj" />
+	</ItemGroup>
+</Project>

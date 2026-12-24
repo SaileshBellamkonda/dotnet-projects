@@ -45,6 +45,13 @@ connects without answering, because the proof says nothing about the server: it 
 
 Every client of a server with pre-authentication has to hold the secret. Other SSH software does not.
 
+## RFC 4716 revision
+
+`Ssh.Extensions.Experimental.KeyFormat` reads public key files whose body may be a certificate
+(draft-josefsson-ssh-rfc4716-00). It is a package of its own, marked with the id `GBSSH011`. Add the certificate types to
+the registry, then use `SshRfc4716RevisionFile` where `SshPublicKeyFile` would be used to read; writing is unchanged.
+Reading such a file does not say that the certificate is to be trusted.
+
 ## Writing an extension of these kinds
 
 The two features use two hooks of `Ssh.Protocol`, both marked with `GBSSH010`, which an extension of your own can

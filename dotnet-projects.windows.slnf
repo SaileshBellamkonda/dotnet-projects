@@ -219,6 +219,7 @@
       "src/ssh/Authentication/Kem/Ssh.Authentication.Kem.csproj",
       "src/ssh/Authentication/Kem/Server/Ssh.Authentication.Kem.Server.csproj",
       "src/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.csproj",
+      "src/ssh/Extensions/Experimental/KeyFormat/Ssh.Extensions.Experimental.KeyFormat.csproj",
       "src/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.csproj",
       "src/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.csproj",
       "src/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.csproj",

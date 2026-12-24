@@ -264,6 +264,7 @@
     <Project Path="src/ssh/Audit/Syslog/Ssh.Audit.Syslog.csproj" />
   </Folder>
   <Folder Name="/src/ssh/Extensions/">
+    <Project Path="src/ssh/Extensions/Experimental/KeyFormat/Ssh.Extensions.Experimental.KeyFormat.csproj" />
     <Project Path="src/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.csproj" />
   </Folder>
   <Folder Name="/benchmark/" />

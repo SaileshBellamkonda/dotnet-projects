@@ -28,3 +28,4 @@ gets its id as a compile error until the consumer suppresses that id.
 | GBSSH008 | KEM authentication | `Ssh.Authentication.Kem`, `Ssh.Authentication.Kem.Server` |
 | GBSSH009 | Draft algorithms | `Ssh.Algorithms.Experimental` |
 | GBSSH010 | Draft extensions | `Ssh.Extensions.Experimental`, `Ssh.Protocol` |
+| GBSSH011 | RFC 4716 revision | `Ssh.Extensions.Experimental.KeyFormat` |

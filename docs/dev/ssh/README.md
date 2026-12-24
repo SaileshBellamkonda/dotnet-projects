@@ -52,6 +52,7 @@ nothing is implemented and no project is packable.
 | `Ssh.Authentication.Kem.Server` | the server half of KEM authentication | `Ssh.Protocol`, `Ssh.Server`, `Ssh.Authentication.Kem` |
 | `Ssh.Algorithms.Experimental` | draft algorithms, experimental | `Ssh.Protocol` |
 | `Ssh.Extensions.Experimental` | draft protocol extensions, experimental | `Ssh.Protocol` |
+| `Ssh.Extensions.Experimental.KeyFormat` | the RFC 4716 revision, experimental | `Ssh.Protocol` |
 
 `test/ssh/` holds a test project for every project above that has code or will have it, and the shared test library
 `Ssh.TestKit`; the other `.Abstractions` projects have none. `Ssh.Protocol` also references the `Microsoft.Extensions` dependency injection and options
