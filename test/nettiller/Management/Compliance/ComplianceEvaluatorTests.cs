@@ -12,7 +12,7 @@ namespace GoldBull.NetTiller.Management.Compliance;
 
 // The configurations are invented. A test about one kind of check takes one rule and one text, and reads the one result.
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class ComplianceEvaluatorTests
+public sealed partial class ComplianceEvaluatorTests
 {
 	private const string INTERFACE_HAS_NO_PROXY_ARP =
 		"""{ "kind": "section", "regex": "^interface ", "checks": [ { "kind": "present", "literal": "no ip proxy-arp" } ] }""";
