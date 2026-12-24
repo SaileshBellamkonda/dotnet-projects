@@ -691,6 +691,7 @@ jobs:
             test/ssh/Authentication/Kem/Ssh.Authentication.Kem.Tests.csproj
             test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj
             test/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.Tests.csproj
+            test/ssh/Interop/Ssh.Interop.Tests.csproj
             test/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.Tests.csproj
             test/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.Tests.csproj
             test/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.Tests.csproj
@@ -1762,6 +1763,10 @@ jobs:
         with:
           global-json-file: global.json
 
+      # A runner without a Docker engine would make every Docker test skip, and a skip is green.
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
@@ -2093,6 +2098,14 @@ jobs:
           project: test/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.Tests.csproj
           filter: --filter-not-trait Category=Pending
           name: ssh-extensions-experimental
+
+      - name: Ssh.Interop.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Interop/Ssh.Interop.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-interop
 
       - name: Upload test results
         if: ${{ always() }}

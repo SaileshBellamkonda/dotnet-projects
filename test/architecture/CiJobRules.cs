@@ -23,7 +23,8 @@ namespace GoldBull.Architecture;
 /// The job that builds the other platforms (<c>build-other-os</c>) holds only the test steps that Windows needs:
 /// <c>WinNative.Tests</c> without a filter, the path guard classes of <c>NetTiller.Core.Tests</c>, and the SSH test projects,
 /// the SSH command-line tool's included, without the pending cases, because that product is supported on Windows as well as on
-/// Linux. Each SSH test project of the Linux solution filter must have such a step. For a project of the Linux solution filter a step of this job comes on top of
+/// Linux. Each SSH test project of the Linux solution filter must have such a step, unless all of its tests need Linux
+/// containers. For a project of the Linux solution filter a step of this job comes on top of
 /// the step in the job of the product and does not replace it; a test project that only the Windows CI solution filter holds has no other job (<see cref="FindWindowsOnlyViolations"/>).
 /// The rule does not read the <c>if:</c> of a step, so it does not tell on which leg of the matrix a step runs.
 /// </para>
@@ -48,6 +49,12 @@ internal static class CiJobRules
 	[
 		"test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj",
 		"test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj",
+	];
+
+	// SSH test projects whose every test needs Linux containers, which the Windows runner cannot run.
+	private static readonly string[] _sshProjectsNotRunOnWindows =
+	[
+		"test/ssh/Interop/Ssh.Interop.Tests.csproj",
 	];
 
 	// Longest prefix first where one is below another.
@@ -146,7 +153,8 @@ internal static class CiJobRules
 		HashSet<string> runOnOtherPlatforms = steps.Where(static step => string.Equals(step.Job, OTHER_PLATFORMS_JOB, StringComparison.Ordinal))
 			.Select(static step => step.Project).OfType<string>().ToHashSet(StringComparer.Ordinal);
 		violations.AddRange(testProjects
-			.Where(project => CiTestSelectionRules.IsSshTestProject(project) && !runOnOtherPlatforms.Contains(project))
+			.Where(project => CiTestSelectionRules.IsSshTestProject(project)
+				&& !runOnOtherPlatforms.Contains(project) && !_sshProjectsNotRunOnWindows.Contains(project, StringComparer.Ordinal))
 			.Select(static project => $"{project}: no step of {OTHER_PLATFORMS_JOB} runs it; the SSH tests run on Windows too."));
 
 		return [.. violations.Distinct(StringComparer.Ordinal)];
