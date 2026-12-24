@@ -16,6 +16,9 @@ namespace GoldBull.Ssh.Certificates.Types;
 /// and the DSA values against their subgroup.
 /// </para>
 /// <para>
+/// The size bounds of RSA and DSA keys are GoldBull design; the certificate draft gives none.
+/// </para>
+/// <para>
 /// Specification: draft-ietf-sshm-cert-03 sections 2.1, 3.1 and 3.2; RFC 4253 section 6.6; RFC 5656 section 3.1;
 /// RFC 8332 section 3; draft-ietf-sshm-composite-sigs-01 section 4.1.2
 /// (https://datatracker.ietf.org/doc/draft-ietf-sshm-composite-sigs/).

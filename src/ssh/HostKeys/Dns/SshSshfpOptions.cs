@@ -27,10 +27,10 @@ public sealed class SshSshfpOptions
 	public bool IsStrict { get; set; }
 
 	/// <summary>Gets or sets how long a lookup may take.</summary>
-	/// <value>The default is 5 seconds. A lookup that takes longer gives no result.</value>
+	/// <value>The default is 5 seconds (GoldBull design). A lookup that takes longer gives no result.</value>
 	public TimeSpan LookupTimeout { get; set; } = TimeSpan.FromSeconds(5);
 
 	/// <summary>Gets or sets the most records an answer may hold.</summary>
-	/// <value>The default is 64. An answer with more gives no result.</value>
+	/// <value>The default is 64 (GoldBull design). An answer with more gives no result.</value>
 	public int MaximumRecords { get; set; } = 64;
 }

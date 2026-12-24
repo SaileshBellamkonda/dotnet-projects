@@ -18,6 +18,7 @@ namespace GoldBull.Ssh.HostKeys.Rotation;
 /// </remarks>
 public sealed class SshHostKeyRotationOptions
 {
+	// GoldBull design, as is the default below: the draft asks for a limit and gives no number.
 	internal const int LARGEST_MAXIMUM = 1024;
 
 	/// <summary>Gets or sets whether a client forgets the trusted keys its server no longer lists.</summary>
@@ -28,6 +29,6 @@ public sealed class SshHostKeyRotationOptions
 	public bool RemoveUnlistedKeys { get; set; }
 
 	/// <summary>Gets or sets the most keys one advertisement or proof request may hold.</summary>
-	/// <value>16 by default, from 1 to 1024. A larger advertisement is ignored and a larger proof request fails.</value>
+	/// <value>16 by default, from 1 to 1024 (GoldBull design). A larger advertisement is ignored and a larger proof request fails.</value>
 	public int MaximumAdvertisedKeys { get; set; } = 16;
 }

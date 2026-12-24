@@ -40,7 +40,7 @@ public abstract class SshX509TrustOptions
 	public ISshX509OcspClient? OcspClient { get; set; }
 
 	/// <summary>Gets or sets how long one request of the default revocation checker may take.</summary>
-	/// <value>The default is 10 seconds.</value>
+	/// <value>The default is 10 seconds (GoldBull design).</value>
 	public TimeSpan OcspTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
 	/// <summary>

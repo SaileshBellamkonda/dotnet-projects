@@ -28,6 +28,7 @@ namespace GoldBull.Ssh.Extensions.Experimental;
 /// </remarks>
 public static class SshPreAuthenticationBuilderExtensions
 {
+	// GoldBull design: the draft gives no minimum.
 	private const int SHORTEST_SECRET = 16;
 
 	/// <summary>Requires the proof on a server, or gives it on a client.</summary>

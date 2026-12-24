@@ -27,6 +27,7 @@ public sealed class SshX509OcspRevocationChecker : ISshX509RevocationChecker
 	private const string AUTHORITY_INFORMATION_ACCESS = "1.3.6.1.5.5.7.1.1";
 
 	// Each responder that does not answer costs one timeout, so a certificate cannot name its way to many.
+	// The number is GoldBull design.
 	private const int MAXIMUM_RESPONDERS = 3;
 
 	private readonly ISshX509OcspClient _client;
@@ -35,7 +36,7 @@ public sealed class SshX509OcspRevocationChecker : ISshX509RevocationChecker
 
 	/// <summary>Initializes a new instance of the <see cref="SshX509OcspRevocationChecker"/> class.</summary>
 	/// <param name="client">What sends requests.</param>
-	/// <param name="timeout">How long one request may take; 10 seconds when <see langword="null"/>.</param>
+	/// <param name="timeout">How long one request may take; 10 seconds (GoldBull design) when <see langword="null"/>.</param>
 	/// <param name="timeProvider">The clock of the response times, or <see langword="null"/> for the system clock.</param>
 	public SshX509OcspRevocationChecker(ISshX509OcspClient client, TimeSpan? timeout = null, TimeProvider? timeProvider = null)
 	{

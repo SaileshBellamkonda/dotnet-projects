@@ -294,12 +294,12 @@ so the cipher contract must be able to express the following.
 | EXP-G18 | cnsa section 4.1 | Two cipher names are both to be first. | A caller orders the two; either order passes. |
 | EXP-G19 | cnsa sections 4.1 and 6 | Compression is not named, and `none` authentication is barred although clients use it to list methods. | Offer compression `none`; send no `none` request under the profile. |
 | EXP-G20 | cnsa section 5.4 | The set lists an empty MAC list, while RFC 4253 section 7.1 has each algorithm list name at least one. | Offer `AEAD_AES_256_GCM` as the MAC name; it is ignored when the other cipher is chosen. |
-| EXP-G21 | hostkey-update sections 5.3 and 5.5 | EXP-32 asks for a limit on the number of keys and gives no value. | A setting, 16 keys by default. A larger advertisement is ignored and a larger proof request fails. |
+| EXP-G21 | hostkey-update sections 5.3 and 5.5 | EXP-32 asks for a limit on the number of keys and gives no value. | GoldBull design: a setting, 16 keys by default and from 1 to 1024. A larger advertisement is ignored and a larger proof request fails. |
 | EXP-G22 | hostkey-update section 2.1 | A client MAY drop keys no longer listed; nothing is said of the key the connection used. | Removal is off by default and never removes the key in use. |
 | EXP-G23 | hostkey-update section 2.2.1 | With a non-RSA host key either RSA hash may sign a proof. | `rsa-sha2-512`. |
 | EXP-G24 | sshsig section 3 | Whether text after the armor footer affects the signature. | It is not part of the signature block and is not read. |
 | EXP-G25 | cert section 2.1.1 | What a receiver does with a nonce under 16 bytes. | Refuse the certificate. |
-| EXP-G26 | preauth section 3 | No minimum length for the shared secret. | At least 16 bytes; a shorter one stops the start. |
+| EXP-G26 | preauth section 3 | No minimum length for the shared secret. | GoldBull design: at least 16 bytes; a shorter one stops the start. |
 | EXP-G27 | kemauth sections 4.1 and 4.3 | No reason code where the draft rejects a message or disconnects. | PROTOCOL_ERROR. |
 | EXP-G28 | cert section 2.1.1, EXP-18 | A receiver should enforce a maximum for principals; no number is given. | 256 principals of at most 256 bytes each by default (GoldBull design). |
 | EXP-G29 | cert sections 2.3 and 2.4 | An empty value for a flag is described per option, not as a general rule. | Refuse a certificate in which a known flag has a value. |
@@ -312,7 +312,7 @@ so the cipher contract must be able to express the following.
 | EXP-G36 | cert section 2.4 | Whether `source-address` may hold a plain address, and how one is compared. | A plain address is compared by value, a wildcard with the canonical text; a network with bits beyond its prefix names nobody. |
 | EXP-G37 | cert section 2.4 | `verify-required` speaks of key types that are not offered. | No signature here says that the user was verified, so such a certificate is refused. |
 | EXP-G38 | RFC 9987 section 5.6.1, cert section 3.2 | The RSA signature flags are stated for `ssh-rsa` keys only. | They apply to `ssh-rsa-cert` keys too, which would otherwise sign with SHA-1 only. |
-| EXP-G39 | cert sections 2.1.1 and 3.1, EXP-18 | No key sizes are given. | RSA from 2048 to 16384 bits, DSA from 1024 to 3072 bits with a 160-bit subgroup, ECDSA points on their curve. |
+| EXP-G39 | cert sections 2.1.1 and 3.1, EXP-18 | No key sizes are given. | GoldBull design: RSA from 2048 to 16384 bits, DSA from 1024 to 3072 bits with a 160-bit subgroup, ECDSA points on their curve. |
 | EXP-G40 | cert section 6, EXP-20 | The scope of an authority is recommended without a form, and domain names are its only example. | Patterns with `*` and `?` over the principal that is accepted, a user name as well as a host name; an authority without any is refused unless it is allowed every name. |
 | EXP-G41 | cert section 3.3, EXP-15 | The downgrade to the plain key is for a certificate the client cannot verify; a revoked one and one of another role are not named. | Neither is downgraded: the host is refused. |
 | EXP-G42 | cert section 6, EXP-19 | No mechanism revokes a certificate, and nothing says when a client looks. | Serial numbers, a replaceable checker and revoked known-hosts keys, at every host key check and before a kept connection is used again. A certificate that has only run out ends no kept connection. |

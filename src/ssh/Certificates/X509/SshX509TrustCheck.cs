@@ -85,6 +85,7 @@ internal sealed class SshX509TrustCheck
 	}
 
 	// A responder's address comes from a certificate, so redirects are not followed and nothing of the caller goes along.
+	// The lifetime of a pooled connection, which lets a moved responder be found again, is GoldBull design.
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Lives as long as the verifier.")]
 	private static HttpClient OwnClient() => new(new SocketsHttpHandler
 	{

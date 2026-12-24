@@ -20,6 +20,6 @@ namespace GoldBull.Ssh.Extensions.Experimental;
 public sealed class SshPreAuthenticationOptions
 {
 	/// <summary>Gets or sets the secret both sides hold.</summary>
-	/// <value>At least 16 bytes; a shorter one stops the start.</value>
+	/// <value>At least 16 bytes (GoldBull design); a shorter one stops the start.</value>
 	public ReadOnlyMemory<byte> Secret { get; set; }
 }

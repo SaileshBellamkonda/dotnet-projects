@@ -20,7 +20,8 @@ internal static class SshX509OcspResponse
 	private const string OCSP_SIGNING = "1.3.6.1.5.5.7.3.9";
 	private const int MAXIMUM_SIGNERS = 10;
 
-	// How far clocks may differ, and how old a response without a next update may be.
+	// How far clocks may differ, and how old a response without a next update may be. GoldBull design, as is the most
+	// signers above: RFC 6960 sets no number.
 	private static readonly TimeSpan Skew = TimeSpan.FromMinutes(5);
 	private static readonly TimeSpan MaximumAge = TimeSpan.FromMinutes(5);
 
