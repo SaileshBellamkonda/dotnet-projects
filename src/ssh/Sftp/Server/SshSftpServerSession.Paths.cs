@@ -257,7 +257,12 @@ internal sealed partial class SshSftpServerSession
 	{
 		if (message.Symbolic)
 		{
-			await SymbolicLinkCheckedAsync(message.LinkPath, message.TargetPath, cancellationToken).ConfigureAwait(false);
+			// SFT-G6: some clients write SYMLINK the other way round. LINK, of version 6, is not in doubt. The paths are
+			// put right before they are checked, so that the policies judge the name that is made.
+			(string link, string target) = limits.SwapSymbolicLinkPaths && _version < 6
+				? (message.TargetPath, message.LinkPath)
+				: (message.LinkPath, message.TargetPath);
+			await SymbolicLinkCheckedAsync(link, target, cancellationToken).ConfigureAwait(false);
 		}
 		else
 		{

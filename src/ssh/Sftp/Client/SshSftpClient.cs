@@ -142,7 +142,12 @@ internal sealed partial class SshSftpClient : ISshSftpClient
 		ArgumentException.ThrowIfNullOrEmpty(linkPath);
 		ArgumentException.ThrowIfNullOrEmpty(targetPath);
 
-		return ConfirmedAsync(new SshSftpLinkMessage(0, linkPath, targetPath, Symbolic: true), cancellationToken);
+		// SFT-G6: some servers read SYMLINK the other way round. LINK, of version 6, is not in doubt.
+		(string first, string second) = _settings.SwapSymbolicLinkPaths && _session.Version < 6
+			? (targetPath, linkPath)
+			: (linkPath, targetPath);
+
+		return ConfirmedAsync(new SshSftpLinkMessage(0, first, second, Symbolic: true), cancellationToken);
 	}
 
 	/// <inheritdoc/>

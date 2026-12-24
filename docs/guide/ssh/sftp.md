@@ -17,6 +17,22 @@ still change, suppress that id only, in the smallest scope that needs it:
 #pragma warning restore GBSSH001
 ```
 
+## Symbolic links
+
+draft-ietf-secsh-filexfer-02 section 6.10 asks for a symbolic link with the path of the link first and the path of its
+target second, and that is what our client sends and our server reads. Some peers take them the other way round: the
+link then comes out reversed, or the request fails because a file of that name is already there.
+
+`SwapSymbolicLinkPaths`, off by default, swaps the two. Each end has its own:
+
+| Setting | Set it when |
+|---------|-------------|
+| `SshSftpClientOptions.SwapSymbolicLinkPaths` | the server you connect to expects the target first |
+| `SshSftpServerOptions.SwapSymbolicLinkPaths` | the clients that connect to you send the target first; it holds for all of them |
+
+It does not change what `CreateSymbolicLinkAsync` or a file system takes: the link and then the target. It applies to
+versions 3 to 5. Version 6 makes links with another request, which it leaves alone.
+
 ## Path rules
 
 An access policy, added with `AddAccessPolicy`, says which paths of the file service a user can use. A path rule of the

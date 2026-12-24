@@ -44,4 +44,12 @@ public sealed class SshSftpClientOptions
 	/// <summary>Gets or sets how many replies in a row without content and without an end fail a read, a listing or a transfer.</summary>
 	/// <value>3 by default; at least 1.</value>
 	public int EmptyReplyLimit { get; set; } = 3;
+
+	/// <summary>Gets or sets a value that indicates whether the two paths of a symbolic link are sent the other way round.</summary>
+	/// <value>
+	/// <see langword="false"/> by default: the link and then its target, as draft-ietf-secsh-filexfer-02 section 6.10
+	/// prints them. Set it for a server that expects the target first. It changes <c>SSH_FXP_SYMLINK</c> only, so nothing
+	/// with version 6.
+	/// </value>
+	public bool SwapSymbolicLinkPaths { get; set; }
 }

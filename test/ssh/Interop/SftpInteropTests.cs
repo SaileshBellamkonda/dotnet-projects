@@ -168,13 +168,12 @@ public sealed class SftpInteropTests : IAsyncLifetime
 	}
 
 	// SSH_FXP_SYMLINK carries the link path and then the target path (filexfer-02 section 6.10). Peers may differ from the
-	// printed order (SFT-G6 of the SFTP specification notes), which this case and TheirClient_SymbolicLink verify. Pending:
-	// the two sides do not agree, and the order to keep is the owner's decision.
+	// printed order (SFT-G6 of the SFTP specification notes), and this one does: this case and TheirClient_SymbolicLink
+	// run with the two paths swapped.
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task OurClient_CreatesASymbolicLink()
 	{
-		ISshSftpClient sftp = await OpenAsync();
+		ISshSftpClient sftp = await OpenAsync(new SshSftpClientOptions { Enabled = true, SwapSymbolicLinkPaths = true });
 		await sftp.UploadAsync(new MemoryStream("x"u8.ToArray()), $"{_directory}/target", cancellationToken: Token);
 
 		await sftp.CreateSymbolicLinkAsync($"{_directory}/link", "target", Token);
@@ -241,12 +240,11 @@ public sealed class SftpInteropTests : IAsyncLifetime
 		Assert.False(System.IO.Directory.Exists(Served("empty")));
 	}
 
-	// Our server reads the two paths as filexfer-02 section 6.10 prints them. Pending, as OurClient_CreatesASymbolicLink.
+	// Their sftp against our server, with the paths swapped as OurClient_CreatesASymbolicLink does.
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task TheirClient_SymbolicLink()
 	{
-		OpenSshClient client = await StartOurServerAsync();
+		OpenSshClient client = await StartOurServerAsync(static options => options.SwapSymbolicLinkPaths = true);
 
 		(_, long exitCode, string error) = await client.RunAsync(
 			$"printf x > target && printf '%s\\n' 'put target target' 'ln -s target link' > batch && {client.Sftp("batch")}",
@@ -292,23 +290,27 @@ public sealed class SftpInteropTests : IAsyncLifetime
 	}
 
 	// Opens our SFTP client on their server, in a new directory of this test.
-	private async Task<ISshSftpClient> OpenAsync()
+	private async Task<ISshSftpClient> OpenAsync(SshSftpClientOptions? options = null)
 	{
 		_client = new OurClient(_server);
 		_connection = await _client.ConnectAsync(OpenSshServerFixture.SERVER_PORT, Token);
-		_sftp = await new SshSftpClientFactory(new SshSftpClientOptions { Enabled = true }).OpenAsync(_connection, Token);
+		_sftp = await new SshSftpClientFactory(options ?? new SshSftpClientOptions { Enabled = true }).OpenAsync(_connection, Token);
 		await _sftp.CreateDirectoryAsync(_directory, new SshSftpAttributes(), Token);
 
 		return _sftp;
 	}
 
-	private async Task<OpenSshClient> StartOurServerAsync()
+	private async Task<OpenSshClient> StartOurServerAsync(Action<SshSftpServerOptions>? settings = null)
 	{
 		_served = System.IO.Directory.CreateTempSubdirectory("ssh-interop-");
 		string root = _served.FullName;
 		_ourServer = await OurServer.StartAsync(
 			builder => builder.ConfigureChannels(channels => channels
-				.AddSftpServer(InteropAlgorithms.OWNER, static options => options.Enabled = true)
+				.AddSftpServer(InteropAlgorithms.OWNER, options =>
+				{
+					options.Enabled = true;
+					settings?.Invoke(options);
+				})
 				.UseSftpLocalFileSystem(InteropAlgorithms.OWNER, root)),
 			Token);
 

@@ -159,6 +159,38 @@ public sealed partial class PathTraversalTests
 		Assert.Equal(host.Local("a"), new FileInfo(host.Local("link")).LinkTarget);
 	}
 
+	// The two paths as filexfer-02 section 6.10 prints them, and the other way round for a client that sends them so.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-SFTP3-053")]
+	public async Task SymbolicLink_TakesThePathsInTheOrderOfTheSetting(bool swapped)
+	{
+		SftpHostSettings settings = new() { Options = options => options.SwapSymbolicLinkPaths = swapped };
+		await using SftpHost host = await SftpHost.StartAsync(Token, settings);
+		SftpClient client = await host.OpenAsync(Token);
+		Assert.SkipWhen(OperatingSystem.IsWindows(), UNIX);
+		(string first, string second) = swapped ? ("a", "link") : ("link", "a");
+
+		Assert.Equal(OK, (await client.RequestAsync(SYMLINK, Token, fields => fields.WriteString(first).WriteString(second))).Status);
+
+		Assert.Equal("a", new FileInfo(host.Local("link")).LinkTarget);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SFTP3-054")]
+	public async Task LinkOfVersion6_WithTheSwapOn_KeepsItsOrder()
+	{
+		SftpHostSettings settings = new() { Options = static options => options.SwapSymbolicLinkPaths = true };
+		await using SftpHost host = await SftpHost.StartAsync(Token, settings);
+		SftpClient client = await host.OpenAsync(Token, 6);
+		Assert.SkipWhen(OperatingSystem.IsWindows(), UNIX);
+
+		Assert.Equal(OK, (await client.RequestAsync(LINK, Token, fields => fields.WriteString("link").WriteString("a").WriteByte(1))).Status);
+
+		Assert.Equal("a", new FileInfo(host.Local("link")).LinkTarget);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-SFTP3-046")]
 	public async Task ReadlinkOfAnAbsoluteLinkOfTheDisk_GivesNoHostPath()

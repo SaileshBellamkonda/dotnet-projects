@@ -91,6 +91,14 @@ public sealed class SshSftpServerOptions
 	/// </value>
 	public bool RemoveTemporaryDirectoriesOnClose { get; set; }
 
+	/// <summary>Gets or sets a value that indicates whether the two paths of a symbolic link are read the other way round.</summary>
+	/// <value>
+	/// <see langword="false"/> by default: the link and then its target, as draft-ietf-secsh-filexfer-02 section 6.10
+	/// prints them. Set it for clients that send the target first; it then holds for every client of this server. It
+	/// changes <c>SSH_FXP_SYMLINK</c> only, so nothing with version 6.
+	/// </value>
+	public bool SwapSymbolicLinkPaths { get; set; }
+
 	/// <summary>Gets or sets what the server says it is, with the <c>vendor-id</c> extension.</summary>
 	/// <value><see langword="null"/>, the default, to say nothing.</value>
 	public SshSftpVendorId? VendorId { get; set; }

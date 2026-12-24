@@ -21,7 +21,8 @@ internal sealed record SshSftpServerLimits(
 	SshSftpOpenOptions AllowedPrivilegedOpenOptions,
 	FrozenSet<string> DisabledExtensions,
 	SshSftpVendorId? VendorId,
-	bool RemoveTemporaryDirectoriesOnClose)
+	bool RemoveTemporaryDirectoriesOnClose,
+	bool SwapSymbolicLinkPaths)
 {
 	public static SshSftpServerLimits From(SshSftpServerOptions options) => new(
 		options.MinimumVersion,
@@ -31,5 +32,6 @@ internal sealed record SshSftpServerLimits(
 		options.AllowedPrivilegedOpenOptions,
 		options.DisabledExtensions.ToFrozenSet(StringComparer.Ordinal),
 		options.VendorId,
-		options.RemoveTemporaryDirectoriesOnClose);
+		options.RemoveTemporaryDirectoriesOnClose,
+		options.SwapSymbolicLinkPaths);
 }

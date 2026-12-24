@@ -100,6 +100,33 @@ public sealed partial class ClientOperationTests
 		Assert.Equal(["/link", "/target"], Texts(Assert.Single(server.Received(SYMBOLIC_LINK)), 2));
 	}
 
+	[Fact]
+	[Trait("Case", "TC-SFTP3-052")]
+	public async Task SymbolicLink_WithTheSwapOn_NamesTheTargetFirst()
+	{
+		await using FakeSftpServer server = new();
+		server.Override = request => request.Type == SYMBOLIC_LINK ? [Status(request.Id, OK)] : null;
+		await using ISshSftpClient client = await server.OpenClientAsync(Token, new SshSftpClientOptions { Enabled = true, SwapSymbolicLinkPaths = true });
+
+		await client.CreateSymbolicLinkAsync("/link", "/target", Token);
+
+		Assert.Equal(["/target", "/link"], Texts(Assert.Single(server.Received(SYMBOLIC_LINK)), 2));
+	}
+
+	// Version 6 makes links with LINK, whose order no peer is known to differ on.
+	[Fact]
+	[Trait("Case", "TC-SFTP3-054")]
+	public async Task SymbolicLinkOfVersion6_WithTheSwapOn_KeepsItsOrder()
+	{
+		await using FakeSftpServer server = new() { Version = 6 };
+		server.Override = request => request.Type == LINK ? [Status(request.Id, OK)] : null;
+		await using ISshSftpClient client = await server.OpenClientAsync(Token, new SshSftpClientOptions { Enabled = true, SwapSymbolicLinkPaths = true });
+
+		await client.CreateSymbolicLinkAsync("/link", "/target", Token);
+
+		Assert.Equal(["/link", "/target"], Texts(Assert.Single(server.Received(LINK)), 2));
+	}
+
 	[Theory]
 	[InlineData(NO_SUCH_FILE, SshSftpStatusCode.NoSuchFile)]
 	[InlineData(3u, SshSftpStatusCode.PermissionDenied)]

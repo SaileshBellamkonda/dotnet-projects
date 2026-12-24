@@ -112,6 +112,7 @@ public sealed class SshSftpClientFactory : ISshSftpClientFactory
 			MaximumOutstandingRequests = _options.MaximumOutstandingRequests,
 			RequestLength = _options.RequestLength,
 			EmptyReplyLimit = _options.EmptyReplyLimit,
+			SwapSymbolicLinkPaths = _options.SwapSymbolicLinkPaths,
 		};
 
 		if (!settings.Enabled)
