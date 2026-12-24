@@ -150,13 +150,18 @@ serviceKey)` adds a health check of a registered store.
         {
           "Key": "...",
           "Scopes": "workflow.workflows.read workflow.workflows.list",
-          "HubNames": [ "default" ]
+          "HubNames": [ "default" ],
+          "WorkflowNames": [ "orders-*" ]
         }
       ]
     }
   }
 }
 ```
+
+`WorkflowNames` limits the key to the workflow names that match. Spell it exactly: a misspelled or wrongly shaped entry
+leaves the key unrestricted without an error, as
+[Where a caller's patterns come from](rest-api-and-clients.md#where-a-callers-patterns-come-from) explains.
 
 Note the `AddWorkflowApi`/`MapWorkflowApi` split: `AddWorkflowApi` must run before `Build()` (it registers
 services), while a task hub's store/client registrations must *also* happen before `Build()`, but
