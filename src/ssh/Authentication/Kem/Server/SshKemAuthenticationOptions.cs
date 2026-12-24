@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-namespace GoldBull.Ssh.Authentication.Kem;
+namespace GoldBull.Ssh.Authentication.Kem.Server;
 
 /// <summary>
 /// The bounds of KEM authentication on a server.
@@ -19,10 +19,13 @@ namespace GoldBull.Ssh.Authentication.Kem;
 public sealed class SshKemAuthenticationOptions
 {
 	/// <summary>Gets or sets the most encapsulations one connection gets.</summary>
-	/// <value>6 by default. The connection ends after the failure of the last one.</value>
+	/// <value>
+	/// 6 by default, at least 1 and at most 100. A request that would need one more ends the connection. The limits of the
+	/// server on authentication attempts count beside this one.
+	/// </value>
 	public int MaximumAttempts { get; set; } = 6;
 
 	/// <summary>Gets or sets how long a challenge waits for its response.</summary>
-	/// <value>60 seconds by default.</value>
+	/// <value>60 seconds by default, more than zero and at most an hour.</value>
 	public TimeSpan ChallengeTimeout { get; set; } = TimeSpan.FromSeconds(60);
 }

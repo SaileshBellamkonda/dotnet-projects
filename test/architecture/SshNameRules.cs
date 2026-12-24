@@ -85,6 +85,7 @@ internal static partial class SshNameRules
 		new("ssh-mlkem-512", "draft-liu-sshm-kem-userauth-00"),
 		new("ssh-mlkem-768", "draft-liu-sshm-kem-userauth-00"),
 		new("ssh-mlkem-1024", "draft-liu-sshm-kem-userauth-00"),
+		new("ssh-publickey-kem-client-auth", "draft-liu-sshm-kem-userauth-00"),
 	];
 
 	/// <summary>

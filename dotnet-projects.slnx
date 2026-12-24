@@ -238,6 +238,7 @@
   <Folder Name="/src/ssh/Authentication/">
     <Project Path="src/ssh/Authentication/Gssapi/Ssh.Authentication.Gssapi.csproj" />
     <Project Path="src/ssh/Authentication/Kem/Ssh.Authentication.Kem.csproj" />
+    <Project Path="src/ssh/Authentication/Kem/Server/Ssh.Authentication.Kem.Server.csproj" />
   </Folder>
   <Folder Name="/src/ssh/Certificates/">
     <Project Path="src/ssh/Certificates/X509/Ssh.Certificates.X509.csproj" />

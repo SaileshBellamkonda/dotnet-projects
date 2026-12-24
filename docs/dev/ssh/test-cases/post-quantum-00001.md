@@ -364,3 +364,84 @@ cases are about KEM user authentication: time is controlled and the server autho
 - Input: An init with a byte after `C_INIT`, a reply where the init is due, and a reply with a byte after the
   signature.
 - Expected: Each ends the connection with PROTOCOL_ERROR.
+
+## TC-PQ-050 What the client confirms
+
+- Clause: EXP-53 (kemauth sections 4.2 and 5.3); EXP-61 (kemauth sections 4.3 and 7.2)
+- Preconditions: A raw server and a client key of each parameter set.
+- Input: Challenge the client with a ciphertext for its key.
+- Expected: The response is the confirmation value the server computes itself, and the client's copy of the shared
+  secret is erased.
+
+## TC-PQ-051 Success without a challenge
+
+- Clause: EXP-52 (kemauth sections 4.1 and 5.2); GoldBull design: a client is let in only after it has answered
+- Preconditions: A raw server.
+- Input: USERAUTH_SUCCESS as the answer to the request.
+- Expected: The client does not accept the login.
+
+## TC-PQ-052 Restrictions of a KEM key
+
+- Clause: EXP-50 (kemauth sections 4.1 and 5); EXP-54 (kemauth section 4.2)
+- Preconditions: An authorized key with one critical restriction.
+- Input: A correct KEM login.
+- Expected: An unknown restriction and a source address list without the client refuse the login. A forced command is part
+  of the login as it is for `publickey`.
+
+## TC-PQ-053 Authorized keys store
+
+- Clause: EXP-50 (kemauth sections 4.1 and 5)
+- Preconditions: A server with an authorized keys store and no verifier of its own.
+- Input: A request with an unknown key, then a login with the listed key.
+- Expected: The unknown key is refused without encapsulation. The listed key logs in with its restrictions.
+
+## TC-PQ-054 No key verifier
+
+- Clause: EXP-50 (kemauth sections 4.1 and 5)
+- Preconditions: A server with neither a verifier nor a store.
+- Input: A KEM request.
+- Expected: USERAUTH_FAILURE without encapsulation.
+
+## TC-PQ-055 Context without a verifier
+
+- Clause: EXP-50 (kemauth sections 4.1 and 5)
+- Preconditions: An authentication context that does not implement the check of public keys.
+- Input: A KEM public key.
+- Expected: The key is refused.
+
+## TC-PQ-056 Secret that was not written
+
+- Clause: EXP-53 (kemauth section 4.2); EXP-61 (kemauth sections 4.3 and 7.2)
+- Preconditions: A provider that returns without writing the shared secret.
+- Input: A KEM request.
+- Expected: No challenge is sent and nobody logs in.
+
+## TC-PQ-057 Platform without ML-KEM
+
+- Clause: EXP-59 (kemauth section 5.1)
+- Preconditions: A provider that cannot encapsulate.
+- Input: A KEM request.
+- Expected: The method is not offered and nothing is encapsulated.
+
+## TC-PQ-058 Unanswered challenges
+
+- Clause: EXP-56 (kemauth section 4.3); EXP-61 (kemauth sections 4.3 and 7.2); EXP-G32 (kemauth sections
+  4.3 and 7.2)
+- Preconditions: A limit of KEM attempts, by default 6.
+- Input: One request more than the limit, none answered.
+- Expected: The server disconnects with NO_MORE_AUTH_METHODS_AVAILABLE and has encapsulated no more than the limit. A new
+  connection starts with the whole limit.
+
+## TC-PQ-059 Bounds out of range
+
+- Clause: EXP-61 (kemauth sections 4.3 and 7.2)
+- Preconditions: A KEM server.
+- Input: No attempts, no time, or more than an hour for a challenge.
+- Expected: The start fails.
+
+## TC-PQ-060 Verifier before and after the proof
+
+- Clause: EXP-50 (kemauth sections 4.1 and 5); EXP-54 (kemauth section 4.2)
+- Preconditions: A verifier that records what it is asked.
+- Input: A correct KEM login.
+- Expected: It is asked about the same key, algorithm and user twice, as a query and then not as one.

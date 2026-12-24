@@ -33,13 +33,16 @@ internal sealed class KemServer : IAsyncDisposable
 
 	public static async Task<KemServer> StartAsync(
 		InMemoryCarrierConnector connector,
-		AuthorizedKeys keys,
+		ISshPublicKeyVerifier? keys,
 		CancellationToken cancellationToken,
 		CountingKemProvider? provider = null,
 		CountingPassword? password = null,
 		ISshAuthenticationPolicy? policy = null,
 		TimeProvider? time = null,
-		bool kem = true)
+		bool kem = true,
+		ISshAuthorizedKeyStore? store = null,
+		RecordingAuthorization? authorization = null,
+		Action<SshKemAuthenticationOptions>? configure = null)
 	{
 		ServiceCollection services = new();
 
@@ -57,9 +60,19 @@ internal sealed class KemServer : IAsyncDisposable
 		ISshServerBuilder builder = services.AddSshServer();
 		builder.UseListener("tests", new ConnectorListener(connector));
 		builder.AddHostKey("tests", "test", hostKey);
-		builder.UsePublicKeyVerifier("tests", keys);
+
+		if (keys is not null)
+		{
+			builder.UsePublicKeyVerifier("tests", keys);
+		}
+
+		if (store is not null)
+		{
+			builder.ConfigureAuthentication(authentication => authentication.UseAuthorizedKeyStore("tests", store));
+		}
+
 		builder.UsePasswordVerifier("tests", password ?? new CountingPassword());
-		builder.AddAuthorizationPolicy("tests", "test", new AllowEverything());
+		builder.AddAuthorizationPolicy("tests", "test", authorization ?? new RecordingAuthorization());
 
 		if (policy is not null)
 		{
@@ -68,7 +81,7 @@ internal sealed class KemServer : IAsyncDisposable
 
 		if (kem)
 		{
-			builder.AddKemAuthentication("tests");
+			builder.AddKemAuthentication("tests", configure);
 		}
 
 		ServiceProvider built = services.BuildServiceProvider();
@@ -91,12 +104,6 @@ internal sealed class KemServer : IAsyncDisposable
 
 		await _provider.DisposeAsync().ConfigureAwait(false);
 		_hostKey.Dispose();
-	}
-
-	private sealed class AllowEverything : ISshAuthorizationPolicy
-	{
-		public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
-			ValueTask.FromResult(SshAuthorizationDecision.Allow);
 	}
 }
 

@@ -8,7 +8,9 @@ using System.Security.Cryptography;
 using System.Text;
 
 using GoldBull.Ssh.Authentication.Kem.Doubles;
+using GoldBull.Ssh.Authentication.Kem.Server;
 using GoldBull.Ssh.Client.Authentication;
+using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.TestKit.InMemory;
 using GoldBull.Ssh.TestKit.Time;
 
@@ -16,7 +18,6 @@ namespace GoldBull.Ssh.Authentication.Kem;
 
 /// <summary>The <c>publickey-kem</c> method (draft-liu-sshm-kem-userauth-00).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class KemAuthenticationTests : IDisposable
 {
 	private const string NO_MLKEM = "The platform has no ML-KEM.";
@@ -178,6 +179,51 @@ public sealed class KemAuthenticationTests : IDisposable
 
 		await Assert.ThrowsAsync<SshAuthenticationException>(() => connecting);
 		await Assert.ThrowsAsync<SshDisconnectedException>(async () => await server.Transport.ReceiveAsync(Token));
+	}
+
+	[Theory]
+	[InlineData(768)]
+	[InlineData(512)]
+	[InlineData(1024)]
+	[Trait("Case", "TC-PQ-050")]
+	public async Task ClientConfirmation_CoversTheWholeExchange(int size)
+	{
+		KemKey key = Generate(size);
+		await using RawKemServer server = new();
+		await using KemClient client = new(_connector);
+		using WatchedKemKey held = new(key);
+		Task<ISshConnection> connecting = client.ConnectAsync(Token, new SshKemAuthenticationMethod(held));
+		SshAuthenticationRequest request = await server.AcceptKemRequestAsync(_connector, Token);
+		Assert.Equal((KemWire.USER, KemWire.SERVICE), (request.UserName, request.ServiceName));
+		Assert.Equal(KemWire.Fields(key.Algorithm, key.Blob), request.MethodFields.ToArray());
+		using MLKem theirs = MLKem.ImportEncapsulationKey(MLKemAlgorithmOf(size), key.EncapsulationKey);
+		theirs.Encapsulate(out byte[] ciphertext, out byte[] secret);
+
+		await server.Transport.SendAsync(KemWire.Challenge(key.Algorithm, key.Blob, ciphertext), Token);
+		SshMessage response = await server.Transport.ReceiveAsync(Token);
+
+		Assert.Equal(KemWire.RESPONSE, response.Number);
+		byte[] expected = KemWire.Confirm(secret, server.Transport.SessionId, key.Algorithm, key.Blob, ciphertext);
+		Assert.Equal(KemWire.Response(expected).Body.ToArray(), response.Body.ToArray());
+		AssertErased(held.Secret);
+		await server.Transport.SendAsync(SshAuthenticationMessages.Success(), Token);
+		await using ISshConnection connection = await connecting;
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PQ-051")]
+	public async Task SuccessWithoutAChallenge_EndsTheConnection()
+	{
+		KemKey key = Generate();
+		await using RawKemServer server = new();
+		await using KemClient client = new(_connector);
+		using SshKemPrivateKey held = key.ToLibraryKey();
+		Task<ISshConnection> connecting = client.ConnectAsync(Token, new SshKemAuthenticationMethod(held));
+		await server.AcceptKemRequestAsync(_connector, Token);
+
+		await server.Transport.SendAsync(SshAuthenticationMessages.Success(), Token);
+
+		await Assert.ThrowsAnyAsync<SshException>(() => connecting);
 	}
 
 	[Theory]
@@ -356,6 +402,8 @@ public sealed class KemAuthenticationTests : IDisposable
 			await peer.ExpectFailureAsync(Token);
 		}
 
+		await peer.SendAsync(KemWire.Request(key.Algorithm, key.Blob), Token);
+
 		await peer.ExpectDisconnectAsync(SshDisconnectReason.NoMoreAuthMethodsAvailable, Token);
 		Assert.Equal(6, provider.Count);
 	}
@@ -467,6 +515,194 @@ public sealed class KemAuthenticationTests : IDisposable
 		Assert.Contains("ecdsa-sha2-nistp256", listed);
 		Assert.DoesNotContain(listed, name => name.Contains("mlkem", StringComparison.Ordinal));
 	}
+
+	[Theory]
+	[InlineData("gadget@example.com", "x", false)]
+	[InlineData("from", "192.0.2.1", false)]
+	[InlineData("command-override", "/bin/true", true)]
+	[Trait("Case", "TC-PQ-052")]
+	public async Task RestrictionsOfTheKey_HoldForAKemLogin(string name, string value, bool accepted)
+	{
+		KemKey key = Authorized();
+		_authorized.Options = [new SshAuthorizedKeyOption(name, value, IsCritical: true)];
+		RecordingAuthorization authorization = new();
+		await using KemServer server = await KemServer.StartAsync(_connector, _authorized, Token, authorization: authorization);
+		await using KemPeer peer = await KemPeer.ConnectAsync(_connector, Token);
+		byte[] ciphertext = await peer.ChallengeAsync(key, Token);
+
+		await peer.SendAsync(peer.Answer(key, ciphertext), Token);
+
+		if (accepted)
+		{
+			SshAuthenticationMessages.ParseSuccess(await peer.ReceiveAsync(Token));
+			SshAuthorizedKeyOption held = Assert.Single(Assert.Single(authorization.Logins).KeyOptions);
+			Assert.Equal((name, value), (held.Name, held.Value));
+		}
+		else
+		{
+			Assert.False((await peer.ExpectFailureAsync(Token)).PartialSuccess);
+			Assert.Empty(authorization.Logins);
+		}
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PQ-053")]
+	public async Task AuthorizedKeysStore_DecidesAsForPublicKey()
+	{
+		KemKey key = Generate();
+		KemKey stranger = Generate();
+		OneKeyStore store = new(KemWire.USER, new SshAuthorizedKey
+		{
+			Key = new SshPublicKey { KeyType = key.Format, Blob = key.Blob },
+			Options = [new SshAuthorizedKeyOption("command-override", "/bin/true", IsCritical: true)],
+		});
+		CountingKemProvider provider = new();
+		RecordingAuthorization authorization = new();
+		await using KemServer server = await KemServer.StartAsync(_connector, null, Token, provider, store: store, authorization: authorization);
+		await using KemPeer peer = await KemPeer.ConnectAsync(_connector, Token);
+		await peer.SendAsync(KemWire.Request(stranger.Algorithm, stranger.Blob), Token);
+		await peer.ExpectFailureAsync(Token);
+		Assert.Equal(0, provider.Count);
+		byte[] ciphertext = await peer.ChallengeAsync(key, Token);
+
+		await peer.SendAsync(peer.Answer(key, ciphertext), Token);
+
+		SshAuthenticationMessages.ParseSuccess(await peer.ReceiveAsync(Token));
+		Assert.Equal("command-override", Assert.Single(Assert.Single(authorization.Logins).KeyOptions).Name);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PQ-054")]
+	public async Task ServerWithoutAKeyVerifier_RefusesEveryKey()
+	{
+		KemKey key = Generate();
+		CountingKemProvider provider = new();
+		await using KemServer server = await KemServer.StartAsync(_connector, null, Token, provider);
+		await using KemPeer peer = await KemPeer.ConnectAsync(_connector, Token);
+
+		await peer.SendAsync(KemWire.Request(key.Algorithm, key.Blob), Token);
+		await peer.ExpectFailureAsync(Token);
+
+		Assert.Equal(0, provider.Count);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PQ-055")]
+	public async Task ContextThatDoesNotAnswer_RefusesTheKey()
+	{
+		ISshServerAuthenticationContext context = new SilentContext();
+		KemKey key = Generate();
+
+		SshPublicKeyVerification answer = await context.VerifyPublicKeyAsync(
+			new SshPublicKeyAttempt
+			{
+				UserName = KemWire.USER,
+				PublicKey = new SshPublicKey { KeyType = key.Format, Blob = key.Blob },
+				Algorithm = key.Algorithm,
+			},
+			Token);
+
+		Assert.False(answer.Accepted);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PQ-056")]
+	public async Task ProviderThatWritesNoSecret_LetsNobodyIn()
+	{
+		KemKey key = Authorized();
+		CountingKemProvider provider = new() { Writes = false };
+		await using KemServer server = await KemServer.StartAsync(_connector, _authorized, Token, provider);
+		await using KemPeer peer = await KemPeer.ConnectAsync(_connector, Token);
+
+		await peer.SendAsync(KemWire.Request(key.Algorithm, key.Blob), Token);
+		SshMessage answer = await peer.ReceiveAsync(Token);
+
+		Assert.Equal(SshMessageNumbers.USERAUTH_FAILURE, answer.Number);
+		Assert.Equal(1, provider.Count);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PQ-057")]
+	public async Task PlatformThatCannotEncapsulate_DoesNotOfferTheMethod()
+	{
+		KemKey key = Authorized();
+		CountingKemProvider provider = new() { Supported = false };
+		await using KemServer server = await KemServer.StartAsync(_connector, _authorized, Token, provider);
+		await using KemPeer peer = await KemPeer.ConnectAsync(_connector, Token);
+
+		await peer.SendAsync(KemWire.Request(key.Algorithm, key.Blob), Token);
+		SshAuthenticationFailure failure = await peer.ExpectFailureAsync(Token);
+
+		Assert.DoesNotContain(KemWire.METHOD, failure.Methods);
+		Assert.Equal(0, provider.Count);
+	}
+
+	[Theory]
+	[InlineData(6)]
+	[InlineData(1)]
+	[Trait("Case", "TC-PQ-058")]
+	public async Task ChallengesLeftUnanswered_CountTowardsTheLimit(int limit)
+	{
+		KemKey key = Authorized();
+		CountingKemProvider provider = new();
+		await using KemServer server = await KemServer.StartAsync(
+			_connector, _authorized, Token, provider, configure: options => options.MaximumAttempts = limit);
+		await using KemPeer peer = await KemPeer.ConnectAsync(_connector, Token);
+
+		for (int attempt = 1; attempt <= limit; attempt++)
+		{
+			await peer.ChallengeAsync(key, Token);
+		}
+
+		await peer.SendAsync(KemWire.Request(key.Algorithm, key.Blob), Token);
+
+		await peer.ExpectDisconnectAsync(SshDisconnectReason.NoMoreAuthMethodsAvailable, Token);
+		Assert.Equal(limit, provider.Count);
+		await using KemPeer next = await KemPeer.ConnectAsync(_connector, Token);
+		await next.ChallengeAsync(key, Token);
+	}
+
+	[Theory]
+	[InlineData(0, 60)]
+	[InlineData(6, 0)]
+	[InlineData(6, 3601)]
+	[Trait("Case", "TC-PQ-059")]
+	public async Task BoundOutOfRange_FailsTheStart(int attempts, int seconds)
+	{
+		// The start reports the failure once for each thing that reads the options.
+		Exception failure = await Assert.ThrowsAnyAsync<Exception>(() => KemServer.StartAsync(_connector, _authorized, Token, configure: options =>
+		{
+			options.MaximumAttempts = attempts;
+			options.ChallengeTimeout = TimeSpan.FromSeconds(seconds);
+		}));
+
+		Assert.Contains("A setting of KEM authentication is out of range.", failure.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PQ-060")]
+	public async Task Verifier_IsAskedBeforeAndAfterTheProof()
+	{
+		KemKey key = Authorized();
+		await using KemServer server = await KemServer.StartAsync(_connector, _authorized, Token);
+		await using KemPeer peer = await KemPeer.ConnectAsync(_connector, Token);
+		byte[] ciphertext = await peer.ChallengeAsync(key, Token);
+
+		await peer.SendAsync(peer.Answer(key, ciphertext), Token);
+
+		SshAuthenticationMessages.ParseSuccess(await peer.ReceiveAsync(Token));
+		string held = Convert.ToHexString(key.Blob);
+		Assert.Equal(
+			[(KemWire.USER, key.Algorithm, key.Format, held, true), (KemWire.USER, key.Algorithm, key.Format, held, false)],
+			_authorized.Asked);
+	}
+
+	private static MLKemAlgorithm MLKemAlgorithmOf(int size) => size switch
+	{
+		512 => MLKemAlgorithm.MLKem512,
+		768 => MLKemAlgorithm.MLKem768,
+		_ => MLKemAlgorithm.MLKem1024,
+	};
 
 	private static void AssertErased(Memory<byte> secret)
 	{

@@ -13,9 +13,17 @@
 		</AssemblyAttribute>
 	</ItemGroup>
 
+	<!-- Server/ is a project of its own inside this folder. -->
+	<ItemGroup>
+		<Compile Remove="Server\**\*" />
+		<Content Remove="Server\**\*" />
+		<EmbeddedResource Remove="Server\**\*" />
+		<None Remove="Server\**\*" />
+		<Resource Remove="Server\**\*" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\..\Client\Abstractions\Ssh.Client.Abstractions.csproj" />
 		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
-		<ProjectReference Include="..\..\Server\Abstractions\Ssh.Server.Abstractions.csproj" />
 	</ItemGroup>
 </Project>
