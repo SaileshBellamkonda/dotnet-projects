@@ -9,7 +9,7 @@ using System.Text;
 namespace GoldBull.NetTiller.Management.Compliance;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class ComplianceRulePackLoaderTests : IDisposable
+public sealed partial class ComplianceRulePackLoaderTests : IDisposable
 {
 	private const string PRESENT = """{ "kind": "present", "literal": "service password-encryption" }""";
 

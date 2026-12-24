@@ -21,4 +21,7 @@ public sealed class ComplianceLinePattern
 	/// <summary>Gets the expression that a line matches.</summary>
 	/// <value>The expression, or <see langword="null"/> when the line is named by <see cref="Literal"/>.</value>
 	public string? Regex { get; internal init; }
+
+	/// <summary>Gets <see cref="Regex"/> as the loader compiled it, for the linear engine.</summary>
+	internal Regex? Expression { get; init; }
 }

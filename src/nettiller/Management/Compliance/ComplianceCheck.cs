@@ -25,6 +25,9 @@ public sealed class ComplianceCheck
 	/// <value>The expression, or <see langword="null"/>; see <see cref="ComplianceLinePattern.Regex"/>.</value>
 	public string? Regex { get; internal init; }
 
+	/// <summary>Gets <see cref="Regex"/> as the loader compiled it, for the linear engine.</summary>
+	internal Regex? Expression { get; init; }
+
 	/// <summary>Gets whether a section check fails when no block has a matching parent line.</summary>
 	public bool RequireSection { get; internal init; }
 
