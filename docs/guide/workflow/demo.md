@@ -3,8 +3,9 @@
 `samples/Web/WorkflowDemo`
 runs the workflow product end to end on your machine, with a small online shop as the scenario. One process holds two web
 apps: one serves the [REST API](rest-api-and-clients.md) of three task hubs and runs their workers, the other serves the
-[workflow screens](../ui/workflow-screens.md) and calls the first. All data is in PostgreSQL. Every step is a fake that
-calls nothing outside the process.
+[workflow screens](../ui/workflow-screens.md) and calls the first. The data is in PostgreSQL, or in the memory of the
+process if you [start it without a database](#start-it-without-a-database). Every step is a fake that calls nothing
+outside the process.
 
 > [!WARNING]
 > It is for Development only. Nobody signs in, authorization is off and both apps listen on this machine only. Do not
@@ -13,7 +14,8 @@ calls nothing outside the process.
 ## Prerequisites
 
 - A clone of the repository and the .NET 10 SDK: the demo is a sample, not a package.
-- Either a container engine (Docker or a compatible one), or a PostgreSQL 16 or later database of your own.
+- For PostgreSQL, the default, either a container engine (Docker or a compatible one) or a PostgreSQL 16 or later
+  database of your own. The [in-memory store](#start-it-without-a-database) needs neither.
 
 ## Start it with a container
 
@@ -46,18 +48,32 @@ the store maintenance, and removing expired partitions takes a
 [member of `goldbull_owner`](../database-setup.md#workflow-partition-maintenance-role) (or a superuser): with another
 role the maintenance logs refusals.
 
+## Start it without a database
+
+```bash
+dotnet run --project samples/Web/WorkflowDemo -- --Demo:Store=InMemory
+```
+
+The demo then starts no container, opens no database connection and gives each hub the
+[in-memory store](store-and-observability.md#9-the-in-memory-store). The screens, the API and the seeded instances are
+the same as with PostgreSQL. All data is in the memory of the one process, so **nothing survives a stop**, which the
+demo also logs at startup. A connection string set together with `InMemory` is refused: remove one of the two. The
+store is not meant for production.
+
 ## Settings
 
 | Setting | Default | What it does |
 |---|---|---|
-| `Demo:PostgreSql:ConnectionString` | empty | The database to use; empty starts a container. |
+| `Demo:Store` | `PostgreSql` | Where the data is kept: `PostgreSql` or `InMemory`, in any case. Blank means `PostgreSql`. |
+| `Demo:PostgreSql:ConnectionString` | empty | The database to use; empty starts a container. Must be empty with `InMemory`. |
 | `Demo:Seed` | `true` | Starts a few instances at startup, each only when no instance has its id yet. |
 | `Demo:Api:Url` | `http://localhost:5280` | Where the API listens. A plain `http` address of this machine only: the host is `localhost` or a loopback IP address. |
 | `Demo:Ui:Url` | `http://localhost:5281` | Where the screens listen, with the same restriction. |
 | `Observability:OtlpEndpoint` | none | Where to send telemetry over OTLP. |
 
 The API also answers `/health`. The demo stops with a message that says why when the environment is not Development (the
-launch profile sets it), when no container engine answers and no connection string is set, when the given database cannot
+launch profile sets it), when `Demo:Store` has another value, when a connection string is set together with `InMemory`,
+when PostgreSQL is chosen and no container engine answers and no connection string is set, when the given database cannot
 be used or has no workflow schema, and when an address is not one of this machine.
 
 An address is refused when its host is anything but `localhost` or a loopback IP address (`loopback` and `localhost.` are
@@ -122,8 +138,8 @@ something to map or resolve, again after `Build()`.
 | Region | What is in it |
 |---|---|
 | `demo-configuration` | The demo's settings, the Development check and the addresses. |
-| `workflow-database` | The choice between a container and your database. |
-| `workflow-store` | One PostgreSQL store for each task hub. |
+| `workflow-database` | The choice between a container and your database; the in-memory store has neither. |
+| `workflow-store` | One store for each task hub: PostgreSQL or in-memory. |
 | `workflow-client` | One client for each hub. |
 | `workflow-worker` | One worker for each hub, with its workflows, steps and entities. |
 | `workflow-approvals` | Who may decide, the approval notices and the approval routes. |

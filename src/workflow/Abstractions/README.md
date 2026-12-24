@@ -31,6 +31,7 @@ trimming, because it serializes by reflection.
 
 - `GoldBull.Workflow`: the engine.
 - `GoldBull.Workflow.Store.PostgreSQL` and `GoldBull.Workflow.Store.Http`: ready-made stores.
+- `GoldBull.Workflow.Store.InMemory`: a store in process memory, for demos and tests.
 - `GoldBull.Workflow.Store.ConformanceKit`: xUnit suites that check your own store.
 
 ## Documentation

@@ -2,7 +2,8 @@
 
 > **Scope**: index into the documentation for GoldBull's first-party Workflow subsystem: a from-scratch
 > durable-execution engine (deliberately under 10% API-shape overlap with `Microsoft.DurableTask.Core`,
-> independently named), its two storage providers (PostgreSQL and an HTTP passthrough onto a remote deployment),
+> independently named), its three storage providers (PostgreSQL, an HTTP passthrough onto a remote deployment and an
+> in-memory one for demos and tests),
 > its REST API and client, its pre-built step libraries, and its Blazor screens (Server and WebAssembly render
 > modes). Each doc below covers one concern; read the one matching what you're trying to do rather
 > than this index cover to cover.
@@ -31,6 +32,7 @@
 | Library | `Workflow.Api` | The REST API, packaged as a library with no entry point; a host composes it with a storage provider. |
 | Library | `Workflow.Store.PostgreSQL` | The primary storage provider, against the scripts in `database/postgresql/workflow/`. |
 | Library | `Workflow.Store.Http` | The second storage provider: an `IWorkflowStore` that forwards onto a remote deployment's store plane over HTTP, for a worker that can't reach PostgreSQL directly. |
+| Library | `Workflow.Store.InMemory` | A storage provider that keeps everything in [process memory](store-and-observability.md#9-the-in-memory-store): for demos and tests, not for production. |
 | Library | `Workflow.Store.ConformanceKit` | The shared test-only suite that runs the same behavioural contract against every storage provider. |
 | Library | `Workflow.Api.Client` | The hand-written Refit client for the REST API. Declares no `ProjectReference` at all. |
 | Library | `Workflow.Steps.Data`, `Workflow.Steps.Http`, `Workflow.Steps.Mail`, `Workflow.Steps.Ssh` | Pre-built step libraries a workflow can plug in instead of writing its own integration. |
