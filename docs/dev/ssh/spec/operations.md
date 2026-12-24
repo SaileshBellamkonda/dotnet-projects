@@ -83,6 +83,7 @@ of Ecma-48.
 | OPS-74 | Design | Automation matches text with the control sequences removed, also when a sequence is split across reads. | Ecma-48 section 5.4 |
 | OPS-75 | Design | Every wait for a prompt has a time limit, a buffer limit and a match time limit, by default 30 seconds, 64 KiB and 1 second. | GoldBull design |
 | OPS-76 | Design | An answer marked secret is sent once for its step, and the side that sends it never logs it, records it or puts it in an error. | GoldBull design |
+| OPS-94 | Design | Automation reads output in pieces of at most 4096 bytes. Before it sends, it takes what has already arrived, and fails the step when that is more than 16 times the buffer limit. In its transcript the first 4 or more characters of a secret at the end of the output count as the secret showing again. | GoldBull design |
 
 ## Access policy and provisioning
 

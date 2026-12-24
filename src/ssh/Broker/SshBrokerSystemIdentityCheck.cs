@@ -16,8 +16,8 @@ namespace GoldBull.Ssh.Broker;
 /// refuses anything else.
 /// </summary>
 /// <remarks>
-/// Specification: RFC 9987 section 10; SO_PEERCRED of the Linux manual page unix(7); impersonation and the owner of a
-/// named pipe of the Win32 API.
+/// Specification: none (GoldBull design). On Linux the user of the other end is SO_PEERCRED of the manual page unix(7);
+/// on Windows, impersonation and the owner of a named pipe of the Win32 API.
 /// </remarks>
 internal sealed class SshBrokerSystemIdentityCheck : ISshBrokerIdentityCheck
 {

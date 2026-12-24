@@ -299,7 +299,14 @@ asking reaches the limit and is closed. A write that makes no progress closes th
 | SSH payload of a channel open or channel request | 32768 bytes |
 | Undelivered server data of one connection | `MaximumBufferedBytes`, 16 MiB by default, at least 2 MiB |
 | Client data held for one channel | 64 KiB |
-| Time a connection without channels stays | `IdleTimeout`, 10 minutes by default |
+| Time a connection without channels stays | `IdleTimeout`, 10 minutes by default, positive and at most 49 days |
+| Time to connect to the endpoint, also when a starting broker asks whether a left-over socket still answers | 10 seconds |
+| Data in one DATA message the broker sends | 32 KiB |
+| Piece of a message written to a client, each under the time without progress | 32 KiB |
+| Size that a message made only as it is written counts for among the waiting messages | 64 bytes |
+| Links followed while the directories of a Unix endpoint are checked | 32 |
+
+These limits are GoldBull design; no specification sets them.
 
 The limit of 32 counts every connection the broker holds, one that is no longer shared included, so profiles that are
 never shared can have 32 clients at once.
@@ -307,7 +314,8 @@ never shared can have 32 clients at once.
 A client beyond the client limit is closed when it connects. Passing the length, a time, the waiting messages or the
 unanswered limit closes the client. A CONNECT that needs one more shared connection is answered with FAILED, code 6, and
 an OPEN beyond a channel limit with FAILED, code 4 (resource shortage). The broker does not start with a
-`MaximumBufferedBytes` below the least value. All but `MaximumBufferedBytes` and `IdleTimeout` are fixed.
+`MaximumBufferedBytes` below the least value. Only `MaximumBufferedBytes` and `IdleTimeout` can be
+set; their least and largest values are fixed, as are all the other limits.
 
 ## Audit
 

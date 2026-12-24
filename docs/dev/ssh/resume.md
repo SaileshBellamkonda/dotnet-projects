@@ -66,8 +66,8 @@ client opens the channel type only then, and a server otherwise answers it with 
 The key exchange covers the markers, and the extension message is encrypted. Removing that message takes dropping
 packets at the start of the encrypted stream, which strict key exchange stops (draft-ietf-sshm-strict-kex-03,
 experimental in this library). That an attacker cannot hide the extension, and so weaken a session, holds only when
-strict key exchange is negotiated; it is on by default. There is no weaker form of resume: a session whose extension
-was hidden cannot be resumed at all.
+strict key exchange, a feature of that Internet-Draft and not of an RFC, is negotiated; it is on by default. There is no
+weaker form of resume: a session whose extension was hidden cannot be resumed at all.
 
 The session tells its caller whether it can be resumed. A client that asked to resume and finds no support reports it,
 and never starts a new shell or command in place of the old one.
