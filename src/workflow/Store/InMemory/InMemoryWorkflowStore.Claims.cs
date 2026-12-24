@@ -21,12 +21,12 @@ internal sealed partial class InMemoryWorkflowStore
 		=> PollAsync(kind, (hub, now) => TryClaimWorkflow(hub, kind == WorkflowWorkItemKind.Entity, now), receiveTimeout, cancellationToken);
 
 	/// <inheritdoc />
-	public Task<DateTime> RenewWorkflowLockAsync(string instanceId, string lockToken, CancellationToken cancellationToken = default)
+	public async Task<DateTime> RenewWorkflowLockAsync(string instanceId, string lockToken, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
 
-		return ExecuteAsync((hub, now) =>
+		return await ExecuteAsync((hub, now) =>
 		{
 			Guid token = ParseLockToken(lockToken);
 			if (!hub.Instances.TryGetValue(instanceId, out InMemoryInstance? instance) || instance.LockToken != token)
@@ -38,34 +38,34 @@ internal sealed partial class InMemoryWorkflowStore
 			instance.LockedUntil = lockedUntil;
 			instance.VisibleAt = lockedUntil;
 			return lockedUntil;
-		}, cancellationToken);
+		}, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
-	public Task AbandonWorkflowAsync(string instanceId, string lockToken, CancellationToken cancellationToken = default)
+	public async Task AbandonWorkflowAsync(string instanceId, string lockToken, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
 
-		return GiveUpWorkflowAsync(instanceId, lockToken, retryDelay: null, isFailure: true, cancellationToken);
+		await GiveUpWorkflowAsync(instanceId, lockToken, retryDelay: null, isFailure: true, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
-	public Task AbandonWorkflowAsync(string instanceId, string lockToken, TimeSpan retryDelay, CancellationToken cancellationToken = default)
+	public async Task AbandonWorkflowAsync(string instanceId, string lockToken, TimeSpan retryDelay, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
 
-		return GiveUpWorkflowAsync(instanceId, lockToken, retryDelay, isFailure: true, cancellationToken);
+		await GiveUpWorkflowAsync(instanceId, lockToken, retryDelay, isFailure: true, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
-	public Task ReleaseWorkflowAsync(string instanceId, string lockToken, CancellationToken cancellationToken = default)
+	public async Task ReleaseWorkflowAsync(string instanceId, string lockToken, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
 
-		return GiveUpWorkflowAsync(instanceId, lockToken, retryDelay: null, isFailure: false, cancellationToken);
+		await GiveUpWorkflowAsync(instanceId, lockToken, retryDelay: null, isFailure: false, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
@@ -73,13 +73,13 @@ internal sealed partial class InMemoryWorkflowStore
 		=> PollAsync(WorkflowWorkItemKind.Workflow, TryClaimStep, receiveTimeout, cancellationToken);
 
 	/// <inheritdoc />
-	public Task<DateTime> RenewStepLockAsync(string messageId, string lockToken, CancellationToken cancellationToken = default)
+	public async Task<DateTime> RenewStepLockAsync(string messageId, string lockToken, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
 		Guid id = ParseId(messageId, nameof(messageId));
 
-		return ExecuteAsync((hub, now) =>
+		return await ExecuteAsync((hub, now) =>
 		{
 			Guid token = ParseLockToken(lockToken);
 			if (!hub.StepMessages.TryGetValue(id, out InMemoryStepMessage? step) || step.LockToken != token)
@@ -91,25 +91,25 @@ internal sealed partial class InMemoryWorkflowStore
 			step.LockedUntil = lockedUntil;
 			step.VisibleAt = lockedUntil;
 			return lockedUntil;
-		}, cancellationToken);
+		}, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
-	public Task AbandonStepAsync(string messageId, string lockToken, CancellationToken cancellationToken = default)
+	public async Task AbandonStepAsync(string messageId, string lockToken, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
 
-		return GiveUpStepAsync(ParseId(messageId, nameof(messageId)), lockToken, retryDelay: null, cancellationToken);
+		await GiveUpStepAsync(ParseId(messageId, nameof(messageId)), lockToken, retryDelay: null, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
-	public Task AbandonStepAsync(string messageId, string lockToken, TimeSpan retryDelay, CancellationToken cancellationToken = default)
+	public async Task AbandonStepAsync(string messageId, string lockToken, TimeSpan retryDelay, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
 
-		return GiveUpStepAsync(ParseId(messageId, nameof(messageId)), lockToken, retryDelay, cancellationToken);
+		await GiveUpStepAsync(ParseId(messageId, nameof(messageId)), lockToken, retryDelay, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Claims until something is found or the time the caller waits is over.</summary>

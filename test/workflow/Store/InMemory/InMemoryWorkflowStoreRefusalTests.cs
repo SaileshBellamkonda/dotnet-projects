@@ -1,0 +1,174 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Workflow.Store;
+
+/// <summary>
+/// Tests how the store refuses a call: through the task it returns, and with nothing of the call applied.
+/// </summary>
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
+	Justification = "xUnit test class; must be public for test discovery.")]
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+public sealed class InMemoryWorkflowStoreRefusalTests
+{
+	private const string FOREIGN_ID = "not-issued-by-this-store";
+
+	/// <summary>Every member that refuses an argument, each called with one it refuses.</summary>
+	private static readonly Dictionary<string, Func<InMemoryWorkflowStore, Task>> _calls = new(StringComparer.Ordinal)
+	{
+		["create"] = store => store.CreateWorkflowAsync(null!),
+		["send"] = store => store.SendMessagesAsync(null!),
+		["query"] = store => store.QueryAsync(null!),
+		["count"] = store => store.CountAsync(null!),
+		["purge"] = store => store.PurgeInstancesAsync(null!),
+		["state"] = store => store.GetWorkflowStateAsync(" ", null),
+		["executions"] = store => store.GetAllExecutionStatesAsync(" "),
+		["history"] = store => store.GetHistoryEventsAsync("one", " "),
+		["renew workflow"] = store => store.RenewWorkflowLockAsync(" ", "token"),
+		["abandon workflow"] = store => store.AbandonWorkflowAsync("one", " "),
+		["abandon workflow with a delay"] = store => store.AbandonWorkflowAsync(" ", "token", TimeSpan.Zero),
+		["release workflow"] = store => store.ReleaseWorkflowAsync("one", null!),
+		["renew step"] = store => store.RenewStepLockAsync(FOREIGN_ID, "token"),
+		["abandon step"] = store => store.AbandonStepAsync(FOREIGN_ID, "token"),
+		["abandon step with a delay"] = store => store.AbandonStepAsync("", "token", TimeSpan.Zero),
+		["checkpoint"] = store => store.CheckpointWorkflowAsync(null!),
+		["checkpoint of a foreign message"] = store => store.CheckpointWorkflowAsync(EmptyCheckpoint("one", "token") with { ConsumedMessageIds = [FOREIGN_ID] }),
+		["complete step"] = store => store.CompleteStepAsync(null!),
+		["complete a foreign step"] = store => store.CompleteStepAsync(Completion(FOREIGN_ID, "token", "one")),
+	};
+
+	private readonly InMemoryWorkflowStore _store = new(new() { HubName = "refusals" });
+
+	public static TheoryData<string> Calls => [.. _calls.Keys];
+
+	// A caller on an error path may only observe the task, so a call that throws instead would pass it by.
+	[Theory]
+	[MemberData(nameof(Calls))]
+	public async Task AMemberGivenAnArgumentItRefuses_FaultsItsTask(string call)
+	{
+		Task refused = _calls[call](_store);
+
+		await Assert.ThrowsAnyAsync<ArgumentException>(() => refused);
+	}
+
+	// The bad message comes last, so that a store that checks as it applies has applied something by then.
+	[Theory]
+	[InlineData("message")]
+	[InlineData("timer")]
+	[InlineData("bootstrap")]
+	public async Task CheckpointWorkflowAsync_WithAMessageWithoutATarget_ChangesNothing(string kind)
+	{
+		WorkflowClaim claim = await ClaimNewAsync("one");
+		WorkflowOutboundMessage good = Bootstrapping("child");
+		WorkflowOutboundMessage bad = kind == "bootstrap" ? Bootstrapping(null!) : Message(null!);
+		WorkflowStoreCheckpoint checkpoint = EmptyCheckpoint("one", claim.LockToken) with
+		{
+			ExecutionId = claim.ExecutionId,
+			ExecutionCreatedAt = claim.ExecutionCreatedAt,
+			NewHistoryEvents = [new WorkflowHistoryEnvelope { SequenceNumber = 0, Payload = "{}" }],
+			ConsumedMessageIds = [.. claim.Messages.Select(message => message.MessageId)],
+			WorkflowMessages = [good],
+			State = new WorkflowSnapshot
+			{
+				Instance = new WorkflowInstanceId { InstanceId = "one", ExecutionId = claim.ExecutionId },
+				Name = "Order",
+				Status = WorkflowStatus.Running,
+			},
+		};
+		WorkflowStoreCheckpoint refused = kind == "timer"
+			? checkpoint with { TimerMessages = [bad] }
+			: checkpoint with { WorkflowMessages = [good, bad] };
+
+		await Assert.ThrowsAsync<WorkflowStoreException>(() => _store.CheckpointWorkflowAsync(refused, TestContext.Current.CancellationToken));
+
+		Assert.Empty(await _store.GetHistoryEventsAsync("one", claim.ExecutionId, TestContext.Current.CancellationToken));
+		Assert.Equal(WorkflowStatus.Pending, (await ReadAsync("one"))?.Status);
+		Assert.Null(await ReadAsync("child"));
+
+		// The lease and the message it claimed are still there.
+		await _store.CheckpointWorkflowAsync(checkpoint, TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task CompleteStepAsync_WithAResponseWithoutATarget_KeepsTheStep()
+	{
+		WorkflowClaim claim = await ClaimNewAsync("one");
+		await _store.CheckpointWorkflowAsync(
+			EmptyCheckpoint("one", claim.LockToken) with { ExecutionId = claim.ExecutionId, StepMessages = [Message("one")] },
+			TestContext.Current.CancellationToken);
+		StepClaim step = Assert.IsType<StepClaim>(await _store.TryClaimStepAsync(TimeSpan.Zero, TestContext.Current.CancellationToken));
+
+		await Assert.ThrowsAsync<WorkflowStoreException>(
+			() => _store.CompleteStepAsync(Completion(step.MessageId, step.LockToken, null!), TestContext.Current.CancellationToken));
+
+		await _store.CompleteStepAsync(Completion(step.MessageId, step.LockToken, "one"), TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task SendMessagesAsync_WithAMessageWithoutATarget_DeliversNone()
+	{
+		await CreateAsync("one");
+
+		await Assert.ThrowsAsync<WorkflowStoreException>(() => _store.SendMessagesAsync(
+			[Message("one"), Bootstrapping("child"), Message(null!)], TestContext.Current.CancellationToken));
+
+		Assert.Null(await ReadAsync("child"));
+		Assert.Single((await ClaimAsync())!.Messages);
+	}
+
+	private static WorkflowOutboundMessage Message(string target) => new() { TargetInstanceId = target, Payload = "{}" };
+
+	private static WorkflowOutboundMessage Bootstrapping(string target) => Message(target) with
+	{
+		TargetInstanceBootstrap = new WorkflowInstanceBootstrap
+		{
+			ExecutionId = "first",
+			ExecutionCreatedAt = DateTime.UtcNow,
+			Name = "Order",
+			Version = "1.0",
+		},
+	};
+
+	private static StepCompletion Completion(string messageId, string lockToken, string target)
+		=> new() { MessageId = messageId, LockToken = lockToken, Response = Message(target) };
+
+	private static WorkflowStoreCheckpoint EmptyCheckpoint(string instanceId, string lockToken) => new()
+	{
+		InstanceId = instanceId,
+		ExecutionId = "first",
+		ExecutionCreatedAt = DateTime.UtcNow,
+		LockToken = lockToken,
+		NewHistoryEvents = [],
+		ConsumedMessageIds = [],
+		WorkflowMessages = [],
+		TimerMessages = [],
+		StepMessages = [],
+		State = null,
+	};
+
+	private Task CreateAsync(string instanceId)
+		=> _store.CreateWorkflowAsync(new CreateWorkflowRequest
+		{
+			InstanceId = instanceId,
+			ExecutionId = "first",
+			ExecutionCreatedAt = DateTime.UtcNow,
+			Name = "Order",
+			Version = "1.0",
+			StartMessagePayload = "{}",
+			DedupeStatuses = [],
+		}, TestContext.Current.CancellationToken);
+
+	private Task<WorkflowClaim?> ClaimAsync()
+		=> _store.TryClaimWorkflowAsync(WorkflowWorkItemKind.Workflow, TimeSpan.Zero, TestContext.Current.CancellationToken);
+
+	private async Task<WorkflowClaim> ClaimNewAsync(string instanceId)
+	{
+		await CreateAsync(instanceId).ConfigureAwait(false);
+		return Assert.IsType<WorkflowClaim>(await ClaimAsync().ConfigureAwait(false));
+	}
+
+	private Task<WorkflowSnapshot?> ReadAsync(string instanceId)
+		=> _store.GetWorkflowStateAsync(instanceId, null, TestContext.Current.CancellationToken);
+}

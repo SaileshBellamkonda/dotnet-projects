@@ -11,28 +11,28 @@ namespace GoldBull.Workflow.Store;
 internal sealed partial class InMemoryWorkflowStore
 {
 	/// <inheritdoc />
-	public Task CheckpointWorkflowAsync(WorkflowStoreCheckpoint checkpoint, CancellationToken cancellationToken = default)
+	public async Task CheckpointWorkflowAsync(WorkflowStoreCheckpoint checkpoint, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(checkpoint);
 		HashSet<Guid> consumed = [.. checkpoint.ConsumedMessageIds.Select(id => ParseId(id, nameof(checkpoint)))];
 
-		return ExecuteAsync((hub, now) =>
+		await ExecuteAsync((hub, now) =>
 		{
 			Checkpoint(hub, checkpoint, consumed, now);
 
 			// The instance itself too: what its lease held back is claimable now, and its steps wait in its pool.
 			SignalWork([checkpoint.InstanceId, .. checkpoint.WorkflowMessages.Select(message => message.TargetInstanceId)]);
 			return true;
-		}, cancellationToken);
+		}, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
-	public Task CompleteStepAsync(StepCompletion completion, CancellationToken cancellationToken = default)
+	public async Task CompleteStepAsync(StepCompletion completion, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(completion);
 		Guid id = ParseId(completion.MessageId, nameof(completion));
 
-		return ExecuteAsync((hub, now) =>
+		await ExecuteAsync((hub, now) =>
 		{
 			Guid token = ParseLockToken(completion.LockToken);
 			if (!hub.StepMessages.TryGetValue(id, out InMemoryStepMessage? step))
@@ -45,9 +45,10 @@ internal sealed partial class InMemoryWorkflowStore
 				throw new LeaseLostException($"Lock token mismatch for step message {completion.MessageId}.");
 			}
 
+			WorkflowOutboundMessage response = completion.Response;
+			CheckTargets([response]);
 			hub.StepMessages.Remove(id);
 
-			WorkflowOutboundMessage response = completion.Response;
 			DateTime availableAt = AsUtc(response.AvailableAt) ?? now;
 			hub.Enqueue(response.TargetInstanceId, response.Payload, availableAt, now);
 
@@ -56,7 +57,7 @@ internal sealed partial class InMemoryWorkflowStore
 			Wake(hub, [new Delivery(response.TargetInstanceId, availableAt, RevivesTerminalInstance: false, RevivesForRerun: false)], holdsForScheduledStart: false);
 			SignalWork([response.TargetInstanceId]);
 			return true;
-		}, cancellationToken);
+		}, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Applies everything one turn changed. Whatever refuses the checkpoint is checked before the first write.</summary>
@@ -79,6 +80,9 @@ internal sealed partial class InMemoryWorkflowStore
 				throw new WorkflowStoreException($"The checkpoint continues from execution {continuedFrom.ExecutionId} of workflow instance {instanceId}, which does not exist.");
 			}
 		}
+
+		// A step message needs no check: it is queued for the checkpoint's own instance.
+		CheckTargets(checkpoint.WorkflowMessages.Concat(checkpoint.TimerMessages));
 
 		WorkflowStatus previousStatus = instance.Status;
 		CreateBootstrappedInstances(hub, checkpoint.WorkflowMessages, now);

@@ -14,25 +14,26 @@ internal sealed partial class InMemoryWorkflowStore
 	public bool CanReviveForRerun => true;
 
 	/// <inheritdoc />
-	public Task CreateWorkflowAsync(CreateWorkflowRequest request, CancellationToken cancellationToken = default)
+	public async Task CreateWorkflowAsync(CreateWorkflowRequest request, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		return ExecuteAsync((hub, now) =>
+		await ExecuteAsync((hub, now) =>
 		{
 			CreateWorkflow(hub, request, now);
 			SignalWork([request.InstanceId]);
 			return true;
-		}, cancellationToken);
+		}, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
-	public Task SendMessagesAsync(IReadOnlyList<WorkflowOutboundMessage> messages, CancellationToken cancellationToken = default)
+	public async Task SendMessagesAsync(IReadOnlyList<WorkflowOutboundMessage> messages, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(messages);
 
-		return ExecuteAsync((hub, now) =>
+		await ExecuteAsync((hub, now) =>
 		{
+			CheckTargets(messages);
 			HashSet<string> bootstrapTargets = [.. messages.Where(message => message.TargetInstanceBootstrap is not null).Select(message => message.TargetInstanceId)];
 			CreateBootstrappedInstances(hub, messages, now);
 
@@ -52,7 +53,17 @@ internal sealed partial class InMemoryWorkflowStore
 			Wake(hub, deliveries);
 			SignalWork(messages.Select(message => message.TargetInstanceId));
 			return true;
-		}, cancellationToken);
+		}, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>Refuses messages that name no instance. Called before the first write, so that such a write applies nothing.</summary>
+	/// <exception cref="WorkflowStoreException">A message has no target.</exception>
+	private static void CheckTargets(IEnumerable<WorkflowOutboundMessage> messages)
+	{
+		if (messages.Any(message => message.TargetInstanceId is null))
+		{
+			throw new WorkflowStoreException("A message has no target instance id.");
+		}
 	}
 
 	/// <summary>Creates an instance, or replaces a finished one the request allows to be replaced, and queues its start message.</summary>

@@ -14,11 +14,11 @@ internal sealed partial class InMemoryWorkflowStore
 	private const int MAX_EXECUTIONS = 1000;
 
 	/// <inheritdoc />
-	public Task<WorkflowSnapshot?> GetWorkflowStateAsync(string instanceId, string? executionId, CancellationToken cancellationToken = default)
+	public async Task<WorkflowSnapshot?> GetWorkflowStateAsync(string instanceId, string? executionId, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
 
-		return ExecuteAsync((hub, _) =>
+		return await ExecuteAsync((hub, _) =>
 		{
 			InMemoryInstance? instance = hub.Instances.GetValueOrDefault(instanceId);
 			string? id = executionId ?? instance?.CurrentExecutionId;
@@ -26,15 +26,15 @@ internal sealed partial class InMemoryWorkflowStore
 			return id is not null && hub.FindExecution(instanceId, id) is { } execution
 				? ToSnapshot(execution, instance?.IsHidden ?? false)
 				: null;
-		}, cancellationToken);
+		}, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
-	public Task<IReadOnlyList<WorkflowSnapshot>> GetAllExecutionStatesAsync(string instanceId, CancellationToken cancellationToken = default)
+	public async Task<IReadOnlyList<WorkflowSnapshot>> GetAllExecutionStatesAsync(string instanceId, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
 
-		return ExecuteAsync<IReadOnlyList<WorkflowSnapshot>>((hub, _) =>
+		return await ExecuteAsync<IReadOnlyList<WorkflowSnapshot>>((hub, _) =>
 		{
 			bool isHidden = hub.Instances.GetValueOrDefault(instanceId)?.IsHidden ?? false;
 
@@ -45,19 +45,19 @@ internal sealed partial class InMemoryWorkflowStore
 					.Take(MAX_EXECUTIONS)
 					.Select(execution => ToSnapshot(execution, isHidden))]
 				: [];
-		}, cancellationToken);
+		}, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
-	public Task<IReadOnlyList<WorkflowHistoryEnvelope>> GetHistoryEventsAsync(string instanceId, string executionId, CancellationToken cancellationToken = default)
+	public async Task<IReadOnlyList<WorkflowHistoryEnvelope>> GetHistoryEventsAsync(string instanceId, string executionId, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(executionId);
 
-		return ExecuteAsync<IReadOnlyList<WorkflowHistoryEnvelope>>((hub, _) =>
+		return await ExecuteAsync<IReadOnlyList<WorkflowHistoryEnvelope>>((hub, _) =>
 			hub.FindExecution(instanceId, executionId) is not null && hub.History.TryGetValue((instanceId, executionId), out SortedList<long, string>? history)
 				? [.. history.Select(entry => new WorkflowHistoryEnvelope { SequenceNumber = entry.Key, Payload = entry.Value })]
-				: [], cancellationToken);
+				: [], cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Builds the snapshot of an execution. The parent carries no name or version, as neither is kept.</summary>

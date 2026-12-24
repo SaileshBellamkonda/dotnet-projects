@@ -21,32 +21,32 @@ internal sealed partial class InMemoryWorkflowStore
 
 	/// <inheritdoc />
 	/// <remarks>Like the PostgreSQL store, it returns summary fields only and ignores <see cref="WorkflowQuery.FetchInputsAndOutputs"/>.</remarks>
-	public Task<WorkflowQueryResult> QueryAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
+	public async Task<WorkflowQueryResult> QueryAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(query);
 
-		return ExecuteAsync((hub, _) => Query(hub, query), cancellationToken);
+		return await ExecuteAsync((hub, _) => Query(hub, query), cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
-	public Task<WorkflowCountResult> CountAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
+	public async Task<WorkflowCountResult> CountAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(query);
 
-		return ExecuteAsync((hub, _) => new WorkflowCountResult
+		return await ExecuteAsync((hub, _) => new WorkflowCountResult
 		{
 			CountsByStatus = Matching(hub, query)
 				.GroupBy(execution => execution.Status)
 				.ToDictionary(group => group.Key, group => (long)group.Count()),
-		}, cancellationToken);
+		}, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />
-	public Task<WorkflowPurgeResult> PurgeInstancesAsync(WorkflowPurgeFilter filter, CancellationToken cancellationToken = default)
+	public async Task<WorkflowPurgeResult> PurgeInstancesAsync(WorkflowPurgeFilter filter, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(filter);
 
-		return ExecuteAsync((hub, _) => Purge(hub, filter), cancellationToken);
+		return await ExecuteAsync((hub, _) => Purge(hub, filter), cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Reads one page, ordered by creation time, instance id and execution id.</summary>
