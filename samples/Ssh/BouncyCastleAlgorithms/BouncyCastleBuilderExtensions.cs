@@ -57,12 +57,14 @@ public static class BouncyCastleBuilderExtensions
 			.AddPublicKeyAlgorithm(Owner, new Ed25519PublicKeyAlgorithm());
 	}
 
-	/// <summary>Adds the <c>chacha20-poly1305</c> cipher.</summary>
+	/// <summary>Adds the cipher as <c>chacha20-poly1305</c> and as <c>chacha20-poly1305@openssh.com</c>.</summary>
 	/// <param name="scope">The scope.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	public static ISshAlgorithmsBuilder AddChaCha20Poly1305(this ISshAlgorithmsBuilder scope)
 	{
 		SshFeatureOperations.RequireContract(scope, Owner, BuiltForContract);
-		return scope.AddCipher(Owner, new ChaCha20Poly1305Cipher());
+		return scope
+			.AddCipher(Owner, new ChaCha20Poly1305Cipher("chacha20-poly1305"))
+			.AddCipher(Owner, new ChaCha20Poly1305Cipher("chacha20-poly1305@openssh.com"));
 	}
 }

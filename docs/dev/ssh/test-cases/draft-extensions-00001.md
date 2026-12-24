@@ -325,3 +325,10 @@ both sides, and every other setting has its default.
 - Preconditions: A client and a server of one name, the preference on one of them, registered in both orders.
 - Input: Read the key exchange names each side sends.
 - Expected: Only the side that turned it on sends its indicator.
+
+## TC-EXT-044 The sample's two names
+
+- Clause: EXP-89 (chacha section 6); chacha section 1: the two names are one algorithm
+- Preconditions: The cipher sample registered on both sides.
+- Input: Run a session with `chacha20-poly1305` preferred, then with `chacha20-poly1305@openssh.com` preferred.
+- Expected: Each session negotiates the preferred name in both directions and carries a request.

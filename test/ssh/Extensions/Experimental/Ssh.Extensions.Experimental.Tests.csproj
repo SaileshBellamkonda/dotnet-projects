@@ -21,5 +21,6 @@
 		<ProjectReference Include="..\..\..\..\src\ssh\Certificates\Ssh.Certificates.csproj" />
 		<ProjectReference Include="..\..\..\..\src\ssh\HostKeys\Rotation\Ssh.HostKeys.Rotation.csproj" />
 		<ProjectReference Include="..\..\TestKit\Ssh.TestKit.csproj" />
+		<ProjectReference Include="..\..\..\..\samples\Ssh\BouncyCastleAlgorithms\Ssh.BouncyCastleAlgorithms.csproj" />
 	</ItemGroup>
 </Project>

@@ -5,6 +5,7 @@
 
 using System.Threading.Channels;
 
+using GoldBull.Ssh.BouncyCastleAlgorithms;
 using GoldBull.Ssh.Extensions.Experimental.Doubles;
 using GoldBull.Ssh.TestKit.InMemory;
 using GoldBull.Ssh.TestKit.Peers;
@@ -35,6 +36,27 @@ public sealed partial class ServerAlgorithmsTests
 
 		Assert.Contains("aes256-ctr", ciphers);
 		Assert.DoesNotContain(ciphers, name => name.StartsWith("chacha20-poly1305", StringComparison.Ordinal));
+	}
+
+	// The draft registers chacha20-poly1305 as identical to the deployed private name, and peers have either.
+	[Theory]
+	[InlineData("chacha20-poly1305")]
+	[InlineData("chacha20-poly1305@openssh.com")]
+	[Trait("Case", "TC-EXT-044")]
+	public async Task SampleChaCha20Poly1305_CarriesASessionUnderEitherName(string name)
+	{
+		void Add(ISshBuilder builder) => builder.ConfigureAlgorithms(algorithms => algorithms
+			.AddBouncyCastleAlgorithms()
+			.UpdateAlgorithmOrder(Ends.OWNER, SshAlgorithmCategory.Cipher, _ => [name]));
+		await using LibraryServer server = await LibraryServer.StartAsync(_listener, [_hostKey], Add, Token);
+		await using LibraryClient client = new(new QueueConnector(_listener), Add);
+
+		await using ISshConnection connection = await client.ConnectAsync(Token);
+		SshRequestReply reply = await connection.SendGlobalRequestAsync(new SshRequest("ping@example.com", default, WantReply: true), Token);
+
+		Assert.False(reply.Succeeded);
+		Assert.Equal(name, connection.Algorithms.CipherClientToServer);
+		Assert.Equal(name, connection.Algorithms.CipherServerToClient);
 	}
 
 	[Fact]

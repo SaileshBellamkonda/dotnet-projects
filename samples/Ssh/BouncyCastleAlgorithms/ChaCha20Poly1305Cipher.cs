@@ -8,15 +8,19 @@ namespace GoldBull.Ssh.BouncyCastleAlgorithms;
 /// <summary>
 /// <c>chacha20-poly1305</c>: draft-ietf-sshm-chacha20-poly1305-04 sections 5 to 7.
 /// </summary>
+/// <param name="name">
+/// <c>chacha20-poly1305</c>, or the private name <c>chacha20-poly1305@openssh.com</c>, which section 1 of the draft calls
+/// identical to it.
+/// </param>
 /// <remarks>
 /// <para>
-/// Specification: draft-ietf-sshm-chacha20-poly1305-04 sections 5 to 7.
+/// Specification: draft-ietf-sshm-chacha20-poly1305-04 sections 1 and 5 to 7.
 /// </para>
 /// </remarks>
-internal sealed class ChaCha20Poly1305Cipher : ISshCipherAlgorithm
+internal sealed class ChaCha20Poly1305Cipher(string name) : ISshCipherAlgorithm
 {
 	/// <inheritdoc/>
-	public string Name => "chacha20-poly1305";
+	public string Name => name;
 
 	/// <inheritdoc/>
 	public int KeyLength => 64;
