@@ -146,6 +146,29 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the baseline rules package references only the compliance package and declares no <c>PackageReference</c>, so a consumer who takes the rules carries nothing
+	/// beyond what checking a configuration needs already. It must reference the compliance package, or the rule would pass on a package that lost its only dependency.
+	/// </summary>
+	[Fact]
+	public void ComplianceBaselinesPackage_ShouldReferenceOnlyComplianceAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode baselines = graph.Find(COMPLIANCE_BASELINES_PROJECT_NAME)!;
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(baselines, AllowedComplianceBaselinesReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([baselines], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedComplianceBaselinesReferences.Order(StringComparer.Ordinal), baselines.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The baseline rules package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
 	/// Verifies that each workflow layer of the compliance pack references exactly its own list and declares no package.
 	/// </summary>
 	[Fact]
