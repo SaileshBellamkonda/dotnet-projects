@@ -12,7 +12,7 @@ namespace GoldBull.NetTiller.Inventory;
 /// The expectations come from the rules of the type: a list of sources in priority order gives one entry per device, the first source that fills a field wins and attributes are a union.
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class CompositeDeviceInventorySourceTests
+public sealed partial class CompositeDeviceInventorySourceTests
 {
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
