@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers.Binary;
+
 namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>
@@ -19,6 +21,11 @@ namespace GoldBull.Ssh.Client.Connection;
 /// an entry also trusts it; a trusted key is <see cref="SshHostKeyDecision.Trusted"/>; another trusted key makes it
 /// <see cref="SshHostKeyDecision.Changed"/>, with the stored key and where it is; and no entry leaves it
 /// <see cref="SshHostKeyDecision.Unknown"/>. It never adds an entry.
+/// </para>
+/// <para>
+/// A revoked key is also <see cref="SshHostKeyDecision.Revoked"/> where the presented key holds its fields, as a
+/// certificate holds the key it certifies and the key of its authority. Accepting certificates takes a verifier that
+/// reads them: this one trusts a certificate only when the store holds it as it is.
 /// </para>
 /// <para>
 /// Where the key exchange proved the server by itself (<see cref="SshHostKeyContext.ServerProvedByKeyExchange"/>), the
@@ -51,7 +58,7 @@ public sealed class SshKnownHostVerifier : ISshHostKeyVerifier
 		IReadOnlyList<SshKnownHost> entries = await _store.FindAsync(context.HostName, context.Port, cancellationToken).ConfigureAwait(false);
 		SshPublicKey key = context.HostKey;
 
-		if (Entry(entries, SshKnownHostKind.Revoked, key) is SshKnownHost revoked)
+		if (entries.FirstOrDefault(entry => entry.Kind == SshKnownHostKind.Revoked && Holds(key, entry.Key)) is SshKnownHost revoked)
 		{
 			return new SshHostKeyVerification { Decision = SshHostKeyDecision.Revoked, Source = revoked.Source };
 		}
@@ -76,6 +83,17 @@ public sealed class SshKnownHostVerifier : ISshHostKeyVerifier
 		return other is null
 			? new SshHostKeyVerification { Decision = SshHostKeyDecision.Unknown }
 			: new SshHostKeyVerification { Decision = SshHostKeyDecision.Changed, KnownKey = other.Key, Source = other.Source };
+	}
+
+	// A key that wraps another, as a certificate does, holds its fields after the type name: what was revoked stays
+	// revoked inside it. A match anywhere else could only refuse more.
+	private static bool Holds(SshPublicKey presented, SshPublicKey revoked)
+	{
+		ReadOnlySpan<byte> blob = revoked.Blob.Span;
+		int name = blob.Length >= sizeof(uint) ? (int)Math.Min(BinaryPrimitives.ReadUInt32BigEndian(blob), (uint)blob.Length) : blob.Length;
+		ReadOnlySpan<byte> fields = blob[Math.Min(blob.Length, sizeof(uint) + name)..];
+
+		return presented.Blob.Span.SequenceEqual(blob) || (!fields.IsEmpty && presented.Blob.Span.IndexOf(fields) >= 0);
 	}
 
 	private static SshKnownHost? Entry(IReadOnlyList<SshKnownHost> entries, SshKnownHostKind kind, SshPublicKey key) =>
