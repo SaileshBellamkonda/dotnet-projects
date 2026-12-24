@@ -10,22 +10,28 @@ namespace GoldBull.Ssh.Recording.Doubles;
 
 /// <summary>
 /// Keeps parts in memory, or only counts their bytes. Writing can be made to fail, or to take a while on the given
-/// clock.
+/// clock. A write that still waits when <paramref name="abandoned"/> is cancelled fails, so that a test that timed out
+/// can dispose what it built: the recorder itself cancels no write.
 /// </summary>
-internal sealed class MemoryStorage(bool keep = true, TimeProvider? clock = null, TimeSpan delay = default) : ISshRecordingStorage
+internal sealed class MemoryStorage(bool keep = true, TimeProvider? clock = null, TimeSpan delay = default, CancellationToken abandoned = default) : ISshRecordingStorage
 {
 	private readonly ConcurrentDictionary<string, Part> _parts = new(StringComparer.Ordinal);
 	private readonly bool _keep = keep;
 	private readonly TimeProvider? _clock = clock;
 	private readonly TimeSpan _delay = delay;
+	private readonly CancellationToken _abandoned = abandoned;
 	private readonly TaskCompletionSource _closing = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private TaskCompletionSource? _held;
 	private long _written;
+	private long _waits;
 
 	/// <summary>Gets or sets a value that indicates whether every write from now on fails.</summary>
 	public bool Fails { get; set; }
 
 	public long Written => Interlocked.Read(ref _written);
+
+	/// <summary>Gets how many writes have begun to wait for the clock.</summary>
+	public long Waits => Interlocked.Read(ref _waits);
 
 	/// <summary>Gets a task that completes when a part that is held is being closed.</summary>
 	public Task Closing => _closing.Task;
@@ -104,7 +110,9 @@ internal sealed class MemoryStorage(bool keep = true, TimeProvider? clock = null
 		{
 			if (storage._clock is not null)
 			{
-				await Task.Delay(storage._delay, storage._clock, cancellationToken);
+				Task wait = Task.Delay(storage._delay, storage._clock, storage._abandoned);
+				Interlocked.Increment(ref storage._waits);
+				await wait.WaitAsync(cancellationToken);
 			}
 
 			Append(buffer.Span);

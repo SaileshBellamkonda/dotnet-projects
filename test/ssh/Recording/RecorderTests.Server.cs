@@ -289,7 +289,7 @@ public sealed partial class RecorderTests
 	{
 		const long TOTAL = 64 * 1024 * 1024;
 		const long BUFFER = 16 * 1024 * 1024;
-		MemoryStorage storage = new(clock: _time, delay: TimeSpan.FromSeconds(1));
+		MemoryStorage storage = new(clock: _time, delay: TimeSpan.FromSeconds(1), abandoned: Token);
 		await using RecordedServer server = await RecordedServer.StartAsync(options => (options.Enabled, options.Storage) = (true, storage), Token, _time);
 		await using ShellClient client = await ShellClient.LoginAsync(server.Connect(), Token);
 		Task<(ISshChannel Channel, bool Started)> opening = client.ShellAsync(Token);
@@ -315,10 +315,18 @@ public sealed partial class RecorderTests
 			},
 			Token);
 
-		while (!reading.IsCompleted)
+		// One second for each write that waits, and no sleep: one lasts 15 ms on Windows, and there are thousands of writes.
+		// More time than the writes take would reach the key exchange limits of the connection, which run on this clock.
+		for (long seen = 0; !reading.IsCompleted;)
 		{
-			_time.Advance(TimeSpan.FromSeconds(1));
-			await Task.Delay(1, Token);
+			if (storage.Waits > seen)
+			{
+				seen++;
+				_time.Advance(TimeSpan.FromSeconds(1));
+			}
+
+			await Task.Yield();
+			Token.ThrowIfCancellationRequested();
 			largest = Math.Max(largest, Interlocked.Read(ref produced) - storage.Written);
 		}
 
