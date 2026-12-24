@@ -45,12 +45,14 @@ public sealed record WorkflowSchedule
 	/// <summary>Gets when the schedule was created, in UTC.</summary>
 	public required DateTime CreatedAt { get; init; }
 
-	/// <summary>Gets who created the schedule, or <see langword="null"/> when nobody was named.</summary>
+	/// <summary>Gets who created the schedule.</summary>
+	/// <remarks>When nobody was named, this is <see langword="null"/> or an actor of the store's own, such as its database user.</remarks>
 	public string? CreatedBy { get; init; }
 
 	/// <summary>Gets when the schedule was last changed, in UTC.</summary>
 	public required DateTime UpdatedAt { get; init; }
 
-	/// <summary>Gets who last changed the schedule, or <see langword="null"/> when nobody was named.</summary>
+	/// <summary>Gets who last changed the schedule.</summary>
+	/// <remarks>When nobody was named, this is <see langword="null"/> or an actor of the store's own, such as its database user.</remarks>
 	public string? UpdatedBy { get; init; }
 }
