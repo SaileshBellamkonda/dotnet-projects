@@ -89,6 +89,32 @@ public sealed partial class ComplianceRulePackLoaderTests
 		Assert.Null(exception.InnerException);
 	}
 
+	// No check reads a comment, so an absent rule with such a literal would pass on every configuration. Every place that takes a literal refuses it.
+	[Theory]
+	[InlineData("""{ "kind": "absent", "literal": "!Zq9Mark" }""", "check.literal")]
+	[InlineData("""{ "kind": "present", "literal": "#Zq9Mark" }""", "check.literal")]
+	[InlineData("""{ "kind": "absent", "literal": "/* Zq9Mark */" }""", "check.literal")]
+	[InlineData("""{ "kind": "section", "literal": "! Zq9Mark", "checks": [ { "kind": "present", "literal": "x" } ] }""", "check.literal")]
+	[InlineData("""{ "kind": "section", "literal": "x", "checks": [ { "kind": "absent", "literal": "## Zq9Mark" } ] }""", "check.checks[0].literal")]
+	[InlineData("""{ "kind": "ordered", "lines": [ { "literal": "x" }, { "literal": "/*Zq9Mark" } ] }""", "check.lines[1].literal")]
+	public void Load_ALiteralThatStartsAComment_IsRefused(string check, string member)
+	{
+		InvalidDataException exception = Refused(TestRulePacks.Pack(TestRulePacks.Rule("encryption", check)));
+
+		Assert.Contains("encryption", exception.Message, StringComparison.Ordinal);
+		Assert.Contains(member, exception.Message, StringComparison.Ordinal);
+		Assert.Contains("comment", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("Zq9Mark", exception.Message, StringComparison.Ordinal);
+	}
+
+	// Inside a line these characters are text like any other, and a slash alone starts no comment.
+	[Theory]
+	[InlineData("description uplink #2")]
+	[InlineData("banner motd !")]
+	[InlineData("/bin/sh")]
+	public void Load_ALiteralThatOnlyHoldsACommentCharacter_IsTaken(string literal) =>
+		_ = TestRulePacks.Load(TestRulePacks.Pack(TestRulePacks.Rule("encryption", $$"""{ "kind": "absent", "literal": "{{literal}}" }""")));
+
 	[Theory]
 	[InlineData(""" "Zq9Mark": 1 """, "{}", "")]
 	[InlineData("", """{ "Zq9Mark": [] }""", "")]

@@ -9,11 +9,25 @@ pack of rules and gives a result with evidence for each rule. It reads text only
 dotnet add package GoldBull.NetTiller.Management.Compliance
 ```
 
+## What is checked
+
+- `requireSection` of a `section` check is `false` when the pack does not set it: a configuration without any matching
+  block then passes the check. Set it to `true` where the block has to be there.
+- Comments (lines that start with `!` or `#`, and `/* */`), banner texts, the lines of a quoted value after its first
+  one, and what the device does not run are not checked. No rule can ask for a comment: a pack with a literal that
+  starts with `!`, `#` or `/*` is refused. A `regex` is not tested for this, so write none that asks for a comment.
+- A rule gives `Error`, never `Passed`, when the text cannot be read for certain, such as a banner, comment or quoted
+  value without a clear end, a delimiter of a banner outside a banner header, or more than 200,000 lines.
+- A check also gives `Error` when a masked line could hold what it asks for.
+- The text is redacted again before it is read, so the evidence of a report shows no secret that the built-in rules
+  know.
+
 ## Report
 
 `ComplianceEvaluator.Evaluate` checks one archived version and `ComplianceReport.Create` puts the device reports of a run
 together. `ToJson`, `ToCsv` and `ToMarkdown` write it. The report holds the hash of the pack and the id of each archive
-version, so the same versions, device facts and pack give the same results again.
+version, so the same versions, device facts and pack give the same results again. The hash of a configuration is in the
+report only when the archive made it with a key.
 
 ## Register
 

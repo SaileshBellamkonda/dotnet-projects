@@ -312,6 +312,12 @@ internal sealed class RulePackBuilder(ConfigArchiveOptions? archive)
 			throw rule.Refused(member, "must not be empty, start with white space or hold a control character");
 		}
 
+		// Comment lines are kept out of the checks, so such a literal is never found either and an absent check with it would always pass.
+		if (literal is ['!' or '#', ..] || literal.StartsWith("/*", StringComparison.Ordinal))
+		{
+			throw rule.Refused(member, "starts a comment, which no check reads");
+		}
+
 		return rule.PatternSets.Any(patterns => RulePackSecretProbe.IsMasked(literal, parents, opensSection, patterns))
 			? throw rule.Refused(member, $"names a value the engine never sees, because redaction masks it; write {ConfigRedactor.MASK} in its place")
 			: null;
