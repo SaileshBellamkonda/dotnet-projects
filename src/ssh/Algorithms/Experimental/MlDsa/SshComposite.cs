@@ -18,6 +18,11 @@ namespace GoldBull.Ssh.Algorithms.Experimental.MlDsa;
 /// then <c>mpint r</c> and <c>mpint s</c>.
 /// </para>
 /// <para>
+/// ECDSA signs with SHA-384, which the LAMPS draft sets for this pair; the SSH draft names no hash. The SSH draft states
+/// no checks of the numbers either, so what is read is strict: an uncompressed point on the curve, positive mpints in
+/// their shortest form of at most 48 bytes, and no byte after them.
+/// </para>
+/// <para>
 /// Specification: draft-ietf-sshm-composite-sigs-01 sections 4.1 and 4.2; draft-ietf-lamps-pq-composite-sigs-19 section 6.
 /// </para>
 /// </remarks>
