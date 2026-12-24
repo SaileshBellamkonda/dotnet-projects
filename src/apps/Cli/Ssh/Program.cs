@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.InteropServices;
+
 namespace GoldBull.Apps.Cli.Ssh;
 
 /// <summary>
@@ -12,7 +14,7 @@ namespace GoldBull.Apps.Cli.Ssh;
 internal static class Program
 {
 	/// <summary>
-	/// Runs the tool on the console and turns Ctrl+C, which is SIGINT on Linux, into a cancellation.
+	/// Runs the tool on the console and turns Ctrl+C, which is SIGINT on Linux, and SIGTERM into a cancellation.
 	/// </summary>
 	/// <param name="args">The arguments of the process: a command and its options.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the exit code of the process; see <see cref="ExitCodes"/>.</returns>
@@ -25,6 +27,13 @@ internal static class Program
 			e.Cancel = true;
 			cancellation.Cancel();
 		};
+
+		// What a service manager or a container sends to stop a process.
+		using PosixSignalRegistration terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+		{
+			context.Cancel = true;
+			cancellation.Cancel();
+		});
 
 		Console.CancelKeyPress += onCancel;
 		try

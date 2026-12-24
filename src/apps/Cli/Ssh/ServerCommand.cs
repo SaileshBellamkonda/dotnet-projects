@@ -42,7 +42,7 @@ internal static class ServerCommand
 
 				foreach (string weak in configuration.WeakSettings)
 				{
-					await terminal.Error.WriteLineAsync($"{(accepted ? "warning" : "error")}: {ServerText.Escape(weak)}").ConfigureAwait(false);
+					await terminal.Error.WriteLineAsync($"{(accepted ? "warning" : "error")}: {ServerText.EscapeLocal(weak)}").ConfigureAwait(false);
 				}
 
 				if (!accepted && configuration.WeakSettings.Any())
@@ -52,12 +52,17 @@ internal static class ServerCommand
 					return ExitCodes.USAGE_ERROR;
 				}
 
+				if (configuration.PrivilegeProblem(Environment.IsPrivilegedProcess) is { } problem)
+				{
+					throw new InvalidDataException(problem);
+				}
+
 				await ReadHostKeysAsync(configuration, hostKeys, terminal, cancellationToken).ConfigureAwait(false);
 				await CheckKeyStoresAsync(configuration, cancellationToken).ConfigureAwait(false);
 			}
 			catch (InvalidDataException exception)
 			{
-				await terminal.Error.WriteLineAsync($"error: {ServerText.Escape(exception.Message)}").ConfigureAwait(false);
+				await terminal.Error.WriteLineAsync($"error: {ServerText.EscapeLocal(exception.Message)}").ConfigureAwait(false);
 
 				return ExitCodes.USAGE_ERROR;
 			}

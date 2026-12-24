@@ -16,7 +16,16 @@ internal static class IdentityFile
 	/// <returns>A <see cref="Task{TResult}"/> that returns the key, which the caller disposes.</returns>
 	public static async Task<ISshPrivateKey> ReadAsync(string path, ISshRegistry registry, ICliTerminal terminal, CancellationToken cancellationToken)
 	{
-		string text = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+		string text;
+		FileStream file = File.OpenRead(path);
+
+		await using (file.ConfigureAwait(false))
+		{
+			LocalFiles.RefuseWritableByOthers(file);
+			using StreamReader reader = new(file);
+			text = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+		}
+
 		char[] passphrase = text.Contains("ENCRYPTED", StringComparison.Ordinal)
 			? await terminal.ReadSecretAsync("Passphrase of the key: ", cancellationToken).ConfigureAwait(false) ?? []
 			: [];

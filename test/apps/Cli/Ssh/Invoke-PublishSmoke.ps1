@@ -59,11 +59,12 @@ try {
 		})
 
 	Set-Content -LiteralPath 'alice.keys' -Value '{"format":"goldbull.authorized-keys","version":1}', "{`"user`":`"alice`",`"key`":`"$blob`"}"
+	Set-Content -LiteralPath 'server.json' -Value '{ "listen": ["127.0.0.1"], "port": 0, "hostKeys": ["host_key"], "users": [ { "name": "alice", "authorizedKeys": "alice.keys", "sftpRoot": "files" } ] }'
+	# Neither may be writable by others, whatever the umask.
 	if (-not $IsWindows) {
-		chmod 600 alice.keys
+		chmod 600 alice.keys server.json
 	}
 
-	Set-Content -LiteralPath 'server.json' -Value '{ "listen": ["127.0.0.1"], "port": 0, "hostKeys": ["host_key"], "users": [ { "name": "alice", "authorizedKeys": "alice.keys", "sftpRoot": "files" } ] }'
 	Set-Content -LiteralPath 'passphrase' -Value $passphrase
 	Set-Content -LiteralPath 'up' -Value 'smoke content'
 

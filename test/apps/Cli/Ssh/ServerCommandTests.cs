@@ -3,7 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -205,6 +207,121 @@ public sealed class ServerCommandTests : IDisposable
 		Assert.Contains($"127.0.0.1:{port}", terminal.Errors, StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData(".", "server.json")]
+	[InlineData("keys", "host_key")]
+	[InlineData("stores", "alice.keys")]
+	[InlineData("link", "host_key")]
+	[Trait("Case", "TC-CLI-027")]
+	public async Task SftpRootHoldingAServerFile_StopsTheStart(string root, string held)
+	{
+		Directory.CreateDirectory(_folder["keys"]);
+		Directory.CreateDirectory(_folder["stores"]);
+		string hostKey = root is "keys" or "link" ? "keys/host_key" : "host_key";
+		string store = root == "stores" ? "stores/alice.keys" : "alice.keys";
+		File.Copy(_folder["host_key"], _folder["keys/host_key"]);
+		File.Copy(_folder["alice.keys"], _folder["stores/alice.keys"]);
+
+		if (root == "link")
+		{
+			Assert.SkipWhen(OperatingSystem.IsWindows(), "A link needs a right that a Windows account may not have.");
+			Directory.CreateSymbolicLink(_folder["link"], _folder["keys"]);
+		}
+
+		await File.WriteAllTextAsync(
+			_folder["server.json"],
+			$$"""{ "port": 0, "hostKeys": ["{{hostKey}}"], "users": [ { "name": "alice", "authorizedKeys": "{{store}}", "sftpRoot": "{{root}}" } ] }""",
+			Token);
+		Terminal terminal = new();
+
+		int code = await terminal.RunAsync(Token, "serve", "--config", _folder["server.json"]);
+
+		Assert.Equal(2, code);
+		Assert.Contains("sftpRoot", terminal.Errors, StringComparison.Ordinal);
+		Assert.Contains(held, terminal.Errors, StringComparison.Ordinal);
+		Assert.DoesNotContain(LISTENING, terminal.Output, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("\"shell\": true", true, false, true)]
+	[InlineData("\"exec\": true", true, false, true)]
+	[InlineData("\"exec\": true", true, true, false)]
+	[InlineData("\"exec\": true", false, false, false)]
+	[InlineData("\"forwarding\": true", true, false, false)]
+	[Trait("Case", "TC-CLI-028")]
+	public async Task PrivilegedServer_RunsProgramsOnlyWhenAllowedTo(string setting, bool privileged, bool allowed, bool refused)
+	{
+		await File.WriteAllTextAsync(
+			_folder["server.json"],
+			$$"""{ "hostKeys": ["host_key"], "allowPrivilegedShell": {{(allowed ? "true" : "false")}}, "users": [ { "name": "alice", "authorizedKeys": "alice.keys", {{setting}} } ] }""",
+			Token);
+
+		ServerConfiguration configuration = await ServerConfiguration.LoadAsync(_folder["server.json"], Token);
+
+		Assert.Equal(refused, configuration.PrivilegeProblem(privileged)?.Contains("allowPrivilegedShell", StringComparison.Ordinal) == true);
+	}
+
+	[Theory]
+	[InlineData("server.json")]
+	[InlineData("host_key")]
+	[Trait("Case", "TC-CLI-029")]
+	public async Task FileThatOthersCanWrite_StopsTheStart(string name)
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no file modes to judge.");
+		await File.WriteAllTextAsync(_folder["server.json"], Configuration(), Token);
+#pragma warning disable CA1416 // Skipped on Windows above.
+		File.SetUnixFileMode(_folder[name], UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupWrite);
+#pragma warning restore CA1416
+		Terminal terminal = new();
+
+		int code = await terminal.RunAsync(Token, "serve", "--config", _folder["server.json"]);
+
+		Assert.Equal(2, code);
+		Assert.Contains(name, terminal.Errors, StringComparison.Ordinal);
+		Assert.Contains("written by", terminal.Errors, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CLI-021")]
+	public async Task PathWithABackslash_IsNamedAsItIs()
+	{
+		Terminal terminal = new();
+
+		int code = await terminal.RunAsync(Token, "serve", "--config", _folder["no\\such.json"]);
+
+		Assert.Equal(2, code);
+		Assert.Contains(_folder["no\\such.json"], terminal.Errors, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("INT")]
+	[InlineData("TERM")]
+	[Trait("Case", "TC-CLI-023")]
+	public async Task StopSignal_EndsTheProcessCleanly(string signal)
+	{
+		Assert.SkipUnless(OperatingSystem.IsLinux(), "A test cannot send a signal to one process on Windows.");
+		await File.WriteAllTextAsync(_folder["server.json"], Configuration(), Token);
+		ProcessStartInfo start = new("dotnet") { RedirectStandardOutput = true };
+		start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "GoldBull.Apps.Cli.Ssh.dll"));
+		start.ArgumentList.Add("serve");
+		start.ArgumentList.Add("--config");
+		start.ArgumentList.Add(_folder["server.json"]);
+		using Process server = Process.Start(start)!;
+
+		try
+		{
+			Assert.StartsWith(LISTENING, await server.StandardOutput.ReadLineAsync(Token), StringComparison.Ordinal);
+			using Process kill = Process.Start("/bin/kill", [$"-{signal}", server.Id.ToString(CultureInfo.InvariantCulture)]);
+			await server.WaitForExitAsync(Token);
+
+			Assert.Equal(0, server.ExitCode);
+		}
+		finally
+		{
+			server.Kill();
+		}
+	}
+
 	[Fact]
 	[Trait("Case", "TC-CLI-025")]
 	public async Task EncryptedHostKey_IsAskedFor_AndItsPassphraseAppearsNowhere()
@@ -244,6 +361,7 @@ public sealed class ServerCommandTests : IDisposable
 			"port": {{port}},
 			"hostKeys": ["host_key"],
 			"legacyAlgorithms": {{(legacy ? "true" : "false")}},
+			"allowPrivilegedShell": {{(allowed ? "true" : "false")}},
 			"users": [
 				{ "name": "alice", "authorizedKeys": "alice.keys", "noAuthentication": {{(noAuthentication ? "true" : "false")}}{{(allowed ? ", \"sftpRoot\": \"files\", \"forwarding\": true, \"exec\": true" : string.Empty)}} }
 			]

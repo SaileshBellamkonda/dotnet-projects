@@ -241,6 +241,38 @@ public sealed class SftpCommandTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-CLI-016")]
+	public async Task NameWithInvisibleCharactersAbove16Bits_IsPrintedEscaped()
+	{
+		await using SftpPeer server = await StartTrustedAsync(new NamedFiles("tag\U000E0041\U000E0002name\U0001F600"));
+		Terminal terminal = new(SftpPeer.PASSWORD);
+
+		int code = await terminal.RunAsync(Token, "sftp", "ls", server.Destination, NamedFiles.FOLDER, "--known-hosts", KnownHosts);
+
+		Assert.Equal(0, code);
+		Assert.Contains("tag\\U000e0041\\U000e0002name\U0001F600", terminal.Output, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CLI-029")]
+	public async Task IdentityThatOthersCanWrite_IsRefused()
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no file modes to judge.");
+		TestKeys.Write(_folder["identity"]);
+#pragma warning disable CA1416 // Skipped on Windows above.
+		File.SetUnixFileMode(_folder["identity"], UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.OtherWrite);
+#pragma warning restore CA1416
+		await using SftpPeer server = await StartTrustedAsync();
+		Terminal terminal = new();
+
+		int code = await terminal.RunAsync(
+			Token, "sftp", "ls", server.Destination, "/", "--identity", _folder["identity"], "--known-hosts", KnownHosts);
+
+		Assert.Equal(1, code);
+		Assert.Contains("written by", terminal.Errors, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	[Trait("Case", "TC-CLI-017")]
 	public async Task CutDownload_LeavesNoFileUnderTheFinalName()
 	{

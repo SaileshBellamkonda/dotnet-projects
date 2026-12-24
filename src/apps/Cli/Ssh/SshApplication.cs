@@ -34,6 +34,7 @@ namespace GoldBull.Apps.Cli.Ssh;
 ///   "port": 2222,                   // 2222 when left out; 0 takes a free port
 ///   "hostKeys": ["host_key"],
 ///   "legacyAlgorithms": false,      // weak
+///   "allowPrivilegedShell": false,  // needed for shell or exec when the server runs as root or elevated
 ///   "users": [
 ///     {
 ///       "name": "alice",
@@ -51,6 +52,12 @@ namespace GoldBull.Apps.Cli.Ssh;
 /// <c>authorizedKeys</c> is an authorized keys store of the libraries, in which the entries of the user count. A
 /// forwarding the server listens for is on a loopback address only. A host key that is encrypted has its passphrase
 /// asked for.
+/// </para>
+/// <para>
+/// Shells and commands run as the account <c>serve</c> itself runs as, whichever user logged in: a user with
+/// <c>shell</c> or <c>exec</c> can do all that this account can. No <c>sftpRoot</c> may hold the configuration, a host key
+/// or an authorized keys store. On Linux the configuration and every private key file may be written by their owner only.
+/// SIGINT and SIGTERM stop the server.
 /// </para>
 /// <para>
 /// A setting not named here is an error. A weak setting stops the start unless <c>--accept-weak</c> is given. The server

@@ -25,6 +25,9 @@ internal sealed record ServerConfiguration
 	/// <summary>Gets a value that indicates whether the legacy algorithms are offered.</summary>
 	public bool LegacyAlgorithms { get; set; }
 
+	/// <summary>Gets a value that indicates whether a privileged server may run programs for its users.</summary>
+	public bool AllowPrivilegedShell { get; set; }
+
 	/// <summary>Gets the users who can log in.</summary>
 	public IReadOnlyList<ServerUser> Users { get; set; } = [];
 
@@ -52,6 +55,14 @@ internal sealed record ServerConfiguration
 		}
 	}
 
+	/// <summary>Gets why a server with this configuration must not start as the account it runs as.</summary>
+	/// <param name="privileged">Whether that account is root or elevated.</param>
+	/// <returns>The problem, or <see langword="null"/>.</returns>
+	public string? PrivilegeProblem(bool privileged) =>
+		privileged && !AllowPrivilegedShell && Users.Any(static user => user.Shell || user.Exec)
+			? "shell and exec run programs as the account of the server, which is root or elevated here. Run the server as another account, or set allowPrivilegedShell."
+			: null;
+
 	/// <summary>Reads a configuration file and makes every path in it full.</summary>
 	/// <param name="path">The file.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
@@ -68,6 +79,7 @@ internal sealed record ServerConfiguration
 
 			await using (file.ConfigureAwait(false))
 			{
+				LocalFiles.RefuseWritableByOthers(file);
 				read = await JsonSerializer.DeserializeAsync(file, ServerJsonContext.Default.ServerConfiguration, cancellationToken).ConfigureAwait(false);
 			}
 		}
@@ -76,7 +88,37 @@ internal sealed record ServerConfiguration
 			throw new InvalidDataException($"{full}: {exception.Message}", exception);
 		}
 
-		return read?.Checked(Path.GetDirectoryName(full)!) ?? throw new InvalidDataException($"{full}: there is no configuration in it.");
+		if (read is null)
+		{
+			throw new InvalidDataException($"{full}: there is no configuration in it.");
+		}
+
+		ServerConfiguration checkedConfiguration = read.Checked(Path.GetDirectoryName(full)!);
+
+		try
+		{
+			checkedConfiguration.KeepApartFromSftp(full);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			throw new InvalidDataException($"{full}: {exception.Message}", exception);
+		}
+
+		return checkedConfiguration;
+	}
+
+	// A user who reaches one of these over SFTP can take the identity of the server, or let in whom they like.
+	private void KeepApartFromSftp(string configuration)
+	{
+		string[] files = [configuration, .. HostKeys, .. Users.Select(static user => user.AuthorizedKeys).OfType<string>()];
+
+		foreach (ServerUser user in Users)
+		{
+			if (user.SftpRoot is { } root && files.FirstOrDefault(file => LocalFiles.IsBelow(file, root)) is { } held)
+			{
+				throw Invalid($"The sftpRoot of '{user.Name}' holds {held}, which the server relies on. Give it a folder of its own.");
+			}
+		}
 	}
 
 	private static InvalidDataException Invalid(string problem) => new(problem);
