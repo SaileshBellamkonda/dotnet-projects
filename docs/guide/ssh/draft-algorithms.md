@@ -32,6 +32,22 @@ user keys, and both are written to and read from key files.
 - A composite key file holds the PKCS#8 form of the LAMPS composite draft.
 - `ssh-mldsa87-p384-cert` certificates are not read yet.
 
+## ML-KEM alone
+
+`AddPureMlKem` adds `mlkem1024-sha384`, `mlkem768-sha256` and `mlkem512-sha256` (draft-harrison-sshm-mlkem-04). The
+libraries already offer the hybrids of ML-KEM with elliptic curve Diffie-Hellman where the platform has ML-KEM; these
+methods have no classical part.
+
+```csharp
+#pragma warning disable GBSSH009 // Draft algorithms are experimental.
+services.AddSshClient().ConfigureAlgorithms(algorithms => algorithms.AddPureMlKem("MyApplication"));
+#pragma warning restore GBSSH009
+```
+
+- The names are added after the ones already there, so a hybrid is chosen when both sides have one.
+- They need `MLKem.IsSupported`. Where the platform has no ML-KEM they are not offered, and the start logs that (event
+  17100). `ISshPostQuantumPlatform` turns them off as it does ML-DSA, and an exchange asks it again each time.
+
 ## Experimental status
 
 The feature is specified by Internet-Drafts only, so the whole `Ssh.Algorithms.Experimental` assembly is marked experimental
