@@ -459,6 +459,7 @@ do not add a Docker-backed figure to the gate.
 | `nettiller-governance-policyengine` | `test-nettiller` | `NetTiller.Governance.PolicyEngine.Tests` | the whole project |
 | `nettiller-health` | `test-nettiller` | `NetTiller.Health.Tests` | the whole project |
 | `nettiller-inventory` | `test-nettiller` | `NetTiller.Inventory.Tests` | the whole project |
+| `nettiller-inventory-nautobot` | `test-nettiller` | `NetTiller.Inventory.Nautobot.Tests` | the whole project |
 | `nettiller-inventory-netbox` | `test-nettiller` | `NetTiller.Inventory.NetBox.Tests` | the whole project |
 | `nettiller-leasing-inmemory` | `test-nettiller` | `NetTiller.Leasing.InMemory.Tests` | the whole project |
 | `nettiller-profiles` | `test-nettiller` | `NetTiller.Profiles.Tests` | the whole project |
@@ -608,6 +609,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg nettiller-governance-policyengine test/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.Tests.csproj
   leg nettiller-health test/nettiller/Health/NetTiller.Health.Tests.csproj
   leg nettiller-inventory test/nettiller/Inventory/NetTiller.Inventory.Tests.csproj
+  leg nettiller-inventory-nautobot test/nettiller/Inventory/Nautobot/NetTiller.Inventory.Nautobot.Tests.csproj
   leg nettiller-inventory-netbox test/nettiller/Inventory/NetBox/NetTiller.Inventory.NetBox.Tests.csproj
   leg nettiller-leasing-inmemory test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
   leg nettiller-profiles test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
