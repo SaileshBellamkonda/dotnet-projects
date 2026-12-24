@@ -20,6 +20,9 @@ namespace GoldBull.NetTiller.Management.Archive.PostgreSQL;
 /// A version id is the number of the version in decimal digits. A call that the database does not complete throws <see cref="InvalidOperationException"/> with
 /// fixed text and no inner exception, because the message of the database can quote a value of the call.
 /// </para>
+/// <para>
+/// The first call checks that the schema <c>nettiller</c> is at version 2 or later (see <see cref="EnsureSchemaAsync"/>).
+/// </para>
 /// </remarks>
 public sealed class PostgreSqlConfigArchiveStore : IConfigArchiveStore
 {
@@ -35,13 +38,21 @@ public sealed class PostgreSqlConfigArchiveStore : IConfigArchiveStore
 
 	private const string DEVICES_STATEMENT = "SELECT device_key FROM nettiller.fn_list_config_devices()";
 
+	private const string PURGE_STATEMENT = "SELECT nettiller.fn_purge_config_versions($1, $2)";
+
+	private const string SCHEMA = "nettiller";
+
+	private const int REQUIRED_VERSION = 2;
+
 	private const int MAX_KEY_CODE_POINTS = 512;
 
 	private const string CALL_FAILED_MESSAGE = "The PostgreSQL configuration archive could not complete the call.";
 
-	private const string RIGHT_MISSING_MESSAGE = "The database refused the PostgreSQL configuration archive for a missing right. Grant its role USAGE on the schema nettiller and EXECUTE on the functions of the archive.";
+	private const string RIGHT_MISSING_MESSAGE = "The database refused the PostgreSQL configuration archive for a missing right. Grant its role USAGE on the schema nettiller and EXECUTE on nettiller.get_version() and the functions of the archive.";
 
 	private static readonly UTF8Encoding _strictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+	private volatile bool _schemaVerified;
 
 	/// <summary>Initializes a new instance of the <see cref="PostgreSqlConfigArchiveStore"/> class.</summary>
 	/// <param name="dataSource">The data source of the database. The caller owns it.</param>
@@ -56,11 +67,52 @@ public sealed class PostgreSqlConfigArchiveStore : IConfigArchiveStore
 		MaxTextChars = options.MaxTextChars;
 	}
 
+	/// <summary>Gets the number of versions that the store keeps for each source of a device; 0, the default, keeps all.</summary>
+	/// <value>The running and the startup configuration have a history each, and each keeps this many of its newest versions. An add that stores a version removes the older ones in the same transaction.</value>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when the value is negative.</exception>
+	public int MaxVersionsPerDevice
+	{
+		get;
+		init
+		{
+			ArgumentOutOfRangeException.ThrowIfNegative(value);
+			field = value;
+		}
+	}
+
 	/// <summary>Gets the data source.</summary>
 	internal NpgsqlDataSource DataSource { get; }
 
 	/// <summary>Gets the largest text that the store takes.</summary>
 	internal int MaxTextChars { get; }
+
+	/// <summary>Checks that the database holds the <c>nettiller</c> schema at the version the store needs.</summary>
+	/// <param name="cancellationToken">A token to observe while waiting.</param>
+	/// <returns>A task that completes when the schema is known to be good enough.</returns>
+	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is cancelled.</exception>
+	/// <exception cref="InvalidOperationException">Thrown when the database could not be asked, or the schema is missing or older than version 2, and the message then names the scripts to run.</exception>
+	/// <remarks>Every call of the store runs this check first, until it has succeeded once. A host that wants a database that is not ready to fail its start calls it at start.</remarks>
+	public async Task EnsureSchemaAsync(CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		if (_schemaVerified)
+		{
+			return;
+		}
+
+		try
+		{
+			NpgsqlConnection connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
+			await using (connection.ConfigureAwait(false))
+			{
+				await VerifySchemaAsync(connection, cancellationToken).ConfigureAwait(false);
+			}
+		}
+		catch (NpgsqlException exception)
+		{
+			throw Failed(exception, cancellationToken);
+		}
+	}
 
 	/// <inheritdoc/>
 	public async Task<ConfigArchiveAddResult> AddAsync(ConfigArchiveEntry entry, CancellationToken cancellationToken = default)
@@ -104,7 +156,8 @@ public sealed class PostgreSqlConfigArchiveStore : IConfigArchiveStore
 					VersionId = reader.GetInt64(1).ToString(CultureInfo.InvariantCulture),
 				};
 			},
-			cancellationToken).ConfigureAwait(false);
+			cancellationToken,
+			MaxVersionsPerDevice == 0 ? null : (connection, transaction, result) => PurgeAsync(connection, transaction, entry.DeviceKey, result, cancellationToken)).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
@@ -169,6 +222,39 @@ public sealed class PostgreSqlConfigArchiveStore : IConfigArchiveStore
 				return keys;
 			},
 			cancellationToken).ConfigureAwait(false);
+
+	// Only an add that stored a version can have made a history too long. The add holds the lock of the device until the commit.
+	private async Task PurgeAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string deviceKey, ConfigArchiveAddResult added, CancellationToken cancellationToken)
+	{
+		if (added.Status != ConfigArchiveAddStatus.Added)
+		{
+			return;
+		}
+
+		NpgsqlCommand command = new(PURGE_STATEMENT, connection, transaction);
+		await using (command.ConfigureAwait(false))
+		{
+			_ = command.Parameters.Add(Text(deviceKey));
+			_ = command.Parameters.Add(new NpgsqlParameter<int> { TypedValue = MaxVersionsPerDevice });
+			_ = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	private async Task VerifySchemaAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
+	{
+		if (_schemaVerified)
+		{
+			return;
+		}
+
+		(int version, _) = await PostgreSqlSchema.ReadVersionAsync(connection, SCHEMA, cancellationToken).ConfigureAwait(false);
+		if (version < REQUIRED_VERSION)
+		{
+			throw new InvalidOperationException(PostgreSqlSchema.OutdatedMessage(SCHEMA, version, REQUIRED_VERSION, "configuration archive"));
+		}
+
+		_schemaVerified = true;
+	}
 
 	private static async Task<ConfigArchiveVersion?> ReadOneAsync(NpgsqlDataReader reader, CancellationToken cancellationToken) =>
 		await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? Version(reader) : null;
@@ -239,7 +325,8 @@ public sealed class PostgreSqlConfigArchiveStore : IConfigArchiveStore
 
 	// Every function but the list of devices writes, because reading a version records the access. So each call commits, after the whole answer was read.
 	[SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "The statements are the constants of this class; every value is a parameter.")]
-	private async Task<T> CallAsync<T>(string statement, NpgsqlParameter[] parameters, Func<NpgsqlDataReader, CancellationToken, Task<T>> read, CancellationToken cancellationToken)
+	private async Task<T> CallAsync<T>(string statement, NpgsqlParameter[] parameters, Func<NpgsqlDataReader, CancellationToken, Task<T>> read, CancellationToken cancellationToken,
+		Func<NpgsqlConnection, NpgsqlTransaction, T, Task>? then = null)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		try
@@ -247,6 +334,8 @@ public sealed class PostgreSqlConfigArchiveStore : IConfigArchiveStore
 			NpgsqlConnection connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
 			await using (connection.ConfigureAwait(false))
 			{
+				await VerifySchemaAsync(connection, cancellationToken).ConfigureAwait(false);
+
 				// READ COMMITTED whatever the default of the database is: an add refuses any other level.
 				NpgsqlTransaction transaction = await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
 				await using (transaction.ConfigureAwait(false))
@@ -261,6 +350,11 @@ public sealed class PostgreSqlConfigArchiveStore : IConfigArchiveStore
 						{
 							result = await read(reader, cancellationToken).ConfigureAwait(false);
 						}
+					}
+
+					if (then is not null)
+					{
+						await then(connection, transaction, result).ConfigureAwait(false);
 					}
 
 					// Not cancelled: a commit given up half way leaves the caller not knowing whether the version was added.
