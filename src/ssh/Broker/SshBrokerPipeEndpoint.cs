@@ -85,6 +85,9 @@ internal static class SshBrokerPipeEndpoint
 [SupportedOSPlatform("windows")]
 internal sealed class SshBrokerPipeListener : ISshBrokerListener
 {
+	// A write then completes without waiting for its read, as on a socket, and what was written stays readable after a close.
+	private const int BUFFER = 64 * 1024;
+
 	private readonly string _name;
 	private readonly PipeSecurity _security;
 	private readonly Lock _gate = new();
@@ -169,7 +172,7 @@ internal sealed class SshBrokerPipeListener : ISshBrokerListener
 		NamedPipeServerStream.MaxAllowedServerInstances,
 		PipeTransmissionMode.Byte,
 		first ? PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance : PipeOptions.Asynchronous,
-		inBufferSize: 0,
-		outBufferSize: 0,
+		BUFFER,
+		BUFFER,
 		_security);
 }

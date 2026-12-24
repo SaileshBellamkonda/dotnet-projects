@@ -44,7 +44,9 @@ public sealed partial class BrokerTests
 	public async Task ElevatedStart_IsRefusedUnlessSet()
 	{
 		BrokerServer server = await StartServerAsync();
-		SshBroker refused = Own(new SshBroker(Sharing, server.Client, _resolver));
+		SshBrokerOptions unset = Sharing;
+		unset.AllowElevated = false;
+		SshBroker refused = Own(new SshBroker(unset, server.Client, _resolver));
 		refused.IsElevated = static () => true;
 
 		await Assert.ThrowsAsync<SshBrokerException>(async () => await refused.StartAsync(Token));
@@ -884,6 +886,7 @@ public sealed partial class BrokerTests
 		{
 			options.Enabled = true;
 			options.Endpoint = _endpoint;
+			options.AllowElevated = Environment.IsPrivilegedProcess;
 		});
 		own.ConfigureTransport(transport => transport.UseCarrierConnector(BrokerServer.OWNER, server));
 

@@ -37,7 +37,8 @@ public sealed partial class BrokerTests : IAsyncLifetime
 
 	private CancellationToken Token => _timeout.Token;
 
-	private SshBrokerOptions Sharing => new() { Enabled = true, Endpoint = _endpoint };
+	// A test run can itself be elevated, as on a hosted Windows runner; the refusal has a test of its own.
+	private SshBrokerOptions Sharing => new() { Enabled = true, Endpoint = _endpoint, AllowElevated = Environment.IsPrivilegedProcess };
 
 	public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
@@ -494,7 +495,8 @@ public sealed partial class BrokerTests : IAsyncLifetime
 
 	private static SshBrokerTarget Target() => new() { HostName = "server.example", UserName = "alice" };
 
-	private bool EndpointExists() => OperatingSystem.IsWindows() ? File.Exists(@"\\.\pipe\" + _endpoint) : File.Exists(_endpoint);
+	// The pipes are listed and not asked for by path, which would open an instance of the pipe.
+	private bool EndpointExists() => OperatingSystem.IsWindows() ? Directory.EnumerateFiles(@"\\.\pipe\", _endpoint).Any() : File.Exists(_endpoint);
 
 	private T Own<T>(T owned)
 		where T : IAsyncDisposable

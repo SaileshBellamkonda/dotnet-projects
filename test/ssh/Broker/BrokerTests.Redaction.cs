@@ -30,6 +30,7 @@ public sealed partial class BrokerTests
 		{
 			options.Enabled = true;
 			options.Endpoint = _endpoint;
+			options.AllowElevated = Environment.IsPrivilegedProcess;
 		});
 		own.ConfigureTransport(transport => transport.UseCarrierConnector(BrokerServer.OWNER, server));
 		own.ConfigureGovernance(governance => governance.AddAuditSink(BrokerServer.OWNER, "test", sink));
