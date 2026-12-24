@@ -507,6 +507,7 @@
     <Project Path="test/ssh/Automation/Ssh.Automation.Tests.csproj" />
     <Project Path="test/ssh/Signatures/Ssh.Signatures.Tests.csproj" />
     <Project Path="test/ssh/Testing/Ssh.Testing.Tests.csproj" />
+    <Project Path="test/ssh/Interop/Ssh.Interop.Tests.csproj" />
   </Folder>
   <Folder Name="/test/ssh/Carriers/">
     <Project Path="test/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.Tests.csproj" />

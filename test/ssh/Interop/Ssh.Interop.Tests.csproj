@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Interoperability tests against an OpenSSH server in a container, all of them Category=Docker. The server is a peer for
+	black-box tests only. Testcontainers brings an SSH library along as a dependency; no code here uses it.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Testcontainers" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\ssh\Protocol\Ssh.Protocol.csproj" />
+		<ProjectReference Include="..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="DotNet.Testcontainers.Builders" />
+		<Using Include="DotNet.Testcontainers.Configurations" />
+		<Using Include="DotNet.Testcontainers.Containers" />
+		<!-- System.ComponentModel, which every project imports, has an IContainer too. -->
+		<Using Include="DotNet.Testcontainers.Containers.IContainer" Alias="IContainer" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+</Project>

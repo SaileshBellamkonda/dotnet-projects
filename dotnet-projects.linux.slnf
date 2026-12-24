@@ -332,6 +332,7 @@
       "test/ssh/Certificates/Ssh.Certificates.Tests.csproj",
       "test/ssh/Signatures/Ssh.Signatures.Tests.csproj",
       "test/ssh/Testing/Ssh.Testing.Tests.csproj",
+      "test/ssh/Interop/Ssh.Interop.Tests.csproj",
       "test/ssh/HostKeys/Rotation/Ssh.HostKeys.Rotation.Tests.csproj",
       "test/ssh/Authentication/Kem/Ssh.Authentication.Kem.Tests.csproj",
       "test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj",
