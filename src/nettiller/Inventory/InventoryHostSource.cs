@@ -3,12 +3,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-namespace GoldBull.NetTiller.Inventory.NetBox;
+namespace GoldBull.NetTiller.Inventory;
 
 /// <summary>
-/// Which field of a NetBox device gives the host of its inventory entry.
+/// Which field of a device of an inventory server gives the host of its entry.
 /// </summary>
-public enum NetBoxHostSource
+public enum InventoryHostSource
 {
 	/// <summary>The primary IPv4 address, without its prefix length.</summary>
 	PrimaryIPv4 = 0,

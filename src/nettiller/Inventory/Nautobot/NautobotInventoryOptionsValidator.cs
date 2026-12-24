@@ -20,8 +20,8 @@ internal sealed class NautobotInventoryOptionsValidator : IValidateOptions<Nauto
 
 		List<string> failures = [];
 		options.CheckServerSettings(failures);
-		CheckMapping(options, failures);
-		InventoryHostAllowList.Check(options.AllowedHosts, options.AllowAnyHost, failures);
+		CheckFilters(options.Filters, failures);
+		options.CheckDeviceSettings(failures);
 
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 	}
@@ -39,48 +39,11 @@ internal sealed class NautobotInventoryOptionsValidator : IValidateOptions<Nauto
 			: options;
 	}
 
-	private static void CheckMapping(NautobotInventoryOptions options, List<string> failures)
+	private static void CheckFilters(NautobotDeviceFilters filters, List<string> failures)
 	{
-		NautobotDeviceFilters filters = options.Filters;
 		if (HasBlank(filters.Locations) || HasBlank(filters.Roles) || HasBlank(filters.Tags) || HasBlank(filters.Platforms) || HasBlank(filters.Statuses))
 		{
 			failures.Add("Filters must hold no blank value.");
-		}
-
-		if (HasBlank(options.PlatformMap.Keys) || HasBlank(options.PlatformMap.Values))
-		{
-			failures.Add("PlatformMap must hold no blank platform and no blank device type.");
-		}
-
-		if (HasBlank(options.CredentialDomainMap.Keys) || HasBlank(options.CredentialDomainMap.Values))
-		{
-			failures.Add("CredentialDomainMap must hold no blank key and no blank credential domain.");
-		}
-
-		if (options.CredentialDomainField is { } domainField && !NautobotCredentialDomainField.IsValid(domainField))
-		{
-			failures.Add("CredentialDomainField must be role, location, tag or custom.<name of a custom field>.");
-		}
-
-		// Either one alone would give no device a credential domain without a word.
-		if ((options.CredentialDomainField is null) != (options.CredentialDomainMap.Count == 0))
-		{
-			failures.Add("Set CredentialDomainField and CredentialDomainMap together, or neither.");
-		}
-
-		if (!Enum.IsDefined(options.HostSource))
-		{
-			failures.Add("HostSource is not a defined value.");
-		}
-
-		if (HasBlank(options.IncludedCustomFields))
-		{
-			failures.Add("IncludedCustomFields must hold no blank name.");
-		}
-
-		if (options.PortCustomField is { } portField && string.IsNullOrWhiteSpace(portField))
-		{
-			failures.Add("PortCustomField must be null or the name of a custom field.");
 		}
 	}
 

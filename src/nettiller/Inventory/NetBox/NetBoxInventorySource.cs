@@ -36,7 +36,7 @@ public sealed class NetBoxInventorySource : IDetailedDeviceInventorySource, IDis
 
 	private readonly string _deviceQuery;
 
-	private readonly NetBoxDeviceMapper _mapper;
+	private readonly InventoryDeviceMapper _mapper;
 
 	private readonly IReadOnlyList<InventoryServerFilter> _serverFilters;
 
@@ -53,7 +53,7 @@ public sealed class NetBoxInventorySource : IDetailedDeviceInventorySource, IDis
 		NetBoxInventoryOptions checkedOptions = NetBoxInventoryOptionsValidator.Checked(options.Value);
 		Name = checkedOptions.Name;
 		_deviceQuery = DeviceQuery(checkedOptions.Filters);
-		_mapper = new NetBoxDeviceMapper(checkedOptions);
+		_mapper = new InventoryDeviceMapper(checkedOptions, SERVER_KIND, checkedOptions.Filters.Statuses);
 		_serverFilters = ServerFiltersOf(checkedOptions);
 		ServerIdentity = new InventoryServerIdentity(SERVER_KIND, checkedOptions.BaseAddress!);
 		_logger = (ILogger?)logger ?? NullLogger.Instance;
@@ -72,7 +72,7 @@ public sealed class NetBoxInventorySource : IDetailedDeviceInventorySource, IDis
 
 		Name = NetBoxInventoryOptionsValidator.Checked(options).Name;
 		_deviceQuery = DeviceQuery(options.Filters);
-		_mapper = new NetBoxDeviceMapper(options);
+		_mapper = new InventoryDeviceMapper(options, SERVER_KIND, options.Filters.Statuses);
 		_serverFilters = ServerFiltersOf(options);
 		ServerIdentity = new InventoryServerIdentity(SERVER_KIND, options.BaseAddress!);
 		_logger = (ILogger?)logger ?? NullLogger.Instance;
@@ -89,22 +89,23 @@ public sealed class NetBoxInventorySource : IDetailedDeviceInventorySource, IDis
 	public async Task<InventoryListing> ListDetailedAsync(CancellationToken cancellationToken)
 	{
 		(IReadOnlyList<JsonElement> devices, IReadOnlyList<JsonElement> deviceTypes) = await _reader.ReadWithinListTimeoutAsync(ReadCollectionsAsync, cancellationToken).ConfigureAwait(false);
-		(List<DeviceInventoryEntry> entries, List<SkippedDevice> skipped) = _mapper.Map(devices, deviceTypes);
+		Dictionary<long, NetBoxDeviceType> types = NetBoxDeviceTypes.ById(deviceTypes);
+		InventoryListing listing = _mapper.Map(devices.Select(device => NetBoxDevices.Read(device, types)));
 
-		int withoutType = entries.Count(static entry => entry.DeviceType is null);
+		int withoutType = listing.Entries.Count(static entry => entry.DeviceType is null);
 		if (withoutType > 0)
 		{
 			NetBoxLog.DevicesWithoutType(_logger, Name, withoutType);
 		}
 
 		// A status that was left out is what the filter asks for.
-		int unlisted = skipped.Count(static device => device.Reason != SkippedDeviceReason.StatusExcluded);
+		int unlisted = listing.SkippedDevices.Count(static device => device.Reason != SkippedDeviceReason.StatusExcluded);
 		if (unlisted > 0)
 		{
 			NetBoxLog.DevicesSkipped(_logger, Name, unlisted);
 		}
 
-		return new InventoryListing { Entries = entries, SkippedDevices = skipped, ServerFilters = _serverFilters };
+		return listing with { ServerFilters = _serverFilters };
 	}
 
 	/// <inheritdoc/>

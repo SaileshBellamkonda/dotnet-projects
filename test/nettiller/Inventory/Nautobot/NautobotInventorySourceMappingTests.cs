@@ -77,9 +77,9 @@ public sealed partial class NautobotInventorySourceMappingTests : IDisposable
 	}
 
 	[Theory]
-	[InlineData(NautobotHostSource.PrimaryIPv6, new[] { "edge-router-1=2001:db8::1", "v6-only-switch=2001:db8::4" })]
-	[InlineData(NautobotHostSource.Name, new[] { "edge-router-1=edge-router-1", "access-switch-1=access-switch-1", "v6-only-switch=v6-only-switch", "no-address-switch=no-address-switch" })]
-	public async Task ListDetailedAsync_HostSource_DecidesWhatTheHostIs(NautobotHostSource hostSource, string[] expected)
+	[InlineData(InventoryHostSource.PrimaryIPv6, new[] { "edge-router-1=2001:db8::1", "v6-only-switch=2001:db8::4" })]
+	[InlineData(InventoryHostSource.Name, new[] { "edge-router-1=edge-router-1", "access-switch-1=access-switch-1", "v6-only-switch=v6-only-switch", "no-address-switch=no-address-switch" })]
+	public async Task ListDetailedAsync_HostSource_DecidesWhatTheHostIs(InventoryHostSource hostSource, string[] expected)
 	{
 		InventoryListing listing = await ListAsync(options => options.HostSource = hostSource);
 

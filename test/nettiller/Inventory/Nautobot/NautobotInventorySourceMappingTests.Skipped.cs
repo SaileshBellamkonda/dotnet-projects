@@ -139,7 +139,7 @@ public sealed partial class NautobotInventorySourceMappingTests
 
 		InventoryListing listing = await ListAsync(options =>
 		{
-			options.HostSource = NautobotHostSource.Name;
+			options.HostSource = InventoryHostSource.Name;
 			options.AllowAnyHost = false;
 			options.AllowedHosts.Add("example.net");
 		});

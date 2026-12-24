@@ -45,7 +45,7 @@ public sealed class NautobotInventoryOptionsValidatorTests
 		["blank status"] = (static options => options.Filters.Statuses.Add(" "), "Filters"),
 		["blank device type"] = (static options => options.PlatformMap[SECRET] = " ", "PlatformMap"),
 		["blank credential domain"] = (static options => options.CredentialDomainMap[SECRET] = string.Empty, "CredentialDomainMap"),
-		["host source"] = (static options => options.HostSource = (NautobotHostSource)99, "HostSource"),
+		["host source"] = (static options => options.HostSource = (InventoryHostSource)99, "HostSource"),
 		["blank custom field"] = (static options => options.IncludedCustomFields.Add(" "), "IncludedCustomFields"),
 		["blank port field"] = (static options => options.PortCustomField = " ", "PortCustomField"),
 		["no host rule"] = (static options => options.AllowAnyHost = false, "AllowAnyHost"),

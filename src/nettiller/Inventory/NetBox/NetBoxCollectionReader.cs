@@ -33,7 +33,7 @@ internal sealed class NetBoxCollectionReader : IDisposable
 
 	private readonly int _pageSize;
 
-	internal NetBoxCollectionReader(NetBoxConnectionOptions options, HttpMessageHandler? handler, TimeProvider? timeProvider)
+	internal NetBoxCollectionReader(InventoryServerOptions options, HttpMessageHandler? handler, TimeProvider? timeProvider)
 	{
 		_pageSize = options.PageSize;
 		_reader = new InventoryRestReader(

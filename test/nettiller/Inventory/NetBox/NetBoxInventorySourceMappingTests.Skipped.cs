@@ -138,7 +138,7 @@ public sealed partial class NetBoxInventorySourceMappingTests
 
 		InventoryListing listing = await ListAsync(options =>
 		{
-			options.HostSource = NetBoxHostSource.Name;
+			options.HostSource = InventoryHostSource.Name;
 			options.AllowAnyHost = false;
 			options.AllowedHosts.Add("example.net");
 		});

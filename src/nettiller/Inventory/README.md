@@ -4,8 +4,9 @@ Works with several device inventories at once. `CompositeDeviceInventorySource` 
 `CachedDeviceInventorySource` keeps a listing for a while. `IDeviceLifecycleSource` is the contract of the sources that
 supply the end-of-support dates of hardware models.
 
-A source that reads an inventory server can be built on `InventoryRestReader`, `InventoryServerOptions`,
-`InventoryHostAllowList`, `InventoryCustomValue` and `InventoryVerbOptions`, as the NetBox and Nautobot sources are.
+A source that reads an inventory server can be built on `InventoryRestReader`, `InventoryDeviceOptions` and
+`InventoryDeviceMapper`, which turns the devices of a server into entries, and `InventoryVerbOptions`, as the NetBox and
+Nautobot sources are.
 
 ## Install
 
