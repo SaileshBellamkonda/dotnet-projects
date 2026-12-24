@@ -21,6 +21,9 @@ public sealed class NetBoxInventoryOptionsValidatorTests
 	private static readonly Dictionary<string, (Action<NetBoxInventoryOptions> Change, string Setting)> _refused = new(StringComparer.Ordinal)
 	{
 		["no name"] = (static options => options.Name = " ", "Name"),
+		["name too long"] = (static options => options.Name = SECRET + new string('a', 65 - SECRET.Length), "Name"),
+		["name with a space"] = (static options => options.Name = SECRET + " east", "Name"),
+		["name with a colon"] = (static options => options.Name = SECRET + ":east", "Name"),
 		["control character in name"] = (static options => options.Name = SECRET + "\n", "Name"),
 		["no address"] = (static options => options.BaseAddress = null, "BaseAddress"),
 		["relative address"] = (static options => options.BaseAddress = new Uri(SECRET, UriKind.Relative), "BaseAddress"),
@@ -117,6 +120,18 @@ public sealed class NetBoxInventoryOptionsValidatorTests
 
 		ValidateOptionsResult result = new NetBoxInventoryOptionsValidator().Validate(Options.DefaultName, options);
 
+		Assert.True(result.Succeeded, result.FailureMessage);
+	}
+
+	[Fact]
+	public void Validate_OfANameOfTheGreatestLength_Succeeds()
+	{
+		NetBoxInventoryOptions options = Valid();
+		options.Name = "East.site_1-" + new string('a', 52);
+
+		ValidateOptionsResult result = new NetBoxInventoryOptionsValidator().Validate(Options.DefaultName, options);
+
+		Assert.Equal(64, options.Name.Length);
 		Assert.True(result.Succeeded, result.FailureMessage);
 	}
 

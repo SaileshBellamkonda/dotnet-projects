@@ -47,6 +47,10 @@ public sealed class NetBoxInventorySource : IDetailedDeviceInventorySource, IDis
 
 	private readonly ILogger _logger;
 
+	private readonly TimeProvider _time;
+
+	private readonly TimeSpan _listTimeout;
+
 	/// <summary>Initializes a new instance of the <see cref="NetBoxInventorySource"/> class.</summary>
 	/// <param name="options">The options of the server.</param>
 	/// <param name="timeProvider">The clock of timeouts and retries; the system clock when <see langword="null"/>.</param>
@@ -62,7 +66,9 @@ public sealed class NetBoxInventorySource : IDetailedDeviceInventorySource, IDis
 		_serverFilters = ServerFiltersOf(checkedOptions);
 		ServerIdentity = new InventoryServerIdentity(SERVER_KIND, checkedOptions.BaseAddress!);
 		_logger = (ILogger?)logger ?? NullLogger.Instance;
-		_reader = new NetBoxCollectionReader(checkedOptions, handler: null, timeProvider);
+		_time = timeProvider ?? TimeProvider.System;
+		_listTimeout = checkedOptions.ListTimeout;
+		_reader = new NetBoxCollectionReader(checkedOptions, checkedOptions.Handler, timeProvider);
 	}
 
 	/// <summary>Initializes a new instance of the <see cref="NetBoxInventorySource"/> class over a handler of the caller, for the tests.</summary>
@@ -81,6 +87,8 @@ public sealed class NetBoxInventorySource : IDetailedDeviceInventorySource, IDis
 		_serverFilters = ServerFiltersOf(options);
 		ServerIdentity = new InventoryServerIdentity(SERVER_KIND, options.BaseAddress!);
 		_logger = (ILogger?)logger ?? NullLogger.Instance;
+		_time = timeProvider ?? TimeProvider.System;
+		_listTimeout = options.ListTimeout;
 		_reader = new NetBoxCollectionReader(options, handler, timeProvider);
 	}
 
@@ -93,8 +101,7 @@ public sealed class NetBoxInventorySource : IDetailedDeviceInventorySource, IDis
 	/// <inheritdoc/>
 	public async Task<InventoryListing> ListDetailedAsync(CancellationToken cancellationToken)
 	{
-		IReadOnlyList<JsonElement> devices = await ReadDevicesAsync(cancellationToken).ConfigureAwait(false);
-		IReadOnlyList<JsonElement> deviceTypes = await _reader.ReadAllAsync(DEVICE_TYPES_PATH, DEVICE_TYPE_FIELDS, cancellationToken).ConfigureAwait(false);
+		(IReadOnlyList<JsonElement> devices, IReadOnlyList<JsonElement> deviceTypes) = await ReadListingAsync(cancellationToken).ConfigureAwait(false);
 		(List<DeviceInventoryEntry> entries, List<SkippedDevice> skipped) = _mapper.Map(devices, deviceTypes);
 
 		int withoutType = entries.Count(static entry => entry.DeviceType is null);
@@ -129,6 +136,29 @@ public sealed class NetBoxInventorySource : IDetailedDeviceInventorySource, IDis
 
 	/// <inheritdoc/>
 	public void Dispose() => _reader.Dispose();
+
+	// The reader holds each collection to ListTimeout; a listing reads two, so the limit is set over both as well.
+	private async Task<(IReadOnlyList<JsonElement> Devices, IReadOnlyList<JsonElement> DeviceTypes)> ReadListingAsync(CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource limit = new(_listTimeout, _time);
+		using CancellationTokenSource listing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+		try
+		{
+			IReadOnlyList<JsonElement> devices = await ReadDevicesAsync(listing.Token).ConfigureAwait(false);
+			return (devices, await _reader.ReadAllAsync(DEVICE_TYPES_PATH, DEVICE_TYPE_FIELDS, listing.Token).ConfigureAwait(false));
+		}
+		catch (OperationCanceledException)
+		{
+			// The caller's cancellation carries the caller's token.
+			cancellationToken.ThrowIfCancellationRequested();
+			if (limit.IsCancellationRequested)
+			{
+				throw new TimeoutException("The NetBox server did not list in time.");
+			}
+
+			throw;
+		}
+	}
 
 	// The filters that the server applies, for a report to name. The status filter is not one of them.
 	private static InventoryServerFilter[] ServerFiltersOf(NetBoxInventoryOptions options) =>

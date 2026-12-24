@@ -95,6 +95,9 @@ public sealed class NetBoxInventoryOptions
 	/// </value>
 	public IList<string> AllowedHosts { get; } = [];
 
+	// What answers the requests instead of the network, for the tests of a source that the container makes.
+	internal HttpMessageHandler? Handler { get; set; }
+
 	/// <summary>Gets or sets whether a device may have any host. Whoever edits the server then chooses where device credentials are sent.</summary>
 	/// <value><see langword="false"/> by default.</value>
 	public bool AllowAnyHost { get; set; }

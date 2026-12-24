@@ -49,9 +49,10 @@ internal sealed class NetBoxInventoryOptionsValidator : IValidateOptions<NetBoxI
 
 	private static void CheckServer(NetBoxInventoryOptions options, List<string> failures)
 	{
-		if (string.IsNullOrWhiteSpace(options.Name) || !InventoryFieldRules.IsValidText(options.Name))
+		// The rule of every source name, which the registry of the sources holds too.
+		if (!FeatureNames.IsValidName(options.Name))
 		{
-			failures.Add("Name must be a text of at most 1024 characters without control characters, and not blank.");
+			failures.Add("Name must be 1 to 64 letters, digits, dots, hyphens or underscores.");
 		}
 
 		// The same rules as the shared reader, which would otherwise refuse the address at the first listing.
