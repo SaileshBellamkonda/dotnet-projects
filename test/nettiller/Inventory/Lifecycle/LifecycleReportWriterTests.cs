@@ -84,6 +84,31 @@ public sealed partial class LifecycleReportWriterTests
 		await Assert.ThrowsAsync<ArgumentNullException>(() => Writer(format)(SampleReports.Empty(), null!, Ct));
 	}
 
+	/// <summary>A caller that keeps the task and awaits it later gets every failure from the task, not from the call.</summary>
+	[Theory]
+	[InlineData(JSON)]
+	[InlineData(CSV)]
+	[InlineData(MARKDOWN)]
+	public async Task WriteAsync_Failure_BelongsToTheTask(string format)
+	{
+		using CancellationTokenSource cancelled = new();
+		await cancelled.CancelAsync();
+		using MemoryStream stream = new();
+
+		await AssertFailsInItsTaskAsync<ArgumentNullException>(() => Writer(format)(null!, stream, Ct));
+		await AssertFailsInItsTaskAsync<ArgumentNullException>(() => Writer(format)(SampleReports.Empty(), null!, Ct));
+		await AssertFailsInItsTaskAsync<OperationCanceledException>(() => Writer(format)(SampleReports.Empty(), stream, cancelled.Token));
+	}
+
+	// ThrowsAsync alone accepts a call that throws before it returns, so the call stands on its own line.
+	private static async Task AssertFailsInItsTaskAsync<TException>(Func<Task> call)
+		where TException : Exception
+	{
+		Task task = call();
+
+		await Assert.ThrowsAnyAsync<TException>(() => task);
+	}
+
 	private static Func<LifecycleReport, Stream, CancellationToken, Task> Writer(string format) => format switch
 	{
 		JSON => LifecycleReportWriter.WriteJsonAsync,

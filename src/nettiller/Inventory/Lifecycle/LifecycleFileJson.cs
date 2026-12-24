@@ -99,7 +99,7 @@ internal static class LifecycleFileJson
 
 			if (member.Value.ValueKind == JsonValueKind.String)
 			{
-				rows.RequireShortEnough(member.Value.GetString()!);
+				rows.RequireShortEnough(member.Value.GetString()!.Length);
 			}
 		}
 	}

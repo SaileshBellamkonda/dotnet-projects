@@ -37,10 +37,10 @@ public static class LifecycleReportWriter
 	/// <returns>A <see cref="Task"/> that represents the asynchronous operation.</returns>
 	/// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
-	public static Task WriteJsonAsync(LifecycleReport report, Stream destination, CancellationToken cancellationToken)
+	public static async Task WriteJsonAsync(LifecycleReport report, Stream destination, CancellationToken cancellationToken)
 	{
 		Check(report, destination, cancellationToken);
-		return JsonSerializer.SerializeAsync(destination, report, LifecycleReportJsonContext.Default.LifecycleReport, cancellationToken);
+		await JsonSerializer.SerializeAsync(destination, report, LifecycleReportJsonContext.Default.LifecycleReport, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Writes the report as CSV.</summary>
@@ -50,10 +50,10 @@ public static class LifecycleReportWriter
 	/// <returns>A <see cref="Task"/> that represents the asynchronous operation.</returns>
 	/// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
-	public static Task WriteCsvAsync(LifecycleReport report, Stream destination, CancellationToken cancellationToken)
+	public static async Task WriteCsvAsync(LifecycleReport report, Stream destination, CancellationToken cancellationToken)
 	{
 		Check(report, destination, cancellationToken);
-		return WriteTextAsync(Csv(report), destination, cancellationToken);
+		await WriteTextAsync(Csv(report), destination, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Writes the report as Markdown.</summary>
@@ -63,13 +63,13 @@ public static class LifecycleReportWriter
 	/// <returns>A <see cref="Task"/> that represents the asynchronous operation.</returns>
 	/// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
 	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
-	public static Task WriteMarkdownAsync(LifecycleReport report, Stream destination, CancellationToken cancellationToken)
+	public static async Task WriteMarkdownAsync(LifecycleReport report, Stream destination, CancellationToken cancellationToken)
 	{
 		Check(report, destination, cancellationToken);
-		return WriteTextAsync(Markdown(report), destination, cancellationToken);
+		await WriteTextAsync(Markdown(report), destination, cancellationToken).ConfigureAwait(false);
 	}
 
-	// The argument failures belong to the task, as those of the writing do.
+	// Called from async methods only, so these failures belong to the task, as those of the writing do.
 	private static void Check(LifecycleReport report, Stream destination, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(report);

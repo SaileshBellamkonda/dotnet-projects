@@ -66,7 +66,7 @@ public sealed class LifecycleReportBuilder
 			skippedRows.AddRange(dates.SkippedRows);
 		}
 
-		// A window that reaches past the last date there is ends at the end of that year.
+		// A window that reaches past the calendar is cut to whole years, so it ends on the month and day of today in the last year there is.
 		DateOnly windowEnd = today.AddMonths(Math.Min(options.WarningMonths, 12 * (DateOnly.MaxValue.Year - today.Year)));
 		LifecycleAssessor assessor = new(indexes, today, windowEnd);
 		List<LifecycleReportDevice> devices = [.. listing.Entries.Select(entry => Classify(entry, assessor))];

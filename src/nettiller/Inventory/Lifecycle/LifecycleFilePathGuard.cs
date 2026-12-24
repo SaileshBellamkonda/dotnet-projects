@@ -19,7 +19,8 @@ namespace GoldBull.NetTiller.Inventory.Lifecycle;
 /// </remarks>
 internal static class LifecycleFilePathGuard
 {
-	private const int MAX_LINK_HOPS = 32;
+	// For one call, over the root and the file together. A bound on depth alone would let each target name many links that name many more.
+	private const int MAX_LINKS = 64;
 
 	private static readonly char[] _anySeparator = ['/', '\\'];
 
@@ -43,12 +44,13 @@ internal static class LifecycleFilePathGuard
 	/// <exception cref="UnauthorizedAccessException">A link may not be read.</exception>
 	internal static string? ResolveFile(string root, string path)
 	{
-		if (!HasSafeSyntax(path) || Canonicalize(Path.GetFullPath(root), 0) is not { } canonicalRoot || !Directory.Exists(canonicalRoot))
+		int linksLeft = MAX_LINKS;
+		if (!HasSafeSyntax(path) || Canonicalize(Path.GetFullPath(root), ref linksLeft) is not { } canonicalRoot || !Directory.Exists(canonicalRoot))
 		{
 			return null;
 		}
 
-		string? target = Canonicalize(Path.GetFullPath(path, canonicalRoot), 0);
+		string? target = Canonicalize(Path.GetFullPath(path, canonicalRoot), ref linksLeft);
 		return target is not null && IsStrictlyBelow(canonicalRoot, target) && File.Exists(target) && !Directory.Exists(target) ? target : null;
 	}
 
@@ -84,13 +86,8 @@ internal static class LifecycleFilePathGuard
 	}
 
 	/// <summary>Resolves the links along an absolute path; what does not exist is appended unchanged. <see langword="null"/> for too many links.</summary>
-	private static string? Canonicalize(string fullPath, int hops)
+	private static string? Canonicalize(string fullPath, ref int linksLeft)
 	{
-		if (hops > MAX_LINK_HOPS)
-		{
-			return null;
-		}
-
 		string current = Path.GetPathRoot(fullPath) ?? string.Empty;
 		string[] parts = fullPath[current.Length..].Split(_pathSeparators, StringSplitOptions.RemoveEmptyEntries);
 		for (int index = 0; index < parts.Length; index++)
@@ -105,7 +102,7 @@ internal static class LifecycleFilePathGuard
 
 			if (info.LinkTarget is not null)
 			{
-				if (info.ResolveLinkTarget(returnFinalTarget: true) is not { } target || Canonicalize(target.FullName, hops + 1) is not { } resolved)
+				if (linksLeft-- == 0 || info.ResolveLinkTarget(returnFinalTarget: true) is not { } target || Canonicalize(target.FullName, ref linksLeft) is not { } resolved)
 				{
 					return null;
 				}

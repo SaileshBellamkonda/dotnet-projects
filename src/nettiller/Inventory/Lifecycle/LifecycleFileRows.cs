@@ -36,11 +36,11 @@ internal sealed class LifecycleFileRows(string source, DeviceLifecycleFileOption
 	internal void RequireRoomForOneMore() => RequireAtMost(Count + 1);
 
 	/// <summary>Refuses a file with a field over the length limit.</summary>
-	/// <param name="value">The field.</param>
-	/// <exception cref="InvalidDataException"><paramref name="value"/> is over the limit.</exception>
-	internal void RequireShortEnough(string value)
+	/// <param name="length">The length of the field.</param>
+	/// <exception cref="InvalidDataException"><paramref name="length"/> is over the limit.</exception>
+	internal void RequireShortEnough(int length)
 	{
-		if (value.Length > options.MaxFieldChars)
+		if (length > options.MaxFieldChars)
 		{
 			throw new InvalidDataException(FileDeviceLifecycleSource.FIELD_TOO_LONG_MESSAGE);
 		}

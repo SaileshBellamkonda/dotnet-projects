@@ -14,6 +14,9 @@ namespace GoldBull.NetTiller.Inventory.Lifecycle;
 /// to their field, and the text is strict UTF-8. A quote inside an unquoted field, text after a closing quote, a quote that is never closed, and a header with a column that is unknown or repeated or without <c>manufacturer</c>
 /// and <c>model</c> fail the file. A row with another number of fields than the header costs only that row.
 /// </para>
+/// <para>
+/// A file of nothing but commas is inside every size limit, so no row stores more cells than it can use: the header as many as there are members, a row as many as the header. The others are read and counted.
+/// </para>
 /// </remarks>
 internal static class LifecycleFileCsv
 {
@@ -31,16 +34,16 @@ internal static class LifecycleFileCsv
 		List<string> cells = [];
 
 		// The text is not blank, so it holds a row: the header.
-		_ = reader.TryReadRow(cells);
-		int[] columns = ReadHeader(cells);
+		_ = reader.TryReadRow(cells, LifecycleFileRow.Members.Count, out int count, out int longest);
+		int[] columns = count <= LifecycleFileRow.Members.Count ? ReadHeader(cells) : throw Invalid();
 
-		while (reader.TryReadRow(cells))
+		while (reader.TryReadRow(cells, columns.Length, out count, out longest))
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
 			rows.RequireRoomForOneMore();
-			cells.ForEach(rows.RequireShortEnough);
-			if (cells.Count != columns.Length)
+			rows.RequireShortEnough(longest);
+			if (count != columns.Length)
 			{
 				rows.Skip(SkippedLifecycleRowReason.Unreadable);
 				continue;
@@ -111,12 +114,17 @@ internal static class LifecycleFileCsv
 		private int _position;
 
 		/// <summary>Reads the next row, skipping lines with nothing on them.</summary>
-		/// <param name="row">The list that receives the fields; it is cleared first.</param>
+		/// <param name="row">The list that receives the first fields; it is cleared first.</param>
+		/// <param name="kept">The most fields to store; the ones after them are read and counted only.</param>
+		/// <param name="count">The number of fields of the row.</param>
+		/// <param name="longest">The length of its longest field.</param>
 		/// <returns><see langword="true"/> when a row was read, <see langword="false"/> at the end of the text.</returns>
 		/// <exception cref="InvalidDataException">The text is not valid CSV.</exception>
-		internal bool TryReadRow(List<string> row)
+		internal bool TryReadRow(List<string> row, int kept, out int count, out int longest)
 		{
 			row.Clear();
+			count = 0;
+			longest = 0;
 			while (_position < text.Length && text[_position] is '\r' or '\n')
 			{
 				SkipLineBreak();
@@ -129,7 +137,14 @@ internal static class LifecycleFileCsv
 
 			while (true)
 			{
-				row.Add(ReadField());
+				ReadField();
+				count++;
+				longest = Math.Max(longest, _field.Length);
+				if (row.Count < kept)
+				{
+					row.Add(_field.ToString());
+				}
+
 				if (_position >= text.Length)
 				{
 					return true;
@@ -145,7 +160,7 @@ internal static class LifecycleFileCsv
 			}
 		}
 
-		private string ReadField()
+		private void ReadField()
 		{
 			_field.Clear();
 			if (_position < text.Length && text[_position] == '"')
@@ -157,8 +172,6 @@ internal static class LifecycleFileCsv
 			{
 				ReadUnquoted();
 			}
-
-			return _field.ToString();
 		}
 
 		private void ReadUnquoted()

@@ -172,6 +172,7 @@ public sealed partial class FileDeviceLifecycleSourceTests
 
 	[Theory]
 	[InlineData("lifecycle.csv", "manufacturer,model\r\nCisco,12345678901234567\r\n")]
+	[InlineData("lifecycle.csv", "manufacturer,model\r\nCisco,C9300,12345678901234567\r\n")]
 	[InlineData("lifecycle.csv", "manufacturer,model,reference\r\nCisco,C9300,\"12345678\r\n901234567\"\r\n")]
 	[InlineData("lifecycle.json", "[{\"manufacturer\":\"12345678901234567\",\"model\":\"C9300\"}]")]
 	public async Task ListDetailedAsync_FieldOverTheLimit_Fails(string file, string content)
