@@ -277,7 +277,6 @@ public sealed partial class CompositeSignatureTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-PQ-018")]
-	[Trait("Category", "Pending")]
 	public async Task Certificate_HoldsTheKeyInOneString_AndAuthenticates()
 	{
 		const string TYPE = "ssh-mldsa87-p384-cert";

@@ -14,11 +14,13 @@ namespace GoldBull.Ssh.Certificates.Types;
 /// <remarks>
 /// <para>
 /// <see cref="ExportAgentPrivateKey"/> writes the fields that follow the type name in the certificate form: the
-/// certificate and then the private fields, <c>mpint d, iqmp, p, q</c> for RSA and <c>mpint d</c> for ECDSA. The key
-/// types that <see cref="SshCertificateAlgorithmsBuilderExtensions.AddCertificates"/> adds read it back.
+/// certificate and then the private fields, <c>mpint d, iqmp, p, q</c> for RSA, <c>mpint d</c> for ECDSA and the
+/// composite private key as one string. The key types that
+/// <see cref="SshCertificateAlgorithmsBuilderExtensions.AddCertificates"/> adds read it back.
 /// </para>
 /// <para>
-/// Specification: draft-ietf-sshm-cert-03 section 2.5.
+/// Specification: draft-ietf-sshm-cert-03 section 2.5; draft-ietf-sshm-composite-sigs-01 section 5.2
+/// (https://datatracker.ietf.org/doc/draft-ietf-sshm-composite-sigs/).
 /// </para>
 /// </remarks>
 public sealed class SshCertificatePrivateKey : ISshPrivateKey
@@ -71,8 +73,13 @@ public sealed class SshCertificatePrivateKey : ISshPrivateKey
 		{
 			SshDataReader reader = new(plain.Span);
 
-			// n and e, the curve and the point, or p, q, g and y come before the private fields.
-			int publicFields = _certificate.Format.PlainType == SshCertificateFormat.DSA ? 4 : 2;
+			// n and e, the curve and the point, p, q, g and y, or the composite key come before the private fields.
+			int publicFields = _certificate.Format.PlainType switch
+			{
+				SshCertificateFormat.DSA => 4,
+				SshCertificateFormat.COMPOSITE => 1,
+				_ => 2,
+			};
 
 			for (int field = 0; field < publicFields; field++)
 			{

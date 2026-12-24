@@ -34,7 +34,7 @@ public sealed class SshCertificateTrustOptions
 	];
 
 	/// <summary>Gets the certificate types that are accepted.</summary>
-	/// <value>The RSA and ECDSA types of both forms by default, without DSA.</value>
+	/// <value>The RSA and ECDSA types of both forms by default, without DSA and without the composite type.</value>
 	public IList<string> KeyTypes { get; } =
 	[
 		SshCertificateAlgorithmNames.SSH_RSA,

@@ -17,7 +17,8 @@ namespace GoldBull.Ssh.Certificates.Types;
 /// </para>
 /// <para>
 /// Specification: draft-ietf-sshm-cert-03 sections 2.1, 3.1 and 3.2; RFC 4253 section 6.6; RFC 5656 section 3.1;
-/// RFC 8332 section 3.
+/// RFC 8332 section 3; draft-ietf-sshm-composite-sigs-01 section 4.1.2
+/// (https://datatracker.ietf.org/doc/draft-ietf-sshm-composite-sigs/).
 /// </para>
 /// </remarks>
 internal static class SshCertificateKeys
@@ -26,6 +27,9 @@ internal static class SshCertificateKeys
 	private const int MINIMUM_DSA_BITS = 1024;
 	private const int MAXIMUM_DSA_BITS = 3072;
 	private const int DSA_SUBGROUP_BITS = 160;
+
+	// An uncompressed point of nistp384: 0x04, x and y.
+	private const int COMPOSITE_POINT_LENGTH = 1 + (2 * 48);
 
 	/// <summary>Reads the public key fields that follow the nonce, and gives the plain public key they form.</summary>
 	/// <exception cref="SshException">Thrown when the fields are damaged or hold a key that is not sound.</exception>
@@ -54,6 +58,11 @@ internal static class SshCertificateKeys
 				writer.WriteMpint(q);
 				writer.WriteMpint(g);
 				writer.WriteMpint(y);
+				break;
+			case SshCertificateFormat.COMPOSITE:
+				ReadOnlySpan<byte> composite = reader.ReadString();
+				CheckComposite(composite);
+				writer.WriteString(composite);
 				break;
 			default:
 				string curve = reader.ReadName();
@@ -140,6 +149,27 @@ internal static class SshCertificateKeys
 		{
 			throw Unsound("The DSA key has values or sizes that are not accepted.");
 		}
+	}
+
+	// The ML-DSA-87 key, then the point as a string: any key of the right length is one for ML-DSA.
+	private static void CheckComposite(ReadOnlySpan<byte> value)
+	{
+		int mlDsaLength = MLDsaAlgorithm.MLDsa87.PublicKeySizeInBytes;
+
+		if (value.Length != mlDsaLength + sizeof(uint) + COMPOSITE_POINT_LENGTH)
+		{
+			throw Unsound("The composite key has not the length of its two parts.");
+		}
+
+		SshDataReader reader = new(value[mlDsaLength..]);
+		ReadOnlySpan<byte> point = reader.ReadString();
+
+		if (reader.Remaining != 0)
+		{
+			throw Unsound("Data follows the point of the composite key.");
+		}
+
+		CheckEcdsa("ecdsa-sha2-nistp384", "nistp384", point);
 	}
 
 	private static void CheckEcdsa(string plainType, string curve, ReadOnlySpan<byte> point)

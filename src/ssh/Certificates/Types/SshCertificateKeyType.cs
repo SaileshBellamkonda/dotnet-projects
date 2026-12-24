@@ -13,13 +13,14 @@ namespace GoldBull.Ssh.Certificates.Types;
 /// <para>
 /// A blob is valid when it is a well formed certificate of this type; an RSA key in it, certified or of the authority,
 /// has at least 2048 bits, whatever the limits of a verifier say. The fingerprint is that of the certified key, so that
-/// a key and its certificate are one credential.
+/// a key and its certificate are one credential. The private key of a composite certificate is read by the composite key
+/// type, which another package adds.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-sshm-cert-03 sections 2.1 and 2.5.
 /// </para>
 /// </remarks>
-internal sealed class SshCertificateKeyType(SshCertificateFormat format) : ISshKeyType
+internal sealed class SshCertificateKeyType(SshCertificateFormat format, Func<ISshKeyType?>? certified = null) : ISshKeyType
 {
 	/// <inheritdoc />
 	public string Name => format.Name;
@@ -45,7 +46,7 @@ internal sealed class SshCertificateKeyType(SshCertificateFormat format) : ISshK
 	public ISshPrivateKey ImportAgentPrivateKey(ReadOnlySpan<byte> data, out int bytesRead)
 	{
 		(SshCertificate certificate, int skipped) = ReadCertificate(data);
-		ISshKeyType inner = Plain(certificate.Format.PlainType);
+		ISshKeyType inner = certified is null ? Plain(certificate.Format.PlainType) : certified() ?? throw NoPrivateForm();
 		ReadOnlySpan<byte> rest = data[skipped..];
 		byte[] prefix = PublicFields(certificate.SubjectKey);
 		byte[] plain = new byte[prefix.Length + rest.Length];
@@ -113,15 +114,29 @@ internal sealed class SshCertificateKeyType(SshCertificateFormat format) : ISshK
 		"ecdsa-sha2-nistp256" => SshEcdsaKeyType.NistP256,
 		"ecdsa-sha2-nistp384" => SshEcdsaKeyType.NistP384,
 		"ecdsa-sha2-nistp521" => SshEcdsaKeyType.NistP521,
-		_ => throw new SshKeyException("A DSA certificate has no private form here.") { Failure = SshKeyFailure.Unsupported },
+		_ => throw NoPrivateForm(),
 	};
 
-	// The public fields that come before the private ones in the agent form of the plain key: n and e, or curve and point.
+	private static SshKeyException NoPrivateForm() =>
+		new("The private form of this certificate is not read.") { Failure = SshKeyFailure.Unsupported };
+
+	// The public fields that come before the private ones in the agent form of the plain key: n and e, curve and point, or
+	// the composite key.
 	private static byte[] PublicFields(SshPublicKey subject)
 	{
 		SshDataReader reader = new(subject.Blob.Span);
 		_ = reader.ReadName();
 		ReadOnlySpan<byte> first = reader.ReadString();
+		ArrayBufferWriter<byte> buffer = new();
+		SshDataWriter writer = new(buffer);
+
+		if (subject.KeyType == SshCertificateFormat.COMPOSITE)
+		{
+			writer.WriteString(first);
+
+			return buffer.WrittenSpan.ToArray();
+		}
+
 		ReadOnlySpan<byte> second = reader.ReadString();
 
 		if (subject.KeyType == SshCertificateFormat.RSA)
@@ -131,8 +146,6 @@ internal sealed class SshCertificateKeyType(SshCertificateFormat format) : ISshK
 			second = exponent;
 		}
 
-		ArrayBufferWriter<byte> buffer = new();
-		SshDataWriter writer = new(buffer);
 		writer.WriteString(first);
 		writer.WriteString(second);
 

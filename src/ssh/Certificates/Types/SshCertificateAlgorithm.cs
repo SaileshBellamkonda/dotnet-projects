@@ -9,13 +9,18 @@ namespace GoldBull.Ssh.Certificates.Types;
 /// <remarks>
 /// <para>
 /// The signature follows the rules of the plain key type and names the plain algorithm. This checks possession of the
-/// certified key only: whether the certificate is trusted is for the verifiers.
+/// certified key only: whether the certificate is trusted is for the verifiers. A composite signature is verified by the
+/// algorithm of the composite key, which another package adds.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-sshm-cert-03 sections 2.1.5.1 and 3.2.
 /// </para>
 /// </remarks>
-internal sealed class SshCertificateAlgorithm(string name, string keyType, string signatureAlgorithm) : ISshPublicKeyAlgorithm
+internal sealed class SshCertificateAlgorithm(
+	string name,
+	string keyType,
+	string signatureAlgorithm,
+	Func<ISshPublicKeyAlgorithm?>? certified = null) : ISshPublicKeyAlgorithm
 {
 	/// <inheritdoc />
 	public string Name => name;
@@ -31,8 +36,13 @@ internal sealed class SshCertificateAlgorithm(string name, string keyType, strin
 	{
 		ArgumentNullException.ThrowIfNull(publicKey);
 
-		return SshCertificateKeyType.Read(publicKey.Blob) is { } certificate
-			&& certificate.Format.Name == keyType
-			&& SshCertificateKeys.Verify(certificate.SubjectKey, signatureAlgorithm, data, signature);
+		if (SshCertificateKeyType.Read(publicKey.Blob) is not { } certificate || certificate.Format.Name != keyType)
+		{
+			return false;
+		}
+
+		return certified is null
+			? SshCertificateKeys.Verify(certificate.SubjectKey, signatureAlgorithm, data, signature)
+			: certified()?.Verify(certificate.SubjectKey, data, signature) == true;
 	}
 }

@@ -42,6 +42,9 @@ public static class SshCertificateAlgorithmNames
 	/// <summary>An ECDSA certificate on nistp521.</summary>
 	public const string ECDSA_SHA2_NISTP521 = "ecdsa-sha2-nistp521-cert";
 
+	/// <summary><c>ssh-mldsa87-p384-cert</c>, the certificate of a composite key; it has no vendor form.</summary>
+	public const string MLDSA87_P384 = "ssh-mldsa87-p384-cert";
+
 	/// <summary>The vendor form of <see cref="SSH_RSA"/>.</summary>
 	public const string VENDOR_SSH_RSA = "ssh-rsa-cert-v01@openssh.com";
 
