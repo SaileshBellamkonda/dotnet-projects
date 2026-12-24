@@ -100,6 +100,29 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the PostgreSQL store of the configuration archive references only <c>NetTiller.Core</c>, the archive package and the foundation <c>PostgreSQL</c> project, and declares no
+	/// <c>PackageReference</c>: the database driver reaches it through the foundation project.
+	/// </summary>
+	[Fact]
+	public void ConfigArchivePostgreSqlPackage_ShouldReferenceOnlyCoreArchiveAndPostgreSqlAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode store = graph.Find(CONFIG_ARCHIVE_POSTGRESQL_PROJECT_NAME)!;
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(store, AllowedConfigArchivePostgreSqlReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([store], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedConfigArchivePostgreSqlReferences.Order(StringComparer.Ordinal), store.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The PostgreSQL store of the configuration archive references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
 	/// Verifies that the health package references only <c>NetTiller.Core</c> and declares exactly one <c>PackageReference</c>, the abstractions of the health checks, so a consumer that does not add the package does not carry
 	/// the health check package. It must reference the core, or the rule would pass on a package that lost its only dependency.
 	/// </summary>

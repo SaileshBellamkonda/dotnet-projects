@@ -150,6 +150,8 @@ Apps.*           → anything                    ✅  composition roots wire DI 
     `NetTiller.Core` and vendors, referenced under `src/` by `Apps.*` only; both no packages.
   - `NetTiller.Leasing.PostgreSQL`: only `NetTiller.Core` and `foundation/PostgreSQL`, no `PackageReference` (no test
     checks this).
+  - `NetTiller.Management.Archive.PostgreSQL`: only `NetTiller.Core`, `NetTiller.Management.Archive` and
+    `foundation/PostgreSQL`, no `PackageReference`.
 
 **Details**: [`architecture.md`](docs/dev/architecture.md#dependency--layering-conventions)
 

@@ -37,6 +37,7 @@ namespace GoldBull.Architecture;
 /// <item>the in-memory lease store package (<c>NetTiller.Leasing.InMemory</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares no package, so it adds nothing to the weight of a consumer that the core does not already carry;</item>
 /// <item>the configuration archive package (<c>NetTiller.Management.Archive</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares no package, so archiving needs no database and no engine;</item>
 /// <item>the PostgreSQL lease store package (<c>NetTiller.Leasing.PostgreSQL</c>) is a standalone project too, references only <c>NetTiller.Core</c> and the foundation <c>PostgreSQL</c> project and declares no package of its own;</item>
+/// <item>the PostgreSQL store of the configuration archive (<c>NetTiller.Management.Archive.PostgreSQL</c>) is a standalone project too, references only <c>NetTiller.Core</c>, the archive package and the foundation <c>PostgreSQL</c> project and declares no package of its own;</item>
 /// <item>the health package (<c>NetTiller.Health</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares exactly one package, the abstractions of the health checks, so a consumer that does not add it does not carry that package;</item>
 /// <item>the resilience package (<c>NetTiller.Resilience</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares no package, so it adds nothing to the weight of a consumer that the core does not already carry;</item>
 /// <item>the test-support package (<c>NetTiller.Testing</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares exactly one package, the abstractions of dependency injection, so a test project that adds it carries no test framework, protocol package or wire library;</item>
@@ -88,6 +89,8 @@ public partial class NetTillerStandaloneRuleTests
 
 	private const string CONFIG_ARCHIVE_PROJECT_NAME = "NetTiller.Management.Archive";
 
+	private const string CONFIG_ARCHIVE_POSTGRESQL_PROJECT_NAME = "NetTiller.Management.Archive.PostgreSQL";
+
 	private const string HEALTH_PROJECT_NAME = "NetTiller.Health";
 
 	private const string RESILIENCE_PROJECT_NAME = "NetTiller.Resilience";
@@ -121,6 +124,8 @@ public partial class NetTillerStandaloneRuleTests
 	private static readonly ImmutableArray<string> AllowedLeasingPostgreSqlReferences = ["NetTiller.Core", "PostgreSQL"];
 
 	private static readonly ImmutableArray<string> AllowedConfigArchiveReferences = ["NetTiller.Core"];
+
+	private static readonly ImmutableArray<string> AllowedConfigArchivePostgreSqlReferences = ["NetTiller.Core", CONFIG_ARCHIVE_PROJECT_NAME, "PostgreSQL"];
 
 	private static readonly ImmutableArray<string> AllowedHealthReferences = ["NetTiller.Core"];
 
