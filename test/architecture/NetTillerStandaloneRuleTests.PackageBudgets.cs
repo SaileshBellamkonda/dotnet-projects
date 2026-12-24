@@ -31,6 +31,30 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the inventory package references only <c>NetTiller.Core</c> and declares no <c>PackageReference</c>, so it adds nothing to the weight of a consumer that the core does not already carry. It must
+	/// reference the core, or the rule would pass on a package that lost its only dependency.
+	/// </summary>
+	[Fact]
+	public void InventoryPackage_ShouldReferenceOnlyCoreNetTillerAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? inventory = graph.Find(INVENTORY_PROJECT_NAME);
+		Assert.True(inventory is not null, $"{INVENTORY_PROJECT_NAME} does not exist under src/");
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(inventory, AllowedInventoryReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([inventory], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedInventoryReferences.Order(StringComparer.Ordinal), inventory.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The inventory package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
 	/// Verifies that the in-memory lease store package references only <c>NetTiller.Core</c> and declares no <c>PackageReference</c>, so it adds nothing to the weight of a consumer that the core does not already
 	/// carry. It must reference the core, or the rule would pass on a package that lost its only dependency.
 	/// </summary>
