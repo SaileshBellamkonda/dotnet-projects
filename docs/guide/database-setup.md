@@ -88,7 +88,7 @@ On an empty database `status` prints:
 schema       installed  available
 core                 0          1
 logging              0          1
-nettiller            0          1
+nettiller            0          2
 opsrotaplus          0          1
 workflow             0          3
 ```
@@ -99,6 +99,7 @@ and `plan` prints:
 core/00001-baseline.pgsql
 logging/00001-baseline.pgsql
 nettiller/00001-baseline.pgsql
+nettiller/00002-config-archive.pgsql
 opsrotaplus/00001-baseline.pgsql
 workflow/00001-baseline.pgsql
 workflow/00002-signals-after-commit.pgsql
@@ -293,6 +294,7 @@ A schema that you add [after a break](#adding-a-schema-after-a-break) goes the s
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00002-config-archive.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00002-signals-after-commit.pgsql
@@ -487,6 +489,7 @@ When the database cannot be asked, the result has no `version`.
 | `GoldBull.LogMgmt.PostgreSQL` | `core/`, `logging/` |
 | `GoldBull.OpsRotaPlus.PostgreSQL` | `core/`, `opsrotaplus/` |
 | `GoldBull.NetTiller.Leasing.PostgreSQL` | `core/`, `nettiller/` |
+| `GoldBull.NetTiller.Management.Archive.PostgreSQL` | `core/`, `nettiller/` |
 
 The packages carry the numbered scripts only, not the full-install scripts in `<schema>/full/`
 ([Adding a schema after a break](#adding-a-schema-after-a-break)). Take one from the repository or use `goldbull-db`.
@@ -579,6 +582,23 @@ GRANT EXECUTE ON PROCEDURE nettiller.sp_release_lease(TEXT, BIGINT) TO app_role;
 
 The store does not call `nettiller.fn_purge_expired_leases()`, which removes the lapsed rows of keys that are not claimed
 again. To schedule that housekeeping, grant `EXECUTE` on it to the role that runs it.
+
+A role that uses the NetTiller PostgreSQL configuration archive needs `USAGE` on the `nettiller` schema and `EXECUTE` on
+the archive routines. It needs no right on the table, and none on `core`:
+
+```sql
+GRANT USAGE ON SCHEMA nettiller TO app_role;
+GRANT EXECUTE ON FUNCTION nettiller.get_version(),
+    nettiller.fn_add_config_version(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TIMESTAMPTZ, TEXT),
+    nettiller.fn_get_latest_config_version(TEXT, TEXT),
+    nettiller.fn_get_config_version(BIGINT),
+    nettiller.fn_list_config_versions(TEXT, TEXT, INTEGER),
+    nettiller.fn_list_config_devices(),
+    nettiller.fn_purge_config_versions(TEXT, INTEGER) TO app_role;
+```
+
+The functions that return a version record the access in `core`, so they need a primary server: a read-only transaction
+refuses them.
 
 Grant the narrowest set the application needs. The routines of a schema that a later script creates are not covered by a
 grant that ran earlier: grant again after each script.

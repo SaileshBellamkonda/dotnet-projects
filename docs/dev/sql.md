@@ -29,7 +29,7 @@ this repository adds to or changes in them; where the two differ, this page wins
 |--------|-------|
 | `core` | Shared objects: extensions, the audit functions and the row-access table, the schema version history, `users`, `groups`, `group_members`, `applications` |
 | `logging` | Centralized structured logging: `logs`, with the structured properties in `hstore` |
-| `nettiller` | NetTiller's device session leases, shared by the workers that use one database: `device_leases` |
+| `nettiller` | NetTiller's device session leases and configuration archive, shared by the workers that use one database: `device_leases`, `config_versions` |
 | `opsrotaplus` | The OpsRotaPlus domain: assignment groups, shift roster, escalation matrix, automation rules |
 | `workflow` | The workflow engine's storage: hubs, instances, execution history, dispatch queues, approvals, run logs, workers |
 
@@ -101,6 +101,7 @@ These tables are never updated; they have no `updated_*` columns and no audit tr
 | `workflow.log_entries` | Rows are removed with their `workflow.log_streams` row |
 | `workflow.history` | Also [hot-path](#hot-path-runtime-tables) |
 | `core.group_members` | Rows are inserted and deleted, never updated; it has `created_at` and `created_by` |
+| `nettiller.config_versions` | Rows are inserted and purged, never updated; it has `created_at` and `created_by` |
 
 ## Hot-Path Runtime Tables
 
@@ -191,7 +192,9 @@ routine does not reach for an advisory lock or a table lock to avoid thinking ab
 have nothing in common.
 
 The `nettiller` lease routines do take an advisory lock, on their one device key: a claim counts rows that may not exist
-yet, so there is no row to lock. Only calls on the same key wait for each other.
+yet, so there is no row to lock. Only calls on the same key wait for each other. The configuration archive's
+`fn_add_config_version` and `fn_purge_config_versions` do the same on their device key, with another hash seed, so that
+an add and a lease claim of one device do not wait for each other.
 
 The rule governs the engine's per-call write routines (checkpoint, send, step completion, create, decision, log
 append), `sp_delete_hub`, which locks the hub row and then passes over the
