@@ -141,6 +141,9 @@ Design and code come from specifications. No information from any SSH implementa
 source, documentation, issues, blog posts, Q&A or observed behaviour. This includes the SSH code in this repository that
 is built on a third-party library, and decompiled binaries. No cryptography implementation's source is read either.
 
+One exception, for test code only: a test project that runs another implementation's programs as a peer may read their
+manual pages for the options and configuration it needs to run them. Nothing learned there is used in code under `src/`.
+
 Allowed sources:
 
 - rfc-editor.org, datatracker.ietf.org, iana.org, trustee.ietf.org
