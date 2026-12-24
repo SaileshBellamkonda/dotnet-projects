@@ -76,6 +76,26 @@ public static class ConfigArchiveBuilderExtensions
 		return builder;
 	}
 
+	/// <summary>Uses a store that the container creates as the configuration archive, for a store that needs services of the host.</summary>
+	/// <typeparam name="TStore">The type of the store, which the feature log names.</typeparam>
+	/// <param name="builder">The NetTiller builder.</param>
+	/// <param name="factory">Creates the store from the services and the archive options. The container disposes a disposable store.</param>
+	/// <param name="configure">Changes the archive options, or <see langword="null"/> to keep the defaults.</param>
+	/// <returns>The same <paramref name="builder"/>, for chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> or <paramref name="factory"/> is <see langword="null"/>.</exception>
+	public static INetTillerBuilder UseArchive<TStore>(this INetTillerBuilder builder, Func<IServiceProvider, ConfigArchiveOptions, TStore> factory, Action<ConfigArchiveOptions>? configure = null)
+		where TStore : class, IConfigArchiveStore
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(factory);
+
+		string optionsName = builder.Name ?? Options.DefaultName;
+		Register(builder, configure);
+		_ = builder.Services.AddKeyedSingleton<IConfigArchiveStore>(builder.Name, (provider, _) => factory(provider, OptionsOf(provider, optionsName)));
+		FeatureOperations.Select(builder, OWNER, SEAM, FeatureNames.OfType(typeof(TStore)), FeatureScope.Domain);
+		return builder;
+	}
+
 	// Everything but the store, whose earlier registration is removed for the caller to add its own.
 	private static void Register(INetTillerBuilder builder, Action<ConfigArchiveOptions>? configure)
 	{
