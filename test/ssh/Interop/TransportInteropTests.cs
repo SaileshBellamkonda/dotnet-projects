@@ -26,8 +26,9 @@ namespace GoldBull.Ssh.Interop;
 /// AEAD names of RFC 5647 are not here: the peer has none of them.
 /// </para>
 /// <para>
-/// Specification: RFC 4253 sections 6, 7 and 9; RFC 5656; RFC 8268; RFC 8332; RFC 8709; RFC 8731; OpenSSH PROTOCOL
-/// (strict key exchange, <c>aes*-gcm@openssh.com</c>, <c>chacha20-poly1305@openssh.com</c>, <c>zlib@openssh.com</c>).
+/// Specification: RFC 4253 sections 6, 7 and 9; RFC 5656; RFC 8268; RFC 8332; RFC 8709; RFC 8731;
+/// draft-ietf-sshm-strict-kex-03; draft-miller-sshm-aes-gcm-01; draft-ietf-sshm-chacha20-poly1305-04;
+/// draft-miller-secsh-compression-delayed-00.
 /// </para>
 /// </remarks>
 [Collection(nameof(OpenSshServerCollection))]
@@ -130,7 +131,7 @@ public sealed class TransportInteropTests : IDisposable
 		Assert.Equal(name, used.MacServerToClient);
 	}
 
-	// Compression that starts after the user is in (OpenSSH PROTOCOL, zlib@openssh.com).
+	// Compression that starts after the user is in (draft-miller-secsh-compression-delayed-00 section 3).
 	[Fact]
 	public async Task OurClient_DelayedCompression()
 	{
