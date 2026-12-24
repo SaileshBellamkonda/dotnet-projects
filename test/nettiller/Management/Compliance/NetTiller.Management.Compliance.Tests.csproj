@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Compliance.Tests
+	Tests of the compliance package: which rule packs the loader takes and refuses, and what the evaluator says about invented configurations. No container and no
+	external server.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Baselines\, Workflow\ and DTFx\ are folders of test projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="Baselines\**\*;Workflow\**\*;DTFx\**\*" />
+		<Content Remove="Baselines\**\*;Workflow\**\*;DTFx\**\*" />
+		<EmbeddedResource Remove="Baselines\**\*;Workflow\**\*;DTFx\**\*" />
+		<None Remove="Baselines\**\*;Workflow\**\*;DTFx\**\*" />
+		<Resource Remove="Baselines\**\*;Workflow\**\*;DTFx\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Management\Compliance\NetTiller.Management.Compliance.csproj" />
+	</ItemGroup>
+</Project>
