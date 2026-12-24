@@ -11,8 +11,8 @@ namespace GoldBull.Ssh.Automation;
 /// <remarks>Specification: none (GoldBull design).</remarks>
 internal static partial class SshAutomationLog
 {
-	[LocalizedLoggerMessage(18390, LogLevel.Debug, "Step {Index} sends its answer. Secret: {Secret}.")]
-	public static partial void Sending(ILogger? logger, int index, bool secret);
+	[LocalizedLoggerMessage(18390, LogLevel.Debug, "Step {Index} sends its answer. Hidden answer: {Hidden}.")]
+	public static partial void Sending(ILogger? logger, int index, bool hidden);
 
 	[LocalizedLoggerMessage(18391, LogLevel.Debug, "Step {Index} of a script failed: {Failure}.")]
 	public static partial void Failed(ILogger? logger, int index, SshAutomationFailure failure);
