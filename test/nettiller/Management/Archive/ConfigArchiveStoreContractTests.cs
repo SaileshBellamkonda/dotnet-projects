@@ -6,152 +6,94 @@
 namespace GoldBull.NetTiller.Management.Archive;
 
 /// <summary>
-/// The contract of <see cref="IConfigArchiveStore"/>: one history per device key and source, listed newest first, and a new version only when the hash or the text differs from the latest one.
+/// Runs <see cref="ConfigArchiveStoreContractScenarios"/> against the in-memory double, and against broken forms of it: a scenario that a broken store passes checks nothing.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class ConfigArchiveStoreContractTests
 {
-	private const string HASH_ONE = "1111111111111111111111111111111111111111111111111111111111111111";
+	private static readonly (ConfigArchiveStoreFault Fault, string Scenario)[] _controls =
+	[
+		(ConfigArchiveStoreFault.ChangesTheText, "AddAsync_OfTheFirstEntry_AddsAVersionThatCanBeRead"),
+		(ConfigArchiveStoreFault.NormalizesLineEnds, "AddAsync_OfAnEntry_ReturnsEveryMemberAsItWasAdded"),
+		(ConfigArchiveStoreFault.AlwaysAdds, "AddAsync_OfTheLatestContentAgain_AddsNoVersion"),
+		(ConfigArchiveStoreFault.ComparesTheHashOnly, "AddAsync_WhenTheHashOrTheTextDiffers_AddsAVersion"),
+		(ConfigArchiveStoreFault.ComparesEveryVersion, "AddAsync_OfAnEarlierContentAfterAChange_AddsAVersion"),
+		(ConfigArchiveStoreFault.ListsTheOldestFirst, "ListAsync_OfSeveralVersions_GivesTheLastAddedFirstUpToTheLimit"),
+		(ConfigArchiveStoreFault.OrdersByCaptureTime, "ListAsync_OfSeveralVersions_GivesTheLastAddedFirstUpToTheLimit"),
+		(ConfigArchiveStoreFault.GivesALiveList, "ListAsync_OfSeveralVersions_GivesTheLastAddedFirstUpToTheLimit"),
+		(ConfigArchiveStoreFault.FoldsTheKeyCase, "AddAsync_ForOtherSourcesAndDevices_KeepsSeparateHistories"),
+		(ConfigArchiveStoreFault.AnswersAnyVersionId, "GetAsync_OfWhatWasNeverAdded_GivesNothing"),
+		(ConfigArchiveStoreFault.NamesADevicePerSource, "ListDevicesAsync_OfSeveralDevices_NamesEachOnceInOrdinalOrder"),
+		(ConfigArchiveStoreFault.IgnoresTheCap, "AddAsync_OfATextLongerThanTheCap_IsRefusedAndStoresNothing"),
+		(ConfigArchiveStoreFault.QuotesTheTextWhenItRefuses, "AddAsync_OfATextLongerThanTheCap_IsRefusedAndStoresNothing"),
+		(ConfigArchiveStoreFault.AcceptsBadArguments, "Store_OfABlankDeviceKeyOrALimitBelowOne_IsRefused"),
+		(ConfigArchiveStoreFault.IgnoresCancellation, "Store_WithACancelledToken_EndsWithACancellationAndAddsNothing"),
+		(ConfigArchiveStoreFault.AlwaysAdds, "AddAsync_FromSeveralCallersAtOnce_AddsOneVersionOfOneContent"),
+	];
 
-	private const string HASH_TWO = "2222222222222222222222222222222222222222222222222222222222222222";
+	/// <summary>Gets the scenarios of the contract.</summary>
+	/// <value>The names.</value>
+	public static TheoryData<string> Scenarios => [.. ConfigArchiveStoreContractScenarios.All.Select(static scenario => scenario.Name)];
 
-	// An id of the form a commit id has, which no store has given out.
-	private const string UNKNOWN_VERSION_ID = "0000000000000000000000000000000000000000";
-
-	private readonly InMemoryConfigArchiveStore _store = new();
+	/// <summary>Gets the broken stores.</summary>
+	/// <value>For each, the number of the control, so that the fault enumeration can stay internal.</value>
+	public static TheoryData<int> Controls => [.. Enumerable.Range(0, _controls.Length)];
 
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-	[Fact]
-	public async Task AddAsync_OfTheFirstEntry_AddsAVersionThatCanBeRead()
+	[Theory]
+	[MemberData(nameof(Scenarios))]
+	public async Task RunAsync_OfTheTestDouble_Passes(string scenario)
 	{
 		// Arrange
-		ConfigArchiveEntry entry = Entry();
+		await using ConfigArchiveStoreHarness harness = new();
 
-		// Act
-		ConfigArchiveAddResult result = await _store.AddAsync(entry, Ct);
-
-		// Assert
-		Assert.Equal(ConfigArchiveAddStatus.Added, result.Status);
-		ConfigArchiveVersion expected = new() { VersionId = result.VersionId, Entry = entry };
-		Assert.Equal(expected, await _store.GetAsync(result.VersionId, Ct));
-		Assert.Equal(expected, await _store.GetLatestAsync("cmdb-100", ConfigSource.Running, Ct));
-	}
-
-	[Fact]
-	public async Task AddAsync_OfTheSameHashAndTextAgain_AddsNothing()
-	{
-		// Arrange
-		ConfigArchiveAddResult first = await _store.AddAsync(Entry(), Ct);
-
-		// Act: a later capture of the same configuration.
-		ConfigArchiveAddResult second = await _store.AddAsync(Entry() with { CapturedAt = Entry().CapturedAt.AddHours(1) }, Ct);
-
-		// Assert
-		Assert.Equal(ConfigArchiveAddStatus.Unchanged, second.Status);
-		Assert.Equal(first.VersionId, second.VersionId);
-		ConfigArchiveVersion version = Assert.Single(await _store.ListAsync("cmdb-100", ConfigSource.Running, 10, Ct));
-		Assert.Equal(Entry().CapturedAt, version.Entry.CapturedAt);
+		// Act and Assert
+		await ConfigArchiveStoreContractScenarios.Find(scenario).RunAsync(harness, Ct);
 	}
 
 	[Theory]
-	[InlineData("hostname edge-1", HASH_TWO)]
-	[InlineData("hostname edge-9", HASH_ONE)]
-	public async Task AddAsync_WhenTheHashOrTheTextDiffers_AddsAVersion(string text, string hash)
+	[MemberData(nameof(Controls))]
+	public async Task RunAsync_OfABrokenStore_FailsAndNamesTheScenario(int control)
 	{
 		// Arrange
-		ConfigArchiveAddResult first = await _store.AddAsync(Entry(), Ct);
+		(ConfigArchiveStoreFault fault, string scenario) = _controls[control];
+		await using ConfigArchiveStoreHarness harness = new(fault);
 
 		// Act
-		ConfigArchiveAddResult second = await _store.AddAsync(Entry(text, hash), Ct);
+		ConfigArchiveStoreContractViolationException violation = await Assert.ThrowsAsync<ConfigArchiveStoreContractViolationException>(
+			() => ConfigArchiveStoreContractScenarios.Find(scenario).RunAsync(harness, Ct));
 
 		// Assert
-		Assert.Equal(ConfigArchiveAddStatus.Added, second.Status);
-		Assert.NotEqual(first.VersionId, second.VersionId);
+		Assert.StartsWith(scenario + ": ", violation.Message, StringComparison.Ordinal);
 	}
 
 	[Fact]
-	public async Task AddAsync_OfAnEarlierContentAfterAChange_AddsAVersion()
+	public void All_Scenarios_HaveAUniqueNameAClauseAndABrokenStore()
 	{
-		// Arrange
-		_ = await _store.AddAsync(Entry(), Ct);
-		_ = await _store.AddAsync(Entry("hostname edge-9", HASH_TWO), Ct);
-
 		// Act
-		ConfigArchiveAddResult third = await _store.AddAsync(Entry(), Ct);
+		string[] names = [.. ConfigArchiveStoreContractScenarios.All.Select(static scenario => scenario.Name)];
 
 		// Assert
-		Assert.Equal(ConfigArchiveAddStatus.Added, third.Status);
-		Assert.Equal(3, (await _store.ListAsync("cmdb-100", ConfigSource.Running, 10, Ct)).Count);
+		Assert.Equal(names.Length, names.Distinct(StringComparer.Ordinal).Count());
+		Assert.All(ConfigArchiveStoreContractScenarios.All, static scenario => Assert.False(string.IsNullOrWhiteSpace(scenario.Clause)));
+		Assert.All(ConfigArchiveStoreContractScenarios.All, static scenario => Assert.Equal(scenario.Name, scenario.ToString()));
+		Assert.Empty(names.Except(_controls.Select(static control => control.Scenario), StringComparer.Ordinal));
+	}
+
+	[Theory]
+	[InlineData("no such scenario")]
+	[InlineData(" ")]
+	public void Find_OfAnUnknownName_IsRefused(string name)
+	{
+		// Act and Assert
+		_ = Assert.ThrowsAny<ArgumentException>(() => ConfigArchiveStoreContractScenarios.Find(name));
 	}
 
 	[Fact]
-	public async Task ListAsync_OfSeveralVersions_ReturnsTheNewestFirstAndAtMostTheGivenNumber()
+	public async Task RunAsync_WithoutAHarness_IsRefused()
 	{
-		// Arrange
-		_ = await _store.AddAsync(Entry("hostname one", HASH_ONE), Ct);
-		ConfigArchiveAddResult second = await _store.AddAsync(Entry("hostname two", HASH_ONE), Ct);
-		ConfigArchiveAddResult third = await _store.AddAsync(Entry("hostname three", HASH_ONE), Ct);
-
-		// Act
-		IReadOnlyList<ConfigArchiveVersion> versions = await _store.ListAsync("cmdb-100", ConfigSource.Running, 2, Ct);
-
-		// Assert
-		Assert.Equal([third.VersionId, second.VersionId], versions.Select(static version => version.VersionId));
+		// Act and Assert
+		_ = await Assert.ThrowsAsync<ArgumentNullException>(() => ConfigArchiveStoreContractScenarios.All[0].RunAsync(null!, Ct));
 	}
-
-	[Fact]
-	public async Task GetLatestAsync_OfAnotherSourceOrDevice_DoesNotSeeTheVersion()
-	{
-		// Arrange
-		_ = await _store.AddAsync(Entry(), Ct);
-
-		// Act
-		ConfigArchiveVersion? otherSource = await _store.GetLatestAsync("cmdb-100", ConfigSource.Startup, Ct);
-		ConfigArchiveVersion? otherDevice = await _store.GetLatestAsync("cmdb-200", ConfigSource.Running, Ct);
-
-		// Assert
-		Assert.Null(otherSource);
-		Assert.Null(otherDevice);
-		Assert.Empty(await _store.ListAsync("cmdb-200", ConfigSource.Running, 10, Ct));
-	}
-
-	[Fact]
-	public async Task GetAsync_OfAnUnknownVersion_ReturnsNull()
-	{
-		// Arrange
-		_ = await _store.AddAsync(Entry(), Ct);
-
-		// Act
-		ConfigArchiveVersion? version = await _store.GetAsync(UNKNOWN_VERSION_ID, Ct);
-
-		// Assert
-		Assert.Null(version);
-	}
-
-	[Fact]
-	public async Task ListDevicesAsync_AfterAdds_NamesEachDeviceOnce()
-	{
-		// Arrange
-		_ = await _store.AddAsync(Entry(), Ct);
-		_ = await _store.AddAsync(Entry() with { Source = ConfigSource.Startup }, Ct);
-		_ = await _store.AddAsync(Entry() with { DeviceKey = "cmdb-200" }, Ct);
-
-		// Act
-		IReadOnlyList<string> devices = await _store.ListDevicesAsync(Ct);
-
-		// Assert
-		Assert.Equal(["cmdb-100", "cmdb-200"], devices.Order(StringComparer.Ordinal));
-	}
-
-	private static ConfigArchiveEntry Entry(string text = "hostname edge-1", string hash = HASH_ONE) => new()
-	{
-		DeviceKey = "cmdb-100",
-		Name = "edge-1",
-		Source = ConfigSource.Running,
-		DeviceType = "cisco_ios",
-		Text = text,
-		Sha256 = hash,
-		CapturedAt = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero),
-	};
 }

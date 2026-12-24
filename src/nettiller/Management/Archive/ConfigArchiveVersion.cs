@@ -8,6 +8,9 @@ namespace GoldBull.NetTiller.Management.Archive;
 /// <summary>
 /// One stored version of a device configuration.
 /// </summary>
+/// <remarks>
+/// A version never changes. Where it stands in its history is the order in which it was added.
+/// </remarks>
 public sealed record ConfigArchiveVersion
 {
 	/// <summary>Gets the id that the store gave the version.</summary>

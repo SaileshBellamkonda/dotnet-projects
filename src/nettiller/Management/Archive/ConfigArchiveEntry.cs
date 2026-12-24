@@ -9,7 +9,13 @@ namespace GoldBull.NetTiller.Management.Archive;
 /// One captured device configuration as it is given to an <see cref="IConfigArchiveStore"/>.
 /// </summary>
 /// <remarks>
+/// <para>
+/// Two entries are equal when every member is equal. A store decides whether a version is new by <see cref="Sha256"/> and <see cref="Text"/> alone
+/// (see <see cref="IConfigArchiveStore"/>).
+/// </para>
+/// <para>
 /// <see cref="ToString"/> never prints <see cref="Text"/>, so an entry that is logged by accident leaks no configuration.
+/// </para>
 /// </remarks>
 public sealed record ConfigArchiveEntry
 {
@@ -30,7 +36,7 @@ public sealed record ConfigArchiveEntry
 	public required string DeviceType { get; init; }
 
 	/// <summary>Gets the configuration text.</summary>
-	/// <value>The redacted and normalized text.</value>
+	/// <value>The redacted and normalized text, at most <see cref="ConfigArchiveOptions.MaxTextChars"/> characters.</value>
 	public required string Text { get; init; }
 
 	/// <summary>Gets the hash of the configuration.</summary>

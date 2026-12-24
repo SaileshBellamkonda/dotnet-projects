@@ -17,6 +17,10 @@ public sealed class ConfigArchiveOptions
 	/// </value>
 	public ReadOnlyMemory<byte> HashKey { get; set; }
 
+	/// <summary>Gets or sets the largest configuration text that one entry may hold.</summary>
+	/// <value>The number of characters (UTF-16 code units). The default is 4 MiB; a store refuses a longer entry.</value>
+	public int MaxTextChars { get; set; } = 4 * 1024 * 1024;
+
 	/// <summary>Gets the device types without a built-in redaction rule that may be archived, each with its own secret line patterns.</summary>
 	/// <value>
 	/// The patterns by device type, ignoring case. They are applied with <see cref="ConfigRedactor.Redact"/> on top of the redaction of the client.
