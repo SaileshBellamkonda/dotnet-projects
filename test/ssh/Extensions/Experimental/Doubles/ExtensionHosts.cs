@@ -75,7 +75,7 @@ internal sealed class LibraryServer : IAsyncDisposable
 		await _provider.DisposeAsync().ConfigureAwait(false);
 	}
 
-	private sealed class OnePassword : ISshPasswordVerifier
+	internal sealed class OnePassword : ISshPasswordVerifier
 	{
 		public ValueTask<SshPasswordVerification> VerifyAsync(SshPasswordAttempt attempt, CancellationToken cancellationToken = default) =>
 			ValueTask.FromResult(new SshPasswordVerification
@@ -87,7 +87,7 @@ internal sealed class LibraryServer : IAsyncDisposable
 			ValueTask.FromResult(new SshPasswordVerification { Status = SshPasswordStatus.Rejected });
 	}
 
-	private sealed class AllowEverything : ISshAuthorizationPolicy
+	internal sealed class AllowEverything : ISshAuthorizationPolicy
 	{
 		public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
 			ValueTask.FromResult(SshAuthorizationDecision.Allow);
@@ -109,18 +109,19 @@ internal sealed class LibraryClient : IAsyncDisposable
 	}
 
 	public Task<ISshConnection> ConnectAsync(CancellationToken cancellationToken, SshHostTrust? trust = null) =>
-		_provider.GetRequiredService<ISshClient>().ConnectAsync(
-			new SshConnectionIdentity
-			{
-				HostName = Ends.HOST,
-				Port = 22,
-				UserName = Ends.USER,
-				HostTrust = trust ?? new SshHostTrust { Verifier = new TrustingVerifier() },
-				Credentials = new SshCredentialSet { Methods = [new Password()] },
-			},
-			cancellationToken).AsTask();
+		_provider.GetRequiredService<ISshClient>().ConnectAsync(Identity(trust), cancellationToken).AsTask();
 
 	public ValueTask DisposeAsync() => _provider.DisposeAsync();
+
+	/// <summary>Gets who connects to the test host, with the password of the test server.</summary>
+	public static SshConnectionIdentity Identity(SshHostTrust? trust = null) => new()
+	{
+		HostName = Ends.HOST,
+		Port = 22,
+		UserName = Ends.USER,
+		HostTrust = trust ?? new SshHostTrust { Verifier = new TrustingVerifier() },
+		Credentials = new SshCredentialSet { Methods = [new Password()] },
+	};
 
 	private sealed class Password : ISshClientAuthenticationMethod
 	{
@@ -135,5 +136,76 @@ internal sealed class LibraryClient : IAsyncDisposable
 			await context.SendRequestAsync(new PeerDataWriter().WriteBoolean(false).WriteString(Ends.PASSWORD).ToArray(), cancellationToken).ConfigureAwait(false);
 			await context.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 		}
+	}
+}
+
+/// <summary>
+/// One application with a client and a server of one name in one container, as a gateway or a jump host has them: the
+/// server takes connections on one listener and the client opens them on another.
+/// </summary>
+internal sealed class Gateway : IAsyncDisposable
+{
+	private readonly ServiceProvider _provider;
+
+	private Gateway(ServiceProvider provider) => _provider = provider;
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The container owns what is registered.")]
+	public static async Task<Gateway> StartAsync(
+		bool clientFirst,
+		QueueListener inbound,
+		QueueListener outbound,
+		ISshSigner hostKey,
+		Action<ISshClientBuilder>? client,
+		Action<ISshServerBuilder>? server,
+		CancellationToken cancellationToken)
+	{
+		ServiceCollection services = new();
+		Action[] sides =
+		[
+			() =>
+			{
+				ISshClientBuilder builder = services.AddSshClient();
+				builder.ConfigureTransport(transport => transport.UseCarrierConnector(Ends.OWNER, new QueueConnector(outbound)));
+				client?.Invoke(builder);
+			},
+			() =>
+			{
+				ISshServerBuilder builder = services.AddSshServer();
+				builder.UseListener(Ends.OWNER, inbound);
+				builder.AddHostKey(Ends.OWNER, "key", hostKey);
+				builder.UsePasswordVerifier(Ends.OWNER, new LibraryServer.OnePassword());
+				builder.AddAuthorizationPolicy(Ends.OWNER, "test", new LibraryServer.AllowEverything());
+				server?.Invoke(builder);
+			},
+		];
+
+		foreach (Action side in clientFirst ? sides : [sides[1], sides[0]])
+		{
+			side();
+		}
+
+		ServiceProvider provider = services.BuildServiceProvider();
+		provider.GetService<IStartupValidator>()?.Validate();
+
+		foreach (IHostedService service in provider.GetServices<IHostedService>())
+		{
+			await service.StartAsync(cancellationToken).ConfigureAwait(false);
+		}
+
+		return new Gateway(provider);
+	}
+
+	/// <summary>Connects out with the application's own client.</summary>
+	public Task<ISshConnection> ConnectOutAsync(CancellationToken cancellationToken) =>
+		_provider.GetRequiredService<ISshClient>().ConnectAsync(LibraryClient.Identity(), cancellationToken).AsTask();
+
+	public async ValueTask DisposeAsync()
+	{
+		foreach (IHostedService service in _provider.GetServices<IHostedService>())
+		{
+			await service.StopAsync(new CancellationToken(canceled: true)).ConfigureAwait(false);
+		}
+
+		await _provider.DisposeAsync().ConfigureAwait(false);
 	}
 }

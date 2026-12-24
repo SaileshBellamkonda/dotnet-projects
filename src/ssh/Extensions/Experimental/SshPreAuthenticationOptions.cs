@@ -14,6 +14,10 @@ namespace GoldBull.Ssh.Extensions.Experimental;
 /// password or another authentication value.
 /// </para>
 /// <para>
+/// A client and a server of one name each have their own, set in the delegate of their own verb. Settings bound under
+/// the name of the builder alone reach neither.
+/// </para>
+/// <para>
 /// Specification: draft-gutmann-ssh-preauth-06 sections 3 and 7.
 /// </para>
 /// </remarks>

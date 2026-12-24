@@ -64,3 +64,7 @@ implement and register with `AddExtension`:
   message.
 
 A connection takes one of each.
+
+An extension belongs to the side whose builder added it: where one application holds a client and a server of one name,
+what the client turns on, its pre-authentication secret among it, does not reach the server, and the other way round.
+Turn it on for each side that needs it. Adding one name again with another extension stops the host.

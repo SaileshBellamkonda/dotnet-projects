@@ -301,3 +301,27 @@ both sides, and every other setting has its default.
 - Preconditions: A connection of the profile with a peer that then no longer lists the cipher in use.
 - Input: The peer re-exchanges keys.
 - Expected: The connection ends with KEY_EXCHANGE_FAILED.
+
+## TC-EXT-041 Pre-authentication on both sides of one application
+
+- Clause: EXP-74 (preauth sections 2.1 and 3); GoldBull design: a client and a server of one name keep their own side
+- Preconditions: A client and a server of one name in one container, each with pre-authentication and a secret of its
+  own, registered in both orders.
+- Input: Connect to its server without a secret, with the client's secret and with the server's; connect its client to a
+  server that asks for the client's secret.
+- Expected: Its server takes the peer with the server's secret only and sends the others no SSH message, and its client
+  proves itself with the client's secret.
+
+## TC-EXT-042 Pre-authentication on one side of one application
+
+- Clause: GoldBull design: a client and a server of one name keep their own side
+- Preconditions: A client and a server of one name, pre-authentication on one of them, registered in both orders.
+- Input: Connect with the other side.
+- Expected: The other side works as without the extension, and the side with it asks for or gives the proof.
+
+## TC-EXT-043 Server preference on one side of one application
+
+- Clause: EXP-72 (server-algs sections 3 and 4); GoldBull design: a client and a server of one name keep their own side
+- Preconditions: A client and a server of one name, the preference on one of them, registered in both orders.
+- Input: Read the key exchange names each side sends.
+- Expected: Only the side that turned it on sends its indicator.

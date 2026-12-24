@@ -23,6 +23,9 @@ namespace GoldBull.Ssh.Extensions.Experimental;
 /// proof says nothing about the server.
 /// </para>
 /// <para>
+/// A client and a server of one name in one container each have their own side and their own secret.
+/// </para>
+/// <para>
 /// Specification: draft-gutmann-ssh-preauth-06 sections 2.1, 3 and 7.
 /// </para>
 /// </remarks>
@@ -54,8 +57,10 @@ public static class SshPreAuthenticationBuilderExtensions
 		}
 
 		bool isServer = builder.Role == SshBuilderRole.Server;
-		string? name = builder.Name;
-		OptionsBuilder<SshPreAuthenticationOptions> options = builder.Services.AddOptions<SshPreAuthenticationOptions>(name ?? Options.DefaultName);
+
+		// The settings of one name would give a client and a server of that name one secret, the later one.
+		string settingsName = $"{builder.Name ?? Options.DefaultName}#{(isServer ? "server" : "client")}";
+		OptionsBuilder<SshPreAuthenticationOptions> options = builder.Services.AddOptions<SshPreAuthenticationOptions>(settingsName);
 		options.Configure(configure);
 
 		// Judged where the extension is made, which a server does as it starts and a client as it first connects.
@@ -63,6 +68,6 @@ public static class SshPreAuthenticationBuilderExtensions
 
 		return builder.ConfigureTransport(transport => transport.AddExtension(owner, SshPreAuthentication.NAME, services => new SshPreAuthentication(
 			isServer,
-			services.GetRequiredService<IOptionsMonitor<SshPreAuthenticationOptions>>().Get(name ?? Options.DefaultName).Secret.ToArray())));
+			services.GetRequiredService<IOptionsMonitor<SshPreAuthenticationOptions>>().Get(settingsName).Secret.ToArray())));
 	}
 }
