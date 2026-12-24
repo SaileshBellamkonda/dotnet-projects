@@ -228,6 +228,7 @@ internal sealed partial class InMemoryWorkflowStore
 			hub.StepMessages.Add(id, new InMemoryStepMessage
 			{
 				Id = id,
+				Sequence = hub.NextSequence(),
 				InstanceId = checkpoint.InstanceId,
 				ExecutionId = checkpoint.ExecutionId,
 				Payload = message.Payload,

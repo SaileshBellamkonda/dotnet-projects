@@ -10,7 +10,7 @@ namespace GoldBull.Workflow.Store.Internal;
 /// </summary>
 internal sealed class InMemoryHub
 {
-	private long _messageSequence;
+	private long _sequence;
 
 	/// <summary>Gets the instances, by instance id.</summary>
 	internal Dictionary<string, InMemoryInstance> Instances { get; } = new(StringComparer.Ordinal);
@@ -26,6 +26,13 @@ internal sealed class InMemoryHub
 
 	/// <summary>Gets the scheduled steps, by message id.</summary>
 	internal Dictionary<Guid, InMemoryStepMessage> StepMessages { get; } = [];
+
+	/// <summary>Gets the registered workers, by worker id.</summary>
+	internal Dictionary<string, InMemoryWorker> Workers { get; } = new(StringComparer.Ordinal);
+
+	/// <summary>Gets the next number of the order in which the hub queued its messages and steps.</summary>
+	/// <returns>A number above every one returned before.</returns>
+	internal long NextSequence() => ++_sequence;
 
 	/// <summary>Gets an execution, or <see langword="null"/>.</summary>
 	/// <param name="instanceId">The instance id.</param>
@@ -65,7 +72,7 @@ internal sealed class InMemoryHub
 			Inboxes.Add(targetInstanceId, inbox);
 		}
 
-		inbox.Add(new InMemoryMessage(Guid.NewGuid(), ++_messageSequence, payload, availableAt, now, revivesTerminalInstance, revivesForRerun));
+		inbox.Add(new InMemoryMessage(Guid.NewGuid(), NextSequence(), payload, availableAt, now, revivesTerminalInstance, revivesForRerun));
 	}
 
 	/// <summary>Removes the messages of one inbox that match.</summary>

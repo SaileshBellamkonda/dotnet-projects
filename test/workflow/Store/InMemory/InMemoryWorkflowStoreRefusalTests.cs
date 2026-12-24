@@ -37,6 +37,11 @@ public sealed class InMemoryWorkflowStoreRefusalTests : IAsyncDisposable
 		["checkpoint of a foreign message"] = store => store.CheckpointWorkflowAsync(EmptyCheckpoint("one", "token") with { ConsumedMessageIds = [FOREIGN_ID] }),
 		["complete step"] = store => store.CompleteStepAsync(null!),
 		["complete a foreign step"] = store => store.CompleteStepAsync(Completion(FOREIGN_ID, "token", "one")),
+		["step queue"] = store => store.GetStepQueueAsync(" "),
+		["register worker"] = store => store.RegisterWorkerAsync(null!),
+		["register a worker without an interval"] = store => store.RegisterWorkerAsync(new() { WorkerId = "worker", HeartbeatInterval = TimeSpan.Zero }),
+		["heartbeat"] = store => store.HeartbeatWorkerAsync(" "),
+		["remove worker"] = store => store.RemoveWorkerAsync(null!),
 	};
 
 	private readonly InMemoryWorkflowStore _store = new(new() { HubName = "refusals" });

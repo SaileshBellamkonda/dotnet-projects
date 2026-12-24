@@ -13,6 +13,9 @@ internal sealed class InMemoryStepMessage
 	/// <summary>Gets the id of the message.</summary>
 	internal required Guid Id { get; init; }
 
+	/// <summary>Gets the place of the step in the order steps were scheduled in.</summary>
+	internal required long Sequence { get; init; }
+
 	/// <summary>Gets the instance that scheduled the step.</summary>
 	internal required string InstanceId { get; init; }
 
@@ -33,6 +36,9 @@ internal sealed class InMemoryStepMessage
 
 	/// <summary>Gets or sets when the lease runs out.</summary>
 	internal DateTime? LockedUntil { get; set; }
+
+	/// <summary>Gets or sets whether a worker took the lease. A step held back after it was given up is leased to none.</summary>
+	internal bool IsClaimed { get; set; }
 
 	/// <summary>Gets or sets the number of claims.</summary>
 	internal int DequeueCount { get; set; }
