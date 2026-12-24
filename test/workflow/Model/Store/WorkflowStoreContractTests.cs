@@ -197,7 +197,7 @@ public sealed class WorkflowStoreContractTests
 				&& type.Namespace == typeof(WorkflowStoreException).Namespace)];
 
 		// Guards the guard: an empty set would make the assertion below vacuously true.
-		Assert.Equal(9, storeExceptions.Length);
+		Assert.Equal(12, storeExceptions.Length);
 		Assert.All(storeExceptions, type => Assert.True(typeof(WorkflowStoreException).IsAssignableFrom(type)));
 	}
 
