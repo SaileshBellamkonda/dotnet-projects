@@ -32,8 +32,8 @@ public static class WorkflowStoreInMemoryServiceCollectionExtensions
 	/// The store takes its time from a registered <see cref="TimeProvider"/>, and from the system clock without one.
 	/// </para>
 	/// <para>
-	/// The options are checked when the store is resolved: an empty hub name, or a lease duration that is not positive,
-	/// throws an <see cref="InvalidOperationException"/> that names the property.
+	/// The options are checked when the store is resolved: an empty hub name, or a lease duration or worker retention
+	/// that is not positive, throws an <see cref="InvalidOperationException"/> that names the property.
 	/// </para>
 	/// </remarks>
 	/// <example>
@@ -76,6 +76,11 @@ public static class WorkflowStoreInMemoryServiceCollectionExtensions
 		if (options.LeaseDuration <= TimeSpan.Zero)
 		{
 			throw new InvalidOperationException($"{nameof(InMemoryWorkflowStoreOptions)}.{nameof(options.LeaseDuration)} must be strictly positive.");
+		}
+
+		if (options.WorkerRetention <= TimeSpan.Zero)
+		{
+			throw new InvalidOperationException($"{nameof(InMemoryWorkflowStoreOptions)}.{nameof(options.WorkerRetention)} must be strictly positive.");
 		}
 
 		return new InMemoryWorkflowStore(options, serviceProvider.GetRequiredService<InMemoryWorkflowDatabase>(), serviceProvider.GetService<TimeProvider>());

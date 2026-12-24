@@ -114,6 +114,22 @@ public sealed class InMemoryWorkflowStoreRegistrationTests
 		Assert.Contains(property, exception.Message, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public async Task AddInMemoryWorkflowStore_WithoutAWorkerRetention_FailsWhenTheStoreIsResolved()
+	{
+		await using ServiceProvider provider = new ServiceCollection()
+			.AddInMemoryWorkflowStore(options =>
+			{
+				options.HubName = "orders";
+				options.WorkerRetention = TimeSpan.Zero;
+			})
+			.BuildServiceProvider();
+
+		InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IWorkflowStore>());
+
+		Assert.Contains(nameof(InMemoryWorkflowStoreOptions.WorkerRetention), exception.Message, StringComparison.Ordinal);
+	}
+
 	private static Task CreateAsync(IWorkflowStore store, string instanceId)
 		=> store.CreateWorkflowAsync(new CreateWorkflowRequest
 		{

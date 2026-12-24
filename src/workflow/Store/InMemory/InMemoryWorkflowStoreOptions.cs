@@ -20,4 +20,12 @@ public sealed class InMemoryWorkflowStoreOptions
 	/// absent a renewal. Defaults to two minutes.
 	/// </summary>
 	public TimeSpan LeaseDuration { get; set; } = TimeSpan.FromMinutes(2);
+
+	/// <summary>
+	/// Gets or sets how long a worker that has gone silent stays in the worker registry, listed as stale, before
+	/// <see cref="IWorkflowStoreMaintenance.RunMaintenanceAsync"/> removes it. Defaults to one day.
+	/// </summary>
+	/// <value>A duration above zero; the store is refused otherwise when it is resolved.</value>
+	/// <remarks>A worker is never removed before it is stale, however short this is.</remarks>
+	public TimeSpan WorkerRetention { get; set; } = TimeSpan.FromDays(1);
 }

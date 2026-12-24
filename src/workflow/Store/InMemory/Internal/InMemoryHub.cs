@@ -27,6 +27,9 @@ internal sealed class InMemoryHub
 	/// <summary>Gets the scheduled steps, by message id.</summary>
 	internal Dictionary<Guid, InMemoryStepMessage> StepMessages { get; } = [];
 
+	/// <summary>Gets the run logs, by instance id and execution id.</summary>
+	internal Dictionary<(string InstanceId, string ExecutionId), InMemoryLogStream> Logs { get; } = [];
+
 	/// <summary>Gets the registered workers, by worker id.</summary>
 	internal Dictionary<string, InMemoryWorker> Workers { get; } = new(StringComparer.Ordinal);
 

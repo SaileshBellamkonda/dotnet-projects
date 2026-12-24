@@ -21,6 +21,9 @@ internal sealed class InMemoryWorkflowDatabase
 	/// <summary>Gets the lock that guards every hub.</summary>
 	internal Lock Gate { get; } = new();
 
+	/// <summary>Gets the data of every hub. The caller holds <see cref="Gate"/> while it reads them.</summary>
+	internal IEnumerable<InMemoryHub> Hubs => _hubs.Values;
+
 	/// <summary>Gets the data of a hub, creating an empty one for a name that has none. The caller holds <see cref="Gate"/>.</summary>
 	/// <param name="name">The name of the hub.</param>
 	/// <returns>The data of the hub.</returns>

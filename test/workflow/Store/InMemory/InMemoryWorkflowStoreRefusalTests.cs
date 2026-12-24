@@ -42,6 +42,11 @@ public sealed class InMemoryWorkflowStoreRefusalTests : IAsyncDisposable
 		["register a worker without an interval"] = store => store.RegisterWorkerAsync(new() { WorkerId = "worker", HeartbeatInterval = TimeSpan.Zero }),
 		["heartbeat"] = store => store.HeartbeatWorkerAsync(" "),
 		["remove worker"] = store => store.RemoveWorkerAsync(null!),
+		["append logs"] = store => store.AppendLogsAsync(null!),
+		["append logs without an instance"] = store => store.AppendLogsAsync(new() { InstanceId = " ", ExecutionId = "first", Entries = [] }),
+		["append logs without an entry size"] = store => store.AppendLogsAsync(new() { InstanceId = "one", ExecutionId = "first", Entries = [], MaxEntryBytes = 0 }),
+		["get logs"] = store => store.GetLogsAsync(null!),
+		["get logs without a page size"] = store => store.GetLogsAsync(new() { InstanceId = "one", ExecutionId = "first", PageSize = 0 }),
 	};
 
 	private readonly InMemoryWorkflowStore _store = new(new() { HubName = "refusals" });

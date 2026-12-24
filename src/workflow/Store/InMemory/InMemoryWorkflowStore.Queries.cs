@@ -16,7 +16,7 @@ internal sealed partial class InMemoryWorkflowStore
 	/// <summary>The page size of a query that names none.</summary>
 	private const int DEFAULT_PAGE_SIZE = 100;
 
-	/// <summary>The most executions one page holds, as for the functions of the PostgreSQL store.</summary>
+	/// <summary>The most executions or log entries one page holds, as for the functions of the PostgreSQL store.</summary>
 	private const int MAX_PAGE_SIZE = 1000;
 
 	/// <inheritdoc />
