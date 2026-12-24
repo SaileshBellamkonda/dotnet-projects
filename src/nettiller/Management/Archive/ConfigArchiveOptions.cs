@@ -8,6 +8,9 @@ namespace GoldBull.NetTiller.Management.Archive;
 /// <summary>
 /// Options of the configuration archive.
 /// </summary>
+/// <remarks>
+/// The Git archive (<see cref="GitConfigArchiveStore"/>) needs Git 2.28 or later on the <c>PATH</c> of the host.
+/// </remarks>
 public sealed class ConfigArchiveOptions
 {
 	/// <summary>Gets or sets the key of the hash that is kept with each version.</summary>
