@@ -92,8 +92,10 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowApprovalStore
 				&& hub.ApprovalNotices.TryGetValue(id, out InMemoryApprovalNotice? notice)
 				&& notice.LockToken == token)
 			{
+				// A delay that reaches past the last instant there is throws here, while the lease is still held.
+				DateTime visibleAt = now + retryDelay;
 				notice.LockToken = null;
-				notice.VisibleAt = now + retryDelay;
+				notice.VisibleAt = visibleAt;
 			}
 
 			return true;

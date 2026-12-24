@@ -238,6 +238,19 @@ public sealed class InMemoryWorkflowStoreApprovalTests : IAsyncDisposable
 		await Approvals.AbandonApprovalNoticeAsync(notice.NoticeId, "not-a-token", TimeSpan.Zero, TestContext.Current.CancellationToken);
 	}
 
+	// A delay past the last instant there is gets refused, and a refused call leaves the lease where it was.
+	[Fact]
+	public async Task AbandonApprovalNoticeAsync_WithADelayPastTheEndOfTime_KeepsTheLease()
+	{
+		await OpenAsync("one", Approval("one", "gate"));
+		WorkflowApprovalNoticeClaim notice = Assert.IsType<WorkflowApprovalNoticeClaim>(await ClaimNoticeAsync());
+
+		await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+			() => Approvals.AbandonApprovalNoticeAsync(notice.NoticeId, notice.LockToken, TimeSpan.MaxValue, TestContext.Current.CancellationToken));
+
+		await Approvals.AcknowledgeApprovalNoticeAsync(notice.NoticeId, notice.LockToken, TestContext.Current.CancellationToken);
+	}
+
 	private static async Task<WorkflowChange> NextAsync(IAsyncEnumerator<WorkflowChange> watch)
 	{
 		Assert.True(await watch.MoveNextAsync().AsTask().WaitAsync(_patience, TestContext.Current.CancellationToken).ConfigureAwait(false));
