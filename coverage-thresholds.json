@@ -15,6 +15,7 @@
     "GoldBull.Logging.Testing",
     "GoldBull.LogMgmt.PostgreSQL",
     "GoldBull.NetTiller.Leasing.PostgreSQL",
+    "GoldBull.NetTiller.Management.Archive.PostgreSQL",
     "GoldBull.NetTiller.TestKit",
     "GoldBull.OpsRotaPlus.Abstractions",
     "GoldBull.OpsRotaPlus.Notifications.Testing",

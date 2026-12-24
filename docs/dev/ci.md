@@ -402,8 +402,9 @@ diff --strip-trailing-cr test/foundation/JsonAotSmoke/expected-output.txt actual
 
 The gate measures line and branch coverage of the packages that `coverage-thresholds.json` lists:
 
-- every NetTiller package except the lab bridge `NetTiller.ContainerLab` and the PostgreSQL lease store
-  `NetTiller.Leasing.PostgreSQL` (the group `NetTiller*` of the file names them);
+- every NetTiller package except the lab bridge `NetTiller.ContainerLab` and the two PostgreSQL stores
+  `NetTiller.Leasing.PostgreSQL` and `NetTiller.Management.Archive.PostgreSQL` (the group `NetTiller*` of the file names
+  them);
 - the Workflow, DTFx, LogMgmt and ServiceNow packages, the LogMgmt and Workflow PostgreSQL stores excepted;
 - the twelve `OpsRotaPlus.Notifications.<Vendor>` packages;
 - the foundation libraries `GoldBull.CodeTools` (the log-message generator), `GoldBull.Compliance.Abstractions`,
@@ -415,7 +416,7 @@ These are not gated:
 
 | Not gated | Reason |
 |---|---|
-| `Workflow.Store.PostgreSQL`, `OpsRotaPlus.PostgreSQL`, `LogMgmt.PostgreSQL`, `NetTiller.Leasing.PostgreSQL` | their tests need a database, in the Docker tier |
+| `Workflow.Store.PostgreSQL`, `OpsRotaPlus.PostgreSQL`, `LogMgmt.PostgreSQL`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive.PostgreSQL` | their tests need a database, in the Docker tier |
 | `OpsRotaPlus.Abstractions` | only interfaces and data types |
 | `OpsRotaPlus.Workflow`, `OpsRotaPlus.Workflow.Abstractions` | no leg collects their coverage |
 | `Apps.Workflow.Server`, `Apps.Workflow.Wasm`, the samples | apps and demos, not libraries |
