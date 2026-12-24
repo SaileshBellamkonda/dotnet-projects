@@ -33,7 +33,13 @@ internal sealed class InMemoryHub
 	/// <summary>Gets the registered workers, by worker id.</summary>
 	internal Dictionary<string, InMemoryWorker> Workers { get; } = new(StringComparer.Ordinal);
 
-	/// <summary>Gets the next number of the order in which the hub queued its messages and steps.</summary>
+	/// <summary>Gets the approvals, by approval id. Each is replaced, not changed, when it moves on.</summary>
+	internal Dictionary<string, WorkflowApproval> Approvals { get; } = new(StringComparer.Ordinal);
+
+	/// <summary>Gets the notices about approvals that are still to be delivered, by notice id.</summary>
+	internal Dictionary<Guid, InMemoryApprovalNotice> ApprovalNotices { get; } = [];
+
+	/// <summary>Gets the next number of the order in which the hub queued its messages, steps and notices.</summary>
 	/// <returns>A number above every one returned before.</returns>
 	internal long NextSequence() => ++_sequence;
 
@@ -67,7 +73,8 @@ internal sealed class InMemoryHub
 	/// <param name="now">The time of the operation that queues it.</param>
 	/// <param name="revivesTerminalInstance">Whether the message makes a failed instance claimable again.</param>
 	/// <param name="revivesForRerun">Whether the message makes a finished instance claimable for a rerun.</param>
-	internal void Enqueue(string targetInstanceId, string payload, DateTime availableAt, DateTime now, bool revivesTerminalInstance = false, bool revivesForRerun = false)
+	/// <param name="approvalId">The approval the message times out, or <see langword="null"/>.</param>
+	internal void Enqueue(string targetInstanceId, string payload, DateTime availableAt, DateTime now, bool revivesTerminalInstance = false, bool revivesForRerun = false, string? approvalId = null)
 	{
 		if (!Inboxes.TryGetValue(targetInstanceId, out List<InMemoryMessage>? inbox))
 		{
@@ -75,7 +82,7 @@ internal sealed class InMemoryHub
 			Inboxes.Add(targetInstanceId, inbox);
 		}
 
-		inbox.Add(new InMemoryMessage(Guid.NewGuid(), NextSequence(), payload, availableAt, now, revivesTerminalInstance, revivesForRerun));
+		inbox.Add(new InMemoryMessage(Guid.NewGuid(), NextSequence(), payload, availableAt, now, revivesTerminalInstance, revivesForRerun, approvalId));
 	}
 
 	/// <summary>Removes the messages of one inbox that match.</summary>

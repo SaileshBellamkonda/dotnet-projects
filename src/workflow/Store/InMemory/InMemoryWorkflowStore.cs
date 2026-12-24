@@ -95,12 +95,12 @@ internal sealed partial class InMemoryWorkflowStore(
 	private static bool CanRerun(WorkflowStatus status)
 		=> status is WorkflowStatus.Completed or WorkflowStatus.Failed or WorkflowStatus.Terminated;
 
-	/// <summary>Reads the id of a step message.</summary>
+	/// <summary>Reads the id of a message or of an approval notice.</summary>
 	/// <exception cref="ArgumentException">The id is not one this store issued.</exception>
 	private static Guid ParseId(string id, string parameterName)
 		=> Guid.TryParse(id, out Guid parsed)
 			? parsed
-			: throw new ArgumentException("The id of the message is not one this store issued.", parameterName);
+			: throw new ArgumentException("The id is not one this store issued.", parameterName);
 
 	/// <summary>Reads the lock token of an operation that needs the lease.</summary>
 	/// <exception cref="LeaseLostException">The token is not one this store issued.</exception>

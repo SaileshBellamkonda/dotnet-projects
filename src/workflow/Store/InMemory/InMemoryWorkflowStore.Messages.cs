@@ -133,7 +133,7 @@ internal sealed partial class InMemoryWorkflowStore
 		hub.Enqueue(instanceId, request.StartMessagePayload, startAt, now);
 	}
 
-	/// <summary>Removes the history, messages, steps and logs of instances that are replaced or purged. Their executions stay.</summary>
+	/// <summary>Removes the history, messages, steps, logs and approvals of instances that are replaced or purged. Their executions stay.</summary>
 	private static void RemoveWorkOf(InMemoryHub hub, HashSet<string> instanceIds)
 	{
 		foreach ((string InstanceId, string ExecutionId) key in hub.History.Keys.Where(key => instanceIds.Contains(key.InstanceId)).ToArray())
@@ -155,6 +155,8 @@ internal sealed partial class InMemoryWorkflowStore
 		{
 			hub.Logs.Remove(key);
 		}
+
+		RemoveApprovalsOf(hub, instanceIds);
 	}
 
 	/// <summary>

@@ -47,6 +47,14 @@ public sealed class InMemoryWorkflowStoreRefusalTests : IAsyncDisposable
 		["append logs without an entry size"] = store => store.AppendLogsAsync(new() { InstanceId = "one", ExecutionId = "first", Entries = [], MaxEntryBytes = 0 }),
 		["get logs"] = store => store.GetLogsAsync(null!),
 		["get logs without a page size"] = store => store.GetLogsAsync(new() { InstanceId = "one", ExecutionId = "first", PageSize = 0 }),
+		["get approval"] = store => Approvals(store).GetApprovalAsync(" "),
+		["query approvals"] = store => Approvals(store).QueryApprovalsAsync(null!),
+		["query approvals without a page size"] = store => Approvals(store).QueryApprovalsAsync(new() { PageSize = 0 }),
+		["resolve approval"] = store => Approvals(store).ResolveApprovalAsync(null!),
+		["acknowledge a foreign notice"] = store => Approvals(store).AcknowledgeApprovalNoticeAsync(FOREIGN_ID, "token"),
+		["acknowledge a notice without a token"] = store => Approvals(store).AcknowledgeApprovalNoticeAsync(FOREIGN_ID, " "),
+		["abandon a foreign notice"] = store => Approvals(store).AbandonApprovalNoticeAsync(FOREIGN_ID, "token", TimeSpan.Zero),
+		["abandon a notice with a negative delay"] = store => Approvals(store).AbandonApprovalNoticeAsync(Guid.Empty.ToString(), "token", TimeSpan.FromTicks(-1)),
 	};
 
 	private readonly InMemoryWorkflowStore _store = new(new() { HubName = "refusals" });
@@ -129,6 +137,8 @@ public sealed class InMemoryWorkflowStoreRefusalTests : IAsyncDisposable
 		Assert.Null(await ReadAsync("child"));
 		Assert.Single((await ClaimAsync())!.Messages);
 	}
+
+	private static IWorkflowApprovalStore Approvals(InMemoryWorkflowStore store) => Assert.IsAssignableFrom<IWorkflowApprovalStore>((object)store);
 
 	private static WorkflowOutboundMessage Message(string target) => new() { TargetInstanceId = target, Payload = "{}" };
 

@@ -90,6 +90,7 @@ internal sealed partial class InMemoryWorkflowStore
 
 		// A step message needs no check: it is queued for the checkpoint's own instance.
 		CheckTargets(checkpoint.WorkflowMessages.Concat(checkpoint.TimerMessages));
+		CheckApprovals(checkpoint.Approvals);
 
 		WorkflowStatus previousStatus = instance.Status;
 		List<WorkflowChange> created = CreateBootstrappedInstances(hub, checkpoint.WorkflowMessages, now);
@@ -98,6 +99,13 @@ internal sealed partial class InMemoryWorkflowStore
 		if (checkpoint.State is { } state)
 		{
 			PublishState(hub, checkpoint, state, instance.IsHidden, now);
+		}
+
+		// An approval whose timeout message this turn consumes has timed out.
+		string[] timedOut = [];
+		if (hub.Inboxes.TryGetValue(instanceId, out List<InMemoryMessage>? inbox))
+		{
+			timedOut = [.. inbox.Where(message => message.ApprovalId is not null && consumed.Contains(message.Id)).Select(message => message.ApprovalId!)];
 		}
 
 		hub.RemoveMessages(instanceId, message => consumed.Contains(message.Id));
@@ -116,6 +124,9 @@ internal sealed partial class InMemoryWorkflowStore
 		}
 
 		QueueSteps(hub, checkpoint, now);
+
+		// Before the instance is settled, which reads the timeouts queued and removed here.
+		ApplyApprovals(hub, checkpoint, timedOut, now);
 
 		// The checkpoint's own instance is settled below, from everything in its inbox.
 		Wake(hub, deliveries.Where(delivery => delivery.TargetInstanceId != instanceId));

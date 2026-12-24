@@ -15,6 +15,7 @@ namespace GoldBull.Workflow.Store.Internal;
 /// <param name="CreatedAt">When the message was queued.</param>
 /// <param name="RevivesTerminalInstance">Whether the message makes a failed instance claimable again.</param>
 /// <param name="RevivesForRerun">Whether the message makes a finished instance claimable for a rerun.</param>
+/// <param name="ApprovalId">The approval the message times out, or <see langword="null"/> for any other message.</param>
 internal sealed record InMemoryMessage(
 	Guid Id,
 	long Sequence,
@@ -22,4 +23,5 @@ internal sealed record InMemoryMessage(
 	DateTime AvailableAt,
 	DateTime CreatedAt,
 	bool RevivesTerminalInstance,
-	bool RevivesForRerun);
+	bool RevivesForRerun,
+	string? ApprovalId);
