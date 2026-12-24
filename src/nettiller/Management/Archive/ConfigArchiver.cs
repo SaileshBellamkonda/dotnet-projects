@@ -17,9 +17,9 @@ namespace GoldBull.NetTiller.Management.Archive;
 /// </para>
 /// <para>
 /// The device types that the built-in redaction rules cover are <c>cisco_ios</c>, <c>cisco_xe</c>, <c>cisco_xr</c>, <c>cisco_nxos</c>, <c>cisco_asa</c>,
-/// <c>arista_eos</c>, <c>juniper_junos</c>, <c>paloalto_panos</c>, <c>fortinet</c>, <c>huawei_vrp</c>, <c>huawei_vrpv8</c> and <c>vyos</c>, ignoring case. The list is
-/// exact: the name a target gives is compared, not the driver it resolves to. Other names that a driver takes for one of these platforms, such as <c>huawei</c>,
-/// <c>juniper</c>, <c>cisco_ftd</c>, <c>cisco_ioswlc</c> or a name that only starts with <c>cisco_ios</c>, are refused unless
+/// <c>arista_eos</c>, <c>juniper</c>, <c>juniper_junos</c>, <c>paloalto_panos</c>, <c>fortinet</c>, <c>huawei</c>, <c>huawei_vrp</c>, <c>huawei_vrpv8</c> and
+/// <c>vyos</c>, ignoring case. The list is exact: the name a target gives is compared, not the driver it resolves to. Other names that a driver takes for one of
+/// these platforms, such as <c>cisco_ftd</c>, <c>cisco_ioswlc</c> or a name that only starts with <c>cisco_ios</c>, are refused unless
 /// <see cref="ConfigArchiveOptions.UncoveredPlatforms"/> names them.
 /// </para>
 /// <para>
@@ -37,9 +37,11 @@ public sealed partial class ConfigArchiver
 		"cisco_nxos",
 		"cisco_asa",
 		"arista_eos",
+		"juniper",
 		"juniper_junos",
 		"paloalto_panos",
 		"fortinet",
+		"huawei",
 		"huawei_vrp",
 		"huawei_vrpv8",
 		"vyos");
