@@ -43,7 +43,10 @@ internal sealed partial class InMemoryWorkflowStore
 			WorkflowOutboundMessage response = completion.Response;
 			DateTime availableAt = AsUtc(response.AvailableAt) ?? now;
 			hub.Enqueue(response.TargetInstanceId, response.Payload, availableAt, now);
-			Wake(hub, [new Delivery(response.TargetInstanceId, availableAt, RevivesTerminalInstance: false, RevivesForRerun: false)]);
+
+			// A response goes back to the instance that scheduled the step, which has started, so no scheduled start
+			// holds it back.
+			Wake(hub, [new Delivery(response.TargetInstanceId, availableAt, RevivesTerminalInstance: false, RevivesForRerun: false)], holdsForScheduledStart: false);
 			return true;
 		}, cancellationToken);
 	}

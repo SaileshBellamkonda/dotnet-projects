@@ -11,6 +11,9 @@ namespace GoldBull.Workflow.Store;
 internal sealed partial class InMemoryWorkflowStore
 {
 	/// <inheritdoc />
+	public bool CanReviveForRerun => true;
+
+	/// <inheritdoc />
 	public Task CreateWorkflowAsync(CreateWorkflowRequest request, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
@@ -203,7 +206,10 @@ internal sealed partial class InMemoryWorkflowStore
 	/// A leased instance stays hidden until its lease ends, and the operation that ends it looks at what is pending
 	/// then. A finished instance becomes claimable only for a message that revives it.
 	/// </remarks>
-	private static void Wake(InMemoryHub hub, IEnumerable<Delivery> deliveries)
+	/// <param name="hub">The data of the hub.</param>
+	/// <param name="deliveries">The queued messages.</param>
+	/// <param name="holdsForScheduledStart">Whether a deferred target stays hidden until its scheduled start.</param>
+	private static void Wake(InMemoryHub hub, IEnumerable<Delivery> deliveries, bool holdsForScheduledStart = true)
 	{
 		foreach (IGrouping<string, Delivery> target in deliveries.GroupBy(delivery => delivery.TargetInstanceId, StringComparer.Ordinal))
 		{
@@ -233,7 +239,7 @@ internal sealed partial class InMemoryWorkflowStore
 			else
 			{
 				DateTime visibleAt = instance.VisibleAt < earliest ? instance.VisibleAt.Value : earliest;
-				DateTime? scheduledStart = ScheduledStartOf(hub, target.Key);
+				DateTime? scheduledStart = holdsForScheduledStart ? ScheduledStartOf(hub, target.Key) : null;
 				instance.VisibleAt = scheduledStart > visibleAt ? scheduledStart : visibleAt;
 			}
 		}

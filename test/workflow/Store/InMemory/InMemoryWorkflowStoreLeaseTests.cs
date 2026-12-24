@@ -138,16 +138,4 @@ public sealed class InMemoryWorkflowStoreLeaseTests
 
 		return Assert.IsType<StepClaim>(await TryClaimStepAsync().ConfigureAwait(false));
 	}
-
-	/// <summary>A clock that stands still until the test moves it.</summary>
-	private sealed class ManualTimeProvider : TimeProvider
-	{
-		private DateTimeOffset _now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
-
-		internal DateTime Now => _now.UtcDateTime;
-
-		internal void Advance(TimeSpan by) => _now += by;
-
-		public override DateTimeOffset GetUtcNow() => _now;
-	}
 }
