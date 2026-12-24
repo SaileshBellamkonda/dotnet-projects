@@ -72,7 +72,28 @@ internal sealed record NautobotAddress
 	public string? Address { get; init; }
 }
 
+internal sealed record NautobotHardwareNotice
+{
+	// At depth 0 the reference has the id only, so the model comes from the device type listing.
+	public NautobotDeviceType? DeviceType { get; init; }
+
+	// Set instead of a device type on the notice of a part.
+	public string? InventoryItem { get; init; }
+
+	// The dates stay as text, so that only the one form of them is taken.
+	public string? EndOfSale { get; init; }
+
+	public string? EndOfSupport { get; init; }
+
+	public string? EndOfSwReleases { get; init; }
+
+	public string? EndOfSecurityPatches { get; init; }
+
+	public string? DocumentationUrl { get; init; }
+}
+
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(NautobotDevice))]
 [JsonSerializable(typeof(NautobotDeviceType))]
+[JsonSerializable(typeof(NautobotHardwareNotice))]
 internal sealed partial class NautobotJsonContext : JsonSerializerContext;

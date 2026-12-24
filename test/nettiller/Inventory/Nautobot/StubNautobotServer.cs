@@ -17,11 +17,16 @@ internal sealed class StubNautobotServer : HttpMessageHandler
 
 	private const string DEVICE_TYPES_PATH = "/api/dcim/device-types/";
 
+	private const string LIFECYCLE_PATH = "/api/plugins/nautobot-device-lifecycle-mgmt/hardware/";
+
 	/// <summary>Gets or sets the answer to the device listing, from its query.</summary>
 	public Func<string, HttpResponseMessage> Devices { get; set; } = TwoPages;
 
 	/// <summary>Gets or sets the answer to the device type listing.</summary>
 	public Func<HttpResponseMessage> DeviceTypes { get; set; } = static () => Fixture("device-types.json");
+
+	/// <summary>Gets or sets the answer to the hardware notice listing of the Device Lifecycle app, from its query.</summary>
+	public Func<string, HttpResponseMessage> Lifecycle { get; set; } = static _ => Fixture("hardware-lifecycle.json");
 
 	/// <summary>Gets the addresses asked for, in order.</summary>
 	public List<Uri> Requests { get; } = [];
@@ -55,6 +60,7 @@ internal sealed class StubNautobotServer : HttpMessageHandler
 		{
 			DEVICES_PATH => () => Devices(address.Query),
 			DEVICE_TYPES_PATH => DeviceTypes,
+			LIFECYCLE_PATH => () => Lifecycle(address.Query),
 			_ => static () => Json("{\"detail\":\"Not found.\"}", HttpStatusCode.NotFound),
 		};
 		HttpResponseMessage response = answer();

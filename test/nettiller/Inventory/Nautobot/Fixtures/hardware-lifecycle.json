@@ -1,0 +1,99 @@
+{
+  "count": 5,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": "38000000-0000-4000-8000-000000000001",
+      "object_type": "nautobot_device_lifecycle_mgmt.hardwarelcm",
+      "url": "https://nautobot.example.com/api/plugins/nautobot-device-lifecycle-mgmt/hardware/38000000-0000-4000-8000-000000000001/",
+      "device_type": {
+        "id": "11000000-0000-4000-8000-000000000011",
+        "object_type": "dcim.devicetype",
+        "url": "https://nautobot.example.com/api/dcim/device-types/11000000-0000-4000-8000-000000000011/"
+      },
+      "inventory_item": null,
+      "release_date": null,
+      "end_of_sale": "2025-03-31",
+      "end_of_support": "2030-03-31",
+      "end_of_sw_releases": "2026-03-31",
+      "end_of_security_patches": "2027-03-31",
+      "documentation_url": "https://example.com/lifecycle/isr4331",
+      "comments": "",
+      "tags": [],
+      "custom_fields": {}
+    },
+    {
+      "id": "37000000-0000-4000-8000-000000000002",
+      "object_type": "nautobot_device_lifecycle_mgmt.hardwarelcm",
+      "url": "https://nautobot.example.com/api/plugins/nautobot-device-lifecycle-mgmt/hardware/37000000-0000-4000-8000-000000000002/",
+      "device_type": {
+        "id": "12000000-0000-4000-8000-000000000012",
+        "object_type": "dcim.devicetype",
+        "url": "https://nautobot.example.com/api/dcim/device-types/12000000-0000-4000-8000-000000000012/"
+      },
+      "inventory_item": null,
+      "release_date": null,
+      "end_of_sale": null,
+      "end_of_support": "2028-06-30",
+      "end_of_sw_releases": null,
+      "end_of_security_patches": null,
+      "documentation_url": "",
+      "comments": "",
+      "tags": [],
+      "custom_fields": {}
+    },
+    {
+      "id": "36000000-0000-4000-8000-000000000003",
+      "object_type": "nautobot_device_lifecycle_mgmt.hardwarelcm",
+      "url": "https://nautobot.example.com/api/plugins/nautobot-device-lifecycle-mgmt/hardware/36000000-0000-4000-8000-000000000003/",
+      "device_type": null,
+      "inventory_item": "PWR-C1-350WAC",
+      "release_date": null,
+      "end_of_sale": "2024-01-31",
+      "end_of_support": null,
+      "end_of_sw_releases": null,
+      "end_of_security_patches": null,
+      "documentation_url": "",
+      "comments": "",
+      "tags": [],
+      "custom_fields": {}
+    },
+    {
+      "id": "35000000-0000-4000-8000-000000000004",
+      "object_type": "nautobot_device_lifecycle_mgmt.hardwarelcm",
+      "url": "https://nautobot.example.com/api/plugins/nautobot-device-lifecycle-mgmt/hardware/35000000-0000-4000-8000-000000000004/",
+      "device_type": {
+        "id": "1f000000-0000-4000-8000-00000000001f",
+        "object_type": "dcim.devicetype",
+        "url": "https://nautobot.example.com/api/dcim/device-types/1f000000-0000-4000-8000-00000000001f/"
+      },
+      "inventory_item": null,
+      "release_date": null,
+      "end_of_sale": "2024-01-31",
+      "end_of_support": null,
+      "end_of_sw_releases": null,
+      "end_of_security_patches": null,
+      "documentation_url": "",
+      "comments": "",
+      "tags": [],
+      "custom_fields": {}
+    },
+    {
+      "id": "34000000-0000-4000-8000-000000000005",
+      "object_type": "nautobot_device_lifecycle_mgmt.hardwarelcm",
+      "url": "https://nautobot.example.com/api/plugins/nautobot-device-lifecycle-mgmt/hardware/34000000-0000-4000-8000-000000000005/",
+      "device_type": null,
+      "inventory_item": null,
+      "release_date": null,
+      "end_of_sale": "2024-01-31",
+      "end_of_support": null,
+      "end_of_sw_releases": null,
+      "end_of_security_patches": null,
+      "documentation_url": "",
+      "comments": "",
+      "tags": [],
+      "custom_fields": {}
+    }
+  ]
+}
