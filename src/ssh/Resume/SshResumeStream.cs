@@ -37,6 +37,9 @@ public sealed class SshResumeStream : Stream
 	private Exception? _failure;
 	private bool _writesComplete;
 	private bool _finished;
+
+	// What reads fail with once everything of a session that ended with a failure was read.
+	private Exception? _ending;
 	private bool _peerEnded;
 
 	/// <summary>Initializes a new instance of the <see cref="SshResumeStream"/> class.</summary>
@@ -170,11 +173,16 @@ public sealed class SshResumeStream : Stream
 		}
 	}
 
-	/// <summary>Says that the session ended in order: what its last channel still brings is read, and nothing is written.</summary>
-	public void Finish()
+	/// <summary>Says that the session ended: what its last channel still brings is read, and nothing is written.</summary>
+	/// <param name="ending">
+	/// What reads fail with after that, or <see langword="null"/> when the session ended in order and they then see the end
+	/// of the data.
+	/// </param>
+	public void Finish(Exception? ending = null)
 	{
 		lock (_gate)
 		{
+			_ending ??= ending;
 			_finished = true;
 			Signal();
 		}
@@ -209,9 +217,14 @@ public sealed class SshResumeStream : Stream
 			{
 				ThrowIfFailed();
 
-				if (_peerEnded || (_finished && _attached is not { Broken: false }))
+				if (_peerEnded)
 				{
 					return 0;
+				}
+
+				if (_finished && _attached is not { Broken: false })
+				{
+					return _ending is null ? 0 : throw _ending;
 				}
 
 				attached = _attached;

@@ -26,6 +26,8 @@ internal sealed class SshClientConnection(
 	// The inner connection is one of the protocol library, which can be dropped.
 	public bool IsEnded => ((ISshDroppableConnection)inner).IsEnded;
 
+	public SshDisconnect? Disconnection => ((ISshDroppableConnection)inner).Disconnection;
+
 	public bool IsFlowControlled => ((ISshDroppableConnection)inner).IsFlowControlled;
 
 	public ValueTask DropAsync() => ((ISshDroppableConnection)inner).DropAsync();

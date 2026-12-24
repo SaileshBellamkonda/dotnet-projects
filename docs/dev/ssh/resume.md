@@ -225,12 +225,19 @@ program only after it has the confirmation of the channel, so a held session is 
 "On purpose" covers an administrator, an idle or time limit, a protocol error, the policy, and an audit event or a
 recording that cannot be written. A client that sees the server close the channel does not resume the session.
 
+A client that receives `SSH_MSG_DISCONNECT` from the server completes the session with that message and attempts no
+resume. A transport that ends without one leaves the session open, to be resumed. Where the message of the server does
+not arrive, the client learns from the refusal of its resume that the session ended.
+
 The time starts when the connection is lost and stops at an attach. Held sessions are listed with the connections of the
 server, marked as held; the list shows no secret.
 
 Only session channels survive. Forwarding channels, listeners, agent forwarding and X11 forwarding end with the
-connection and are not set up again, so an agent socket that a program was given stays dead. A signal or window change
-that was sent while the connection was lost is not repeated.
+connection and are not set up again, so an agent socket that a program was given stays dead.
+
+The client keeps the last window size it was given and sends it after every attach, so a change made while the
+connection was lost, or lost with it, reaches the program. A signal is not kept: one that arrived after an attach could
+hit something else than it was meant for, so sending one fails while the connection is lost.
 
 ## Limits
 
@@ -277,7 +284,7 @@ other extension can use:
 | Contract | What it gives |
 |---|---|
 | `SshChannelOptions.IsSession`, `IsProgramRunning` | A channel of another type name is a session channel to every rule; one that takes over a program starts none |
-| `ISshDroppableConnection` | Whether a connection has ended or has flow control, and dropping it without a disconnect message |
+| `ISshDroppableConnection` | Whether a connection has ended or has flow control, what ended it, and dropping it without a disconnect message |
 | `ISshServerSessionChannelHandler`, `ISshServerSessionOpenRequest`, `ISshServerHostedSession` | Running a session over a channel of the handler, moving it to another connection under its policy, audit and recorder, the authenticated user, whether the transport was lost, and counting a failed attempt |
 | `ISshServerDetachableSessions`, `ISshServerDetachableSession` | Listing and ending held sessions with the connections of the server |
 | `ISshServerKeySource`, `SshConnectionIdentity.ExpectedHostKey` | The host key that the key exchange of a connection proved, and requiring one |

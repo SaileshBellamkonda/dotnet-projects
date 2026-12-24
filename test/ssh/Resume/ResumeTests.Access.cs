@@ -128,7 +128,8 @@ public sealed partial class ResumeTests
 	public async Task ConnectionEndedByTheAdministrator_HoldsNothing()
 	{
 		ResumeServer server = await StartServerAsync();
-		await using ISshResumableSession session = await ShellAsync();
+		ISshConnection connection = await ConnectRawAsync();
+		(ISshChannel _, byte[] secret) = await StartRawAsync(connection);
 		ResumeProgram program = await server.NextProgramAsync(Token);
 		string connectionId = Assert.Single(server.Connections.List()).ConnectionId;
 
@@ -136,10 +137,7 @@ public sealed partial class ResumeTests
 
 		await program.Disposed.WaitAsync(Token);
 		await server.UntilHeldAsync(0, Token);
-		await session.Connection.Closed.WaitAsync(Token);
-		SshResumeException failure = await Assert.ThrowsAsync<SshResumeException>(async () => await session.ResumeAsync(Token));
-		Assert.Equal(SshResumeFailure.Refused, failure.Failure);
-		Assert.False(session.CanResume);
+		await RefusedAsync(await ConnectRawAsync(), secret);
 	}
 
 	[Fact]

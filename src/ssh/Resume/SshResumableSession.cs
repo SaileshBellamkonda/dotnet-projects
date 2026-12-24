@@ -17,8 +17,8 @@ namespace GoldBull.Ssh.Resume;
 /// is over.
 /// </summary>
 /// <remarks>Specification: RFC 4254 sections 5 and 6; RFC 4253 section 8.</remarks>
-[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "It is disposed asynchronously; the semaphore has no wait handle.")]
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The semaphore may still be released by a resume that runs.")]
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "It is disposed asynchronously; the semaphores have no wait handle.")]
+[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "A semaphore may still be released by a call that runs.")]
 internal sealed class SshResumableSession : ISshResumableSession
 {
 	private readonly ISshClient _client;
@@ -26,6 +26,10 @@ internal sealed class SshResumableSession : ISshResumableSession
 	private readonly int _replay;
 	private readonly Lock _gate = new();
 	private readonly SemaphoreSlim _resuming = new(1, 1);
+
+	// One window change at a time, each the newest, so that an older size never arrives after a newer one.
+	private readonly SemaphoreSlim _sizing = new(1, 1);
+	private SshTerminalSize? _size;
 	private readonly TaskCompletionSource<SshSessionExit> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private ISshConnection _connection;
 	private ISshChannel? _channel;
@@ -103,6 +107,33 @@ internal sealed class SshResumableSession : ISshResumableSession
 		}
 	}
 
+	public async ValueTask ResizeAsync(SshTerminalSize size, CancellationToken cancellationToken = default)
+	{
+		lock (_gate)
+		{
+			ThrowIfOver();
+			_size = size;
+		}
+
+		await SendSizeAsync(cancellationToken).ConfigureAwait(false);
+	}
+
+	public async ValueTask SignalAsync(string signalName, CancellationToken cancellationToken = default)
+	{
+		SshRequest signal = SshSessionRequests.Signal(signalName);
+		ISshChannel channel;
+
+		lock (_gate)
+		{
+			ThrowIfOver();
+
+			// Between two connections there is nothing to send it on, and it is not kept for the next one.
+			channel = _channel ?? throw new SshDisconnectedException("The connection is lost.");
+		}
+
+		await channel.SendRequestAsync(signal, cancellationToken).ConfigureAwait(false);
+	}
+
 	public async ValueTask ResumeAsync(CancellationToken cancellationToken = default)
 	{
 		await _resuming.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -110,6 +141,16 @@ internal sealed class SshResumableSession : ISshResumableSession
 		try
 		{
 			await AttachAsync(cancellationToken).ConfigureAwait(false);
+
+			// The program learns the size the terminal has now. The attach has happened, so nothing fails it any more.
+			try
+			{
+				await SendSizeAsync(CancellationToken.None).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (exception is SshException or ObjectDisposedException)
+			{
+				// The session ended or lost its connection again, which its other members say.
+			}
 		}
 		finally
 		{
@@ -256,10 +297,15 @@ internal sealed class SshResumableSession : ISshResumableSession
 			}
 		}
 
-		if (connection is ISshDroppableConnection { IsEnded: true })
+		if (connection is ISshDroppableConnection { IsEnded: true } ended)
 		{
-			// An ordinary session ends with its connection; a resumable one waits for a resume.
-			if (_replayed is null)
+			// The server ends every session with its disconnect message. Without one, the transport was lost: an ordinary
+			// session ends with it, and a resumable one waits for a resume.
+			if (ended.Disconnection is { SentByPeer: true } disconnect)
+			{
+				Disconnected(channel, disconnect);
+			}
+			else if (_replayed is null)
 			{
 				_completion.TrySetException(new SshDisconnectedException("The connection was lost."));
 			}
@@ -277,11 +323,98 @@ internal sealed class SshResumableSession : ISshResumableSession
 		Forget();
 	}
 
+	// The server ended the connection on purpose, and with it the session.
+	private void Disconnected(ISshChannel channel, SshDisconnect disconnect)
+	{
+		SshDisconnectedException ended = new("The server ended the connection.")
+		{
+			DisconnectReason = disconnect.Reason,
+			Disconnect = disconnect,
+		};
+
+		lock (_gate)
+		{
+			_over = true;
+		}
+
+		_replayed?.Finish(ended);
+
+		// How the program ended is kept where the server still said it.
+		if ((channel as ISshSessionExitSource)?.ProgramExit is SshSessionExit exit)
+		{
+			_completion.TrySetResult(exit);
+		}
+		else
+		{
+			_completion.TrySetException(ended);
+		}
+
+		Forget();
+	}
+
+	// The caller holds the lock.
+	private void ThrowIfOver()
+	{
+		ObjectDisposedException.ThrowIf(_disposed, this);
+
+		if (_over || _gaveUp is not null)
+		{
+			throw new SshException("The session has ended.");
+		}
+	}
+
+	private async ValueTask SendSizeAsync(CancellationToken cancellationToken)
+	{
+		await _sizing.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+		try
+		{
+			ISshChannel? channel;
+			SshTerminalSize? size;
+
+			lock (_gate)
+			{
+				channel = _channel;
+				size = _size;
+			}
+
+			// Between two connections the resume sends it.
+			if (channel is null || size is not SshTerminalSize newest)
+			{
+				return;
+			}
+
+			try
+			{
+				await channel.SendRequestAsync(SshSessionRequests.WindowChange(newest), cancellationToken).ConfigureAwait(false);
+			}
+			catch (SshDisconnectedException) when (_replayed is not null)
+			{
+				// Kept for the resume.
+			}
+		}
+		finally
+		{
+			_sizing.Release();
+		}
+	}
+
 	private async ValueTask AttachAsync(CancellationToken cancellationToken)
 	{
+		ISshConnection current;
+		ISshChannel? channel;
+
 		lock (_gate)
 		{
 			ObjectDisposedException.ThrowIf(_disposed, this);
+			current = _connection;
+			channel = _channel;
+		}
+
+		// A disconnect of the server that the watching of the channel has not yet seen ends the session here.
+		if (channel is not null && current is ISshDroppableConnection { Disconnection: { SentByPeer: true } disconnect })
+		{
+			Disconnected(channel, disconnect);
 		}
 
 		if (_gaveUp is not null)

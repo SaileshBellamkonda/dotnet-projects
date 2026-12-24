@@ -3,10 +3,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Models;
+
 namespace GoldBull.Ssh.Channels;
 
 /// <summary>
-/// A connection that can be given up without telling the peer, and that says how far it is.
+/// A connection that can be given up without telling the peer, and that says how far it is and why it ended.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -25,6 +27,14 @@ public interface ISshDroppableConnection : ISshConnection
 	/// closes because of it.
 	/// </value>
 	bool IsEnded { get; }
+
+	/// <summary>Gets what ended the connection.</summary>
+	/// <value>
+	/// <see langword="null"/> while it has not ended. A lost transport has the reason
+	/// <see cref="SshDisconnectReason.ConnectionLost"/> and nothing sent by the peer; a disconnect message of the peer has
+	/// <see cref="SshDisconnect.SentByPeer"/> set.
+	/// </value>
+	SshDisconnect? Disconnection { get; }
 
 	/// <summary>Gets a value indicating whether windows bound what is sent on the channels.</summary>
 	/// <value><see langword="false"/> when both sides agreed to leave out channel flow control.</value>

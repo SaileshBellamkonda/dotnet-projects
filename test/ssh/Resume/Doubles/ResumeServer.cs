@@ -248,6 +248,12 @@ internal sealed class ResumeProgram(ISshServerSession session) : ISshSessionProg
 
 	public Task<SshSessionExit> Completion => _exit.Task;
 
+	/// <summary>Gets the window sizes the program was told of, in order.</summary>
+	public Channel<SshTerminalSize> Sizes { get; } = System.Threading.Channels.Channel.CreateUnbounded<SshTerminalSize>();
+
+	/// <summary>Gets the signals the program was sent, in order.</summary>
+	public Channel<string> Signals { get; } = System.Threading.Channels.Channel.CreateUnbounded<string>();
+
 	public Task Disposed => _disposed.Task;
 
 	public ISshChannel Channel => _session.Channel;
@@ -262,9 +268,19 @@ internal sealed class ResumeProgram(ISshServerSession session) : ISshSessionProg
 
 	public void End(uint status = 0) => _exit.TrySetResult(new SshSessionExit { ExitStatus = status });
 
-	public ValueTask ResizeAsync(SshTerminalSize size, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+	public ValueTask ResizeAsync(SshTerminalSize size, CancellationToken cancellationToken = default)
+	{
+		Sizes.Writer.TryWrite(size);
 
-	public ValueTask SignalAsync(string signalName, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+		return ValueTask.CompletedTask;
+	}
+
+	public ValueTask SignalAsync(string signalName, CancellationToken cancellationToken = default)
+	{
+		Signals.Writer.TryWrite(signalName);
+
+		return ValueTask.CompletedTask;
+	}
 
 	public ValueTask<bool> BreakAsync(TimeSpan length, CancellationToken cancellationToken = default) => ValueTask.FromResult(false);
 

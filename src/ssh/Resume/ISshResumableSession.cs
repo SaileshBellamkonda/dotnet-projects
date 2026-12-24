@@ -40,6 +40,32 @@ public interface ISshResumableSession : IAsyncDisposable
 	/// </value>
 	bool CanResume { get; }
 
+	/// <summary>Tells the server that the terminal window changed size.</summary>
+	/// <param name="size">The new size.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask"/> that completes when the size is accepted for sending, or kept.</returns>
+	/// <remarks>
+	/// While the connection of a session that can be resumed is lost, the size is kept, and the last one is sent after
+	/// the resume.
+	/// </remarks>
+	/// <exception cref="SshDisconnectedException">
+	/// Thrown when the connection of a session that cannot be resumed is gone.
+	/// </exception>
+	/// <exception cref="SshException">Thrown when the session has ended.</exception>
+	ValueTask ResizeAsync(SshTerminalSize size, CancellationToken cancellationToken = default);
+
+	/// <summary>Sends a signal.</summary>
+	/// <param name="signalName">The name without <c>SIG</c>.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask"/> that completes when the request is accepted for sending.</returns>
+	/// <remarks>
+	/// A signal is not kept for later: one that arrives after a resume could hit something else than it was meant for.
+	/// </remarks>
+	/// <exception cref="ArgumentException">Thrown when the name is not that of a signal.</exception>
+	/// <exception cref="SshDisconnectedException">Thrown while the connection is lost.</exception>
+	/// <exception cref="SshException">Thrown when the session has ended.</exception>
+	ValueTask SignalAsync(string signalName, CancellationToken cancellationToken = default);
+
 	/// <summary>Connects again and attaches the program.</summary>
 	/// <param name="cancellationToken">
 	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete.

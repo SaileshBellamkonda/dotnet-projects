@@ -258,3 +258,40 @@ channel, the network is a transport double the test can cut and time is controll
 - Input: Requests for a shell, a command, a subsystem, one that a consumer serves on session channels, and a signal, on
   the attached channel.
 - Expected: All but the signal are refused and no program starts.
+
+## TC-RESUME-036 Window change and signal
+
+- Clause: OPS-57 (GoldBull design); RFC 4254 sections 6.7 and 6.9
+- Preconditions: A resumable session with a terminal.
+- Input: Change the window size and send a signal, resume after a loss, then do both again.
+- Expected: The program gets each, and after the attach the last size once more.
+
+## TC-RESUME-037 Window change while disconnected
+
+- Clause: OPS-59 (GoldBull design)
+- Preconditions: A resumable session with a terminal whose connection is lost.
+- Input: Change the window size twice, then resume.
+- Expected: Both calls succeed, the program gets the last size only, and the session had not completed meanwhile.
+
+## TC-RESUME-038 Signal while disconnected
+
+- Clause: OPS-59 (GoldBull design)
+- Preconditions: A resumable session whose connection is lost.
+- Input: Send a signal, resume, then send another.
+- Expected: The first fails with a disconnected error and never reaches the program; the second does.
+
+## TC-RESUME-039 The server disconnects
+
+- Clause: OPS-60 (GoldBull design); RFC 4253 section 11.1
+- Preconditions: A connected session, resumable or not.
+- Input: The server ends the connection with a disconnect message.
+- Expected: The session completes with that message, without a resume. It cannot be resumed, a window change and a signal
+  fail, and a resume is refused without connecting.
+
+## TC-RESUME-040 A dropped connection says nothing
+
+- Clause: OPS-60 (GoldBull design); RFC 4253 section 11.1
+- Preconditions: A connected resumable session on a connection where something of the server disconnects the connection
+  as soon as it ends.
+- Input: Another connection takes the session over.
+- Expected: The old connection ends as lost; no disconnect message reaches it.
