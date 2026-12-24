@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Archive.PostgreSQL.Tests
+	Tests of the PostgreSQL store of the configuration archive: the store contract of the archive package run against the store on a real database, in a Docker container.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Testcontainers.PostgreSql" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\Management\Archive\PostgreSQL\NetTiller.Management.Archive.PostgreSQL.csproj" />
+		<!-- DockerEngineProbe: the container tests skip where no engine answers. -->
+		<ProjectReference Include="..\..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Testcontainers.PostgreSql" />
+	</ItemGroup>
+</Project>
