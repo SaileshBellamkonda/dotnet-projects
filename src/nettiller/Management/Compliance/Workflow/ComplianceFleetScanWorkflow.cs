@@ -10,8 +10,9 @@ namespace GoldBull.NetTiller.Management.Compliance.Workflow;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The inventory is listed by the steps of the default credential domain; each device is then scanned by the steps of
-/// its own domain. A listing that fails, or that gives no device, fails the workflow.
+/// The inventory is listed by the steps of the domain that <see cref="ComplianceFleetScanInputV1.ListingDomain"/> names,
+/// by default the default domain; each device is then scanned by the steps of its own domain. A listing that fails, or
+/// that gives no device, fails the workflow.
 /// </para>
 /// <para>
 /// A failed device is recorded and the run goes on within its failure budget. After
@@ -66,7 +67,7 @@ internal sealed class ComplianceFleetScanWorkflow : WorkflowBase<ComplianceFleet
 	private static async Task<IReadOnlyList<ComplianceDeviceV1>> ListAsync(WorkflowRunContext context, ComplianceFleetScanInputV1 input)
 	{
 		ComplianceListDevicesStepResultV1 result = await ComplianceWorkflowSupport
-			.CreateSteps(context, domain: null, input.Retry)
+			.CreateSteps(context, input.ListingDomain, input.Retry)
 			.ListDevicesAsync(new ComplianceListDevicesStepRequestV1(input.Source) { Sites = input.Sites, Roles = input.Roles, Tags = input.Tags })
 			.ConfigureAwait(true);
 		return result.Devices;

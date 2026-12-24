@@ -38,6 +38,7 @@ internal sealed class ComplianceFleetScheduledScanWorkflow : WorkflowBase<Compli
 				context.NewGuid().ToString("N"),
 				new ComplianceFleetScanInputV1(input.Source)
 				{
+					ListingDomain = input.ListingDomain,
 					Sites = input.Sites,
 					Roles = input.Roles,
 					Tags = input.Tags,

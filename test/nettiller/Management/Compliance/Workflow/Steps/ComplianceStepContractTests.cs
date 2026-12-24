@@ -123,6 +123,7 @@ public sealed class ComplianceStepContractTests
 		[typeof(ComplianceFleetScanInputV1)] = (
 			new ComplianceFleetScanInputV1("cmdb")
 			{
+				ListingDomain = "ops",
 				Sites = ["ams"],
 				Roles = ["edge"],
 				Tags = ["core", "pci"],
@@ -140,7 +141,7 @@ public sealed class ComplianceStepContractTests
 			},
 			$$"""
 			{
-				"source": "cmdb", {{OPTIONS_JSON}},
+				"source": "cmdb", "listingDomain": "ops", {{OPTIONS_JSON}},
 				"devices": [{ "name": "edge-1", "credentialDomain": "lab" }],
 				"progress": { "total": 1, "devices": [], "succeeded": 0, "failed": 0, "notAttempted": 0, "aborted": false },
 				"additionalData": {}
@@ -155,6 +156,7 @@ public sealed class ComplianceStepContractTests
 		[typeof(ComplianceFleetScheduledScanInputV1)] = (
 			new ComplianceFleetScheduledScanInputV1("cmdb")
 			{
+				ListingDomain = "ops",
 				Sites = ["ams"],
 				Roles = ["edge"],
 				Tags = ["core", "pci"],
@@ -171,7 +173,7 @@ public sealed class ComplianceStepContractTests
 				MaxIterations = 3,
 				Iteration = 1,
 			},
-			$$"""{ "source": "cmdb", {{OPTIONS_JSON}}, "interval": "06:00:00", "maxIterations": 3, "iteration": 1, "additionalData": {} }"""),
+			$$"""{ "source": "cmdb", "listingDomain": "ops", {{OPTIONS_JSON}}, "interval": "06:00:00", "maxIterations": 3, "iteration": 1, "additionalData": {} }"""),
 	};
 
 	/// <summary>Gets the names of the pinned contracts, one theory row each.</summary>
@@ -263,6 +265,8 @@ public sealed class ComplianceStepContractTests
 		Assert.Equal((TimeSpan.FromDays(1), 0), (scheduled.Interval, scheduled.Iteration));
 		Assert.Empty(fleet.Sites);
 		Assert.Null(fleet.Devices);
+		Assert.Null(fleet.ListingDomain);
+		Assert.Null(scheduled.ListingDomain);
 	}
 
 	// The layers map the statuses of the archive package by name, so the names have to stay those.

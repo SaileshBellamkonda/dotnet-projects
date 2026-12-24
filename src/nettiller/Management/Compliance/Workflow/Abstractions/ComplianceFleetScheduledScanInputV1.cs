@@ -11,6 +11,10 @@ namespace GoldBull.NetTiller.Management.Compliance.Workflow;
 /// <param name="Source">The name of the registered inventory source.</param>
 public sealed record ComplianceFleetScheduledScanInputV1(string Source) : BaseInput
 {
+	/// <summary>Gets the credential domain whose steps list the inventory; <see langword="null"/> for the default domain.</summary>
+	/// <remarks>It only names who lists. Each listed device is scanned by the steps of its own domain.</remarks>
+	public string? ListingDomain { get; init; }
+
 	/// <summary>Gets the sites of which a device has to have one; empty for every site.</summary>
 	public IReadOnlyList<string> Sites { get; init; } = [];
 

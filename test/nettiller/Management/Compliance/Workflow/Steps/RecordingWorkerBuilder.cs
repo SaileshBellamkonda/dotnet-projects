@@ -13,6 +13,9 @@ internal sealed class RecordingWorkerBuilder : IWorkflowWorkerBuilder
 	/// <summary>Gets the names and versions of the registered workflows.</summary>
 	public List<(string Name, string Version)> Workflows { get; } = [];
 
+	/// <summary>Gets what creates each registered workflow, by its name.</summary>
+	public Dictionary<string, Func<IServiceProvider, WorkflowDefinition>> Definitions { get; } = [];
+
 	/// <summary>Gets the names and versions of the registered steps.</summary>
 	public List<(string Name, string Version)> Steps { get; } = [];
 
@@ -23,6 +26,7 @@ internal sealed class RecordingWorkerBuilder : IWorkflowWorkerBuilder
 	public IWorkflowWorkerBuilder AddWorkflow(Func<IServiceProvider, WorkflowDefinition> factory, string name, string version)
 	{
 		Workflows.Add((name, version));
+		Definitions[name] = factory;
 		return this;
 	}
 
