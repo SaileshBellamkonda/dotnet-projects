@@ -23,9 +23,12 @@ public sealed partial class CommandPolicyTests
 		(ISshChannel kept, bool alsoStarted) = await second.SessionAsync(SshSessionRequests.Shell(), Token);
 		Assert.True(started && alsoStarted);
 
-		time.Advance(TimeSpan.FromSeconds(61));
+		// To the limit and no further: the connection, silent for as long, is left a moment on the server's clock for the
+		// channel's close to go out, and a clock that is moved past that moment can end it first.
+		time.Advance(TimeSpan.FromSeconds(60));
 
 		Assert.Equal(0, await idle.Stream.ReadAsync(new byte[1], Token));
+		Assert.False(first.Connection.Closed.IsCompleted);
 		await Waiting.AdvanceUntilAsync(time, first.Connection.Closed, TimeSpan.FromSeconds(61), Token);
 		await kept.SendRequestAsync(SshSessionRequests.WindowChange(new SshTerminalSize(80, 24)), Token);
 		Assert.False(second.Connection.Closed.IsCompleted);
