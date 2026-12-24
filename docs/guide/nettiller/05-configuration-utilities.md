@@ -221,7 +221,8 @@ lines and every body line becomes the mask; an unterminated block is masked to t
   line is masked entirely when a pattern times out on it; when the rules keep changing it on each of four successive
   passes (each line is redacted until it is stable, which is what keeps the result idempotent); and when it is longer
   than 4096 characters and mentions a secret-like word (`password`, `passwd`, `passphrase`, `secret`, `community`,
-  `key`, `token`, `psk`, `phash`, `cipher`, `credential`, `SECRET-DATA`, `$9$`, `://`, `%^%#`) or the marker of a
+  `key`, `token`, `psk`, `phash`, `cipher`, `credential`, `pass-phrase`, `SECRET-DATA`, `$9$`, `://`, `%^%#`,
+  `%$%$`, `%#%#`, `%@%@`) or the marker of a
   crypt-style password hash (`$1$`, `$5$`, `$6$`, `$8$`, `$2y$`, `$y$`), as it is or once its
   secrets are masked (the mask can be longer than the secret it replaces, so a shorter line can grow past the limit). A
   line that is longer than the limit without such a word is left as it is, and a shorter line that grows past the limit
@@ -238,10 +239,12 @@ lines and every body line becomes the mask; an unterminated block is masked to t
   character included), so an overwrite can still hide a value; an unterminated operating-system-command sequence takes
   the rest of the line out of them; and bidirectional format characters are not control characters to them.
 
-**Built-in rules.** There are 37: 34 rules that apply to every line (checked in this order, specific before generic) and
-three that the redactor applies under a condition (`fortios.snmp-community-name` inside `config system snmp community`,
-`vyos.trap-target-community` directly inside a `trap-target <address> {` block, and `key.indented` on every line except
-a bare numeric `key N` inside a `key chain`). Each rule runs only on a line that contains one of its gate words, which
+**Built-in rules.** There are 47: 42 rules that apply to every line (checked in this order, specific before generic) and
+five that the redactor applies under a condition (`fortios.snmp-community-name` inside `config system snmp community`
+at any depth, `vyos.trap-target-community` directly inside a `trap-target <address> {` block,
+`hsrp.group-authentication` inside an `hsrp <group>` block, `junos.snmp-bare-name` inside an `snmp {` block, and
+`key.indented` on every line except a bare numeric `key N` inside a `key chain`). A block ends at the first later line
+that is indented no deeper than the line that opened it. Each rule runs only on a line that contains one of its gate words, which
 is a pre-filter and never a correctness condition. The rows, the vendor ones (Junos, PAN-OS, FortiOS, Huawei, VyOS)
 included, belong to `NetTiller.Core` for good: they are in force whether or not a vendor driver is added, and no verb
 removes them. A package only adds rules, and removes what it added.
@@ -250,18 +253,21 @@ removes them. A package only adds rules, and removes what it added.
 |---|---|
 | `junos.secret-data-marker` | Junos values flagged `## SECRET-DATA` (encrypted-password, secret, authentication-key, ssh keys) |
 | `url.credentials` | `user:password@` in ftp, sftp, scp and http(s) URLs |
-| `vrp.cipher-marker` | Huawei VRP `%^%#...%^%#` reversible cipher text |
+| `vrp.cipher-marker` | Huawei VRP cipher text between `%^%#`, `%$%$`, `%#%#` or `%@%@` delimiters |
 | `fortios.enc` | FortiOS `set <field> ENC <blob>` |
 | `fortios.field` | FortiOS clear-text `set password`, `passwd`, `psksecret`, `secret`, `key`, `token`, `passphrase` and the authentication password fields |
-| `panos.xml-element` | PAN-OS `<phash>`, `<password>`, `<key>`, `<private-key>`, `<pre-shared-key>`, `<snmp-community-string>` and similar element text |
-| `snmp.community` | `snmp-server community` (IOS, NX-OS, XR, EOS), `snmp-agent community read\|write` (VRP), VyOS `snmp community`, ASA `host ... community` |
-| `junos.snmp-community-block` | Junos `community <name> {` block headers (the form inside `snmp`; the rule keys on the header, so the same header elsewhere is masked too) |
+| `panos.xml-element` | PAN-OS `<phash>`, `<password>`, `<bind-password>`, `<key>`, `<private-key>`, `<pre-shared-key>`, `<authentication-key>`, `<md5-key>`, `<snmp-community-string>` and similar element text |
+| `snmp.community` | `snmp-server community [clear\|encrypted [7]]` (IOS, NX-OS, XR, EOS), `snmp-agent community read\|write` (VRP), VyOS `snmp community`, ASA `host ... community` |
+| `junos.snmp-community-block` | Junos `community <name> {` block headers, also after `inactive:` or `protect:` (the form inside `snmp`; the rule keys on the header, so the same header elsewhere is masked too) |
 | `junos.snmp-trap-group` | Junos `trap-group <name>` (the group name is the community string of its traps), block or set form |
-| `snmp.host` | `snmp-server host <host> [traps\|informs] [version ..] <community>` |
+| `snmp.host` | `snmp-server host <host> [traps\|informs] [version ..] [clear\|encrypted [7]] <community>` |
 | `snmp.community-map` | IOS `snmp mib community-map <community>`, NX-OS `snmp-server mib community-map <community>`, IOS XR `snmp-server community-map <community>` (the community name only; the options after it stay visible) |
 | `snmp.user-auth` | `snmp-server user ... auth md5\|sha [type] <key>` |
 | `snmp.user-priv` | `snmp-server user ... priv [algorithm] [type] <key>` (the algorithm is optional on NX-OS and IOS) |
 | `vrp.mode-cipher` | Huawei `authentication-mode` and `privacy-mode <alg> cipher\|simple <value>` |
+| `vrp.mode-plain` | Huawei `authentication-mode` and `privacy-mode`: the value after `plain`, or directly after `md5`, `sha...`, `simple`, `aes...` and the like, with or without a key number |
+| `vrp.trap-securityname` | Huawei `securityname [cipher] <community> v1\|v2c` of a trap host |
+| `vrp.ipsec-sa-key` | Huawei `sa string-key\|authentication-hex\|encryption-hex inbound\|outbound ah\|esp [cipher] <key>` (manual IPsec SAs) |
 | `aaa.server-key` | `tacacs-server key`, `radius-server host ... key`, `server-private ... key` |
 | `vyos.api-key` | VyOS set-format `service https api keys id <id> key <value>` |
 | `crypto.isakmp-key` | `crypto isakmp key <key> ...`, keyring `pre-shared-key address <ip> key <key>` |
@@ -269,21 +275,28 @@ removes them. A package only adds rules, and removes what it added.
 | `panos.ike-psk` | PAN-OS set-format `... authentication pre-shared-key key <key>` of an IKE gateway |
 | `crypto.session-key` | Crypto map `set session-key inbound\|outbound ah\|esp <spi> ... <key>` (manual IPsec keys; every key on the line) |
 | `crypto.ipsec-spi-key` | OSPFv3 `ipsec spi N md5\|sha1 [type] <key>` and `ipsec spi N esp <alg> [type] <key> ...` |
-| `routing.digest-key` | `ip ospf message-digest-key N md5 [type] <key>`, `ntp authentication-key N md5 [encrypted\|clear] <key>`, `md5-key N <key>` |
+| `routing.digest-key` | `ip ospf message-digest-key N md5 [type] <key>`, `ntp authentication-key N md5\|hmac-sha2-256 [encrypted\|clear] <key>`, Junos `authentication-key N type <type> value <key>`, `md5 N key <key>`, `md5-key N <key>` |
 | `nhrp.authentication` | `ip\|ipv6 nhrp authentication <string>` (DMVPN) |
-| `hsrp.authentication` | `standby N authentication [text] <key>` |
+| `hsrp.authentication` | `standby N authentication [text] <key>` and `vrrp N authentication <key>` |
+| `eigrp.authentication` | EIGRP named mode `authentication mode hmac-sha-256 [type] <password>` and ASA `authentication key eigrp N <key>` |
+| `cts.sap-pmk` | TrustSec `sap pmk <key>` |
+| `routing.pim-hello` | `ip pim hello-authentication ah-md5 [type] <key>` |
 | `vrrp.authentication-text` | `vrrp N authentication text <key>` |
 | `failover.key` | ASA `failover key [hex\|N] <key>` and `failover ipsec key <key>` |
 | `crypto.import-export-passphrase` | `crypto key\|pki import\|export ... <passphrase>` (the last token) |
+| `crypto.macsec-cak` | MACsec `key <name> 0\|7\|8a <key>` |
 | `clear-text.rest-of-line` | The explicit clear-text marker `0` (`password 0 X`, `secret 0 X`, `set-key ascii 0 X`, `key 0 X`): the value may hold spaces, so the rest of the line is masked |
 | `key.typed` | `key <type> <value>` (`key 7 <hash>`, `key 0 <clear>`, `key ascii-text <value>`) |
-| `keyword.value` | `pre-shared-key`, `wpa-psk`, `server-key`, `authentication-key`, `key-string`, `set-key`, `psksecret`, `plaintext-key`, `private-key`, `api-key`, `token`, `phash`, `snmp-community-string`, `encrypted-password` and similar |
-| `keyword.password` | `password`, `passwd`, `passphrase [level N] [type] <value>` (enable, username, line, neighbor, ppp chap, IS-IS `hello-password` and `lsp-password` with `hmac-md5\|text` and `clear\|encrypted`, ...) |
+| `keyword.value` | `pre-shared-key`, `wpa-psk`, `server-key`, `shared-key`, `authentication-key`, `key-string`, `set-key`, `psksecret`, `plaintext-key`, `private-key`, `api-key`, `token`, `phash`, `snmp-community-string`, `community-name`, `encrypted-password`, `authpwd`, `privpwd`, `otp key` and similar |
+| `routing.peer-password` | `password peer <address> [type] <value>` (MSDP), `password option N for <list> [type] <value>` and `password fallback [type] <value>` (LDP) |
+| `keyword.password` | `password`, `passwd`, `passphrase`, `pass-phrase [level N] [type] <value>` (enable, username, line, neighbor, ppp chap, IS-IS `hello-password` and `lsp-password` with `hmac-md5\|text` and `clear\|encrypted`, ...) |
 | `keyword.secret` | `secret [type] <value>` (enable secret, username, aaa root secret, XR `secret 10`, radius secret, VyOS `pre-shared-secret`) |
 | `assignment.form` | `password=...`, `"token": "..."`, `api_key: ...` (JSON, YAML, environment style) |
 | `hash.literal` | Unix crypt and vendor hash literals `$1$`, `$5$`, `$6$`, `$8$`, `$9$`, `$2y$`, `$1a$`, `$y$` (yescrypt), `$sha512$`, `$pbkdf2$`, and the `$aes1$` blobs of Nokia SR Linux, for every platform |
-| `fortios.snmp-community-name` | FortiOS `set name <community>` inside `config system snmp community` |
+| `fortios.snmp-community-name` | FortiOS `set name <community>` inside `config system snmp community`, also nested in `config global` |
 | `vyos.trap-target-community` | VyOS brace-format `community <value>` directly inside `trap-target <address> {` |
+| `hsrp.group-authentication` | NX-OS and IOS XR `authentication [type] <value>` inside an `hsrp <group>` block |
+| `junos.snmp-bare-name` | Junos `community <name>;` and `trap-group <name>;` without options inside an `snmp {` block |
 | `key.indented` | Indented `key <value>` in a radius, tacacs or AAA-server sub-mode, except a key-chain key identifier |
 
 The VyOS trap community needs its own context rule because a real VyOS masks `password`, `key` and `encrypted-password`
@@ -292,6 +305,9 @@ BGP community in a route map, which has to stay readable so that a change to it 
 therefore masks a bare `community <value>` line only while it is directly inside a `trap-target <address> {` block. The
 set format (`show configuration commands`, which the VyOS driver does not use) is covered too: the BGP password, the
 REST API key, the `$6$` hashes, the PKI private key and the trap community are masked there.
+
+The HSRP and SNMP block rules need their context for the same reason: an `authentication <word>` line is also an
+ordinary interface command, and `community <name>;` is also a BGP community in a Junos routing policy.
 
 **Coverage and its limits.** The rules are exercised by a corpus of 17 samples (`ConfigRedactorCorpus`) in which every
 secret is a made-up value: Cisco IOS, IOS XR, NX-OS and ASA, Arista EOS, Junos (hierarchical and `display set` format),
@@ -308,6 +324,9 @@ no type and follows no secret keyword (BFD `... keyid N key K`, `ldap-server hos
 identifiers such as `ntp server X key 5`); Junos license keys (`set system license keys key "..."`, not a credential);
 public-key fingerprints (`key-hash`); `ppp chap hostname`; `set community` (a BGP route-map value, not a credential);
 the obsolete `syscon address A PASSWORD`; the plain spelling `set pksecret <value>` (FortiOS spells the field
-`psksecret`, which is masked; the `ENC` form is masked whatever the field name); cloud-provider VPN `pre_shared_key`
+`psksecret`, which is masked; the `ENC` form is masked whatever the field name); clear-text FortiOS `set password2`,
+`set secret2` and `set auth-string` (FortiOS prints the `ENC` form of a secret); `key config-key password-encrypt <key>`;
+an HSRP `authentication <value>` or a Junos `community <name>;` in an excerpt that lacks the `hsrp` or `snmp {` line of
+its block (`show configuration snmp` prints the block without it); cloud-provider VPN `pre_shared_key`
 documents, which are not device configuration; and the secrets of any platform the rules do not know, or site-specific
 keywords.
