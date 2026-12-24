@@ -213,6 +213,20 @@ public sealed class ConfigArchiveSchemaTests(NetTillerPostgreSqlContainerFixture
 					}
 				}
 
+				foreach (string statement in (string[])["SELECT config_text FROM nettiller.config_versions", "DELETE FROM nettiller.config_versions"])
+				{
+					// A failed statement ends the transaction up to the savepoint, which keeps the role.
+					await transaction.SaveAsync("direct", Token);
+					NpgsqlCommand direct = new(statement, connection, transaction);
+					await using (direct)
+					{
+						PostgresException refused = await Assert.ThrowsAsync<PostgresException>(() => direct.ExecuteNonQueryAsync(Token));
+						Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, refused.SqlState);
+					}
+
+					await transaction.RollbackAsync("direct", Token);
+				}
+
 				await transaction.RollbackAsync(Token);
 			}
 		}

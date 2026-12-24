@@ -116,12 +116,16 @@ public sealed class PostgreSqlConfigArchiveStoreTests(NetTillerPostgreSqlContain
 		_ = await Assert.ThrowsAnyAsync<ArgumentException>(() => store.GetAsync(id, Ct));
 	}
 
-	// The database has no nettiller schema, so every call fails there. Nothing of the call or of the answer reaches the exception.
+	// The schema passes the version check and the function of each call is gone, so the call itself fails. Nothing of the call or of the answer reaches the exception.
 	[Fact]
 	public async Task Store_WhenTheDatabaseRefuses_ThrowsFixedText()
 	{
 		// Arrange
-		await using ScratchDatabase database = await ScratchDatabase.CreateAsync(fixture.ConnectionString, Ct);
+		await using ScratchDatabase database = await NewDatabaseAsync();
+		await SchemaScripts.RunAsync(database.DataSource, """
+			DROP FUNCTION nettiller.fn_add_config_version, nettiller.fn_get_latest_config_version, nettiller.fn_get_config_version,
+				nettiller.fn_list_config_versions, nettiller.fn_list_config_devices;
+			""", Ct);
 		PostgreSqlConfigArchiveStore store = new(database.DataSource, new ConfigArchiveOptions());
 		Func<Task>[] calls =
 		[
@@ -139,10 +143,7 @@ public sealed class PostgreSqlConfigArchiveStoreTests(NetTillerPostgreSqlContain
 
 			// Assert
 			Assert.Null(failure.InnerException);
-			foreach (string value in (string[])["Zq9Mark", "cmdb-100", "nettiller.fn_", "relation"])
-			{
-				Assert.DoesNotContain(value, failure.Message, StringComparison.OrdinalIgnoreCase);
-			}
+			Assert.Equal("The PostgreSQL configuration archive could not complete the call.", failure.Message);
 		}
 	}
 

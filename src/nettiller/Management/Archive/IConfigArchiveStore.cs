@@ -24,7 +24,7 @@ namespace GoldBull.NetTiller.Management.Archive;
 /// </para>
 /// <para>
 /// <b>Failures.</b> A store refuses a text longer than <see cref="ConfigArchiveOptions.MaxTextChars"/> and a blank device key with an
-/// <see cref="ArgumentException"/>, and stores nothing. The message of every exception that a store throws is fixed text: it quotes no configuration text,
+/// <see cref="ArgumentException"/>, and stores nothing. A store may also refuse, in the same way, a string that holds U+0000, which not every storage keeps. The message of every exception that a store throws is fixed text: it quotes no configuration text,
 /// device key, device name, path or output of the storage, because the text of an exception reaches logs. A call whose token is cancelled ends with an
 /// <see cref="OperationCanceledException"/>.
 /// </para>

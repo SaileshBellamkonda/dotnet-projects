@@ -600,6 +600,18 @@ GRANT EXECUTE ON FUNCTION nettiller.get_version(),
 The functions that return a version record the access in `core`, so they need a primary server: a read-only transaction
 refuses them.
 
+The store sends the configuration text, which the archive has redacted, as a bound parameter, and the PostgreSQL server
+log can receive it:
+
+- `log_parameter_max_length_on_error` controls the parameter values that are logged with a failing statement. Its default,
+  `0`, logs none. Keep it at `0`.
+- `log_parameter_max_length` controls the values that `log_statement`, `log_min_duration_statement` and related settings
+  log with a statement that did not fail. Its default, `-1`, logs them in full. Where such logging is on, set it to `0`.
+- The `DETAIL` line of an error can quote part of a row. `log_error_verbosity = terse` leaves that line out.
+
+A superuser can set these for the role of the application alone, for example
+`ALTER ROLE app_role SET log_parameter_max_length = 0;`.
+
 Grant the narrowest set the application needs. The routines of a schema that a later script creates are not covered by a
 grant that ran earlier: grant again after each script.
 
