@@ -53,13 +53,13 @@ public sealed class ConfigDescriptionTextTests
 	}
 
 	/// <summary>
-	/// Verifies that the coverage of every built-in redaction rule, the three contextual rules included, is one short line: not empty, no line break, and at most two hundred and fifty characters.
+	/// Verifies that the coverage of every built-in redaction rule, the contextual rules included, is one short line: not empty, no line break, and at most two hundred and fifty characters.
 	/// </summary>
 	[Fact]
 	public void BuiltInRules_CoverageIsOneShortLine()
 	{
 		// Arrange
-		RedactionRule[] rules = [.. BuiltInRedactionRules.All, BuiltInRedactionRules.FortiOsSnmpCommunityName, BuiltInRedactionRules.IndentedKey, BuiltInRedactionRules.VyosTrapTargetCommunity];
+		RedactionRule[] rules = [.. BuiltInRedactionRules.All, BuiltInRedactionRules.FortiOsSnmpCommunityName, BuiltInRedactionRules.IndentedKey, BuiltInRedactionRules.VyosTrapTargetCommunity, BuiltInRedactionRules.HsrpGroupAuthentication, BuiltInRedactionRules.JunosSnmpBareName];
 
 		// Act
 		string[] offenders = [.. rules.Where(static rule => !IsOneShortLine(rule.Coverage)).Select(static rule => rule.Id)];

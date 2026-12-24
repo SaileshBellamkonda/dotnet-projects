@@ -77,6 +77,10 @@ internal static partial class ConfigRedactorCorpus
 		interface Tunnel10
 		·ip address 172.16.0.1 255.255.255.0
 		·ip nhrp authentication NhrpKey01
+		·authentication mode hmac-sha-256 7 CorpusEigrpKey
+		·sap pmk CorpusSapPmk mode-list gcm-encrypt
+		·ip pim hello-authentication ah-md5 3 CorpusPimKey
+		ip msdp password peer 10.0.0.9 7 CorpusMsdpKey
 		·ip nhrp network-id 100
 		·ip nhrp holdtime 300
 		·tunnel key 1234
@@ -169,6 +173,9 @@ internal static partial class ConfigRedactorCorpus
 		snmp-server user nopriv network-operator
 		snmp-server community nxCommStr group network-operator
 		snmp-server mib community-map nxMapComm context ctx1
+		interface Vlan10
+		··hsrp 10
+		····authentication CorpusHsrpKey
 		radius-server key 7 "K7hashvalue"
 		radius-server host 10.2.2.2 key 7 "HostKeyHash" authentication accounting
 		tacacs-server host 10.3.3.3 key 7 "TacHostKey"
