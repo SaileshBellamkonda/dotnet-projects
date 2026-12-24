@@ -13,6 +13,10 @@ namespace GoldBull.Ssh.Signatures;
 /// The key inside a signature file only says which key made it. It is accepted when it is one of the trusted keys.
 /// </para>
 /// <para>
+/// The trusted keys say whose signature is wanted: list the keys of the expected signer only, not of everybody the
+/// application knows, or a signature of one is taken for a signature of another.
+/// </para>
+/// <para>
 /// Specification: draft-ietf-sshm-sshsig-format-00 sections 4 and 7.
 /// </para>
 /// </remarks>
@@ -27,7 +31,7 @@ public sealed class SshSignatureFileVerificationOptions
 	public required IReadOnlyList<SshPublicKey> TrustedKeys { get; init; }
 
 	/// <summary>Gets the signature algorithms that are accepted.</summary>
-	/// <value>Algorithm names; <c>ssh-rsa</c> is never accepted.</value>
+	/// <value>Algorithm names; <c>ssh-rsa</c> and <c>x509v3-ssh-rsa</c>, which hash with SHA-1, are never accepted.</value>
 	public required IReadOnlyList<string> Algorithms { get; init; }
 
 	/// <summary>Gets the algorithms that verify.</summary>

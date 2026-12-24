@@ -13,8 +13,7 @@ using GoldBull.Ssh.Signatures.Doubles;
 namespace GoldBull.Ssh.Signatures;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class SignatureTests : IDisposable
+public sealed partial class SignatureTests : IDisposable
 {
 	private const string NAMESPACE = "file@example.com";
 	private const string ALGORITHM = "ecdsa-sha2-nistp256";
@@ -23,6 +22,7 @@ public sealed class SignatureTests : IDisposable
 
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 	private readonly ECDsa _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+	private readonly List<IDisposable> _owned = [];
 
 	public SignatureTests() => _timeout.CancelAfter(TimeSpan.FromSeconds(30));
 
@@ -30,6 +30,7 @@ public sealed class SignatureTests : IDisposable
 
 	public void Dispose()
 	{
+		_owned.ForEach(static owned => owned.Dispose());
 		_key.Dispose();
 		_timeout.Dispose();
 	}

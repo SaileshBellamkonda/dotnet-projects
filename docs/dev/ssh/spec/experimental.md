@@ -317,3 +317,6 @@ so the cipher contract must be able to express the following.
 | EXP-G41 | cert section 3.3, EXP-15 | The downgrade to the plain key is for a certificate the client cannot verify; a revoked one and one of another role are not named. | Neither is downgraded: the host is refused. |
 | EXP-G42 | cert section 6, EXP-19 | No mechanism revokes a certificate, and nothing says when a client looks. | Serial numbers, a replaceable checker and revoked known-hosts keys, at every host key check and before a kept connection is used again. A certificate that has only run out ends no kept connection. |
 | EXP-G43 | cert section 6 | How a client comes to trust an authority. | By the trust options, within their scope, and by a known-hosts authority entry for its host and port only. |
+| EXP-G44 | sshsig sections 4 and 7 | Certificates as signing keys are not addressed, and a signer may answer with another algorithm than it was asked for. | A signature that names another algorithm makes no file, so a certificate signer makes none. |
+| EXP-G45 | sshsig sections 3 and 7 | No maximum size of a signature file is given. | 256 KiB (GoldBull design). |
+| EXP-G46 | sshsig sections 4 and 7, EXP-78 | Only `ssh-rsa` is named as the RSA algorithm that is not allowed. | `x509v3-ssh-rsa` also signs with SHA-1 and is refused with it. |
