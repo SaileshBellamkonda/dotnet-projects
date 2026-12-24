@@ -10,13 +10,15 @@ namespace GoldBull.NetTiller.Management.Compliance.Workflow.Steps;
 /// <c>show running-config</c>. It keeps every session that was opened and every line that was sent, so that a test can
 /// say which devices were reached, with which user and with which commands.
 /// </summary>
-internal sealed class ScriptedFleet(ManualTimeProvider time) : IDeviceTransportFactory
+internal sealed class ScriptedFleet(TimeProvider time) : IDeviceTransportFactory
 {
 	private const string PROMPT = "router#";
 
 	private readonly Lock _gate = new();
 
 	private readonly Dictionary<string, string> _configurations = new(StringComparer.OrdinalIgnoreCase);
+
+	private readonly HashSet<string> _refused = new(StringComparer.OrdinalIgnoreCase);
 
 	private readonly List<(string Host, string? Username)> _sessions = [];
 
@@ -61,6 +63,15 @@ internal sealed class ScriptedFleet(ManualTimeProvider time) : IDeviceTransportF
 		}
 	}
 
+	/// <summary>Makes one device refuse every connection from now on.</summary>
+	public void Refuse(string host)
+	{
+		lock (_gate)
+		{
+			_ = _refused.Add(host);
+		}
+	}
+
 	/// <inheritdoc/>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The session that receives the transport owns and disposes it.")]
 	public ValueTask<IDeviceTransport> CreateAsync(DeviceTransportRequest request, CancellationToken cancellationToken = default)
@@ -71,6 +82,10 @@ internal sealed class ScriptedFleet(ManualTimeProvider time) : IDeviceTransportF
 		lock (_gate)
 		{
 			_sessions.Add((request.Host, request.Username));
+			if (_refused.Contains(request.Host))
+			{
+				return ValueTask.FromException<IDeviceTransport>(new DeviceConnectionException("The scripted device refuses the connection."));
+			}
 		}
 
 		return ValueTask.FromResult<IDeviceTransport>(new Transport(this, time, request.Host));
@@ -90,7 +105,7 @@ internal sealed class ScriptedFleet(ManualTimeProvider time) : IDeviceTransportF
 		}
 	}
 
-	private sealed class Transport(ScriptedFleet fleet, ManualTimeProvider clock, string host) : IDeviceTransport
+	private sealed class Transport(ScriptedFleet fleet, TimeProvider clock, string host) : IDeviceTransport
 	{
 		private readonly StringBuilder _readable = new("\r\n" + PROMPT);
 
@@ -111,17 +126,25 @@ internal sealed class ScriptedFleet(ManualTimeProvider time) : IDeviceTransportF
 			return text;
 		}
 
-		public ValueTask<bool> WaitForDataAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
+		public async ValueTask<bool> WaitForDataAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 			if (_readable.Length > 0)
 			{
-				return ValueTask.FromResult(true);
+				return true;
 			}
 
-			// Nothing more is coming, so the wait passes on the manual clock instead of in real time.
-			clock.Advance(timeout < TimeSpan.Zero ? TimeSpan.FromHours(1) : timeout);
-			return ValueTask.FromResult(false);
+			// Nothing more is coming: a manual clock is moved past the wait, a real one is waited on.
+			if (clock is ManualTimeProvider manual)
+			{
+				manual.Advance(timeout < TimeSpan.Zero ? TimeSpan.FromHours(1) : timeout);
+			}
+			else
+			{
+				await Task.Delay(timeout, clock, cancellationToken).ConfigureAwait(false);
+			}
+
+			return false;
 		}
 
 		public ValueTask DisposeAsync()

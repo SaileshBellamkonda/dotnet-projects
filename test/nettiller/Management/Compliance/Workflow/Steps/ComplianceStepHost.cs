@@ -55,8 +55,7 @@ internal sealed class ComplianceStepHost : IAsyncDisposable
 		ServiceCollection collection = new();
 		_ = collection.AddSingleton<TimeProvider>(Time);
 
-		INetTillerBuilder defaultDomain = Domain(collection, null, DEFAULT_USER, DEFAULT_PASSWORD, DefaultFleet, archive, pack);
-		_ = Domain(collection, BRANCH, BRANCH_USER, BRANCH_PASSWORD, BranchFleet, archive, pack);
+		INetTillerBuilder defaultDomain = AddDomains(collection, DefaultFleet, BranchFleet, archive ? _directory : null, pack);
 		foreach (ListInventorySource source in sources)
 		{
 			_ = defaultDomain.ConfigureState(state => state.AddInventorySource(source));
@@ -117,17 +116,37 @@ internal sealed class ComplianceStepHost : IAsyncDisposable
 	public async ValueTask DisposeAsync()
 	{
 		await _provider.DisposeAsync().ConfigureAwait(false);
+		DeleteArchives(_directory);
+	}
 
+	/// <summary>Registers the two domains, and gives the builder of the default one.</summary>
+	/// <param name="services">The services of the host.</param>
+	/// <param name="defaultFleet">The devices of the default domain.</param>
+	/// <param name="branchFleet">The devices of the branch domain.</param>
+	/// <param name="archives">Where the Git archives go, or <see langword="null"/> to register none.</param>
+	/// <param name="pack">The rule pack of both domains.</param>
+	/// <returns>The builder of the default domain.</returns>
+	internal static INetTillerBuilder AddDomains(IServiceCollection services, ScriptedFleet defaultFleet, ScriptedFleet branchFleet, DirectoryInfo? archives, string pack)
+	{
+		INetTillerBuilder defaultDomain = Domain(services, null, DEFAULT_USER, DEFAULT_PASSWORD, defaultFleet, archives, pack);
+		_ = Domain(services, BRANCH, BRANCH_USER, BRANCH_PASSWORD, branchFleet, archives, pack);
+		return defaultDomain;
+	}
+
+	/// <summary>Deletes the directory of the archives.</summary>
+	/// <param name="archives">The directory.</param>
+	internal static void DeleteArchives(DirectoryInfo archives)
+	{
 		// Git marks its objects read-only, and Windows does not delete a read-only file.
-		foreach (FileInfo file in _directory.EnumerateFiles("*", SearchOption.AllDirectories))
+		foreach (FileInfo file in archives.EnumerateFiles("*", SearchOption.AllDirectories))
 		{
 			file.Attributes = FileAttributes.Normal;
 		}
 
-		_directory.Delete(recursive: true);
+		archives.Delete(recursive: true);
 	}
 
-	private INetTillerBuilder Domain(ServiceCollection services, string? key, string user, string password, ScriptedFleet fleet, bool archive, string pack)
+	private static INetTillerBuilder Domain(IServiceCollection services, string? key, string user, string password, ScriptedFleet fleet, DirectoryInfo? archives, string pack)
 	{
 		INetTillerBuilder netTiller = services
 			.AddNetTiller(
@@ -144,9 +163,9 @@ internal sealed class ComplianceStepHost : IAsyncDisposable
 			.UseCustomProtocol(OWNER, FakeDeviceProtocol.Descriptor, fleet)
 			.ConfigureDrivers(static drivers => drivers.AddCiscoIosDriver());
 
-		if (archive)
+		if (archives is not null)
 		{
-			_ = netTiller.UseGitArchive(Path.Combine(_directory.FullName, key ?? "default"));
+			_ = netTiller.UseGitArchive(Path.Combine(archives.FullName, key ?? "default"));
 		}
 
 		using MemoryStream stream = new(Encoding.UTF8.GetBytes(pack));
