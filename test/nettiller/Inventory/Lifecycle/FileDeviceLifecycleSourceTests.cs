@@ -134,6 +134,11 @@ public sealed partial class FileDeviceLifecycleSourceTests
 	[InlineData("lifecycle.csv", "model\r\nsecret-value\r\n")]
 	[InlineData("lifecycle.csv", "manufacturer\r\nsecret-value\r\n")]
 	[InlineData("lifecycle.csv", "manufacturer,model\r\nCisco,\"secret-value\r\n")]
+	[InlineData("lifecycle.csv", "manufacturer,model\r\nCisco,secret\"value\r\n")]
+	[InlineData("lifecycle.csv", "manufacturer,model\r\nCisco,\"secret\"value\r\n")]
+	[InlineData("lifecycle.json", "[{\"manufacturer\":\"Cisco\",\"model\":\"C9300\",\"model\":\"secret-value\"}]")]
+	[InlineData("lifecycle.json", "[{\"manufacturer\":\"\\ud800\",\"model\":\"secret-value\"}]")]
+	[InlineData("lifecycle.json", "[{\"manufacturer\":17,\"model\":\"C9300\",\"endOfLife\":\"secret-value\"}]")]
 	public async Task ListDetailedAsync_NotInTheFormat_FailsWithFixedText(string file, string content)
 	{
 		using TempDirectory root = new();
@@ -185,6 +190,16 @@ public sealed partial class FileDeviceLifecycleSourceTests
 	[InlineData("lifecycle.json", "[{\"manufacturer\":\"Cisco\",\"model\":\"  \"}]", SkippedLifecycleRowReason.MissingModel)]
 	[InlineData("lifecycle.json", "[{\"manufacturer\":\"Cisco\",\"model\":\"C9\\u0007\"}]", SkippedLifecycleRowReason.InvalidField)]
 	[InlineData("lifecycle.csv", "manufacturer,model,reference\r\nCisco,C9300,bad\u0007\r\n", SkippedLifecycleRowReason.InvalidField)]
+	[InlineData("lifecycle.csv", "manufacturer,model\r\nCisco\r\n", SkippedLifecycleRowReason.Unreadable)]
+	[InlineData("lifecycle.csv", "manufacturer,model\r\nCisco,C9300,extra\r\n", SkippedLifecycleRowReason.Unreadable)]
+	[InlineData("lifecycle.json", "[null]", SkippedLifecycleRowReason.Unreadable)]
+	[InlineData("lifecycle.json", "[17]", SkippedLifecycleRowReason.Unreadable)]
+	[InlineData("lifecycle.json", "[\"Cisco,C9300\"]", SkippedLifecycleRowReason.Unreadable)]
+	[InlineData("lifecycle.json", "[[{\"manufacturer\":\"Cisco\",\"model\":\"C9300\"}]]", SkippedLifecycleRowReason.Unreadable)]
+	[InlineData("lifecycle.json", "[{\"manufacturer\":17,\"model\":\"C9300\"}]", SkippedLifecycleRowReason.InvalidField)]
+	[InlineData("lifecycle.json", "[{\"manufacturer\":\"Cisco\",\"model\":true}]", SkippedLifecycleRowReason.InvalidField)]
+	[InlineData("lifecycle.json", "[{\"manufacturer\":\"Cisco\",\"model\":\"C9300\",\"endOfSupport\":2030}]", SkippedLifecycleRowReason.InvalidField)]
+	[InlineData("lifecycle.json", "[{\"manufacturer\":\"Cisco\",\"model\":\"C9300\",\"reference\":{\"a\":[1]}}]", SkippedLifecycleRowReason.InvalidField)]
 	public async Task ListDetailedAsync_BadRow_IsSkippedWithItsReason(string file, string content, SkippedLifecycleRowReason reason)
 	{
 		using TempDirectory root = new();
@@ -194,6 +209,37 @@ public sealed partial class FileDeviceLifecycleSourceTests
 
 		Assert.Empty(listing.Records);
 		Assert.Equal(new SkippedLifecycleRow { Source = "file", Reference = "1", Reason = reason }, Assert.Single(listing.SkippedRows));
+	}
+
+	/// <summary>A row that cannot be read as one row does not take its neighbours with it, and it keeps its place in the count of rows.</summary>
+	[Theory]
+	[InlineData("lifecycle.csv", "manufacturer,model\r\nCisco,first\r\nCisco\r\nCisco,third\r\n")]
+	[InlineData("lifecycle.json", "[{\"manufacturer\":\"Cisco\",\"model\":\"first\"},\"second\",{\"manufacturer\":\"Cisco\",\"model\":\"third\"}]")]
+	public async Task ListDetailedAsync_UnreadableRow_ListsTheOthers(string file, string content)
+	{
+		using TempDirectory root = new();
+		root.Write(file, content);
+
+		LifecycleListing listing = await Create(root, file).ListDetailedAsync(Ct);
+
+		Assert.Equal(["first", "third"], listing.Records.Select(record => record.Model));
+		Assert.Equal(new SkippedLifecycleRow { Source = "file", Reference = "2", Reason = SkippedLifecycleRowReason.Unreadable }, Assert.Single(listing.SkippedRows));
+	}
+
+	/// <summary>Text that is not UTF-8, and an escape that names no character, would otherwise be replaced or surface as an exception that quotes the text.</summary>
+	[Theory]
+	[InlineData("lifecycle.json")]
+	[InlineData("lifecycle.csv")]
+	public async Task ListDetailedAsync_NotUtf8_FailsWithFixedText(string file)
+	{
+		using TempDirectory root = new();
+		root.WriteBytes(file, [.. "manufacturer,model\r\nCisco,"u8, 0xC3, 0x28, .. "\r\n"u8]);
+		FileDeviceLifecycleSource source = Create(root, file);
+
+		InvalidDataException exception = await Assert.ThrowsAsync<InvalidDataException>(() => source.ListDetailedAsync(Ct));
+
+		Assert.Equal(FileDeviceLifecycleSource.INVALID_FILE_MESSAGE, exception.Message);
+		Assert.Null(exception.InnerException);
 	}
 
 	[Fact]

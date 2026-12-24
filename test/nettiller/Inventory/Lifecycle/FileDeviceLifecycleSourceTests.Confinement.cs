@@ -149,6 +149,8 @@ public sealed partial class FileDeviceLifecycleSourceTests
 	[InlineData("lifecycle.csv", "manufacturer,model\r\nCisco,a\r\n,b\r\n,c\r\n")]
 	[InlineData("lifecycle.csv", "manufacturer,model\r\nCisco,a\r\nCisco,b\r\nCisco,c\r\nCisco,\"never closed\r\n")]
 	[InlineData("lifecycle.json", "[{\"manufacturer\":\"Cisco\",\"model\":\"a\"},{\"model\":\"b\"},{\"model\":\"c\"}]")]
+	[InlineData("lifecycle.csv", "manufacturer,model\r\nCisco,a\r\nb\r\nc\r\n")]
+	[InlineData("lifecycle.json", "[1,2,3]")]
 	public async Task ListDetailedAsync_MoreRowsThanTheLimit_Fails(string file, string content)
 	{
 		using TempDirectory root = new();
