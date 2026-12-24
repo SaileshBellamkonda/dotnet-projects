@@ -168,14 +168,16 @@ public sealed class InventoryDeviceMapper
 		HashSet<string> ids = new(StringComparer.Ordinal);
 		foreach (InventoryDevice device in devices)
 		{
-			if (device.Id is { } id && !ids.Add(id))
+			// The id goes into the key as it stands, so a blank one, which devices would share, and one that the field rules refuse count as none.
+			string? id = !string.IsNullOrWhiteSpace(device.Id) && InventoryFieldRules.IsValidText(device.Id) ? device.Id : null;
+			if (id is not null && !ids.Add(id))
 			{
 				continue;
 			}
 
-			if (device.IsUnreadable || device.Id is null)
+			if (device.IsUnreadable || id is null)
 			{
-				skipped.Add(Skip(SkippedDeviceReason.Unreadable, device.Id, device.Name, Hardware(device)));
+				skipped.Add(Skip(SkippedDeviceReason.Unreadable, id, device.Name, Hardware(device)));
 			}
 			else if (device.Status is not { } status || !_statuses.Contains(status))
 			{

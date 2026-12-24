@@ -16,7 +16,7 @@ namespace GoldBull.NetTiller.Inventory;
 public sealed record InventoryDevice
 {
 	/// <summary>Gets the id of the device on its server.</summary>
-	/// <value>The id, or <see langword="null"/> when none can be told. Devices of one id are one device.</value>
+	/// <value>The id, or <see langword="null"/> when none can be told. Devices of one id are one device. A blank id, and one that <see cref="InventoryFieldRules.IsValidText"/> refuses, counts as none.</value>
 	public string? Id { get; init; }
 
 	/// <summary>Gets the name of the device.</summary>

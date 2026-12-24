@@ -119,6 +119,28 @@ public sealed class InventoryDeviceMapperTests
 		Assert.Equal((reason, "ISR/K9"), (skipped.Reason, skipped.Attributes.GetValueOrDefault(DeviceInventoryAttributes.PART_NUMBER)));
 	}
 
+	// The id goes into the key of the device, so a blank one, which devices would share, and one that the field rules refuse are no id at all.
+	[Theory]
+	[InlineData("bad\u0007id", "Active")]
+	[InlineData("bad\u2028id", "Active")]
+	[InlineData("bad\nid", "planned")]
+	[InlineData("", "Active")]
+	[InlineData("   ", "Active")]
+	[InlineData(null, "Active")]
+	public void Map_AnIdThatCannotGoIntoAKey_SkipsTheDeviceAsUnreadable(string? id, string status)
+	{
+		// Without an id in the data the case is one of an id that is too long to be written out there.
+		id ??= new string('1', InventoryFieldRules.MAX_FIELD_CHARS + 1);
+		InventoryDevice device = Device(id, "sw1") with { Status = status };
+
+		InventoryListing listing = Map(Options(), device, device with { Name = "sw2" });
+
+		Assert.Empty(listing.Entries);
+		Assert.Equal(
+			[("sw1", null, SkippedDeviceReason.Unreadable), ("sw2", null, SkippedDeviceReason.Unreadable)],
+			listing.SkippedDevices.Select(static skipped => (skipped.Name!, skipped.DeviceKey, skipped.Reason)));
+	}
+
 	[Fact]
 	public void Map_AStatusFilter_ListsTheStatusesAskedForIgnoringCase()
 	{
