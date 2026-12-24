@@ -273,8 +273,7 @@ public sealed partial class ServerAlgorithmsTests : IDisposable
 		Assert.Equal("aes256-ctr", connection.Algorithms.CipherClientToServer);
 	}
 
-	[Fact(Skip = "Waits for host key rotation, which advertises the keys and is not implemented yet.")]
-	[Trait("Category", "Pending")]
+	[Fact]
 	[Trait("Case", "TC-EXT-010")]
 	public async Task HostKeyAdvertisement_HoldsKeysTheClientDidNotList()
 	{
