@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
-	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
+	<!-- Not packable until its Windows code has run on Windows. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
 		<Description>Shell and command handlers for an SSH server on Linux and Windows.</Description>

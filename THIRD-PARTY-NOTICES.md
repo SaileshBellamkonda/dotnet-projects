@@ -1380,6 +1380,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## .NET libraries of the SSH packages (repository only, not packaged)
+
+Some SSH packages depend on Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.DependencyInjection.Abstractions,
+Microsoft.Extensions.Hosting.Abstractions, Microsoft.Extensions.Logging.Abstractions and Microsoft.Extensions.Options
+(https://github.com/dotnet/dotnet). They are NuGet dependencies, and none of their files is copied into a package of this
+repository. These libraries, and the .NET libraries they depend on, are licensed under the MIT License, which their NuGet
+packages declare; the license text is in the upstream repository.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
