@@ -57,6 +57,9 @@ internal sealed record NetBoxDeviceType
 	public NetBoxNamed? Manufacturer { get; init; }
 
 	public string? Model { get; init; }
+
+	// Only the device type listing has it.
+	public string? PartNumber { get; init; }
 }
 
 internal sealed record NetBoxAddress
@@ -66,4 +69,5 @@ internal sealed record NetBoxAddress
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(NetBoxDevice))]
+[JsonSerializable(typeof(NetBoxDeviceType))]
 internal sealed partial class NetBoxJsonContext : JsonSerializerContext;

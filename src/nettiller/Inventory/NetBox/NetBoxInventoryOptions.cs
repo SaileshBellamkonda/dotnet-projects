@@ -62,8 +62,18 @@ public sealed class NetBoxInventoryOptions
 	/// <value>From a platform name, compared ignoring case, to a NetTiller device type; empty by default.</value>
 	public IDictionary<string, string> PlatformMap { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>Gets or sets the field of a device whose value <see cref="CredentialDomainMap"/> is looked up by.</summary>
+	/// <value>
+	/// <c>role</c>, <c>site</c>, <c>tag</c> or <c>custom.&lt;name of a custom field&gt;</c>, or <see langword="null"/>, the default, for no credential domains. It is set together with
+	/// <see cref="CredentialDomainMap"/>.
+	/// </value>
+	public string? CredentialDomainField { get; set; }
+
 	/// <summary>Gets the credential domains a device may be given.</summary>
-	/// <value>Only a value listed here sets a credential domain; empty by default.</value>
+	/// <value>
+	/// From a value of <see cref="CredentialDomainField"/>, compared ignoring case, to a credential domain; empty by default. A role, a site and a tag are matched by their name,
+	/// a selection by its value. Only a value listed here sets a credential domain. A device whose values name two domains, or whose field holds no plain value, is skipped.
+	/// </value>
 	public IDictionary<string, string> CredentialDomainMap { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>Gets or sets which field gives the host of an entry.</summary>
@@ -79,7 +89,10 @@ public sealed class NetBoxInventoryOptions
 	public string? PortCustomField { get; set; }
 
 	/// <summary>Gets the hosts a device may have.</summary>
-	/// <value>Host name suffixes and CIDR ranges; empty by default. Fill this or set <see cref="AllowAnyHost"/>, not both.</value>
+	/// <value>
+	/// Host name suffixes, addresses and CIDR ranges; empty by default. Fill this or set <see cref="AllowAnyHost"/>, not both. A suffix allows the name itself and what is below it;
+	/// with a leading dot only what is below it.
+	/// </value>
 	public IList<string> AllowedHosts { get; } = [];
 
 	/// <summary>Gets or sets whether a device may have any host. Whoever edits the server then chooses where device credentials are sent.</summary>

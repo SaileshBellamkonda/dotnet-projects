@@ -120,6 +120,17 @@ internal sealed class NetBoxInventoryOptionsValidator : IValidateOptions<NetBoxI
 			failures.Add("CredentialDomainMap must hold no blank key and no blank credential domain.");
 		}
 
+		if (options.CredentialDomainField is { } domainField && !NetBoxCredentialDomainField.IsValid(domainField))
+		{
+			failures.Add("CredentialDomainField must be role, site, tag or custom.<name of a custom field>.");
+		}
+
+		// Either one alone would give no device a credential domain without a word.
+		if ((options.CredentialDomainField is null) != (options.CredentialDomainMap.Count == 0))
+		{
+			failures.Add("Set CredentialDomainField and CredentialDomainMap together, or neither.");
+		}
+
 		if (!Enum.IsDefined(options.HostSource))
 		{
 			failures.Add("HostSource is not a defined value.");

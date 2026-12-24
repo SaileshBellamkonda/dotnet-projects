@@ -73,7 +73,7 @@ internal sealed class NetBoxCollectionReader : IDisposable
 			: (token.StartsWith(BEARER_TOKEN_PREFIX, StringComparison.Ordinal) ? "Bearer " : "Token ") + token;
 
 	// An id that can be followed by another one, or nothing.
-	private static long? IdOf(JsonElement item) =>
+	internal static long? IdOf(JsonElement item) =>
 		item.ValueKind == JsonValueKind.Object
 		&& item.TryGetProperty("id", out JsonElement member)
 		&& member.ValueKind == JsonValueKind.Number

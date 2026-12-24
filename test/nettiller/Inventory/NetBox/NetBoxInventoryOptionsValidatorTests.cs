@@ -50,6 +50,10 @@ public sealed class NetBoxInventoryOptionsValidatorTests
 		["address as URL"] = (static options => OnlyHost(options, "https://Zq9Mark"), "AllowedHosts"),
 		["range with host bits"] = (static options => OnlyHost(options, "192.0.2.1/24"), "AllowedHosts"),
 		["wildcard"] = (static options => OnlyHost(options, "*.example.net"), "AllowedHosts"),
+		["unknown credential field"] = (static options => Domains(options, SECRET), "CredentialDomainField"),
+		["unnamed custom credential field"] = (static options => Domains(options, "custom. "), "CredentialDomainField"),
+		["credential field without a map"] = (static options => options.CredentialDomainField = "site", "CredentialDomainMap"),
+		["credential map without a field"] = (static options => options.CredentialDomainMap[SECRET] = "branch", "CredentialDomainField"),
 	};
 
 	public static TheoryData<string> Refused => [.. _refused.Keys];
@@ -60,6 +64,27 @@ public sealed class NetBoxInventoryOptionsValidatorTests
 	{
 		options.AllowAnyHost = false;
 		options.AllowedHosts.Add(rule);
+	}
+
+	private static void Domains(NetBoxInventoryOptions options, string field)
+	{
+		options.CredentialDomainField = field;
+		options.CredentialDomainMap[SECRET] = "branch";
+	}
+
+	[Theory]
+	[InlineData("role")]
+	[InlineData("site")]
+	[InlineData("tag")]
+	[InlineData("custom.credential_zone")]
+	public void Validate_OfACredentialDomainField_Succeeds(string field)
+	{
+		NetBoxInventoryOptions options = Valid();
+		Domains(options, field);
+
+		ValidateOptionsResult result = new NetBoxInventoryOptionsValidator().Validate(Options.DefaultName, options);
+
+		Assert.True(result.Succeeded, result.FailureMessage);
 	}
 
 	[Theory]
