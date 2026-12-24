@@ -16,4 +16,13 @@ public sealed class ComplianceStepsRegistrationTests
 
 		Assert.Equal("builder", failure.ParamName);
 	}
+
+	/// <summary>A scan keeps every configuration it reads, so a host without an archive store does not start.</summary>
+	[Fact]
+	public async Task AddNetTillerManagementComplianceSteps_WithoutAnArchiveStore_IsRefusedAtStart()
+	{
+		await using ComplianceStepHost host = new([new(ComplianceStepHost.SOURCE)], archive: false);
+
+		_ = Assert.Throws<OptionsValidationException>(() => host.Services.GetRequiredService<IStartupValidator>().Validate());
+	}
 }
