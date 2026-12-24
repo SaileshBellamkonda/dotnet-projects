@@ -317,10 +317,10 @@ limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seam
 - **Only the connect is repeated.** `NetTiller.Core` makes one connect attempt for each call; a policy, such as the one
   of `NetTiller.Resilience`, can repeat the connect, and a command, a configuration line or a transfer that fails is
   never repeated by the library ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)).
-- **No inventory service, secret store or configuration archive.** The seams are `DeviceTarget`,
+- **No inventory service or secret store.** The seams are `DeviceTarget`,
   `IDeviceInventorySource` (a file source and a configuration source ship; nothing merges sources),
   `IDeviceCredentialProvider`, `ISecretDecoder` and the configuration snapshot with its hash; the application resolves
-  names to targets, looks credentials up and keeps the history ([section 1.3](01-standalone-use.md#13-using-the-client)).
+  names to targets and looks credentials up ([section 1.3](01-standalone-use.md#13-using-the-client)).
 - **Evidence differs by platform.** The rules above hold for every platform in the catalogue, but only `linux` over SSH
   and the captured `vyos`, `nokia_srl`, `frr` and `mikrotik_routeros` have been exercised against real device text; the
   others rest on documentation and recorded transcripts ([section 15.1](15-known-limitations.md#151-what-is-not-verified)).
@@ -428,6 +428,7 @@ Test-framework integration is out of scope.
 
 **Archive**
 
-- **Configuration archive and drift.** Storing and comparing redacted configuration text in a Git repository (through
-  the `git` executable), a drift report, an archive step and a drift-scan workflow. Intended home:
-  `NetTiller.Management.Archive`; it needs the configuration transaction.
+- **Archive automation and other stores.** `NetTiller.Management.Archive` captures redacted configurations, keeps their
+  versions in a Git repository (through the `git` executable) or a store of the application and reports drift
+  ([section 21](21-archive-and-compliance.md#21-configuration-archive)). Missing are an archive step, a drift-scan
+  workflow and a database store.
