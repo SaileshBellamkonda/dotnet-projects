@@ -21,7 +21,6 @@ namespace GoldBull.Ssh.Agent;
 /// </remarks>
 public sealed partial class SshAgent
 {
-	private const string RSA = "ssh-rsa";
 	private const string DSA = "ssh-dss";
 
 	// The reply that says only whether the request was done.
@@ -274,19 +273,20 @@ public sealed partial class SshAgent
 	private string? Algorithm(ISshSigner signer, uint flags)
 	{
 		string keyType = signer.PublicKey.KeyType;
-		bool rsa = keyType == RSA;
+		bool rsa = SshAgentAlgorithms.IsRsa(keyType);
 		string? name = flags switch
 		{
-			0 => rsa ? RSA : signer.Algorithms[0],
-			SshAgentMessages.RSA_SHA2_256_FLAG when rsa => "rsa-sha2-256",
-			SshAgentMessages.RSA_SHA2_512_FLAG when rsa => "rsa-sha2-512",
+			// Without a flag an RSA key signs with SHA-1, under the name of its type.
+			0 => rsa ? keyType : signer.Algorithms[0],
+			SshAgentMessages.RSA_SHA2_256_FLAG when rsa => SshAgentAlgorithms.Named("rsa-sha2-256", keyType),
+			SshAgentMessages.RSA_SHA2_512_FLAG when rsa => SshAgentAlgorithms.Named("rsa-sha2-512", keyType),
 			_ => null,
 		};
 
 		// For RSA and DSA keys the registry also has to know the algorithm: ssh-rsa and ssh-dss are off unless added.
 		return name is not null
 			&& signer.Algorithms.Contains(name, StringComparer.Ordinal)
-			&& (keyType is not (RSA or DSA) || _registry.PublicKeyAlgorithms.TryGet(name, out _))
+			&& ((!rsa && keyType != DSA) || _registry.PublicKeyAlgorithms.TryGet(name, out _))
 				? name
 				: null;
 	}

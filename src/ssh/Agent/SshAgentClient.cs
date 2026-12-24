@@ -127,12 +127,7 @@ public sealed class SshAgentClient : IAsyncDisposable
 		ReadOnlyMemory<byte> data,
 		CancellationToken cancellationToken)
 	{
-		uint flags = algorithm switch
-		{
-			SshPublicKeyAlgorithmNames.RSA_SHA2_256 => SshAgentMessages.RSA_SHA2_256_FLAG,
-			SshPublicKeyAlgorithmNames.RSA_SHA2_512 => SshAgentMessages.RSA_SHA2_512_FLAG,
-			_ => 0,
-		};
+		uint flags = SshAgentAlgorithms.Flag(algorithm);
 
 		ArrayBufferWriter<byte> output = new();
 		SshDataWriter writer = new(output);
@@ -164,7 +159,7 @@ public sealed class SshAgentClient : IAsyncDisposable
 		SshDataReader reader = new(contents.Span);
 		ReadOnlySpan<byte> signature = reader.ReadString();
 
-		if (reader.Remaining != 0 || new SshDataReader(signature).ReadName() != algorithm)
+		if (reader.Remaining != 0 || new SshDataReader(signature).ReadName() != SshAgentAlgorithms.SignatureName(algorithm))
 		{
 			throw Damaged("The agent did not answer with a signature of the algorithm asked for.");
 		}

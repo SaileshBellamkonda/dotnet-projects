@@ -22,8 +22,11 @@ public sealed class SshAgentIdentity : ISshSigner
 		_client = client;
 		PublicKey = publicKey;
 		Comment = comment;
-		Algorithms = publicKey.KeyType == SshPublicKeyAlgorithmNames.SSH_RSA_KEY_TYPE
-			? [SshPublicKeyAlgorithmNames.RSA_SHA2_512, SshPublicKeyAlgorithmNames.RSA_SHA2_256]
+		Algorithms = SshAgentAlgorithms.IsRsa(publicKey.KeyType)
+			? [
+				SshAgentAlgorithms.Named(SshPublicKeyAlgorithmNames.RSA_SHA2_512, publicKey.KeyType),
+				SshAgentAlgorithms.Named(SshPublicKeyAlgorithmNames.RSA_SHA2_256, publicKey.KeyType),
+			]
 			: [publicKey.KeyType];
 	}
 
@@ -31,7 +34,10 @@ public sealed class SshAgentIdentity : ISshSigner
 	public SshPublicKey PublicKey { get; }
 
 	/// <inheritdoc/>
-	/// <value>For an RSA key <c>rsa-sha2-512</c> and <c>rsa-sha2-256</c>; otherwise the key type.</value>
+	/// <value>
+	/// For an RSA key <c>rsa-sha2-512</c> and <c>rsa-sha2-256</c>, for an RSA certificate those names with the suffix of
+	/// its type; otherwise the key type.
+	/// </value>
 	public IReadOnlyList<string> Algorithms { get; }
 
 	/// <summary>Gets the comment the agent keeps with the key.</summary>
