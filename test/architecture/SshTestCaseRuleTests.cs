@@ -204,6 +204,31 @@ public class SshTestCaseRuleTests
 		Assert.Equal(5, violation.Line);
 	}
 
+	/// <summary>
+	/// Verifies that the tests of the interop folder need no case, that a folder that only looks like it gets nothing, and
+	/// that a case named there must still exist.
+	/// </summary>
+	/// <param name="path">The file of the test.</param>
+	/// <param name="attributes">The attributes of the test method.</param>
+	/// <param name="expected">The number of findings.</param>
+	[Theory]
+	[InlineData("test/ssh/Interop/TransportTests.cs", "[Fact]", 0)]
+	[InlineData("test/ssh/Interop/Peers/HelperTests.cs", "[Theory]", 0)]
+	[InlineData("test/ssh/InteropLookalike/Tests.cs", "[Fact]", 1)]
+	[InlineData("test/ssh/Protocol/Interop/Tests.cs", "[Fact]", 1)]
+	[InlineData("test/ssh/Interop/TransportTests.cs", "[Fact, Trait(\"Case\", \"TC-TRANSPORT-009\")]", 1)]
+	public void Find_InAFolderWithoutCases_ShouldAskForNone(string path, string attributes, int expected)
+	{
+		// Arrange
+		CSharpSourceFile test = CSharpSourceFile.Parse(path, $"class Tests {{ {attributes} public void Run() {{ }} {attributes} public void Other() {{ }} }}");
+
+		// Act
+		IReadOnlyList<SourceViolation> violations = SshTestCaseRules.Find([], [test], []);
+
+		// Assert
+		Assert.Equal(expected * 2, violations.Count);
+	}
+
 	/// <summary>Verifies each condition of a scaffold entry: a full path of an SSH test file that exists and names no case.</summary>
 	/// <param name="entry">The listed entry.</param>
 	/// <param name="expected">The number of findings.</param>
