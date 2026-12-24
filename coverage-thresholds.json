@@ -752,6 +752,20 @@
         }
       }
     },
+    "GoldBull.NetTiller.Management.Compliance.Baselines": {
+      "root": "src/nettiller/Management/Compliance/Baselines",
+      "feeds": [
+        "nettiller-management-compliance-baselines"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
     "GoldBull.NetTiller.Management.Compliance.Workflow": {
       "root": "src/nettiller/Management/Compliance/Workflow",
       "feeds": [
@@ -1727,6 +1741,7 @@
         "GoldBull.NetTiller.Leasing.InMemory",
         "GoldBull.NetTiller.Management.Archive",
         "GoldBull.NetTiller.Management.Compliance",
+        "GoldBull.NetTiller.Management.Compliance.Baselines",
         "GoldBull.NetTiller.Management.Compliance.Workflow",
         "GoldBull.NetTiller.Management.Compliance.Workflow.Abstractions",
         "GoldBull.NetTiller.Management.Compliance.Workflow.Steps",
