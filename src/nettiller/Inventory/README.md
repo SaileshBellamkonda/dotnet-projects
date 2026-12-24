@@ -6,7 +6,8 @@ supply the end-of-support dates of hardware models.
 
 A source that reads an inventory server can be built on `InventoryRestReader`, `InventoryDeviceOptions` and
 `InventoryDeviceMapper`, which turns the devices of a server into entries, and `InventoryVerbOptions`, as the NetBox and
-Nautobot sources are.
+Nautobot sources are. A lifecycle source that reads a server gives `InventoryHardwareNoticeMapper` its notices, and
+`InventoryServerOptionsValidator<TOptions>` checks options that have only the settings of the server.
 
 ## Install
 

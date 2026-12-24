@@ -30,7 +30,7 @@ public static class NetBoxLifecycleBuilderExtensions
 			throw new InvalidOperationException("The NetBox lifecycle source is already registered by its type. A second server is added as an instance with AddLifecycleSource.");
 		}
 
-		InventoryVerbOptions.Add(builder.Services, configure, new NetBoxLifecycleOptionsValidator(), IsRegisteredByType);
+		InventoryVerbOptions.Add(builder.Services, configure, new InventoryServerOptionsValidator<NetBoxLifecycleOptions>(), IsRegisteredByType);
 		return builder.AddLifecycleSource<NetBoxLifecycleSource>();
 	}
 

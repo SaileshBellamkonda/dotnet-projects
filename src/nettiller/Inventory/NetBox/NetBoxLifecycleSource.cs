@@ -48,7 +48,7 @@ public sealed class NetBoxLifecycleSource : IDetailedDeviceLifecycleSource, IDis
 	{
 		ArgumentNullException.ThrowIfNull(options);
 
-		NetBoxLifecycleOptions checkedOptions = NetBoxLifecycleOptionsValidator.Checked(options.Value);
+		NetBoxLifecycleOptions checkedOptions = new InventoryServerOptionsValidator<NetBoxLifecycleOptions>().Checked(options.Value);
 		Name = checkedOptions.Name;
 		_logger = (ILogger?)logger ?? NullLogger.Instance;
 		_reader = new NetBoxCollectionReader(checkedOptions, checkedOptions.Handler, timeProvider);
@@ -64,7 +64,7 @@ public sealed class NetBoxLifecycleSource : IDetailedDeviceLifecycleSource, IDis
 		ArgumentNullException.ThrowIfNull(options);
 		ArgumentNullException.ThrowIfNull(handler);
 
-		Name = NetBoxLifecycleOptionsValidator.Checked(options).Name;
+		Name = new InventoryServerOptionsValidator<NetBoxLifecycleOptions>().Checked(options).Name;
 		_logger = (ILogger?)logger ?? NullLogger.Instance;
 		_reader = new NetBoxCollectionReader(options, handler, timeProvider);
 	}
