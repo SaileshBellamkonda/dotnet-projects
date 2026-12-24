@@ -9,6 +9,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
+using GoldBull.Ssh.Carriers.Tls;
 using GoldBull.Ssh.Protocol.Transport;
 
 namespace GoldBull.Ssh.Audit.Syslog;
@@ -231,7 +232,8 @@ public sealed class SshSyslogTlsTransport : ISshSyslogTransport
 	private async Task<Connection> ConnectAsync(CancellationToken cancellationToken)
 	{
 		ISshCarrier carrier = await _connector.ConnectAsync(new DnsEndPoint(_host, _port), cancellationToken).ConfigureAwait(false);
-		SslStream tls = new(carrier.Stream, leaveInnerStreamOpen: true);
+		SshTlsAlertStream under = new(carrier.Stream);
+		SslStream tls = new(under, leaveInnerStreamOpen: true);
 
 		try
 		{
@@ -239,6 +241,7 @@ public sealed class SshSyslogTlsTransport : ISshSyslogTransport
 		}
 		catch
 		{
+			await QuietlyAsync(() => under.SendHeldAsync(cancellationToken)).ConfigureAwait(false);
 			await QuietlyAsync(async () => await tls.DisposeAsync().ConfigureAwait(false)).ConfigureAwait(false);
 			await QuietlyAsync(async () => await carrier.DisposeAsync().ConfigureAwait(false)).ConfigureAwait(false);
 

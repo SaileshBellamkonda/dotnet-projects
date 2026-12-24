@@ -57,10 +57,12 @@ internal static class SshTlsHandshake
 		using CancellationTokenSource limit = new(timeout, time);
 		using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, cancellationToken);
 		SslStream? tls = null;
+		SshTlsAlertStream? under = null;
 
 		try
 		{
-			tls = new SslStream(inner.Stream, leaveInnerStreamOpen: true);
+			under = new SshTlsAlertStream(inner.Stream);
+			tls = new SslStream(under, leaveInnerStreamOpen: true);
 			await authenticate(tls, either.Token).ConfigureAwait(false);
 			SshTlsLog.Established(logger, tls.SslProtocol.ToString());
 
@@ -68,6 +70,12 @@ internal static class SshTlsHandshake
 		}
 		catch (Exception exception)
 		{
+			if (under is not null)
+			{
+				// The peer learns why; a carrier that takes no more changes nothing about it.
+				await under.SendHeldAsync(either.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			}
+
 			if (tls is not null)
 			{
 				await tls.DisposeAsync().ConfigureAwait(false);

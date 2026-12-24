@@ -12,4 +12,8 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Carriers.Tls.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
 </Project>
