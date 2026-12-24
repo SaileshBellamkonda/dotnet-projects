@@ -13,7 +13,7 @@ namespace GoldBull.NetTiller.Inventory;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A page</b> is a JSON object with a <c>results</c> array, and a <c>next</c> member that is absent, <see langword="null"/> or the link of the next page.
+/// <b>A page</b> is a JSON object with a <c>results</c> array, and a <c>next</c> member that is absent, <see langword="null"/> or the link of the next page, with a query.
 /// </para>
 /// <para>
 /// <b>Where the credential goes.</b> Every request goes to <see cref="InventoryRestOptions.BaseAddress"/> with the path of the caller. Of a <c>next</c> link
@@ -113,7 +113,7 @@ public sealed partial class InventoryRestReader : IDisposable
 	/// <exception cref="ArgumentException">Thrown, before any request, when <paramref name="relativePath"/> is blank, starts with a slash or names a server of its own.</exception>
 	/// <exception cref="InventoryAuthenticationException">Thrown when the server refuses the credential.</exception>
 	/// <exception cref="HttpRequestException">Thrown when a request fails otherwise.</exception>
-	/// <exception cref="InvalidDataException">Thrown when an answer is not a page or a limit is passed.</exception>
+	/// <exception cref="InvalidDataException">Thrown when an answer is not a page, names a next page by a link without a query, or a limit is passed.</exception>
 	/// <exception cref="TimeoutException">Thrown when a request or the listing takes too long.</exception>
 	public async Task<IReadOnlyList<JsonElement>> ReadAllAsync(string relativePath, Func<InventoryRestPage, string?> nextQuery, CancellationToken cancellationToken = default)
 	{
@@ -130,13 +130,8 @@ public sealed partial class InventoryRestReader : IDisposable
 		Uri address = endpoint;
 		while (true)
 		{
-			InventoryRestPage page = ReadPage(await GetAsync(address, listing.Token, cancellationToken).ConfigureAwait(false));
+			InventoryRestPage page = ReadPage(await GetAsync(address, listing.Token, cancellationToken).ConfigureAwait(false), _maxEntries - items.Count);
 			ThrowIfEnded(listing.Token, cancellationToken);
-			if (page.Items.Count > _maxEntries - items.Count)
-			{
-				throw new InvalidDataException("The inventory server lists more entries than the source takes.");
-			}
-
 			items.AddRange(page.Items);
 			string? query = nextQuery(page);
 			if (query is null)
@@ -204,7 +199,8 @@ public sealed partial class InventoryRestReader : IDisposable
 			: throw new InvalidDataException("The query of the next page of the inventory server cannot be used.");
 	}
 
-	private static InventoryRestPage ReadPage(ReadOnlyMemory<byte> body)
+	// Reads one page. The room is the number of entries that the listing can still take.
+	internal static InventoryRestPage ReadPage(ReadOnlyMemory<byte> body, int room)
 	{
 		if (body.Span.StartsWith(Encoding.UTF8.Preamble))
 		{
@@ -214,12 +210,20 @@ public sealed partial class InventoryRestReader : IDisposable
 		try
 		{
 			using JsonDocument document = JsonDocument.Parse(body);
-			JsonElement root = document.RootElement.Clone();
-			if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("results", out JsonElement results) || results.ValueKind != JsonValueKind.Array)
+			JsonElement parsed = document.RootElement;
+			if (parsed.ValueKind != JsonValueKind.Object || !parsed.TryGetProperty("results", out JsonElement listed) || listed.ValueKind != JsonValueKind.Array)
 			{
 				throw NotAPage();
 			}
 
+			// Before anything of the page is copied or kept, because that is what costs memory.
+			if (listed.GetArrayLength() > room)
+			{
+				throw new InvalidDataException("The inventory server lists more entries than the source takes.");
+			}
+
+			JsonElement root = parsed.Clone();
+			JsonElement results = root.GetProperty("results");
 			string? nextQuery = null;
 			if (root.TryGetProperty("next", out JsonElement next) && next.ValueKind != JsonValueKind.Null)
 			{
@@ -227,7 +231,10 @@ public sealed partial class InventoryRestReader : IDisposable
 				int fragment = link.IndexOf('#', StringComparison.Ordinal);
 				link = fragment < 0 ? link : link[..fragment];
 				int question = link.IndexOf('?', StringComparison.Ordinal);
-				nextQuery = question < 0 ? string.Empty : link[(question + 1)..];
+				// Only the query is used, so a link without one would ask for the first page again.
+				nextQuery = question >= 0 && question < link.Length - 1
+					? link[(question + 1)..]
+					: throw new InvalidDataException("The inventory server names a next page without a query, so it cannot be asked for.");
 			}
 
 			return new InventoryRestPage(root, [.. results.EnumerateArray()], nextQuery);

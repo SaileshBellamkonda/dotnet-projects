@@ -208,6 +208,131 @@ public sealed partial class CompositeDeviceInventorySourceTests
 	}
 
 	/// <summary>
+	/// Verifies that when two devices carry one further name, an entry of that name is merged into whichever of them can take it, not only into the first that carried it.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task ListDetailedAsync_OfAFurtherNameThatTwoDevicesCarry_MergesIntoTheOneThatCanTakeIt()
+	{
+		// Act: the device N and the device Q both carry the name N, and the first of them already holds an entry of the second source.
+		InventoryListing listing = await ListAsync(
+			new StubInventorySource("first", Entry("N", "192.0.2.1", "a"), Entry("Q", "192.0.2.1", "b")),
+			new StubInventorySource("second", Entry("P", "192.0.2.1", "a"), Entry("N", "192.0.2.1", "c")),
+			new StubInventorySource("third", Entry("N", "192.0.2.1", "b")));
+
+		// Assert
+		Assert.Equal(["N", "Q"], listing.Entries.Select(static entry => entry.Name));
+		Assert.Empty(listing.SkippedDevices);
+	}
+
+	/// <summary>
+	/// Verifies that a further name that very many devices carry costs no more than their number: without that, this listing needs thousands of millions of comparisons.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task ListDetailedAsync_OfAFurtherNameThatVeryManyDevicesCarry_DoesNotCompareThemAllEachTime()
+	{
+		// Arrange
+		const int count = 50_000;
+		IEnumerable<int> numbers = Enumerable.Range(0, count);
+		StubInventorySource first = new("first", [.. numbers.Select(static number => Entry($"sw-{number}", "192.0.2.1", $"cmdb:{number}"))]);
+		StubInventorySource second = new("second", [.. numbers.Select(static number => Entry("shared", "192.0.2.1", $"cmdb:{number}")), .. numbers.Select(static number => Entry("shared", "192.0.2.1", $"other:{number}"))]);
+
+		// Act: the bound is far above what the listing takes and far below what comparing every device with every entry takes.
+		InventoryListing listing = await Task.Run(() => ListAsync(first, second), Ct).WaitAsync(TimeSpan.FromSeconds(20), Ct);
+
+		// Assert
+		Assert.Equal(count + 1, listing.Entries.Count);
+		Assert.Equal(count - 1, listing.SkippedDevices.Count);
+	}
+
+	/// <summary>
+	/// Verifies that a source that skipped a widely carried name very often costs no more than the two numbers together, not their product.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task ListDetailedAsync_OfAWidelyCarriedNameThatIsSkippedVeryOften_LooksItUpOnce()
+	{
+		// Arrange: every device of the source carries the name "shared", and the source skipped as many devices of that name.
+		const int count = 50_000;
+		IEnumerable<int> numbers = Enumerable.Range(0, count);
+		StubDetailedInventorySource one = new("one")
+		{
+			Listing = new()
+			{
+				Entries = [.. numbers.SelectMany(static number => new[] { Entry($"sw-{number}", "192.0.2.1", $"cmdb:{number}"), Entry("shared", "192.0.2.1", $"cmdb:{number}") })],
+				SkippedDevices = [.. numbers.Select(static _ => Skip("one", "shared"))],
+			},
+		};
+
+		// Act
+		InventoryListing listing = await Task.Run(() => ListAsync(one), Ct).WaitAsync(TimeSpan.FromSeconds(20), Ct);
+
+		// Assert: a source does not take back its own report.
+		Assert.Equal(count, listing.Entries.Count);
+		Assert.Equal(count, listing.SkippedDevices.Count);
+	}
+
+	/// <summary>
+	/// Verifies that a merge that gives a device the name of an earlier source does not leave two devices with that name: a listing has unique names.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task ListDetailedAsync_WhenAMergeGivesADeviceAnEarlierName_ListsThatNameOnce()
+	{
+		// Act: the device of key K has no name in the first source. It is called A until the entries of key J join it, whose name B comes from an earlier source.
+		InventoryListing listing = await ListAsync(
+			new StubInventorySource("first", Entry("", "192.0.2.1", "K")),
+			new StubInventorySource("second", Entry("B", "192.0.2.1", "J")),
+			new StubInventorySource("third", Entry("A", "192.0.2.1", "K"), Entry("B", "192.0.2.1", "M")),
+			new StubInventorySource("fourth", Entry("A", "192.0.2.1", "J")));
+
+		// Assert
+		Assert.Equal("B", Assert.Single(listing.Entries).Name);
+		SkippedDevice skipped = Assert.Single(listing.SkippedDevices);
+		Assert.Equal(("third", "M", SkippedDeviceReason.DuplicateName), (skipped.Source, skipped.DeviceKey, skipped.Reason));
+	}
+
+	/// <summary>
+	/// Verifies that the name a device had before such a merge is free again for another device.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task ListDetailedAsync_WhenAMergeGivesADeviceAnEarlierName_FreesTheNameItHad()
+	{
+		// Act
+		InventoryListing listing = await ListAsync(
+			new StubInventorySource("first", Entry("", "192.0.2.1", "K")),
+			new StubInventorySource("second", Entry("B", "192.0.2.1", "J")),
+			new StubInventorySource("third", Entry("A", "192.0.2.1", "K"), Entry("A", "192.0.2.1", "M")),
+			new StubInventorySource("fourth", Entry("A", "192.0.2.1", "J")));
+
+		// Assert
+		Assert.Equal(["B", "A"], listing.Entries.Select(static entry => entry.Name));
+		Assert.Empty(listing.SkippedDevices);
+	}
+
+	/// <summary>
+	/// Verifies that a merge that gives a device a name another device already has leaves one of them, the one of the earlier source, and reports the other.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task ListDetailedAsync_WhenAMergeGivesADeviceATakenName_ReportsTheLaterDevice()
+	{
+		// Act
+		InventoryListing listing = await ListAsync(
+			new StubInventorySource("first", Entry("", "192.0.2.1", "K")),
+			new StubInventorySource("second", Entry("B", "192.0.2.1", "m"), Entry("B", "192.0.2.1", "J")),
+			new StubInventorySource("third", Entry("A", "192.0.2.1", "J")),
+			new StubInventorySource("fourth", Entry("A", "192.0.2.1", "K")));
+
+		// Assert
+		Assert.Equal(("B", "K"), (Assert.Single(listing.Entries).Name, listing.Entries[0].DeviceKey));
+		SkippedDevice skipped = Assert.Single(listing.SkippedDevices);
+		Assert.Equal(("second", "m", SkippedDeviceReason.DuplicateName), (skipped.Source, skipped.DeviceKey, skipped.Reason));
+	}
+
+	/// <summary>
 	/// Verifies that entries without a name are never taken for one another.
 	/// </summary>
 	/// <returns>A task that completes when the test has run.</returns>
@@ -289,6 +414,23 @@ public sealed partial class CompositeDeviceInventorySourceTests
 		Assert.Equal("C-48", attributes[DeviceInventoryAttributes.MODEL]);
 		Assert.Equal(63, attributes.Keys.Count(static name => name.StartsWith("custom.a", StringComparison.Ordinal)));
 		Assert.False(attributes.ContainsKey("custom.a63"));
+	}
+
+	/// <summary>
+	/// Verifies that an entry that was merged with no other is passed on as its source gave it, also above the cap: the seam of a source states no limit, and the file source of NetTiller.Core has none.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task ListDetailedAsync_OfAnUnmergedEntryAboveTheCap_KeepsEveryAttribute()
+	{
+		// Arrange
+		DeviceInventoryEntry entry = Entry("sw-a", "192.0.2.1") with { Attributes = Enumerable.Range(0, 70).ToDictionary(static number => $"custom.{number}", static _ => "x") };
+
+		// Act
+		InventoryListing listing = await ListAsync(new StubInventorySource("first", entry), new StubInventorySource("second", Entry("sw-b", "192.0.2.2")));
+
+		// Assert
+		Assert.Equal(70, listing.Entries[0].Attributes.Count);
 	}
 
 	/// <summary>

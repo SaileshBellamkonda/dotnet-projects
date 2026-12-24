@@ -59,8 +59,25 @@ public sealed partial class InventoryRestReaderTests
 		{
 			Assert.Equal("inventory.example", request.Address.Host);
 			Assert.Equal("/api/things/", request.Address.AbsolutePath);
-			Assert.DoesNotContain("Host", request.HeaderNames);
 		});
+	}
+
+	// A query with a line break or a fragment is refused, so nothing is asked with it: only the first page was requested.
+	[Theory]
+	[InlineData("#fragment\r\nHost: attacker.example")]
+	[InlineData("a=1\r\nHost: attacker.example")]
+	[InlineData("a=1#fragment")]
+	public async Task ReadAllAsync_OfAQueryWithALineBreakOrAFragment_SendsNoRequestForIt(string query)
+	{
+		// Arrange
+		using StubRestServer server = new(static _ => StubRestServer.Page("{\"id\":1}"));
+		using InventoryRestReader reader = new(Options(), server);
+
+		// Act
+		_ = await Assert.ThrowsAsync<InvalidDataException>(() => reader.ReadAllAsync(PATH, _ => query, Ct));
+
+		// Assert
+		_ = Assert.Single(server.Requests);
 	}
 
 	[Theory]

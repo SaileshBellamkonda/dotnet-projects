@@ -388,6 +388,63 @@ public sealed partial class CachedDeviceInventorySourceTests
 		Assert.Equal("sw-new", Assert.Single(await InventoryListings.ReadAsync(cache, Ct)).Name);
 	}
 
+	/// <summary>
+	/// Verifies that a refusal counts also when it comes back from a read that nobody waits for any longer, or a later read that cannot connect would serve the listing of a revoked token.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task ListDetailedAsync_AfterARefusalFromAnAbandonedRead_ServesNoStaleListing()
+	{
+		// Arrange
+		ManualTimeProvider clock = new();
+		DeafSource inner = new();
+		CachedDeviceInventorySource cache = CacheOf(inner, clock);
+		Task<InventoryListing> filled = cache.ListDetailedAsync(Ct);
+		(await inner.NextReadAsync().AsTask().WaitAsync(_guard, Ct)).SetResult("sw-a");
+		_ = await filled.WaitAsync(_guard, Ct);
+		clock.Advance(_timeToLive);
+		using CancellationTokenSource abandoned = new();
+		Task<InventoryListing> given = cache.ListDetailedAsync(abandoned.Token);
+		TaskCompletionSource<string> refused = await inner.NextReadAsync().AsTask().WaitAsync(_guard, Ct);
+		await abandoned.CancelAsync();
+		_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => given);
+
+		// Act
+		await Task.Run(() => refused.SetException(new InventoryAuthenticationException()), Ct);
+		Task<InventoryListing> later = cache.ListDetailedAsync(Ct);
+		(await inner.NextReadAsync().AsTask().WaitAsync(_guard, Ct)).SetException(new InvalidDataException("fixed text"));
+
+		// Assert
+		_ = await Assert.ThrowsAsync<InventoryAuthenticationException>(() => later.WaitAsync(_guard, Ct));
+		Assert.Null(cache.LastRefreshedAt);
+	}
+
+	/// <summary>
+	/// Verifies that a refusal that comes back after a newer read has succeeded is ignored: that read has shown the credential to be good.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task ListDetailedAsync_AfterARefusalOlderThanASuccessfulRead_KeepsServing()
+	{
+		// Arrange
+		DeafSource inner = new();
+		CachedDeviceInventorySource cache = CacheOf(inner, new ManualTimeProvider());
+		using CancellationTokenSource abandoned = new();
+		Task<InventoryListing> given = cache.ListDetailedAsync(abandoned.Token);
+		TaskCompletionSource<string> refused = await inner.NextReadAsync().AsTask().WaitAsync(_guard, Ct);
+		await abandoned.CancelAsync();
+		_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => given);
+		Task<InventoryListing> newer = cache.ListDetailedAsync(Ct);
+		(await inner.NextReadAsync().AsTask().WaitAsync(_guard, Ct)).SetResult("sw-new");
+		_ = await newer.WaitAsync(_guard, Ct);
+
+		// Act
+		await Task.Run(() => refused.SetException(new InventoryAuthenticationException()), Ct);
+
+		// Assert
+		Assert.Equal("sw-new", Assert.Single((await cache.ListDetailedAsync(Ct)).Entries).Name);
+	}
+
 	#endregion
 
 	#region The contract of a source

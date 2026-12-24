@@ -28,8 +28,8 @@ internal sealed class SourceListing(string name, InventoryServerIdentity? server
 /// </summary>
 /// <remarks>
 /// <para>
-/// Entries are grouped by key over all sources first and matched by name second, so the order of the entries inside one source cannot change which of them are one device. Keys and names are looked up in dictionaries, so
-/// the work grows with the number of entries and not with its square.
+/// Entries are grouped by key over all sources first and matched by name second, so the order of the entries inside one source cannot change which of them are one device. Keys and names are looked up in dictionaries, and
+/// the devices that carry a name are passed over once for each source, so the work grows with the number of entries and not with its square, also when very many devices carry one name.
 /// </para>
 /// </remarks>
 internal static class InventoryMerge
@@ -45,29 +45,41 @@ internal static class InventoryMerge
 		NameIndex names = new();
 		foreach (Device group in GroupByKey(sources))
 		{
-			Device? match = group.Entries.SelectMany(item => names.Answering(item.Entry.Name)).FirstOrDefault(candidate => !candidate.SharesSourceOrServerWith(group));
+			Device? match = names.FindMatch(group);
 			if (match is not null)
 			{
+				string listedAs = match.Name;
 				match.Absorb(group);
-				names.AddOtherNames(match, group);
+				names.Relist(match, listedAs);
+				names.AddNames(match, group);
 			}
-			else if (names.IsKept(group.Name))
+			else if (names.IsListed(group.Name))
 			{
-				duplicates.Add(AsDuplicate(group));
+				duplicates.Add(AsDuplicate(group, Compose(group)));
 			}
 			else
 			{
 				devices.Add(group);
-				names.Keep(group);
+				names.List(group);
 			}
 		}
 
 		List<DeviceInventoryEntry> entries = new(devices.Count);
 		List<InventoryMergeConflict> conflicts = [.. sources.SelectMany(static source => source.Listing.MergeConflicts)];
 		Dictionary<string, Device> keys = new(StringComparer.Ordinal);
+		HashSet<string> listed = new(StringComparer.OrdinalIgnoreCase);
 		foreach (Device device in devices)
 		{
 			DeviceInventoryEntry entry = Compose(device);
+
+			// A merge can give a device a name that another one already has. Of the two the device of the earlier source stays.
+			if (!string.IsNullOrWhiteSpace(entry.Name) && !listed.Add(entry.Name))
+			{
+				device.IsDropped = true;
+				duplicates.Add(AsDuplicate(device, entry));
+				continue;
+			}
+
 			entries.Add(entry);
 			conflicts.AddRange(Conflicts(device, entry.Name));
 			foreach (Item item in device.Entries)
@@ -79,7 +91,7 @@ internal static class InventoryMerge
 			}
 		}
 
-		IEnumerable<SkippedDevice> skipped = sources.SelectMany(source => source.Listing.SkippedDevices.Where(device => !IsListedElsewhere(device, source, keys, names)));
+		IEnumerable<SkippedDevice> skipped = sources.SelectMany(source => NotListedElsewhere(source, keys, names));
 		return new InventoryListing
 		{
 			Entries = entries,
@@ -183,10 +195,8 @@ internal static class InventoryMerge
 			.Distinct();
 	}
 
-	private static SkippedDevice AsDuplicate(Device group)
-	{
-		DeviceInventoryEntry entry = Compose(group);
-		return new SkippedDevice
+	private static SkippedDevice AsDuplicate(Device group, DeviceInventoryEntry entry) =>
+		new()
 		{
 			Source = group.Entries[0].Source.Name,
 			DeviceKey = entry.DeviceKey,
@@ -194,12 +204,37 @@ internal static class InventoryMerge
 			Reason = SkippedDeviceReason.DuplicateName,
 			Attributes = entry.Attributes,
 		};
-	}
 
-	// Another source lists the device under its key, or under its name; a name of the same server does not count, because two ids of one server are two devices.
-	private static bool IsListedElsewhere(SkippedDevice skipped, SourceListing source, Dictionary<string, Device> keys, NameIndex names) =>
-		(skipped.DeviceKey is not null && keys.TryGetValue(skipped.DeviceKey, out Device? sameKey) && sameKey.Sources.Any(other => other != source))
-		|| names.Answering(skipped.Name).Any(device => device.Sources.Any(other => other != source && (source.Server is null || !source.Server.Equals(other.Server))));
+	// The skipped devices of a source that no other source lists, under their key or under their name. A name of the same server does not count, because two ids of one server are two devices.
+	private static IEnumerable<SkippedDevice> NotListedElsewhere(SourceListing source, Dictionary<string, Device> keys, NameIndex names)
+	{
+		// Each name is looked up once, however often the source skipped it: very many devices can carry one name.
+		Dictionary<string, bool> byName = new(StringComparer.OrdinalIgnoreCase);
+		foreach (SkippedDevice skipped in source.Listing.SkippedDevices)
+		{
+			if (skipped.DeviceKey is not null && keys.TryGetValue(skipped.DeviceKey, out Device? sameKey) && sameKey.Sources.Any(other => other != source))
+			{
+				continue;
+			}
+
+			if (string.IsNullOrWhiteSpace(skipped.Name))
+			{
+				yield return skipped;
+				continue;
+			}
+
+			if (!byName.TryGetValue(skipped.Name, out bool listed))
+			{
+				listed = names.Answering(skipped.Name).Any(device => !device.IsDropped && device.Sources.Any(other => other != source && (source.Server is null || !source.Server.Equals(other.Server))));
+				byName.Add(skipped.Name, listed);
+			}
+
+			if (!listed)
+			{
+				yield return skipped;
+			}
+		}
+	}
 
 	private readonly record struct Item(int Sequence, SourceListing Source, DeviceInventoryEntry Entry);
 
@@ -208,12 +243,17 @@ internal static class InventoryMerge
 	{
 		private readonly HashSet<InventoryServerIdentity> _servers = [];
 
+		private int _namedBy = int.MaxValue;
+
 		public List<Item> Entries { get; } = [];
 
 		public HashSet<SourceListing> Sources { get; } = [];
 
-		// The name the device is listed with: the first one that is filled, as for every field.
-		public string Name => Entries.Select(static item => item.Entry.Name).FirstOrDefault(static name => !string.IsNullOrWhiteSpace(name)) ?? string.Empty;
+		/// <summary>Gets the name the device is listed with: that of the earliest entry that has one, as for every field. It changes when a merge brings an earlier entry.</summary>
+		public string Name { get; private set; } = string.Empty;
+
+		/// <summary>Gets or sets whether the device is left out because another one has its name.</summary>
+		public bool IsDropped { get; set; }
 
 		public void Add(Item item)
 		{
@@ -222,6 +262,12 @@ internal static class InventoryMerge
 			if (item.Source.Server is not null)
 			{
 				_ = _servers.Add(item.Source.Server);
+			}
+
+			if (item.Sequence < _namedBy && !string.IsNullOrWhiteSpace(item.Entry.Name))
+			{
+				_namedBy = item.Sequence;
+				Name = item.Entry.Name;
 			}
 		}
 
@@ -233,36 +279,86 @@ internal static class InventoryMerge
 			}
 		}
 
+		public bool Holds(SourceListing source) => Sources.Contains(source) || (source.Server is not null && _servers.Contains(source.Server));
+
 		public bool SharesSourceOrServerWith(Device other) => Sources.Overlaps(other.Sources) || _servers.Overlaps(other._servers);
 	}
 
-	// The names that devices answer to: the name a device is listed with, and the further names of the entries it was merged from. An empty name is no name.
+	// The names that devices answer to: the name a device is listed with, and every name of the entries it is made of. An empty name is no name.
 	private sealed class NameIndex
 	{
-		private readonly Dictionary<string, Device> _kept = new(StringComparer.OrdinalIgnoreCase);
+		private readonly Dictionary<string, Device> _listed = new(StringComparer.OrdinalIgnoreCase);
 
-		private readonly Dictionary<string, Device> _other = new(StringComparer.OrdinalIgnoreCase);
+		private readonly Dictionary<string, Carriers> _carried = new(StringComparer.OrdinalIgnoreCase);
 
-		public bool IsKept(string name) => _kept.ContainsKey(name);
+		public bool IsListed(string name) => _listed.ContainsKey(name);
 
-		public void Keep(Device device)
+		public void List(Device device)
 		{
 			if (!string.IsNullOrWhiteSpace(device.Name))
 			{
-				_kept.Add(device.Name, device);
-				AddOtherNames(device, device);
+				_ = _listed.TryAdd(device.Name, device);
+			}
+
+			AddNames(device, device);
+		}
+
+		// After a merge the device may be listed with another name, which frees the one it had.
+		public void Relist(Device device, string listedAs)
+		{
+			if (!string.Equals(listedAs, device.Name, StringComparison.OrdinalIgnoreCase))
+			{
+				if (_listed.TryGetValue(listedAs, out Device? holder) && holder == device)
+				{
+					_ = _listed.Remove(listedAs);
+				}
+
+				_ = _listed.TryAdd(device.Name, device);
 			}
 		}
 
-		public void AddOtherNames(Device device, Device from)
+		public void AddNames(Device device, Device from)
 		{
 			foreach (Item item in from.Entries)
 			{
-				if (!string.IsNullOrWhiteSpace(item.Entry.Name))
+				string name = item.Entry.Name;
+				if (string.IsNullOrWhiteSpace(name))
 				{
-					_ = _other.TryAdd(item.Entry.Name, device);
+					continue;
+				}
+
+				if (!_carried.TryGetValue(name, out Carriers? carriers))
+				{
+					carriers = new Carriers();
+					_carried.Add(name, carriers);
+				}
+
+				carriers.Add(device);
+			}
+		}
+
+		// The first device that the group can be merged into: by each of its names, the device listed with it before the others that carry it.
+		public Device? FindMatch(Device group)
+		{
+			foreach (string name in group.Entries.Select(static item => item.Entry.Name).Distinct(StringComparer.OrdinalIgnoreCase))
+			{
+				if (string.IsNullOrWhiteSpace(name))
+				{
+					continue;
+				}
+
+				if (_listed.TryGetValue(name, out Device? listed) && !listed.SharesSourceOrServerWith(group))
+				{
+					return listed;
+				}
+
+				if (_carried.TryGetValue(name, out Carriers? carriers) && carriers.FindFor(group) is { } other)
+				{
+					return other;
 				}
 			}
+
+			return null;
 		}
 
 		public IEnumerable<Device> Answering(string? name)
@@ -272,15 +368,64 @@ internal static class InventoryMerge
 				yield break;
 			}
 
-			if (_kept.TryGetValue(name, out Device? kept))
+			if (_listed.TryGetValue(name, out Device? listed))
 			{
-				yield return kept;
+				yield return listed;
 			}
 
-			if (_other.TryGetValue(name, out Device? other))
+			if (_carried.TryGetValue(name, out Carriers? carriers))
 			{
-				yield return other;
+				foreach (Device device in carriers.All)
+				{
+					yield return device;
+				}
 			}
+		}
+	}
+
+	// The devices that carry one name, in the order they got it.
+	private sealed class Carriers
+	{
+		private readonly List<Device> _devices = [];
+
+		// For each source: how many devices at the start of the list hold it or its server. A device only ever gains sources, so a group of that source never has to look at those again.
+		private readonly Dictionary<SourceListing, int> _ruledOut = [];
+
+		public IReadOnlyList<Device> All => _devices;
+
+		public void Add(Device device)
+		{
+			if (_devices.Count == 0 || _devices[^1] != device)
+			{
+				_devices.Add(device);
+			}
+		}
+
+		// The first device that shares no source and no server with the group.
+		public Device? FindFor(Device group)
+		{
+			int start = 0;
+			foreach (SourceListing source in group.Sources)
+			{
+				int ruledOut = _ruledOut.GetValueOrDefault(source);
+				while (ruledOut < _devices.Count && _devices[ruledOut].Holds(source))
+				{
+					ruledOut++;
+				}
+
+				_ruledOut[source] = ruledOut;
+				start = Math.Max(start, ruledOut);
+			}
+
+			for (int index = start; index < _devices.Count; index++)
+			{
+				if (!_devices[index].SharesSourceOrServerWith(group))
+				{
+					return _devices[index];
+				}
+			}
+
+			return null;
 		}
 	}
 }

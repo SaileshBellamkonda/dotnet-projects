@@ -84,6 +84,48 @@ public sealed partial class InventoryRestReaderTests
 		}
 	}
 
+	// Only the query of a next link is used, so a link without one would ask for the first page again and again until the entry limit ends it.
+	[Theory]
+	[InlineData("https://inventory.example/api/things/")]
+	[InlineData("https://inventory.example/api/things/?")]
+	[InlineData("https://inventory.example/api/things/#secret-fragment")]
+	[InlineData("secret-page")]
+	[InlineData("")]
+	public async Task ReadAllAsync_OfANextLinkWithoutAQuery_FailsWithoutAskingAgain(string next)
+	{
+		// Arrange
+		InventoryRestOptions options = Options();
+		options.MaxEntries = 50;
+		using StubRestServer server = new(_ => StubRestServer.Page("{\"id\":1}", next));
+		using InventoryRestReader reader = new(options, server);
+
+		// Act
+		InvalidDataException failure = await Assert.ThrowsAsync<InvalidDataException>(() => reader.ReadAllAsync(PATH, FollowNext, Ct));
+
+		// Assert
+		_ = Assert.Single(server.Requests);
+		Assert.DoesNotContain("secret", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("inventory.example", failure.Message, StringComparison.Ordinal);
+	}
+
+	// The room that is left is checked before the items of a page are turned into a list, which is what costs memory. The page is read once before the measurement, so that the buffers of the parser are already rented.
+	[Fact]
+	public void ReadPage_OfMoreItemsThanThereIsRoomFor_RefusesThemBeforeTheyAreKept()
+	{
+		// Arrange
+		byte[] body = Encoding.UTF8.GetBytes("{\"next\":null,\"results\":[" + string.Join(',', Enumerable.Repeat("0", 500_000)) + "]}");
+		_ = Record.Exception(() => InventoryRestReader.ReadPage(body, 10));
+
+		// Act
+		long before = GC.GetAllocatedBytesForCurrentThread();
+		Exception? failure = Record.Exception(() => InventoryRestReader.ReadPage(body, 10));
+		long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+		// Assert: keeping half a million items takes more than eight million bytes.
+		_ = Assert.IsType<InvalidDataException>(failure);
+		Assert.InRange(allocated, 0, 1_000_000);
+	}
+
 	// Without a limit of this kind a server that always names a next page would be asked for ever.
 	[Fact]
 	public async Task ReadAllAsync_OfAServerThatNeverEnds_FailsAtTheEntryLimit()

@@ -46,6 +46,9 @@ public sealed class CachedDeviceInventorySource : IDetailedDeviceInventorySource
 
 	private Read? _read;
 
+	// How many reads have succeeded. A refusal is older than the credential's last proof when this moved while its read ran.
+	private long _successes;
+
 	private bool _isStale;
 
 	/// <summary>
@@ -172,7 +175,7 @@ public sealed class CachedDeviceInventorySource : IDetailedDeviceInventorySource
 		{
 			if (_read is null)
 			{
-				_read = new Read();
+				_read = new Read { SuccessesAtStart = _successes };
 				_read.Outcome = RunAsync(_read);
 			}
 
@@ -228,6 +231,7 @@ public sealed class CachedDeviceInventorySource : IDetailedDeviceInventorySource
 			if (ReferenceEquals(_read, read))
 			{
 				_read = null;
+				_successes++;
 				_kept = new Kept(listing, _time.GetTimestamp(), _time.GetUtcNow());
 				_refusal = null;
 				_isStale = false;
@@ -243,18 +247,21 @@ public sealed class CachedDeviceInventorySource : IDetailedDeviceInventorySource
 		InventoryListing stale;
 		lock (_gate)
 		{
-			if (!ReferenceEquals(_read, read))
-			{
-				return Failed(exception);
-			}
-
-			_read = null;
-			if (refusal is not null)
+			// Nobody waits for a read that was given up, but its refusal counts, unless a read that succeeded since it started has shown the credential to be good.
+			bool current = ReferenceEquals(_read, read);
+			if (refusal is not null && (current || _successes == read.SuccessesAtStart))
 			{
 				_refusal = ExceptionDispatchInfo.Capture(refusal);
 				_kept = null;
 				_isStale = false;
 			}
+
+			if (!current)
+			{
+				return Failed(exception);
+			}
+
+			_read = null;
 
 			// Until a read succeeds, the refusal stays the reason why there is nothing to serve.
 			if (_refusal is not null)
@@ -305,5 +312,7 @@ public sealed class CachedDeviceInventorySource : IDetailedDeviceInventorySource
 		public Task<Outcome> Outcome { get; set; } = null!;
 
 		public int Waiters { get; set; }
+
+		public long SuccessesAtStart { get; init; }
 	}
 }

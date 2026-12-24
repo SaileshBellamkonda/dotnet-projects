@@ -22,10 +22,11 @@ namespace GoldBull.NetTiller.Inventory;
 /// (<see cref="IDetailedDeviceInventorySource.ServerIdentity"/>): a source that lists two entries, and a server that gives two ids, mean two devices.
 /// </description></item>
 /// <item><description>A name that would still stand twice keeps the device of the earlier source. The other is answered as skipped with <see cref="SkippedDeviceReason.DuplicateName"/>; the listing does not fail.</description></item>
+/// <item><description>A merged device is listed with the name of the earliest source that gives it one, and answers to the names of all its entries.</description></item>
 /// </list>
 /// <para>
 /// In a merged device the first source that fills a field wins and the attributes are combined. Attributes above <see cref="InventoryFieldRules.MAX_ATTRIBUTES"/> are dropped, custom fields first. A merge of two different
-/// hosts is answered as a conflict. A device that one source skipped and another lists is not answered as skipped. What the listings of the sources report themselves is carried over.
+/// hosts is answered as a conflict. An entry that was merged with no other is passed on as its source gave it, however many attributes it has. A device that one source skipped and another lists is not answered as skipped. What the listings of the sources report themselves is carried over.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
