@@ -52,11 +52,66 @@ namespace GoldBull.Apps.Cli.Ssh;
 /// </remarks>
 internal static class SshApplication
 {
+	private const string USAGE = """
+		usage:
+		  keygen --out FILE [--type ecdsa|rsa] [--bits N] [--overwrite] [--unencrypted]
+		  add-host HOST[:PORT] --fingerprint SHA256:... --known-hosts FILE
+		  sftp get USER@HOST[:PORT] REMOTE LOCAL [--recursive] [--overwrite]
+		  sftp put USER@HOST[:PORT] LOCAL REMOTE [--overwrite]
+		  sftp ls USER@HOST[:PORT] REMOTE
+		      each sftp command: --known-hosts FILE [--identity FILE]
+		  serve --config FILE [--accept-weak]
+		      every command: [--verbose]
+		Passphrases and passwords are asked for, or read from standard input.
+		""";
+
 	/// <summary>Runs one command.</summary>
 	/// <param name="arguments">The arguments of the process: a command and its options.</param>
 	/// <param name="terminal">The terminal to talk to.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the exit code of the process; see <see cref="ExitCodes"/>.</returns>
-	internal static Task<int> RunAsync(IReadOnlyList<string> arguments, ICliTerminal terminal, CancellationToken cancellationToken = default) =>
-		throw new NotImplementedException();
+	internal static async Task<int> RunAsync(IReadOnlyList<string> arguments, ICliTerminal terminal, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(arguments);
+		ArgumentNullException.ThrowIfNull(terminal);
+
+		if (!CommandLine.TryParse(arguments, out CommandLine? commandLine, out string? problem))
+		{
+			return Usage(terminal, problem);
+		}
+
+		try
+		{
+			return commandLine.Command switch
+			{
+				"keygen" => await KeyGenerationCommand.RunAsync(commandLine, terminal, cancellationToken).ConfigureAwait(false),
+				_ => throw new NotImplementedException(),
+			};
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// The messages of these name a path, never a secret.
+			await terminal.Error.WriteLineAsync($"error: {exception.Message}").ConfigureAwait(false);
+
+			return ExitCodes.OPERATION_FAILED;
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			await terminal.Error.WriteLineAsync("error: canceled.").ConfigureAwait(false);
+
+			return ExitCodes.OPERATION_FAILED;
+		}
+	}
+
+	/// <summary>Says what is wrong and how the tool is used, on standard error.</summary>
+	/// <param name="terminal">The terminal to talk to.</param>
+	/// <param name="problem">What is wrong. It holds no argument.</param>
+	/// <returns><see cref="ExitCodes.USAGE_ERROR"/>.</returns>
+	internal static int Usage(ICliTerminal terminal, string problem)
+	{
+		terminal.Error.WriteLine($"error: {problem}");
+		terminal.Error.WriteLine(USAGE);
+
+		return ExitCodes.USAGE_ERROR;
+	}
 }

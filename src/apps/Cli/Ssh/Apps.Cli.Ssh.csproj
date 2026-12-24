@@ -6,6 +6,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\..\ssh\Protocol\Ssh.Protocol.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<!-- The tests call the internal types directly. -->
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Apps.Cli.Ssh.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>

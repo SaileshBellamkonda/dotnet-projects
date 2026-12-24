@@ -15,7 +15,6 @@ namespace GoldBull.Apps.Cli.Ssh;
 
 /// <summary>Key generation and the rules of the command line that need no server.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class KeyGenerationTests : IDisposable
 {
 	private const string PASSPHRASE = "canary-passphrase-4471";
