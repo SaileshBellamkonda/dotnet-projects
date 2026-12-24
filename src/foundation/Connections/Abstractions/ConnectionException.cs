@@ -11,7 +11,8 @@ namespace GoldBull.Connections;
 /// <remarks>
 /// <para>
 /// The message holds the name of the connection, the reason and the status, and nothing else: no address, no setting and no text of the service. That is why
-/// the type takes no message and no inner exception.
+/// the type takes no message and no inner exception. A name that breaks the rule of <see cref="ConnectionDefinition.Name"/> is not kept, since a step can be
+/// given any text as a name, a pasted secret included.
 /// </para>
 /// </remarks>
 [SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "A free message or an inner exception could carry a secret.")]
@@ -26,11 +27,11 @@ public sealed class ConnectionException : Exception
 	{
 		ArgumentNullException.ThrowIfNull(connectionName);
 
-		ConnectionName = connectionName;
+		ConnectionName = ConnectionDefinition.IsValidName(connectionName) ? connectionName : "(invalid name)";
 		Reason = reason;
 	}
 
-	/// <summary>Gets the name of the connection.</summary>
+	/// <summary>Gets the name of the connection, or <c>(invalid name)</c> when the given text cannot be a connection name.</summary>
 	public string ConnectionName { get; }
 
 	/// <summary>Gets why the connection could not be used.</summary>

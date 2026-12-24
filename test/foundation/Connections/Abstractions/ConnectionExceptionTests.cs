@@ -29,6 +29,22 @@ public sealed class ConnectionExceptionTests
 		Assert.Equal(409, exception.StatusCode);
 	}
 
+	// A step can be given any text as a connection name, a pasted secret included, so only a text that can be a name is kept.
+	[Theory]
+	[InlineData("")]
+	[InlineData("marker secret")]
+	[InlineData("marker\r\nforged")]
+	[InlineData("secret:env:marker")]
+	[InlineData("marker-8901234567890123456789012345678901234567890123456789012345")]
+	public void Constructor_TextThatIsNoName_IsNotKept(string text)
+	{
+		ConnectionException exception = new(text, ConnectionFailureReason.UnknownConnection);
+
+		Assert.Equal("(invalid name)", exception.ConnectionName);
+		Assert.Equal("Connection '(invalid name)' failed: UnknownConnection.", exception.Message);
+		Assert.DoesNotContain("marker", exception.ToString(), StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public void Constructor_WithoutAName_Throws() => Assert.Throws<ArgumentNullException>(() => new ConnectionException(null!, ConnectionFailureReason.None));
 }

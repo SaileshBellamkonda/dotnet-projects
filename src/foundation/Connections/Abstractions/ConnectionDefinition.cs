@@ -29,7 +29,7 @@ public sealed record ConnectionDefinition
 		init
 		{
 			ArgumentNullException.ThrowIfNull(value);
-			if (value.Length is 0 or > MAX_NAME_LENGTH || !value.All(static character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-'))
+			if (!IsValidName(value))
 			{
 				throw new ArgumentException("A connection name has 1 to 64 ASCII letters, digits, '.', '_' or '-'.", nameof(value));
 			}
@@ -115,6 +115,9 @@ public sealed record ConnectionDefinition
 			? OwnerStepPrefixes.Any(prefix => stepName.StartsWith(prefix, StringComparison.Ordinal))
 			: AllowedSteps.Any(pattern => Matches(pattern, stepName));
 	}
+
+	internal static bool IsValidName(string name) =>
+		name.Length is > 0 and <= MAX_NAME_LENGTH && name.All(static character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-');
 
 	// Two cursors and one remembered '*', so the cost is at most the product of the two lengths. A regular expression built from a pattern could backtrack
 	// without limit.
