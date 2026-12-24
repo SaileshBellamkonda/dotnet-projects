@@ -179,6 +179,7 @@ public sealed partial class GitConfigArchiveStoreTests : IDisposable
 
 		// Assert
 		Assert.Equal([ArchiveLogBlock.BROAD_ROOT], _sandbox.Logger.EventIds);
+		Assert.Equal(["ArchiveRootNotPrivate"], _sandbox.Logger.EventNames);
 		(LogLevel level, string message) = Assert.Single(_sandbox.Logger.Messages);
 		Assert.Equal(LogLevel.Warning, level);
 		Assert.DoesNotContain(GitStoreSandbox.ROOT_NAME, message, StringComparison.Ordinal);

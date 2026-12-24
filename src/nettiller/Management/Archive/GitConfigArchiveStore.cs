@@ -26,7 +26,8 @@ namespace GoldBull.NetTiller.Management.Archive;
 /// </para>
 /// <para>
 /// <b>Recovery.</b> A process that is killed during a write can leave lock files behind. The next writer removes them while it holds <c>store.lock</c>, so
-/// no person has to. The repository belongs to the store alone: the store puts its own <c>config</c> back over any other one.
+/// no person has to. The repository belongs to the store alone: the store puts its own <c>config</c> back over any other one. Every call refuses, with an
+/// <see cref="InvalidDataException"/>, a repository that is a link or whose <c>objects</c>, <c>refs</c> or <c>refs/heads</c> is one.
 /// </para>
 /// <para>
 /// The root is made readable by its owner alone, and a broader one that already exists is logged. There is no remote, push or credential.
@@ -200,6 +201,7 @@ public sealed partial class GitConfigArchiveStore : IConfigArchiveStore
 	// Whether there is anything to read. A repository that is missing, or that a killed "git init" left without a branch, holds no version.
 	private bool OpenForReading()
 	{
+		RefuseLinks();
 		string repository = Repository;
 		if (!File.Exists(Path.Combine(repository, "HEAD"))
 			&& !File.Exists(Path.Combine(repository, BRANCH))

@@ -13,6 +13,9 @@ public sealed partial class GitConfigArchiveStore
 {
 	private static readonly TimeSpan _lockRetry = TimeSpan.FromMilliseconds(50);
 
+	// Lock files are looked for below the references, and a link does not take the search out of them.
+	private static readonly EnumerationOptions _belowReferences = new() { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+
 	// The writers of this process wait here instead of polling the lock file. One per root, kept for the life of the process.
 	private static readonly ConcurrentDictionary<string, SemaphoreSlim> _writers = new(StringComparer.Ordinal);
 
@@ -25,6 +28,7 @@ public sealed partial class GitConfigArchiveStore
 	[LoggerMessage(
 		EventId = ArchiveLogBlock.BROAD_ROOT,
 		Level = LogLevel.Warning,
+		EventName = "ArchiveRootNotPrivate",
 		Message = "The directory of the configuration archive is open to more than its owner. Restrict it to its owner.")]
 	private static partial void LogBroadRoot(ILogger logger);
 
@@ -79,7 +83,7 @@ public sealed partial class GitConfigArchiveStore
 			{
 				return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
 			}
-			catch (IOException exception) when (exception.GetType() == typeof(IOException) && File.Exists(path))
+			catch (IOException exception) when (IsHeld(exception))
 			{
 				// Nothing completes the task, so the wait ends at its limit or with the token.
 				await new TaskCompletionSource().Task.WaitAsync(_lockRetry, TimeProvider.System, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -88,15 +92,29 @@ public sealed partial class GitConfigArchiveStore
 		}
 	}
 
+	// Only another writer is waited for, as any other failure would stay. A sharing or lock violation on Windows, EWOULDBLOCK elsewhere.
+	private static bool IsHeld(IOException exception) => OperatingSystem.IsWindows()
+		? exception.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021)
+		: exception.HResult == (OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD() ? 35 : 11);
+
+	// The store writes, replaces and removes files in these directories, so none of them may lead elsewhere.
+	private void RefuseLinks()
+	{
+		string repository = Repository;
+		foreach (string directory in (ReadOnlySpan<string>)[repository, Path.Combine(repository, "objects"), Path.Combine(repository, "refs"), Path.Combine(repository, "refs", "heads")])
+		{
+			if (new DirectoryInfo(directory).LinkTarget is not null)
+			{
+				throw new InvalidDataException("The repository of the configuration archive is or holds a link, which the store does not follow.");
+			}
+		}
+	}
+
 	// Only the holder of the lock runs this, so every lock file and the index are left over from a writer that was killed.
 	private async Task RepairAsync(GitProcess git, CancellationToken cancellationToken)
 	{
+		RefuseLinks();
 		string repository = Repository;
-		if (new DirectoryInfo(repository).LinkTarget is not null)
-		{
-			throw new InvalidDataException("The repository of the configuration archive is a link, which the store does not follow.");
-		}
-
 		File.Delete(Path.Combine(RootDirectory, INDEX_FILE));
 		File.Delete(Path.Combine(RootDirectory, INDEX_FILE + ".lock"));
 		_ = Directory.CreateDirectory(repository);
@@ -109,7 +127,7 @@ public sealed partial class GitConfigArchiveStore
 		string references = Path.Combine(repository, "refs");
 		if (Directory.Exists(references))
 		{
-			foreach (string file in Directory.GetFiles(references, "*.lock", SearchOption.AllDirectories))
+			foreach (string file in Directory.GetFiles(references, "*.lock", _belowReferences))
 			{
 				File.Delete(file);
 			}
