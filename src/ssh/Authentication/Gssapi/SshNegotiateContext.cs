@@ -29,6 +29,10 @@ internal sealed class SshNegotiateContext(NegotiateAuthentication authentication
 
 	public string? PeerName => IsCompleted ? authentication.RemoteIdentity.Name : null;
 
+	// What .NET throws where the system has no usable GSS-API or SSPI, or no credential for it.
+	internal static bool IsUnavailable(Exception exception) => exception is PlatformNotSupportedException or DllNotFoundException
+		or EntryPointNotFoundException or TypeInitializationException or Win32Exception;
+
 	public SshGssStep ProcessToken(ReadOnlySpan<byte> inputToken)
 	{
 		if (IsCompleted || _failed)
@@ -43,12 +47,11 @@ internal sealed class SshNegotiateContext(NegotiateAuthentication authentication
 		{
 			token = authentication.GetOutgoingBlob(inputToken, out status);
 		}
-		catch (Exception exception) when (exception is PlatformNotSupportedException or DllNotFoundException
-			or EntryPointNotFoundException or TypeInitializationException or Win32Exception)
+		catch (Exception exception) when (IsUnavailable(exception))
 		{
 			_failed = true;
 
-			return new SshGssStep { Error = new SshGssError { Message = "GSS-API is not available on this system." } };
+			return SshUnavailableGssContext.Failure;
 		}
 
 		if (status == NegotiateAuthenticationStatusCode.Completed)

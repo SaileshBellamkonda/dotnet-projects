@@ -22,8 +22,21 @@ internal sealed class SshSystemNegotiatePlatform : ISshNegotiatePlatform
 	public static SshSystemNegotiatePlatform Instance { get; } = new();
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The context owns the authentication.")]
-	public ISshGssContext CreateClient(NegotiateAuthenticationClientOptions options) => new SshNegotiateContext(new NegotiateAuthentication(options));
+	public ISshGssContext CreateClient(NegotiateAuthenticationClientOptions options) => Create(() => new NegotiateAuthentication(options));
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The context owns the authentication.")]
-	public ISshGssContext CreateServer(NegotiateAuthenticationServerOptions options) => new SshNegotiateContext(new NegotiateAuthentication(options));
+	public ISshGssContext CreateServer(NegotiateAuthenticationServerOptions options) => Create(() => new NegotiateAuthentication(options));
+
+	// Windows takes the credential when the context is made, and throws for an account that has none.
+	private static ISshGssContext Create(Func<NegotiateAuthentication> make)
+	{
+		try
+		{
+			return new SshNegotiateContext(make());
+		}
+		catch (Exception exception) when (SshNegotiateContext.IsUnavailable(exception))
+		{
+			return new SshUnavailableGssContext();
+		}
+	}
 }
