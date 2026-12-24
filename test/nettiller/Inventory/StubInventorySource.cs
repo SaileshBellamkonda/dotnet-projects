@@ -25,9 +25,13 @@ internal sealed class StubInventorySource(string name, params IReadOnlyList<Devi
 	/// <summary>Gets or sets the task a listing waits for before it answers. The wait observes the token of the listing.</summary>
 	public Task Gate { get; set; } = Task.CompletedTask;
 
+	/// <summary>Gets the signal of the first listing that started, with the token it was given.</summary>
+	public TaskCompletionSource<CancellationToken> Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
 	public async IAsyncEnumerable<DeviceInventoryEntry> ListAsync([EnumeratorCancellation] CancellationToken cancellationToken)
 	{
 		_ = Interlocked.Increment(ref _listings);
+		_ = Started.TrySetResult(cancellationToken);
 		await Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
 		if (Fails)
 		{

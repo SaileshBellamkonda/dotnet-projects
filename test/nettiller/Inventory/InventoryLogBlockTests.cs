@@ -18,6 +18,7 @@ public sealed class InventoryLogBlockTests
 	private static readonly (int Id, string Name)[] _pinnedEvents =
 	[
 		(15000, "InventorySourceSkipped"),
+		(15001, "InventoryListingStale"),
 	];
 
 	private static MethodInfo[] LogMethods() =>

@@ -31,6 +31,9 @@ internal static partial class InventoryLog
 	/// <summary>The id of the message that tells a composite source left a source out because it could not list.</summary>
 	internal const int SOURCE_SKIPPED = 15000;
 
+	/// <summary>The id of the message that tells a cached source serves an old listing because it could not read a new one.</summary>
+	internal const int LISTING_STALE = 15001;
+
 	/// <summary>Gets the block of the package: the area that names it and the ids that it owns.</summary>
 	/// <value>The block that the package reserves with <see cref="LogEventBlocks.Check(string, LogEventRange)"/>.</value>
 	internal static LogEventRange Block { get; } = new("Inventory (composite and cached sources)", FIRST, LAST);
@@ -40,4 +43,10 @@ internal static partial class InventoryLog
 	/// <param name="source">The name of the source.</param>
 	[LoggerMessage(EventId = SOURCE_SKIPPED, EventName = "InventorySourceSkipped", Level = LogLevel.Warning, Message = "The inventory source {Source} could not list and was left out of the listing.")]
 	internal static partial void SourceSkipped(ILogger logger, string source);
+
+	/// <summary>Logs that a cached source could not read its source again and serves the listing it kept.</summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="source">The name of the source.</param>
+	[LoggerMessage(EventId = LISTING_STALE, EventName = "InventoryListingStale", Level = LogLevel.Warning, Message = "The inventory source {Source} could not be read again, so the last listing is served as stale.")]
+	internal static partial void ListingStale(ILogger logger, string source);
 }

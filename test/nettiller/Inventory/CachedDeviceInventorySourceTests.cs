@@ -13,7 +13,7 @@ namespace GoldBull.NetTiller.Inventory;
 /// and callers that need a read share it.
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class CachedDeviceInventorySourceTests
+public sealed partial class CachedDeviceInventorySourceTests
 {
 	private const int CALLERS = 8;
 

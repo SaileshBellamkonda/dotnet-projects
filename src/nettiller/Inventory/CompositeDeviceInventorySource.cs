@@ -101,7 +101,8 @@ public sealed class CompositeDeviceInventorySource : IDetailedDeviceInventorySou
 			cancellationToken.ThrowIfCancellationRequested();
 			try
 			{
-				read.Add(await ReadAsync(source, cancellationToken).ConfigureAwait(false));
+				InventoryListing listing = await source.ReadListingAsync(cancellationToken).ConfigureAwait(false);
+				read.Add(new SourceListing(source.Name, (source as IDetailedDeviceInventorySource)?.ServerIdentity, listing));
 			}
 			catch (Exception exception) when (_skipsFailedSources && !cancellationToken.IsCancellationRequested)
 			{
@@ -124,21 +125,5 @@ public sealed class CompositeDeviceInventorySource : IDetailedDeviceInventorySou
 			cancellationToken.ThrowIfCancellationRequested();
 			yield return entry;
 		}
-	}
-
-	private static async Task<SourceListing> ReadAsync(IDeviceInventorySource source, CancellationToken cancellationToken)
-	{
-		if (source is IDetailedDeviceInventorySource detailed)
-		{
-			return new SourceListing(source.Name, detailed.ServerIdentity, await detailed.ListDetailedAsync(cancellationToken).ConfigureAwait(false));
-		}
-
-		List<DeviceInventoryEntry> entries = [];
-		await foreach (DeviceInventoryEntry entry in source.ListAsync(cancellationToken).ConfigureAwait(false))
-		{
-			entries.Add(entry);
-		}
-
-		return new SourceListing(source.Name, null, new InventoryListing { Entries = entries });
 	}
 }
