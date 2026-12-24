@@ -23,6 +23,10 @@ public sealed class ComplianceStepsRegistrationTests
 	{
 		await using ComplianceStepHost host = new([new(ComplianceStepHost.SOURCE)], archive: false);
 
-		_ = Assert.Throws<OptionsValidationException>(() => host.Services.GetRequiredService<IStartupValidator>().Validate());
+		AggregateException refused = Assert.Throws<AggregateException>(() => host.Services.GetRequiredService<IStartupValidator>().Validate());
+
+		// One refusal for each of the two domains of the host.
+		Assert.Equal(2, refused.InnerExceptions.Count);
+		Assert.All(refused.InnerExceptions, static inner => Assert.IsType<OptionsValidationException>(inner));
 	}
 }

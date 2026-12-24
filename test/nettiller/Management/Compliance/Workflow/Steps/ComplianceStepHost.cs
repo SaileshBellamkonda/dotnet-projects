@@ -41,11 +41,13 @@ internal sealed class ComplianceStepHost : IAsyncDisposable
 	/// <param name="services">Registrations that a test adds of its own.</param>
 	/// <param name="archive">Whether the domains register an archive store.</param>
 	/// <param name="pack">The rule pack of both domains.</param>
+	/// <param name="defaultOptions">What the host allows the steps of the default domain; the branch domain keeps the defaults.</param>
 	internal ComplianceStepHost(
 		IEnumerable<ListInventorySource> sources,
 		Action<IServiceCollection>? services = null,
 		bool archive = true,
-		string pack = SampleConfiguration.PACK_JSON)
+		string pack = SampleConfiguration.PACK_JSON,
+		Action<ComplianceStepOptions>? defaultOptions = null)
 	{
 		DefaultFleet = new ScriptedFleet(Time);
 		BranchFleet = new ScriptedFleet(Time);
@@ -61,8 +63,8 @@ internal sealed class ComplianceStepHost : IAsyncDisposable
 		}
 
 		services?.Invoke(collection);
-		_ = collection.AddWorkflowWorker(static worker => worker
-			.AddNetTillerManagementComplianceSteps()
+		_ = collection.AddWorkflowWorker(worker => worker
+			.AddNetTillerManagementComplianceSteps(configure: defaultOptions)
 			.AddNetTillerManagementComplianceSteps(BRANCH));
 		_provider = collection.BuildServiceProvider();
 	}

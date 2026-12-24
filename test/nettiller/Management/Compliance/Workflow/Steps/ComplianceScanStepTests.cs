@@ -10,7 +10,7 @@ public sealed class ComplianceScanStepTests
 {
 	private const string DEVICE = "edge-1";
 
-	private const string KEY = "round-1/edge-1";
+	private const string KEY = "round-1.edge-1";
 
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -78,6 +78,54 @@ public sealed class ComplianceScanStepTests
 
 		Assert.Equal([SampleConfiguration.NO_TELNET], scan.FailedRuleIds);
 		Assert.Empty(scan.Evidence);
+	}
+
+	/// <summary>
+	/// A host that allows evidence gets the lines of the failed rules when a request asks, redacted as the archive keeps
+	/// them. The switch belongs to one domain.
+	/// </summary>
+	[Fact]
+	public async Task ScanAsync_WithEvidenceEnabledByTheHost_GivesTheLinesOfTheFailedRules()
+	{
+		await using ComplianceStepHost host = new(
+			[new(ComplianceStepHost.SOURCE, ComplianceStepHost.Entry(DEVICE), ComplianceStepHost.Entry("edge-2", ComplianceStepHost.BRANCH))],
+			defaultOptions: static options => options.AllowEvidence = true);
+
+		ComplianceScanV1 asked = (await host.Steps().ScanAsync(Request() with { IncludeEvidence = true }, Ct)).Scan;
+		ComplianceScanV1 notAsked = (await host.Steps().ScanAsync(Request(), Ct)).Scan;
+		ComplianceScanV1 otherDomain = (await host.Steps(ComplianceStepHost.BRANCH).ScanAsync(
+			Request() with { Device = "edge-2", CredentialDomain = ComplianceStepHost.BRANCH, IncludeEvidence = true },
+			Ct)).Scan;
+
+		ComplianceEvidenceV1 line = Assert.Single(asked.Evidence);
+		Assert.Equal(SampleConfiguration.NO_TELNET, line.RuleId);
+		Assert.Equal(SampleConfiguration.TELNET_LINE.Trim(), line.Line.Trim());
+		Assert.True(line.LineNumber > 0);
+		Assert.Empty(notAsked.Evidence);
+		Assert.Equal([SampleConfiguration.NO_TELNET], otherDomain.FailedRuleIds);
+		Assert.Empty(otherDomain.Evidence);
+	}
+
+	/// <summary>The history has to stay small, so a scan sends a fixed number of lines at most.</summary>
+	[Fact]
+	public async Task ScanAsync_WithMoreEvidenceThanAResultHolds_CapsItsLines()
+	{
+		string lines = string.Concat(Enumerable.Range(1, ComplianceWorkflowConstants.MAX_EVIDENCE_LINES).Select(static _ => SampleConfiguration.TELNET_LINE + "\r\n"));
+		await using ComplianceStepHost host = new(
+			[Source()],
+			pack: """
+				{ "id": "lab", "version": "1.0", "rules": [
+					{ "id": "no-telnet", "title": "No Telnet", "severity": "high", "check": { "kind": "absent", "regex": "^transport input telnet" } },
+					{ "id": "no-vty", "title": "No terminal lines", "severity": "low", "check": { "kind": "absent", "regex": "^line vty" } }
+				] }
+				""",
+			defaultOptions: static options => options.AllowEvidence = true);
+		host.DefaultFleet.DefaultConfiguration = SampleConfiguration.TEXT.Replace("end\r\n", lines + "end\r\n", StringComparison.Ordinal);
+
+		ComplianceScanV1 scan = (await host.Steps().ScanAsync(Request() with { IncludeEvidence = true }, Ct)).Scan;
+
+		Assert.Equal(2, scan.FailedRuleIds.Count);
+		Assert.Equal(ComplianceWorkflowConstants.MAX_EVIDENCE_LINES, scan.Evidence.Count);
 	}
 
 	/// <summary>
