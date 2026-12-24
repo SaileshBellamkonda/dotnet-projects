@@ -6,10 +6,12 @@
 using System.Net;
 using System.Text.Json;
 
+using GoldBull.NetTiller.Testing;
+
 namespace GoldBull.NetTiller.Inventory.Nautobot;
 
 /// <summary>
-/// How the device collection is read: by <c>limit</c> and <c>offset</c>, whole or not at all.
+/// How the collections of a listing are read, by <c>limit</c> and <c>offset</c> and whole or not at all, and what is read of an item.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class NautobotInventorySourcePagingTests : IDisposable
@@ -151,6 +153,99 @@ public sealed class NautobotInventorySourcePagingTests : IDisposable
 		int[] expected = [9, 2, 7, 1];
 		Assert.Equal(expected.Select(NautobotTestData.Id), Ids(items));
 		Assert.Equal(2, _server.Requests.Count);
+	}
+
+	/// <summary>A device of depth 1 names no manufacturer, so the device types are read too, once, and joined by id.</summary>
+	[Fact]
+	public async Task ReadCollections_ReadsTheDevicesAndThenTheDeviceTypesAtDepthOne()
+	{
+		using NautobotInventorySource source = new(NautobotTestData.Options(static options => options.Filters.Tags.Add("core")), _server);
+
+		(IReadOnlyList<JsonElement> devices, IReadOnlyList<JsonElement> deviceTypes) = await source.ReadCollectionsAsync(Ct);
+
+		Assert.Equal(6, devices.Count);
+		Assert.Equal(3, deviceTypes.Count);
+		Uri request = Assert.Single(_server.Requests, static request => request.AbsolutePath == "/api/dcim/device-types/");
+		Assert.Equal("?depth=1&limit=500&offset=0", request.Query);
+		Assert.Equal("Token " + NautobotTestData.TOKEN, _server.Authorizations[^1]);
+	}
+
+	// Each collection stays within the limit on its own; the two together do not.
+	[Theory]
+	[InlineData(3, false)]
+	[InlineData(2, true)]
+	public async Task ReadCollections_ThatTogetherPassTheListTimeout_Fail(int minutes, bool read)
+	{
+		ManualTimeProvider time = new();
+		_server.Devices = _ =>
+		{
+			time.Advance(TimeSpan.FromMinutes(minutes));
+			return Page([1], 1, next: false);
+		};
+		_server.DeviceTypes = () =>
+		{
+			time.Advance(TimeSpan.FromMinutes(minutes));
+			return StubNautobotServer.Fixture("device-types.json");
+		};
+
+		// The limit of one request is not what this test is about.
+		using NautobotInventorySource source = new(NautobotTestData.Options(static options => options.Timeout = TimeSpan.FromHours(1)), _server, time);
+		Task<(IReadOnlyList<JsonElement> Devices, IReadOnlyList<JsonElement> DeviceTypes)> listing = source.ReadCollectionsAsync(Ct);
+
+		if (read)
+		{
+			Assert.Single((await listing).Devices);
+			return;
+		}
+
+		TimeoutException failure = await Assert.ThrowsAsync<TimeoutException>(() => listing);
+		Assert.Null(failure.InnerException);
+	}
+
+	[Theory]
+	[InlineData(HttpStatusCode.OK)]
+	[InlineData(HttpStatusCode.Unauthorized)]
+	[InlineData(HttpStatusCode.InternalServerError)]
+	public async Task ReadDevices_ServerThatRepeatsTheToken_PutsItInNoFailure(HttpStatusCode status)
+	{
+		// The server says the token back in a body that is no page, and in the reason of the failure.
+		_server.Devices = _ => StubNautobotServer.Json($"{{\"detail\":\"{NautobotTestData.TOKEN}\"}}", status);
+
+		Exception failure = await Assert.ThrowsAnyAsync<Exception>(() => ReadAsync());
+
+		Assert.DoesNotContain("secret-token", failure.ToString(), StringComparison.Ordinal);
+	}
+
+	// The recorded pages hold many members that are not read; a newer server may add more.
+	[Fact]
+	public async Task ReadDevices_RecordedDevices_AreReadWithTheMembersTheyNeed()
+	{
+		IReadOnlyList<JsonElement> items = await ReadAsync();
+
+		NautobotDevice device = items[0].Deserialize(NautobotJsonContext.Default.NautobotDevice)!;
+
+		Assert.Equal(
+			(NautobotTestData.Id(1), "edge-router-1", "Active", "Edge router", "Oslo North", "192.0.2.1/24", "2001:db8::1/64", "SN-0001"),
+			(device.Id, device.Name, device.Status?.Name, device.Role?.Name, device.Location?.Name, device.PrimaryIPv4?.Address, device.PrimaryIPv6?.Address, device.Serial));
+		Assert.Equal(("Cisco IOS XE", "cisco_xe"), (device.Platform?.Name, device.Platform?.NetworkDriver));
+		Assert.Equal("cisco_xe", device.Platform?.NetworkDriverMappings?["netmiko"].GetString());
+		Assert.Equal("ISR4331", device.DeviceType?.Model);
+		Assert.Equal(["core", "wan"], device.Tags?.Select(static tag => tag?.Name));
+		Assert.Equal(2222, device.CustomFields?["ssh_port"].GetInt32());
+	}
+
+	[Fact]
+	public async Task DeviceTypes_ById_GiveWhatTheDeviceListingLeavesOut()
+	{
+		using NautobotInventorySource source = new(NautobotTestData.Options(), _server);
+		(IReadOnlyList<JsonElement> devices, IReadOnlyList<JsonElement> deviceTypes) = await source.ReadCollectionsAsync(Ct);
+		string id = devices[0].GetProperty("device_type").GetProperty("id").GetString()!;
+		using JsonDocument broken = JsonDocument.Parse("[5,{\"id\":7},{\"model\":\"no id\"}]");
+
+		Dictionary<string, NautobotDeviceType> types = NautobotDeviceTypes.ById([.. deviceTypes, .. broken.RootElement.EnumerateArray()]);
+
+		Assert.Equal(3, types.Count);
+		Assert.Equal(("Cisco", "ISR4331/K9"), (types[id].Manufacturer?.Name, types[id].PartNumber));
 	}
 
 	private static HttpResponseMessage Page(IEnumerable<int> numbers, int count, bool next) =>
