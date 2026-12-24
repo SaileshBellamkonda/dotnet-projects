@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Archive.Tests
+	Tests of the configuration archive package: what a capture stores and refuses, over a scripted client, and the contract of an archive store. No container and no external server.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- PostgreSQL\ holds a test project of its own, so no default item glob may pick up its files. -->
+	<ItemGroup>
+		<Compile Remove="PostgreSQL\**\*" />
+		<Content Remove="PostgreSQL\**\*" />
+		<EmbeddedResource Remove="PostgreSQL\**\*" />
+		<None Remove="PostgreSQL\**\*" />
+		<Resource Remove="PostgreSQL\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Management\Archive\NetTiller.Management.Archive.csproj" />
+	</ItemGroup>
+</Project>
