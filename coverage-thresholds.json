@@ -727,6 +727,20 @@
         }
       }
     },
+    "GoldBull.NetTiller.Inventory.NetBox": {
+      "root": "src/nettiller/Inventory/NetBox",
+      "feeds": [
+        "nettiller-inventory-netbox"
+      ],
+      "line": 0.0,
+      "branch": null,
+      "folders": {
+        "(root)": {
+          "line": 0.0,
+          "branch": null
+        }
+      }
+    },
     "GoldBull.NetTiller.Leasing.InMemory": {
       "root": "src/nettiller/Leasing/InMemory",
       "feeds": [
@@ -1672,6 +1686,7 @@
         "GoldBull.NetTiller.Governance.PolicyEngine",
         "GoldBull.NetTiller.Health",
         "GoldBull.NetTiller.Inventory",
+        "GoldBull.NetTiller.Inventory.NetBox",
         "GoldBull.NetTiller.Leasing.InMemory",
         "GoldBull.NetTiller.Profiles",
         "GoldBull.NetTiller.Protocol.RestConf",
