@@ -226,6 +226,23 @@ public class CiJobTests
 		Assert.Equal($"{tool}: no step of build-other-os runs it; the SSH tests run on Windows too.", Assert.Single(linuxOnly));
 	}
 
+	/// <summary>Verifies that the SSH interop tests, which all need Linux containers, are wanted in <c>test-ssh</c> alone.</summary>
+	[Fact]
+	public void Rules_WantTheSshInteropTestsOnLinuxAlone()
+	{
+		// Arrange
+		const string interop = "test/ssh/Interop/Ssh.Interop.Tests.csproj";
+		string linux = string.Join('\n', "  test-ssh:", "    steps:", ActionStep(interop, CiTestSelectionRules.PENDING_EXCLUSION));
+
+		// Act
+		List<string> linuxOnly = CiJobRules.FindViolations(string.Join('\n', "jobs:", linux), [interop]);
+		List<string> neither = CiJobRules.FindViolations("jobs:", [interop]);
+
+		// Assert
+		Assert.Empty(linuxOnly);
+		Assert.Equal($"{interop}: no step runs it; it belongs to test-ssh.", Assert.Single(neither));
+	}
+
 	/// <summary>Verifies that a Windows step does not stand in for the step in the job of the product.</summary>
 	[Fact]
 	public void Rules_ReportAProjectWhoseOnlyStepIsInTheJobOfTheOtherPlatforms()
