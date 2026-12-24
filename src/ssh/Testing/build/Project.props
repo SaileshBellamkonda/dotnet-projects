@@ -8,5 +8,6 @@
 
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
 		<Using Include="GoldBull.Ssh.Testing" />
+		<Using Include="GoldBull.Ssh.Testing.Contracts" />
 	</ItemGroup>
 </Project>

@@ -117,3 +117,33 @@ of this library.
 - Input: Dispose them.
 - Expected: All pending calls finish with an error and no task is left running: a call of a disposed fake client fails
   as disposed, and a client of the libraries loses the connection to a disposed fake server.
+
+## TC-KIT-017 Cipher and MAC scenarios
+
+- Clause: GoldBull design
+- Preconditions: The scenario sets for ciphers and MAC algorithms.
+- Input: Run each scenario against every built-in, legacy and experimental ones included, and against planted faulty
+  implementations.
+- Expected: Every built-in passes. A faulty one fails a scenario whose message names it and the rule.
+
+## TC-KIT-018 Key exchange scenarios
+
+- Clause: GoldBull design
+- Preconditions: The scenario set for key exchange methods.
+- Input: Run each scenario against every built-in method and against planted faulty methods.
+- Expected: Every built-in passes. A faulty one fails.
+
+## TC-KIT-019 Audit sink scenarios
+
+- Clause: GoldBull design
+- Preconditions: The scenario set for audit sinks, with a harness that reads back what a sink stored.
+- Input: Run each scenario against the syslog exporter and against planted faulty sinks.
+- Expected: The exporter passes. A sink that loses, repeats or splits events fails.
+
+## TC-KIT-020 No test framework needed
+
+- Clause: GoldBull design
+- Preconditions: The built testing assembly.
+- Input: Read its references.
+- Expected: It references no test framework.
+
