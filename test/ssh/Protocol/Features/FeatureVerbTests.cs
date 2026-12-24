@@ -38,9 +38,10 @@ public sealed class FeatureVerbTests
 	public void Add_TheSameNameByTheSameOwner_RegistersOnceWithoutAFinding()
 	{
 		ServiceCollection services = new();
+		FakeCipher cipher = new(NAME);
 		services.AddSsh().ConfigureAlgorithms(scope => scope
-			.AddCipher(TestHost.OWNER, new FakeCipher(NAME))
-			.AddCipher(TestHost.OWNER, new FakeCipher(NAME)));
+			.AddCipher(TestHost.OWNER, cipher)
+			.AddCipher(TestHost.OWNER, cipher));
 		using ServiceProvider provider = services.BuildServiceProvider();
 
 		Assert.Single(TestHost.Registry(provider).Ciphers.Names, name => name == NAME);

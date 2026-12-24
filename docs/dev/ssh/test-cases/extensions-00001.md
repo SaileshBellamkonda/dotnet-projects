@@ -13,7 +13,7 @@ Clause text is [the extension model](../README.md#extension-model); "GoldBull de
 
 - Clause: GoldBull design
 - Preconditions: The item was added.
-- Input: The same package adds the same name.
+- Input: The same package adds the same name with the same item, or one equal to it.
 - Expected: Nothing is registered twice and no finding is recorded.
 
 ## TC-FEAT-003 Add a name another package holds
@@ -355,3 +355,40 @@ Clause text is [the extension model](../README.md#extension-model); "GoldBull de
 - Preconditions: Two named builders.
 - Input: Select a secret provider on one of them.
 - Expected: That one has it and the other has none; the feature log records it.
+
+## TC-FEAT-051 Extensions of a client and a server of one name
+
+- Clause: GoldBull design
+- Preconditions: A client and a server of one name in one container.
+- Input: Each adds an extension under the same name, in both orders; separately, only one of them adds one.
+- Expected: Each side takes its own extension only.
+
+## TC-FEAT-052 An extension for both sides
+
+- Clause: GoldBull design
+- Preconditions: An extension added for both sides, and one more for each side.
+- Input: Remove one side's own extension.
+- Expected: Both sides take the shared one, and the other side keeps its own.
+
+## TC-FEAT-053 Add the name again with another item
+
+- Clause: GoldBull design
+- Preconditions: A package added an item.
+- Input: The same package adds the name again with another instance, another factory, an instance for a factory, or the
+  library's own item with other settings, from one builder or from the client and the server of one name.
+- Expected: A problem finding naming the seam and key, the first stays in force and the host does not start.
+
+## TC-FEAT-054 First party verbs for both sides
+
+- Clause: GoldBull design
+- Preconditions: A client and a server of one name in one container.
+- Input: Each calls the same verb of a package, some of them twice, in both orders.
+- Expected: No problem finding.
+
+## TC-FEAT-055 A feature announces for the side that turned it on
+
+- Clause: GoldBull design
+- Preconditions: A client and a server of one name in one container.
+- Input: Turn session resume, host key rotation or agent forwarding on for the client, the server or both, in both
+  orders.
+- Expected: A side announces the feature only when the feature was turned on for it.

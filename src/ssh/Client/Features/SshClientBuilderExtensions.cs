@@ -33,7 +33,7 @@ public static class SshClientBuilderExtensions
 		Check(builder, owner);
 		ArgumentNullException.ThrowIfNull(method);
 
-		if (SshFeatureOperations.Add(builder, owner, SshFeatureSeams.AUTHENTICATION_METHOD, method.Name, SshFeatureScope.Builder))
+		if (SshFeatureOperations.Add(builder, owner, SshFeatureSeams.AUTHENTICATION_METHOD, method.Name, SshFeatureScope.Builder, method))
 		{
 			SshClientMethodKey key = new(builder.Name, method.Name);
 			SshClientSetup.For(builder.Services).AddMethod(builder.Services, key, ServiceDescriptor.KeyedSingleton(key, method));
@@ -55,7 +55,7 @@ public static class SshClientBuilderExtensions
 		ArgumentException.ThrowIfNullOrWhiteSpace(name);
 		ArgumentNullException.ThrowIfNull(factory);
 
-		if (SshFeatureOperations.Add(builder, owner, SshFeatureSeams.AUTHENTICATION_METHOD, name, SshFeatureScope.Builder))
+		if (SshFeatureOperations.Add(builder, owner, SshFeatureSeams.AUTHENTICATION_METHOD, name, SshFeatureScope.Builder, factory))
 		{
 			SshClientMethodKey key = new(builder.Name, name);
 			SshClientSetup.For(builder.Services).AddMethod(

@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Globalization;
+using System.Reflection;
 
 namespace GoldBull.Ssh.Protocol.Features;
 
@@ -30,6 +31,10 @@ public static class SshFeatureOperations
 
 	private const string ADDED_FOR_ONE_SIDE =
 		"The item was added for the client or the server only, so adding it for both changed nothing. Add it for each side, or for both only.";
+
+	private const string ADDED_ANOTHER_ITEM =
+		"Another item was added under the name before, so this call changed nothing. A client and a server of one name "
+		+ "share it: add one item, or one equal to it, or use two names.";
 
 	private const string NOTHING_TO_REMOVE = "There was nothing to remove.";
 
@@ -105,6 +110,49 @@ public static class SshFeatureOperations
 		}
 
 		_ = builder.RecordFeature(seam, key, SshFeatureAction.Added, scope, owner);
+
+		return true;
+	}
+
+	/// <summary>Adds an item and remembers what was registered for it.</summary>
+	/// <param name="builder">The builder of the verb.</param>
+	/// <param name="owner">The package of the verb.</param>
+	/// <param name="seam">The seam.</param>
+	/// <param name="key">The key of the item.</param>
+	/// <param name="scope">What the item belongs to.</param>
+	/// <param name="item">What the caller registers: the item, or the factory that makes it.</param>
+	/// <returns>
+	/// <see langword="true"/> when the caller registers the item. <see langword="false"/> when the same owner added it
+	/// before, or another one holds the key, which is a problem.
+	/// </returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	/// <remarks>
+	/// <para>
+	/// A second call of the same owner changes nothing. It is a problem when it would have registered something else
+	/// than the first: an item that is not equal to it, a factory with another method, or a factory where there was an
+	/// item. Otherwise a client and a server of one name would silently share what only one of them meant. A factory is
+	/// told by its method alone, not by what it captures.
+	/// </para>
+	/// </remarks>
+	public static bool Add(ISshFeatureBuilder builder, string owner, string seam, string key, SshFeatureScope scope, object item)
+	{
+		ArgumentNullException.ThrowIfNull(item);
+		SshFeatureSetup setup = Check(builder, owner, seam, key);
+		SshBuilderRole role = SshFeatureRoles.Of(builder, seam);
+		SshFeatureRecord named = new(seam, key, SshFeatureAction.Added, scope, builder.Name, owner);
+
+		if (setup.Log.Find(named, role) is { } held && held.Record.Owner == owner
+			&& setup.Log.ItemOf(held) is { } first && Differs(first, item))
+		{
+			_ = builder.RecordFinding(seam, key, SshFeatureSeverity.Problem, ADDED_ANOTHER_ITEM, owner);
+		}
+
+		if (!Add(builder, owner, seam, key, scope))
+		{
+			return false;
+		}
+
+		setup.Log.Keep(setup.Log.Find(named, role)!.Value, item);
 
 		return true;
 	}
@@ -189,6 +237,29 @@ public static class SshFeatureOperations
 			_ = builder.RecordFinding(SshFeatureSeams.CONTRACT, owner, SshFeatureSeverity.Problem, text, owner);
 		}
 	}
+
+	// What a factory captures can differ from call to call for one and the same item, so its method tells it.
+	private static bool Differs(object first, object again) =>
+		first is Delegate made && again is Delegate offered ? !SameMethod(made.Method, offered.Method) : !first.Equals(again);
+
+	// A lambda of a verb that is generic in its builder is one method for every kind of builder; other type arguments
+	// can change what the factory makes. Under one delegate type, a declaring type and a name are one method, and
+	// native code has no metadata token to tell it by.
+	private static bool SameMethod(MethodInfo first, MethodInfo again) =>
+		first.Name == again.Name
+		&& Definition(first.DeclaringType) == Definition(again.DeclaringType)
+		&& SameArguments(TypeArguments(first), TypeArguments(again));
+
+	private static Type? Definition(Type? type) => type is { IsGenericType: true } ? type.GetGenericTypeDefinition() : type;
+
+	private static Type[] TypeArguments(MethodInfo method) =>
+		[.. method.DeclaringType?.GetGenericArguments() ?? [], .. method.IsGenericMethod ? method.GetGenericArguments() : []];
+
+	private static bool SameArguments(Type[] first, Type[] again) =>
+		first.Length == again.Length
+		&& first.Zip(again).All(static pair => pair.First == pair.Second || (IsBuilder(pair.First) && IsBuilder(pair.Second)));
+
+	private static bool IsBuilder(Type type) => typeof(ISshFeatureBuilder).IsAssignableFrom(type);
 
 	private static SshFeatureSetup Check(ISshFeatureBuilder builder, string owner, string seam, string key)
 	{

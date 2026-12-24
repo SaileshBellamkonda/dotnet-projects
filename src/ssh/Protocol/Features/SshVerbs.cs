@@ -35,7 +35,7 @@ internal static class SshVerbs
 		Check(builder, owner);
 		ArgumentNullException.ThrowIfNull(item);
 
-		if (IsNamed(builder, owner, seam, key, wireNames) && SshFeatureOperations.Add(builder, owner, seam, key!, SshFeatureScope.Builder))
+		if (IsNamed(builder, owner, seam, key, wireNames) && SshFeatureOperations.Add(builder, owner, seam, key!, SshFeatureScope.Builder, item))
 		{
 			SshBuilderRole role = SshFeatureRoles.Of(builder, seam);
 			Setup(builder).Register(builder.Services, seam, key!, builder.Name, SshService.Of(SshFeatureRoles.ServiceKey(builder.Name, role), item), role);
@@ -65,7 +65,7 @@ internal static class SshVerbs
 		ArgumentException.ThrowIfNullOrWhiteSpace(key);
 		ArgumentNullException.ThrowIfNull(factory);
 
-		if (IsNamed(builder, owner, seam, key, wireNames) && SshFeatureOperations.Add(builder, owner, seam, key, SshFeatureScope.Builder))
+		if (IsNamed(builder, owner, seam, key, wireNames) && SshFeatureOperations.Add(builder, owner, seam, key, SshFeatureScope.Builder, factory))
 		{
 			SshBuilderRole role = SshFeatureRoles.Of(builder, seam);
 			SshService service = SshService.Of(SshFeatureRoles.ServiceKey(builder.Name, role), factory, NameCheck(builder, owner, seam, key, keyOf));

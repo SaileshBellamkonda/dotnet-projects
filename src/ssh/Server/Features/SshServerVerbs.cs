@@ -60,7 +60,7 @@ internal static class SshServerVerbs
 		ArgumentException.ThrowIfNullOrWhiteSpace(key);
 		ArgumentNullException.ThrowIfNull(item);
 
-		if (SshFeatureOperations.Add(builder, owner, seam, key, SshFeatureScope.Builder))
+		if (SshFeatureOperations.Add(builder, owner, seam, key, SshFeatureScope.Builder, item))
 		{
 			Setup(builder).Register(builder.Services, builder.Name, seam, key, item);
 		}
@@ -75,7 +75,7 @@ internal static class SshServerVerbs
 		ArgumentException.ThrowIfNullOrWhiteSpace(name);
 		ArgumentNullException.ThrowIfNull(factory);
 
-		if (SshFeatureOperations.Add(builder, owner, seam, name, SshFeatureScope.Builder))
+		if (SshFeatureOperations.Add(builder, owner, seam, name, SshFeatureScope.Builder, factory))
 		{
 			Setup(builder).Register(builder.Services, builder.Name, seam, name, factory);
 		}

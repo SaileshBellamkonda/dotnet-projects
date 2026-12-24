@@ -236,7 +236,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 			Limits = limits,
 			TimeProvider = clock,
 			Random = provider.GetService<ISshRandom>(),
-			Extensions = [.. Services<ISshExtension>()],
+			Extensions = [.. Handlers<ISshExtension>()],
 			Logger = logger,
 		};
 

@@ -118,6 +118,12 @@ public static class SshTransportBuilderExtensions
 	/// <param name="extension">The extension; the key is its name.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	/// <remarks>
+	/// <para>
+	/// The extension belongs to the side of the builder: a client and a server of one name each take only their own.
+	/// Added for both sides, it serves both.
+	/// </para>
+	/// </remarks>
 	public static ISshTransportBuilder AddExtension(this ISshTransportBuilder scope, string owner, ISshExtension extension)
 	{
 		ArgumentNullException.ThrowIfNull(scope);
@@ -134,6 +140,11 @@ public static class SshTransportBuilderExtensions
 	/// <param name="factory">Makes the item from the services of the host.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or blank.</exception>
+	/// <remarks>
+	/// <para>
+	/// The extension belongs to the side of the builder, like one given as an instance.
+	/// </para>
+	/// </remarks>
 	public static ISshTransportBuilder AddExtension(this ISshTransportBuilder scope, string owner, string name, Func<IServiceProvider, ISshExtension> factory)
 	{
 		ArgumentNullException.ThrowIfNull(scope);

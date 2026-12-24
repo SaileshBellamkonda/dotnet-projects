@@ -25,6 +25,9 @@ internal sealed class SshFeatureLog
 
 	private readonly List<SshFeatureFinding> _findings = [];
 
+	// What was registered under each record and its side, to tell a second registration from the first.
+	private readonly Dictionary<(SshFeatureRecord Record, SshBuilderRole Role), object> _items = [];
+
 	private readonly List<Requirement> _requirements = [];
 
 	/// <summary>Gets the records in call order.</summary>
@@ -65,6 +68,28 @@ internal sealed class SshFeatureLog
 		lock (_gate)
 		{
 			_history.Add((record, role));
+		}
+	}
+
+	/// <summary>Notes what was registered under a record.</summary>
+	/// <param name="entry">The record and its side, as <see cref="Find"/> gives them.</param>
+	/// <param name="item">The item, or the factory that makes it.</param>
+	public void Keep((SshFeatureRecord Record, SshBuilderRole Role) entry, object item)
+	{
+		lock (_gate)
+		{
+			_items[entry] = item;
+		}
+	}
+
+	/// <summary>Gets what was registered under a record.</summary>
+	/// <param name="entry">The record and its side, as <see cref="Find"/> gives them.</param>
+	/// <returns>It, or <see langword="null"/> when the verb did not say.</returns>
+	public object? ItemOf((SshFeatureRecord Record, SshBuilderRole Role) entry)
+	{
+		lock (_gate)
+		{
+			return _items.GetValueOrDefault(entry);
 		}
 	}
 

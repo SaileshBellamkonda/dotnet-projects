@@ -166,7 +166,7 @@ public static class SshSftpServerBuilderExtensions
 		// Blank when the handler names nothing, which is reported like any name that cannot be used.
 		string name = handler.Announcement.Name ?? "";
 
-		if (Admits(scope, owner, name))
+		if (Admits(scope, owner, name, handler))
 		{
 			SshSftpExtensionCatalog.For(scope.Services).Add(scope.Name, name, handler);
 		}
@@ -188,7 +188,7 @@ public static class SshSftpServerBuilderExtensions
 		ArgumentException.ThrowIfNullOrWhiteSpace(name);
 		ArgumentNullException.ThrowIfNull(factory);
 
-		if (Admits(scope, owner, name))
+		if (Admits(scope, owner, name, factory))
 		{
 			object key = new();
 			_ = scope.Services.AddKeyedSingleton<ISshSftpExtensionHandler>(key, (provider, _) => factory(provider));
@@ -281,7 +281,7 @@ public static class SshSftpServerBuilderExtensions
 			&& options.MaximumFilesPerUser is null or > 0;
 
 	// Records an added extension; true when the caller registers it.
-	private static bool Admits(ISshChannelsBuilder scope, string owner, string name)
+	private static bool Admits(ISshChannelsBuilder scope, string owner, string name, object item)
 	{
 		if (!SshSftpExtensionNames.CanBeAdded(name))
 		{
@@ -295,7 +295,7 @@ public static class SshSftpServerBuilderExtensions
 			return false;
 		}
 
-		return SshFeatureOperations.Add(scope, owner, SshSftpFeatureSeams.EXTENSION, name, SshFeatureScope.Builder);
+		return SshFeatureOperations.Add(scope, owner, SshSftpFeatureSeams.EXTENSION, name, SshFeatureScope.Builder, item);
 	}
 
 	// A server has one file system: the one chosen last.

@@ -191,7 +191,7 @@ public static class SshAdministrationBuilderExtensions
 
 	private static ISshServerBuilder AddTransport(ISshServerBuilder builder, string owner, string name, Func<IServiceProvider, ISshAdministrationTransport> factory)
 	{
-		if (SshFeatureOperations.Add(builder, owner, TRANSPORT_SEAM, name, SshFeatureScope.Builder))
+		if (SshFeatureOperations.Add(builder, owner, TRANSPORT_SEAM, name, SshFeatureScope.Builder, factory))
 		{
 			_ = builder.Name is { } server
 				? builder.Services.AddKeyedSingleton<ISshAdministrationTransport>(server, (provider, _) => factory(provider))

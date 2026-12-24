@@ -7,6 +7,8 @@ using System.Security.Cryptography;
 
 using GoldBull.Ssh.Sftp.Server.Tests.Doubles;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using Microsoft.Extensions.Options;
 
 using static GoldBull.Ssh.Sftp.Server.Tests.Doubles.Sftp;
@@ -391,6 +393,22 @@ public sealed partial class ServerExtensionTests : IDisposable
 		SftpHostSettings settings = new() { Channels = channels => channels.AddSftpExtension(SftpHost.OWNER, new Ping("ping")) };
 
 		await Assert.ThrowsAsync<OptionsValidationException>(async () => await SftpHost.StartAsync(Token, settings));
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	[Trait("Case", "TC-FEAT-053")]
+	public void AnotherHandlerOfTheSameName_IsAProblem(bool again)
+	{
+		ServiceCollection services = new();
+		Ping first = new("ping@example.com");
+		services.AddSshServer().ConfigureChannels(channels => channels
+			.AddSftpExtension(SftpHost.OWNER, first)
+			.AddSftpExtension(SftpHost.OWNER, again ? new Ping("ping@example.com") : first));
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		Assert.Equal(again, provider.GetRequiredService<ISshFeatureCatalog>().OpenProblems.Count > 0);
 	}
 
 	/// <summary>Sends the data of a request back.</summary>

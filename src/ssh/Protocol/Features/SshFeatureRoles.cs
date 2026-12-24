@@ -11,8 +11,9 @@ namespace GoldBull.Ssh.Protocol.Features;
 /// <remarks>
 /// <para>
 /// What serves a peer is kept apart, handlers, subsystems and forwarding: what a server does for its clients must not
-/// be done for the server that a client of the same name connects to, and the other way round. Everything else under a
-/// name, the algorithms among it, is one for both.
+/// be done for the server that a client of the same name connects to, and the other way round. Extensions are kept
+/// apart too: each takes part in a connection as one side of it, and one side's must not stand in for the other's.
+/// Everything else under a name, the algorithms among it, is one for both.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -30,6 +31,7 @@ internal static class SshFeatureRoles
 			or SshFeatureSeams.FORWARDING_CONNECTOR
 			or SshFeatureSeams.FORWARDING_LISTENER
 			or SshFeatureSeams.FORWARDING_POLICY
+			or SshFeatureSeams.EXTENSION
 			? builder.Role
 			: SshBuilderRole.Shared;
 
