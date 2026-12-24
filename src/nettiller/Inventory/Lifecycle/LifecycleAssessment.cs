@@ -34,11 +34,11 @@ public sealed record LifecycleAssessment
 	/// <value>A date, or <see langword="null"/>.</value>
 	public DateOnly? EndOfSupport { get; init; }
 
-	/// <summary>Gets where the dates come from.</summary>
-	/// <value>The <see cref="DeviceLifecycleRecord.Source"/> of the record that matched, or <see langword="null"/> when none did.</value>
+	/// <summary>Gets where the date that decides the status comes from.</summary>
+	/// <value>The <see cref="DeviceLifecycleRecord.Source"/> of the record with <see cref="EffectiveDate"/>, or of the first record that matched when there is no such date; <see langword="null"/> when none matched. The other dates may come from other sources.</value>
 	public string? Source { get; init; }
 
 	/// <summary>Gets the notice of the manufacturer.</summary>
-	/// <value>The <see cref="DeviceLifecycleRecord.Reference"/> of the record that matched, or <see langword="null"/>.</value>
+	/// <value>The <see cref="DeviceLifecycleRecord.Reference"/> of the record that <see cref="Source"/> comes from, or <see langword="null"/>.</value>
 	public string? Reference { get; init; }
 }

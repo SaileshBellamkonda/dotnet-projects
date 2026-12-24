@@ -9,7 +9,7 @@ namespace GoldBull.NetTiller.Inventory.Lifecycle;
 /// Two lifecycle sources that state different dates for one model. The date of the earlier source counts.
 /// </summary>
 /// <remarks>
-/// <para>A conflict is listed once per model and kind of date, however many devices have the model.</para>
+/// <para>One disagreement about a model is listed once, however many devices have the model.</para>
 /// </remarks>
 public sealed record LifecycleDateConflict
 {
