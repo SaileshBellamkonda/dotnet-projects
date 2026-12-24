@@ -33,7 +33,7 @@ internal sealed record ServerSetup
 
 /// <summary>A server that records what its sessions were asked to run.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
-internal sealed class CertificateServer : ISshPasswordVerifier, ISshAuthorizationPolicy, ISshForwardingPolicy, ISshShellHandler, ISshCommandHandler, IAsyncDisposable
+internal sealed class CertificateServer : ISshPasswordVerifier, ISshAuthorizationPolicy, ISshForwardingPolicy, ISshShellHandler, ISshCommandHandler, ISshSubsystem, IAsyncDisposable
 {
 	public const string OWNER = "tests";
 
@@ -56,6 +56,7 @@ internal sealed class CertificateServer : ISshPasswordVerifier, ISshAuthorizatio
 		server.UpdateDefenceOptions(OWNER, static options => options.LockoutFailures = 1000);
 		server.UseShellHandler(OWNER, this);
 		server.UseCommandHandler(OWNER, this);
+		server.ConfigureChannels(channels => channels.AddSubsystem(OWNER, this));
 		server.ConfigureForwarding(forwarding =>
 		{
 			forwarding.AddTcpForwarding(OWNER);
@@ -86,7 +87,9 @@ internal sealed class CertificateServer : ISshPasswordVerifier, ISshAuthorizatio
 
 	public ISshRegistry Registry => _provider.GetRequiredService<ISshRegistry>();
 
-	/// <summary>Gets the commands the server ran, <c>shell</c> for a shell.</summary>
+	string ISshSubsystem.Name => "sftp";
+
+	/// <summary>Gets the commands the server ran, <c>shell</c> for a shell and <c>subsystem</c> for its own.</summary>
 	public ConcurrentQueue<string> Commands { get; } = new();
 
 	public static async Task<CertificateServer> StartAsync(ServerSetup setup, CancellationToken cancellationToken)
@@ -117,6 +120,12 @@ internal sealed class CertificateServer : ISshPasswordVerifier, ISshAuthorizatio
 	public ValueTask<ISshSessionProgram> StartAsync(ISshServerSession session, CancellationToken cancellationToken = default) => Start("shell");
 
 	public ValueTask<ISshSessionProgram> StartAsync(ISshServerSession session, string command, CancellationToken cancellationToken = default) => Start(command);
+
+	public async ValueTask RunAsync(ISshSubsystemRequest request, CancellationToken cancellationToken = default)
+	{
+		Commands.Enqueue("subsystem");
+		await request.AcceptAsync(cancellationToken);
+	}
 
 	public async ValueTask DisposeAsync()
 	{

@@ -12,7 +12,6 @@ using GoldBull.Ssh.Client.Connections;
 namespace GoldBull.Ssh.Certificates.Types;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class CertificateAuthorityTests : CertificateTestBase
 {
 	[Fact]
@@ -70,6 +69,7 @@ public sealed class CertificateAuthorityTests : CertificateTestBase
 	}
 
 	[Fact]
+	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-CERT-014")]
 	public async Task EmptyPrincipalList_IsRefusedForAUserAndAHost()
 	{
@@ -153,6 +153,7 @@ public sealed class CertificateAuthorityTests : CertificateTestBase
 	[Theory]
 	[InlineData("db.corp.example.com", true)]
 	[InlineData("db.other.example.com", false)]
+	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-CERT-032")]
 	public async Task Authority_CertifiesOnlyWithinItsScope(string hostName, bool accepted)
 	{
@@ -164,6 +165,7 @@ public sealed class CertificateAuthorityTests : CertificateTestBase
 
 	// A forgotten scope must not let an authority certify every principal.
 	[Fact]
+	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-CERT-032")]
 	public void AuthorityWithoutScope_IsRefusedUnlessItAllowsAnyPrincipal()
 	{

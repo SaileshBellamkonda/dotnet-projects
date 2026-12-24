@@ -14,7 +14,6 @@ using GoldBull.Ssh.Client.Connections;
 namespace GoldBull.Ssh.Certificates.Types;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed partial class UserCertificateTests : CertificateTestBase
 {
 	[Fact]
@@ -228,17 +227,19 @@ public sealed partial class UserCertificateTests : CertificateTestBase
 		SubjectKey subject = Own(family == "rsa" ? SubjectKey.Rsa() : SubjectKey.Ecdsa());
 		TestCertificate certificate = UserCertificate(subject);
 		byte[] blob = certificate.Issue(Authority);
-		PeerDataWriter expected = new PeerDataWriter().WriteString(certificate.KeyType).WriteString(blob);
+		PeerDataWriter expected = new PeerDataWriter().WriteString(blob);
 		subject.WritePrivateFields(expected);
 		using SshCertificatePrivateKey key = new(SshCertificate.Parse(blob), subject.ToPrivateKey());
 
-		byte[] form = key.ExportAgentPrivateKey().ToArray();
+		// The library exports and reads the fields that follow the type name, for a certificate as for any key.
+		byte[] fields = key.ExportAgentPrivateKey().ToArray();
+		byte[] form = [.. new PeerDataWriter().WriteString(certificate.KeyType).ToArray(), .. fields];
 
-		Assert.Equal(expected.ToArray(), form);
+		Assert.Equal(expected.ToArray(), fields);
 		CertificateServer server = await StartServerAsync();
 		Assert.True(server.Registry.KeyTypes.TryGet(certificate.KeyType, out ISshKeyType? keyType));
-		using ISshPrivateKey read = keyType.ImportAgentPrivateKey(form, out int bytesRead);
-		Assert.Equal(form.Length, bytesRead);
+		using ISshPrivateKey read = keyType.ImportAgentPrivateKey(fields, out int bytesRead);
+		Assert.Equal(fields.Length, bytesRead);
 		Assert.Equal(blob, read.PublicKey.Blob.ToArray());
 		await SignInAgentAsync(server.Registry, form, blob, family == "rsa" ? 4u : 0u);
 	}

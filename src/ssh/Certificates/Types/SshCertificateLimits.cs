@@ -10,6 +10,10 @@ namespace GoldBull.Ssh.Certificates.Types;
 /// </summary>
 /// <remarks>
 /// <para>
+/// The key types that <see cref="SshCertificateAlgorithmsBuilderExtensions.AddCertificates"/> adds refuse an RSA key
+/// under 2048 bits whatever is set here, so a smaller <see cref="MinimumRsaKeySize"/> does not let one log in.
+/// </para>
+/// <para>
 /// Specification: draft-ietf-sshm-cert-03 sections 2.1.1 and 3.1.
 /// </para>
 /// </remarks>

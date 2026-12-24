@@ -20,8 +20,27 @@ public static class SshCertificateAlgorithmsBuilderExtensions
 	/// <param name="owner">The assembly or package that adds them.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshAlgorithmsBuilder AddCertificates(this ISshAlgorithmsBuilder scope, string owner) =>
-		throw new NotImplementedException();
+	public static ISshAlgorithmsBuilder AddCertificates(this ISshAlgorithmsBuilder scope, string owner)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		foreach (string suffix in (string[])[SshCertificateFormat.STANDARD, SshCertificateFormat.Vendor])
+		{
+			foreach (string plain in SshCertificateFormat.PlainTypes.Where(static type => type != SshCertificateFormat.DSA))
+			{
+				SshCertificateFormat format = SshCertificateFormat.Of(plain, suffix);
+				scope.AddKeyType(owner, new SshCertificateKeyType(format));
+
+				foreach (string signature in SshCertificateFormat.SignatureAlgorithms(plain).Where(static name => name != SshCertificateFormat.RSA))
+				{
+					scope.AddPublicKeyAlgorithm(owner, new SshCertificateAlgorithm(signature + suffix, format.Name, signature));
+				}
+			}
+		}
+
+		return scope;
+	}
 
 	/// <summary>
 	/// Adds <c>ssh-rsa-cert</c>, which signs with SHA-1, and <c>ssh-dss-cert</c>, in both forms.
@@ -33,6 +52,22 @@ public static class SshCertificateAlgorithmsBuilderExtensions
 	/// <remarks>
 	/// A verifier accepts a DSA certificate only when its <see cref="SshCertificateTrustOptions.KeyTypes"/> lists it too.
 	/// </remarks>
-	public static ISshAlgorithmsBuilder AddWeakCertificateAlgorithms(this ISshAlgorithmsBuilder scope, string owner) =>
-		throw new NotImplementedException();
+	public static ISshAlgorithmsBuilder AddWeakCertificateAlgorithms(this ISshAlgorithmsBuilder scope, string owner)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		foreach (string suffix in (string[])[SshCertificateFormat.STANDARD, SshCertificateFormat.Vendor])
+		{
+			foreach (string plain in (string[])[SshCertificateFormat.RSA, SshCertificateFormat.DSA])
+			{
+				// For these two the type name is also the name of the algorithm that signs with SHA-1.
+				SshCertificateFormat format = SshCertificateFormat.Of(plain, suffix);
+				scope.AddKeyType(owner, new SshCertificateKeyType(format));
+				scope.AddPublicKeyAlgorithm(owner, new SshCertificateAlgorithm(format.Name, format.Name, plain));
+			}
+		}
+
+		return scope;
+	}
 }
