@@ -93,6 +93,20 @@
         }
       }
     },
+    "GoldBull.Connections.Abstractions": {
+      "root": "src/foundation/Connections/Abstractions",
+      "feeds": [
+        "connections-abstractions"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
     "GoldBull.DTFx.Activities.Data": {
       "root": "src/dtfx/Activities/Data",
       "feeds": [

@@ -255,6 +255,7 @@ jobs:
             test/foundation/Cli/Cli.Tests.csproj
             test/foundation/CodeTools/CodeTools.Tests.csproj
             test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj
+            test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj
             test/foundation/ContainerLab/ContainerLab.Tests.csproj
             test/foundation/Http/Http.Tests.csproj
             test/foundation/Json/Json.Tests.csproj
@@ -637,6 +638,14 @@ jobs:
         with:
           project: test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj
           name: compliance-abstractions
+          coverage: true
+
+      - name: Connections.Abstractions.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj
+          name: connections-abstractions
           coverage: true
 
       - name: Http.Tests
