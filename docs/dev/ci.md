@@ -461,6 +461,7 @@ do not add a Docker-backed figure to the gate.
 | `nettiller-health` | `test-nettiller` | `NetTiller.Health.Tests` | the whole project |
 | `nettiller-leasing-inmemory` | `test-nettiller` | `NetTiller.Leasing.InMemory.Tests` | the whole project |
 | `nettiller-management-archive` | `test-nettiller` | `NetTiller.Management.Archive.Tests` | the whole project |
+| `nettiller-management-compliance` | `test-nettiller` | `NetTiller.Management.Compliance.Tests` | the whole project |
 | `nettiller-profiles` | `test-nettiller` | `NetTiller.Profiles.Tests` | the whole project |
 | `nettiller-telnet` | `test-nettiller` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
 | `nettiller-restconf` | `test-nettiller` | `NetTiller.Protocol.RestConf.Tests` | the whole project |
@@ -609,6 +610,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg nettiller-health test/nettiller/Health/NetTiller.Health.Tests.csproj
   leg nettiller-leasing-inmemory test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
   leg nettiller-management-archive test/nettiller/Management/Archive/NetTiller.Management.Archive.Tests.csproj
+  leg nettiller-management-compliance test/nettiller/Management/Compliance/NetTiller.Management.Compliance.Tests.csproj
   leg nettiller-profiles test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
   leg nettiller-telnet test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
   leg nettiller-restconf test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj

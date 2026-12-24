@@ -37,9 +37,10 @@ Guarantee: no standalone NetTiller project references the workflow engine (`Work
 Durable Task project (`DTFx`, `DTFx.*` or any project with a `.DTFx` segment), a package of the workflow engine or the
 Durable Task stack (`GoldBull.Workflow*`, `GoldBull.DTFx*`, `DurableTask`, `LLL.`), ASP.NET Core, or the concrete
 `Microsoft.Extensions.Hosting` packages, directly or transitively. The standalone projects are all projects under
-`src/nettiller` outside the `Workflow` and `DTFx` layers (30 today: the core, profiles, the three protocol packages, the
+`src/nettiller` outside the `Workflow` and `DTFx` layers (31 today: the core, profiles, the three protocol packages, the
 template engine, the 11 vendor packages and the umbrella, health, resilience, both lease stores, the configuration
-archive and its PostgreSQL store, the four governance packages, testing and ContainerLab). The `Workflow` and `DTFx` projects of the RESTCONF pack are not among them. The list is derived from the project files, so a new package is held to the rules without
+archive, its PostgreSQL store and compliance, the four governance packages, testing and ContainerLab). The `Workflow` and
+`DTFx` projects of the RESTCONF pack are not among them. The list is derived from the project files, so a new package is held to the rules without
 anyone editing a list, and a rule requires that a project's folder and name agree on whether it belongs to an engine
 layer (`Workflow` or `DTFx`).
 
