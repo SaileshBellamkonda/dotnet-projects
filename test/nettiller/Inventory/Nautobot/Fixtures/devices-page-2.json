@@ -1,0 +1,328 @@
+{
+	"count": 6,
+	"next": null,
+	"previous": "http://nautobot.internal.example/api/dcim/devices/?depth=1&limit=3",
+	"results": [
+		{
+			"id": "fb000000-0000-4000-8000-000000000004",
+			"object_type": "dcim.device",
+			"display": "v6-only-switch",
+			"url": "https://nautobot.example.net/api/dcim/devices/fb000000-0000-4000-8000-000000000004/",
+			"natural_slug": "v6-only-switch_fb00",
+			"face": null,
+			"local_config_context_data": null,
+			"name": "v6-only-switch",
+			"serial": "",
+			"asset_tag": null,
+			"position": null,
+			"device_type": {
+				"id": "12000000-0000-4000-8000-000000000012",
+				"object_type": "dcim.devicetype",
+				"display": "Arista DCS-7050SX3",
+				"url": "https://nautobot.example.net/api/dcim/device-types/12000000-0000-4000-8000-000000000012/",
+				"natural_slug": "arista-dcs-7050sx3_1200",
+				"model": "DCS-7050SX3",
+				"part_number": "DCS-7050SX3-48YC8-F",
+				"u_height": 1,
+				"is_full_depth": true,
+				"subdevice_role": null,
+				"comments": "",
+				"manufacturer": {
+					"id": "22000000-0000-4000-8000-000000000034",
+					"object_type": "dcim.manufacturer",
+					"url": "https://nautobot.example.net/api/dcim/manufacturers/22000000-0000-4000-8000-000000000034/"
+				}
+			},
+			"status": {
+				"id": "31000000-0000-4000-8000-000000000001",
+				"object_type": "extras.status",
+				"display": "Active",
+				"url": "https://nautobot.example.net/api/extras/statuses/31000000-0000-4000-8000-000000000001/",
+				"natural_slug": "active_3100",
+				"name": "Active",
+				"color": "4caf50",
+				"description": "",
+				"content_types": [
+					"dcim.device"
+				]
+			},
+			"role": {
+				"id": "41000000-0000-4000-8000-000000000002",
+				"object_type": "extras.role",
+				"display": "Access switch",
+				"url": "https://nautobot.example.net/api/extras/roles/41000000-0000-4000-8000-000000000002/",
+				"natural_slug": "access-switch_4100",
+				"name": "Access switch",
+				"color": "9e9e9e",
+				"weight": null,
+				"description": ""
+			},
+			"tenant": null,
+			"platform": {
+				"id": "51000000-0000-4000-8000-000000000002",
+				"object_type": "dcim.platform",
+				"display": "Arista EOS",
+				"url": "https://nautobot.example.net/api/dcim/platforms/51000000-0000-4000-8000-000000000002/",
+				"natural_slug": "arista-eos_5100",
+				"name": "Arista EOS",
+				"network_driver": "arista_eos",
+				"network_driver_mappings": {
+					"netmiko": "arista_eos"
+				},
+				"description": "",
+				"manufacturer": {
+					"id": "22000000-0000-4000-8000-000000000034",
+					"object_type": "dcim.manufacturer",
+					"url": "https://nautobot.example.net/api/dcim/manufacturers/22000000-0000-4000-8000-000000000034/"
+				}
+			},
+			"location": {
+				"id": "61000000-0000-4000-8000-000000000002",
+				"object_type": "dcim.location",
+				"display": "Bergen",
+				"url": "https://nautobot.example.net/api/dcim/locations/61000000-0000-4000-8000-000000000002/",
+				"natural_slug": "bergen_6100",
+				"name": "Bergen",
+				"description": "",
+				"location_type": {
+					"id": "62000000-0000-4000-8000-000000000001",
+					"object_type": "dcim.locationtype",
+					"url": "https://nautobot.example.net/api/dcim/location-types/62000000-0000-4000-8000-000000000001/"
+				},
+				"parent": null
+			},
+			"rack": null,
+			"primary_ip4": null,
+			"primary_ip6": {
+				"id": "71000000-0000-4000-8000-000000000024",
+				"object_type": "ipam.ipaddress",
+				"display": "2001:db8::4/64",
+				"url": "https://nautobot.example.net/api/ipam/ip-addresses/71000000-0000-4000-8000-000000000024/",
+				"natural_slug": "2001:db8::4/64_7100",
+				"address": "2001:db8::4/64",
+				"host": "2001:db8::4",
+				"mask_length": 64,
+				"ip_version": 6,
+				"dns_name": "",
+				"description": ""
+			},
+			"cluster": null,
+			"virtual_chassis": null,
+			"software_version": null,
+			"comments": "",
+			"tags": [],
+			"custom_fields": {},
+			"notes_url": "https://nautobot.example.net/api/dcim/devices/fb000000-0000-4000-8000-000000000004/notes/"
+		},
+		{
+			"id": "fa000000-0000-4000-8000-000000000005",
+			"object_type": "dcim.device",
+			"display": "device 5",
+			"url": "https://nautobot.example.net/api/dcim/devices/fa000000-0000-4000-8000-000000000005/",
+			"natural_slug": "device-5_fa00",
+			"face": null,
+			"local_config_context_data": null,
+			"name": null,
+			"serial": "",
+			"asset_tag": null,
+			"position": null,
+			"device_type": {
+				"id": "11000000-0000-4000-8000-000000000011",
+				"object_type": "dcim.devicetype",
+				"display": "Cisco ISR4331",
+				"url": "https://nautobot.example.net/api/dcim/device-types/11000000-0000-4000-8000-000000000011/",
+				"natural_slug": "cisco-isr4331_1100",
+				"model": "ISR4331",
+				"part_number": "ISR4331/K9",
+				"u_height": 1,
+				"is_full_depth": true,
+				"subdevice_role": null,
+				"comments": "",
+				"manufacturer": {
+					"id": "21000000-0000-4000-8000-000000000033",
+					"object_type": "dcim.manufacturer",
+					"url": "https://nautobot.example.net/api/dcim/manufacturers/21000000-0000-4000-8000-000000000033/"
+				}
+			},
+			"status": {
+				"id": "31000000-0000-4000-8000-000000000001",
+				"object_type": "extras.status",
+				"display": "Active",
+				"url": "https://nautobot.example.net/api/extras/statuses/31000000-0000-4000-8000-000000000001/",
+				"natural_slug": "active_3100",
+				"name": "Active",
+				"color": "4caf50",
+				"description": "",
+				"content_types": [
+					"dcim.device"
+				]
+			},
+			"role": {
+				"id": "41000000-0000-4000-8000-000000000001",
+				"object_type": "extras.role",
+				"display": "Edge router",
+				"url": "https://nautobot.example.net/api/extras/roles/41000000-0000-4000-8000-000000000001/",
+				"natural_slug": "edge-router_4100",
+				"name": "Edge router",
+				"color": "9e9e9e",
+				"weight": null,
+				"description": ""
+			},
+			"tenant": null,
+			"platform": {
+				"id": "51000000-0000-4000-8000-000000000001",
+				"object_type": "dcim.platform",
+				"display": "Cisco IOS XE",
+				"url": "https://nautobot.example.net/api/dcim/platforms/51000000-0000-4000-8000-000000000001/",
+				"natural_slug": "cisco-ios-xe_5100",
+				"name": "Cisco IOS XE",
+				"network_driver": "cisco_xe",
+				"network_driver_mappings": {
+					"netmiko": "cisco_xe"
+				},
+				"description": "",
+				"manufacturer": {
+					"id": "21000000-0000-4000-8000-000000000033",
+					"object_type": "dcim.manufacturer",
+					"url": "https://nautobot.example.net/api/dcim/manufacturers/21000000-0000-4000-8000-000000000033/"
+				}
+			},
+			"location": {
+				"id": "61000000-0000-4000-8000-000000000002",
+				"object_type": "dcim.location",
+				"display": "Bergen",
+				"url": "https://nautobot.example.net/api/dcim/locations/61000000-0000-4000-8000-000000000002/",
+				"natural_slug": "bergen_6100",
+				"name": "Bergen",
+				"description": "",
+				"location_type": {
+					"id": "62000000-0000-4000-8000-000000000001",
+					"object_type": "dcim.locationtype",
+					"url": "https://nautobot.example.net/api/dcim/location-types/62000000-0000-4000-8000-000000000001/"
+				},
+				"parent": null
+			},
+			"rack": null,
+			"primary_ip4": {
+				"id": "71000000-0000-4000-8000-000000000015",
+				"object_type": "ipam.ipaddress",
+				"display": "192.0.2.5/24",
+				"url": "https://nautobot.example.net/api/ipam/ip-addresses/71000000-0000-4000-8000-000000000015/",
+				"natural_slug": "192.0.2.5/24_7100",
+				"address": "192.0.2.5/24",
+				"host": "192.0.2.5",
+				"mask_length": 24,
+				"ip_version": 4,
+				"dns_name": "",
+				"description": ""
+			},
+			"primary_ip6": null,
+			"cluster": null,
+			"virtual_chassis": null,
+			"software_version": null,
+			"comments": "",
+			"tags": [],
+			"custom_fields": {},
+			"notes_url": "https://nautobot.example.net/api/dcim/devices/fa000000-0000-4000-8000-000000000005/notes/"
+		},
+		{
+			"id": "f9000000-0000-4000-8000-000000000006",
+			"object_type": "dcim.device",
+			"display": "no-address-switch",
+			"url": "https://nautobot.example.net/api/dcim/devices/f9000000-0000-4000-8000-000000000006/",
+			"natural_slug": "no-address-switch_f900",
+			"face": null,
+			"local_config_context_data": null,
+			"name": "no-address-switch",
+			"serial": "",
+			"asset_tag": null,
+			"position": null,
+			"device_type": {
+				"id": "12000000-0000-4000-8000-000000000012",
+				"object_type": "dcim.devicetype",
+				"display": "Arista DCS-7050SX3",
+				"url": "https://nautobot.example.net/api/dcim/device-types/12000000-0000-4000-8000-000000000012/",
+				"natural_slug": "arista-dcs-7050sx3_1200",
+				"model": "DCS-7050SX3",
+				"part_number": "DCS-7050SX3-48YC8-F",
+				"u_height": 1,
+				"is_full_depth": true,
+				"subdevice_role": null,
+				"comments": "",
+				"manufacturer": {
+					"id": "22000000-0000-4000-8000-000000000034",
+					"object_type": "dcim.manufacturer",
+					"url": "https://nautobot.example.net/api/dcim/manufacturers/22000000-0000-4000-8000-000000000034/"
+				}
+			},
+			"status": {
+				"id": "31000000-0000-4000-8000-000000000001",
+				"object_type": "extras.status",
+				"display": "Active",
+				"url": "https://nautobot.example.net/api/extras/statuses/31000000-0000-4000-8000-000000000001/",
+				"natural_slug": "active_3100",
+				"name": "Active",
+				"color": "4caf50",
+				"description": "",
+				"content_types": [
+					"dcim.device"
+				]
+			},
+			"role": {
+				"id": "41000000-0000-4000-8000-000000000002",
+				"object_type": "extras.role",
+				"display": "Access switch",
+				"url": "https://nautobot.example.net/api/extras/roles/41000000-0000-4000-8000-000000000002/",
+				"natural_slug": "access-switch_4100",
+				"name": "Access switch",
+				"color": "9e9e9e",
+				"weight": null,
+				"description": ""
+			},
+			"tenant": null,
+			"platform": {
+				"id": "51000000-0000-4000-8000-000000000002",
+				"object_type": "dcim.platform",
+				"display": "Arista EOS",
+				"url": "https://nautobot.example.net/api/dcim/platforms/51000000-0000-4000-8000-000000000002/",
+				"natural_slug": "arista-eos_5100",
+				"name": "Arista EOS",
+				"network_driver": "arista_eos",
+				"network_driver_mappings": {
+					"netmiko": "arista_eos"
+				},
+				"description": "",
+				"manufacturer": {
+					"id": "22000000-0000-4000-8000-000000000034",
+					"object_type": "dcim.manufacturer",
+					"url": "https://nautobot.example.net/api/dcim/manufacturers/22000000-0000-4000-8000-000000000034/"
+				}
+			},
+			"location": {
+				"id": "61000000-0000-4000-8000-000000000002",
+				"object_type": "dcim.location",
+				"display": "Bergen",
+				"url": "https://nautobot.example.net/api/dcim/locations/61000000-0000-4000-8000-000000000002/",
+				"natural_slug": "bergen_6100",
+				"name": "Bergen",
+				"description": "",
+				"location_type": {
+					"id": "62000000-0000-4000-8000-000000000001",
+					"object_type": "dcim.locationtype",
+					"url": "https://nautobot.example.net/api/dcim/location-types/62000000-0000-4000-8000-000000000001/"
+				},
+				"parent": null
+			},
+			"rack": null,
+			"primary_ip4": null,
+			"primary_ip6": null,
+			"cluster": null,
+			"virtual_chassis": null,
+			"software_version": null,
+			"comments": "",
+			"tags": [],
+			"custom_fields": {},
+			"notes_url": "https://nautobot.example.net/api/dcim/devices/f9000000-0000-4000-8000-000000000006/notes/"
+		}
+	]
+}
