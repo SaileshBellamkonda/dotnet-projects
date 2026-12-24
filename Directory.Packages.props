@@ -52,6 +52,11 @@
 		<PackageVersion Include="Azure.Identity" Version="1.21.0" />
 		<PackageVersion Include="Castle.Core" Version="5.2.1" />
 		<!--
+			The cron parser of the workflow engine's schedules (MIT, no dependency on .NET 6 or later; license verified in the
+			restored package 2026-12-25).
+		-->
+		<PackageVersion Include="Cronos" Version="0.13.0" />
+		<!--
 			Ui.Shell.Server refreshes the signed-in user's access token with it (Apache-2.0, as are its dependencies
 			Duende.AccessTokenManagement and Duende.IdentityModel; licenses verified in the restored packages 2026-12-16, source
 			at github.com/DuendeSoftware/foss). It asks for Microsoft.Extensions and OpenIdConnect 10.0.13 or later, which the

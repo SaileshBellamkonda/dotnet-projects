@@ -30,6 +30,8 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<!-- The parser of five-field cron expressions, with time zone and daylight saving rules. -->
+		<PackageReference Include="Cronos" />
 		<!-- Needed for the scope-aware instance factory. Declared per project rather than injected centrally, since this is its single consumer solution-wide. -->
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
 		<!-- WorkflowWorkerOptions: named options resolved via IOptionsMonitor, validated with AddOptions(...).Validate(...).ValidateOnStart(). -->
