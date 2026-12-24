@@ -305,3 +305,17 @@ Clause ids are requirements and gaps of [the SFTP requirements](../spec/sftp.md)
 - Preconditions: Listeners for the activity source and the meter `GoldBull.Ssh.Sftp.Server`.
 - Input: An extension and a request type the server does not know, and requests with paths and data of their own.
 - Expected: The unknown ones appear as `extended` and `other`, and no span or tag holds a name, path or data.
+
+## TC-SFTPSRV-044 Exit status of a clean end
+
+- Clause: CON-34 (RFC 4254 section 6.10)
+- Preconditions: A negotiated subsystem.
+- Input: The client ends its input between two packets.
+- Expected: `exit-status` 0, once, before the channel closes.
+
+## TC-SFTPSRV-045 No success for a broken end
+
+- Clause: CON-34 (RFC 4254 section 6.10); GoldBull design
+- Preconditions: A negotiated subsystem.
+- Input: The input ends inside the length of a packet; a packet of length 0.
+- Expected: The channel closes without an `exit-status`.

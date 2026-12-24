@@ -46,13 +46,13 @@ internal sealed partial class SshSftpServerSession(
 	private int _version = OLDEST_VERSION;
 
 	[SuppressMessage("Reliability", "CA2025:Ensure tasks using IDisposable instances complete before the instances are disposed", Justification = "The reading is awaited before what it uses is disposed.")]
-	public async Task RunAsync(Stream channel, CancellationToken cancellationToken)
+	public async Task<bool> RunAsync(Stream channel, CancellationToken cancellationToken)
 	{
 		SshSftpPacketTransport transport = new(channel);
 
 		if (!await NegotiateAsync(transport, cancellationToken).ConfigureAwait(false))
 		{
-			return;
+			return false;
 		}
 
 		using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -65,8 +65,9 @@ internal sealed partial class SshSftpServerSession(
 
 		using SemaphoreSlim room = new(limits.MaximumOutstandingRequests);
 		Channel<ReadOnlyMemory<byte>> waiting = System.Threading.Channels.Channel.CreateUnbounded<ReadOnlyMemory<byte>>();
-		Task reading = ReadRequestsAsync(transport, room, waiting.Writer, stop);
+		Task<bool> reading = ReadRequestsAsync(transport, room, waiting.Writer, stop);
 		SshSftpServerTelemetry.SessionStarted();
+		bool answeredAll = false;
 
 		try
 		{
@@ -81,6 +82,8 @@ internal sealed partial class SshSftpServerSession(
 					break;
 				}
 			}
+
+			answeredAll = !_closing;
 		}
 		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 		{
@@ -90,9 +93,11 @@ internal sealed partial class SshSftpServerSession(
 		finally
 		{
 			await stop.CancelAsync().ConfigureAwait(false);
-			await reading.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			await ((Task)reading).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 			SshSftpServerTelemetry.SessionEnded();
 		}
+
+		return answeredAll && reading.IsCompletedSuccessfully && await reading.ConfigureAwait(false);
 	}
 
 	/// <summary>Closes every handle that is still open, and removes the temporary folders when that is configured.</summary>
@@ -152,12 +157,14 @@ internal sealed partial class SshSftpServerSession(
 	// Reads ahead while there is room. The end of the stream lets what was read be answered; a packet that cannot be
 	// followed stops everything.
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever ends the reading ends the session.")]
-	private async Task ReadRequestsAsync(
+	private async Task<bool> ReadRequestsAsync(
 		SshSftpPacketTransport transport,
 		SemaphoreSlim room,
 		ChannelWriter<ReadOnlyMemory<byte>> waiting,
 		CancellationTokenSource stop)
 	{
+		bool ended = false;
+
 		try
 		{
 			while (true)
@@ -166,6 +173,8 @@ internal sealed partial class SshSftpServerSession(
 
 				if (await transport.ReadAsync(stop.Token).ConfigureAwait(false) is not ReadOnlyMemory<byte> packet)
 				{
+					ended = true;
+
 					break;
 				}
 
@@ -187,6 +196,8 @@ internal sealed partial class SshSftpServerSession(
 		{
 			_ = waiting.TryComplete();
 		}
+
+		return ended;
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Every failure of a request is its reply.")]

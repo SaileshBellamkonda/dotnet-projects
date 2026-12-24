@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,6 +21,7 @@ internal sealed class SftpClient : IAsyncDisposable
 	private SshTransport? _transport;
 	private SshConnection? _connection;
 	private ISshChannel? _channel;
+	private readonly ExitStatuses _exits = new();
 	private uint _id;
 
 	private SftpClient(ServiceProvider provider) => _provider = provider;
@@ -30,6 +32,9 @@ internal sealed class SftpClient : IAsyncDisposable
 	public SshConnection Connection => _connection ?? throw new InvalidOperationException("There is no connection.");
 
 	public ISshChannel Channel => _channel ?? throw new InvalidOperationException("There is no channel.");
+
+	/// <summary>Gets the statuses the server reported with <c>exit-status</c>, in order.</summary>
+	public IReadOnlyCollection<uint?> ExitReports => _exits.Seen;
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller owns the client.")]
 	public static async Task<SftpClient> LogInAsync(ISshCarrier carrier, string user, CancellationToken cancellationToken)
@@ -63,7 +68,7 @@ internal sealed class SftpClient : IAsyncDisposable
 		}
 
 		Assert.Equal(SshMessageNumbers.USERAUTH_SUCCESS, answer.Number);
-		client._connection = SshConnection.Start(client._transport, new SshConnectionOptions { UserName = user });
+		client._connection = SshConnection.Start(client._transport, new SshConnectionOptions { UserName = user, ChannelRequestHandlers = [client._exits] });
 
 		return client;
 	}
@@ -254,6 +259,22 @@ internal sealed class SftpClient : IAsyncDisposable
 		if (Version >= 4)
 		{
 			fields.WriteByte(1);
+		}
+	}
+
+	private sealed class ExitStatuses : ISshChannelRequestHandler
+	{
+		public ConcurrentQueue<uint?> Seen { get; } = new();
+
+		public string ChannelType => "session";
+
+		public string RequestName => SshSessionRequestNames.EXIT_STATUS;
+
+		public ValueTask<bool> HandleAsync(ISshChannel channel, SshRequest request, CancellationToken cancellationToken = default)
+		{
+			Seen.Enqueue(SshSessionRequests.ParseExit(request).ExitStatus);
+
+			return ValueTask.FromResult(true);
 		}
 	}
 

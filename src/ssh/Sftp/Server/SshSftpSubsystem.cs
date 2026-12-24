@@ -60,8 +60,26 @@ internal sealed class SshSftpSubsystem(IServiceProvider services, string? name) 
 
 			await using (session.ConfigureAwait(false))
 			{
-				await session.RunAsync(channel.Stream, cancellationToken).ConfigureAwait(false);
+				// RFC 4254 section 6.10: a client takes the outcome of a session from its exit status.
+				if (await session.RunAsync(channel.Stream, cancellationToken).ConfigureAwait(false))
+				{
+					await ReportSuccessAsync(channel, cancellationToken).ConfigureAwait(false);
+				}
 			}
+		}
+	}
+
+	private static async Task ReportSuccessAsync(ISshChannel channel, CancellationToken cancellationToken)
+	{
+		try
+		{
+			_ = await channel
+				.SendRequestAsync(SshSessionRequests.Exit(new SshSessionExit { ExitStatus = 0 }), cancellationToken)
+				.ConfigureAwait(false);
+		}
+		catch (Exception exception) when (channel.Closed.IsCompleted || exception is ObjectDisposedException or SshException)
+		{
+			// The channel went first; there is nobody left to tell.
 		}
 	}
 

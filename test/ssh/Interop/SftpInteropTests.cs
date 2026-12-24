@@ -275,10 +275,8 @@ public sealed class SftpInteropTests : IAsyncLifetime
 	}
 
 	// Their scp, which speaks SFTP, copies a tree both ways. It takes the outcome from the exit status of the session, which
-	// a server is to return before it closes the channel (RFC 4254 section 6.10). Pending: our server returns none for the
-	// sftp subsystem.
+	// a server is to return before it closes the channel (RFC 4254 section 6.10).
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task TheirClient_Scp()
 	{
 		OpenSshClient client = await StartOurServerAsync();
