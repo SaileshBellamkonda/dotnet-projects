@@ -117,6 +117,9 @@
     <Project Path="src/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.csproj" />
     <Project Path="src/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.csproj" />
   </Folder>
+  <Folder Name="/src/nettiller/Management/">
+    <Project Path="src/nettiller/Management/Archive/NetTiller.Management.Archive.csproj" />
+  </Folder>
   <Folder Name="/src/nettiller/Protocol/">
     <Project Path="src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj" />
     <Project Path="src/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.csproj" />
@@ -293,6 +296,9 @@
   <Folder Name="/test/nettiller/Leasing/">
     <Project Path="test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj" />
     <Project Path="test/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Management/">
+    <Project Path="test/nettiller/Management/Archive/NetTiller.Management.Archive.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/Protocol/">
     <Project Path="test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj" />
