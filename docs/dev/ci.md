@@ -28,6 +28,7 @@ What is left out, from which filter (in brackets), and why:
 
 The `windows-x64` leg also runs the `LocalPathGuard` classes of `NetTiller.Core.Tests`, whose Windows-specific cases skip
 elsewhere, and the SSH test projects (`test/ssh`), because the SSH libraries are supported on Windows and Linux.
+`Ssh.Interop.Tests` is the exception: all of its tests need Linux containers, so `test-ssh` alone runs it.
 
 The benchmark projects under `benchmark/` are in all three filters: every build compiles them, and no job runs, tests or
 packs one, nor carries its output to another job.
@@ -103,20 +104,20 @@ differ: the browser tests, and the integration hosts of NetTiller with their Con
 
 **A job that runs longer than 30 minutes is cancelled.** Work that does not fit with room to spare is split further, by
 folder (or, for one integration project, by tier), and the new job gets a row here. `CiJobTests` (`test/architecture`)
-fails when a step sits in another job than its folder's (the Windows steps of `build-other-os` excepted), when a test project of the Linux solution filter has no step, when an SSH test project has none in `build-other-os`, or when one that only the Windows CI filter holds has none in `build-other-os` (the tests of the two SAP GUI scripting packages excepted);
+fails when a step sits in another job than its folder's (the Windows steps of `build-other-os` excepted), when a test project of the Linux solution filter has no step, when an SSH test project has none in `build-other-os` (`Ssh.Interop.Tests` excepted), or when one that only the Windows CI filter holds has none in `build-other-os` (the tests of the two SAP GUI scripting packages excepted);
 `CiJobRules` there holds the folder-to-job map, so a new top-level folder under `test/` needs an entry.
 
 | Job | Test projects |
 |---|---|
 | `test-architecture` | `Architecture.Tests`: the rules of the repository itself, which no product owns. |
-| `build-other-os` | `WinNative.Tests`, the `LocalPathGuard` classes of `NetTiller.Core.Tests` and the SSH test projects (`Apps.Cli.Ssh.Tests` included), on the `windows-x64` leg only. |
+| `build-other-os` | `WinNative.Tests`, the `LocalPathGuard` classes of `NetTiller.Core.Tests` and the SSH test projects (`Apps.Cli.Ssh.Tests` included, `Ssh.Interop.Tests` excepted), on the `windows-x64` leg only. |
 | `test-foundation` | `test/foundation` (`ContainerLab.Tests` included, `WinNative.Tests` excepted), the database deployment tool (`Apps.Cli.Database.Tests`, `Docker` classes included) and the TextExtract converter app (`Apps.Cli.TextExtract.Tests`, followed by the lint of the bundled templates). `PostgreSQL.Tests` and `ContainerLab.Tests` run hermetic first, then `Category=Docker`. Feeds the coverage gate. |
 | `test-workflow` | `test/workflow` (store, API and UI included), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). Feeds the coverage gate. |
 | `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). Feeds the coverage gate. |
 | `test-opsrotaplus` | `test/opsrotaplus`. Feeds the coverage gate. |
 | `test-logmgmt` | `test/logmgmt`. Feeds the coverage gate. |
 | `test-servicenow` | `test/servicenow`. Feeds the coverage gate. |
-| `test-ssh` | `test/ssh`, without the pending cases (see below the table). |
+| `test-ssh` | `test/ssh`, without the pending cases (see below the table). `Ssh.Interop.Tests` starts an OpenSSH container, so the job first requires a Docker engine. |
 | `test-nettiller-drivers` | `test/nettiller/Drivers`: the vendor driver packages. Feeds the coverage gate. |
 | `test-nettiller-engines` | `test/nettiller/Workflow`, `DTFx` and `Samples`: NetTiller on the two orchestration engines, and the samples that use it. Feeds the coverage gate. |
 | `test-nettiller` | The rest of `test/nettiller` except its integration hosts. `NetTiller.Core.Tests` and `NetTiller.Protocol.Ssh.Tests` run hermetic first (`--filter-not-trait Category=Docker`), then `Category=Docker`. Feeds the coverage gate. |
