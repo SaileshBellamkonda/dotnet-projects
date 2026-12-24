@@ -1,0 +1,244 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Workflow.Store.Internal;
+
+namespace GoldBull.Workflow.Store;
+
+/// <content>Creating instances and delivering messages.</content>
+internal sealed partial class InMemoryWorkflowStore
+{
+	/// <inheritdoc />
+	public Task CreateWorkflowAsync(CreateWorkflowRequest request, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		return ExecuteAsync((hub, now) => CreateWorkflow(hub, request, now), cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public Task SendMessagesAsync(IReadOnlyList<WorkflowOutboundMessage> messages, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(messages);
+
+		return ExecuteAsync((hub, now) =>
+		{
+			HashSet<string> bootstrapTargets = [.. messages.Where(message => message.TargetInstanceBootstrap is not null).Select(message => message.TargetInstanceId)];
+			CreateBootstrappedInstances(hub, messages, now);
+
+			List<Delivery> deliveries = new(messages.Count);
+			foreach (WorkflowOutboundMessage message in messages)
+			{
+				// A signal to an entity that does not exist, from a sender that did not ask for it to be created, would
+				// wait in an inbox nothing reads. It is dropped.
+				if (!InMemoryInstance.IsEntityId(message.TargetInstanceId)
+					|| hub.Instances.ContainsKey(message.TargetInstanceId)
+					|| bootstrapTargets.Contains(message.TargetInstanceId))
+				{
+					deliveries.Add(Queue(hub, message, now));
+				}
+			}
+
+			Wake(hub, deliveries);
+			return true;
+		}, cancellationToken);
+	}
+
+	/// <summary>Creates an instance, or replaces a finished one the request allows to be replaced, and queues its start message.</summary>
+	private static bool CreateWorkflow(InMemoryHub hub, CreateWorkflowRequest request, DateTime now)
+	{
+		if (request.DedupeStatuses.Any(status => !IsTerminal(status)))
+		{
+			throw new InvalidDedupeStatusException("Only terminal statuses can be named as statuses that allow an instance to be replaced.");
+		}
+
+		string instanceId = request.InstanceId;
+		DateTime executionCreatedAt = AsUtc(request.ExecutionCreatedAt);
+		DateTime? scheduledStart = AsUtc(request.ScheduledStartTime);
+		DateTime startAt = scheduledStart > now ? scheduledStart.Value : now;
+
+		if (hub.Instances.TryGetValue(instanceId, out InMemoryInstance? instance))
+		{
+			if (!request.DedupeStatuses.Contains(instance.Status))
+			{
+				throw new WorkflowInstanceAlreadyExistsException($"Workflow instance {instanceId} already exists with status {instance.Status}.");
+			}
+
+			RemoveWorkOf(hub, instanceId);
+			instance.CurrentExecutionId = request.ExecutionId;
+			instance.CurrentExecutionCreatedAt = executionCreatedAt;
+			instance.Status = WorkflowStatus.Pending;
+			instance.LockToken = null;
+			instance.LockedUntil = null;
+			instance.DequeueCount = 0;
+		}
+		else
+		{
+			instance = new InMemoryInstance(instanceId)
+			{
+				CurrentExecutionId = request.ExecutionId,
+				CurrentExecutionCreatedAt = executionCreatedAt,
+			};
+			hub.Instances.Add(instanceId, instance);
+
+			// What was sent to the id while no instance had it, and is due by the start, would be delivered before it.
+			hub.RemoveMessages(instanceId, message => message.AvailableAt <= startAt);
+		}
+
+		instance.IsHidden = request.IsHidden;
+		instance.PendingAt = startAt;
+		instance.VisibleAt = startAt;
+
+		hub.TryAddExecution(new InMemoryExecution
+		{
+			InstanceId = instanceId,
+			ExecutionId = request.ExecutionId,
+			CreatedAt = executionCreatedAt,
+			Name = request.Name,
+			Version = request.Version,
+			Status = WorkflowStatus.Pending,
+			LastUpdatedAt = now,
+			IsHidden = request.IsHidden,
+			Tags = CopyTags(request.Tags),
+			ScheduledStartTime = scheduledStart,
+		});
+		hub.Enqueue(instanceId, request.StartMessagePayload, startAt, now);
+		return true;
+	}
+
+	/// <summary>Removes the history, messages and steps of an instance that is replaced. Its executions stay.</summary>
+	private static void RemoveWorkOf(InMemoryHub hub, string instanceId)
+	{
+		foreach ((string InstanceId, string ExecutionId) key in hub.History.Keys.Where(key => key.InstanceId == instanceId).ToArray())
+		{
+			hub.History.Remove(key);
+		}
+
+		hub.Inboxes.Remove(instanceId);
+
+		foreach (Guid id in hub.StepMessages.Values.Where(step => step.InstanceId == instanceId).Select(step => step.Id).ToArray())
+		{
+			hub.StepMessages.Remove(id);
+		}
+	}
+
+	/// <summary>
+	/// Creates the instances that messages ask to have created and that do not exist. The first message that asks for an
+	/// id decides what it is created with.
+	/// </summary>
+	private static void CreateBootstrappedInstances(InMemoryHub hub, IReadOnlyList<WorkflowOutboundMessage> messages, DateTime now)
+	{
+		HashSet<string> created = new(StringComparer.Ordinal);
+		foreach (WorkflowOutboundMessage message in messages)
+		{
+			if (message.TargetInstanceBootstrap is not { } bootstrap || hub.Instances.ContainsKey(message.TargetInstanceId))
+			{
+				continue;
+			}
+
+			DateTime executionCreatedAt = AsUtc(bootstrap.ExecutionCreatedAt);
+			hub.Instances.Add(message.TargetInstanceId, new InMemoryInstance(message.TargetInstanceId)
+			{
+				CurrentExecutionId = bootstrap.ExecutionId,
+				CurrentExecutionCreatedAt = executionCreatedAt,
+				IsHidden = bootstrap.IsHidden,
+			});
+			hub.TryAddExecution(new InMemoryExecution
+			{
+				InstanceId = message.TargetInstanceId,
+				ExecutionId = bootstrap.ExecutionId,
+				CreatedAt = executionCreatedAt,
+				Name = bootstrap.Name,
+				Version = bootstrap.Version,
+				Status = WorkflowStatus.Pending,
+				LastUpdatedAt = now,
+				IsHidden = bootstrap.IsHidden,
+				ParentInstanceId = bootstrap.Parent?.Instance.InstanceId,
+				ParentExecutionId = bootstrap.Parent?.Instance.ExecutionId,
+				ParentTaskScheduleId = bootstrap.Parent?.TaskScheduleId,
+			});
+			created.Add(message.TargetInstanceId);
+		}
+
+		// A new instance opens with its start message, so what was sent to its id before and is due by then is removed.
+		// An entity has no start message and loses nothing.
+		foreach (string instanceId in created.Where(id => !InMemoryInstance.IsEntityId(id)))
+		{
+			DateTime startAt = messages
+				.Where(message => message.TargetInstanceBootstrap is not null && message.TargetInstanceId == instanceId)
+				.Min(message => AsUtc(message.AvailableAt) is { } availableAt && availableAt > now ? availableAt : now);
+			hub.RemoveMessages(instanceId, message => message.AvailableAt <= startAt);
+		}
+	}
+
+	/// <summary>
+	/// Queues a message one instance sends to another. It is due no earlier than the scheduled start of its target, so
+	/// that a deferred instance gets its start message first.
+	/// </summary>
+	private static Delivery Queue(InMemoryHub hub, WorkflowOutboundMessage message, DateTime now)
+	{
+		DateTime availableAt = AsUtc(message.AvailableAt) ?? now;
+		DateTime? scheduledStart = ScheduledStartOf(hub, message.TargetInstanceId);
+		hub.Enqueue(
+			message.TargetInstanceId,
+			message.Payload,
+			scheduledStart > availableAt ? scheduledStart.Value : availableAt,
+			now,
+			message.RevivesTerminalInstance,
+			message.RevivesForRerun);
+
+		return new Delivery(message.TargetInstanceId, availableAt, message.RevivesTerminalInstance, message.RevivesForRerun);
+	}
+
+	/// <summary>Gets the time the current execution of an instance was deferred to, or <see langword="null"/>.</summary>
+	private static DateTime? ScheduledStartOf(InMemoryHub hub, string instanceId)
+		=> hub.Instances.TryGetValue(instanceId, out InMemoryInstance? instance)
+			? hub.FindExecution(instanceId, instance.CurrentExecutionId)?.ScheduledStartTime
+			: null;
+
+	/// <summary>Makes the targets of queued messages claimable when those messages are due.</summary>
+	/// <remarks>
+	/// A leased instance stays hidden until its lease ends, and the operation that ends it looks at what is pending
+	/// then. A finished instance becomes claimable only for a message that revives it.
+	/// </remarks>
+	private static void Wake(InMemoryHub hub, IEnumerable<Delivery> deliveries)
+	{
+		foreach (IGrouping<string, Delivery> target in deliveries.GroupBy(delivery => delivery.TargetInstanceId, StringComparer.Ordinal))
+		{
+			if (!hub.Instances.TryGetValue(target.Key, out InMemoryInstance? instance))
+			{
+				continue;
+			}
+
+			DateTime earliest = target.Min(delivery => delivery.AvailableAt);
+			instance.PendingAt = instance.PendingAt < earliest ? instance.PendingAt : earliest;
+
+			if (instance.LockToken is not null)
+			{
+				instance.VisibleAt = instance.LockedUntil;
+			}
+			else if (IsTerminal(instance.Status))
+			{
+				DateTime? revival = target
+					.Where(delivery => (delivery.RevivesTerminalInstance && instance.Status == WorkflowStatus.Failed)
+						|| (delivery.RevivesForRerun && CanRerun(instance.Status)))
+					.Min(delivery => (DateTime?)delivery.AvailableAt);
+				if (revival is not null && !(instance.VisibleAt < revival))
+				{
+					instance.VisibleAt = revival;
+				}
+			}
+			else
+			{
+				DateTime visibleAt = instance.VisibleAt < earliest ? instance.VisibleAt.Value : earliest;
+				DateTime? scheduledStart = ScheduledStartOf(hub, target.Key);
+				instance.VisibleAt = scheduledStart > visibleAt ? scheduledStart : visibleAt;
+			}
+		}
+	}
+
+	/// <summary>One queued message, as far as the visibility of its target depends on it.</summary>
+	private readonly record struct Delivery(string TargetInstanceId, DateTime AvailableAt, bool RevivesTerminalInstance, bool RevivesForRerun);
+}
