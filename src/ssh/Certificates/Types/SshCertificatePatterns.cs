@@ -77,7 +77,7 @@ internal static class SshCertificatePatterns
 	}
 
 	private static bool Same(char one, char other, bool ignoreCase) =>
-		ignoreCase ? char.ToUpperInvariant(one) == char.ToUpperInvariant(other) : one == other;
+		one == other || (ignoreCase && char.IsAsciiLetter(one) && (one | 0x20) == (other | 0x20));
 
 	// An IPv4 address is taken with its four parts only: the shorter forms of the framework would name other hosts.
 	private static bool TryRead(ReadOnlySpan<char> text, [NotNullWhen(true)] out IPAddress? address) =>

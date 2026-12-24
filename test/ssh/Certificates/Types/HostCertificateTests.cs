@@ -9,8 +9,7 @@ using GoldBull.Ssh.Client.Authentication;
 namespace GoldBull.Ssh.Certificates.Types;
 
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class HostCertificateTests : CertificateTestBase
+public sealed partial class HostCertificateTests : CertificateTestBase
 {
 	[Theory]
 	[InlineData("options")]

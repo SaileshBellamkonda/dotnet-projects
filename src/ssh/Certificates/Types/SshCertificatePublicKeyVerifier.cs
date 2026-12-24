@@ -27,8 +27,8 @@ namespace GoldBull.Ssh.Certificates.Types;
 /// signature of the key types here says that the user was verified.
 /// </para>
 /// <para>
-/// The authorities, their scopes and the lists are read when the verifier is made; the revoked serial numbers are read
-/// at every login.
+/// The authorities, their scopes and the lists are read when the verifier is made; the revoked serial numbers and the
+/// <see cref="SshCertificateTrustOptions.RevocationChecker"/> are asked at every login.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-sshm-cert-03 sections 2.3, 2.4, 3.1 and 3.4.
@@ -63,7 +63,7 @@ public sealed class SshCertificatePublicKeyVerifier : ISshPublicKeyVerifier
 	{
 		ArgumentNullException.ThrowIfNull(attempt);
 
-		return ValueTask.FromResult(Judge(attempt));
+		return JudgeAsync(attempt, cancellationToken);
 	}
 
 	private static string ForLog(string text) =>
@@ -141,7 +141,8 @@ public sealed class SshCertificatePublicKeyVerifier : ISshPublicKeyVerifier
 	private static void Restrict(List<SshAuthorizedKeyOption> restrictions, string name, string value = "") =>
 		restrictions.Add(new SshAuthorizedKeyOption(name, value, IsCritical: true));
 
-	private SshPublicKeyVerification Judge(SshPublicKeyAttempt attempt)
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever a revocation check throws refuses the login.")]
+	private async ValueTask<SshPublicKeyVerification> JudgeAsync(SshPublicKeyAttempt attempt, CancellationToken cancellationToken)
 	{
 		// A plain key is nothing to remark on: clients offer the keys they have one after the other.
 		if (!SshCertificateFormat.TryGet(attempt.PublicKey.KeyType, out _))
@@ -162,10 +163,22 @@ public sealed class SshCertificatePublicKeyVerifier : ISshPublicKeyVerifier
 			return new SshPublicKeyVerification();
 		}
 
-		bool signed = false;
-		string? refusal = certificate.PublicKey.KeyType == attempt.PublicKey.KeyType
-			? _trust.Refusal(certificate, SshCertificateRole.User, attempt.UserName, ignoreCase: false, _timeProvider.GetUtcNow(), out signed)
-			: "its type is not the one the request names";
+		SshCertificateJudgement judgement;
+
+		try
+		{
+			judgement = certificate.PublicKey.KeyType == attempt.PublicKey.KeyType
+				? await _trust.JudgeAsync(certificate, SshCertificateRole.User, attempt.UserName, isHostName: false, _timeProvider.GetUtcNow(), [], cancellationToken)
+					.ConfigureAwait(false)
+				: new SshCertificateJudgement("its type is not the one the request names");
+		}
+		catch (Exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			judgement = new SshCertificateJudgement("its revocation could not be checked");
+		}
+
+		bool signed = judgement.IsSigned;
+		string? refusal = judgement.Refusal;
 		List<SshAuthorizedKeyOption> restrictions = [];
 		refusal ??= Apply(certificate, attempt.RemoteEndPoint, restrictions);
 		string authority = SshFingerprint.Sha256(certificate.SignatureKey.Blob.Span);

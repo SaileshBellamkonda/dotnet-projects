@@ -32,8 +32,8 @@ public sealed class SshCertificateAuthority
 
 	/// <summary>Gets the withdrawn certificates of the authority.</summary>
 	/// <value>
-	/// Their serial numbers. A verifier reads this set at every login, so a number added to it, from any thread, holds for
-	/// the logins that follow.
+	/// Their serial numbers. A verifier reads this set at every login and host key check, so a number added to it, from any
+	/// thread, holds for the checks that follow.
 	/// </value>
 	public ISet<ulong> RevokedSerials { get; } = new SshRevokedSerials();
 }

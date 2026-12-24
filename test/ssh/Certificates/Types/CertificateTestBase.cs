@@ -102,7 +102,12 @@ public abstract class CertificateTestBase : IAsyncLifetime
 	private protected Task<CertificateServer> StartServerAsync(SshCertificateTrustOptions? options = null) =>
 		StartServerAsync(new ServerSetup { Users = new SshCertificatePublicKeyVerifier(options ?? Trust(), Time) });
 
-	private protected ServiceProvider BuildClient(CertificateServer server, ISshHostKeyVerifier? hostKeys = null, bool weak = false, bool certificates = true)
+	private protected ServiceProvider BuildClient(
+		CertificateServer server,
+		ISshHostKeyVerifier? hostKeys = null,
+		bool weak = false,
+		bool certificates = true,
+		Action<ISshAlgorithmsBuilder>? algorithmsToo = null)
 	{
 		ServiceCollection services = new();
 		ISshClientBuilder client = services.AddSshClient();
@@ -118,6 +123,8 @@ public abstract class CertificateTestBase : IAsyncLifetime
 			{
 				algorithms.AddWeakCertificateAlgorithms(OWNER);
 			}
+
+			algorithmsToo?.Invoke(algorithms);
 		});
 		client.ConfigureAuthentication(authentication => authentication.UseHostKeyVerifier(OWNER, hostKeys ?? new AnyHostKey()));
 		ServiceProvider provider = services.BuildServiceProvider();

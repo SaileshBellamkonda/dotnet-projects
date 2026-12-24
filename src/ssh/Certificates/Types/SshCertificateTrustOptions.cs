@@ -47,6 +47,10 @@ public sealed class SshCertificateTrustOptions
 		SshCertificateAlgorithmNames.VENDOR_ECDSA_SHA2_NISTP521,
 	];
 
+	/// <summary>Gets or sets what else withdraws a certificate, such as a revocation list kept elsewhere.</summary>
+	/// <value><see langword="null"/> by default: only <see cref="SshCertificateAuthority.RevokedSerials"/> revoke.</value>
+	public ISshCertificateRevocationChecker? RevocationChecker { get; set; }
+
 	/// <summary>Gets or sets the limits on a certificate.</summary>
 	/// <value>The defaults of <see cref="SshCertificateLimits"/>.</value>
 	public SshCertificateLimits Limits { get; set; } = new();

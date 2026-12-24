@@ -28,6 +28,9 @@ internal sealed record ServerSetup
 
 	public ISshSigner? HostKey { get; init; }
 
+	/// <summary>Gets a second host key, a plain one beside a certificate.</summary>
+	public ISshSigner? PlainHostKey { get; init; }
+
 	public bool DeniesForwarding { get; init; }
 }
 
@@ -52,6 +55,11 @@ internal sealed class CertificateServer : ISshPasswordVerifier, ISshAuthorizatio
 		server.AddAuthorizationPolicy(OWNER, "test", this);
 		ISshSigner hostKey = setup.HostKey ?? (_ownKey = new SshEcdsaPrivateKey(ECDsa.Create(ECCurve.NamedCurves.nistP256)));
 		server.AddHostKey(OWNER, "test", hostKey);
+
+		if (setup.PlainHostKey is not null)
+		{
+			server.AddHostKey(OWNER, "plain", setup.PlainHostKey);
+		}
 		// The tests of refused certificates fail far more often than one address may before it is locked out.
 		server.UpdateDefenceOptions(OWNER, static options => options.LockoutFailures = 1000);
 		server.UseShellHandler(OWNER, this);

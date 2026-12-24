@@ -22,4 +22,10 @@ internal static partial class SshCertificateLog
 
 	[LocalizedLoggerMessage(17001, LogLevel.Warning, "A user certificate from {RemoteEndPoint} could not be read: it is not well formed, or it goes beyond a limit.")]
 	public static partial void UserCertificateNotRead(ILogger? logger, string remoteEndPoint);
+
+	[LocalizedLoggerMessage(17002, LogLevel.Warning, "The host certificate from {RemoteEndPoint} was not accepted: {Reason}. Serial number: {SerialNumber}. Authority: {Authority}.")]
+	public static partial void HostCertificateNotAccepted(ILogger? logger, string remoteEndPoint, string reason, ulong serialNumber, string authority);
+
+	[LocalizedLoggerMessage(17003, LogLevel.Warning, "A host certificate from {RemoteEndPoint} could not be read: it is not well formed, or it goes beyond a limit.")]
+	public static partial void HostCertificateNotRead(ILogger? logger, string remoteEndPoint);
 }
