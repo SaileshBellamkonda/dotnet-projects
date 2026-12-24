@@ -204,6 +204,9 @@ internal static class SshWindowsSpawn
 
 			if (console is not null)
 			{
+				// A server started in a new process group ignores the interrupt key, and its programs would inherit that.
+				_ = SshWindowsNative.SetControlHandler(0, false);
+
 				// The value of this attribute is the console itself, not where it is stored.
 				Set(list, SshWindowsNative.ATTRIBUTE_PSEUDOCONSOLE, console.DangerousGetHandle(), nint.Size);
 			}

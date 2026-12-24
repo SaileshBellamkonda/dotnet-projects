@@ -92,7 +92,9 @@ public abstract partial class TerminalTests : IDisposable
 		await shell.ResizeAsync(new SshTerminalSize(120, 50), Token);
 		await WriteAsync(shell.Channel.Stream, Commands.ShowSize + Commands.LineEnd + Commands.Exit(0) + Commands.LineEnd);
 
-		Assert.Matches(Commands.SizePattern(120, 50), await ReadToEndAsync(shell.Channel.Stream));
+		// Not Assert.Matches, which cuts the output off in its message.
+		string output = await ReadToEndAsync(shell.Channel.Stream);
+		Assert.True(Regex.IsMatch(output, Commands.SizePattern(120, 50)), output);
 	}
 
 	[Fact]

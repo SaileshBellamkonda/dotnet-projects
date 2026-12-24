@@ -91,6 +91,12 @@ internal static partial class SshWindowsNative
 		public nuint PeakJobMemory;
 	}
 
+	/// <summary>With no routine: sets whether this process ignores the interrupt key, which a program it starts inherits.</summary>
+	[LibraryImport("kernel32.dll", EntryPoint = "SetConsoleCtrlHandler", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	public static partial bool SetControlHandler(nint routine, [MarshalAs(UnmanagedType.Bool)] bool ignore);
+
 	[LibraryImport("kernel32.dll", EntryPoint = "CreatePipe", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	[return: MarshalAs(UnmanagedType.Bool)]

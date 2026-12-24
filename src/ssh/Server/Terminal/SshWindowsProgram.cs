@@ -38,6 +38,7 @@ internal sealed class SshWindowsProgram : ISshSessionProgram
 	private readonly CancellationTokenSource _inputStop = new();
 	private readonly TaskCompletionSource _exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private SshTerminalSize _size;
+	private bool _resized;
 	private Task? _closing;
 	private bool _killed;
 	private bool _disposed;
@@ -81,6 +82,7 @@ internal sealed class SshWindowsProgram : ISshSessionProgram
 			{
 				// A zero keeps what was there.
 				_size = new SshTerminalSize(size.Columns == 0 ? _size.Columns : size.Columns, size.Rows == 0 ? _size.Rows : size.Rows);
+				_resized = true;
 				_ = SshWindowsNative.ResizePseudoConsole(console, SshWindowsSpawn.Coordinates(_size));
 			}
 		}
@@ -353,6 +355,8 @@ internal sealed class SshWindowsProgram : ISshSessionProgram
 
 		try
 		{
+			bool first = true;
+
 			for (int leftover = LARGEST_LEFTOVER; leftover > 0;)
 			{
 				byte[]? data = await NextAsync(queue.Reader, cancellationToken).ConfigureAwait(false);
@@ -360,6 +364,12 @@ internal sealed class SshWindowsProgram : ISshSessionProgram
 				if (data is null)
 				{
 					return;
+				}
+
+				if (first)
+				{
+					first = false;
+					ApplyEarlyResize();
 				}
 
 				if (_exited.Task.IsCompleted)
@@ -375,6 +385,18 @@ internal sealed class SshWindowsProgram : ISshSessionProgram
 		{
 			// The thread then reads on and drops what it reads, which lets a console close.
 			queue.Writer.TryComplete();
+		}
+	}
+
+	// A console can lose a size given before its first program has attached; its first output shows that one has.
+	private void ApplyEarlyResize()
+	{
+		lock (_gate)
+		{
+			if (_resized && !_disposed && _closing is null && _started.Console is { } console)
+			{
+				_ = SshWindowsNative.ResizePseudoConsole(console, SshWindowsSpawn.Coordinates(_size));
+			}
 		}
 	}
 
