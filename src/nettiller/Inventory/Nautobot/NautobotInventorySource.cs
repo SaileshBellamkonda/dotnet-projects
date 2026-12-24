@@ -3,10 +3,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.NetTiller.Inventory.Nautobot;
@@ -36,6 +38,14 @@ public sealed class NautobotInventorySource : IDetailedDeviceInventorySource, ID
 
 	private readonly string _deviceQuery;
 
+	private readonly InventoryDeviceMapper _mapper;
+
+	private readonly string? _credentialDomainField;
+
+	private readonly IReadOnlyList<InventoryServerFilter> _serverFilters;
+
+	private readonly ILogger _logger;
+
 	/// <summary>Initializes a new instance of the <see cref="NautobotInventorySource"/> class.</summary>
 	/// <param name="options">The options of the server.</param>
 	/// <param name="timeProvider">The clock of timeouts and retries; the system clock when <see langword="null"/>.</param>
@@ -58,6 +68,10 @@ public sealed class NautobotInventorySource : IDetailedDeviceInventorySource, ID
 		ServerIdentity = new InventoryServerIdentity(SERVER_KIND, options.BaseAddress!);
 		_pageSize = options.PageSize;
 		_deviceQuery = DeviceQuery(options.Filters);
+		_mapper = new InventoryDeviceMapper(options, SERVER_KIND, options.Filters.Statuses);
+		_credentialDomainField = options.CredentialDomainField;
+		_serverFilters = [.. FiltersOf(options.Filters).SelectMany(filter => filter.Values.Select(value => new InventoryServerFilter(Name, filter.Parameter, value)))];
+		_logger = (ILogger?)logger ?? NullLogger.Instance;
 		_reader = new InventoryRestReader(options.ToRestOptions(static token => "Token " + token), handler, timeProvider);
 	}
 
@@ -68,10 +82,37 @@ public sealed class NautobotInventorySource : IDetailedDeviceInventorySource, ID
 	public InventoryServerIdentity? ServerIdentity { get; }
 
 	/// <inheritdoc/>
-	public Task<InventoryListing> ListDetailedAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
+	public async Task<InventoryListing> ListDetailedAsync(CancellationToken cancellationToken)
+	{
+		(IReadOnlyList<JsonElement> devices, IReadOnlyList<JsonElement> deviceTypes) = await ReadCollectionsAsync(cancellationToken).ConfigureAwait(false);
+		Dictionary<string, NautobotDeviceType> types = NautobotDeviceTypes.ById(deviceTypes);
+		InventoryListing listing = _mapper.Map(devices.Select(device => NautobotDevices.Read(device, types, _credentialDomainField)));
+
+		int withoutType = listing.Entries.Count(static entry => entry.DeviceType is null);
+		if (withoutType > 0)
+		{
+			NautobotLog.DevicesWithoutType(_logger, Name, withoutType);
+		}
+
+		// A status that was left out is what the filter asks for.
+		int unlisted = listing.SkippedDevices.Count(static device => device.Reason != SkippedDeviceReason.StatusExcluded);
+		if (unlisted > 0)
+		{
+			NautobotLog.DevicesSkipped(_logger, Name, unlisted);
+		}
+
+		return listing with { ServerFilters = _serverFilters };
+	}
 
 	/// <inheritdoc/>
-	public IAsyncEnumerable<DeviceInventoryEntry> ListAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
+	public async IAsyncEnumerable<DeviceInventoryEntry> ListAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+	{
+		InventoryListing listing = await ListDetailedAsync(cancellationToken).ConfigureAwait(false);
+		foreach (DeviceInventoryEntry entry in listing.Entries)
+		{
+			yield return entry;
+		}
+	}
 
 	// Every item of the device collection, as the server sent it, so that one that cannot be read stays one item.
 	internal Task<IReadOnlyList<JsonElement>> ReadDevicesAsync(CancellationToken cancellationToken) =>
@@ -88,13 +129,15 @@ public sealed class NautobotInventorySource : IDetailedDeviceInventorySource, ID
 	/// <inheritdoc/>
 	public void Dispose() => _reader.Dispose();
 
+	// The filters that the server applies, which a report names too. The status filter is not one of them.
+	private static (string Parameter, IList<string> Values)[] FiltersOf(NautobotDeviceFilters filters) =>
+		[("location", filters.Locations), ("role", filters.Roles), ("tags", filters.Tags), ("platform", filters.Platforms)];
+
 	// The status filter is not sent: the mapping applies it, so that a device it leaves out is reported.
 	private static string DeviceQuery(NautobotDeviceFilters filters)
 	{
-		(string Parameter, IList<string> Values)[] sent = [("location", filters.Locations), ("role", filters.Roles), ("tags", filters.Tags), ("platform", filters.Platforms)];
-
 		StringBuilder query = new(DEVICE_QUERY);
-		foreach ((string parameter, IList<string> values) in sent)
+		foreach ((string parameter, IList<string> values) in FiltersOf(filters))
 		{
 			foreach (string value in values)
 			{
@@ -105,10 +148,6 @@ public sealed class NautobotInventorySource : IDetailedDeviceInventorySource, ID
 		return query.ToString();
 	}
 
-	// The ids of Nautobot are texts; an item without one is told from no other.
-	private static string? IdOf(JsonElement item) =>
-		item.ValueKind == JsonValueKind.Object && item.TryGetProperty("id", out JsonElement id) && id.ValueKind == JsonValueKind.String ? id.GetRawText() : null;
-
 	private Task<IReadOnlyList<JsonElement>> ReadAllAsync(string path, string query, CancellationToken cancellationToken) =>
-		_reader.ReadAllByOffsetAsync(path, query, _pageSize, IdOf, cancellationToken);
+		_reader.ReadAllByOffsetAsync(path, query, _pageSize, NautobotDevices.IdOf, cancellationToken);
 }

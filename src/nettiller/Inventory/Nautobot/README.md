@@ -13,4 +13,6 @@ dotnet add package GoldBull.NetTiller.Inventory.Nautobot
 ## You also need
 
 - `GoldBull.NetTiller.Core` and `GoldBull.NetTiller.Inventory` (installed as dependencies).
-- A Nautobot server and an API token that may view devices and device types.
+- A Nautobot server and an API token that may view devices, device types and what a device refers to: statuses,
+  platforms, locations, roles, tags and IP addresses. A device whose status, or configured credential domain field, the
+  token may not view is skipped as unreadable.
