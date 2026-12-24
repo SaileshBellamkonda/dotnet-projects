@@ -152,13 +152,26 @@ public sealed class LinuxTerminalTests : TerminalTests, IAsyncLifetime
 	protected override int? OpenTerminals() =>
 		Directory.GetFileSystemEntries("/proc/self/fd").Count(static path => new FileInfo(path).LinkTarget?.EndsWith("ptmx", StringComparison.Ordinal) == true);
 
-	protected override IReadOnlyList<int>? ChildProcesses() =>
-		[
-			.. Directory.GetDirectories("/proc/self/task")
-				.SelectMany(static task => File.ReadAllText(Path.Combine(task, "children")).Split(' ', StringSplitOptions.RemoveEmptyEntries))
-				.Select(static id => int.Parse(id, CultureInfo.InvariantCulture))
-				.Order(),
-		];
+	protected override IReadOnlyList<int>? ChildProcesses()
+	{
+		while (true)
+		{
+			try
+			{
+				return
+				[
+					.. Directory.GetDirectories("/proc/self/task")
+						.SelectMany(static task => File.ReadAllText(Path.Combine(task, "children")).Split(' ', StringSplitOptions.RemoveEmptyEntries))
+						.Select(static id => int.Parse(id, CultureInfo.InvariantCulture))
+						.Order(),
+				];
+			}
+			catch (IOException)
+			{
+				// A thread ended while we looked. Its children moved to another one, perhaps one already read, so start over.
+			}
+		}
+	}
 
 	// Pipes, terminals and event descriptors, which are what a program's streams and their waiting use.
 	private static int StreamDescriptors() =>
