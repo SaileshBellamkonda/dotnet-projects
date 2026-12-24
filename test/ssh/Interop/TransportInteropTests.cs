@@ -100,10 +100,9 @@ public sealed class TransportInteropTests : IDisposable
 	}
 
 	// The cipher of the consumer sample, which carries the authentication tag and encrypts the length apart
-	// (draft-ietf-sshm-chacha20-poly1305-04). It is pending: under this cipher a packet of the smallest size its alignment
-	// allows is shorter than the 16 bytes that RFC 4253 section 6 asks for, and our receiver refuses such a packet.
+	// (draft-ietf-sshm-chacha20-poly1305-04). Under this cipher a packet of the smallest size its alignment allows is
+	// shorter than the 16 bytes that RFC 4253 section 6 asks for, and our receiver takes it.
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task OurClient_ChaCha20Poly1305()
 	{
 		SshNegotiatedAlgorithms used = await ConnectAndEchoAsync(SshAlgorithmCategory.Cipher, "chacha20-poly1305@openssh.com");
@@ -142,9 +141,7 @@ public sealed class TransportInteropTests : IDisposable
 	}
 
 	// The three algorithms of the sample at once: a consumer's key exchange, host key and cipher reach a real server.
-	// Pending for the cipher, as in OurClient_ChaCha20Poly1305.
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task OurClient_AlgorithmsOfAConsumer()
 	{
 		await using OurClient client = new(_server, builder => builder.ConfigureAlgorithms(algorithms =>
@@ -298,9 +295,7 @@ public sealed class TransportInteropTests : IDisposable
 	}
 
 	// New keys under the same cipher. NEWKEYS is then a protected packet with a one byte payload, the smallest there is.
-	// Pending for the reason given at OurClient_ChaCha20Poly1305.
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task TheirClient_ChaCha20Poly1305_NewKeys()
 	{
 		await using OurServer server = await OurServer.StartAsync(configure: null, Token);

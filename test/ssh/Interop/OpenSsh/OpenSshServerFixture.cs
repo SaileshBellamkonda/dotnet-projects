@@ -190,6 +190,16 @@ public sealed class OpenSshServerFixture : IAsyncLifetime
 	internal Task<ExecResult> RunAsync(string script, CancellationToken cancellationToken) =>
 		RequireContainer().ExecAsync(["sh", "-c", script], cancellationToken);
 
+	/// <summary>Lets one more public key in as <see cref="USER_NAME"/>.</summary>
+	/// <param name="key">The key.</param>
+	/// <param name="cancellationToken">A token that cancels the wait.</param>
+	/// <returns>A task that completes when the key is added.</returns>
+	internal async Task AuthorizeAsync(SshPublicKey key, CancellationToken cancellationToken)
+	{
+		ExecResult added = await RunAsync($"echo '{Line(key)}' >> /config/.ssh/authorized_keys", cancellationToken);
+		Assert.True(added.ExitCode == 0, added.Stderr);
+	}
+
 	/// <summary>Finds the name under which the container reaches a port that this process listens on.</summary>
 	/// <param name="port">The port listened on.</param>
 	/// <param name="cancellationToken">A token that cancels the search.</param>

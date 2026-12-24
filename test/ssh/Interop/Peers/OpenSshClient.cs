@@ -27,12 +27,23 @@ internal sealed class OpenSshClient
 	private readonly string _directory;
 	private readonly string _target;
 
-	private OpenSshClient(OpenSshServerFixture container, string directory, string target)
+	private OpenSshClient(OpenSshServerFixture container, string directory, string machine, int port)
 	{
 		_container = container;
 		_directory = directory;
-		_target = target;
+		_target = $"-p {port} {OpenSshServerFixture.USER_NAME}@{machine}";
+		Machine = machine;
+		Port = port;
 	}
+
+	/// <summary>Gets the name under which the container reaches the server.</summary>
+	public string Machine { get; }
+
+	/// <summary>Gets the port of the server.</summary>
+	public int Port { get; }
+
+	/// <summary>Gets the directory of the client in the container.</summary>
+	public string Directory => _directory;
 
 	/// <summary>Gets the public key of the user, which the server does not know until it is told.</summary>
 	public required SshPublicKey PublicKey { get; init; }
@@ -62,7 +73,7 @@ internal sealed class OpenSshClient
 				+ $" && printf '{known}\\n' > known_hosts && printf '#!/bin/sh\\necho \"$INTEROP_ANSWER\"\\n' > ask && chmod 700 ask && cat id.pub",
 			cancellationToken);
 		string[] fields = output.Split(' ', 3, StringSplitOptions.TrimEntries);
-		OpenSshClient client = new(container, directory, $"-p {server.Port} {OpenSshServerFixture.USER_NAME}@{machine}")
+		OpenSshClient client = new(container, directory, machine, server.Port)
 		{
 			PublicKey = new SshPublicKey { KeyType = fields[0], Blob = Convert.FromBase64String(fields[1]) },
 		};
@@ -79,9 +90,24 @@ internal sealed class OpenSshClient
 	/// <param name="options">Options that come first, so that they win over the ones every run has.</param>
 	/// <param name="command">The remote command, with any redirection.</param>
 	/// <returns>The command line, to run in the directory of the client.</returns>
-	public string Ssh(string options, string command) =>
-		$"timeout 90 ssh {options} -F none -i id -o IdentitiesOnly=yes -o UserKnownHostsFile=known_hosts -o GlobalKnownHostsFile=/dev/null"
-			+ $" -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15 {_target} {command}";
+	public string Ssh(string options, string command) => $"timeout 90 ssh {options} -F none {Every} {_target} {command}";
+
+	/// <summary>Writes the <c>sftp</c> command that runs a batch file against the server (sftp(1), <c>-b</c>).</summary>
+	/// <param name="batch">The batch file.</param>
+	/// <returns>The command line.</returns>
+	public string Sftp(string batch) => $"timeout 90 sftp -F none {Every} -P {Port} -b {batch} {OpenSshServerFixture.USER_NAME}@{Machine}";
+
+	/// <summary>Writes the <c>scp</c> command that copies to or from the server, which speaks SFTP (scp(1)).</summary>
+	/// <param name="arguments">The files; <c>remote:</c> stands for the server.</param>
+	/// <returns>The command line.</returns>
+	public string Scp(string arguments) =>
+		$"timeout 90 scp -F none {Every} -P {Port} "
+			+ arguments.Replace("remote:", $"{OpenSshServerFixture.USER_NAME}@{Machine}:", StringComparison.Ordinal);
+
+	// The options every program of the client has.
+	private static string Every =>
+		"-i id -o IdentitiesOnly=yes -o UserKnownHostsFile=known_hosts -o GlobalKnownHostsFile=/dev/null"
+			+ " -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15";
 
 	/// <summary>Writes the options and environment that answer a password or a question without a terminal.</summary>
 	/// <param name="method">The authentication method.</param>

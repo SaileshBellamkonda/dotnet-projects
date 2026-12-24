@@ -48,6 +48,9 @@ internal sealed class OurClient : IAsyncDisposable
 	/// <summary>Gets the connections to the server, which keep the bytes it sent.</summary>
 	public ConcurrentQueue<TappedCarrier> Carriers { get; } = new();
 
+	/// <summary>Gets the client itself, for the extensions that take one.</summary>
+	public ISshClient Client => _provider.GetRequiredService<ISshClient>();
+
 	/// <summary>Connects and logs in.</summary>
 	/// <param name="containerPort">The port inside the container.</param>
 	/// <param name="cancellationToken">A token that cancels the attempt.</param>
@@ -56,22 +59,25 @@ internal sealed class OurClient : IAsyncDisposable
 	public async Task<ISshConnection> ConnectAsync(
 		ushort containerPort,
 		CancellationToken cancellationToken,
-		params ISshClientAuthenticationMethod[] methods)
-	{
-		SshConnectionIdentity identity = new()
-		{
-			HostName = _server.HostName,
-			Port = _server.PublishedPort(containerPort),
-			UserName = OpenSshServerFixture.USER_NAME,
-			HostTrust = new SshHostTrust { Verifier = HostKeys },
-			Credentials = new SshCredentialSet
-			{
-				Methods = methods.Length > 0 ? methods : [new SshPublicKeyAuthenticationMethod(_server.UserKey)],
-			},
-		};
+		params ISshClientAuthenticationMethod[] methods) =>
+		await Client.ConnectAsync(Identity(_server.HostName, _server.PublishedPort(containerPort), methods), cancellationToken);
 
-		return await _provider.GetRequiredService<ISshClient>().ConnectAsync(identity, cancellationToken);
-	}
+	/// <summary>Describes a server to connect to, with the pinned host keys.</summary>
+	/// <param name="host">The host.</param>
+	/// <param name="port">The port.</param>
+	/// <param name="methods">The methods to log in with; the ECDSA key of the user when there is none.</param>
+	/// <returns>The identity.</returns>
+	public SshConnectionIdentity Identity(string host, int port, params ISshClientAuthenticationMethod[] methods) => new()
+	{
+		HostName = host,
+		Port = port,
+		UserName = OpenSshServerFixture.USER_NAME,
+		HostTrust = new SshHostTrust { Verifier = HostKeys },
+		Credentials = new SshCredentialSet
+		{
+			Methods = methods.Length > 0 ? methods : [new SshPublicKeyAuthenticationMethod(_server.UserKey)],
+		},
+	};
 
 	/// <summary>Runs a command on a new session channel and reads all it writes.</summary>
 	/// <param name="connection">The connection.</param>
@@ -86,6 +92,22 @@ internal sealed class OurClient : IAsyncDisposable
 		CancellationToken cancellationToken)
 	{
 		ISshChannel channel = await connection.OpenChannelAsync(SshChannelTypes.SESSION, options: null, cancellationToken);
+
+		return await RunOnAsync(channel, command, input, cancellationToken);
+	}
+
+	/// <summary>Runs a command on an open session channel and reads all it writes.</summary>
+	/// <param name="channel">The channel, which the run closes.</param>
+	/// <param name="command">The command line.</param>
+	/// <param name="input">What the command reads.</param>
+	/// <param name="cancellationToken">A token that cancels the run.</param>
+	/// <returns>The standard output, the standard error and how the command ended.</returns>
+	public static async Task<(byte[] Output, string Error, SshSessionExit Exit)> RunOnAsync(
+		ISshChannel channel,
+		string command,
+		ReadOnlyMemory<byte> input,
+		CancellationToken cancellationToken)
+	{
 		await using ISshRemoteProgram program = await new SshSessionClient().StartCommandAsync(channel, command, cancellationToken: cancellationToken);
 		Task<byte[]> output = ReadToEndAsync(channel.Stream, cancellationToken);
 		Task<byte[]> error = ReadToEndAsync(channel.GetExtendedDataStream(1), cancellationToken);

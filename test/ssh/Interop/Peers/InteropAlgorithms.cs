@@ -33,8 +33,7 @@ internal static class InteropAlgorithms
 		scope
 			.AddLegacyAlgorithms(OWNER)
 			.AddBouncyCastleAlgorithms()
-			.AddCompression(OWNER, SshZlibCompression.Delayed)
-			.AddCipher(OWNER, new PrivateName(SampleChaCha20Poly1305()));
+			.AddCompression(OWNER, SshZlibCompression.Delayed);
 
 	/// <summary>Makes an RSA key of the legacy package's key type, which signs as <c>ssh-rsa</c> too.</summary>
 	/// <returns>The key.</returns>
@@ -56,15 +55,6 @@ internal static class InteropAlgorithms
 		return Ask("ssh-ed25519", keyType => keyType.ImportPkcs8PrivateKey(info)!);
 	}
 
-	private static ISshCipherAlgorithm SampleChaCha20Poly1305()
-	{
-		ServiceCollection services = new();
-		services.AddSshClient().ConfigureAlgorithms(static scope => scope.AddChaCha20Poly1305());
-		using ServiceProvider provider = services.BuildServiceProvider();
-
-		return provider.GetRequiredService<ISshRegistry>().Ciphers.Single(static cipher => cipher.Name == "chacha20-poly1305");
-	}
-
 	// Takes a key type from a registry, as a consumer would take one that another package registered.
 	private static ISshPrivateKey Ask(string name, Func<ISshKeyType, ISshPrivateKey> make)
 	{
@@ -75,34 +65,14 @@ internal static class InteropAlgorithms
 		return make(provider.GetRequiredService<ISshRegistry>().KeyTypes.Single(keyType => keyType.Name == name));
 	}
 
-	// The sample's cipher under its deployed name, chacha20-poly1305@openssh.com, which the draft calls identical to the
-	// registered chacha20-poly1305 (draft-ietf-sshm-chacha20-poly1305-04 section 1). The sample registers the registered
-	// name alone (section 11), and the peer has the deployed one.
-	private sealed class PrivateName(ISshCipherAlgorithm cipher) : ISshCipherAlgorithm
+	/// <summary>Makes a registry with all the algorithms, for what takes one outside a client or a server.</summary>
+	/// <returns>The provider that owns the registry.</returns>
+	public static ServiceProvider BuildRegistry()
 	{
-		public string Name => "chacha20-poly1305@openssh.com";
+		ServiceCollection services = new();
+		services.AddSshClient().ConfigureAlgorithms(AddAll);
 
-		public int KeyLength => cipher.KeyLength;
-
-		public int IvLength => cipher.IvLength;
-
-		public int BlockSize => cipher.BlockSize;
-
-		public SshCipherMacMode MacMode => cipher.MacMode;
-
-		public int TagLength => cipher.TagLength;
-
-		public SshPacketLengthEncoding LengthEncoding => cipher.LengthEncoding;
-
-		public bool AlignsLengthField => cipher.AlignsLengthField;
-
-		public bool ExposesNextIv => cipher.ExposesNextIv;
-
-		public bool RequiresStrictKeyExchange => cipher.RequiresStrictKeyExchange;
-
-		public ISshPacketEncryptor CreateEncryptor(ReadOnlySpan<byte> key, ReadOnlySpan<byte> iv) => cipher.CreateEncryptor(key, iv);
-
-		public ISshPacketDecryptor CreateDecryptor(ReadOnlySpan<byte> key, ReadOnlySpan<byte> iv) => cipher.CreateDecryptor(key, iv);
+		return services.BuildServiceProvider();
 	}
 
 	/// <summary>Puts one name ahead of the others of its category, so that a peer that has it gets it (RFC 4253 section 7.1).</summary>

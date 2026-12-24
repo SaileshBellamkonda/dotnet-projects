@@ -29,7 +29,7 @@ namespace GoldBull.Ssh.Interop.Peers;
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
-internal sealed class OurServer : IAsyncDisposable, ISshCommandHandler, ISshPublicKeyVerifier, ISshPasswordVerifier, ISshInteractiveAuthenticator, ISshAuthorizationPolicy
+internal sealed class OurServer : IAsyncDisposable, ISshCommandHandler, ISshPublicKeyVerifier, ISshPasswordVerifier, ISshInteractiveAuthenticator, ISshAuthorizationPolicy, ISshForwardingPolicy, ISshPathPolicy
 {
 	/// <summary>Copies what it reads to what it writes.</summary>
 	public const string COPY = "copy";
@@ -42,6 +42,9 @@ internal sealed class OurServer : IAsyncDisposable, ISshCommandHandler, ISshPubl
 
 	/// <summary>Writes the type of the terminal.</summary>
 	public const string TERMINAL = "terminal";
+
+	/// <summary>Gives the test the address of the forwarded agent and stays until the test is done with it.</summary>
+	public const string AGENT = "agent";
 
 	/// <summary>The exit status of <see cref="REPORT"/>.</summary>
 	public const int REPORT_STATUS = 7;
@@ -78,10 +81,18 @@ internal sealed class OurServer : IAsyncDisposable, ISshCommandHandler, ISshPubl
 		builder.UsePasswordVerifier(InteropAlgorithms.OWNER, this);
 		builder.UseInteractiveAuthenticator(InteropAlgorithms.OWNER, this);
 		builder.AddAuthorizationPolicy(InteropAlgorithms.OWNER, "interop", this);
+		builder.AddPathPolicy(InteropAlgorithms.OWNER, "interop", this);
+		builder.ConfigureForwarding(forwarding => forwarding.AddForwardingPolicy(InteropAlgorithms.OWNER, "interop", this));
 		builder.UseCommandHandler(InteropAlgorithms.OWNER, this);
 		configure?.Invoke(builder);
 		_provider = services.BuildServiceProvider();
 	}
+
+	/// <summary>Gets the address of the agent a client forwarded, once <see cref="AGENT"/> has run.</summary>
+	public TaskCompletionSource<string?> AgentAddress { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+	/// <summary>Gets what ends <see cref="AGENT"/>.</summary>
+	public TaskCompletionSource AgentDone { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 	/// <summary>Gets the port it listens on.</summary>
 	public int Port => _listener.Port;
@@ -138,6 +149,8 @@ internal sealed class OurServer : IAsyncDisposable, ISshCommandHandler, ISshPubl
 
 	public async ValueTask DisposeAsync()
 	{
+		AgentDone.TrySetResult();
+
 		foreach (IHostedService service in _provider.GetServices<IHostedService>())
 		{
 			await service.StopAsync(new CancellationToken(canceled: true));
@@ -183,17 +196,24 @@ internal sealed class OurServer : IAsyncDisposable, ISshCommandHandler, ISshPubl
 	ValueTask<SshAuthorizationDecision> ISshAuthorizationPolicy.AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken) =>
 		ValueTask.FromResult(SshAuthorizationDecision.Allow);
 
+	// Forwarding and file paths are refused unless a policy grants them; the tests grant what their one user asks for.
+	ValueTask<SshForwardingDecision> ISshForwardingPolicy.AuthorizeAsync(SshForwardingContext context, CancellationToken cancellationToken) =>
+		ValueTask.FromResult(SshForwardingDecision.Allow);
+
+	ValueTask<SshAuthorizationDecision> ISshPathPolicy.AuthorizeAsync(SshPathRequest request, CancellationToken cancellationToken) =>
+		ValueTask.FromResult(SshAuthorizationDecision.Allow);
+
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes the program it is given.")]
 	ValueTask<ISshSessionProgram> ISshCommandHandler.StartAsync(ISshServerSession session, string command, CancellationToken cancellationToken)
 	{
 		Commands.Enqueue((command, session));
 
-		return ValueTask.FromResult<ISshSessionProgram>(new Program(session, command));
+		return ValueTask.FromResult<ISshSessionProgram>(new Program(this, session, command));
 	}
 
 	private sealed class Program : ISshSessionProgram
 	{
-		public Program(ISshServerSession session, string command) => Completion = RunAsync(session, command);
+		public Program(OurServer server, ISshServerSession session, string command) => Completion = RunAsync(server, session, command);
 
 		public Task<SshSessionExit> Completion { get; }
 
@@ -205,7 +225,7 @@ internal sealed class OurServer : IAsyncDisposable, ISshCommandHandler, ISshPubl
 
 		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-		private static async Task<SshSessionExit> RunAsync(ISshServerSession session, string command)
+		private static async Task<SshSessionExit> RunAsync(OurServer server, ISshServerSession session, string command)
 		{
 			await Task.Yield();
 			Stream output = session.Channel.Stream;
@@ -225,6 +245,11 @@ internal sealed class OurServer : IAsyncDisposable, ISshCommandHandler, ISshPubl
 					break;
 				case SIGNAL:
 					exit = new SshSessionExit { SignalName = "TERM" };
+
+					break;
+				case AGENT:
+					server.AgentAddress.TrySetResult(session.Channel.GetAgentAddress());
+					await server.AgentDone.Task;
 
 					break;
 				case TERMINAL:
