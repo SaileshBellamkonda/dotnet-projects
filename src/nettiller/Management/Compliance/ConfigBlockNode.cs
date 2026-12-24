@@ -16,6 +16,9 @@ internal sealed class ConfigBlockNode(int lineNumber, string text, bool isIgnore
 	/// <summary>Gets or sets whether the line, with the lines below it, is no configuration: the text of a banner or a macro, or what the device does not run.</summary>
 	public bool IsIgnored { get; set; } = isIgnored;
 
+	/// <summary>Gets or sets whether the line is a comment. The lines indented below it are configuration like any other.</summary>
+	public bool IsComment { get; set; }
+
 	/// <summary>Gets or sets whether a masked path may have deactivated the line, so that it can fail a check and not pass one.</summary>
 	public bool MayBeInactive { get; set; }
 

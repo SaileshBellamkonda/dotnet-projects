@@ -17,7 +17,12 @@ internal readonly record struct ConfigBanner(string Command, int End);
 /// <para>
 /// A wrong end of a banner would take configuration for its text, and a check would then pass because it did not see it. So the text is refused when the end is
 /// not certain: no closing line; a closing delimiter with something after it; another banner or a command that starts where the end would be; a delimiter that is
-/// masked, missing, or a letter or digit. A device does not print these, but a mask can take a closing delimiter with the value before it.
+/// masked, missing, or a letter or digit. A device does not print these, but a mask can take a closing delimiter with the value before it. A banner that holds
+/// the marker of a private key is refused too.
+/// </para>
+/// <para>
+/// Only the header of a banner or of a menu opens a text. A line that is no such header and holds an odd number of <c>^C</c> is refused: read as one end of a text,
+/// two such lines would hide the lines between them.
 /// </para>
 /// </remarks>
 internal static class ConfigBanners
@@ -46,7 +51,7 @@ internal static class ConfigBanners
 	internal static ConfigBanner? Find(string[] lines, int index, ConfigBannerStyle style)
 	{
 		string line = lines[index].Trim();
-		return style switch
+		ConfigBanner? found = style switch
 		{
 			ConfigBannerStyle.Delimited => FindDelimited(lines, index, line),
 			ConfigBannerStyle.Header => FindHeader(lines, index, line),
@@ -54,6 +59,19 @@ internal static class ConfigBanners
 			ConfigBannerStyle.Quoted => FindQuoted(lines, index, line),
 			_ => null,
 		};
+
+		// Redaction masks what follows the marker of a private key up to the end marker, the closing delimiter of a banner included, so the banner would end later
+		// than the device ends it.
+		for (int inside = index; found is { } banner && inside <= banner.End; inside++)
+		{
+			int marker = lines[inside].IndexOf("-----BEGIN ", StringComparison.Ordinal);
+			if (marker >= 0 && lines[inside].AsSpan(marker).Contains("PRIVATE KEY", StringComparison.Ordinal))
+			{
+				throw Refused(index);
+			}
+		}
+
+		return found;
 	}
 
 	/// <summary>Tests whether a line holds a quote of a kind that it does not close.</summary>
@@ -115,7 +133,23 @@ internal static class ConfigBanners
 			return Delimited(lines, index, line, start);
 		}
 
-		return FindCaret(lines, index, line);
+		if (line.StartsWith("menu ", StringComparison.Ordinal))
+		{
+			// The title and the prompt of a menu stand between delimiters; "menu <name> title" and "menu <name> prompt".
+			int space = line.IndexOf(' ', "menu ".Length);
+			if (space >= 0)
+			{
+				foreach (string keyword in (ReadOnlySpan<string>)[" title ", " prompt "])
+				{
+					if (line.AsSpan(space).StartsWith(keyword, StringComparison.Ordinal))
+					{
+						return Delimited(lines, index, line, space + keyword.Length);
+					}
+				}
+			}
+		}
+
+		return RefuseStrayDelimiter(index, line);
 	}
 
 	// The commands of a named IOS macro, which are run only when the macro is applied, up to a line that is "@".
@@ -143,17 +177,17 @@ internal static class ConfigBanners
 		const string INFORMATION = " information ";
 
 		int information = line.StartsWith("header ", StringComparison.Ordinal) ? line.IndexOf(INFORMATION, StringComparison.Ordinal) : -1;
-		return information < 0 ? FindCaret(lines, index, line) : Delimited(lines, index, line, information + INFORMATION.Length);
+		return information < 0 ? RefuseStrayDelimiter(index, line) : Delimited(lines, index, line, information + INFORMATION.Length);
 	}
 
-	// Any other text that a device prints between two ^C, such as the title of a menu: an odd number of them on a line leaves one open.
-	private static ConfigBanner? FindCaret(string[] lines, int index, string line)
+	// A line that is no banner header and leaves a ^C open: what it opens, if anything, is not known.
+	private static ConfigBanner? RefuseStrayDelimiter(int index, string line)
 	{
 		foreach (string delimiter in (ReadOnlySpan<string>)[CARET_C, CONTROL_C])
 		{
 			if (line.Split(delimiter).Length % 2 == 0)
 			{
-				return Delimited(lines, index, line, line.IndexOf(delimiter, StringComparison.Ordinal));
+				throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"Line {index + 1} of the configuration holds a delimiter of a banner and is no banner header."));
 			}
 		}
 

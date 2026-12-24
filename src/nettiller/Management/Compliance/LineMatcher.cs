@@ -113,13 +113,27 @@ internal static class LineMatcher
 		LineMatch Mismatch() => endsMasked && inLine >= contentEnd ? LineMatch.Hidden : LineMatch.No;
 	}
 
+	// A literal asks this at every character, and a line can hold many masks, so they are searched by halves: they are in the order of the line.
 	private static ConfigMask? MaskAt(EvaluatedLine line, int index)
 	{
-		foreach (ConfigMask mask in line.Masks)
+		int low = 0;
+		int high = line.Masks.Count - 1;
+		while (low <= high)
 		{
+			int middle = low + ((high - low) / 2);
+			ConfigMask mask = line.Masks[middle];
 			if (mask.Start == index)
 			{
 				return mask;
+			}
+
+			if (mask.Start < index)
+			{
+				low = middle + 1;
+			}
+			else
+			{
+				high = middle - 1;
 			}
 		}
 

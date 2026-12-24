@@ -29,6 +29,7 @@ public sealed class ComplianceCheck
 	internal Regex? Expression { get; init; }
 
 	/// <summary>Gets whether a section check fails when no block has a matching parent line.</summary>
+	/// <value><see langword="false"/> when the pack does not set it: a configuration without such a block then passes the check.</value>
 	public bool RequireSection { get; internal init; }
 
 	/// <summary>Gets the checks that every block of a section check must meet; empty for the other kinds.</summary>

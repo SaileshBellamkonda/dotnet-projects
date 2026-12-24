@@ -15,8 +15,13 @@ namespace GoldBull.NetTiller.Management.Compliance;
 /// partner is text. Words such as <c>end</c> and <c>next</c> are lines like any other, and flat <c>set</c> formats give every line at the top.
 /// </para>
 /// <para>
-/// A <c>set</c> line with a quote that a later line closes holds one value over several lines, such as a certificate or a message template. Those lines stand below it,
-/// and neither their indentation nor their braces shape a block.
+/// A quote that stands at the start of a word and is closed on a later line holds one value over several lines, such as a certificate or a message template. This
+/// is read on a <c>set</c> line, and on any line of a platform that writes values in quotes. The later lines stand below the first one, marked to be ignored, and
+/// neither their indentation nor their braces shape a block. A value whose end cannot be told refuses the text.
+/// </para>
+/// <para>
+/// A line that starts with <c>!</c> or <c>#</c>, and the lines from <c>/*</c> to <c>*/</c>, are comments. A comment keeps its place in the tree and is marked, so
+/// that the lines indented below it are still read.
 /// </para>
 /// <para>
 /// The text of a banner is no configuration (see <see cref="ConfigBanners"/>): its lines stand below the command of the banner, marked to be ignored, and the
@@ -34,6 +39,9 @@ internal static class ConfigBlockParser
 	/// <summary>The longest a line may be, indentation included.</summary>
 	public const int MAX_LINE_LENGTH = 8192;
 
+	/// <summary>The most lines a text may have, blank lines included.</summary>
+	public const int MAX_LINES = 200_000;
+
 	private static readonly string[] _lineBreaks = ["\r\n", "\n", "\r"];
 
 	/// <summary>Parses a text.</summary>
@@ -41,14 +49,19 @@ internal static class ConfigBlockParser
 	/// <param name="deviceType">The device type, which says how banners are written; with <see langword="null"/> or a type that is not known, no banner is looked for.</param>
 	/// <returns>The lines at the top, each with the lines below it, in the order of the text.</returns>
 	/// <exception cref="InvalidDataException">
-	/// Thrown when a line is longer than <see cref="MAX_LINE_LENGTH"/> or stands deeper than <see cref="MAX_DEPTH"/>, or when a banner has no certain end. The message
-	/// names the line by its number.
+	/// Thrown when the text has more than <see cref="MAX_LINES"/> lines, when a line is longer than <see cref="MAX_LINE_LENGTH"/> or stands deeper than
+	/// <see cref="MAX_DEPTH"/>, or when a banner, a comment or a quoted value has no certain end. The message names the line by its number.
 	/// </exception>
 	public static IReadOnlyList<ConfigBlockNode> Parse(string text, string? deviceType = null)
 	{
 		ArgumentNullException.ThrowIfNull(text);
 
 		string[] lines = text.Split(_lineBreaks, StringSplitOptions.None);
+		if (lines.Length > MAX_LINES)
+		{
+			throw new InvalidDataException("The configuration has more lines than the parser takes.");
+		}
+
 		for (int index = 0; index < lines.Length; index++)
 		{
 			if (lines[index].Length > MAX_LINE_LENGTH)
@@ -57,8 +70,8 @@ internal static class ConfigBlockParser
 			}
 		}
 
-		(int[] textEnds, Dictionary<int, string> banners) = TextEnds(lines, ConfigPlatforms.BannerStyleOf(deviceType));
-		(HashSet<int> openers, HashSet<int> closers) = Braces(lines, textEnds, banners);
+		(int[] textEnds, Dictionary<int, string> banners, HashSet<int> comments) = TextEnds(lines, ConfigPlatforms.BannerStyleOf(deviceType));
+		(HashSet<int> openers, HashSet<int> closers) = Braces(lines, textEnds, banners, comments);
 
 		List<ConfigBlockNode> top = [];
 		Stack<(ConfigBlockNode Node, int Indent, bool Brace)> open = new();
@@ -94,17 +107,18 @@ internal static class ConfigBlockParser
 				throw Refused(index, "opens a macro that nothing closes");
 			}
 
-			bool isBanner = banners.TryGetValue(index, out string? command);
-			ConfigBlockNode node = Add(index, command ?? line, open.Count + 1);
+			ConfigBlockNode node = Add(index, banners.TryGetValue(index, out string? command) ? command : line, open.Count + 1);
+			node.IsComment = comments.Contains(index);
 			(open.TryPeek(out (ConfigBlockNode Node, int Indent, bool Brace) parent) ? parent.Node.Children : top).Add(node);
 			open.Push((node, indent, openers.Contains(index)));
 
+			// The rest of a banner, of a comment or of a quoted value.
 			for (int end = textEnds[index]; index < end;)
 			{
 				index++;
 				if (lines[index].Trim() is { Length: > 0 } value)
 				{
-					node.Children.Add(Add(index, value, open.Count + 1, isBanner));
+					node.Children.Add(Add(index, value, open.Count + 1, isText: true));
 				}
 			}
 		}
@@ -119,44 +133,105 @@ internal static class ConfigBlockParser
 	private static InvalidDataException Refused(int index, string reason) =>
 		new(string.Create(CultureInfo.InvariantCulture, $"Line {index + 1} of the configuration {reason}."));
 
-	// For each line that starts a banner or a quoted value over several lines, the index of the line that ends it; otherwise the index of the line itself. Also the
-	// command of each line that starts a banner.
-	private static (int[] Ends, Dictionary<int, string> Banners) TextEnds(string[] lines, ConfigBannerStyle style)
+	// For each line that starts a banner, a comment or a quoted value over several lines, the index of the line that ends it; otherwise the index of the line
+	// itself. Also the command of each line that starts a banner, and the lines that start a comment. Each search for an end moves on to that end or refuses the
+	// text, so the lines are read once.
+	private static (int[] Ends, Dictionary<int, string> Banners, HashSet<int> Comments) TextEnds(string[] lines, ConfigBannerStyle style)
 	{
 		int[] ends = [.. Enumerable.Range(0, lines.Length)];
 		Dictionary<int, string> banners = [];
+		HashSet<int> comments = [];
 		for (int index = 0; index < lines.Length; index++)
 		{
-			if (ConfigBanners.Find(lines, index, style) is { } banner)
+			ReadOnlySpan<char> line = lines[index].AsSpan().Trim();
+			if (line is ['!' or '#', ..] || line.StartsWith("/*", StringComparison.Ordinal))
+			{
+				_ = comments.Add(index);
+				if (line is ['/', ..])
+				{
+					index = ends[index] = CommentEnd(lines, index);
+				}
+			}
+			else if (ConfigBanners.Find(lines, index, style) is { } banner)
 			{
 				banners[index] = banner.Command;
-				ends[index] = banner.End;
-				index = banner.End;
-				continue;
+				index = ends[index] = banner.End;
 			}
-
-			if (!lines[index].AsSpan().TrimStart().StartsWith("set ", StringComparison.Ordinal) || !ConfigBanners.LeavesAQuoteOpen(lines[index], '"'))
+			else if ((style == ConfigBannerStyle.Quoted || line.StartsWith("set ", StringComparison.Ordinal)) && OpenQuote(lines[index]) is { } quote)
 			{
-				continue;
-			}
-
-			// Without a closing line no later line holds a single quote either, so this search runs to the end once at most.
-			for (int end = index + 1; end < lines.Length; end++)
-			{
-				if (ConfigBanners.LeavesAQuoteOpen(lines[end], '"'))
-				{
-					ends[index] = end;
-					index = end;
-					break;
-				}
+				index = ends[index] = ValueEnd(lines, index, quote);
 			}
 		}
 
-		return (ends, banners);
+		return (ends, banners, comments);
+	}
+
+	// The line that closes a comment. A device closes a comment at the end of a line; anything after it would be read as part of the comment.
+	private static int CommentEnd(string[] lines, int index)
+	{
+		for (int end = index; end < lines.Length; end++)
+		{
+			string text = lines[end].Trim();
+			int closing = text.IndexOf("*/", end == index ? "/*".Length : 0, StringComparison.Ordinal);
+			if (closing >= 0)
+			{
+				return closing + "*/".Length == text.Length ? end : throw Refused(index, "opens a comment whose end cannot be told");
+			}
+		}
+
+		throw Refused(index, "opens a comment whose end cannot be told");
+	}
+
+	// The quote that a line leaves open. A quote opens a value only at the start of a word, so that an inch mark or an apostrophe opens none.
+	private static char? OpenQuote(string line)
+	{
+		char? open = null;
+		for (int index = 0; index < line.Length; index++)
+		{
+			char character = line[index];
+			if (character == '\\')
+			{
+				index++;
+			}
+			else if (open is null)
+			{
+				if (character is '"' or '\'' && (index == 0 || char.IsWhiteSpace(line[index - 1]) || line[index - 1] is '(' or '[' or '='))
+				{
+					open = character;
+				}
+			}
+			else if (character == open)
+			{
+				open = null;
+			}
+		}
+
+		return open;
+	}
+
+	// The line that closes a quoted value: the next one with an odd number of the quote. The quote has to end it, but for a semicolon and an annotation, and it
+	// must not be a command, because then the closing quote of the value is missing and this one belongs to a later value.
+	private static int ValueEnd(string[] lines, int index, char quote)
+	{
+		for (int end = index + 1; end < lines.Length; end++)
+		{
+			if (!ConfigBanners.LeavesAQuoteOpen(lines[end], quote))
+			{
+				continue;
+			}
+
+			string closing = lines[end].Trim();
+			ReadOnlySpan<char> after = closing.AsSpan(closing.LastIndexOf(quote) + 1).TrimStart("; \t");
+			return (after.IsEmpty || after is ['#', '#', ..]) && !closing.StartsWith("set ", StringComparison.Ordinal)
+				? end
+				: throw Refused(index, "opens a quoted value whose end cannot be told");
+		}
+
+		throw Refused(index, "opens a quoted value whose end cannot be told");
 	}
 
 	// The lines that open and close a block with a brace. Only braces that pair count, so that a brace in the text cannot take the configuration after it.
-	private static (HashSet<int> Openers, HashSet<int> Closers) Braces(string[] lines, int[] textEnds, Dictionary<int, string> banners)
+	private static (HashSet<int> Openers, HashSet<int> Closers) Braces(string[] lines, int[] textEnds, Dictionary<int, string> banners, HashSet<int> comments)
 	{
 		HashSet<int> openers = [];
 		HashSet<int> closers = [];
@@ -172,7 +247,7 @@ internal static class ConfigBlockParser
 					_ = closers.Add(index);
 				}
 			}
-			else if (line.EndsWith('{') && !banners.ContainsKey(index))
+			else if (line.EndsWith('{') && !banners.ContainsKey(index) && !comments.Contains(index))
 			{
 				unpaired.Push(index);
 			}

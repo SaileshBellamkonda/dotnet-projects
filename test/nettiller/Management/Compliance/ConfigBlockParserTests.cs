@@ -155,15 +155,24 @@ public sealed partial class ConfigBlockParserTests
 			Rows(ConfigBlockParser.Parse(TEXT)));
 	}
 
-	// A quote that nothing closes, and a quote in a line that sets no value, shape nothing.
+	// A quote in a line that sets no value, and an inch mark inside a word, shape nothing.
 	[Fact]
-	public void Parse_AQuoteThatNothingCloses_IsText()
+	public void Parse_AQuoteThatOpensNoValue_IsText()
 	{
-		const string TEXT = "interface Ethernet1\n description 12\" pipe\n set x \"open\n mtu 9000\ninterface Ethernet2";
+		const string TEXT = "interface Ethernet1\n description 12\" pipe\n set x 19\"\n mtu 9000\ninterface Ethernet2";
 
 		Assert.Equal(
-			["1 interface Ethernet1", "2 ..description 12\" pipe", "3 ..set x \"open", "4 ..mtu 9000", "5 interface Ethernet2"],
+			["1 interface Ethernet1", "2 ..description 12\" pipe", "3 ..set x 19\"", "4 ..mtu 9000", "5 interface Ethernet2"],
 			Rows(ConfigBlockParser.Parse(TEXT)));
+	}
+
+	// What follows a quote that nothing closes may be the rest of the value or configuration, so neither is assumed.
+	[Fact]
+	public void Parse_AQuoteThatNothingCloses_IsRefused()
+	{
+		InvalidDataException failure = Assert.Throws<InvalidDataException>(() => ConfigBlockParser.Parse("set x \"Zq9Mark\n mtu 9000"));
+
+		Assert.Equal("Line 1 of the configuration opens a quoted value whose end cannot be told.", failure.Message);
 	}
 
 	[Fact]
@@ -211,6 +220,17 @@ public sealed partial class ConfigBlockParserTests
 		InvalidDataException failure = Assert.Throws<InvalidDataException>(() => ConfigBlockParser.Parse("a\n" + atTheCap + "x"));
 
 		Assert.Equal("Line 2 of the configuration is longer than the parser takes.", failure.Message);
+	}
+
+	[Fact]
+	public void Parse_MoreLinesThanTheCap_IsRefused()
+	{
+		string atTheCap = "a" + new string('\n', ConfigBlockParser.MAX_LINES - 1);
+
+		Assert.Single(ConfigBlockParser.Parse(atTheCap));
+		InvalidDataException failure = Assert.Throws<InvalidDataException>(() => ConfigBlockParser.Parse(atTheCap + "\nb"));
+
+		Assert.Equal("The configuration has more lines than the parser takes.", failure.Message);
 	}
 
 	private static string Nested(int depth, bool braces)

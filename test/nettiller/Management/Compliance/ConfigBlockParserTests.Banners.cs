@@ -38,6 +38,8 @@ public sealed partial class ConfigBlockParserTests
 	[InlineData("aaa authentication fail-message ^C\nno ip http server\n^C", "aaa authentication fail-message ^C")]
 	[InlineData(" vacant-message ^C\nno ip http server\n^C", "vacant-message ^C")]
 	[InlineData("menu guest title ^C\nno ip http server\n^C", "menu guest title ^C")]
+	[InlineData("menu guest prompt ^C\nno ip http server\n^C", "menu guest prompt ^C")]
+	[InlineData("refuse-message ^C\nno ip http server\n^C", "refuse-message ^C")]
 	public void Parse_OtherDelimitedTexts_AreLeftOutToo(string banner, string command)
 	{
 		ArgumentNullException.ThrowIfNull(banner);
@@ -55,6 +57,11 @@ public sealed partial class ConfigBlockParserTests
 	[InlineData("cisco_ios", "banner motd ^C text\nZq9Mark\nhostname edge-1")]
 	[InlineData("cisco_ios", "banner motd #\nZq9Mark")]
 	[InlineData("cisco_ios", "Zq9Mark\n^C\nhostname edge-1")]
+	// Only a banner header opens a text: two other lines with a delimiter must not hide the lines between them.
+	[InlineData("cisco_ios", "description Zq9Mark ^C\nhostname edge-1\ndescription ^C")]
+	[InlineData("cisco_ios", "menu guest text 1 Zq9Mark ^C\nhostname edge-1\n^C")]
+	[InlineData("huawei_vrp", "description Zq9Mark ^C\nsysname edge-1\ndescription ^C")]
+	[InlineData("cisco_nxos", "snmp-server location Zq9Mark \u0003\nhostname edge-1\n\u0003")]
 	[InlineData("cisco_ios", "banner motd ^C\nZq9Mark ^C more\nhostname edge-1")]
 	[InlineData("cisco_ios", "banner motd ^C Zq9Mark ^C more")]
 	[InlineData("cisco_ios", "banner login ^C\nZq9Mark password: <redacted>\nip http server\nbanner motd ^C\nhi\n^C")]

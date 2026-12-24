@@ -25,7 +25,7 @@ public sealed partial class ComplianceEvaluatorTests
 	[InlineData("snmp-server community <redacted> RW", "snmp-server community visible RW", ComplianceOutcome.Failed)]
 	[InlineData("set password plain", "set password ****************", ComplianceOutcome.Error)]
 	[InlineData("set password plain", "set password \"<redacted>\"", ComplianceOutcome.Error)]
-	[InlineData("set password plain", "set password ***", ComplianceOutcome.Passed)]
+	[InlineData("description plain", "description ***", ComplianceOutcome.Passed)]
 	[InlineData("community <redacted> authorization read-write", "community <redacted>;", ComplianceOutcome.Error)]
 	[InlineData("ip http server", "ip <redacted>", ComplianceOutcome.Error)]
 	[InlineData("ip http server", "no <redacted>", ComplianceOutcome.Passed)]
@@ -57,6 +57,30 @@ public sealed partial class ComplianceEvaluatorTests
 		ComplianceRuleResult result = Single($$"""{ "kind": "{{kind}}", "regex": "{{regex}}" }""", "hostname edge-1", "snmp-server community <redacted> RO");
 
 		Assert.Equal(expected, result.Outcome);
+	}
+
+	// A line that is not found may be the masked one, so a check that asks for it cannot say that it is missing.
+	[Theory]
+	[InlineData("""{ "kind": "present", "literal": "transport input ssh" }""", "line vty 0 4", "<redacted>")]
+	[InlineData("""{ "kind": "present", "literal": "ip http server" }""", "hostname edge-1", "ip <redacted>")]
+	[InlineData("""{ "kind": "present", "regex": "transport input ssh" }""", "hostname edge-1", "<redacted>")]
+	[InlineData(ORDER, "permit tcp any any eq 22", "<redacted>")]
+	[InlineData(ORDER, "<redacted>", "deny ip any any")]
+	public void Evaluate_ALineThatAMaskMayHide_IsNotReportedAsMissing(string check, string first, string second)
+	{
+		ComplianceRuleResult result = Single(check, first, second);
+
+		Assert.Equal(ComplianceOutcome.Error, result.Outcome);
+		Assert.Contains(result.Evidence, static evidence => evidence.Line.Contains(ConfigRedactor.MASK, StringComparison.Ordinal));
+	}
+
+	// The masked line could be the first step, which would put the second one after it.
+	[Fact]
+	public void Evaluate_OrderedCheckWithAMaskBeforeTheFirstStepFound_GivesError()
+	{
+		ComplianceRuleResult result = Single(ORDER, "<redacted>", "deny ip any any", "permit tcp any any eq 22");
+
+		Assert.Equal(ComplianceOutcome.Error, result.Outcome);
 	}
 
 	// A redaction that fails as a whole leaves nothing to read.

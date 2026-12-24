@@ -39,7 +39,7 @@ internal sealed class EvaluatedLine(int number, string text, IReadOnlyList<Confi
 }
 
 /// <summary>
-/// The lines of one configuration in the order of the text, each followed by the lines of its block, without the lines that are no configuration.
+/// The lines of one configuration in the order of the text, each followed by the lines of its block, without the comments and the lines that are no configuration.
 /// </summary>
 internal sealed class EvaluatedConfiguration
 {
@@ -58,11 +58,20 @@ internal sealed class EvaluatedConfiguration
 	public IReadOnlyList<EvaluatedLine> Lines { get; }
 
 	/// <summary>Reads a configuration.</summary>
-	/// <param name="text">The redacted text.</param>
+	/// <param name="text">The text of an archive entry. It is redacted again before it is read, so that no line that is shown holds a secret; redacting redacted text changes nothing.</param>
 	/// <param name="deviceType">The device type.</param>
 	/// <returns>The configuration, or <see langword="null"/> when nothing of it can be judged: the parser refuses it, or it has no line that says anything.</returns>
 	internal static EvaluatedConfiguration? Read(string text, string deviceType)
 	{
+		// The redactor ends a line at a line feed only, and would read a text with other line ends as one line.
+		text = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+		if (text.AsSpan().Count('\n') >= ConfigBlockParser.MAX_LINES)
+		{
+			return null;
+		}
+
+		string[] given = text.Split('\n');
+		text = ConfigRedactor.Redact(text);
 		IReadOnlyList<ConfigBlockNode> nodes;
 		try
 		{
@@ -75,11 +84,11 @@ internal sealed class EvaluatedConfiguration
 
 		List<EvaluatedLine> lines = [];
 		Flatten(nodes, lines);
-		MarkKeyBodies(lines);
+		MarkKeyBodies(lines, given);
 
-		// Comments, closing braces and masks say nothing about the device.
-		return lines.Exists(static line => !line.IsKeyBody && !line.IsMaskOnly && line.Text is not ['!' or '#' or '}', ..])
-			? new EvaluatedConfiguration(text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None), lines)
+		// Closing braces and masks say nothing about the device.
+		return lines.Exists(static line => !line.IsKeyBody && !line.IsMaskOnly && line.Text is not ['}', ..])
+			? new EvaluatedConfiguration(text.Split('\n'), lines)
 			: null;
 	}
 
@@ -95,6 +104,13 @@ internal sealed class EvaluatedConfiguration
 		{
 			if (node.IsIgnored)
 			{
+				continue;
+			}
+
+			// A comment is no line to check; what is indented below it is.
+			if (node.IsComment)
+			{
+				Flatten(node.Children, lines);
 				continue;
 			}
 
@@ -136,8 +152,9 @@ internal sealed class EvaluatedConfiguration
 	}
 
 	// The body of a complete private key block is masked by design, so it is not a configuration line that could hold anything else. A block is complete when
-	// every line between its two markers is a mask; a marker inside a banner is not seen here.
-	private static void MarkKeyBodies(List<EvaluatedLine> lines)
+	// every line between its two markers is a mask and was one in the text as it was given: a line that only the second redaction took may be anything. A marker
+	// inside a banner is not seen here.
+	private static void MarkKeyBodies(List<EvaluatedLine> lines, string[] given)
 	{
 		int begin = -1;
 		for (int index = 0; index < lines.Count; index++)
@@ -153,7 +170,8 @@ internal sealed class EvaluatedConfiguration
 				bool complete = true;
 				for (int body = begin + 1; body < index; body++)
 				{
-					complete &= lines[body].IsMaskOnly;
+					string before = given[lines[body].Number - 1].Trim();
+					complete &= lines[body].IsMaskOnly && new EvaluatedLine(lines[body].Number, before, MasksOf(before)).IsMaskOnly;
 				}
 
 				for (int body = begin + 1; complete && body < index; body++)

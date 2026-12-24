@@ -54,7 +54,7 @@ public sealed class ComplianceReportTests : IDisposable
 		JsonElement root = json.RootElement;
 		JsonElement device = root.GetProperty("devices")[0];
 		Assert.Equal(("run-1", "branch", "1.0", Pack().Sha256), (Text(root, "runId"), Text(root, "packId"), Text(root, "packVersion"), Text(root, "packSha256")));
-		Assert.Equal((added.VersionId, new string('a', 64), Pack().Sha256), (Text(device, "archiveVersionId"), Text(device, "configHash"), Text(device, "packSha256")));
+		Assert.Equal((added.VersionId, string.Empty, Pack().Sha256), (Text(device, "archiveVersionId"), Text(device, "configHash"), Text(device, "packSha256")));
 		Assert.Equal("""{"role":"edge"}""", JsonSerializer.Serialize(device.GetProperty("attributes")));
 		Assert.Equal("Failed", Text(device.GetProperty("results")[0], "outcome"));
 		Assert.Equal(1, root.GetProperty("counts").GetProperty("failed").GetInt32());
@@ -67,6 +67,25 @@ public sealed class ComplianceReportTests : IDisposable
 		ComplianceDeviceReport device = ComplianceEvaluator.Evaluate(Entry("cmdb-1", "hostname edge-1"), new ComplianceDeviceFacts(), other);
 
 		_ = Assert.Throws<ArgumentException>(() => ComplianceReport.Create("run-1", _at, Pack(), [device]));
+	}
+
+	// A hash without a key would let a reader of the report test guesses of the secrets that redaction took out.
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void Evaluate_AConfigurationHash_IsReportedOnlyWhenItIsKeyed(bool keyed)
+	{
+		ComplianceRulePack pack = Pack();
+		ConfigArchiveEntry entry = Entry("cmdb-1", "ip http server") with { IsKeyedHash = keyed };
+
+		ComplianceReport report = ComplianceReport.Create("run-1", _at, pack, [ComplianceEvaluator.Evaluate(entry, new ComplianceDeviceFacts(), pack)]);
+
+		string expected = keyed ? entry.Sha256 : string.Empty;
+		Assert.Equal(expected, report.Devices[0].ConfigHash);
+		Assert.Equal(keyed, report.ToJson().Contains(entry.Sha256, StringComparison.Ordinal));
+		Assert.Equal(keyed, report.ToCsv().Contains(entry.Sha256, StringComparison.Ordinal));
+		Assert.Equal(keyed, report.ToMarkdown().Contains(entry.Sha256, StringComparison.Ordinal));
+		Assert.Equal(keyed, report.ToMarkdown().Contains("Configuration hash", StringComparison.Ordinal));
 	}
 
 	[Fact]

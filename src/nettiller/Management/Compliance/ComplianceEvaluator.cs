@@ -10,8 +10,8 @@ namespace GoldBull.NetTiller.Management.Compliance;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The text is read as lines and blocks: a block is made by indentation or by braces. The text of a banner, the body of an IOS macro, and what Junos holds as
-/// <c>inactive:</c> or deactivates are no configuration. A check searches every line of the configuration, at any depth; the checks of a section search the block
+/// The text is redacted again, and read as lines and blocks: a block is made by indentation or by braces. Comments, the text of a banner, the body of an IOS
+/// macro, the lines of a quoted value after its first one, and what Junos holds as <c>inactive:</c> or deactivates are no configuration. A check searches every line of the configuration, at any depth; the checks of a section search the block
 /// of each line that matches its parent. A literal matches from the start of a line, its indentation removed, in whole words.
 /// </para>
 /// <para>
@@ -19,8 +19,9 @@ namespace GoldBull.NetTiller.Management.Compliance;
 /// </para>
 /// <para>
 /// <b>What is never a pass.</b> A rule that applies gives <see cref="ComplianceOutcome.Error"/> when the device type is not one that the built-in redaction rules
-/// cover, patterns named by a host included, when the text holds no line that says anything, is past a cap of the parser, or has a banner without a certain end.
-/// It gives an error as well when it would pass although a masked value could hold what decides it.
+/// cover, patterns named by a host included, when the text holds no line that says anything, is past a cap of the parser, or has a banner, a comment or a quoted
+/// value without a certain end. It gives an error as well when it would pass although a masked value could hold what decides it, or when a line that it asks for
+/// is not found and a masked value could hold it.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
@@ -59,7 +60,8 @@ public static class ComplianceEvaluator
 			DeviceKey = entry.DeviceKey,
 			Name = entry.Name,
 			DeviceType = entry.DeviceType,
-			ConfigHash = entry.Sha256,
+			// A hash without a key would let a reader of the report test guesses of what redaction took out.
+			ConfigHash = entry.IsKeyedHash ? entry.Sha256 : string.Empty,
 			PackId = pack.Id,
 			PackVersion = pack.Version,
 			PackSha256 = pack.Sha256,
@@ -101,9 +103,6 @@ public static class ComplianceEvaluator
 			Severity = rule.Severity,
 			Outcome = result.Outcome,
 			Evidence = result.Lines
-				.Distinct()
-				.Order()
-				.Take(MAX_EVIDENCE_LINES)
 				.Select(index => Evidence(configuration, configuration.Lines[index]))
 				.ToList()
 				.AsReadOnly(),

@@ -22,7 +22,10 @@ public sealed record ComplianceDeviceReport
 	/// <summary>Gets the id of the archive version that was checked, or <see langword="null"/> when the entry did not come from an archive.</summary>
 	public string? ArchiveVersionId { get; init; }
 
-	/// <summary>Gets the hash of the configuration, as the archive entry holds it.</summary>
+	/// <summary>
+	/// Gets the hash of the configuration, as the archive entry holds it when it is keyed (<c>IsKeyedHash</c>), and an empty string otherwise: a hash without a key
+	/// is one of the unredacted text.
+	/// </summary>
 	public string ConfigHash { get; init; } = string.Empty;
 
 	/// <summary>Gets the identifier of the rule pack.</summary>

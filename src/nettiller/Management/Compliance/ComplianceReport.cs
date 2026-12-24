@@ -149,7 +149,13 @@ public sealed record ComplianceReport
 		_ = markdown.Append("\n## ").Append(Escape(device.DeviceKey)).Append("\n\n");
 		_ = markdown.Append(
 			CultureInfo.InvariantCulture,
-			$"Name: {Escape(device.Name)}. Type: {Escape(device.DeviceType)}. Archive version: {Escape(device.ArchiveVersionId)}. Configuration hash: {Escape(device.ConfigHash)}.\n\n");
+			$"Name: {Escape(device.Name)}. Type: {Escape(device.DeviceType)}. Archive version: {Escape(device.ArchiveVersionId)}.");
+		if (device.ConfigHash.Length > 0)
+		{
+			_ = markdown.Append(CultureInfo.InvariantCulture, $" Configuration hash: {Escape(device.ConfigHash)}.");
+		}
+
+		_ = markdown.Append("\n\n");
 		AppendCounts(markdown, device.Counts);
 
 		_ = markdown.Append("\n| Rule | Title | Severity | Result |\n| --- | --- | --- | --- |\n");
