@@ -163,21 +163,21 @@ public sealed class SshTestLink : IAsyncDisposable
 
 			lock (_gate)
 			{
-				if (_disposed || pipe.ReaderClosed)
+				if (_disposed)
 				{
 					throw Lost();
 				}
 
-				if (_cut)
+				// The client learns of the cut; what the server sends goes nowhere, as to a peer that vanished, so that it
+				// still reads all that reached it. This holds after the client has closed its end too.
+				if (_cut && pipe == _toClient)
 				{
-					// The client learns of the cut; what the server sends goes nowhere, as to a peer that vanished, so that
-					// it still reads all that reached it.
-					if (pipe == _toServer)
-					{
-						throw Lost();
-					}
-
 					return;
+				}
+
+				if (_cut || pipe.ReaderClosed)
+				{
+					throw Lost();
 				}
 
 				if (pipe.Completed)

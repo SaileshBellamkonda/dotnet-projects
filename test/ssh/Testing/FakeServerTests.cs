@@ -17,7 +17,6 @@ namespace GoldBull.Ssh.Testing;
 
 /// <summary>The scripted server, and what the testing package as a whole must not do.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class FakeServerTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

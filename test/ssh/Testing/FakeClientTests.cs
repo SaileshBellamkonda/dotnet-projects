@@ -15,7 +15,6 @@ namespace GoldBull.Ssh.Testing;
 
 /// <summary>The scripted client against a server of the libraries.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class FakeClientTests : IDisposable
 {
 	private const string OWNER = "test";
