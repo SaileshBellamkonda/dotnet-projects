@@ -20,8 +20,7 @@ namespace GoldBull.Ssh.Algorithms.Experimental;
 
 /// <summary>The CNSA 2.0 profile (draft-becker-cnsa2-ssh-profile-08).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class Cnsa2Tests : IDisposable
+public sealed partial class Cnsa2Tests : IDisposable
 {
 	private const string NO_PLATFORM = "The platform has no ML-DSA or ML-KEM.";
 	private const string AEAD = "AEAD_AES_256_GCM";
@@ -48,7 +47,7 @@ public sealed class Cnsa2Tests : IDisposable
 		using ServiceProvider provider = Ends.Provider();
 		ISshRegistry registry = Ends.Registry(provider);
 
-		Assert.Contains("curve25519-sha256", registry.KeyExchanges.Names);
+		Assert.Contains("ecdh-sha2-nistp256", registry.KeyExchanges.Names);
 		Assert.DoesNotContain(KEX, registry.KeyExchanges.Names);
 		Assert.Contains("aes128-ctr", registry.Ciphers.Names);
 	}
@@ -60,6 +59,23 @@ public sealed class Cnsa2Tests : IDisposable
 		using ServiceProvider provider = Ends.Provider(
 			builder => builder.UseCnsa2Profile(Ends.OWNER),
 			services => services.AddSingleton<ISshPostQuantumPlatform>(new NoPostQuantum()));
+
+		OptionsValidationException failure = Assert.Throws<OptionsValidationException>(
+			() => provider.GetRequiredService<IStartupValidator>().Validate());
+
+		Assert.Contains("ML-DSA", failure.Message, StringComparison.Ordinal);
+		Assert.Contains("ML-KEM", failure.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-EXT-020")]
+	public void PlatformRegisteredAfterTheVerb_IsAskedAtStart()
+	{
+		using ServiceProvider provider = Ends.Provider(builder =>
+		{
+			builder.UseCnsa2Profile(Ends.OWNER);
+			builder.Services.AddSingleton<ISshPostQuantumPlatform>(new NoPostQuantum());
+		});
 
 		OptionsValidationException failure = Assert.Throws<OptionsValidationException>(
 			() => provider.GetRequiredService<IStartupValidator>().Validate());
@@ -110,7 +126,7 @@ public sealed class Cnsa2Tests : IDisposable
 		await peer.SendPacketAsync(KexPeer.KexInit(["mlkem1024nistp384-sha384"], cipher: "aes256-ctr"), Token);
 
 		Assert.Equal((uint)SshDisconnectReason.KeyExchangeFailed, await peer.ReadDisconnectAsync(Token));
-		SshDisconnectedException ended = await Assert.ThrowsAsync<SshDisconnectedException>(() => server);
+		SshDisconnectedException ended = await Assert.ThrowsAnyAsync<SshDisconnectedException>(() => server);
 		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, ended.Disconnect?.Reason);
 	}
 

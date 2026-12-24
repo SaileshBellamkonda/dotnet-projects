@@ -268,3 +268,36 @@ both sides, and every other setting has its default.
 - Preconditions: A server that turns a client away.
 - Input: With and without an identification extension.
 - Expected: With one the connection is closed without a byte; without one the line and the reason are sent.
+
+## TC-EXT-037 Additions under the profile
+
+- Clause: EXP-82 (cnsa sections 4.1, 5.2, 5.3 and 5.4); GoldBull design: a profile filters after registration
+- Preconditions: The profile, turned on before and after the additions.
+- Input: Add other algorithms, own implementations under the names of the profile, a restriction that allows
+  everything, delayed compression with a method outside the profile and a new order of preference; add to the registry
+  of the running host.
+- Expected: Only the set of the profile is offered and its own implementations of it, the start names what was added,
+  and the running registry takes nothing in.
+
+## TC-EXT-038 Server order and a peer that prefers other names
+
+- Clause: EXP-82 (cnsa sections 4.1, 5.2, 5.3 and 5.4)
+- Preconditions: The profile on one side, a preference that lets the server's order decide, and a peer that lists
+  other algorithms first.
+- Input: Connect with the profile as client and as server.
+- Expected: The set of the profile is chosen.
+
+## TC-EXT-039 Methods the server refuses
+
+- Clause: EXP-86 (cnsa section 6)
+- Preconditions: A server with the profile, a policy that admits `none` and further methods, and methods that log in
+  whoever asks.
+- Input: Send `none`, `keyboard-interactive`, `hostbased`, `publickey-kem` and `publickey` with an ECDSA key.
+- Expected: Each is refused and no method or verifier is asked.
+
+## TC-EXT-040 A later exchange that would change a cipher
+
+- Clause: EXP-88 (cnsa section 8)
+- Preconditions: A connection of the profile with a peer that then no longer lists the cipher in use.
+- Input: The peer re-exchanges keys.
+- Expected: The connection ends with KEY_EXCHANGE_FAILED.
