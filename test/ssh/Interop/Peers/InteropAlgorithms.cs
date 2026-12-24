@@ -75,8 +75,9 @@ internal static class InteropAlgorithms
 		return make(provider.GetRequiredService<ISshRegistry>().KeyTypes.Single(keyType => keyType.Name == name));
 	}
 
-	// The sample's cipher under the second name of the same algorithm, chacha20-poly1305@openssh.com
-	// (draft-ietf-sshm-chacha20-poly1305-04). The sample registers the first name alone, and the peer has the second.
+	// The sample's cipher under its deployed name, chacha20-poly1305@openssh.com, which the draft calls identical to the
+	// registered chacha20-poly1305 (draft-ietf-sshm-chacha20-poly1305-04 section 1). The sample registers the registered
+	// name alone (section 11), and the peer has the deployed one.
 	private sealed class PrivateName(ISshCipherAlgorithm cipher) : ISshCipherAlgorithm
 	{
 		public string Name => "chacha20-poly1305@openssh.com";
