@@ -48,6 +48,10 @@ internal static partial class SshTestCaseRules
 		// Black-box tests against OpenSSH in a container. Each says in its comments what it proves, and no test-case
 		// documents are written for them, so there is no case to name.
 		SshRepositoryFiles.TEST_FOLDER + "/Interop/",
+
+		// Seeded mutation of the input of every parser. Each class says in its comments which input it mutates, and no
+		// test-case documents are written for them.
+		SshRepositoryFiles.TEST_FOLDER + "/Fuzz/",
 	];
 
 	/// <summary>

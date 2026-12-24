@@ -13,4 +13,8 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Fuzz.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
 </Project>

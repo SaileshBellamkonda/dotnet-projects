@@ -10,4 +10,8 @@
 		<ProjectReference Include="..\Protocol\Ssh.Protocol.csproj" />
 		<ProjectReference Include="..\Server\Abstractions\Ssh.Server.Abstractions.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Fuzz.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
 </Project>

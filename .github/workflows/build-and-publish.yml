@@ -441,6 +441,14 @@ jobs:
           filter: --filter-not-trait Category=Pending
           name: ssh-testing-windows
 
+      - name: Ssh.Fuzz.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Fuzz/Ssh.Fuzz.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-fuzz-windows
+
       - name: Ssh.HostKeys.Rotation.Tests (Windows)
         if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
         uses: ./.github/actions/dotnet-test
@@ -702,6 +710,7 @@ jobs:
             test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj
             test/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.Tests.csproj
             test/ssh/Interop/Ssh.Interop.Tests.csproj
+            test/ssh/Fuzz/Ssh.Fuzz.Tests.csproj
             test/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.Tests.csproj
             test/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.Tests.csproj
             test/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.Tests.csproj
@@ -2116,6 +2125,14 @@ jobs:
           project: test/ssh/Interop/Ssh.Interop.Tests.csproj
           filter: --filter-not-trait Category=Pending
           name: ssh-interop
+
+      - name: Ssh.Fuzz.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Fuzz/Ssh.Fuzz.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-fuzz
 
       - name: Upload test results
         if: ${{ always() }}

@@ -15,4 +15,8 @@
 	<ItemGroup>
 		<ProjectReference Include="..\Abstractions\Ssh.Abstractions.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Fuzz.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
 </Project>
