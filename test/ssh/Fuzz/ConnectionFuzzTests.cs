@@ -86,28 +86,37 @@ public sealed class ConnectionFuzzTests
 	[Fact]
 	public async Task RequestsOfASession()
 	{
+		byte[] terminal = SshSessionRequests.PseudoTerminal(new SshTerminalRequest { Type = "xterm", Size = new SshTerminalSize(80, 24, 0, 0) }).Data.ToArray();
+		byte[] variable = SshSessionRequests.EnvironmentVariable("LANG", "C").Data.ToArray();
+		byte[] command = Seeds.Fields(static (ref writer) => writer.WriteString("uptime"));
+		byte[] size = Seeds.Fields(static (ref writer) =>
+		{
+			writer.WriteUInt32(80);
+			writer.WriteUInt32(24);
+			writer.WriteUInt32(0);
+			writer.WriteUInt32(0);
+		});
+		byte[] exitSignal = Seeds.Fields(static (ref writer) =>
+		{
+			writer.WriteString("TERM");
+			writer.WriteBoolean(true);
+			writer.WriteString("ended");
+			writer.WriteString("en");
+		});
+		byte[] flowControl = [1];
+		byte[] breakLength = [0, 0, 3, 232];
+
+		// The fuzzed reader swallows refusals, so each seed is read here by the parser it is meant for.
+		SshSessionRequests.ParsePseudoTerminal(new SshRequest("pty-req", terminal, false));
+		SshSessionRequests.ParseEnvironmentVariable(new SshRequest("env", variable, false));
+		SshSessionRequests.ParseCommand(new SshRequest("exec", command, false));
+		SshSessionRequests.ParseWindowChange(new SshRequest("window-change", size, false));
+		SshSessionRequests.ParseExit(new SshRequest("exit-signal", exitSignal, false));
+		SshSessionRequests.ParseFlowControl(new SshRequest("xon-xoff", flowControl, false));
+		SshSessionRequests.ParseBreak(new SshRequest("break", breakLength, false));
+
 		await Fuzzer.RunAsync(
-			[
-				SshSessionRequests.PseudoTerminal(new SshTerminalRequest { Type = "xterm", Size = new SshTerminalSize(80, 24, 0, 0) }).Data.ToArray(),
-				SshSessionRequests.EnvironmentVariable("LANG", "C").Data.ToArray(),
-				Seeds.Fields(static (ref writer) => writer.WriteString("uptime")),
-				Seeds.Fields(static (ref writer) =>
-				{
-					writer.WriteUInt32(80);
-					writer.WriteUInt32(24);
-					writer.WriteUInt32(0);
-					writer.WriteUInt32(0);
-				}),
-				Seeds.Fields(static (ref writer) =>
-				{
-					writer.WriteString("TERM");
-					writer.WriteBoolean(true);
-					writer.WriteString("ended");
-					writer.WriteString("en");
-				}),
-				[1],
-				[0, 0, 3, 232],
-			],
+			[terminal, variable, command, size, exitSignal, flowControl, breakLength],
 			static input => ReadEveryRequest(input),
 			20_000,
 			typeof(SshException));
@@ -119,23 +128,29 @@ public sealed class ConnectionFuzzTests
 		SshTcpForwardingProtocol protocol = new();
 		SshForwardingEndpoint endpoint = new("host.example", 8022);
 
+		SshForwardingEndpoint anyPort = new("host.example", 0);
+		byte[] open = Seeds.Fields(static (ref writer) =>
+		{
+			writer.WriteString("host.example");
+			writer.WriteUInt32(22);
+			writer.WriteString("127.0.0.1");
+			writer.WriteUInt32(50000);
+		});
+		byte[] binding = protocol.EncodeBinding(endpoint).ToArray();
+		byte[] reply = [0, 0, 31, 86];
+
+		// The fuzzed readers swallow refusals, so each seed is read here by the one it is meant for.
+		protocol.DecodeChannelOpen(open);
+		protocol.DecodeBinding(binding);
+		protocol.DecodeListenReply(anyPort, reply);
+
 		return Fuzzer.RunAsync(
-			[
-				Seeds.Fields(static (ref writer) =>
-				{
-					writer.WriteString("host.example");
-					writer.WriteUInt32(22);
-					writer.WriteString("127.0.0.1");
-					writer.WriteUInt32(50000);
-				}),
-				protocol.EncodeBinding(endpoint).ToArray(),
-				[0, 0, 31, 86],
-			],
+			[open, binding, reply],
 			input =>
 			{
 				Read(() => protocol.DecodeChannelOpen(input));
 				Read(() => protocol.DecodeBinding(input));
-				Read(() => protocol.DecodeListenReply(new SshForwardingEndpoint("host.example", 0), input));
+				Read(() => protocol.DecodeListenReply(anyPort, input));
 			},
 			20_000);
 

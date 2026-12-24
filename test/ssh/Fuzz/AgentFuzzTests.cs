@@ -55,13 +55,11 @@ public sealed class AgentFuzzTests
 					writer.WriteString("1234");
 				})),
 				Request(27, Seeds.Fields(static (ref writer) => writer.WriteString("query"))),
+				// A private extension name (RFC 4251 section 6) with data of no particular layout.
 				Request(27, Seeds.Fields((ref writer) =>
 				{
-					writer.WriteString("session-bind@openssh.com");
+					writer.WriteString("fuzz@goldbull.test");
 					writer.WriteString(blob);
-					writer.WriteString("session");
-					writer.WriteString("signature");
-					writer.WriteBoolean(false);
 				})),
 			],
 			async (input, token) =>

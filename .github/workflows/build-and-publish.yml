@@ -1780,8 +1780,8 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # test/ssh. No project has a Docker test yet, so there is no Docker step. The windows-x64 leg of build-other-os runs
-  # the same projects.
+  # test/ssh. Ssh.Interop.Tests needs Linux containers, so the job requires a Docker engine; the windows-x64 leg of
+  # build-other-os runs the other projects.
   test-ssh:
     name: Test (SSH)
     needs: build

@@ -182,7 +182,8 @@ public sealed class AuthenticationInteropTests : IDisposable
 		Assert.Equal([method], session.User.Methods);
 	}
 
-	// Their client ends with status 255 when it is not let in, and our server has run nothing.
+	// Their client ends with status 255 for every failure, so its message is what shows that the login was refused, and
+	// our server has run nothing.
 	[Theory]
 	[InlineData("password")]
 	[InlineData("keyboard-interactive")]
@@ -191,9 +192,9 @@ public sealed class AuthenticationInteropTests : IDisposable
 		await using OurServer server = await OurServer.StartAsync(configure: null, Token);
 		OpenSshClient client = await OpenSshClient.CreateAsync(_server, server, Token, allow: false);
 
-		(_, long exitCode, _) = await client.RunAsync(client.Ssh(OpenSshClient.Ask(method), OurServer.TERMINAL), Token, "not-the-answer");
+		(_, long exitCode, string error) = await client.RunAsync(client.Ssh(OpenSshClient.Ask(method), OurServer.TERMINAL), Token, "not-the-answer");
 
-		Assert.Equal(255, exitCode);
+		AssertRefused(exitCode, error);
 		Assert.Empty(server.Commands);
 	}
 
@@ -203,13 +204,20 @@ public sealed class AuthenticationInteropTests : IDisposable
 		await using OurServer server = await OurServer.StartAsync(configure: null, Token);
 		OpenSshClient client = await OpenSshClient.CreateAsync(_server, server, Token, allow: false);
 
-		(_, long exitCode, _) = await client.RunAsync(client.Ssh(string.Empty, OurServer.TERMINAL), Token);
+		(_, long exitCode, string error) = await client.RunAsync(client.Ssh(string.Empty, OurServer.TERMINAL), Token);
 
-		Assert.Equal(255, exitCode);
+		AssertRefused(exitCode, error);
 		Assert.Empty(server.Commands);
 	}
 
 	public void Dispose() => _timeout.Dispose();
+
+	// What their client writes when the server took none of the methods it tried (observed; RFC 4252 section 5.1).
+	private static void AssertRefused(long exitCode, string error)
+	{
+		Assert.Equal(255, exitCode);
+		Assert.Contains("Permission denied (", error, StringComparison.Ordinal);
+	}
 
 	private async Task AssertLetsUsInAsync(ushort port, params ISshClientAuthenticationMethod[] methods)
 	{

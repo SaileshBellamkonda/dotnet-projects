@@ -35,23 +35,18 @@ public sealed class HandshakeFuzzTests
 
 		await using PeerSshServer other = new();
 
+		// The unchanged recording is refused too, so the check of the fuzzer on its seed cannot tell how far it got. The
+		// refusal has to be the one of the last check, or every mutation of it would stop before the interesting code.
+		SshDisconnectedException refusal = await Assert.ThrowsAsync<SshDisconnectedException>(() => PlayAsync(recorded, token));
+		Assert.Equal(toServer ? SshDisconnectReason.MacError : SshDisconnectReason.KeyExchangeFailed, refusal.Disconnect?.Reason);
+
 		await Fuzzer.RunAsync(
 			[recorded],
 			async (input, caseToken) =>
 			{
-				Duplex carrier = new(input);
-
 				try
 				{
-					if (toServer)
-					{
-						await other.AcceptAsync(carrier, caseToken);
-					}
-					else
-					{
-						await using SshTransport transport = await SshTransport.ConnectAsync(carrier, other.ClientOptions(), caseToken);
-						await transport.RequestServiceAsync("ssh-userauth", caseToken);
-					}
+					await PlayAsync(input, caseToken);
 				}
 				catch (SshException)
 				{
@@ -59,5 +54,20 @@ public sealed class HandshakeFuzzTests
 				}
 			},
 			3_000);
+
+		async Task PlayAsync(byte[] input, CancellationToken cancellationToken)
+		{
+			Duplex carrier = new(input);
+
+			if (toServer)
+			{
+				await other.AcceptAsync(carrier, cancellationToken);
+			}
+			else
+			{
+				await using SshTransport transport = await SshTransport.ConnectAsync(carrier, other.ClientOptions(), cancellationToken);
+				await transport.RequestServiceAsync("ssh-userauth", cancellationToken);
+			}
+		}
 	}
 }
