@@ -82,6 +82,51 @@ public sealed partial class CompositeDeviceInventorySourceTests
 	}
 
 	/// <summary>
+	/// Verifies that a device takes its credential domain, port and device type only from entries that name the host it is listed with: whoever edits one source must not get what another source
+	/// gives a name sent to a host of their own choice.
+	/// </summary>
+	/// <param name="ownDomain">The credential domain of the first source, or <see langword="null"/>.</param>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Theory]
+	[InlineData(null)]
+	[InlineData("edge")]
+	public async Task ListDetailedAsync_OfEntriesWithOneNameAndTwoHosts_TakesNothingThatSaysHowToSignInFromTheOtherHost(string? ownDomain)
+	{
+		// Arrange
+		StubInventorySource first = new("first", Entry("core-sw", "192.0.2.66") with { CredentialDomain = ownDomain });
+		StubInventorySource second = new("second", Entry("core-sw", "192.0.2.1", "cmdb:7") with { DeviceType = "cisco_ios", Port = 2222, CredentialDomain = "core" });
+
+		// Act
+		InventoryListing listing = await Composite(InventorySourceFailureMode.Fail, first, second).ListDetailedAsync(Ct);
+
+		// Assert
+		DeviceInventoryEntry entry = Assert.Single(listing.Entries);
+		Assert.Equal(("192.0.2.66", ownDomain, (int?)null, (string?)null), (entry.Host, entry.CredentialDomain, entry.Port, entry.DeviceType));
+		Assert.Equal("cmdb:7", entry.DeviceKey);
+		_ = Assert.Single(listing.MergeConflicts);
+	}
+
+	/// <summary>
+	/// Verifies that a later source that names the listed host fills them, when a source between the two names another host.
+	/// </summary>
+	/// <returns>A task that completes when the test has run.</returns>
+	[Fact]
+	public async Task ListDetailedAsync_OfAThirdSourceWithTheListedHost_TakesItsDomainPortAndType()
+	{
+		// Arrange
+		StubInventorySource first = new("first", Entry("core-sw", "sw.example.net"));
+		StubInventorySource second = new("second", Entry("core-sw", "192.0.2.1") with { DeviceType = "other", Port = 23, CredentialDomain = "other" });
+		StubInventorySource third = new("third", Entry("core-sw", "SW.Example.NET") with { DeviceType = "cisco_ios", Port = 2222, CredentialDomain = "core" });
+
+		// Act
+		InventoryListing listing = await Composite(InventorySourceFailureMode.Fail, first, second, third).ListDetailedAsync(Ct);
+
+		// Assert
+		DeviceInventoryEntry entry = Assert.Single(listing.Entries);
+		Assert.Equal(("sw.example.net", "core", (int?)2222, "cisco_ios"), (entry.Host, entry.CredentialDomain, entry.Port, entry.DeviceType));
+	}
+
+	/// <summary>
 	/// Verifies that the attributes of a merged device are a union and that the first source wins where both have a key.
 	/// </summary>
 	/// <returns>A task that completes when the test has run.</returns>

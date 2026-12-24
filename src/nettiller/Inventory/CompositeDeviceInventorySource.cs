@@ -25,7 +25,8 @@ namespace GoldBull.NetTiller.Inventory;
 /// <item><description>A merged device is listed with the name of the earliest source that gives it one, and answers to the names of all its entries.</description></item>
 /// </list>
 /// <para>
-/// In a merged device the first source that fills a field wins and the attributes are combined. Attributes above <see cref="InventoryFieldRules.MAX_ATTRIBUTES"/> are dropped, custom fields first. A merge of two different
+/// In a merged device the first source that fills a field wins and the attributes are combined. The credential domain, the port and the device type are the exception: a later source gives them only
+/// when it names the host that the device is listed with. Attributes above <see cref="InventoryFieldRules.MAX_ATTRIBUTES"/> are dropped, custom fields first. A merge of two different
 /// hosts is answered as a conflict. An entry that was merged with no other is passed on as its source gave it, however many attributes it has. A device that one source skipped and another lists is not answered as skipped. What the listings of the sources report themselves is carried over.
 /// </para>
 /// </remarks>

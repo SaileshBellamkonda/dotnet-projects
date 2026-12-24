@@ -9,6 +9,14 @@ A source that reads an inventory server can be built on `InventoryRestReader`, `
 Nautobot sources are. A lifecycle source that reads a server gives `InventoryHardwareNoticeMapper` its notices, and
 `InventoryServerOptionsValidator<TOptions>` checks options that have only the settings of the server.
 
+## Merging and credentials
+
+The composite takes each field of a merged device from the first source that has it, with one exception. The
+credential domain, the port and the device type come from a later source only when its entry names the host that the
+device is listed with. Otherwise, whoever can edit an earlier source could give a device the name of another one and
+have that device's credentials sent to a host of their choice. A source that assigns credential domains but knows
+another address for a device therefore does not supply them. Different hosts are listed as a merge conflict.
+
 ## Install
 
 ```shell

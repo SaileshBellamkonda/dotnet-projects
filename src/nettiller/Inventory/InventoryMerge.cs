@@ -140,16 +140,21 @@ internal static class InventoryMerge
 
 		Item[] items = [.. device.Entries.OrderBy(static item => item.Sequence)];
 		DeviceInventoryEntry composed = items[0].Entry;
+
+		// The host the device is listed with. What says how to sign in is taken only from the first entry and from entries that name this host, because a later source chose it for the address
+		// that it lists: whoever edits an earlier source must not have it sent to a host of their choice by giving a device the same name.
+		string? host = Array.Find(items, static item => !string.IsNullOrWhiteSpace(item.Entry.Host)).Entry?.Host;
 		foreach (Item item in items.Skip(1))
 		{
 			DeviceInventoryEntry next = item.Entry;
+			bool namesHost = string.Equals(next.Host, host, StringComparison.OrdinalIgnoreCase);
 			composed = composed with
 			{
 				Name = Filled(composed.Name, next.Name),
 				Host = Filled(composed.Host, next.Host),
-				Port = composed.Port ?? next.Port,
-				DeviceType = Filled(composed.DeviceType, next.DeviceType),
-				CredentialDomain = Filled(composed.CredentialDomain, next.CredentialDomain),
+				Port = namesHost ? composed.Port ?? next.Port : composed.Port,
+				DeviceType = namesHost ? Filled(composed.DeviceType, next.DeviceType) : composed.DeviceType,
+				CredentialDomain = namesHost ? Filled(composed.CredentialDomain, next.CredentialDomain) : composed.CredentialDomain,
 				DeviceKey = Filled(composed.DeviceKey, next.DeviceKey),
 				EnterSequence = Filled(composed.EnterSequence, next.EnterSequence),
 			};
