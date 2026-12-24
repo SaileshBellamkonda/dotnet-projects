@@ -23,17 +23,28 @@ public sealed class NetBoxInventorySource : IDetailedDeviceInventorySource, IDis
 	/// <param name="options">The options of the server.</param>
 	/// <param name="timeProvider">The clock of timeouts and retries; the system clock when <see langword="null"/>.</param>
 	/// <param name="logger">The logger, or <see langword="null"/>.</param>
-	public NetBoxInventorySource(IOptions<NetBoxInventoryOptions> options, TimeProvider? timeProvider = null, ILogger<NetBoxInventorySource>? logger = null) => throw new NotImplementedException();
+	public NetBoxInventorySource(IOptions<NetBoxInventoryOptions> options, TimeProvider? timeProvider = null, ILogger<NetBoxInventorySource>? logger = null)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+
+		Name = NetBoxInventoryOptionsValidator.Checked(options.Value).Name;
+	}
 
 	/// <summary>Initializes a new instance of the <see cref="NetBoxInventorySource"/> class over a handler of the caller, for the tests.</summary>
 	/// <param name="options">The options of the server.</param>
 	/// <param name="handler">What answers the requests.</param>
 	/// <param name="timeProvider">The clock of timeouts and retries.</param>
 	/// <param name="logger">The logger, or <see langword="null"/>.</param>
-	internal NetBoxInventorySource(NetBoxInventoryOptions options, HttpMessageHandler handler, TimeProvider? timeProvider = null, ILogger<NetBoxInventorySource>? logger = null) => throw new NotImplementedException();
+	internal NetBoxInventorySource(NetBoxInventoryOptions options, HttpMessageHandler handler, TimeProvider? timeProvider = null, ILogger<NetBoxInventorySource>? logger = null)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+		ArgumentNullException.ThrowIfNull(handler);
+
+		Name = NetBoxInventoryOptionsValidator.Checked(options).Name;
+	}
 
 	/// <inheritdoc/>
-	public string Name { get; } = string.Empty;
+	public string Name { get; }
 
 	/// <inheritdoc/>
 	public InventoryServerIdentity? ServerIdentity { get; }

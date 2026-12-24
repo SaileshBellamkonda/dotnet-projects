@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Options;
+
 namespace GoldBull.NetTiller.Inventory.NetBox;
 
 /// <summary>
@@ -18,4 +20,11 @@ public static class NetBoxInventoryBuilderExtensions
 	/// <exception cref="InvalidOperationException">The verb was called before.</exception>
 	/// <remarks>The options are checked when the host starts. <c>RemoveInventorySource&lt;NetBoxInventorySource&gt;</c> takes the source away. A second server is added as an instance with <c>AddInventorySource</c>.</remarks>
 	public static IStateBuilder AddNetBoxInventorySource(this IStateBuilder builder, Action<NetBoxInventoryOptions> configure) => throw new NotImplementedException();
+
+	// The options of the verb: the host fails at start on a wrong setting.
+	internal static void AddNetBoxOptions(IServiceCollection services, Action<NetBoxInventoryOptions> configure)
+	{
+		_ = services.AddOptions<NetBoxInventoryOptions>().Configure(configure).ValidateOnStart();
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<NetBoxInventoryOptions>, NetBoxInventoryOptionsValidator>());
+	}
 }
