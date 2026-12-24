@@ -47,6 +47,9 @@ internal sealed class SshHostKeyCheck(
 	/// <summary>Gets a value indicating whether a key was refused.</summary>
 	public bool Refused => _refused is not null;
 
+	/// <summary>Gets a value that indicates whether the policy, not the verifier, trusted a key of this connection.</summary>
+	public bool AcceptedByPolicy => _accepted is not null;
+
 	public async ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default)
 	{
 		SshHostKeyVerification verification = await verifier.VerifyAsync(context, cancellationToken).ConfigureAwait(false);

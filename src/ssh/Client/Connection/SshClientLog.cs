@@ -41,4 +41,7 @@ internal static partial class SshClientLog
 
 	[LocalizedLoggerMessage(18309, LogLevel.Warning, "A kept connection is ended, because its host key is revoked or rejected by now.")]
 	public static partial void KeptKeyRefused(ILogger? logger);
+
+	[LocalizedLoggerMessage(18310, LogLevel.Warning, "A connection hook failed and takes no part in this connection. Error: {ErrorType}.")]
+	public static partial void HookFailed(ILogger? logger, string errorType);
 }

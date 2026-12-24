@@ -303,7 +303,7 @@ internal sealed partial class SshServerConnection
 			// Before the connection starts, whose own work is no part of the accept.
 			accepting.Succeed();
 			SshServerLog.Authenticated(_settings.Logger, _settings.Redactors, Id, ForLog(user.UserName), string.Join(',', user.Methods));
-			SshConnection connection = Start(transport, user);
+			SshConnection connection = Start(transport, user, hostKeys);
 			_ = _ready?.TrySetResult(connection);
 			await connection.Closed.ConfigureAwait(false);
 		}
@@ -487,11 +487,11 @@ internal sealed partial class SshServerConnection
 		}
 	}
 
-	private SshConnection Start(SshTransport transport, SshAuthenticatedUser user)
+	private SshConnection Start(SshTransport transport, SshAuthenticatedUser user, IReadOnlyList<ISshSigner> hostKeys)
 	{
 		SshServerForwardingListeners listeners = new(this);
 		_listeners = listeners;
-		SshConnection connection = SshConnection.Start(transport, new SshConnectionOptions
+		SshConnectionOptions options = new()
 		{
 			Limits = _settings.Limits,
 			TimeProvider = _settings.TimeProvider,
@@ -506,7 +506,10 @@ internal sealed partial class SshServerConnection
 			[
 				.. _settings.GlobalRequestHandlers.Select(handler => new SshAuthorizedGlobalRequestHandler(this, handler)),
 			]),
-		});
+		};
+		SshServerHookSessions hooks = _settings.Hooks.Attach(
+			hostKeys, options, handler => new SshAuthorizedGlobalRequestHandler(this, handler), _settings.Logger);
+		SshConnection connection = SshConnection.Start(transport, options);
 
 		(SshDisconnectReason Reason, string? Description)? asked;
 
@@ -520,6 +523,8 @@ internal sealed partial class SshServerConnection
 		{
 			_ = connection.DisconnectAsync(reason, description).AsTask();
 		}
+
+		hooks.Start(connection, Work);
 
 		return connection;
 	}

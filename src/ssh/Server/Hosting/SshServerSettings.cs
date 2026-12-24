@@ -119,6 +119,9 @@ internal sealed class SshServerSettings
 	/// <summary>Gets the extensions the server tells its clients of.</summary>
 	public required IReadOnlyList<ISshExtension> Extensions { get; init; }
 
+	/// <summary>Gets the hooks that take part in the connections.</summary>
+	public required SshServerHooks Hooks { get; init; }
+
 	/// <summary>Gets the path policies, which a subsystem that serves files asks.</summary>
 	public required IReadOnlyList<ISshPathPolicy> PathPolicies { get; init; }
 
@@ -221,6 +224,7 @@ internal sealed class SshServerSettings
 			GlobalRequestHandlers = [.. Serving<ISshGlobalRequestHandler>(provider, name)],
 			Subsystems = [.. Serving<ISshSubsystem>(provider, name)],
 			Extensions = [.. Serving<ISshExtension>(provider, name)],
+			Hooks = SshServerHooks.Of(provider, name),
 			PathPolicies = [.. setup.Items<ISshPathPolicy>(provider, name, SshServerPolicyFeatureSeams.PATH_POLICY).Select(static item => item.Item)],
 			Forwardings = Forwarded(provider, name),
 			ForwardingPolicies = [.. Serving<ISshForwardingPolicy>(provider, name)],

@@ -76,4 +76,7 @@ internal static partial class SshServerLog
 
 	[LocalizedLoggerMessage(18219, LogLevel.Warning, "A plug-in of the server failed: {Plugin}. Error type: {ErrorType}.")]
 	public static partial void PluginFailed(ILogger? logger, string plugin, string errorType);
+
+	[LocalizedLoggerMessage(18220, LogLevel.Warning, "A connection hook failed and takes no part in this connection. Error: {ErrorType}.")]
+	public static partial void HookFailed(ILogger? logger, string errorType);
 }

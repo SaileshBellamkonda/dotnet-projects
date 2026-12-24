@@ -24,7 +24,7 @@ gets its id as a compile error until the consumer suppresses that id.
 | GBSSH004 | AES-GCM draft names | `Ssh.Protocol` |
 | GBSSH005 | Certificates | `Ssh.Certificates` |
 | GBSSH006 | Signature files | `Ssh.Signatures` |
-| GBSSH007 | Host key rotation | `Ssh.HostKeys.Rotation` |
+| GBSSH007 | Host key rotation | `Ssh.HostKeys.Rotation`, `Ssh.Abstractions` |
 | GBSSH008 | KEM authentication | `Ssh.Authentication.Kem`, `Ssh.Authentication.Kem.Server` |
 | GBSSH009 | Draft algorithms | `Ssh.Algorithms.Experimental` |
 | GBSSH010 | Draft extensions | `Ssh.Extensions.Experimental`, `Ssh.Protocol` |

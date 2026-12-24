@@ -105,4 +105,7 @@ public static class SshFeatureSeams
 
 	/// <summary>Restrictions of security profiles, keyed by profile name. Several all apply.</summary>
 	public const string RESTRICTION = "restriction";
+
+	/// <summary>Hooks that take part in the connections of a client or a server, keyed by feature. Several all apply.</summary>
+	public const string CONNECTION_HOOK = "connection-hook";
 }

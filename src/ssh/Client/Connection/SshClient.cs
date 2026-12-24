@@ -27,7 +27,8 @@ internal sealed record SshClientSession(
 	SshClientAuthentication Authentication,
 	SshConnectionOptions Options,
 	SshExitReports Exits,
-	SshClientForwarding Forwarding);
+	SshClientForwarding Forwarding,
+	SshClientHooks Hooks);
 
 /// <summary>A connect between its first key exchange and its authentication.</summary>
 internal sealed record SshClientExchange(
@@ -216,7 +217,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 			Subsystems = [.. Handlers<ISshSubsystem>()],
 		};
 
-		return new SshClientSession(authentication, connectionOptions, exits, forwarding);
+		return new SshClientSession(authentication, connectionOptions, exits, forwarding, SshClientHooks.Of(provider, name, identity));
 	}
 
 	private SshClientTransportOptions TransportOptions(
@@ -247,6 +248,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 		int mostMissed = settings.Keepalive.MaximumMissedReplies;
 		TimeSpan? interval = settings.Keepalive.Interval;
 		SshConnection connection;
+		SshClientHookSessions hooks;
 		string method;
 		using Activity? connecting = span;
 
@@ -256,6 +258,9 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 
 			// What the connection starts from here on is no part of the connect.
 			span?.Stop();
+
+			// Without a check of its own, a key was trusted by the verifier of the entry that named the server.
+			hooks = session.Hooks.Attach(exchange.HostKey, exchange.Trust?.AcceptedByPolicy != true, session.Options, logger);
 			connection = SshConnection.Start(transport, session.Options);
 		}
 		catch (Exception failure)
@@ -270,6 +275,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 		SshClientTelemetry.CountOpen(connection.Closed);
 		SshClientLog.Connected(logger, method);
 		audit.Watch(connection);
+		hooks.Start(connection);
 
 		if (activity is not null)
 		{
