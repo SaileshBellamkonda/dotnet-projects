@@ -97,7 +97,7 @@ public sealed partial class SshTransport
 		SshDisconnectedException error = Describe(cause);
 
 		// Nothing of the exception goes to the peer but the reason code.
-		byte[]? payload = error.Disconnect is { SentByPeer: false, Reason: not SshDisconnectReason.ConnectionLost } disconnect
+		byte[]? payload = !_withholding && error.Disconnect is { SentByPeer: false, Reason: not SshDisconnectReason.ConnectionLost } disconnect
 			? Farewell(disconnect.Reason)
 			: null;
 

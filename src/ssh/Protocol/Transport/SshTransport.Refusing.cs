@@ -3,9 +3,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBSSH010 // The transport applies the hooks; the mark is for those who implement them.
+
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipelines;
 
+using GoldBull.Ssh.Protocol.Negotiation;
 using GoldBull.Ssh.Protocol.Packets;
 
 namespace GoldBull.Ssh.Protocol.Transport;
@@ -25,7 +28,8 @@ public sealed partial class SshTransport
 	/// </summary>
 	/// <remarks>
 	/// What the peer sends meanwhile is read and dropped for a moment, so that closing does not reset the connection
-	/// and lose the message. A peer that is gone or does not read is no failure.
+	/// and lose the message. A peer that is gone or does not read is no failure. Where the options hold an identification
+	/// extension, the peer has shown nothing yet and is sent nothing: the carrier is only closed.
 	/// </remarks>
 	/// <param name="carrier">The accepted carrier; the call disposes it, also when it fails.</param>
 	/// <param name="options">The options, for the identification and the clock; no host key is used.</param>
@@ -51,6 +55,11 @@ public sealed partial class SshTransport
 		{
 			ArgumentNullException.ThrowIfNull(options);
 			byte[] payload = SshTransportMessages.Disconnect(reason, description ?? string.Empty);
+
+			if (options.Extensions.OfType<ISshIdentificationExtension>().Any())
+			{
+				return;
+			}
 
 			try
 			{

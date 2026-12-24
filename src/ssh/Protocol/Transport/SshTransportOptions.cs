@@ -4,9 +4,11 @@
 // ----------------------------------------------------------------------------------
 
 #pragma warning disable GBSSH002 // The library applies strict key exchange itself; the mark is for its callers.
+#pragma warning disable GBSSH010 // The transport applies the hooks; the mark is for those who implement them.
 
 using System.Diagnostics.CodeAnalysis;
 
+using GoldBull.Ssh.Protocol.Negotiation;
 using GoldBull.Ssh.Protocol.Packets;
 
 using Microsoft.Extensions.Logging;
@@ -108,6 +110,12 @@ public abstract class SshTransportOptions
 		if (!StrictKeyExchange && Registry.Ciphers.Any(static cipher => cipher.RequiresStrictKeyExchange))
 		{
 			throw new ArgumentException("A cipher of the registry is safe only with strict key exchange, which is turned off.");
+		}
+
+		// Which of two would decide is not something to guess.
+		if (Extensions.OfType<ISshIdentificationExtension>().Skip(1).Any() || Extensions.OfType<ISshAlgorithmPreference>().Skip(1).Any())
+		{
+			throw new ArgumentException("A connection takes one identification extension and one algorithm preference.");
 		}
 
 		ValidateLimits(Limits);

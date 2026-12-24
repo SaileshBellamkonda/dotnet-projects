@@ -101,7 +101,8 @@ public sealed partial class SshTransport
 			(string clientToServer, string serverToClient) = SshDelayCompression.Negotiate(
 				(IsServer ? peer : _ownDelay).Span,
 				(IsServer ? _ownDelay : peer).Span,
-				_options.Registry);
+				_options.Registry,
+				_serverOrderFirst);
 			_delayChoice = new DelayedChoice(clientToServer, serverToClient);
 		}
 	}

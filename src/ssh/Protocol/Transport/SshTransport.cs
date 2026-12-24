@@ -47,7 +47,6 @@ public sealed partial class SshTransport : IAsyncDisposable
 	private readonly PipeWriter _output;
 	private readonly SshPacketReader _reader;
 	private readonly SshPacketWriter _writer;
-	private readonly byte[] _ownLine;
 
 	// One packet is written at a time, and the writer, the compressor and the exchange state change only under it.
 	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "A call made after disposal still takes it to learn why the connection ended; its wait handle is never used.")]
@@ -313,7 +312,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 		}
 
 		// Before the identification exchange is complete there is no packet to say it in: the stream is only closed.
-		byte[]? farewell = PeerIdentification is null ? null : Farewell(SshDisconnectReason.KeyExchangeFailed);
+		byte[]? farewell = PeerIdentification is null || _withholding ? null : Farewell(SshDisconnectReason.KeyExchangeFailed);
 
 		return EndAsync(Expired(), farewell, CancellationToken.None);
 	}
@@ -332,21 +331,9 @@ public sealed partial class SshTransport : IAsyncDisposable
 				transport._lifetime.Cancel();
 			},
 			this);
-		SshClientTransportOptions? client = _options as SshClientTransportOptions;
-		IEnumerable<string> earlier = (_options as SshServerTransportOptions)?.PreIdentificationLines ?? [];
+		await IdentifyAsync().ConfigureAwait(false);
 
-		await SshIdentificationExchange
-			.SendAsync(_output, [.. earlier, Encoding.ASCII.GetString(_ownLine)], _lifetime.Token)
-			.ConfigureAwait(false);
-
-		Action<string>? listener = client is null
-			? null
-			: line => client.PreIdentificationLineListener?.Invoke(SshPeerText.ForTerminal(line));
-		_peerLine = await SshIdentificationExchange.ReceiveAsync(_input, _options.Limits, listener, _lifetime.Token).ConfigureAwait(false);
-		PeerIdentification = SshIdentification.Parse(_peerLine);
-		SshTransportLog.PeerIdentified(_options.Logger, ForLog(PeerIdentification.SoftwareVersion));
-
-		if (client is { SendGuessedKeyExchange: true })
+		if (_options is SshClientTransportOptions { SendGuessedKeyExchange: true })
 		{
 			await SendGuessAsync().ConfigureAwait(false);
 		}

@@ -226,3 +226,45 @@ both sides, and every other setting has its default.
 - Preconditions: Every draft package referenced, none turned on.
 - Input: Record the identification line, both KEXINIT messages and the messages after authentication.
 - Expected: They equal those of a peer without the packages.
+
+## TC-EXT-031 No hook, no change
+
+- Clause: EXP-1 (GoldBull design)
+- Preconditions: A transport with no extension that takes part before the packets.
+- Input: Start a client and a server against a peer that stays silent.
+- Expected: Each sends its line first, without a comment, and lists only its methods and the markers it listed before.
+
+## TC-EXT-032 Server hook that does not accept
+
+- Clause: EXP-74 (preauth sections 2.1 and 3)
+- Preconditions: A server with an identification extension.
+- Input: An extension that refuses, throws, never answers, blocks, or makes a comment that is too long or holds a line break.
+- Expected: No SSH message is sent; only a refusal is reported as one.
+
+## TC-EXT-033 Client waits for the server
+
+- Clause: EXP-G15 (preauth section 3)
+- Preconditions: A client with an identification extension.
+- Input: A server line that is accepted, then one that is not.
+- Expected: The client sends nothing before it has the server line, and nothing at all when it does not accept it.
+
+## TC-EXT-034 One hook of a kind
+
+- Clause: GoldBull design: the order of two is not defined
+- Preconditions: Two extensions of one kind.
+- Input: Start.
+- Expected: The start fails.
+
+## TC-EXT-035 Indicator that means something else
+
+- Clause: EXP-63 (server-algs section 3.1)
+- Preconditions: A preference of a consumer.
+- Input: An indicator that is a marker, a registered method, empty or two names.
+- Expected: The handshake ends.
+
+## TC-EXT-036 Refused before the proof
+
+- Clause: EXP-G48 (preauth sections 2.1 and 7)
+- Preconditions: A server that turns a client away.
+- Input: With and without an identification extension.
+- Expected: With one the connection is closed without a byte; without one the line and the reason are sent.

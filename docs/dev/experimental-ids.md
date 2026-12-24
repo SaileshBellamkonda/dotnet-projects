@@ -27,4 +27,4 @@ gets its id as a compile error until the consumer suppresses that id.
 | GBSSH007 | Host key rotation | `Ssh.HostKeys.Rotation` |
 | GBSSH008 | KEM authentication | `Ssh.Authentication.Kem`, `Ssh.Authentication.Kem.Server` |
 | GBSSH009 | Draft algorithms | `Ssh.Algorithms.Experimental` |
-| GBSSH010 | Draft extensions | `Ssh.Extensions.Experimental` |
+| GBSSH010 | Draft extensions | `Ssh.Extensions.Experimental`, `Ssh.Protocol` |

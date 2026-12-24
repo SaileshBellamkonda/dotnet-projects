@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 #pragma warning disable GBSSH002 // The library applies strict key exchange itself; the mark is for its callers.
+#pragma warning disable GBSSH010 // The transport applies the hooks; the mark is for those who implement them.
 
 using System.Security.Cryptography;
 
@@ -41,7 +42,14 @@ public sealed partial class SshTransport
 			AgreeStrictness(client, server, peer.SequenceNumber);
 		}
 
-		SshNegotiationResult negotiated = SshNegotiator.Negotiate(client, server, _options.Registry, _strict);
+		bool serverOrder = ServerOrderApplies(client, server);
+
+		if (first)
+		{
+			_serverOrderFirst = serverOrder;
+		}
+
+		SshNegotiationResult negotiated = SshNegotiator.Negotiate(client, server, _options.Registry, _strict, serverOrder);
 		SshNegotiatedAlgorithms algorithms = negotiated.Algorithms;
 
 		if (!first && ChangesRefusedCipher(algorithms))
@@ -150,7 +158,7 @@ public sealed partial class SshTransport
 		return all with
 		{
 			ServerHostKeyAlgorithms = HostKeyOffer(all.ServerHostKeyAlgorithms),
-			KeyExchangeAlgorithms = [.. all.KeyExchangeAlgorithms, .. indicators, .. markers],
+			KeyExchangeAlgorithms = [.. all.KeyExchangeAlgorithms, .. PreferenceIndicator(), .. indicators, .. markers],
 		};
 	}
 

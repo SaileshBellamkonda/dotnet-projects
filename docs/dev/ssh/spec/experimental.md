@@ -320,3 +320,5 @@ so the cipher contract must be able to express the following.
 | EXP-G44 | sshsig sections 4 and 7 | Certificates as signing keys are not addressed, and a signer may answer with another algorithm than it was asked for. | A signature that names another algorithm makes no file, so a certificate signer makes none. |
 | EXP-G45 | sshsig sections 3 and 7 | No maximum size of a signature file is given. | 256 KiB (GoldBull design). |
 | EXP-G46 | sshsig sections 4 and 7, EXP-78 | Only `ssh-rsa` is named as the RSA algorithm that is not allowed. | `x509v3-ssh-rsa` also signs with SHA-1 and is refused with it. |
+| EXP-G47 | preauth section 3 | What a client that holds a secret does when the server sends no challenge, or one of another form. | It connects without answering; the proof says nothing about the server. |
+| EXP-G48 | preauth sections 2.1 and 7 | How a server turns away a client it refuses for its own limits, before any answer. | The connection is closed without an identification line or a message. |

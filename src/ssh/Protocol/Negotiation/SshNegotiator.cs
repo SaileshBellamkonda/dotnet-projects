@@ -40,11 +40,18 @@ public static class SshNegotiator
 	}
 
 	/// <summary>Chooses the algorithms of an exchange on a connection whose first exchange fixed strictness.</summary>
-	internal static SshNegotiationResult Negotiate(SshKeyExchangeInit client, SshKeyExchangeInit server, ISshRegistry registry, bool strict)
+	internal static SshNegotiationResult Negotiate(
+		SshKeyExchangeInit client,
+		SshKeyExchangeInit server,
+		ISshRegistry registry,
+		bool strict,
+		bool serverOrder = false)
 	{
-		(string keyExchange, string hostKey) = Method(client, server, registry);
-		(string cipherOut, string? macOut) = Protection(client.EncryptionClientToServer, server.EncryptionClientToServer, client.MacClientToServer, server.MacClientToServer, registry);
-		(string cipherIn, string? macIn) = Protection(client.EncryptionServerToClient, server.EncryptionServerToClient, client.MacServerToClient, server.MacServerToClient, registry);
+		// The first side's order decides; what can be chosen is the same either way.
+		(SshKeyExchangeInit leading, SshKeyExchangeInit following) = serverOrder ? (server, client) : (client, server);
+		(string keyExchange, string hostKey) = Method(leading, following, registry);
+		(string cipherOut, string? macOut) = Protection(leading.EncryptionClientToServer, following.EncryptionClientToServer, leading.MacClientToServer, following.MacClientToServer, registry);
+		(string cipherIn, string? macIn) = Protection(leading.EncryptionServerToClient, following.EncryptionServerToClient, leading.MacServerToClient, following.MacServerToClient, registry);
 
 		// Choosing another cipher instead would differ from what the peer chooses, so the exchange fails.
 		if (!strict && (NeedsStrict(registry, cipherOut) || NeedsStrict(registry, cipherIn)))
@@ -62,8 +69,8 @@ public static class SshNegotiator
 				CipherServerToClient = cipherIn,
 				MacClientToServer = macOut,
 				MacServerToClient = macIn,
-				CompressionClientToServer = Compression(client.CompressionClientToServer, server.CompressionClientToServer, registry),
-				CompressionServerToClient = Compression(client.CompressionServerToClient, server.CompressionServerToClient, registry),
+				CompressionClientToServer = Compression(leading.CompressionClientToServer, following.CompressionClientToServer, registry),
+				CompressionServerToClient = Compression(leading.CompressionServerToClient, following.CompressionServerToClient, registry),
 			},
 			IsGuessRight = client.KeyExchangeAlgorithms[0] == server.KeyExchangeAlgorithms[0]
 				&& client.ServerHostKeyAlgorithms[0] == server.ServerHostKeyAlgorithms[0]
@@ -83,28 +90,29 @@ public static class SshNegotiator
 		method.ServerProof == SshServerProof.Method && method.RequiredHostKeyCapabilities == SshHostKeyCapabilities.None;
 
 	/// <summary>Chooses the method and the host key algorithm together, as the method decides what the key must do.</summary>
-	private static (string KeyExchange, string HostKey) Method(SshKeyExchangeInit client, SshKeyExchangeInit server, ISshRegistry registry)
+	// The order of the first message decides, which is the client's unless an extension says the server's.
+	private static (string KeyExchange, string HostKey) Method(SshKeyExchangeInit leading, SshKeyExchangeInit following, ISshRegistry registry)
 	{
 		// The peer chose the length of its lists and can repeat names in them, so each list is walked once.
-		HashSet<string> serverHostKeys = new(server.ServerHostKeyAlgorithms, StringComparer.Ordinal);
+		HashSet<string> otherHostKeys = new(following.ServerHostKeyAlgorithms, StringComparer.Ordinal);
 		List<ISshPublicKeyAlgorithm> hostKeys = [];
 
-		foreach (string name in client.ServerHostKeyAlgorithms.Distinct(StringComparer.Ordinal))
+		foreach (string name in leading.ServerHostKeyAlgorithms.Distinct(StringComparer.Ordinal))
 		{
 			// An algorithm registered under the name of no key would pass for a key.
-			if (name != NULL_HOST_KEY && serverHostKeys.Contains(name) && registry.PublicKeyAlgorithms.TryGet(name, out ISshPublicKeyAlgorithm? algorithm))
+			if (name != NULL_HOST_KEY && otherHostKeys.Contains(name) && registry.PublicKeyAlgorithms.TryGet(name, out ISshPublicKeyAlgorithm? algorithm))
 			{
 				hostKeys.Add(algorithm);
 			}
 		}
 
-		bool withoutHostKey = serverHostKeys.Contains(NULL_HOST_KEY) && client.ServerHostKeyAlgorithms.Contains(NULL_HOST_KEY);
-		HashSet<string> serverMethods = new(server.KeyExchangeAlgorithms, StringComparer.Ordinal);
+		bool withoutHostKey = otherHostKeys.Contains(NULL_HOST_KEY) && leading.ServerHostKeyAlgorithms.Contains(NULL_HOST_KEY);
+		HashSet<string> otherMethods = new(following.KeyExchangeAlgorithms, StringComparer.Ordinal);
 		SshAlgorithmCategory missing = SshAlgorithmCategory.KeyExchange;
 
-		foreach (string name in client.KeyExchangeAlgorithms)
+		foreach (string name in leading.KeyExchangeAlgorithms)
 		{
-			if (SshStrictKeyExchange.IsMarker(name) || SshExtensionInfo.IsIndicator(name) || !serverMethods.Contains(name) || !registry.KeyExchanges.TryGet(name, out ISshKeyExchangeAlgorithm? method))
+			if (SshStrictKeyExchange.IsMarker(name) || SshExtensionInfo.IsIndicator(name) || !otherMethods.Contains(name) || !registry.KeyExchanges.TryGet(name, out ISshKeyExchangeAlgorithm? method))
 			{
 				continue;
 			}

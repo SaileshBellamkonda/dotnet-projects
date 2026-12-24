@@ -53,17 +53,24 @@ public sealed class SshDelayCompression : ISshExtension
 	/// <param name="client">The value the client sent.</param>
 	/// <param name="server">The value the server sent.</param>
 	/// <param name="registry">The registry of this side.</param>
-	/// <returns>The first name of the client's list that the server lists too, for each direction.</returns>
+	/// <param name="serverOrder">Whether the server's list decides instead of the client's.</param>
+	/// <returns>The first name of the deciding list that the other lists too, for each direction.</returns>
 	/// <exception cref="SshException">
 	/// Thrown with <see cref="SshDisconnectReason.CompressionError"/> when a direction has no common name or a list names
 	/// a method with a delayed start, and with <see cref="SshDisconnectReason.ProtocolError"/> when a value is malformed.
 	/// </exception>
-	internal static (string ClientToServer, string ServerToClient) Negotiate(ReadOnlySpan<byte> client, ReadOnlySpan<byte> server, ISshRegistry registry)
+	internal static (string ClientToServer, string ServerToClient) Negotiate(
+		ReadOnlySpan<byte> client,
+		ReadOnlySpan<byte> server,
+		ISshRegistry registry,
+		bool serverOrder = false)
 	{
 		(IReadOnlyList<string> clientUp, IReadOnlyList<string> clientDown) = Read(client);
 		(IReadOnlyList<string> serverUp, IReadOnlyList<string> serverDown) = Read(server);
 
-		return (Choose(clientUp, serverUp, registry), Choose(clientDown, serverDown, registry));
+		return serverOrder
+			? (Choose(serverUp, clientUp, registry), Choose(serverDown, clientDown, registry))
+			: (Choose(clientUp, serverUp, registry), Choose(clientDown, serverDown, registry));
 	}
 
 	private static (IReadOnlyList<string> ClientToServer, IReadOnlyList<string> ServerToClient) Read(ReadOnlySpan<byte> value)
@@ -77,9 +84,9 @@ public sealed class SshDelayCompression : ISshExtension
 			: throw new SshException("The delay-compression value has bytes after its lists.") { DisconnectReason = SshDisconnectReason.ProtocolError };
 	}
 
-	private static string Choose(IReadOnlyList<string> client, IReadOnlyList<string> server, ISshRegistry registry)
+	private static string Choose(IReadOnlyList<string> leading, IReadOnlyList<string> following, ISshRegistry registry)
 	{
-		foreach (string name in client.Concat(server))
+		foreach (string name in leading.Concat(following))
 		{
 			if (name == DELAYED_ZLIB || (registry.Compressions.TryGet(name, out ISshCompressionAlgorithm? method) && method.StartsAfterAuthentication))
 			{
@@ -87,7 +94,7 @@ public sealed class SshDelayCompression : ISshExtension
 			}
 		}
 
-		return client.FirstOrDefault(name => server.Contains(name) && registry.Compressions.TryGet(name, out _))
+		return leading.FirstOrDefault(name => following.Contains(name) && registry.Compressions.TryGet(name, out _))
 			?? throw Failed("The delay-compression lists have no method in common.");
 	}
 
