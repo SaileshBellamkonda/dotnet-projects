@@ -19,8 +19,8 @@ namespace GoldBull.NetTiller.Management.Compliance;
 /// and neither their indentation nor their braces shape a block.
 /// </para>
 /// <para>
-/// The text of a banner is no configuration (see <see cref="ConfigBanners"/>): its lines stand below the command of the banner, marked as text, and the command
-/// ends where the text begins.
+/// The text of a banner is no configuration (see <see cref="ConfigBanners"/>): its lines stand below the command of the banner, marked to be ignored, and the
+/// command ends where the text begins. What a device does not run is marked as well (see <see cref="ConfigInactive"/>).
 /// </para>
 /// <para>
 /// Blank lines are left out. A text past one of the caps is refused rather than cut, because a check of a part of a configuration could pass falsely.
@@ -87,6 +87,13 @@ internal static class ConfigBlockParser
 				_ = open.Pop();
 			}
 
+			// The body of a triggered macro ends at its brace; without one there is no telling where it ends.
+			if (!openers.Contains(index) && line.StartsWith(ConfigInactive.TRIGGERED_MACRO, StringComparison.Ordinal) && line.EndsWith('{')
+				&& ConfigPlatforms.BannerStyleOf(deviceType) == ConfigBannerStyle.Delimited)
+			{
+				throw Refused(index, "opens a macro that nothing closes");
+			}
+
 			bool isBanner = banners.TryGetValue(index, out string? command);
 			ConfigBlockNode node = Add(index, command ?? line, open.Count + 1);
 			(open.TryPeek(out (ConfigBlockNode Node, int Indent, bool Brace) parent) ? parent.Node.Children : top).Add(node);
@@ -102,6 +109,7 @@ internal static class ConfigBlockParser
 			}
 		}
 
+		ConfigInactive.Mark(top, deviceType);
 		return top;
 	}
 

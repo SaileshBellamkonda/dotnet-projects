@@ -10,11 +10,14 @@ namespace GoldBull.NetTiller.Management.Compliance;
 /// </summary>
 /// <param name="lineNumber">The number of the line in the text, from 1.</param>
 /// <param name="text">The line without its indentation and trailing white space, otherwise as printed.</param>
-/// <param name="isText">Whether the line is text of a banner or of a quoted value.</param>
-internal sealed class ConfigBlockNode(int lineNumber, string text, bool isText = false)
+/// <param name="isIgnored">Whether the line is no line of the configuration.</param>
+internal sealed class ConfigBlockNode(int lineNumber, string text, bool isIgnored = false)
 {
-	/// <summary>Gets whether the line is text of a banner or of a quoted value, and so no line of the configuration.</summary>
-	public bool IsText { get; } = isText;
+	/// <summary>Gets or sets whether the line, with the lines below it, is no configuration: the text of a banner or a macro, or what the device does not run.</summary>
+	public bool IsIgnored { get; set; } = isIgnored;
+
+	/// <summary>Gets or sets whether a masked path may have deactivated the line, so that it can fail a check and not pass one.</summary>
+	public bool MayBeInactive { get; set; }
 
 	/// <summary>Gets the number of the line in the text, from 1.</summary>
 	public int LineNumber { get; } = lineNumber;

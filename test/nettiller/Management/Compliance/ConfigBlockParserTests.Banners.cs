@@ -50,6 +50,8 @@ public sealed partial class ConfigBlockParserTests
 
 	[Theory]
 	[InlineData("cisco_ios", "banner motd ^C\nZq9Mark")]
+	[InlineData("cisco_ios", "macro name Zq9Mark\nZq9Mark")]
+	[InlineData("cisco_xe", "macro name lab\nZq9Mark\nmacro name other\nhostname edge-1\n@")]
 	[InlineData("cisco_ios", "banner motd ^C text\nZq9Mark\nhostname edge-1")]
 	[InlineData("cisco_ios", "banner motd #\nZq9Mark")]
 	[InlineData("cisco_ios", "Zq9Mark\n^C\nhostname edge-1")]
@@ -134,7 +136,7 @@ public sealed partial class ConfigBlockParserTests
 
 		void Add(IReadOnlyList<ConfigBlockNode> level, int depth)
 		{
-			foreach (ConfigBlockNode node in level.Where(static node => !node.IsText))
+			foreach (ConfigBlockNode node in level.Where(static node => !node.IsIgnored))
 			{
 				rows.Add(node.LineNumber.ToString(CultureInfo.InvariantCulture) + " " + new string('.', depth * 2) + node.Text);
 				Add(node.Children, depth + 1);

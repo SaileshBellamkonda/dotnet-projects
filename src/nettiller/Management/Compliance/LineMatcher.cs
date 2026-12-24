@@ -26,8 +26,9 @@ internal enum LineMatch
 /// </summary>
 /// <remarks>
 /// <para>
-/// A literal matches from the start of a line. <c>&lt;redacted&gt;</c> takes a mask or the word that stands there, and <c>&lt;any&gt;</c> takes one word, which a mask
-/// is as well. Where the literal asks for text and the line has a mask, or the line ends in a mask while the literal goes on, the line is undecided.
+/// A literal matches from the start of a line, in whole words: the line may not go on with the last word of the literal, so <c>version 2</c> does not match
+/// <c>version 20</c>. <c>&lt;redacted&gt;</c> takes a mask or the word that stands there, and <c>&lt;any&gt;</c> takes one word, which a mask is as well. Where the
+/// literal asks for text and the line has a mask, or the line ends in a mask while the literal goes on, the line is undecided.
 /// </para>
 /// <para>
 /// An expression cannot say what it needs of a masked line. Its match counts for a pass only when it reads no mask, and its silence counts only when it starts with
@@ -56,6 +57,7 @@ internal static class LineMatcher
 
 		int inLiteral = 0;
 		int inLine = 0;
+		bool endsInText = false;
 		while (inLiteral < literal.Length)
 		{
 			ReadOnlySpan<char> asked = literal.AsSpan(inLiteral);
@@ -71,6 +73,7 @@ internal static class LineMatcher
 
 				inLiteral += token;
 				inLine = end;
+				endsInText = false;
 			}
 			else if (inLine >= text.Length)
 			{
@@ -89,10 +92,23 @@ internal static class LineMatcher
 			{
 				inLiteral++;
 				inLine++;
+				endsInText = true;
 			}
 		}
 
-		return LineMatch.Yes;
+		// Whole words: the line must not go on with the last word of the literal. A value that <redacted> or <any> took is whole already.
+		if (!endsInText || inLine >= text.Length || char.IsWhiteSpace(literal[^1]) || literal[^1] is ';' or '{' or '}' or '"' or '\'' or '>' or '[' or '(')
+		{
+			return LineMatch.Yes;
+		}
+
+		if (MaskAt(line, inLine) is not null)
+		{
+			return LineMatch.Hidden;
+		}
+
+		char next = text[inLine];
+		return char.IsWhiteSpace(next) || next is ';' or '{' or '}' or '"' or '\'' or '<' or ']' or ')' ? LineMatch.Yes : LineMatch.No;
 
 		LineMatch Mismatch() => endsMasked && inLine >= contentEnd ? LineMatch.Hidden : LineMatch.No;
 	}

@@ -11,7 +11,7 @@ namespace GoldBull.NetTiller.Management.Compliance;
 internal readonly record struct ConfigBanner(string Command, int End);
 
 /// <summary>
-/// Finds the banners of a configuration, so that their text is not read as configuration.
+/// Finds the banners of a configuration, and the bodies of the named macros of IOS, so that their text is not read as configuration.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -22,6 +22,8 @@ internal readonly record struct ConfigBanner(string Command, int End);
 /// </remarks>
 internal static class ConfigBanners
 {
+	private const string NAMED_MACRO = "macro name ";
+
 	private const string CARET_C = "^C";
 
 	// The control character that a device prints as ^C.
@@ -77,10 +79,15 @@ internal static class ConfigBanners
 	}
 
 	private static InvalidDataException Refused(int index) =>
-		new(string.Create(CultureInfo.InvariantCulture, $"Line {index + 1} of the configuration opens a banner whose end cannot be told."));
+		new(string.Create(CultureInfo.InvariantCulture, $"Line {index + 1} of the configuration opens a banner or a macro whose end cannot be told."));
 
 	private static ConfigBanner? FindDelimited(string[] lines, int index, string line)
 	{
+		if (line.StartsWith(NAMED_MACRO, StringComparison.Ordinal))
+		{
+			return Macro(lines, index, line);
+		}
+
 		foreach (string command in _delimitedCommands)
 		{
 			if (!line.StartsWith(command, StringComparison.Ordinal))
@@ -109,6 +116,26 @@ internal static class ConfigBanners
 		}
 
 		return FindCaret(lines, index, line);
+	}
+
+	// The commands of a named IOS macro, which are run only when the macro is applied, up to a line that is "@".
+	private static ConfigBanner Macro(string[] lines, int index, string line)
+	{
+		for (int end = index + 1; end < lines.Length; end++)
+		{
+			string body = lines[end].Trim();
+			if (body == "@")
+			{
+				return new ConfigBanner(line, end);
+			}
+
+			if (body.StartsWith(NAMED_MACRO, StringComparison.Ordinal))
+			{
+				break;
+			}
+		}
+
+		throw Refused(index);
 	}
 
 	private static ConfigBanner? FindHeader(string[] lines, int index, string line)

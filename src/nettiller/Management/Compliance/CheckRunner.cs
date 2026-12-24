@@ -36,8 +36,19 @@ internal sealed class CheckRunner(EvaluatedConfiguration configuration)
 		_ => new CheckResult(ComplianceOutcome.Error, []),
 	};
 
-	private LineMatch Match(string? literal, System.Text.RegularExpressions.Regex? expression, int index) =>
-		configuration.Lines[index].IsKeyBody ? LineMatch.No : LineMatcher.Match(literal, expression, configuration.Lines[index]);
+	private LineMatch Match(string? literal, System.Text.RegularExpressions.Regex? expression, int index)
+	{
+		EvaluatedLine line = configuration.Lines[index];
+		if (line.IsKeyBody)
+		{
+			return LineMatch.No;
+		}
+
+		LineMatch match = LineMatcher.Match(literal, expression, line);
+
+		// A line that may be deactivated can fail a check and cannot pass one, as a match that reads a mask.
+		return match == LineMatch.Yes && line.MayBeInactive ? LineMatch.Uncertain : match;
+	}
 
 	private CheckResult Present(ComplianceCheck check, int start, int end)
 	{

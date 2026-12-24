@@ -14,7 +14,7 @@ public sealed class ComplianceLinePattern
 	{
 	}
 
-	/// <summary>Gets the text that a line starts with, in which <c>&lt;redacted&gt;</c> stands for a hidden value and <c>&lt;any&gt;</c> for one word.</summary>
+	/// <summary>Gets the words that a line starts with, in which <c>&lt;redacted&gt;</c> stands for a hidden value and <c>&lt;any&gt;</c> for one word. The line may not go on with the last word.</summary>
 	/// <value>The literal, or <see langword="null"/> when the line is named by <see cref="Regex"/>.</value>
 	public string? Literal { get; internal init; }
 

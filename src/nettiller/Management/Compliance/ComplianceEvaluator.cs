@@ -10,9 +10,9 @@ namespace GoldBull.NetTiller.Management.Compliance;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The text is read as lines and blocks: a block is made by indentation or by braces, and the text of a banner is no configuration. A check searches every line of
-/// the configuration, at any depth; the checks of a section search the block of each line that matches its parent. A literal matches from the start of a line, its
-/// indentation removed.
+/// The text is read as lines and blocks: a block is made by indentation or by braces. The text of a banner, the body of an IOS macro, and what Junos holds as
+/// <c>inactive:</c> or deactivates are no configuration. A check searches every line of the configuration, at any depth; the checks of a section search the block
+/// of each line that matches its parent. A literal matches from the start of a line, its indentation removed, in whole words.
 /// </para>
 /// <para>
 /// An <c>ordered</c> check asks that its lines are found one after the other, and that no line of a later step stands before the lines of the earlier ones.

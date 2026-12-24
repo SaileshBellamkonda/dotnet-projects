@@ -54,6 +54,12 @@ internal static class ConfigPlatforms
 	/// <returns><see langword="true"/> for a covered platform.</returns>
 	internal static bool IsKnown(string deviceType) => _known.ContainsKey(deviceType);
 
+	/// <summary>Tests whether a device type writes its configuration as Junos does.</summary>
+	/// <param name="deviceType">The device type, or <see langword="null"/>.</param>
+	/// <returns><see langword="true"/> for Junos.</returns>
+	internal static bool IsJunos(string? deviceType) =>
+		string.Equals(deviceType, "juniper", StringComparison.OrdinalIgnoreCase) || string.Equals(deviceType, "juniper_junos", StringComparison.OrdinalIgnoreCase);
+
 	/// <summary>Gets how a device type writes banners.</summary>
 	/// <param name="deviceType">The device type, or <see langword="null"/>.</param>
 	/// <returns>The style; <see cref="ConfigBannerStyle.None"/> for a type that is not known.</returns>

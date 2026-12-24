@@ -31,12 +31,15 @@ internal sealed class EvaluatedLine(int number, string text, IReadOnlyList<Confi
 	/// <summary>Gets whether the line is the masked body of a private key, which no check reads.</summary>
 	public bool IsKeyBody { get; set; }
 
+	/// <summary>Gets whether the line may be deactivated.</summary>
+	public bool MayBeInactive { get; init; }
+
 	/// <summary>Gets whether the line is a mask and nothing else.</summary>
 	public bool IsMaskOnly => Masks.Count == 1 && Masks[0].Start == 0 && Masks[0].End == Text.AsSpan().TrimEnd(';').TrimEnd().Length;
 }
 
 /// <summary>
-/// The lines of one configuration in the order of the text, each followed by the lines of its block, without the text of banners.
+/// The lines of one configuration in the order of the text, each followed by the lines of its block, without the lines that are no configuration.
 /// </summary>
 internal sealed class EvaluatedConfiguration
 {
@@ -90,12 +93,12 @@ internal sealed class EvaluatedConfiguration
 		// The parser caps the depth, so the recursion is bounded.
 		foreach (ConfigBlockNode node in nodes)
 		{
-			if (node.IsText)
+			if (node.IsIgnored)
 			{
 				continue;
 			}
 
-			EvaluatedLine line = new(node.LineNumber, node.Text, MasksOf(node.Text));
+			EvaluatedLine line = new(node.LineNumber, node.Text, MasksOf(node.Text)) { MayBeInactive = node.MayBeInactive };
 			lines.Add(line);
 			Flatten(node.Children, lines);
 			line.BlockEnd = lines.Count;
