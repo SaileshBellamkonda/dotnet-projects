@@ -5,6 +5,7 @@
 
 #pragma warning disable GBSSH002 // Strict key exchange is experimental.
 
+using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipelines;
 
@@ -91,6 +92,61 @@ public sealed class PluggedCipherTests
 		await pipe.Writer.WriteAsync(wire.AsMemory(4), TestContext.Current.CancellationToken);
 		Assert.Equal(payload, await read);
 		Assert.Equal(0, (wire.Length - 4 - ShapeCipher.TAG) % 8);
+	}
+
+	// Eight bytes after a length that is encrypted apart and not aligned are one block with 4 bytes of padding: under the
+	// 16 bytes a packet otherwise has, which is what we go on sending.
+	[Theory]
+	[InlineData(1)]
+	[InlineData(3)]
+	[Trait("Case", "TC-TRANSPORT-076")]
+	public async Task LengthEncryptedApart_TakesAPacketOfOneBlock(int payloadLength)
+	{
+		byte[] payload = new byte[payloadLength];
+		payload[0] = SshMessageNumbers.IGNORE;
+		ShapeCipher cipher = new(NAME);
+		byte[] key = new byte[64];
+		byte[] packet = new byte[12];
+		BinaryPrimitives.WriteUInt32BigEndian(packet, 8);
+		packet[4] = (byte)(7 - payload.Length);
+		payload.CopyTo(packet, 5);
+		byte[] tag = new byte[ShapeCipher.TAG];
+
+		using (ISshPacketEncryptor encryptor = cipher.CreateEncryptor(key, []))
+		{
+			encryptor.Encrypt(0, packet, tag);
+		}
+
+		SshPacketReader reader = PacketWire.Reader([.. packet, .. tag], inbound => inbound.Protect(cipher, cipher.CreateDecryptor(key, [])));
+
+		Assert.Equal(payload, await PacketWire.ReadAsync(reader));
+
+		byte[] sent = await PacketWire.WriteAsync(writer => writer.Protect(cipher, cipher.CreateEncryptor(key, [])), 0, payload);
+
+		Assert.Equal(20 + ShapeCipher.TAG, sent.Length);
+	}
+
+	[Theory]
+	[InlineData(SshPacketLengthEncoding.EncryptedSeparately, 0u, SshDisconnectReason.MacError)]
+	[InlineData(SshPacketLengthEncoding.Clear, 8u, SshDisconnectReason.ProtocolError)]
+	[Trait("Case", "TC-TRANSPORT-076")]
+	public async Task PacketUnderTheMinimum_IsOtherwiseRefused(SshPacketLengthEncoding encoding, uint length, SshDisconnectReason reason)
+	{
+		ShapeCipher cipher = new(NAME) { LengthEncoding = encoding };
+		byte[] key = new byte[64];
+		byte[] packet = new byte[sizeof(uint) + (int)length];
+		BinaryPrimitives.WriteUInt32BigEndian(packet, length);
+		byte[] tag = new byte[ShapeCipher.TAG];
+
+		if (encoding == SshPacketLengthEncoding.EncryptedSeparately)
+		{
+			using ISshPacketEncryptor encryptor = cipher.CreateEncryptor(key, []);
+			encryptor.Encrypt(0, packet, tag);
+		}
+
+		SshPacketReader reader = PacketWire.Reader([.. packet, .. tag], inbound => inbound.Protect(cipher, cipher.CreateDecryptor(key, [])));
+
+		await PacketWire.RefusedAsync(reader, reason);
 	}
 
 	[Fact]

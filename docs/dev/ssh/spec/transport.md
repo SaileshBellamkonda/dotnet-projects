@@ -111,7 +111,7 @@ neither itself nor the MAC. The payload is `packet_length - padding_length - 1` 
 | TRN-23 | MUST | Before the first key exchange, cipher, MAC and compression are `none`. | RFC 4253 sections 6, 6.4 |
 | TRN-24 | MUST | The packet without MAC is a multiple of the larger of 8 and the cipher block size, stream ciphers included. AES-GCM leaves the length field out of this count (ALG-41). | RFC 4253 section 6, RFC 5647 section 7.2 |
 | TRN-25 | MUST | Padding is 4 to 255 bytes. Its content should be random. | RFC 4253 section 6 |
-| TRN-26 | MUST | The smallest packet is the larger of 16 bytes and the cipher block size, plus the MAC. | RFC 4253 section 6 |
+| TRN-26 | MUST | The smallest packet is the larger of 16 bytes and the cipher block size, plus the MAC. A receiver takes less in the one case of TRN-G46. | RFC 4253 section 6 |
 | TRN-27 | SHOULD | Decrypt the length after the first block (at least 8 bytes) has arrived. | RFC 4253 section 6 |
 | TRN-28 | MUST | Accept an uncompressed payload up to 32768 bytes and a total packet up to 35000 bytes. | RFC 4253 section 6.1 |
 | TRN-29 | SHOULD | Check that a received length is reasonable before acting on it. | RFC 4253 section 6.1 |
@@ -367,6 +367,7 @@ Each gap is a silent or ambiguous clause. The chosen reading is ours and binds t
 | TRN-G43 | RFC 4251 section 5, RFC 4253 section 11.1 | No reason code is named for a message whose fields cannot be decoded. | PROTOCOL_ERROR. TRN-G6 covers the packet framing, not the message fields. |
 | TRN-G44 | RFC 8308 section 3.1 | A server may ignore a `server-sig-algs` from a client, or disconnect. | Ignore it. |
 | TRN-G45 | RFC 8308 section 3.2.1 | TRN-110 does not name the trigger message of each side. | The server's is USERAUTH_SUCCESS and the client's is NEWCOMPRESS, each when it has sent it (TRN-107). |
+| TRN-G46 | RFC 4253 section 6; draft-ietf-sshm-chacha20-poly1305-04 sections 6 and 7 | The draft encrypts the length apart and states no minimum of its own. Aligned without the length field, a `packet_length` of 8 makes a packet of 12 bytes before the tag, under the 16 of TRN-26; a receiver refuses it or takes it. | A deliberate GoldBull tolerance: take it, for a cipher whose length is encrypted apart and left out of the alignment only, and keep sending 16 bytes or more. The packet is aligned, padded and authenticated, so refusing it would end a connection for nothing. |
 
 RFC 4253 marks `ssh-dss`, SHA-1 key exchange, `3des-cbc` and `hmac-sha1` as required or recommended. That conflict
 with current practice is settled in the algorithm requirements.

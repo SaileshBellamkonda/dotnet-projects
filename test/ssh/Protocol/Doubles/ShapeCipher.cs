@@ -39,7 +39,7 @@ internal sealed class ShapeCipher(string name) : ISshCipherAlgorithm
 
 	public int TagLength { get; init; } = TAG;
 
-	public SshPacketLengthEncoding LengthEncoding => SshPacketLengthEncoding.EncryptedSeparately;
+	public SshPacketLengthEncoding LengthEncoding { get; init; } = SshPacketLengthEncoding.EncryptedSeparately;
 
 	public bool AlignsLengthField => false;
 

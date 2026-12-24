@@ -21,6 +21,10 @@ namespace GoldBull.Ssh.Protocol.Packets;
 /// is known and before the rest of the packet is waited for. An instance is used by one caller at a time.
 /// </para>
 /// <para>
+/// Under a cipher whose length is encrypted apart and left out of the alignment, a <c>packet_length</c> of 8 is accepted,
+/// 4 bytes under the smallest packet of RFC 4253 section 6; <see cref="SshPacketWriter"/> never sends one.
+/// </para>
+/// <para>
 /// Under a cipher that exposes its next IV, as CBC does, a failure is thrown only after as many bytes as the longest
 /// packet has were taken or the input ended, so that the number taken does not show what an encrypted length came to.
 /// Every read after it fails the same way.
@@ -246,8 +250,13 @@ public sealed class SshPacketReader
 		long size = sizeof(uint) + (long)length;
 		int unaligned = encryptThenMac || !(_cipher?.AlignsLengthField ?? true) ? sizeof(uint) : 0;
 
+		// Where the length is encrypted apart and not aligned, one block after it is a whole packet to some senders, though
+		// under the minimum the writer keeps: we take it rather than end a connection over an authenticated packet.
+		bool lengthApart = !inClear && _cipher is { LengthEncoding: SshPacketLengthEncoding.EncryptedSeparately, AlignsLengthField: false };
+		int smallest = Math.Max(MINIMUM_PACKET, block) - (lengthApart ? sizeof(uint) : 0);
+
 		bool acceptable = size + tagLength <= Math.Max(REQUIRED_PACKET_SIZE, _limits.MaximumPacketLength)
-			&& size >= Math.Max(MINIMUM_PACKET, block)
+			&& size >= smallest
 			&& (size - unaligned) % block == 0;
 
 		return acceptable ? length : throw Refused(inClear ? SshDisconnectReason.ProtocolError : SshDisconnectReason.MacError);

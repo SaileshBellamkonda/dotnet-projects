@@ -315,3 +315,12 @@ identification cases are in [the first transport page](transport-00001.md).
 - Preconditions: Our server sent `ext-info-s`; the client's first packet after NEWKEYS was not EXT_INFO.
 - Input: EXT_INFO from the client later.
 - Expected: Disconnect with PROTOCOL_ERROR.
+
+## TC-TRANSPORT-076 Length encrypted apart, one block
+
+- Clause: TRN-26 (RFC 4253 section 6); TRN-G46 (draft-ietf-sshm-chacha20-poly1305-04 sections 6 and 7)
+- Preconditions: A cipher with a block of 8 whose length is encrypted apart and left out of the alignment.
+- Input: A correctly padded and tagged packet with `packet_length` 8, holding payloads of 1 and 3 bytes; one with
+  `packet_length` 0; and a `packet_length` of 8 under a cipher of the same block whose length is clear.
+- Expected: The packets of 8 are read, and the same payload sent goes out as 16 bytes of `packet_length`. A
+  `packet_length` of 0 is a disconnect with MAC_ERROR, and 8 in clear one with PROTOCOL_ERROR.
