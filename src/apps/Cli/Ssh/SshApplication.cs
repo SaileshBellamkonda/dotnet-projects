@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Net.Sockets;
+
 namespace GoldBull.Apps.Cli.Ssh;
 
 /// <summary>
@@ -85,15 +87,24 @@ internal static class SshApplication
 			return commandLine.Command switch
 			{
 				"keygen" => await KeyGenerationCommand.RunAsync(commandLine, terminal, cancellationToken).ConfigureAwait(false),
-				_ => throw new NotImplementedException(),
+				"add-host" => await AddHostCommand.RunAsync(commandLine, terminal, cancellationToken).ConfigureAwait(false),
+				"serve" => throw new NotImplementedException(),
+				_ => await SftpCommand.RunAsync(commandLine, terminal, cancellationToken).ConfigureAwait(false),
 			};
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
 			// The messages of these name a path, never a secret.
-			await terminal.Error.WriteLineAsync($"error: {exception.Message}").ConfigureAwait(false);
+			await terminal.Error.WriteLineAsync($"error: {ServerText.Escape(exception.Message)}").ConfigureAwait(false);
 
 			return ExitCodes.OPERATION_FAILED;
+		}
+		catch (Exception exception) when (exception is SshException or SocketException)
+		{
+			// A file that cannot be used, such as an identity; a command that connects reports its own failures.
+			await terminal.Error.WriteLineAsync($"error: {ServerText.Escape(exception.Message)}").ConfigureAwait(false);
+
+			return commandLine.Command == "add-host" ? ExitCodes.CONNECTION_FAILED : ExitCodes.OPERATION_FAILED;
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{

@@ -14,7 +14,6 @@ namespace GoldBull.Apps.Cli.Ssh;
 /// <summary>Host keys and file transfer, against an SFTP server of the libraries on a loopback port.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "A file system holds nothing to release; the server disposes it.")]
-[Trait("Category", "Pending")]
 public sealed class SftpCommandTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -138,6 +137,50 @@ public sealed class SftpCommandTests : IDisposable
 		Assert.Equal(SHA256.HashData(content), SHA256.HashData(await File.ReadAllBytesAsync(_folder["down"], Token)));
 	}
 
+	[Fact]
+	[Trait("Case", "TC-CLI-013")]
+	public async Task FolderDownload_WithAnEncryptedIdentity_GivesEveryFile()
+	{
+		const string PASSPHRASE = "canary-passphrase-2208";
+		Directory.CreateDirectory(Path.Combine(Served, "tree", "inner"));
+		await File.WriteAllTextAsync(Path.Combine(Served, "tree", "a"), "first", Token);
+		await File.WriteAllTextAsync(Path.Combine(Served, "tree", "inner", "b"), "second", Token);
+		Assert.Equal(0, await new Terminal(PASSPHRASE).RunAsync(Token, "keygen", "--out", _folder["key"]));
+		await using SftpPeer server = await StartTrustedAsync();
+		server.Accept(TestKeys.ReadPublicKeyFile(_folder["key.pub"]));
+		Terminal terminal = new(PASSPHRASE);
+
+		int code = await terminal.RunAsync(
+			Token, "sftp", "get", server.Destination, "/tree", _folder["down"], "--recursive", "--identity", _folder["key"], "--known-hosts", KnownHosts);
+
+		Assert.Equal(0, code);
+		Assert.Equal("first", await File.ReadAllTextAsync(Path.Combine(_folder["down"], "a"), Token));
+		Assert.Equal("second", await File.ReadAllTextAsync(Path.Combine(_folder["down"], "inner", "b"), Token));
+		Assert.Equal(0, server.PasswordAttempts);
+	}
+
+	[Theory]
+	[InlineData("get")]
+	[InlineData("put")]
+	[Trait("Case", "TC-CLI-014")]
+	public async Task ExistingDestination_IsReplaced_WhenAsked(string direction)
+	{
+		string remote = Path.Combine(Served, "file");
+		string local = _folder["file"];
+		await File.WriteAllTextAsync(remote, "remote", Token);
+		await File.WriteAllTextAsync(local, "local", Token);
+		await using SftpPeer server = await StartTrustedAsync();
+		string[] paths = direction == "get" ? ["/file", local] : [local, "/file"];
+
+		int code = await new Terminal(SftpPeer.PASSWORD).RunAsync(
+			Token, ["sftp", direction, server.Destination, .. paths, "--overwrite", "--known-hosts", KnownHosts]);
+
+		Assert.Equal(0, code);
+		Assert.Equal(await File.ReadAllTextAsync(local, Token), await File.ReadAllTextAsync(remote, Token));
+		Assert.Equal(direction == "get" ? "remote" : "local", await File.ReadAllTextAsync(local, Token));
+		Assert.Equal([remote], Directory.GetFiles(Served));
+	}
+
 	[Theory]
 	[InlineData("get")]
 	[InlineData("put")]
@@ -177,7 +220,8 @@ public sealed class SftpCommandTests : IDisposable
 			Assert.Contains(part, terminal.Errors, StringComparison.Ordinal);
 		}
 
-		Assert.Equal([KnownHosts], _folder.Files);
+		// The known hosts store keeps a lock file beside itself.
+		Assert.All(_folder.Files, file => Assert.StartsWith(KnownHosts, file, StringComparison.Ordinal));
 		Assert.False(File.Exists(Path.Combine(_folder.Root, "..", "evil")));
 	}
 

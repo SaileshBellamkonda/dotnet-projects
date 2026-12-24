@@ -23,6 +23,7 @@ internal sealed class SftpPeer : IAsyncDisposable
 	private readonly ECDsa _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 	private readonly SshEcdsaPrivateKey _hostKey;
 	private readonly Passwords _passwords;
+	private readonly Keys _keys = new();
 
 	private SftpPeer(Loopback loopback, string password, string? root, ISshSftpFileSystemProvider? files)
 	{
@@ -36,6 +37,7 @@ internal sealed class SftpPeer : IAsyncDisposable
 		builder.UseListener(OWNER, loopback);
 		builder.AddHostKey(OWNER, "test", _hostKey);
 		builder.UsePasswordVerifier(OWNER, _passwords);
+		builder.UsePublicKeyVerifier(OWNER, _keys);
 		builder.AddAuthorizationPolicy(OWNER, "test", new AllowEverything());
 		builder.AddPathPolicy(OWNER, "test", new AllowEverything());
 		builder.ConfigureChannels(channels =>
@@ -63,6 +65,9 @@ internal sealed class SftpPeer : IAsyncDisposable
 
 	/// <summary>Gets how many passwords the server was given.</summary>
 	public int PasswordAttempts => _passwords.Attempts;
+
+	/// <summary>Lets the user in with a key, besides the password.</summary>
+	public void Accept(byte[] blob) => _keys.Blob = blob;
 
 	public static async Task<SftpPeer> StartAsync(
 		Loopback loopback,
@@ -112,6 +117,14 @@ internal sealed class SftpPeer : IAsyncDisposable
 
 		public ValueTask<SshPasswordVerification> ChangeAsync(SshPasswordAttempt attempt, ReadOnlyMemory<char> newPassword, CancellationToken cancellationToken = default) =>
 			ValueTask.FromResult(new SshPasswordVerification { Status = SshPasswordStatus.Rejected });
+	}
+
+	private sealed class Keys : ISshPublicKeyVerifier
+	{
+		public byte[]? Blob { get; set; }
+
+		public ValueTask<SshPublicKeyVerification> VerifyAsync(SshPublicKeyAttempt attempt, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(new SshPublicKeyVerification { Accepted = Blob is not null && attempt.PublicKey.Blob.Span.SequenceEqual(Blob) });
 	}
 
 	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated in the constructor.")]
