@@ -19,7 +19,24 @@ internal sealed partial class InMemoryWorkflowStore
 
 	/// <inheritdoc />
 	public Task<DateTime> RenewWorkflowLockAsync(string instanceId, string lockToken, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
+		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
+
+		return ExecuteAsync((hub, now) =>
+		{
+			Guid token = ParseLockToken(lockToken);
+			if (!hub.Instances.TryGetValue(instanceId, out InMemoryInstance? instance) || instance.LockToken != token)
+			{
+				throw new LeaseLostException($"Lock token mismatch for workflow instance {instanceId}.");
+			}
+
+			DateTime lockedUntil = now + options.LeaseDuration;
+			instance.LockedUntil = lockedUntil;
+			instance.VisibleAt = lockedUntil;
+			return lockedUntil;
+		}, cancellationToken);
+	}
 
 	/// <inheritdoc />
 	public Task AbandonWorkflowAsync(string instanceId, string lockToken, CancellationToken cancellationToken = default)
@@ -27,7 +44,16 @@ internal sealed partial class InMemoryWorkflowStore
 		ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
 
-		return GiveUpWorkflowAsync(instanceId, lockToken, isFailure: true, cancellationToken);
+		return GiveUpWorkflowAsync(instanceId, lockToken, retryDelay: null, isFailure: true, cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public Task AbandonWorkflowAsync(string instanceId, string lockToken, TimeSpan retryDelay, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
+		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
+
+		return GiveUpWorkflowAsync(instanceId, lockToken, retryDelay, isFailure: true, cancellationToken);
 	}
 
 	/// <inheritdoc />
@@ -36,7 +62,7 @@ internal sealed partial class InMemoryWorkflowStore
 		ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
 
-		return GiveUpWorkflowAsync(instanceId, lockToken, isFailure: false, cancellationToken);
+		return GiveUpWorkflowAsync(instanceId, lockToken, retryDelay: null, isFailure: false, cancellationToken);
 	}
 
 	/// <inheritdoc />
@@ -45,27 +71,42 @@ internal sealed partial class InMemoryWorkflowStore
 
 	/// <inheritdoc />
 	public Task<DateTime> RenewStepLockAsync(string messageId, string lockToken, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
+		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
+		Guid id = ParseId(messageId, nameof(messageId));
+
+		return ExecuteAsync((hub, now) =>
+		{
+			Guid token = ParseLockToken(lockToken);
+			if (!hub.StepMessages.TryGetValue(id, out InMemoryStepMessage? step) || step.LockToken != token)
+			{
+				throw new LeaseLostException($"Lock token mismatch for step message {messageId}.");
+			}
+
+			DateTime lockedUntil = now + options.LeaseDuration;
+			step.LockedUntil = lockedUntil;
+			step.VisibleAt = lockedUntil;
+			return lockedUntil;
+		}, cancellationToken);
+	}
 
 	/// <inheritdoc />
 	public Task AbandonStepAsync(string messageId, string lockToken, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
-		Guid id = ParseId(messageId, nameof(messageId));
 
-		return ExecuteAsync((hub, _) =>
-		{
-			// A claim that is no longer held is left alone: this is called from error paths and never fails for that.
-			if (Guid.TryParse(lockToken, out Guid token) && hub.StepMessages.TryGetValue(id, out InMemoryStepMessage? step) && step.LockToken == token)
-			{
-				step.LockToken = null;
-				step.LockedUntil = null;
-				step.VisibleAt = step.AvailableAt;
-			}
+		return GiveUpStepAsync(ParseId(messageId, nameof(messageId)), lockToken, retryDelay: null, cancellationToken);
+	}
 
-			return true;
-		}, cancellationToken);
+	/// <inheritdoc />
+	public Task AbandonStepAsync(string messageId, string lockToken, TimeSpan retryDelay, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(messageId);
+		ArgumentException.ThrowIfNullOrWhiteSpace(lockToken);
+
+		return GiveUpStepAsync(ParseId(messageId, nameof(messageId)), lockToken, retryDelay, cancellationToken);
 	}
 
 	/// <summary>Claims until something is found or the time the caller waits is over.</summary>
@@ -176,23 +217,49 @@ internal sealed partial class InMemoryWorkflowStore
 
 	/// <summary>Ends the lease of a workflow without a checkpoint.</summary>
 	/// <param name="instanceId">The claimed instance.</param>
-	/// <param name="lockToken">The token of the claim. One that no longer holds the instance changes nothing.</param>
+	/// <param name="lockToken">
+	/// The token of the claim. One that no longer holds the instance changes nothing: this is called from error paths
+	/// and never fails for that.
+	/// </param>
+	/// <param name="retryDelay">
+	/// How long to hold the instance back, or <see langword="null"/> to make it claimable at once. A hold is a lease of
+	/// its own under a token nobody has, so that a message arriving meanwhile does not end it.
+	/// </param>
 	/// <param name="isFailure">
 	/// Whether the claim failed. A claim given up without a failure takes one off <see cref="WorkflowClaim.DequeueCount"/>.
 	/// </param>
 	/// <param name="cancellationToken">A token to observe before the operation starts.</param>
-	private Task<bool> GiveUpWorkflowAsync(string instanceId, string lockToken, bool isFailure, CancellationToken cancellationToken)
+	private Task<bool> GiveUpWorkflowAsync(string instanceId, string lockToken, TimeSpan? retryDelay, bool isFailure, CancellationToken cancellationToken)
 		=> ExecuteAsync((hub, now) =>
 		{
 			if (Guid.TryParse(lockToken, out Guid token) && hub.Instances.TryGetValue(instanceId, out InMemoryInstance? instance) && instance.LockToken == token)
 			{
-				instance.LockToken = null;
-				instance.LockedUntil = null;
-				instance.VisibleAt = instance.PendingAt ?? now;
+				DateTime? heldUntil = now + retryDelay;
+				DateTime dueAt = instance.PendingAt ?? now;
+
+				instance.LockToken = heldUntil is null ? null : Guid.NewGuid();
+				instance.LockedUntil = heldUntil;
+				instance.VisibleAt = heldUntil > dueAt ? heldUntil : dueAt;
 				if (!isFailure)
 				{
 					instance.DequeueCount = Math.Max(instance.DequeueCount - 1, 0);
 				}
+			}
+
+			return true;
+		}, cancellationToken);
+
+	/// <summary>Ends the lease of a step without completing it, as <see cref="GiveUpWorkflowAsync"/> does for a workflow.</summary>
+	private Task<bool> GiveUpStepAsync(Guid id, string lockToken, TimeSpan? retryDelay, CancellationToken cancellationToken)
+		=> ExecuteAsync((hub, now) =>
+		{
+			if (Guid.TryParse(lockToken, out Guid token) && hub.StepMessages.TryGetValue(id, out InMemoryStepMessage? step) && step.LockToken == token)
+			{
+				DateTime? heldUntil = now + retryDelay;
+
+				step.LockToken = heldUntil is null ? null : Guid.NewGuid();
+				step.LockedUntil = heldUntil;
+				step.VisibleAt = heldUntil > step.AvailableAt ? heldUntil.Value : step.AvailableAt;
 			}
 
 			return true;

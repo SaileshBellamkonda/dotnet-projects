@@ -13,7 +13,7 @@ namespace GoldBull.Workflow.Store;
 /// <remarks>
 /// It behaves as the routines of the PostgreSQL store do. Every operation holds the lock of its
 /// <see cref="InMemoryWorkflowDatabase"/> for its whole length and checks everything that can refuse it before it
-/// writes, so an operation that fails changes nothing. Renewing a lease, queries, counts and purge throw
+/// writes, so an operation that fails changes nothing. Queries, counts and purge throw
 /// <see cref="NotImplementedException"/>.
 /// </remarks>
 /// <param name="options">The options of the store.</param>
