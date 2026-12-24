@@ -1,7 +1,36 @@
 # Draft algorithms for SSH
 
-`Ssh.Algorithms.Experimental` will hold algorithms that only drafts specify. The project is empty: it has no types yet and no package is
-published.
+`Ssh.Algorithms.Experimental` holds algorithms that only drafts specify. No package is published yet. Referencing the
+project adds nothing: each group of algorithms has its own call.
+
+## ML-DSA and composite keys
+
+| Call | Names | Draft |
+|---|---|---|
+| `AddMlDsa` | `ssh-mldsa-44`, `ssh-mldsa-65`, `ssh-mldsa-87` | draft-sfluhrer-ssh-mldsa-08 |
+| `AddCompositeSignatures` | `ssh-mldsa87-p384` | draft-ietf-sshm-composite-sigs-01 |
+
+```csharp
+#pragma warning disable GBSSH009 // Draft algorithms are experimental.
+services.AddSshClient().ConfigureAlgorithms(algorithms => algorithms
+    .AddMlDsa("MyApplication")
+    .AddCompositeSignatures("MyApplication"));
+#pragma warning restore GBSSH009
+```
+
+The names are added after the ones already there, so they are not preferred unless you change the order. `SshMlDsaPrivateKey`
+takes an ML-DSA key of .NET, and `SshCompositePrivateKey.Generate` makes a composite key. Both work as host keys and as
+user keys, and both are written to and read from key files.
+
+- Both need `MLDsa.IsSupported`. Where the platform has no ML-DSA the names are not offered, and the start logs that
+  (event 17100).
+- A composite signature is accepted only when the ML-DSA signature and the ECDSA signature are both right.
+- To turn ML-DSA off, register an `ISshPostQuantumPlatform` as an instance before the calls above. One registered later,
+  or through a factory, is asked at start, and the start fails when it refuses what was added.
+- The drafts give no private key format for ML-DSA. An agent is given the public key and the 32 byte seed, so a key
+  without its seed cannot be added to an agent.
+- A composite key file holds the PKCS#8 form of the LAMPS composite draft.
+- `ssh-mldsa87-p384-cert` certificates are not read yet.
 
 ## Experimental status
 
