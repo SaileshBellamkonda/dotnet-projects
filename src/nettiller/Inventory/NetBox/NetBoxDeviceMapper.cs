@@ -3,7 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Net;
 using System.Text.Json;
 
 namespace GoldBull.NetTiller.Inventory.NetBox;
@@ -24,7 +23,7 @@ internal sealed class NetBoxDeviceMapper
 	private readonly NetBoxHostSource _hostSource;
 
 	// Null when any host is allowed.
-	private readonly NetBoxHostAllowList? _allowedHosts;
+	private readonly InventoryHostAllowList? _allowedHosts;
 
 	private readonly Dictionary<string, string> _platforms;
 
@@ -47,7 +46,7 @@ internal sealed class NetBoxDeviceMapper
 		}
 
 		_hostSource = options.HostSource;
-		_allowedHosts = options.AllowAnyHost ? null : new NetBoxHostAllowList(options.AllowedHosts);
+		_allowedHosts = options.AllowAnyHost ? null : new InventoryHostAllowList(options.AllowedHosts);
 		_platforms = new Dictionary<string, string>(options.PlatformMap, StringComparer.OrdinalIgnoreCase);
 		_domainField = options.CredentialDomainField;
 		_domains = new Dictionary<string, string>(options.CredentialDomainMap, StringComparer.OrdinalIgnoreCase);
@@ -201,18 +200,14 @@ internal sealed class NetBoxDeviceMapper
 			return Uri.CheckHostName(device.Name) switch
 			{
 				UriHostNameType.Unknown => null,
-				UriHostNameType.IPv4 or UriHostNameType.IPv6 => AddressOf(device.Name),
+				UriHostNameType.IPv4 or UriHostNameType.IPv6 => InventoryHostAllowList.CanonicalAddress(device.Name),
 				_ => device.Name,
 			};
 		}
 
 		string? address = (_hostSource == NetBoxHostSource.PrimaryIPv6 ? device.PrimaryIPv6 : device.PrimaryIPv4)?.Address;
-		return AddressOf(address?.Split('/')[0]);
+		return InventoryHostAllowList.CanonicalAddress(address?.Split('/')[0]);
 	}
-
-	// A zone names an interface of this host, which an address from a server cannot know.
-	private static string? AddressOf(string? text) =>
-		text is not null && !text.Contains('%', StringComparison.Ordinal) && IPAddress.TryParse(text, out IPAddress? address) ? address.ToString() : null;
 
 	// The entry of a device, or why it has none.
 	private SkippedDeviceReason? TryMap(NetBoxDevice device, List<KeyValuePair<string, string>> hardware, out DeviceInventoryEntry? entry)
@@ -270,7 +265,7 @@ internal sealed class NetBoxDeviceMapper
 	{
 		foreach (string field in _customFields)
 		{
-			if (device.CustomFields is { } fields && fields.TryGetValue(field, out JsonElement value) && NetBoxCustomValue.Read(value) is { Count: > 0 } values)
+			if (device.CustomFields is { } fields && fields.TryGetValue(field, out JsonElement value) && InventoryCustomValue.Read(value) is { Count: > 0 } values)
 			{
 				attributes.Add(new(DeviceInventoryAttributes.CUSTOM_PREFIX + field, string.Join(',', values)));
 			}
@@ -280,29 +275,8 @@ internal sealed class NetBoxDeviceMapper
 	private bool TryReadPort(NetBoxDevice device, out int? port)
 	{
 		port = null;
-		if (_portField is null || device.CustomFields is not { } fields || !fields.TryGetValue(_portField, out JsonElement value))
-		{
-			return true;
-		}
-
-		if (NetBoxCustomValue.Read(value) is not { Count: <= 1 } values)
-		{
-			return false;
-		}
-
-		if (values.Count == 0)
-		{
-			return true;
-		}
-
-		// The range is checked with the whole entry.
-		if (!int.TryParse(values[0], NumberStyles.None, CultureInfo.InvariantCulture, out int number))
-		{
-			return false;
-		}
-
-		port = number;
-		return true;
+		return _portField is null || device.CustomFields is not { } fields || !fields.TryGetValue(_portField, out JsonElement value)
+			|| InventoryCustomValue.TryReadPort(value, out port);
 	}
 
 	// False when the field cannot be read or names two domains, so that no credentials are picked by guess.

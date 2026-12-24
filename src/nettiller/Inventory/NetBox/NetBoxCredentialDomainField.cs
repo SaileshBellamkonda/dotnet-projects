@@ -31,7 +31,7 @@ internal static class NetBoxCredentialDomainField
 		ROLE => OneOrNone(device.Role?.Name),
 		SITE => OneOrNone(device.Site?.Name),
 		TAG => [.. (device.Tags ?? []).Select(static tag => tag?.Name).OfType<string>()],
-		_ => device.CustomFields is { } fields && fields.TryGetValue(field[CUSTOM.Length..], out JsonElement value) ? NetBoxCustomValue.Read(value) : [],
+		_ => device.CustomFields is { } fields && fields.TryGetValue(field[CUSTOM.Length..], out JsonElement value) ? InventoryCustomValue.Read(value) : [],
 	};
 
 	private static IReadOnlyList<string> OneOrNone(string? value) => string.IsNullOrEmpty(value) ? [] : [value];

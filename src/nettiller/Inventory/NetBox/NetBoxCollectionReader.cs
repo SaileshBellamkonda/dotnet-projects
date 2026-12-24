@@ -33,28 +33,11 @@ internal sealed class NetBoxCollectionReader : IDisposable
 
 	private readonly int _pageSize;
 
-	private readonly TimeProvider _time;
-
-	private readonly TimeSpan _listTimeout;
-
 	internal NetBoxCollectionReader(NetBoxConnectionOptions options, HttpMessageHandler? handler, TimeProvider? timeProvider)
 	{
 		_pageSize = options.PageSize;
-		_time = timeProvider ?? TimeProvider.System;
-		_listTimeout = options.ListTimeout;
 		_reader = new InventoryRestReader(
-			new InventoryRestOptions
-			{
-				BaseAddress = options.BaseAddress,
-				AllowInsecureHttp = options.AllowInsecureHttp,
-				AuthorizationProvider = AuthorizationOf(options),
-				MaxResponseBytes = options.MaxResponseBytes,
-				MaxEntries = options.MaxEntries,
-				RequestTimeout = options.Timeout,
-				ListTimeout = options.ListTimeout,
-			},
-			handler,
-			timeProvider);
+			options.ToRestOptions(static token => (token.StartsWith(BEARER_TOKEN_PREFIX, StringComparison.Ordinal) ? "Bearer " : "Token ") + token), handler, timeProvider);
 	}
 
 	/// <inheritdoc/>
@@ -63,46 +46,11 @@ internal sealed class NetBoxCollectionReader : IDisposable
 	// The path is relative to the server and has no query of its own; the query holds the fields and filters and is not empty.
 	internal async Task<IReadOnlyList<JsonElement>> ReadAllAsync(string path, string query, CancellationToken cancellationToken) =>
 		await ReadByCursorAsync(path, query, cancellationToken).ConfigureAwait(false)
-		?? await ReadByOffsetAsync(path, query, cancellationToken).ConfigureAwait(false);
+		?? await _reader.ReadAllByOffsetAsync(path, query, _pageSize, static item => IdOf(item)?.ToString(CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
 
 	// The shared reader holds each collection to ListTimeout; a listing that reads more than one is held to it as a whole here.
-	internal async Task<TListing> ReadWithinListTimeoutAsync<TListing>(Func<CancellationToken, Task<TListing>> read, CancellationToken cancellationToken)
-	{
-		using CancellationTokenSource limit = new(_listTimeout, _time);
-		using CancellationTokenSource listing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
-		try
-		{
-			return await read(listing.Token).ConfigureAwait(false);
-		}
-		catch (OperationCanceledException)
-		{
-			// The caller's cancellation carries the caller's token.
-			cancellationToken.ThrowIfCancellationRequested();
-			if (limit.IsCancellationRequested)
-			{
-				throw new TimeoutException("The NetBox server did not list in time.");
-			}
-
-			throw;
-		}
-	}
-
-	private static Func<CancellationToken, ValueTask<string>> AuthorizationOf(NetBoxConnectionOptions options)
-	{
-		if (options.TokenProvider is { } provider)
-		{
-			return async cancellationToken => HeaderOf(await provider(cancellationToken).ConfigureAwait(false));
-		}
-
-		string header = HeaderOf(options.Token);
-		return _ => new ValueTask<string>(header);
-	}
-
-	// No token gives no value, which the reader refuses, rather than a scheme with nothing after it.
-	private static string HeaderOf(string? token) =>
-		string.IsNullOrWhiteSpace(token)
-			? string.Empty
-			: (token.StartsWith(BEARER_TOKEN_PREFIX, StringComparison.Ordinal) ? "Bearer " : "Token ") + token;
+	internal Task<TListing> ReadWithinListTimeoutAsync<TListing>(Func<CancellationToken, Task<TListing>> read, CancellationToken cancellationToken) =>
+		_reader.ReadWithinListTimeoutAsync(read, cancellationToken);
 
 	// An id that can be followed by another one, or nothing.
 	internal static long? IdOf(JsonElement item) =>
@@ -114,8 +62,7 @@ internal sealed class NetBoxCollectionReader : IDisposable
 			? id
 			: null;
 
-	private string PageQuery(string query, string cursor, long value) =>
-		string.Create(CultureInfo.InvariantCulture, $"{query}&limit={_pageSize}&{cursor}={value}");
+	private string CursorQuery(string query, long start) => string.Create(CultureInfo.InvariantCulture, $"{query}&limit={_pageSize}&start={start}");
 
 	// Null when the server does not take the cursor.
 	private async Task<IReadOnlyList<JsonElement>?> ReadByCursorAsync(string path, string query, CancellationToken cancellationToken)
@@ -124,7 +71,7 @@ internal sealed class NetBoxCollectionReader : IDisposable
 		bool taken = true;
 
 		IReadOnlyList<JsonElement> items = await _reader.ReadAllAsync(
-			path + "?" + PageQuery(query, "start", start),
+			path + "?" + CursorQuery(query, start),
 			page =>
 			{
 				// A cursor page is answered without a count.
@@ -158,53 +105,10 @@ internal sealed class NetBoxCollectionReader : IDisposable
 				}
 
 				start = next > start ? next : throw new InvalidDataException("A page of the inventory server holds no id to continue from, and names another page.");
-				return PageQuery(query, "start", start);
+				return CursorQuery(query, start);
 			},
 			cancellationToken).ConfigureAwait(false);
 
 		return taken ? items : null;
-	}
-
-	// The items with different ids, and every item that has none.
-	private static int DistinctItems(IReadOnlyList<JsonElement> items)
-	{
-		HashSet<long> ids = [];
-		return items.Count(item => IdOf(item) is not { } id || ids.Add(id));
-	}
-
-	private async Task<IReadOnlyList<JsonElement>> ReadByOffsetAsync(string path, string query, CancellationToken cancellationToken) =>
-		await TryReadByOffsetAsync(path, query, cancellationToken).ConfigureAwait(false)
-		?? await TryReadByOffsetAsync(path, query, cancellationToken).ConfigureAwait(false)
-		?? throw new InvalidDataException("A collection of the inventory server changed while it was read, so the list would be short.");
-
-	// Null when what was read does not agree with the count of the server.
-	private async Task<IReadOnlyList<JsonElement>?> TryReadByOffsetAsync(string path, string query, CancellationToken cancellationToken)
-	{
-		// The offset follows what was read, so a server that gives fewer items than asked for loses none.
-		long offset = 0;
-		long? expected = null;
-		bool changed = false;
-
-		IReadOnlyList<JsonElement> items = await _reader.ReadAllAsync(
-			path + "?" + PageQuery(query, "offset", offset),
-			page =>
-			{
-				offset += page.Items.Count;
-				if (page.Root.TryGetProperty("count", out JsonElement member) && member.ValueKind == JsonValueKind.Number && member.TryGetInt64(out long count))
-				{
-					if (expected is { } first && first != count)
-					{
-						changed = true;
-						return null;
-					}
-
-					expected = count;
-				}
-
-				return page.NextLinkQuery is null ? null : PageQuery(query, "offset", offset);
-			},
-			cancellationToken).ConfigureAwait(false);
-
-		return changed || DistinctItems(items) < expected ? null : items;
 	}
 }

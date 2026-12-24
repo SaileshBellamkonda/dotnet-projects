@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Net;
-
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.NetTiller.Inventory.NetBox;
@@ -21,9 +19,9 @@ internal sealed class NetBoxInventoryOptionsValidator : IValidateOptions<NetBoxI
 		ArgumentNullException.ThrowIfNull(options);
 
 		List<string> failures = [];
-		NetBoxConnectionRules.Check(options, failures);
+		options.CheckServerSettings(failures);
 		CheckMapping(options, failures);
-		CheckHosts(options, failures);
+		InventoryHostAllowList.Check(options.AllowedHosts, options.AllowAnyHost, failures);
 
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 	}
@@ -85,37 +83,6 @@ internal sealed class NetBoxInventoryOptionsValidator : IValidateOptions<NetBoxI
 			failures.Add("PortCustomField must be null or the name of a custom field.");
 		}
 	}
-
-	private static void CheckHosts(NetBoxInventoryOptions options, List<string> failures)
-	{
-		// Who edits the inventory chooses the address that receives device credentials, so allowing every host is said out loud.
-		if ((options.AllowedHosts.Count == 0) != options.AllowAnyHost)
-		{
-			failures.Add("Set exactly one of AllowedHosts and AllowAnyHost: list the hosts that may receive device credentials in AllowedHosts, or allow every host with AllowAnyHost.");
-		}
-
-		if (!options.AllowedHosts.All(IsHostRule))
-		{
-			failures.Add("AllowedHosts must hold only host name suffixes, addresses and CIDR ranges such as 192.0.2.0/24.");
-		}
-	}
-
-	// A range with a slash, whose host bits are zero; otherwise a name or an address, a suffix with or without its leading dot.
-	private static bool IsHostRule(string? rule)
-	{
-		if (string.IsNullOrEmpty(rule))
-		{
-			return false;
-		}
-
-		return rule.Contains('/', StringComparison.Ordinal)
-			? IsRange(rule)
-			: Uri.CheckHostName(rule[0] == '.' ? rule[1..] : rule) != UriHostNameType.Unknown;
-	}
-
-	// The parser drops host bits without a word, so that 192.0.2.1/24 would allow the whole network.
-	private static bool IsRange(string rule) =>
-		IPNetwork.TryParse(rule, out IPNetwork range) && IPAddress.Parse(rule[..rule.IndexOf('/', StringComparison.Ordinal)]).Equals(range.BaseAddress);
 
 	private static bool HasBlank(IEnumerable<string> values) => values.Any(string.IsNullOrWhiteSpace);
 }

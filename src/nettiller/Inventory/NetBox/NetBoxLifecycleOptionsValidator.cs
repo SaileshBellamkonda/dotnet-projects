@@ -19,7 +19,7 @@ internal sealed class NetBoxLifecycleOptionsValidator : IValidateOptions<NetBoxL
 		ArgumentNullException.ThrowIfNull(options);
 
 		List<string> failures = [];
-		NetBoxConnectionRules.Check(options, failures);
+		options.CheckServerSettings(failures);
 
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 	}
