@@ -179,11 +179,11 @@ public sealed class InventoryDeviceMapper
 			}
 			else if (device.Status is not { } status || !_statuses.Contains(status))
 			{
-				skipped.Add(Skip(SkippedDeviceReason.StatusExcluded, device.Id, device.Name, Hardware(device with { PartNumber = null })));
+				skipped.Add(Skip(SkippedDeviceReason.StatusExcluded, device.Id, device.Name, Hardware(device)));
 			}
 			else if (string.IsNullOrWhiteSpace(device.Name))
 			{
-				skipped.Add(Skip(SkippedDeviceReason.MissingName, device.Id, name: null, Hardware(device with { PartNumber = null })));
+				skipped.Add(Skip(SkippedDeviceReason.MissingName, device.Id, name: null, Hardware(device)));
 			}
 			else
 			{

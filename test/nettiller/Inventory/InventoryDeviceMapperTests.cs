@@ -103,8 +103,20 @@ public sealed class InventoryDeviceMapperTests
 			],
 			listing.SkippedDevices.Select(static skipped => (skipped.DeviceKey!, skipped.Reason)));
 		Assert.Equal("Cisco", listing.SkippedDevices[0].Attributes[DeviceInventoryAttributes.MANUFACTURER]);
-		Assert.False(listing.SkippedDevices[0].Attributes.ContainsKey(DeviceInventoryAttributes.PART_NUMBER));
 		Assert.Equal("M", listing.SkippedDevices[2].Attributes[DeviceInventoryAttributes.MODEL]);
+	}
+
+	// The lifecycle report matches by part number first, so a device keeps it whatever keeps it off the list.
+	[Theory]
+	[InlineData("planned", "sw1", "192.0.2.1", SkippedDeviceReason.StatusExcluded)]
+	[InlineData("Active", null, "192.0.2.1", SkippedDeviceReason.MissingName)]
+	[InlineData("Active", "sw1", null, SkippedDeviceReason.MissingAddress)]
+	public void Map_ASkippedDevice_KeepsItsPartNumber(string status, string? name, string? address, SkippedDeviceReason reason)
+	{
+		InventoryListing listing = Map(Options(), Device("1", name) with { Status = status, PrimaryIPv4 = address, PartNumber = "ISR/K9" });
+
+		SkippedDevice skipped = Assert.Single(listing.SkippedDevices);
+		Assert.Equal((reason, "ISR/K9"), (skipped.Reason, skipped.Attributes.GetValueOrDefault(DeviceInventoryAttributes.PART_NUMBER)));
 	}
 
 	[Fact]
