@@ -18,4 +18,9 @@
 		<ProjectReference Include="..\..\..\src\nettiller\Inventory\NetTiller.Inventory.csproj" />
 		<ProjectReference Include="..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the registration tests build a ServiceProvider to read the sources and the feature catalog. NetTiller.Core references the abstractions package only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
 </Project>
