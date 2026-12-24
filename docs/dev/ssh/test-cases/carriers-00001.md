@@ -107,6 +107,13 @@ Clause ids are requirements and gaps of [the forwarding requirements](../spec/fo
 - Input: The peer sends a close frame.
 - Expected: The connection ends as closed by the peer.
 
+## TC-CARRIER-016 Synchronous alert
+
+- Clause: OPS-62 (GoldBull design)
+- Preconditions: A TLS stream over a carrier that takes no synchronous write.
+- Input: A synchronous write, as Windows makes for an alert.
+- Expected: The bytes are held and sent with the next asynchronous send.
+
 ## TC-PROXY-001 PROXY version 1
 
 - Clause: FWD-51 (section 2); FWD-37 (section 2.1); OPS-45 (PROXY protocol section 2); OPS-1 (NIST SP 800-92 section 4.2); GoldBull design

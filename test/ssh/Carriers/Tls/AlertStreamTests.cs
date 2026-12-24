@@ -12,6 +12,7 @@ namespace GoldBull.Ssh.Carriers.Tls;
 public sealed class AlertStreamTests
 {
 	[Fact]
+	[Trait("Case", "TC-CARRIER-016")]
 	public async Task SynchronousWrite_IsHeldAndSentLater()
 	{
 		(InMemoryCarrier client, InMemoryCarrier server) = InMemoryCarrier.CreatePair();
