@@ -119,6 +119,7 @@
   </Folder>
   <Folder Name="/src/nettiller/Management/">
     <Project Path="src/nettiller/Management/Archive/NetTiller.Management.Archive.csproj" />
+    <Project Path="src/nettiller/Management/Archive/PostgreSQL/NetTiller.Management.Archive.PostgreSQL.csproj" />
   </Folder>
   <Folder Name="/src/nettiller/Protocol/">
     <Project Path="src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj" />
@@ -299,6 +300,7 @@
   </Folder>
   <Folder Name="/test/nettiller/Management/">
     <Project Path="test/nettiller/Management/Archive/NetTiller.Management.Archive.Tests.csproj" />
+    <Project Path="test/nettiller/Management/Archive/PostgreSQL/NetTiller.Management.Archive.PostgreSQL.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/Protocol/">
     <Project Path="test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj" />
