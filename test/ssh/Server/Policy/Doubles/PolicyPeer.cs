@@ -28,12 +28,14 @@ internal sealed class PolicyPeer : IAsyncDisposable
 
 	/// <summary>Runs the key exchange and asks for the authentication service.</summary>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller owns the peer.")]
-	public static async Task<PolicyPeer> HandshakeAsync(ISshCarrier carrier, CancellationToken cancellationToken, Action<ISshBuilder>? configure = null, SshLimits? limits = null)
+	public static async Task<PolicyPeer> HandshakeAsync(ISshCarrier carrier, CancellationToken cancellationToken, Action<ISshBuilder>? configure = null, SshLimits? limits = null, Action<ISshRegistry>? registered = null)
 	{
 		PolicyPeer peer = new(configure);
+		ISshRegistry registry = peer._provider.GetRequiredService<ISshRegistry>();
+		registered?.Invoke(registry);
 		SshClientTransportOptions options = new()
 		{
-			Registry = peer._provider.GetRequiredService<ISshRegistry>(),
+			Registry = registry,
 			HostName = "server.example",
 			HostKeyVerifier = new TrustingVerifier(),
 			Limits = limits ?? new SshLimits(),

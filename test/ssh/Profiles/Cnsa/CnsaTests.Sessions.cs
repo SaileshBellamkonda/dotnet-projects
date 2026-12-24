@@ -24,7 +24,6 @@ public sealed partial class CnsaTests
 	[InlineData("rsa-sha2-512", 3072, true)]
 	[InlineData("rsa-sha2-256", 3072, false)]
 	[Trait("Case", "TC-CNSA-002")]
-	[Trait("Category", "Pending")]
 	public async Task Server_TakesUserKeysOfTheProfileOnly(string algorithm, int bits, bool accepted)
 	{
 		ArgumentNullException.ThrowIfNull(algorithm);
@@ -145,7 +144,6 @@ public sealed partial class CnsaTests
 
 	[Fact]
 	[Trait("Case", "TC-CNSA-005")]
-	[Trait("Category", "Pending")]
 	public async Task Server_OffersPublicKeyAndPasswordOnly()
 	{
 		await using CnsaServer server = await CnsaServer.StartAsync(Token);

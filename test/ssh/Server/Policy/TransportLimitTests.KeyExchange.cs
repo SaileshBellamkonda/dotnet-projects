@@ -16,46 +16,45 @@ namespace GoldBull.Ssh.Server.Policy;
 public sealed partial class TransportLimitTests
 {
 	[Theory]
-	[InlineData(1024 * KIB, 3800, 512, true)]
-	[InlineData(1024 * KIB, 0, 1100, false)]
-	[InlineData(256 * KIB, 0, 200, true)]
-	[InlineData(256 * KIB, 0, 300, false)]
-	[InlineData(4 * 1024 * KIB, 0, 2000, true)]
+	[InlineData(1024 * KIB, 3800, 512, KIB, true)]
+	[InlineData(1024 * KIB, 0, 1000, 1100, false)]
+	[InlineData(256 * KIB, 0, 200, KIB, true)]
+	[InlineData(256 * KIB, 0, 300, KIB, false)]
+	[InlineData(4 * 1024 * KIB, 0, 1000, 2 * KIB, true)]
 	[Trait("Case", "TC-LIMITS-018")]
 	[Trait("Case", "TC-LIMITS-019")]
 	[Trait("Case", "TC-DEFENCE-028")]
-	public async Task HandshakeMemory_IsBounded(int limit, int offeredNames, int messages, bool completes)
+	public async Task HandshakeMemory_IsBounded(int limit, int offeredNames, int messages, int size, bool completes)
 	{
-		ChattyKeyExchange server = new(messages, KIB);
-		ChattyKeyExchange client = new(messages, KIB);
-		await using PolicyServer host = await PolicyServer.StartAsync(Token, builder =>
+		// Our client queues at most 1024 messages of an exchange, so larger totals use larger messages.
+		ChattyKeyExchange server = new(messages, size);
+		ChattyKeyExchange client = new(messages, size);
+		await using PolicyServer host = await StartOpenAsync(builder =>
 		{
 			Limits(builder, limits => limits.MaximumHandshakeMemory = limit);
 			builder.ConfigureAlgorithms(server.Only);
 		});
 
-		// Long names after the method that is used make the client's KEXINIT about as large as a packet may be.
-		void Offer(ISshBuilder builder) => builder.ConfigureAlgorithms(algorithms =>
+		void Offer(ISshBuilder builder) => builder.ConfigureAlgorithms(client.Only);
+
+		// Long names after the method that is used make the client's KEXINIT about as large as a packet may be. They go
+		// into the registry itself: thousands of registrations through the builder take minutes.
+		void Fill(ISshRegistry registry)
 		{
-			client.Only(algorithms);
-			string[] fillers = [.. Enumerable.Range(0, offeredNames).Select(static index => $"filler-{index:D4}-{new string('x', 36)}@tests.invalid")];
-
-			foreach (string name in fillers)
+			for (int index = 0; index < offeredNames; index++)
 			{
-				algorithms.AddKeyExchange(PolicyServer.OWNER, new ChattyKeyExchangeName(name, client));
+				registry.KeyExchanges.Add(new ChattyKeyExchangeName($"filler-{index:D4}-{new string('x', 36)}@tests.invalid", client));
 			}
-
-			algorithms.UpdateAlgorithmOrder(PolicyServer.OWNER, SshAlgorithmCategory.KeyExchange, _ => [client.Name, .. fillers]);
-		});
+		}
 
 		if (completes)
 		{
-			await using PolicyPeer peer = await PolicyPeer.HandshakeAsync(host.Listener.Connect(), Token, Offer);
+			await using PolicyPeer peer = await PolicyPeer.HandshakeAsync(host.Listener.Connect(), Token, Offer, registered: Fill);
 		}
 		else
 		{
 			SshDisconnectedException refused = await Assert.ThrowsAsync<SshDisconnectedException>(async () =>
-				await PolicyPeer.HandshakeAsync(host.Listener.Connect(), Token, Offer));
+				await PolicyPeer.HandshakeAsync(host.Listener.Connect(), Token, Offer, registered: Fill));
 			Assert.Equal(SshDisconnectReason.KeyExchangeFailed, refused.Disconnect?.Reason);
 		}
 	}
@@ -70,8 +69,7 @@ public sealed partial class TransportLimitTests
 	public async Task ClientThatStalls_IsDroppedAtTheHandshakeTimeout(int stage, int seconds)
 	{
 		ManualTimeProvider time = new();
-		await using PolicyServer server = await PolicyServer.StartAsync(
-			Token,
+		await using PolicyServer server = await StartOpenAsync(
 			builder => Limits(builder, limits => limits.HandshakeTimeout = TimeSpan.FromSeconds(seconds)),
 			time);
 		InMemoryCarrier carrier = server.Listener.Connect();
@@ -105,7 +103,7 @@ public sealed partial class TransportLimitTests
 	public async Task HandshakeThatFinishesAfter29Seconds_StaysConnected()
 	{
 		ManualTimeProvider time = new();
-		await using PolicyServer server = await PolicyServer.StartAsync(Token, timeProvider: time);
+		await using PolicyServer server = await StartOpenAsync(timeProvider: time);
 		InMemoryCarrier carrier = server.Listener.Connect();
 		await Task.Delay(100, Token);
 		time.Advance(TimeSpan.FromSeconds(29));
@@ -176,8 +174,7 @@ public sealed partial class TransportLimitTests
 	public async Task PeerReExchangesBackToBack_AreLimited(int limit, int count, int secondsApart, int bytesBefore, bool ownRekeys, bool completes)
 	{
 		ManualTimeProvider time = new();
-		await using PolicyServer server = await PolicyServer.StartAsync(
-			Token,
+		await using PolicyServer server = await StartOpenAsync(
 			builder => Limits(builder, limits =>
 			{
 				limits.MaximumPeerReExchangesPerMinute = limit;

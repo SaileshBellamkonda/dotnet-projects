@@ -17,7 +17,12 @@ internal sealed class ChattyKeyExchange(int messages, int size) : ISshKeyExchang
 
 	private static readonly byte[] _secret = [.. Enumerable.Repeat((byte)0x2d, 32)];
 
+	private int _serverRuns;
+
 	public string Name => NAME;
+
+	/// <summary>Gets how often a server has started the method.</summary>
+	public int ServerRuns => Volatile.Read(ref _serverRuns);
 
 	public ISshHash Hash { get; } = new Sha256();
 
@@ -56,6 +61,8 @@ internal sealed class ChattyKeyExchange(int messages, int size) : ISshKeyExchang
 
 	public async ValueTask<SshKeyExchangeResult> RunServerAsync(ISshServerKeyExchangeContext context, CancellationToken cancellationToken = default)
 	{
+		Interlocked.Increment(ref _serverRuns);
+
 		for (int index = 0; index < messages; index++)
 		{
 			await context.ReceiveAsync(cancellationToken);

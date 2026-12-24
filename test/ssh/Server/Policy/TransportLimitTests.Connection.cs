@@ -90,7 +90,7 @@ public sealed partial class TransportLimitTests
 
 		for (int index = 0; index < count; index++)
 		{
-			await harness.Channels.GlobalAsync(HELD, wantReply: true);
+			await harness.Channels.GlobalAsync(HELD, wantReply: true, (uint)index);
 		}
 
 		// An open is answered although the requests are not, so all of them have arrived.
@@ -270,13 +270,17 @@ public sealed partial class TransportLimitTests
 		await using Harness harness = await ConnectAsync();
 		List<RawOpen> channels = await OpenWaitingAsync(harness.Channels, 100);
 
+		long discarded = 0;
+
 		foreach (RawOpen channel in channels)
 		{
-			await FillAsync(harness.Channels, channel.Channel, channel.Window, extended: true);
+			discarded += await FillAsync(harness.Channels, channel.Channel, channel.Window, extended: true);
 		}
 
 		await AssertAnsweredAsync(harness.Channels);
-		Assert.InRange(harness.Channels.Granted, 1, BUFFERED);
+
+		// Nobody takes extended data of a client, so it is dropped and its window granted again.
+		Assert.InRange(harness.Channels.Granted - discarded, 1, BUFFERED);
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The harness owns and disposes them.")]
@@ -287,7 +291,7 @@ public sealed partial class TransportLimitTests
 		HeldRequests? held = null)
 	{
 		SpyPolicy allow = new(SshAuthorizationDecision.Allow);
-		PolicyServer server = await PolicyServer.StartAsync(Token, builder =>
+		PolicyServer server = await StartOpenAsync(builder =>
 		{
 			builder.AddAuthorizationPolicy(PolicyServer.OWNER, "allow", allow);
 
@@ -345,8 +349,10 @@ public sealed partial class TransportLimitTests
 		return open;
 	}
 
-	private static async Task FillAsync(RawChannels channels, uint channel, uint window, bool extended)
+	private static async Task<long> FillAsync(RawChannels channels, uint channel, uint window, bool extended)
 	{
+		long asExtended = 0;
+
 		for (uint sent = 0, chunk = 0; sent < window; sent += chunk)
 		{
 			chunk = Math.Min(RawChannels.PACKET, window - sent);
@@ -354,12 +360,15 @@ public sealed partial class TransportLimitTests
 			if (extended && sent / RawChannels.PACKET % 2 == 1)
 			{
 				await channels.ExtendedDataAsync(channel, (int)chunk);
+				asExtended += chunk;
 			}
 			else
 			{
 				await channels.DataAsync(channel, (int)chunk);
 			}
 		}
+
+		return asExtended;
 	}
 
 	// A request of a type nobody handles is refused at once, which shows that the connection is still there.
@@ -387,22 +396,19 @@ public sealed partial class TransportLimitTests
 			await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
 	}
 
-	/// <summary>Holds every request until released, then answers each with the number of its arrival.</summary>
+	/// <summary>Holds every request until released, then answers each with the data it came with.</summary>
 	private sealed class HeldRequests : ISshGlobalRequestHandler
 	{
 		private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
-		private int _arrived = -1;
-
 		public string RequestName => HELD;
 
 		public void Release() => _released.TrySetResult();
 
 		public async ValueTask<SshRequestReply> HandleAsync(ISshConnection connection, SshRequest request, CancellationToken cancellationToken = default)
 		{
-			int order = Interlocked.Increment(ref _arrived);
 			await _released.Task.WaitAsync(cancellationToken);
 
-			return new SshRequestReply(Succeeded: true, new PeerDataWriter().WriteUInt32((uint)order).ToArray());
+			return new SshRequestReply(Succeeded: true, request.Data);
 		}
 	}
 }

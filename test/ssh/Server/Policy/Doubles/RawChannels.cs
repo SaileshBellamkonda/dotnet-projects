@@ -61,8 +61,12 @@ internal sealed class RawChannels(SshTransport transport, CancellationToken canc
 
 	public Task CloseAsync(uint channel) => SendAsync(SshMessageNumbers.CHANNEL_CLOSE, new PeerDataWriter().WriteUInt32(channel));
 
-	public Task GlobalAsync(string name, bool wantReply) =>
-		SendAsync(SshMessageNumbers.GLOBAL_REQUEST, new PeerDataWriter().WriteString(name).WriteBoolean(wantReply));
+	public Task GlobalAsync(string name, bool wantReply, uint? data = null)
+	{
+		PeerDataWriter body = new PeerDataWriter().WriteString(name).WriteBoolean(wantReply);
+
+		return SendAsync(SshMessageNumbers.GLOBAL_REQUEST, data is uint value ? body.WriteUInt32(value) : body);
+	}
 
 	/// <summary>Returns the next message of one of the numbers, counting window adjustments and skipping the rest.</summary>
 	public async Task<SshMessage> NextAsync(params byte[] numbers)

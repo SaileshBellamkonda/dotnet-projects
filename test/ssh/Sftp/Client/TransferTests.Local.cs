@@ -114,8 +114,13 @@ public sealed partial class TransferTests
 		await using ISshSftpClient client = await server.OpenClientAsync(Token);
 		SshSftpTransferOptions options = new() { MaximumParallelFiles = 1 };
 
-		await Assert.ThrowsAsync<SshSftpTransferException>(
+		// The walk of the folder runs beside the uploads: the link fails the transfer where the walk listed the file before
+		// the swap, and is left out where it lists it after.
+		Exception? failure = await Record.ExceptionAsync(
 			async () => await client.UploadDirectoryAsync(source, "/data", options, cancellationToken: Token));
+
+		Assert.True(failure is null or SshSftpTransferException, failure?.ToString());
+		Assert.True(swapped);
 
 		Assert.DoesNotContain(server.Files.Values, file => file.ToArray().AsSpan().SequenceEqual("secret"u8));
 	}

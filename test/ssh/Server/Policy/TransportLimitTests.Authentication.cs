@@ -17,7 +17,7 @@ public sealed partial class TransportLimitTests
 	[Trait("Case", "TC-LIMITS-007")]
 	public async Task IgnoreAndDebugBeforeAuthentication_AreCounted(int count, bool accepted)
 	{
-		await using PolicyServer server = await PolicyServer.StartAsync(Token);
+		await using PolicyServer server = await StartOpenAsync();
 		await using PolicyPeer peer = await PolicyPeer.HandshakeAsync(server.Listener.Connect(), Token);
 		byte[] debug = new PeerDataWriter().WriteBoolean(false).WriteString("debug").WriteString(string.Empty).ToArray();
 
@@ -43,16 +43,24 @@ public sealed partial class TransportLimitTests
 	[Trait("Case", "TC-LIMITS-008")]
 	public async Task IgnorePackets_CountTowardTheRekeyByteLimit()
 	{
-		await using PolicyServer server = await PolicyServer.StartAsync(Token, static builder => Limits(builder, static limits => limits.ReExchangeDataLimit = 1024 * KIB));
-		await using PolicyPeer peer = await PolicyPeer.LoginAsync(server.Listener.Connect(), Token);
-		await Waiting.UntilAsync(() => KeyExchanges(server) == 1, Token);
+		// The audit trail records the first exchange only, so the method counts the further ones.
+		ChattyKeyExchange method = new(messages: 1, size: 16);
+		await using PolicyServer server = await StartOpenAsync(builder =>
+		{
+			Limits(builder, static limits => limits.ReExchangeDataLimit = 1024 * KIB);
+			builder.ConfigureAlgorithms(method.Only);
+		});
+		await using PolicyPeer peer = await PolicyPeer.AuthenticatedAsync(
+			server.Listener.Connect(), Token, builder => builder.ConfigureAlgorithms(method.Only));
+		peer.StartConnection();
+		Assert.Equal(1, method.ServerRuns);
 
 		for (int index = 0; index < 40; index++)
 		{
 			await SendIgnoreAsync(peer, 32 * KIB);
 		}
 
-		await Waiting.UntilAsync(() => KeyExchanges(server) == 2, Token);
+		await Waiting.UntilAsync(() => method.ServerRuns == 2, Token);
 	}
 
 	[Theory]
@@ -62,8 +70,7 @@ public sealed partial class TransportLimitTests
 	[Trait("Case", "TC-LIMITS-009")]
 	public async Task UnauthenticatedConnections_AreCappedAndSlotsAreFreed(int count)
 	{
-		await using PolicyServer server = await PolicyServer.StartAsync(
-			Token,
+		await using PolicyServer server = await StartOpenAsync(
 			static builder => builder.UpdateDefenceOptions(PolicyServer.OWNER, static options => options.MaximumUnauthenticatedConnections = 3));
 		List<PolicyPeer> held = [];
 
@@ -96,7 +103,7 @@ public sealed partial class TransportLimitTests
 	public async Task Authentication_MustEndWithinTwoMinutes()
 	{
 		ManualTimeProvider time = new();
-		await using PolicyServer server = await PolicyServer.StartAsync(Token, timeProvider: time);
+		await using PolicyServer server = await StartOpenAsync(timeProvider: time);
 		await using PolicyPeer intime = await PolicyPeer.HandshakeAsync(server.Listener.Connect(), Token);
 		await using PolicyPeer late = await PolicyPeer.HandshakeAsync(server.Listener.Connect(), Token);
 
@@ -116,7 +123,7 @@ public sealed partial class TransportLimitTests
 	public async Task TwentiethFailedAttempt_EndsTheConnection()
 	{
 		// The lockout is raised so that it is the attempt limit that ends the connection.
-		await using PolicyServer server = await PolicyServer.StartAsync(Token, static builder => RaiseLockout(builder));
+		await using PolicyServer server = await StartOpenAsync(static builder => RaiseLockout(builder));
 		await using PolicyPeer peer = await PolicyPeer.HandshakeAsync(server.Listener.Connect(), Token);
 
 		for (int index = 0; index < 20; index++)
@@ -137,7 +144,7 @@ public sealed partial class TransportLimitTests
 	{
 		using UserKey key = new();
 		KeyStore store = authorized ? new KeyStore(new SshAuthorizedKey { Key = key.PublicKey }) : new KeyStore();
-		await using PolicyServer server = await PolicyServer.StartAsync(Token, builder =>
+		await using PolicyServer server = await StartOpenAsync(builder =>
 		{
 			RaiseLockout(builder);
 			Limits(builder, limits => limits.MaximumPublicKeyQueries = queryLimit);
@@ -157,9 +164,6 @@ public sealed partial class TransportLimitTests
 
 	private static void RaiseLockout(ISshServerBuilder builder) =>
 		builder.UpdateDefenceOptions(PolicyServer.OWNER, static options => options.LockoutFailures = 1000);
-
-	private static int KeyExchanges(PolicyServer server) =>
-		server.Audit.Events.Count(static record => record.Type == SshAuditEventTypes.KEY_EXCHANGE);
 
 	private async Task AssertEndsAsync(PolicyPeer peer, SshDisconnectReason reason)
 	{
