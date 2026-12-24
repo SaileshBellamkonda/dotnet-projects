@@ -13,6 +13,33 @@ public sealed record ComplianceDeviceReport
 	/// <summary>Gets the archive key of the device.</summary>
 	public required string DeviceKey { get; init; }
 
+	/// <summary>Gets the name of the device, or <see langword="null"/>.</summary>
+	public string? Name { get; init; }
+
+	/// <summary>Gets the device type of the configuration.</summary>
+	public string DeviceType { get; init; } = string.Empty;
+
+	/// <summary>Gets the id of the archive version that was checked, or <see langword="null"/> when the entry did not come from an archive.</summary>
+	public string? ArchiveVersionId { get; init; }
+
+	/// <summary>Gets the hash of the configuration, as the archive entry holds it.</summary>
+	public string ConfigHash { get; init; } = string.Empty;
+
+	/// <summary>Gets the identifier of the rule pack.</summary>
+	public string PackId { get; init; } = string.Empty;
+
+	/// <summary>Gets the version of the rule pack.</summary>
+	public string PackVersion { get; init; } = string.Empty;
+
+	/// <summary>Gets the hash of the bytes of the rule pack.</summary>
+	public string PackSha256 { get; init; } = string.Empty;
+
+	/// <summary>Gets the inventory attributes that the rules read: <c>role</c>, <c>site</c> and <c>tags</c>, those that the device has.</summary>
+	public IReadOnlyDictionary<string, string> Attributes { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+	/// <summary>Gets how many results of each kind the device has.</summary>
+	public ComplianceCounts Counts => ComplianceCounts.Of(Results);
+
 	/// <summary>Gets one result for each rule of the pack, in the order of the pack.</summary>
 	public required IReadOnlyList<ComplianceRuleResult> Results { get; init; }
 }

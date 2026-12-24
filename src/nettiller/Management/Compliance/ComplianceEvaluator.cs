@@ -45,11 +45,40 @@ public static class ComplianceEvaluator
 
 		EvaluatedConfiguration? configuration = ConfigPlatforms.IsKnown(entry.DeviceType) ? EvaluatedConfiguration.Read(entry.Text, entry.DeviceType) : null;
 
+		Dictionary<string, string> read = new(StringComparer.Ordinal);
+		foreach (string key in (string[])[ComplianceAppliesTo.ROLE_ATTRIBUTE, ComplianceAppliesTo.SITE_ATTRIBUTE, ComplianceAppliesTo.TAGS_ATTRIBUTE])
+		{
+			if (deviceFacts.Attributes.TryGetValue(key, out string? value))
+			{
+				read[key] = value;
+			}
+		}
+
 		return new ComplianceDeviceReport
 		{
 			DeviceKey = entry.DeviceKey,
+			Name = entry.Name,
+			DeviceType = entry.DeviceType,
+			ConfigHash = entry.Sha256,
+			PackId = pack.Id,
+			PackVersion = pack.Version,
+			PackSha256 = pack.Sha256,
+			Attributes = read,
 			Results = pack.Rules.Select(rule => Result(rule, entry, deviceFacts, configuration)).ToList().AsReadOnly(),
 		};
+	}
+
+	/// <summary>Evaluates the rules of a pack over an archived version, and records the id of the version in the report.</summary>
+	/// <param name="version">The archived version.</param>
+	/// <param name="deviceFacts">What is known about the device.</param>
+	/// <param name="pack">The rule pack.</param>
+	/// <returns>One result for each rule of the pack.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+	public static ComplianceDeviceReport Evaluate(ConfigArchiveVersion version, ComplianceDeviceFacts deviceFacts, ComplianceRulePack pack)
+	{
+		ArgumentNullException.ThrowIfNull(version);
+
+		return Evaluate(version.Entry, deviceFacts, pack) with { ArchiveVersionId = version.VersionId };
 	}
 
 	private static ComplianceRuleResult Result(ComplianceRule rule, ConfigArchiveEntry entry, ComplianceDeviceFacts facts, EvaluatedConfiguration? configuration)
