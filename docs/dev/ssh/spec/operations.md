@@ -132,7 +132,7 @@ of Ecma-48.
 |---|---|---|---|
 | OPS-52 | Design | A local broker lets processes share one authenticated connection by opening channels on it; the protocol is our own. | RFC 4254 section 5 |
 | OPS-53 | Design | The endpoint is a Unix domain socket or named pipe only its owner can reach, and the peer identity is checked. | RFC 9987 section 10 |
-| OPS-54 | Design | The broker shares a connection only between requests for the same host, port, user, credentials and policy. | GoldBull design |
+| OPS-54 | Design | The broker shares a connection only between requests for the same host, port, user, credentials and policy. A request is given an open connection only when the credentials resolved for it are those that opened it; credentials that cannot be compared without reading a secret or signing are never shared. | GoldBull design |
 | OPS-55 | Design | Credentials and keys never leave the broker; sharing is off by default and a connection idle for 10 minutes, configurable, ends. | GoldBull design |
 | OPS-85 | Design | Broker messages carry a protocol version and are at most 256 KiB; another version or a longer message closes that client. | GoldBull design |
 | OPS-86 | Design | A broker client reaches only the channels it opened and never reads keys, credentials or session secrets; losing it closes only its channels. | GoldBull design |

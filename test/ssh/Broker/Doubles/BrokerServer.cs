@@ -69,6 +69,9 @@ internal sealed class BrokerServer : ISshServerListener, ISshServerListenerFacto
 	/// <summary>Gets the number of connections the server holds now.</summary>
 	public int Connections => _server.GetRequiredService<ISshServerConnections>().List().Count;
 
+	/// <summary>Gets the public half of the host key.</summary>
+	public SshPublicKey HostKey => _hostKey.PublicKey;
+
 	/// <summary>Gets the number of authentications so far.</summary>
 	public int Authentications => Volatile.Read(ref _authentications);
 

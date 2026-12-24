@@ -21,6 +21,12 @@ host does not end a connection: only revoking the key it was made with does, or 
 
 `Ssh.Broker` does the same before it gives a shared connection to a client or opens a channel on it.
 
+The broker also asks its resolver for every client, and gives an open connection only to one whose resolved credentials
+are those that opened it. It can tell that for public key and host based methods, by their public keys and names. A
+password, a keyboard-interactive or a GSSAPI method, and a method of your own that does not implement
+`ISshComparableAuthenticationMethod`, cannot be compared, so such a connection is not shared. Clients that already have a
+connection keep it after its credentials change.
+
 ## Host keys across a reconnect
 
 While reconnecting is enabled, a connection that replaces a lost one accepts no unknown host key other than the lost

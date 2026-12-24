@@ -38,6 +38,7 @@ this, and is off by default.
 | A client of the protocol asks for keys or session secrets | [No message carries them](#what-a-client-never-gets) |
 | Sharing gives a process a forwarding another one asked for | [Forwarding is never shared](#what-is-shared) |
 | Requests that differ in user, key or policy share a connection | [All of the target must be equal](#what-is-shared) |
+| A rotated or revoked key keeps serving new requests | [The credentials must be those that opened the connection](#what-is-shared) |
 | A client sends large, partial, unknown, silent or many messages | [Limits](#limits) |
 | A client stops reading | [Flow control and a bounded queue](#flow-control) |
 | One client's request makes the server end the shared connection | [Requests and opens are bounded](#channels) |
@@ -142,7 +143,31 @@ a client.
 Two requests share a connection only when host, port, user, credential profile and host key policy are all equal,
 compared byte for byte. The broker asks the resolver for each request, so a target the resolver now refuses is not
 served from an open connection. Each new connection runs its own host key check and authentication. Requests for a
-target whose connection is being made wait for it. A failed attempt is not kept.
+target whose connection is being made wait for it, when their credentials are those it is being made with. A failed
+attempt is not kept.
+
+A CONNECT is served from an open connection only when the resolver answers it with the credentials that opened that
+connection. Compared are the host, port and user name of the resolved identity, its `ExpectedHostKey`, and each method in
+order with what it says of its credential (`ISshComparableAuthenticationMethod`):
+
+| Method | Says |
+|---|---|
+| `publickey` | the public keys of its signers, a certificate included |
+| `hostbased` | the public host key, the client host name and the user name on it |
+| Every other method of the libraries | nothing |
+
+A secret cannot be compared without being read, and the same method instance may give another one by now. So an identity
+with a method that says nothing, a password among them, is **never shared**: each CONNECT makes a connection of its own,
+which ends when its client has left. A resolver that knows which version of a secret it holds can return a method of its
+own that implements the interface and says that version.
+
+The carrier connector and the host trust of the identity are not compared. The verifier of the latest request is the one
+that judges the host keys before the connection is [used again](#lifetime-and-loss).
+
+When the credentials of a target are not those of its open connection, the broker makes a new one and gives the old one
+to no further CONNECT. Clients that have the old one keep it: their channels go on, and they can open more, until they
+leave or the connection has been without a channel for the idle time. An old connection that nobody has ends at once. To
+cut off a key that must not be used any longer, revoke it at the server, or restart the broker.
 
 A forwarding reaches whoever can use the connection (see RFC 9987 section 10 for the agent), so none is shared:
 
@@ -275,6 +300,9 @@ asking reaches the limit and is closed. A write that makes no progress closes th
 | Undelivered server data of one connection | `MaximumBufferedBytes`, 16 MiB by default, at least 2 MiB |
 | Client data held for one channel | 64 KiB |
 | Time a connection without channels stays | `IdleTimeout`, 10 minutes by default |
+
+The limit of 32 counts every connection the broker holds, one that is no longer shared included, so profiles that are
+never shared can have 32 clients at once.
 
 A client beyond the client limit is closed when it connects. Passing the length, a time, the waiting messages or the
 unanswered limit closes the client. A CONNECT that needs one more shared connection is answered with FAILED, code 6, and

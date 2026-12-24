@@ -9,9 +9,15 @@ using GoldBull.Ssh.Client.Connections;
 namespace GoldBull.Ssh.Broker;
 
 /// <summary>One connection that clients share. Its members change under the lock of the list that holds it.</summary>
-internal sealed class SshBrokerSharedConnection(SshBrokerTarget target)
+internal sealed class SshBrokerSharedConnection(SshBrokerTarget target, byte[]? credentials)
 {
 	public SshBrokerTarget Target => target;
+
+	/// <summary>Gets what tells the credentials that open the connection, or <see langword="null"/> when nothing can.</summary>
+	public byte[]? Credentials => credentials;
+
+	/// <summary>Gets or sets the number of requests that were given the connection and have not taken or left it.</summary>
+	public int Claims { get; set; }
 
 	public uint Number { get; set; }
 
@@ -38,22 +44,37 @@ internal sealed class SshBrokerSharedConnection(SshBrokerTarget target)
 }
 
 /// <summary>
-/// The connections the broker holds, one for each target: made once, kept while they have channels and then for the idle
-/// time.
+/// The connections the broker holds: made once, kept while they have channels and then for the idle time.
 /// </summary>
-/// <remarks>Specification: none (GoldBull design).</remarks>
+/// <remarks>
+/// <para>
+/// A target has at most one connection that is given to further requests, and only to those whose credentials are the ones
+/// that opened it. One that is no longer given stays with the clients that have it and ends when the last has left.
+/// </para>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
 internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idleTimeout, TimeProvider clock) : IAsyncDisposable
 {
 	private readonly Lock _gate = new();
 	private readonly Dictionary<SshBrokerTarget, SshBrokerSharedConnection> _byTarget = [];
 	private readonly Dictionary<uint, SshBrokerSharedConnection> _byNumber = [];
+
+	// Every connection that has not ended, also one that no further request is given.
+	private readonly HashSet<SshBrokerSharedConnection> _live = [];
 	private readonly List<Task> _closing = [];
 	private uint _last;
-	private int _count;
 	private bool _disposed;
 
-	/// <summary>Gives the connection of a target, making it when there is none.</summary>
-	/// <returns>The connection and 0, or no connection and the code of FAILED.</returns>
+	/// <summary>
+	/// Gives the connection of a target that was opened with the credentials of <paramref name="identity"/>, making one
+	/// when there is none.
+	/// </summary>
+	/// <returns>
+	/// The connection and 0, or no connection and the code of FAILED. A connection that is given is settled with
+	/// <see cref="Settle"/> once the client has it or will not.
+	/// </returns>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever a lookup fails with, nothing is given.")]
 	public async ValueTask<(SshBrokerSharedConnection? Shared, uint Failure)> JoinAsync(
 		SshBrokerTarget target,
@@ -61,6 +82,7 @@ internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idl
 		CancellationToken cancellationToken)
 	{
 		ISshHostKeyVerifier verifier = identity.HostTrust!.Verifier;
+		byte[]? credentials = SshBrokerCredentials.Of(identity);
 
 		// A connection that turns out to be unusable is ended, so the next turn makes another one.
 		while (true)
@@ -75,16 +97,30 @@ internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idl
 					return (null, SshBrokerProtocol.OTHER_FAILURE);
 				}
 
-				if (!_byTarget.TryGetValue(target, out shared))
+				_ = _byTarget.TryGetValue(target, out shared);
+
+				if (shared is not null && !SshBrokerCredentials.Same(shared.Credentials, credentials))
 				{
-					if (_count >= SshBrokerProtocol.MAXIMUM_CONNECTIONS)
+					_byTarget.Remove(target);
+					EndIfUnused(shared);
+					shared = null;
+				}
+
+				if (shared is null)
+				{
+					if (_live.Count >= SshBrokerProtocol.MAXIMUM_CONNECTIONS)
 					{
 						return (null, SshBrokerProtocol.TOO_MANY_CONNECTIONS);
 					}
 
-					shared = new SshBrokerSharedConnection(target) { HostKeys = new SshBrokerHostKeys(verifier) };
-					_byTarget[target] = shared;
-					_count++;
+					shared = new SshBrokerSharedConnection(target, credentials) { HostKeys = new SshBrokerHostKeys(verifier) };
+					_live.Add(shared);
+
+					if (credentials is not null)
+					{
+						_byTarget[target] = shared;
+					}
+
 					SshBrokerSharedConnection made = shared;
 					SshConnectionIdentity watched = identity with { HostTrust = new SshHostTrust { Verifier = made.HostKeys } };
 					shared.Connecting = Task.Run(() => ConnectAsync(made, watched));
@@ -92,53 +128,84 @@ internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idl
 
 				kept = shared.Connection is not null;
 				shared.Waiters++;
+				shared.Claims++;
 			}
 
-			uint failure;
+			bool given = false;
 
 			try
 			{
-				failure = await shared.Connecting.WaitAsync(cancellationToken).ConfigureAwait(false);
-			}
-			finally
-			{
-				lock (_gate)
+				uint failure;
+
+				try
 				{
-					// Nobody waits for the attempt any more. The next request for the target makes one of its own.
-					if (--shared.Waiters == 0 && shared.Connection is null && !shared.Ended)
+					failure = await shared.Connecting.WaitAsync(cancellationToken).ConfigureAwait(false);
+				}
+				finally
+				{
+					lock (_gate)
 					{
-						Forget(shared);
-						_ = shared.Cancel.CancelAsync();
+						// Nobody waits for the attempt any more. The next request for the target makes one of its own.
+						if (--shared.Waiters == 0 && shared.Connection is null && !shared.Ended)
+						{
+							Forget(shared);
+							_ = shared.Cancel.CancelAsync();
+						}
 					}
 				}
-			}
 
-			if (failure != 0)
-			{
-				return (null, failure);
-			}
+				if (failure != 0)
+				{
+					return (null, failure);
+				}
 
-			shared.HostKeys!.Latest = verifier;
+				shared.HostKeys!.Latest = verifier;
 
-			// The key of a connection that was waited for was verified a moment ago.
-			if (!kept)
-			{
-				return (shared, 0);
-			}
+				try
+				{
+					// The key of a connection that was waited for was verified a moment ago.
+					given = !kept || await IsStillTrustedAsync(shared, cancellationToken).ConfigureAwait(false);
+				}
+				catch (Exception)
+				{
+					cancellationToken.ThrowIfCancellationRequested();
 
-			try
-			{
-				if (await IsStillTrustedAsync(shared, cancellationToken).ConfigureAwait(false))
+					return (null, SshBrokerProtocol.OTHER_FAILURE);
+				}
+
+				if (given)
 				{
 					return (shared, 0);
 				}
 			}
-			catch (Exception)
+			finally
 			{
-				cancellationToken.ThrowIfCancellationRequested();
-
-				return (null, SshBrokerProtocol.OTHER_FAILURE);
+				if (!given)
+				{
+					Settle(shared);
+				}
 			}
+		}
+	}
+
+	/// <summary>Ends the claim of a request on a connection it was given.</summary>
+	public void Settle(SshBrokerSharedConnection shared)
+	{
+		lock (_gate)
+		{
+			shared.Claims--;
+			EndIfUnused(shared);
+		}
+	}
+
+	// A connection that no further request is given ends as soon as nobody has it. The caller holds the lock.
+	private void EndIfUnused(SshBrokerSharedConnection shared)
+	{
+		bool offered = _byTarget.TryGetValue(shared.Target, out SshBrokerSharedConnection? current) && current == shared;
+
+		if (!offered && !shared.Ended && shared.Claims == 0 && shared.Channels == 0 && shared.Holders.Count == 0)
+		{
+			End(shared, SshDisconnectReason.ByApplication);
 		}
 	}
 
@@ -218,6 +285,7 @@ internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idl
 			if (--shared.Channels == 0 && !shared.Ended)
 			{
 				StartIdle(shared);
+				EndIfUnused(shared);
 			}
 		}
 	}
@@ -229,7 +297,7 @@ internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idl
 		lock (_gate)
 		{
 			_disposed = true;
-			all = [.. _byTarget.Values];
+			all = [.. _live];
 		}
 
 		foreach (SshBrokerSharedConnection shared in all)
@@ -360,8 +428,14 @@ internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idl
 		shared.Ended = true;
 		shared.Idle?.Dispose();
 		shared.Idle = null;
-		_count--;
-		_byTarget.Remove(shared.Target);
+		_live.Remove(shared);
+
+		// The target may have another connection by now.
+		if (_byTarget.TryGetValue(shared.Target, out SshBrokerSharedConnection? current) && current == shared)
+		{
+			_byTarget.Remove(shared.Target);
+		}
+
 		_byNumber.Remove(shared.Number);
 	}
 
@@ -407,9 +481,12 @@ internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idl
 	{
 		lock (_gate)
 		{
-			foreach (SshBrokerSharedConnection shared in _byNumber.Values)
+			foreach (SshBrokerSharedConnection shared in _live.ToArray())
 			{
-				shared.Holders.Remove(session);
+				if (shared.Holders.Remove(session))
+				{
+					EndIfUnused(shared);
+				}
 			}
 		}
 	}

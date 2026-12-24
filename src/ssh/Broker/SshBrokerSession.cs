@@ -472,17 +472,27 @@ internal sealed class SshBrokerSession : IAsyncDisposable
 
 		SshAuditOutcome outcome = shared is null ? SshAuditOutcome.Failure : SshAuditOutcome.Success;
 
-		if (!await _services.Audit.ConnectAsync(target, outcome, _process).ConfigureAwait(false))
+		try
 		{
-			Failed(request, SshBrokerProtocol.OTHER_FAILURE);
+			if (!await _services.Audit.ConnectAsync(target, outcome, _process).ConfigureAwait(false))
+			{
+				Failed(request, SshBrokerProtocol.OTHER_FAILURE);
+			}
+			else if (shared is null)
+			{
+				Failed(request, failure);
+			}
+			else if (!_services.Connections.WhileOpen(shared, () => Connected(request, shared)))
+			{
+				Failed(request, SshBrokerProtocol.NOT_REACHED);
+			}
 		}
-		else if (shared is null)
+		finally
 		{
-			Failed(request, failure);
-		}
-		else if (!_services.Connections.WhileOpen(shared, () => Connected(request, shared)))
-		{
-			Failed(request, SshBrokerProtocol.NOT_REACHED);
+			if (shared is not null)
+			{
+				_services.Connections.Settle(shared);
+			}
 		}
 	}
 

@@ -148,3 +148,26 @@ against a server that counts connections and authentications.
 - Expected: A revoked or rejected key ends the connection for every client with HOST_KEY_NOT_VERIFIABLE; the OPEN fails
   and the CONNECT is served by a new connection, which verifies the key anew. While the lookup fails, neither is served
   and the connection is kept.
+
+## TC-BROKER-021 Changed credentials
+
+- Clause: OPS-54 (GoldBull design)
+- Preconditions: A shared connection.
+- Input: The resolver answers the same target with another key, another version of a secret, another user name or a
+  required host key; also while the first connection is still being made.
+- Expected: The request gets a new connection with its own authentication, which later requests with the same answer
+  share. Whoever has the old connection keeps it, and it ends when its last client has left, at once when it has none.
+
+## TC-BROKER-022 Credentials that cannot be compared
+
+- Clause: OPS-54 (GoldBull design)
+- Preconditions: A resolver that answers with a password method.
+- Input: Two requests for the same target.
+- Expected: Each gets its own connection, which ends when its client has left.
+
+## TC-BROKER-023 What a method says of its credential
+
+- Clause: OPS-54 (GoldBull design); OPS-55 (GoldBull design)
+- Preconditions: Public key and host based methods.
+- Input: Their credential identities for the same and for other keys and names.
+- Expected: Equal for the same key and names, different otherwise. Password and keyboard-interactive methods give none.

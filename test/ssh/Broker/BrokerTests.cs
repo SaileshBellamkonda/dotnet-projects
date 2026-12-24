@@ -556,7 +556,7 @@ public sealed partial class BrokerTests : IAsyncLifetime
 
 	private sealed class Resolver : ISshBrokerTargetResolver, ISshPasswordProvider, IDisposable
 	{
-		private readonly ECDsa _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		private readonly List<ECDsa> _keys = [ECDsa.Create(ECCurve.NamedCurves.nistP256)];
 		private int _calls;
 
 		public int Calls => Volatile.Read(ref _calls);
@@ -567,7 +567,16 @@ public sealed partial class BrokerTests : IAsyncLifetime
 		/// <summary>Gets or sets what changes an identity before it is returned.</summary>
 		public Func<SshBrokerTarget, SshConnectionIdentity, ValueTask<SshConnectionIdentity?>>? Change { get; set; }
 
-		public byte[] PrivateScalar => _key.ExportParameters(includePrivateParameters: true).D!;
+		public byte[] PrivateScalar => _keys[^1].ExportParameters(includePrivateParameters: true).D!;
+
+		/// <summary>Gets or sets which password the profile holds by now.</summary>
+		public int PasswordVersion { get; set; }
+
+		/// <summary>Gets or sets what is waited for before the password is given.</summary>
+		public Func<Task>? BeforePassword { get; set; }
+
+		/// <summary>Gives the profile another key.</summary>
+		public void RotateKey() => _keys.Add(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 
 		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The resolver owns the key the signer uses.")]
 		public ValueTask<SshConnectionIdentity?> ResolveAsync(SshBrokerTarget target, CancellationToken cancellationToken = default)
@@ -580,7 +589,7 @@ public sealed partial class BrokerTests : IAsyncLifetime
 				UserName = target.UserName,
 				Credentials = new SshCredentialSet
 				{
-					Methods = [new SshPublicKeyAuthenticationMethod(new SshEcdsaPrivateKey(_key)), new SshPasswordAuthenticationMethod(this)],
+					Methods = [new SshPublicKeyAuthenticationMethod(new SshEcdsaPrivateKey(_keys[^1])), new VersionedPassword(this, PasswordVersion)],
 				},
 				HostTrust = Trust,
 			};
@@ -588,13 +597,37 @@ public sealed partial class BrokerTests : IAsyncLifetime
 			return Change is null ? ValueTask.FromResult<SshConnectionIdentity?>(identity) : Change(target, identity);
 		}
 
-		public ValueTask<char[]?> GetPasswordAsync(SshPasswordRequest request, CancellationToken cancellationToken = default) =>
-			ValueTask.FromResult<char[]?>(BrokerServer.PASSWORD.ToCharArray());
+		public async ValueTask<char[]?> GetPasswordAsync(SshPasswordRequest request, CancellationToken cancellationToken = default)
+		{
+			if (BeforePassword is not null)
+			{
+				await BeforePassword().WaitAsync(cancellationToken);
+			}
+
+			return BrokerServer.PASSWORD.ToCharArray();
+		}
 
 		public ValueTask<char[]?> GetNewPasswordAsync(SshPasswordRequest request, CancellationToken cancellationToken = default) =>
 			ValueTask.FromResult<char[]?>(null);
 
-		public void Dispose() => _key.Dispose();
+		public void Dispose() => _keys.ForEach(static key => key.Dispose());
+	}
+
+	// A password whose holder numbers it, so that the broker can tell one from the next without seeing it.
+	private sealed class VersionedPassword(ISshPasswordProvider provider, int version) : ISshComparableAuthenticationMethod
+	{
+		private readonly SshPasswordAuthenticationMethod _password = new(provider);
+
+		public string Name => _password.Name;
+
+		public SshTransportProtections RequiredProtection => _password.RequiredProtection;
+
+		public IReadOnlyList<SshMessageDeclaration> Messages => _password.Messages;
+
+		public ReadOnlyMemory<byte> CredentialIdentity { get; } = BitConverter.GetBytes(version);
+
+		public ValueTask AuthenticateAsync(ISshClientAuthenticationContext context, CancellationToken cancellationToken = default) =>
+			_password.AuthenticateAsync(context, cancellationToken);
 	}
 
 	private sealed class IdentityCheck : ISshBrokerIdentityCheck

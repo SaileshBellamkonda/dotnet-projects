@@ -21,6 +21,12 @@ namespace GoldBull.Ssh.Broker;
 /// and be sent a password. Each host key policy it returns trusts only keys already known for that host.
 /// </para>
 /// <para>
+/// It is asked for every client. An open connection is given to a client only when the identity has the credentials that
+/// opened it: the same host, port, user and expected host key, and methods that are each an
+/// <see cref="Client.Authentication.ISshComparableAuthenticationMethod"/> and say the same. An identity with any other
+/// method, such as a password, gets a connection of its own each time.
+/// </para>
+/// <para>
 /// The broker asks no question, so the identity works without one. The broker also refuses an identity that has no
 /// <see cref="SshConnectionIdentity.Credentials"/> or no <see cref="SshConnectionIdentity.HostTrust"/> of its own, or
 /// whose host trust has an <see cref="Client.Authentication.SshHostTrust.UnknownKeys"/> policy.
