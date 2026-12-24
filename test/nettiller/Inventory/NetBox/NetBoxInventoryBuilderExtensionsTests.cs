@@ -140,6 +140,19 @@ public sealed class NetBoxInventoryBuilderExtensionsTests : IDisposable
 		_ = services.AddNetTiller().ConfigureState(static state => Assert.Throws<ArgumentNullException>(() => state.AddNetBoxInventorySource(null!)));
 	}
 
+	/// <summary>A source that was taken away must not stop the host over its settings.</summary>
+	[Fact]
+	public async Task RemoveInventorySource_OfASourceWithAWrongSetting_LetsTheHostStart()
+	{
+		ServiceCollection services = new();
+		_ = services.AddNetTiller().ConfigureState(state => state
+			.AddNetBoxInventorySource(static options => options.Name = "two words")
+			.RemoveInventorySource<NetBoxInventorySource>());
+		await using ServiceProvider provider = services.BuildServiceProvider();
+
+		Assert.Null(Record.Exception(() => provider.GetService<IStartupValidator>()?.Validate()));
+	}
+
 	private static async Task<List<DeviceInventoryEntry>> ListAsync(IDeviceInventorySource source)
 	{
 		List<DeviceInventoryEntry> entries = [];

@@ -114,6 +114,18 @@ public sealed class NetBoxLifecycleBuilderExtensionsTests : IDisposable
 	}
 
 	[Fact]
+	public async Task RemoveLifecycleSource_OfASourceWithAWrongSetting_LetsTheHostStart()
+	{
+		ServiceCollection services = new();
+		_ = services.AddNetTiller().ConfigureState(state => state
+			.AddNetBoxLifecycleSource(static options => options.Name = "two words")
+			.RemoveLifecycleSource<NetBoxLifecycleSource>());
+		await using ServiceProvider provider = services.BuildServiceProvider();
+
+		Assert.Null(Record.Exception(() => provider.GetService<IStartupValidator>()?.Validate()));
+	}
+
+	[Fact]
 	public void AddNetBoxLifecycleSource_WithoutAnArgument_Throws()
 	{
 		_ = Assert.Throws<ArgumentNullException>(static () => NetBoxLifecycleBuilderExtensions.AddNetBoxLifecycleSource(null!, static _ => { }));

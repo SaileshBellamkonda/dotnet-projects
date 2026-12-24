@@ -241,6 +241,91 @@ public sealed class NetBoxInventorySourcePagingTests : IDisposable
 		Assert.Equal((3L, "edge-3", "Oslo"), (device.Id, device.Name, device.Site?.Name));
 	}
 
+	// By offset a device removed between two pages moves the later ones, so that one is never asked for. The count shows it.
+	[Fact]
+	public async Task ReadDevices_CollectionThatShrinksBetweenOffsetPages_IsReadAgain()
+	{
+		// Arrange: the first device goes away after the first offset page.
+		long[] ids = [1, 2, 3, 4, 5];
+		bool removed = false;
+		_server.Devices = query =>
+		{
+			long offset = Value(query, "offset") ?? 0;
+			HttpResponseMessage page = Page(ids.Skip((int)offset).Take(2), ids.Length, offset + 2 < ids.Length);
+			if (!removed && Value(query, "offset") == 0)
+			{
+				(removed, ids) = (true, [2, 3, 4, 5]);
+			}
+
+			return page;
+		};
+
+		// Act
+		IReadOnlyList<JsonElement> items = await ReadAsync(static options => options.PageSize = 2);
+
+		// Assert
+		Assert.Equal([2, 3, 4, 5], Ids(items));
+	}
+
+	[Fact]
+	public async Task ReadDevices_CollectionThatKeepsChanging_Fails()
+	{
+		// Arrange
+		int count = 100;
+		_server.Devices = query => Page([(Value(query, "offset") ?? 0) + 1], count++, next: (Value(query, "offset") ?? 0) < 3);
+
+		// Act and Assert
+		_ = await Assert.ThrowsAsync<InvalidDataException>(() => ReadAsync());
+	}
+
+	// The count stays, and what is read is short of it: a device is missing, or one came twice in place of another.
+	[Theory]
+	[InlineData(new long[] { 1, 2 }, new long[] { 3 })]
+	[InlineData(new long[] { 1, 2 }, new long[] { 2, 3 })]
+	public async Task ReadDevices_FewerDevicesThanTheServerCounts_Fails(long[] first, long[] second)
+	{
+		// Arrange
+		_server.Devices = query => (Value(query, "offset") ?? 0) == 0 ? Page(first, 4, next: true) : Page(second, 4, next: false);
+
+		// Act
+		_ = await Assert.ThrowsAsync<InvalidDataException>(() => ReadAsync());
+
+		// Assert: one cursor request and two attempts of two pages each.
+		Assert.Equal(5, _server.Requests.Count);
+	}
+
+	[Fact]
+	public async Task ReadDevices_ItemWithoutAnIdByOffset_CountsAsOneDevice()
+	{
+		// Arrange
+		_server.Devices = static _ => StubNetBoxServer.Json("{\"count\":2,\"next\":null,\"results\":[{\"id\":1},{\"id\":\"two\"}]}");
+
+		// Act
+		IReadOnlyList<JsonElement> items = await ReadAsync();
+
+		// Assert
+		Assert.Equal(2, items.Count);
+	}
+
+	// The cursor follows ids that go up. A page in another order would move it past devices that were not read.
+	[Theory]
+	[InlineData(new long[] { 4, 2 })]
+	[InlineData(new long[] { 2, 2 })]
+	public async Task ReadDevices_CursorPageWhoseIdsDoNotGoUp_IsReadByOffset(long[] page)
+	{
+		// Arrange
+		_server.Devices = query => Value(query, "offset") is null
+			? Page(page, count: null, next: Value(query, "start") == 0)
+			: Page([1, 2, 3, 4], count: null, next: false);
+
+		// Act
+		IReadOnlyList<JsonElement> items = await ReadAsync();
+
+		// Assert
+		Assert.Equal([1, 2, 3, 4], Ids(items));
+		Assert.Equal([$"?{FIELDS}&limit=500&start=0", $"?{FIELDS}&limit=500&offset=0"], Queries());
+	}
+
 	private static NetBoxDevice AsDevice(JsonElement item) => item.Deserialize(NetBoxJsonContext.Default.NetBoxDevice)!;
 
 	private static long[] Ids(IReadOnlyList<JsonElement> items) => [.. items.Select(static item => item.GetProperty("id").GetInt64())];

@@ -13,8 +13,6 @@ namespace GoldBull.NetTiller.Inventory.NetBox;
 /// Checks <see cref="NetBoxInventoryOptions"/>. Every message is fixed text that names settings and quotes no value, because it reaches logs.
 /// </summary>
 /// <remarks>The host runs it at start, and the constructor of the source runs it too, so that a source added as an instance is checked all the same.</remarks>
-[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
-	Justification = "Dependency injection creates it as the IValidateOptions of NetBoxInventoryOptions.")]
 internal sealed class NetBoxInventoryOptionsValidator : IValidateOptions<NetBoxInventoryOptions>
 {
 	/// <inheritdoc/>

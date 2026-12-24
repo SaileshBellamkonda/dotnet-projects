@@ -25,13 +25,15 @@ public static class NetBoxLifecycleBuilderExtensions
 		ArgumentNullException.ThrowIfNull(configure);
 
 		// The registration by type decides, so that the verb is free again after a removal and an instance of the type does not count.
-		if (builder.Services.Any(static descriptor =>
-			!descriptor.IsKeyedService && descriptor.ServiceType == typeof(IDeviceLifecycleSource) && descriptor.ImplementationType == typeof(NetBoxLifecycleSource)))
+		if (builder.Services.Any(IsRegisteredByType))
 		{
 			throw new InvalidOperationException("The NetBox lifecycle source is already registered by its type. A second server is added as an instance with AddLifecycleSource.");
 		}
 
-		NetBoxVerbOptions.Add<NetBoxLifecycleOptions, NetBoxLifecycleOptionsValidator>(builder.Services, configure);
+		NetBoxVerbOptions.Add(builder.Services, configure, new NetBoxLifecycleOptionsValidator(), IsRegisteredByType);
 		return builder.AddLifecycleSource<NetBoxLifecycleSource>();
 	}
+
+	private static bool IsRegisteredByType(ServiceDescriptor descriptor) =>
+		!descriptor.IsKeyedService && descriptor.ServiceType == typeof(IDeviceLifecycleSource) && descriptor.ImplementationType == typeof(NetBoxLifecycleSource);
 }

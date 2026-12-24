@@ -42,7 +42,7 @@ public static class NetBoxInventoryBuilderExtensions
 
 	// The options of the verb: the host fails at start on a wrong setting.
 	internal static void AddNetBoxOptions(IServiceCollection services, Action<NetBoxInventoryOptions> configure) =>
-		NetBoxVerbOptions.Add<NetBoxInventoryOptions, NetBoxInventoryOptionsValidator>(services, configure);
+		NetBoxVerbOptions.Add(services, configure, new NetBoxInventoryOptionsValidator(), IsRegisteredByType);
 
 	private static bool IsRegisteredByType(ServiceDescriptor descriptor) =>
 		!descriptor.IsKeyedService && descriptor.ServiceType == typeof(IDeviceInventorySource) && descriptor.ImplementationType == typeof(NetBoxInventorySource);

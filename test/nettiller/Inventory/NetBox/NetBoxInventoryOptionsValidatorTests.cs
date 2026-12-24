@@ -158,6 +158,7 @@ public sealed class NetBoxInventoryOptionsValidatorTests
 	public void AddNetBoxOptions_FailsAtTheStartOfTheHost()
 	{
 		ServiceCollection services = new();
+		_ = services.AddSingleton<IDeviceInventorySource, NetBoxInventorySource>();
 		NetBoxInventoryBuilderExtensions.AddNetBoxOptions(services, static options => options.Token = SECRET);
 		using ServiceProvider provider = services.BuildServiceProvider();
 

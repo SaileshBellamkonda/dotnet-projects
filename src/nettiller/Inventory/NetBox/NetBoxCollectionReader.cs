@@ -13,8 +13,12 @@ namespace GoldBull.NetTiller.Inventory.NetBox;
 /// <remarks>
 /// <para>
 /// A collection is paged by the id cursor, <c>start=&lt;pk&gt;</c>, which neither skips nor repeats an item while the server changes. A server before 4.6 does not know the
-/// parameter and one may ignore it: an answer that holds a <c>count</c>, or an id below the cursor, shows that. The collection is then read again from the beginning by
-/// <c>limit</c> and <c>offset</c>.
+/// parameter and one may ignore it: an answer that holds a <c>count</c>, or an id below the cursor or not above the one before it, shows that. The collection is then read
+/// again from the beginning by <c>limit</c> and <c>offset</c>.
+/// </para>
+/// <para>
+/// By offset an item can be missed or come twice while the server changes. When the <c>count</c> changes between two pages, or fewer items were read than it says, the collection
+/// is read once more, and the listing fails when that does not agree either.
 /// </para>
 /// <para>
 /// Every request is built here. Of the <c>next</c> link of an answer only its presence is used.
@@ -130,7 +134,8 @@ internal sealed class NetBoxCollectionReader : IDisposable
 					return null;
 				}
 
-				long? highest = null;
+				// The lowest id that the next item may have: the ids go up, from the cursor on.
+				long next = start;
 				foreach (JsonElement item in page.Items)
 				{
 					if (IdOf(item) is not { } id)
@@ -138,13 +143,13 @@ internal sealed class NetBoxCollectionReader : IDisposable
 						continue;
 					}
 
-					if (id < start)
+					if (id < next)
 					{
 						taken = false;
 						return null;
 					}
 
-					highest = highest is { } other && other > id ? other : id;
+					next = id + 1;
 				}
 
 				if (page.NextLinkQuery is null)
@@ -152,7 +157,7 @@ internal sealed class NetBoxCollectionReader : IDisposable
 					return null;
 				}
 
-				start = highest + 1 ?? throw new InvalidDataException("A page of the inventory server holds no id to continue from, and names another page.");
+				start = next > start ? next : throw new InvalidDataException("A page of the inventory server holds no id to continue from, and names another page.");
 				return PageQuery(query, "start", start);
 			},
 			cancellationToken).ConfigureAwait(false);
@@ -160,18 +165,46 @@ internal sealed class NetBoxCollectionReader : IDisposable
 		return taken ? items : null;
 	}
 
-	private Task<IReadOnlyList<JsonElement>> ReadByOffsetAsync(string path, string query, CancellationToken cancellationToken)
+	// The items with different ids, and every item that has none.
+	private static int DistinctItems(IReadOnlyList<JsonElement> items)
+	{
+		HashSet<long> ids = [];
+		return items.Count(item => IdOf(item) is not { } id || ids.Add(id));
+	}
+
+	private async Task<IReadOnlyList<JsonElement>> ReadByOffsetAsync(string path, string query, CancellationToken cancellationToken) =>
+		await TryReadByOffsetAsync(path, query, cancellationToken).ConfigureAwait(false)
+		?? await TryReadByOffsetAsync(path, query, cancellationToken).ConfigureAwait(false)
+		?? throw new InvalidDataException("A collection of the inventory server changed while it was read, so the list would be short.");
+
+	// Null when what was read does not agree with the count of the server.
+	private async Task<IReadOnlyList<JsonElement>?> TryReadByOffsetAsync(string path, string query, CancellationToken cancellationToken)
 	{
 		// The offset follows what was read, so a server that gives fewer items than asked for loses none.
 		long offset = 0;
+		long? expected = null;
+		bool changed = false;
 
-		return _reader.ReadAllAsync(
+		IReadOnlyList<JsonElement> items = await _reader.ReadAllAsync(
 			path + "?" + PageQuery(query, "offset", offset),
 			page =>
 			{
 				offset += page.Items.Count;
+				if (page.Root.TryGetProperty("count", out JsonElement member) && member.ValueKind == JsonValueKind.Number && member.TryGetInt64(out long count))
+				{
+					if (expected is { } first && first != count)
+					{
+						changed = true;
+						return null;
+					}
+
+					expected = count;
+				}
+
 				return page.NextLinkQuery is null ? null : PageQuery(query, "offset", offset);
 			},
-			cancellationToken);
+			cancellationToken).ConfigureAwait(false);
+
+		return changed || DistinctItems(items) < expected ? null : items;
 	}
 }
