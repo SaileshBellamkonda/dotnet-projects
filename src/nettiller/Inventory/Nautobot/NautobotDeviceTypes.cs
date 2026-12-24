@@ -15,8 +15,8 @@ internal static class NautobotDeviceTypes
 {
 	internal const string PATH = "api/dcim/device-types/";
 
-	// Without it the manufacturer is an id only.
-	internal const string QUERY = "depth=1";
+	// Without the depth the manufacturer is an id only. The order of the ids keeps a device type on its page while the pages are read.
+	internal const string QUERY = "depth=1&sort=id";
 
 	// A device type that cannot be read or has no id is not there for what refers to it.
 	internal static Dictionary<string, NautobotDeviceType> ById(IReadOnlyList<JsonElement> items)

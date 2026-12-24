@@ -34,6 +34,8 @@ public sealed class NautobotInventorySourcePagingTests : IDisposable
 			Assert.Equal("/api/dcim/devices/", request.AbsolutePath);
 			Assert.Equal(1, Value(request.Query, "depth"));
 			Assert.Equal(500, Value(request.Query, "limit"));
+			// Devices can share a name or have none, so only the order of the ids keeps each on its page.
+			Assert.Contains("sort=id", request.Query, StringComparison.Ordinal);
 		});
 	}
 
@@ -166,7 +168,7 @@ public sealed class NautobotInventorySourcePagingTests : IDisposable
 		Assert.Equal(6, devices.Count);
 		Assert.Equal(3, deviceTypes.Count);
 		Uri request = Assert.Single(_server.Requests, static request => request.AbsolutePath == "/api/dcim/device-types/");
-		Assert.Equal("?depth=1&limit=500&offset=0", request.Query);
+		Assert.Equal("?depth=1&sort=id&limit=500&offset=0", request.Query);
 		Assert.Equal("Token " + NautobotTestData.TOKEN, _server.Authorizations[^1]);
 	}
 

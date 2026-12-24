@@ -27,8 +27,8 @@ public sealed class NautobotInventorySource : IDetailedDeviceInventorySource, ID
 {
 	private const string DEVICES_PATH = "api/dcim/devices/";
 
-	// Depth 1 gives the status, platform, location and addresses of a device with it.
-	private const string DEVICE_QUERY = "depth=1";
+	// Depth 1 gives the status, platform, location and addresses of a device with it. Devices can share a name or have none, so only the order of the ids keeps each on its page.
+	private const string DEVICE_QUERY = "depth=1&sort=id";
 
 	private const string SERVER_KIND = "nautobot";
 
