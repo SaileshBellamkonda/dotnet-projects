@@ -155,8 +155,8 @@ The carrier packages and the audit trail write log records but have no spans or 
 
 | Event ids | Package | Category |
 |-----------|---------|----------|
-| 17000-17099 | `Ssh.Certificates`: 17000 a user certificate was refused, 17001 one could not be read | the logger the caller sets |
-| 17100-17199 | `Ssh.Algorithms.Experimental`: 17100 the platform lacks what an algorithm needs, so its names are not offered | `GoldBull.Ssh.Algorithms.Experimental` |
+| 17000-17099 | `Ssh.Certificates`: 17000 a user certificate was refused, 17001 one could not be read, 17002 a host certificate was not accepted, 17003 one could not be read | the logger the caller sets |
+| 17100-17199 | `Ssh.Algorithms.Experimental`: 17100 the platform lacks what an algorithm needs, so its names are not offered; `Ssh.Authentication.Kem.Server`: 17150 the platform cannot encapsulate | `GoldBull.Ssh.Algorithms.Experimental`; 17150: `GoldBull.Ssh.Authentication.Kem.Server` |
 | 17200-17299 | `Ssh.Tunnels.X11`: 17200 an X program was closed for its cookie, 17204 a server could not listen | `GoldBull.Ssh.Tunnels.X11` |
 | 17300-17399 | `Ssh.PublicKeys`: 17300 a request failed, 17301 the access policy failed | `GoldBull.Ssh.PublicKeys` |
 | 17400-17499 | `Ssh.HostKeys.Dns` | the logger the caller sets |

@@ -25,6 +25,6 @@ gets its id as a compile error until the consumer suppresses that id.
 | GBSSH005 | Certificates | `Ssh.Certificates` |
 | GBSSH006 | Signature files | `Ssh.Signatures` |
 | GBSSH007 | Host key rotation | `Ssh.HostKeys.Rotation` |
-| GBSSH008 | KEM authentication | `Ssh.Authentication.Kem` |
+| GBSSH008 | KEM authentication | `Ssh.Authentication.Kem`, `Ssh.Authentication.Kem.Server` |
 | GBSSH009 | Draft algorithms | `Ssh.Algorithms.Experimental` |
 | GBSSH010 | Draft extensions | `Ssh.Extensions.Experimental` |
