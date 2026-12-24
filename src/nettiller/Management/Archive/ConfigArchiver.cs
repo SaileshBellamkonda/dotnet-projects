@@ -126,6 +126,7 @@ public sealed partial class ConfigArchiver
 	[LoggerMessage(
 		EventId = ArchiveLogBlock.UNKEYED_HASH,
 		Level = LogLevel.Warning,
+		EventName = "ArchiveHashKeyMissing",
 		Message = "The configuration archive has no hash key, so each version is kept with a plain SHA-256 of the unredacted text. Set ConfigArchiveOptions.HashKey.")]
 	private static partial void LogNoHashKey(ILogger logger);
 
@@ -144,7 +145,7 @@ public sealed partial class ConfigArchiver
 		return client.GetConfigAsync(target, source, cancellationToken);
 	}
 
-	// The checks of a snapshot, then the text to store: masked with the patterns of the host, then normalized.
+	// The checks of a snapshot, then the text to store: masked with the patterns of the host, normalized and masked.
 	private string PrepareText(ConfigSnapshot snapshot)
 	{
 		if (!snapshot.IsRedacted)
@@ -171,7 +172,8 @@ public sealed partial class ConfigArchiver
 
 		string[] patterns = _platforms.NamedPatterns(snapshot.DeviceType);
 		string masked = patterns.Length > 0 ? ConfigRedactor.Redact(snapshot.Text, patterns) : snapshot.Text;
-		string text = _normalizer.Normalize(masked, snapshot.DeviceType);
+		// Masked again once normalized: normalizing also ends a line at a carriage return on its own, and the rules read a line up to its line feed.
+		string text = ConfigRedactor.Redact(_normalizer.Normalize(masked, snapshot.DeviceType), patterns);
 
 		return string.IsNullOrWhiteSpace(text)
 			? throw new InvalidOperationException("Nothing of the configuration is left after normalizing, so it is not archived.")

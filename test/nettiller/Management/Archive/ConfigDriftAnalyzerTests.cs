@@ -380,6 +380,22 @@ public sealed class ConfigDriftAnalyzerTests
 
 	#endregion
 
+	// An intended file with old line ends: normalizing makes a line of what follows a carriage return, so the rules have to see it as one.
+	[Fact]
+	public async Task AgainstIntendedAsync_WithASecretAfterACarriageReturnOnItsOwn_ShowsItMasked()
+	{
+		// Arrange
+		_ = await AddAsync(BASE_TEXT, "aa");
+		FixedIntended intended = new("hostname edge-1 with a description that is longer than what follows\r key Branch-Read-7");
+
+		// Act
+		ConfigDrift drift = await NewAnalyzer().AgainstIntendedAsync(KEY, intended, cancellationToken: Ct);
+
+		// Assert
+		Assert.NotEmpty(drift.Hunks);
+		Assert.DoesNotContain(drift.Hunks.SelectMany(static hunk => hunk.Lines), static line => line.Text.Contains("Branch-Read-7", StringComparison.Ordinal));
+	}
+
 	private static string Lines(string word, int count) =>
 		string.Join('\n', Enumerable.Range(1, count).Select(number => word + " " + number.ToString(CultureInfo.InvariantCulture)));
 

@@ -139,8 +139,9 @@ public sealed class ConfigDriftAnalyzer
 			return Describe(deviceKey, source, current, ConfigDriftStatus.NotComparable);
 		}
 
-		string masked = ConfigRedactor.Redact(text, [.. _clientPatterns, .. _platforms.NamedPatterns(deviceType)]);
-		string baseline = _normalizer.Normalize(masked, deviceType);
+		// Masked again once normalized, as a capture is.
+		string[] patterns = [.. _clientPatterns, .. _platforms.NamedPatterns(deviceType)];
+		string baseline = ConfigRedactor.Redact(_normalizer.Normalize(ConfigRedactor.Redact(text, patterns), deviceType), patterns);
 
 		return string.IsNullOrWhiteSpace(baseline)
 			? Describe(deviceKey, source, current, ConfigDriftStatus.NotComparable)

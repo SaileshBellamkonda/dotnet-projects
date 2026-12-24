@@ -342,6 +342,23 @@ public sealed partial class ConfigArchiverTests
 		Assert.Equal((13000, 13099), (ArchiveLogBlock.Block.First, ArchiveLogBlock.Block.Last));
 		int id = Assert.Single(_logger.EventIds);
 		Assert.InRange(id, ArchiveLogBlock.Block.First, ArchiveLogBlock.Block.Last);
+		Assert.Equal("ArchiveHashKeyMissing", Assert.Single(_logger.EventNames));
+	}
+
+	// The redaction rules read a line up to its line feed, and normalizing also breaks a line at a carriage return on its own. What follows the carriage return
+	// becomes a line of the stored text, so the rules have to see it as one.
+	[Fact]
+	public async Task CaptureAsync_OfASecretAfterACarriageReturnOnItsOwn_StoresItMasked()
+	{
+		// Arrange: the text before the return is longer than the rest, so a terminal would show the two mixed.
+		_client.Configuration = "hostname edge-1 with a description that is longer than what follows\r key Branch-Read-7\r\n";
+		ConfigArchiver archiver = NewArchiver();
+
+		// Act
+		_ = await archiver.CaptureAsync(_client, Target("cisco_ios"), cancellationToken: Ct);
+
+		// Assert
+		Assert.DoesNotContain(SECRET, Assert.Single(_store.Added).Text, StringComparison.Ordinal);
 	}
 
 	private static ConfigNormalizerOptions NormalizerOptions()
