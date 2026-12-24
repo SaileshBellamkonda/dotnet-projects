@@ -100,6 +100,57 @@ public sealed class DemoDatabaseChoiceTests
 		Assert.Equal(expectedUi, options.UiUrl);
 	}
 
+	[Theory]
+	[InlineData(null, false)]
+	[InlineData("", false)]
+	[InlineData("postgresql", false)]
+	[InlineData("InMemory", true)]
+	[InlineData("inmemory", true)]
+	public void Read_TakesTheStore_AndPostgreSqlWithoutOne(string? store, bool inMemory)
+	{
+		IConfiguration configuration = new ConfigurationBuilder()
+			.AddInMemoryCollection(new Dictionary<string, string?> { [DemoOptions.STORE_KEY] = store })
+			.Build();
+
+		DemoOptions options = DemoOptions.Read(configuration, new DevelopmentEnvironment());
+
+		Assert.Equal(inMemory ? DemoStore.InMemory : DemoStore.PostgreSql, options.Store);
+	}
+
+	[Theory]
+	[InlineData("Sqlite")]
+	[InlineData("1")]
+	public async Task BuildApiApp_WithAnUnknownStore_RefusesBeforeAnyDatabaseIsTouched(string store)
+	{
+		DemoDatabaseSeams seams = new(
+			static _ => throw new InvalidOperationException("No container may be started."),
+			static (_, _) => throw new InvalidOperationException("No database may be asked."));
+
+		DemoStartupException exception = await Assert.ThrowsAsync<DemoStartupException>(
+			() => Program.BuildApiAppAsync(["--environment=Development", $"--{DemoOptions.STORE_KEY}={store}"], seams, TestContext.Current.CancellationToken));
+
+		Assert.Contains(DemoOptions.STORE_KEY, exception.Message, StringComparison.Ordinal);
+		Assert.Contains("InMemory", exception.Message, StringComparison.Ordinal);
+	}
+
+	// The connection string would be ignored, and the person who set it would think the data is kept.
+	[Fact]
+	public async Task BuildApiApp_WithTheInMemoryStoreAndAConnectionString_Refuses()
+	{
+		DemoDatabaseSeams seams = new(
+			static _ => throw new InvalidOperationException("No container may be started."),
+			static (_, _) => throw new InvalidOperationException("No database may be asked."));
+
+		DemoStartupException exception = await Assert.ThrowsAsync<DemoStartupException>(() => Program.BuildApiAppAsync(
+			["--environment=Development", $"--{DemoOptions.STORE_KEY}=InMemory", $"--{DemoOptions.CONNECTION_STRING_KEY}={CONNECTION_STRING}"],
+			seams,
+			TestContext.Current.CancellationToken));
+
+		Assert.Contains(DemoOptions.STORE_KEY, exception.Message, StringComparison.Ordinal);
+		Assert.Contains(DemoOptions.CONNECTION_STRING_KEY, exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("secret", exception.Message, StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public async Task OpenAsync_WithAConnectionString_UsesItAndStartsNoContainer()
 	{

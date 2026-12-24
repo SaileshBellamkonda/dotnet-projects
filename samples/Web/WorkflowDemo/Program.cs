@@ -38,7 +38,10 @@ internal sealed class Program
 
 	/// <summary>Builds the web app that serves the REST API and runs the workers, without starting it.</summary>
 	/// <param name="args">The command line, which is a source of configuration.</param>
-	/// <param name="seams">What starts a database and what checks a given one, or <see langword="null"/> for PostgreSQL.</param>
+	/// <param name="seams">
+	/// What starts a database and what checks a given one, or <see langword="null"/> for PostgreSQL. The in-memory store uses
+	/// neither.
+	/// </param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A task that returns the app. Disposing it removes the database container the demo started.</returns>
 	/// <exception cref="DemoStartupException">The demo cannot run with this environment, configuration or database.</exception>
@@ -54,15 +57,27 @@ internal sealed class Program
 		#endregion
 
 		#region workflow-database
-		DemoDatabase database = await DemoDatabase.OpenAsync(demo.ConnectionString, seams ?? DemoDatabaseSeams.PostgreSql, cancellationToken).ConfigureAwait(false);
-		builder.Services.AddSingleton(_ => database);
-		builder.Services.AddNpgsqlDataSource(database.ConnectionString);
+		// The in-memory store has none.
+		DemoDatabase? database = null;
+		if (demo.Store == DemoStore.PostgreSql)
+		{
+			database = await DemoDatabase.OpenAsync(demo.ConnectionString, seams ?? DemoDatabaseSeams.PostgreSql, cancellationToken).ConfigureAwait(false);
+			builder.Services.AddSingleton(_ => database);
+			builder.Services.AddNpgsqlDataSource(database.ConnectionString);
+		}
 		#endregion
 
 		#region workflow-store
 		foreach (string hub in DemoHubs.All)
 		{
-			builder.Services.AddPostgreSqlWorkflowStore(options => options.HubName = hub, serviceKey: hub);
+			if (demo.Store == DemoStore.InMemory)
+			{
+				builder.Services.AddInMemoryWorkflowStore(options => options.HubName = hub, serviceKey: hub);
+			}
+			else
+			{
+				builder.Services.AddPostgreSqlWorkflowStore(options => options.HubName = hub, serviceKey: hub);
+			}
 		}
 		#endregion
 
@@ -140,15 +155,22 @@ internal sealed class Program
 		WebApplication app = builder.Build();
 
 		#region workflow-database
-		// Resolved first, so that the app disposes it last: the container goes after everything that used it.
-		_ = app.Services.GetRequiredService<DemoDatabase>();
-		if (database.IsContainer)
+		if (database is null)
 		{
-			DemoLog.DatabaseInContainer(app.Logger);
+			DemoLog.StoreInMemory(app.Logger);
 		}
 		else
 		{
-			DemoLog.DatabaseGiven(app.Logger);
+			// Resolved first, so that the app disposes it last: the container goes after everything that used it.
+			_ = app.Services.GetRequiredService<DemoDatabase>();
+			if (database.IsContainer)
+			{
+				DemoLog.DatabaseInContainer(app.Logger);
+			}
+			else
+			{
+				DemoLog.DatabaseGiven(app.Logger);
+			}
 		}
 		#endregion
 
