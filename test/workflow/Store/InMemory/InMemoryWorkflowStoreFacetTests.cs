@@ -93,6 +93,22 @@ public sealed class InMemoryWorkflowStoreFacetTests : IAsyncDisposable
 		Assert.Empty(await ListAsync());
 	}
 
+	// A host finds what a store offers by the interfaces it declares, so none that the PostgreSQL store declares may
+	// be missing.
+	[Fact]
+	public void TheStore_DeclaresEveryFacetOfTheWorkflowStore()
+	{
+		Type[] facets =
+		[
+			typeof(IWorkflowStore), typeof(IWorkflowStateStore), typeof(IWorkAvailableSignal), typeof(IWorkflowNameFilteringStore),
+			typeof(IWorkflowEntityStore), typeof(IWorkflowInsightsStore), typeof(IWorkflowStoreMaintenance), typeof(IWorkflowWorkerRegistry),
+			typeof(IWorkflowChangeFeed), typeof(IWorkflowApprovalStore), typeof(IWorkflowStepQueueStore), typeof(IWorkflowLogStore),
+			typeof(IAsyncDisposable),
+		];
+
+		Assert.All(facets, facet => Assert.IsAssignableFrom(facet, _store));
+	}
+
 	private TFacet Facet<TFacet>()
 		where TFacet : class
 		=> Assert.IsAssignableFrom<TFacet>((object)_store);

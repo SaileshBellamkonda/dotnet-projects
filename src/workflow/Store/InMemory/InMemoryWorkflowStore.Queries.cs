@@ -188,14 +188,19 @@ internal sealed partial class InMemoryWorkflowStore
 
 		HashSet<string> purged = [.. candidates.Take(filter.Limit ?? int.MaxValue).Select(instance => instance.InstanceId)];
 
-		RemoveWorkOf(hub, purged);
-		foreach (string instanceId in purged)
+		RemoveInstances(hub, purged);
+		return new WorkflowPurgeResult(purged.Count);
+	}
+
+	/// <summary>Removes instances and everything the hub holds for them.</summary>
+	private static void RemoveInstances(InMemoryHub hub, HashSet<string> instanceIds)
+	{
+		RemoveWorkOf(hub, instanceIds);
+		foreach (string instanceId in instanceIds)
 		{
 			hub.Executions.Remove(instanceId);
 			hub.Instances.Remove(instanceId);
 		}
-
-		return new WorkflowPurgeResult(purged.Count);
 	}
 
 	/// <summary>

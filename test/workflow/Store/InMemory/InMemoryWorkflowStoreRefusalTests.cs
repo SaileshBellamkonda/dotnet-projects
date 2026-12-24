@@ -47,6 +47,24 @@ public sealed class InMemoryWorkflowStoreRefusalTests : IAsyncDisposable
 		["append logs without an entry size"] = store => store.AppendLogsAsync(new() { InstanceId = "one", ExecutionId = "first", Entries = [], MaxEntryBytes = 0 }),
 		["get logs"] = store => store.GetLogsAsync(null!),
 		["get logs without a page size"] = store => store.GetLogsAsync(new() { InstanceId = "one", ExecutionId = "first", PageSize = 0 }),
+		["get entity"] = store => Entities(store).GetEntityAsync(" ", includeState: false),
+		["query entities"] = store => Entities(store).QueryEntitiesAsync(null!),
+		["entity backlog"] = store => Entities(store).ListEntityBacklogAsync(" ", 1),
+		["list for cleanup"] = store => Entities(store).ListEntitiesForCleanupAsync(null!),
+		["apply cleanup"] = store => Entities(store).ApplyEntityCleanupAsync(null!),
+		["apply cleanup without names"] = store => Entities(store).ApplyEntityCleanupAsync(new() { InstanceIds = null! }),
+		["count entities"] = store => Insights(store).CountEntitiesAsync(null!),
+		["trend"] = store => Insights(store).GetTrendAsync(null!),
+		["trend without an interval"] = store => Insights(store).GetTrendAsync(new() { TimeFrom = DateTime.UtcNow, TimeTo = DateTime.UtcNow, Bucket = TimeSpan.Zero }),
+		["history page without an instance"] = store => Insights(store).GetHistoryPageAsync(" ", "first", null, null),
+		["history page without an execution"] = store => Insights(store).GetHistoryPageAsync("one", " ", null, null),
+		["history page without a size"] = store => Insights(store).GetHistoryPageAsync("one", "first", null, 0),
+		["recent runs without a name"] = store => Insights(store).GetRecentRunsAsync(null!, 1),
+		["recent runs without a count"] = store => Insights(store).GetRecentRunsAsync("Order", 0, includeHidden: true),
+		["children without a parent"] = store => Insights(store).QueryChildWorkflowsAsync(" ", ["first"], 1, null),
+		["children without executions"] = store => Insights(store).QueryChildWorkflowsAsync("one", null!, 1, null),
+		["children of no execution"] = store => Insights(store).QueryChildWorkflowsAsync("one", [], 1, null),
+		["children without a page size"] = store => Insights(store).QueryChildWorkflowsAsync("one", ["first"], 0, null),
 		["get approval"] = store => Approvals(store).GetApprovalAsync(" "),
 		["query approvals"] = store => Approvals(store).QueryApprovalsAsync(null!),
 		["query approvals without a page size"] = store => Approvals(store).QueryApprovalsAsync(new() { PageSize = 0 }),
@@ -139,6 +157,10 @@ public sealed class InMemoryWorkflowStoreRefusalTests : IAsyncDisposable
 	}
 
 	private static IWorkflowApprovalStore Approvals(InMemoryWorkflowStore store) => Assert.IsAssignableFrom<IWorkflowApprovalStore>((object)store);
+
+	private static IWorkflowEntityStore Entities(InMemoryWorkflowStore store) => Assert.IsAssignableFrom<IWorkflowEntityStore>((object)store);
+
+	private static IWorkflowInsightsStore Insights(InMemoryWorkflowStore store) => Assert.IsAssignableFrom<IWorkflowInsightsStore>((object)store);
 
 	private static WorkflowOutboundMessage Message(string target) => new() { TargetInstanceId = target, Payload = "{}" };
 
