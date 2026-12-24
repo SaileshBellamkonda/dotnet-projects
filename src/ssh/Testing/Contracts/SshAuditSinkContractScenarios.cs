@@ -120,7 +120,7 @@ public static class SshAuditSinkContractScenarios
 
 	private static SshAuditEvent Event(int number, SshAuditOutcome outcome) => new()
 	{
-		Type = "contract@goldbull.example",
+		Type = SshAuditEventTypes.POLICY_DECISION,
 		Sequence = number + 1,
 		Time = new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero),
 		Outcome = outcome,

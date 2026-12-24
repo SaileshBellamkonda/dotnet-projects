@@ -25,7 +25,7 @@ public static class SshCipherContractScenarios
 	private const uint FIRST_SEQUENCE = 7;
 
 	// Payload lengths, from the empty packet to one of many blocks.
-	private static readonly int[] _payloads = [0, 1, 15, 16, 17, 255, 4096];
+	private static ReadOnlySpan<int> Payloads => [0, 1, 15, 16, 17, 255, 4096];
 
 	/// <summary>Gets the scenarios.</summary>
 	/// <value>The declaration, the round trip, secrecy, the copy of the key and the refusal of changed packets.</value>
@@ -142,7 +142,7 @@ public static class SshCipherContractScenarios
 	{
 		uint sequence = FIRST_SEQUENCE;
 
-		foreach (int payload in _payloads)
+		foreach (int payload in Payloads)
 		{
 			byte[] plain = Packet(cipher, payload);
 			byte[] packet = [.. plain];

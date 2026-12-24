@@ -10,6 +10,11 @@ using System.Threading.Channels;
 namespace GoldBull.Ssh.Testing.Contracts;
 
 /// <summary>Both sides of one key exchange, joined in memory, with one message of them changed on request.</summary>
+/// <remarks>
+/// <para>
+/// Specification: RFC 4253 sections 7 and 8.
+/// </para>
+/// </remarks>
 internal sealed class SshKeyExchangeContractRun
 {
 	private static readonly TimeSpan _limit = TimeSpan.FromSeconds(30);
@@ -115,7 +120,7 @@ internal sealed class SshKeyExchangeContractRun
 		private readonly Dictionary<byte, int> _sent = [];
 		private readonly Dictionary<byte, int> _received = [];
 
-		public string HostKeyAlgorithm => "ssh-contract@goldbull.example";
+		public string HostKeyAlgorithm => "ecdsa-sha2-nistp256";
 
 		public ISshRandom Random => this;
 
