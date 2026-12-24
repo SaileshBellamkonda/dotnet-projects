@@ -101,10 +101,11 @@ public sealed partial class ApprovalTests : IDisposable
 
 		approver[0].Accept(PolicyServer.USER);
 
+		await Waiting.UntilAsync(() => Recorded(server, SshAuditOutcome.Denied, "self"), Token);
 		await Task.Delay(200, Token);
 		Assert.False(reply.IsCompleted);
 		Assert.Empty(server.Commands.Started);
-		await Waiting.AdvanceUntilAsync(time, reply, TimeSpan.FromMinutes(5), Token);
+		time.Advance(TimeSpan.FromMinutes(5));
 		Assert.False(await reply);
 		Assert.Empty(server.Commands.Started);
 	}

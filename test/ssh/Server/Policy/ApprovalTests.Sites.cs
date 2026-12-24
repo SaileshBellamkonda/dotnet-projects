@@ -64,7 +64,7 @@ public sealed partial class ApprovalTests
 		approver[0].Accept(name);
 
 		await Waiting.UntilAsync(() => Recorded(server, SshAuditOutcome.Denied, "self"), Token);
-		await Waiting.AdvanceUntilAsync(time, reply, TimeSpan.FromMinutes(5), Token);
+		time.Advance(TimeSpan.FromMinutes(5));
 		Assert.False(await reply);
 		Assert.Empty(server.Commands.Started);
 	}
@@ -295,8 +295,10 @@ public sealed partial class ApprovalTests
 
 		if (name == PolicyServer.USER)
 		{
-			// One's own acceptance leaves the request held until its time is up.
-			_ = await Record.ExceptionAsync(() => Waiting.AdvanceUntilAsync(time, download, TimeSpan.FromMinutes(5), Token));
+			// One's own acceptance leaves the request held until its time is up. The clock moves only once the approver has
+			// answered, since a clock moved while the request is on its way ends more than the hold.
+			await Waiting.UntilAsync(() => Recorded(server, SshAuditOutcome.Denied, "self"), Token);
+			time.Advance(TimeSpan.FromMinutes(5));
 		}
 
 		Exception? failure = await Record.ExceptionAsync(() => download);
