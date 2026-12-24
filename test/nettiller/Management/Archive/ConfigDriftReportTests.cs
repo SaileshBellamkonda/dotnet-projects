@@ -21,6 +21,13 @@ public sealed class ConfigDriftReportTests
 	[InlineData("@SUM(A1)", "'@SUM(A1)")]
 	[InlineData("\t=1", "\"'\t=1\"")]
 	[InlineData("\uFF1D1", "'\uFF1D1")]
+	// A spreadsheet can drop leading spaces and control characters before it looks for a formula.
+	[InlineData("  =1+1", "'  =1+1")]
+	[InlineData("\u00A0@SUM(A1)", "'\u00A0@SUM(A1)")]
+	[InlineData("\u0001+1", "'\u0001+1")]
+	[InlineData("\uFEFF-1", "'\uFEFF-1")]
+	[InlineData("  edge-1", "  edge-1")]
+	[InlineData("   ", "   ")]
 	[InlineData("a,b", "\"a,b\"")]
 	[InlineData("a;=b", "\"a;=b\"")]
 	[InlineData("say \"x\"", "\"say \"\"x\"\"\"")]

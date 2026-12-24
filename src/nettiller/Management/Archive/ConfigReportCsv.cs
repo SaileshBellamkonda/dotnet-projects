@@ -22,8 +22,8 @@ public static class ConfigReportCsv
 	/// <summary>Gets a value as a CSV field.</summary>
 	/// <param name="value">The value.</param>
 	/// <returns>
-	/// The field: a value that starts like a formula gets an apostrophe in front, and a value that holds a separator, a quote or a line end is quoted. A
-	/// <see langword="null"/> value is an empty field.
+	/// The field: a value whose first character, or first character that is shown, starts a formula gets an apostrophe in front, and a value that holds a separator,
+	/// a quote or a line end is quoted. A <see langword="null"/> value is an empty field.
 	/// </returns>
 	public static string Field(string? value)
 	{
@@ -32,8 +32,27 @@ public static class ConfigReportCsv
 			return string.Empty;
 		}
 
-		string safe = FORMULA_STARTS.Contains(value[0], StringComparison.Ordinal) ? "'" + value : value;
+		string safe = StartsLikeAFormula(value) ? "'" + value : value;
 
 		return safe.AsSpan().ContainsAny(_quoted) ? "\"" + safe.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : safe;
+	}
+
+	// A spreadsheet can also drop leading spaces and characters that are not shown before it looks, so the first character that is shown is tested too.
+	private static bool StartsLikeAFormula(string value)
+	{
+		if (FORMULA_STARTS.Contains(value[0], StringComparison.Ordinal))
+		{
+			return true;
+		}
+
+		foreach (char character in value)
+		{
+			if (!char.IsWhiteSpace(character) && !char.IsControl(character) && char.GetUnicodeCategory(character) != UnicodeCategory.Format)
+			{
+				return FORMULA_STARTS.Contains(character, StringComparison.Ordinal);
+			}
+		}
+
+		return false;
 	}
 }
