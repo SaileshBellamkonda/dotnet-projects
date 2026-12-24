@@ -27,3 +27,7 @@ dotnet add package GoldBull.NetTiller.Inventory
 
 - `GoldBull.NetTiller.Core` (installed as a dependency).
 - At least one inventory source, for example the file or configuration source of `NetTiller.Core`.
+
+## Documentation
+
+[Inventory](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/20-inventory.html)

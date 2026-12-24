@@ -18,3 +18,10 @@ dotnet add package GoldBull.NetTiller.Inventory.NetBox
 - A NetBox server and an API token that may read devices and device types.
 - For lifecycle dates, the netbox-lifecycle plugin on that server and a token that may read its hardware lifecycle
   records.
+
+The source starts only with `AllowedHosts` or `AllowAnyHost`, because whoever edits the server chooses where device
+credentials are sent. A read-only token is enough.
+
+## Documentation
+
+[Inventory](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/20-inventory.html)

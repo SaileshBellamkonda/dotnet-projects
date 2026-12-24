@@ -20,3 +20,10 @@ dotnet add package GoldBull.NetTiller.Inventory.Nautobot
   token may not view is skipped as unreadable.
 - For lifecycle dates, the Device Lifecycle app (`nautobot-device-lifecycle-mgmt`) on that server and a token that may
   view its hardware notices, device types and manufacturers.
+
+The source starts only with `AllowedHosts` or `AllowAnyHost`, because whoever edits the server chooses where device
+credentials are sent. A read-only token is enough.
+
+## Documentation
+
+[Inventory](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/20-inventory.html)
