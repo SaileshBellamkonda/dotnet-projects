@@ -82,7 +82,8 @@ public sealed class MlDsaTests : IDisposable
 		services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
 		services.AddSsh().ConfigureAlgorithms(algorithms => algorithms
 			.AddMlDsa(Ends.OWNER)
-			.AddCompositeSignatures(Ends.OWNER));
+			.AddCompositeSignatures(Ends.OWNER)
+			.AddPureMlKem(Ends.OWNER));
 		await using ServiceProvider provider = services.BuildServiceProvider();
 		provider.GetService<IStartupValidator>()?.Validate();
 
@@ -93,8 +94,8 @@ public sealed class MlDsaTests : IDisposable
 
 		ISshRegistry registry = Ends.Registry(provider);
 
-		string[] names = ["ssh-mldsa-44", "ssh-mldsa-65", "ssh-mldsa-87", "ssh-mldsa87-p384"];
-		Assert.Empty(registry.PublicKeyAlgorithms.Names.Intersect(names));
+		string[] names = ["ssh-mldsa-44", "ssh-mldsa-65", "ssh-mldsa-87", "ssh-mldsa87-p384", "mlkem512-sha256", "mlkem768-sha256", "mlkem1024-sha384"];
+		Assert.Empty(registry.PublicKeyAlgorithms.Names.Concat(registry.KeyExchanges.Names).Intersect(names));
 		Assert.Empty(registry.KeyTypes.Names.Intersect(names));
 		Assert.Contains("ecdsa-sha2-nistp256", registry.PublicKeyAlgorithms.Names);
 		Assert.All(names, name => Assert.Contains(name, log.Text, StringComparison.Ordinal));
@@ -325,7 +326,7 @@ public sealed class MlDsaTests : IDisposable
 	{
 		Assert.SkipUnless(MLDsa.IsSupported, NO_MLDSA);
 		ServiceCollection services = new();
-		services.AddSsh().ConfigureAlgorithms(algorithms => algorithms.AddMlDsa(Ends.OWNER).AddCompositeSignatures(Ends.OWNER));
+		services.AddSsh().ConfigureAlgorithms(algorithms => algorithms.AddMlDsa(Ends.OWNER).AddCompositeSignatures(Ends.OWNER).AddPureMlKem(Ends.OWNER));
 		services.AddSingleton<ISshPostQuantumPlatform>(new NoPostQuantum());
 		await using ServiceProvider provider = services.BuildServiceProvider();
 
@@ -333,6 +334,7 @@ public sealed class MlDsaTests : IDisposable
 
 		Assert.Contains("ssh-mldsa-65", failed.Message, StringComparison.Ordinal);
 		Assert.Contains("ssh-mldsa87-p384", failed.Message, StringComparison.Ordinal);
+		Assert.Contains("mlkem768-sha256", failed.Message, StringComparison.Ordinal);
 	}
 
 	[Theory]

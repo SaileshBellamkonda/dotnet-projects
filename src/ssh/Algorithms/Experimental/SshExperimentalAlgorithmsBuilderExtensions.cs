@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ssh.Algorithms.Experimental.MlDsa;
+using GoldBull.Ssh.Algorithms.Experimental.MlKem;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -79,5 +80,26 @@ public static class SshExperimentalAlgorithmsBuilderExtensions
 	/// <param name="owner">The assembly or package that adds them.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshAlgorithmsBuilder AddPureMlKem(this ISshAlgorithmsBuilder scope, string owner) => throw new NotImplementedException();
+	public static ISshAlgorithmsBuilder AddPureMlKem(this ISshAlgorithmsBuilder scope, string owner)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		string[] names = [.. SshPureMlKemKeyExchange.Methods.Select(static method => method.Name)];
+
+		if (!SshPostQuantumStartup.Offers(scope, "ML-KEM", static platform => platform.IsMlKemSupported, names))
+		{
+			return scope;
+		}
+
+		foreach (SshPureMlKemKeyExchange.Method method in SshPureMlKemKeyExchange.Methods)
+		{
+			scope.AddKeyExchange(
+				owner,
+				method.Name,
+				provider => SshPureMlKemKeyExchange.Create(method, provider.GetRequiredService<ISshPostQuantumPlatform>()));
+		}
+
+		return scope;
+	}
 }

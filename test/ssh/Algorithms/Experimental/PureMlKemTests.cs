@@ -17,7 +17,6 @@ namespace GoldBull.Ssh.Algorithms.Experimental;
 
 /// <summary>Key exchange with ML-KEM alone (draft-harrison-sshm-mlkem-04).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class PureMlKemTests : IDisposable
 {
 	private const string NO_MLKEM = "The platform has no ML-KEM.";
@@ -39,17 +38,6 @@ public sealed class PureMlKemTests : IDisposable
 	{
 		_provider.Dispose();
 		_cts.Dispose();
-	}
-
-	[Fact]
-	[Trait("Case", "TC-PQ-002")]
-	public void PlatformWithoutMlKem_OffersNone()
-	{
-		using ServiceProvider provider = Ends.Provider(
-			builder => builder.ConfigureAlgorithms(algorithms => algorithms.AddPureMlKem(Ends.OWNER)),
-			services => services.AddSingleton<ISshPostQuantumPlatform>(new NoPostQuantum()));
-
-		Assert.Empty(Ends.Registry(provider).KeyExchanges.Names.Intersect(["mlkem512-sha256", "mlkem768-sha256", "mlkem1024-sha384"]));
 	}
 
 	[Theory]
@@ -207,9 +195,86 @@ public sealed class PureMlKemTests : IDisposable
 		await using SshTransport first = client;
 		await using SshTransport second = server;
 
-		Assert.Contains("mlkem768-sha256", offered);
-		Assert.True(Array.IndexOf(offered, "mlkem768x25519-sha256") < Array.IndexOf(offered, "mlkem768-sha256"));
-		Assert.Equal("mlkem768x25519-sha256", Assert.IsType<SshNegotiatedAlgorithms>(client.Algorithms).KeyExchange);
+		int firstPure = Array.FindIndex(offered, static name => name is "mlkem512-sha256" or "mlkem768-sha256" or "mlkem1024-sha384");
+		Assert.True(firstPure > 0, "No pure method is offered.");
+		string[] hybrids = ["mlkem1024nistp384-sha384", "mlkem768nistp256-sha256"];
+		Assert.All(
+			hybrids,
+			hybrid => Assert.InRange(Array.IndexOf(offered, hybrid), 0, firstPure - 1));
+		Assert.Equal("mlkem1024nistp384-sha384", Assert.IsType<SshNegotiatedAlgorithms>(client.Algorithms).KeyExchange);
+	}
+
+	[Theory]
+	[InlineData("a byte after the key")]
+	[InlineData("another message")]
+	[Trait("Case", "TC-PQ-049")]
+	public async Task InitOfAnotherForm_IsAProtocolError(string fault)
+	{
+		using SshEcdsaPrivateKey hostKey = TestKeys.Ecdsa();
+		using MLKem key = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+		PeerDataWriter init = new PeerDataWriter()
+			.WriteByte(fault == "another message" ? KexPeer.REPLY : KexPeer.INIT)
+			.WriteString(key.ExportEncapsulationKey());
+		byte[] sent = fault == "a byte after the key" ? [.. init.ToArray(), 0] : init.ToArray();
+		(InMemoryCarrier near, InMemoryCarrier far) = InMemoryCarrier.CreatePair();
+		SshServerTransportOptions options = new() { Registry = Registry, HostKeys = [hostKey] };
+		Task<SshTransport> server = SshTransport.AcceptAsync(far, options, Token).AsTask();
+		await using ScriptedPeer peer = new(near);
+		await peer.SendLineAsync(ScriptedPeer.IDENTIFICATION, Token);
+		await peer.ReadLineAsync(Token);
+		await peer.ReadPacketAsync(Token);
+		await peer.SendPacketAsync(KexPeer.KexInit(["mlkem768-sha256"]), Token);
+
+		await peer.SendPacketAsync(sent, Token);
+
+		Assert.Equal((uint)SshDisconnectReason.ProtocolError, await peer.ReadDisconnectAsync(Token));
+		await Assert.ThrowsAnyAsync<SshException>(() => server);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PQ-049")]
+	public async Task ReplyWithBytesAfterItsFields_IsAProtocolError()
+	{
+		using ScriptedHostKey hostKey = new();
+		(InMemoryCarrier near, InMemoryCarrier far) = InMemoryCarrier.CreatePair();
+		Task<SshTransport> client = ConnectClientAsync(near);
+		await using ScriptedPeer peer = new(far);
+		(byte[] init, byte[][] exchanged) = await StartServerSideAsync(peer, "mlkem768-sha256");
+		using MLKem theirs = MLKem.ImportEncapsulationKey(MLKemAlgorithm.MLKem768, init);
+		theirs.Encapsulate(out byte[] ciphertext, out byte[] secret);
+		byte[] hash = KexPeer.ExchangeHash("mlkem768-sha256", [.. exchanged, hostKey.Blob, init, ciphertext, secret]);
+
+		await peer.SendPacketAsync((byte[])[.. Reply(hostKey, ciphertext, hash), 0], Token);
+
+		Assert.Equal((uint)SshDisconnectReason.ProtocolError, await peer.ReadDisconnectAsync(Token));
+		await Assert.ThrowsAnyAsync<SshException>(() => client);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PQ-048")]
+	public async Task PlatformThatLosesSupport_EndsTheExchange()
+	{
+		SwitchedPlatform platform = new();
+		using ServiceProvider provider = Ends.Provider(
+			builder => builder.ConfigureAlgorithms(algorithms => algorithms.AddPureMlKem(Ends.OWNER)),
+			services => services.AddSingleton<ISshPostQuantumPlatform>(platform));
+		using SshEcdsaPrivateKey hostKey = TestKeys.Ecdsa();
+		(InMemoryCarrier near, InMemoryCarrier far) = InMemoryCarrier.CreatePair();
+		SshServerTransportOptions options = new() { Registry = Ends.Registry(provider), HostKeys = [hostKey] };
+		using MLKem key = MLKem.GenerateKey(MLKemAlgorithm.MLKem768);
+		platform.Supported = false;
+		Task<SshTransport> server = SshTransport.AcceptAsync(far, options, Token).AsTask();
+		await using ScriptedPeer peer = new(near);
+		await peer.SendLineAsync(ScriptedPeer.IDENTIFICATION, Token);
+		await peer.ReadLineAsync(Token);
+		await peer.ReadPacketAsync(Token);
+		await peer.SendPacketAsync(KexPeer.KexInit(["mlkem768-sha256"]), Token);
+
+		await peer.SendPacketAsync(new PeerDataWriter().WriteByte(KexPeer.INIT).WriteString(key.ExportEncapsulationKey()).ToArray(), Token);
+
+		Assert.Equal((uint)SshDisconnectReason.KeyExchangeFailed, await peer.ReadDisconnectAsync(Token));
+		SshDisconnectedException ended = await Assert.ThrowsAnyAsync<SshDisconnectedException>(() => server);
+		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, ended.Disconnect?.Reason);
 	}
 
 	private static byte[] Reply(ScriptedHostKey hostKey, byte[] ciphertext, byte[] hash) => new PeerDataWriter()

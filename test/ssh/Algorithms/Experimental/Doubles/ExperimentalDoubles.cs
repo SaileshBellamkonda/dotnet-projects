@@ -54,14 +54,14 @@ internal sealed class CountingPlatform : ISshPostQuantumPlatform
 	}
 }
 
-/// <summary>The platform, whose ML-DSA support a test can take away.</summary>
+/// <summary>The platform, whose support a test can take away.</summary>
 internal sealed class SwitchedPlatform : ISshPostQuantumPlatform
 {
 	public bool Supported { get; set; } = true;
 
 	public bool IsMlDsaSupported => Supported && MLDsa.IsSupported;
 
-	public bool IsMlKemSupported => MLKem.IsSupported;
+	public bool IsMlKemSupported => Supported && MLKem.IsSupported;
 
 	public bool VerifyMlDsa(MLDsa publicKey, ReadOnlySpan<byte> data, ReadOnlySpan<byte> signature, ReadOnlySpan<byte> context) =>
 		publicKey.VerifyData(data, signature, context);

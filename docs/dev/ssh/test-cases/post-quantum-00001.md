@@ -356,3 +356,11 @@ cases are about KEM user authentication: time is controlled and the server autho
 - Input: A platform without support registered after the features; then a platform that loses support after the
   start.
 - Expected: The start fails in the first case, and nothing verifies in the second.
+
+## TC-PQ-049 ML-KEM messages of another form
+
+- Clause: EXP-46, EXP-47 (mlkem section 3); GoldBull design: a message holds its fields and no more
+- Preconditions: A raw client, then a raw server, with `mlkem768-sha256`.
+- Input: An init with a byte after `C_INIT`, a reply where the init is due, and a reply with a byte after the
+  signature.
+- Expected: Each ends the connection with PROTOCOL_ERROR.
