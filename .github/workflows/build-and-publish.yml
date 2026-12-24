@@ -481,6 +481,16 @@ jobs:
           filter: --filter-not-trait Category=Pending
           name: apps-cli-ssh-windows
 
+      # The SSH command-line tool, published native and run: keygen, add-host, serve and the sftp commands.
+      - name: Publish the SSH tool (native, Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        run: dotnet publish src/apps/Cli/Ssh/Apps.Cli.Ssh.csproj -c Release -f net10.0 -r win-x64 -p:ContinuousIntegrationBuild=true -o artifacts/ssh-cli
+
+      - name: Run the published SSH tool (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: ./test/apps/Cli/Ssh/Invoke-PublishSmoke.ps1 -Tool artifacts/ssh-cli/GoldBull.Apps.Cli.Ssh.exe
+
       - name: Upload test results
         if: ${{ always() && matrix.name == 'windows-x64' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -3355,6 +3365,19 @@ jobs:
           dotnet build test/foundation/JsonAotSmoke -c Release -f net10.0 -p:PublishAot=false -p:ContinuousIntegrationBuild=true -o artifacts/json-aot-smoke-jit
           dotnet artifacts/json-aot-smoke-jit/GoldBull.Json.AotSmoke.dll > artifacts/json-aot-smoke-jit-actual.txt
 
+      - name: Publish the SSH tool (native)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          dotnet publish src/apps/Cli/Ssh/Apps.Cli.Ssh.csproj -c Release -f net10.0 -r linux-x64 -p:ContinuousIntegrationBuild=true -o artifacts/ssh-cli 2>&1 | tee artifacts/ssh-cli-publish.log
+
+      # keygen, add-host, serve and the sftp commands of the native binary.
+      - name: Run the published SSH tool
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./test/apps/Cli/Ssh/Invoke-PublishSmoke.ps1 -Tool artifacts/ssh-cli/GoldBull.Apps.Cli.Ssh
+
       # Both outputs are compared with the expected file and with each other, after both runs, so that a failure says which kind it is:
       #   both differ from the file   -> the file is stale (an intended change of a text, a count or a device type): regenerate it from the managed output;
       #   only the native one differs -> a divergence of the native build: an AOT finding, the file stays;
@@ -3394,7 +3417,7 @@ jobs:
           {
             echo "### Trimming and AOT diagnostics of the native publish"
             echo
-            grep -oE '(error|warning) IL[23][0-9]{3}[^[]*' artifacts/aot-smoke-publish.log artifacts/json-aot-smoke-publish.log | sort -u | sed 's/^/- /' || true
+            grep -oE '(error|warning) IL[23][0-9]{3}[^[]*' artifacts/aot-smoke-publish.log artifacts/json-aot-smoke-publish.log artifacts/ssh-cli-publish.log | sort -u | sed 's/^/- /' || true
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results
@@ -3409,6 +3432,7 @@ jobs:
             artifacts/json-aot-smoke-publish.log
             artifacts/json-aot-smoke-actual.txt
             artifacts/json-aot-smoke-jit-actual.txt
+            artifacts/ssh-cli-publish.log
           retention-days: 7
           if-no-files-found: ignore
 

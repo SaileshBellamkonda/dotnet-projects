@@ -3,6 +3,8 @@
 	<!-- Not packable (see src/apps/Directory.Build.props). The tool is supported on the two platforms of the SSH libraries. -->
 	<PropertyGroup>
 		<RuntimeIdentifiers>linux-x64;win-x64</RuntimeIdentifiers>
+		<!-- Set here: as a command-line property it reaches the netstandard2.0 analyzer project too (NETSDK1207). -->
+		<PublishAot>true</PublishAot>
 		<!-- GBSSH001: the SFTP API is experimental; the sftp and serve commands of this tool use it. -->
 		<NoWarn>$(NoWarn);GBSSH001</NoWarn>
 	</PropertyGroup>
