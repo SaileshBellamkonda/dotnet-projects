@@ -49,7 +49,15 @@ internal sealed partial class InMemoryWorkflowStore(
 	public Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
 	/// <inheritdoc />
-	public Task StopAsync(bool isForced, CancellationToken cancellationToken = default) => Task.CompletedTask;
+	public Task StopAsync(bool isForced, CancellationToken cancellationToken = default)
+	{
+		lock (_database.Gate)
+		{
+			EndWatches();
+		}
+
+		return Task.CompletedTask;
+	}
 
 	/// <summary>Runs one operation on the data of the hub, as one transaction.</summary>
 	/// <param name="operation">The operation, which gets the data of the hub and the time it runs at.</param>

@@ -208,6 +208,7 @@ internal sealed partial class InMemoryWorkflowStore
 		next.LockedUntil = lockedUntil;
 		next.VisibleAt = lockedUntil;
 		next.DequeueCount++;
+		Publish(WorkflowChangeKind.StepClaimed, next.InstanceId, next.ExecutionId);
 
 		return new StepClaim
 		{
@@ -266,6 +267,7 @@ internal sealed partial class InMemoryWorkflowStore
 				step.LockToken = heldUntil is null ? null : Guid.NewGuid();
 				step.LockedUntil = heldUntil;
 				step.VisibleAt = heldUntil > step.AvailableAt ? heldUntil.Value : step.AvailableAt;
+				Publish(WorkflowChangeKind.StepAbandoned, step.InstanceId, step.ExecutionId);
 			}
 
 			return true;

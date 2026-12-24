@@ -14,7 +14,7 @@ namespace GoldBull.Workflow.Store;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class InMemoryWorkflowStoreSignalTests
+public sealed class InMemoryWorkflowStoreSignalTests : IAsyncDisposable
 {
 	private static readonly InMemoryWorkflowStoreOptions _options = new() { HubName = "signals" };
 	private static readonly TimeSpan _long = TimeSpan.FromMinutes(5);
@@ -26,11 +26,20 @@ public sealed class InMemoryWorkflowStoreSignalTests
 	private readonly StalledTimeProvider _clock = new();
 	private readonly InMemoryWorkflowStore _client;
 	private readonly InMemoryWorkflowStore _worker;
+	private readonly InMemoryWorkflowStore _elsewhere;
 
 	public InMemoryWorkflowStoreSignalTests()
 	{
 		_client = new InMemoryWorkflowStore(_options, _database, _clock);
 		_worker = new InMemoryWorkflowStore(_options, _database, _clock);
+		_elsewhere = new InMemoryWorkflowStore(new() { HubName = "other" }, _database, _clock);
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		await _client.DisposeAsync().ConfigureAwait(false);
+		await _worker.DisposeAsync().ConfigureAwait(false);
+		await _elsewhere.DisposeAsync().ConfigureAwait(false);
 	}
 
 	[Fact]
@@ -115,8 +124,7 @@ public sealed class InMemoryWorkflowStoreSignalTests
 	public async Task WaitForWorkAsync_IsNotEndedByWorkOfTheOtherPoolOrAnotherHub()
 	{
 		IWorkAvailableSignal worker = Assert.IsAssignableFrom<IWorkAvailableSignal>((object)_worker);
-		IWorkAvailableSignal elsewhere = Assert.IsAssignableFrom<IWorkAvailableSignal>(
-			(object)new InMemoryWorkflowStore(new() { HubName = "other" }, _database, _clock));
+		IWorkAvailableSignal elsewhere = Assert.IsAssignableFrom<IWorkAvailableSignal>((object)_elsewhere);
 		Task workflows = worker.WaitForWorkAsync(WorkflowWorkItemKind.Workflow, _long, TestContext.Current.CancellationToken);
 		Task entities = worker.WaitForWorkAsync(WorkflowWorkItemKind.Entity, _long, TestContext.Current.CancellationToken);
 		Task otherHub = elsewhere.WaitForWorkAsync(WorkflowWorkItemKind.Workflow, _long, TestContext.Current.CancellationToken);

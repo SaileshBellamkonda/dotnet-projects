@@ -12,9 +12,11 @@ namespace GoldBull.Workflow.Store;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class InMemoryWorkflowStoreCopyTests
+public sealed class InMemoryWorkflowStoreCopyTests : IAsyncDisposable
 {
 	private readonly InMemoryWorkflowStore _store = new(new InMemoryWorkflowStoreOptions { HubName = "copies" });
+
+	public ValueTask DisposeAsync() => _store.DisposeAsync();
 
 	[Fact]
 	public async Task CreateWorkflowAsync_KeepsACopyOfTheTags()

@@ -11,7 +11,7 @@ namespace GoldBull.Workflow.Store;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class InMemoryWorkflowStoreRefusalTests
+public sealed class InMemoryWorkflowStoreRefusalTests : IAsyncDisposable
 {
 	private const string FOREIGN_ID = "not-issued-by-this-store";
 
@@ -42,6 +42,8 @@ public sealed class InMemoryWorkflowStoreRefusalTests
 	private readonly InMemoryWorkflowStore _store = new(new() { HubName = "refusals" });
 
 	public static TheoryData<string> Calls => [.. _calls.Keys];
+
+	public ValueTask DisposeAsync() => _store.DisposeAsync();
 
 	// A caller on an error path may only observe the task, so a call that throws instead would pass it by.
 	[Theory]

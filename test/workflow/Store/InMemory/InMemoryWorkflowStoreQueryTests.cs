@@ -14,15 +14,26 @@ namespace GoldBull.Workflow.Store;
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class InMemoryWorkflowStoreQueryTests
+public sealed class InMemoryWorkflowStoreQueryTests : IAsyncDisposable
 {
 	private static readonly InMemoryWorkflowStoreOptions _options = new() { HubName = "queries" };
 
 	private readonly ManualTimeProvider _clock = new();
 	private readonly InMemoryWorkflowDatabase _database = new();
 	private readonly InMemoryWorkflowStore _store;
+	private readonly InMemoryWorkflowStore _other;
 
-	public InMemoryWorkflowStoreQueryTests() => _store = new InMemoryWorkflowStore(_options, _database, _clock);
+	public InMemoryWorkflowStoreQueryTests()
+	{
+		_store = new InMemoryWorkflowStore(_options, _database, _clock);
+		_other = new InMemoryWorkflowStore(_options, _database, _clock);
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		await _store.DisposeAsync().ConfigureAwait(false);
+		await _other.DisposeAsync().ConfigureAwait(false);
+	}
 
 	// A token marks a place in the order, not a count of rows, so what arrives on either side of it shifts nothing.
 	[Theory]
@@ -37,8 +48,7 @@ public sealed class InMemoryWorkflowStoreQueryTests
 		WorkflowQueryResult first = await QueryAsync(new WorkflowQuery { PageSize = 3, SortDescending = descending });
 		await CreateAsync("older", createdAt: _clock.Now.AddHours(descending ? 1 : -1));
 
-		InMemoryWorkflowStore other = new(_options, _database, _clock);
-		WorkflowQueryResult second = await other.QueryAsync(
+		WorkflowQueryResult second = await _other.QueryAsync(
 			new WorkflowQuery { PageSize = 3, SortDescending = descending, ContinuationToken = first.ContinuationToken },
 			TestContext.Current.CancellationToken);
 

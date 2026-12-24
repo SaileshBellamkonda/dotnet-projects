@@ -22,6 +22,7 @@ internal sealed partial class InMemoryWorkflowStore
 		{
 			CreateWorkflow(hub, request, now);
 			SignalWork([request.InstanceId]);
+			Publish(WorkflowChangeKind.Created, request.InstanceId, request.ExecutionId);
 			return true;
 		}, cancellationToken).ConfigureAwait(false);
 	}
@@ -35,7 +36,7 @@ internal sealed partial class InMemoryWorkflowStore
 		{
 			CheckTargets(messages);
 			HashSet<string> bootstrapTargets = [.. messages.Where(message => message.TargetInstanceBootstrap is not null).Select(message => message.TargetInstanceId)];
-			CreateBootstrappedInstances(hub, messages, now);
+			List<WorkflowChange> created = CreateBootstrappedInstances(hub, messages, now);
 
 			List<Delivery> deliveries = new(messages.Count);
 			foreach (WorkflowOutboundMessage message in messages)
@@ -52,6 +53,11 @@ internal sealed partial class InMemoryWorkflowStore
 
 			Wake(hub, deliveries);
 			SignalWork(messages.Select(message => message.TargetInstanceId));
+			foreach (WorkflowChange change in created)
+			{
+				Publish(change);
+			}
+
 			return true;
 		}, cancellationToken).ConfigureAwait(false);
 	}
@@ -150,9 +156,11 @@ internal sealed partial class InMemoryWorkflowStore
 	/// Creates the instances that messages ask to have created and that do not exist. The first message that asks for an
 	/// id decides what it is created with.
 	/// </summary>
-	private static void CreateBootstrappedInstances(InMemoryHub hub, IReadOnlyList<WorkflowOutboundMessage> messages, DateTime now)
+	/// <returns>The signal of each creation, for the change feed.</returns>
+	private static List<WorkflowChange> CreateBootstrappedInstances(InMemoryHub hub, IReadOnlyList<WorkflowOutboundMessage> messages, DateTime now)
 	{
 		HashSet<string> created = new(StringComparer.Ordinal);
+		List<WorkflowChange> changes = [];
 		foreach (WorkflowOutboundMessage message in messages)
 		{
 			if (message.TargetInstanceBootstrap is not { } bootstrap || hub.Instances.ContainsKey(message.TargetInstanceId))
@@ -182,6 +190,7 @@ internal sealed partial class InMemoryWorkflowStore
 				ParentTaskScheduleId = bootstrap.Parent?.TaskScheduleId,
 			});
 			created.Add(message.TargetInstanceId);
+			changes.Add(new WorkflowChange { InstanceId = message.TargetInstanceId, ExecutionId = bootstrap.ExecutionId, Kind = WorkflowChangeKind.Created });
 		}
 
 		// A new instance opens with its start message, so what was sent to its id before and is due by then is removed.
@@ -193,6 +202,8 @@ internal sealed partial class InMemoryWorkflowStore
 				.Min(message => AsUtc(message.AvailableAt) is { } availableAt && availableAt > now ? availableAt : now);
 			hub.RemoveMessages(instanceId, message => message.AvailableAt <= startAt);
 		}
+
+		return changes;
 	}
 
 	/// <summary>

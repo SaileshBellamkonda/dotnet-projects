@@ -16,6 +16,7 @@ internal sealed class InMemoryWorkflowDatabase
 {
 	private readonly Dictionary<string, InMemoryHub> _hubs = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, InMemoryWorkSignal> _workSignals = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, List<InMemoryChangeSubscription>> _watches = new(StringComparer.Ordinal);
 
 	/// <summary>Gets the lock that guards every hub.</summary>
 	internal Lock Gate { get; } = new();
@@ -47,6 +48,21 @@ internal sealed class InMemoryWorkflowDatabase
 		}
 
 		return signal;
+	}
+
+	/// <summary>Gets the watches of the change feed of a hub, of every store on it. The caller holds <see cref="Gate"/>.</summary>
+	/// <remarks>Like the signal, they outlive the data of the hub.</remarks>
+	/// <param name="name">The name of the hub.</param>
+	/// <returns>The watches, which the caller may add to and remove from.</returns>
+	internal List<InMemoryChangeSubscription> GetWatches(string name)
+	{
+		if (!_watches.TryGetValue(name, out List<InMemoryChangeSubscription>? watches))
+		{
+			watches = [];
+			_watches.Add(name, watches);
+		}
+
+		return watches;
 	}
 
 	/// <summary>Removes a hub and everything it holds. The caller holds <see cref="Gate"/>.</summary>

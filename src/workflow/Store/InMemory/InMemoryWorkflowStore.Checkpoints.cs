@@ -18,10 +18,16 @@ internal sealed partial class InMemoryWorkflowStore
 
 		await ExecuteAsync((hub, now) =>
 		{
-			Checkpoint(hub, checkpoint, consumed, now);
+			List<WorkflowChange> created = Checkpoint(hub, checkpoint, consumed, now);
 
 			// The instance itself too: what its lease held back is claimable now, and its steps wait in its pool.
 			SignalWork([checkpoint.InstanceId, .. checkpoint.WorkflowMessages.Select(message => message.TargetInstanceId)]);
+			Publish(WorkflowChangeKind.Checkpointed, checkpoint.InstanceId, checkpoint.ExecutionId);
+			foreach (WorkflowChange change in created)
+			{
+				Publish(change);
+			}
+
 			return true;
 		}, cancellationToken).ConfigureAwait(false);
 	}
@@ -56,12 +62,13 @@ internal sealed partial class InMemoryWorkflowStore
 			// holds it back.
 			Wake(hub, [new Delivery(response.TargetInstanceId, availableAt, RevivesTerminalInstance: false, RevivesForRerun: false)], holdsForScheduledStart: false);
 			SignalWork([response.TargetInstanceId]);
+			Publish(WorkflowChangeKind.StepCompleted, step.InstanceId, step.ExecutionId);
 			return true;
 		}, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Applies everything one turn changed. Whatever refuses the checkpoint is checked before the first write.</summary>
-	private static void Checkpoint(InMemoryHub hub, WorkflowStoreCheckpoint checkpoint, HashSet<Guid> consumed, DateTime now)
+	private static List<WorkflowChange> Checkpoint(InMemoryHub hub, WorkflowStoreCheckpoint checkpoint, HashSet<Guid> consumed, DateTime now)
 	{
 		string instanceId = checkpoint.InstanceId;
 		InMemoryInstance instance = CheckLease(hub, instanceId, checkpoint.LockToken);
@@ -85,7 +92,7 @@ internal sealed partial class InMemoryWorkflowStore
 		CheckTargets(checkpoint.WorkflowMessages.Concat(checkpoint.TimerMessages));
 
 		WorkflowStatus previousStatus = instance.Status;
-		CreateBootstrappedInstances(hub, checkpoint.WorkflowMessages, now);
+		List<WorkflowChange> created = CreateBootstrappedInstances(hub, checkpoint.WorkflowMessages, now);
 		AppendHistory(hub, checkpoint);
 
 		if (checkpoint.State is { } state)
@@ -121,6 +128,7 @@ internal sealed partial class InMemoryWorkflowStore
 		}
 
 		Settle(hub, instance, checkpoint, previousStatus);
+		return created;
 	}
 
 	/// <summary>Gets the instance a checkpoint is for, provided its token still holds it.</summary>
