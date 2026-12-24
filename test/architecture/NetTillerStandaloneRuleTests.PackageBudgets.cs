@@ -123,6 +123,29 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the compliance package references only <c>NetTiller.Core</c> and the archive package and declares no <c>PackageReference</c>, so a consumer can check
+	/// archived configurations without a database, an engine or a parser library. It must reference both, or the rule would pass on a package that lost a dependency.
+	/// </summary>
+	[Fact]
+	public void CompliancePackage_ShouldReferenceOnlyCoreAndArchiveAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode compliance = graph.Find(COMPLIANCE_PROJECT_NAME)!;
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(compliance, AllowedComplianceReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([compliance], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedComplianceReferences.Order(StringComparer.Ordinal), compliance.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The compliance package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
 	/// Verifies that the health package references only <c>NetTiller.Core</c> and declares exactly one <c>PackageReference</c>, the abstractions of the health checks, so a consumer that does not add the package does not carry
 	/// the health check package. It must reference the core, or the rule would pass on a package that lost its only dependency.
 	/// </summary>
