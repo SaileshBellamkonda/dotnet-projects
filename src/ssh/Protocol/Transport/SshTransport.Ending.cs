@@ -66,14 +66,30 @@ public sealed partial class SshTransport
 	}
 
 	/// <summary>Ends the connection as a lost one: the carrier is closed and nothing is said.</summary>
-	internal ValueTask DropAsync() => EndAsync(
-		new SshDisconnectedException("The connection was dropped by this side.")
-		{
-			DisconnectReason = SshDisconnectReason.ConnectionLost,
-			Disconnect = new SshDisconnect { Reason = SshDisconnectReason.ConnectionLost, SentByPeer = false },
-		},
-		payload: null,
-		CancellationToken.None);
+	internal ValueTask DropAsync() => EndAsync(Dropped(), payload: null, CancellationToken.None);
+
+	/// <summary>
+	/// Takes the end for a drop, so that whatever asks for a disconnect from here on says nothing. It runs no other
+	/// code, so it can be called under a lock.
+	/// </summary>
+	/// <returns>
+	/// What <see cref="CloseClaimedAsync"/> closes with, or <see langword="null"/> when the connection has ended already.
+	/// </returns>
+	internal SshDisconnectedException? ClaimDrop()
+	{
+		SshDisconnectedException dropped = Dropped();
+
+		return Interlocked.CompareExchange(ref _end, dropped, null) is null ? dropped : null;
+	}
+
+	/// <summary>Closes a connection whose drop was claimed.</summary>
+	internal ValueTask CloseClaimedAsync(SshDisconnectedException claimed) => CloseAsync(claimed, payload: null, CancellationToken.None);
+
+	private static SshDisconnectedException Dropped() => new("The connection was dropped by this side.")
+	{
+		DisconnectReason = SshDisconnectReason.ConnectionLost,
+		Disconnect = new SshDisconnect { Reason = SshDisconnectReason.ConnectionLost, SentByPeer = false },
+	};
 
 	/// <summary>Ends the connection because of an exception, and tells the peer why where that is possible.</summary>
 	private ValueTask EndAsync(Exception cause)
@@ -101,6 +117,12 @@ public sealed partial class SshTransport
 			return;
 		}
 
+		await CloseAsync(error, payload, cancellationToken).ConfigureAwait(false);
+	}
+
+	// Only whoever set _end comes here.
+	private async ValueTask CloseAsync(SshDisconnectedException error, byte[]? payload, CancellationToken cancellationToken)
+	{
 		if (error.Disconnect is not { SentByPeer: true })
 		{
 			SshTransportLog.Ended(_options.Logger, error.Disconnect?.Reason ?? error.DisconnectReason ?? SshDisconnectReason.ByApplication);

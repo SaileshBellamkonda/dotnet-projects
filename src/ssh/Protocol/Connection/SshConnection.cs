@@ -301,11 +301,13 @@ public sealed partial class SshConnection : ISshDroppableConnection
 	/// <inheritdoc/>
 	public async ValueTask DropAsync()
 	{
-		End(new SshDisconnectedException("The connection was dropped by this side.")
-		{
-			DisconnectReason = SshDisconnectReason.ConnectionLost,
-			Disconnect = new SshDisconnect { Reason = SshDisconnectReason.ConnectionLost, SentByPeer = false },
-		});
+		End(
+			new SshDisconnectedException("The connection was dropped by this side.")
+			{
+				DisconnectReason = SshDisconnectReason.ConnectionLost,
+				Disconnect = new SshDisconnect { Reason = SshDisconnectReason.ConnectionLost, SentByPeer = false },
+			},
+			drop: true);
 		await _transport.DropAsync().ConfigureAwait(false);
 	}
 
@@ -376,9 +378,10 @@ public sealed partial class SshConnection : ISshDroppableConnection
 		}
 	}
 
-	private bool End(SshDisconnectedException end)
+	private bool End(SshDisconnectedException end, bool drop = false)
 	{
 		TaskCompletionSource<SshRequestReply>[] replies;
+		SshDisconnectedException? dropped;
 
 		lock (Gate)
 		{
@@ -388,6 +391,9 @@ public sealed partial class SshConnection : ISshDroppableConnection
 			}
 
 			_end = end;
+
+			// Before any part of the connection learns of its end: one that answers it with a disconnect says nothing.
+			dropped = drop ? _transport.ClaimDrop() : null;
 			_idle?.Dispose();
 
 			foreach (SshChannel channel in _channels.Values)
@@ -406,6 +412,12 @@ public sealed partial class SshConnection : ISshDroppableConnection
 		foreach (TaskCompletionSource<SshRequestReply> reply in replies)
 		{
 			reply.TrySetException(Ended(end));
+		}
+
+		// Started before the handlers run, so that one that waits for the transport to close does not wait for itself.
+		if (dropped is not null)
+		{
+			_ = _transport.CloseClaimedAsync(dropped).AsTask();
 		}
 
 		// Outside the lock: what a handler registered on the token runs here.
