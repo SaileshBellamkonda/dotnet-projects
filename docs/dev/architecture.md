@@ -134,6 +134,8 @@ satellite authoring guide is section 18 of [the NetTiller guide](../guide/nettil
 - `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`) is an executable, not a test project: the
   native-AOT smoke host that the CI `aot-smoke` job publishes and runs
   ([the native-AOT smoke host in CI](ci.md#native-aot-smoke-host)).
+- `Ssh.AotSmoke` (`test/ssh/AotSmoke`) is the same kind of program for the SSH libraries; CI publishes and runs it on
+  Linux (`aot-smoke`) and Windows (`build-other-os`).
 
 **Benchmark Projects**: `benchmark/` mirrors `test/`. The benchmarks of the library that
 `test/<folder>/<Project>.Tests.csproj` tests are in `benchmark/<folder>/<Project>.Benchmarks.csproj`, and the

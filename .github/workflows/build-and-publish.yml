@@ -499,6 +499,20 @@ jobs:
         shell: pwsh
         run: ./test/apps/Cli/Ssh/Invoke-PublishSmoke.ps1 -Tool artifacts/ssh-cli/GoldBull.Apps.Cli.Ssh.exe
 
+      # The SSH libraries, published native and run: a client, a server, SFTP and the tunnels over loopback.
+      - name: Publish the SSH smoke host (native, Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        run: dotnet publish test/ssh/AotSmoke -c Release -f net10.0 -r win-x64 -p:ContinuousIntegrationBuild=true -o artifacts/ssh-aot-smoke
+
+      - name: Run the native SSH smoke host (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          ./artifacts/ssh-aot-smoke/GoldBull.Ssh.AotSmoke.exe expect-native | tee artifacts/ssh-aot-smoke-actual.txt
+          diff --strip-trailing-cr test/ssh/AotSmoke/expected-output.txt artifacts/ssh-aot-smoke-actual.txt
+
       - name: Upload test results
         if: ${{ always() && matrix.name == 'windows-x64' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -3368,6 +3382,19 @@ jobs:
           set -uo pipefail
           ./artifacts/json-aot-smoke/GoldBull.Json.AotSmoke expect-native > artifacts/json-aot-smoke-actual.txt
 
+      - name: Publish the SSH smoke host (native)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          dotnet publish test/ssh/AotSmoke -c Release -f net10.0 -r linux-x64 -p:ContinuousIntegrationBuild=true -o artifacts/ssh-aot-smoke 2>&1 | tee artifacts/ssh-aot-smoke-publish.log
+
+      - name: Run the native SSH smoke host
+        if: ${{ !cancelled() }}
+        run: |
+          set -uo pipefail
+          ./artifacts/ssh-aot-smoke/GoldBull.Ssh.AotSmoke expect-native > artifacts/ssh-aot-smoke-actual.txt
+
       - name: Run the same program as managed code
         if: ${{ !cancelled() }}
         run: |
@@ -3381,6 +3408,13 @@ jobs:
           set -euo pipefail
           dotnet build test/foundation/JsonAotSmoke -c Release -f net10.0 -p:PublishAot=false -p:ContinuousIntegrationBuild=true -o artifacts/json-aot-smoke-jit
           dotnet artifacts/json-aot-smoke-jit/GoldBull.Json.AotSmoke.dll > artifacts/json-aot-smoke-jit-actual.txt
+
+      - name: Run the same SSH program as managed code
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          dotnet build test/ssh/AotSmoke -c Release -f net10.0 -p:PublishAot=false -p:ContinuousIntegrationBuild=true -o artifacts/ssh-aot-smoke-jit
+          dotnet artifacts/ssh-aot-smoke-jit/GoldBull.Ssh.AotSmoke.dll > artifacts/ssh-aot-smoke-jit-actual.txt
 
       - name: Publish the SSH tool (native)
         if: ${{ !cancelled() }}
@@ -3426,6 +3460,7 @@ jobs:
           }
           compare NetTiller test/nettiller/Integration/AotSmoke/expected-output.txt artifacts/aot-smoke-actual.txt artifacts/aot-smoke-jit-actual.txt || overall=1
           compare Json test/foundation/JsonAotSmoke/expected-output.txt artifacts/json-aot-smoke-actual.txt artifacts/json-aot-smoke-jit-actual.txt || overall=1
+          compare Ssh test/ssh/AotSmoke/expected-output.txt artifacts/ssh-aot-smoke-actual.txt artifacts/ssh-aot-smoke-jit-actual.txt || overall=1
           exit "$overall"
 
       - name: List the trimming and AOT diagnostics
@@ -3434,7 +3469,7 @@ jobs:
           {
             echo "### Trimming and AOT diagnostics of the native publish"
             echo
-            grep -oE '(error|warning) IL[23][0-9]{3}[^[]*' artifacts/aot-smoke-publish.log artifacts/json-aot-smoke-publish.log artifacts/ssh-cli-publish.log | sort -u | sed 's/^/- /' || true
+            grep -oE '(error|warning) IL[23][0-9]{3}[^[]*' artifacts/aot-smoke-publish.log artifacts/json-aot-smoke-publish.log artifacts/ssh-aot-smoke-publish.log artifacts/ssh-cli-publish.log | sort -u | sed 's/^/- /' || true
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results
@@ -3449,6 +3484,9 @@ jobs:
             artifacts/json-aot-smoke-publish.log
             artifacts/json-aot-smoke-actual.txt
             artifacts/json-aot-smoke-jit-actual.txt
+            artifacts/ssh-aot-smoke-publish.log
+            artifacts/ssh-aot-smoke-actual.txt
+            artifacts/ssh-aot-smoke-jit-actual.txt
             artifacts/ssh-cli-publish.log
           retention-days: 7
           if-no-files-found: ignore
