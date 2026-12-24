@@ -55,6 +55,29 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the Nautobot inventory source references only <c>NetTiller.Core</c> and <c>NetTiller.Inventory</c> and declares no <c>PackageReference</c>, so a consumer pays for no client library of the server.
+	/// </summary>
+	[Fact]
+	public void InventoryNautobotPackage_ShouldReferenceOnlyCoreAndInventoryAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? nautobot = graph.Find(INVENTORY_NAUTOBOT_PROJECT_NAME);
+		Assert.True(nautobot is not null, $"{INVENTORY_NAUTOBOT_PROJECT_NAME} does not exist under src/");
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(nautobot, AllowedInventoryNautobotReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([nautobot], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedInventoryNautobotReferences.Order(StringComparer.Ordinal), nautobot.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The Nautobot inventory package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
 	/// Verifies that the NetBox inventory source references only <c>NetTiller.Core</c> and <c>NetTiller.Inventory</c> and declares no <c>PackageReference</c>, so a consumer pays for no client library of the server.
 	/// </summary>
 	[Fact]
