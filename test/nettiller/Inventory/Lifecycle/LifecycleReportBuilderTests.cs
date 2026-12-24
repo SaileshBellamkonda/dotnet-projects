@@ -43,6 +43,7 @@ public sealed partial class LifecycleReportBuilderTests
 	[InlineData(6, "2026-12-16", LifecycleStatus.Supported)]
 	[InlineData(0, "2026-06-15", LifecycleStatus.ExpiringSoon)]
 	[InlineData(0, "2026-06-16", LifecycleStatus.Supported)]
+	[InlineData(int.MaxValue, "9000-01-01", LifecycleStatus.ExpiringSoon)]
 	public async Task BuildAsync_WarningWindow_EndsOnTheSameDayOfAMonth(int months, string support, LifecycleStatus status)
 	{
 		StubLifecycleSource dates = new("dates", Record(support: Day(support)));

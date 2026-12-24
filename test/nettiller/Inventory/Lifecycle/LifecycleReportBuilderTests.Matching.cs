@@ -46,6 +46,79 @@ public sealed partial class LifecycleReportBuilderTests
 		Assert.Equal(LifecycleStatus.Expired, Assert.Single(report.Devices).Lifecycle.Status);
 	}
 
+	/// <summary>The record of the model speaks for another part, so its dates say nothing about this one.</summary>
+	[Fact]
+	public async Task BuildAsync_PartNumberNoRecordHas_WithAModelRecordOfAnotherPart_IsUnknown()
+	{
+		StubLifecycleSource dates = new("dates", Record(partNumber: "C9300-24T-E", support: _future));
+
+		LifecycleReport report = await BuildAsync(Inventory(Device("sw1", partNumber: "C9300-48P-E")), dates);
+
+		Assert.Equal(new LifecycleAssessment { Status = LifecycleStatus.Unknown }, Assert.Single(report.Devices).Lifecycle);
+	}
+
+	/// <summary>A file source keeps the space after a comma, so the text is compared without the space around it.</summary>
+	[Theory]
+	[InlineData(null)]
+	[InlineData(" pn-1 ")]
+	public async Task BuildAsync_SpaceAroundTheText_IsNotPartOfTheComparison(string? partNumber)
+	{
+		DeviceLifecycleRecord record = partNumber is null
+			? Record(manufacturer: " Cisco", model: "C9300 ", support: _past)
+			: Record(manufacturer: "other", model: "other", partNumber: " PN-1", support: _past);
+
+		LifecycleReport report = await BuildAsync(Inventory(Device("sw1", manufacturer: "Cisco ", model: " c9300", partNumber: partNumber)), new StubLifecycleSource("dates", record));
+
+		Assert.Equal(LifecycleStatus.Expired, Assert.Single(report.Devices).Lifecycle.Status);
+	}
+
+	[Fact]
+	public async Task BuildAsync_TwoRowsOfOneModel_GiveTheReferenceOfTheDateThatCounts()
+	{
+		StubLifecycleSource dates = new("dates", Record(support: _future) with { Reference = "later" }, Record(support: _past) with { Reference = "earlier" });
+
+		LifecycleReport report = await BuildAsync(Inventory(Device("sw1")), dates);
+
+		Assert.Equal("earlier", Assert.Single(report.Devices).Lifecycle.Reference);
+	}
+
+	[Fact]
+	public async Task BuildAsync_DateTheEarlierSourceLeavesOut_ComesFromTheLaterSource()
+	{
+		DeviceLifecycleRecord sale = Record() with { EndOfSale = new DateOnly(2019, 1, 1), Reference = "sale" };
+		DeviceLifecycleRecord support = Record(support: _past) with { Reference = "support" };
+
+		LifecycleReport report = await BuildAsync(Inventory(Device("sw1")), new StubLifecycleSource("first", sale), new StubLifecycleSource("second", support));
+
+		LifecycleAssessment expected = new()
+		{
+			Status = LifecycleStatus.Expired,
+			EffectiveDate = _past,
+			EndOfSale = new DateOnly(2019, 1, 1),
+			EndOfSupport = _past,
+			Source = "second",
+			Reference = "support",
+		};
+		Assert.Equal(expected, Assert.Single(report.Devices).Lifecycle);
+		Assert.Empty(report.DateConflicts);
+	}
+
+	/// <summary>The earlier source wins only the dates it states: a later security date it lacks still ends the support.</summary>
+	[Fact]
+	public async Task BuildAsync_LaterSourceFillsOneDateAndDisagreesOnAnother_UsesTheFirstAndListsTheSecond()
+	{
+		StubLifecycleSource first = new("first", Record(support: _future));
+		StubLifecycleSource second = new("second", Record(support: new DateOnly(2040, 1, 1), security: _past));
+
+		LifecycleReport report = await BuildAsync(Inventory(Device("sw1")), first, second);
+
+		LifecycleAssessment assessment = Assert.Single(report.Devices).Lifecycle;
+		Assert.Equal(LifecycleStatus.Expired, assessment.Status);
+		Assert.Equal("second", assessment.Source);
+		Assert.Equal(_future, assessment.EndOfSupport);
+		Assert.Equal(LifecycleDateKind.EndOfSupport, Assert.Single(report.DateConflicts).Kind);
+	}
+
 	[Fact]
 	public async Task BuildAsync_DeviceWithoutPartNumber_MatchesByManufacturerAndModel()
 	{

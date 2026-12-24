@@ -50,6 +50,26 @@ public sealed partial class LifecycleReportBuilderTests
 		Assert.Contains(new LifecycleModelCount { Counts = new() { Unknown = 1 } }, report.ModelCounts);
 	}
 
+	/// <summary>Two inventory sources may write one model two ways; the counts name it once, as it was seen first.</summary>
+	[Fact]
+	public async Task BuildAsync_Counts_GroupTextThatDiffersInCaseAndSpace()
+	{
+		StubDetailedInventorySource inventory = Inventory(
+			Device("a", site: "Oslo"),
+			Device("b", manufacturer: "CISCO ", model: " c9300", site: "oslo"),
+			Device("c", manufacturer: "", model: " ", site: " "),
+			Device("d", manufacturer: null, model: null));
+
+		LifecycleReport report = await BuildAsync(inventory);
+
+		Assert.Equal(
+			[
+				new LifecycleModelCount { Site = "Oslo", Manufacturer = "Cisco", Model = "C9300", Counts = new() { Unknown = 2 } },
+				new LifecycleModelCount { Counts = new() { Unknown = 2 } },
+			],
+			report.ModelCounts);
+	}
+
 	[Fact]
 	public async Task BuildAsync_Devices_KeepTheirOrderAndDetails()
 	{
