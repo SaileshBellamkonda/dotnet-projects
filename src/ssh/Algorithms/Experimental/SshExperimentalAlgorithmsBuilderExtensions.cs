@@ -46,7 +46,7 @@ public static class SshExperimentalAlgorithmsBuilderExtensions
 		{
 			scope
 				.AddKeyType(owner, new SshMlDsaKeyType(set))
-				.AddPublicKeyAlgorithm(owner, set.Name, provider => new SshMlDsaAlgorithm(set, provider.GetRequiredService<ISshPostQuantumPlatform>()));
+				.AddPublicKeyAlgorithm(owner, set.Name, SshMlDsaAlgorithm.FactoryOf(set));
 		}
 
 		return scope;
@@ -94,10 +94,7 @@ public static class SshExperimentalAlgorithmsBuilderExtensions
 
 		foreach (SshPureMlKemKeyExchange.Method method in SshPureMlKemKeyExchange.Methods)
 		{
-			scope.AddKeyExchange(
-				owner,
-				method.Name,
-				provider => SshPureMlKemKeyExchange.Create(method, provider.GetRequiredService<ISshPostQuantumPlatform>()));
+			scope.AddKeyExchange(owner, method.Name, SshPureMlKemKeyExchange.FactoryOf(method));
 		}
 
 		return scope;

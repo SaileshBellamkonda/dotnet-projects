@@ -5,12 +5,18 @@
 
 using System.Security.Cryptography;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace GoldBull.Ssh.Algorithms.Experimental.MlDsa;
 
 /// <summary>Verifies <c>ssh-mldsa-44</c>, <c>-65</c> and <c>-87</c>: pure ML-DSA with an empty context.</summary>
 /// <remarks>Specification: draft-sfluhrer-ssh-mldsa-08 sections 6 to 8.</remarks>
 internal sealed class SshMlDsaAlgorithm(SshMlDsaParameterSet set, ISshPostQuantumPlatform platform) : ISshPublicKeyAlgorithm
 {
+	// Every verb that adds a parameter set registers this one factory, which makes the two registrations one item.
+	public static Func<IServiceProvider, ISshPublicKeyAlgorithm> FactoryOf(SshMlDsaParameterSet set) =>
+		provider => new SshMlDsaAlgorithm(set, provider.GetRequiredService<ISshPostQuantumPlatform>());
+
 	public string Name => set.Name;
 
 	public string KeyType => set.Name;

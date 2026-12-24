@@ -64,4 +64,44 @@ public sealed class BothSidesTests
 
 		Assert.Empty(provider.GetRequiredService<ISshFeatureCatalog>().OpenProblems);
 	}
+
+	// The profile adds two algorithms that the verbs of the draft algorithms add too, under the same names.
+	[Theory]
+	[InlineData(true, false)]
+	[InlineData(false, false)]
+	[InlineData(true, true)]
+	[InlineData(false, true)]
+	[Trait("Case", "TC-FEAT-054")]
+	public void Cnsa2Profile_WithTheDraftAlgorithmsItNames_IsNoProblem(bool profileFirst, bool onTwoSides)
+	{
+		ServiceCollection services = new();
+		ISshClientBuilder client = services.AddSshClient();
+		ISshServerBuilder server = services.AddSshServer();
+		Action[] verbs =
+		[
+			() => client.UseCnsa2Profile("tests"),
+			() =>
+			{
+				Action<ISshAlgorithmsBuilder> add = static algorithms => algorithms.AddPureMlKem("tests").AddMlDsa("tests");
+
+				if (onTwoSides)
+				{
+					server.ConfigureAlgorithms(add);
+				}
+				else
+				{
+					client.ConfigureAlgorithms(add);
+				}
+			},
+		];
+
+		foreach (Action verb in profileFirst ? verbs : [verbs[1], verbs[0]])
+		{
+			verb();
+		}
+
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		Assert.Empty(provider.GetRequiredService<ISshFeatureCatalog>().OpenProblems);
+	}
 }

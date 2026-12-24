@@ -37,7 +37,7 @@ public sealed class SshKerberosMechanism : ISshGssMechanism
 
 	/// <summary>Initializes a new instance of the <see cref="SshKerberosMechanism"/> class.</summary>
 	/// <param name="platform">Where the contexts come from; <see langword="null"/> uses .NET.</param>
-	public SshKerberosMechanism(ISshNegotiatePlatform? platform = null) => _platform = platform ?? new SshSystemNegotiatePlatform();
+	public SshKerberosMechanism(ISshNegotiatePlatform? platform = null) => _platform = platform ?? SshSystemNegotiatePlatform.Instance;
 
 	/// <inheritdoc/>
 	public ReadOnlyMemory<byte> Oid => new byte[] { 0x06, 0x09, 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x12, 0x01, 0x02, 0x02 };
@@ -71,6 +71,13 @@ public sealed class SshKerberosMechanism : ISshGssMechanism
 	public ISshGssContext CreateServerContext() => _platform.CreateServer(new NegotiateAuthenticationServerOptions { Package = PACKAGE });
 
 	// service@host, the GSS-API form, as service/host, the form NegotiateAuthenticationClientOptions.TargetName takes.
+	/// <inheritdoc />
+	/// <remarks>Two of them over one platform are the same mechanism: nothing else tells them apart.</remarks>
+	public override bool Equals(object? obj) => obj is SshKerberosMechanism other && ReferenceEquals(other._platform, _platform);
+
+	/// <inheritdoc />
+	public override int GetHashCode() => _platform.GetHashCode();
+
 	private static string ServicePrincipalName(string hostBasedName)
 	{
 		int at = hostBasedName.IndexOf('@', StringComparison.Ordinal);

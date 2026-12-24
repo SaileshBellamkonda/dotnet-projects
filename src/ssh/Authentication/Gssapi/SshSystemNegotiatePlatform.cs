@@ -18,6 +18,9 @@ namespace GoldBull.Ssh.Authentication.Gssapi;
 /// </remarks>
 internal sealed class SshSystemNegotiatePlatform : ISshNegotiatePlatform
 {
+	/// <summary>Gets the platform; it holds nothing.</summary>
+	public static SshSystemNegotiatePlatform Instance { get; } = new();
+
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The context owns the authentication.")]
 	public ISshGssContext CreateClient(NegotiateAuthenticationClientOptions options) => new SshNegotiateContext(new NegotiateAuthentication(options));
 

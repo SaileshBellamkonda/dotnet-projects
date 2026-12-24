@@ -9,6 +9,8 @@ using System.Security.Cryptography;
 using GoldBull.Ssh.Protocol.Algorithms;
 using GoldBull.Ssh.Protocol.Packets;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace GoldBull.Ssh.Algorithms.Experimental.MlKem;
 
 /// <summary>Key exchange with ML-KEM alone: <c>mlkem512-sha256</c>, <c>mlkem768-sha256</c> and <c>mlkem1024-sha384</c>.</summary>
@@ -63,6 +65,10 @@ internal sealed class SshPureMlKemKeyExchange : ISshKeyExchangeAlgorithm
 		[new(INIT, SentByServer: false, MaximumCount: 1), new(REPLY, SentByServer: true, MaximumCount: 1)];
 
 	public static SshPureMlKemKeyExchange Create(Method method, ISshPostQuantumPlatform platform) => new(method, platform);
+
+	// Every verb that adds a method registers this one factory, which makes the two registrations one item.
+	public static Func<IServiceProvider, ISshKeyExchangeAlgorithm> FactoryOf(Method method) =>
+		provider => Create(method, provider.GetRequiredService<ISshPostQuantumPlatform>());
 
 	public async ValueTask<SshKeyExchangeResult> RunClientAsync(ISshClientKeyExchangeContext context, CancellationToken cancellationToken = default)
 	{

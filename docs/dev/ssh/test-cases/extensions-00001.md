@@ -382,7 +382,8 @@ Clause text is [the extension model](../README.md#extension-model); "GoldBull de
 
 - Clause: GoldBull design
 - Preconditions: A client and a server of one name in one container.
-- Input: Each calls the same verb of a package, some of them twice, in both orders.
+- Input: Each calls the same verb of a package, some of them twice, in both orders; a profile and the verbs that add the
+  algorithms it names, on one side or two; the library's own mechanism made once for each side.
 - Expected: No problem finding.
 
 ## TC-FEAT-055 A feature announces for the side that turned it on

@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Net.Security;
 
 using GoldBull.Ssh.Authentication.Gssapi.Doubles;
 
@@ -19,11 +20,29 @@ public sealed class BothSidesTests
 	[Trait("Case", "TC-FEAT-054")]
 	public void GssKeyExchange_WithOneMechanism_IsNoProblem() => Assert.Empty(Problems(new GssMechanismDouble(), static mechanism => mechanism));
 
+	// The library's mechanism holds nothing of its own, so one made for each side is the same mechanism.
+	[Fact]
+	[Trait("Case", "TC-FEAT-054")]
+	public void GssKeyExchange_WithAKerberosMechanismForEachSide_IsNoProblem() =>
+		Assert.Empty(Problems(new SshKerberosMechanism(), static _ => new SshKerberosMechanism()));
+
+	[Fact]
+	[Trait("Case", "TC-FEAT-053")]
+	public void GssKeyExchange_WithKerberosOnAnotherPlatformForTheServer_StopsTheHost() =>
+		Assert.NotEmpty(Problems(new SshKerberosMechanism(), static _ => new SshKerberosMechanism(new OtherPlatform())));
+
 	// The client's mechanism would serve the server's exchanges.
 	[Fact]
 	[Trait("Case", "TC-FEAT-053")]
 	public void GssKeyExchange_WithAnotherMechanismForTheServer_StopsTheHost() =>
 		Assert.NotEmpty(Problems(new GssMechanismDouble(), static _ => new GssMechanismDouble()));
+
+	private sealed class OtherPlatform : ISshNegotiatePlatform
+	{
+		public ISshGssContext CreateClient(NegotiateAuthenticationClientOptions options) => throw new NotSupportedException();
+
+		public ISshGssContext CreateServer(NegotiateAuthenticationServerOptions options) => throw new NotSupportedException();
+	}
 
 	private static IReadOnlyList<SshFeatureFinding> Problems(ISshGssMechanism client, Func<ISshGssMechanism, ISshGssMechanism> server)
 	{

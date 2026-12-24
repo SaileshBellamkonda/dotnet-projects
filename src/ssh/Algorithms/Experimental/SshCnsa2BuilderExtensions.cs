@@ -69,12 +69,9 @@ public static class SshCnsa2BuilderExtensions
 
 			scope
 				.AddRestriction(owner, new SshCnsa2Restriction())
-				.AddKeyExchange(
-					owner,
-					keyExchange.Name,
-					provider => SshPureMlKemKeyExchange.Create(keyExchange, provider.GetRequiredService<ISshPostQuantumPlatform>()))
+				.AddKeyExchange(owner, keyExchange.Name, SshPureMlKemKeyExchange.FactoryOf(keyExchange))
 				.AddKeyType(owner, new SshMlDsaKeyType(hostKey))
-				.AddPublicKeyAlgorithm(owner, hostKey.Name, provider => new SshMlDsaAlgorithm(hostKey, provider.GetRequiredService<ISshPostQuantumPlatform>()));
+				.AddPublicKeyAlgorithm(owner, hostKey.Name, SshMlDsaAlgorithm.FactoryOf(hostKey));
 		});
 	}
 }
