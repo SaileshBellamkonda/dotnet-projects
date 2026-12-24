@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace GoldBull.NetTiller.Inventory.Nautobot;
 
 /// <summary>
@@ -18,4 +20,11 @@ public static class NautobotInventoryBuilderExtensions
 	/// <exception cref="InvalidOperationException">The verb was called before.</exception>
 	/// <remarks>The options are checked when the host starts. <c>RemoveInventorySource&lt;NautobotInventorySource&gt;</c> takes the source away. A second server is added as an instance with <c>AddInventorySource</c>.</remarks>
 	public static IStateBuilder AddNautobotInventorySource(this IStateBuilder builder, Action<NautobotInventoryOptions> configure) => throw new NotImplementedException();
+
+	// The options of the verb: the host fails at start on a wrong setting of a source that it still has.
+	internal static void AddNautobotOptions(IServiceCollection services, Action<NautobotInventoryOptions> configure) =>
+		InventoryVerbOptions.Add(services, configure, new NautobotInventoryOptionsValidator(), IsRegisteredByType);
+
+	private static bool IsRegisteredByType(ServiceDescriptor descriptor) =>
+		!descriptor.IsKeyedService && descriptor.ServiceType == typeof(IDeviceInventorySource) && descriptor.ImplementationType == typeof(NautobotInventorySource);
 }

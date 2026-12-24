@@ -25,17 +25,28 @@ public sealed class NautobotInventorySource : IDetailedDeviceInventorySource, ID
 	/// <param name="options">The options of the server.</param>
 	/// <param name="timeProvider">The clock of timeouts and retries; the system clock when <see langword="null"/>.</param>
 	/// <param name="logger">The logger, or <see langword="null"/>.</param>
-	public NautobotInventorySource(IOptions<NautobotInventoryOptions> options, TimeProvider? timeProvider = null, ILogger<NautobotInventorySource>? logger = null) => throw new NotImplementedException();
+	public NautobotInventorySource(IOptions<NautobotInventoryOptions> options, TimeProvider? timeProvider = null, ILogger<NautobotInventorySource>? logger = null)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+
+		Name = NautobotInventoryOptionsValidator.Checked(options.Value).Name;
+	}
 
 	/// <summary>Initializes a new instance of the <see cref="NautobotInventorySource"/> class over a handler of the caller, for the tests.</summary>
 	/// <param name="options">The options of the server.</param>
 	/// <param name="handler">What answers the requests.</param>
 	/// <param name="timeProvider">The clock of timeouts and retries.</param>
 	/// <param name="logger">The logger, or <see langword="null"/>.</param>
-	internal NautobotInventorySource(NautobotInventoryOptions options, HttpMessageHandler handler, TimeProvider? timeProvider = null, ILogger<NautobotInventorySource>? logger = null) => throw new NotImplementedException();
+	internal NautobotInventorySource(NautobotInventoryOptions options, HttpMessageHandler handler, TimeProvider? timeProvider = null, ILogger<NautobotInventorySource>? logger = null)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+		ArgumentNullException.ThrowIfNull(handler);
+
+		Name = NautobotInventoryOptionsValidator.Checked(options).Name;
+	}
 
 	/// <inheritdoc/>
-	public string Name { get; } = string.Empty;
+	public string Name { get; }
 
 	/// <inheritdoc/>
 	public InventoryServerIdentity? ServerIdentity { get; }
