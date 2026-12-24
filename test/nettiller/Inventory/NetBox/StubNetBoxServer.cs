@@ -26,6 +26,9 @@ internal sealed class StubNetBoxServer : HttpMessageHandler
 	/// <summary>Gets the addresses asked for, in order.</summary>
 	public List<Uri> Requests { get; } = [];
 
+	/// <summary>Gets the authorization header of each request, in order.</summary>
+	public List<string> Authorizations { get; } = [];
+
 	/// <summary>Makes the server answer one device page that holds the items, as a server with cursor paging does.</summary>
 	public void Holds(params IReadOnlyList<string> devices) =>
 		Devices = _ => Json("{\"count\":null,\"next\":null,\"previous\":null,\"results\":[" + string.Join(',', devices) + "]}");
@@ -48,6 +51,7 @@ internal sealed class StubNetBoxServer : HttpMessageHandler
 		lock (Requests)
 		{
 			Requests.Add(address);
+			Authorizations.Add(string.Join(' ', request.Headers.TryGetValues("Authorization", out IEnumerable<string>? values) ? values : []));
 		}
 
 		Func<HttpResponseMessage> answer = address.AbsolutePath switch
