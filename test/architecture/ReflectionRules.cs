@@ -18,7 +18,7 @@ internal sealed record ReflectionAllowance(string Path, string Reason);
 /// </summary>
 /// <remarks>
 /// <para>
-/// Banned in <c>src/nettiller/Core</c>, <c>src/nettiller/Drivers</c> (the umbrella package of the device drivers and the vendor driver projects), <c>src/nettiller/Governance/Approval</c>, <c>src/nettiller/Governance/AuditChain</c>, <c>src/nettiller/Governance/DenyLists</c>, <c>src/nettiller/Governance/PolicyEngine</c>, <c>src/nettiller/Health</c>, <c>src/nettiller/Leasing</c>, <c>src/nettiller/Profiles</c>,
+/// Banned in <c>src/nettiller/Core</c>, <c>src/nettiller/Drivers</c> (the umbrella package of the device drivers and the vendor driver projects), <c>src/nettiller/Governance/Approval</c>, <c>src/nettiller/Governance/AuditChain</c>, <c>src/nettiller/Governance/DenyLists</c>, <c>src/nettiller/Governance/PolicyEngine</c>, <c>src/nettiller/Health</c>, <c>src/nettiller/Leasing</c>, <c>src/nettiller/Management</c>, <c>src/nettiller/Profiles</c>,
 /// <c>src/nettiller/Protocol</c>, <c>src/nettiller/Resilience</c>, <c>src/nettiller/Testing</c> and <c>src/foundation/TextExtract</c>:
 /// <c>System.Reflection</c> (as a <c>using</c>, a qualified name or a project-level global using, and its member types,
 /// which the shared build props also import implicitly), <c>Activator.CreateInstance</c>, <c>ActivatorUtilities</c>,
@@ -88,7 +88,7 @@ internal static partial class ReflectionRules
 	/// <param name="driversRootRequired">Whether <see cref="DRIVERS_ROOT"/> must yield a file.</param>
 	/// <returns>The roots of the NetTiller libraries that must each yield a file, with <see cref="DRIVERS_ROOT"/> among them when <paramref name="driversRootRequired"/> is <see langword="true"/>.</returns>
 	public static ImmutableArray<string> RequiredRootsFor(bool driversRootRequired) =>
-		["src/nettiller/Core", "src/nettiller/Governance/Approval", "src/nettiller/Governance/AuditChain", "src/nettiller/Governance/DenyLists", "src/nettiller/Governance/PolicyEngine", "src/nettiller/Health", "src/nettiller/Leasing", "src/nettiller/Profiles", "src/nettiller/Protocol", "src/nettiller/Resilience", "src/nettiller/Testing", .. driversRootRequired ? new[] { DRIVERS_ROOT } : []];
+		["src/nettiller/Core", "src/nettiller/Governance/Approval", "src/nettiller/Governance/AuditChain", "src/nettiller/Governance/DenyLists", "src/nettiller/Governance/PolicyEngine", "src/nettiller/Health", "src/nettiller/Leasing", "src/nettiller/Management", "src/nettiller/Profiles", "src/nettiller/Protocol", "src/nettiller/Resilience", "src/nettiller/Testing", .. driversRootRequired ? new[] { DRIVERS_ROOT } : []];
 
 	/// <summary>
 	/// Gets the optional roots for one state of the drivers folder.
