@@ -24,14 +24,29 @@ public static class WorkflowWorkerRegistryLimits
 	/// <summary>The most definitions one worker registers.</summary>
 	public const int MAX_DEFINITIONS = 1000;
 
-	/// <summary>The most characters a definition's name or version has.</summary>
+	/// <summary>The most steps one worker registers.</summary>
+	public const int MAX_STEPS = 1000;
+
+	/// <summary>The most characters the name or version of a definition or step has.</summary>
 	public const int MAX_NAME_LENGTH = 255;
 
-	/// <summary>The most UTF-8 bytes one input schema has.</summary>
+	/// <summary>The most characters the label of a definition or step has.</summary>
+	public const int MAX_LABEL_LENGTH = 100;
+
+	/// <summary>The most characters the description of a definition or step has.</summary>
+	public const int MAX_DESCRIPTION_LENGTH = 1000;
+
+	/// <summary>The most UTF-8 bytes one input or output schema has.</summary>
 	public const int MAX_INPUT_SCHEMA_BYTES = 64 * 1024;
 
 	/// <summary>The most UTF-8 bytes the input schemas of one worker have together.</summary>
 	public const int MAX_TOTAL_INPUT_SCHEMA_BYTES = 1024 * 1024;
+
+	/// <summary>The most UTF-8 bytes the output schemas of the definitions of one worker have together.</summary>
+	public const int MAX_TOTAL_OUTPUT_SCHEMA_BYTES = 1024 * 1024;
+
+	/// <summary>The most UTF-8 bytes the input and output schemas of the steps of one worker have together.</summary>
+	public const int MAX_TOTAL_STEP_SCHEMA_BYTES = 2 * 1024 * 1024;
 
 	/// <summary>The most bytes a registration takes when sent over HTTP.</summary>
 	public const int MAX_REQUEST_BYTES = 8 * 1024 * 1024;
@@ -157,6 +172,9 @@ public static class WorkflowWorkerRegistryLimits
 
 		return registration with { Definitions = fitted };
 	}
+
+	/// <summary>Fits a registration into a serialized size other than <see cref="MAX_REQUEST_BYTES"/>.</summary>
+	internal static WorkflowWorkerRegistration Fit(WorkflowWorkerRegistration registration, int maxBytes) => Fit(registration);
 
 	/// <summary>Determines whether a definition's kind, name and version can be kept.</summary>
 	private static bool HasValidIdentity(WorkflowDefinitionDescriptor definition)

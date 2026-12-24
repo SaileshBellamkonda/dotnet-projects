@@ -20,4 +20,16 @@ public sealed record WorkflowDefinitionDescriptor
 
 	/// <summary>Gets the JSON Schema of its input as JSON text, or <see langword="null"/> when none is known.</summary>
 	public string? InputSchema { get; init; }
+
+	/// <summary>Gets the JSON Schema of its output as JSON text, or <see langword="null"/> when none is known.</summary>
+	public string? OutputSchema { get; init; }
+
+	/// <summary>Gets the short name to show for it, or <see langword="null"/> when there is none.</summary>
+	public string? Label { get; init; }
+
+	/// <summary>Gets what it does, or <see langword="null"/> when nothing says so.</summary>
+	public string? Description { get; init; }
+
+	/// <summary>Gets a value indicating whether the input schema marks every member that names a connection and every secret one.</summary>
+	public bool ConnectionsMarked { get; init; }
 }
