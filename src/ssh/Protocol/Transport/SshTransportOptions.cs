@@ -87,6 +87,14 @@ public abstract class SshTransportOptions
 	/// </value>
 	public Action<SshNegotiatedAlgorithms>? KeyExchangeListener { get; set; }
 
+	/// <summary>Gets or sets what is told when the connection ends while its keys are being exchanged again.</summary>
+	/// <value>
+	/// <see langword="null"/>, the default, for nothing. It gets what ended the connection; a first key exchange that
+	/// fails is not reported here, as the call that makes the connection throws. It is called while the connection ends,
+	/// so it returns quickly and does not throw.
+	/// </value>
+	public Action<SshDisconnectedException>? ReExchangeFailureListener { get; set; }
+
 	/// <summary>Gets or sets what is told about debug messages of the peer.</summary>
 	/// <value><see langword="null"/> drops them.</value>
 	public Action<SshDebugMessage>? DebugListener { get; set; }

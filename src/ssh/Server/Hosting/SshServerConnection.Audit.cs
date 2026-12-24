@@ -19,6 +19,12 @@ internal sealed partial class SshServerConnection
 	// What a failed attempt before any packet is counted as.
 	private const string IDENTIFICATION = "identification";
 
+	// The records of the later key exchanges, one behind the other; guarded like the rest of the connection.
+	private Task _reExchanges = Task.CompletedTask;
+
+	// Completes once the first exchange is recorded, which the later records wait for.
+	private readonly TaskCompletionSource _firstExchange = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
 	/// <summary>
 	/// Asks the policies about something the client asks for, and records a denial, and an allowance where what is
 	/// allowed leaves no event of its own. What cannot be recorded is not allowed.
@@ -66,7 +72,7 @@ internal sealed partial class SshServerConnection
 	{
 		try
 		{
-			return await SshTransport.AcceptAsync(carrier, _settings.TransportOptions(hostKeys), _abort.Token).ConfigureAwait(false);
+			return await SshTransport.AcceptAsync(carrier, AuditedOptions(hostKeys), _abort.Token).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
@@ -90,6 +96,58 @@ internal sealed partial class SshServerConnection
 		}
 	}
 
+	// The options of the transport, told to record each key exchange after the first, which ExchangedAsync records.
+	private SshServerTransportOptions AuditedOptions(IReadOnlyList<ISshSigner> hostKeys)
+	{
+		SshServerTransportOptions options = _settings.TransportOptions(hostKeys);
+		Action<SshNegotiatedAlgorithms>? count = options.KeyExchangeListener;
+		bool first = true;
+		options.KeyExchangeListener = algorithms =>
+		{
+			count?.Invoke(algorithms);
+
+			if (!first)
+			{
+				RecordReExchange(SshAuditOutcome.Success, algorithms, reason: null);
+			}
+
+			first = false;
+		};
+		options.ReExchangeFailureListener = failure => RecordReExchange(SshAuditOutcome.Failure, algorithms: null, failure.DisconnectReason);
+
+		return options;
+	}
+
+	// Called by the transport, which is not held up: the record is made apart, after those before it.
+	private void RecordReExchange(SshAuditOutcome outcome, SshNegotiatedAlgorithms? algorithms, SshDisconnectReason? reason)
+	{
+		SshAuditEvent exchange = new()
+		{
+			Type = SshAuditEventTypes.KEY_EXCHANGE,
+			Time = _settings.TimeProvider.GetUtcNow(),
+			Outcome = outcome,
+			Algorithms = algorithms,
+			DisconnectReason = reason,
+		};
+
+		lock (_gate)
+		{
+			_reExchanges = RecordAfterAsync(_reExchanges, exchange);
+		}
+	}
+
+	private async Task RecordAfterAsync(Task previous, SshAuditEvent exchange)
+	{
+		await previous.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+		await _firstExchange.Task.ConfigureAwait(false);
+
+		// The new keys are in use by now; the connection ends as soon as their record is refused.
+		if (!await Audit.RecordAsync(exchange, CancellationToken.None).ConfigureAwait(false) && exchange.Outcome == SshAuditOutcome.Success)
+		{
+			await DisconnectAsync(SshDisconnectReason.ByApplication, description: null).ConfigureAwait(false);
+		}
+	}
+
 	// The connection does not go on where the result cannot be recorded.
 	private async ValueTask<bool> ExchangedAsync(SshTransport transport)
 	{
@@ -102,6 +160,7 @@ internal sealed partial class SshServerConnection
 				Algorithms = transport.Algorithms,
 			},
 			_abort.Token).ConfigureAwait(false);
+		_ = _firstExchange.TrySetResult();
 
 		if (!recorded)
 		{
@@ -114,6 +173,19 @@ internal sealed partial class SshServerConnection
 	// The end is recorded once everything of the connection is gone; a sink that hangs holds it only so long.
 	private async ValueTask DisconnectedAsync(SshDisconnectReason? reason)
 	{
+		Task exchanges;
+
+		// A connection that ended before its first record was made has nothing more to wait for.
+		_ = _firstExchange.TrySetResult();
+
+		lock (_gate)
+		{
+			exchanges = _reExchanges;
+		}
+
+		// The key exchanges of the connection come before its end.
+		await exchanges.WaitAsync(Grace, _settings.TimeProvider).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
 		Task<bool> recording = Audit.RecordAsync(
 			new SshAuditEvent
 			{

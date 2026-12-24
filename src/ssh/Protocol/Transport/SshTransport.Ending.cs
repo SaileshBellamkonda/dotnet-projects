@@ -148,6 +148,12 @@ public sealed partial class SshTransport
 			_received.Writer.TryComplete();
 			Volatile.Read(ref _exchange)?.TrySetResult(false);
 			StopRekeyTrace(error);
+
+			// Algorithms are in effect from the end of the first exchange on.
+			if (Algorithms is not null && Volatile.Read(ref _exchange) is not null)
+			{
+				_options.ReExchangeFailureListener?.Invoke(error);
+			}
 			_closed.TrySetResult();
 
 			// What was queued and not sent is cleared, and who waits for it is told. Last, as it disposes plug-ins.

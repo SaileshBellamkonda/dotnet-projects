@@ -15,6 +15,10 @@ services.AddSshServer().ConfigureGovernance(governance =>
 A sink implements `ISshAuditSink`. It gets every event together with its `SshAuditChainLink`: keep both, as an
 `SshAuditRecord`, if the chain is to be checked later.
 
+A server records each key exchange of a connection with its algorithms, later ones included, and a later one that does
+not finish as a failure. Where a sink refuses the record of a later exchange, the server ends the connection; the new
+keys are in use until it does. A client records its first key exchange only.
+
 A server lets nobody log in until an authorization policy allows it, so register one too, for example with
 `AddAccessPolicy`. Every refused login is audited.
 

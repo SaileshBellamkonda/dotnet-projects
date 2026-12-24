@@ -14,7 +14,7 @@ listed as MUST, and advice worded without a keyword as SHOULD.
 
 | Id | Strength | Requirement | Source |
 |---|---|---|---|
-| OPS-1 | Design | Emit a structured event for connection, key exchange result, each authentication attempt, channel, command, subsystem, forwarding, file operation, policy decision, admin action and disconnect. | NIST SP 800-92 section 4.2 |
+| OPS-1 | Design | Emit a structured event for connection, the result of each key exchange (on a server, re-exchanges included), each authentication attempt, channel, command, subsystem, forwarding, file operation, policy decision, admin action and disconnect. | NIST SP 800-92 section 4.2 |
 | OPS-2 | Design | An authentication event names user, method, source address, result and, for keys, the SHA-256 fingerprint. | NISTIR 7966 section 5.1.2, NIST SP 800-92 section 4.2 |
 | OPS-3 | Design | Never record passwords, passphrases, private keys, one-time codes or channel data in an event. | NIST SP 800-92 section 5.1.3 |
 | OPS-4 | Design | Each event carries a UTC time, a sequence number and a connection identifier. | RFC 5424 sections 6.2.3 and 7.3.1 |
