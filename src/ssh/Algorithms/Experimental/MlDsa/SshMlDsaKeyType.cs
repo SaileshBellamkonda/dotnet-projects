@@ -91,4 +91,10 @@ internal sealed class SshMlDsaKeyType(SshMlDsaParameterSet set) : ISshKeyType
 			mlDsa?.Dispose();
 		}
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshMlDsaKeyType other && other.Name == Name;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => Name.GetHashCode(StringComparison.Ordinal);
 }

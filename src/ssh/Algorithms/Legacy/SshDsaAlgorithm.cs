@@ -54,4 +54,10 @@ internal sealed class SshDsaAlgorithm : ISshPublicKeyAlgorithm
 			return false;
 		}
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshDsaAlgorithm;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshDsaAlgorithm).GetHashCode(StringComparison.Ordinal);
 }

@@ -47,4 +47,10 @@ internal sealed class SshCnsa2Restriction : ISshRestriction
 		keyType is SshMlDsaKeyType { Name: SshExperimentalAlgorithmNames.SSH_MLDSA_87 } ? keyType : null;
 
 	bool ISshRestriction.AllowsAuthenticationMethod(string name) => name is "publickey" or "password";
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshCnsa2Restriction;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshCnsa2Restriction).GetHashCode(StringComparison.Ordinal);
 }

@@ -69,4 +69,10 @@ internal sealed class SshCnsaRestriction : ISshRestriction
 	};
 
 	bool ISshRestriction.AllowsAuthenticationMethod(string name) => name is "publickey" or "password";
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshCnsaRestriction;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshCnsaRestriction).GetHashCode(StringComparison.Ordinal);
 }

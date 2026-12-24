@@ -28,6 +28,9 @@ internal sealed class SshCertificateAlgorithm(
 	/// <inheritdoc />
 	public string KeyType => keyType;
 
+	// The plain algorithm that signs with the certified key.
+	private string Signature => signatureAlgorithm;
+
 	/// <inheritdoc />
 	public SshHostKeyCapabilities Capabilities => SshHostKeyCapabilities.Signature;
 
@@ -45,4 +48,10 @@ internal sealed class SshCertificateAlgorithm(
 			? SshCertificateKeys.Verify(certificate.SubjectKey, signatureAlgorithm, data, signature)
 			: certified()?.Verify(certificate.SubjectKey, data, signature) == true;
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshCertificateAlgorithm other && other.Name == Name && other.KeyType == KeyType && other.Signature == Signature;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => Name.GetHashCode(StringComparison.Ordinal);
 }

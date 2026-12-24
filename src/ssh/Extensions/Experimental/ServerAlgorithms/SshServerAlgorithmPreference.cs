@@ -25,4 +25,10 @@ internal sealed class SshServerAlgorithmPreference : ISshAlgorithmPreference
 
 	public bool ServerOrderApplies(IReadOnlyList<string> clientNames, IReadOnlyList<string> serverNames) =>
 		clientNames.Contains(CLIENT_INDICATOR, StringComparer.Ordinal) && serverNames.Contains(SERVER_INDICATOR, StringComparer.Ordinal);
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshServerAlgorithmPreference;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshServerAlgorithmPreference).GetHashCode(StringComparison.Ordinal);
 }

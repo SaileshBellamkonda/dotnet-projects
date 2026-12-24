@@ -135,4 +135,10 @@ internal sealed class SshCbcCipher : ISshCipherAlgorithm
 			CryptographicOperations.ZeroMemory(_chain);
 		}
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshCbcCipher other && other.Name == Name && other.KeyLength == KeyLength && other.BlockSize == BlockSize && other._tripleDes == _tripleDes;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => Name.GetHashCode(StringComparison.Ordinal);
 }

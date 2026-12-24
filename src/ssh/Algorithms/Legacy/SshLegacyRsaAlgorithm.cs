@@ -66,4 +66,10 @@ internal sealed class SshLegacyRsaAlgorithm : ISshPublicKeyAlgorithm
 			return false;
 		}
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshLegacyRsaAlgorithm;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshLegacyRsaAlgorithm).GetHashCode(StringComparison.Ordinal);
 }

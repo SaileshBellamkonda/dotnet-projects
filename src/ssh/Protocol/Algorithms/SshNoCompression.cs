@@ -47,4 +47,10 @@ public sealed class SshNoCompression : ISshCompressionAlgorithm
 		{
 		}
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshNoCompression;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshNoCompression).GetHashCode(StringComparison.Ordinal);
 }

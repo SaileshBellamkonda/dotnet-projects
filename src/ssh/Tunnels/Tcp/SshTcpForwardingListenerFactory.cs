@@ -131,4 +131,10 @@ public sealed class SshTcpForwardingListenerFactory : ISshForwardingListenerFact
 			throw;
 		}
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshTcpForwardingListenerFactory;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshTcpForwardingListenerFactory).GetHashCode(StringComparison.Ordinal);
 }

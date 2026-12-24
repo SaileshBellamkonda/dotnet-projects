@@ -151,4 +151,10 @@ internal sealed class SshCertificateKeyType(SshCertificateFormat format, Func<IS
 
 		return buffer.WrittenSpan.ToArray();
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshCertificateKeyType other && other.Name == Name;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => Name.GetHashCode(StringComparison.Ordinal);
 }

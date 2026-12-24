@@ -12,4 +12,10 @@ internal sealed class SshHostKeysAnnouncement : ISshExtension
 	public string Name => SshRotationNames.EXTENSION;
 
 	public ReadOnlyMemory<byte>? GetValue(SshExtensionContext context) => "0"u8.ToArray();
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshHostKeysAnnouncement;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshHostKeysAnnouncement).GetHashCode(StringComparison.Ordinal);
 }

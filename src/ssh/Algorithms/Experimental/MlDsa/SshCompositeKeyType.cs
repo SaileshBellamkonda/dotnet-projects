@@ -106,4 +106,10 @@ internal sealed class SshCompositeKeyType : ISshKeyType
 			CryptographicOperations.ZeroMemory(scalar);
 		}
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshCompositeKeyType;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshCompositeKeyType).GetHashCode(StringComparison.Ordinal);
 }

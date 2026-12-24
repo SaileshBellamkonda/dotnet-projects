@@ -152,4 +152,10 @@ public sealed class SshTcpForwardingProtocol : ISshForwardingProtocol
 			throw new SshException("A forwarding message has more fields than it should.");
 		}
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshTcpForwardingProtocol;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshTcpForwardingProtocol).GetHashCode(StringComparison.Ordinal);
 }

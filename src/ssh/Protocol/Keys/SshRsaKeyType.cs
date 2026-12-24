@@ -183,4 +183,10 @@ public sealed class SshRsaKeyType : ISshKeyType, ISshKeyGenerator
 			throw new SshKeyException("The RSA private key is damaged.", exception) { Failure = SshKeyFailure.Malformed };
 		}
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshRsaKeyType other && other._minimumBits == _minimumBits;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => _minimumBits;
 }

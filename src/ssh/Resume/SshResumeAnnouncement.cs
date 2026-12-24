@@ -12,4 +12,10 @@ internal sealed class SshResumeAnnouncement : ISshExtension
 	public string Name => SshResumeNames.EXTENSION;
 
 	public ReadOnlyMemory<byte>? GetValue(SshExtensionContext context) => "1"u8.ToArray();
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshResumeAnnouncement;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshResumeAnnouncement).GetHashCode(StringComparison.Ordinal);
 }

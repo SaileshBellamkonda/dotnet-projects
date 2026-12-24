@@ -19,4 +19,10 @@ internal sealed class SshAgentAnnouncement : ISshExtension
 
 	public ReadOnlyMemory<byte>? GetValue(SshExtensionContext context) =>
 		context.IsServer ? SshAgentForwardingNames.Version.ToArray() : (ReadOnlyMemory<byte>?)null;
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshAgentAnnouncement;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshAgentAnnouncement).GetHashCode(StringComparison.Ordinal);
 }

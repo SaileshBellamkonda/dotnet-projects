@@ -43,4 +43,10 @@ internal sealed class SshLegacyRsaKeyType : ISshKeyType, ISshKeyGenerator
 			throw;
 		}
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshLegacyRsaKeyType;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshLegacyRsaKeyType).GetHashCode(StringComparison.Ordinal);
 }

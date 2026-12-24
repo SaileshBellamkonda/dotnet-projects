@@ -109,4 +109,10 @@ public sealed class SshDelayCompression : ISshExtension
 			throw new ArgumentException("A list names at least one method, and none with a delayed start of its own.", parameterName);
 		}
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshDelayCompression other && other._value.AsSpan().SequenceEqual(_value);
+
+	/// <inheritdoc />
+	public override int GetHashCode() => _value.Length;
 }

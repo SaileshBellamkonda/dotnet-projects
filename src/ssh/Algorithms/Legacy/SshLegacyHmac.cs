@@ -58,4 +58,10 @@ internal sealed class SshLegacyHmac(string name, HashAlgorithmName hash, int key
 
 		public void Dispose() => _hmac.Dispose();
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshLegacyHmac other && other.Name == Name && other.KeyLength == KeyLength && other.TagLength == TagLength;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => Name.GetHashCode(StringComparison.Ordinal);
 }

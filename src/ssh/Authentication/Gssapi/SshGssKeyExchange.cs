@@ -507,4 +507,14 @@ public sealed class SshGssKeyExchange : ISshKeyExchangeAlgorithm
 			}
 		}
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshGssKeyExchange other && other.Name == Name
+		&& ReferenceEquals(other._mechanism, _mechanism)
+		&& ReferenceEquals(other._credential, _credential)
+		&& other._delegateCredentials == _delegateCredentials
+		&& other._maximumTokenRounds == _maximumTokenRounds;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => Name.GetHashCode(StringComparison.Ordinal);
 }

@@ -149,4 +149,10 @@ internal sealed class SshDsaKeyType : ISshKeyType
 
 		return Unused();
 	}
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshDsaKeyType;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => nameof(SshDsaKeyType).GetHashCode(StringComparison.Ordinal);
 }

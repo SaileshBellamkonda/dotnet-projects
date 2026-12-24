@@ -14,6 +14,8 @@ namespace GoldBull.Ssh.Certificates.X509;
 /// <remarks>Specification: RFC 6187 sections 2.1 and 3.</remarks>
 internal sealed class SshX509Algorithm(SshX509Format format, SshX509Limits limits) : ISshPublicKeyAlgorithm, ISshKeyType
 {
+	private SshX509Limits Limits => limits;
+
 	public string Name => format.Name;
 
 	public string KeyType => format.Name;
@@ -62,4 +64,12 @@ internal sealed class SshX509Algorithm(SshX509Format format, SshX509Limits limit
 
 	public ISshPrivateKey ImportAgentPrivateKey(ReadOnlySpan<byte> data, out int bytesRead) =>
 		throw new SshKeyException($"An agent does not hold a '{Name}' key.") { Failure = SshKeyFailure.Unsupported };
+
+	/// <inheritdoc />
+	public override bool Equals(object? obj) => obj is SshX509Algorithm other && other.Name == Name
+		&& other.Limits.MaximumCertificates == Limits.MaximumCertificates
+		&& other.Limits.MaximumCertificateLength == Limits.MaximumCertificateLength;
+
+	/// <inheritdoc />
+	public override int GetHashCode() => Name.GetHashCode(StringComparison.Ordinal);
 }
