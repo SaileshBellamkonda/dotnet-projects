@@ -10,7 +10,7 @@ namespace GoldBull.NetTiller.Inventory.Lifecycle;
 /// </summary>
 public enum SkippedLifecycleRowReason
 {
-	/// <summary>The row could not be read.</summary>
+	/// <summary>The row could not be read, such as a CSV row with another number of fields than the header or a JSON item that is not an object.</summary>
 	Unreadable = 0,
 
 	/// <summary>The row names no manufacturer.</summary>
@@ -19,6 +19,6 @@ public enum SkippedLifecycleRowReason
 	/// <summary>The row names no model.</summary>
 	MissingModel = 2,
 
-	/// <summary>A field holds a value that cannot be used, such as a date that is none or a text that <see cref="InventoryFieldRules"/> refuses.</summary>
+	/// <summary>A field holds a value that cannot be used, such as a date that is none, a value of the wrong type or a text with a control character.</summary>
 	InvalidField = 3,
 }
