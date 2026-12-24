@@ -343,7 +343,7 @@ public sealed partial class SyslogTests
 
 		Assert.Equal("message"u8.ToArray(), await TlsCollector.ReadFrameAsync(stream, Token));
 		Assert.Null(await TlsCollector.ReadFrameAsync(stream, Token));
-		await stream.ShutdownAsync();
+		await AnswerCloseAsync(stream);
 		await stopping;
 	}
 
@@ -460,8 +460,21 @@ public sealed partial class SyslogTests
 		// The container made the exporter, so it is the container that ends it.
 		Task stopping = provider.DisposeAsync().AsTask();
 		Assert.Null(await TlsCollector.ReadFrameAsync(stream, Token));
-		await stream.ShutdownAsync();
+		await AnswerCloseAsync(stream);
 		await stopping;
+	}
+
+	// The collector's close_notify. The exporter waits for it for a bounded time only, so a busy test host can find the
+	// link closed already (RFC 5425 section 4.4 lets the sender close).
+	private static async Task AnswerCloseAsync(SslStream stream)
+	{
+		try
+		{
+			await stream.ShutdownAsync();
+		}
+		catch (IOException)
+		{
+		}
 	}
 
 	// Everything that is not shortened at its longest, and every value too long.
