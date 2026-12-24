@@ -341,6 +341,7 @@
       "test/ssh/Testing/Ssh.Testing.Tests.csproj",
       "test/ssh/Interop/Ssh.Interop.Tests.csproj",
       "test/ssh/Fuzz/Ssh.Fuzz.Tests.csproj",
+      "test/ssh/AotSmoke/Ssh.AotSmoke.csproj",
       "test/ssh/HostKeys/Rotation/Ssh.HostKeys.Rotation.Tests.csproj",
       "test/ssh/Authentication/Kem/Ssh.Authentication.Kem.Tests.csproj",
       "test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj",
