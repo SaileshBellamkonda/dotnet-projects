@@ -18,6 +18,9 @@ public sealed partial class ThrottlingTests : IDisposable
 	private const int MEBIBYTE = 1024 * 1024;
 	private const int CHUNK = 32768;
 
+	// No wait of these limits is longer; the other timers of a server are.
+	private static readonly TimeSpan _longestThrottle = TimeSpan.FromSeconds(2);
+
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 	private readonly ManualTimeProvider _time = new();
 
@@ -38,13 +41,32 @@ public sealed partial class ThrottlingTests : IDisposable
 		}
 	}
 
-	/// <summary>Moves the clock in steps of a tenth of a second, giving the server real time to act after each.</summary>
-	private async Task AdvanceAsync(TimeSpan by)
+	/// <summary>
+	/// Moves the clock on by <paramref name="by"/>. While <paramref name="work"/> runs, the clock moves only when the
+	/// server is waiting, and no further than to the end of that wait, so that how long anything takes in real time does
+	/// not count.
+	/// </summary>
+	private async Task AdvanceAsync(TimeSpan by, Task work)
 	{
-		for (TimeSpan done = TimeSpan.Zero; done < by; done += TimeSpan.FromMilliseconds(100))
+		for (TimeSpan left = by; left > TimeSpan.Zero;)
 		{
-			_time.Advance(TimeSpan.FromMilliseconds(100));
-			await Task.Delay(TimeSpan.FromMilliseconds(10), Token);
+			if (work.IsCompleted)
+			{
+				_time.Advance(left);
+
+				return;
+			}
+
+			if (_time.UntilNextTimer is TimeSpan next && next <= _longestThrottle)
+			{
+				TimeSpan step = next < left ? next : left;
+				_time.Advance(step);
+				left -= step;
+			}
+			else
+			{
+				await Task.Delay(TimeSpan.FromMilliseconds(1), Token);
+			}
 		}
 	}
 
@@ -62,12 +84,12 @@ public sealed partial class ThrottlingTests : IDisposable
 		int received = 0;
 
 		Task download = DownloadAsync(client, 3 * MEBIBYTE, bytes => Interlocked.Add(ref received, bytes));
-		await AdvanceAsync(TimeSpan.FromSeconds(2.5));
+		await AdvanceAsync(TimeSpan.FromSeconds(2.5), download);
 
 		Assert.InRange(Volatile.Read(ref received), 1, (3 * MEBIBYTE) - 1);
-		await AdvanceAsync(TimeSpan.FromSeconds(0.4));
+		await AdvanceAsync(TimeSpan.FromSeconds(0.4), download);
 		Assert.False(download.IsCompleted);
-		await AdvanceAsync(TimeSpan.FromSeconds(0.6));
+		await AdvanceAsync(TimeSpan.FromSeconds(0.6), download);
 		await download;
 		Assert.Equal(3 * MEBIBYTE, received);
 	}
@@ -89,10 +111,10 @@ public sealed partial class ThrottlingTests : IDisposable
 		Task downloads = Task.WhenAll(
 			DownloadAsync(first, 2 * MEBIBYTE, bytes => Interlocked.Add(ref received, bytes)),
 			DownloadAsync(second, 2 * MEBIBYTE, bytes => Interlocked.Add(ref received, bytes)));
-		await AdvanceAsync(TimeSpan.FromSeconds(2));
+		await AdvanceAsync(TimeSpan.FromSeconds(2), downloads);
 
 		Assert.InRange(Volatile.Read(ref received), 1, (2 * MEBIBYTE) + (2 * CHUNK));
-		await AdvanceAsync(TimeSpan.FromSeconds(2.5));
+		await AdvanceAsync(TimeSpan.FromSeconds(2.5), downloads);
 		await downloads;
 		Assert.Equal(4 * MEBIBYTE, received);
 	}

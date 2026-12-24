@@ -19,6 +19,34 @@ public sealed class ManualTimeProvider : TimeProvider
 	private readonly List<ManualTimer> _timers = [];
 	private long _now;
 
+	/// <summary>
+	/// Gets how long the clock has to move until the next timer that is set is due, or <see langword="null"/> with none
+	/// set. A test reads it to move the clock only once what it tests is waiting, so that no real time counts.
+	/// </summary>
+	public TimeSpan? UntilNextTimer
+	{
+		get
+		{
+			lock (_gate)
+			{
+				long next = _timers.Select(static timer => timer.Due).DefaultIfEmpty(long.MaxValue).Min();
+
+				return next == long.MaxValue ? null : TimeSpan.FromTicks(Math.Max(0, next - _now));
+			}
+		}
+	}
+
+	/// <summary>Tells whether a timer is set to be due after exactly this long.</summary>
+	/// <param name="time">How long from now.</param>
+	/// <returns><see langword="true"/> with such a timer.</returns>
+	public bool HasTimerDueIn(TimeSpan time)
+	{
+		lock (_gate)
+		{
+			return _timers.Exists(timer => timer.Due == _now + time.Ticks);
+		}
+	}
+
 	/// <inheritdoc/>
 	public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 

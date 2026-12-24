@@ -25,9 +25,9 @@ public sealed partial class ThrottlingTests
 		SftpClient client = await host.OpenAsync(Token);
 
 		Task<uint> upload = client.UploadAsync("a", new byte[CHUNK], Token);
-		await AdvanceAsync(TimeSpan.FromSeconds(0.5));
+		await AdvanceAsync(TimeSpan.FromSeconds(0.5), upload);
 		Assert.False(upload.IsCompleted);
-		await AdvanceAsync(TimeSpan.FromSeconds(0.6));
+		await AdvanceAsync(TimeSpan.FromSeconds(0.6), upload);
 
 		Assert.Equal(OK, await upload);
 	}
@@ -58,7 +58,12 @@ public sealed partial class ThrottlingTests
 		SftpClient client = await host.OpenAsync(Token);
 		byte[] handle = (await client.OpenFileAsync("a", FXF_READ, Token)).Handle;
 		_ = await client.SendAsync(READ, Token, fields => fields.WriteString(handle).WriteUInt64(0).WriteUInt32(CHUNK));
-		await Task.Delay(TimeSpan.FromMilliseconds(100), Token);
+
+		// The read is held back for the time its bytes take at one a second.
+		while (!_time.HasTimerDueIn(TimeSpan.FromSeconds(CHUNK)))
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(10), Token);
+		}
 
 		await client.DisposeAsync();
 
