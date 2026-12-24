@@ -63,7 +63,8 @@ A workflow body is replayed, so it must be deterministic: do I/O in steps, and t
 
 ## Works with
 
-A store is required: `GoldBull.Workflow.Store.PostgreSQL` (used above) or `GoldBull.Workflow.Store.Http`. Ready-made
+A store is required: `GoldBull.Workflow.Store.PostgreSQL` (used above) or `GoldBull.Workflow.Store.Http`, or
+`GoldBull.Workflow.Store.InMemory` for demos and tests, which is not for production. Ready-made
 steps are in `GoldBull.Workflow.Steps.Data`, `.Http`, `.Mail` and `.Ssh`. Not marked as compatible with native AOT.
 
 ## Documentation
