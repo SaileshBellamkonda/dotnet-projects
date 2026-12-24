@@ -27,6 +27,9 @@ internal static class ArchiveLogBlock
 	/// <summary>The id of the warning that no hash key is set.</summary>
 	internal const int UNKEYED_HASH = 13000;
 
+	/// <summary>The id of the warning that the root of a Git archive is open to more than its owner.</summary>
+	internal const int BROAD_ROOT = 13001;
+
 	/// <summary>Gets the block of the package: the area that names it and the ids that it owns.</summary>
 	/// <value>The block that the package declares.</value>
 	internal static LogEventRange Block { get; } = new("Configuration archive", FIRST, LAST);
