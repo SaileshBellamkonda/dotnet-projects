@@ -68,6 +68,12 @@ public static class ComplianceRulePackLoader
 			throw new ArgumentException("The root of the rule pack must be an absolute path.", nameof(rootDirectory));
 		}
 
+		return new RulePackBuilder(archive).Build(ReadFile(rootDirectory, fileName));
+	}
+
+	// The bytes of a file below a root, confined and bounded.
+	internal static byte[] ReadFile(string rootDirectory, string fileName)
+	{
 		byte[] content;
 		using (FileStream stream = RulePackFile.Open(rootDirectory, fileName))
 		{
@@ -82,11 +88,11 @@ public static class ComplianceRulePackLoader
 			}
 		}
 
-		return new RulePackBuilder(archive).Build(content);
+		return content;
 	}
 
 	// One byte more than the limit is asked for, so that a stream without a length, or without an end, is judged by what it gives.
-	private static byte[] ReadBounded(Stream stream)
+	internal static byte[] ReadBounded(Stream stream)
 	{
 		byte[] buffer = new byte[MAX_PACK_BYTES + 1];
 		int read = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
