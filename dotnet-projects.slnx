@@ -121,6 +121,9 @@
     <Project Path="src/nettiller/Management/Archive/NetTiller.Management.Archive.csproj" />
     <Project Path="src/nettiller/Management/Archive/PostgreSQL/NetTiller.Management.Archive.PostgreSQL.csproj" />
     <Project Path="src/nettiller/Management/Compliance/NetTiller.Management.Compliance.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/Workflow/Abstractions/NetTiller.Management.Compliance.Workflow.Abstractions.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/Workflow/NetTiller.Management.Compliance.Workflow.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/Workflow/Steps/NetTiller.Management.Compliance.Workflow.Steps.csproj" />
   </Folder>
   <Folder Name="/src/nettiller/Protocol/">
     <Project Path="src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj" />
@@ -303,6 +306,7 @@
     <Project Path="test/nettiller/Management/Archive/NetTiller.Management.Archive.Tests.csproj" />
     <Project Path="test/nettiller/Management/Archive/PostgreSQL/NetTiller.Management.Archive.PostgreSQL.Tests.csproj" />
     <Project Path="test/nettiller/Management/Compliance/NetTiller.Management.Compliance.Tests.csproj" />
+    <Project Path="test/nettiller/Management/Compliance/Workflow/Steps/NetTiller.Management.Compliance.Workflow.Steps.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/Protocol/">
     <Project Path="test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj" />

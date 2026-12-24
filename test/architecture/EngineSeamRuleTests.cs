@@ -13,7 +13,7 @@ namespace GoldBull.Architecture;
 /// <para>
 /// The satellite rule is a closed set per layer, derived from the name: the core of the pack, the contracts of the pack for the engine, the bodies of the pack for the engine, the façade project of the engine, the engine
 /// contracts of the nettiller product, the engine itself and <c>NetTiller.Core</c>. A pack reaches a protocol package only as the core of the pack (<c>NetTiller.Protocol.&lt;X&gt;.Workflow.Steps</c> for <c>NetTiller.Protocol.&lt;X&gt;</c>), a second
-/// pack never, and neither does a layer of one engine reach the other engine. The tree holds no satellite yet, so the rule runs on fixtures that hold each violation, and on the tree, where it must stay silent.
+/// pack never, and neither does a layer of one engine reach the other engine. The rule runs on fixtures that hold each violation, and on the tree, where it must stay silent for the layers that exist.
 /// </para>
 /// <para>
 /// The surface rules read C# text with the syntax parser the other source rules use: the exported surface is what the declarations say (a type is exported when it is public, or protected inside an exported type that can be derived from;

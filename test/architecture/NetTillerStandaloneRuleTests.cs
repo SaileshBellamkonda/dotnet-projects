@@ -94,6 +94,8 @@ public partial class NetTillerStandaloneRuleTests
 
 	private const string COMPLIANCE_PROJECT_NAME = "NetTiller.Management.Compliance";
 
+	private const string COMPLIANCE_WORKFLOW_PROJECT_NAME = "NetTiller.Management.Compliance.Workflow";
+
 	private const string HEALTH_PROJECT_NAME = "NetTiller.Health";
 
 	private const string RESILIENCE_PROJECT_NAME = "NetTiller.Resilience";
@@ -131,6 +133,15 @@ public partial class NetTillerStandaloneRuleTests
 	private static readonly ImmutableArray<string> AllowedConfigArchivePostgreSqlReferences = ["NetTiller.Core", CONFIG_ARCHIVE_PROJECT_NAME, "PostgreSQL"];
 
 	private static readonly ImmutableArray<string> AllowedComplianceReferences = ["NetTiller.Core", CONFIG_ARCHIVE_PROJECT_NAME];
+
+	private static readonly ImmutableArray<string> AllowedComplianceWorkflowAbstractionsReferences = ["NetTiller.Workflow.Abstractions"];
+
+	private static readonly ImmutableArray<string> AllowedComplianceWorkflowReferences = [COMPLIANCE_WORKFLOW_PROJECT_NAME + ".Abstractions", "Workflow"];
+
+	private static readonly ImmutableArray<string> AllowedComplianceWorkflowStepsReferences =
+	[
+		COMPLIANCE_PROJECT_NAME, COMPLIANCE_WORKFLOW_PROJECT_NAME, COMPLIANCE_WORKFLOW_PROJECT_NAME + ".Abstractions", "NetTiller.Core", "NetTiller.Workflow.Abstractions", "NetTiller.Workflow.Steps", "Workflow",
+	];
 
 	private static readonly ImmutableArray<string> AllowedHealthReferences = ["NetTiller.Core"];
 

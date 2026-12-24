@@ -346,6 +346,7 @@ jobs:
             test/nettiller/Management/Archive/NetTiller.Management.Archive.Tests.csproj
             test/nettiller/Management/Archive/PostgreSQL/NetTiller.Management.Archive.PostgreSQL.Tests.csproj
             test/nettiller/Management/Compliance/NetTiller.Management.Compliance.Tests.csproj
+            test/nettiller/Management/Compliance/Workflow/Steps/NetTiller.Management.Compliance.Workflow.Steps.Tests.csproj
             test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
             test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj
             test/nettiller/Protocol/RestConf/Live/NetTiller.Protocol.RestConf.Live.Tests.csproj
@@ -1410,6 +1411,14 @@ jobs:
         with:
           project: test/nettiller/Management/Compliance/NetTiller.Management.Compliance.Tests.csproj
           name: nettiller-management-compliance
+          coverage: true
+
+      - name: NetTiller.Management.Compliance.Workflow.Steps.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Management/Compliance/Workflow/Steps/NetTiller.Management.Compliance.Workflow.Steps.Tests.csproj
+          name: nettiller-management-compliance-workflow-steps
           coverage: true
 
       - name: NetTiller.Profiles.Tests

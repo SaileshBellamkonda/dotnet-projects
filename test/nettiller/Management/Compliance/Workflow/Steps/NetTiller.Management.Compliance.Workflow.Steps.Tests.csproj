@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Compliance.Workflow.Steps.Tests
+	Tests of the steps and the workflow bodies of the compliance pack, run the way a host that adds the pack runs them.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Management\Compliance\Workflow\Steps\NetTiller.Management.Compliance.Workflow.Steps.csproj" />
+	</ItemGroup>
+</Project>

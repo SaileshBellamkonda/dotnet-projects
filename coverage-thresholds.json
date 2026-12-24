@@ -752,6 +752,48 @@
         }
       }
     },
+    "GoldBull.NetTiller.Management.Compliance.Workflow": {
+      "root": "src/nettiller/Management/Compliance/Workflow",
+      "feeds": [
+        "nettiller-management-compliance-workflow-steps"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.Workflow.Abstractions": {
+      "root": "src/nettiller/Management/Compliance/Workflow/Abstractions",
+      "feeds": [
+        "nettiller-management-compliance-workflow-steps"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.Workflow.Steps": {
+      "root": "src/nettiller/Management/Compliance/Workflow/Steps",
+      "feeds": [
+        "nettiller-management-compliance-workflow-steps"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
     "GoldBull.NetTiller.Profiles": {
       "root": "src/nettiller/Profiles",
       "feeds": [
@@ -1685,6 +1727,9 @@
         "GoldBull.NetTiller.Leasing.InMemory",
         "GoldBull.NetTiller.Management.Archive",
         "GoldBull.NetTiller.Management.Compliance",
+        "GoldBull.NetTiller.Management.Compliance.Workflow",
+        "GoldBull.NetTiller.Management.Compliance.Workflow.Abstractions",
+        "GoldBull.NetTiller.Management.Compliance.Workflow.Steps",
         "GoldBull.NetTiller.Profiles",
         "GoldBull.NetTiller.Protocol.RestConf",
         "GoldBull.NetTiller.Protocol.RestConf.DTFx.Abstractions",

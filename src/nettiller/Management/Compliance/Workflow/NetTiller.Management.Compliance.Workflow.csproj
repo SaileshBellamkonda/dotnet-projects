@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Compliance.Workflow
+	The workflow bodies of the compliance pack. A body is replayed, so it references the contracts and the engine only and reaches no library; the verb that registers the workflows is in the Steps project.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Workflows that scan network devices for configuration compliance and drift, on demand, over a fleet and on a schedule.</Description>
+	</PropertyGroup>
+
+	<!-- Abstractions\ and Steps\ are projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*;Steps\**\*" />
+		<Content Remove="Abstractions\**\*;Steps\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*;Steps\**\*" />
+		<None Remove="Abstractions\**\*;Steps\**\*" />
+		<Resource Remove="Abstractions\**\*;Steps\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="Abstractions\NetTiller.Management.Compliance.Workflow.Abstractions.csproj" />
+	</ItemGroup>
+</Project>
