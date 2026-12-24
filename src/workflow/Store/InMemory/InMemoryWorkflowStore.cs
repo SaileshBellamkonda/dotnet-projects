@@ -13,8 +13,7 @@ namespace GoldBull.Workflow.Store;
 /// <remarks>
 /// It behaves as the routines of the PostgreSQL store do. Every operation holds the lock of its
 /// <see cref="InMemoryWorkflowDatabase"/> for its whole length and checks everything that can refuse it before it
-/// writes, so an operation that fails changes nothing. Queries, counts and purge throw
-/// <see cref="NotImplementedException"/>.
+/// writes, so an operation that fails changes nothing.
 /// </remarks>
 /// <param name="options">The options of the store.</param>
 /// <param name="database">The data the store works on, or <see langword="null"/> for data of its own.</param>
@@ -22,7 +21,7 @@ namespace GoldBull.Workflow.Store;
 internal sealed partial class InMemoryWorkflowStore(
 	InMemoryWorkflowStoreOptions options,
 	InMemoryWorkflowDatabase? database = null,
-	TimeProvider? timeProvider = null) : IWorkflowStore
+	TimeProvider? timeProvider = null) : IWorkflowStore, IWorkflowNameFilteringStore
 {
 	private readonly InMemoryWorkflowDatabase _database = database ?? new();
 	private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;

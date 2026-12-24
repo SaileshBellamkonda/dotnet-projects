@@ -60,18 +60,6 @@ internal sealed partial class InMemoryWorkflowStore
 				: [], cancellationToken);
 	}
 
-	/// <inheritdoc />
-	public Task<WorkflowQueryResult> QueryAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<WorkflowCountResult> CountAsync(WorkflowQuery query, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<WorkflowPurgeResult> PurgeInstancesAsync(WorkflowPurgeFilter filter, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
 	/// <summary>Builds the snapshot of an execution. The parent carries no name or version, as neither is kept.</summary>
 	private static WorkflowSnapshot ToSnapshot(InMemoryExecution execution, bool isHidden) => new()
 	{
@@ -86,13 +74,7 @@ internal sealed partial class InMemoryWorkflowStore
 		FailureDetails = CopyFailure(execution.FailureDetails),
 		Tags = CopyTags(execution.Tags),
 		IsHidden = isHidden,
-		Parent = execution.ParentInstanceId is null
-			? null
-			: new ParentWorkflowInfo
-			{
-				Instance = new WorkflowInstanceId { InstanceId = execution.ParentInstanceId, ExecutionId = execution.ParentExecutionId },
-				TaskScheduleId = execution.ParentTaskScheduleId ?? 0,
-			},
+		Parent = ToParent(execution),
 		CreatedTime = execution.CreatedAt,
 		LastUpdatedTime = execution.LastUpdatedAt,
 		CompletedTime = execution.CompletedTime,
@@ -101,6 +83,32 @@ internal sealed partial class InMemoryWorkflowStore
 		Size = execution.Size,
 		CompressedSize = execution.CompressedSize,
 	};
+
+	/// <summary>Builds the snapshot a query returns: the summary of an execution, without its payloads.</summary>
+	private static WorkflowSnapshot ToSummary(InMemoryExecution execution) => new()
+	{
+		Instance = new WorkflowInstanceId { InstanceId = execution.InstanceId, ExecutionId = execution.ExecutionId },
+		Name = execution.Name,
+		Version = execution.Version,
+		Status = execution.Status,
+		CustomStatus = execution.CustomStatus,
+		Tags = CopyTags(execution.Tags),
+		IsHidden = execution.IsHidden,
+		Parent = ToParent(execution),
+		CreatedTime = execution.CreatedAt,
+		LastUpdatedTime = execution.LastUpdatedAt,
+		CompletedTime = execution.CompletedTime,
+		ScheduledStartTime = execution.ScheduledStartTime,
+	};
+
+	private static ParentWorkflowInfo? ToParent(InMemoryExecution execution)
+		=> execution.ParentInstanceId is null
+			? null
+			: new ParentWorkflowInfo
+			{
+				Instance = new WorkflowInstanceId { InstanceId = execution.ParentInstanceId, ExecutionId = execution.ParentExecutionId },
+				TaskScheduleId = execution.ParentTaskScheduleId ?? 0,
+			};
 
 	private static Dictionary<string, string> CopyTags(IReadOnlyDictionary<string, string>? tags)
 		=> tags is null ? [] : new Dictionary<string, string>(tags);

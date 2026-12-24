@@ -69,7 +69,7 @@ internal sealed partial class InMemoryWorkflowStore
 				throw new WorkflowInstanceAlreadyExistsException($"Workflow instance {instanceId} already exists with status {instance.Status}.");
 			}
 
-			RemoveWorkOf(hub, instanceId);
+			RemoveWorkOf(hub, [instanceId]);
 			instance.CurrentExecutionId = request.ExecutionId;
 			instance.CurrentExecutionCreatedAt = executionCreatedAt;
 			instance.Status = WorkflowStatus.Pending;
@@ -111,17 +111,20 @@ internal sealed partial class InMemoryWorkflowStore
 		return true;
 	}
 
-	/// <summary>Removes the history, messages and steps of an instance that is replaced. Its executions stay.</summary>
-	private static void RemoveWorkOf(InMemoryHub hub, string instanceId)
+	/// <summary>Removes the history, messages and steps of instances that are replaced or purged. Their executions stay.</summary>
+	private static void RemoveWorkOf(InMemoryHub hub, HashSet<string> instanceIds)
 	{
-		foreach ((string InstanceId, string ExecutionId) key in hub.History.Keys.Where(key => key.InstanceId == instanceId).ToArray())
+		foreach ((string InstanceId, string ExecutionId) key in hub.History.Keys.Where(key => instanceIds.Contains(key.InstanceId)).ToArray())
 		{
 			hub.History.Remove(key);
 		}
 
-		hub.Inboxes.Remove(instanceId);
+		foreach (string instanceId in instanceIds)
+		{
+			hub.Inboxes.Remove(instanceId);
+		}
 
-		foreach (Guid id in hub.StepMessages.Values.Where(step => step.InstanceId == instanceId).Select(step => step.Id).ToArray())
+		foreach (Guid id in hub.StepMessages.Values.Where(step => instanceIds.Contains(step.InstanceId)).Select(step => step.Id).ToArray())
 		{
 			hub.StepMessages.Remove(id);
 		}
