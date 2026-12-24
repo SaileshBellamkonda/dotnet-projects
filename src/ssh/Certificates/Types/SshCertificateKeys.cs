@@ -178,30 +178,23 @@ internal static class SshCertificateKeys
 
 	private static void CheckEcdsa(string plainType, string curve, ReadOnlySpan<byte> point)
 	{
-		(ECCurve named, string identifier, int length) = plainType switch
+		SshEcdsaKeyType type = plainType switch
 		{
-			"ecdsa-sha2-nistp256" => (ECCurve.NamedCurves.nistP256, "nistp256", 32),
-			"ecdsa-sha2-nistp384" => (ECCurve.NamedCurves.nistP384, "nistp384", 48),
-			_ => (ECCurve.NamedCurves.nistP521, "nistp521", 66),
+			"ecdsa-sha2-nistp256" => SshEcdsaKeyType.NistP256,
+			"ecdsa-sha2-nistp384" => SshEcdsaKeyType.NistP384,
+			_ => SshEcdsaKeyType.NistP521,
 		};
 
-		if (curve != identifier || point.Length != 1 + (2 * length) || point[0] != 4)
-		{
-			throw Unsound("The ECDSA key does not fit its curve.");
-		}
+		// The plain key of these values: its type checks the curve name, the length and the point.
+		ArrayBufferWriter<byte> blob = new();
+		SshDataWriter writer = new(blob);
+		writer.WriteString(type.Name);
+		writer.WriteString(curve);
+		writer.WriteString(point);
 
-		try
+		if (!type.IsValidPublicKey(blob.WrittenSpan))
 		{
-			// The import refuses a point that is not on the curve.
-			using ECDsa ecdsa = ECDsa.Create(new ECParameters
-			{
-				Curve = named,
-				Q = new ECPoint { X = point.Slice(1, length).ToArray(), Y = point[(1 + length)..].ToArray() },
-			});
-		}
-		catch (CryptographicException exception)
-		{
-			throw new SshException("The ECDSA key is not a point of its curve.", exception);
+			throw Unsound("The ECDSA key is not a point of its curve.");
 		}
 	}
 

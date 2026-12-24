@@ -75,7 +75,7 @@ internal static class SshComposite
 			SshDataReader reader = new(value[_mlDsaKeyLength..]);
 			ReadOnlySpan<byte> point = reader.ReadString();
 
-			if (reader.Remaining != 0 || point.Length != POINT_LENGTH || point[0] != 4)
+			if (reader.Remaining != 0 || point.Length != POINT_LENGTH || point[0] != 4 || !IsOnTheCurve(point))
 			{
 				return false;
 			}
@@ -93,6 +93,31 @@ internal static class SshComposite
 		{
 			return false;
 		}
+	}
+
+	// Windows takes a private value of another key, so a signature is made with it and checked with the public point.
+	public static void DemandPair(ECDsa key, ECParameters claimed)
+	{
+		byte[] message = "key pair check"u8.ToArray();
+		byte[] signature = key.SignData(message, HashAlgorithmName.SHA384);
+		using ECDsa publicKey = ECDsa.Create(new ECParameters { Curve = claimed.Curve, Q = claimed.Q });
+
+		if (!publicKey.VerifyData(message, signature, HashAlgorithmName.SHA384))
+		{
+			throw new CryptographicException("The private value does not belong to the public key.");
+		}
+	}
+
+	// The key type of the curve checks the point the same way on every platform.
+	private static bool IsOnTheCurve(ReadOnlySpan<byte> point)
+	{
+		ArrayBufferWriter<byte> blob = new();
+		SshDataWriter writer = new(blob);
+		writer.WriteString(SshEcdsaKeyType.NistP384.Name);
+		writer.WriteString("nistp384");
+		writer.WriteString(point);
+
+		return SshEcdsaKeyType.NistP384.IsValidPublicKey(blob.WrittenSpan);
 	}
 
 	/// <summary>Makes the signature value from the ML-DSA signature and the fixed width <c>r</c> and <c>s</c>.</summary>

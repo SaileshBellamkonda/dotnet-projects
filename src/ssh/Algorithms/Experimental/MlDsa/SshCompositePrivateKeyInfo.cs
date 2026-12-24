@@ -110,12 +110,13 @@ internal static class SshCompositePrivateKeyInfo
 				throw Unused("The composite private key holds no key of nistP384.");
 			}
 
+			SshComposite.DemandPair(ecdsa, ecdsa.ExportParameters(includePrivateParameters: false));
 			SshCompositePrivateKey composite = SshCompositePrivateKey.Import(key.AsSpan(0, seedLength), ecdsa);
 			ecdsa = null;
 
 			return composite;
 		}
-		catch (Exception exception) when (exception is AsnContentException or CryptographicException)
+		catch (Exception exception) when (exception is AsnContentException or CryptographicException or PlatformNotSupportedException)
 		{
 			throw SshPostQuantumEncoding.Damaged("The composite private key is damaged.", exception);
 		}

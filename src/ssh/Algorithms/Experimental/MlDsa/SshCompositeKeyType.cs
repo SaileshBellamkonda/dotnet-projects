@@ -27,12 +27,11 @@ internal sealed class SshCompositeKeyType : ISshKeyType
 
 		try
 		{
-			// The import refuses a point that is not on the curve.
 			using ECDsa ecdsa = ECDsa.Create(ecdsaKey);
 
 			return true;
 		}
-		catch (CryptographicException)
+		catch (Exception exception) when (exception is CryptographicException or PlatformNotSupportedException)
 		{
 			return false;
 		}
@@ -82,8 +81,8 @@ internal sealed class SshCompositeKeyType : ISshKeyType
 			_ = d.TryWriteBytes(scalar.AsSpan(scalar.Length - d.GetByteCount(isUnsigned: true)), out _, isUnsigned: true, isBigEndian: true);
 			parameters.D = scalar;
 
-			// The import refuses a point that does not belong to the scalar.
 			ecdsa = ECDsa.Create(parameters);
+			SshComposite.DemandPair(ecdsa, parameters);
 			SshCompositePrivateKey key = SshCompositePrivateKey.Import(secret[..seedLength], ecdsa);
 			ecdsa = null;
 
@@ -96,7 +95,7 @@ internal sealed class SshCompositeKeyType : ISshKeyType
 
 			return key;
 		}
-		catch (Exception exception) when (exception is CryptographicException or (SshException and not SshKeyException))
+		catch (Exception exception) when (exception is CryptographicException or PlatformNotSupportedException or (SshException and not SshKeyException))
 		{
 			throw SshPostQuantumEncoding.Damaged("The agent form of the key is damaged.", exception);
 		}

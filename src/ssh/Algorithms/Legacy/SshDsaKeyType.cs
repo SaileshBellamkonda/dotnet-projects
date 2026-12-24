@@ -140,7 +140,30 @@ internal sealed class SshDsaKeyType : ISshKeyType
 	{
 		SshPublicKey publicKey = SshDsaEncoding.PublicKey(dsa.ExportParameters(includePrivateParameters: false));
 
-		return SshDsaEncoding.TryRead(publicKey.Blob.Span, out _) ? new SshDsaPrivateKey(dsa, publicKey) : throw Refuse(dsa);
+		if (!SshDsaEncoding.TryRead(publicKey.Blob.Span, out _))
+		{
+			throw Refuse(dsa);
+		}
+
+		DemandPair(dsa);
+
+		return new SshDsaPrivateKey(dsa, publicKey);
+	}
+
+	// Not every platform checks that the private value belongs to the public one, so a signature is made and checked.
+	[SuppressMessage("Security", "CA5350:Do Not Use Weak Cryptographic Algorithms", Justification = "ssh-dss signs with SHA-1, where a consumer turns it on.")]
+	private static void DemandPair(DSA dsa)
+	{
+		byte[] message = "key pair check"u8.ToArray();
+		byte[] signature = dsa.SignData(message, HashAlgorithmName.SHA1);
+		using DSA publicKey = DSA.Create(dsa.ExportParameters(includePrivateParameters: false));
+
+		if (!publicKey.VerifyData(message, signature, HashAlgorithmName.SHA1))
+		{
+			dsa.Dispose();
+
+			throw new CryptographicException("The private value does not belong to the public key.");
+		}
 	}
 
 	private static SshKeyException Refuse(DSA dsa)

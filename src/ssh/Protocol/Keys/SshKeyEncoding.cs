@@ -78,7 +78,9 @@ internal static class SshKeyEncoding
 			ReadOnlySpan<byte> point = reader.ReadString();
 			int length = curve.FieldLength;
 
-			if (reader.Remaining != 0 || point.Length != 1 + (2 * length) || point[0] != UNCOMPRESSED_POINT)
+			// Checked here and not left to the import: platforms do not refuse the same points, nor in the same way.
+			if (reader.Remaining != 0 || point.Length != 1 + (2 * length) || point[0] != UNCOMPRESSED_POINT
+				|| !curve.Holds(point.Slice(1, length), point[(1 + length)..]))
 			{
 				return false;
 			}

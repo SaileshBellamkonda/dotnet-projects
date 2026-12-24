@@ -86,6 +86,7 @@ internal static class SshAgentKeyForm
 			int length = curve.FieldLength;
 
 			return point.Length == 1 + (2 * length) && point[0] == 4 && scalar.Length <= length
+				&& curve.Holds(point.Slice(1, length), point[(1 + length)..])
 				? new ECParameters
 				{
 					Curve = curve.Curve,

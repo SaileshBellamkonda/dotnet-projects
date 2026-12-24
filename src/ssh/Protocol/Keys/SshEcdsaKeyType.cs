@@ -45,12 +45,12 @@ public sealed class SshEcdsaKeyType : ISshKeyType, ISshKeyGenerator
 
 		try
 		{
-			// The import refuses a point that is not on the curve.
 			using ECDsa ecdsa = ECDsa.Create(parameters);
 
 			return true;
 		}
-		catch (CryptographicException)
+		// Windows reports a point it does not take as an unsupported curve.
+		catch (Exception exception) when (exception is CryptographicException or PlatformNotSupportedException)
 		{
 			return false;
 		}
@@ -77,10 +77,11 @@ public sealed class SshEcdsaKeyType : ISshKeyType, ISshKeyGenerator
 		try
 		{
 			ecdsa.ImportPkcs8PrivateKey(privateKeyInfo, out _);
+			SshKeyPairCheck.Demand(ecdsa, ecdsa.ExportParameters(includePrivateParameters: false), _curve.Hash);
 
 			return new SshEcdsaPrivateKey(ecdsa);
 		}
-		catch (CryptographicException exception)
+		catch (Exception exception) when (exception is CryptographicException or PlatformNotSupportedException)
 		{
 			ecdsa.Dispose();
 
@@ -97,12 +98,12 @@ public sealed class SshEcdsaKeyType : ISshKeyType, ISshKeyGenerator
 
 		try
 		{
-			// The import refuses a point off the curve and one that does not belong to the scalar.
 			ecdsa.ImportParameters(parameters);
+			SshKeyPairCheck.Demand(ecdsa, parameters, _curve.Hash);
 
 			return new SshEcdsaPrivateKey(ecdsa);
 		}
-		catch (CryptographicException exception)
+		catch (Exception exception) when (exception is CryptographicException or PlatformNotSupportedException)
 		{
 			ecdsa.Dispose();
 

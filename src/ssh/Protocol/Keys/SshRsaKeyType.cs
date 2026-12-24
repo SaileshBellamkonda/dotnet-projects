@@ -161,6 +161,9 @@ public sealed class SshRsaKeyType : ISshKeyType, ISshKeyGenerator
 
 		if (IsValidPublicKey(key.PublicKey.Blob.Span))
 		{
+			// The callers turn a failure into a damaged key and dispose of the RSA object.
+			SshKeyPairCheck.Demand(rsa);
+
 			return key;
 		}
 

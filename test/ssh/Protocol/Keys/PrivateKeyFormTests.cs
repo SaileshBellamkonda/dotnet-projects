@@ -62,6 +62,7 @@ public sealed class PrivateKeyFormTests
 	[InlineData("rsa truncated")]
 	[InlineData("rsa negative")]
 	[InlineData("rsa small")]
+	[InlineData("rsa other modulus")]
 	[InlineData("ecdsa truncated")]
 	[InlineData("ecdsa curve")]
 	[InlineData("ecdsa other point")]
@@ -73,6 +74,7 @@ public sealed class PrivateKeyFormTests
 		using RSA rsa = RSA.Create(kind == "rsa small" ? 1024 : 2048);
 		using ECDsa ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 		using ECDsa other = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		using RSA stranger = RSA.Create(2048);
 		RSAParameters parameters = rsa.ExportParameters(includePrivateParameters: true);
 		ECParameters values = ecdsa.ExportParameters(includePrivateParameters: true);
 		ISshKeyType type = kind.StartsWith("rsa", StringComparison.Ordinal) ? new SshRsaKeyType() : SshEcdsaKeyType.NistP256;
@@ -82,6 +84,7 @@ public sealed class PrivateKeyFormTests
 			"rsa truncated" => RsaForm(parameters)[..^5],
 			"rsa negative" => new PeerDataWriter().WriteString([0x80, 0, 0, 1]).WriteRaw(RsaForm(parameters)).ToArray(),
 			"rsa small" => RsaForm(parameters),
+			"rsa other modulus" => RsaForm(parameters with { Modulus = stranger.ExportParameters(includePrivateParameters: false).Modulus }),
 			"ecdsa truncated" => EcdsaForm("nistp256", values)[..^5],
 			"ecdsa curve" => EcdsaForm("nistp384", values),
 			"ecdsa other point" => EcdsaForm("nistp256", new ECParameters { Curve = values.Curve, D = values.D, Q = other.ExportParameters(false).Q }),
