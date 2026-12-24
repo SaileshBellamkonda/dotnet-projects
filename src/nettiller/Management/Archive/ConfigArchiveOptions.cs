@@ -27,6 +27,14 @@ public sealed class ConfigArchiveOptions
 	/// </value>
 	public int MaxTextChars { get; set; } = 4 * 1024 * 1024;
 
+	/// <summary>Gets or sets the most hunks that one drift holds.</summary>
+	/// <value>The default is 50. Zero keeps the counts and no hunks.</value>
+	public int MaxDriftHunks { get; set; } = 50;
+
+	/// <summary>Gets or sets the most lines that the hunks of one drift hold together, context lines included.</summary>
+	/// <value>The default is 500. Zero keeps the counts and no hunks.</value>
+	public int MaxDriftLines { get; set; } = 500;
+
 	/// <summary>Gets the device types without a built-in redaction rule that may be archived, each with its own secret line patterns.</summary>
 	/// <value>
 	/// The patterns by device type, ignoring case. They are applied with <see cref="ConfigRedactor.Redact"/> on top of the redaction of the client, to every

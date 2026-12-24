@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Collections.Frozen;
-
 namespace GoldBull.NetTiller.Management.Archive;
 
 /// <summary>
@@ -28,24 +26,6 @@ namespace GoldBull.NetTiller.Management.Archive;
 /// </remarks>
 public sealed partial class ConfigArchiver
 {
-	// Each is a name or an alias of a driver, and the built-in redaction rules mask the secrets of its configuration.
-	private static readonly FrozenSet<string> _coveredDeviceTypes = FrozenSet.Create(
-		StringComparer.OrdinalIgnoreCase,
-		"cisco_ios",
-		"cisco_xe",
-		"cisco_xr",
-		"cisco_nxos",
-		"cisco_asa",
-		"arista_eos",
-		"juniper",
-		"juniper_junos",
-		"paloalto_panos",
-		"fortinet",
-		"huawei",
-		"huawei_vrp",
-		"huawei_vrpv8",
-		"vyos");
-
 	private readonly IConfigArchiveStore _store;
 
 	private readonly ConfigNormalizer _normalizer;
@@ -58,8 +38,7 @@ public sealed partial class ConfigArchiver
 
 	private readonly int _maxTextChars;
 
-	// The patterns that the host named, by device type, without the blank ones: a blank pattern would match every line and protect nothing in particular.
-	private readonly FrozenDictionary<string, string[]> _namedPatterns;
+	private readonly ConfigArchivePlatforms _platforms;
 
 	private int _warnedOfNoHashKey;
 
@@ -84,10 +63,7 @@ public sealed partial class ConfigArchiver
 		_logger = logger;
 		_hashKey = options.HashKey.ToArray();
 		_maxTextChars = options.MaxTextChars;
-		_namedPatterns = options.UncoveredPlatforms.ToFrozenDictionary(
-			static platform => platform.Key,
-			static platform => platform.Value.Where(static pattern => !string.IsNullOrWhiteSpace(pattern)).ToArray(),
-			StringComparer.OrdinalIgnoreCase);
+		_platforms = new ConfigArchivePlatforms(options);
 	}
 
 	/// <summary>Captures one configuration of a device and adds it to the store.</summary>
@@ -187,14 +163,14 @@ public sealed partial class ConfigArchiver
 			throw new InvalidOperationException("The configuration is empty, so it is not archived.");
 		}
 
-		_ = _namedPatterns.TryGetValue(snapshot.DeviceType, out string[]? patterns);
-		if (patterns is not { Length: > 0 } && !_coveredDeviceTypes.Contains(snapshot.DeviceType))
+		if (!_platforms.CanMask(snapshot.DeviceType))
 		{
 			throw new InvalidOperationException(
 				$"Device type '{snapshot.DeviceType}' has no built-in redaction rule, so its configuration is not archived. Name it in ConfigArchiveOptions.UncoveredPlatforms with the patterns of its secret lines.");
 		}
 
-		string masked = patterns is { Length: > 0 } ? ConfigRedactor.Redact(snapshot.Text, patterns) : snapshot.Text;
+		string[] patterns = _platforms.NamedPatterns(snapshot.DeviceType);
+		string masked = patterns.Length > 0 ? ConfigRedactor.Redact(snapshot.Text, patterns) : snapshot.Text;
 		string text = _normalizer.Normalize(masked, snapshot.DeviceType);
 
 		return string.IsNullOrWhiteSpace(text)
