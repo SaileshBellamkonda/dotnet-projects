@@ -22,7 +22,7 @@ public static class BaselineRulesBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		using MemoryStream pack = new(Encoding.UTF8.GetBytes(BaselinePack.JSON), writable: false);
+		using MemoryStream pack = new(Encoding.UTF8.GetBytes(BaselinePack.Json), writable: false);
 		return builder.AddComplianceRulePack(pack);
 	}
 }

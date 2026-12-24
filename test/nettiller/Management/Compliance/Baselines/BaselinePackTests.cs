@@ -65,6 +65,13 @@ public sealed partial class BaselinePackTests
 		}
 	}
 
+	// No rule was run against a device, and a report shows the title of every result, a pass included.
+	[Fact]
+	public void ShippedRules_SayThatTheyWereNotCheckedOnADevice() =>
+		Assert.All(
+			ShippedPacks.Load().SelectMany(static pack => pack.Rules),
+			static rule => Assert.EndsWith(" (not checked on a real device)", rule.Title, StringComparison.Ordinal));
+
 	// A rule without a device type would be asked of every platform, whose lines it was not written for.
 	[Fact]
 	public void ShippedRules_NameTheirPlatforms()

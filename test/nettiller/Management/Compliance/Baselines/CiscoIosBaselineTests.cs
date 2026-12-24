@@ -16,6 +16,8 @@ public sealed class CiscoIosBaselineTests() : PlatformBaselineTests("cisco-ios",
 	[InlineData("aaa new-model", "no aaa new-model")]
 	[InlineData("ip ssh version 2", "ip ssh version 1")]
 	[InlineData(" transport input ssh", " transport input telnet ssh")]
+	[InlineData(" transport input ssh", " transport input ssh telnet")]
+	[InlineData(" exec-timeout 10 0", " no exec-timeout")]
 	[InlineData(" exec-timeout 10 0", " exec-timeout 0 0")]
 	[InlineData("", "snmp-server community example RO")]
 	[InlineData("logging host 192.0.2.10\n", "")]

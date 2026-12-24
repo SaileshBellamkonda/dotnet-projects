@@ -7,15 +7,35 @@ namespace GoldBull.NetTiller.Management.Compliance.Baselines;
 
 /// <summary>
 /// The rule pack that the package ships, as the JSON that the loader of the compliance package reads. It is part of the source, so that nothing has to be found in the assembly at run time.
+/// The rules of each platform are in a part of their own.
 /// </summary>
-[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
-internal static class BaselinePack
+internal static partial class BaselinePack
 {
-	internal const string JSON = """
-		{
-			"id": "goldbull-baseline",
-			"version": "1.0",
-			"rules": []
-		}
-		""";
+	/// <summary>Gets the rule pack.</summary>
+	internal static string Json { get; } = Build();
+
+	// Each part adds the rules of its platform, as objects with commas between them.
+	static partial void AddCiscoIos(List<string> rules);
+
+	static partial void AddAristaEos(List<string> rules);
+
+	static partial void AddVyos(List<string> rules);
+
+	private static string Build()
+	{
+		List<string> rules = [];
+		AddCiscoIos(rules);
+		AddAristaEos(rules);
+		AddVyos(rules);
+
+		return $$"""
+			{
+				"id": "goldbull-baseline",
+				"version": "1.0",
+				"rules": [
+			{{string.Join(",\n", rules)}}
+				]
+			}
+			""";
+	}
 }

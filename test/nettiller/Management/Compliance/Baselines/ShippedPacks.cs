@@ -14,7 +14,7 @@ internal static class ShippedPacks
 {
 	public static IReadOnlyList<ComplianceRulePack> Load()
 	{
-		using MemoryStream stream = new(Encoding.UTF8.GetBytes(BaselinePack.JSON), writable: false);
+		using MemoryStream stream = new(Encoding.UTF8.GetBytes(BaselinePack.Json), writable: false);
 		return [ComplianceRulePackLoader.Load(stream)];
 	}
 }
