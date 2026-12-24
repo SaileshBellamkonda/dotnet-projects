@@ -3,6 +3,7 @@
 	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<Description>The SSH-2 transport, message codecs, connection protocol and key files that the client and the server run.</Description>
 		<UseLogging>true</UseLogging>
 	</PropertyGroup>
 

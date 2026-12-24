@@ -1,10 +1,12 @@
 # SSH libraries
 
 The `ssh` product (`src/ssh/`, tests in `test/ssh/`, namespace `GoldBull.Ssh`) is a set of SSH-2 client and server
-libraries written from published specifications. It is under development: `src/ssh/` holds the first contracts only,
-nothing is implemented and no project is packable.
+libraries written from published specifications. The client, the server, SFTP, forwarding, the carriers, audit and the
+operations features are implemented. It is still under development: every project sets `IsPackable` to `false`, and some
+tests keep the trait `Category=Pending`. The Windows code has not run on Windows. The
+[usage guide](../../guide/ssh/index.md) says how to use the libraries and what their limits are.
 
-| Project | Will hold | References |
+| Project | Holds | References |
 |---|---|---|
 | `Ssh.Abstractions` | contracts and models that both sides share | no project |
 | `Ssh.Protocol` | the code both sides run | `Ssh.Abstractions` |
@@ -54,8 +56,8 @@ nothing is implemented and no project is packable.
 | `Ssh.Extensions.Experimental` | draft protocol extensions, experimental | `Ssh.Protocol` |
 | `Ssh.Extensions.Experimental.KeyFormat` | the RFC 4716 revision, experimental | `Ssh.Protocol` |
 
-`test/ssh/` holds a test project for every project above that has code or will have it, and the shared test library
-`Ssh.TestKit`; the other `.Abstractions` projects have none. `Ssh.Protocol` also references the `Microsoft.Extensions` dependency injection and options
+`test/ssh/` holds test projects for most projects above, and the shared test library `Ssh.TestKit`; most
+`.Abstractions` projects have none. It also holds interoperability, fuzz and native AOT smoke tests. `Ssh.Protocol` also references the `Microsoft.Extensions` dependency injection and options
 abstractions, for the builders. The dependency rules are in [Architecture](../architecture.md#the-ssh-product).
 
 ## Layers
@@ -65,21 +67,21 @@ abstractions, for the builders. The dependency rules are in [Architecture](../ar
 
 ## Scope
 
-Planned: the SSH-2 transport, user authentication and connection protocols, key files and host key verification, the
+Covered: the SSH-2 transport, user authentication and connection protocols, key files and host key verification, the
 agent protocol, TCP and X11 forwarding, SFTP, and audit and operations features. Features built from an Internet-Draft are
 marked experimental ([diagnostic ids](../experimental-ids.md)). The targets are linux-x64 and win-x64, with native AOT.
 
 Not in scope:
 
 - SSH-1, including the compatibility identification.
-- SCP, and UDP, Unix-socket and tun forwarding: no RFC or IETF draft specifies them. A consumer will be able to add a
+- SCP, and UDP, Unix-socket and tun forwarding: no RFC or IETF draft specifies them. A consumer can add a
   forwarding protocol of their own.
 - Operating systems other than Linux and Windows, and processors other than x64.
 - Replacing the SSH code NetTiller, Workflow and DTFx use. Those products do not reference this one.
 
 ## Algorithms
 
-The libraries will use only the algorithms the .NET 10 class library provides (`System.Security.Cryptography`), and write
+The libraries use only the algorithms the .NET 10 class library provides (`System.Security.Cryptography`), and write
 no cryptographic primitive of their own. AES counter mode is built on the .NET AES block cipher.
 
 These are therefore not offered:
@@ -90,7 +92,7 @@ These are therefore not offered:
   method.
 - sntrup761, ChaCha20-Poly1305 in its SSH form, and the Scloud+ method.
 
-A consumer will be able to plug any of these in, or an algorithm of their own, through the public contracts, for example
+A consumer can plug any of these in, or an algorithm of their own, through the public contracts, for example
 from `BouncyCastle.Cryptography`. The full table of algorithms and their status is in
 [the algorithm requirements](spec/algorithms.md).
 
@@ -198,7 +200,7 @@ before its code carries `Category=Pending`, which [CI](../ci.md#which-job-runs-w
 
 ## Architecture checks
 
-The tests in `test/architecture` enforce these rules. Several have nothing to check while `src/ssh/` has no C# files.
+The tests in `test/architecture` enforce these rules.
 
 | Test class | Rule |
 |---|---|

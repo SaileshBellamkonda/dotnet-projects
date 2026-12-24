@@ -6,8 +6,8 @@ SSH formats are written from their specifications.
 
 **This is a sample, not reviewed cryptography.** Review it yourself before you rely on it.
 
-The SSH libraries are still under development, so the sample compiles but cannot be used yet: their builders and verbs
-throw `NotImplementedException`.
+The SSH libraries are still under development and no package is published. The interoperability tests
+(`test/ssh/Interop`) register these algorithms.
 
 | Verb | Adds | Specification |
 |---|---|---|

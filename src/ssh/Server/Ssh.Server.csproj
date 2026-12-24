@@ -3,6 +3,7 @@
 	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<Description>An SSH-2 server that runs as a hosted service, with pluggable authentication and authorization.</Description>
 		<UseLogging>true</UseLogging>
 		<UseCompliance>true</UseCompliance>
 		<!-- The generated code of the native calls that ask the system about an account needs it. -->

@@ -3,6 +3,7 @@
 	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<Description>Draft signature files made and verified with SSH keys.</Description>
 	</PropertyGroup>
 
 	<!-- Signature files: specified by Internet-Drafts only, so the whole assembly is experimental. -->

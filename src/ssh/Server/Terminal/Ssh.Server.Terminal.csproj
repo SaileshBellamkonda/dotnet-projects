@@ -3,6 +3,7 @@
 	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<Description>Shell and command handlers for an SSH server on Linux and Windows.</Description>
 		<!-- The source generator of LibraryImport needs it for the calls to the C library. -->
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>

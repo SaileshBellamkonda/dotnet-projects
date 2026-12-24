@@ -3,6 +3,7 @@
 	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<Description>Dynamic forwarding: a local SOCKS5 endpoint over an SSH connection.</Description>
 		<UseLogging>true</UseLogging>
 	</PropertyGroup>
 

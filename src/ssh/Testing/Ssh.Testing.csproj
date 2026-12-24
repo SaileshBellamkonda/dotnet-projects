@@ -3,6 +3,7 @@
 	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<Description>Test doubles and contract scenarios for code that uses or extends the SSH libraries.</Description>
 	</PropertyGroup>
 
 	<ItemGroup>

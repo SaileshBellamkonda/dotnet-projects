@@ -3,6 +3,7 @@
 	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<Description>Keeps the programs of an SSH session running across a network loss, the client half.</Description>
 	</PropertyGroup>
 
 	<!-- Server/ is a project of its own inside this folder. -->

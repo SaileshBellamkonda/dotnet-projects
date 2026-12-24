@@ -3,6 +3,7 @@
 	<!-- Not packable while the product is being built: no package may ship members that throw NotImplementedException. -->
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<Description>The SFTP packet codec for protocol versions 3 to 6.</Description>
 	</PropertyGroup>
 
 	<!-- SFTP is specified by Internet-Drafts only, so the whole assembly is experimental. -->
