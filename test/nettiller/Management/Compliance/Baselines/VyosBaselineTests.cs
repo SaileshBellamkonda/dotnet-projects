@@ -21,5 +21,16 @@ public sealed class VyosBaselineTests() : PlatformBaselineTests("vyos", "vyos")
 	[InlineData("set system login timeout '600'\n", "")]
 	[InlineData("set firewall global-options ip-src-route 'disable'", "set firewall global-options ip-src-route 'enable'")]
 	[InlineData("set firewall global-options receive-redirects 'disable'", "set firewall global-options receive-redirects 'enable'")]
+	[InlineData("", "set system login user vyos authentication encrypted-password '$6$invented$InventedHashValueTwo'")]
+	[InlineData("set service ssh listen-address '192.0.2.9'\n", "")]
+	[InlineData("set firewall global-options send-redirects 'disable'", "set firewall global-options send-redirects 'enable'")]
+	[InlineData("set firewall global-options source-validation 'strict'", "set firewall global-options source-validation 'disable'")]
+	[InlineData("", "set firewall global-options syn-cookies 'disable'")]
+	[InlineData("", "set firewall global-options broadcast-ping 'enable'")]
 	public void Evaluate_OneWeakness_IsFound(string line, string replacement) => AssertFound(line, replacement);
+
+	[Theory]
+	[InlineData("set system syslog host 192.0.2.10", "set system syslog remote 192.0.2.10")]
+	[InlineData("set firewall global-options source-validation 'strict'", "set firewall global-options source-validation 'loose'")]
+	public void Evaluate_AnotherWayToWriteIt_Passes(string line, string replacement) => AssertPasses(line, replacement);
 }
