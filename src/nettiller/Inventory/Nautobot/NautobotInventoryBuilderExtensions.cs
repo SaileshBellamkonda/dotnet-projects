@@ -17,9 +17,30 @@ public static class NautobotInventoryBuilderExtensions
 	/// <param name="configure">Sets the options of the server.</param>
 	/// <returns>The same <paramref name="builder"/>, for chaining.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="builder"/> or <paramref name="configure"/> is <see langword="null"/>.</exception>
-	/// <exception cref="InvalidOperationException">The verb was called before.</exception>
+	/// <exception cref="InvalidOperationException">The source is already registered by its type: the verb was called before, or <c>AddInventorySource&lt;NautobotInventorySource&gt;</c> was.</exception>
 	/// <remarks>The options are checked when the host starts. <c>RemoveInventorySource&lt;NautobotInventorySource&gt;</c> takes the source away. A second server is added as an instance with <c>AddInventorySource</c>.</remarks>
-	public static IStateBuilder AddNautobotInventorySource(this IStateBuilder builder, Action<NautobotInventoryOptions> configure) => throw new NotImplementedException();
+	public static IStateBuilder AddNautobotInventorySource(this IStateBuilder builder, Action<NautobotInventoryOptions> configure)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentNullException.ThrowIfNull(configure);
+
+		// The registration by type decides, so that the verb is free again after a removal and an instance of the type does not count.
+		if (builder.Services.Any(IsRegisteredByType))
+		{
+			throw new InvalidOperationException("The Nautobot inventory source is already registered by its type. A second server is added as an instance with AddInventorySource.");
+		}
+
+		AddNautobotOptions(builder.Services, configure);
+		_ = builder.AddInventorySource<NautobotInventorySource>();
+
+		// The call above takes an instance of the type for a registration of the type and adds nothing next to it.
+		if (!builder.Services.Any(IsRegisteredByType))
+		{
+			_ = builder.Services.AddSingleton<IDeviceInventorySource, NautobotInventorySource>();
+		}
+
+		return builder;
+	}
 
 	// The options of the verb: the host fails at start on a wrong setting of a source that it still has.
 	internal static void AddNautobotOptions(IServiceCollection services, Action<NautobotInventoryOptions> configure) =>
