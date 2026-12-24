@@ -385,7 +385,8 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		CancellationToken cancellationToken)
 	{
 		using CancellationTokenSource abandoned = new();
-		SshServerAuthenticationContext context = new(run.Transport, method.Messages, request, run.RemoteEndPoint, abandoned);
+		SshServerAuthenticationContext context = new(
+			run.Transport, method.Messages, request, run.RemoteEndPoint, settings.PublicKeys, abandoned);
 		SshServerAuthenticationResult result;
 
 		try

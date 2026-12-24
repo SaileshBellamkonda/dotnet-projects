@@ -166,6 +166,7 @@ internal sealed class SshServerSettings
 		SshServerOptions options = provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(optionsName);
 
 		SshCommandRedaction redaction = new(setup.Selected<ISshCommandRedactor>(provider, name, SshServerPolicyFeatureSeams.COMMAND_REDACTOR), logger);
+		ISshPublicKeyVerifier? keys = PublicKeys(provider, setup, name, time);
 
 		return new SshServerSettings
 		{
@@ -185,7 +186,8 @@ internal sealed class SshServerSettings
 			LayersBeforeTheClientIsKnown = KnownAfter(layers),
 			Authentication = new SshServerAuthentication(new SshServerAuthenticationSettings
 			{
-				Methods = Methods(provider, setup, name, registry, time, logger),
+				Methods = Methods(provider, setup, name, registry, keys, time, logger),
+				PublicKeys = keys,
 				Policy = setup.Selected<ISshAuthenticationPolicy>(provider, name, SshServerFeatureSeams.AUTHENTICATION_POLICY),
 				Guard = guard,
 				KeyUses = setup.Selected<ISshKeyUseRecorder>(provider, name, SshServerPolicyFeatureSeams.KEY_USE_RECORDER),
@@ -320,12 +322,18 @@ internal sealed class SshServerSettings
 		return listened;
 	}
 
+	// The verifier that was chosen, or the built-in one over the authorized keys store. Without either no key is accepted.
+	private static ISshPublicKeyVerifier? PublicKeys(IServiceProvider provider, SshServerSetup setup, string? name, TimeProvider time) =>
+		setup.Selected<ISshPublicKeyVerifier>(provider, name, SshServerFeatureSeams.PUBLIC_KEY_VERIFIER)
+		?? (Registered<ISshAuthorizedKeyStore>(provider, name).LastOrDefault() is { } store ? new SshAuthorizedKeyVerifier(store, time) : null);
+
 	// A built-in method is offered while it is in force and has something to decide with.
 	private static List<ISshServerAuthenticationMethod> Methods(
 		IServiceProvider provider,
 		SshServerSetup setup,
 		string? name,
 		ISshRegistry registry,
+		ISshPublicKeyVerifier? keys,
 		TimeProvider time,
 		ILogger logger)
 	{
@@ -338,8 +346,6 @@ internal sealed class SshServerSettings
 			&& record.BuilderName == name
 			&& record.Owner == SshServerVerbs.OWNER);
 
-		ISshPublicKeyVerifier? keys = setup.Selected<ISshPublicKeyVerifier>(provider, name, SshServerFeatureSeams.PUBLIC_KEY_VERIFIER)
-			?? (Registered<ISshAuthorizedKeyStore>(provider, name).LastOrDefault() is { } store ? new SshAuthorizedKeyVerifier(store, time) : null);
 		ISshPasswordVerifier? passwords = setup.Selected<ISshPasswordVerifier>(provider, name, SshServerFeatureSeams.PASSWORD_VERIFIER);
 		ISshInteractiveAuthenticator? interactive =
 			setup.Selected<ISshInteractiveAuthenticator>(provider, name, SshServerFeatureSeams.INTERACTIVE_AUTHENTICATOR);

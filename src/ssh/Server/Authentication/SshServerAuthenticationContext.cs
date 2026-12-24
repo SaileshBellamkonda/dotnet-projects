@@ -25,6 +25,7 @@ internal sealed class SshServerAuthenticationContext(
 	IReadOnlyList<SshMessageDeclaration> declared,
 	SshAuthenticationRequest request,
 	EndPoint? remoteEndPoint,
+	ISshPublicKeyVerifier? keys,
 	CancellationTokenSource abandoned) : ISshServerAuthenticationContext
 {
 	private readonly Dictionary<byte, int> _received = [];
@@ -102,6 +103,15 @@ internal sealed class SshServerAuthenticationContext(
 		};
 
 		throw Violation;
+	}
+
+	/// <inheritdoc/>
+	public ValueTask<SshPublicKeyVerification> VerifyPublicKeyAsync(SshPublicKeyAttempt attempt, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(attempt);
+		ThrowIfOver();
+
+		return keys?.VerifyAsync(attempt, cancellationToken) ?? ValueTask.FromResult(new SshPublicKeyVerification());
 	}
 
 	private void ThrowIfOver()

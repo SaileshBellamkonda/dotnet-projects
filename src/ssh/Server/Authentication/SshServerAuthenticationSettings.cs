@@ -20,6 +20,9 @@ internal sealed class SshServerAuthenticationSettings
 	/// <value>Without one, any one method is enough.</value>
 	public ISshAuthenticationPolicy? Policy { get; init; }
 
+	/// <summary>Gets the verifier of public keys, which a method that is not <c>publickey</c> can ask too.</summary>
+	public ISshPublicKeyVerifier? PublicKeys { get; init; }
+
 	/// <summary>Gets what counts attempts across connections.</summary>
 	/// <value><see langword="null"/> for no guard.</value>
 	public ISshAttemptGuard? Guard { get; init; }

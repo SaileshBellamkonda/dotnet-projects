@@ -37,4 +37,22 @@ public interface ISshServerAuthenticationContext : ISshAuthenticationContext
 	/// Thrown when the connection has ended, also because the client sent a message the method did not declare.
 	/// </exception>
 	ValueTask<SshMessage> ReceiveAsync(CancellationToken cancellationToken = default);
+
+	/// <summary>Asks the server whether a public key may log its user in, as it asks for <c>publickey</c>.</summary>
+	/// <param name="attempt">The key, the algorithm and the user.</param>
+	/// <param name="cancellationToken">
+	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete.
+	/// </param>
+	/// <returns>The answer of the server's public key verifier.</returns>
+	/// <remarks>
+	/// A method that gets its key accepted puts <see cref="SshPublicKeyVerification.Options"/> into
+	/// <see cref="SshServerAuthenticationResult.KeyOptions"/>, so that the server applies the restrictions of the key. A
+	/// context that does not implement this member refuses every key.
+	/// </remarks>
+	ValueTask<SshPublicKeyVerification> VerifyPublicKeyAsync(SshPublicKeyAttempt attempt, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(attempt);
+
+		return ValueTask.FromResult(new SshPublicKeyVerification());
+	}
 }
