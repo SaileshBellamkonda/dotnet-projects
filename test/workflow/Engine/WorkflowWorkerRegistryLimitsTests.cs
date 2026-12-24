@@ -222,6 +222,15 @@ public sealed class WorkflowWorkerRegistryLimitsTests
 		Assert.Equal(WorkflowWorkerRegistryLimits.MAX_STEPS, fitted.Steps.Count);
 	}
 
+	// Half a surrogate pair passes every text rule and cannot be measured by encoding it.
+	[Fact]
+	public void Fit_ATextWithHalfASurrogatePair_IsKept()
+	{
+		WorkflowWorkerRegistration fitted = WorkflowWorkerRegistryLimits.Fit(Registration(steps: [Step("a") with { Label = "\ud800" }]));
+
+		Assert.Equal("\ud800", Assert.Single(fitted.Steps).Label);
+	}
+
 	[Fact]
 	public void Fit_OverTheSize_DropsDescriptionsFirst()
 	{

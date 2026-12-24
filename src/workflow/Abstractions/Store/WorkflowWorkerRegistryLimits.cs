@@ -51,8 +51,13 @@ public static class WorkflowWorkerRegistryLimits
 	/// <summary>The most bytes a registration takes when sent over HTTP.</summary>
 	public const int MAX_REQUEST_BYTES = 8 * 1024 * 1024;
 
-	/// <summary>The deepest an input schema nests, which leaves room for whatever wraps it when it is sent on.</summary>
-	private const int MAX_INPUT_SCHEMA_DEPTH = 48;
+	/// <summary>The deepest a schema nests, which leaves room for whatever wraps it when it is sent on.</summary>
+	private const int MAX_SCHEMA_DEPTH = 48;
+
+	// What the serialized form adds to the texts of one entry, and of the registration: property names, punctuation and the values that are not texts.
+	private const int ENTRY_OVERHEAD_BYTES = 200;
+
+	private const int REGISTRATION_OVERHEAD_BYTES = 200;
 
 	/// <summary>Gets the longest heartbeat interval a worker may declare.</summary>
 	public static TimeSpan MaxHeartbeatInterval { get; } = TimeSpan.FromDays(1);
@@ -80,30 +85,12 @@ public static class WorkflowWorkerRegistryLimits
 			return $"A worker registers a list of at most {MAX_DEFINITIONS} definitions.";
 		}
 
-		long schemaBytes = 0;
-		foreach (WorkflowDefinitionDescriptor definition in definitions)
+		if (registration.Steps is not { Count: <= MAX_STEPS } steps)
 		{
-			if (definition is null || !HasValidIdentity(definition))
-			{
-				return $"A definition needs a known kind, and a name and version of at most {MAX_NAME_LENGTH} characters, none of them a control character.";
-			}
-
-			if (definition.InputSchema is not { } schema)
-			{
-				continue;
-			}
-
-			if (!IsValidInputSchema(schema))
-			{
-				return $"The input schema of '{definition.Name}' is not a JSON Schema document of at most {MAX_INPUT_SCHEMA_BYTES} bytes.";
-			}
-
-			schemaBytes += Encoding.UTF8.GetByteCount(schema);
+			return $"A worker registers a list of at most {MAX_STEPS} steps.";
 		}
 
-		return schemaBytes > MAX_TOTAL_INPUT_SCHEMA_BYTES
-			? $"The input schemas of one worker take at most {MAX_TOTAL_INPUT_SCHEMA_BYTES} bytes together."
-			: null;
+		return ValidateDefinitions(definitions) ?? ValidateSteps(steps);
 	}
 
 	/// <summary>Determines whether a text can be a worker id.</summary>
@@ -112,7 +99,7 @@ public static class WorkflowWorkerRegistryLimits
 	public static bool IsValidWorkerId(string? workerId)
 		=> !string.IsNullOrWhiteSpace(workerId) && workerId.Length <= MAX_WORKER_ID_LENGTH && !workerId.Any(char.IsControl);
 
-	/// <summary>Determines whether a text can be kept as an input schema.</summary>
+	/// <summary>Determines whether a text can be kept as an input or output schema.</summary>
 	/// <param name="schema">The text.</param>
 	/// <returns>
 	/// <see langword="true"/> when it is a JSON object or boolean, as a JSON Schema is, of at most
@@ -127,7 +114,7 @@ public static class WorkflowWorkerRegistryLimits
 
 		try
 		{
-			using JsonDocument document = JsonDocument.Parse(schema, new JsonDocumentOptions { MaxDepth = MAX_INPUT_SCHEMA_DEPTH });
+			using JsonDocument document = JsonDocument.Parse(schema, new JsonDocumentOptions { MaxDepth = MAX_SCHEMA_DEPTH });
 			return document.RootElement.ValueKind is JsonValueKind.Object or JsonValueKind.True or JsonValueKind.False;
 		}
 		catch (JsonException)
@@ -136,45 +123,216 @@ public static class WorkflowWorkerRegistryLimits
 		}
 	}
 
-	/// <summary>Makes the definitions of a registration fit what a registry accepts.</summary>
+	/// <summary>Makes the definitions and steps of a registration fit what a registry accepts.</summary>
 	/// <param name="registration">The registration as the worker built it.</param>
 	/// <returns>
-	/// The registration without the definitions whose name or version cannot be kept and without those beyond
-	/// <see cref="MAX_DEFINITIONS"/>, and with each input schema that cannot be kept, or that would exceed
-	/// <see cref="MAX_TOTAL_INPUT_SCHEMA_BYTES"/>, left out.
+	/// The registration without the definitions and steps whose name or version cannot be kept and without those beyond <see cref="MAX_DEFINITIONS"/> and
+	/// <see cref="MAX_STEPS"/>. A schema, label or description that cannot be kept, or a schema beyond its total, is left out, and
+	/// <c>ConnectionsMarked</c> is cleared where the input schema is. While the serialized registration, with every character escaped, would not stay below
+	/// <see cref="MAX_REQUEST_BYTES"/>, descriptions are left out, then schemas, then entries, each time the steps before the definitions and the last first.
 	/// </returns>
 	/// <exception cref="ArgumentNullException"><paramref name="registration"/> is <see langword="null"/>.</exception>
 	/// <remarks>The worker id and the heartbeat interval are configuration, and are left as they are.</remarks>
-	public static WorkflowWorkerRegistration Fit(WorkflowWorkerRegistration registration)
+	public static WorkflowWorkerRegistration Fit(WorkflowWorkerRegistration registration) => Fit(registration, MAX_REQUEST_BYTES);
+
+	/// <summary>Fits a registration into a serialized size other than <see cref="MAX_REQUEST_BYTES"/>.</summary>
+	internal static WorkflowWorkerRegistration Fit(WorkflowWorkerRegistration registration, int maxBytes)
 	{
 		ArgumentNullException.ThrowIfNull(registration);
 
-		List<WorkflowDefinitionDescriptor> fitted = [];
-		long schemaBytes = 0;
-		foreach (WorkflowDefinitionDescriptor definition in registration.Definitions.Where(HasValidIdentity).Take(MAX_DEFINITIONS))
-		{
-			string? schema = IsValidInputSchema(definition.InputSchema) ? definition.InputSchema : null;
-			if (schema is not null)
-			{
-				int bytes = Encoding.UTF8.GetByteCount(schema);
-				if (schemaBytes + bytes > MAX_TOTAL_INPUT_SCHEMA_BYTES)
-				{
-					schema = null;
-				}
-				else
-				{
-					schemaBytes += bytes;
-				}
-			}
+		List<WorkflowDefinitionDescriptor> definitions = FitDefinitions(registration.Definitions);
+		List<WorkflowStepDescriptor> steps = FitSteps(registration.Steps);
 
-			fitted.Add(definition with { InputSchema = schema });
-		}
+		long size = REGISTRATION_OVERHEAD_BYTES + EscapedBytes(registration.WorkerId) + definitions.Sum(SerializedBytes) + steps.Sum(SerializedBytes);
 
-		return registration with { Definitions = fitted };
+		size = Shrink(steps, size, maxBytes, static step => step with { Description = null }, SerializedBytes);
+		size = Shrink(definitions, size, maxBytes, static definition => definition with { Description = null }, SerializedBytes);
+		size = Shrink(steps, size, maxBytes, static step => step with { InputSchema = null, OutputSchema = null, ConnectionsMarked = false }, SerializedBytes);
+		size = Shrink(
+			definitions, size, maxBytes, static definition => definition with { InputSchema = null, OutputSchema = null, ConnectionsMarked = false }, SerializedBytes);
+		size = Trim(steps, size, maxBytes, SerializedBytes);
+		_ = Trim(definitions, size, maxBytes, SerializedBytes);
+
+		return registration with { Definitions = definitions, Steps = steps };
 	}
 
-	/// <summary>Fits a registration into a serialized size other than <see cref="MAX_REQUEST_BYTES"/>.</summary>
-	internal static WorkflowWorkerRegistration Fit(WorkflowWorkerRegistration registration, int maxBytes) => Fit(registration);
+	private static string? ValidateDefinitions(IReadOnlyList<WorkflowDefinitionDescriptor> definitions)
+	{
+		long inputBytes = 0;
+		long outputBytes = 0;
+		foreach (WorkflowDefinitionDescriptor definition in definitions)
+		{
+			if (definition is null || !HasValidIdentity(definition))
+			{
+				return $"A definition needs a known kind, and a name and version of at most {MAX_NAME_LENGTH} characters, none of them a control character.";
+			}
+
+			if (ValidateEntry(definition.Name, definition.Label, definition.Description, definition.InputSchema, definition.OutputSchema) is { } problem)
+			{
+				return problem;
+			}
+
+			inputBytes += Utf8Bytes(definition.InputSchema);
+			outputBytes += Utf8Bytes(definition.OutputSchema);
+		}
+
+		if (inputBytes > MAX_TOTAL_INPUT_SCHEMA_BYTES)
+		{
+			return $"The input schemas of one worker take at most {MAX_TOTAL_INPUT_SCHEMA_BYTES} bytes together.";
+		}
+
+		return outputBytes > MAX_TOTAL_OUTPUT_SCHEMA_BYTES
+			? $"The output schemas of one worker's definitions take at most {MAX_TOTAL_OUTPUT_SCHEMA_BYTES} bytes together."
+			: null;
+	}
+
+	private static string? ValidateSteps(IReadOnlyList<WorkflowStepDescriptor> steps)
+	{
+		long schemaBytes = 0;
+		foreach (WorkflowStepDescriptor step in steps)
+		{
+			if (step is null || !HasValidIdentity(step))
+			{
+				return $"A step needs a name and a version of at most {MAX_NAME_LENGTH} characters, none of them a control character.";
+			}
+
+			if (ValidateEntry(step.Name, step.Label, step.Description, step.InputSchema, step.OutputSchema) is { } problem)
+			{
+				return problem;
+			}
+
+			schemaBytes += Utf8Bytes(step.InputSchema) + Utf8Bytes(step.OutputSchema);
+		}
+
+		return schemaBytes > MAX_TOTAL_STEP_SCHEMA_BYTES
+			? $"The schemas of one worker's steps take at most {MAX_TOTAL_STEP_SCHEMA_BYTES} bytes together."
+			: null;
+	}
+
+	private static string? ValidateEntry(string name, string? label, string? description, string? inputSchema, string? outputSchema)
+	{
+		if (label?.Length > MAX_LABEL_LENGTH || description?.Length > MAX_DESCRIPTION_LENGTH)
+		{
+			return $"'{name}' has a label of more than {MAX_LABEL_LENGTH} characters or a description of more than {MAX_DESCRIPTION_LENGTH}.";
+		}
+
+		return (inputSchema is null || IsValidInputSchema(inputSchema)) && (outputSchema is null || IsValidInputSchema(outputSchema))
+			? null
+			: $"A schema of '{name}' is not a JSON Schema document of at most {MAX_INPUT_SCHEMA_BYTES} bytes.";
+	}
+
+	private static List<WorkflowDefinitionDescriptor> FitDefinitions(IReadOnlyList<WorkflowDefinitionDescriptor> definitions)
+	{
+		List<WorkflowDefinitionDescriptor> fitted = [];
+		long inputBytes = 0;
+		long outputBytes = 0;
+		foreach (WorkflowDefinitionDescriptor definition in definitions.Where(static definition => definition is not null && HasValidIdentity(definition)).Take(MAX_DEFINITIONS))
+		{
+			string? input = FitSchema(definition.InputSchema, ref inputBytes, MAX_TOTAL_INPUT_SCHEMA_BYTES);
+			fitted.Add(definition with
+			{
+				InputSchema = input,
+				OutputSchema = FitSchema(definition.OutputSchema, ref outputBytes, MAX_TOTAL_OUTPUT_SCHEMA_BYTES),
+				Label = definition.Label?.Length > MAX_LABEL_LENGTH ? null : definition.Label,
+				Description = definition.Description?.Length > MAX_DESCRIPTION_LENGTH ? null : definition.Description,
+				ConnectionsMarked = definition.ConnectionsMarked && (input is not null || definition.InputSchema is null),
+			});
+		}
+
+		return fitted;
+	}
+
+	private static List<WorkflowStepDescriptor> FitSteps(IReadOnlyList<WorkflowStepDescriptor> steps)
+	{
+		List<WorkflowStepDescriptor> fitted = [];
+		long schemaBytes = 0;
+		foreach (WorkflowStepDescriptor step in steps.Where(static step => step is not null && HasValidIdentity(step)).Take(MAX_STEPS))
+		{
+			string? input = FitSchema(step.InputSchema, ref schemaBytes, MAX_TOTAL_STEP_SCHEMA_BYTES);
+			fitted.Add(step with
+			{
+				InputSchema = input,
+				OutputSchema = FitSchema(step.OutputSchema, ref schemaBytes, MAX_TOTAL_STEP_SCHEMA_BYTES),
+				Label = step.Label?.Length > MAX_LABEL_LENGTH ? null : step.Label,
+				Description = step.Description?.Length > MAX_DESCRIPTION_LENGTH ? null : step.Description,
+				ConnectionsMarked = step.ConnectionsMarked && (input is not null || step.InputSchema is null),
+			});
+		}
+
+		return fitted;
+	}
+
+	/// <summary>Gives the schema back when it can be kept within what is left of its total, which it then counts against.</summary>
+	private static string? FitSchema(string? schema, ref long total, int maxTotal)
+	{
+		if (!IsValidInputSchema(schema))
+		{
+			return null;
+		}
+
+		long bytes = Utf8Bytes(schema);
+		if (total + bytes > maxTotal)
+		{
+			return null;
+		}
+
+		total += bytes;
+		return schema;
+	}
+
+	/// <summary>Makes entries smaller, the last first, until the size is below the limit.</summary>
+	private static long Shrink<T>(List<T> entries, long size, int maxBytes, Func<T, T> shrink, Func<T, long> measure)
+	{
+		for (int index = entries.Count - 1; index >= 0 && size >= maxBytes; index--)
+		{
+			T smaller = shrink(entries[index]);
+			size -= measure(entries[index]) - measure(smaller);
+			entries[index] = smaller;
+		}
+
+		return size;
+	}
+
+	/// <summary>Removes entries, the last first, until the size is below the limit.</summary>
+	private static long Trim<T>(List<T> entries, long size, int maxBytes, Func<T, long> measure)
+	{
+		while (entries.Count > 0 && size >= maxBytes)
+		{
+			size -= measure(entries[^1]);
+			entries.RemoveAt(entries.Count - 1);
+		}
+
+		return size;
+	}
+
+	private static long SerializedBytes(WorkflowDefinitionDescriptor definition) =>
+		ENTRY_OVERHEAD_BYTES + EscapedBytes(definition.Name) + EscapedBytes(definition.Version) + EscapedBytes(definition.InputSchema)
+		+ EscapedBytes(definition.OutputSchema) + EscapedBytes(definition.Label) + EscapedBytes(definition.Description);
+
+	private static long SerializedBytes(WorkflowStepDescriptor step) =>
+		ENTRY_OVERHEAD_BYTES + EscapedBytes(step.Name) + EscapedBytes(step.Version) + EscapedBytes(step.InputSchema)
+		+ EscapedBytes(step.OutputSchema) + EscapedBytes(step.Label) + EscapedBytes(step.Description);
+
+	/// <summary>The bytes a text takes inside its quotes, escaped as far as the default encoder escapes.</summary>
+	private static long EscapedBytes(string? text)
+	{
+		if (text is null)
+		{
+			return 0;
+		}
+
+		try
+		{
+			return JsonEncodedText.Encode(text).EncodedUtf8Bytes.Length;
+		}
+		catch (ArgumentException)
+		{
+			// Half a surrogate pair cannot be encoded here. No character takes more than six bytes.
+			return 6L * text.Length;
+		}
+	}
+
+	private static long Utf8Bytes(string? text) => text is null ? 0 : Encoding.UTF8.GetByteCount(text);
 
 	/// <summary>Determines whether a definition's kind, name and version can be kept.</summary>
 	private static bool HasValidIdentity(WorkflowDefinitionDescriptor definition)
@@ -183,4 +341,12 @@ public static class WorkflowWorkerRegistryLimits
 			&& definition.Name.Length <= MAX_NAME_LENGTH
 			&& !definition.Name.Any(char.IsControl)
 			&& (definition.Version is not { } version || (version.Length <= MAX_NAME_LENGTH && !version.Any(char.IsControl)));
+
+	/// <summary>Determines whether a step's name and version can be kept.</summary>
+	private static bool HasValidIdentity(WorkflowStepDescriptor step)
+		=> !string.IsNullOrWhiteSpace(step.Name)
+			&& step.Name.Length <= MAX_NAME_LENGTH
+			&& !step.Name.Any(char.IsControl)
+			&& step.Version is { Length: <= MAX_NAME_LENGTH } version
+			&& !version.Any(char.IsControl);
 }
