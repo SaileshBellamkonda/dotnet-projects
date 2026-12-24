@@ -26,6 +26,7 @@
     <Project Path="src/foundation/WinNative/WinNative.csproj" />
     <Project Path="src/foundation/CodeTools/CodeTools.csproj" />
     <Project Path="src/foundation/Compliance/Abstractions/Compliance.Abstractions.csproj" />
+    <Project Path="src/foundation/Connections/Abstractions/Connections.Abstractions.csproj" />
     <Project Path="src/foundation/ContainerLab/ContainerLab.csproj" />
     <Project Path="src/foundation/Json/Json.csproj" />
     <Project Path="src/foundation/Logging/Abstractions/Logging.Abstractions.csproj" />
@@ -235,6 +236,7 @@
     <Project Path="test/foundation/Cli/Cli.Tests.csproj" />
     <Project Path="test/foundation/CodeTools/CodeTools.Tests.csproj" />
     <Project Path="test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj" />
+    <Project Path="test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/Http/Http.Tests.csproj" />
     <Project Path="test/foundation/Json/Json.Tests.csproj" />
     <Project Path="test/foundation/JsonAotSmoke/Json.AotSmoke.csproj" />
