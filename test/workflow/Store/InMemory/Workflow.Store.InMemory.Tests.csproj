@@ -7,6 +7,11 @@
 	<!-- RootNamespace is derived via MSBuildProjectNameForNamespace — see test/workflow/Store/Directory.Build.props. -->
 
 	<ItemGroup>
+		<!-- The registration tests build a container. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<!-- The system under test. -->
 		<ProjectReference Include="..\..\..\..\src\workflow\Store\InMemory\Workflow.Store.InMemory.csproj" />
 		<!-- WorkflowStoreConformanceTests and WorkflowStateStoreConformanceTests. -->
@@ -15,5 +20,9 @@
 
 	<ItemGroup Label="Project Usings">
 		<Using Include="GoldBull.Workflow.Store.Conformance" />
+	</ItemGroup>
+
+	<ItemGroup Label="Framework Usings">
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
 	</ItemGroup>
 </Project>
