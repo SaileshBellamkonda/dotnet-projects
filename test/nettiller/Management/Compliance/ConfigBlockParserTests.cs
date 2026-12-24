@@ -13,24 +13,23 @@ namespace GoldBull.NetTiller.Management.Compliance;
 /// it, and its text.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class ConfigBlockParserTests
+public sealed partial class ConfigBlockParserTests
 {
 	[Fact]
 	public void Parse_IndentedConfiguration_MakesBlocksFromTheIndentation()
 	{
-		const string TEXT = """
-			hostname edge-1
-			!
-			interface Ethernet1
-			 description uplink
-
-			 ip address 192.0.2.1 255.255.255.0
-			router bgp 65000
-			 address-family ipv4
-			  neighbor 192.0.2.2 activate
-			 exit-address-family
-			line vty 0 4
-			""";
+		const string TEXT =
+			"hostname edge-1\r\n"
+			+ "!\r\n"
+			+ "interface Ethernet1\r\n"
+			+ " description uplink\r\n"
+			+ "\r\n"
+			+ " ip address 192.0.2.1 255.255.255.0\r\n"
+			+ "router bgp 65000\r\n"
+			+ " address-family ipv4\r\n"
+			+ "  neighbor 192.0.2.2 activate\r\n"
+			+ " exit-address-family\r\n"
+			+ "line vty 0 4";
 
 		Assert.Equal(
 			[
@@ -62,19 +61,18 @@ public sealed class ConfigBlockParserTests
 	[Fact]
 	public void Parse_Braces_MakesBlocksAndLeavesOutTheClosingLines()
 	{
-		const string TEXT = """
-			system {
-			    services {
-			        ssh;
-			    }
-			    host-name edge-2;
-			}
-			snmp {
-			community public {
-			authorization read-only;
-			}
-			}
-			""";
+		const string TEXT =
+			"system {\r\n"
+			+ "    services {\r\n"
+			+ "        ssh;\r\n"
+			+ "    }\r\n"
+			+ "    host-name edge-2;\r\n"
+			+ "}\r\n"
+			+ "snmp {\r\n"
+			+ "community public {\r\n"
+			+ "authorization read-only;\r\n"
+			+ "}\r\n"
+			+ "}";
 
 		Assert.Equal(
 			[
@@ -101,16 +99,15 @@ public sealed class ConfigBlockParserTests
 	[Fact]
 	public void Parse_FortiOsBlocks_KeepsTheirClosingWordsAsPrinted()
 	{
-		const string TEXT = """
-			config system interface
-			    edit "port1"
-			        set allowaccess ping https
-			    next
-			end
-			config system global
-			    set admintimeout 5
-			end
-			""";
+		const string TEXT =
+			"config system interface\r\n"
+			+ "    edit \"port1\"\r\n"
+			+ "        set allowaccess ping https\r\n"
+			+ "    next\r\n"
+			+ "end\r\n"
+			+ "config system global\r\n"
+			+ "    set admintimeout 5\r\n"
+			+ "end";
 
 		Assert.Equal(
 			[
@@ -130,18 +127,17 @@ public sealed class ConfigBlockParserTests
 	[Fact]
 	public void Parse_AQuotedValueOverSeveralLines_KeepsTheBlockAroundIt()
 	{
-		const string TEXT = """
-			config system replacemsg http
-			    edit "block"
-			        set buffer "<style>
-			body {
-			\"quoted\"
-			}
-			</style>"
-			        set format html
-			    next
-			end
-			""";
+		const string TEXT =
+			"config system replacemsg http\r\n"
+			+ "    edit \"block\"\r\n"
+			+ "        set buffer \"<style>\r\n"
+			+ "body {\r\n"
+			+ "\\\"quoted\\\"\r\n"
+			+ "}\r\n"
+			+ "</style>\"\r\n"
+			+ "        set format html\r\n"
+			+ "    next\r\n"
+			+ "end";
 
 		Assert.Equal(
 			[

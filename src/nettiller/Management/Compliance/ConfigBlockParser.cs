@@ -19,6 +19,10 @@ namespace GoldBull.NetTiller.Management.Compliance;
 /// and neither their indentation nor their braces shape a block.
 /// </para>
 /// <para>
+/// The text of a banner is no configuration (see <see cref="ConfigBanners"/>): its lines stand below the command of the banner, marked as text, and the command
+/// ends where the text begins.
+/// </para>
+/// <para>
 /// Blank lines are left out. A text past one of the caps is refused rather than cut, because a check of a part of a configuration could pass falsely.
 /// </para>
 /// </remarks>
@@ -34,11 +38,13 @@ internal static class ConfigBlockParser
 
 	/// <summary>Parses a text.</summary>
 	/// <param name="text">The configuration text.</param>
+	/// <param name="deviceType">The device type, which says how banners are written; with <see langword="null"/> or a type that is not known, no banner is looked for.</param>
 	/// <returns>The lines at the top, each with the lines below it, in the order of the text.</returns>
 	/// <exception cref="InvalidDataException">
-	/// Thrown when a line is longer than <see cref="MAX_LINE_LENGTH"/> or stands deeper than <see cref="MAX_DEPTH"/>. The message names the line by its number.
+	/// Thrown when a line is longer than <see cref="MAX_LINE_LENGTH"/> or stands deeper than <see cref="MAX_DEPTH"/>, or when a banner has no certain end. The message
+	/// names the line by its number.
 	/// </exception>
-	public static IReadOnlyList<ConfigBlockNode> Parse(string text)
+	public static IReadOnlyList<ConfigBlockNode> Parse(string text, string? deviceType = null)
 	{
 		ArgumentNullException.ThrowIfNull(text);
 
@@ -51,8 +57,8 @@ internal static class ConfigBlockParser
 			}
 		}
 
-		int[] quoteEnds = QuoteEnds(lines);
-		(HashSet<int> openers, HashSet<int> closers) = Braces(lines, quoteEnds);
+		(int[] textEnds, Dictionary<int, string> banners) = TextEnds(lines, ConfigPlatforms.BannerStyleOf(deviceType));
+		(HashSet<int> openers, HashSet<int> closers) = Braces(lines, textEnds, banners);
 
 		List<ConfigBlockNode> top = [];
 		Stack<(ConfigBlockNode Node, int Indent, bool Brace)> open = new();
@@ -81,16 +87,17 @@ internal static class ConfigBlockParser
 				_ = open.Pop();
 			}
 
-			ConfigBlockNode node = Add(index, line, open.Count + 1);
+			bool isBanner = banners.TryGetValue(index, out string? command);
+			ConfigBlockNode node = Add(index, command ?? line, open.Count + 1);
 			(open.TryPeek(out (ConfigBlockNode Node, int Indent, bool Brace) parent) ? parent.Node.Children : top).Add(node);
 			open.Push((node, indent, openers.Contains(index)));
 
-			for (int end = quoteEnds[index]; index < end;)
+			for (int end = textEnds[index]; index < end;)
 			{
 				index++;
 				if (lines[index].Trim() is { Length: > 0 } value)
 				{
-					node.Children.Add(Add(index, value, open.Count + 1));
+					node.Children.Add(Add(index, value, open.Count + 1, isBanner));
 				}
 			}
 		}
@@ -98,19 +105,29 @@ internal static class ConfigBlockParser
 		return top;
 	}
 
-	private static ConfigBlockNode Add(int index, string line, int depth) =>
-		depth > MAX_DEPTH ? throw Refused(index, "stands in more blocks than the parser takes") : new ConfigBlockNode(index + 1, line);
+	private static ConfigBlockNode Add(int index, string line, int depth, bool isText = false) =>
+		depth > MAX_DEPTH ? throw Refused(index, "stands in more blocks than the parser takes") : new ConfigBlockNode(index + 1, line, isText);
 
 	private static InvalidDataException Refused(int index, string reason) =>
 		new(string.Create(CultureInfo.InvariantCulture, $"Line {index + 1} of the configuration {reason}."));
 
-	// For each line that starts a quoted value over several lines, the index of the line that closes it; otherwise the index of the line itself.
-	private static int[] QuoteEnds(string[] lines)
+	// For each line that starts a banner or a quoted value over several lines, the index of the line that ends it; otherwise the index of the line itself. Also the
+	// command of each line that starts a banner.
+	private static (int[] Ends, Dictionary<int, string> Banners) TextEnds(string[] lines, ConfigBannerStyle style)
 	{
 		int[] ends = [.. Enumerable.Range(0, lines.Length)];
+		Dictionary<int, string> banners = [];
 		for (int index = 0; index < lines.Length; index++)
 		{
-			if (!lines[index].AsSpan().TrimStart().StartsWith("set ", StringComparison.Ordinal) || !LeavesAQuoteOpen(lines[index]))
+			if (ConfigBanners.Find(lines, index, style) is { } banner)
+			{
+				banners[index] = banner.Command;
+				ends[index] = banner.End;
+				index = banner.End;
+				continue;
+			}
+
+			if (!lines[index].AsSpan().TrimStart().StartsWith("set ", StringComparison.Ordinal) || !ConfigBanners.LeavesAQuoteOpen(lines[index], '"'))
 			{
 				continue;
 			}
@@ -118,7 +135,7 @@ internal static class ConfigBlockParser
 			// Without a closing line no later line holds a single quote either, so this search runs to the end once at most.
 			for (int end = index + 1; end < lines.Length; end++)
 			{
-				if (LeavesAQuoteOpen(lines[end]))
+				if (ConfigBanners.LeavesAQuoteOpen(lines[end], '"'))
 				{
 					ends[index] = end;
 					index = end;
@@ -127,30 +144,11 @@ internal static class ConfigBlockParser
 			}
 		}
 
-		return ends;
+		return (ends, banners);
 	}
 
-	// An odd number of quotes that no backslash escapes.
-	private static bool LeavesAQuoteOpen(string line)
-	{
-		bool open = false;
-		for (int index = 0; index < line.Length; index++)
-		{
-			if (line[index] == '\\')
-			{
-				index++;
-			}
-			else if (line[index] == '"')
-			{
-				open = !open;
-			}
-		}
-
-		return open;
-	}
-
-	// The lines that open and close a block with a brace. Only braces that pair count, so that a brace in a banner cannot take the configuration after it.
-	private static (HashSet<int> Openers, HashSet<int> Closers) Braces(string[] lines, int[] quoteEnds)
+	// The lines that open and close a block with a brace. Only braces that pair count, so that a brace in the text cannot take the configuration after it.
+	private static (HashSet<int> Openers, HashSet<int> Closers) Braces(string[] lines, int[] textEnds, Dictionary<int, string> banners)
 	{
 		HashSet<int> openers = [];
 		HashSet<int> closers = [];
@@ -166,12 +164,12 @@ internal static class ConfigBlockParser
 					_ = closers.Add(index);
 				}
 			}
-			else if (line.EndsWith('{'))
+			else if (line.EndsWith('{') && !banners.ContainsKey(index))
 			{
 				unpaired.Push(index);
 			}
 
-			index = quoteEnds[index];
+			index = textEnds[index];
 		}
 
 		return (openers, closers);
