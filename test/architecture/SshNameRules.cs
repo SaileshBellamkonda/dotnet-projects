@@ -59,6 +59,8 @@ internal static partial class SshNameRules
 		new("kex-strict-s", "draft-ietf-sshm-strict-kex-03"),
 		new("kex-strict-c-v00@openssh.com", "draft-ietf-sshm-strict-kex-03"),
 		new("kex-strict-s-v00@openssh.com", "draft-ietf-sshm-strict-kex-03"),
+		new("hostkeys-00@openssh.com", "draft-ietf-sshm-hostkey-update-02"),
+		new("hostkeys-prove-00@openssh.com", "draft-ietf-sshm-hostkey-update-02"),
 		new("resume@placeholder.invalid", "none (GoldBull design)"),
 		new("keepalive@placeholder.invalid", "none (GoldBull design)"),
 		new("pty@placeholder.invalid", "none (GoldBull design)"),

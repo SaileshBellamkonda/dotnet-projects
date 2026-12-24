@@ -18,11 +18,16 @@ namespace GoldBull.Ssh.HostKeys.Rotation;
 /// </remarks>
 public sealed class SshHostKeyRotationOptions
 {
+	internal const int LARGEST_MAXIMUM = 1024;
+
 	/// <summary>Gets or sets whether a client forgets the trusted keys its server no longer lists.</summary>
-	/// <value><see langword="false"/> by default. The key the connection used is never removed.</value>
+	/// <value>
+	/// <see langword="false"/> by default. The key the connection used is never removed, nor is a certificate authority or
+	/// a revocation.
+	/// </value>
 	public bool RemoveUnlistedKeys { get; set; }
 
 	/// <summary>Gets or sets the most keys one advertisement or proof request may hold.</summary>
-	/// <value>16 by default. A larger advertisement is ignored and a larger proof request fails.</value>
+	/// <value>16 by default, from 1 to 1024. A larger advertisement is ignored and a larger proof request fails.</value>
 	public int MaximumAdvertisedKeys { get; set; } = 16;
 }

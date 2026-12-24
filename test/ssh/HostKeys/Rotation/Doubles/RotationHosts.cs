@@ -55,7 +55,8 @@ internal sealed class RotationClient : IAsyncDisposable
 		RotationStore store,
 		bool rotation = true,
 		Action<SshHostKeyRotationOptions>? options = null,
-		ILogger? log = null)
+		ILogger? log = null,
+		Action<ISshClientBuilder>? also = null)
 	{
 		ServiceCollection services = new();
 
@@ -74,8 +75,12 @@ internal sealed class RotationClient : IAsyncDisposable
 			builder.AddHostKeyRotation(RotationHost.OWNER, options);
 		}
 
+		also?.Invoke(builder);
 		_provider = services.BuildServiceProvider();
 	}
+
+	/// <summary>Gets the hooks the client has, to ask one about a connection that is only described.</summary>
+	public IEnumerable<ISshClientConnectionHook> Hooks => _provider.GetServices<ISshClientConnectionHook>();
 
 	public Task<ISshConnection> ConnectAsync(CancellationToken cancellationToken) => _provider.GetRequiredService<ISshClient>().ConnectAsync(
 		new SshConnectionIdentity
@@ -103,7 +108,8 @@ internal sealed class RotationServer : IAsyncDisposable
 		IReadOnlyList<ISshSigner> hostKeys,
 		CancellationToken cancellationToken,
 		bool rotation = true,
-		Action<SshHostKeyRotationOptions>? options = null)
+		Action<SshHostKeyRotationOptions>? options = null,
+		Action<ISshServerBuilder>? also = null)
 	{
 		ServiceCollection services = new();
 		ISshServerBuilder builder = services.AddSshServer();
@@ -122,6 +128,7 @@ internal sealed class RotationServer : IAsyncDisposable
 			builder.AddHostKeyRotation(RotationHost.OWNER, options);
 		}
 
+		also?.Invoke(builder);
 		ServiceProvider provider = services.BuildServiceProvider();
 		provider.GetService<IStartupValidator>()?.Validate();
 
@@ -215,6 +222,14 @@ internal sealed class RawServer : IAsyncDisposable
 		_opened.Add(transport);
 		await transport.AcceptServiceAsync(cancellationToken).ConfigureAwait(false);
 		SshAuthenticationRequest request = SshAuthenticationMessages.ParseRequest(await transport.ReceiveAsync(cancellationToken).ConfigureAwait(false));
+
+		// A client asks which methods there are before it spends its password.
+		if (request.MethodName == "none")
+		{
+			await transport.SendAsync(SshAuthenticationMessages.Failure(["password"], partialSuccess: false), cancellationToken).ConfigureAwait(false);
+			request = SshAuthenticationMessages.ParseRequest(await transport.ReceiveAsync(cancellationToken).ConfigureAwait(false));
+		}
+
 		Assert.Equal("password", request.MethodName);
 
 		return transport;

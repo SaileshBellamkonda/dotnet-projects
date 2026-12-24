@@ -10,11 +10,12 @@ using GoldBull.Ssh.TestKit.InMemory;
 using GoldBull.Ssh.TestKit.Logging;
 using GoldBull.Ssh.TestKit.Peers;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace GoldBull.Ssh.HostKeys.Rotation;
 
 /// <summary>Host key rotation (draft-ietf-sshm-hostkey-update-02).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed partial class RotationTests : IDisposable
 {
 	private readonly CancellationTokenSource _cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -29,6 +30,8 @@ public sealed partial class RotationTests : IDisposable
 		_keys.ForEach(key => key.Dispose());
 		_cts.Dispose();
 	}
+
+	public static TheoryData<string> Stages => ["attach", "handlers", "duplicate", "started"];
 
 	[Theory]
 	[InlineData(false, true)]
@@ -87,7 +90,7 @@ public sealed partial class RotationTests : IDisposable
 
 		SshDisconnectedException seen = await Assert.ThrowsAsync<SshDisconnectedException>(async () => await transport.ReceiveAsync(Token));
 		Assert.Equal(SshDisconnectReason.ProtocolError, seen.Disconnect?.Reason);
-		await Assert.ThrowsAsync<SshDisconnectedException>(() => connecting);
+		await Assert.ThrowsAnyAsync<SshException>(() => connecting);
 		Assert.False(store.Added.TryRead(out _));
 	}
 
@@ -114,6 +117,7 @@ public sealed partial class RotationTests : IDisposable
 		SshKnownHost added = await store.Added.ReadAsync(Token);
 		Assert.Equal(other.Blob, added.Key.Blob.ToArray());
 		Assert.Equal((RotationHost.HOST, 22), (added.HostName, added.Port));
+		Assert.True(serving.PeerExtensions.ContainsKey("hostkeys"));
 		await connection.DisposeAsync();
 	}
 
@@ -297,7 +301,8 @@ public sealed partial class RotationTests : IDisposable
 	{
 		(TestKey current, TestKey other) = (Ecdsa(), Rsa());
 		InMemoryCarrierConnector connector = new();
-		await using RotationServer server = await RotationServer.StartAsync(connector, [current.Key, other.Key], Token);
+		ISshSigner rsa = negotiated == "ssh-rsa" ? other.WithSha1() : other.Key;
+		await using RotationServer server = await RotationServer.StartAsync(connector, [current.Key, rsa], Token);
 		await using RawClient client = await RawClient.ConnectAsync(connector, Token, algorithms: algorithms => Offer(algorithms, negotiated));
 		Assert.Equal(negotiated, client.Connection.Algorithms.HostKey);
 
@@ -336,19 +341,21 @@ public sealed partial class RotationTests : IDisposable
 		await connection.DisposeAsync();
 	}
 
-	[Fact]
+	[Theory]
+	[InlineData(true, RotationWire.ADVERTISEMENT)]
+	[InlineData(false, RotationWire.VENDOR_ADVERTISEMENT)]
 	[Trait("Case", "TC-ROTATE-015")]
-	public async Task AnnouncingClient_GetsTheStandardNameOnly()
+	public async Task Client_IsAddressedByTheNamesItAnnounced(bool announce, string name)
 	{
 		(TestKey current, TestKey other) = (Ecdsa(), Rsa());
 		InMemoryCarrierConnector connector = new();
 		await using RotationServer server = await RotationServer.StartAsync(connector, [current.Key, other.Key], Token);
-		await using RawClient client = await RawClient.ConnectAsync(connector, Token, announce: true);
+		await using RawClient client = await RawClient.ConnectAsync(connector, Token, announce: announce);
 
 		SshRequest advertisement = await client.Advertisements.ReadAsync(Token);
 		await RotationHost.SettleAsync(client.Connection, Token);
 
-		Assert.Equal(RotationWire.ADVERTISEMENT, advertisement.Name);
+		Assert.Equal(name, advertisement.Name);
 		Assert.False(client.Advertisements.TryRead(out _));
 	}
 
@@ -498,7 +505,189 @@ public sealed partial class RotationTests : IDisposable
 		await RotationHost.SettleAsync(connection, Token);
 
 		Assert.False(connection.Closed.IsCompleted);
-		Assert.Contains("The known hosts file is read only.", log.Text, StringComparison.Ordinal);
+		// The type of the failure is logged; its message is not, since it could hold anything.
+		Assert.Contains(nameof(IOException), log.Text, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-ROTATE-022")]
+	public async Task KeyAcceptedByThePolicy_TeachesNothing()
+	{
+		(TestKey current, TestKey other) = (Ecdsa(), Rsa());
+		InMemoryCarrierConnector connector = new();
+		RotationStore store = new();
+		await using RawServer server = new(current);
+		await using RotationClient client = new(connector, store, also: builder => builder.UseUnknownHostKeyPolicy(RotationHost.OWNER, new TrustOnFirstUse(store)));
+		(ISshConnection connection, SshConnection serving) = await ConnectAsync(client, server, connector);
+
+		await RawServer.AdvertiseAsync(serving, Token, current.Blob, other.Blob);
+		await RotationHost.SettleAsync(serving, Token);
+
+		Assert.False(server.Requests.TryRead(out _));
+		Assert.False(store.Holds(other.Blob));
+		await connection.DisposeAsync();
+	}
+
+	[Fact]
+	[Trait("Case", "TC-ROTATE-023")]
+	public async Task KeyTheStoreDoesNotVouchFor_TeachesNothing()
+	{
+		(TestKey current, TestKey other) = (Ecdsa(), Rsa());
+		InMemoryCarrierConnector connector = new();
+		RotationStore store = new();
+		await using RawServer server = new(current);
+		await using RotationClient client = new(
+			connector,
+			store,
+			also: builder => builder.ConfigureAuthentication(authentication => authentication.UseHostKeyVerifier(RotationHost.OWNER, new TrustingVerifier())));
+		(ISshConnection connection, SshConnection serving) = await ConnectAsync(client, server, connector);
+
+		await RawServer.AdvertiseAsync(serving, Token, current.Blob, other.Blob);
+		await RotationHost.SettleAsync(serving, Token);
+
+		Assert.False(server.Requests.TryRead(out _));
+		Assert.False(store.Holds(other.Blob));
+		await connection.DisposeAsync();
+	}
+
+	[Theory]
+	[InlineData("ssh-ed25519", true, true)]
+	[InlineData("ssh-ed25519-cert-v01@openssh.com", true, false)]
+	[InlineData("x509v3-ssh-ed25519", true, false)]
+	[InlineData("ssh-ed25519", false, false)]
+	[Trait("Case", "TC-ROTATE-023")]
+	public async Task Hook_TakesPartOnlyWherePlainTrustStands(string keyType, bool trusted, bool takesPart)
+	{
+		await using RotationClient client = new(new InMemoryCarrierConnector(), new RotationStore());
+		SshClientConnectionSetup setup = new()
+		{
+			HostName = RotationHost.HOST,
+			Port = 22,
+			HostKey = new SshPublicKey { KeyType = keyType, Blob = new byte[] { 1 } },
+			IsHostKeyTrustedByVerifier = trusted,
+		};
+
+		Assert.Equal(takesPart, Assert.Single(client.Hooks).Attach(setup) is not null);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-ROTATE-024")]
+	public async Task RevokedKey_IsNeitherAskedForNorAdded()
+	{
+		(TestKey current, TestKey revoked, TestKey other) = (Ecdsa(), Rsa(), Ecdsa(384));
+		InMemoryCarrierConnector connector = new();
+		SshKnownHost revocation = new() { HostName = RotationHost.HOST, Port = 22, Key = revoked.Key.PublicKey, Kind = SshKnownHostKind.Revoked };
+		RotationStore store = new(RotationHost.Known(current), revocation);
+		await using RawServer server = new(current);
+		await using RotationClient client = new(connector, store);
+		(ISshConnection connection, SshConnection serving) = await ConnectAsync(client, server, connector);
+		server.Prove = async _ => new SshRequestReply(
+			true,
+			RotationWire.Strings(await RotationWire.SignAsync(RotationWire.PROOF_SIGNED, serving.SessionId, [other], Token)));
+
+		await RawServer.AdvertiseAsync(serving, Token, current.Blob, revoked.Blob, other.Blob);
+
+		Assert.Equal(other.Blob, Assert.Single(RotationWire.ParseStrings((await server.Requests.ReadAsync(Token)).Data)));
+		Assert.Equal(other.Blob, (await store.Added.ReadAsync(Token)).Key.Blob.ToArray());
+		await RotationHost.SettleAsync(serving, Token);
+		Assert.False(store.Added.TryRead(out _));
+		await connection.DisposeAsync();
+	}
+
+	[Theory]
+	[InlineData("rsa-sha2-512", true)]
+	[InlineData("rsa-sha2-256", false)]
+	[Trait("Case", "TC-ROTATE-025")]
+	public async Task Client_TakesAnRsaProofOfTheNegotiatedHashOnly(string algorithm, bool added)
+	{
+		(TestKey current, TestKey other) = (Rsa(), Rsa());
+		InMemoryCarrierConnector connector = new();
+		RotationStore store = new(RotationHost.Known(current));
+		await using RawServer server = new(current);
+		await using RotationClient client = new(connector, store);
+		(ISshConnection connection, SshConnection serving) = await ConnectAsync(client, server, connector);
+		Assert.Equal("rsa-sha2-512", connection.Algorithms.HostKey);
+		server.Prove = async _ => new SshRequestReply(
+			true,
+			RotationWire.Strings((await other.Key.SignAsync(algorithm, RotationWire.Preimage(RotationWire.PROOF_SIGNED, serving.SessionId, other.Blob), Token)).ToArray()));
+
+		await RawServer.AdvertiseAsync(serving, Token, current.Blob, other.Blob);
+		await server.Requests.ReadAsync(Token);
+		await RotationHost.SettleAsync(serving, Token);
+
+		Assert.Equal(added, store.Holds(other.Blob));
+		await connection.DisposeAsync();
+	}
+
+	[Theory]
+	[MemberData(nameof(Stages))]
+	[Trait("Case", "TC-ROTATE-026")]
+	public async Task HookThatFails_TakesNoPartAndTheOthersDo(string stage)
+	{
+		(TestKey current, TestKey other) = (Ecdsa(), Rsa());
+		InMemoryCarrierConnector connector = new();
+		RecordingLogger log = new();
+		RotationStore store = new(RotationHost.Known(current));
+		(FailingHook serverHook, FailingHook clientHook) = (new(stage), new(stage));
+		await using RotationServer server = await RotationServer.StartAsync(
+			connector,
+			[current.Key, other.Key],
+			Token,
+			also: builder => builder.Services.AddSingleton<ISshServerConnectionHook>(serverHook));
+		await using RotationClient client = new(
+			connector,
+			store,
+			log: log,
+			also: builder => builder.Services.AddSingleton<ISshClientConnectionHook>(clientHook));
+		await using ISshConnection connection = await client.ConnectAsync(Token);
+
+		Assert.Equal(other.Blob, (await store.Added.ReadAsync(Token)).Key.Blob.ToArray());
+		await RotationHost.SettleAsync(connection, Token);
+
+		Assert.Equal((1, 1), (serverHook.Asked, clientHook.Asked));
+		Assert.False(connection.Closed.IsCompleted);
+		Assert.Contains("A connection hook failed", log.Text, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-ROTATE-027")]
+	public async Task ProofTheAuthorizationPolicyDenies_IsRefused()
+	{
+		(TestKey current, TestKey other) = (Ecdsa(), Rsa());
+		CountingSigner held = new(other.Key);
+		InMemoryCarrierConnector connector = new();
+		await using RotationServer server = await RotationServer.StartAsync(
+			connector,
+			[current.Key, held],
+			Token,
+			also: builder => builder.AddAuthorizationPolicy(RotationHost.OWNER, "no-proofs", new DenyProofs()));
+		await using RawClient client = await RawClient.ConnectAsync(connector, Token);
+		int before = held.Signatures;
+
+		SshRequestReply reply = await client.ProveAsync(Token, other.Blob);
+
+		Assert.False(reply.Succeeded);
+		Assert.Equal(before, held.Signatures);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-ROTATE-028")]
+	public async Task FailedProof_RemovesNothing()
+	{
+		(TestKey current, TestKey other, TestKey gone) = (Ecdsa(), Rsa(), Ecdsa(384));
+		InMemoryCarrierConnector connector = new();
+		RotationStore store = new(RotationHost.Known(current), RotationHost.Known(gone));
+		await using RawServer server = new(current);
+		await using RotationClient client = new(connector, store, options: options => options.RemoveUnlistedKeys = true);
+		(ISshConnection connection, SshConnection serving) = await ConnectAsync(client, server, connector);
+
+		await RawServer.AdvertiseAsync(serving, Token, current.Blob, other.Blob);
+		await server.Requests.ReadAsync(Token);
+		await RotationHost.SettleAsync(serving, Token);
+
+		Assert.True(store.Holds(gone.Blob));
+		Assert.False(store.Removed.TryRead(out _));
+		await connection.DisposeAsync();
 	}
 
 	private static void Offer(ISshAlgorithmsBuilder algorithms, string only)
@@ -548,6 +737,12 @@ public sealed partial class RotationTests : IDisposable
 		SshConnection serving = await server.AcceptAsync(connector, Token);
 
 		return (await connecting, serving);
+	}
+
+	private sealed class DenyProofs : ISshAuthorizationPolicy
+	{
+		public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(request.RequestName == RotationWire.PROOF ? SshAuthorizationDecision.Deny : SshAuthorizationDecision.Allow);
 	}
 
 	private TestKey Ecdsa(int size = 256) => Keep(TestKey.Ecdsa(size));

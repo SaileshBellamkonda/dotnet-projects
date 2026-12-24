@@ -107,12 +107,13 @@ it.
 - Input: The client asks for proof with `hostkeys-prove-00@openssh.com`.
 - Expected: The signed data holds the vendor name and the key is added after it verifies.
 
-## TC-ROTATE-015 Standard names when announced
+## TC-ROTATE-015 Names follow the announcement
 
 - Clause: EXP-31 (hostkey-update section 2.4)
-- Preconditions: The peer sent `hostkeys` with value `0` in EXT_INFO.
+- Preconditions: A client that announced `hostkeys` with value `0` in EXT_INFO, then one that announced nothing.
 - Input: Authenticate.
-- Expected: Only the standard names are used.
+- Expected: The first gets one `hostkeys` request and no vendor request, the second one `hostkeys-00@openssh.com`
+  request. A client with the package announces `hostkeys`.
 
 ## TC-ROTATE-016 Keys no longer listed
 
@@ -158,3 +159,53 @@ it.
 - Input: Advertisements with 16 and with 17 keys, and proof requests for 16 and for 17 keys.
 - Expected: The 16 keys are processed in both; the advertisement of 17 is ignored and the proof request for 17 gets
   REQUEST_FAILURE.
+
+## TC-ROTATE-022 Key accepted by the unknown-key policy
+
+- Clause: EXP-G60 (GoldBull design)
+- Preconditions: A store that holds nothing and a policy that accepts and records unknown keys.
+- Input: The server advertises the key of the connection and another one.
+- Expected: No proof request is sent and the other key is not added.
+
+## TC-ROTATE-023 Trust the store does not hold
+
+- Clause: EXP-G60 (GoldBull design)
+- Preconditions: A verifier that trusts a key the store does not hold; a connection that showed a certificate.
+- Input: The server advertises keys.
+- Expected: Nothing is asked for and nothing is added.
+
+## TC-ROTATE-024 Revoked key
+
+- Clause: EXP-G61 (GoldBull design)
+- Preconditions: The store marks one of the server's other keys revoked.
+- Input: The server advertises it with a new key.
+- Expected: The proof request holds the new key only, and only that one is added.
+
+## TC-ROTATE-025 Client checks the hash of an RSA proof
+
+- Clause: EXP-29 (hostkey-update section 2.2.1)
+- Preconditions: The key exchange used `rsa-sha2-512`.
+- Input: A proof of a new RSA key signed with `rsa-sha2-512`, then one signed with `rsa-sha2-256`.
+- Expected: The first is added; the second is not.
+
+## TC-ROTATE-026 Another hook fails
+
+- Clause: EXP-G62 (GoldBull design)
+- Preconditions: On both sides a second connection hook that throws when it is attached, asked for its handlers or
+  started, or that answers a request name rotation answers.
+- Input: Authenticate.
+- Expected: The connection stays, the failure is logged and rotation still adds the new key.
+
+## TC-ROTATE-027 Authorization of proof requests
+
+- Clause: GoldBull design
+- Preconditions: An authorization policy that denies the global request `hostkeys-prove`.
+- Input: A proof request.
+- Expected: REQUEST_FAILURE and nothing is signed.
+
+## TC-ROTATE-028 No removal after a failed proof
+
+- Clause: EXP-27 (hostkey-update sections 2.2 and 5.2)
+- Preconditions: Removal of unlisted keys turned on.
+- Input: An advertisement with a new key and without a recorded one; the proof fails.
+- Expected: Nothing is removed.

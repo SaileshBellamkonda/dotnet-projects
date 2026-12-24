@@ -38,6 +38,9 @@ internal sealed class TestKey : IDisposable
 
 	public static TestKey Rsa() => new(null, RSA.Create(2048));
 
+	/// <summary>The same RSA key as a signer that also signs with SHA-1, for a server that still offers <c>ssh-rsa</c>.</summary>
+	public ISshSigner WithSha1() => new Sha1Signer(Key, _rsa!);
+
 	/// <summary>Verifies an SSH signature of this key with the class library, and says which algorithm it names.</summary>
 	public bool Verify(byte[] data, ReadOnlyMemory<byte> signature, out string algorithm)
 	{
@@ -72,6 +75,22 @@ internal sealed class TestKey : IDisposable
 	{
 		ReadOnlySpan<byte> digits = number.TrimStart((byte)0);
 		digits.CopyTo(destination[^digits.Length..]);
+	}
+
+	private sealed class Sha1Signer(ISshSigner inner, RSA key) : ISshSigner
+	{
+		public SshPublicKey PublicKey => inner.PublicKey;
+
+		public IReadOnlyList<string> Algorithms { get; } = [.. inner.Algorithms, "ssh-rsa"];
+
+		[SuppressMessage("Security", "CA5350:Do Not Use Weak Cryptographic Algorithms", Justification = "The case needs a server that offers ssh-rsa.")]
+		public ValueTask<ReadOnlyMemory<byte>> SignAsync(string algorithm, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default) =>
+			algorithm == "ssh-rsa"
+				? ValueTask.FromResult<ReadOnlyMemory<byte>>(new PeerDataWriter()
+					.WriteString(algorithm)
+					.WriteString(key.SignData(data.Span.ToArray(), HashAlgorithmName.SHA1, RSASignaturePadding.Pkcs1))
+					.ToArray())
+				: inner.SignAsync(algorithm, data, cancellationToken);
 	}
 }
 
@@ -230,6 +249,54 @@ internal sealed class TrustingVerifier : ISshHostKeyVerifier
 {
 	public ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default) =>
 		ValueTask.FromResult(new SshHostKeyVerification { Decision = SshHostKeyDecision.Trusted });
+}
+
+/// <summary>Accepts a key the verifier does not know and records it, as trust on first use does.</summary>
+internal sealed class TrustOnFirstUse(ISshKnownHostStore store) : ISshUnknownHostKeyPolicy
+{
+	public async ValueTask<bool> AcceptAsync(SshHostKeyContext context, CancellationToken cancellationToken = default)
+	{
+		await store.AddAsync(
+			new SshKnownHost { HostName = context.HostName, Port = context.Port, Key = context.HostKey, Kind = SshKnownHostKind.Trusted },
+			cancellationToken).ConfigureAwait(false);
+
+		return true;
+	}
+}
+
+/// <summary>A hook of both sides that fails where the test says, or answers a request name that rotation answers too.</summary>
+internal sealed class FailingHook(string stage) : ISshClientConnectionHook, ISshServerConnectionHook, ISshConnectionHookSession
+{
+	private int _asked;
+
+	public int Asked => Volatile.Read(ref _asked);
+
+	public IReadOnlyList<ISshGlobalRequestHandler> GlobalRequestHandlers => stage switch
+	{
+		"handlers" => throw new InvalidOperationException("No handlers."),
+		// One name rotation answers on a server, and one it answers on a client.
+		"duplicate" => [Answering(RotationWire.PROOF), Answering(RotationWire.ADVERTISEMENT)],
+		_ => [],
+	};
+
+	public ISshConnectionHookSession? Attach(SshClientConnectionSetup setup) => Attach();
+
+	public ISshConnectionHookSession? Attach(SshServerConnectionSetup setup) => Attach();
+
+	public ValueTask StartedAsync(ISshConnection connection, CancellationToken cancellationToken) =>
+		stage == "started" ? throw new InvalidOperationException("Not started.") : ValueTask.CompletedTask;
+
+	private static RecordedRequests Answering(string name) => new(
+		name,
+		Channel.CreateUnbounded<SshRequest>().Writer,
+		static _ => ValueTask.FromResult(new SshRequestReply(false, default)));
+
+	private FailingHook Attach()
+	{
+		Interlocked.Increment(ref _asked);
+
+		return stage == "attach" ? throw new InvalidOperationException("Not attached.") : this;
+	}
 }
 
 /// <summary>Gives every category the same logger.</summary>

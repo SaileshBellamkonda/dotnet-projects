@@ -159,7 +159,8 @@ The carrier packages and the audit trail write log records but have no spans or 
 | 17100-17199 | `Ssh.Algorithms.Experimental`: 17100 the platform lacks what an algorithm needs, so its names are not offered; `Ssh.Authentication.Kem.Server`: 17150 the platform cannot encapsulate | `GoldBull.Ssh.Algorithms.Experimental`; 17150: `GoldBull.Ssh.Authentication.Kem.Server` |
 | 17200-17299 | `Ssh.Tunnels.X11`: 17200 an X program was closed for its cookie, 17204 a server could not listen | `GoldBull.Ssh.Tunnels.X11` |
 | 17300-17399 | `Ssh.PublicKeys`: 17300 a request failed, 17301 the access policy failed | `GoldBull.Ssh.PublicKeys` |
-| 17400-17499 | `Ssh.HostKeys.Dns` | the logger the caller sets |
+| 17400-17449 | `Ssh.HostKeys.Dns` | the logger the caller sets |
+| 17450-17499 | `Ssh.HostKeys.Rotation`: 17450 new host keys were recorded, 17451 a server did not prove its keys, 17452 an advertisement was ignored, 17453 the known hosts could not be updated, 17454 a proof could not be signed | `GoldBull.Ssh.HostKeys.Rotation` |
 | 17500-17599 | `Ssh.Certificates.X509` | the logger the caller sets |
 | 17600-17699 | `Ssh.Audit` and `Ssh.Audit.Syslog`: 17600 a sink failed, 17601 a sink is behind, 17602 the syslog collector cannot be reached, 17603 the trail stopped with events lost, 17604 the syslog exporter stopped with events dropped; `Ssh.Recording`: 17650 the recording directory is open to other accounts | `GoldBull.Ssh.Audit`; 17650: `GoldBull.Ssh.Recording` |
 | 17700-17799 | `Ssh.Agent` | the logger the caller sets; forwarding: `GoldBull.Ssh.Agent.SshAgentListenerFactory` |
