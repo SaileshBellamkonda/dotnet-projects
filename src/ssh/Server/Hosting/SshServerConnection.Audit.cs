@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+#pragma warning disable GBSSH010 // The exception is the draft hook's; the server only counts it.
+
 using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Protocol.Transport;
 using GoldBull.Ssh.Server.Authorization;
@@ -14,6 +16,9 @@ namespace GoldBull.Ssh.Server.Hosting;
 // Specification: none (GoldBull design).
 internal sealed partial class SshServerConnection
 {
+	// What a failed attempt before any packet is counted as.
+	private const string IDENTIFICATION = "identification";
+
 	/// <summary>
 	/// Asks the policies about something the client asks for, and records a denial, and an allowance where what is
 	/// allowed leaves no event of its own. What cannot be recorded is not allowed.
@@ -65,6 +70,12 @@ internal sealed partial class SshServerConnection
 		}
 		catch (Exception exception)
 		{
+			// A client that an extension turned away at its identification counts against its address.
+			if (exception is SshIdentificationRefusedException)
+			{
+				await RecordFailedAttemptAsync(IDENTIFICATION, _abort.Token).ConfigureAwait(false);
+			}
+
 			_ = await Audit.RecordAsync(
 				new SshAuditEvent
 				{
