@@ -44,14 +44,17 @@ public sealed class ConfigDriftAnalyzer
 
 	private readonly int _maxLines;
 
+	private readonly TimeProvider _timeProvider;
+
 	/// <summary>Initializes a new instance of the <see cref="ConfigDriftAnalyzer"/> class.</summary>
 	/// <param name="store">The store that holds the versions.</param>
 	/// <param name="normalizer">The normalizer of the container, the one the captures were made with.</param>
 	/// <param name="options">The archive options.</param>
 	/// <param name="clientOptions">The options of the client that captures, for its secret line patterns.</param>
-	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+	/// <param name="timeProvider">The clock of the report time, or <see langword="null"/> for <see cref="TimeProvider.System"/>.</param>
+	/// <exception cref="ArgumentNullException">Thrown when an argument other than <paramref name="timeProvider"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentOutOfRangeException">Thrown when a drift cap of <paramref name="options"/> is negative.</exception>
-	public ConfigDriftAnalyzer(IConfigArchiveStore store, ConfigNormalizer normalizer, ConfigArchiveOptions options, NetTillerOptions clientOptions)
+	public ConfigDriftAnalyzer(IConfigArchiveStore store, ConfigNormalizer normalizer, ConfigArchiveOptions options, NetTillerOptions clientOptions, TimeProvider? timeProvider = null)
 	{
 		ArgumentNullException.ThrowIfNull(store);
 		ArgumentNullException.ThrowIfNull(normalizer);
@@ -67,6 +70,7 @@ public sealed class ConfigDriftAnalyzer
 		_maxTextChars = options.MaxTextChars;
 		_maxHunks = options.MaxDriftHunks;
 		_maxLines = options.MaxDriftLines;
+		_timeProvider = timeProvider ?? TimeProvider.System;
 	}
 
 	/// <summary>Compares the latest version of a device with the version before it.</summary>
@@ -141,6 +145,26 @@ public sealed class ConfigDriftAnalyzer
 		return string.IsNullOrWhiteSpace(baseline)
 			? Describe(deviceKey, source, current, ConfigDriftStatus.NotComparable)
 			: Compare(deviceKey, source, current, baseline);
+	}
+
+	/// <summary>Compares the latest version of every archived device and gives the result as one report.</summary>
+	/// <param name="source">Which configuration to compare.</param>
+	/// <param name="intended">Gives the intended configurations, or <see langword="null"/> to compare each device with its previous version.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A task that returns the report. A device without a version of <paramref name="source"/> is <see cref="ConfigDriftStatus.NoBaseline"/>.</returns>
+	/// <remarks>A failure of the store or of <paramref name="intended"/> is passed on, and there is then no report.</remarks>
+	public async Task<ConfigDriftReport> ReportAsync(ConfigSource source = ConfigSource.Running, IIntendedConfigSource? intended = null, CancellationToken cancellationToken = default)
+	{
+		IReadOnlyList<string> devices = await _store.ListDevicesAsync(cancellationToken).ConfigureAwait(false);
+		List<ConfigDrift> drifts = new(devices.Count);
+		foreach (string deviceKey in devices)
+		{
+			drifts.Add(intended is null
+				? await AgainstPreviousAsync(deviceKey, source, cancellationToken).ConfigureAwait(false)
+				: await AgainstIntendedAsync(deviceKey, intended, source, cancellationToken).ConfigureAwait(false));
+		}
+
+		return new ConfigDriftReport { CreatedAt = _timeProvider.GetUtcNow(), Source = source, AgainstIntended = intended is not null, Drifts = drifts };
 	}
 
 	private static ConfigDrift Describe(string deviceKey, ConfigSource source, ConfigArchiveVersion? current, ConfigDriftStatus status) => new()

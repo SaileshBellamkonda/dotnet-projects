@@ -3,8 +3,8 @@
 A configuration archive for NetTiller. It captures the redacted configuration of a network device, keeps its versions in
 a store and reports how they drift. It only reads devices.
 
-The package is under construction. Capture, the Git store and the drift comparison are in place; the drift report and
-the builder verbs are not implemented yet.
+The package is under construction. Register the archive with `UseGitArchive` or `UseArchive`, capture with
+`ConfigArchiver` and get a drift report from `ConfigDriftAnalyzer`.
 
 ## Install
 

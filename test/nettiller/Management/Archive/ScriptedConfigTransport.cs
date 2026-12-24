@@ -20,6 +20,9 @@ internal sealed class ScriptedConfigTransport(ManualTimeProvider time, string co
 
 	private bool _closed;
 
+	/// <summary>Gets or sets what the next configuration command is answered with.</summary>
+	public string ConfigurationReply { get; set; } = configurationReply;
+
 	/// <summary>Gets the lines the client wrote, in order.</summary>
 	public List<string> Writes { get; } = [];
 
@@ -45,7 +48,7 @@ internal sealed class ScriptedConfigTransport(ManualTimeProvider time, string co
 		Writes.Add(line);
 		if (line.StartsWith("show running-config", StringComparison.Ordinal))
 		{
-			_ = _readable.Append(line).Append("\r\n").Append(configurationReply);
+			_ = _readable.Append(line).Append("\r\n").Append(ConfigurationReply);
 			_closed = closeAfterReply;
 		}
 		else
