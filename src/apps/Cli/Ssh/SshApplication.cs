@@ -68,14 +68,14 @@ internal static class SshApplication
 {
 	private const string USAGE = """
 		usage:
-		  keygen --out FILE [--type ecdsa|rsa] [--bits N] [--overwrite] [--unencrypted]
-		  add-host HOST[:PORT] --fingerprint SHA256:... --known-hosts FILE
-		  sftp get USER@HOST[:PORT] REMOTE LOCAL [--recursive] [--overwrite]
-		  sftp put USER@HOST[:PORT] LOCAL REMOTE [--overwrite]
-		  sftp ls USER@HOST[:PORT] REMOTE
-		      each sftp command: --known-hosts FILE [--identity FILE]
-		  serve --config FILE [--accept-weak]
-		      every command: [--verbose]
+			keygen --out FILE [--type ecdsa|rsa] [--bits N] [--overwrite] [--unencrypted]
+			add-host HOST[:PORT] --fingerprint SHA256:... --known-hosts FILE
+			sftp get USER@HOST[:PORT] REMOTE LOCAL [--recursive] [--overwrite]
+			sftp put USER@HOST[:PORT] LOCAL REMOTE [--overwrite]
+			sftp ls USER@HOST[:PORT] REMOTE
+			each sftp command: --known-hosts FILE [--identity FILE]
+			serve --config FILE [--accept-weak]
+			every command: [--verbose]
 		Passphrases and passwords are asked for, or read from standard input.
 		""";
 

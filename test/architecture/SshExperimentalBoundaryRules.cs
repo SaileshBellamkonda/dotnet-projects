@@ -105,11 +105,11 @@ internal static partial class SshExperimentalBoundaryRules
 		return
 		[
 			.. from project in projects
-			   where !experimental.Contains(project.Name) && !project.Path.StartsWith("src/apps/", StringComparison.Ordinal)
-			   from reference in XDocument.Parse(project.Text).Descendants("ProjectReference")
-			   let name = System.IO.Path.GetFileNameWithoutExtension(reference.Attribute("Include")?.Value.Replace('\\', '/') ?? string.Empty)
-			   where experimental.Contains(name)
-			   select new SourceViolation(project.Path, 0, RULE, $"stable {project.Name} references experimental {name}"),
+				where !experimental.Contains(project.Name) && !project.Path.StartsWith("src/apps/", StringComparison.Ordinal)
+				from reference in XDocument.Parse(project.Text).Descendants("ProjectReference")
+				let name = System.IO.Path.GetFileNameWithoutExtension(reference.Attribute("Include")?.Value.Replace('\\', '/') ?? string.Empty)
+				where experimental.Contains(name)
+				select new SourceViolation(project.Path, 0, RULE, $"stable {project.Name} references experimental {name}"),
 		];
 	}
 
@@ -127,17 +127,17 @@ internal static partial class SshExperimentalBoundaryRules
 		HashSet<(string Id, string Project)> listed =
 		[
 			.. from row in registry.ReplaceLineEndings("\n").Split('\n')
-			   let cells = row.Trim().Trim('|').Split('|')
-			   where row.StartsWith('|') && cells.Length > 2 && cells[0].Trim().Trim('`').StartsWith("GBSSH", StringComparison.Ordinal)
-			   from Match name in ProjectName().Matches(cells[2])
-			   select (cells[0].Trim().Trim('`'), name.Value),
+				let cells = row.Trim().Trim('|').Split('|')
+				where row.StartsWith('|') && cells.Length > 2 && cells[0].Trim().Trim('`').StartsWith("GBSSH", StringComparison.Ordinal)
+				from Match name in ProjectName().Matches(cells[2])
+				select (cells[0].Trim().Trim('`'), name.Value),
 		];
 
 		List<SourceViolation> violations =
 		[
 			.. from mark in marks
-			   where !listed.Contains((mark.Id, mark.Project))
-			   select new SourceViolation(mark.Path, 0, RULE, $"{mark.Id} is not listed for {mark.Project} in the registry"),
+				where !listed.Contains((mark.Id, mark.Project))
+				select new SourceViolation(mark.Path, 0, RULE, $"{mark.Id} is not listed for {mark.Project} in the registry"),
 		];
 
 		foreach ((string id, string project) in listed.Order())
@@ -193,22 +193,22 @@ internal static partial class SshExperimentalBoundaryRules
 		ImmutableHashSet<string> marked =
 		[
 			.. from source in sources
-			   from type in source.Tree.GetRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
-			   where IsMarked(type)
-			   select type.Identifier.Text,
+				from type in source.Tree.GetRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
+				where IsMarked(type)
+				select type.Identifier.Text,
 		];
 
 		return
 		[
 			.. from source in sources
-			   from member in source.Tree.GetRoot().DescendantNodes().OfType<MemberDeclarationSyntax>()
-			   where member is not BaseNamespaceDeclarationSyntax && IsVisible(member) && !IsCovered(member, marked)
-			   let exposed = Signature(member)
-				   .SelectMany(static node => node.DescendantNodesAndSelf().OfType<SimpleNameSyntax>())
-				   .Select(static name => name.Identifier.Text)
-				   .FirstOrDefault(marked.Contains)
-			   where exposed is not null
-			   select new SourceViolation(source.RelativePath, CSharpSourceFile.LineOf(member), RULE, $"a public member exposes {exposed} without an experimental mark"),
+				from member in source.Tree.GetRoot().DescendantNodes().OfType<MemberDeclarationSyntax>()
+				where member is not BaseNamespaceDeclarationSyntax && IsVisible(member) && !IsCovered(member, marked)
+				let exposed = Signature(member)
+					.SelectMany(static node => node.DescendantNodesAndSelf().OfType<SimpleNameSyntax>())
+					.Select(static name => name.Identifier.Text)
+					.FirstOrDefault(marked.Contains)
+				where exposed is not null
+				select new SourceViolation(source.RelativePath, CSharpSourceFile.LineOf(member), RULE, $"a public member exposes {exposed} without an experimental mark"),
 		];
 	}
 

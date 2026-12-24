@@ -95,7 +95,7 @@ public sealed class OpenSshServerFixture : IAsyncLifetime
 		HostKeyAlgorithms +ssh-rsa
 		PubkeyAcceptedAlgorithms +ssh-rsa
 		Match LocalPort 2224
-		    AuthenticationMethods publickey,password
+			AuthenticationMethods publickey,password
 
 		""";
 

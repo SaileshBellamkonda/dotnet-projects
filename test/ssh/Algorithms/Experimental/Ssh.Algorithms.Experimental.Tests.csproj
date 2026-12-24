@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<!-- GBSSH005;GBSSH009;GBSSH012: certificates, the draft algorithms and the CNSA 2.0 profile are experimental, and
-	     these are their tests. -->
+		these are their tests. -->
 	<PropertyGroup>
 		<NoWarn>$(NoWarn);GBSSH005;GBSSH009;GBSSH012</NoWarn>
 	</PropertyGroup>
