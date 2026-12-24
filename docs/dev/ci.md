@@ -109,7 +109,7 @@ fails when a step sits in another job than its folder's (the Windows steps of `b
 | Job | Test projects |
 |---|---|
 | `test-architecture` | `Architecture.Tests`: the rules of the repository itself, which no product owns. |
-| `build-other-os` | `WinNative.Tests`, the `LocalPathGuard` classes of `NetTiller.Core.Tests` and the SSH test projects, on the `windows-x64` leg only. |
+| `build-other-os` | `WinNative.Tests`, the `LocalPathGuard` classes of `NetTiller.Core.Tests` and the SSH test projects (`Apps.Cli.Ssh.Tests` included), on the `windows-x64` leg only. |
 | `test-foundation` | `test/foundation` (`ContainerLab.Tests` included, `WinNative.Tests` excepted), the database deployment tool (`Apps.Cli.Database.Tests`, `Docker` classes included) and the TextExtract converter app (`Apps.Cli.TextExtract.Tests`, followed by the lint of the bundled templates). `PostgreSQL.Tests` and `ContainerLab.Tests` run hermetic first, then `Category=Docker`. Feeds the coverage gate. |
 | `test-workflow` | `test/workflow` (store, API and UI included), `Apps.Workflow.Server.Tests`, the agent samples (`test/samples/Agents`) and the workflow demo (`test/samples/Web`, hermetic then Docker). Feeds the coverage gate. |
 | `test-dtfx` | `test/dtfx` and the DTFx agent samples (`test/samples/DTFx`). Feeds the coverage gate. |

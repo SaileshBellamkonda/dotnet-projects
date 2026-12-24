@@ -67,6 +67,9 @@ internal static partial class CiTestSelectionRules
 	/// </summary>
 	public const string SSH_TEST_FOLDER = "test/ssh/";
 
+	// The command-line tool of the SSH libraries is tested with the other tools, and is one of the SSH test projects all the same.
+	private const string SSH_TOOL_TEST_FOLDER = "test/apps/Cli/Ssh/";
+
 	/// <summary>
 	/// The end of the <c>uses:</c> value of the test action.
 	/// </summary>
@@ -234,6 +237,18 @@ internal static partial class CiTestSelectionRules
 	}
 
 	/// <summary>
+	/// Tells whether a test project is one of the SSH product: a library's, or the command-line tool's.
+	/// </summary>
+	/// <param name="project">The path of the project from the root of the repository, with forward slashes.</param>
+	/// <returns><see langword="true"/> for such a project.</returns>
+	public static bool IsSshTestProject(string project)
+	{
+		ArgumentNullException.ThrowIfNull(project);
+
+		return project.StartsWith(SSH_TEST_FOLDER, StringComparison.Ordinal) || project.StartsWith(SSH_TOOL_TEST_FOLDER, StringComparison.Ordinal);
+	}
+
+	/// <summary>
 	/// Judges the test steps of the SSH test projects: each must leave out the pending cases.
 	/// </summary>
 	/// <param name="workflow">The text of the workflow file.</param>
@@ -245,7 +260,7 @@ internal static partial class CiTestSelectionRules
 		return
 		[
 			.. ReadSteps(workflow)
-				.Where(static step => step.Project is { } project && project.StartsWith(SSH_TEST_FOLDER, StringComparison.Ordinal) && !ExcludesPending(step.Options))
+				.Where(static step => step.Project is { } project && IsSshTestProject(project) && !ExcludesPending(step.Options))
 				.Select(static step => $"{step.Job}: {Describe(step)} of {step.Project} does not leave out the cases that are not implemented yet; add {PENDING_EXCLUSION}"),
 		];
 	}

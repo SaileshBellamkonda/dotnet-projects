@@ -50,6 +50,17 @@ public partial class CiTestSelectionTests
 		Assert.EndsWith("add --filter-not-trait Category=Pending", violation, StringComparison.Ordinal);
 	}
 
+	/// <summary>Verifies that the step of the SSH command-line tool is judged like those of the libraries.</summary>
+	[Fact]
+	public void Rule_ReportsAStepOfTheSshCommandLineToolWithoutThePendingExclusion()
+	{
+		// Act
+		List<string> violations = CiTestSelectionRules.FindPendingViolations(TestStep("test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj", filter: null));
+
+		// Assert
+		Assert.Single(violations);
+	}
+
 	/// <summary>Verifies that an SSH step with the exclusion passes, with or without other options.</summary>
 	/// <param name="filter">The filter of the step.</param>
 	[Theory]

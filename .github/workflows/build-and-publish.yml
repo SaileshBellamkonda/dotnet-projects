@@ -473,6 +473,14 @@ jobs:
           filter: --filter-not-trait Category=Pending
           name: ssh-extensions-experimental-windows
 
+      - name: Apps.Cli.Ssh.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: apps-cli-ssh-windows
+
       - name: Upload test results
         if: ${{ always() && matrix.name == 'windows-x64' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

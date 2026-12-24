@@ -78,7 +78,7 @@ of this library.
 ## TC-KIT-011 Fake client
 
 - Clause: GoldBull design
-- Preconditions: A server under test and a fake client that sends a set message sequence.
+- Preconditions: A server under test that lets the user log in, and a fake client that sends a set message sequence.
 - Input: Run a wrong password and then a right one.
 - Expected: The fake records USERAUTH_FAILURE and then USERAUTH_SUCCESS.
 

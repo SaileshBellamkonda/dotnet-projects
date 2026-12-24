@@ -208,6 +208,24 @@ public class CiJobTests
 		Assert.Equal($"{SSH_TESTS}: no step runs it; it belongs to test-ssh.", Assert.Single(windowsOnly));
 	}
 
+	/// <summary>Verifies that the SSH command-line tool is wanted on both platforms, though its job is that of the other tools.</summary>
+	[Fact]
+	public void Rules_WantTheSshCommandLineToolOnBothPlatforms()
+	{
+		// Arrange
+		const string tool = "test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj";
+		string linux = string.Join('\n', "  test-foundation:", "    steps:", ActionStep(tool, CiTestSelectionRules.PENDING_EXCLUSION));
+		string windows = string.Join('\n', $"  {OTHER_PLATFORMS_JOB}:", "    steps:", ActionStep(tool, CiTestSelectionRules.PENDING_EXCLUSION));
+
+		// Act
+		List<string> both = CiJobRules.FindViolations(string.Join('\n', "jobs:", linux, windows), [tool]);
+		List<string> linuxOnly = CiJobRules.FindViolations(string.Join('\n', "jobs:", linux), [tool]);
+
+		// Assert
+		Assert.Empty(both);
+		Assert.Equal($"{tool}: no step of build-other-os runs it; the SSH tests run on Windows too.", Assert.Single(linuxOnly));
+	}
+
 	/// <summary>Verifies that a Windows step does not stand in for the step in the job of the product.</summary>
 	[Fact]
 	public void Rules_ReportAProjectWhoseOnlyStepIsInTheJobOfTheOtherPlatforms()

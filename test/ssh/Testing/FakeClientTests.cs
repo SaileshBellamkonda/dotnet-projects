@@ -39,6 +39,8 @@ public sealed class FakeClientTests : IDisposable
 		builder.AddHostKey(OWNER, "test", hostKey);
 		builder.UsePasswordVerifier(OWNER, new OnePassword());
 		builder.UseListener(OWNER, network);
+		// A server refuses every login that no policy allows.
+		builder.AddAuthorizationPolicy(OWNER, "login", new AllowLogin());
 		await using ServiceProvider server = services.BuildServiceProvider();
 		server.GetService<IStartupValidator>()?.Validate();
 
@@ -80,6 +82,12 @@ public sealed class FakeClientTests : IDisposable
 		MethodName = "password",
 		MethodFields = new PeerDataWriter().WriteBoolean(false).WriteString(password).ToArray(),
 	});
+
+	private sealed class AllowLogin : ISshAuthorizationPolicy
+	{
+		public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(request.Kind == SshAuthorizationKind.Login ? SshAuthorizationDecision.Allow : SshAuthorizationDecision.Abstain);
+	}
 
 	private sealed class OnePassword : ISshPasswordVerifier
 	{
