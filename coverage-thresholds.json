@@ -723,6 +723,20 @@
         }
       }
     },
+    "GoldBull.NetTiller.Management.Archive": {
+      "root": "src/nettiller/Management/Archive",
+      "feeds": [
+        "nettiller-management-archive"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
     "GoldBull.NetTiller.Profiles": {
       "root": "src/nettiller/Profiles",
       "feeds": [
@@ -1654,6 +1668,7 @@
         "GoldBull.NetTiller.Governance.PolicyEngine",
         "GoldBull.NetTiller.Health",
         "GoldBull.NetTiller.Leasing.InMemory",
+        "GoldBull.NetTiller.Management.Archive",
         "GoldBull.NetTiller.Profiles",
         "GoldBull.NetTiller.Protocol.RestConf",
         "GoldBull.NetTiller.Protocol.RestConf.DTFx.Abstractions",
