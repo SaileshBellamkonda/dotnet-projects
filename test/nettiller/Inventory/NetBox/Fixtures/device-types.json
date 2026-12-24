@@ -1,0 +1,46 @@
+{
+	"count": 3,
+	"next": null,
+	"previous": null,
+	"results": [
+		{
+			"id": 11,
+			"manufacturer": {
+				"id": 1,
+				"url": "https://netbox.example.net/api/dcim/manufacturers/1/",
+				"display": "Cisco",
+				"name": "Cisco",
+				"slug": "cisco",
+				"description": ""
+			},
+			"model": "ISR4331",
+			"part_number": "ISR4331/K9"
+		},
+		{
+			"id": 12,
+			"manufacturer": {
+				"id": 2,
+				"url": "https://netbox.example.net/api/dcim/manufacturers/2/",
+				"display": "Arista",
+				"name": "Arista",
+				"slug": "arista",
+				"description": ""
+			},
+			"model": "DCS-7050SX3",
+			"part_number": "DCS-7050SX3-48YC8-F"
+		},
+		{
+			"id": 13,
+			"manufacturer": {
+				"id": 1,
+				"url": "https://netbox.example.net/api/dcim/manufacturers/1/",
+				"display": "Cisco",
+				"name": "Cisco",
+				"slug": "cisco",
+				"description": ""
+			},
+			"model": "C9200L",
+			"part_number": ""
+		}
+	]
+}

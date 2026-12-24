@@ -1,0 +1,182 @@
+{
+	"count": 2,
+	"next": null,
+	"previous": null,
+	"results": [
+		{
+			"id": 7,
+			"name": "old-edge-1",
+			"status": {
+				"value": "active",
+				"label": "Active"
+			},
+			"device_type": {
+				"id": 11,
+				"url": "https://netbox.example.net/api/dcim/device-types/11/",
+				"display": "ISR4331",
+				"manufacturer": {
+					"id": 1,
+					"url": "https://netbox.example.net/api/dcim/manufacturers/1/",
+					"display": "Cisco",
+					"name": "Cisco",
+					"slug": "cisco",
+					"description": ""
+				},
+				"model": "ISR4331",
+				"slug": "isr4331",
+				"description": "",
+				"device_count": 1
+			},
+			"role": {
+				"id": 1,
+				"url": "https://netbox.example.net/api/dcim/device-roles/1/",
+				"display": "Edge router",
+				"name": "Edge router",
+				"slug": "edge-router",
+				"description": ""
+			},
+			"platform": {
+				"id": 1,
+				"url": "https://netbox.example.net/api/dcim/platforms/1/",
+				"display": "Cisco IOS XE",
+				"name": "Cisco IOS XE",
+				"slug": "cisco-ios-xe",
+				"description": ""
+			},
+			"site": {
+				"id": 1,
+				"url": "https://netbox.example.net/api/dcim/sites/1/",
+				"display": "Oslo North",
+				"name": "Oslo North",
+				"slug": "oslo-north",
+				"description": ""
+			},
+			"primary_ip": {
+				"id": 74,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/74/",
+				"display": "203.0.113.7/24",
+				"family": {
+					"value": 4,
+					"label": "IPv4"
+				},
+				"address": "203.0.113.7/24",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip4": {
+				"id": 74,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/74/",
+				"display": "203.0.113.7/24",
+				"family": {
+					"value": 4,
+					"label": "IPv4"
+				},
+				"address": "203.0.113.7/24",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip6": null,
+			"serial": "",
+			"tags": [],
+			"custom_fields": {
+				"ssh_port": "2200",
+				"owner_team": "netops",
+				"services": [
+					"bgp",
+					"ospf"
+				],
+				"credential_zone": "dmz"
+			}
+		},
+		{
+			"id": 8,
+			"name": "old-access-1",
+			"status": {
+				"value": "active",
+				"label": "Active"
+			},
+			"device_type": {
+				"id": 12,
+				"url": "https://netbox.example.net/api/dcim/device-types/12/",
+				"display": "DCS-7050SX3",
+				"manufacturer": {
+					"id": 2,
+					"url": "https://netbox.example.net/api/dcim/manufacturers/2/",
+					"display": "Arista",
+					"name": "Arista",
+					"slug": "arista",
+					"description": ""
+				},
+				"model": "DCS-7050SX3",
+				"slug": "dcs-7050sx3",
+				"description": "",
+				"device_count": 1
+			},
+			"role": {
+				"id": 2,
+				"url": "https://netbox.example.net/api/dcim/device-roles/2/",
+				"display": "Access switch",
+				"name": "Access switch",
+				"slug": "access-switch",
+				"description": ""
+			},
+			"platform": {
+				"id": 2,
+				"url": "https://netbox.example.net/api/dcim/platforms/2/",
+				"display": "Arista EOS",
+				"name": "Arista EOS",
+				"slug": "arista-eos",
+				"description": ""
+			},
+			"site": {
+				"id": 1,
+				"url": "https://netbox.example.net/api/dcim/sites/1/",
+				"display": "Oslo North",
+				"name": "Oslo North",
+				"slug": "oslo-north",
+				"description": ""
+			},
+			"primary_ip": {
+				"id": 84,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/84/",
+				"display": "203.0.113.8/24",
+				"family": {
+					"value": 4,
+					"label": "IPv4"
+				},
+				"address": "203.0.113.8/24",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip4": {
+				"id": 84,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/84/",
+				"display": "203.0.113.8/24",
+				"family": {
+					"value": 4,
+					"label": "IPv4"
+				},
+				"address": "203.0.113.8/24",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip6": null,
+			"serial": "",
+			"tags": [],
+			"custom_fields": {
+				"ssh_port": null,
+				"owner_team": null,
+				"services": null,
+				"credential_zone": null
+			}
+		}
+	]
+}
