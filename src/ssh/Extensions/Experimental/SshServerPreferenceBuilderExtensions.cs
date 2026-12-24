@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Extensions.Experimental.ServerAlgorithms;
+using GoldBull.Ssh.Protocol.Features;
+
 namespace GoldBull.Ssh.Extensions.Experimental;
 
 /// <summary>
@@ -25,7 +28,14 @@ public static class SshServerPreferenceBuilderExtensions
 	/// <param name="builder">The builder.</param>
 	/// <param name="owner">The assembly or package that turns it on.</param>
 	/// <returns><paramref name="builder"/>.</returns>
-	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
+	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when the owner is blank.</exception>
 	public static TBuilder UseServerAlgorithmPreference<TBuilder>(this TBuilder builder, string owner)
-		where TBuilder : ISshBuilder => throw new NotImplementedException();
+		where TBuilder : ISshBuilder
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		return builder.ConfigureTransport(transport => transport.AddExtension(owner, new SshServerAlgorithmPreference()));
+	}
 }

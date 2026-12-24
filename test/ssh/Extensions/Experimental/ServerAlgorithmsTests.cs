@@ -20,7 +20,6 @@ namespace GoldBull.Ssh.Extensions.Experimental;
 
 /// <summary>Server algorithm preference (draft-bider-ssh-server-algs-00), and what holds for the draft packages.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The listener holds nothing; the server disposes it.")]
 public sealed partial class ServerAlgorithmsTests : IDisposable
 {
@@ -199,16 +198,12 @@ public sealed partial class ServerAlgorithmsTests : IDisposable
 	[Trait("Case", "TC-EXT-006")]
 	public async Task NoCommonCipher_EndsTheExchange()
 	{
-		await using LibraryServer server = await LibraryServer.StartAsync(
-			_listener,
-			[_hostKey],
-			builder => Configure(builder, true, SshAlgorithmCategory.Cipher, "aes256-ctr"),
-			Token);
-		await using LibraryClient client = new(new QueueConnector(_listener), builder => Configure(builder, true, SshAlgorithmCategory.Cipher, "aes128-ctr"));
+		await using LibraryServer server = await LibraryServer.StartAsync(_listener, [_hostKey], builder => OnlyCipher(builder, "aes256-ctr"), Token);
+		await using LibraryClient client = new(new QueueConnector(_listener), builder => OnlyCipher(builder, "aes128-ctr"));
 
-		SshDisconnectedException ended = await Assert.ThrowsAsync<SshDisconnectedException>(() => client.ConnectAsync(Token));
+		SshNegotiationException ended = await Assert.ThrowsAsync<SshNegotiationException>(() => client.ConnectAsync(Token));
 
-		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, ended.Disconnect?.Reason);
+		Assert.Equal((SshAlgorithmCategory.Cipher, SshDisconnectReason.KeyExchangeFailed), (ended.Category, ended.DisconnectReason));
 	}
 
 	[Theory]
@@ -278,7 +273,8 @@ public sealed partial class ServerAlgorithmsTests : IDisposable
 		Assert.Equal("aes256-ctr", connection.Algorithms.CipherClientToServer);
 	}
 
-	[Fact]
+	[Fact(Skip = "Waits for host key rotation, which advertises the keys and is not implemented yet.")]
+	[Trait("Category", "Pending")]
 	[Trait("Case", "TC-EXT-010")]
 	public async Task HostKeyAdvertisement_HoldsKeysTheClientDidNotList()
 	{
@@ -349,6 +345,24 @@ public sealed partial class ServerAlgorithmsTests : IDisposable
 		PeerDataReader disconnect = new(await client.ExpectAsync(SshMessageNumbers.DISCONNECT, Token));
 		disconnect.ReadByte();
 		Assert.Equal((uint)SshDisconnectReason.ProtocolError, disconnect.ReadUInt32());
+	}
+
+	// Turns the preference on and leaves one cipher of the library.
+	private static void OnlyCipher(ISshBuilder builder, string kept)
+	{
+		ServiceCollection services = new();
+		services.AddSsh();
+		using ServiceProvider provider = services.BuildServiceProvider();
+		string[] others = [.. provider.GetRequiredService<ISshRegistry>().Ciphers.Names.Where(name => name != kept)];
+
+		builder.UseServerAlgorithmPreference(Ends.OWNER);
+		builder.ConfigureAlgorithms(algorithms =>
+		{
+			foreach (string name in others)
+			{
+				algorithms.RemoveCipher(Ends.OWNER, name);
+			}
+		});
 	}
 
 	private static void Configure(ISshBuilder builder, bool preference, SshAlgorithmCategory category, params string[] order)

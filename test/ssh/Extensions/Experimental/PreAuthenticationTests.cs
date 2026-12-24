@@ -20,7 +20,6 @@ namespace GoldBull.Ssh.Extensions.Experimental;
 
 /// <summary>Pre-authentication in the identification lines (draft-gutmann-ssh-preauth-06).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The listener holds nothing; the server disposes it.")]
 public sealed class PreAuthenticationTests : IDisposable
 {
@@ -174,7 +173,15 @@ public sealed class PreAuthenticationTests : IDisposable
 
 			if (lockout is int failures)
 			{
-				builder.UpdateDefenceOptions(Ends.OWNER, options => options.LockoutFailures = failures);
+				// Every connection of a test comes from one address, so the limits on new ones are raised with the lockout.
+				builder.UpdateDefenceOptions(Ends.OWNER, options =>
+				{
+					options.LockoutFailures = failures;
+					options.MaximumNewConnectionsPerSecond = failures;
+					options.MaximumNewConnectionsPerSecondPerSource = failures;
+					options.MaximumUnauthenticatedConnections = failures;
+					options.MaximumUnauthenticatedPerSource = failures;
+				});
 			}
 		},
 		Token);

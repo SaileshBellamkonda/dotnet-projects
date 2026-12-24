@@ -67,7 +67,8 @@ public sealed partial class ServerAlgorithmsTests
 		TappedCarrier? clientSide = null;
 		TappedCarrier? serverSide = null;
 		QueueConnector connector = new(_listener) { Wrap = carrier => clientSide = new TappedCarrier(carrier) };
-		_listener.Wrap = carrier => serverSide ??= new TappedCarrier(carrier);
+		// The first connection is watched; the second one of this test goes to the server as it is.
+		_listener.Wrap = carrier => serverSide is null ? serverSide = new TappedCarrier(carrier) : carrier;
 		await using LibraryServer server = await LibraryServer.StartAsync(_listener, [_hostKey], null, Token);
 		await using LibraryClient client = new(connector);
 		await using ISshConnection connection = await client.ConnectAsync(Token);
