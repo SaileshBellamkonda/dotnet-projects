@@ -95,8 +95,14 @@ public sealed partial class QuotaTests
 		// Version 3 has no rename that replaces; this one asks for it.
 		SftpReply renamed = await client.RequestAsync(RENAME, Token, fields => fields.WriteString("one").WriteString("two").WriteUInt32(RENAME_OVERWRITE));
 
-		Assert.Equal(OK, renamed.Status);
-		Assert.Equal(OK, await MakeFolderAsync(client, "three"));
+		// Windows replaces no folder, so there both names stay and both are still counted.
+		Assert.Equal(OperatingSystem.IsWindows() ? PERMISSION_DENIED : OK, renamed.Status);
+
+		if (!OperatingSystem.IsWindows())
+		{
+			Assert.Equal(OK, await MakeFolderAsync(client, "three"));
+		}
+
 		Assert.Equal(QUOTA_EXCEEDED, await MakeFolderAsync(client, "four"));
 	}
 

@@ -65,16 +65,7 @@ public sealed partial class PathTraversalTests
 		Directory.CreateDirectory(folder);
 		using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
 
-		Task swapping = Task.Run(() =>
-		{
-			while (!stop.IsCancellationRequested)
-			{
-				Directory.Move(folder, aside);
-				Directory.CreateSymbolicLink(folder, host.Outside);
-				Directory.Delete(folder);
-				Directory.Move(aside, folder);
-			}
-		}, Token);
+		Task<int> swapping = Task.Run(() => SwapFolder(folder, aside, host.Outside, stop.Token), Token);
 
 		for (int attempt = 0; attempt < 300; attempt++)
 		{
@@ -93,7 +84,7 @@ public sealed partial class PathTraversalTests
 		}
 
 		await stop.CancelAsync();
-		await swapping;
+		Assert.NotEqual(0, await swapping);
 
 		AssertOnlyTheSecretIsOutside(host, secret);
 
@@ -115,16 +106,7 @@ public sealed partial class PathTraversalTests
 		await File.WriteAllTextAsync(file, "inside", Token);
 		using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
 
-		Task swapping = Task.Run(() =>
-		{
-			while (!stop.IsCancellationRequested)
-			{
-				File.CreateSymbolicLink(spare, secret);
-				File.Move(spare, file, overwrite: true);
-				File.WriteAllText(spare, "inside");
-				File.Move(spare, file, overwrite: true);
-			}
-		}, Token);
+		Task<int> swapping = Task.Run(() => SwapFile(file, spare, secret, stop.Token), Token);
 
 		for (int attempt = 0; attempt < 2000; attempt++)
 		{
@@ -139,7 +121,7 @@ public sealed partial class PathTraversalTests
 		}
 
 		await stop.CancelAsync();
-		await swapping;
+		Assert.NotEqual(0, await swapping);
 	}
 
 	[Fact]

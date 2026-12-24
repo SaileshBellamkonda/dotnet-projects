@@ -313,6 +313,8 @@ public sealed partial class ServerExtensionTests : IDisposable
 		byte[] handle = await OpenAsync(client, "a");
 
 		Assert.Equal(INVALID_PARAMETER, (await CopyDataAsync(client, handle, 0, 100, handle, 50)).Status);
+		// Windows does not let a file be read this way while it is open for writing.
+		_ = await client.HandleAsync(CLOSE, handle, Token);
 		Assert.Equal(Content(600), await File.ReadAllBytesAsync(host.Local("a"), Token));
 	}
 

@@ -250,6 +250,8 @@ public sealed partial class ServerExtensionTests
 		byte[] target = await OpenAsync(client, "b", to);
 
 		Assert.Equal(PERMISSION_DENIED, (await CopyDataAsync(client, source, 0, 100, target, 0)).Status);
+		// Windows does not let a file be read this way while it is open for writing.
+		_ = await client.HandleAsync(CLOSE, target, Token);
 		Assert.Equal("kept", await File.ReadAllTextAsync(host.Local("b"), Token));
 	}
 
@@ -278,6 +280,8 @@ public sealed partial class ServerExtensionTests
 		byte[] to = await OpenAsync(client, "a");
 
 		Assert.Equal(INVALID_PARAMETER, (await CopyDataAsync(client, from, 100, 0, to, 0)).Status);
+		_ = await client.HandleAsync(CLOSE, from, Token);
+		_ = await client.HandleAsync(CLOSE, to, Token);
 		Assert.Equal(Content(600), await File.ReadAllBytesAsync(host.Local("a"), Token));
 	}
 
