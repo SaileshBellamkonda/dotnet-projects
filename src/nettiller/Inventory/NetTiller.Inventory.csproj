@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Inventory sources for NetTiller: merge several device inventories in priority order, cache a listing for a while, and the contract of the sources that supply hardware lifecycle dates.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<!-- NetBox\ and Nautobot\ hold projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="NetBox\**\*;Nautobot\**\*" />
+		<Content Remove="NetBox\**\*;Nautobot\**\*" />
+		<EmbeddedResource Remove="NetBox\**\*;Nautobot\**\*" />
+		<None Remove="NetBox\**\*;Nautobot\**\*" />
+		<Resource Remove="NetBox\**\*;Nautobot\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Inventory.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Inventory" />
+		<Using Include="GoldBull.NetTiller.Inventory.Lifecycle" />
+	</ItemGroup>
+</Project>

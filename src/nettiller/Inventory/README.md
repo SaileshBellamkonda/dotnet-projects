@@ -1,0 +1,16 @@
+# GoldBull.NetTiller.Inventory
+
+Works with several device inventories at once. `CompositeDeviceInventorySource` merges sources in priority order and
+`CachedDeviceInventorySource` keeps a listing for a while. `IDeviceLifecycleSource` is the contract of the sources that
+supply the end-of-support dates of hardware models.
+
+## Install
+
+```shell
+dotnet add package GoldBull.NetTiller.Inventory
+```
+
+## You also need
+
+- `GoldBull.NetTiller.Core` (installed as a dependency).
+- At least one inventory source, for example the file or configuration source of `NetTiller.Core`.
