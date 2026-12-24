@@ -19,11 +19,22 @@ namespace GoldBull.NetTiller.Management.Compliance.Workflow;
 /// <see cref="ComplianceFleetScanInputV1.ContinueAsNewEvery"/> devices the run continues as new, and carries the listed
 /// devices and what it has done, so that its history stays bounded and the inventory is read once.
 /// </para>
+/// <para>
+/// Only a run that continued as new may carry that state: a start request that sets
+/// <see cref="ComplianceFleetScanInputV1.Devices"/> or <see cref="ComplianceFleetScanInputV1.Progress"/> fails the workflow,
+/// so that no report can name a device that was not scanned. The workflow tells the two apart by a version value that it
+/// pins before it continues and that the engine carries to the next execution.
+/// </para>
 /// </remarks>
 [Workflow(Name = ComplianceWorkflowConstants.WORKFLOW_FLEET_SCAN_NAME, Version = ComplianceWorkflowConstants.WORKFLOW_FLEET_SCAN_VERSION)]
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The workflow engine creates it.")]
 internal sealed class ComplianceFleetScanWorkflow : WorkflowBase<ComplianceFleetScanInputV1, ComplianceFleetScanResultV1>
 {
+	// A version value that is pinned in an execution this workflow continued into, and nowhere else.
+	private const string ORIGIN_KEY = "compliance-fleet-scan-origin";
+	private const string CONTINUED = "continued";
+	private const string STARTED = "started";
+
 	/// <inheritdoc/>
 	protected override async Task<ComplianceFleetScanResultV1> ExecuteAsync(WorkflowRunContext context, ComplianceFleetScanInputV1 input)
 	{
@@ -31,6 +42,12 @@ internal sealed class ComplianceFleetScanWorkflow : WorkflowBase<ComplianceFleet
 		ArgumentNullException.ThrowIfNull(input);
 		ComplianceWorkflowSupport.Require(!string.IsNullOrWhiteSpace(input.Source), "The inventory source is required.");
 		ComplianceWorkflowSupport.RequireFleetShape(input.MaxParallel, input.MaxFailurePercent, input.ContinueAsNewEvery);
+		if (input.Devices is not null || input.Progress is not null)
+		{
+			ComplianceWorkflowSupport.Require(
+				context.GetVersion(ORIGIN_KEY, STARTED) == CONTINUED,
+				"Devices and Progress are set by the workflow when it continues as new. A start leaves them unset.");
+		}
 
 		IReadOnlyList<ComplianceDeviceV1> devices = input.Devices ?? await ListAsync(context, input).ConfigureAwait(true);
 		ComplianceFleetScanSummaryV1 summary = input.Progress ?? new ComplianceFleetScanSummaryV1(devices.Count, []);
@@ -43,7 +60,8 @@ internal sealed class ComplianceFleetScanWorkflow : WorkflowBase<ComplianceFleet
 		{
 			if (scannedHere >= input.ContinueAsNewEvery)
 			{
-				context.ContinueAsNew(input with { Devices = devices, Progress = summary });
+				_ = context.GetVersion(ORIGIN_KEY, CONTINUED);
+				context.ContinueAsNew(input with { Devices = devices, Progress = summary }, carryVersions: true);
 				return new ComplianceFleetScanResultV1(summary);
 			}
 

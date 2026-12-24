@@ -22,6 +22,31 @@ internal sealed class RecordingWorkerBuilder : IWorkflowWorkerBuilder
 	/// <inheritdoc/>
 	public IServiceCollection Services { get; } = new ServiceCollection();
 
+	/// <summary>Runs a compliance workflow from its start until it waits or ends, without a worker or a database.</summary>
+	/// <param name="workflow">The registered name of the workflow.</param>
+	/// <param name="input">The input of the start request.</param>
+	/// <returns>What the body asked the engine to do.</returns>
+	public static IReadOnlyList<WorkflowAction> FirstTurn(string workflow, object input)
+	{
+		RecordingWorkerBuilder builder = new();
+		_ = builder.AddNetTillerManagementComplianceSteps();
+		using ServiceProvider provider = builder.Services.BuildServiceProvider();
+		WorkflowReplayState state = new(
+		[
+			new TurnStartedRecord { EventId = -1 },
+			new ExecutionStartedRecord
+			{
+				EventId = -1,
+				Name = workflow,
+				Version = "V1",
+				Instance = new WorkflowInstanceId { InstanceId = "scan", ExecutionId = "first" },
+				Input = JsonPayloadSerializer.Default.Serialize(input),
+			},
+		]);
+
+		return new WorkflowReplayExecutor(state, builder.Definitions[workflow](provider)).Execute();
+	}
+
 	/// <inheritdoc/>
 	public IWorkflowWorkerBuilder AddWorkflow(Func<IServiceProvider, WorkflowDefinition> factory, string name, string version)
 	{

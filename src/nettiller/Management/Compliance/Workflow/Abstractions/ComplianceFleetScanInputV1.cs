@@ -52,10 +52,10 @@ public sealed record ComplianceFleetScanInputV1(string Source) : BaseInput
 	public int ContinueAsNewEvery { get; init; } = NetTillerWorkflowConstants.DEFAULT_CONTINUE_AS_NEW_EVERY;
 
 	/// <summary>Gets the listed devices that an earlier execution of this run carried over; <see langword="null"/> to list them.</summary>
-	/// <remarks>Set by the workflow when it continues as new. Leave it unset when starting a scan.</remarks>
+	/// <remarks>Set by the workflow when it continues as new. A start request that sets it fails the workflow.</remarks>
 	public IReadOnlyList<ComplianceDeviceV1>? Devices { get; init; }
 
 	/// <summary>Gets what earlier executions of this run have done, or <see langword="null"/> at the start.</summary>
-	/// <remarks>Set by the workflow when it continues as new. Leave it unset when starting a scan.</remarks>
+	/// <remarks>Set by the workflow when it continues as new. A start request that sets it fails the workflow.</remarks>
 	public ComplianceFleetScanSummaryV1? Progress { get; init; }
 }

@@ -19,7 +19,7 @@ public sealed class ComplianceListingDomainTests
 	{
 		ComplianceFleetScanInputV1 input = new(ComplianceStepHost.SOURCE) { ListingDomain = domain };
 
-		WorkflowAction action = Assert.Single(FirstTurn(ComplianceWorkflowConstants.WORKFLOW_FLEET_SCAN_NAME, input));
+		WorkflowAction action = Assert.Single(RecordingWorkerBuilder.FirstTurn(ComplianceWorkflowConstants.WORKFLOW_FLEET_SCAN_NAME, input));
 
 		Assert.Equal(step, Assert.IsType<ScheduleStepAction>(action).Name);
 	}
@@ -31,7 +31,7 @@ public sealed class ComplianceListingDomainTests
 	{
 		ComplianceFleetScheduledScanInputV1 input = new(ComplianceStepHost.SOURCE) { ListingDomain = domain };
 
-		WorkflowAction action = Assert.Single(FirstTurn(ComplianceWorkflowConstants.WORKFLOW_FLEET_SCHEDULED_SCAN_NAME, input));
+		WorkflowAction action = Assert.Single(RecordingWorkerBuilder.FirstTurn(ComplianceWorkflowConstants.WORKFLOW_FLEET_SCHEDULED_SCAN_NAME, input));
 
 		CreateSubWorkflowAction round = Assert.IsType<CreateSubWorkflowAction>(action);
 		ComplianceFleetScanInputV1 passed = Assert.IsType<ComplianceFleetScanInputV1>(
@@ -39,25 +39,4 @@ public sealed class ComplianceListingDomainTests
 		Assert.Equal(domain, passed.ListingDomain);
 	}
 
-	// Runs the body from its start until it waits, and gives what it asked the engine to do.
-	private static IReadOnlyList<WorkflowAction> FirstTurn(string workflow, object input)
-	{
-		RecordingWorkerBuilder builder = new();
-		_ = builder.AddNetTillerManagementComplianceSteps();
-		using ServiceProvider provider = builder.Services.BuildServiceProvider();
-		WorkflowReplayState state = new(
-		[
-			new TurnStartedRecord { EventId = -1 },
-			new ExecutionStartedRecord
-			{
-				EventId = -1,
-				Name = workflow,
-				Version = "V1",
-				Instance = new WorkflowInstanceId { InstanceId = "scan", ExecutionId = "first" },
-				Input = JsonPayloadSerializer.Default.Serialize(input),
-			},
-		]);
-
-		return new WorkflowReplayExecutor(state, builder.Definitions[workflow](provider)).Execute();
-	}
 }
