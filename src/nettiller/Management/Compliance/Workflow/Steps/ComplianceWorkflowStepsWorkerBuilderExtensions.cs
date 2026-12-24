@@ -45,6 +45,9 @@ public static class ComplianceWorkflowStepsWorkerBuilderExtensions
 
 		builder.Services.TryAddSingleton(static provider => new ComplianceInventoryCache(provider.GetService<TimeProvider>() ?? TimeProvider.System));
 
-		return builder.AddContributedSteps<IComplianceSteps>(PACK, OWNER, serviceKey, static context => new ComplianceSteps(context));
+		// A workflow is registered under its own name once, whatever domains the steps are registered for.
+		return builder
+			.AddContributedSteps<IComplianceSteps>(PACK, OWNER, serviceKey, static context => new ComplianceSteps(context))
+			.AddContributedWorkflows(PACK, OWNER, typeof(ComplianceDeviceScanWorkflow), typeof(ComplianceFleetScanWorkflow), typeof(ComplianceFleetScheduledScanWorkflow));
 	}
 }

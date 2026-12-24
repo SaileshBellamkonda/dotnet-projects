@@ -21,4 +21,9 @@
 		<ProjectReference Include="..\..\..\..\workflow\Workflow\Workflow.csproj" />
 		<ProjectReference Include="Abstractions\NetTiller.Management.Compliance.Workflow.Abstractions.csproj" />
 	</ItemGroup>
+
+	<!-- The verb that registers the workflows is in the Steps project. -->
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Compliance.Workflow.Steps$(AssemblyNameSuffix)" />
+	</ItemGroup>
 </Project>

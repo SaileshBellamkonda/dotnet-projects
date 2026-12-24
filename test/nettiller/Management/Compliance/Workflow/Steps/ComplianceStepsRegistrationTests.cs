@@ -17,6 +17,37 @@ public sealed class ComplianceStepsRegistrationTests
 		Assert.Equal("builder", failure.ParamName);
 	}
 
+	/// <summary>
+	/// The steps are registered once for each credential domain, under its key. The workflows are not: they name the
+	/// domain of each step call themselves.
+	/// </summary>
+	[Fact]
+	public void AddNetTillerManagementComplianceSteps_ForTwoDomains_RegistersTheStepsForEachAndTheWorkflowsOnce()
+	{
+		RecordingWorkerBuilder builder = new();
+
+		_ = builder
+			.AddNetTillerManagementComplianceSteps()
+			.AddNetTillerManagementComplianceSteps(ComplianceStepHost.BRANCH)
+			.AddNetTillerManagementComplianceSteps(ComplianceStepHost.BRANCH);
+
+		Assert.Equal(
+			[
+				("ManagementCompliance/DeviceScan", "V1"),
+				("ManagementCompliance/FleetScan", "V1"),
+				("ManagementCompliance/FleetScheduledScan", "V1"),
+			],
+			builder.Workflows.Order());
+		Assert.Equal(
+			[
+				("ManagementCompliance/ListDevices", "V1"),
+				("ManagementCompliance/Scan", "V1"),
+				("branch/ManagementCompliance/ListDevices", "V1"),
+				("branch/ManagementCompliance/Scan", "V1"),
+			],
+			builder.Steps.OrderBy(static step => step.Name, StringComparer.Ordinal));
+	}
+
 	/// <summary>A scan keeps every configuration it reads, so a host without an archive store does not start.</summary>
 	[Fact]
 	public async Task AddNetTillerManagementComplianceSteps_WithoutAnArchiveStore_IsRefusedAtStart()
