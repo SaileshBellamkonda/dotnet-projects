@@ -270,6 +270,28 @@ public sealed class InMemoryWorkflowStoreEntityTests : IAsyncDisposable
 		await Assert.ThrowsAsync<WorkflowStoreException>(() => ApplyAsync(all, limit: -1));
 	}
 
+	// Removing an entity removes every run of it, so a restricted caller has to be allowed each of them and not only
+	// the current one.
+	[Fact]
+	public async Task ApplyEntityCleanupAsync_UnderARestriction_SparesAnEntityWithARunThatIsNotAllowed()
+	{
+		await SeedAsync("@ledger@empty", GONE, name: "secret");
+		await ContinueAsync("@ledger@empty", GONE, name: "ledger");
+		await SeedAsync("@ledger@held", GONE_BUT_LOCKED, name: "secret");
+		await ContinueAsync("@ledger@held", GONE_BUT_LOCKED, name: "ledger");
+		await SeedAsync("@ledger@plain", GONE, name: "ledger");
+		string[] named = ["@ledger@empty", "@ledger@plain"];
+
+		EntityCleanupResult scanned = await ScanAsync(locks: true, empties: true, patterns: ["ledger"]);
+		IReadOnlyList<string> allowed = await ApplyAsync(named, patterns: ["ledger"]);
+
+		Assert.Empty(scanned.InstanceIdsWithOrphanedLocks);
+		Assert.Equal(["@ledger@plain"], scanned.EmptyEntityInstanceIds);
+		Assert.Equal(["@ledger@plain"], allowed);
+		Assert.NotNull(await _store.GetWorkflowStateAsync("@ledger@empty", "first", TestContext.Current.CancellationToken));
+		Assert.Equal(["@ledger@empty"], await ApplyAsync(named, patterns: ["*"]));
+	}
+
 	// A signal sent after the deletion finds no entity, unless the sender asked for one to be made.
 	[Fact]
 	public async Task ApplyEntityCleanupAsync_LeavesTheIdFreeForANewEntity()
@@ -308,16 +330,29 @@ public sealed class InMemoryWorkflowStoreEntityTests : IAsyncDisposable
 		await TurnAsync(WorkflowWorkItemKind.Entity, instanceId, status, name, state, step).ConfigureAwait(false);
 	}
 
-	private async Task TurnAsync(WorkflowWorkItemKind kind, string instanceId, string? status, string name = "counter", string? state = null, bool step = false)
+	// A later turn that continues as a new execution, so the instance holds two runs.
+	private async Task ContinueAsync(string instanceId, string? status, string name)
+	{
+		await SendAsync(instanceId, "{}").ConfigureAwait(false);
+		await TurnAsync(WorkflowWorkItemKind.Entity, instanceId, status, name, nextExecutionId: "second").ConfigureAwait(false);
+	}
+
+	private async Task TurnAsync(
+		WorkflowWorkItemKind kind, string instanceId, string? status, string name = "counter", string? state = null, bool step = false,
+		string? nextExecutionId = null)
 	{
 		WorkflowClaim claim = Assert.IsType<WorkflowClaim>(await ClaimAsync(kind).ConfigureAwait(false));
 		Assert.Equal(instanceId, claim.InstanceId);
+		string executionId = nextExecutionId ?? claim.ExecutionId;
 		await _store.CheckpointWorkflowAsync(
 			new WorkflowStoreCheckpoint
 			{
 				InstanceId = instanceId,
-				ExecutionId = claim.ExecutionId,
+				ExecutionId = executionId,
 				ExecutionCreatedAt = claim.ExecutionCreatedAt,
+				ContinuedFrom = nextExecutionId is null
+					? null
+					: new PriorWorkflowExecution { ExecutionId = claim.ExecutionId, ExecutionCreatedAt = claim.ExecutionCreatedAt },
 				LockToken = claim.LockToken,
 				NewHistoryEvents = [new WorkflowHistoryEnvelope { SequenceNumber = 0, Payload = "{}" }],
 				ConsumedMessageIds = [.. claim.Messages.Select(message => message.MessageId)],
@@ -326,7 +361,7 @@ public sealed class InMemoryWorkflowStoreEntityTests : IAsyncDisposable
 				StepMessages = step ? [Message(instanceId, "{}")] : [],
 				State = new WorkflowSnapshot
 				{
-					Instance = new WorkflowInstanceId { InstanceId = instanceId, ExecutionId = claim.ExecutionId },
+					Instance = new WorkflowInstanceId { InstanceId = instanceId, ExecutionId = executionId },
 					Name = name,
 					Status = WorkflowStatus.Running,
 					CustomStatus = status,
@@ -339,9 +374,15 @@ public sealed class InMemoryWorkflowStoreEntityTests : IAsyncDisposable
 	private Task<IReadOnlyList<EntityBacklogMessageEnvelope>> BacklogAsync(string instanceId, int limit)
 		=> Entities.ListEntityBacklogAsync(instanceId, limit, TestContext.Current.CancellationToken);
 
-	private Task<EntityCleanupResult> ScanAsync(bool locks, bool empties, TimeSpan? window = null)
+	private Task<EntityCleanupResult> ScanAsync(bool locks, bool empties, TimeSpan? window = null, IReadOnlyList<string>? patterns = null)
 		=> Entities.ListEntitiesForCleanupAsync(
-			new EntityCleanupRequest { ReleaseOrphanedLocks = locks, RemoveEmptyEntities = empties, EmptyEntityIdleWindow = window },
+			new EntityCleanupRequest
+			{
+				ReleaseOrphanedLocks = locks,
+				RemoveEmptyEntities = empties,
+				EmptyEntityIdleWindow = window,
+				AllowedNamePatterns = patterns,
+			},
 			TestContext.Current.CancellationToken);
 
 	private async Task<IReadOnlyList<string>> ApplyAsync(

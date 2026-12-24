@@ -54,6 +54,10 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowEntityStore
 	}
 
 	/// <inheritdoc/>
+	/// <remarks>
+	/// Under a name restriction an entity is reported only when every execution its instance holds is allowed, not the
+	/// current one alone, because removing the entity removes them all.
+	/// </remarks>
 	public async Task<EntityCleanupResult> ListEntitiesForCleanupAsync(EntityCleanupRequest request, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
@@ -62,6 +66,10 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowEntityStore
 	}
 
 	/// <inheritdoc/>
+	/// <remarks>
+	/// Under a name restriction a named entity is deleted only when every execution its instance holds is allowed, not
+	/// the current one alone, because the deletion removes them all.
+	/// </remarks>
 	public async Task<EntityCleanupApplyResult> ApplyEntityCleanupAsync(EntityCleanupApplyRequest request, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
@@ -89,6 +97,12 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowEntityStore
 			}
 		}
 	}
+
+	// The entities a cleanup may report and remove. Removing one removes every run of it, so under a restriction each
+	// of its runs has to be allowed, as for a purge.
+	private static IEnumerable<EntityRecord> CleanupCandidates(InMemoryHub hub, IReadOnlyList<string>? patterns)
+		=> Entities(hub, patterns)
+			.Where(entity => hub.Executions[entity.Instance.InstanceId].Values.All(execution => IsAllowed(patterns, execution)));
 
 	// The entities a query and a count select. Paging is the query's own.
 	private static IEnumerable<EntityRecord> Matching(InMemoryHub hub, WorkflowEntityQuery query)
@@ -146,7 +160,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowEntityStore
 		List<string> orphanedLocks = [];
 		List<string> empty = [];
 		HashSet<string> stepping = InstancesWithSteps(hub);
-		foreach (EntityRecord entity in Entities(hub, request.AllowedNamePatterns))
+		foreach (EntityRecord entity in CleanupCandidates(hub, request.AllowedNamePatterns))
 		{
 			// A locked entity is never an empty one, so each candidate has one category.
 			if (request.ReleaseOrphanedLocks && entity.Status.LockedBy is not null)
@@ -173,7 +187,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowEntityStore
 		HashSet<string> stepping = InstancesWithSteps(hub);
 
 		// What qualifies is decided again here, so that nothing an earlier scan reported is taken on trust.
-		List<string> deleted = [.. Entities(hub, request.AllowedNamePatterns)
+		List<string> deleted = [.. CleanupCandidates(hub, request.AllowedNamePatterns)
 			.Where(entity => named.Contains(entity.Instance.InstanceId)
 				&& entity.Instance.LockToken is null
 				&& IsEmpty(hub, entity, stepping, request.EmptyEntityIdleWindow, now))
