@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 	NetTiller.Management.Archive.Tests
-	Tests of the configuration archive package: what a capture stores and refuses, over a scripted client, and the contract of an archive store. No container and no external server.
+	Tests of the configuration archive package: what a capture stores and refuses, over a scripted client, and the contract of an archive store. The reads that are cut off run over the
+	real client with the Cisco IOS driver and a scripted transport. No container and no external server.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<!-- PostgreSQL\ holds a test project of its own, so no default item glob may pick up its files. -->
@@ -14,6 +15,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\src\nettiller\Management\Archive\NetTiller.Management.Archive.csproj" />
+		<!-- The fake clock and the descriptor of the scripted protocol. -->
+		<ProjectReference Include="..\..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Drivers\Cisco\NetTiller.Drivers.Cisco.csproj" />
 	</ItemGroup>
 </Project>

@@ -14,6 +14,9 @@ internal sealed class RecordingLogger<T> : ILogger<T>
 	/// <summary>Gets the messages, in order.</summary>
 	public List<(LogLevel Level, string Message)> Messages { get; } = [];
 
+	/// <summary>Gets the event ids of the messages, in order.</summary>
+	public List<int> EventIds { get; } = [];
+
 	/// <inheritdoc/>
 	public IDisposable? BeginScope<TState>(TState state)
 		where TState : notnull => null;
@@ -22,6 +25,9 @@ internal sealed class RecordingLogger<T> : ILogger<T>
 	public bool IsEnabled(LogLevel logLevel) => true;
 
 	/// <inheritdoc/>
-	public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+	public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+	{
+		EventIds.Add(eventId.Id);
 		Messages.Add((logLevel, formatter(state, exception)));
+	}
 }

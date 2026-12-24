@@ -8,9 +8,10 @@ namespace GoldBull.NetTiller.Management.Archive;
 /// <summary>
 /// Tests of <see cref="ConfigArchiver"/> over a scripted client. The expectations are the capture rules of the package: only redacted, normalized text is stored; unredacted or empty text and a
 /// device type without redaction are refused; the versions are kept under the given key, else the device key, else the name; and the device is only read.
+/// The reads that are cut off are tested over the real client, in the other file of this class.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class ConfigArchiverTests
+public sealed partial class ConfigArchiverTests
 {
 	// The trailing spaces and the empty lines are what normalization removes; the clock line is removed by the pattern of the normalizer below, which stands for a rule of the container.
 	private const string CONFIGURATION = "hostname edge-1   \r\n\r\n\r\nntp clock-period 17179860\r\nsnmp-server community Branch-Read-7 RO\r\ninterface GigabitEthernet0/1\r\n description uplink\r\n";
@@ -177,35 +178,45 @@ public sealed class ConfigArchiverTests
 		Assert.Equal(expected, Assert.Single(_store.Added).DeviceKey);
 	}
 
-	// The device types that the built-in redaction rules cover.
+	// The device types that the built-in redaction rules cover, each with a line of that platform that holds a secret.
 	[Theory]
-	[InlineData("cisco_ios")]
-	[InlineData("cisco_xe")]
-	[InlineData("cisco_xr")]
-	[InlineData("cisco_nxos")]
-	[InlineData("cisco_asa")]
-	[InlineData("arista_eos")]
-	[InlineData("juniper_junos")]
-	[InlineData("paloalto_panos")]
-	[InlineData("fortinet")]
-	[InlineData("huawei_vrp")]
-	[InlineData("huawei_vrpv8")]
-	[InlineData("vyos")]
-	public async Task CaptureAsync_OfACoveredDeviceType_StoresAVersion(string deviceType)
+	[InlineData("cisco_ios", "snmp-server community Branch-Read-7 RO")]
+	[InlineData("cisco_xe", "username ops secret 0 Branch-Read-7")]
+	[InlineData("cisco_xr", "tacacs-server key 7 Branch-Read-7")]
+	[InlineData("cisco_nxos", "snmp-server user ops network-operator auth sha Branch-Read-7 priv aes-128 Branch-Read-7")]
+	[InlineData("cisco_asa", "failover key Branch-Read-7")]
+	[InlineData("arista_eos", "username ops secret 0 Branch-Read-7")]
+	[InlineData("juniper_junos", "set system radius-server 192.0.2.5 secret \"$9$Branch-Read-7\"")]
+	[InlineData("paloalto_panos", "set mgt-config users ops phash Branch-Read-7")]
+	[InlineData("fortinet", "    set passwd ENC Branch-Read-7")]
+	[InlineData("huawei_vrp", " local-user ops password irreversible-cipher Branch-Read-7")]
+	[InlineData("huawei_vrpv8", " local-user ops password irreversible-cipher Branch-Read-7")]
+	[InlineData("vyos", "set service https api keys id ops key 'Branch-Read-7'")]
+	public async Task CaptureAsync_OfACoveredDeviceType_StoresAVersionWithoutItsSecret(string deviceType, string secretLine)
 	{
 		// Arrange
+		_client.Configuration = "hostname edge-1\r\n" + secretLine + "\r\n";
 		ConfigArchiver archiver = NewArchiver();
 
 		// Act
 		_ = await archiver.CaptureAsync(_client, Target(deviceType), cancellationToken: Ct);
 
 		// Assert
-		Assert.Equal(deviceType, Assert.Single(_store.Added).DeviceType);
+		ConfigArchiveEntry entry = Assert.Single(_store.Added);
+		Assert.Equal(deviceType, entry.DeviceType);
+		Assert.DoesNotContain(SECRET, entry.Text, StringComparison.Ordinal);
+		Assert.Contains(ConfigRedactor.MASK, entry.Text, StringComparison.Ordinal);
 	}
 
 	[Theory]
 	[InlineData("mikrotik_routeros")]
 	[InlineData("linux")]
+	[InlineData("cisco_ftd")]
+	[InlineData("cisco_ios_lab")]
+	[InlineData("cisco_ioswlc")]
+	[InlineData("huawei")]
+	[InlineData("juniper")]
+	[InlineData("vyatta_vyos")]
 	[InlineData(null)]
 	public async Task CaptureAsync_OfAnUncoveredDeviceType_StoresNothing(string? deviceType)
 	{
@@ -251,6 +262,86 @@ public sealed class ConfigArchiverTests
 		ConfigArchiveEntry entry = Assert.Single(_store.Added);
 		Assert.DoesNotContain(UNCOVERED_SECRET, entry.Text, StringComparison.Ordinal);
 		Assert.Contains("shared-code=" + ConfigRedactor.MASK, entry.Text, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData(null, null)]
+	[InlineData("", " ")]
+	public async Task CaptureAsync_WithoutAnyArchiveKey_IsRefusedBeforeTheDeviceIsRead(string? deviceKey, string? name)
+	{
+		// Arrange: the host is never used as the key, because an address can move to another device.
+		DeviceTarget target = new("192.0.2.1", DeviceType: "cisco_ios", Name: name, DeviceKey: deviceKey);
+		ConfigArchiver archiver = NewArchiver();
+
+		// Act
+		_ = await Assert.ThrowsAsync<InvalidOperationException>(() => archiver.CaptureAsync(_client, target, cancellationToken: Ct));
+
+		// Assert
+		Assert.Empty(_client.Calls);
+		Assert.Empty(_store.Added);
+	}
+
+	[Fact]
+	public async Task CaptureAsync_OfATextLongerThanTheCap_StoresNothing()
+	{
+		// Arrange: the text is over the cap as it was read and under it once normalized, so only a check before normalizing refuses it.
+		string redacted = ConfigRedactor.Redact(CONFIGURATION);
+		_options.MaxTextChars = redacted.Length - 1;
+		Assert.True(_normalizer.Normalize(redacted, "cisco_ios").Length <= _options.MaxTextChars);
+		ConfigArchiver archiver = NewArchiver();
+
+		// Act
+		InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => archiver.CaptureAsync(_client, Target("cisco_ios"), cancellationToken: Ct));
+
+		// Assert
+		Assert.DoesNotContain("edge-1", exception.Message, StringComparison.Ordinal);
+		Assert.Empty(_store.Added);
+	}
+
+	[Fact]
+	public async Task CaptureAsync_OfATextExactlyAtTheCap_StoresAVersion()
+	{
+		// Arrange
+		_options.MaxTextChars = ConfigRedactor.Redact(CONFIGURATION).Length;
+		ConfigArchiver archiver = NewArchiver();
+
+		// Act
+		_ = await archiver.CaptureAsync(_client, Target("cisco_ios"), cancellationToken: Ct);
+
+		// Assert
+		_ = Assert.Single(_store.Added);
+	}
+
+	[Fact]
+	public async Task CaptureAsync_OfATextThatNormalizesToNothing_StoresNothing()
+	{
+		// Arrange: the only line is one that the normalizer removes.
+		_client.Configuration = "ntp clock-period 17179860\r\n";
+		ConfigArchiver archiver = NewArchiver();
+
+		// Act
+		_ = await Assert.ThrowsAsync<InvalidOperationException>(() => archiver.CaptureAsync(_client, Target("cisco_ios"), cancellationToken: Ct));
+
+		// Assert
+		Assert.Empty(_store.Added);
+	}
+
+	[Fact]
+	public async Task CaptureAsync_WithoutAHashKey_WarnsWithAnIdOfTheLogBlockOfThePackage()
+	{
+		// Arrange
+		ConfigArchiver archiver = NewArchiver();
+
+		// Act
+		IReadOnlyList<string> violations = LogEventBlocks.Check(ArchiveLogBlock.OWNER, ArchiveLogBlock.Block);
+		_ = await archiver.CaptureAsync(_client, Target("cisco_ios"), cancellationToken: Ct);
+
+		// Assert
+		Assert.Empty(violations);
+		Assert.Equal((13000, 13099), (ArchiveLogBlock.Block.First, ArchiveLogBlock.Block.Last));
+		int id = Assert.Single(_logger.EventIds);
+		Assert.InRange(id, ArchiveLogBlock.Block.First, ArchiveLogBlock.Block.Last);
 	}
 
 	private static ConfigNormalizerOptions NormalizerOptions()

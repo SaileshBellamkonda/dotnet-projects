@@ -3,8 +3,8 @@
 A configuration archive for NetTiller. It captures the redacted configuration of a network device, keeps its versions in
 a store and reports how they drift. It only reads devices.
 
-The package is under construction. Its contracts are in place, and capture and the builder verbs are not implemented
-yet.
+The package is under construction. Its contracts and capture are in place; a store and the builder verbs are not
+implemented yet.
 
 ## Install
 
