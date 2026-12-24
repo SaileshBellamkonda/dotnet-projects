@@ -148,7 +148,9 @@ Other things to know:
 - `git` runs without the configuration of the user or the system, without inherited `GIT_` variables and without hooks.
   A `git` process that runs longer than one minute is ended and the call fails with a `TimeoutException`.
 - Writers, also in other processes, take turns through `store.lock`, which needs a file system with file locking. A
-  write waits for the lock until its cancellation token is cancelled.
+  write waits while another writer holds the lock, until its cancellation token is cancelled. Any other failure to open
+  `store.lock` fails the write.
+- The store refuses a `repository.git`, or its `objects`, `refs` or `refs/heads` directory, that is a link.
 - The store never runs `git gc`, so the repository grows with loose objects.
 
 ### 21.6 Drift
