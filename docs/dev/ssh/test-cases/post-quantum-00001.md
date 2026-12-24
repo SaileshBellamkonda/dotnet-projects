@@ -324,3 +324,35 @@ cases are about KEM user authentication: time is controlled and the server autho
 - Preconditions: The feature on.
 - Input: Read `server-sig-algs`.
 - Expected: It holds no `publickey-kem` algorithm name.
+
+## TC-PQ-045 Halves stay with their key type
+
+- Clause: EXP-39, EXP-40 (composite sections 4.2.2.1 and 4.2.2.2); EXP-43 (composite section 7)
+- Preconditions: A composite key and its ML-DSA-87 half.
+- Input: A plain signature over the message and a signature over M' with no context, each as the ML-DSA half; then
+  the ML-DSA half of a composite signature as an `ssh-mldsa-87` signature.
+- Expected: Each is rejected.
+
+## TC-PQ-046 Names and forms have to fit
+
+- Clause: EXP-33, EXP-34 (mldsa sections 6 and 8); GoldBull design
+- Preconditions: An `ssh-mldsa-65` key and signature.
+- Input: Another set's name on the key or the signature, trailing bytes, another message, and a request to sign
+  under another name.
+- Expected: Each is rejected.
+
+## TC-PQ-047 Private forms that do not fit
+
+- Clause: EXP-36 (mldsa section 5); EXP-38 (composite sections 4.1.2.2 and 4.1.4); GoldBull design
+- Preconditions: ML-DSA and composite keys.
+- Input: An agent form whose seed or scalar is of another key, is short or has bytes after it; a stored composite key
+  with another version or curve, or cut or extended by a byte.
+- Expected: Each is refused as a damaged key, and an unchanged form is read back.
+
+## TC-PQ-048 Support that changes
+
+- Clause: the ML-DSA paragraph; GoldBull design
+- Preconditions: Platform doubles.
+- Input: A platform without support registered after the features; then a platform that loses support after the
+  start.
+- Expected: The start fails in the first case, and nothing verifies in the second.

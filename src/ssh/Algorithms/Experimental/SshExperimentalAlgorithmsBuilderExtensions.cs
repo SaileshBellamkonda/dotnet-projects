@@ -3,6 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Algorithms.Experimental.MlDsa;
+
+using Microsoft.Extensions.DependencyInjection;
+
 namespace GoldBull.Ssh.Algorithms.Experimental;
 
 /// <summary>
@@ -25,7 +29,27 @@ public static class SshExperimentalAlgorithmsBuilderExtensions
 	/// <param name="owner">The assembly or package that adds them.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshAlgorithmsBuilder AddMlDsa(this ISshAlgorithmsBuilder scope, string owner) => throw new NotImplementedException();
+	public static ISshAlgorithmsBuilder AddMlDsa(this ISshAlgorithmsBuilder scope, string owner)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		string[] names = [.. SshMlDsaParameterSet.All.Select(static set => set.Name)];
+
+		if (!SshPostQuantumStartup.Offers(scope, "ML-DSA", static platform => platform.IsMlDsaSupported, names))
+		{
+			return scope;
+		}
+
+		foreach (SshMlDsaParameterSet set in SshMlDsaParameterSet.All)
+		{
+			scope
+				.AddKeyType(owner, new SshMlDsaKeyType(set))
+				.AddPublicKeyAlgorithm(owner, set.Name, provider => new SshMlDsaAlgorithm(set, provider.GetRequiredService<ISshPostQuantumPlatform>()));
+		}
+
+		return scope;
+	}
 
 	/// <summary>
 	/// Adds the composite public key algorithm and key type. With the certificate package its
@@ -35,7 +59,20 @@ public static class SshExperimentalAlgorithmsBuilderExtensions
 	/// <param name="owner">The assembly or package that adds them.</param>
 	/// <returns><paramref name="scope"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
-	public static ISshAlgorithmsBuilder AddCompositeSignatures(this ISshAlgorithmsBuilder scope, string owner) => throw new NotImplementedException();
+	public static ISshAlgorithmsBuilder AddCompositeSignatures(this ISshAlgorithmsBuilder scope, string owner)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		if (!SshPostQuantumStartup.Offers(scope, "ML-DSA", static platform => platform.IsMlDsaSupported, [SshComposite.NAME]))
+		{
+			return scope;
+		}
+
+		return scope
+			.AddKeyType(owner, new SshCompositeKeyType())
+			.AddPublicKeyAlgorithm(owner, SshComposite.NAME, static provider => new SshCompositeAlgorithm(provider.GetRequiredService<ISshPostQuantumPlatform>()));
+	}
 
 	/// <summary>Adds the key exchange methods that use ML-KEM alone.</summary>
 	/// <param name="scope">The algorithm scope.</param>

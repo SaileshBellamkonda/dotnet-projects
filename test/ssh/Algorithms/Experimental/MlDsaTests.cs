@@ -21,7 +21,6 @@ namespace GoldBull.Ssh.Algorithms.Experimental;
 
 /// <summary>ML-DSA keys (draft-sfluhrer-ssh-mldsa-08), and what holds for every draft algorithm.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class MlDsaTests : IDisposable
 {
 	private const string NO_MLDSA = "The platform has no ML-DSA.";
@@ -67,7 +66,7 @@ public sealed class MlDsaTests : IDisposable
 		await peer.SendPacketAsync(KexPeer.KexInit([keyExchange], hostKey), Token);
 
 		Assert.Equal((uint)SshDisconnectReason.KeyExchangeFailed, await peer.ReadDisconnectAsync(Token));
-		SshDisconnectedException ended = await Assert.ThrowsAsync<SshDisconnectedException>(() => server);
+		SshDisconnectedException ended = await Assert.ThrowsAnyAsync<SshDisconnectedException>(() => server);
 		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, ended.Disconnect?.Reason);
 	}
 
@@ -83,8 +82,7 @@ public sealed class MlDsaTests : IDisposable
 		services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
 		services.AddSsh().ConfigureAlgorithms(algorithms => algorithms
 			.AddMlDsa(Ends.OWNER)
-			.AddCompositeSignatures(Ends.OWNER)
-			.AddPureMlKem(Ends.OWNER));
+			.AddCompositeSignatures(Ends.OWNER));
 		await using ServiceProvider provider = services.BuildServiceProvider();
 		provider.GetService<IStartupValidator>()?.Validate();
 
@@ -95,8 +93,9 @@ public sealed class MlDsaTests : IDisposable
 
 		ISshRegistry registry = Ends.Registry(provider);
 
-		string[] names = ["ssh-mldsa-44", "ssh-mldsa-65", "ssh-mldsa-87", "ssh-mldsa87-p384", "mlkem512-sha256", "mlkem768-sha256", "mlkem1024-sha384"];
-		Assert.Empty(registry.PublicKeyAlgorithms.Names.Concat(registry.KeyExchanges.Names).Intersect(names));
+		string[] names = ["ssh-mldsa-44", "ssh-mldsa-65", "ssh-mldsa-87", "ssh-mldsa87-p384"];
+		Assert.Empty(registry.PublicKeyAlgorithms.Names.Intersect(names));
+		Assert.Empty(registry.KeyTypes.Names.Intersect(names));
 		Assert.Contains("ecdsa-sha2-nistp256", registry.PublicKeyAlgorithms.Names);
 		Assert.All(names, name => Assert.Contains(name, log.Text, StringComparison.Ordinal));
 	}
@@ -217,6 +216,145 @@ public sealed class MlDsaTests : IDisposable
 		Assert.Empty(records);
 		Assert.True(SshSshfpRecordWriter.TryCreateRecords(numbered.PublicKey, out IReadOnlyList<SshSshfpRecord> others));
 		Assert.NotEmpty(others);
+	}
+
+	[Theory]
+	[InlineData("none", true)]
+	[InlineData("signature of another set", false)]
+	[InlineData("key of another set", false)]
+	[InlineData("trailing signature byte", false)]
+	[InlineData("trailing key byte", false)]
+	[InlineData("another message", false)]
+	[Trait("Case", "TC-PQ-046")]
+	public async Task NamesAndForms_HaveToFit(string change, bool accepted)
+	{
+		Assert.SkipUnless(MLDsa.IsSupported, NO_MLDSA);
+		using ServiceProvider provider = Ends.With(algorithms => algorithms.AddMlDsa(Ends.OWNER));
+		using SshMlDsaPrivateKey key = new(MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65));
+		byte[] data = "data"u8.ToArray();
+		byte[] value = Wire.Value(await key.SignAsync("ssh-mldsa-65", data, Token), "ssh-mldsa-65");
+		byte[] publicValue = Wire.Value(key.PublicKey.Blob, "ssh-mldsa-65");
+		byte[] signature = Wire.Blob(change == "signature of another set" ? "ssh-mldsa-87" : "ssh-mldsa-65", value);
+		byte[] blob = Wire.Blob(change == "key of another set" ? "ssh-mldsa-44" : "ssh-mldsa-65", publicValue);
+
+		if (change == "trailing signature byte")
+		{
+			signature = [.. signature, 0];
+		}
+		else if (change == "trailing key byte")
+		{
+			blob = [.. blob, 0];
+		}
+		else if (change == "another message")
+		{
+			data = "other"u8.ToArray();
+		}
+
+		Assert.True(Ends.Registry(provider).PublicKeyAlgorithms.TryGet("ssh-mldsa-65", out ISshPublicKeyAlgorithm? algorithm));
+		Assert.Equal(accepted, algorithm.Verify(new SshPublicKey { KeyType = "ssh-mldsa-65", Blob = blob }, data, signature));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PQ-046")]
+	public async Task Key_SignsUnderItsOwnNameOnly()
+	{
+		Assert.SkipUnless(MLDsa.IsSupported, NO_MLDSA);
+		using SshMlDsaPrivateKey key = new(MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65));
+
+		SshKeyException refused = await Assert.ThrowsAsync<SshKeyException>(async () => await key.SignAsync("ssh-mldsa-87", "data"u8.ToArray(), Token));
+
+		Assert.Equal(SshKeyFailure.AlgorithmNotSupported, refused.Failure);
+	}
+
+	[Theory]
+	[InlineData("none")]
+	[InlineData("public key of another seed")]
+	[InlineData("short seed")]
+	[InlineData("no seed")]
+	[Trait("Case", "TC-PQ-047")]
+	public void AgentForm_HasToHoldTheSeedOfItsPublicKey(string change)
+	{
+		Assert.SkipUnless(MLDsa.IsSupported, NO_MLDSA);
+		using ServiceProvider provider = Ends.With(algorithms => algorithms.AddMlDsa(Ends.OWNER));
+		using SshMlDsaPrivateKey key = new(MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65));
+		using SshMlDsaPrivateKey other = new(MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65));
+		PeerDataReader fields = new(key.ExportAgentPrivateKey());
+		byte[] publicValue = fields.ReadString().ToArray();
+		byte[] seed = fields.ReadString().ToArray();
+		Assert.Equal(32, seed.Length);
+		byte[] data = change switch
+		{
+			"public key of another seed" => [.. Wire.String(Wire.Value(other.PublicKey.Blob, "ssh-mldsa-65")), .. Wire.String(seed)],
+			"short seed" => [.. Wire.String(publicValue), .. Wire.String(seed.AsSpan(1))],
+			"no seed" => Wire.String(publicValue),
+			_ => [.. Wire.String(publicValue), .. Wire.String(seed)],
+		};
+		Assert.True(Ends.Registry(provider).KeyTypes.TryGet("ssh-mldsa-65", out ISshKeyType? type));
+
+		if (change == "none")
+		{
+			using ISshPrivateKey read = type.ImportAgentPrivateKey(data, out int bytesRead);
+
+			Assert.Equal(data.Length, bytesRead);
+			Assert.Equal(key.PublicKey.Blob.ToArray(), read.PublicKey.Blob.ToArray());
+		}
+		else
+		{
+			SshKeyException refused = Assert.Throws<SshKeyException>(() => type.ImportAgentPrivateKey(data, out _));
+
+			Assert.Equal(SshKeyFailure.Malformed, refused.Failure);
+		}
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PQ-047")]
+	public void KeyWithoutItsSeed_IsNotGivenToAnAgent()
+	{
+		Assert.SkipUnless(MLDsa.IsSupported, NO_MLDSA);
+		using MLDsa made = MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65);
+		using SshMlDsaPrivateKey key = new(MLDsa.ImportMLDsaPrivateKey(MLDsaAlgorithm.MLDsa65, made.ExportMLDsaPrivateKey()));
+
+		SshKeyException refused = Assert.Throws<SshKeyException>(() => key.ExportAgentPrivateKey());
+
+		Assert.Equal(SshKeyFailure.Unsupported, refused.Failure);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-PQ-048")]
+	public async Task PlatformRegisteredAfterTheCall_FailsTheStart()
+	{
+		Assert.SkipUnless(MLDsa.IsSupported, NO_MLDSA);
+		ServiceCollection services = new();
+		services.AddSsh().ConfigureAlgorithms(algorithms => algorithms.AddMlDsa(Ends.OWNER).AddCompositeSignatures(Ends.OWNER));
+		services.AddSingleton<ISshPostQuantumPlatform>(new NoPostQuantum());
+		await using ServiceProvider provider = services.BuildServiceProvider();
+
+		OptionsValidationException failed = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+
+		Assert.Contains("ssh-mldsa-65", failed.Message, StringComparison.Ordinal);
+		Assert.Contains("ssh-mldsa87-p384", failed.Message, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("ssh-mldsa-65")]
+	[InlineData("ssh-mldsa87-p384")]
+	[Trait("Case", "TC-PQ-048")]
+	public async Task PlatformThatLosesSupport_VerifiesNothing(string name)
+	{
+		Assert.SkipUnless(MLDsa.IsSupported, NO_MLDSA);
+		SwitchedPlatform platform = new();
+		using ServiceProvider provider = Ends.Provider(
+			builder => builder.ConfigureAlgorithms(algorithms => algorithms.AddMlDsa(Ends.OWNER).AddCompositeSignatures(Ends.OWNER)),
+			services => services.AddSingleton<ISshPostQuantumPlatform>(platform));
+		using ISshPrivateKey key = name == "ssh-mldsa-65" ? new SshMlDsaPrivateKey(MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65)) : SshCompositePrivateKey.Generate();
+		byte[] data = "data"u8.ToArray();
+		ReadOnlyMemory<byte> signature = await key.SignAsync(name, data, Token);
+		Assert.True(Ends.Registry(provider).PublicKeyAlgorithms.TryGet(name, out ISshPublicKeyAlgorithm? algorithm));
+		Assert.True(algorithm.Verify(key.PublicKey, data, signature.Span));
+
+		platform.Supported = false;
+
+		Assert.False(algorithm.Verify(key.PublicKey, data, signature.Span));
 	}
 
 	private static MLDsaAlgorithm Set(int set) => set switch

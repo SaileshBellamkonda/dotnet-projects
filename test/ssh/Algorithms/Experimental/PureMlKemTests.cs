@@ -41,6 +41,17 @@ public sealed class PureMlKemTests : IDisposable
 		_cts.Dispose();
 	}
 
+	[Fact]
+	[Trait("Case", "TC-PQ-002")]
+	public void PlatformWithoutMlKem_OffersNone()
+	{
+		using ServiceProvider provider = Ends.Provider(
+			builder => builder.ConfigureAlgorithms(algorithms => algorithms.AddPureMlKem(Ends.OWNER)),
+			services => services.AddSingleton<ISshPostQuantumPlatform>(new NoPostQuantum()));
+
+		Assert.Empty(Ends.Registry(provider).KeyExchanges.Names.Intersect(["mlkem512-sha256", "mlkem768-sha256", "mlkem1024-sha384"]));
+	}
+
 	[Theory]
 	[InlineData("mlkem512-sha256")]
 	[InlineData("mlkem768-sha256")]

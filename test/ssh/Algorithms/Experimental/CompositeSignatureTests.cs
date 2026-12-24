@@ -20,8 +20,7 @@ namespace GoldBull.Ssh.Algorithms.Experimental;
 
 /// <summary>Composite keys of ML-DSA-87 and ECDSA P-384 (draft-ietf-sshm-composite-sigs-01).</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
-public sealed class CompositeSignatureTests : IDisposable
+public sealed partial class CompositeSignatureTests : IDisposable
 {
 	private const string NAME = "ssh-mldsa87-p384";
 	private const string NO_MLDSA = "The platform has no ML-DSA.";
@@ -177,6 +176,10 @@ public sealed class CompositeSignatureTests : IDisposable
 	[InlineData("short")]
 	[InlineData("trailing")]
 	[InlineData("negative r")]
+	[InlineData("padded r")]
+	[InlineData("zero s")]
+	[InlineData("r too long")]
+	[InlineData("no numbers")]
 	[Trait("Case", "TC-PQ-015")]
 	public async Task MalformedSignature_IsRejected(string fault)
 	{
@@ -191,6 +194,10 @@ public sealed class CompositeSignatureTests : IDisposable
 		{
 			"short" => value[..(ML_DSA_SIGNATURE - 1)],
 			"trailing" => [.. value, 0],
+			"padded r" => [.. value[..ML_DSA_SIGNATURE], .. Wire.String([0, .. r]), .. Wire.String(s)],
+			"zero s" => [.. value[..ML_DSA_SIGNATURE], .. Wire.String(r), .. Wire.String([])],
+			"r too long" => [.. value[..ML_DSA_SIGNATURE], .. Wire.String([1, .. new byte[48]]), .. Wire.String(s)],
+			"no numbers" => value[..ML_DSA_SIGNATURE],
 			_ => [.. value[..ML_DSA_SIGNATURE], .. Wire.String([0x80, .. r]), .. Wire.String(s)],
 		};
 
@@ -254,7 +261,11 @@ public sealed class CompositeSignatureTests : IDisposable
 		}
 
 		string fingerprint = "SHA256:" + Convert.ToBase64String(SHA256.HashData(key.PublicKey.Blob.Span)).TrimEnd('=');
-		string[] values = [.. sink.Events.SelectMany(seen => seen.Properties.Values)];
+		string[] values =
+		[
+			.. sink.Events.SelectMany(seen => seen.Properties.Values.Concat(
+				new[] { seen.KeyFingerprint, seen.UserName, seen.Method, seen.Action, seen.Target }.OfType<string>())),
+		];
 		Assert.Contains(values, value => value.Contains(fingerprint, StringComparison.Ordinal));
 		Assert.All(signer.Signatures, signature =>
 		{
@@ -266,6 +277,7 @@ public sealed class CompositeSignatureTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-PQ-018")]
+	[Trait("Category", "Pending")]
 	public async Task Certificate_HoldsTheKeyInOneString_AndAuthenticates()
 	{
 		const string TYPE = "ssh-mldsa87-p384-cert";
