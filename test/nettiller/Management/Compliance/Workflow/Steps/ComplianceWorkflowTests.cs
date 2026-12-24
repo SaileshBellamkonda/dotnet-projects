@@ -43,6 +43,29 @@ public sealed class ComplianceWorkflowTests(PostgreSqlContainerFixture postgres)
 		await AssertHistoriesAsync(host, ct);
 	}
 
+	// The first attempt archives the new configuration and then fails in the sink, so the archive tells the second attempt
+	// that nothing is new. The scan still has to say that it added a version.
+	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
+	public async Task DeviceScan_WhoseFirstAttemptFailsAfterTheCapture_StillReportsTheNewVersion()
+	{
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		await using ComplianceWorkflowHost host = await StartAsync(ct);
+		host.Sink().FailNext = true;
+
+		(_, ComplianceDeviceScanResultV1 result) = await host.RunAsync<ComplianceDeviceScanResultV1>(
+			ComplianceWorkflowConstants.WORKFLOW_DEVICE_SCAN_NAME,
+			new ComplianceDeviceScanInputV1(ComplianceStepHost.SOURCE, "edge-1")
+			{
+				Retry = new() { MaxAttempts = 2, FirstInterval = TimeSpan.FromSeconds(1) },
+			},
+			ct);
+
+		Assert.False(host.Sink().FailNext);
+		Assert.Equal(2, host.DefaultFleet.Sessions.Count);
+		Assert.Equal(ComplianceCaptureStatus.Added, result.Device.Scan?.Capture);
+		_ = await AssertHistoriesAsync(host, ct);
+	}
+
 	/// <summary>
 	/// A device that refuses, and one whose domain no steps are registered for, fail alone. The run continues as new
 	/// after two devices and carries what it has done.
@@ -84,6 +107,22 @@ public sealed class ComplianceWorkflowTests(PostgreSqlContainerFixture postgres)
 
 		IReadOnlyList<IReadOnlyList<WorkflowEvent>> histories = await AssertHistoriesAsync(host, ct);
 		Assert.Contains(histories, static history => history.OfType<ExecutionStartedRecord>().Single().Input!.Contains("\"progress\"", StringComparison.Ordinal));
+	}
+
+	// Each execution after the first has to be accepted as a continuation, and pass that on to the next.
+	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
+	public async Task FleetScan_ThatContinuesMoreThanOnce_ReportsEveryDevice()
+	{
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		await using ComplianceWorkflowHost host = await StartAsync(ct);
+
+		(_, ComplianceFleetScanResultV1 result) = await host.RunAsync<ComplianceFleetScanResultV1>(
+			ComplianceWorkflowConstants.WORKFLOW_FLEET_SCAN_NAME,
+			new ComplianceFleetScanInputV1(ComplianceStepHost.SOURCE) { Retry = _once, MaxParallel = 1, ContinueAsNewEvery = 1 },
+			ct);
+
+		Assert.Equal(["edge-1", "edge-2", "edge-3", "edge-4"], result.Summary.Devices.Select(static device => device.Device));
+		_ = await AssertHistoriesAsync(host, ct);
 	}
 
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]

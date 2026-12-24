@@ -41,8 +41,10 @@ public sealed class ComplianceStepsRegistrationTests
 		Assert.Equal(
 			[
 				("ManagementCompliance/ListDevices", "V1"),
+				("ManagementCompliance/ReadBaseline", "V1"),
 				("ManagementCompliance/Scan", "V1"),
 				("branch/ManagementCompliance/ListDevices", "V1"),
+				("branch/ManagementCompliance/ReadBaseline", "V1"),
 				("branch/ManagementCompliance/Scan", "V1"),
 			],
 			builder.Steps.OrderBy(static step => step.Name, StringComparer.Ordinal));

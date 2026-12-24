@@ -33,6 +33,8 @@ internal sealed class ComplianceSteps(DeviceStepContext context) : IComplianceSt
 
 	private const string VERSION_GONE = "The archive no longer holds the version that the scan captured.";
 
+	private const string ARCHIVE_FAILED = "The configuration archive could not be read.";
+
 	private static readonly DeviceStepRunOptions _reads = new() { ChangesDevice = false };
 
 	/// <inheritdoc/>
@@ -59,27 +61,34 @@ internal sealed class ComplianceSteps(DeviceStepContext context) : IComplianceSt
 	}
 
 	/// <inheritdoc/>
-	[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The archive key of a device without one is its source and its name in lower case.")]
+	public async Task<ComplianceReadBaselineStepResultV1> ReadBaselineAsync(ComplianceReadBaselineStepRequestV1 request, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		string step = ComplianceWorkflowConstants.STEP_READ_BASELINE_NAME;
+		(_, string archiveKey) = await FindDeviceAsync(step, request.Source, request.Device, cancellationToken).ConfigureAwait(false);
+		IConfigArchiveStore store = context.Services.GetRequiredKeyedService<IConfigArchiveStore>(context.ServiceKey);
+		try
+		{
+			ConfigArchiveVersion? latest = await store.GetLatestAsync(archiveKey, ToConfigSource(request.ConfigSource), cancellationToken).ConfigureAwait(false);
+			return new ComplianceReadBaselineStepResultV1(latest?.VersionId);
+		}
+		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			throw context.Runner.CreateFailure(step, target: null, DeviceErrorCodes.UNKNOWN, ARCHIVE_FAILED, deviceMayHaveChanged: false, exception);
+		}
+	}
+
+	/// <inheritdoc/>
 	public async Task<ComplianceScanStepResultV1> ScanAsync(ComplianceScanStepRequestV1 request, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
 		string step = ComplianceWorkflowConstants.STEP_SCAN_NAME;
-		(string source, IReadOnlyList<DeviceInventoryEntry> entries) = await ReadSourceAsync(step, request.Source, cancellationToken).ConfigureAwait(false);
-		DeviceInventoryEntry entry = entries.FirstOrDefault(candidate => string.Equals(candidate.Name, request.Device, StringComparison.OrdinalIgnoreCase))
-			?? throw Refuse(step, UNKNOWN_DEVICE);
-
-		// The target of an entry does not carry its domain, so this is the only place that can keep a device from being
-		// reached with the credentials and the redaction settings of another domain.
-		if (!string.Equals(entry.CredentialDomain, context.ServiceKey, StringComparison.Ordinal))
-		{
-			throw Refuse(step, OTHER_DOMAIN);
-		}
-
+		(DeviceInventoryEntry entry, string archiveKey) = await FindDeviceAsync(step, request.Source, request.Device, cancellationToken).ConfigureAwait(false);
 		ComplianceRulePack? pack = request.RulePackId is null ? null : RulePack(step, request.RulePackId);
 		Func<string, CancellationToken, Task<ConfigDrift?>> compare = Comparison(step, request);
 		DeviceTarget target = Target(step, entry);
-		string archiveKey = string.IsNullOrWhiteSpace(entry.DeviceKey) ? source + "/" + entry.Name.ToLowerInvariant() : entry.DeviceKey;
 
 		return await context.Runner.RunAsync(
 			step,
@@ -95,7 +104,7 @@ internal sealed class ComplianceSteps(DeviceStepContext context) : IComplianceSt
 				ConfigDrift? drift = await compare(archiveKey, token).ConfigureAwait(false);
 				await PublishAsync(report, drift, request.IdempotencyKey, token).ConfigureAwait(false);
 
-				return new ComplianceScanStepResultV1(Summarize(added, report, drift, request.IncludeEvidence));
+				return new ComplianceScanStepResultV1(Summarize(Captured(added, request.Baseline), added.VersionId, report, drift, request.IncludeEvidence));
 			},
 			_reads,
 			cancellationToken).ConfigureAwait(false);
@@ -128,8 +137,33 @@ internal sealed class ComplianceSteps(DeviceStepContext context) : IComplianceSt
 		_ => throw new ArgumentOutOfRangeException(nameof(status), status, "The drift status is not one that the step knows."),
 	};
 
+	// An earlier delivery may have archived the configuration and then failed, and the store says "unchanged" to the next.
+	// The version read before the first delivery still tells that the scan added one.
+	private static ComplianceCaptureStatus Captured(ConfigArchiveAddResult added, ComplianceReadBaselineStepResultV1? baseline) =>
+		added.Status == ConfigArchiveAddStatus.Added || (baseline is not null && !string.Equals(baseline.VersionId, added.VersionId, StringComparison.Ordinal))
+			? ComplianceCaptureStatus.Added
+			: ComplianceCaptureStatus.Unchanged;
+
 	private StepFailureException Refuse(string step, string reason) =>
 		context.Runner.CreateFailure(step, target: null, DeviceErrorCodes.UNSUPPORTED, reason, deviceMayHaveChanged: false);
+
+	// The entry of a device of the step's own domain, and the key its versions are kept under.
+	[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The archive key of a device without one is its source and its name in lower case.")]
+	private async Task<(DeviceInventoryEntry Entry, string ArchiveKey)> FindDeviceAsync(string step, string sourceName, string device, CancellationToken cancellationToken)
+	{
+		(string source, IReadOnlyList<DeviceInventoryEntry> entries) = await ReadSourceAsync(step, sourceName, cancellationToken).ConfigureAwait(false);
+		DeviceInventoryEntry entry = entries.FirstOrDefault(candidate => string.Equals(candidate.Name, device, StringComparison.OrdinalIgnoreCase))
+			?? throw Refuse(step, UNKNOWN_DEVICE);
+
+		// The target of an entry does not carry its domain, so this is the only place that can keep a device from being
+		// reached with the credentials and the redaction settings of another domain.
+		if (!string.Equals(entry.CredentialDomain, context.ServiceKey, StringComparison.Ordinal))
+		{
+			throw Refuse(step, OTHER_DOMAIN);
+		}
+
+		return (entry, string.IsNullOrWhiteSpace(entry.DeviceKey) ? source + "/" + entry.Name.ToLowerInvariant() : entry.DeviceKey);
+	}
 
 	private async Task<(string Source, IReadOnlyList<DeviceInventoryEntry> Entries)> ReadSourceAsync(string step, string name, CancellationToken cancellationToken)
 	{
@@ -207,16 +241,14 @@ internal sealed class ComplianceSteps(DeviceStepContext context) : IComplianceSt
 		}
 	}
 
-	private ComplianceScanV1 Summarize(ConfigArchiveAddResult added, ComplianceDeviceReport? report, ConfigDrift? drift, bool evidenceAsked)
+	private ComplianceScanV1 Summarize(ComplianceCaptureStatus capture, string versionId, ComplianceDeviceReport? report, ConfigDrift? drift, bool evidenceAsked)
 	{
 		ComplianceRuleResult[] failed = report is null ? [] : [.. report.Results.Where(static result => result.Outcome == ComplianceOutcome.Failed)];
 		bool evidenceAllowed = context.Services.GetRequiredService<IOptionsMonitor<ComplianceStepOptions>>()
 			.Get(context.ServiceKey ?? Options.DefaultName)
 			.AllowEvidence;
 
-		return new ComplianceScanV1(
-			added.Status == ConfigArchiveAddStatus.Added ? ComplianceCaptureStatus.Added : ComplianceCaptureStatus.Unchanged,
-			added.VersionId)
+		return new ComplianceScanV1(capture, versionId)
 		{
 			Drift = drift is null ? null : ToContract(drift.Status),
 			AddedCount = drift?.AddedCount ?? 0,

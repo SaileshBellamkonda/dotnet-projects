@@ -27,11 +27,20 @@ internal sealed class RecordingComplianceSink : IComplianceScanSink
 		}
 	}
 
+	/// <summary>Gets or sets a value indicating whether the next publish fails, and only that one.</summary>
+	public bool FailNext { get; set; }
+
 	/// <inheritdoc/>
 	public Task PublishAsync(ComplianceDeviceReport? deviceReport, ConfigDrift? drift, string idempotencyKey, CancellationToken cancellationToken = default)
 	{
 		lock (_gate)
 		{
+			if (FailNext)
+			{
+				FailNext = false;
+				return Task.FromException(new IOException("The sink is not reachable."));
+			}
+
 			_published.Add((deviceReport, drift, idempotencyKey));
 		}
 

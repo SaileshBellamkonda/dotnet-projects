@@ -89,13 +89,21 @@ public sealed class ComplianceStepContractTests
 				RulePackId = "baseline",
 				DriftMode = ComplianceDriftMode.AgainstIntended,
 				IncludeEvidence = true,
+				Baseline = new ComplianceReadBaselineStepResultV1("v1"),
 			},
 			"""
 			{
 				"source": "cmdb", "device": "edge-1", "idempotencyKey": "key-1", "credentialDomain": "lab", "configSource": "Startup",
-				"rulePackId": "baseline", "driftMode": "AgainstIntended", "includeEvidence": true, "additionalData": {}
+				"rulePackId": "baseline", "driftMode": "AgainstIntended", "includeEvidence": true,
+				"baseline": { "versionId": "v1", "additionalData": {} }, "additionalData": {}
 			}
 			"""),
+		[typeof(ComplianceReadBaselineStepRequestV1)] = (
+			new ComplianceReadBaselineStepRequestV1("cmdb", "edge-1") { CredentialDomain = "lab", ConfigSource = DeviceConfigSource.Startup },
+			"""{ "source": "cmdb", "device": "edge-1", "credentialDomain": "lab", "configSource": "Startup", "additionalData": {} }"""),
+		[typeof(ComplianceReadBaselineStepResultV1)] = (
+			new ComplianceReadBaselineStepResultV1("v1"),
+			"""{ "versionId": "v1", "additionalData": {} }"""),
 		[typeof(ComplianceScanStepResultV1)] = (new ComplianceScanStepResultV1(_scan), $$"""{ "scan": {{SCAN_JSON}}, "additionalData": {} }"""),
 		[typeof(ComplianceScanV1)] = (_scan, SCAN_JSON),
 		[typeof(ComplianceRuleCountsV1)] = (new ComplianceRuleCountsV1(4, 2, 1, 5), """{ "passed": 4, "failed": 2, "notApplicable": 1, "error": 5 }"""),
@@ -182,6 +190,7 @@ public sealed class ComplianceStepContractTests
 	// Names are what a history and a client refer to, so they never change once released.
 	[Theory]
 	[InlineData("ManagementCompliance/ListDevices", ComplianceWorkflowConstants.STEP_LIST_DEVICES_NAME, ComplianceWorkflowConstants.STEP_LIST_DEVICES_VERSION)]
+	[InlineData("ManagementCompliance/ReadBaseline", ComplianceWorkflowConstants.STEP_READ_BASELINE_NAME, ComplianceWorkflowConstants.STEP_READ_BASELINE_VERSION)]
 	[InlineData("ManagementCompliance/Scan", ComplianceWorkflowConstants.STEP_SCAN_NAME, ComplianceWorkflowConstants.STEP_SCAN_VERSION)]
 	[InlineData("ManagementCompliance/DeviceScan", ComplianceWorkflowConstants.WORKFLOW_DEVICE_SCAN_NAME, ComplianceWorkflowConstants.WORKFLOW_DEVICE_SCAN_VERSION)]
 	[InlineData("ManagementCompliance/FleetScan", ComplianceWorkflowConstants.WORKFLOW_FLEET_SCAN_NAME, ComplianceWorkflowConstants.WORKFLOW_FLEET_SCAN_VERSION)]
@@ -203,7 +212,7 @@ public sealed class ComplianceStepContractTests
 	}
 
 	[Fact]
-	public void Interface_DeclaresTheTwoSteps_WithTheirNamesVersionsAndTypes()
+	public void Interface_DeclaresTheThreeSteps_WithTheirNamesVersionsAndTypes()
 	{
 		string[] steps =
 		[
@@ -219,6 +228,7 @@ public sealed class ComplianceStepContractTests
 		Assert.Equal(
 			[
 				"ManagementCompliance/ListDevices V1 ListDevicesAsync(ComplianceListDevicesStepRequestV1, CancellationToken) ComplianceListDevicesStepResultV1",
+				"ManagementCompliance/ReadBaseline V1 ReadBaselineAsync(ComplianceReadBaselineStepRequestV1, CancellationToken) ComplianceReadBaselineStepResultV1",
 				"ManagementCompliance/Scan V1 ScanAsync(ComplianceScanStepRequestV1, CancellationToken) ComplianceScanStepResultV1",
 			],
 			steps);

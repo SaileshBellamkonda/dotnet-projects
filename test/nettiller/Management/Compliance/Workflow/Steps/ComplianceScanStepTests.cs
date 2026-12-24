@@ -129,8 +129,45 @@ public sealed class ComplianceScanStepTests
 	}
 
 	/// <summary>
+	/// The archive answers "unchanged" to every delivery after the one that added the version. With the version that was
+	/// read before the first delivery, the scan still says that it added one.
+	/// </summary>
+	[Fact]
+	public async Task ScanAsync_DeliveredAgainWithTheBaseline_StillSaysThatItAddedTheVersion()
+	{
+		await using ComplianceStepHost host = Host();
+		ComplianceReadBaselineStepResultV1 baseline = await host.Steps().ReadBaselineAsync(new(ComplianceStepHost.SOURCE, DEVICE), Ct);
+
+		_ = await host.Steps().ScanAsync(Request() with { Baseline = baseline }, Ct);
+		ComplianceScanV1 second = (await host.Steps().ScanAsync(Request() with { Baseline = baseline }, Ct)).Scan;
+
+		Assert.Null(baseline.VersionId);
+		Assert.Equal(ComplianceCaptureStatus.Added, second.Capture);
+	}
+
+	/// <summary>
+	/// The baseline is what the archive holds, so a scan of an unchanged device says "unchanged" against it. Reading it
+	/// contacts no device.
+	/// </summary>
+	[Fact]
+	public async Task ReadBaselineAsync_AfterAScan_GivesItsVersionAndOpensNoSession()
+	{
+		await using ComplianceStepHost host = Host();
+		ComplianceScanV1 first = (await host.Steps().ScanAsync(Request(), Ct)).Scan;
+		int sessions = host.DefaultFleet.Sessions.Count;
+
+		ComplianceReadBaselineStepResultV1 baseline = await host.Steps().ReadBaselineAsync(new(ComplianceStepHost.SOURCE, DEVICE), Ct);
+		int afterTheRead = host.DefaultFleet.Sessions.Count;
+		ComplianceScanV1 again = (await host.Steps().ScanAsync(Request() with { Baseline = baseline }, Ct)).Scan;
+
+		Assert.Equal(first.ArchiveVersionId, baseline.VersionId);
+		Assert.Equal(sessions, afterTheRead);
+		Assert.Equal(ComplianceCaptureStatus.Unchanged, again.Capture);
+	}
+
+	/// <summary>
 	/// A step can be delivered more than once. The second delivery adds no version and publishes under the same key, so
-	/// a sink can drop it.
+	/// a sink can drop it. A caller that read no baseline gets the answer of the archive.
 	/// </summary>
 	[Fact]
 	public async Task ScanAsync_DeliveredAgain_GivesUnchangedAndTheSameSinkKey()

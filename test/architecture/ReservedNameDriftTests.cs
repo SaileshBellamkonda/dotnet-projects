@@ -81,6 +81,7 @@ public partial class ReservedNameDriftTests
 		("Activity", "RestConf/Delete"),
 		("Activity", "RestConf/GetCapabilities"),
 		("Step", "ManagementCompliance/ListDevices"),
+		("Step", "ManagementCompliance/ReadBaseline"),
 		("Step", "ManagementCompliance/Scan"),
 		("Workflow", "ManagementCompliance/DeviceScan"),
 		("Workflow", "ManagementCompliance/FleetScan"),

@@ -6,7 +6,8 @@
 namespace GoldBull.NetTiller.Management.Compliance.Workflow;
 
 /// <summary>
-/// The workflow steps of the compliance pack: they list the devices of an inventory source and scan one of them.
+/// The workflow steps of the compliance pack: they list the devices of an inventory source, read what the archive holds
+/// for one of them and scan it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -19,8 +20,10 @@ namespace GoldBull.NetTiller.Management.Compliance.Workflow;
 /// rule, redacted and capped, when the request asks for it and the host allows it.
 /// </para>
 /// <para>
-/// The engine can deliver a step more than once. Both steps only read the device, so a second delivery is safe: an
-/// unchanged configuration adds no version to the archive, and the scan sink receives the same idempotency key.
+/// The engine can deliver a step more than once. No step changes a device. The scan step does write: the archive takes
+/// no second copy of an unchanged configuration, and the scan sink receives the same idempotency key again. A delivery
+/// that follows a failed one finds the version already archived, so the caller reads the baseline first and passes it in
+/// <see cref="ComplianceScanStepRequestV1.Baseline"/> for the result to say that the scan added it.
 /// </para>
 /// </remarks>
 public interface IComplianceSteps
@@ -32,6 +35,13 @@ public interface IComplianceSteps
 	/// <remarks>The step fails when the source is unknown, when no device passes and when more than <see cref="ComplianceWorkflowConstants.MAX_FLEET_DEVICES"/> do.</remarks>
 	[Step(Name = ComplianceWorkflowConstants.STEP_LIST_DEVICES_NAME, Version = ComplianceWorkflowConstants.STEP_LIST_DEVICES_VERSION)]
 	Task<ComplianceListDevicesStepResultV1> ListDevicesAsync(ComplianceListDevicesStepRequestV1 request, CancellationToken cancellationToken = default);
+
+	/// <summary>Reads the latest version that the archive holds for one device. The device is not contacted.</summary>
+	/// <param name="request">The device and the configuration that is going to be scanned.</param>
+	/// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
+	/// <returns>A task that returns the id of that version, if there is one.</returns>
+	[Step(Name = ComplianceWorkflowConstants.STEP_READ_BASELINE_NAME, Version = ComplianceWorkflowConstants.STEP_READ_BASELINE_VERSION)]
+	Task<ComplianceReadBaselineStepResultV1> ReadBaselineAsync(ComplianceReadBaselineStepRequestV1 request, CancellationToken cancellationToken = default);
 
 	/// <summary>Captures the configuration of one device into the archive, compares it and checks it against a rule pack.</summary>
 	/// <param name="request">The device and what to do with its configuration.</param>

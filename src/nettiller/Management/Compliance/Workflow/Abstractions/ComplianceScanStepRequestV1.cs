@@ -30,4 +30,12 @@ public sealed record ComplianceScanStepRequestV1(string Source, string Device, s
 
 	/// <summary>Gets whether the result carries the evidence of failed rules. A host that does not allow it sends none.</summary>
 	public bool IncludeEvidence { get; init; }
+
+	/// <summary>Gets what the archive held before this scan, or <see langword="null"/> when the caller did not read it.</summary>
+	/// <remarks>
+	/// The step compares the captured version with it, so that a step delivered again still says that the scan added a
+	/// version. Without it the result says what the archive answered to the last delivery, which is
+	/// <see cref="ComplianceCaptureStatus.Unchanged"/> when an earlier delivery had already added the version.
+	/// </remarks>
+	public ComplianceReadBaselineStepResultV1? Baseline { get; init; }
 }

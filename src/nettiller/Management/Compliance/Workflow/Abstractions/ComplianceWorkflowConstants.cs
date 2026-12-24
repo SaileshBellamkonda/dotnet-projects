@@ -23,6 +23,12 @@ public static class ComplianceWorkflowConstants
 	/// <summary>The version of the list step.</summary>
 	public const string STEP_LIST_DEVICES_VERSION = "V1";
 
+	/// <summary>The name of the step that reads what the archive holds for a device before its scan.</summary>
+	public const string STEP_READ_BASELINE_NAME = "ManagementCompliance/ReadBaseline";
+
+	/// <summary>The version of the baseline step.</summary>
+	public const string STEP_READ_BASELINE_VERSION = "V1";
+
 	/// <summary>The name of the step that scans one device.</summary>
 	public const string STEP_SCAN_NAME = "ManagementCompliance/Scan";
 

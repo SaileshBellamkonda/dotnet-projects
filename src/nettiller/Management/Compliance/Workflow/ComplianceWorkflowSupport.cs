@@ -23,7 +23,7 @@ internal static class ComplianceWorkflowSupport
 			return context.CreateClient<IComplianceSteps>(domain);
 		}
 
-		// Both steps only read, so a repeat is safe; a failure that no repeat can change is not repeated.
+		// No step changes a device, so a repeat is safe; a failure that no repeat can change is not repeated.
 		StepRetryPolicy policy = new(effective.FirstInterval, effective.MaxAttempts)
 		{
 			BackoffCoefficient = effective.BackoffCoefficient,

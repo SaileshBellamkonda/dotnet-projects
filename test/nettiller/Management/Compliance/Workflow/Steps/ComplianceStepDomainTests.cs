@@ -23,6 +23,8 @@ public sealed class ComplianceStepDomainTests
 
 		(StepFailureException failure, string _) = await ComplianceStepHost.FailureOfAsync(
 			() => host.Steps(stepDomain).ScanAsync(new(ComplianceStepHost.SOURCE, "edge-1", "key") { CredentialDomain = deviceDomain }, Ct));
+		_ = await ComplianceStepHost.FailureOfAsync(
+			() => host.Steps(stepDomain).ReadBaselineAsync(new(ComplianceStepHost.SOURCE, "edge-1") { CredentialDomain = deviceDomain }, Ct));
 
 		Assert.DoesNotContain(ComplianceStepHost.HostOf("edge-1"), failure.Message, StringComparison.OrdinalIgnoreCase);
 		Assert.Empty(host.DefaultFleet.Sessions);

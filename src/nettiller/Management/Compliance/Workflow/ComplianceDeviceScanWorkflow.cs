@@ -38,9 +38,14 @@ internal sealed class ComplianceDeviceScanWorkflow : WorkflowBase<ComplianceDevi
 
 		try
 		{
-			ComplianceScanStepResultV1 result = await ComplianceWorkflowSupport
-				.CreateSteps(context, input.CredentialDomain, input.Retry)
-				.ScanAsync(request)
+			IComplianceSteps steps = ComplianceWorkflowSupport.CreateSteps(context, input.CredentialDomain, input.Retry);
+
+			// Read before the first delivery of the scan, so that the history keeps it for every later one.
+			ComplianceReadBaselineStepResultV1 baseline = await steps
+				.ReadBaselineAsync(new(input.Source, input.Device) { CredentialDomain = input.CredentialDomain, ConfigSource = input.ConfigSource })
+				.ConfigureAwait(true);
+			ComplianceScanStepResultV1 result = await steps
+				.ScanAsync(request with { Baseline = baseline })
 				.ConfigureAwait(true);
 
 			return new ComplianceDeviceScanResultV1(new ComplianceDeviceOutcomeV1(input.Device, DeviceOutcome.Succeeded)
