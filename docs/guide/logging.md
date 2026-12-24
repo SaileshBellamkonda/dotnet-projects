@@ -376,7 +376,8 @@ derives its ranges from `LogEventRange` and keeps its own rules (owner, secret-l
 and messages. In short: `NetTiller.Core` keeps some blocks for itself (its governance block, 11000-11999, holds among others
 11020 `GovernanceCallTimedOut`) and sets others aside for packages, such as the rows of the SSH and Telnet transport
 packages. `NetTiller.Resilience` (14000-14099) and the Fortinet (14100-14199) and Cisco (14200-14299) driver packages have
-blocks of their own above them. A package outside `NetTiller.Core` names its block as a `LogEventRange` and its test calls
+blocks of their own above them, as have `NetTiller.Inventory` (15000-15099), `NetTiller.Inventory.NetBox` (15100-15199)
+and `NetTiller.Inventory.Nautobot` (15200-15299). A package outside `NetTiller.Core` names its block as a `LogEventRange` and its test calls
 `LogEventBlocks.Check(owner, block)` (`GoldBull.NetTiller.Core.Telemetry`), which returns an empty list and reserves the
 block, or returns why it refuses it, in fixed text: the block overlaps one that `NetTiller.Core` keeps, or one that was
 reserved earlier in the same process (only exactly the same block of the same owner is accepted again). By convention,

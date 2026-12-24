@@ -3,11 +3,11 @@
 ## 2. Projects, packages and layering
 
 NetTiller is a product of this repository (`src/nettiller/`): a project's tier follows from its path and name and is never
-declared (`docs/dev/architecture.md#tiers`). It has 38 projects, all packable: the 35 of the table below (the four engine layers of the RESTCONF package share one row)
+declared (`docs/dev/architecture.md#tiers`). It has 41 projects, all packable: the 38 of the table below (the four engine layers of the RESTCONF package share one row)
 and the three of the Durable Task layer. The package ID, assembly name and root namespace of a project are
 `GoldBull.<project name>`; `NetTiller.Workflow.Abstractions` trims `.Abstractions` and uses the namespace
 `GoldBull.NetTiller.Workflow` (its package ID stays `GoldBull.NetTiller.Workflow.Abstractions`). `NetTiller.Workflow.Abstractions` is a Contract-tier project, like the two `.Abstractions` projects of the RESTCONF package, and every other project of the
-table is a Library-tier project. 27 of the 35 are built AOT-compatible (`IsAotCompatible=true`); `NetTiller.ContainerLab`,
+table is a Library-tier project. 30 of the 38 are built AOT-compatible (`IsAotCompatible=true`); `NetTiller.ContainerLab`,
 the three projects of the workflow layer and the four engine layers of the RESTCONF package are not ([section 15.8](15-known-limitations.md#158-native-aot-and-trimming)).
 
 | Project | Path under `src/nettiller` | Purpose | Depends on |
@@ -21,6 +21,9 @@ the three projects of the workflow layer and the four engine layers of the RESTC
 | `NetTiller.Templates.TextExtract` | `Templates/TextExtract` | The template engine: the output parser that runs TextExtract templates from a directory, from template providers and from template packs, the verbs `UseTextExtractTemplates` and `AddTemplateProvider`, and the template suggester. It embeds no template. | `TextExtract` (foundation), `NetTiller.Core`, DI abstractions |
 | `NetTiller.Drivers.<Vendor>` (11 projects) | `Drivers/<Vendor>` | `Arista`, `Cisco`, `Fortinet`, `Frr`, `Huawei` (experimental), `Juniper`, `Linux`, `MikroTik`, `Nokia`, `PaloAlto`, `Vyos`: the platform descriptors and drivers of one vendor, their port-state profiles and rules, and, except for `Frr` and `Nokia`, its templates ([the verbs](#vendor-driver-and-template-verbs)). | `NetTiller.Core`, `NetTiller.Profiles` |
 | `NetTiller.Drivers` | `Drivers` | The umbrella package: verbs that add or remove the drivers and templates of every vendor at once ([The umbrella package](#the-umbrella-package)). | `NetTiller.Core`, the 11 vendor projects |
+| `NetTiller.Inventory` | `Inventory` | Merging and caching of inventory sources, the lifecycle sources' contract and file source, and the hardware replacement report ([chapter 20](20-inventory.md)). | `NetTiller.Core` |
+| `NetTiller.Inventory.NetBox` | `Inventory/NetBox` | The inventory source for NetBox and the lifecycle source for its netbox-lifecycle plugin. | `NetTiller.Core`, `NetTiller.Inventory` |
+| `NetTiller.Inventory.Nautobot` | `Inventory/Nautobot` | The inventory source for Nautobot and the lifecycle source for its Device Lifecycle app. | `NetTiller.Core`, `NetTiller.Inventory` |
 | `NetTiller.Health` | `Health` | The health checks of the engine and of the feature catalog ([section 10.6](10c-health-and-audit.md#106-health-checks)). | `NetTiller.Core`, `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` |
 | `NetTiller.Resilience` | `Resilience` | The connect retry policy, and the token bucket, circuit breaker and lockout guard (`CircuitBreaker`, `Lockout` and `TokenBucket` sub-namespaces). | `NetTiller.Core` |
 | `NetTiller.Leasing.InMemory` | `Leasing/InMemory` | The in-memory lease store and `UseInMemoryLeaseStore`. | `NetTiller.Core` |
@@ -258,7 +261,7 @@ registration order). The ids are public constants of `FeatureSeams`, and a verb 
 | Configuration rule | `config-rule` | multi | `AddVolatileLineRule`, `AddSecretLineRule`, `AddStatefulSecretLineRule`, `AddFamilyVolatileLineRule` and their removals, `AddConfigFamilyName`, `AddConfigFamilyPrefix`; `AddBuiltInVolatileLineRules`, `RemoveBuiltInVolatileLineRules` for the default group | the whole container |
 | Governance | `governance` | multi | `AddAuditSink`, `AddApprovalHook`, `AddCommandPolicy`, `AddSessionWriteGate`, `AddConnectionGuard`, `AddOperationFilter<T>` and their removals; the [verbs of the packages](02b-seams-and-a-host.md#the-seams) | the whole container |
 | Transcript sink | `transcript-sink` | multi | `AddTranscriptSink`, `RemoveTranscriptSink`, and `AddFileTranscriptSink`, `RemoveFileTranscriptSink` for the default group | the credential domain of the builder |
-| State and inventory source | `state-source`, `inventory-source` | ordered | `AddStateSource<T>`, `RemoveStateSource<T>`, `UpdateStateSourceOrder`; `AddInventorySource`, `AddConfigurationInventorySource`, `RemoveInventorySource` | the whole container |
+| State and inventory source | `state-source`, `inventory-source` | ordered | `AddStateSource<T>`, `RemoveStateSource<T>`, `UpdateStateSourceOrder`; `AddInventorySource`, `AddConfigurationInventorySource`, `RemoveInventorySource`; `AddNetBoxInventorySource` (`NetTiller.Inventory.NetBox`), `AddNautobotInventorySource` (`NetTiller.Inventory.Nautobot`) | the whole container |
 | Capability provider | `capability-provider` | multi | `AddCapabilityProvider<TCapability, TProvider>` | the whole container |
 | Health check | `health-check` | multi | `AddHealthChecks`, `RemoveHealthChecks` (the checks of the engine) and `AddFeatureHealthCheck<T>` (the catalog check), all of `NetTiller.Health` | the credential domain for the engine checks, the whole container for the catalog check |
 | Transport decorator | `transport-decorator` | ordered | `AddRecording`, `AddFaultInjection` (`NetTiller.Testing`) | the credential domain |

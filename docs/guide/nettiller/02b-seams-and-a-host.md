@@ -273,10 +273,11 @@ another key, which no call looks up. Aliases are not expanded: a list set for a 
 of that platform; list the alias too when a host needs it.
 
 **Inventory sources.** `IDeviceInventorySource` (`Name` and `ListAsync(ct)`, an `IAsyncEnumerable<DeviceInventoryEntry>`)
-lists the devices of a fleet that lives outside NetTiller. NetTiller keeps no inventory of its own, calls no source by
-itself and merges nothing, so a host that wants one list from several sources enumerates them in the order it prefers.
-Adapters for NetBox and Nautobot are not implemented ([section 17.6](17-design-guarantees.md#176-capabilities-not-yet-implemented)); each would
-be one more implementation of the interface. The library ships two sources, one over a file and one over configuration.
+lists the devices of a fleet that lives outside NetTiller. NetTiller keeps no inventory of its own and calls no source
+by itself. `NetTiller.Core` ships two sources, one over a file and one over configuration. The inventory packages add
+sources for NetBox and Nautobot, and `CompositeDeviceInventorySource` and `CachedDeviceInventorySource`, which merge and
+cache any sources ([chapter 20](20-inventory.md)). Without them, a host that wants one list from several sources
+enumerates them in the order it prefers.
 
 - **The entry.** `DeviceInventoryEntry` is a sealed record with init-only members: `Name` and `Host` (required), `Port`,
   `DeviceType`, `CredentialDomain`, `DeviceKey` and `EnterSequence` (optional) and `Attributes`, a read-only map of free text pairs that is

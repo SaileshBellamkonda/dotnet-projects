@@ -383,6 +383,9 @@ reserves the block it logs in.
 | 14000-14099 | Resilience (connect retry and guards) | NetTiller.Resilience | 14000, 14001, 14002, 14003, 14004, 14005, 14006 |
 | 14100-14199 | Drivers (Fortinet) | NetTiller.Drivers.Fortinet | 14100 |
 | 14200-14299 | Drivers (Cisco) | NetTiller.Drivers.Cisco | 14200 |
+| 15000-15099 | Inventory (composite and cached sources) | NetTiller.Inventory | 15000, 15001 |
+| 15100-15199 | Inventory (NetBox source) | NetTiller.Inventory.NetBox | 15100, 15101, 15102 |
+| 15200-15299 | Inventory (Nautobot source) | NetTiller.Inventory.Nautobot | 15200, 15201, 15202 |
 
 Id 1002 is retired and is not reused.
 
@@ -519,7 +522,7 @@ other failed attempt.
 | Level | Events |
 |---|---|
 | Error | `UnclassifiedFailure` (no id) |
-| Warning | 1000, 1103, 1107, 1108, 1110, 1200, 1203, 1204, 1205, 2006, 4000, 4002, 6002, 6100, 6101, 6102, 6103, 6104, 6105, 7201, 7202, 7208, 7209, 9100, 10000, 10001, 11000, 11010, 11020, 11030, 14001, 14002, 14004, 14005, 14006, `ClassifiedFailure` (no id) |
+| Warning | 1000, 1103, 1107, 1108, 1110, 1200, 1203, 1204, 1205, 2006, 4000, 4002, 6002, 6100, 6101, 6102, 6103, 6104, 6105, 7201, 7202, 7208, 7209, 9100, 10000, 10001, 11000, 11010, 11020, 11030, 14001, 14002, 14004, 14005, 14006, 15000, 15001, 15100, 15101, 15102, 15200, 15201, 15202, `ClassifiedFailure` (no id) |
 | Information | 1001, 7200, 9101, 10002, 14003 |
 | Debug | 1100, 1101, 1102, 1104, 1105, 1106, 1109, 1201, 1202, 1206, 2000, 2001, 2002, 2003, 2004, 2005, 3000, 3001, 3002, 3003, 4001, 6000, 6001, 7203, 7204, 7205, 7206, 7207, 9000, 9001, 9002, 9102, 14000, 14100, 14200 |
 

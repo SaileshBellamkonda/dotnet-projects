@@ -55,7 +55,7 @@ itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a U
 
 `src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{RestConf,Ssh,Telnet}`,
 `Templates/TextExtract`, `Drivers` (the umbrella `NetTiller.Drivers`, with one `Drivers/<Vendor>` project for each of the
-eleven vendors), `Health`, `Resilience`, `Leasing/{InMemory,PostgreSQL}`, `Governance/{Approval,AuditChain,DenyLists,PolicyEngine}`,
+eleven vendors), `Inventory` (with `Inventory/{NetBox,Nautobot}`), `Health`, `Resilience`, `Leasing/{InMemory,PostgreSQL}`, `Governance/{Approval,AuditChain,DenyLists,PolicyEngine}`,
 `Testing`, `ContainerLab`, and the engine-facing layers under `Workflow/` and `DTFx/`. The RESTCONF package also keeps its
 own pair of layers, in `Protocol/RestConf/Workflow/` and `Protocol/RestConf/DTFx/`. What each package does is in
 [the NetTiller guide](../guide/nettiller/index.md). The tests of the samples are in `test/nettiller/Samples`.
