@@ -6,7 +6,7 @@ name: Build and publish
 # fanned-out leg would waste GitHub Actions minutes - macOS bills at 10x Linux, Windows at 2x - see
 # docs/dev/ci.md#ci-build-scope). build-other-os runs across the other OS/arch combinations to catch
 # platform-specific breakage early; only its windows-x64 leg also tests: it builds dotnet-projects.windows-ci.slnf and runs the Windows
-# tests and the SSH tests. The `build` job (ubuntu-x64) builds dotnet-projects.linux.slnf once, in
+# tests and the SSH tests, and so has the longest time limit. The `build` job (ubuntu-x64) builds dotnet-projects.linux.slnf once, in
 # Release, with ContinuousIntegrationBuild=true (analyzer, code-style and documentation warnings are errors, see
 # Directory.Build.props), and uploads the build output and the published Workflow hosts as artifacts. The test jobs download the artifacts they need and run
 # with --no-build, one test project at a time; the NetTiller projects run one trait category at a time (hermetic, Slow,
@@ -100,16 +100,16 @@ jobs:
     name: .NET build (${{ matrix.name }})
     needs: validate-format
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: ubuntu-arm64,  os: ubuntu-24.04-arm, solution: dotnet-projects.linux.slnf }
-          - { name: windows-x64,   os: windows-2022,     solution: dotnet-projects.windows-ci.slnf }
-          - { name: windows-arm64, os: windows-11-arm,   solution: dotnet-projects.linux.slnf }
-          - { name: macos-arm64,   os: macos-26,         solution: dotnet-projects.linux.slnf }
-          - { name: macos-x64,     os: macos-26-intel,   solution: dotnet-projects.linux.slnf }
+          - { name: ubuntu-arm64,  os: ubuntu-24.04-arm, solution: dotnet-projects.linux.slnf, timeout: 30 }
+          - { name: windows-x64,   os: windows-2022,     solution: dotnet-projects.windows-ci.slnf, timeout: 60 }
+          - { name: windows-arm64, os: windows-11-arm,   solution: dotnet-projects.linux.slnf, timeout: 30 }
+          - { name: macos-arm64,   os: macos-26,         solution: dotnet-projects.linux.slnf, timeout: 30 }
+          - { name: macos-x64,     os: macos-26-intel,   solution: dotnet-projects.linux.slnf, timeout: 30 }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -103,7 +103,8 @@ which: the folder below `test/` names the product, while an app or a sample belo
 demonstrates. Hermetic and Docker tests share a job. Two kinds of test have jobs of their own, because their runners
 differ: the browser tests, and the integration hosts of NetTiller with their ContainerLab labs.
 
-**A job that runs longer than 30 minutes is cancelled.** Work that does not fit with room to spare is split further, by
+**A job that runs longer than 30 minutes is cancelled** (the `windows-x64` leg of `build-other-os`, which also
+tests and publishes, has 60, and each of its test runs is ended after 10). Work that does not fit with room to spare is split further, by
 folder (or, for one integration project, by tier), and the new job gets a row here. `CiJobTests` (`test/architecture`)
 fails when a step sits in another job than its folder's (the Windows steps of `build-other-os` excepted), when a test project of the Linux solution filter has no step, when an SSH test project has none in `build-other-os` (`Ssh.Interop.Tests` excepted), or when one that only the Windows CI filter holds has none in `build-other-os` (the tests of the two SAP GUI scripting packages excepted);
 `CiJobRules` there holds the folder-to-job map, so a new top-level folder under `test/` needs an entry.
