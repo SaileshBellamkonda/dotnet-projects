@@ -1,0 +1,46 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Globalization;
+
+namespace GoldBull.Connections;
+
+/// <summary>A connection could not be used.</summary>
+/// <remarks>
+/// <para>
+/// The message holds the name of the connection, the reason and the status, and nothing else: no address, no setting and no text of the service. That is why
+/// the type takes no message and no inner exception.
+/// </para>
+/// </remarks>
+[SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "A free message or an inner exception could carry a secret.")]
+[SuppressMessage("Roslynator", "RCS1194:Implement exception constructors", Justification = "A free message or an inner exception could carry a secret.")]
+public sealed class ConnectionException : Exception
+{
+	/// <summary>Initializes a new instance of the <see cref="ConnectionException"/> class.</summary>
+	/// <param name="connectionName">The name of the connection.</param>
+	/// <param name="reason">Why the connection could not be used.</param>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="connectionName"/> is <see langword="null"/>.</exception>
+	public ConnectionException(string connectionName, ConnectionFailureReason reason)
+	{
+		ArgumentNullException.ThrowIfNull(connectionName);
+
+		ConnectionName = connectionName;
+		Reason = reason;
+	}
+
+	/// <summary>Gets the name of the connection.</summary>
+	public string ConnectionName { get; }
+
+	/// <summary>Gets why the connection could not be used.</summary>
+	public ConnectionFailureReason Reason { get; }
+
+	/// <summary>Gets the HTTP status that the service answered with, or <see langword="null"/> when there is none.</summary>
+	public int? StatusCode { get; init; }
+
+	/// <inheritdoc />
+	public override string Message => StatusCode is int status
+		? string.Create(CultureInfo.InvariantCulture, $"Connection '{ConnectionName}' failed: {Reason}, status {status}.")
+		: $"Connection '{ConnectionName}' failed: {Reason}.";
+}

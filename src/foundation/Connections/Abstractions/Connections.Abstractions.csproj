@@ -5,6 +5,6 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<Description>Contracts for named connections to external services: the connection definition, its settings reader and the steps that may use it. Base class library types only.</Description>
+		<Description>Contracts for named connections to external services: the connection definition and its settings reader, secrets, authentication, testing, paging and redaction. Base class library types only.</Description>
 	</PropertyGroup>
 </Project>
