@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
@@ -27,7 +28,7 @@ namespace GoldBull.Ssh.Client.Authentication;
 /// Specification: RFC 4252 section 7; RFC 8308 section 3.1; RFC 8332 sections 3.2 and 3.3.
 /// </para>
 /// </remarks>
-public sealed class SshPublicKeyAuthenticationMethod : ISshClientAuthenticationMethod
+public sealed class SshPublicKeyAuthenticationMethod : ISshComparableAuthenticationMethod
 {
 	private const string SERVER_SIGNATURE_ALGORITHMS = "server-sig-algs";
 
@@ -51,6 +52,24 @@ public sealed class SshPublicKeyAuthenticationMethod : ISshClientAuthenticationM
 
 	/// <inheritdoc/>
 	public string Name => "publickey";
+
+	/// <inheritdoc/>
+	/// <remarks>The public keys of the signers, in their order. A certificate is part of the public key it comes with.</remarks>
+	public ReadOnlyMemory<byte> CredentialIdentity
+	{
+		get
+		{
+			ArrayBufferWriter<byte> identity = new();
+			SshDataWriter writer = new(identity);
+
+			foreach (ISshSigner signer in _signers)
+			{
+				writer.WriteString(signer.PublicKey.Blob.Span);
+			}
+
+			return identity.WrittenMemory;
+		}
+	}
 
 	/// <inheritdoc/>
 	/// <value>A server that proved a host key the client accepted: a signature is made for no other.</value>

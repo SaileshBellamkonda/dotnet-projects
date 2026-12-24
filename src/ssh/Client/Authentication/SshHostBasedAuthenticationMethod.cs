@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
@@ -22,7 +23,7 @@ namespace GoldBull.Ssh.Client.Authentication;
 /// Specification: RFC 4252 section 9.
 /// </para>
 /// </remarks>
-public sealed class SshHostBasedAuthenticationMethod : ISshClientAuthenticationMethod
+public sealed class SshHostBasedAuthenticationMethod : ISshComparableAuthenticationMethod
 {
 	private const string SERVER_SIGNATURE_ALGORITHMS = "server-sig-algs";
 
@@ -50,6 +51,22 @@ public sealed class SshHostBasedAuthenticationMethod : ISshClientAuthenticationM
 
 	/// <inheritdoc/>
 	public string Name => "hostbased";
+
+	/// <inheritdoc/>
+	/// <remarks>The public host key, the name of the client host and the user name on it.</remarks>
+	public ReadOnlyMemory<byte> CredentialIdentity
+	{
+		get
+		{
+			ArrayBufferWriter<byte> identity = new();
+			SshDataWriter writer = new(identity);
+			writer.WriteString(_hostKey.PublicKey.Blob.Span);
+			writer.WriteString(_clientHostName);
+			writer.WriteString(_clientUserName);
+
+			return identity.WrittenMemory;
+		}
+	}
 
 	/// <inheritdoc/>
 	/// <value>A server that proved a host key the client accepted: a signature is made for no other.</value>
