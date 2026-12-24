@@ -28,7 +28,7 @@ internal sealed class SshServerHostKeyRotation(IServiceProvider provider, string
 			? null
 			: new Session(
 				keys,
-				provider.GetRequiredService<IOptionsMonitor<SshHostKeyRotationOptions>>().Get(name ?? Options.DefaultName),
+				provider.GetRequiredService<IOptionsMonitor<SshHostKeyRotationOptions>>().Get(SshHostKeyRotationBuilderExtensions.ServerSettingsName(name)),
 				SshHostKeyRotationLog.Create(provider));
 	}
 

@@ -32,7 +32,7 @@ internal sealed class SshClientHostKeyRotation(IServiceProvider provider, string
 		return new Session(
 			store,
 			name is null ? provider.GetRequiredService<ISshRegistry>() : provider.GetRequiredKeyedService<ISshRegistry>(name),
-			provider.GetRequiredService<IOptionsMonitor<SshHostKeyRotationOptions>>().Get(name ?? Options.DefaultName),
+			provider.GetRequiredService<IOptionsMonitor<SshHostKeyRotationOptions>>().Get(SshHostKeyRotationBuilderExtensions.ClientSettingsName(name)),
 			setup.HostName,
 			setup.Port,
 			hostKey.Blob,

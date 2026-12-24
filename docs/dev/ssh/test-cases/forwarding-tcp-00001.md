@@ -274,3 +274,19 @@ Clause ids are requirements and gaps of [the forwarding requirements](../spec/fo
 - Preconditions: An authenticated client and server; the server policy allows the destinations and bind addresses used.
 - Input: A `direct-streamlocal@example.com` open with no such type added.
 - Expected: OPEN_FAILURE reason 3.
+
+## TC-FWD-040 Privileged port grant of the client of one name
+
+- Clause: GoldBull design; RFC 4254 section 7.1
+- Preconditions: A server and a client of one name, registered in both orders; only the client lists the user for
+  privileged ports.
+- Input: The user asks the server to listen on port 80.
+- Expected: REQUEST_FAILURE.
+
+## TC-FWD-041 Privileged port grant for both sides
+
+- Clause: GoldBull design; RFC 4254 section 7.1
+- Preconditions: The user listed for privileged ports on a builder for both sides, and a server of that name whose policy
+  allows the binding.
+- Input: The user asks the server to listen on port 80.
+- Expected: REQUEST_SUCCESS.

@@ -13,6 +13,10 @@ namespace GoldBull.Ssh.HostKeys.Rotation;
 /// It is settable, so that configuration can bind it.
 /// </para>
 /// <para>
+/// A client and a server of one name each have their own, set in the delegate of their own verb. Settings bound under
+/// the name of the builder alone reach neither.
+/// </para>
+/// <para>
 /// Specification: draft-ietf-sshm-hostkey-update-02 sections 2.1, 5.3 and 5.5.
 /// </para>
 /// </remarks>

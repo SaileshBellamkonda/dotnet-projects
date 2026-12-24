@@ -13,6 +13,10 @@ namespace GoldBull.Ssh.Tunnels.Tcp;
 /// The number of listeners a connection can hold and the time to connect to a target are limits of the connection.
 /// </para>
 /// <para>
+/// A client and a server of one name each have their own, set in the delegate of their own verb. Settings bound under
+/// the name of the builder alone reach neither.
+/// </para>
+/// <para>
 /// Specification: RFC 4254 section 7.1.
 /// </para>
 /// </remarks>

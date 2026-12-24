@@ -25,10 +25,11 @@ internal sealed class AgentServerHost : IAsyncDisposable
 	private readonly ConcurrentQueue<InMemoryCarrier> _carriers = new();
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]
-	private AgentServerHost(bool forwarding, bool permitted, bool recorded)
+	private AgentServerHost(bool forwarding, bool permitted, bool recorded, Action<IServiceCollection>? before, Action<IServiceCollection>? after)
 	{
 		Connector = new InMemoryCarrierConnector { Configure = (client, _) => _carriers.Enqueue(client) };
 		ServiceCollection services = new();
+		before?.Invoke(services);
 		ISshServerBuilder builder = services.AddSshServer();
 		_hostKey = new SshEcdsaPrivateKey(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 		builder.AddHostKey(AgentHarness.OWNER, "test", _hostKey);
@@ -60,6 +61,7 @@ internal sealed class AgentServerHost : IAsyncDisposable
 			});
 		}
 
+		after?.Invoke(services);
 		_provider = services.BuildServiceProvider();
 	}
 
@@ -75,13 +77,17 @@ internal sealed class AgentServerHost : IAsyncDisposable
 	/// <param name="forwarding">Whether agent forwarding is added.</param>
 	/// <param name="permitted">Whether a policy allows it.</param>
 	/// <param name="recorded">Whether the sessions are recorded.</param>
+	/// <param name="before">Registers what else the container holds, ahead of the server.</param>
+	/// <param name="after">The same, after the server.</param>
 	public static async Task<AgentServerHost> StartAsync(
 		CancellationToken cancellationToken,
 		bool forwarding = true,
 		bool permitted = true,
-		bool recorded = false)
+		bool recorded = false,
+		Action<IServiceCollection>? before = null,
+		Action<IServiceCollection>? after = null)
 	{
-		AgentServerHost host = new(forwarding, permitted, recorded);
+		AgentServerHost host = new(forwarding, permitted, recorded, before, after);
 		host._provider.GetService<IStartupValidator>()?.Validate();
 
 		foreach (IHostedService service in host._provider.GetServices<IHostedService>())

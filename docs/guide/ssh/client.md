@@ -40,3 +40,15 @@ Connections are shared only between callers that use the same `SshCredentialSet`
 is not looked at. A method that takes its secret from a provider which answers each caller differently is still part of
 one identity: callers that share the set share connections, logged in with whatever the provider gave when a connection
 was made. Give each caller a set of its own to keep them apart.
+
+## A client and a server of one name
+
+Where one application holds a client and a server of one name, as a jump host does, each side has its own settings of
+forwarding:
+
+- `AddAgentForwarding`: what a client passes to its agent and how many agent channels it serves do not change what the
+  server does, and the other way round.
+- `AddTcpForwarding`: only the server's `PrivilegedPortUsers` lets a user listen on a port below 1024.
+
+Set them in the delegate of the side that uses them; a call on a builder for both sides, as `AddSsh` returns, sets both.
+Settings bound under the name of the builder alone reach neither side.

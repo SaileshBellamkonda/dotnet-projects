@@ -7,6 +7,8 @@ using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Agent.Doubles;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace GoldBull.Ssh.Agent;
 
 /// <summary>Agent forwarding as the client does it (RFC 9987 section 7).</summary>
@@ -250,10 +252,14 @@ public sealed partial class AgentForwardingTests : IDisposable
 
 	/// <summary>Connects a client, opens a session and forwards <paramref name="local"/> to it.</summary>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned object disposes the host and the client.")]
-	private async Task<Forwarded> ForwardAsync(AgentHarness local, Action<SshAgentForwardingOptions>? options = null)
+	private async Task<Forwarded> ForwardAsync(
+		AgentHarness local,
+		Action<SshAgentForwardingOptions>? options = null,
+		Action<IServiceCollection>? before = null,
+		Action<ISshClientBuilder>? configure = null)
 	{
 		AgentPeerHost host = new();
-		AgentSshClient client = new(host.Connector, options: options);
+		AgentSshClient client = new(host.Connector, options: options, configure: configure, before: before);
 		(ISshConnection connection, ISshConnection server) = await host.ConnectAsync(client, Token);
 		ISshChannel session = await OpenSessionAsync(connection);
 		Assert.True(await session.RequestAgentForwardingAsync(local, Token));

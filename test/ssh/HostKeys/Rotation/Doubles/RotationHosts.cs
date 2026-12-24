@@ -56,9 +56,11 @@ internal sealed class RotationClient : IAsyncDisposable
 		bool rotation = true,
 		Action<SshHostKeyRotationOptions>? options = null,
 		ILogger? log = null,
-		Action<ISshClientBuilder>? also = null)
+		Action<ISshClientBuilder>? also = null,
+		Action<IServiceCollection>? before = null)
 	{
 		ServiceCollection services = new();
+		before?.Invoke(services);
 
 		if (log is not null)
 		{
@@ -109,9 +111,11 @@ internal sealed class RotationServer : IAsyncDisposable
 		CancellationToken cancellationToken,
 		bool rotation = true,
 		Action<SshHostKeyRotationOptions>? options = null,
-		Action<ISshServerBuilder>? also = null)
+		Action<ISshServerBuilder>? also = null,
+		Action<IServiceCollection>? before = null)
 	{
 		ServiceCollection services = new();
+		before?.Invoke(services);
 		ISshServerBuilder builder = services.AddSshServer();
 		builder.UseListener(RotationHost.OWNER, new ConnectorListener(connector));
 		builder.UsePasswordVerifier(RotationHost.OWNER, new OnePassword());

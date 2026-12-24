@@ -31,7 +31,8 @@ public static class SshTcpForwardingBuilderExtensions
 	/// A server then serves <c>direct-tcpip</c> and <c>tcpip-forward</c> as far as its forwarding policies allow, and
 	/// without a policy it refuses both. It listens on a port below 1024 only for the users in
 	/// <see cref="SshTcpForwardingOptions.PrivilegedPortUsers"/>, which a policy named <c>tcpip-privileged-ports</c>
-	/// sees to. A client accepts <c>forwarded-tcpip</c> channels for the forwardings its
+	/// sees to. A client and a server of one name each have their own settings, and settings bound under the name of
+	/// the builder alone reach neither. A client accepts <c>forwarded-tcpip</c> channels for the forwardings its
 	/// application asked for, and refuses <c>direct-tcpip</c> and <c>tcpip-forward</c> from the server. Each of the
 	/// three parts can be replaced on its own with the verbs of forwarding.
 	/// </para>
@@ -48,19 +49,28 @@ public static class SshTcpForwardingBuilderExtensions
 				static provider => new SshTcpForwardingConnector(provider.GetService<ILogger<SshTcpForwardingConnector>>()))
 			.AddForwardingListenerFactory(owner, new SshTcpForwardingListenerFactory());
 
-		string optionsName = scope.Name ?? Options.DefaultName;
+		// Only a server asks who may listen, so a grant made to a client of the same name must not reach it.
+		string optionsName = SettingsName(scope.Name, "server");
 		scope.AddForwardingPolicy(
 			owner,
 			SshTcpPrivilegedPortPolicy.NAME,
 			provider => new SshTcpPrivilegedPortPolicy(provider.GetRequiredService<IOptionsMonitor<SshTcpForwardingOptions>>(), optionsName));
 
-		OptionsBuilder<SshTcpForwardingOptions> options = scope.Services.AddOptions<SshTcpForwardingOptions>(optionsName);
-
 		if (configure is not null)
 		{
-			options.Configure(configure);
+			if (scope.Role != SshBuilderRole.Client)
+			{
+				scope.Services.Configure(optionsName, configure);
+			}
+
+			if (scope.Role != SshBuilderRole.Server)
+			{
+				scope.Services.Configure(SettingsName(scope.Name, "client"), configure);
+			}
 		}
 
 		return scope;
 	}
+
+	private static string SettingsName(string? name, string side) => $"{name ?? Options.DefaultName}#{side}";
 }

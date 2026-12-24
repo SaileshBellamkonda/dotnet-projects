@@ -31,6 +31,10 @@ public static class SshHostKeyRotationBuilderExtensions
 	private const string FEATURE_KEY = "host-key-rotation";
 
 	/// <summary>Adds rotation to a client or a server.</summary>
+	/// <remarks>
+	/// A client and a server of one name each have their own settings. Settings bound under the name of the builder alone
+	/// reach neither.
+	/// </remarks>
 	/// <typeparam name="TBuilder">A client or a server builder.</typeparam>
 	/// <param name="builder">The builder. On one that is neither, rotation is added for both sides.</param>
 	/// <param name="owner">The assembly or package that turns it on.</param>
@@ -44,7 +48,31 @@ public static class SshHostKeyRotationBuilderExtensions
 		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
 
 		string? name = builder.Name;
-		OptionsBuilder<SshHostKeyRotationOptions> options = builder.Services.AddOptions<SshHostKeyRotationOptions>(name ?? Options.DefaultName);
+		builder.ConfigureTransport(transport => transport.AddExtension(owner, new SshHostKeysAnnouncement()));
+
+		if (builder.Role != SshBuilderRole.Server)
+		{
+			AddSettings(builder.Services, ClientSettingsName(name), configure);
+			Add<ISshClientConnectionHook, SshClientHostKeyRotation>(builder.Services, name, provider => new SshClientHostKeyRotation(provider, name));
+		}
+
+		if (builder.Role != SshBuilderRole.Client)
+		{
+			AddSettings(builder.Services, ServerSettingsName(name), configure);
+			Add<ISshServerConnectionHook, SshServerHostKeyRotation>(builder.Services, name, provider => new SshServerHostKeyRotation(provider, name));
+		}
+
+		return builder.RecordFeature(SshFeatureSeams.CONNECTION_HOOK, FEATURE_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, owner);
+	}
+
+	// The settings of one name would give a client and a server of that name one limit.
+	internal static string ClientSettingsName(string? name) => $"{name ?? Options.DefaultName}#client";
+
+	internal static string ServerSettingsName(string? name) => $"{name ?? Options.DefaultName}#server";
+
+	private static void AddSettings(IServiceCollection services, string settingsName, Action<SshHostKeyRotationOptions>? configure)
+	{
+		OptionsBuilder<SshHostKeyRotationOptions> options = services.AddOptions<SshHostKeyRotationOptions>(settingsName);
 
 		if (configure is not null)
 		{
@@ -56,19 +84,6 @@ public static class SshHostKeyRotationBuilderExtensions
 				static settings => settings.MaximumAdvertisedKeys is >= 1 and <= SshHostKeyRotationOptions.LARGEST_MAXIMUM,
 				"The most keys of one advertisement is out of range.")
 			.ValidateOnStart();
-		builder.ConfigureTransport(transport => transport.AddExtension(owner, new SshHostKeysAnnouncement()));
-
-		if (builder.Role != SshBuilderRole.Server)
-		{
-			Add<ISshClientConnectionHook, SshClientHostKeyRotation>(builder.Services, name, provider => new SshClientHostKeyRotation(provider, name));
-		}
-
-		if (builder.Role != SshBuilderRole.Client)
-		{
-			Add<ISshServerConnectionHook, SshServerHostKeyRotation>(builder.Services, name, provider => new SshServerHostKeyRotation(provider, name));
-		}
-
-		return builder.RecordFeature(SshFeatureSeams.CONNECTION_HOOK, FEATURE_KEY, SshFeatureAction.Added, SshFeatureScope.Builder, owner);
 	}
 
 	// A second call adds no second hook, which would answer the same requests.

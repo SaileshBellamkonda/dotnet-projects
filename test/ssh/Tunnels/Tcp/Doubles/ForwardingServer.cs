@@ -26,10 +26,12 @@ internal sealed class ForwardingServer : IAsyncDisposable
 		Action<ISshForwardingBuilder>? forwarding,
 		Action<SshTcpForwardingOptions>? tcp,
 		Action<ISshServerBuilder>? configure,
-		TimeProvider? timeProvider)
+		TimeProvider? timeProvider,
+		Action<IServiceCollection>? before)
 	{
 		Connector = new InMemoryCarrierConnector { Configure = (client, _) => _carriers.Enqueue(client) };
 		ServiceCollection services = new();
+		before?.Invoke(services);
 
 		if (timeProvider is not null)
 		{
@@ -57,7 +59,8 @@ internal sealed class ForwardingServer : IAsyncDisposable
 		Action<ISshForwardingBuilder>? forwarding = null,
 		Action<SshTcpForwardingOptions>? tcp = null,
 		Action<ISshServerBuilder>? configure = null,
-		TimeProvider? timeProvider = null) => new(forwarding, tcp, configure, timeProvider);
+		TimeProvider? timeProvider = null,
+		Action<IServiceCollection>? before = null) => new(forwarding, tcp, configure, timeProvider, before);
 
 	/// <summary>Adds a policy that allows what <paramref name="rule"/> accepts.</summary>
 	public static Action<ISshForwardingBuilder> Allow(Func<SshForwardingContext, bool> rule) =>

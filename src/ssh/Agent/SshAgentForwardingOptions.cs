@@ -10,6 +10,10 @@ namespace GoldBull.Ssh.Agent;
 /// </summary>
 /// <remarks>
 /// <para>
+/// A client and a server of one name each have their own, set in the delegate of their own verb. Settings bound under
+/// the name of the builder alone reach neither.
+/// </para>
+/// <para>
 /// Specification: RFC 9987 sections 7 and 10.
 /// </para>
 /// </remarks>

@@ -64,6 +64,10 @@ A client keeps the old key in its store unless `RemoveUnlistedKeys` is set.
 | `RemoveUnlistedKeys` | `false` | A client forgets the trusted keys of a host and port that its server no longer lists. It never removes the key of the connection, a certificate authority or a revocation, and removes nothing when a proof fails. |
 | `MaximumAdvertisedKeys` | `16` | The most keys of one advertisement or proof request, from 1 to 1024. A larger advertisement is ignored and a larger request fails. |
 
+Where one application holds a client and a server of one name, each has its own settings: set them in the delegate of
+the side that uses them. A call for both sides sets both. Settings bound under the name of the builder alone reach
+neither.
+
 ```csharp
 #pragma warning disable GBSSH007 // Host key rotation is experimental.
 client.AddHostKeyRotation("MyApplication", options => options.RemoveUnlistedKeys = true);

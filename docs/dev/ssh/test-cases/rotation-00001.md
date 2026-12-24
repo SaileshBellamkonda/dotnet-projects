@@ -209,3 +209,24 @@ it.
 - Preconditions: Removal of unlisted keys turned on.
 - Input: An advertisement with a new key and without a recorded one; the proof fails.
 - Expected: Nothing is removed.
+
+## TC-ROTATE-029 Limit of the server of one name
+
+- Clause: GoldBull design
+- Preconditions: A client and a server of one name, registered in both orders; only the server takes one key at most.
+- Input: The client's server advertises two keys, one of them new.
+- Expected: The new key is added.
+
+## TC-ROTATE-030 Limit of the client of one name
+
+- Clause: GoldBull design
+- Preconditions: A server and a client of one name, registered in both orders; only the client takes one key at most.
+- Input: A request to prove two keys of the server.
+- Expected: REQUEST_SUCCESS.
+
+## TC-ROTATE-031 Limit set for both sides
+
+- Clause: GoldBull design
+- Preconditions: A limit of one key set on a builder for both sides, and a server of that name.
+- Input: A request to prove two keys of the server.
+- Expected: REQUEST_FAILURE.

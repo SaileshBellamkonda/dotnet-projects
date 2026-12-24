@@ -16,9 +16,11 @@ internal sealed class AgentSshClient : IAsyncDisposable
 		ISshCarrierConnector connector,
 		bool forwarding = true,
 		Action<SshAgentForwardingOptions>? options = null,
-		Action<ISshClientBuilder>? configure = null)
+		Action<ISshClientBuilder>? configure = null,
+		Action<IServiceCollection>? before = null)
 	{
 		ServiceCollection services = new();
+		before?.Invoke(services);
 		ISshClientBuilder builder = services.AddSshClient();
 		builder.ConfigureTransport(transport => transport.UseCarrierConnector(AgentHarness.OWNER, connector));
 
