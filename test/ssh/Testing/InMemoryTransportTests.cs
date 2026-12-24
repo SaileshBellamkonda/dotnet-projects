@@ -6,6 +6,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Tracing;
+using System.Net;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Testing.Doubles;
@@ -15,7 +16,6 @@ namespace GoldBull.Ssh.Testing;
 /// <summary>The in-memory connections of the testing package.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 [SuppressMessage("Security", "CA5394:Do not use insecure randomness", Justification = "A seeded sequence makes test data repeatable.")]
-[Trait("Category", "Pending")]
 public sealed class InMemoryTransportTests : IDisposable
 {
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -29,9 +29,8 @@ public sealed class InMemoryTransportTests : IDisposable
 	public async Task ClientAndServer_RunACommand_WithoutASocket()
 	{
 		using SocketEvents sockets = new();
-		await using SshFakeServer server = await SshFakeServer.StartAsync(cancellationToken: Token);
-		server.AcceptPassword(KitClient.USER, KitClient.PASSWORD).AnswerCommand("uptime", "up 1 day\n");
-		await using KitClient client = new(server.Connector);
+		await using KitServer server = await KitServer.StartAsync(linkOptions: null, Token);
+		await using KitClient client = new(server.Network);
 
 		await using ISshConnection connection = await client.ConnectAsync(server.HostKey, Token);
 		(string output, uint? status) = await client.RunAsync(connection, "uptime", Token);
@@ -65,9 +64,8 @@ public sealed class InMemoryTransportTests : IDisposable
 	public async Task Session_SurvivesFragmentation(int fragmentSize, int? seed)
 	{
 		SshTestLinkOptions options = new() { FragmentSize = fragmentSize, Seed = seed };
-		await using SshFakeServer server = await SshFakeServer.StartAsync(options, Token);
-		server.AcceptPassword(KitClient.USER, KitClient.PASSWORD).AnswerCommand("uptime", "up 1 day\n");
-		await using KitClient client = new(server.Connector);
+		await using KitServer server = await KitServer.StartAsync(options, Token);
+		await using KitClient client = new(server.Network);
 
 		await using ISshConnection connection = await client.ConnectAsync(server.HostKey, Token);
 		(string output, _) = await client.RunAsync(connection, "uptime", Token);
@@ -159,6 +157,56 @@ public sealed class InMemoryTransportTests : IDisposable
 
 			Assert.IsAssignableFrom<OperationCanceledException>(await Record.ExceptionAsync(() => read.WaitAsync(Token)));
 		}
+	}
+
+	[Fact]
+	[Trait("Case", "TC-KIT-002")]
+	public async Task ClosedEnd_EndsItsStream_AndTakesNoMore()
+	{
+		await using SshTestLink link = new();
+		await link.Client.Stream.WriteAsync(new byte[] { 7 }, Token);
+
+		await link.Client.DisposeAsync();
+
+		Assert.Equal(new byte[] { 7 }, await ReadToEndAsync(link.Server.Stream));
+		await Assert.ThrowsAsync<SshDisconnectedException>(() => link.Server.Stream.WriteAsync(new byte[1], Token).AsTask());
+		await Assert.ThrowsAsync<ObjectDisposedException>(async () => await link.Client.Stream.ReadExactlyAsync(new byte[1], Token));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-KIT-008")]
+	public async Task WriterWaitsForTheReader_AndDisposalFailsBothPendingCalls()
+	{
+		SshTestLink link = new();
+		link.Stall(SshTestDirection.ClientToServer);
+		await link.Client.Stream.WriteAsync(new byte[1024 * 1024], Token);
+		Task write = link.Client.Stream.WriteAsync(new byte[1], Token).AsTask();
+		Task<int> read = link.Server.Stream.ReadAsync(new byte[1], Token).AsTask();
+		Assert.False(write.IsCompleted || read.IsCompleted);
+
+		await link.DisposeAsync();
+
+		await Assert.ThrowsAsync<SshDisconnectedException>(() => write);
+		await Assert.ThrowsAsync<SshDisconnectedException>(() => read);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-KIT-016")]
+	public async Task DisposedNetwork_EndsAWaitingAccept_AndItsConnections()
+	{
+		SshTestNetwork network = new();
+		ISshServerListener listener = await network.ListenAsync(Token);
+		ISshCarrier client = await network.ConnectAsync(new DnsEndPoint("server.example.test", 22), Token);
+		await using ISshCarrier server = await listener.AcceptAsync(Token);
+		Task<ISshCarrier> accepting = listener.AcceptAsync(Token).AsTask();
+
+		await network.DisposeAsync();
+
+		await Assert.ThrowsAsync<ObjectDisposedException>(() => accepting);
+		await Assert.ThrowsAsync<SshDisconnectedException>(async () => await client.Stream.ReadExactlyAsync(new byte[1], Token));
+		await Assert.ThrowsAsync<ObjectDisposedException>(
+			() => network.ConnectAsync(new DnsEndPoint("server.example.test", 22), Token).AsTask());
+		await listener.DisposeAsync();
 	}
 
 	public void Dispose() => _timeout.Dispose();
