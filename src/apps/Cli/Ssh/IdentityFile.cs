@@ -21,7 +21,7 @@ internal static class IdentityFile
 
 		await using (file.ConfigureAwait(false))
 		{
-			LocalFiles.RefuseWritableByOthers(file);
+			LocalFiles.RefuseOpenToOthers(file);
 			using StreamReader reader = new(file);
 			text = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
 		}

@@ -15,7 +15,8 @@ namespace GoldBull.Ssh.Sftp.Server;
 // readlink(2), mkdir(2), unlink(2), rename(2), symlink(2), link(2), truncate(2), chmod(2), chown(2), utimensat(2) and
 // errno(3). The numbers are those of the headers asm-generic/fcntl.h (open flags), linux/fcntl.h (the AT_ values),
 // linux/stat.h (the statx masks), linux/fs.h (RENAME_NOREPLACE), asm-generic/errno-base.h and asm-generic/errno.h. The
-// two flags that differ on Arm64 were not checked against its header; both are checked at start.
+// two flags that differ on Arm64 have the values of arch/arm64/include/uapi/asm/fcntl.h (O_DIRECTORY, 1 shifted by 14;
+// O_NOFOLLOW, 1 shifted by 15); both are checked at start.
 [SupportedOSPlatform("linux")]
 internal static partial class SshSftpLinux
 {

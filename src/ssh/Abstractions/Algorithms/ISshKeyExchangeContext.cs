@@ -15,6 +15,12 @@ namespace GoldBull.Ssh.Algorithms;
 /// A context serves one run of one method. The method makes one call at a time.
 /// </para>
 /// <para>
+/// <see cref="SendAsync"/> does not wait until a message is written: the message joins a queue of the connection. The
+/// connection ends with a protocol error when more than 1024 writes wait in that queue, as if the peer did not take
+/// what it is sent. A method that sends many messages therefore receives from the peer in between, and never sends
+/// anything near 1024 messages in a row.
+/// </para>
+/// <para>
 /// Specification: RFC 4253 section 7.
 /// </para>
 /// </remarks>

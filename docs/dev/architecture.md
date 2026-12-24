@@ -54,8 +54,9 @@ itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a U
 
 `src/sap/` holds `Sap.GuiScripting`, which automates SAP GUI for Windows, and `Sap.NCo`, helpers over SAP's .NET Connector.
 
-`src/ssh/` holds `Abstractions`, `Protocol`, and `Client` and `Server`, each of the last two with a nested `Abstractions`
-project. The six projects are empty so far; see [the SSH libraries](ssh/README.md).
+`src/ssh/` holds the SSH-2 libraries: the core (`Abstractions`, `Protocol`, and `Client` and `Server`, each of the last
+two with a nested `Abstractions` project) and the packages around it for SFTP, tunnels, carriers, authentication,
+signers, audit and server operations. Each project and what it references is listed in [the SSH libraries](ssh/README.md).
 
 `src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{RestConf,Ssh,Telnet}`,
 `Templates/TextExtract`, `Drivers` (the umbrella `NetTiller.Drivers`, with one `Drivers/<Vendor>` project for each of the
@@ -100,7 +101,7 @@ one only an `Apps.*` host consumes.
 | `logmgmt` | `LogMgmt.Abstractions`, `LogMgmt.Grpc`, `LogMgmt.PostgreSQL`, `LogMgmt.Serilog` |
 | `servicenow` | `ServiceNow.Api.Client`, `ServiceNow.Workflow`, `ServiceNow.Workflow.Abstractions`, `ServiceNow.DTFx`, `ServiceNow.DTFx.Abstractions` |
 | `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{RestConf,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Inventory`, `NetTiller.Inventory.Nautobot`, `NetTiller.Inventory.NetBox`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive`, `NetTiller.Management.Archive.PostgreSQL`, `NetTiller.Management.Compliance`, `NetTiller.Management.Compliance.Baselines`, `NetTiller.Management.Compliance.Workflow`, `NetTiller.Management.Compliance.Workflow.{Abstractions,Steps}`, `NetTiller.Management.Compliance.DTFx`, `NetTiller.Management.Compliance.DTFx.{Abstractions,Activities}`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
-| `ssh` | `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client`, `Ssh.Client.Abstractions`, `Ssh.Server`, `Ssh.Server.Abstractions` |
+| `ssh` | `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client`, `Ssh.Server`, `Ssh.Sftp.Client`, `Ssh.Tunnels.Tcp`, `Ssh.Carriers.Tls`, `Ssh.Server.Policy` ([all of them](ssh/README.md)) |
 | `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |
 
 Inside `nettiller`, a project that belongs to a family is named `NetTiller.<Area>.<Name>`: `NetTiller.Protocol.<Name>`,

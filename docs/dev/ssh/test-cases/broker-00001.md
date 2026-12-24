@@ -8,7 +8,7 @@ against a server that counts connections and authentications.
 
 ## TC-BROKER-001 Sharing is off by default
 
-- Clause: OPS-55 (GoldBull design)
+- Clause: OPS-53 (GoldBull design)
 - Preconditions: Default settings.
 - Input: Two processes connect to the same target.
 - Expected: Two SSH connections are made and no broker endpoint exists.
@@ -121,7 +121,7 @@ against a server that counts connections and authentications.
 
 ## TC-BROKER-017 Idle end
 
-- Clause: OPS-55 (GoldBull design)
+- Clause: OPS-53 (GoldBull design)
 - Preconditions: Default idle time of 10 minutes and a controlled clock.
 - Input: The last channel closes; move the clock.
 - Expected: The connection ends at 10 minutes and not before.
@@ -171,3 +171,10 @@ against a server that counts connections and authentications.
 - Preconditions: Public key and host based methods.
 - Input: Their credential identities for the same and for other keys and names.
 - Expected: Equal for the same key and names, different otherwise. Password and keyboard-interactive methods give none.
+
+## TC-BROKER-024 The flag against following a link does not hold
+
+- Clause: OPS-53 (GoldBull design)
+- Preconditions: Linux.
+- Input: Probe the flag of the processor, and a value that does not keep a link from being followed, on a link to a file.
+- Expected: The first holds. The second is refused, as at the start of the broker.

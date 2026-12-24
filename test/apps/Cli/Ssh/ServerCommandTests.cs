@@ -281,6 +281,26 @@ public sealed class ServerCommandTests : IDisposable
 		Assert.Contains("written by", terminal.Errors, StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData(UnixFileMode.GroupRead)]
+	[InlineData(UnixFileMode.OtherRead)]
+	[Trait("Case", "TC-CLI-030")]
+	public async Task HostKeyThatOthersCanRead_StopsTheStart(UnixFileMode right)
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no file modes to judge.");
+		await File.WriteAllTextAsync(_folder["server.json"], Configuration(), Token);
+#pragma warning disable CA1416 // Skipped on Windows above.
+		File.SetUnixFileMode(_folder["host_key"], UnixFileMode.UserRead | UnixFileMode.UserWrite | right);
+#pragma warning restore CA1416
+		Terminal terminal = new();
+
+		int code = await terminal.RunAsync(Token, "serve", "--config", _folder["server.json"]);
+
+		Assert.Equal(2, code);
+		Assert.Contains("host_key", terminal.Errors, StringComparison.Ordinal);
+		Assert.Contains("read or written by", terminal.Errors, StringComparison.Ordinal);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-CLI-021")]
 	public async Task PathWithABackslash_IsNamedAsItIs()

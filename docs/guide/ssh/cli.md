@@ -46,7 +46,7 @@ type for the host is replaced. The file is in the [known-hosts format of the lib
 ## sftp
 
 The host key has to be recorded already. `--identity` logs in with a private key file; without it a password is asked
-for. A file that its group or others can write is refused (on Unix). `get` and `put` do not replace what is there without
+for. A key file that its group or others can read or write is refused (on Unix). `get` and `put` do not replace what is there without
 `--overwrite`, and a file is written under a temporary name and renamed when it is whole. `--recursive` downloads a
 folder; it is refused when the folder lists a name that cannot be used here. There is no recursive upload.
 
@@ -89,7 +89,7 @@ refused. Root and administrators cannot log in.
 - `legacyAlgorithms` or a `noAuthentication` user is set and `--accept-weak` is not given.
 - The process is root or elevated, a user has `shell` or `exec`, and `allowPrivilegedShell` is not set.
 - The configuration file, a host key or an authorized keys file cannot be read or used, or, on Unix, the configuration
-  or a host key can be written by its group or others.
+  can be written by its group or others, or a host key can be read or written by them.
 - `listen`, `port` or `hostKeys` is invalid, a user has no name or one is given twice, a user has neither
   `authorizedKeys` nor `noAuthentication`, or a named file or folder does not exist.
 - An `sftpRoot` holds the configuration, a host key or an authorized keys file: a user could then take the identity of

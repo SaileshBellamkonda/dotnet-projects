@@ -90,6 +90,12 @@ internal static class TestKeys
 		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 		File.WriteAllText(path, key.ExportPkcs8PrivateKeyPem());
 
+		// A private key file that others can read is refused.
+		if (!OperatingSystem.IsWindows())
+		{
+			File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+		}
+
 		return Blob(key);
 	}
 

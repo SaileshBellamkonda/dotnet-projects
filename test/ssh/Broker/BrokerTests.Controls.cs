@@ -19,6 +19,25 @@ namespace GoldBull.Ssh.Broker;
 // The ways around the controls of the broker design page. Each test belongs to the case whose control it tries to pass.
 public sealed partial class BrokerTests
 {
+	// TC-BROKER-024: a flag that does not keep the lock file from being opened through a link stops the start.
+	[Fact]
+	[Trait("Case", "TC-BROKER-024")]
+	public void FlagThatFollowsALink_IsRefused()
+	{
+		Assert.SkipUnless(OperatingSystem.IsLinux(), "The flag is that of Linux.");
+
+		if (!OperatingSystem.IsLinux())
+		{
+			return;
+		}
+
+		SshBrokerNative.DemandNoFollow(SshBrokerNative.NoFollow);
+
+#pragma warning disable CA1416 // Skipped off Linux above; the analyzer does not carry that into the lambda.
+		Assert.Throws<SshBrokerException>(static () => SshBrokerNative.DemandNoFollow(0));
+#pragma warning restore CA1416
+	}
+
 	// TC-BROKER-001: sharing starts only when asked for, and in an elevated process only when that is asked for too.
 	[Fact]
 	[Trait("Case", "TC-BROKER-001")]

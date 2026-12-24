@@ -20,6 +20,19 @@ internal static class LocalFiles
 		}
 	}
 
+	/// <summary>Refuses a file that its group or others can read or write, as a private key is; on Windows nothing is checked.</summary>
+	/// <param name="file">The open file, so that what is judged is what is read.</param>
+	/// <exception cref="IOException">Thrown when others have access to the file.</exception>
+	public static void RefuseOpenToOthers(FileStream file)
+	{
+		const UnixFileMode OTHERS = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.OtherRead | UnixFileMode.OtherWrite;
+
+		if (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(file.SafeFileHandle) & OTHERS) != 0)
+		{
+			throw new IOException($"'{file.Name}' can be read or written by its group or by others. Take those rights away.");
+		}
+	}
+
 	/// <summary>Gets a value that indicates whether a file is in a folder or below it, every link followed.</summary>
 	/// <param name="file">The full path of the file.</param>
 	/// <param name="folder">The full path of the folder.</param>

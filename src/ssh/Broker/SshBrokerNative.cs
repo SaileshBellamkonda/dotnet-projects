@@ -34,9 +34,10 @@ internal readonly record struct SshBrokerFileStatus(int Mode, uint User)
 /// Specification: none (GoldBull design). What the calls of Linux, their flags and their errors mean is in the manual
 /// pages open(2), statx(2), inode(7), flock(2), geteuid(2) and errno(3). Their numbers are not chosen here: they are
 /// those of the headers asm-generic/fcntl.h (open flags, the lock operations), linux/fcntl.h (the AT_ values),
-/// linux/stat.h (struct statx, its masks and the file types) and asm-generic/errno-base.h. The flag against following a
-/// link differs on Arm64, whose header was not at hand to check it. The call of Windows is
-/// GetNamedPipeClientProcessId of the Win32 API.
+/// linux/stat.h (struct statx, its masks and the file types), asm-generic/errno-base.h and asm-generic/errno.h. The flag
+/// against following a link differs on Arm64: that value is the one of the Linux header
+/// arch/arm64/include/uapi/asm/fcntl.h (O_NOFOLLOW, 1 shifted by 15), and the flag is checked at start. The call of
+/// Windows is GetNamedPipeClientProcessId of the Win32 API.
 /// </remarks>
 internal static partial class SshBrokerNative
 {
@@ -49,6 +50,7 @@ internal static partial class SshBrokerNative
 	private const uint STATX_NEEDED = 0x1 | 0x2 | 0x8;
 	private const int STATX_LENGTH = 256;
 
+	private const int READ_ONLY = 0;
 	private const int READ_WRITE = 2;
 	private const int CREATE = 0x40;
 	private const int CLOSE_ON_EXEC = 0x80000;
@@ -60,14 +62,34 @@ internal static partial class SshBrokerNative
 	private const int LOCK_NO_WAIT = 4;
 
 	private const int ENOENT = 2;
+	private const int ELOOP = 40;
 
-	/// <summary>Refuses a processor whose numbers are not the ones above.</summary>
+	/// <summary>Gets the flag against following a link on this processor.</summary>
+	public static int NoFollow => RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? ARM64_NO_FOLLOW : X64_NO_FOLLOW;
+
+	/// <summary>Refuses a processor whose numbers are not the ones above, and a system on which a link is followed.</summary>
 	[SupportedOSPlatform("linux")]
 	public static void DemandSupport()
 	{
 		if (RuntimeInformation.ProcessArchitecture is not (Architecture.X64 or Architecture.Arm64))
 		{
 			throw new SshBrokerException("The broker runs on x64 and Arm64 only.");
+		}
+
+		DemandNoFollow(NoFollow);
+	}
+
+	/// <summary>Refuses a flag with which the system still opens a link.</summary>
+	/// <exception cref="SshBrokerException">Thrown when the flag does not hold.</exception>
+	[SupportedOSPlatform("linux")]
+	public static void DemandNoFollow(int flag)
+	{
+		// A link every process has, to a file.
+		using SafeFileHandle handle = Open("/proc/self/exe", READ_ONLY | CLOSE_ON_EXEC | flag, 0);
+
+		if (!handle.IsInvalid || Marshal.GetLastPInvokeError() != ELOOP)
+		{
+			throw new SshBrokerException("The system does not keep a link from being followed, or has no /proc.");
 		}
 	}
 
@@ -90,8 +112,7 @@ internal static partial class SshBrokerNative
 	[SupportedOSPlatform("linux")]
 	public static SafeFileHandle Lock(string path)
 	{
-		int noFollow = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? ARM64_NO_FOLLOW : X64_NO_FOLLOW;
-		SafeFileHandle handle = Open(path, READ_WRITE | CREATE | CLOSE_ON_EXEC | noFollow, OWNER_READ_WRITE);
+		SafeFileHandle handle = Open(path, READ_WRITE | CREATE | CLOSE_ON_EXEC | NoFollow, OWNER_READ_WRITE);
 
 		try
 		{

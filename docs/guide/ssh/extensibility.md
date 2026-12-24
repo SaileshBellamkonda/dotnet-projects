@@ -59,6 +59,10 @@ A custom implementation takes the same path: implement the contract (`ISshKeyExc
 
 ⚠️ This is sample code, not reviewed cryptography. Review it before you rely on it.
 
+A key exchange method sends its messages into a queue of the connection: `SendAsync` does not wait until a message is
+written. More than 1024 waiting writes end the connection with a protocol error, although the peer behaves. A method
+with many messages therefore receives from the peer in between and never sends anything near 1024 in a row.
+
 ## Checking a plug-in
 
 `Ssh.Testing` holds contract scenario sets: the checks every implementation of a contract passes. Each scenario has a
