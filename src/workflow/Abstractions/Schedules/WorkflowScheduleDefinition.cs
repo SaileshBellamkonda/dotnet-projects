@@ -30,7 +30,10 @@ public sealed record WorkflowScheduleDefinition
 	public string? Input { get; init; }
 
 	/// <summary>Gets the tags of each started instance, or <see langword="null"/> for none.</summary>
-	/// <remarks>At most <see cref="WorkflowScheduleLimits.MAX_TAGS"/>; the tags of <see cref="WorkflowScheduleTags"/> are added at each start.</remarks>
+	/// <remarks>
+	/// At most <see cref="WorkflowScheduleLimits.MAX_TAGS"/>. The tags of <see cref="WorkflowScheduleTags"/> are added at
+	/// each start, so a definition may not use their names.
+	/// </remarks>
 	public IReadOnlyDictionary<string, string>? Tags { get; init; }
 
 	/// <summary>Gets a value indicating whether the started instances are hidden.</summary>

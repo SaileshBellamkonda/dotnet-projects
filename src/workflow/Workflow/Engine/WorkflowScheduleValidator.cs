@@ -161,6 +161,13 @@ internal static class WorkflowScheduleValidator
 
 		foreach ((string key, string value) in tags)
 		{
+			// A start sets these two itself and would overwrite what the schedule says.
+			if (key is WorkflowScheduleTags.SCHEDULE_ID or WorkflowScheduleTags.SCHEDULE_DUE)
+			{
+				throw Refuse(
+					$"The tag name '{key}' is reserved: every scheduled start sets '{WorkflowScheduleTags.SCHEDULE_ID}' and '{WorkflowScheduleTags.SCHEDULE_DUE}' itself.");
+			}
+
 			if (string.IsNullOrEmpty(key) || key.Length > MAX_TAG_KEY_LENGTH || key.Contains(':', StringComparison.Ordinal))
 			{
 				throw Refuse($"A tag key must be 1 to {MAX_TAG_KEY_LENGTH} characters and must not contain ':'.");

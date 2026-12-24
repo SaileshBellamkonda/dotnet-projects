@@ -136,6 +136,13 @@ public sealed class WorkflowScheduleValidatorTests
 	public void ATagThatAStartWouldRefuse_IsRefused(string key, int valueLength)
 		=> AssertRefused(_valid with { Tags = new Dictionary<string, string> { [key] = new string('v', valueLength) } }, "tag");
 
+	// Every scheduled start sets these two tags, so a tag of the schedule under either name would be lost.
+	[Theory]
+	[InlineData(WorkflowScheduleTags.SCHEDULE_ID)]
+	[InlineData(WorkflowScheduleTags.SCHEDULE_DUE)]
+	public void ATagUnderAReservedName_IsRefused(string key)
+		=> AssertRefused(_valid with { Tags = new Dictionary<string, string> { ["team"] = "ops", [key] = "mine" } }, key);
+
 	[Fact]
 	public void ATagKeyOverItsLimit_IsRefused()
 		=> AssertRefused(_valid with { Tags = new Dictionary<string, string> { [new string('k', 129)] = "value" } }, "tag");
