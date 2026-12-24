@@ -85,6 +85,46 @@ public sealed partial class InventoryRestReaderTests
 		}
 	}
 
+	// Every item is kept until the listing is done. Few items of the largest size per answer pass both other limits and fill the memory, so the answers of a collection are limited together.
+	[Theory]
+	[InlineData(0, true)]
+	[InlineData(-1, false)]
+	public async Task ReadAllAsync_OfAnswersThatTogetherPassTheListingLimit_Fails(int spare, bool reads)
+	{
+		// Arrange: two pages, and a limit of exactly their bytes or one less.
+		const string NEXT = "https://inventory.example/api/things/?offset=1";
+		string item = "{\"id\":1,\"note\":\"" + new string('a', 1024) + "\"}";
+		using HttpResponseMessage first = StubRestServer.Page(item, NEXT);
+		using HttpResponseMessage last = StubRestServer.Page(item);
+		InventoryRestOptions options = Options();
+		options.MaxListingBytes = first.Content.Headers.ContentLength!.Value + last.Content.Headers.ContentLength!.Value + spare;
+		using StubRestServer server = new(static number => StubRestServer.Page(
+			"{\"id\":1,\"note\":\"" + new string('a', 1024) + "\"}", number == 0 ? NEXT : null));
+		using InventoryRestReader reader = new(options, server);
+
+		// Act
+		Exception? failure = await Record.ExceptionAsync(() => reader.ReadAllAsync(PATH, FollowNext, Ct));
+
+		// Assert
+		if (reads)
+		{
+			Assert.Null(failure);
+		}
+		else
+		{
+			_ = Assert.IsType<InvalidDataException>(failure);
+		}
+	}
+
+	[Fact]
+	public void Constructor_OfAListingLimitBelowOneByte_Throws()
+	{
+		InventoryRestOptions options = Options();
+		options.MaxListingBytes = 0;
+
+		_ = Assert.Throws<ArgumentOutOfRangeException>(() => new InventoryRestReader(options));
+	}
+
 	// Only the query of a next link is used, so a link without one would ask for the first page again and again until the entry limit ends it.
 	[Theory]
 	[InlineData("https://inventory.example/api/things/")]

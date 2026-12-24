@@ -75,6 +75,35 @@ public sealed partial class InventoryRestReader
 
 	private static HttpRequestException ConnectionFailed() => new("The request to the inventory server failed.");
 
+	// A handler, a stream or a provider of a host need not observe its token, so the wait ends with the token all the same. What arrives later is released.
+	private static async Task<T> UnlessCancelledAsync<T>(Task<T> task, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await task.WaitAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException)
+		{
+			_ = task.ContinueWith(
+				static late =>
+				{
+					if (late.IsCompletedSuccessfully)
+					{
+						(late.Result as IDisposable)?.Dispose();
+					}
+					else
+					{
+						// Read, so that a late failure does not count as unobserved.
+						_ = late.Exception;
+					}
+				},
+				CancellationToken.None,
+				TaskContinuationOptions.ExecuteSynchronously,
+				TaskScheduler.Default);
+			throw;
+		}
+	}
+
 	private async Task<HttpResponseMessage> SendAsync(Uri address, CancellationToken cancellationToken)
 	{
 		string authorization = await ReadAuthorizationAsync(cancellationToken).ConfigureAwait(false);
@@ -84,7 +113,7 @@ public sealed partial class InventoryRestReader
 
 		try
 		{
-			return await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+			return await UnlessCancelledAsync(_client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
@@ -97,7 +126,7 @@ public sealed partial class InventoryRestReader
 		string? value;
 		try
 		{
-			value = await _authorization(cancellationToken).ConfigureAwait(false);
+			value = await UnlessCancelledAsync(_authorization(cancellationToken).AsTask(), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (exception is not (OperationCanceledException or InventoryAuthenticationException))
 		{
@@ -131,27 +160,30 @@ public sealed partial class InventoryRestReader
 	// Counts what is read, whatever length the answer states.
 	private async Task<ReadOnlyMemory<byte>> ReadBodyAsync(HttpContent content, CancellationToken cancellationToken)
 	{
+		MemoryStream body = new();
+		bool tooLarge = false;
 		try
 		{
-			using Stream stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-			MemoryStream body = new();
+			using Stream stream = await UnlessCancelledAsync(content.ReadAsStreamAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
 			byte[] buffer = new byte[READ_BUFFER];
 			int read;
-			while ((read = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+			while (!tooLarge && (read = await UnlessCancelledAsync(stream.ReadAsync(buffer, cancellationToken).AsTask(), cancellationToken).ConfigureAwait(false)) > 0)
 			{
-				if (read > _maxResponseBytes - body.Length)
+				tooLarge = read > _maxResponseBytes - body.Length;
+				if (!tooLarge)
 				{
-					throw new InvalidDataException("An answer of the inventory server is larger than the source takes.");
+					await body.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
 				}
-
-				await body.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
 			}
-
-			return body.GetBuffer().AsMemory(0, (int)body.Length);
 		}
-		catch (Exception exception) when (exception is not (OperationCanceledException or InvalidDataException))
+		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
+			// Also a failure as bad data: a stream of a supplied handler can say anything.
 			throw ConnectionFailed();
 		}
+
+		return tooLarge
+			? throw new InvalidDataException("An answer of the inventory server is larger than the source takes.")
+			: body.GetBuffer().AsMemory(0, (int)body.Length);
 	}
 }

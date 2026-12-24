@@ -14,7 +14,7 @@ public sealed class InventoryRestOptions
 	/// <value>An absolute <c>https</c> address, which may have a path, or <c>http</c> when <see cref="AllowInsecureHttp"/> is set. It is required.</value>
 	public Uri? BaseAddress { get; set; }
 
-	/// <summary>Gets or sets whether an <c>http</c> base address is accepted, which sends the credential unprotected.</summary>
+	/// <summary>Gets or sets whether an <c>http</c> base address is accepted, which lets anyone on the path read the credential and change the answers.</summary>
 	/// <value><see langword="false"/> by default.</value>
 	public bool AllowInsecureHttp { get; set; }
 
@@ -29,6 +29,10 @@ public sealed class InventoryRestOptions
 	/// <summary>Gets or sets the largest number of items of one listing.</summary>
 	/// <value>10000 by default.</value>
 	public int MaxEntries { get; set; } = 10_000;
+
+	/// <summary>Gets or sets the largest size of all the answers of one collection together.</summary>
+	/// <value>128 MiB by default. It bounds the memory of the items that are kept, which the two other limits together do not.</value>
+	public long MaxListingBytes { get; set; } = 128L * 1024 * 1024;
 
 	/// <summary>Gets or sets how long one request may take, the reading of its body included.</summary>
 	/// <value>30 seconds by default.</value>

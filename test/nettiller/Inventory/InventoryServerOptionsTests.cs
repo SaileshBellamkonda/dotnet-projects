@@ -25,6 +25,7 @@ public sealed class InventoryServerOptionsTests
 		["page size"] = (static options => options.PageSize = 0, "PageSize"),
 		["entries"] = (static options => options.MaxEntries = 0, "MaxEntries"),
 		["response bytes"] = (static options => options.MaxResponseBytes = 0, "MaxResponseBytes"),
+		["listing bytes"] = (static options => options.MaxListingBytes = 0, "MaxListingBytes"),
 		["timeout"] = (static options => options.Timeout = TimeSpan.Zero, "Timeout"),
 		["list timeout"] = (static options => options.ListTimeout = TimeSpan.MaxValue, "ListTimeout"),
 	};
@@ -73,12 +74,13 @@ public sealed class InventoryServerOptionsTests
 
 		options.PageSize = 7;
 		options.MaxEntries = 8;
+		options.MaxListingBytes = 9;
 
 		InventoryRestOptions rest = options.ToRestOptions(static token => "Token " + token);
 
 		Assert.Equal("Token " + SECRET, await rest.AuthorizationProvider!(Ct));
-		Assert.Equal((options.BaseAddress, 8, options.MaxResponseBytes, options.Timeout, options.ListTimeout),
-			(rest.BaseAddress, rest.MaxEntries, rest.MaxResponseBytes, rest.RequestTimeout, rest.ListTimeout));
+		Assert.Equal((options.BaseAddress, 8, 9L, options.MaxResponseBytes, options.Timeout, options.ListTimeout),
+			(rest.BaseAddress, rest.MaxEntries, rest.MaxListingBytes, rest.MaxResponseBytes, rest.RequestTimeout, rest.ListTimeout));
 	}
 
 	// The reader refuses an empty value, which it could not do with a scheme that has nothing after it.

@@ -170,6 +170,21 @@ public sealed partial class InventoryRestReaderTests
 		_ = Assert.Single(server.Requests);
 	}
 
+	// A supplied handler may answer with a stream of its own, whose failure can say anything.
+	[Fact]
+	public async Task ReadAllAsync_OfAStreamThatFailsAsBadData_PutsNoneOfItsTextIntoTheException()
+	{
+		// Arrange
+		using StubRestServer server = new(static _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new UncooperativeContent(new InvalidDataException(AUTHORIZATION)) });
+		using InventoryRestReader reader = new(Options(), server);
+
+		// Act
+		HttpRequestException failure = await Assert.ThrowsAsync<HttpRequestException>(() => reader.ReadAllAsync(PATH, FollowNext, Ct));
+
+		// Assert
+		Assert.DoesNotContain(TOKEN, failure.ToString(), StringComparison.Ordinal);
+	}
+
 	// Every way to fail whose text could carry the token, the address, the path or what the server sent.
 	[Theory]
 	[InlineData("connection")]

@@ -25,7 +25,7 @@ public abstract class InventoryServerOptions
 	/// <value>An absolute <c>https</c> address, below which the <c>api/</c> paths are read.</value>
 	public Uri? BaseAddress { get; set; }
 
-	/// <summary>Gets or sets whether an <c>http</c> address is accepted.</summary>
+	/// <summary>Gets or sets whether an <c>http</c> address is accepted. Over <c>http</c> anyone on the path can read the token and change the addresses that the server gives for its devices.</summary>
 	/// <value><see langword="false"/> by default.</value>
 	public bool AllowInsecureHttp { get; set; }
 
@@ -48,6 +48,10 @@ public abstract class InventoryServerOptions
 	/// <summary>Gets or sets the largest size of one response, in bytes.</summary>
 	/// <value>16 MiB by default.</value>
 	public int MaxResponseBytes { get; set; } = 16 * 1024 * 1024;
+
+	/// <summary>Gets or sets the largest size of all the responses of one collection together, in bytes.</summary>
+	/// <value>128 MiB by default.</value>
+	public long MaxListingBytes { get; set; } = 128L * 1024 * 1024;
 
 	/// <summary>Gets or sets the time one request may take.</summary>
 	/// <value>30 seconds by default.</value>
@@ -83,6 +87,7 @@ public abstract class InventoryServerOptions
 			AuthorizationProvider = AuthorizationProvider(authorizationOf),
 			MaxResponseBytes = MaxResponseBytes,
 			MaxEntries = MaxEntries,
+			MaxListingBytes = MaxListingBytes,
 			RequestTimeout = Timeout,
 			ListTimeout = ListTimeout,
 		};
@@ -145,6 +150,11 @@ public abstract class InventoryServerOptions
 		if (MaxResponseBytes < 1)
 		{
 			failures.Add("MaxResponseBytes must be at least 1.");
+		}
+
+		if (MaxListingBytes < 1)
+		{
+			failures.Add("MaxListingBytes must be at least 1.");
 		}
 
 		if (Timeout <= TimeSpan.Zero || Timeout > _longestDuration)

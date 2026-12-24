@@ -26,6 +26,10 @@ namespace GoldBull.NetTiller.Inventory;
 /// <c>Retry-After</c> header and never more than <see cref="InventoryRestOptions.MaxRetryDelay"/>. Every wait and time limit uses the clock of the reader.
 /// </para>
 /// <para>
+/// <b>Limits.</b> Each answer, the answers of one listing together and the number of items are limited. A time limit and a cancellation end the listing also when a supplied handler, its stream or
+/// the credential provider does not observe the token it is given; an answer that arrives later is released.
+/// </para>
+/// <para>
 /// <b>Failures.</b> An answer of 401 or 403, and only those, throws <see cref="InventoryAuthenticationException"/>. Any other status that is not a success,
 /// and a connection that fails, throws <see cref="HttpRequestException"/>, with <see cref="HttpRequestException.StatusCode"/> when there was an answer. An
 /// answer that is not a page, a passed size or entry limit and a page without items that names another page throw <see cref="InvalidDataException"/>. A passed
@@ -51,6 +55,8 @@ public sealed partial class InventoryRestReader : IDisposable
 	private readonly int _maxResponseBytes;
 
 	private readonly int _maxEntries;
+
+	private readonly long _maxListingBytes;
 
 	private readonly int _maxRetries;
 
@@ -85,12 +91,14 @@ public sealed partial class InventoryRestReader : IDisposable
 		ArgumentOutOfRangeException.ThrowIfLessThan(options.MaxResponseBytes, 1, nameof(options));
 		ArgumentOutOfRangeException.ThrowIfLessThan(options.MaxEntries, 1, nameof(options));
 		ArgumentOutOfRangeException.ThrowIfNegative(options.MaxRetries, nameof(options));
+		ArgumentOutOfRangeException.ThrowIfLessThan(options.MaxListingBytes, 1, nameof(options));
 		CheckDuration(options.RequestTimeout, TimeSpan.FromTicks(1), nameof(options));
 		CheckDuration(options.ListTimeout, TimeSpan.FromTicks(1), nameof(options));
 		CheckDuration(options.MaxRetryDelay, TimeSpan.Zero, nameof(options));
 
 		_maxResponseBytes = options.MaxResponseBytes;
 		_maxEntries = options.MaxEntries;
+		_maxListingBytes = options.MaxListingBytes;
 		_maxRetries = options.MaxRetries;
 		_requestTimeout = options.RequestTimeout;
 		_listTimeout = options.ListTimeout;
@@ -127,10 +135,20 @@ public sealed partial class InventoryRestReader : IDisposable
 		using CancellationTokenSource listing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, listLimit.Token);
 
 		List<JsonElement> items = [];
+		long received = 0;
 		Uri address = endpoint;
 		while (true)
 		{
-			InventoryRestPage page = ReadPage(await GetAsync(address, listing.Token, cancellationToken).ConfigureAwait(false), _maxEntries - items.Count);
+			ReadOnlyMemory<byte> body = await GetAsync(address, listing.Token, cancellationToken).ConfigureAwait(false);
+
+			// The items are kept, and few of them can be as large as the answers that bring them.
+			received += body.Length;
+			if (received > _maxListingBytes)
+			{
+				throw new InvalidDataException("The answers of the inventory server are together larger than the source takes.");
+			}
+
+			InventoryRestPage page = ReadPage(body, _maxEntries - items.Count);
 			ThrowIfEnded(listing.Token, cancellationToken);
 			items.AddRange(page.Items);
 			string? query = nextQuery(page);
