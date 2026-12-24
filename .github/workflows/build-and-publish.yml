@@ -341,6 +341,7 @@ jobs:
             test/nettiller/Governance/DenyLists/NetTiller.Governance.DenyLists.Tests.csproj
             test/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.Tests.csproj
             test/nettiller/Health/NetTiller.Health.Tests.csproj
+            test/nettiller/Inventory/NetTiller.Inventory.Tests.csproj
             test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
             test/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.Tests.csproj
             test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
@@ -1369,6 +1370,14 @@ jobs:
         with:
           project: test/nettiller/Health/NetTiller.Health.Tests.csproj
           name: nettiller-health
+          coverage: true
+
+      - name: NetTiller.Inventory.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Inventory/NetTiller.Inventory.Tests.csproj
+          name: nettiller-inventory
           coverage: true
 
       - name: NetTiller.Leasing.InMemory.Tests

@@ -458,6 +458,7 @@ do not add a Docker-backed figure to the gate.
 | `nettiller-governance-denylists` | `test-nettiller` | `NetTiller.Governance.DenyLists.Tests` | the whole project |
 | `nettiller-governance-policyengine` | `test-nettiller` | `NetTiller.Governance.PolicyEngine.Tests` | the whole project |
 | `nettiller-health` | `test-nettiller` | `NetTiller.Health.Tests` | the whole project |
+| `nettiller-inventory` | `test-nettiller` | `NetTiller.Inventory.Tests` | the whole project |
 | `nettiller-leasing-inmemory` | `test-nettiller` | `NetTiller.Leasing.InMemory.Tests` | the whole project |
 | `nettiller-profiles` | `test-nettiller` | `NetTiller.Profiles.Tests` | the whole project |
 | `nettiller-telnet` | `test-nettiller` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
@@ -605,6 +606,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg nettiller-governance-denylists test/nettiller/Governance/DenyLists/NetTiller.Governance.DenyLists.Tests.csproj
   leg nettiller-governance-policyengine test/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.Tests.csproj
   leg nettiller-health test/nettiller/Health/NetTiller.Health.Tests.csproj
+  leg nettiller-inventory test/nettiller/Inventory/NetTiller.Inventory.Tests.csproj
   leg nettiller-leasing-inmemory test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
   leg nettiller-profiles test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
   leg nettiller-telnet test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
