@@ -71,11 +71,11 @@ internal sealed class NetBoxDeviceMapper
 			}
 		}
 
-		Dictionary<long, string> partNumbers = PartNumbers(deviceTypes);
+		Dictionary<long, NetBoxDeviceType> types = NetBoxDeviceTypes.ById(deviceTypes);
 		List<DeviceInventoryEntry> entries = [];
 		foreach (NetBoxDevice device in wanted)
 		{
-			List<KeyValuePair<string, string>> hardware = Hardware(device, partNumbers);
+			List<KeyValuePair<string, string>> hardware = Hardware(device, types);
 			SkippedDeviceReason? reason = SkippedDeviceReason.DuplicateName;
 			if (!repeated.Contains(device.Name!))
 			{
@@ -120,29 +120,8 @@ internal sealed class NetBoxDeviceMapper
 		}
 	}
 
-	private static Dictionary<long, string> PartNumbers(IReadOnlyList<JsonElement> deviceTypes)
-	{
-		Dictionary<long, string> partNumbers = [];
-		foreach (JsonElement item in deviceTypes)
-		{
-			try
-			{
-				if (item.Deserialize(NetBoxJsonContext.Default.NetBoxDeviceType) is { PartNumber.Length: > 0 } type)
-				{
-					partNumbers[type.Id] = type.PartNumber;
-				}
-			}
-			catch (Exception exception) when (exception is JsonException or InvalidOperationException)
-			{
-				// A device type that cannot be read leaves its devices without a part number.
-			}
-		}
-
-		return partNumbers;
-	}
-
 	// What says which hardware a device is, and where it stands. An empty value is left out; the texts are not checked yet.
-	private static List<KeyValuePair<string, string>> Hardware(NetBoxDevice device, Dictionary<long, string> partNumbers)
+	private static List<KeyValuePair<string, string>> Hardware(NetBoxDevice device, Dictionary<long, NetBoxDeviceType> types)
 	{
 		List<KeyValuePair<string, string>> attributes = [];
 
@@ -156,7 +135,7 @@ internal sealed class NetBoxDeviceMapper
 
 		Add(DeviceInventoryAttributes.MANUFACTURER, device.DeviceType?.Manufacturer?.Name);
 		Add(DeviceInventoryAttributes.MODEL, device.DeviceType?.Model);
-		Add(DeviceInventoryAttributes.PART_NUMBER, device.DeviceType is { } type ? partNumbers.GetValueOrDefault(type.Id) : null);
+		Add(DeviceInventoryAttributes.PART_NUMBER, device.DeviceType is { } named ? types.GetValueOrDefault(named.Id)?.PartNumber : null);
 		Add(DeviceInventoryAttributes.SERIAL_NUMBER, device.Serial);
 		Add(DeviceInventoryAttributes.PLATFORM, device.Platform?.Name);
 		Add(DeviceInventoryAttributes.ROLE, device.Role?.Name);

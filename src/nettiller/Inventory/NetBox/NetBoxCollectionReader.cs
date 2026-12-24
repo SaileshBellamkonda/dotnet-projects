@@ -29,9 +29,15 @@ internal sealed class NetBoxCollectionReader : IDisposable
 
 	private readonly int _pageSize;
 
-	internal NetBoxCollectionReader(NetBoxInventoryOptions options, HttpMessageHandler? handler, TimeProvider? timeProvider)
+	private readonly TimeProvider _time;
+
+	private readonly TimeSpan _listTimeout;
+
+	internal NetBoxCollectionReader(NetBoxConnectionOptions options, HttpMessageHandler? handler, TimeProvider? timeProvider)
 	{
 		_pageSize = options.PageSize;
+		_time = timeProvider ?? TimeProvider.System;
+		_listTimeout = options.ListTimeout;
 		_reader = new InventoryRestReader(
 			new InventoryRestOptions
 			{
@@ -55,7 +61,29 @@ internal sealed class NetBoxCollectionReader : IDisposable
 		await ReadByCursorAsync(path, query, cancellationToken).ConfigureAwait(false)
 		?? await ReadByOffsetAsync(path, query, cancellationToken).ConfigureAwait(false);
 
-	private static Func<CancellationToken, ValueTask<string>> AuthorizationOf(NetBoxInventoryOptions options)
+	// The shared reader holds each collection to ListTimeout; a listing that reads more than one is held to it as a whole here.
+	internal async Task<TListing> ReadWithinListTimeoutAsync<TListing>(Func<CancellationToken, Task<TListing>> read, CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource limit = new(_listTimeout, _time);
+		using CancellationTokenSource listing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+		try
+		{
+			return await read(listing.Token).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException)
+		{
+			// The caller's cancellation carries the caller's token.
+			cancellationToken.ThrowIfCancellationRequested();
+			if (limit.IsCancellationRequested)
+			{
+				throw new TimeoutException("The NetBox server did not list in time.");
+			}
+
+			throw;
+		}
+	}
+
+	private static Func<CancellationToken, ValueTask<string>> AuthorizationOf(NetBoxConnectionOptions options)
 	{
 		if (options.TokenProvider is { } provider)
 		{

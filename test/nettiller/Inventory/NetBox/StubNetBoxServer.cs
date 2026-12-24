@@ -9,7 +9,7 @@ using System.Text;
 namespace GoldBull.NetTiller.Inventory.NetBox;
 
 /// <summary>
-/// A NetBox server that exists only in memory: it answers the two collections the source reads and records what was asked. No socket is opened.
+/// A NetBox server that exists only in memory: it answers the collections the sources read and records what was asked. No socket is opened.
 /// </summary>
 internal sealed class StubNetBoxServer : HttpMessageHandler
 {
@@ -17,11 +17,16 @@ internal sealed class StubNetBoxServer : HttpMessageHandler
 
 	private const string DEVICE_TYPES_PATH = "/api/dcim/device-types/";
 
+	private const string LIFECYCLE_PATH = "/api/plugins/lifecycle/hardwarelifecycle/";
+
 	/// <summary>Gets or sets the answer to the device listing, from its query.</summary>
 	public Func<string, HttpResponseMessage> Devices { get; set; } = TwoCursorPages;
 
 	/// <summary>Gets or sets the answer to the device type listing.</summary>
 	public Func<HttpResponseMessage> DeviceTypes { get; set; } = static () => Fixture("device-types.json");
+
+	/// <summary>Gets or sets the answer to the lifecycle listing of the plugin.</summary>
+	public Func<HttpResponseMessage> Lifecycle { get; set; } = static () => Fixture("hardware-lifecycle.json");
 
 	/// <summary>Gets the addresses asked for, in order.</summary>
 	public List<Uri> Requests { get; } = [];
@@ -58,6 +63,7 @@ internal sealed class StubNetBoxServer : HttpMessageHandler
 		{
 			DEVICES_PATH => () => Devices(address.Query),
 			DEVICE_TYPES_PATH => DeviceTypes,
+			LIFECYCLE_PATH => Lifecycle,
 			_ => static () => Json("{\"detail\":\"Not found.\"}", HttpStatusCode.NotFound),
 		};
 		HttpResponseMessage response = answer();

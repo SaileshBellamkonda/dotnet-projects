@@ -26,6 +26,8 @@ internal static partial class NetBoxLog
 
 	internal const int DEVICES_SKIPPED = 15101;
 
+	internal const int LIFECYCLE_RECORDS_SKIPPED = 15102;
+
 	/// <summary>Gets the block of the package.</summary>
 	internal static LogEventRange Block { get; } = new("Inventory (NetBox source)", FIRST, LAST);
 
@@ -36,4 +38,8 @@ internal static partial class NetBoxLog
 	[LoggerMessage(EventId = DEVICES_SKIPPED, EventName = "NetBoxDevicesSkipped", Level = LogLevel.Warning,
 		Message = "The inventory source {Source} skipped {Count} devices that it could not list. The detailed listing names each with its reason.")]
 	internal static partial void DevicesSkipped(ILogger logger, string source, int count);
+
+	[LoggerMessage(EventId = LIFECYCLE_RECORDS_SKIPPED, EventName = "NetBoxLifecycleRecordsSkipped", Level = LogLevel.Warning,
+		Message = "The lifecycle source {Source} skipped {Count} records that it could not use. The detailed listing names each with its reason.")]
+	internal static partial void LifecycleRecordsSkipped(ILogger logger, string source, int count);
 }

@@ -67,7 +67,26 @@ internal sealed record NetBoxAddress
 	public string? Address { get; init; }
 }
 
+internal sealed record NetBoxHardwareLifecycle
+{
+	public string? AssignedObjectType { get; init; }
+
+	public long? AssignedObjectId { get; init; }
+
+	// The dates stay as text, so that only the one form of them is taken.
+	public string? EndOfSale { get; init; }
+
+	public string? EndOfMaintenance { get; init; }
+
+	public string? EndOfSecurity { get; init; }
+
+	public string? EndOfSupport { get; init; }
+
+	public string? Documentation { get; init; }
+}
+
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(NetBoxDevice))]
 [JsonSerializable(typeof(NetBoxDeviceType))]
+[JsonSerializable(typeof(NetBoxHardwareLifecycle))]
 internal sealed partial class NetBoxJsonContext : JsonSerializerContext;

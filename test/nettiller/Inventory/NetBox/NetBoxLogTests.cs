@@ -18,6 +18,7 @@ public sealed class NetBoxLogTests
 		Assert.Equal((15100, 15199), (NetBoxLog.Block.First, NetBoxLog.Block.Last));
 		Assert.InRange(NetBoxLog.DEVICES_WITHOUT_TYPE, NetBoxLog.FIRST, NetBoxLog.LAST);
 		Assert.InRange(NetBoxLog.DEVICES_SKIPPED, NetBoxLog.FIRST, NetBoxLog.LAST);
+		Assert.InRange(NetBoxLog.LIFECYCLE_RECORDS_SKIPPED, NetBoxLog.FIRST, NetBoxLog.LAST);
 		Assert.Equal(NetBoxLog.OWNER, typeof(NetBoxInventorySource).Assembly.GetName().Name);
 	}
 }

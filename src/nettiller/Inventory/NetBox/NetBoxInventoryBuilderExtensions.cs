@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Microsoft.Extensions.Options;
-
 namespace GoldBull.NetTiller.Inventory.NetBox;
 
 /// <summary>
@@ -43,25 +41,9 @@ public static class NetBoxInventoryBuilderExtensions
 	}
 
 	// The options of the verb: the host fails at start on a wrong setting.
-	internal static void AddNetBoxOptions(IServiceCollection services, Action<NetBoxInventoryOptions> configure)
-	{
-		// What an earlier call set, for a source that has been removed since, must not reach the new one: the new address could get the old token.
-		for (int index = services.Count - 1; index >= 0; index--)
-		{
-			if (!services[index].IsKeyedService && services[index].ImplementationInstance is VerbConfiguration)
-			{
-				services.RemoveAt(index);
-			}
-		}
-
-		_ = services.AddSingleton<IConfigureOptions<NetBoxInventoryOptions>>(new VerbConfiguration(configure));
-		_ = services.AddOptions<NetBoxInventoryOptions>().ValidateOnStart();
-		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<NetBoxInventoryOptions>, NetBoxInventoryOptionsValidator>());
-	}
+	internal static void AddNetBoxOptions(IServiceCollection services, Action<NetBoxInventoryOptions> configure) =>
+		NetBoxVerbOptions.Add<NetBoxInventoryOptions, NetBoxInventoryOptionsValidator>(services, configure);
 
 	private static bool IsRegisteredByType(ServiceDescriptor descriptor) =>
 		!descriptor.IsKeyedService && descriptor.ServiceType == typeof(IDeviceInventorySource) && descriptor.ImplementationType == typeof(NetBoxInventorySource);
-
-	// A type of its own, so that the verb can find what it set and leave what the host set.
-	private sealed class VerbConfiguration(Action<NetBoxInventoryOptions> configure) : ConfigureNamedOptions<NetBoxInventoryOptions>(Options.DefaultName, configure);
 }

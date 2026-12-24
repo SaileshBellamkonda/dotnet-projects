@@ -17,17 +17,13 @@ namespace GoldBull.NetTiller.Inventory.NetBox;
 	Justification = "Dependency injection creates it as the IValidateOptions of NetBoxInventoryOptions.")]
 internal sealed class NetBoxInventoryOptionsValidator : IValidateOptions<NetBoxInventoryOptions>
 {
-	// The longest wait that a timer takes, which is the limit of the shared reader too.
-	private static readonly TimeSpan _longestDuration = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
-
 	/// <inheritdoc/>
 	public ValidateOptionsResult Validate(string? name, NetBoxInventoryOptions options)
 	{
 		ArgumentNullException.ThrowIfNull(options);
 
 		List<string> failures = [];
-		CheckServer(options, failures);
-		CheckLimits(options, failures);
+		NetBoxConnectionRules.Check(options, failures);
 		CheckMapping(options, failures);
 		CheckHosts(options, failures);
 
@@ -45,62 +41,6 @@ internal sealed class NetBoxInventoryOptionsValidator : IValidateOptions<NetBoxI
 		return result.Failed
 			? throw new OptionsValidationException(Options.DefaultName, typeof(NetBoxInventoryOptions), result.Failures)
 			: options;
-	}
-
-	private static void CheckServer(NetBoxInventoryOptions options, List<string> failures)
-	{
-		// The rule of every source name, which the registry of the sources holds too.
-		if (!FeatureNames.IsValidName(options.Name))
-		{
-			failures.Add("Name must be 1 to 64 letters, digits, dots, hyphens or underscores.");
-		}
-
-		// The same rules as the shared reader, which would otherwise refuse the address at the first listing.
-		if (options.BaseAddress is not { IsAbsoluteUri: true } address
-			|| !(address.Scheme == Uri.UriSchemeHttps || (options.AllowInsecureHttp && address.Scheme == Uri.UriSchemeHttp))
-			|| address.UserInfo.Length > 0
-			|| address.Query.Length > 0
-			|| address.Fragment.Length > 0)
-		{
-			failures.Add("BaseAddress must be an absolute https address (http only with AllowInsecureHttp) without a user name, a query or a fragment.");
-		}
-
-		if ((options.Token is null) == (options.TokenProvider is null))
-		{
-			failures.Add("Exactly one of Token and TokenProvider must be set.");
-		}
-		else if (options.Token is { } token && (token.Length == 0 || token.Any(static character => character is <= ' ' or > '~')))
-		{
-			failures.Add("Token must not be empty and must hold only printable ASCII characters without spaces.");
-		}
-	}
-
-	private static void CheckLimits(NetBoxInventoryOptions options, List<string> failures)
-	{
-		if (options.PageSize < 1)
-		{
-			failures.Add("PageSize must be at least 1.");
-		}
-
-		if (options.MaxEntries < 1)
-		{
-			failures.Add("MaxEntries must be at least 1.");
-		}
-
-		if (options.MaxResponseBytes < 1)
-		{
-			failures.Add("MaxResponseBytes must be at least 1.");
-		}
-
-		if (options.Timeout <= TimeSpan.Zero || options.Timeout > _longestDuration)
-		{
-			failures.Add("Timeout must be more than zero and at most 49 days.");
-		}
-
-		if (options.ListTimeout <= TimeSpan.Zero || options.ListTimeout > _longestDuration)
-		{
-			failures.Add("ListTimeout must be more than zero and at most 49 days.");
-		}
 	}
 
 	private static void CheckMapping(NetBoxInventoryOptions options, List<string> failures)
