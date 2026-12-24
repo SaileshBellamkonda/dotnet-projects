@@ -35,6 +35,7 @@ namespace GoldBull.Architecture;
 /// <item>the use-case profiles package (<c>NetTiller.Profiles</c>) is a standalone project like the others, references only <c>NetTiller.Core</c> and declares no package, so what it adds to
 /// the weight of a consumer is itself (rule (h));</item>
 /// <item>the inventory package (<c>NetTiller.Inventory</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares no package, so it adds nothing to the weight of a consumer that the core does not already carry;</item>
+/// <item>the NetBox inventory source (<c>NetTiller.Inventory.NetBox</c>) references only <c>NetTiller.Core</c> and <c>NetTiller.Inventory</c> and declares no package;</item>
 /// <item>the in-memory lease store package (<c>NetTiller.Leasing.InMemory</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares no package, so it adds nothing to the weight of a consumer that the core does not already carry;</item>
 /// <item>the PostgreSQL lease store package (<c>NetTiller.Leasing.PostgreSQL</c>) is a standalone project too, references only <c>NetTiller.Core</c> and the foundation <c>PostgreSQL</c> project and declares no package of its own;</item>
 /// <item>the health package (<c>NetTiller.Health</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares exactly one package, the abstractions of the health checks, so a consumer that does not add it does not carry that package;</item>
@@ -90,6 +91,8 @@ public partial class NetTillerStandaloneRuleTests
 
 	private const string INVENTORY_PROJECT_NAME = "NetTiller.Inventory";
 
+	private const string INVENTORY_NETBOX_PROJECT_NAME = "NetTiller.Inventory.NetBox";
+
 	private const string RESILIENCE_PROJECT_NAME = "NetTiller.Resilience";
 
 	private const string APPROVAL_PROJECT_NAME = "NetTiller.Governance.Approval";
@@ -123,6 +126,8 @@ public partial class NetTillerStandaloneRuleTests
 	private static readonly ImmutableArray<string> AllowedHealthReferences = ["NetTiller.Core"];
 
 	private static readonly ImmutableArray<string> AllowedInventoryReferences = ["NetTiller.Core"];
+
+	private static readonly ImmutableArray<string> AllowedInventoryNetBoxReferences = ["NetTiller.Core", "NetTiller.Inventory"];
 
 	private static readonly ImmutableArray<string> AllowedResilienceReferences = ["NetTiller.Core"];
 
@@ -167,7 +172,7 @@ public partial class NetTillerStandaloneRuleTests
 		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
 
 		// Act
-		string[] required = ["NetTiller.Core", HEALTH_PROJECT_NAME, INVENTORY_PROJECT_NAME, RESILIENCE_PROJECT_NAME, APPROVAL_PROJECT_NAME, AUDIT_CHAIN_PROJECT_NAME, DENY_LISTS_PROJECT_NAME, POLICY_ENGINE_PROJECT_NAME, LEASING_IN_MEMORY_PROJECT_NAME, LEASING_POSTGRESQL_PROJECT_NAME, PROFILES_PROJECT_NAME, TEMPLATES_PROJECT_NAME, SSH_PROTOCOL_NAME, TELNET_PROTOCOL_NAME, "NetTiller.ContainerLab", TESTING_PROJECT_NAME];
+		string[] required = ["NetTiller.Core", HEALTH_PROJECT_NAME, INVENTORY_PROJECT_NAME, INVENTORY_NETBOX_PROJECT_NAME, RESILIENCE_PROJECT_NAME, APPROVAL_PROJECT_NAME, AUDIT_CHAIN_PROJECT_NAME, DENY_LISTS_PROJECT_NAME, POLICY_ENGINE_PROJECT_NAME, LEASING_IN_MEMORY_PROJECT_NAME, LEASING_POSTGRESQL_PROJECT_NAME, PROFILES_PROJECT_NAME, TEMPLATES_PROJECT_NAME, SSH_PROTOCOL_NAME, TELNET_PROTOCOL_NAME, "NetTiller.ContainerLab", TESTING_PROJECT_NAME];
 		List<string> violations =
 		[
 			.. required
