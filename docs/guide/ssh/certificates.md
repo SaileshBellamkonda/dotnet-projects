@@ -1,7 +1,16 @@
 # Certificates for SSH
 
-`Ssh.Certificates` will hold certificate formats other than X.509. The project is empty: it has no types yet and no package is
-published.
+`Ssh.Certificates` holds certificate formats other than X.509. The package is not published yet. `AddCertificates` turns
+them on for a client or a server:
+
+```csharp
+#pragma warning disable GBSSH005 // Certificates is experimental.
+server.ConfigureAlgorithms(algorithms => algorithms.AddCertificates("my-app"));
+#pragma warning restore GBSSH005
+```
+
+It adds the RSA with SHA-2 and ECDSA certificate algorithms. `AddWeakCertificateAlgorithms` adds those that sign with
+SHA-1 or DSA. `SshCertificate.Parse` checks the form only; a verifier decides whether a certificate is trusted.
 
 ## Experimental status
 

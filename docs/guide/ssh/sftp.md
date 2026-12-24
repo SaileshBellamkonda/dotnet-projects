@@ -1,9 +1,39 @@
 # SFTP over SSH
 
-SFTP support for the GoldBull SSH libraries is under development. `Ssh.Sftp.Abstractions` holds its contracts: the
-client, the file system a server works on, extensions and their settings. The projects for the protocol, the client and
-the server are still empty. Nothing implements the contracts yet and no package is published. File transfer is off until
-it is enabled, on a client and on a server.
+`Ssh.Sftp.Client` and `Ssh.Sftp.Server` transfer files over an SSH connection. `Ssh.Sftp.Abstractions` holds the
+contracts and `Ssh.Sftp.Protocol` the packets. The packages are not published yet. File transfer is off until it is
+enabled, on a client and on a server.
+
+## Client
+
+```csharp
+#pragma warning disable GBSSH001 // SFTP is experimental.
+SshSftpClientFactory factory = new(new SshSftpClientOptions { Enabled = true });
+await using ISshSftpClient client = await factory.OpenAsync(connection, cancellationToken);
+
+await client.DownloadDirectoryAsync("/srv/reports", localPath, options: null, progress: null, cancellationToken);
+#pragma warning restore GBSSH001
+```
+
+A client built with `AddSshClient` can add the factory with `AddSftpClient`. What a server sends, names included, is
+untrusted.
+
+## Server
+
+```csharp
+#pragma warning disable GBSSH001 // SFTP is experimental.
+server.ConfigureChannels(channels =>
+{
+    channels.AddSftpServer("my-app", options => options.Enabled = true);
+    channels.UseSftpLocalFileSystem("my-app", "/srv/files");
+});
+#pragma warning restore GBSSH001
+```
+
+The subsystem runs only when `Enabled` is set and a file system is registered. Every path a client names is resolved by
+the file system and then put to the path policies. `UseSftpFileSystem` takes a provider of your own, and
+`AddSftpExtension` and `RemoveSftpExtension` change the extensions. `UseSftpQuotaLedger` and `UseSftpBandwidthLimiter`
+replace the built-in quota counting and bandwidth limit.
 
 ## Experimental status
 

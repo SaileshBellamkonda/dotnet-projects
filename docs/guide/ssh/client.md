@@ -1,7 +1,41 @@
 # SSH client connections
 
 `Ssh.Client` connects, pools connections and can make a lost one again. The package is under development and not
-published yet. Three points about the pool are easy to read more into than it does.
+published yet.
+
+## Connect and run a command
+
+```csharp
+services.AddSshClient()
+    .ConfigureAuthentication(authentication => authentication.UseKnownHostStore(
+        "my-app",
+        new SshKnownHostsFile("/var/lib/my-app/known_hosts")));
+```
+
+```csharp
+SshConnectionIdentity identity = new()
+{
+    HostName = "server.example.com",
+    UserName = "deploy",
+    Credentials = new SshCredentialSet { Methods = [new SshPublicKeyAuthenticationMethod(key)] },
+};
+
+await using ISshConnection connection = await client.ConnectAsync(identity, cancellationToken);
+await using ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: cancellationToken);
+await using ISshRemoteProgram program = await sessions.StartCommandAsync(channel, "uptime", cancellationToken: cancellationToken);
+
+using StreamReader reader = new(channel.Stream);
+string output = await reader.ReadToEndAsync(cancellationToken);
+SshSessionExit exit = await program.Completion;
+```
+
+`client` is the `ISshClient`, `sessions` the `ISshSessionClient` and `key` an `ISshSigner`, such as a
+[private key](identity.md#key-files). A server's errors arrive on the channel's extended data stream. The port is 22 unless
+`Port` says otherwise. The host key has to be trusted: see [host key trust](identity.md#host-key-trust).
+
+`ISshConnectionPool` rents connections (`RentAsync`) or opens a channel on a pooled one (`OpenChannelAsync`), and
+`UseReconnectPolicy` and `UsePoolPolicy` change its behaviour. Three points about the pool are easy to read more into than
+it does.
 
 ## Revoked host keys
 

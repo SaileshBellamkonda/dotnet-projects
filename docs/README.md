@@ -28,7 +28,8 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [ITSM ticket dedup](guide/itsm-ticket-dedup/index.md) | Comparison rules, resolution, the ServiceNow adapter |
 | [LogMgmt](guide/logmgmt/index.md) | gRPC log service, PostgreSQL store, Serilog sink |
 | [OpsRotaPlus](guide/opsrotaplus/index.md) | On-call rota store and notification vendor adapters |
-| [SFTP over SSH](guide/ssh/sftp.md) | Status of the SFTP libraries and their experimental diagnostic id |
+| [SSH](guide/ssh/index.md) | Overview of the SSH libraries, their pages and their limits |
+| [SFTP over SSH](guide/ssh/sftp.md) | The SFTP client and server, their experimental diagnostic id and path rules |
 
 ### Libraries
 

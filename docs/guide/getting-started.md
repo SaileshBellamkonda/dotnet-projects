@@ -70,6 +70,7 @@ gh run download <run-id> --repo <owner>/<repository> --name sbom
 | SAP GUI scripting | `GoldBull.Sap.GuiScripting`; for unit tests `GoldBull.Sap.GuiScripting.Testing` | Package read-mes (`src/sap/GuiScripting/README.md`, `src/sap/Testing/README.md`) |
 | SAP RFC and BAPIs (built from source) | `GoldBull.Sap.NCo` | [SAP RFC](sap/index.md) |
 | ServiceNow REST client | `GoldBull.ServiceNow.Api.Client` | Package read-me (`src/servicenow/Api/Client/README.md`) |
+| SSH (built from source, not published yet) | `GoldBull.Ssh.Client`, `GoldBull.Ssh.Server` and the feature packages | [SSH overview](ssh/index.md) |
 | JSON | `GoldBull.Json` | [JSON](json/index.md) |
 | Shared libraries | `GoldBull.Http`, `GoldBull.PostgreSQL`, `GoldBull.Utils`, `GoldBull.Cli`, `GoldBull.WinNative` | The read-me of each package (sources, `src/foundation`) |
 
