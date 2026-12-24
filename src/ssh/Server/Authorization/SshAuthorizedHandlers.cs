@@ -168,8 +168,9 @@ internal sealed class SshAuthorizedRequestHandler(SshServerConnection server, IS
 		using IDisposable work = server.Work.Enter();
 
 		// A handler of a consumer cannot be given another command, so a key that sets one does not reach it.
-		bool replaced = request.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL
-			&& SshKeyRestrictions.ForcesCommand(server.User.KeyOptions);
+		bool replaced = (request.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL
+				&& SshKeyRestrictions.ForcesCommand(server.User.KeyOptions))
+			|| (request.Name == SshSessionRequestNames.SUBSYSTEM && SshKeyRestrictions.ReplacesSubsystems(server.User.KeyOptions));
 
 		SshAuthorizationRequest asked = SshAuthorizationTarget.Request(server.User, channel, request);
 
@@ -275,8 +276,9 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 			Data = SshSessionRequests.Subsystem(inner.Name).Data,
 		};
 
-		// A request that is not answered fails.
-		if (!await server.AllowsAsync(asked, cancellationToken).ConfigureAwait(false)
+		// A request that is not answered fails, and so does one for a login whose command takes the place of a subsystem.
+		if (SshKeyRestrictions.ReplacesSubsystems(server.User.KeyOptions)
+			|| !await server.AllowsAsync(asked, cancellationToken).ConfigureAwait(false)
 			|| !await server.Audit.RecordAsync(SshAuditEventTypes.SUBSYSTEM, SshAuditOutcome.Success, target: inner.Name, cancellationToken: cancellationToken)
 				.ConfigureAwait(false))
 		{

@@ -59,6 +59,14 @@ internal sealed partial class SshServerSessionRun
 		{
 			handlers.Add(new Refusing(SshSessionRequestNames.SUBSYSTEM));
 		}
+		else if (SshKeyRestrictions.ReplacesSubsystems(_server.User.KeyOptions))
+		{
+			// The handler stands before every subsystem of the name, so that none runs, also where nothing can run instead.
+			handlers.Add(new Starting(this, new Asked(_server, SshSessionRequestNames.SUBSYSTEM, (channel, _, token) =>
+				forced is not null && settings.Commands is { } runner
+					? ForceAsync(channel, runner, forced, token)
+					: ValueTask.FromResult(false))));
+		}
 
 		return handlers;
 	}

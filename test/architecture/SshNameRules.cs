@@ -61,6 +61,8 @@ internal static partial class SshNameRules
 		new("kex-strict-s-v00@openssh.com", "draft-ietf-sshm-strict-kex-03"),
 		new("resume@placeholder.invalid", "none (GoldBull design)"),
 		new("keepalive@placeholder.invalid", "none (GoldBull design)"),
+		new("pty@placeholder.invalid", "none (GoldBull design)"),
+		new("command-override-subsystem@placeholder.invalid", "none (GoldBull design)"),
 		new("ssh-rsa-cert", "draft-ietf-sshm-cert-03"),
 		new("rsa-sha2-256-cert", "draft-ietf-sshm-cert-03"),
 		new("rsa-sha2-512-cert", "draft-ietf-sshm-cert-03"),

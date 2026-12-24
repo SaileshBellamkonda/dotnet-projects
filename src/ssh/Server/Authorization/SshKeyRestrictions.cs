@@ -30,6 +30,10 @@ namespace GoldBull.Ssh.Server.Authorization;
 /// <c>publickey</c> on a key with no other restriction lets it add keys that are free of the list.
 /// </para>
 /// <para>
+/// <see cref="SshRestrictionNames"/> holds what goes beyond RFC 4819: a login without a terminal, and a forced command
+/// that runs in place of every subsystem as well. No subsystem of the server or of a consumer runs for such a login.
+/// </para>
+/// <para>
 /// Specification: RFC 4819 sections 3.1 and 4.1.
 /// </para>
 /// </remarks>
@@ -48,10 +52,10 @@ internal static class SshKeyRestrictions
 	private const string PORT_FORWARD = "port-forward";
 	private const string REVERSE_FORWARD = "reverse-forward";
 
-	/// <summary>Says whether every attribute that has to be applied is one of RFC 4819.</summary>
+	/// <summary>Says whether every attribute that has to be applied is one of RFC 4819 or of <see cref="SshRestrictionNames"/>.</summary>
 	public static bool Understood(IReadOnlyList<SshAuthorizedKeyOption> options) => options.All(static option => !option.IsCritical
 		|| option.Name is COMMENT or COMMENT_LANGUAGE or COMMAND_OVERRIDE or SUBSYSTEM or X11 or SHELL or EXEC or AGENT or ENV or FROM
-			or PORT_FORWARD or REVERSE_FORWARD);
+			or PORT_FORWARD or REVERSE_FORWARD or SshRestrictionNames.NO_TERMINAL or SshRestrictionNames.FORCED_SUBSYSTEM);
 
 	/// <summary>Says whether every <c>from</c> list names the client.</summary>
 	/// <remarks>
@@ -113,9 +117,13 @@ internal static class SshKeyRestrictions
 	/// <summary>Says whether a key sets a command, whether or not it can run.</summary>
 	public static bool ForcesCommand(IReadOnlyList<SshAuthorizedKeyOption> options) => Has(options, COMMAND_OVERRIDE);
 
+	/// <summary>Says whether a key has the command it sets run in place of every subsystem too.</summary>
+	public static bool ReplacesSubsystems(IReadOnlyList<SshAuthorizedKeyOption> options) =>
+		Has(options, SshRestrictionNames.FORCED_SUBSYSTEM) && ForcesCommand(options);
+
 	/// <summary>Says whether a key limits what a session can do.</summary>
 	public static bool LimitsSessions(IReadOnlyList<SshAuthorizedKeyOption> options) => options.Any(static option =>
-		option.Name is COMMAND_OVERRIDE or SUBSYSTEM or X11 or SHELL or EXEC or AGENT or ENV);
+		option.Name is COMMAND_OVERRIDE or SUBSYSTEM or X11 or SHELL or EXEC or AGENT or ENV or SshRestrictionNames.NO_TERMINAL);
 
 	/// <summary>Says whether the attributes leave a request to the policies.</summary>
 	public static bool Permits(IReadOnlyList<SshAuthorizedKeyOption> options, SshAuthorizationRequest request) =>
@@ -136,6 +144,7 @@ internal static class SshKeyRestrictions
 		SshSessionRequestNames.ENVIRONMENT => !Has(options, ENV) && !ForcesCommand(options),
 		SshSessionRequestNames.SUBSYSTEM => PermitsSubsystem(options, request.Target),
 		"x11-req" => !Has(options, X11),
+		SshSessionRequestNames.PSEUDO_TERMINAL => !Has(options, SshRestrictionNames.NO_TERMINAL),
 		// RFC 9987 sections 7.2 and 7.3, and the name RFC 4819 uses.
 		"agent-req" or "auth-agent-req@openssh.com" or "auth-agent-req" => !Has(options, AGENT),
 		_ => true,
@@ -156,7 +165,7 @@ internal static class SshKeyRestrictions
 		bool addsKeys = name == "publickey" || name.StartsWith("publickey@", StringComparison.Ordinal);
 
 		if (addsKeys && options.Any(static option => option.Name is COMMAND_OVERRIDE or X11 or SHELL or EXEC or AGENT or ENV or FROM
-			or PORT_FORWARD or REVERSE_FORWARD))
+			or PORT_FORWARD or REVERSE_FORWARD or SshRestrictionNames.NO_TERMINAL))
 		{
 			return false;
 		}
@@ -166,8 +175,9 @@ internal static class SshKeyRestrictions
 			return Values(options, SUBSYSTEM).All(value => value.Split(',', StringSplitOptions.TrimEntries).Contains(name, StringComparer.Ordinal));
 		}
 
-		// Without a list of its own, a forced command stands for all a key may run.
-		return !ForcesCommand(options);
+		// Without a list of its own, a forced command stands for all a key may run: the subsystem may be asked for only
+		// where the command is to run in its place.
+		return !ForcesCommand(options) || (ReplacesSubsystems(options) && ForcedCommand(options) is not null);
 	}
 
 	private static IPAddress Plain(IPAddress address) => address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
