@@ -16,7 +16,6 @@ namespace GoldBull.Apps.Cli.Ssh;
 
 /// <summary>The <c>serve</c> command, with a client of the libraries over TCP.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-[Trait("Category", "Pending")]
 public sealed class ServerCommandTests : IDisposable
 {
 	private const string LISTENING = "listening on ";
@@ -30,7 +29,7 @@ public sealed class ServerCommandTests : IDisposable
 		_timeout.CancelAfter(TimeSpan.FromSeconds(30));
 		TestKeys.Write(_folder["host_key"]);
 		_userKey = TestKeys.Write(_folder["user_key"]);
-		File.WriteAllText(_folder["alice.keys"], $"ecdsa-sha2-nistp256 {Convert.ToBase64String(_userKey)} alice\n");
+		WriteKeyStore(_folder["alice.keys"], _userKey);
 	}
 
 	private CancellationToken Token => _timeout.Token;
@@ -75,6 +74,55 @@ public sealed class ServerCommandTests : IDisposable
 
 		Assert.NotEmpty(server.Addresses);
 		Assert.All(server.Addresses, static address => Assert.True(IPAddress.IsLoopback(address.Address), address.ToString()));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CLI-020")]
+	public async Task LeftOutSettings_HaveTheDocumentedDefaults()
+	{
+		string path = _folder["server.json"];
+		await File.WriteAllTextAsync(path, """{ "hostKeys": ["host_key"] }""", Token);
+
+		ServerConfiguration configuration = await ServerConfiguration.LoadAsync(path, Token);
+
+		Assert.Equal(2222, configuration.Port);
+		Assert.Empty(configuration.Users);
+		Assert.All(configuration.Addresses, static address => Assert.True(IPAddress.IsLoopback(address)));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CLI-026")]
+	public async Task UserWithSftpExecAndForwarding_GetsThem_AndListensOnLoopbackOnly()
+	{
+		Directory.CreateDirectory(_folder["files"]);
+		await File.WriteAllTextAsync(_folder["up"], "content", Token);
+		await using Server server = await StartAsync(Configuration(allowed: true));
+		Assert.Equal(0, await new Terminal().RunAsync(
+			Token, "add-host", $"127.0.0.1:{server.Port}", "--fingerprint", HostFingerprint(), "--known-hosts", _folder["known_hosts"]));
+		string[] options = ["--identity", _folder["user_key"], "--known-hosts", _folder["known_hosts"]];
+		string destination = $"alice@127.0.0.1:{server.Port}";
+
+		int up = await new Terminal().RunAsync(Token, ["sftp", "put", destination, _folder["up"], "/stored", .. options]);
+		int down = await new Terminal().RunAsync(Token, ["sftp", "get", destination, "/stored", _folder["down"], .. options]);
+
+		Assert.Equal((0, 0), (up, down));
+		Assert.Equal("content", await File.ReadAllTextAsync(Path.Combine(_folder["files"], "stored"), Token));
+		await using ServiceProvider clients = ClientServices();
+		using ECDsa key = ECDsa.Create();
+		key.ImportFromPem(await File.ReadAllTextAsync(_folder["user_key"], Token));
+		using SshEcdsaPrivateKey signer = new(key);
+		await using ISshConnection connection = await ConnectAsync(clients, server.Port, signer);
+		using TcpListener target = new(IPAddress.Loopback, 0);
+		target.Start();
+		byte[] open = new PeerDataWriter()
+			.WriteString("127.0.0.1").WriteUInt32((uint)((IPEndPoint)target.LocalEndpoint).Port).WriteString("127.0.0.1").WriteUInt32(4000).ToArray();
+		await using ISshChannel forwarded = await connection.OpenChannelAsync("direct-tcpip", new SshChannelOptions { Data = open }, Token);
+		Assert.True(await ListenAsync(connection, "127.0.0.1"));
+		Assert.False(await ListenAsync(connection, "0.0.0.0"));
+		await using ISshChannel session = await connection.OpenChannelAsync("session", cancellationToken: Token);
+		await using ISshRemoteProgram program = await clients.GetRequiredService<ISshSessionClient>()
+			.StartCommandAsync(session, "exit 7", cancellationToken: Token);
+		Assert.Equal(7U, (await program.Completion.WaitAsync(Token)).ExitStatus);
 	}
 
 	[Theory]
@@ -157,23 +205,81 @@ public sealed class ServerCommandTests : IDisposable
 		Assert.Contains($"127.0.0.1:{port}", terminal.Errors, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	[Trait("Case", "TC-CLI-025")]
+	public async Task EncryptedHostKey_IsAskedFor_AndItsPassphraseAppearsNowhere()
+	{
+		const string PASSPHRASE = "canary-passphrase-5150";
+		Assert.Equal(0, await new Terminal(PASSPHRASE).RunAsync(Token, "keygen", "--out", _folder["sealed_key"]));
+		await File.WriteAllTextAsync(_folder["server.json"], Configuration().Replace("host_key", "sealed_key", StringComparison.Ordinal), Token);
+		Terminal wrong = new("canary-wrong-5151");
+
+		int refused = await wrong.RunAsync(Token, "serve", "--config", _folder["server.json"], "--verbose");
+
+		Assert.Equal(2, refused);
+		using CancellationTokenSource interrupt = CancellationTokenSource.CreateLinkedTokenSource(Token);
+		Terminal terminal = new(PASSPHRASE);
+		Task<int> running = terminal.RunAsync(interrupt.Token, "serve", "--config", _folder["server.json"], "--verbose");
+
+		while (!terminal.Output.Contains(LISTENING, StringComparison.Ordinal) && !running.IsCompleted)
+		{
+			await Task.Delay(10, Token);
+		}
+
+		await interrupt.CancelAsync();
+		Assert.Equal(0, await running);
+		Assert.Single(terminal.Prompts);
+		Assert.DoesNotContain("canary", wrong.Output + wrong.Errors + terminal.Output + terminal.Errors, StringComparison.Ordinal);
+	}
+
 	public void Dispose()
 	{
 		_folder.Dispose();
 		_timeout.Dispose();
 	}
 
-	private static string Configuration(string? listen = "127.0.0.1", int port = 0, bool legacy = false, bool noAuthentication = false) => $$"""
+	private static string Configuration(string? listen = "127.0.0.1", int port = 0, bool legacy = false, bool noAuthentication = false, bool allowed = false) => $$"""
 		{
 			{{(listen is null ? string.Empty : $"\"listen\": [\"{listen}\"],")}}
 			"port": {{port}},
 			"hostKeys": ["host_key"],
 			"legacyAlgorithms": {{(legacy ? "true" : "false")}},
 			"users": [
-				{ "name": "alice", "authorizedKeys": "alice.keys", "noAuthentication": {{(noAuthentication ? "true" : "false")}} }
+				{ "name": "alice", "authorizedKeys": "alice.keys", "noAuthentication": {{(noAuthentication ? "true" : "false")}}{{(allowed ? ", \"sftpRoot\": \"files\", \"forwarding\": true, \"exec\": true" : string.Empty)}} }
 			]
 		}
 		""";
+
+	private string HostFingerprint()
+	{
+		using ECDsa key = ECDsa.Create();
+		key.ImportFromPem(File.ReadAllText(_folder["host_key"]));
+
+		return TestKeys.Fingerprint(TestKeys.Blob(key));
+	}
+
+	private async Task<bool> ListenAsync(ISshConnection connection, string address)
+	{
+		byte[] data = new PeerDataWriter().WriteString(address).WriteUInt32(0).ToArray();
+		SshRequestReply reply = await connection.SendGlobalRequestAsync(new SshRequest("tcpip-forward", data, WantReply: true), Token);
+
+		return reply.Succeeded;
+	}
+
+	/// <summary>Writes an authorized keys store that holds one key of alice.</summary>
+	private static void WriteKeyStore(string path, byte[] blob)
+	{
+		File.WriteAllText(path, $$"""
+			{"format":"goldbull.authorized-keys","version":1}
+			{"user":"alice","key":"{{Convert.ToBase64String(blob)}}"}
+			""");
+
+		// The store refuses a file that others can write.
+		if (!OperatingSystem.IsWindows())
+		{
+			File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+		}
+	}
 
 	private static ServiceProvider ClientServices()
 	{

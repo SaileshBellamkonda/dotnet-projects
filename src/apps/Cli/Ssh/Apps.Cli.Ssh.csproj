@@ -3,7 +3,7 @@
 	<!-- Not packable (see src/apps/Directory.Build.props). The tool is supported on the two platforms of the SSH libraries. -->
 	<PropertyGroup>
 		<RuntimeIdentifiers>linux-x64;win-x64</RuntimeIdentifiers>
-		<!-- GBSSH001: the SFTP API is experimental; the sftp command of this tool is a client of it. -->
+		<!-- GBSSH001: the SFTP API is experimental; the sftp and serve commands of this tool use it. -->
 		<NoWarn>$(NoWarn);GBSSH001</NoWarn>
 	</PropertyGroup>
 
@@ -12,9 +12,14 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\..\ssh\Algorithms\Legacy\Ssh.Algorithms.Legacy.csproj" />
 		<ProjectReference Include="..\..\..\ssh\Client\Ssh.Client.csproj" />
 		<ProjectReference Include="..\..\..\ssh\Protocol\Ssh.Protocol.csproj" />
+		<ProjectReference Include="..\..\..\ssh\Server\Ssh.Server.csproj" />
+		<ProjectReference Include="..\..\..\ssh\Server\Terminal\Ssh.Server.Terminal.csproj" />
 		<ProjectReference Include="..\..\..\ssh\Sftp\Client\Ssh.Sftp.Client.csproj" />
+		<ProjectReference Include="..\..\..\ssh\Sftp\Server\Ssh.Sftp.Server.csproj" />
+		<ProjectReference Include="..\..\..\ssh\Tunnels\Tcp\Ssh.Tunnels.Tcp.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

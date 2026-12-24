@@ -48,6 +48,11 @@ namespace GoldBull.Apps.Cli.Ssh;
 /// }
 /// </code>
 /// <para>
+/// <c>authorizedKeys</c> is an authorized keys store of the libraries, in which the entries of the user count. A
+/// forwarding the server listens for is on a loopback address only. A host key that is encrypted has its passphrase
+/// asked for.
+/// </para>
+/// <para>
 /// A setting not named here is an error. A weak setting stops the start unless <c>--accept-weak</c> is given. The server
 /// writes <c>listening on ADDRESS:PORT</c> for each address once it accepts connections, and a cancellation drains it.
 /// </para>
@@ -88,7 +93,7 @@ internal static class SshApplication
 			{
 				"keygen" => await KeyGenerationCommand.RunAsync(commandLine, terminal, cancellationToken).ConfigureAwait(false),
 				"add-host" => await AddHostCommand.RunAsync(commandLine, terminal, cancellationToken).ConfigureAwait(false),
-				"serve" => throw new NotImplementedException(),
+				"serve" => await ServerCommand.RunAsync(commandLine, terminal, cancellationToken).ConfigureAwait(false),
 				_ => await SftpCommand.RunAsync(commandLine, terminal, cancellationToken).ConfigureAwait(false),
 			};
 		}

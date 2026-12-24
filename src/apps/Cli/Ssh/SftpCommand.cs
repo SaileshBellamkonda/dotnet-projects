@@ -55,7 +55,7 @@ internal static class SftpCommand
 			{
 				if (commandLine.Value("--identity") is { } path)
 				{
-					identity = await ReadIdentityAsync(path, provider.GetRequiredService<ISshRegistry>(), terminal, cancellationToken).ConfigureAwait(false);
+					identity = await IdentityFile.ReadAsync(path, provider.GetRequiredService<ISshRegistry>(), terminal, cancellationToken).ConfigureAwait(false);
 				}
 
 				return await ConnectAndRunAsync(provider, commandLine, destination, identity, terminal, cancellationToken).ConfigureAwait(false);
@@ -82,27 +82,6 @@ internal static class SftpCommand
 		}
 
 		return null;
-	}
-
-	private static async Task<ISshPrivateKey> ReadIdentityAsync(
-		string path,
-		ISshRegistry registry,
-		ICliTerminal terminal,
-		CancellationToken cancellationToken)
-	{
-		string text = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
-		char[] passphrase = text.Contains("ENCRYPTED", StringComparison.Ordinal)
-			? await terminal.ReadSecretAsync("Passphrase of the key: ", cancellationToken).ConfigureAwait(false) ?? []
-			: [];
-
-		try
-		{
-			return SshPrivateKeyFile.Parse(text, registry, passphrase);
-		}
-		finally
-		{
-			Array.Clear(passphrase);
-		}
 	}
 
 	private static async Task<int> ConnectAndRunAsync(
