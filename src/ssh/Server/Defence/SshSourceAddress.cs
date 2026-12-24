@@ -21,6 +21,7 @@ internal static class SshSourceAddress
 		remoteEndPoint is IPEndPoint { Address.IsIPv4MappedToIPv6: true } end ? new IPEndPoint(end.Address.MapToIPv4(), end.Port) : remoteEndPoint;
 
 	/// <summary>Gets what counts as one source: the IPv4 address, or the prefix of the IPv6 one; null without an IP address.</summary>
+	// Gap OPS-G15.
 	public static IPAddress? Of(EndPoint? remoteEndPoint, int prefixLength)
 	{
 		if (Unmapped(remoteEndPoint) is not IPEndPoint { Address: IPAddress address })

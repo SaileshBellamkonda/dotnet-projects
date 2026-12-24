@@ -14,6 +14,7 @@ namespace GoldBull.Ssh.Protocol.Transport;
 public sealed partial class SshTransport
 {
 	// A peer's exchange after less data than this counts as started back to back.
+	// Gap TRN-G42.
 	private const long BACK_TO_BACK_BYTES = 1024 * 1024;
 
 	// Guards the running exchange, so that finishing one never waits for a write.
@@ -135,6 +136,7 @@ public sealed partial class SshTransport
 			// The first exchange is inside the time of the handshake.
 			if (!SessionId.IsEmpty)
 			{
+				// Gaps TRN-G13, TRN-G32.
 				_deadline.Change(_options.Limits.ReExchangeTimeout, Timeout.InfiniteTimeSpan);
 			}
 		}
@@ -293,6 +295,7 @@ public sealed partial class SshTransport
 			_peerExchanges.Dequeue();
 		}
 
+		// Gap TRN-G42.
 		if (_peerExchanges.Count >= _options.Limits.MaximumPeerReExchangesPerMinute)
 		{
 			throw ExchangeFailed("The peer started too many key exchanges.");

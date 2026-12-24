@@ -98,6 +98,7 @@ public sealed class SshDelayCompression : ISshExtension
 			?? throw Failed("The delay-compression lists have no method in common.");
 	}
 
+	// Gap TRN-G35.
 	private static SshException Failed(string message) => new(message) { DisconnectReason = SshDisconnectReason.CompressionError };
 
 	private static void Check(IReadOnlyList<string> names, string parameterName)

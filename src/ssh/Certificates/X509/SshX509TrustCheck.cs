@@ -20,6 +20,7 @@ internal sealed class SshX509TrustCheck
 		Time = options.TimeProvider;
 		Limits = new SshX509Limits
 		{
+			// Gap KEY-G4.
 			MaximumCertificates = options.Limits.MaximumCertificates,
 			MaximumCertificateLength = options.Limits.MaximumCertificateLength,
 		};

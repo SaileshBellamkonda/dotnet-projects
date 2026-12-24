@@ -30,6 +30,7 @@ internal sealed class SshCnsaRestriction : ISshRestriction
 	// The finite-field groups come from the application or another package.
 	ISshKeyExchangeAlgorithm? ISshRestriction.Narrow(ISshKeyExchangeAlgorithm algorithm) => algorithm.Name switch
 	{
+		// Gap ALG-G17.
 		SshKeyExchangeNames.ECDH_SHA2_NISTP384 => algorithm as SshEcdhKeyExchange,
 		GROUP15_SHA512 or GROUP16_SHA512 => algorithm,
 		_ => null,

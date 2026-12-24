@@ -31,6 +31,7 @@ internal sealed class SshAgentChannelHandler(
 	ILogger logger) : ISshChannelHandler
 {
 	// The longest message a forwarded channel carries in either direction.
+	// Gap KEY-G8.
 	private const int MAXIMUM_MESSAGE_LENGTH = 256 * 1024;
 
 	private static readonly TimeSpan Linger = TimeSpan.FromSeconds(5);
@@ -115,6 +116,7 @@ internal sealed class SshAgentChannelHandler(
 	private async Task FilterAsync(Stream remote, Stream agent, CancellationToken cancellationToken)
 	{
 		while (await SshAgentFrames
+			// Gap KEY-G14.
 			.ReadAsync(remote, MAXIMUM_MESSAGE_LENGTH, length => SshAgentLog.MessageRefused(logger, length), cancellationToken)
 			.ConfigureAwait(false) is { } request)
 		{

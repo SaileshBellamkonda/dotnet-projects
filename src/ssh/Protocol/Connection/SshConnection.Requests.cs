@@ -71,6 +71,7 @@ public sealed partial class SshConnection
 			}
 		}
 
+		// Gap OPS-G10.
 		if (_pendingGlobalRequests >= _maximumPendingGlobalRequests)
 		{
 			throw Exceeded(nameof(SshLimits.MaximumPendingGlobalRequests));

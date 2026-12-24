@@ -40,6 +40,7 @@ public static class SshPrivateKeyFile
 		ArgumentNullException.ThrowIfNull(registry);
 		options ??= new SshKeyFileOptions();
 
+		// Gap KEY-G11.
 		if (text.Length > options.MaximumFileSize || Encoding.UTF8.GetByteCount(text) > options.MaximumFileSize)
 		{
 			throw new SshKeyException($"The file is larger than {options.MaximumFileSize} bytes.") { Failure = SshKeyFailure.LimitExceeded };

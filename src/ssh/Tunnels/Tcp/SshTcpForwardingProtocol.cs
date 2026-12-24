@@ -88,6 +88,7 @@ public sealed class SshTcpForwardingProtocol : ISshForwardingProtocol
 	}
 
 	/// <inheritdoc/>
+	// Gaps FWD-G2, FWD-G3.
 	public ReadOnlyMemory<byte> EncodeListenReply(SshForwardingEndpoint requested, SshForwardingEndpoint bound)
 	{
 		if (requested.Port != 0)
@@ -103,6 +104,7 @@ public sealed class SshTcpForwardingProtocol : ISshForwardingProtocol
 	}
 
 	/// <inheritdoc/>
+	// Gap FWD-G1.
 	public SshForwardingEndpoint DecodeListenReply(SshForwardingEndpoint requested, ReadOnlySpan<byte> data)
 	{
 		if (requested.Port != 0)

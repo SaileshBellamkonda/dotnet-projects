@@ -64,6 +64,7 @@ internal static class SshSocks5Handshake
 		byte[] offered = await BytesAsync(stream, count, cancellationToken).ConfigureAwait(false);
 
 		// A client that has to authenticate is never served without it, whatever it offers.
+		// Gap FWD-G5.
 		ISshSocks5Authenticator? chosen = authenticators.FirstOrDefault(method => offered.Contains(method.Method));
 		byte selected = authenticators.Count == 0
 			? offered.Contains(NO_AUTHENTICATION) ? NO_AUTHENTICATION : NO_ACCEPTABLE_METHOD

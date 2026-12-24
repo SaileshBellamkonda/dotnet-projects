@@ -29,6 +29,7 @@ public sealed class SshSftpPacketTransport
 {
 	/// <summary>The longest packet that is accepted unless another limit is set.</summary>
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+	// Gap SFT-G3.
 	public const int DEFAULT_MAXIMUM_PACKET_LENGTH = 256 * 1024;
 
 	private readonly Stream _stream;
@@ -76,6 +77,7 @@ public sealed class SshSftpPacketTransport
 
 		if (length == 0 || length > (uint)_maximumPacketLength)
 		{
+			// Gap SFT-G15.
 			throw Bad("A packet states a length that is not accepted.");
 		}
 

@@ -21,7 +21,8 @@ namespace GoldBull.Ssh.Broker;
 /// </remarks>
 internal sealed class SshBrokerSystemIdentityCheck : ISshBrokerIdentityCheck
 {
-	// As on x64 and Arm64; elsewhere the answer is not three numbers and the other end is refused.
+	// The header asm-generic/socket.h, as on x64 and Arm64; elsewhere the answer is not three numbers and the other end is
+	// refused. struct ucred is that of bits/socket.h.
 	private const int SOL_SOCKET = 1;
 	private const int SO_PEERCRED = 17;
 

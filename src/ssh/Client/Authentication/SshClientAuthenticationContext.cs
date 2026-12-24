@@ -94,6 +94,7 @@ internal sealed class SshClientAuthenticationContext(
 	{
 		ThrowIfOver();
 
+		// Gap AUT-G15.
 		if (_unanswered)
 		{
 			throw new InvalidOperationException("The last request has not been answered.");
@@ -150,6 +151,7 @@ internal sealed class SshClientAuthenticationContext(
 			throw new InvalidOperationException("No request is open.");
 		}
 
+		// Gap AUT-G2.
 		if (!Take(message.Number, sentByServer: false))
 		{
 			throw new ArgumentException($"The method does not declare message {message.Number} for the client, or not this often.", nameof(message));
@@ -224,6 +226,7 @@ internal sealed class SshClientAuthenticationContext(
 			});
 		}
 
+		// Gaps AUT-G1, AUT-G17.
 		if (!Take(message.Number, sentByServer: true))
 		{
 			throw new SshException($"Message {message.Number} does not belong to the request.")

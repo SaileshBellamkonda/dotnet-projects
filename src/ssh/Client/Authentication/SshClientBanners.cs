@@ -19,6 +19,7 @@ internal sealed class SshClientBanners(SshClientAuthenticationSettings settings)
 		SshClientAuthenticationOptions options = settings.Options;
 
 		// The two lengths of the message are not text. The limits hold also for banners that are not delivered.
+		// Gap AUT-G6.
 		if (++_count > options.MaximumBanners || message.Body.Length - (2 * sizeof(uint)) > options.MaximumBannerLength)
 		{
 			throw new SshException("The server sends more banner text than is taken.") { DisconnectReason = SshDisconnectReason.ProtocolError };

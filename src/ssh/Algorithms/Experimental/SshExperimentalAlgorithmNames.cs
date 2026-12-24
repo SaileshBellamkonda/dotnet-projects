@@ -39,5 +39,6 @@ public static class SshExperimentalAlgorithmNames
 	public const string MLKEM768_SHA256 = "mlkem768-sha256";
 
 	/// <summary>Key exchange with ML-KEM-1024.</summary>
+	// Gap EXP-G11.
 	public const string MLKEM1024_SHA384 = "mlkem1024-sha384";
 }

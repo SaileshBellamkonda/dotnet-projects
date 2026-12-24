@@ -13,11 +13,13 @@ namespace GoldBull.Ssh.Sftp.Server;
 
 // Specification: draft-ietf-secsh-filexfer-02 sections 5 and 6.3; draft-ietf-secsh-filexfer-13 sections 7 and 8.1.1.
 // Only regular files are opened: opening a pipe or a device can wait for ever or act on hardware. Attributes are read
-// with statx, whose layout is the same on every processor.
+// with statx, whose layout is the same on every processor. The layout and masks are those of linux/stat.h (struct statx,
+// S_IF*), UTIME_OMIT that of bits/stat.h; see statx(2), inode(7) and utimensat(2).
 internal sealed partial class SshSftpLinuxDisk
 {
 	// 06000, 07000 and 01777.
 	private const uint SET_ID_BITS = 0xC00;
+	// Gap SFT-G7.
 	private const uint ALL_BITS = 0xFFF;
 	private const uint CREATION_BITS = 0x3FF;
 	private const uint UNCHANGED = uint.MaxValue;

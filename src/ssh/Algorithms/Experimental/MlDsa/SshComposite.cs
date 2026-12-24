@@ -28,8 +28,10 @@ namespace GoldBull.Ssh.Algorithms.Experimental.MlDsa;
 /// </remarks>
 internal static class SshComposite
 {
+	// Gap EXP-G8.
 	public const string NAME = SshExperimentalAlgorithmNames.SSH_MLDSA87_P384;
 
+	// Gap EXP-G9.
 	public const int FIELD_LENGTH = 48;
 
 	// An uncompressed point: 0x04, x and y.

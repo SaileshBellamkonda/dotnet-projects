@@ -27,8 +27,9 @@ namespace GoldBull.Ssh.Agent;
 /// </remarks>
 public sealed partial class SshUnixAgentConnector : ISshAgentConnector
 {
-	// The calls and numbers are those of the Linux manual pages unix(7), getsockopt(2) and geteuid(2), the numbers as on
-	// x64 and Arm64. Where they are not these, the answer is not three numbers and the socket is refused.
+	// The calls are those of the Linux manual pages unix(7), getsockopt(2) and geteuid(2); the numbers are those of the
+	// header asm-generic/socket.h, as on x64 and Arm64, and struct ucred is that of bits/socket.h. Where they are not
+	// these, the answer is not three numbers and the socket is refused.
 	private const int SOL_SOCKET = 1;
 	private const int SO_PEERCRED = 17;
 

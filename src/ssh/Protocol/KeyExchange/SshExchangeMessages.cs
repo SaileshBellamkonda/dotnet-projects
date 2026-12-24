@@ -71,6 +71,7 @@ internal static class SshExchangeMessages
 
 	/// <summary>Makes the failure of an exchange.</summary>
 	public static SshException Failed(string message, Exception? cause = null) =>
+		// Gaps TRN-G31, TRN-G38, TRN-G39.
 		new(message, cause) { DisconnectReason = SshDisconnectReason.KeyExchangeFailed };
 
 	/// <summary>Sends the client's value and reads the reply.</summary>

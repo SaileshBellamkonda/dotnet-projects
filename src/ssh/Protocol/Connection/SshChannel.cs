@@ -177,6 +177,7 @@ internal sealed partial class SshChannel : ISshChannel
 		PeerData = data.ToArray();
 
 		// RFC 4254 section 5.2 sets no least packet size, and nothing can be sent with none.
+		// Gap CON-G4.
 		if (maximumPacket == 0)
 		{
 			_opened.TrySetException(new SshChannelOpenException("The peer takes no data on the channel."));

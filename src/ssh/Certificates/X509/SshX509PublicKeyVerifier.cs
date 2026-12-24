@@ -34,6 +34,7 @@ public sealed class SshX509PublicKeyVerifier : ISshPublicKeyVerifier
 	public SshX509PublicKeyVerifier(SshX509UserKeyOptions options, ILogger<SshX509PublicKeyVerifier>? logger = null)
 	{
 		_check = new SshX509TrustCheck(options);
+		// Gap KEY-G17.
 		_users = options.UserMapper;
 		_logger = logger;
 	}

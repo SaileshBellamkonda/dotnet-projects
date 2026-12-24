@@ -34,6 +34,7 @@ public sealed partial class SshTransport
 			byte number = packet.Payload.Span[0];
 
 			// The first strict exchange allows nothing but its own messages and the end of the connection.
+			// Gaps TRN-G22, TRN-G25.
 			if (_strictFirstExchange
 				&& (number is SshMessageNumbers.IGNORE or SshMessageNumbers.UNIMPLEMENTED or SshMessageNumbers.DEBUG || !IsKnown(number)))
 			{
@@ -73,6 +74,7 @@ public sealed partial class SshTransport
 				CountHandshake(packet.Payload.Length);
 			}
 
+			// Gap TRN-G23.
 			if (_discardGuessed)
 			{
 				_discardGuessed = false;
@@ -84,6 +86,7 @@ public sealed partial class SshTransport
 		}
 	}
 
+	// Gaps TRN-G24, TRN-G43.
 	internal static SshDisconnectedException Violation(string message) => new(message) { DisconnectReason = SshDisconnectReason.ProtocolError };
 
 	private static bool IsKnown(byte number) => number is (>= SshMessageNumbers.DISCONNECT and <= SshMessageNumbers.NEWCOMPRESS)
@@ -110,6 +113,7 @@ public sealed partial class SshTransport
 		}
 
 		ArrayBufferWriter<byte> output = new();
+		// Gap TRN-G8.
 		_decompressor.Decompress(packet.Payload.Span, output, Math.Max(REQUIRED_PAYLOAD_SIZE, _options.Limits.MaximumPacketLength));
 
 		return output.WrittenCount > 0 ? packet with { Payload = output.WrittenMemory } : throw Violation("A payload is empty.");
@@ -173,6 +177,7 @@ public sealed partial class SshTransport
 			ReceiveServerProof(number);
 			await DeliverAsync(new SshMessage(number, packet.Payload[1..])).ConfigureAwait(false);
 		}
+		// Gap TRN-G17.
 		else if (IsKnown(number))
 		{
 			throw Violation($"Message {number} is not expected now.");
@@ -262,6 +267,7 @@ public sealed partial class SshTransport
 	/// <remarks>IGNORE, DEBUG and every message that is answered with UNIMPLEMENTED count.</remarks>
 	private void CountIgnored()
 	{
+		// Gaps TRN-G19, TRN-G33.
 		if (!IsPeerAuthenticated && ++_ignoredBeforeAuthentication > _options.Limits.MaximumIgnoredMessagesBeforeAuthentication)
 		{
 			throw Violation("Too many messages to ignore came before authentication.");

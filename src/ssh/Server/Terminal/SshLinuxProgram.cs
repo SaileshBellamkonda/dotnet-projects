@@ -201,6 +201,7 @@ internal sealed class SshLinuxProgram : ISshSessionProgram
 
 	private void WaitForExit()
 	{
+		// waitid(2); a siginfo_t has 128 bytes (bits/types/siginfo_t.h).
 		// A siginfo_t, which is not read: the status comes with the reaping.
 		Span<byte> information = stackalloc byte[128];
 
@@ -271,6 +272,7 @@ internal sealed class SshLinuxProgram : ISshSessionProgram
 			return new SshSessionExit();
 		}
 
+		// The status of wait(2), as bits/waitstatus.h takes it apart; the signal numbers are those of asm-generic/signal.h.
 		int signal = value & 0x7F;
 
 		if (signal == 0)
@@ -452,7 +454,7 @@ internal sealed class SshLinuxProgram : ISshSessionProgram
 		}
 	}
 
-	// The living processes of the session, or of its first and its foreground group.
+	// The living processes of the session, or of its first and its foreground group, from the stat files of proc(5).
 	private List<int> Members(bool every)
 	{
 		int foreground = !every && !_disposed && Terminal is { } terminal ? SshLinuxNative.ForegroundGroup(terminal) : 0;

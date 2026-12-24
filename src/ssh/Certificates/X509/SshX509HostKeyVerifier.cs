@@ -60,6 +60,7 @@ public sealed class SshX509HostKeyVerifier : ISshHostKeyVerifier
 				.ConfigureAwait(false);
 			refusal ??= await _check.CheckRevocationAsync(path, key.OcspResponses, cancellationToken).ConfigureAwait(false);
 
+			// Gap KEY-G18.
 			if (refusal is null && _checkHostName && !_names.Matches(key.Certificates[0], context.HostName))
 			{
 				refusal = "the certificate does not name the host";

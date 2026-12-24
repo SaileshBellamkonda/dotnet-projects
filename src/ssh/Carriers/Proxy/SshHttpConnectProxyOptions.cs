@@ -33,6 +33,7 @@ public sealed class SshHttpConnectProxyOptions
 
 	/// <summary>Gets or sets the length of the header section of an answer.</summary>
 	/// <value>In bytes; 16 KiB by default. Interim answers before the final one count toward it.</value>
+	// Gap FWD-G7.
 	public int MaximumResponseHeaderLength { get; set; } = 16 * 1024;
 
 	/// <summary>Gets or sets the time the proxy has to answer.</summary>

@@ -13,7 +13,9 @@ namespace GoldBull.Ssh.Sftp.Server;
 // Specification: none (GoldBull design). The calls of the C library that work relative to an open folder, which .NET
 // does not give. What they, their flags and their errors mean is in the Linux manual pages open(2), statx(2),
 // readlink(2), mkdir(2), unlink(2), rename(2), symlink(2), link(2), truncate(2), chmod(2), chown(2), utimensat(2) and
-// errno(3). The numbers are those of Linux on x64 and Arm64; the two that differ between them are checked at start.
+// errno(3). The numbers are those of the headers asm-generic/fcntl.h (open flags), linux/fcntl.h (the AT_ values),
+// linux/stat.h (the statx masks), linux/fs.h (RENAME_NOREPLACE), asm-generic/errno-base.h and asm-generic/errno.h. The
+// two flags that differ on Arm64 were not checked against its header; both are checked at start.
 [SupportedOSPlatform("linux")]
 internal static partial class SshSftpLinux
 {

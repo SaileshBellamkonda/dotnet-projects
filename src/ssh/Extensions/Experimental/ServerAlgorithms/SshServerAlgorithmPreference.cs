@@ -12,6 +12,7 @@ namespace GoldBull.Ssh.Extensions.Experimental.ServerAlgorithms;
 // Specification: draft-bider-ssh-server-algs-00 sections 3 and 4.
 internal sealed class SshServerAlgorithmPreference : ISshAlgorithmPreference
 {
+	// Gap EXP-G12.
 	private const string CLIENT_INDICATOR = "server-algs-c";
 
 	private const string SERVER_INDICATOR = "server-algs-s";

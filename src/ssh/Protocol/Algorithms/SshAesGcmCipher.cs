@@ -52,6 +52,7 @@ public sealed class SshAesGcmCipher : ISshCipherAlgorithm
 
 	/// <summary>Gets <c>aes128-gcm@openssh.com</c>.</summary>
 	/// <value>The libraries offer it by default. The MAC lists are ignored when it is chosen.</value>
+	// Gap ALG-G11.
 	public static SshAesGcmCipher Aes128PrivateName { get; } = new(SshCipherNames.AES128_GCM_PRIVATE_NAME, 16, SshCipherMacMode.Integrated);
 
 	/// <summary>Gets <c>aes256-gcm@openssh.com</c>.</summary>
@@ -164,6 +165,7 @@ public sealed class SshAesGcmCipher : ISshCipherAlgorithm
 
 		private void Advance()
 		{
+			// Gap ALG-G12.
 			Span<byte> counter = _nonce.AsSpan(FIXED);
 			BinaryPrimitives.WriteUInt64BigEndian(counter, unchecked(BinaryPrimitives.ReadUInt64BigEndian(counter) + 1));
 		}

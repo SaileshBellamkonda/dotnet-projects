@@ -63,6 +63,7 @@ public sealed record SshKeyExchangeInit
 
 	/// <summary>Gets the languages from client to server.</summary>
 	/// <value>Empty by default; they have no effect.</value>
+	// Gap TRN-G14.
 	public IReadOnlyList<string> LanguagesClientToServer { get; init; } = [];
 
 	/// <summary>Gets the languages from server to client.</summary>
@@ -138,6 +139,7 @@ public sealed record SshKeyExchangeInit
 		// The reserved field is ignored, whatever its value; anything after it is refused.
 		_ = reader.ReadUInt32();
 
+		// Gap TRN-G16.
 		return reader.Remaining == 0 ? init : throw Malformed("Bytes follow the key exchange init.");
 	}
 
@@ -167,6 +169,7 @@ public sealed record SshKeyExchangeInit
 
 	private static SshException Malformed(string message) => new(message) { DisconnectReason = SshDisconnectReason.ProtocolError };
 
+	// Gap TRN-G15.
 	private static IReadOnlyList<string> Algorithms(ref SshDataReader reader)
 	{
 		IReadOnlyList<string> names = reader.ReadNameList();

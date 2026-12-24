@@ -37,6 +37,7 @@ internal sealed class SshCompositeAlgorithm(ISshPostQuantumPlatform platform) : 
 			using ECDsa ecdsa = ECDsa.Create(ecdsaKey);
 
 			return platform.VerifyMlDsa(mlDsa, message, mlDsaSignature, SshComposite.Label)
+				// Gap EXP-G31.
 				&& ecdsa.VerifyData(message, ecdsaSignature, HashAlgorithmName.SHA384);
 		}
 		catch (Exception exception) when (exception is CryptographicException or PlatformNotSupportedException)

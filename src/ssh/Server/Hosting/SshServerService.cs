@@ -310,6 +310,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			if (layered)
 			{
 				// Nothing of SSH can be sent before the layers are up.
+				// Gaps EXP-G48, OPS-G14.
 				Drop(run, carrier, remoteEndPoint, SshDisconnectReason.TooManyConnections);
 			}
 			else

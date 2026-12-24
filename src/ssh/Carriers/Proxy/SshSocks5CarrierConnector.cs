@@ -34,6 +34,7 @@ public sealed class SshSocks5CarrierConnector : ISshCarrierConnector
 	public const string LAYER_NAME = "socks5";
 
 	private const byte VERSION = 5;
+	// Gap FWD-G5.
 	private const byte NO_AUTHENTICATION = 0;
 	private const byte PASSWORD_METHOD = 2;
 	private const byte NO_ACCEPTABLE_METHOD = 0xff;

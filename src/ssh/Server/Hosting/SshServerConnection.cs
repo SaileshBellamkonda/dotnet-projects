@@ -425,11 +425,13 @@ internal sealed partial class SshServerConnection
 
 		if (!_settings.Addresses.Admits(client))
 		{
+			// Gap OPS-G14.
 			return SshDisconnectReason.HostNotAllowedToConnect;
 		}
 
 		if (place is not null && !place.TryName(client, out _overRate))
 		{
+			// Gaps TRN-G34, OPS-G14.
 			return SshDisconnectReason.TooManyConnections;
 		}
 

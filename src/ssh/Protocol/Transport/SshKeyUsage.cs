@@ -20,8 +20,10 @@ namespace GoldBull.Ssh.Protocol.Transport;
 /// </remarks>
 public sealed class SshKeyUsage
 {
+	// Gaps TRN-G10, TRN-G11.
 	private const long PACKETS_BEFORE_REKEY = 1L << 31;
 	private const long PACKETS_PER_KEY = 1L << 32;
+	// Gap TRN-G12.
 	private const long SMALL_BLOCK_BYTES = 1L << 30;
 
 	private readonly long _byteLimit;

@@ -97,6 +97,7 @@ public sealed class SshAesCtrCipher : ISshCipherAlgorithm
 	// One direction under one key. The counter starts at the IV, goes up by one for each block modulo 2^128, carries on
 	// from packet to packet and is never sent (RFC 4344 section 4).
 	[SuppressMessage("Security", "CA5358:Review cipher mode usage with cryptography experts", Justification = "Counter mode encrypts counter blocks, never the data, with AES in ECB.")]
+	// Gap ALG-G4.
 	private sealed class Direction : ISshPacketEncryptor, ISshPacketDecryptor
 	{
 		// The counter blocks of one call into AES, so that a packet does not cost a call for each of its blocks.

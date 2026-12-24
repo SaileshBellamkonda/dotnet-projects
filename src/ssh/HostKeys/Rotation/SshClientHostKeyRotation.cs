@@ -15,6 +15,7 @@ namespace GoldBull.Ssh.HostKeys.Rotation;
 // Specification: draft-ietf-sshm-hostkey-update-02 sections 2.1, 2.2 and 5.2.
 internal sealed class SshClientHostKeyRotation(IServiceProvider provider, string? name) : ISshClientConnectionHook
 {
+	// Gap EXP-G62.
 	public ISshConnectionHookSession? Attach(SshClientConnectionSetup setup)
 	{
 		if (!setup.IsHostKeyTrustedByVerifier || setup.HostKey is not { } hostKey || !SshRotationWire.IsPlainKey(hostKey.KeyType))
@@ -77,6 +78,7 @@ internal sealed class SshClientHostKeyRotation(IServiceProvider provider, string
 		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The store and the algorithms are plug-ins, and the connection goes on without them.")]
 		private async Task LearnAsync(ISshConnection connection, ReadOnlyMemory<byte> data, SshRotationNames names, CancellationToken cancellationToken)
 		{
+			// Gap EXP-G7.
 			if (Interlocked.Exchange(ref _advertised, 1) != 0)
 			{
 				return;
@@ -94,6 +96,7 @@ internal sealed class SshClientHostKeyRotation(IServiceProvider provider, string
 				IReadOnlyList<SshKnownHost> known = await _store.FindAsync(_hostName, _port, cancellationToken).ConfigureAwait(false);
 
 				// The verifier may trust for reasons of its own; the store is added to only where it vouches already.
+				// Gap EXP-G60.
 				if (!Vouches(known))
 				{
 					return;
@@ -106,6 +109,7 @@ internal sealed class SshClientHostKeyRotation(IServiceProvider provider, string
 					return;
 				}
 
+				// Gap EXP-G22.
 				if (_options.RemoveUnlistedKeys)
 				{
 					await RemoveAsync(known, listed, cancellationToken).ConfigureAwait(false);
@@ -122,6 +126,7 @@ internal sealed class SshClientHostKeyRotation(IServiceProvider provider, string
 			&& !known.Any(entry => entry.Kind == SshKnownHostKind.Revoked && Same(entry, _current));
 
 		// The listed keys the store says nothing about, a revocation included, and whose proof could be checked.
+		// Gap EXP-G61.
 		private List<SshPublicKey> Unknown(List<ReadOnlyMemory<byte>> listed, IReadOnlyList<SshKnownHost> known, string negotiated)
 		{
 			List<SshPublicKey> unknown = [];
@@ -200,6 +205,7 @@ internal sealed class SshClientHostKeyRotation(IServiceProvider provider, string
 			return !failed;
 		}
 
+		// Gap EXP-G30.
 		private bool Proven(ISshConnection connection, List<SshPublicKey> keys, SshRotationNames names, ReadOnlyMemory<byte> data)
 		{
 			if (!SshRotationWire.TryReadStrings(data, keys.Count, out List<ReadOnlyMemory<byte>>? signatures) || signatures.Count != keys.Count)

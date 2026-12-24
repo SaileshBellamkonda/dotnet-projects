@@ -41,6 +41,7 @@ public sealed record SshExtensionInfo
 	/// Thrown with <see cref="SshDisconnectReason.ProtocolError"/> when the payload is malformed; a count the payload
 	/// cannot hold is refused before anything is sized from it.
 	/// </exception>
+	// Gap TRN-G44.
 	public static SshExtensionInfo Parse(ReadOnlySpan<byte> payload)
 	{
 		SshDataReader reader = new(payload);
@@ -53,6 +54,7 @@ public sealed record SshExtensionInfo
 		uint count = reader.ReadUInt32();
 
 		// Each pair takes at least its two lengths, so a larger count cannot be true.
+		// Gap TRN-G21.
 		if (count > (uint)reader.Remaining / (2 * sizeof(uint)))
 		{
 			throw Malformed("The extension count is larger than the message.");

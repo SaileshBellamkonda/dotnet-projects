@@ -43,6 +43,7 @@ public sealed class SshHybridKeyExchange : ISshKeyExchangeAlgorithm
 
 	/// <summary>Gets <c>mlkem768nistp256-sha256</c>.</summary>
 	/// <value>ML-KEM-768 with nistp256 and SHA-256.</value>
+	// Gap ALG-G18.
 	public static SshHybridKeyExchange MlKem768NistP256 { get; } =
 		new(SshKeyExchangeNames.MLKEM768_NISTP256_SHA256, MLKemAlgorithm.MLKem768, ECCurve.NamedCurves.nistP256, SshSha2Hash.Sha256, 192);
 
@@ -136,6 +137,7 @@ public sealed class SshHybridKeyExchange : ISshKeyExchangeAlgorithm
 		}
 		catch (CryptographicException exception)
 		{
+			// Gap ALG-G6.
 			throw SshExchangeMessages.Failed("The encapsulation key of the client was refused.", exception);
 		}
 		finally

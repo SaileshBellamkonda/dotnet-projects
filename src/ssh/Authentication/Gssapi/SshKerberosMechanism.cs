@@ -48,6 +48,7 @@ public sealed class SshKerberosMechanism : ISshGssMechanism
 		ArgumentNullException.ThrowIfNull(options);
 		NegotiateAuthenticationClientOptions client = new()
 		{
+			// Gap AUT-G11.
 			Package = PACKAGE,
 			TargetName = ServicePrincipalName(options.TargetName),
 			RequiredProtectionLevel = ProtectionLevel.Sign,
@@ -70,6 +71,7 @@ public sealed class SshKerberosMechanism : ISshGssMechanism
 	/// <inheritdoc/>
 	public ISshGssContext CreateServerContext() => _platform.CreateServer(new NegotiateAuthenticationServerOptions { Package = PACKAGE });
 
+	// Gap AUT-G10.
 	// service@host, the GSS-API form, as service/host, the form NegotiateAuthenticationClientOptions.TargetName takes.
 	/// <inheritdoc />
 	/// <remarks>Two of them over one platform are the same mechanism: nothing else tells them apart.</remarks>

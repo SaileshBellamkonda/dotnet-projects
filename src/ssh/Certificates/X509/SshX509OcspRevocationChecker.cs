@@ -67,6 +67,7 @@ public sealed class SshX509OcspRevocationChecker : ISshX509RevocationChecker
 		DateTimeOffset now = _time.GetUtcNow();
 		SshX509RevocationStatus? stapled = null;
 
+		// Gap KEY-G5.
 		foreach (ReadOnlyMemory<byte> response in stapledResponses)
 		{
 			SshX509RevocationStatus? status = SshX509OcspResponse.Read(response, certificate, issuer, now);
@@ -79,6 +80,7 @@ public sealed class SshX509OcspRevocationChecker : ISshX509RevocationChecker
 			stapled ??= status;
 		}
 
+		// Gap KEY-G30.
 		return stapled ?? await AskAsync(certificate, issuer, cancellationToken).ConfigureAwait(false);
 	}
 

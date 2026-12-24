@@ -220,6 +220,7 @@ public sealed partial class SshConnection
 	// What stands in the way of one more channel of the peer, or null when nothing does. The caller holds the lock.
 	private string? FullAt() =>
 		!HasRoom() ? ChannelBound()
+		// Gaps CON-G5, OPS-G10.
 		: _pendingOpens >= _maximumPendingOpens ? nameof(SshLimits.MaximumPendingChannelOpens)
 		: !HasRoomForTask ? nameof(SshLimits.MaximumChannels)
 		: null;

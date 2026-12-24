@@ -87,6 +87,7 @@ public sealed class SshKeyboardInteractiveAuthenticationMethod : ISshClientAuthe
 		{
 			SshPromptRound asked = SshAuthenticationMessages.ParseInformationRequest(reply.Message);
 
+			// Gap AUT-G6.
 			if (asked.Prompts.Count > context.Options.MaximumPrompts)
 			{
 				throw new SshException("The server asks more questions at once than are taken.") { DisconnectReason = SshDisconnectReason.ProtocolError };

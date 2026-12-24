@@ -143,6 +143,9 @@ Design and code come from specifications. No information from any SSH implementa
 source, documentation, issues, blog posts, Q&A or observed behaviour. This includes the SSH code in this repository that
 is built on a third-party library, and decompiled binaries. No cryptography implementation's source is read either.
 
+For calling the operating system, and for nothing else, the manual pages of the operating system (Linux man-pages) and
+its interface headers are allowed sources. A file that holds a value of that interface names the page or the header.
+
 One exception, for test code only: a test project that runs another implementation's programs as a peer may read their
 manual pages for the options and configuration it needs to run them. Nothing learned there is used in code under `src/`.
 
@@ -152,6 +155,7 @@ Allowed sources:
 - nist.gov, csrc.nist.gov, pages.nist.gov, w3.org, opentelemetry.io
 - the NTRU Prime specification, the PROXY protocol specification, the OASIS PKCS#11 specification, ECMA-48
 - Microsoft Learn and the .NET reference pack XML
+- Linux man-pages and operating-system interface headers, for calls to the operating system only
 - for the byte layout of the X11 connection setup and nothing else, the X.Org
   [X Window System Protocol](https://www.x.org/releases/current/doc/xproto/x11protocol.html)
 

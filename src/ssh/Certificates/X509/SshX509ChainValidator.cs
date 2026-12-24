@@ -54,6 +54,7 @@ public sealed class SshX509ChainValidator : ISshX509ChainValidator
 	// What the certificate of the key itself allows (RFC 6187 section 2.2).
 	private static string? Misuse(X509Certificate2 certificate, SshX509Purpose purpose)
 	{
+		// Gap KEY-G23.
 		string wanted = purpose == SshX509Purpose.ServerAuthentication ? SECURE_SHELL_SERVER : SECURE_SHELL_CLIENT;
 
 		foreach (X509Extension extension in certificate.Extensions)

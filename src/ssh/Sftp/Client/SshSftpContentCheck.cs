@@ -20,6 +20,7 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// </remarks>
 internal static class SshSftpContentCheck
 {
+	// Gap SFT-G10.
 	private const string ALGORITHMS = "sha256,sha384,sha512";
 
 	private const int BLOCK = 65536;

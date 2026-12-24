@@ -53,6 +53,7 @@ public sealed class SshAuditTrail : ISshAuditRecorder, IAsyncDisposable
 	private readonly ImmutableArray<SinkQueue> _queues;
 	private readonly FrozenSet<string> _excluded;
 	private readonly int _capacity;
+	// Gap OPS-G9.
 	private readonly SshAuditFailurePolicy _policy;
 	private readonly TimeProvider _time;
 	private readonly ILogger? _logger;

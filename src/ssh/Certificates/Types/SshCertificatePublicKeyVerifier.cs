@@ -84,6 +84,7 @@ public sealed class SshCertificatePublicKeyVerifier : ISshPublicKeyVerifier
 					command = SshCertificate.Text(option);
 
 					// A null byte would cut the command short for whoever hands it to the system.
+					// Gap EXP-G35.
 					if (command.Contains('\0', StringComparison.Ordinal))
 					{
 						return "its forced command holds a null character";
@@ -97,6 +98,7 @@ public sealed class SshCertificatePublicKeyVerifier : ISshPublicKeyVerifier
 					}
 
 					break;
+				// Gap EXP-G37.
 				case SshCertificate.VERIFY_REQUIRED:
 					return "it requires user verification, which no signature of these key types gives";
 				default:
@@ -122,6 +124,7 @@ public sealed class SshCertificatePublicKeyVerifier : ISshPublicKeyVerifier
 		}
 
 		// An empty list names no host and no port.
+		// Gap EXP-G34.
 		if (!permitted.Contains("permit-port-forwarding"))
 		{
 			Restrict(restrictions, "port-forward");

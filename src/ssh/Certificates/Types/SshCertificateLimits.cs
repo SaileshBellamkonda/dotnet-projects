@@ -25,6 +25,7 @@ public sealed class SshCertificateLimits
 {
 	/// <summary>Gets or sets the most principals of a certificate.</summary>
 	/// <value>256 by default (GoldBull design).</value>
+	// Gap EXP-G28.
 	public int MaximumPrincipals { get; set; } = 256;
 
 	/// <summary>Gets or sets the longest principal, in bytes.</summary>

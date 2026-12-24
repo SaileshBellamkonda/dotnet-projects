@@ -24,6 +24,7 @@ internal sealed class SshPreAuthenticationProver(byte[] secret) : ISshIdentifica
 	{
 		string first = SshPreAuthenticationProof.FirstEntry(peer?.Comments);
 
+		// Gap EXP-G47.
 		if (first.Length != SshPreAuthenticationProof.CHALLENGE_PREFIX.Length + SshPreAuthenticationProof.CHALLENGE_TEXT_LENGTH
 			|| !first.StartsWith(SshPreAuthenticationProof.CHALLENGE_PREFIX, StringComparison.Ordinal)
 			|| first.AsSpan(SshPreAuthenticationProof.CHALLENGE_PREFIX.Length).ContainsAnyExcept(Alphabet))

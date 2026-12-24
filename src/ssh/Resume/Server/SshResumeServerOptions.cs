@@ -28,6 +28,7 @@ public sealed class SshResumeServerOptions
 
 	/// <summary>Gets or sets how long a session is held after its transport is lost.</summary>
 	/// <value>Five minutes by default; above zero and at most 24 hours.</value>
+	// Gap OPS-G17.
 	public TimeSpan HeldSessionLifetime { get; set; } = TimeSpan.FromMinutes(5);
 
 	/// <summary>Gets or sets how many sessions that can be resumed one user has, connected and held together.</summary>

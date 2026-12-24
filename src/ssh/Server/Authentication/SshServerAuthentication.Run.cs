@@ -55,6 +55,7 @@ internal sealed partial class SshServerAuthentication
 		/// <summary>Drops what was passed when the user or the service is another one than before.</summary>
 		public void Name(SshAuthenticationRequest request)
 		{
+			// Gap AUT-G5.
 			if (request.UserName != _userName || request.ServiceName != _serviceName)
 			{
 				_userName = request.UserName;

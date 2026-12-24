@@ -87,6 +87,7 @@ public static class SshSessionRequests
 		End(ref reader);
 		List<SshTerminalMode> entries = [];
 
+		// Gap CON-G11.
 		// A string that ends early, within an argument or before the end marker, gives the complete pairs.
 		while (modes.Remaining > sizeof(uint))
 		{
@@ -97,6 +98,7 @@ public static class SshSessionRequests
 				break;
 			}
 
+			// Gap CON-G12.
 			entries.Add(new SshTerminalMode(opcode, modes.ReadUInt32()));
 		}
 
@@ -224,6 +226,7 @@ public static class SshSessionRequests
 	{
 		ArgumentNullException.ThrowIfNull(signalName);
 
+		// Gap CON-G16.
 		if (!IsSignalName(signalName))
 		{
 			throw new ArgumentException("A signal name is one of the listed ones, without SIG, or name@domain.", nameof(signalName));

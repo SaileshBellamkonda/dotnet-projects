@@ -82,6 +82,7 @@ public sealed class SshIdentification
 	/// <exception cref="SshDisconnectedException">Thrown when the line is not an identification of version 2.0.</exception>
 	internal static SshIdentification Parse(ReadOnlySpan<byte> line)
 	{
+		// Gap TRN-G4.
 		if (line.ContainsAnyExceptInRange((byte)' ', (byte)'~'))
 		{
 			throw Refused(SshDisconnectReason.ProtocolError, "The identification holds a byte that is not printable US-ASCII.");
@@ -97,6 +98,7 @@ public sealed class SshIdentification
 
 		string protocolVersion = text[PREFIX.Length..versionEnd];
 
+		// Gaps TRN-G3, TRN-G41.
 		if (protocolVersion != "2.0")
 		{
 			throw Refused(SshDisconnectReason.ProtocolVersionNotSupported, "Only protocol version 2.0 is supported.");

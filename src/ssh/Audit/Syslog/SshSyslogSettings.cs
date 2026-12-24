@@ -29,10 +29,12 @@ internal static class SshSyslogSettings
 	private const string SHA256_LABEL = "sha-256:";
 
 	public static int MessageLimit(SshSyslogOptions options) =>
+		// Gap OPS-G5.
 		options.MaximumMessageLength ?? (options.Transport == SshSyslogTransportKind.Udp ? 1180 : 8192);
 
 	public static IEnumerable<string> OfMessage(SshSyslogOptions options)
 	{
+		// Gap OPS-G1.
 		if (options.EnterpriseNumber is not > 0)
 		{
 			yield return $"{nameof(SshSyslogOptions.EnterpriseNumber)} has to be the private enterprise number that names the structured data.";

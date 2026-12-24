@@ -16,11 +16,13 @@ internal static class SshSignatureArmor
 	private const int LINE_LENGTH = 76;
 
 	// Far above what any key and signature take, so that a hostile file costs little.
+	// Gap EXP-G45.
 	private const int MAXIMUM_LENGTH = 256 * 1024;
 
 	private static readonly SearchValues<char> _base64 =
 		SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=");
 
+	// Gap EXP-G16.
 	public static string Write(ReadOnlySpan<byte> blob)
 	{
 		string body = Convert.ToBase64String(blob);
@@ -53,6 +55,7 @@ internal static class SshSignatureArmor
 
 		while (NextLine(ref rest, out line))
 		{
+			// Gap EXP-G24.
 			if (line.StartsWith(FOOTER, StringComparison.Ordinal))
 			{
 				return Decode(body.ToString());
@@ -84,6 +87,7 @@ internal static class SshSignatureArmor
 	}
 
 	// A line ends with LF, or with CR LF where the file was carried as text.
+	// Gap EXP-G17.
 	private static bool NextLine(ref ReadOnlySpan<char> rest, out ReadOnlySpan<char> line)
 	{
 		line = rest;

@@ -156,6 +156,7 @@ public static class SshNegotiator
 
 		string mac = First(clientMacs, serverMacs, candidate => registry.Macs.TryGet(candidate, out _) || IsOwnMac(registry, candidate))
 			?? throw NoMatch(SshAlgorithmCategory.Mac);
+		// Gap ALG-G16.
 		bool consistent = cipher.MacMode == SshCipherMacMode.IntegratedSameName ? mac == name : !IsOwnMac(registry, mac);
 
 		return consistent ? (name, mac) : throw NoMatch(SshAlgorithmCategory.Mac);
@@ -181,6 +182,7 @@ public static class SshNegotiator
 		new(message ?? $"The two sides have no {category} algorithm in common.")
 		{
 			Category = category,
+			// Gap TRN-G30.
 			DisconnectReason = SshDisconnectReason.KeyExchangeFailed,
 			Disconnect = new SshDisconnect { Reason = SshDisconnectReason.KeyExchangeFailed, SentByPeer = false },
 		};

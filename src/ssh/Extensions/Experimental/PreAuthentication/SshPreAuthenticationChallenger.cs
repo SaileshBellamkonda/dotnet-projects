@@ -21,6 +21,7 @@ internal sealed class SshPreAuthenticationChallenger(byte[] secret) : ISshIdenti
 	public ValueTask<string?> GetCommentAsync(SshIdentification? peer, CancellationToken cancellationToken = default) =>
 		ValueTask.FromResult<string?>(SshPreAuthenticationProof.CHALLENGE_PREFIX + _challenge);
 
+	// Gap EXP-G32.
 	public ValueTask<bool> AcceptsAsync(SshIdentification peer, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(peer);

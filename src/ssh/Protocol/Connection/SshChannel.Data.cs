@@ -143,6 +143,7 @@ internal sealed partial class SshChannel
 	public void ReceiveWindowAdjust(uint count)
 	{
 		// RFC 8308 section 3.3: without flow control an adjustment means nothing.
+		// Gap CON-G14.
 		if (!_connection.IsFlowControlled || count == 0)
 		{
 			return;
@@ -150,6 +151,7 @@ internal sealed partial class SshChannel
 
 		if (count > uint.MaxValue - _sendWindow)
 		{
+			// Gap CON-G1.
 			throw SshTransport.Violation("A window adjustment goes beyond the largest window.");
 		}
 
@@ -161,9 +163,11 @@ internal sealed partial class SshChannel
 	{
 		if (_peerEof)
 		{
+			// Gap CON-G3.
 			throw SshTransport.Violation("Data came after the end of file.");
 		}
 
+		// Gap CON-G1.
 		if ((uint)data.Length > MaximumReceived)
 		{
 			throw SshConnection.Exceeded("channel packet size");

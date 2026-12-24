@@ -56,6 +56,7 @@ public sealed class SshEcdhKeyPair : IDisposable
 		int length = _curve.FieldLength;
 
 		// Checked here and not left to the platform, so that every platform refuses the same points.
+		// Gaps ALG-G3, ALG-G7.
 		if (peerPoint.Length != 1 + (2 * length) || peerPoint[0] != UNCOMPRESSED
 			|| !_curve.Holds(peerPoint.Slice(1, length), peerPoint[(1 + length)..]))
 		{

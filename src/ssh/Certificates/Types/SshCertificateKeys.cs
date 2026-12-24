@@ -26,6 +26,7 @@ namespace GoldBull.Ssh.Certificates.Types;
 /// </remarks>
 internal static class SshCertificateKeys
 {
+	// Gap EXP-G39.
 	private const int MAXIMUM_RSA_BITS = 16384;
 	private const int MINIMUM_DSA_BITS = 1024;
 	private const int MAXIMUM_DSA_BITS = 3072;

@@ -196,6 +196,7 @@ internal sealed partial class SshServerAuthentication
 
 	private void CountQuery(Run run)
 	{
+		// Gaps AUT-G4, AUT-G16.
 		if (++run.Queries >= settings.Limits.MaximumPublicKeyQueries)
 		{
 			throw AskedTooOften();
@@ -204,6 +205,7 @@ internal sealed partial class SshServerAuthentication
 
 	private void Count(Run run)
 	{
+		// Gaps AUT-G4, AUT-G16.
 		if (++run.Failures >= settings.Limits.MaximumAuthenticationAttempts)
 		{
 			throw new SshDisconnectedException("The client failed too often.") { DisconnectReason = SshDisconnectReason.NoMoreAuthMethodsAvailable };

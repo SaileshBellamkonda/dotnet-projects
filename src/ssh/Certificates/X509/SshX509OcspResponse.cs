@@ -128,6 +128,7 @@ internal static class SshX509OcspResponse
 			return null;
 		}
 
+		// Gap KEY-G22.
 		bool current = thisUpdate <= now + Skew && (nextUpdate is { } next ? next >= now - Skew : thisUpdate >= now - MaximumAge - Skew);
 
 		if (!current || choice.TagClass != TagClass.ContextSpecific)

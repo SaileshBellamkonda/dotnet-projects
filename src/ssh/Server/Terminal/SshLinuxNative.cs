@@ -13,8 +13,15 @@ namespace GoldBull.Ssh.Server.Terminal;
 /// <summary>The calls of the C library that the Linux handler makes.</summary>
 /// <remarks>
 /// <para>
-/// The constants are those of the generic Linux interface, which x86-64 and Arm64 use. Nothing here forks managed code:
-/// a program is started with <c>posix_spawn</c>.
+/// Nothing here forks managed code: a program is started with <c>posix_spawn</c>. The constants and structures are those
+/// of the Linux interface, the same on x86-64 and Arm64, not chosen here. The calls are those of the manual pages
+/// open(2), fcntl(2), pipe(2), eventfd(2), poll(2), ptsname(3), grantpt(3), unlockpt(3), termios(3), ioctl_tty(2),
+/// kill(2), waitid(2), waitpid(2), sigsetops(3) and posix_spawn(3).
+/// </para>
+/// <para>
+/// The values are those of the headers asm-generic/fcntl.h (open flags, F_SETFL), linux/fcntl.h (F_DUPFD_CLOEXEC),
+/// asm-generic/errno-base.h (errno), asm-generic/poll.h, asm-generic/signal.h, asm-generic/ioctls.h (TIOCSWINSZ),
+/// asm-generic/termios.h (the window size), linux/wait.h (P_PID, WEXITED, WNOWAIT) and spawn.h (the spawn flags).
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>

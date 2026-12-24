@@ -32,6 +32,7 @@ public sealed class SshGssKeyExchange : ISshKeyExchangeAlgorithm
 	private const byte CONTINUE = 31;
 	private const byte COMPLETE = 32;
 	private const byte HOST_KEY = 33;
+	// Gap AUT-G20.
 	private const byte ERROR = 34;
 	private const int MAXIMUM_STATUS_LENGTH = 256;
 
@@ -85,6 +86,7 @@ public sealed class SshGssKeyExchange : ISshKeyExchangeAlgorithm
 	public ISshHash Hash { get; }
 
 	/// <inheritdoc/>
+	// Gap AUT-G12.
 	public SshSharedSecretEncoding SharedSecretEncoding => SshSharedSecretEncoding.Mpint;
 
 	/// <inheritdoc/>
@@ -122,6 +124,7 @@ public sealed class SshGssKeyExchange : ISshKeyExchangeAlgorithm
 	/// <returns>The method.</returns>
 	/// <exception cref="ArgumentException">Thrown when the mechanism is <see langword="null"/> or SPNEGO.</exception>
 	public static SshGssKeyExchange NistP521(ISshGssMechanism mechanism, SshGssKeyExchangeOptions? options = null) =>
+		// Gap AUT-G13.
 		new("gss-nistp521-sha512-", ECCurve.NamedCurves.nistP521, SshSha2Hash.Sha512, 256, mechanism, options);
 
 	/// <summary>Forms the name of a GSS method: the prefix and the base64 of the MD5 of the mechanism identifier.</summary>
@@ -366,6 +369,7 @@ public sealed class SshGssKeyExchange : ISshKeyExchangeAlgorithm
 			await context.SendAsync(new SshMessage(CONTINUE, SshGssMessages.Field(step.OutputToken.Span)), cancellationToken).ConfigureAwait(false);
 			SshMessage next = await ExpectAsync(context, CONTINUE, cancellationToken).ConfigureAwait(false);
 
+			// Gap AUT-G19.
 			if (++tokens > _maximumTokenRounds)
 			{
 				throw Failed("The GSS context takes more tokens than the server accepts.");

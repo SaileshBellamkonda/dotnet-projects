@@ -46,6 +46,7 @@ public sealed class SshTerminalParser
 	/// <param name="maximumSequenceLength">The most bytes of one control sequence.</param>
 	/// <param name="maximumStringLength">The most bytes of one control string.</param>
 	/// <exception cref="ArgumentOutOfRangeException">Thrown when a length is not positive.</exception>
+	// Gap OPS-G7.
 	public SshTerminalParser(SshTerminalEncoding encoding = SshTerminalEncoding.Utf8, int maximumSequenceLength = 4096, int maximumStringLength = 65536)
 	{
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumSequenceLength);
@@ -339,6 +340,7 @@ public sealed class SshTerminalParser
 
 	private void InString(char character, int bytes, List<SshTerminalToken> tokens, StringBuilder text)
 	{
+		// Gap OPS-G6.
 		if (character == STRING_TERMINATOR || (character == '\a' && _opener == ']'))
 		{
 			EndString(tokens, text);

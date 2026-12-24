@@ -58,6 +58,7 @@ internal sealed class SshCertificateTrust
 		Authority[] configured = [.. _authorities.Where(authority => authority.Key.Span.SequenceEqual(signatureKey.Span))];
 		(SshPublicKey Key, string? Source)[] stored = [.. pinned.Where(entry => entry.Key.Blob.Span.SequenceEqual(signatureKey.Span))];
 
+		// Gap EXP-G43.
 		if (configured.Length == 0 && stored.Length == 0)
 		{
 			return new SshCertificateJudgement("its authority is not trusted");
@@ -70,6 +71,7 @@ internal sealed class SshCertificateTrust
 		}
 
 		// Revocation before all else: a certificate that has also run out is still a revoked one.
+		// Gap EXP-G42.
 		if (configured.Any(authority => authority.Revoked.Contains(certificate.Serial))
 			|| (_revocation is not null && await _revocation.IsRevokedAsync(certificate, cancellationToken).ConfigureAwait(false)))
 		{
@@ -97,6 +99,7 @@ internal sealed class SshCertificateTrust
 	}
 
 	// Ignoring ASCII case is for host names; other characters have to be the same ones.
+	// Gap EXP-G3.
 	private static bool SameName(string listed, string name, bool isHostName) =>
 		string.Equals(listed, name, StringComparison.Ordinal) || (isHostName && Ascii.EqualsIgnoreCase(listed, name));
 
@@ -114,11 +117,13 @@ internal sealed class SshCertificateTrust
 
 		ulong seconds = (ulong)Math.Max(0, now.ToUnixTimeSeconds());
 
+		// Gap EXP-G1.
 		if (seconds < certificate.ValidAfter || (certificate.ValidBefore != ulong.MaxValue && seconds >= certificate.ValidBefore))
 		{
 			return "it is not valid now";
 		}
 
+		// Gap EXP-G4.
 		return certificate.Principals.Any(listed => SameName(listed, principal, isHostName))
 			? null
 			: "the name is not one of its principals";
@@ -152,6 +157,7 @@ internal sealed class SshCertificateTrust
 	private sealed record Authority(ReadOnlyMemory<byte> Key, string[] Scope, ISet<ulong> Revoked)
 	{
 		// An authority without a scope was accepted only because it allows any principal.
+		// Gap EXP-G40.
 		public bool Covers(string principal, bool ignoreCase) =>
 			Scope.Length == 0 || Scope.Any(pattern => SshCertificatePatterns.Matches(pattern, principal, ignoreCase));
 	}

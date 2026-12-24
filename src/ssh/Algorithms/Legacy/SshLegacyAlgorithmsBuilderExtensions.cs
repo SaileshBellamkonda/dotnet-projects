@@ -38,6 +38,7 @@ public static class SshLegacyAlgorithmsBuilderExtensions
 	/// <see cref="SshRsaPrivateKey"/> does not. The two SHA-1 public key algorithms are the last ones of the list.
 	/// </para>
 	/// </remarks>
+	// Gap ALG-G2.
 	public static ISshAlgorithmsBuilder AddLegacyAlgorithms(this ISshAlgorithmsBuilder scope, string owner)
 	{
 		ArgumentNullException.ThrowIfNull(scope);

@@ -163,6 +163,7 @@ public static class SshKemMessages
 		return HMACSHA256.HashData(sharedSecret, input.WrittenSpan);
 	}
 
+	// Gap EXP-G27.
 	internal static SshDisconnectedException Violation(string message) => new(message) { DisconnectReason = SshDisconnectReason.ProtocolError };
 
 	private static void Ended(int remaining)

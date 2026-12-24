@@ -34,12 +34,14 @@ internal static class SshBuiltIns
 	public static void Add(ISshBuilder builder) => builder.ConfigureAlgorithms(static scope =>
 	{
 		// Hybrids first: what is recorded today stays secret from a later quantum computer.
+		// Gaps TRN-G36, ALG-G13.
 		if (MLKem.IsSupported)
 		{
 			scope.AddKeyExchange(OWNER, SshHybridKeyExchange.MlKem1024NistP384).AddKeyExchange(OWNER, SshHybridKeyExchange.MlKem768NistP256);
 		}
 
 		scope
+			// Gap ALG-G1.
 			.AddKeyExchange(OWNER, SshEcdhKeyExchange.NistP521)
 			.AddKeyExchange(OWNER, SshEcdhKeyExchange.NistP384)
 			.AddKeyExchange(OWNER, SshEcdhKeyExchange.NistP256)

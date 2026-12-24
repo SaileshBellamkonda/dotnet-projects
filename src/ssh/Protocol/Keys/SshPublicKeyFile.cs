@@ -42,6 +42,7 @@ public sealed class SshPublicKeyFile
 	/// <exception cref="SshKeyException">
 	/// Thrown when the text is too large or is not a public key file of a known key type.
 	/// </exception>
+	// Gap EXP-G33.
 	public static SshPublicKeyFile Parse(string text, ISshRegistry registry, SshKeyFileOptions? options = null)
 	{
 		ArgumentNullException.ThrowIfNull(text);
@@ -67,6 +68,7 @@ public sealed class SshPublicKeyFile
 			throw Malformed("The file does not start and end with the SSH2 public key markers.");
 		}
 
+		// Gap KEY-G3.
 		if (lines.Any(static line => Encoding.UTF8.GetByteCount(line) > MAXIMUM_LINE))
 		{
 			throw Malformed("A line is longer than 72 bytes.");

@@ -31,6 +31,7 @@ public static class SshX509AlgorithmNames
 	public const string X509V3_RSA2048_SHA256 = "x509v3-rsa2048-sha256";
 
 	/// <summary>RSA with SHA-1. Legacy, off unless it is added on its own.</summary>
+	// Gap KEY-G15.
 	public const string X509V3_SSH_RSA = "x509v3-ssh-rsa";
 
 	/// <summary>DSA with SHA-1. Legacy, off unless it is added on its own.</summary>

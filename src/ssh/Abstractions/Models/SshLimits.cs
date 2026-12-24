@@ -158,6 +158,7 @@ public sealed class SshLimits
 
 	/// <summary>Gets or sets the time a server gives a client to authenticate.</summary>
 	/// <value>2 minutes by default.</value>
+	// Gap AUT-G23.
 	public TimeSpan AuthenticationTimeout { get; set; } = TimeSpan.FromMinutes(2);
 
 	/// <summary>Gets or sets the time to wait for the connection to a forwarding destination.</summary>

@@ -33,6 +33,7 @@ public static class SshAuthenticationMessages
 {
 	// The numbers from 60 are read by the method that is running (RFC 4252 section 6).
 	private const byte PUBLIC_KEY_OK = 60;
+	// Gap AUT-G3.
 	private const byte PASSWORD_CHANGE_REQUEST = 60;
 	private const byte INFORMATION_REQUEST = 60;
 	private const byte INFORMATION_RESPONSE = 61;
@@ -216,6 +217,7 @@ public static class SshAuthenticationMessages
 		_ = reader.ReadText();
 
 		// A prompt is a string that is not empty and a flag, so the count cannot pass what the rest of the message holds.
+		// Gap AUT-G7.
 		int count = SshAuthenticationText.Count(reader.ReadUInt32(), reader.Remaining, sizeof(uint) + 2);
 		SshPrompt[] prompts = new SshPrompt[count];
 
@@ -223,6 +225,7 @@ public static class SshAuthenticationMessages
 		{
 			string text = reader.ReadText();
 
+			// Gap AUT-G8.
 			if (text.Length == 0)
 			{
 				throw SshAuthenticationText.Refused("A prompt is empty.");

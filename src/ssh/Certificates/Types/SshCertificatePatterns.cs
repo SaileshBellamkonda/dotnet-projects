@@ -53,6 +53,7 @@ internal static class SshCertificatePatterns
 	/// the canonical text of the client's. Anything else names nobody. An IPv4-mapped IPv6 address counts as its IPv4
 	/// address.
 	/// </remarks>
+	// Gaps EXP-G2, EXP-G36.
 	public static bool IsListed(string list, IPAddress client)
 	{
 		IPAddress plain = Plain(client);

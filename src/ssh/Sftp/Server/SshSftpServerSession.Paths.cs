@@ -125,6 +125,7 @@ internal sealed partial class SshSftpServerSession
 		string asked = access.Absolute(message.Path);
 		string path = await AllowedAsync(asked, followFinalLink: true, ChangeUses(message.Attributes), cancellationToken).ConfigureAwait(false);
 		await access.RecordAsync("set-attributes", path, cancellationToken).ConfigureAwait(false);
+		// Gap SFT-G9.
 		await files.SetAttributesAsync(path, message.Attributes, cancellationToken).ConfigureAwait(false);
 
 		return Status(message.RequestId, SshSftpStatusCode.Ok);

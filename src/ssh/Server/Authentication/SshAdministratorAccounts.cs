@@ -30,7 +30,8 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// </remarks>
 internal static partial class SshAdministratorAccounts
 {
-	// errno values: no entry, no such process, and a buffer that is too small.
+	// errno values of the header asm-generic/errno-base.h, as getpwnam(3) gives them: no entry, no such process, and a
+	// buffer that is too small.
 	private const int NO_ENTRY = 2;
 	private const int NO_PROCESS = 3;
 	private const int TOO_SMALL = 34;
@@ -63,7 +64,7 @@ internal static partial class SshAdministratorAccounts
 	[UnsupportedOSPlatform("windows")]
 	public static uint? FindUserId(string userName)
 	{
-		// struct passwd starts with the name and the password, two pointers, and then the identifier.
+		// struct passwd of the header pwd.h starts with the name and the password, two pointers, and then the identifier.
 		byte[] entry = new byte[256];
 
 		for (int size = 1024; size <= LARGEST_ENTRY; size *= 4)

@@ -27,6 +27,7 @@ namespace GoldBull.Ssh.Sftp.Protocol;
 /// </remarks>
 public static partial class SshSftpCodec
 {
+	// Gap SFT-G1.
 	private const int LOWEST_VERSION = 3;
 	private const int HIGHEST_VERSION = 6;
 

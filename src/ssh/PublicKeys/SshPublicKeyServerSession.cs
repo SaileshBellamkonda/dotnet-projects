@@ -39,6 +39,7 @@ internal sealed partial class SshPublicKeyServerSession(
 	{
 		await SshPublicKeyPackets.WriteAsync(stream, SshPublicKeyPackets.Version(offeredVersion), cancellationToken).ConfigureAwait(false);
 
+		// Gap KEY-G6.
 		if (await SshPublicKeyPackets.ReadAsync(stream, options.MaximumPacketLength, cancellationToken).ConfigureAwait(false) is not { } first)
 		{
 			return;
@@ -48,6 +49,7 @@ internal sealed partial class SshPublicKeyServerSession(
 
 		if (asked is null or < LOWEST_VERSION)
 		{
+			// Gap KEY-G16.
 			SshPublicKeyStatus refusal = asked is null ? SshPublicKeyStatus.GeneralFailure : SshPublicKeyStatus.VersionNotSupported;
 			await SendStatusAsync(stream, refusal, cancellationToken).ConfigureAwait(false);
 
@@ -159,6 +161,7 @@ internal sealed partial class SshPublicKeyServerSession(
 			: await AllowsAsync(policy => policy.CanChangeKeyAsync(userName, stored, cancellationToken)).ConfigureAwait(false);
 
 	// The namespace of a version 3 request, taken out of its attributes. False for two, or a name that cannot be one.
+	// Gap KEY-G28.
 	private bool TryTakeNamespace(List<SshAuthorizedKeyOption> attributes, out string? certificateNamespace)
 	{
 		certificateNamespace = null;

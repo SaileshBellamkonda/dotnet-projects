@@ -14,6 +14,7 @@ namespace GoldBull.Ssh.Audit;
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+// Gap OPS-G9.
 public static class SshAuditEventTypes
 {
 	/// <summary>A connection was accepted, made or refused.</summary>

@@ -24,6 +24,7 @@ internal static class SshX11Names
 
 	/// <summary>The TCP port of display 0; display N listens on the port N above it.</summary>
 	/// <remarks>The service name registry of IANA gives X11 the ports 6000 to 6063.</remarks>
+	// Gap FWD-G10.
 	public const int FIRST_PORT = 6000;
 
 	/// <summary>The highest display number that still has a port.</summary>

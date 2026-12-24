@@ -111,6 +111,7 @@ public sealed class SshSshfpHostKeyVerifier : ISshHostKeyVerifier
 	private async ValueTask<SshHostKeyDecision> PublishedAsync(SshHostKeyContext context, CancellationToken cancellationToken)
 	{
 		// SSHFP records belong to a name, so an address is not looked up.
+		// Gap KEY-G25.
 		if (!SshSshfpNumbers.TryGetAlgorithm(context.HostKey.KeyType, out byte algorithm) || IPAddress.TryParse(context.HostName, out _))
 		{
 			return SshHostKeyDecision.Unknown;
@@ -129,6 +130,7 @@ public sealed class SshSshfpHostKeyVerifier : ISshHostKeyVerifier
 			return SshHostKeyDecision.Unknown;
 		}
 
+		// Gap KEY-G24.
 		if (answer.Records.Count > _maximumRecords)
 		{
 			SshSshfpLog.TooManyRecords(_logger, _maximumRecords);
@@ -138,6 +140,7 @@ public sealed class SshSshfpHostKeyVerifier : ISshHostKeyVerifier
 
 		SshHostKeyDecision decision = Decide(answer.Records, algorithm, context.HostKey.Blob.Span);
 
+		// Gap KEY-G2.
 		if (decision == SshHostKeyDecision.Rejected)
 		{
 			SshSshfpLog.Mismatch(_logger);
@@ -147,6 +150,7 @@ public sealed class SshSshfpHostKeyVerifier : ISshHostKeyVerifier
 	}
 
 	// The best supported fingerprint type the name has for the algorithm decides alone (RFC 6594 section 4.1).
+	// Gap KEY-G1.
 	private static SshHostKeyDecision Decide(IReadOnlyList<SshSshfpRecord> records, byte algorithm, ReadOnlySpan<byte> blob)
 	{
 		byte best = 0;

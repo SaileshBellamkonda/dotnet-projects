@@ -30,6 +30,7 @@ namespace GoldBull.Ssh.Sftp.Protocol;
 internal static class SshSftpVersion4Attributes
 {
 	private const uint SIZE = 0x1;
+	// Gap SFT-G2.
 	private const uint PERMISSIONS = 0x4;
 	private const uint ACCESS_TIME = 0x8;
 	private const uint CREATE_TIME = 0x10;

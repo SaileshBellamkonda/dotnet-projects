@@ -117,6 +117,7 @@ public sealed class SshCertificateHostKeyVerifier : ISshHostKeyVerifier
 			_logger, address, judgement.Refusal, certificate.Serial, SshFingerprint.Sha256(certificate.SignatureKey.Blob.Span));
 
 		// A revocation is no case for the plain key, and a certificate of another role is never a host key.
+		// Gaps EXP-G6, EXP-G41.
 		if (judgement.IsRevoked)
 		{
 			return new SshHostKeyVerification { Decision = SshHostKeyDecision.Revoked };

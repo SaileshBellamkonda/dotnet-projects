@@ -12,7 +12,14 @@ using Microsoft.Win32.SafeHandles;
 namespace GoldBull.Ssh.Server.Terminal;
 
 /// <summary>Starts a program on Linux as the leader of its own session, with no descriptor but its three streams.</summary>
-/// <remarks>Specification: RFC 4254 sections 6.2 and 8.</remarks>
+/// <remarks>
+/// <para>
+/// The layout of struct termios, the indexes of its characters and its flag bits are those of the headers
+/// bits/termios-struct.h, bits/termios-c_cc.h, bits/termios-c_iflag.h, bits/termios-c_oflag.h, bits/termios-c_cflag.h and
+/// bits/termios-c_lflag.h of the C library; termios(3) and pty(7) describe them.
+/// </para>
+/// <para>Specification: RFC 4254 sections 6.2 and 8.</para>
+/// </remarks>
 [SupportedOSPlatform("linux")]
 internal static class SshLinuxSpawn
 {

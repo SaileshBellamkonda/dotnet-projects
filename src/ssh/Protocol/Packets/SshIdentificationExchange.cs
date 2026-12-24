@@ -53,6 +53,7 @@ internal static class SshIdentificationExchange
 				return line;
 			}
 
+			// Gap TRN-G1.
 			if (earlierLine is null || earlier == limits.MaximumIdentificationLines)
 			{
 				throw Violation("The peer did not send its identification.");
@@ -83,6 +84,7 @@ internal static class SshIdentificationExchange
 			long length = end is null ? buffer.Length : buffer.Slice(0, end.Value).Length + 1;
 
 			// Only a server sends other lines, which may be longer than an identification.
+			// Gaps TRN-G1, TRN-G28.
 			int cap = client && !StartsAsIdentification(buffer) ? limits.MaximumIdentificationLineLength : SshIdentification.MAXIMUM_LINE_LENGTH;
 
 			if (end is null ? length >= cap : length > cap)
@@ -110,6 +112,7 @@ internal static class SshIdentificationExchange
 
 			return line.Length >= LINE_END_LENGTH && line[^LINE_END_LENGTH] == (byte)'\r'
 				? line[..^LINE_END_LENGTH]
+				// Gap TRN-G2.
 				: throw Violation("A line before the packet protocol does not end in CR LF.");
 		}
 	}

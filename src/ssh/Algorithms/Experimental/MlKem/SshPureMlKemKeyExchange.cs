@@ -132,6 +132,7 @@ internal sealed class SshPureMlKemKeyExchange : ISshKeyExchangeAlgorithm
 
 		foreach (ReadOnlyMemory<byte> value in values)
 		{
+			// Gap EXP-G10.
 			writer.WriteString(value.Span);
 		}
 

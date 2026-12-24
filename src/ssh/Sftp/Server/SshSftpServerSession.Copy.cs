@@ -95,6 +95,7 @@ internal sealed partial class SshSftpServerSession
 	// that is one of these is used. The hashes of all blocks go in one reply, so their number is bounded.
 	private static async ValueTask<SshSftpMessage> HashAsync(uint id, ISshSftpFile file, HashOrder order, CancellationToken cancellationToken)
 	{
+		// Gap SFT-G10.
 		string name = order.Algorithms.Split(',').FirstOrDefault(static wanted => wanted is "sha256" or "sha384" or "sha512")
 			?? throw Invalid(SshSftpStatusCode.Failure);
 

@@ -38,5 +38,6 @@ public sealed class SshServerOptions
 
 	/// <summary>Gets or sets how long a held request waits for an approver.</summary>
 	/// <value>5 minutes by default, after which it is denied.</value>
+	// Gap OPS-G13.
 	public TimeSpan ApprovalTimeout { get; set; } = TimeSpan.FromMinutes(5);
 }

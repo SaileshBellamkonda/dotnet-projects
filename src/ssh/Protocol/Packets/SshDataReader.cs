@@ -147,10 +147,12 @@ public ref struct SshDataReader
 		};
 
 		return redundant
+			// Gap TRN-G27.
 			? throw Malformed("An mpint has a redundant leading byte.")
 			: new BigInteger(bytes, isUnsigned: false, isBigEndian: true);
 	}
 
+	// Gap TRN-G43.
 	private static SshException Malformed(string message) => new(message) { DisconnectReason = SshDisconnectReason.ProtocolError };
 
 	/// <summary>A name is printable US-ASCII without a comma or a space.</summary>

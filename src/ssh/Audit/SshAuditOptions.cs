@@ -19,6 +19,7 @@ public sealed class SshAuditOptions
 	/// <value>
 	/// 10000 by default. It counts the events a sink was handed and has not yet taken, the one being written included.
 	/// </value>
+	// Gap OPS-G11.
 	public int QueueCapacity { get; set; } = 10_000;
 
 	/// <summary>Gets or sets what happens when a sink fails or its queue is full.</summary>

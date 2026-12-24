@@ -23,6 +23,7 @@ internal static class SshAgentForwardingNames
 	/// <summary>The extension by which a server says that it takes the standard names.</summary>
 	public const string EXTENSION = "agent-forward";
 
+	// Gap KEY-G10.
 	public const string REQUEST = "agent-req";
 	public const string CHANNEL = "agent-connect";
 	public const string VENDOR_REQUEST = "auth-agent-req@openssh.com";

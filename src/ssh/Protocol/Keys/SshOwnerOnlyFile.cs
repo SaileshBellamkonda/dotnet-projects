@@ -19,7 +19,8 @@ internal static class SshOwnerOnlyFile
 	private const int SHARING_VIOLATION = unchecked((int)0x80070020);
 	private const int LOCK_VIOLATION = unchecked((int)0x80070021);
 
-	// EWOULDBLOCK, which .NET reports as it is when the lock of a file is taken: 11 on Linux, 35 on macOS and BSD.
+	// EWOULDBLOCK, which .NET reports as it is when the lock of a file is taken: 11 on Linux (asm-generic/errno.h, as
+	// EAGAIN of asm-generic/errno-base.h), 35 on macOS and BSD, whose headers were not at hand to check it.
 	private const int WOULD_BLOCK_LINUX = 11;
 	private const int WOULD_BLOCK_BSD = 35;
 

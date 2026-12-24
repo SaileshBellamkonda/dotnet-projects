@@ -24,6 +24,7 @@ public sealed class SshRsaKeyType : ISshKeyType, ISshKeyGenerator
 	// rsaEncryption (RFC 8017 appendix C).
 	private const string RSA_ENCRYPTION = "1.2.840.113549.1.1.1";
 	private const int DEFAULT_BITS = 3072;
+	// Gap ALG-G5.
 	private const int MINIMUM_BITS = 2048;
 	private const int MAXIMUM_BITS = 16384;
 	private const int LOWEST_BITS = 1024;

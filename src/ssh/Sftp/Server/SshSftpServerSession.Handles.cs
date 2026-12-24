@@ -130,6 +130,7 @@ internal sealed partial class SshSftpServerSession
 
 	// A handle of a folder used as one of a file, or the other way round, is a request that makes no sense; version 6
 	// calls it an invalid handle (draft 13 section 8.2).
+	// Gaps SFT-G11, SFT-G12.
 	private SshSftpException WrongKind() => Invalid(_version >= 6 ? SshSftpStatusCode.InvalidHandle : SshSftpStatusCode.BadMessage);
 
 	private SshSftpServerFileHandle FileFor(ReadOnlyMemory<byte> handle, SshSftpAccessModes needed)

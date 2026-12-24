@@ -52,6 +52,7 @@ public sealed class SshRecordingOptions
 
 	/// <summary>Gets or sets the most bytes of one part, after which a new part starts.</summary>
 	/// <value>100 MiB by default, at least 64 KiB. Output or input that does not fit is split over parts.</value>
+	// Gap OPS-G12.
 	public long MaximumPartBytes { get; set; } = 100 * 1024 * 1024;
 
 	/// <summary>Gets or sets how long recordings are kept by <see cref="SshSessionRecorder.ApplyRetentionAsync"/>.</summary>

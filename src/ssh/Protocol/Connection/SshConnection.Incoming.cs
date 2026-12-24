@@ -154,6 +154,7 @@ public sealed partial class SshConnection
 	private TaskCompletionSource<SshRequestReply> NextGlobalReply() =>
 		_globalReplies.TryDequeue(out TaskCompletionSource<SshRequestReply>? reply)
 			? reply
+			// Gap CON-G6.
 			: throw SshTransport.Violation("A global reply came with no request outstanding.");
 
 	// The caller holds the lock.
@@ -162,6 +163,7 @@ public sealed partial class SshConnection
 		uint recipient = reader.ReadUInt32();
 		bool answersOpen = number is SshMessageNumbers.CHANNEL_OPEN_CONFIRMATION or SshMessageNumbers.CHANNEL_OPEN_FAILURE;
 
+		// Gap CON-G2.
 		if (!_channels.TryGetValue(recipient, out SshChannel? channel) || channel.IsOpening != answersOpen)
 		{
 			throw SshTransport.Violation($"Message {number} names a channel that cannot take it.");

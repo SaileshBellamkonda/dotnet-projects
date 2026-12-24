@@ -23,6 +23,7 @@ public sealed class SshKemAuthenticationOptions
 	/// 6 by default, at least 1 and at most 100. A request that would need one more ends the connection. The limits of the
 	/// server on authentication attempts count beside this one.
 	/// </value>
+	// Gap EXP-G32.
 	public int MaximumAttempts { get; set; } = 6;
 
 	/// <summary>Gets or sets how long a challenge waits for its response.</summary>

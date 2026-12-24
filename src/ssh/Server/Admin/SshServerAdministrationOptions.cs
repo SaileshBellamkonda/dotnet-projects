@@ -22,6 +22,7 @@ public sealed class SshServerAdministrationOptions
 {
 	/// <summary>Gets or sets how long a drain waits for connections to end by themselves.</summary>
 	/// <value>30 seconds by default, at most 49 days. With nothing, connections are disconnected at once.</value>
+	// Gap OPS-G16.
 	public TimeSpan DrainTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
 	/// <summary>Gets or sets the most output held for a watcher that has not read it.</summary>

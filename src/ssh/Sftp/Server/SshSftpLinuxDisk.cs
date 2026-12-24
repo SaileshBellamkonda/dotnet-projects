@@ -14,7 +14,7 @@ namespace GoldBull.Ssh.Sftp.Server;
 
 // Specification: draft-ietf-secsh-filexfer-02 sections 6 and 9. A name is only ever used relative to the open folder
 // that holds it, reached from the root one name at a time without following a link, so that no rename or link made
-// meanwhile can lead elsewhere. What an open handle stands for is named by its entry under /proc/self/fd.
+// meanwhile can lead elsewhere. What an open handle stands for is named by its entry under /proc/self/fd (proc(5)).
 [SupportedOSPlatform("linux")]
 internal sealed partial class SshSftpLinuxDisk : ISshSftpDisk
 {

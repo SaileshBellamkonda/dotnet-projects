@@ -108,6 +108,7 @@ internal sealed class SshServerHostKeyRotation(IServiceProvider provider, string
 		}
 
 		// RSA keys never sign with SHA-1, so after such a key exchange there is no proof for them.
+		// Gap EXP-G23.
 		private static string? Algorithm(ISshSigner signer, string negotiated)
 		{
 			string type = signer.PublicKey.KeyType;

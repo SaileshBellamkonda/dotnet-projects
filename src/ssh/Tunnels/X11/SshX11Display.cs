@@ -41,11 +41,13 @@ public sealed partial class SshX11Display : ISshX11Display
 	// Longer secrets would not fit the setup that is rewritten, and no method this class speaks has one near it.
 	private const int LONGEST_COOKIE = 512;
 
-	// The calls and numbers are those of the Linux manual pages unix(7), getsockopt(2) and geteuid(2), the numbers as on
-	// x64 and Arm64. Where they are not these, the answer is not three numbers and the socket is refused.
+	// The calls are those of the Linux manual pages unix(7), getsockopt(2) and geteuid(2); the numbers are those of the
+	// header asm-generic/socket.h, as on x64 and Arm64, and struct ucred is that of bits/socket.h. Where they are not
+	// these, the answer is not three numbers and the socket is refused.
 	private const int SOL_SOCKET = 1;
 	private const int SO_PEERCRED = 17;
 
+	// Gap FWD-G12.
 	private readonly byte[] _cookie;
 	private readonly string _host;
 	private readonly int _number;
@@ -111,6 +113,7 @@ public sealed partial class SshX11Display : ISshX11Display
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connection that is returned owns the socket.")]
 	public async ValueTask<ISshDuplex> ConnectAsync(CancellationToken cancellationToken = default)
 	{
+		// Gap FWD-G11.
 		bool local = _host.Length == 0 || string.Equals(_host, "unix", StringComparison.Ordinal);
 		bool bySocket = local && !OperatingSystem.IsWindows();
 		Socket socket = bySocket

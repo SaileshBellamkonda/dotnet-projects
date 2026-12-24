@@ -52,6 +52,7 @@ internal sealed partial class SshChannel
 
 		_connection.CheckDataSize(request.Data.Length, nameof(request));
 		cancellationToken.ThrowIfCancellationRequested();
+		// Gap CON-G7.
 		TaskCompletionSource<bool>? reply = request.WantReply ? new(TaskCreationOptions.RunContinuationsAsynchronously) : null;
 		Task<bool> answered;
 
@@ -105,6 +106,7 @@ internal sealed partial class SshChannel
 		bool wantReply = reader.ReadBoolean();
 
 		// RFC 4254 section 5.3: nothing follows this side's close.
+		// Gap CON-G15.
 		if (_closeSent)
 		{
 			return;
@@ -295,11 +297,13 @@ internal sealed partial class SshChannel
 		}
 
 		// One program for a channel, and what prepares it comes before it.
+		// Gaps CON-G8, CON-G10.
 		if (_started && (starts || prepares))
 		{
 			return false;
 		}
 
+		// Gap CON-G9.
 		if (request.IsExit)
 		{
 			// The first report of how the program ended is kept.
@@ -311,6 +315,7 @@ internal sealed partial class SshChannel
 
 		return name switch
 		{
+			// Gap CON-G13.
 			// RFC 4335 section 3: before any program or terminal there is nothing to break.
 			SshSessionRequestNames.BREAK => _started || _hasTerminal,
 			SshSessionRequestNames.SIGNAL => Reads(request, static signal => SshSessionRequests.IsSignalName(SshSessionRequests.ParseSignal(signal))),

@@ -50,6 +50,7 @@ public sealed class SshPublicKeySubsystemOptions
 
 	/// <summary>Gets or sets the most attributes one request may carry.</summary>
 	/// <value>The default is 32. A request with more fails.</value>
+	// Gap KEY-G29.
 	public int MaximumAttributesPerRequest { get; set; } = 32;
 
 	/// <summary>Gets or sets the longest packet accepted.</summary>

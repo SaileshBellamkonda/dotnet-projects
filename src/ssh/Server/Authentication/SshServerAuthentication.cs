@@ -80,6 +80,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(transport);
+		// Gap AUT-G16.
 		using CancellationTokenSource timeout = new(settings.Limits.AuthenticationTimeout, settings.TimeProvider);
 		using CancellationTokenSource ending = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
 
@@ -191,6 +192,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 				run.Next = null;
 
 				// Numbers from 60 belong to a running method, and from 80 to the time after authentication.
+				// Gap AUT-G17.
 				if (message.Number != SshMessageNumbers.USERAUTH_REQUEST)
 				{
 					throw Violation($"Message {message.Number} came before authentication.");
@@ -261,6 +263,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 			? settings.Methods.First(candidate => candidate.Name == request.MethodName)
 			: null;
 
+		// Gap AUT-G14.
 		if (method is null)
 		{
 			await RejectAsync(run, request, offered, cancellationToken).ConfigureAwait(false);

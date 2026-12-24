@@ -55,6 +55,7 @@ public sealed class SshCertificateSigner : ISshSigner
 
 	/// <inheritdoc/>
 	/// <exception cref="SshKeyException">Thrown when the key does not sign with the algorithm.</exception>
+	// Gap EXP-G44.
 	public ValueTask<ReadOnlyMemory<byte>> SignAsync(string algorithm, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(algorithm);

@@ -27,6 +27,7 @@ public sealed class SshCertificate
 	internal const string SOURCE_ADDRESS = "source-address";
 	internal const string VERIFY_REQUIRED = "verify-required";
 
+	// Gap EXP-G25.
 	private const int MINIMUM_NONCE_LENGTH = 16;
 
 	private readonly ReadOnlyMemory<byte> _principals;
@@ -206,6 +207,7 @@ public sealed class SshCertificate
 			ReadOnlySpan<byte> name = reader.ReadString();
 			ReadOnlySpan<byte> value = reader.ReadString();
 
+			// Gap EXP-G5.
 			if (name.IsEmpty || !Utf8.IsValid(name) || (!last.IsEmpty && name.SequenceCompareTo(last) <= 0))
 			{
 				throw Malformed("The options are not sorted by name, or a name comes twice.");
@@ -214,6 +216,7 @@ public sealed class SshCertificate
 			last = name;
 			string text = Encoding.UTF8.GetString(name);
 
+			// Gap EXP-G29.
 			if (IsFlag(text, critical) && !value.IsEmpty)
 			{
 				throw Malformed("An option that is a flag has a value.");

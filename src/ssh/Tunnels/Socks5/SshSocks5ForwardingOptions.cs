@@ -29,6 +29,7 @@ public sealed class SshSocks5ForwardingOptions
 
 	/// <summary>Gets or sets the time a client has to finish its greeting, authentication and request.</summary>
 	/// <value>30 seconds by default.</value>
+	// Gap FWD-G6.
 	public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
 	/// <summary>Gets or sets the number of clients that can be in their handshake or wait for their channel at once.</summary>

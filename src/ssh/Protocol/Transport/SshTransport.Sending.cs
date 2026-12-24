@@ -76,6 +76,7 @@ public sealed partial class SshTransport
 					}
 
 					// What waits for the server's proof is not queued, so that the service request never ends up behind it.
+					// Gap TRN-G13.
 					if (!IsHeldForServerProof(payload[0]) && _queuedSendBytes + payload.Length <= _options.Limits.MaximumQueuedBytes)
 					{
 						_queue.Enqueue(payload);

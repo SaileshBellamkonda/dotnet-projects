@@ -34,18 +34,22 @@ internal sealed class SshCnsa2Restriction : ISshRestriction
 
 	ISshCipherAlgorithm? ISshRestriction.Narrow(ISshCipherAlgorithm cipher) => cipher.Name switch
 	{
+		// Gap EXP-G18.
 		SshCipherNames.AEAD_AES_256_GCM or SshCipherNames.AES256_GCM_PRIVATE_NAME => cipher as SshAesGcmCipher,
 		_ => null,
 	};
 
 	// The only MAC of the profile is the one AEAD_AES_256_GCM brings itself.
+	// Gap EXP-G20.
 	ISshMacAlgorithm? ISshRestriction.Narrow(ISshMacAlgorithm mac) => null;
 
+	// Gap EXP-G19.
 	ISshCompressionAlgorithm? ISshRestriction.Narrow(ISshCompressionAlgorithm compression) => compression as SshNoCompression;
 
 	ISshKeyType? ISshRestriction.Narrow(ISshKeyType keyType) =>
 		keyType is SshMlDsaKeyType { Name: SshExperimentalAlgorithmNames.SSH_MLDSA_87 } ? keyType : null;
 
+	// Gap EXP-G19.
 	bool ISshRestriction.AllowsAuthenticationMethod(string name) => name is "publickey" or "password";
 
 	/// <inheritdoc />

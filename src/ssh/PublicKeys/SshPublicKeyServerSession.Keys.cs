@@ -26,6 +26,7 @@ internal sealed partial class SshPublicKeyServerSession
 			return SshPublicKeyStatus.GeneralFailure;
 		}
 
+		// Gap KEY-G26.
 		if (attributes.Any(attribute => attribute.IsCritical && !options.Attributes.Any(support => support.Name == attribute.Name)))
 		{
 			return SshPublicKeyStatus.AttributeNotSupported;
@@ -93,6 +94,7 @@ internal sealed partial class SshPublicKeyServerSession
 			return SshPublicKeyStatus.GeneralFailure;
 		}
 
+		// Gap KEY-G7.
 		if (request.Attributes.Any(static attribute => attribute.IsCritical))
 		{
 			return SshPublicKeyStatus.AttributeNotSupported;
@@ -207,6 +209,7 @@ internal sealed partial class SshPublicKeyServerSession
 
 	// A compulsory refusal replaces what the client sent with the empty value, which refuses all of its kind. The server
 	// has no value of its own for any other attribute, so the client has to send that one.
+	// Gap KEY-G27.
 	private bool TryApplyCompulsory(List<SshAuthorizedKeyOption> attributes)
 	{
 		foreach (SshPublicKeyAttributeSupport support in options.Attributes.Where(static support => support.IsCompulsory))

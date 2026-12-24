@@ -35,6 +35,7 @@ public static class SshSignatureFile
 	private const int BUFFER_SIZE = 64 * 1024;
 
 	// RSA with SHA-1: ssh-rsa, and its X.509 form (RFC 6187 section 3.1).
+	// Gap EXP-G46.
 	private static readonly FrozenSet<string> _refused = FrozenSet.Create(StringComparer.Ordinal, "ssh-rsa", "x509v3-ssh-rsa");
 
 	private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);

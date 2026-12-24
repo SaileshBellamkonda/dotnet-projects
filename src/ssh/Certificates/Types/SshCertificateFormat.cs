@@ -50,5 +50,6 @@ internal sealed record SshCertificateFormat(string Name, string PlainType, strin
 
 	/// <summary>Gets the plain signature algorithms of a key of <paramref name="plainType"/>, the preferred one first.</summary>
 	public static IReadOnlyList<string> SignatureAlgorithms(string plainType) =>
+		// Gap EXP-G38.
 		plainType == RSA ? [RSA_SHA2_512, RSA_SHA2_256, RSA] : [plainType];
 }

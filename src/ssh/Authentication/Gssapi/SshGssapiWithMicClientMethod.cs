@@ -121,6 +121,7 @@ public sealed class SshGssapiWithMicClientMethod : ISshClientAuthenticationMetho
 		}
 		finally
 		{
+			// Gap AUT-G9.
 			foreach (Attempt attempt in attempts)
 			{
 				attempt.Context.Dispose();

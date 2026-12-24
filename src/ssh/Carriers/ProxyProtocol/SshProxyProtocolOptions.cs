@@ -32,6 +32,7 @@ public sealed class SshProxyProtocolOptions
 
 	/// <summary>Gets or sets the longest length that a version 2 header may state.</summary>
 	/// <value>4096 octets by default.</value>
+	// Gap FWD-G8.
 	public int MaximumHeaderLength { get; set; } = 4096;
 
 	/// <summary>Gets or sets the clock of the time limit.</summary>

@@ -169,6 +169,7 @@ public sealed partial class SshAgent
 	}
 
 	private async ValueTask<byte[]> ListAsync() =>
+		// Gap KEY-G9.
 		ListReply(_passphrase.IsLocked ? [] : await _keys.ListAsync().ConfigureAwait(false));
 
 	private async ValueTask<byte[]> RemoveAllAsync()
@@ -180,6 +181,7 @@ public sealed partial class SshAgent
 
 	private async ValueTask<byte[]> AddAsync(ReadOnlyMemory<byte> contents, bool constrained)
 	{
+		// Gap KEY-G20.
 		if (_passphrase.IsLocked)
 		{
 			return Done(false);
@@ -274,6 +276,7 @@ public sealed partial class SshAgent
 	{
 		string keyType = signer.PublicKey.KeyType;
 		bool rsa = SshAgentAlgorithms.IsRsa(keyType);
+		// Gap KEY-G19.
 		string? name = flags switch
 		{
 			// Without a flag an RSA key signs with SHA-1, under the name of its type.

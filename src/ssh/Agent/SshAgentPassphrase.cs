@@ -64,6 +64,7 @@ internal sealed class SshAgentPassphrase(TimeProvider time) : IDisposable
 
 			if (!CryptographicOperations.FixedTimeEquals(offered, expected))
 			{
+				// Gap KEY-G21.
 				await Task.Delay(TimeSpan.FromSeconds(++_failures), time, cancellationToken).ConfigureAwait(false);
 
 				return false;

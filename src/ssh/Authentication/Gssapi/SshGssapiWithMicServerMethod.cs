@@ -32,6 +32,7 @@ public sealed class SshGssapiWithMicServerMethod : ISshServerAuthenticationMetho
 	/// <exception cref="ArgumentException">Thrown when <paramref name="mechanisms"/> is empty.</exception>
 	/// <exception cref="ArgumentNullException">Thrown when an argument other than the settings is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentOutOfRangeException">Thrown when the settings allow no token.</exception>
+	// Gap AUT-G18.
 	public SshGssapiWithMicServerMethod(
 		IReadOnlyList<ISshGssMechanism> mechanisms,
 		ISshGssPrincipalMapper mapper,
@@ -46,6 +47,7 @@ public sealed class SshGssapiWithMicServerMethod : ISshServerAuthenticationMetho
 		}
 
 		options ??= new SshGssapiServerOptions();
+		// Gap AUT-G19.
 		ArgumentOutOfRangeException.ThrowIfLessThan(options.MaximumTokenRounds, 1, nameof(options));
 		_mechanisms = [.. mechanisms.Where(static mechanism => !SshGssMessages.IsSpnego(mechanism.Oid.Span))];
 		_mapper = mapper;
@@ -114,6 +116,7 @@ public sealed class SshGssapiWithMicServerMethod : ISshServerAuthenticationMetho
 					byte[] code = SshGssMessages.ReadField(message.Body);
 
 					return gss.IsCompleted && gss.HasIntegrity
+						// Gap AUT-G21.
 						&& gss.VerifyIntegrityCode(SshGssMessages.Covered(context, SshGssapiWithMicClientMethod.METHOD_NAME), code)
 							? await SshGssMessages.AcceptAsync(_mapper, gss, context.UserName, cancellationToken).ConfigureAwait(false)
 							: new SshServerAuthenticationResult();

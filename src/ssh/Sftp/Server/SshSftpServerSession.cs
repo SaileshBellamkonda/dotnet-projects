@@ -134,6 +134,7 @@ internal sealed partial class SshSftpServerSession(
 		try
 		{
 			if (await transport.ReadAsync(cancellationToken).ConfigureAwait(false) is not ReadOnlyMemory<byte> first
+				// Gap SFT-G5.
 				|| SshSftpCodec.Decode(first, OLDEST_VERSION) is not SshSftpInitMessage init
 				|| Math.Min(init.Version, limits.MaximumVersion) < limits.MinimumVersion)
 			{
@@ -179,6 +180,7 @@ internal sealed partial class SshSftpServerSession(
 				}
 
 				// A second INIT, like a packet too short for an identifier, cannot be answered.
+				// Gap SFT-G13.
 				if (packet.Length < SHORTEST_REQUEST || packet.Span[0] == SshSftpPacketTypes.INIT)
 				{
 					throw new SshSftpException("A packet cannot be answered.") { Status = SshSftpStatusCode.BadMessage };
@@ -276,6 +278,7 @@ internal sealed partial class SshSftpServerSession(
 		SshSftpExtendedMessage extended => ExtendedAsync(extended, cancellationToken),
 
 		// What only a server sends.
+		// Gap SFT-G14.
 		_ => ValueTask.FromResult<SshSftpMessage>(Status(request.RequestId, SshSftpStatusCode.OperationUnsupported)),
 	};
 
@@ -332,6 +335,7 @@ internal sealed partial class SshSftpServerSession(
 	// Asked before the file system is, so that nothing is opened that cannot be kept.
 	private void DemandRoomForAHandle()
 	{
+		// Gap SFT-G4.
 		if (_handles.Count >= limits.MaximumOpenHandles)
 		{
 			throw Invalid(SshSftpStatusCode.Failure);

@@ -322,6 +322,7 @@ public sealed partial class SshTransport : IAsyncDisposable
 	{
 		using CancellationTokenRegistration registration = cancellationToken.UnsafeRegister(
 			static state => ((CancellationTokenSource)state!).Cancel(), _lifetime);
+		// Gap TRN-G37.
 		using CancellationTokenSource limit = new(_options.Limits.HandshakeTimeout, _options.TimeProvider);
 		using CancellationTokenRegistration expiry = limit.Token.UnsafeRegister(
 			static state =>

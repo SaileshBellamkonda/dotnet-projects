@@ -25,6 +25,7 @@ public sealed class SshGssapiKeyExServerMethod : ISshServerAuthenticationMethod
 	/// <summary>Initializes a new instance of the <see cref="SshGssapiKeyExServerMethod"/> class.</summary>
 	/// <param name="mapper">The policy that says which user a principal may log in as.</param>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="mapper"/> is <see langword="null"/>.</exception>
+	// Gap AUT-G18.
 	public SshGssapiKeyExServerMethod(ISshGssPrincipalMapper mapper)
 	{
 		ArgumentNullException.ThrowIfNull(mapper);

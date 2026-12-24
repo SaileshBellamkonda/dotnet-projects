@@ -88,6 +88,7 @@ public sealed class SshSyslogTlsTransport : ISshSyslogTransport
 	/// <returns>A new instance each time.</returns>
 	public SslClientAuthenticationOptions CreateAuthenticationOptions()
 	{
+		// Gap OPS-G2.
 		SslClientAuthenticationOptions settings = new()
 		{
 			TargetHost = _host,

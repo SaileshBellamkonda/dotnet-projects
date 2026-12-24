@@ -70,6 +70,7 @@ public sealed class SshAgentClient : IAsyncDisposable
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(options.MaximumMessageLength, Array.MaxLength, nameof(options));
 
 		_connector = connector;
+		// Gap KEY-G13.
 		_timeout = options.ReplyTimeout;
 		_time = options.TimeProvider;
 		_maximumIdentities = options.MaximumIdentities;

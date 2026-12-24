@@ -23,6 +23,7 @@ namespace GoldBull.Ssh.HostKeys.Rotation;
 public sealed class SshHostKeyRotationOptions
 {
 	// GoldBull design, as is the default below: the draft asks for a limit and gives no number.
+	// Gap EXP-G21.
 	internal const int LARGEST_MAXIMUM = 1024;
 
 	/// <summary>Gets or sets whether a client forgets the trusted keys its server no longer lists.</summary>

@@ -62,6 +62,7 @@ public sealed class SshZlibCompression : ISshCompressionAlgorithm
 			_deflater.Write(payload);
 
 			// The .NET flush is zlib's sync flush, which ends the block and sends every byte of the packet.
+			// Gap ALG-G8.
 			_deflater.Flush();
 			Span<byte> produced = _compressed.GetBuffer().AsSpan(0, (int)_compressed.Length);
 			output.Write(produced);

@@ -71,6 +71,7 @@ internal sealed partial class SshSftpServerSession
 		.Range(limits.MinimumVersion, limits.MaximumVersion - limits.MinimumVersion + 1)
 		.Select(static version => version.ToString(CultureInfo.InvariantCulture));
 
+	// Gap SFT-G8.
 	private bool ListsVersions() => limits.MaximumVersion > limits.MinimumVersion && Serves(VERSION_SELECT) && Serves(VERSIONS);
 
 	private List<SshSftpExtension> Announced()

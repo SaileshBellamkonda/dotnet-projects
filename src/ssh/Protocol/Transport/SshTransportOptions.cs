@@ -96,6 +96,7 @@ public abstract class SshTransportOptions
 	public bool IncludeOptionalDebugMessages { get; set; }
 
 	// RFC 4253 section 6.1: every implementation takes a packet of this size.
+	// Gap TRN-G5.
 	private const int SMALLEST_PACKET_MAXIMUM = 35000;
 
 	/// <summary>Checks the options.</summary>
@@ -133,6 +134,7 @@ public abstract class SshTransportOptions
 			&& limits.MaximumPeerReExchangesPerMinute >= 0
 			&& limits.MaximumQueuedBytes > 0
 			&& limits.ReExchangeDataLimit > 0
+			// Gap TRN-G37.
 			&& IsUsable(limits.HandshakeTimeout)
 			&& IsUsable(limits.ReExchangeInterval)
 			&& IsUsable(limits.ReExchangeTimeout);

@@ -15,5 +15,6 @@ public sealed class SshKeyFileOptions
 
 	/// <summary>Gets or sets the largest PBKDF2 iteration count to accept in an encrypted private key.</summary>
 	/// <value>10000000 by default. A larger count is rejected before any key is derived.</value>
+	// Gap KEY-G12.
 	public int MaximumIterations { get; set; } = 10_000_000;
 }

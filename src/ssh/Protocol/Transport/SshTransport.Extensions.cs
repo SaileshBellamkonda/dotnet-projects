@@ -41,6 +41,7 @@ public sealed partial class SshTransport
 	private volatile bool _newCompressDue;
 	private volatile bool _decompressionDue;
 
+	// Gap TRN-G20.
 	private void NoteExtensionIndicator(SshKeyExchangeInit client, SshKeyExchangeInit server) =>
 		_peerWantsExtensions = (IsServer ? client : server).KeyExchangeAlgorithms.Contains(SshExtensionInfo.Indicator(!IsServer));
 
@@ -178,6 +179,7 @@ public sealed partial class SshTransport
 	// draft-miller-secsh-compression-delayed-00 section 3: the server cannot tell which packets of the client came
 	// before its success arrived. So the client, with a request unanswered, sends nothing but what belongs to it; and the
 	// server's success waits for a running exchange, whose NEWKEYS from the client could be compressed or not.
+	// Gap ALG-G9.
 	private bool IsHeldForAuthentication(byte number)
 	{
 		if (_authenticated)
@@ -198,6 +200,7 @@ public sealed partial class SshTransport
 	/// Prepares for the server's USERAUTH_SUCCESS before it is written, since the client can answer as soon as it is on
 	/// the wire.
 	/// </summary>
+	// Gap TRN-G45.
 	private void AcceptAuthentication()
 	{
 		if (_delayChoice is null)
@@ -213,6 +216,7 @@ public sealed partial class SshTransport
 	}
 
 	/// <summary>Switches on the sending side's compression and allows exchanges. The caller holds the sending lock.</summary>
+	// Gap ALG-G10.
 	private void StartAfterAuthentication()
 	{
 		string? name = _delayChoice is { } choice

@@ -74,6 +74,7 @@ public sealed partial class SshTransport
 			throw Ended();
 		}
 
+		// Gap TRN-G18.
 		if (!IsPermitted(server, serviceName))
 		{
 			SshTransportLog.ServiceRefused(_options.Logger, ForLog(serviceName));

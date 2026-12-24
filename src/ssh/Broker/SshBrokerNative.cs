@@ -32,8 +32,11 @@ internal readonly record struct SshBrokerFileStatus(int Mode, uint User)
 /// <summary>The calls of the system that .NET does not give.</summary>
 /// <remarks>
 /// Specification: none (GoldBull design). What the calls of Linux, their flags and their errors mean is in the manual
-/// pages open(2), statx(2), flock(2), geteuid(2) and errno(3); the numbers are those of x64 and Arm64. The call of
-/// Windows is GetNamedPipeClientProcessId of the Win32 API.
+/// pages open(2), statx(2), inode(7), flock(2), geteuid(2) and errno(3). Their numbers are not chosen here: they are
+/// those of the headers asm-generic/fcntl.h (open flags, the lock operations), linux/fcntl.h (the AT_ values),
+/// linux/stat.h (struct statx, its masks and the file types) and asm-generic/errno-base.h. The flag against following a
+/// link differs on Arm64, whose header was not at hand to check it. The call of Windows is
+/// GetNamedPipeClientProcessId of the Win32 API.
 /// </remarks>
 internal static partial class SshBrokerNative
 {

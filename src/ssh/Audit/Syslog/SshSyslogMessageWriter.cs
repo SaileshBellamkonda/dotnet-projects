@@ -92,6 +92,7 @@ public sealed class SshSyslogMessageWriter
 		ArgumentOutOfRangeException.ThrowIfLessThan(sequenceId, 1);
 
 		Parts parts = Take(auditEvent, chain, sequenceId);
+		// Gap OPS-G3.
 		byte[] whole = Render(parts, int.MaxValue, properties: true, shortened: false);
 
 		if (whole.Length <= _limit)
@@ -174,6 +175,7 @@ public sealed class SshSyslogMessageWriter
 		}
 	}
 
+	// Gap OPS-G4.
 	private Parts Take(SshAuditEvent auditEvent, SshAuditChainLink? chain, int sequenceId)
 	{
 		int severity = auditEvent.Outcome switch

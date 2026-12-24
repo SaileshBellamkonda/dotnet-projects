@@ -52,6 +52,7 @@ public sealed class SshServerDefenceOptions
 
 	/// <summary>Gets or sets how many bits of an IPv6 address make one source.</summary>
 	/// <value>64 by default.</value>
+	// Gap OPS-G15.
 	public int IPv6SourcePrefixLength { get; set; } = 64;
 
 	/// <summary>Gets or sets how many failures of one source lock it out.</summary>

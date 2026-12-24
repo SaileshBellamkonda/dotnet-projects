@@ -173,6 +173,7 @@ public sealed partial class SshTransport
 				&& (server is null || server.HostKeys.Any(signer => server.Signs(signer, name)))),
 		];
 
+		// Gap AUT-G22.
 		if (server is not { HostKeys.Count: > 0 } && _options.Registry.KeyExchanges.Any(SshNegotiator.RunsWithoutHostKey))
 		{
 			offer.Add(SshNegotiator.NULL_HOST_KEY);
@@ -198,6 +199,7 @@ public sealed partial class SshTransport
 		catch (Exception exception) when (!_lifetime.IsCancellationRequested && exception is not SshException { DisconnectReason: not null })
 		{
 			// A method or a signer is a plug-in: whatever it throws without a reason is a failed exchange.
+			// Gap TRN-G40.
 			throw new SshDisconnectedException("The key exchange method failed.", exception)
 			{
 				DisconnectReason = SshDisconnectReason.KeyExchangeFailed,
@@ -263,6 +265,7 @@ public sealed partial class SshTransport
 			throw ExchangeFailed("The host key is not of the negotiated type.");
 		}
 
+		// Gaps TRN-G31, TRN-G38.
 		if (signed && !Verified(algorithm, key, result))
 		{
 			throw ExchangeFailed("The signature of the server is not valid.");
@@ -428,6 +431,7 @@ public sealed partial class SshTransport
 				}
 
 				// The client's must be its next packet, so it goes before anything that waited for the new keys.
+				// Gap TRN-G26.
 				if (extensionInfo is not null)
 				{
 					await WriteAsync(extensionInfo, cancellationToken).ConfigureAwait(false);

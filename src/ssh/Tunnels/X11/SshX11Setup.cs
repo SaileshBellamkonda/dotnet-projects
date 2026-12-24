@@ -101,6 +101,7 @@ internal sealed class SshX11Setup
 	/// Returns this setup with the cookie of the display in place of the one the program sent, and every other byte as
 	/// it was. A cookie of another length changes the length d and its padding with it.
 	/// </summary>
+	// Gap FWD-G4.
 	public byte[] WithCookie(ReadOnlySpan<byte> cookie)
 	{
 		ReadOnlySpan<byte> received = _buffer.AsSpan(0, _filled);

@@ -39,6 +39,7 @@ public sealed class SshPacketReader
 	private const int MINIMUM_PADDING = 4;
 	private const int MINIMUM_PACKET = 16;
 	private const int MINIMUM_ALIGNMENT = 8;
+	// Gaps TRN-G5, TRN-G29.
 	private const int REQUIRED_PACKET_SIZE = 35000;
 
 	private readonly PipeReader _input;
@@ -259,6 +260,7 @@ public sealed class SshPacketReader
 			&& size >= smallest
 			&& (size - unaligned) % block == 0;
 
+		// Gaps TRN-G6, TRN-G29, TRN-G46.
 		return acceptable ? length : throw Refused(inClear ? SshDisconnectReason.ProtocolError : SshDisconnectReason.MacError);
 	}
 
@@ -308,6 +310,7 @@ public sealed class SshPacketReader
 		// One answer for every failure found after decrypting, so that the peer does not learn which check it was.
 		SshDisconnectReason reason = _cipher is null ? SshDisconnectReason.ProtocolError : SshDisconnectReason.MacError;
 
+		// Gap TRN-G9.
 		if (!authentic)
 		{
 			throw Refused(SshDisconnectReason.MacError);
@@ -316,6 +319,7 @@ public sealed class SshPacketReader
 		int padding = body[sizeof(uint)];
 		int payloadLength = length - HEADER_LENGTH - padding;
 
+		// Gap TRN-G7.
 		if (padding < MINIMUM_PADDING || payloadLength < 1)
 		{
 			throw Refused(reason);
