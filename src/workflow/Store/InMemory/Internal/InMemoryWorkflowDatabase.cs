@@ -15,6 +15,7 @@ namespace GoldBull.Workflow.Store.Internal;
 internal sealed class InMemoryWorkflowDatabase
 {
 	private readonly Dictionary<string, InMemoryHub> _hubs = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, InMemoryWorkSignal> _workSignals = new(StringComparer.Ordinal);
 
 	/// <summary>Gets the lock that guards every hub.</summary>
 	internal Lock Gate { get; } = new();
@@ -31,6 +32,21 @@ internal sealed class InMemoryWorkflowDatabase
 		}
 
 		return hub;
+	}
+
+	/// <summary>Gets the work signal of a hub. The caller holds <see cref="Gate"/>.</summary>
+	/// <remarks>It outlives the data of the hub, so that who waits on a deleted hub is woken by the work of its successor.</remarks>
+	/// <param name="name">The name of the hub.</param>
+	/// <returns>The signal of the hub.</returns>
+	internal InMemoryWorkSignal GetWorkSignal(string name)
+	{
+		if (!_workSignals.TryGetValue(name, out InMemoryWorkSignal? signal))
+		{
+			signal = new InMemoryWorkSignal();
+			_workSignals.Add(name, signal);
+		}
+
+		return signal;
 	}
 
 	/// <summary>Removes a hub and everything it holds. The caller holds <see cref="Gate"/>.</summary>

@@ -76,6 +76,26 @@ public sealed class InMemoryWorkflowStoreRegistrationTests
 		Assert.Null(await billing.TryClaimWorkflowAsync(WorkflowWorkItemKind.Workflow, TimeSpan.Zero, TestContext.Current.CancellationToken));
 	}
 
+	// The client and the worker of a hub are separate stores, and work of the one has to wake the other.
+	[Fact]
+	public async Task AddInMemoryWorkflowStore_WorkOfTheClient_WakesTheWaitingWorkerOfTheSameHub()
+	{
+		await using ServiceProvider provider = new ServiceCollection()
+			.AddSingleton<TimeProvider>(new StalledTimeProvider())
+			.AddInMemoryWorkflowStore(options => options.HubName = "orders", serviceKey: "client")
+			.AddInMemoryWorkflowStore(options => options.HubName = "orders", serviceKey: "worker")
+			.BuildServiceProvider();
+		Task<WorkflowClaim?> claim = provider.GetRequiredKeyedService<IWorkflowStore>("worker")
+			.TryClaimWorkflowAsync(WorkflowWorkItemKind.Workflow, TimeSpan.FromMinutes(5), TestContext.Current.CancellationToken);
+		Assert.False(claim.IsCompleted);
+
+		await CreateAsync(provider.GetRequiredKeyedService<IWorkflowStore>("client"), "one");
+
+		WorkflowClaim? claimed = await claim.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+		Assert.Equal("one", claimed?.InstanceId);
+		Assert.IsAssignableFrom<IWorkAvailableSignal>(provider.GetRequiredKeyedService<IWorkflowStore>("worker"));
+	}
+
 	[Theory]
 	[InlineData("", 60, nameof(InMemoryWorkflowStoreOptions.HubName))]
 	[InlineData("orders", 0, nameof(InMemoryWorkflowStoreOptions.LeaseDuration))]

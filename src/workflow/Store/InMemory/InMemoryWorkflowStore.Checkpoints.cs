@@ -16,7 +16,14 @@ internal sealed partial class InMemoryWorkflowStore
 		ArgumentNullException.ThrowIfNull(checkpoint);
 		HashSet<Guid> consumed = [.. checkpoint.ConsumedMessageIds.Select(id => ParseId(id, nameof(checkpoint)))];
 
-		return ExecuteAsync((hub, now) => Checkpoint(hub, checkpoint, consumed, now), cancellationToken);
+		return ExecuteAsync((hub, now) =>
+		{
+			Checkpoint(hub, checkpoint, consumed, now);
+
+			// The instance itself too: what its lease held back is claimable now, and its steps wait in its pool.
+			SignalWork([checkpoint.InstanceId, .. checkpoint.WorkflowMessages.Select(message => message.TargetInstanceId)]);
+			return true;
+		}, cancellationToken);
 	}
 
 	/// <inheritdoc />
@@ -47,12 +54,13 @@ internal sealed partial class InMemoryWorkflowStore
 			// A response goes back to the instance that scheduled the step, which has started, so no scheduled start
 			// holds it back.
 			Wake(hub, [new Delivery(response.TargetInstanceId, availableAt, RevivesTerminalInstance: false, RevivesForRerun: false)], holdsForScheduledStart: false);
+			SignalWork([response.TargetInstanceId]);
 			return true;
 		}, cancellationToken);
 	}
 
 	/// <summary>Applies everything one turn changed. Whatever refuses the checkpoint is checked before the first write.</summary>
-	private static bool Checkpoint(InMemoryHub hub, WorkflowStoreCheckpoint checkpoint, HashSet<Guid> consumed, DateTime now)
+	private static void Checkpoint(InMemoryHub hub, WorkflowStoreCheckpoint checkpoint, HashSet<Guid> consumed, DateTime now)
 	{
 		string instanceId = checkpoint.InstanceId;
 		InMemoryInstance instance = CheckLease(hub, instanceId, checkpoint.LockToken);
@@ -109,7 +117,6 @@ internal sealed partial class InMemoryWorkflowStore
 		}
 
 		Settle(hub, instance, checkpoint, previousStatus);
-		return true;
 	}
 
 	/// <summary>Gets the instance a checkpoint is for, provided its token still holds it.</summary>

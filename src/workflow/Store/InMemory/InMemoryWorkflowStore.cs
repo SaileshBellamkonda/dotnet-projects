@@ -21,7 +21,7 @@ namespace GoldBull.Workflow.Store;
 internal sealed partial class InMemoryWorkflowStore(
 	InMemoryWorkflowStoreOptions options,
 	InMemoryWorkflowDatabase? database = null,
-	TimeProvider? timeProvider = null) : IWorkflowStore, IWorkflowNameFilteringStore
+	TimeProvider? timeProvider = null) : IWorkflowStore, IWorkAvailableSignal, IWorkflowNameFilteringStore
 {
 	private readonly InMemoryWorkflowDatabase _database = database ?? new();
 	private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;

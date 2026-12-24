@@ -10,12 +10,15 @@ namespace GoldBull.Workflow.Store;
 /// <content>Claims of workflows and steps, and giving them up.</content>
 internal sealed partial class InMemoryWorkflowStore
 {
-	/// <summary>How long a claim that found nothing waits before it looks again.</summary>
+	/// <summary>
+	/// The longest a claim that found nothing waits before it looks again. No signal says that a delayed message or an
+	/// expired lease has come due, so this is also how late such work is found.
+	/// </summary>
 	private static readonly TimeSpan _pollInterval = TimeSpan.FromMilliseconds(50);
 
 	/// <inheritdoc />
 	public Task<WorkflowClaim?> TryClaimWorkflowAsync(WorkflowWorkItemKind kind, TimeSpan receiveTimeout, CancellationToken cancellationToken = default)
-		=> PollAsync((hub, now) => TryClaimWorkflow(hub, kind == WorkflowWorkItemKind.Entity, now), receiveTimeout, cancellationToken);
+		=> PollAsync(kind, (hub, now) => TryClaimWorkflow(hub, kind == WorkflowWorkItemKind.Entity, now), receiveTimeout, cancellationToken);
 
 	/// <inheritdoc />
 	public Task<DateTime> RenewWorkflowLockAsync(string instanceId, string lockToken, CancellationToken cancellationToken = default)
@@ -67,7 +70,7 @@ internal sealed partial class InMemoryWorkflowStore
 
 	/// <inheritdoc />
 	public Task<StepClaim?> TryClaimStepAsync(TimeSpan receiveTimeout, CancellationToken cancellationToken = default)
-		=> PollAsync(TryClaimStep, receiveTimeout, cancellationToken);
+		=> PollAsync(WorkflowWorkItemKind.Workflow, TryClaimStep, receiveTimeout, cancellationToken);
 
 	/// <inheritdoc />
 	public Task<DateTime> RenewStepLockAsync(string messageId, string lockToken, CancellationToken cancellationToken = default)
@@ -110,14 +113,17 @@ internal sealed partial class InMemoryWorkflowStore
 	}
 
 	/// <summary>Claims until something is found or the time the caller waits is over.</summary>
-	private async Task<TClaim?> PollAsync<TClaim>(Func<InMemoryHub, DateTime, TClaim?> claim, TimeSpan receiveTimeout, CancellationToken cancellationToken)
+	private async Task<TClaim?> PollAsync<TClaim>(
+		WorkflowWorkItemKind kind, Func<InMemoryHub, DateTime, TClaim?> claim, TimeSpan receiveTimeout, CancellationToken cancellationToken)
 		where TClaim : class
 	{
 		DateTimeOffset deadline = _timeProvider.GetUtcNow() + receiveTimeout;
 
 		while (true)
 		{
-			TClaim? claimed = await ExecuteAsync(claim, cancellationToken).ConfigureAwait(false);
+			// The signal is read under the lock of the attempt, so that work arriving right after it is not missed.
+			(TClaim? claimed, Task arrival) = await ExecuteAsync(
+				(hub, now) => (claim(hub, now), _database.GetWorkSignal(HubName).Next(kind)), cancellationToken).ConfigureAwait(false);
 			if (claimed is not null)
 			{
 				return claimed;
@@ -129,7 +135,7 @@ internal sealed partial class InMemoryWorkflowStore
 				return null;
 			}
 
-			await Task.Delay(remaining < _pollInterval ? remaining : _pollInterval, _timeProvider, cancellationToken).ConfigureAwait(false);
+			await WaitForArrivalAsync(arrival, remaining < _pollInterval ? remaining : _pollInterval, cancellationToken).ConfigureAwait(false);
 		}
 	}
 

@@ -18,7 +18,12 @@ internal sealed partial class InMemoryWorkflowStore
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		return ExecuteAsync((hub, now) => CreateWorkflow(hub, request, now), cancellationToken);
+		return ExecuteAsync((hub, now) =>
+		{
+			CreateWorkflow(hub, request, now);
+			SignalWork([request.InstanceId]);
+			return true;
+		}, cancellationToken);
 	}
 
 	/// <inheritdoc />
@@ -45,12 +50,13 @@ internal sealed partial class InMemoryWorkflowStore
 			}
 
 			Wake(hub, deliveries);
+			SignalWork(messages.Select(message => message.TargetInstanceId));
 			return true;
 		}, cancellationToken);
 	}
 
 	/// <summary>Creates an instance, or replaces a finished one the request allows to be replaced, and queues its start message.</summary>
-	private static bool CreateWorkflow(InMemoryHub hub, CreateWorkflowRequest request, DateTime now)
+	private static void CreateWorkflow(InMemoryHub hub, CreateWorkflowRequest request, DateTime now)
 	{
 		if (request.DedupeStatuses.Any(status => !IsTerminal(status)))
 		{
@@ -108,7 +114,6 @@ internal sealed partial class InMemoryWorkflowStore
 			ScheduledStartTime = scheduledStart,
 		});
 		hub.Enqueue(instanceId, request.StartMessagePayload, startAt, now);
-		return true;
 	}
 
 	/// <summary>Removes the history, messages and steps of instances that are replaced or purged. Their executions stay.</summary>
