@@ -33,7 +33,7 @@ internal sealed class RulePackBuilder(ConfigArchiveOptions? archive)
 	private static readonly FrozenSet<string> _memberNames = FrozenSet.Create(
 		StringComparer.Ordinal,
 		"id", "version", "rules", "title", "severity", "appliesTo", "check", "remediation", "references", "deviceTypes", "roles", "sites", "tags", "excludedDevices",
-		"kind", "literal", "regex", "requireSection", "checks", "lines");
+		"kind", "literal", "regex", "requireSection", "when", "checks", "lines");
 
 	private int _patterns;
 
@@ -220,14 +220,19 @@ internal sealed class RulePackBuilder(ConfigArchiveOptions? archive)
 			_ => throw rule.Refused($"{path}.kind", "must be present, absent, section or ordered"),
 		};
 
-		if (kind != ComplianceCheckKind.Section && (document.Checks is not null || document.RequireSection is not null))
+		bool isSection = kind == ComplianceCheckKind.Section;
+		if (!isSection)
 		{
-			throw rule.Refused(document.Checks is not null ? $"{path}.checks" : $"{path}.requireSection", "belongs to a section check only");
+			string? member = document.Checks is not null ? "checks" : document.RequireSection is not null ? "requireSection" : document.When is not null ? "when" : null;
+			if (member is not null)
+			{
+				throw rule.Refused($"{path}.{member}", "belongs to a section check only");
+			}
 		}
 
-		if (kind != ComplianceCheckKind.Ordered && document.Lines is not null)
+		if (kind is not (ComplianceCheckKind.Ordered or ComplianceCheckKind.Absent) && document.Lines is not null)
 		{
-			throw rule.Refused($"{path}.lines", "belongs to an ordered check only");
+			throw rule.Refused($"{path}.lines", "belongs to an ordered or an absent check only");
 		}
 
 		if (kind == ComplianceCheckKind.Ordered)
@@ -237,7 +242,13 @@ internal sealed class RulePackBuilder(ConfigArchiveOptions? archive)
 				: throw rule.Refused(path, "of an ordered check names its patterns in 'lines' only");
 		}
 
-		bool isSection = kind == ComplianceCheckKind.Section;
+		if (kind == ComplianceCheckKind.Absent && document.Lines is not null)
+		{
+			return document.Literal is null && document.Regex is null
+				? new ComplianceCheck { Kind = kind, Lines = Lines(document.Lines, rule, $"{path}.lines", parents) }
+				: throw rule.Refused($"{path}.lines", "cannot stand beside 'literal' or 'regex'");
+		}
+
 		System.Text.RegularExpressions.Regex? expression = Pattern(document.Literal, document.Regex, rule, path, parents, isSection);
 		if (!isSection)
 		{
@@ -263,6 +274,8 @@ internal sealed class RulePackBuilder(ConfigArchiveOptions? archive)
 			Regex = document.Regex,
 			Expression = expression,
 			RequireSection = document.RequireSection ?? false,
+			// The condition is a line of the block, so it is tested below the parents of the checks inside.
+			When = document.When is null ? null : Line(document.When, rule, $"{path}.when", inner),
 			Checks = document.Checks.Select((check, index) => Check(check, rule, $"{path}.checks[{index}]", inner, sections + 1)).ToList().AsReadOnly(),
 		};
 	}
@@ -274,11 +287,14 @@ internal sealed class RulePackBuilder(ConfigArchiveOptions? archive)
 			throw rule.Refused(path, "must hold at least one line");
 		}
 
-		return lines.Select((line, index) =>
-		{
-			System.Text.RegularExpressions.Regex? expression = Pattern(line?.Literal, line?.Regex, rule, $"{path}[{index}]", parents, opensSection: false);
-			return new ComplianceLinePattern { Literal = line!.Literal, Regex = line.Regex, Expression = expression };
-		}).ToList().AsReadOnly();
+		return lines.Select((line, index) => Line(line, rule, $"{path}[{index}]", parents)).ToList().AsReadOnly();
+	}
+
+	private ComplianceLinePattern Line(LineDocument? line, RuleContext rule, string path, IReadOnlyList<string> parents)
+	{
+		// A line that is null has neither pattern, so it is refused here.
+		System.Text.RegularExpressions.Regex? expression = Pattern(line?.Literal, line?.Regex, rule, path, parents, opensSection: false);
+		return new ComplianceLinePattern { Literal = line!.Literal, Regex = line.Regex, Expression = expression };
 	}
 
 	// Checks the one pattern of a check or a line, and returns the compiled expression when it is one.

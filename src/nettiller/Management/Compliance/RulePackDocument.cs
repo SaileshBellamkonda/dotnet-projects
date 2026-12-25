@@ -60,12 +60,14 @@ internal sealed record CheckDocument
 
 	public bool? RequireSection { get; init; }
 
+	public LineDocument? When { get; init; }
+
 	public List<CheckDocument?>? Checks { get; init; }
 
 	public List<LineDocument?>? Lines { get; init; }
 }
 
-/// <summary>A line of an ordered check as it is written.</summary>
+/// <summary>A line pattern as it is written: a line of an ordered or absent check, or the condition of a section check.</summary>
 internal sealed record LineDocument
 {
 	public string? Literal { get; init; }

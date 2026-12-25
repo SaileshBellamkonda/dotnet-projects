@@ -22,7 +22,9 @@ internal static class RulePackSecretProbe
 {
 	private const string ANY = "<any>";
 
-	private const string PLAIN_WORD = "word";
+	// What <any> may stand for. Both are tried, because some places take a number only, and redaction reads a word there as a value. The number is too long to be
+	// read as the way a value is stored.
+	private static readonly string[] _anyWords = ["word", "1000"];
 
 	// The words with which a device says how a value is stored. A literal that ends in one is the start of a line, and the value follows it.
 	private static readonly FrozenSet<string> _storageWords = FrozenSet.Create(
@@ -35,11 +37,14 @@ internal static class RulePackSecretProbe
 	/// <param name="parents">The literal lines of the sections around it, outermost first.</param>
 	/// <param name="opensSection">Whether the literal is the parent line of a section.</param>
 	/// <param name="patterns">The secret line patterns of one platform, applied with the built-in rules.</param>
-	/// <returns><see langword="true"/> when redaction changes the literal in one of the places it can stand.</returns>
+	/// <returns><see langword="true"/> when redaction changes the literal in one of the places it can stand, whatever <c>&lt;any&gt;</c> stands for.</returns>
 	/// <exception cref="ArgumentException">A pattern is not a valid regular expression.</exception>
-	internal static bool IsMasked(string literal, IReadOnlyList<string> parents, bool opensSection, IReadOnlyList<string> patterns)
+	internal static bool IsMasked(string literal, IReadOnlyList<string> parents, bool opensSection, IReadOnlyList<string> patterns) =>
+		_anyWords.All(word => IsMasked(literal, word, parents, opensSection, patterns));
+
+	private static bool IsMasked(string literal, string word, IReadOnlyList<string> parents, bool opensSection, IReadOnlyList<string> patterns)
 	{
-		string line = Written(literal);
+		string line = Written(literal, word);
 		if (EndsInStorageWord(line))
 		{
 			line = $"{line} {ConfigRedactor.MASK}";
@@ -57,12 +62,12 @@ internal static class RulePackSecretProbe
 			return false;
 		}
 
-		string[] plain = [.. parents.Select(Written)];
+		string[] plain = [.. parents.Select(parent => Written(parent, word))];
 		string[] braced = [.. plain.Select(static parent => parent.EndsWith('{') ? parent : parent + " {")];
 		return Changes(plain, line, patterns) || Changes(braced, line, patterns) || (!endsHidden && Changes(braced, line + ";", patterns));
 	}
 
-	private static string Written(string literal) => literal.Replace(ANY, PLAIN_WORD, StringComparison.Ordinal);
+	private static string Written(string literal, string word) => literal.Replace(ANY, word, StringComparison.Ordinal);
 
 	private static bool EndsInStorageWord(string line)
 	{

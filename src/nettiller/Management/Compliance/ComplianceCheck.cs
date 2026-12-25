@@ -32,9 +32,18 @@ public sealed class ComplianceCheck
 	/// <value><see langword="false"/> when the pack does not set it: a configuration without such a block then passes the check.</value>
 	public bool RequireSection { get; internal init; }
 
+	/// <summary>Gets the line a block must hold for a section check to ask it.</summary>
+	/// <value>
+	/// The pattern, or <see langword="null"/> when every block is asked. A block without such a line is not asked, and still counts as a block for
+	/// <see cref="RequireSection"/>. Where a mask leaves it open whether a block holds the line, a check of it that fails leaves the rule undecided.
+	/// </value>
+	public ComplianceLinePattern? When { get; internal init; }
+
 	/// <summary>Gets the checks that every block of a section check must meet; empty for the other kinds.</summary>
 	public IReadOnlyList<ComplianceCheck> Checks { get; internal init; } = [];
 
-	/// <summary>Gets the lines of an ordered check, first to last; empty for the other kinds.</summary>
+	/// <summary>
+	/// Gets the lines of an ordered check, first to last, or the patterns of an absent check that names several, none of which may be found; empty otherwise.
+	/// </summary>
 	public IReadOnlyList<ComplianceLinePattern> Lines { get; internal init; } = [];
 }

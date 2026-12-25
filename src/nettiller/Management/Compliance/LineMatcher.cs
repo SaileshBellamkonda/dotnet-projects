@@ -28,7 +28,8 @@ internal enum LineMatch
 /// <para>
 /// A literal matches from the start of a line, in whole words: the line may not go on with the last word of the literal, so <c>version 2</c> does not match
 /// <c>version 20</c>. <c>&lt;redacted&gt;</c> takes a mask or the word that stands there, and <c>&lt;any&gt;</c> takes one word, which a mask is as well. Where the
-/// literal asks for text and the line has a mask, or the line ends in a mask while the literal goes on, the line is undecided.
+/// literal asks for text and the line has a mask, or the line ends in a mask while the literal goes on, the line is undecided. A literal that asks for an empty
+/// quoted value is the exception: a mask is never one, so the line does not match.
 /// </para>
 /// <para>
 /// An expression cannot say what it needs of a masked line. Its match counts for a pass only when it reads no mask, and its silence counts only when it starts with
@@ -81,7 +82,8 @@ internal static class LineMatcher
 			}
 			else if (MaskAt(line, inLine) is not null)
 			{
-				return LineMatch.Hidden;
+				// Redaction leaves two quotes as they are, so no mask stands for an empty value.
+				return asked.StartsWith("\"\"", StringComparison.Ordinal) || asked.StartsWith("''", StringComparison.Ordinal) ? LineMatch.No : LineMatch.Hidden;
 			}
 			else if (literal[inLiteral] != text[inLine])
 			{

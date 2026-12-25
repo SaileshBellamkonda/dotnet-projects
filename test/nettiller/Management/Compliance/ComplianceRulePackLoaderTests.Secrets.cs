@@ -45,6 +45,8 @@ public sealed partial class ComplianceRulePackLoaderTests
 	[InlineData("snmp-server community <redacted> RO")]
 	[InlineData("tacacs-server key 7")]
 	[InlineData("service password-encryption")]
+	// A port is a number: redaction reads a word in its place as the community.
+	[InlineData("snmp-server host <any> udp-port <any> version 2c <redacted>")]
 	[InlineData("no ip http server")]
 	[InlineData("<redacted>")]
 	public void Load_LiteralThatNamesNoMaskedValue_TakesThePack(string literal) =>

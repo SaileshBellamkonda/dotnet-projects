@@ -29,6 +29,11 @@ public sealed partial class ComplianceEvaluatorTests
 	[InlineData("community <redacted> authorization read-write", "community <redacted>;", ComplianceOutcome.Error)]
 	[InlineData("ip http server", "ip <redacted>", ComplianceOutcome.Error)]
 	[InlineData("ip http server", "no <redacted>", ComplianceOutcome.Passed)]
+	// Redaction leaves two quotes as they are, so a mask never stands for an empty value.
+	[InlineData("encrypted-password \\\"\\\"", "encrypted-password <redacted>", ComplianceOutcome.Passed)]
+	[InlineData("encrypted-password ''", "encrypted-password <redacted>", ComplianceOutcome.Passed)]
+	[InlineData("encrypted-password \\\"\\\"", "encrypted-password \"\"", ComplianceOutcome.Failed)]
+	[InlineData("encrypted-password \\\"\\\"", "<redacted>", ComplianceOutcome.Error)]
 	public void Evaluate_AbsentLiteral_ReadsAMaskAsAnUnknownValue(string literal, string line, ComplianceOutcome expected)
 	{
 		ComplianceRuleResult result = Single($$"""{ "kind": "absent", "literal": "{{literal}}" }""", "hostname edge-1", line);

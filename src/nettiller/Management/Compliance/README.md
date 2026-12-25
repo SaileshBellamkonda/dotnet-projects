@@ -13,12 +13,19 @@ dotnet add package GoldBull.NetTiller.Management.Compliance
 
 - `requireSection` of a `section` check is `false` when the pack does not set it: a configuration without any matching
   block then passes the check. Set it to `true` where the block has to be there.
+- A `section` check can name a line in `when`, such as `{ "literal": "no shutdown" }`. It then asks only the blocks that
+  hold that line, anywhere inside them. A block without it still counts for `requireSection`. Where a mask leaves it open
+  whether a block holds the line, the rule gives `Error` instead of `Failed`.
+- An `absent` check names one `literal` or `regex`, or several patterns in `lines`, none of which may be found.
 - Comments (lines that start with `!` or `#`, and `/* */`), banner texts, the lines of a quoted value after its first
   one, and what the device does not run are not checked. No rule can ask for a comment: a pack with a literal that
   starts with `!`, `#` or `/*` is refused. A `regex` is not tested for this, so write none that asks for a comment.
+- A banner without a text keeps its end beside its command, such as `banner login ^C^C`, `banner login EOF` on EOS and
+  `pre-login ""`, so that a rule can tell it from a banner with a text.
 - A rule gives `Error`, never `Passed`, when the text cannot be read for certain, such as a banner, comment or quoted
   value without a clear end, a delimiter of a banner outside a banner header, or more than 200,000 lines.
-- A check also gives `Error` when a masked line could hold what it asks for.
+- A check also gives `Error` when a masked line could hold what it asks for. A mask never stands for an empty quoted
+  value: redaction leaves `""` and `''` as they are.
 - The text is redacted again before it is read, so the evidence of a report shows no secret that the built-in rules
   know.
 

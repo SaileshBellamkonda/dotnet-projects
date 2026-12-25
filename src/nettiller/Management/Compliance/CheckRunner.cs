@@ -118,7 +118,7 @@ internal sealed class CheckRunner(EvaluatedConfiguration configuration)
 		List<int> hidden = [];
 		for (int index = start; index < end; index++)
 		{
-			switch (Match(check, check.Literal, check.Expression, index))
+			switch (check.Lines.Count == 0 ? Match(check, check.Literal, check.Expression, index) : MatchAny(check.Lines, index))
 			{
 				case LineMatch.Yes or LineMatch.Uncertain:
 					found.Add(index);
@@ -134,6 +134,45 @@ internal sealed class CheckRunner(EvaluatedConfiguration configuration)
 		return found.Count > 0 ? new CheckResult(ComplianceOutcome.Failed, found)
 			: hidden.Count > 0 ? new CheckResult(ComplianceOutcome.Error, hidden)
 			: new CheckResult(ComplianceOutcome.Passed, []);
+	}
+
+	// The surest answer that one of several patterns gives of a line: a match, then one that reads a mask, then a line that a mask leaves open.
+	private LineMatch MatchAny(IReadOnlyList<ComplianceLinePattern> patterns, int index)
+	{
+		LineMatch surest = LineMatch.No;
+		foreach (ComplianceLinePattern pattern in patterns)
+		{
+			LineMatch match = Match(pattern, pattern.Literal, pattern.Expression, index);
+			if (match == LineMatch.Yes)
+			{
+				return match;
+			}
+
+			surest = match == LineMatch.Uncertain || surest == LineMatch.No ? match : surest;
+		}
+
+		return surest;
+	}
+
+	// What a block says about holding a line, and the first line that says it.
+	private (LineMatch Match, int Line) Holds(ComplianceLinePattern pattern, int start, int end)
+	{
+		(LineMatch Match, int Line) open = (LineMatch.No, -1);
+		for (int index = start; index < end; index++)
+		{
+			LineMatch match = Match(pattern, pattern.Literal, pattern.Expression, index);
+			if (match == LineMatch.Yes)
+			{
+				return (match, index);
+			}
+
+			if (match != LineMatch.No && open.Match == LineMatch.No)
+			{
+				open = (match, index);
+			}
+		}
+
+		return open;
 	}
 
 	private CheckResult Section(ComplianceCheck check, int start, int end)
@@ -161,13 +200,25 @@ internal sealed class CheckRunner(EvaluatedConfiguration configuration)
 			}
 
 			found = true;
+			(LineMatch Match, int Line) condition = check.When is null ? (LineMatch.Yes, -1) : Holds(check.When, index + 1, configuration.Lines[index].BlockEnd);
+			if (condition.Match == LineMatch.No)
+			{
+				continue;
+			}
+
 			foreach (ComplianceCheck inner in check.Checks)
 			{
 				CheckResult result = Run(inner, index + 1, configuration.Lines[index].BlockEnd);
 				if (result.Outcome != ComplianceOutcome.Passed)
 				{
-					List<int> lines = result.Outcome == ComplianceOutcome.Failed ? failed : unread;
+					// Where it is open whether the block is asked at all, what would fail it is undecided.
+					List<int> lines = result.Outcome == ComplianceOutcome.Failed && condition.Match == LineMatch.Yes ? failed : unread;
 					lines.Add(index);
+					if (condition.Line >= 0)
+					{
+						lines.Add(condition.Line);
+					}
+
 					lines.AddRange(result.Lines);
 				}
 			}

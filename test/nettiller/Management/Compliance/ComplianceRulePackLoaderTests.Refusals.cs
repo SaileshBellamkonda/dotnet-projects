@@ -80,6 +80,19 @@ public sealed partial class ComplianceRulePackLoaderTests
 	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "appliesTo": { "tags": [ "" ] }, "check": { "kind": "present", "literal": "x" } """, "appliesTo.tags")]
 	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "appliesTo": { "deviceTypes": [ null ] }, "check": { "kind": "present", "literal": "x" } """, "appliesTo.deviceTypes")]
 	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "present", "literal": "x" }, "references": [ " " ] """, "references")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "absent", "lines": [] } """, "check.lines")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "absent", "regex": "x", "lines": [ { "literal": "x" } ] } """, "check.lines")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "absent", "lines": [ { "literal": "x" }, null ] } """, "check.lines[1]")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "absent", "lines": [ { "regex": "(?=Zq9Mark)x" } ] } """, "check.lines[0].regex")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "present", "lines": [ { "literal": "x" } ] } """, "check.lines")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "section", "literal": "x", "lines": [ { "literal": "x" } ], "checks": [ { "kind": "present", "literal": "x" } ] } """, "check.lines")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "present", "literal": "x", "when": { "literal": "y" } } """, "check.when")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "section", "literal": "x", "when": {}, "checks": [ { "kind": "present", "literal": "x" } ] } """, "check.when")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "section", "literal": "x", "when": { "literal": "y", "regex": "Zq9Mark" }, "checks": [ { "kind": "present", "literal": "x" } ] } """, "check.when")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "section", "literal": "x", "when": { "literal": "!Zq9Mark" }, "checks": [ { "kind": "present", "literal": "x" } ] } """, "check.when.literal")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "section", "literal": "x", "when": { "regex": "(?=Zq9Mark)x" }, "checks": [ { "kind": "present", "literal": "x" } ] } """, "check.when.regex")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "absent", "lines": [ { "literal": "snmp-server community Zq9Mark" } ] } """, "check.lines[0].literal")]
+	[InlineData(""" "id": "a1", "title": "A", "severity": "low", "check": { "kind": "section", "literal": "x", "when": { "literal": "snmp-server community Zq9Mark" }, "checks": [ { "kind": "present", "literal": "x" } ] } """, "check.when.literal")]
 	public void Load_BadRule_NamesTheRuleAndTheMember(string members, string named)
 	{
 		InvalidDataException exception = Refused(HEAD + "{" + members + "} ] }");
