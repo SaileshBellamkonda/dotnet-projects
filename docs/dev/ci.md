@@ -410,6 +410,8 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
 - the foundation libraries `GoldBull.CodeTools` (the log-message generator), `GoldBull.Compliance.Abstractions`,
   `GoldBull.Http`, `GoldBull.Json`, `GoldBull.Logging.Abstractions`, `GoldBull.PostgreSQL`, `GoldBull.TextExtract`,
   `GoldBull.Ui`, `GoldBull.Ui.Abstractions`, `GoldBull.Ui.Shell` and `GoldBull.Ui.Shell.Server`;
+- the connection libraries `GoldBull.Connections`, `GoldBull.Connections.Abstractions` and
+  `GoldBull.Connections.PostgreSQL`, the last fed by its hermetic and its Docker leg;
 - the database deployment tool `GoldBull.Apps.Cli.Database` and the converter app `GoldBull.Apps.Cli.TextExtract`.
 
 These are not gated:
@@ -438,6 +440,9 @@ do not add a Docker-backed figure to the gate.
 | `codetools-generator` | `test-foundation` | `CodeTools.Tests` | the whole project |
 | `compliance-abstractions` | `test-foundation` | `Compliance.Abstractions.Tests` | the whole project |
 | `logging-abstractions` | `test-foundation` | `Logging.Abstractions.Tests` | the whole project |
+| `connections` | `test-foundation` | `Connections.Tests` | the whole project |
+| `connections-postgresql-hermetic` | `test-foundation` | `Connections.PostgreSQL.Tests` | `--filter-not-trait Category=Docker` |
+| `connections-postgresql-docker` | `test-foundation` | `Connections.PostgreSQL.Tests` | `--filter-trait Category=Docker` |
 | `textextract-engine` | `test-foundation` | `TextExtract.Tests` | the whole project |
 | `nettiller-acme` | `test-nettiller` | `NetTiller.Acme.Tests` | the whole project |
 | `nettiller-dtfx` | `test-nettiller-engines` | `NetTiller.DTFx.Tests` | the whole project |
@@ -489,6 +494,7 @@ do not add a Docker-backed figure to the gate.
 | `ui-shell` | `test-foundation` | `Ui.Shell.Tests` | the whole project |
 | `ui-shell-server` | `test-foundation` | `Ui.Shell.Server.Tests` | the whole project |
 | `workflow` | `test-workflow` | `Workflow.Tests` | the whole project |
+| `workflow-steps-connections` | `test-workflow` | `Workflow.Steps.Connections.Tests` | the whole project |
 | `workflow-steps-data` | `test-workflow` | `Workflow.Steps.Data.Tests` | the whole project |
 | `workflow-steps-http` | `test-workflow` | `Workflow.Steps.Http.Tests` | the whole project |
 | `workflow-steps-mail` | `test-workflow` | `Workflow.Steps.Mail.Tests` | the whole project |

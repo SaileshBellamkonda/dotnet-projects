@@ -675,6 +675,7 @@ jobs:
           project: test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj
           filter: --filter-not-trait Category=Docker
           name: connections-postgresql-hermetic
+          coverage: true
 
       - name: Connections.PostgreSQL.Tests (Docker)
         if: ${{ !cancelled() }}
@@ -683,6 +684,7 @@ jobs:
           project: test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj
           filter: --filter-trait Category=Docker
           name: connections-postgresql-docker
+          coverage: true
 
       - name: Http.Tests
         if: ${{ !cancelled() }}
@@ -851,6 +853,7 @@ jobs:
         with:
           project: test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
           name: workflow-steps-connections
+          coverage: true
 
       - name: Workflow.Steps.Data.Tests
         if: ${{ !cancelled() }}
