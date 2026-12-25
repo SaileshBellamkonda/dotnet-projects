@@ -38,6 +38,7 @@ internal static class SealedClassRules
 		new("DockerContainer", "Base of the module containers."),
 		new("ExecutionCompletedRecord", "Base of the sealed ContinueAsNewRecord."),
 		new("FilterByProperty", "Base of the sealed FilterByReuseHash."),
+		new("HealthcheckConfig", "Modules derive a preset health check from it."),
 		new("IgnoreFile", "Base of DockerIgnoreFile."),
 		new("ImageFromDockerfileBuilder", "Open in Testcontainers for .NET, whose API the copy keeps."),
 		new("NetworkBuilder", "Base of the builder for an existing network."),

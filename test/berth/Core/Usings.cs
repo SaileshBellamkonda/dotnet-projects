@@ -15,6 +15,10 @@ global using System.Threading;
 global using System.Threading.Tasks;
 global using Docker.DotNet;
 global using Docker.DotNet.Models;
+// The library has its own types of these names, which its client does not take yet.
+global using CreateContainerParameters = Docker.DotNet.Models.CreateContainerParameters;
+global using DockerApiException = Docker.DotNet.DockerApiException;
+global using ImageBuildParameters = Docker.DotNet.Models.ImageBuildParameters;
 global using GoldBull.Berth;
 global using GoldBull.Berth.Builders;
 global using GoldBull.Berth.Clients;
