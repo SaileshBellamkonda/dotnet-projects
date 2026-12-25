@@ -5,8 +5,10 @@
 
 using GoldBull.Connections.Authentication;
 using GoldBull.Connections.Internal;
+using GoldBull.Connections.Paging;
 using GoldBull.Connections.Pipeline;
 using GoldBull.Http;
+using GoldBull.Json.JmesPath;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,6 +59,10 @@ public static class ConnectionServiceCollectionExtensions
 			provider.GetRequiredService<ConnectionAuthenticators>(),
 			provider.GetServices<IRateLimitHintParser>(),
 			provider.GetService<TimeProvider>() ?? TimeProvider.System));
+
+		_ = services.AddJmesPath();
+		services.TryAddSingleton<IConnectionPager>(static provider => new ConnectionPager(
+			provider.GetRequiredService<IConnectionHttpClientProvider>(), provider.GetRequiredService<IJmesPathEngine>()));
 
 		// The host validates this at start, which is when an unknown authentication kind, a bad limit or an unusable proxy stops it
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ConnectionStartOptions>, ConnectionStartCheck>(

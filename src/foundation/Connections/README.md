@@ -3,8 +3,8 @@
 Named connections to external services, defined in configuration, over the contracts of
 `GoldBull.Connections.Abstractions`.
 
-The package is under construction: definitions, secrets and the HTTP client with retry and rate limits are there; paging
-and testing of a connection are not yet.
+The package is under construction: definitions, secrets and the HTTP client with retry, rate limits and paging are
+there; testing of a connection is not yet.
 
 ```csharp
 services.AddConnections(configuration);
@@ -104,6 +104,29 @@ string safe = redaction.Redact(body);
 It replaces the configured secrets and their previous values, the Basic credential, the last access tokens, what was
 added to the sent request and, for a secret address, the address, its path, its query values and its path segments of
 eight characters or more, each as written and percent encoded. A value that the service changed otherwise is not found.
+
+## Paging
+
+`IConnectionPager.ReadAllAsync(name, stepName, request, ct)` reads a list page by page, each with a `GET` that carries
+the headers of the request, through the client of the connection.
+
+| `Style` | Next page | Needs |
+|---|---|---|
+| `Offset` | The number of items read, as `ParameterName` | `ParameterName` |
+| `PageNumber` | The page number plus one, as `ParameterName` | `ParameterName` |
+| `Cursor` | The value of `NextExpression`, as `ParameterName` | `ParameterName`, `NextExpression` |
+| `LinkHeader` | The `Link` header with `rel="next"` | nothing |
+| `NextLink` | The address that `NextExpression` selects | `NextExpression` |
+
+`ItemsExpression` and `NextExpression` are JMESPath; write a name with a dot in quotes, such as `"@odata.nextLink"`.
+Without `ItemsExpression` the body is the list. A number that `Path` gives for `ParameterName` is where counting starts,
+otherwise offsets start at 0 and pages at 1. `PageSize` is not sent: put the size parameter of the service into `Path`.
+A page with fewer items than `PageSize` ends an `Offset` or `PageNumber` list, as an empty page always does.
+
+A read stops at `MaxPages` (100), `MaxItems` (10000) or `MaxTotalBytes` (10 MiB) and sets `Truncated`; a page that
+would pass the byte limit is left out. A next page stays at the scheme, host, port and base path of the connection and
+within its `Limits`; another address, or one already read, fails with `ConnectionFailureReason.RequestRefused`. A page
+without a success status fails with its `StatusCode`.
 
 ## Install
 

@@ -36,6 +36,7 @@
 	<ItemGroup>
 		<ProjectReference Include="Abstractions\Connections.Abstractions.csproj" />
 		<ProjectReference Include="..\Http\Http.csproj" />
+		<ProjectReference Include="..\Json\Json.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
