@@ -257,6 +257,7 @@ jobs:
             test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj
             test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj
             test/foundation/Connections/Connections.Tests.csproj
+            test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj
             test/foundation/ContainerLab/ContainerLab.Tests.csproj
             test/foundation/Http/Http.Tests.csproj
             test/foundation/Json/Json.Tests.csproj
@@ -656,6 +657,22 @@ jobs:
           project: test/foundation/Connections/Connections.Tests.csproj
           name: connections
           coverage: true
+
+      - name: Connections.PostgreSQL.Tests (hermetic)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj
+          filter: --filter-not-trait Category=Docker
+          name: connections-postgresql-hermetic
+
+      - name: Connections.PostgreSQL.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: connections-postgresql-docker
 
       - name: Http.Tests
         if: ${{ !cancelled() }}

@@ -28,6 +28,7 @@
     <Project Path="src/foundation/Compliance/Abstractions/Compliance.Abstractions.csproj" />
     <Project Path="src/foundation/Connections/Abstractions/Connections.Abstractions.csproj" />
     <Project Path="src/foundation/Connections/Connections.csproj" />
+    <Project Path="src/foundation/Connections/PostgreSQL/Connections.PostgreSQL.csproj" />
     <Project Path="src/foundation/ContainerLab/ContainerLab.csproj" />
     <Project Path="src/foundation/Json/Json.csproj" />
     <Project Path="src/foundation/Logging/Abstractions/Logging.Abstractions.csproj" />
@@ -239,6 +240,7 @@
     <Project Path="test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/Connections/Connections.Tests.csproj" />
+    <Project Path="test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj" />
     <Project Path="test/foundation/Http/Http.Tests.csproj" />
     <Project Path="test/foundation/Json/Json.Tests.csproj" />
     <Project Path="test/foundation/JsonAotSmoke/Json.AotSmoke.csproj" />
