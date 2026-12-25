@@ -148,6 +148,21 @@ public sealed class WorkflowScheduleEndpointTests
 		Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
 	}
 
+	[Fact]
+	public async Task Create_ThatFindsTheHubDeleted_Is404_AndNamesTheProblemType()
+	{
+		FakeScheduleWorkflowStore store = new() { CreateException = new HubNotFoundException("The hub was deleted.") };
+		using WorkflowApiFactory factory = new(ScheduleSettings());
+		using WebApplicationFactory<Program> host = factory.WithStore(store);
+		using HttpClient http = host.CreateClient();
+
+		using HttpResponseMessage response = await SendAsync(http, "POST", "default/schedules", DEFINITION).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+		using JsonDocument problem = await ParseAsync(response).ConfigureAwait(true);
+		Assert.Equal("urn:goldbull:workflow:hub-not-found", problem.RootElement.GetProperty("type").GetString());
+	}
+
 	[Theory]
 	[InlineData("""{"id":"nightly","workflowName":"Order"}""", "Exactly one of a cron expression and an interval must be set.")]
 	[InlineData("""{"id":"nightly","workflowName":"Order","cron":"0 2 * * *","timeZoneId":"Nowhere/Town"}""", "The time zone is not known")]

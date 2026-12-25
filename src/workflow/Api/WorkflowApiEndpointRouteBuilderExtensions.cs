@@ -358,6 +358,7 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 			.WithNameGate();
 
 		schedules.AllowConfiguredOrigins(apiOptions);
+		schedules.AnswerDeletedHubAsNotFound();
 		schedules.MapWorkflowScheduleEndpoints();
 		app.Services.GetRequiredService<WorkflowApiPlanes>().SchedulesMapped = true;
 
