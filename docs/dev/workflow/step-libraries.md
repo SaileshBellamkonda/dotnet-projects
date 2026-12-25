@@ -94,6 +94,28 @@ edge back to the workflow engine.
    XML documentation profile; the existing libraries are dense with `<remarks>`/`<example>` blocks worth matching for
    consistency.
 
+## 10. Connections and the step catalogue
+
+Rules for a library whose steps reach an external service. What a user of a connection sees is in
+[Workflow connections](../../guide/workflow/connections.md).
+
+- Take the name of a connection as input, never an address or a credential. Reference
+  `GoldBull.Connections.Abstractions`; the host registers the implementation. `Workflow.Steps.Connections` is the
+  example.
+- Mark every input member that names a connection with `[ConnectionName("<type>")]` and every secret one with
+  `[SecretValue]`, then set `ConnectionsMarked = true` on `[Step]` or `[Workflow]`. The worker publishes it as true only
+  when the derived input schema shows each mark. It is kept in the worker registry; the REST API does not return it and
+  nothing in this repository reads it yet.
+- Set `Label` and `Description` on each step, for the
+  [step catalogue](../../guide/workflow/step-libraries.md#11-the-step-catalogue).
+- Take a `StepRunContext` parameter and pass its `StepName` to `GetClientAsync` or `GetForStepAsync`, so that
+  `AllowedSteps` applies. Build request addresses with `ConnectionRequestUri.Create`, and do not change the headers
+  of the shared client.
+- A service that needs its own connection type binds it with the settings reader of the contracts, takes secrets
+  through `IConnectionSecrets` and registers an `IConnectionTester`, so that `Connections/Test` can test it.
+- A library with allow lists of its own registers a `GuardedConnectionType` for its type, with the prefixes of its
+  step names, the service key included, so that other steps reach the connection only when it names them.
+
 See `docs/guide/workflow/authoring-guide.md` for how a workflow author consumes any of this once registered
 (`WorkflowBase<TInput, TResult>`, `context.CreateClient<T>()`), and `docs/dev/architecture.md` for the full
 product/tier dependency rules this pattern is an instance of.
