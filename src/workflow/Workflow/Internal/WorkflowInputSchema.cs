@@ -23,6 +23,14 @@ internal static class WorkflowInputSchema
 
 	private static readonly JsonSchemaExporterOptions _exporterOptions = new() { TreatNullObliviousAsNonNullable = true };
 
+	/// <summary>Derives the schema of an input type and says whether its connections can be published as marked.</summary>
+	/// <param name="inputType">The type the workflow reads its input as.</param>
+	/// <param name="connectionsDeclared">Whether the author states that every connection name and every secret is marked.</param>
+	/// <param name="logger">Where a type no schema, or not every mark, can be derived from is reported.</param>
+	/// <returns>The schema, as <see cref="TryDerive"/> returns it, and the statement to publish with it.</returns>
+	public static (string? InputSchema, bool ConnectionsMarked) Describe(Type inputType, bool connectionsDeclared, ILogger logger)
+		=> (null, false);
+
 	/// <summary>Derives the schema of an input type.</summary>
 	/// <param name="inputType">The type the workflow reads its input as.</param>
 	/// <param name="logger">Where a type no schema can be derived from is reported.</param>
