@@ -205,6 +205,10 @@ jobs:
         shell: pwsh
         run: ./scripts/pwsh/Update-FrozenScripts.ps1 -SelfTest
 
+      - name: Self-test the expected-skip check
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -SelfTest
+
       # The checkout of a pull request is its merge commit, whose first parent is the base branch.
       - name: Take the frozen script manifest of the base branch
         if: ${{ github.event_name == 'pull_request' }}
@@ -1383,6 +1387,10 @@ jobs:
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth
+
+      - name: Check the skipped tests
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime docker
 
       - name: Upload test results
         if: ${{ always() }}
