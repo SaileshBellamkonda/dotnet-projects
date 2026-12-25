@@ -124,10 +124,16 @@ internal sealed class RequestCheckHandler : DelegatingHandler
 				&& !string.IsNullOrWhiteSpace(value);
 			if (!anEntry)
 			{
-				throw Unreadable(connection.Name, key);
+				// A key is whatever was typed, a pasted secret included, so only a known name is repeated
+				throw Unreadable(connection.Name, KnownName(key));
 			}
 		}
 	}
+
+	private static string KnownName(string key) =>
+		new[] { METHODS, PREFIXES }.FirstOrDefault(known => key.Equals(known, StringComparison.OrdinalIgnoreCase)
+			|| key.StartsWith(known + ":", StringComparison.OrdinalIgnoreCase))
+		?? LIMITS;
 
 	// The value is left out: a secret can end up under the wrong key
 	private static InvalidOperationException Unreadable(string name, string key) =>

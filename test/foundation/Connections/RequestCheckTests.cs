@@ -262,6 +262,22 @@ public sealed class RequestCheckTests : IDisposable
 		Assert.DoesNotContain("evil.example.com", exception.ToString(), StringComparison.Ordinal);
 	}
 
+	// A key is whatever was typed, so a secret pasted into one is not repeated.
+	[Theory]
+	[InlineData("Limits:zq9mark")]
+	[InlineData("Limits:zq9mark:0")]
+	[InlineData("Limits:AllowedMethods:zq9mark")]
+	[InlineData("Limits:AllowedPathPrefixes:0:zq9mark")]
+	public void Create_WithAnUnknownLimitKey_DoesNotRepeatIt(string key)
+	{
+		ConnectionDefinition connection = Connection(new() { [key] = "GET" });
+
+		InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => new RequestCheckHandler(connection, new Uri(BASE)));
+
+		Assert.Contains("'Limits", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("zq9mark", exception.ToString(), StringComparison.Ordinal);
+	}
+
 	[Theory]
 	[InlineData("/api/")]
 	[InlineData("ftp://crm.example.com/")]
