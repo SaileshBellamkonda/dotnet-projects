@@ -97,7 +97,8 @@ public static partial class ConfigRedactor
 			{
 				foreach (Capture capture in match.Groups["secret"].Captures)
 				{
-					if (IsMaskable(capture))
+					// Two quotes count here: the line is over-long and nothing else scans it, so a rule that hits it at all has it masked.
+					if (IsReplaceable(capture))
 					{
 						return true;
 					}
@@ -108,7 +109,10 @@ public static partial class ConfigRedactor
 		return false;
 	}
 
-	private static bool IsMaskable(Capture capture) => capture.Length != 0 && !capture.ValueSpan.SequenceEqual(MASK) && !IsDeviceMask(capture.ValueSpan);
+	private static bool IsReplaceable(Capture capture) => capture.Length != 0 && !capture.ValueSpan.SequenceEqual(MASK) && !IsDeviceMask(capture.ValueSpan);
+
+	// An empty quoted value holds nothing: VyOS prints plaintext-password "" once it has hashed a password, which a reader has to tell from a password in clear.
+	private static bool IsMaskable(Capture capture) => IsReplaceable(capture) && capture.ValueSpan is not ("\"\"" or "''");
 
 	private static string ApplyRule(RedactionRule rule, string line)
 	{
