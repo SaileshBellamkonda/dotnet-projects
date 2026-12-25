@@ -82,7 +82,7 @@ pack ─► publish   (a published release only)
 |---|---|
 | `validate-format` | Runs `scripts/pwsh/Validate-FileFormat.ps1` once (encoding/BOM, line endings, indentation, final newline); every other job waits for it. |
 | `release-version` | Waits for `validate-format`; `build` waits for it. For a release it reads the version from the tag and fails when the release does not fit it ([Releases and publishing](#releases-and-publishing)); otherwise its outputs are empty. |
-| `build` | `ubuntu-x64` only. Runs the self-tests of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`), the release version script (`Get-ReleaseVersion.ps1 -SelfTest`), the package content check (`Test-PackageContent.ps1 -SelfTest`) and the frozen script manifest script (`Update-FrozenScripts.ps1 -SelfTest`), checks the database scripts against the manifest (`Update-FrozenScripts.ps1 -Check`; on a pull request also against the manifest of the base branch, whose entries may not change or vanish), restores and builds `dotnet-projects.linux.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). Last, it publishes the workflow WebAssembly client and Server host and uploads them as `publish-workflow`. |
+| `build` | `ubuntu-x64` only. Runs the self-tests of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`), the release version script (`Get-ReleaseVersion.ps1 -SelfTest`), the package content check (`Test-PackageContent.ps1 -SelfTest`) and the frozen script manifest script (`Update-FrozenScripts.ps1 -SelfTest`) and of the expected-skip check (`Test-ExpectedSkips.ps1 -SelfTest`, see [Berth tests and expected skips](#berth-tests-and-expected-skips)), checks the database scripts against the manifest (`Update-FrozenScripts.ps1 -Check`; on a pull request also against the manifest of the base branch, whose entries may not change or vanish), restores and builds `dotnet-projects.linux.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). Last, it publishes the workflow WebAssembly client and Server host and uploads them as `publish-workflow`. |
 | `build-other-os` | The other OS/arch legs: restore and build, to catch platform-specific breakage. The `windows-x64` leg builds `dotnet-projects.windows-ci.slnf`, the others `dotnet-projects.linux.slnf`. Only `windows-x64` also tests: it runs `WinNative.Tests` and the `LocalPathGuard` classes of `NetTiller.Core.Tests` with `dotnet-test` and uploads the reports. The other legs test and upload nothing. |
 | `test-<product>*`, `test-browser*`, `test-nettiller-standalone`, `test-nettiller-workflow*`, `test-nettiller-dtfx*` | The test jobs ([which job runs which project](#which-job-runs-which-project)). Each checks out the same commit, fetches the archive it needs (`fetch-build`), and runs its projects with `dotnet-test`, one project and one trait category per step. A job whose tests start containers first requires `docker info` to succeed, so that they cannot all skip. |
 | `test-clab` | Matrix over the lab families of the `ContainerLab/` folder of `NetTiller.Integration.Workflow.Tests`, one runner per leg: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router with no data link), and `other` (every other `Category=ContainerLab` class; it excludes the four named families and `Lab=Gated` by `--filter-not-trait`, and `CiTimeoutTests` fails when a leg and an exclusion do not pair up). Each leg has a `timeout-minutes` of its own ([Timeouts of the lab jobs](#timeouts-of-the-lab-jobs)). The VyOS and Mixed legs first pull the VyOS image and the `mikrotik` leg the RouterOS image, and say in the job summary when that fails, because those tests then skip. |
@@ -213,6 +213,23 @@ numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
 | `test-clab`, `test-clab-dtfx` | `other` | 30 |
 | `test-live` | `mikrotik`, `other` | 25, one literal for the job (the three router classes of the `other` leg took 6 min 6 s in one local run; the limit is double that plus the image pulls; the `mikrotik` leg runs one class) |
 | `aot-smoke` | | 30 |
+
+#### Berth tests and expected skips
+
+`test/berth/Core` starts containers and runs in two places, on the same Ubuntu runner and Docker engine:
+
+- `test-berth` of `build-and-publish.yml`, on `main`, the release branches and pull requests. `pack` needs it.
+- `.github/workflows/berth.yml`, on a push to a `feature/**` or `track/worktree/**` branch that touches Berth, and by
+  hand. It builds the test project itself. It also takes the lines of tests that are always skipped on that runner out
+  of a copy of the list and expects the check to fail.
+
+Both run `scripts/pwsh/Test-ExpectedSkips.ps1` after the tests. It fails on a skipped test that
+`test/berth/expected-skips.txt` does not name for the runtime of the run, one `test name | runtime | reason` line per
+test. Add the line, with the host condition as the reason, in the change that adds the skip.
+`ExpectedSkipListRuleTests` fails on a malformed or repeated line and on a test that no longer exists.
+
+The Berth test projects turn `DeterministicSourcePaths` off: tests find repository folders from `[CallerFilePath]`, which
+a CI build would otherwise map to `/_/`.
 
 ### Releases and publishing
 
