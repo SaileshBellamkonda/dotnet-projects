@@ -1,0 +1,212 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using GoldBull.Berth.Runtimes.Cli;
+using GoldBull.Berth.Runtimes.Docker;
+using Xunit;
+
+namespace GoldBull.Berth.Tests.Runtimes.Docker;
+
+/// <summary>
+/// Covers the arguments of <c>docker create</c>.
+/// </summary>
+public sealed class DockerCreateArgumentsTest
+{
+	/// <summary>
+	/// A request with only an image creates it without pulling.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task ImageAloneIsNotPulled()
+	{
+		Assert.Equal(["create", "--pull", "never", "alpine"], await CreateAsync(new() { Image = "alpine" }));
+	}
+
+	/// <summary>
+	/// Every setting of a request has its option.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task EverySettingIsApplied()
+	{
+		GoldBull.Berth.Models.CreateContainerParameters parameters = new()
+		{
+			Image = "alpine:3",
+			Name = "web",
+			Platform = "linux/amd64",
+			Hostname = "host1",
+			User = "1000:1000",
+			WorkingDir = "/srv",
+			Entrypoint = ["/bin/sh", "-c"],
+			Cmd = ["echo $HOME"],
+			Labels = new Dictionary<string, string> { ["b"] = "2", ["a"] = "x=y" },
+			ExposedPorts = new Dictionary<string, GoldBull.Berth.Models.EmptyStruct> { ["80/tcp"] = default },
+			Healthcheck = new()
+			{
+				Test = ["CMD-SHELL", "true"],
+				Interval = TimeSpan.FromSeconds(2),
+				Timeout = TimeSpan.FromMilliseconds(500),
+				StartPeriod = TimeSpan.Zero,
+				Retries = 3,
+			},
+			HostConfig = new()
+			{
+				AutoRemove = true,
+				Privileged = true,
+				CgroupnsMode = "host",
+				CapAdd = ["IPC_LOCK"],
+				ExtraHosts = ["db:10.0.0.1"],
+				PortBindings = new Dictionary<string, IList<GoldBull.Berth.Models.PortBinding>>
+				{
+					["80/tcp"] = [new() { HostPort = string.Empty }],
+					["53/udp"] = [new() { HostPort = "5353" }, new() { HostIP = "127.0.0.1" }, new() { HostIP = "::1", HostPort = "54" }],
+				},
+				Mounts =
+				[
+					new() { Type = "bind", Source = "/data/a,b", Target = "/a", ReadOnly = true },
+					new() { Type = "volume", Source = "vol", Target = "/v", ReadOnly = false },
+					new() { Type = "tmpfs", Source = string.Empty, Target = "/t" },
+				],
+			},
+			NetworkingConfig = new()
+			{
+				EndpointsConfig = new Dictionary<string, GoldBull.Berth.Models.EndpointSettings>
+				{
+					["plain"] = new(),
+					["net"] = new() { Aliases = ["db", "cache"], MacAddress = "02:42:ac:11:00:02", IPAddress = "172.20.0.5" },
+				},
+			},
+		};
+
+		string[] expected =
+		[
+			"create", "--pull", "never",
+			"--name", "web",
+			"--platform", "linux/amd64",
+			"--hostname", "host1",
+			"--user", "1000:1000",
+			"--workdir", "/srv",
+			"--label", "a=x=y", "--label", "b=2",
+			"--expose", "80/tcp",
+			"--rm", "--privileged", "--cgroupns", "host",
+			"--cap-add", "IPC_LOCK",
+			"--add-host", "db:10.0.0.1",
+			"--publish", "80/tcp",
+			"--publish", "5353:53/udp", "--publish", "127.0.0.1::53/udp", "--publish", "[::1]:54:53/udp",
+			"--mount", "type=bind,\"source=/data/a,b\",target=/a,readonly",
+			"--mount", "type=volume,source=vol,target=/v",
+			"--mount", "type=tmpfs,target=/t",
+			"--health-cmd", "true", "--health-interval", "2000000000ns", "--health-timeout", "500000000ns", "--health-retries", "3",
+			"--network", "plain",
+			"--network", "name=net,alias=db,alias=cache,mac-address=02:42:ac:11:00:02,ip=172.20.0.5",
+			"--entrypoint", "/bin/sh",
+			"alpine:3", "-c", "echo $HOME",
+		];
+
+		Assert.Equal(expected, await CreateAsync(parameters));
+	}
+
+	/// <summary>
+	/// Environment values reach the command through a file or its own environment, never through the arguments.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task EnvironmentValuesStayOutOfTheArguments()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Success("id\n"));
+
+		string id = await new DockerRuntime(runner).Containers.CreateAsync(new() { Image = "alpine", Env = ["TOKEN=secret", "KEY=line1\nline2"] }, TestContext.Current.CancellationToken);
+
+		CliCommand command = Assert.Single(runner.Commands);
+		Assert.Equal("id", id);
+		Assert.Equal("docker", command.FileName);
+		Assert.DoesNotContain(command.Arguments, argument => argument.Contains("secret", StringComparison.Ordinal) || argument.Contains("line1", StringComparison.Ordinal));
+		Assert.Equal("TOKEN=secret\n", Assert.Single(runner.EnvironmentFiles));
+		Assert.Equal("KEY", command.Arguments[command.Arguments.ToList().IndexOf("--env") + 1]);
+		Assert.Equal("line1\nline2", command.Environment!["KEY"]);
+		Assert.False(System.IO.File.Exists(command.Arguments[command.Arguments.ToList().IndexOf("--env-file") + 1]));
+	}
+
+	/// <summary>
+	/// A health check can switch the one of the image off.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task DisabledHealthCheckIsPassedOn()
+	{
+		IReadOnlyList<string> arguments = await CreateAsync(new() { Image = "alpine", Healthcheck = new() { Test = ["NONE"], Retries = 3 } });
+
+		Assert.Equal(["create", "--pull", "never", "--no-healthcheck", "alpine"], arguments);
+	}
+
+	/// <summary>
+	/// A setting the command cannot express throws and starts nothing.
+	/// </summary>
+	/// <param name="setting">The setting.</param>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Theory]
+	[InlineData("Healthcheck.Test")]
+	[InlineData("NetworkingConfig.EndpointsConfig.Gateway")]
+	[InlineData("HostConfig.Mounts.Type")]
+	public async Task InexpressibleSettingThrows(string setting)
+	{
+		GoldBull.Berth.Models.CreateContainerParameters parameters = new() { Image = "alpine" };
+
+		switch (setting)
+		{
+			case "Healthcheck.Test":
+				parameters.Healthcheck = new() { Test = ["CMD", "curl", "localhost"] };
+				break;
+			case "NetworkingConfig.EndpointsConfig.Gateway":
+				parameters.NetworkingConfig.EndpointsConfig = new Dictionary<string, GoldBull.Berth.Models.EndpointSettings> { ["n"] = new() { Gateway = "10.0.0.1" } };
+				break;
+			default:
+				parameters.HostConfig.Mounts = [new() { Type = "cluster", Target = "/c" }];
+				break;
+		}
+
+		FakeCliRunner runner = new();
+		DockerRuntime runtime = new(runner);
+
+		RuntimeSettingNotSupportedException exception = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(
+			() => runtime.Containers.CreateAsync(parameters, TestContext.Current.CancellationToken));
+
+		Assert.Equal(setting, exception.Setting.Name);
+		Assert.Equal(setting, Assert.Single(runtime.GetRejectedSettings(parameters)).Name);
+		Assert.Empty(runner.Commands);
+	}
+
+	/// <summary>
+	/// A new property of a model has to be applied or rejected here before this list takes it.
+	/// </summary>
+	/// <param name="model">The model.</param>
+	/// <param name="properties">The properties the arguments are built from.</param>
+	[Theory]
+	[InlineData(typeof(GoldBull.Berth.Models.CreateContainerParameters), "Cmd Entrypoint Env ExposedPorts Healthcheck HostConfig Hostname Image Labels Name NetworkingConfig Platform User WorkingDir")]
+	[InlineData(typeof(GoldBull.Berth.Models.HostConfig), "AutoRemove CapAdd CgroupnsMode ExtraHosts Mounts PortBindings Privileged")]
+	[InlineData(typeof(GoldBull.Berth.Models.NetworkingConfig), "EndpointsConfig")]
+	[InlineData(typeof(GoldBull.Berth.Models.EndpointSettings), "Aliases Gateway IPAddress MacAddress")]
+	[InlineData(typeof(GoldBull.Berth.Models.PortBinding), "HostIP HostPort")]
+	[InlineData(typeof(GoldBull.Berth.Models.Mount), "ReadOnly Source Target Type")]
+	[InlineData(typeof(GoldBull.Berth.Models.HealthcheckConfig), "Interval Retries StartPeriod Test Timeout")]
+	public void EveryModelPropertyIsKnown(Type model, string properties)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+		ArgumentNullException.ThrowIfNull(properties);
+
+		Assert.Equal(properties.Split(' '), model.GetProperties().Select(property => property.Name).Order(StringComparer.Ordinal));
+	}
+
+	private static async Task<IReadOnlyList<string>> CreateAsync(GoldBull.Berth.Models.CreateContainerParameters parameters)
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Success("id\n"));
+
+		_ = await new DockerRuntime(runner).Containers.CreateAsync(parameters, TestContext.Current.CancellationToken)
+			.ConfigureAwait(false);
+
+		return Assert.Single(runner.Commands).Arguments;
+	}
+}

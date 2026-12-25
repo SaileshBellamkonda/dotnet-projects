@@ -129,7 +129,7 @@ internal static partial class CliError
 	[GeneratedRegex(@"no such object|object not found", Options)]
 	private static partial Regex MissingObject();
 
-	[GeneratedRegex(@"already in progress|already in use|already exists|is not running|is not paused|is already paused|\bconflict\b", Options)]
+	[GeneratedRegex(@"already in progress|already in use|already exists|is not running|is not paused|is already paused|is paused|port is already allocated|\bconflict\b", Options)]
 	private static partial Regex Conflict();
 
 	[GeneratedRegex(@"toomanyrequests|too many requests|rate limit", Options)]
@@ -138,7 +138,7 @@ internal static partial class CliError
 	[GeneratedRegex(@"unauthorized|authentication required|incorrect username or password", Options)]
 	private static partial Regex Unauthorized();
 
-	[GeneratedRegex(@"cannot connect to the docker daemon|error during connect|is the docker daemon running", Options)]
+	[GeneratedRegex(@"cannot connect to the docker daemon|failed to connect to the docker API|error during connect|is the docker daemon running", Options)]
 	private static partial Regex Unavailable();
 
 	[GeneratedRegex(@"permission denied|access denied|denied:", Options)]

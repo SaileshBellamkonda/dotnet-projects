@@ -1,0 +1,1 @@
+Error response from daemon: Conflict. The container name "/berth-rec-stopped" is already in use by container "cf27c4dc1a5991862a44b9d785d30b27c67e4ce05ee671c465406431877025aa". You have to remove (or rename) that container to be able to reuse that name.

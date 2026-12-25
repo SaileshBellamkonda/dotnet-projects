@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GoldBull.Berth.Runtimes.Docker;
 
 namespace GoldBull.Berth.Runtimes.Cli;
 
@@ -35,7 +36,8 @@ internal sealed class RuntimeRegistry
 	/// Gets the registry of the runtimes the library ships.
 	/// </summary>
 	/// <value>The registry. Each runtime adds its registration here.</value>
-	public static RuntimeRegistry Default { get; } = new();
+	public static RuntimeRegistry Default { get; } = new(
+		(DockerRuntime.RuntimeName, static runner => new DockerRuntime(runner)));
 
 	/// <summary>
 	/// Creates the runtime that <see cref="OverrideVariable" /> names for Linux containers.
