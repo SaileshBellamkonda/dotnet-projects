@@ -15,7 +15,9 @@ namespace GoldBull.Workflow.Api.Endpoints;
 /// <content>What the task hub's workers are, and what they can run.</content>
 internal static partial class WorkflowEndpoints
 {
-	/// <summary>Maps the worker list and the definitions its healthy workers publish.</summary>
+	private const string STEP_KIND = "Step";
+
+	/// <summary>Maps the worker list and the definitions and steps its healthy workers publish.</summary>
 	/// <remarks>
 	/// Definitions take the create policy: they are what a caller who may start workflows chooses from. The workers
 	/// themselves take a policy of their own, since their ids name hosts.
@@ -45,6 +47,7 @@ internal static partial class WorkflowEndpoints
 		group.MapGet("/definitions", static async Task<Results<Ok<IReadOnlyList<DefinitionResponse>>, NotFound, ProblemHttpResult>> (
 			HttpContext context,
 			string taskHub,
+			bool? includeSteps,
 			CancellationToken cancellationToken) =>
 		{
 			if (context.RequestServices.GetKeyedService<IWorkflowStore>(taskHub) is not { } store)
@@ -52,19 +55,25 @@ internal static partial class WorkflowEndpoints
 				return TypedResults.NotFound();
 			}
 
-			return await ReadWorkersAsync(store, cancellationToken).ConfigureAwait(false) is { } workers
-				? TypedResults.Ok<IReadOnlyList<DefinitionResponse>>(DescribeDefinitions(await ForCallerAsync(context, taskHub, workers, cancellationToken).ConfigureAwait(false)))
-				: WorkerRegistryUnavailable();
+			if (await ReadWorkersAsync(store, cancellationToken).ConfigureAwait(false) is not { } workers)
+			{
+				return WorkerRegistryUnavailable();
+			}
+
+			IReadOnlyList<WorkflowWorkerInfo> allowed = await ForCallerAsync(context, taskHub, workers, cancellationToken).ConfigureAwait(false);
+			return TypedResults.Ok<IReadOnlyList<DefinitionResponse>>(includeSteps == true
+				? [.. DescribeDefinitions(allowed), .. DescribeSteps(allowed)]
+				: DescribeDefinitions(allowed));
 		})
 		.WithName("ListDefinitions")
 		.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 		.ProducesProblemCodes([StatusCodes.Status501NotImplemented])
-		.WithSummary("Lists the workflows and entities that healthy workers of a task hub can run, with their input schemas.")
+		.WithSummary("Lists the workflows and entities that healthy workers of a task hub can run, with their schemas, and their steps when asked.")
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CREATE);
 	}
 
 	/// <summary>Cuts what the workers run to the names a restricted caller may see.</summary>
-	/// <returns>The workers as they are for an unrestricted caller; otherwise each with only its allowed definitions.</returns>
+	/// <returns>The workers as they are for an unrestricted caller; otherwise each with only its allowed definitions and steps.</returns>
 	/// <remarks>
 	/// A worker whose definitions are all cut stays listed, with none: a worker is a host, not a workflow name, and the
 	/// list of workers is not the place that says which names exist. Every list built from the workers, the definitions
@@ -77,7 +86,14 @@ internal static partial class WorkflowEndpoints
 		IReadOnlyList<WorkflowWorkerInfo> workers,
 		CancellationToken cancellationToken)
 		=> await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is { } patterns
-			? [.. workers.Select(worker => worker with { Definitions = [.. worker.Definitions.Where(definition => WorkflowNamePatterns.IsAllowed(patterns, definition.Name))] })]
+			?
+			[
+				.. workers.Select(worker => worker with
+				{
+					Definitions = [.. worker.Definitions.Where(definition => WorkflowNamePatterns.IsAllowed(patterns, definition.Name))],
+					Steps = [.. worker.Steps.Where(step => WorkflowNamePatterns.IsAllowed(patterns, step.Name))],
+				}),
+			]
 			: workers;
 
 	/// <summary>Reads the hub's workers.</summary>
@@ -87,34 +103,65 @@ internal static partial class WorkflowEndpoints
 			? await registry.ListWorkersAsync(cancellationToken).ConfigureAwait(false)
 			: null;
 
+	/// <summary>Gets the workers that count, the one that registered last first.</summary>
+	/// <remarks>What that one says about a name stands, so that during an upgrade the newer code speaks.</remarks>
+	private static IEnumerable<WorkflowWorkerInfo> Healthy(IReadOnlyList<WorkflowWorkerInfo> workers)
+		=> workers
+			.Where(static worker => !worker.IsStale)
+			.OrderByDescending(static worker => worker.RegisteredAt)
+			.ThenBy(static worker => worker.WorkerId, StringComparer.Ordinal);
+
 	/// <summary>Merges what the healthy workers publish, one entry per kind, name and version, ordered by them.</summary>
-	/// <remarks>
-	/// The input schema is the one the worker that registered last publishes, so that during an upgrade the newer code
-	/// speaks. A stale worker's definitions do not count. The built-in entity call workflow is left out, since it cannot
-	/// be started as the others can.
-	/// </remarks>
+	/// <remarks>The built-in entity call workflow is left out, since it cannot be started as the others can.</remarks>
 	private static List<DefinitionResponse> DescribeDefinitions(IReadOnlyList<WorkflowWorkerInfo> workers)
 		=>
 		[
-			.. workers
-				.Where(static worker => !worker.IsStale)
-				.OrderByDescending(static worker => worker.RegisteredAt)
-				.ThenBy(static worker => worker.WorkerId, StringComparer.Ordinal)
+			.. Healthy(workers)
 				.SelectMany(static worker => worker.Definitions.Select(definition => (worker.WorkerId, Definition: definition)))
 				.Where(static entry => entry.Definition.Kind != WorkflowDefinitionKind.Workflow || !IsEntityCallName(entry.Definition.Name))
 				.GroupBy(static entry => (entry.Definition.Kind, entry.Definition.Name, Version: entry.Definition.Version ?? string.Empty))
 				.OrderBy(static group => group.Key.Kind)
 				.ThenBy(static group => group.Key.Name, StringComparer.Ordinal)
 				.ThenBy(static group => group.Key.Version, StringComparer.Ordinal)
-				.Select(static group => new DefinitionResponse
+				.Select(static group =>
 				{
-					Kind = group.Key.Kind.ToString(),
-					Name = group.Key.Name,
-					Version = group.Key.Version.Length == 0 ? null : group.Key.Version,
-					InputSchema = ParseSchema(group.First().Definition.InputSchema),
-					WorkerCount = group.Select(static entry => entry.WorkerId).Distinct(StringComparer.Ordinal).Count(),
+					WorkflowDefinitionDescriptor newest = group.First().Definition;
+					return new DefinitionResponse
+					{
+						Kind = group.Key.Kind.ToString(),
+						Name = group.Key.Name,
+						Version = group.Key.Version.Length == 0 ? null : group.Key.Version,
+						InputSchema = ParseSchema(newest.InputSchema),
+						OutputSchema = ParseSchema(newest.OutputSchema),
+						Label = newest.Label,
+						Description = newest.Description,
+						WorkerCount = group.Select(static entry => entry.WorkerId).Distinct(StringComparer.Ordinal).Count(),
+					};
 				}),
 		];
+
+	/// <summary>Merges the steps of the healthy workers, one entry per name and version, ordered by them.</summary>
+	private static IEnumerable<DefinitionResponse> DescribeSteps(IReadOnlyList<WorkflowWorkerInfo> workers)
+		=> Healthy(workers)
+			.SelectMany(static worker => worker.Steps.Select(step => (worker.WorkerId, Step: step)))
+			.GroupBy(static entry => (entry.Step.Name, entry.Step.Version))
+			.OrderBy(static group => group.Key.Name, StringComparer.Ordinal)
+			.ThenBy(static group => group.Key.Version, StringComparer.Ordinal)
+			.Select(static group =>
+			{
+				WorkflowStepDescriptor newest = group.First().Step;
+				return new DefinitionResponse
+				{
+					Kind = STEP_KIND,
+					Name = group.Key.Name,
+					Version = group.Key.Version,
+					InputSchema = ParseSchema(newest.InputSchema),
+					OutputSchema = ParseSchema(newest.OutputSchema),
+					Label = newest.Label,
+					Description = newest.Description,
+					WorkerCount = group.Select(static entry => entry.WorkerId).Distinct(StringComparer.Ordinal).Count(),
+				};
+			});
 
 	/// <summary>Reads a stored schema as JSON.</summary>
 	/// <returns>The schema, or <see langword="null"/> when there is none or it is not one.</returns>
