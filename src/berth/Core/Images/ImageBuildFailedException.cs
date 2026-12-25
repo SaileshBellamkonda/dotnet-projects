@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Images
 	using System.Collections.Generic;
 	using System.Linq;
 	using System.Text;
-	using Docker.DotNet.Models;
+	using GoldBull.Berth.Models;
 	using JetBrains.Annotations;
 
 	/// <summary>

@@ -22,6 +22,12 @@ internal interface IContainerRuntime
 	RuntimeCapabilities Capabilities { get; }
 
 	/// <summary>
+	/// Gets the address of the engine the runtime talks to.
+	/// </summary>
+	/// <value>The address, or <see langword="null"/> when the runtime cannot tell. The first read may run a command.</value>
+	Uri? EngineEndpoint { get; }
+
+	/// <summary>
 	/// Gets the container operations.
 	/// </summary>
 	/// <value>The operations.</value>

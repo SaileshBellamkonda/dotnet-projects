@@ -8,9 +8,9 @@ namespace GoldBull.Berth.Builders
 	using System.IO;
 	using System.Linq;
 	using System.Text;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Models;
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="ImageFromDockerfileBuilder" />
@@ -33,7 +33,7 @@ namespace GoldBull.Berth.Builders
 	///   The default configuration is equivalent to:
 	///   <code>
 	///   _ = new BuildKitImageFromDockerfileBuilder(cliImage)
-	///     .WithDockerEndpoint(TestcontainersSettings.OS.DockerEndpointAuthConfig)
+	///     .WithRuntime("docker")
 	///     .WithLabel(DefaultLabels.Instance)
 	///     .WithCleanUp(true)
 	///     .WithImageBuildPolicy(PullPolicy.Always)

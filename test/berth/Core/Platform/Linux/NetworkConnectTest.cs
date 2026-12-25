@@ -29,7 +29,7 @@ public sealed class NetworkConnectTest
 		await container.StartAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		using var dockerClient = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder(Guid.NewGuid()).Build();
+		var runtime = RuntimeProvider.Get(null);
 
 		// When
 		await container.ConnectAsync(networkByName.Name, TestContext.Current.CancellationToken)
@@ -38,7 +38,7 @@ public sealed class NetworkConnectTest
 		await container.ConnectAsync(networkByReference, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var response = await dockerClient.Containers.InspectContainerAsync(container.Id, TestContext.Current.CancellationToken)
+		var response = await runtime.Containers.InspectAsync(container.Id, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then

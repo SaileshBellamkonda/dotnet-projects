@@ -4,8 +4,8 @@
 namespace GoldBull.Berth.Builders
 {
 	using System;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Volumes;
 	using JetBrains.Annotations;
 
@@ -16,7 +16,7 @@ namespace GoldBull.Berth.Builders
 	///   The default configuration is equivalent to:
 	///   <code>
 	///   _ = new VolumeBuilder()
-	///     .WithDockerEndpoint(TestcontainersSettings.OS.DockerEndpointAuthConfig)
+	///     .WithRuntime("docker")
 	///     .WithLabel(DefaultLabels.Instance)
 	///     .WithCleanUp(true)
 	///     .Build();

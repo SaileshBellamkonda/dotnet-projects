@@ -4,7 +4,7 @@
 namespace GoldBull.Berth.Images
 {
 	using System;
-	using Docker.DotNet.Models;
+	using GoldBull.Berth.Models;
 	using JetBrains.Annotations;
 
 	/// <summary>

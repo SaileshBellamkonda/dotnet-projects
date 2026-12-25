@@ -8,10 +8,10 @@ namespace GoldBull.Berth.Configurations
 	using System.Text.Json.Serialization;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Networks;
 	using JetBrains.Annotations;
 

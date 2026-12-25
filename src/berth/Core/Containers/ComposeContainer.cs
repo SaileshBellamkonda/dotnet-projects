@@ -9,10 +9,11 @@ namespace GoldBull.Berth.Containers
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Runtimes.Cli;
 	using GoldBull.Berth.Images;
 	using JetBrains.Annotations;
 
@@ -76,7 +77,7 @@ namespace GoldBull.Berth.Containers
 		public ComposeContainer(ComposeConfiguration configuration)
 			: base(configuration)
 		{
-			_client = new TestcontainersClient(configuration.SessionId, configuration.DockerEndpointAuthConfig, configuration.Logger);
+			_client = new TestcontainersClient(RuntimeProvider.Get(configuration.Runtime), configuration.Logger);
 			_configuration = configuration;
 
 			// Each exposed service port gets its own ambassador container port, starting at
@@ -297,7 +298,7 @@ namespace GoldBull.Berth.Containers
 			var isWindowsEngineEnabled = await _client.System.GetIsWindowsEngineEnabled(ct)
 				.ConfigureAwait(false);
 
-			var resourceReaper = await ResourceReaper.GetAndStartDefaultAsync(_configuration.DockerEndpointAuthConfig, Logger, isWindowsEngineEnabled, ct)
+			var resourceReaper = await ResourceReaper.GetAndStartDefaultAsync(_configuration.Runtime, Logger, isWindowsEngineEnabled, ct)
 				.ConfigureAwait(false);
 
 			if (resourceReaper == null)
@@ -572,7 +573,7 @@ namespace GoldBull.Berth.Containers
 			// Compose container. The session is not necessarily the default one, disabling
 			// the cleanup sets an empty session id that the Resource Reaper ignores.
 			var socatBuilder = new SocatBuilder(AmbassadorImage)
-				.WithDockerEndpoint(_configuration.DockerEndpointAuthConfig)
+				.WithRuntime(RuntimeProvider.ResolveName(_configuration.Runtime))
 				.WithLabel(ResourceReaper.ResourceReaperSessionLabel, _configuration.SessionId.ToString("D"))
 				.WithLogger(Logger);
 

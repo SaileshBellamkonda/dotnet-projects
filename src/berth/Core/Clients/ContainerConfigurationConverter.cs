@@ -6,8 +6,8 @@ namespace GoldBull.Berth.Clients
 	using System;
 	using System.Collections.Generic;
 	using System.Linq;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Networks;
 	using JetBrains.Annotations;
 

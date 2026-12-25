@@ -50,7 +50,7 @@ namespace GoldBull.Berth.Tests.Unit
 		public async Task CreateVolumeAssignsLabels()
 		{
 			// Given
-			var client = new TestcontainersClient(ResourceReaper.DefaultSessionId, TestcontainersSettings.OS.DockerEndpointAuthConfig, NullLogger.Instance);
+			var client = new TestcontainersClient(RuntimeProvider.Get(null), NullLogger.Instance);
 
 			// When
 			var volumeResponse = await client.Volume.ByIdAsync(_volume.Name, TestContext.Current.CancellationToken)

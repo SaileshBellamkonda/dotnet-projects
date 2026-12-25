@@ -15,45 +15,22 @@ namespace GoldBull.Berth.Builders
 	/// </summary>
 	/// <typeparam name="TBuilderEntity">The builder entity.</typeparam>
 	/// <typeparam name="TResourceEntity">The resource entity.</typeparam>
-	/// <typeparam name="TCreateResourceEntity">The underlying Docker.DotNet resource entity.</typeparam>
+	/// <typeparam name="TCreateResourceEntity">The underlying resource entity.</typeparam>
 	[PublicAPI]
 	public interface IAbstractBuilder<out TBuilderEntity, out TResourceEntity, TCreateResourceEntity>
 	{
 		/// <summary>
-		/// Sets the Docker API endpoint.
+		/// Sets the container runtime.
 		/// </summary>
 		/// <remarks>
-		/// Testcontainers automatically discovers the Docker environment and applies the configuration.
-		/// It is recommended to use the auto discovery. Only certain edge cases require this enhanced API.
+		/// The library uses the runtime the <c>BERTH_RUNTIME</c> environment variable names, or else <c>docker</c>.
+		/// The <c>docker</c> runtime reaches the engine of <c>DOCKER_HOST</c> or of the current Docker context.
 		/// </remarks>
-		/// <param name="endpoint">The Docker API endpoint.</param>
+		/// <param name="runtime">The name of the runtime, compared without case. Registered: <c>docker</c>.</param>
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
+		/// <exception cref="ArgumentException">Thrown when no runtime has the name.</exception>
 		[PublicAPI]
-		TBuilderEntity WithDockerEndpoint(string endpoint);
-
-		/// <summary>
-		/// Sets the Docker API endpoint.
-		/// </summary>
-		/// <remarks>
-		/// Testcontainers automatically discovers the Docker environment and applies the configuration.
-		/// It is recommended to use the auto discovery. Only certain edge cases require this enhanced API.
-		/// </remarks>
-		/// <param name="endpoint">The Docker API endpoint.</param>
-		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-		[PublicAPI]
-		TBuilderEntity WithDockerEndpoint(Uri endpoint);
-
-		/// <summary>
-		/// Sets the Docker API endpoint.
-		/// </summary>
-		/// <remarks>
-		/// Testcontainers automatically discovers the Docker environment and applies the configuration.
-		/// It is recommended to use the auto discovery. Only certain edge cases require this enhanced API.
-		/// </remarks>
-		/// <param name="dockerEndpointAuthConfig">The Docker endpoint authentication configuration.</param>
-		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
-		[PublicAPI]
-		TBuilderEntity WithDockerEndpoint(IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig);
+		TBuilderEntity WithRuntime(string runtime);
 
 		/// <summary>
 		/// Cleans up the Docker resource after the tests are finished.
@@ -121,12 +98,12 @@ namespace GoldBull.Berth.Builders
 		TBuilderEntity WithLabel(IReadOnlyDictionary<string, string> labels);
 
 		/// <summary>
-		/// Allows low level modifications of the Docker.DotNet entity after the builder configuration has been applied. Multiple low level modifications will be executed in order of insertion.
+		/// Allows low level modifications of the resource entity after the builder configuration has been applied. Multiple low level modifications will be executed in order of insertion.
 		/// </summary>
 		/// <remarks>
 		/// This API is intended for special use cases only. We do not recommend using it and cannot maintain backwards compatibility.
 		/// </remarks>
-		/// <param name="parameterModifier">The action that invokes modifying the Docker.DotNet entity instance.</param>
+		/// <param name="parameterModifier">The action that invokes modifying the resource entity instance.</param>
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 		[PublicAPI]
 		TBuilderEntity WithCreateParameterModifier(Action<TCreateResourceEntity> parameterModifier);

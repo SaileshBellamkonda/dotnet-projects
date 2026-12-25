@@ -5,11 +5,10 @@ namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Collections.Generic;
-	using System.Linq;
 	using System.Runtime.InteropServices;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using GoldBull.Berth.Builders;
+	using GoldBull.Berth.Runtimes.Docker;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
 	using JetBrains.Annotations;
@@ -20,24 +19,9 @@ namespace GoldBull.Berth.Configurations
 	[PublicAPI]
 	public static class TestcontainersSettings
 	{
-		internal static readonly List<DockerEndpointAuthenticationProvider> DockerEndpointAuthProviders
-			= new List<DockerEndpointAuthenticationProvider>
-			{
-				new TestcontainersEndpointAuthenticationProvider(),
-				new EnvironmentEndpointAuthenticationProvider(),
-				new NpipeEndpointAuthenticationProvider(),
-				new UnixEndpointAuthenticationProvider(),
-				new DockerDesktopEndpointAuthenticationProvider(),
-				new RootlessUnixEndpointAuthenticationProvider(),
-			};
-
-		[CanBeNull]
-		private static readonly IDockerEndpointAuthenticationProvider DockerEndpointAuthProvider
-			= DockerEndpointAuthProviders.FirstOrDefault(authProvider => authProvider.IsApplicable() && authProvider.IsAvailable());
-
-		[CanBeNull]
-		private static readonly IDockerEndpointAuthenticationConfiguration DockerEndpointAuthConfig
-			= DockerEndpointAuthProvider?.GetAuthConfig();
+		// The testcontainers host of the properties file wins and then ignores the overrides, as it did for the API client.
+		private static readonly bool UsesTestcontainersHost
+			= "tcp".Equals(new TestcontainersHostConfiguration().GetDockerHost()?.Scheme, StringComparison.OrdinalIgnoreCase);
 
 		static TestcontainersSettings()
 		{
@@ -48,16 +32,16 @@ namespace GoldBull.Berth.Configurations
 		/// </summary>
 		[CanBeNull]
 		public static string DockerHostOverride { get; set; }
-			= DockerEndpointAuthProvider is ICustomConfiguration config
-				? config.GetDockerHostOverride() : EnvironmentConfiguration.Instance.GetDockerHostOverride() ?? PropertiesFileConfiguration.Instance.GetDockerHostOverride();
+			= UsesTestcontainersHost
+				? null : EnvironmentConfiguration.Instance.GetDockerHostOverride() ?? PropertiesFileConfiguration.Instance.GetDockerHostOverride();
 
 		/// <summary>
 		/// Gets or sets the Docker socket override value.
 		/// </summary>
 		[CanBeNull]
 		public static string DockerSocketOverride { get; set; }
-			= DockerEndpointAuthProvider is ICustomConfiguration config
-				? config.GetDockerSocketOverride() : EnvironmentConfiguration.Instance.GetDockerSocketOverride() ?? PropertiesFileConfiguration.Instance.GetDockerSocketOverride();
+			= UsesTestcontainersHost
+				? null : EnvironmentConfiguration.Instance.GetDockerSocketOverride() ?? PropertiesFileConfiguration.Instance.GetDockerSocketOverride();
 
 		/// <summary>
 		/// Gets or sets a value indicating whether the <see cref="ResourceReaper" /> is enabled or not.
@@ -77,20 +61,6 @@ namespace GoldBull.Berth.Configurations
 		[CanBeNull]
 		public static IImage ResourceReaperImage { get; set; }
 			= EnvironmentConfiguration.Instance.GetRyukContainerImage() ?? PropertiesFileConfiguration.Instance.GetRyukContainerImage();
-
-		/// <summary>
-		/// Gets or sets the <see cref="ResourceReaper" /> public host port.
-		/// </summary>
-		/// <remarks>
-		/// The <see cref="ResourceReaper" /> might not be able to connect to Ryuk on Docker Desktop for Windows.
-		/// Assigning a random port might run into the excluded port range. The container starts, but we cannot establish a TCP connection:
-		/// - https://github.com/docker/for-win/issues/3171.
-		/// - https://github.com/docker/for-win/issues/11584.
-		/// </remarks>
-		[NotNull]
-		[Obsolete("The Resource Reaper will use Docker's assigned random host port. This property is no longer supported. For DinD configurations see: https://dotnet.testcontainers.org/examples/dind/.")]
-		public static Func<IDockerEndpointAuthenticationConfiguration, ushort> ResourceReaperPublicHostPort { get; set; }
-			= _ => 0;
 
 		/// <summary>
 		/// Gets or sets a prefix that applies to every image that is pulled from Docker Hub.
@@ -157,7 +127,7 @@ namespace GoldBull.Berth.Configurations
 		/// </summary>
 		[NotNull]
 		public static IOperatingSystem OS { get; set; }
-			= RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? new Windows(DockerEndpointAuthConfig) : new Unix(DockerEndpointAuthConfig);
+			= RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? new Windows() : new Unix();
 
 		/// <inheritdoc cref="PortForwardingContainer.ExposeHostPortsAsync" />
 		public static Task ExposeHostPortsAsync(ushort port, CancellationToken ct = default)

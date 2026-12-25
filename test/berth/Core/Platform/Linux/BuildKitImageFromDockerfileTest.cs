@@ -130,9 +130,9 @@ public sealed class BuildKitImageFromDockerfileTest
 	public async Task BuildsForExpectedPlatform()
 	{
 		// Given
-		using var dockerClient = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder(Guid.NewGuid()).Build();
+		var runtime = RuntimeProvider.Get(null);
 
-		var versionResponse = await dockerClient.System.GetVersionAsync(TestContext.Current.CancellationToken)
+		var versionResponse = await runtime.System.GetVersionAsync(TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Build the image for a platform other than the platform of the Docker host.
@@ -156,7 +156,7 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// When
-		var imageInspectResponse = await dockerClient.Images.InspectImageAsync(image.FullName, TestContext.Current.CancellationToken)
+		var imageInspectResponse = await runtime.Images.InspectAsync(image.FullName, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -167,7 +167,7 @@ public sealed class BuildKitImageFromDockerfileTest
 	public async Task AppliesLabelsAndBuildArgumentsToImage()
 	{
 		// Given
-		using var dockerClient = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder(Guid.NewGuid()).Build();
+		var runtime = RuntimeProvider.Get(null);
 
 		var buildArgumentValue = Guid.NewGuid().ToString("D");
 
@@ -187,7 +187,7 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// When
-		var imageInspectResponse = await dockerClient.Images.InspectImageAsync(image.FullName, TestContext.Current.CancellationToken)
+		var imageInspectResponse = await runtime.Images.InspectAsync(image.FullName, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -278,7 +278,7 @@ public sealed class BuildKitImageFromDockerfileTest
 		// Given
 		const string secretId = "mysecret";
 
-		using var dockerClient = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder(Guid.NewGuid()).Build();
+		var runtime = RuntimeProvider.Get(null);
 
 		var secretValue = Guid.NewGuid().ToString("D");
 
@@ -305,19 +305,20 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// When
-		var imageHistoryResponse = await dockerClient.Images.GetImageHistoryAsync(image.FullName, TestContext.Current.CancellationToken)
+		var imageHistoryResult = await new CliRunner().CaptureAsync(new CliCommand("docker", ["history", "--no-trunc", image.FullName]), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var imageInspectResponse = await dockerClient.Images.InspectImageAsync(image.FullName, TestContext.Current.CancellationToken)
+		var imageInspectResponse = await runtime.Images.InspectAsync(image.FullName, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
+		var imageHistoryResponse = imageHistoryResult.EnsureSuccess(CliResource.Image).OutputText;
 
 		// The image history reports the instruction that mounts the build secret. Its
 		// hash confirms that the assertion below inspects the instructions, and does
 		// not pass because the image history is empty.
-		Assert.Contains(secretValueHash, JsonSerializer.Serialize(imageHistoryResponse));
-		Assert.DoesNotContain(secretValue, JsonSerializer.Serialize(imageHistoryResponse));
+		Assert.Contains(secretValueHash, imageHistoryResponse);
+		Assert.DoesNotContain(secretValue, imageHistoryResponse);
 		Assert.DoesNotContain(secretValue, JsonSerializer.Serialize(imageInspectResponse));
 	}
 
@@ -361,7 +362,7 @@ public sealed class BuildKitImageFromDockerfileTest
 		// The Docker CLI container is an implementation detail of the image build.
 		// Disabling the cleanup keeps the built image, it does not keep the container
 		// that built it, which carries the build secrets.
-		using var dockerClient = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder(Guid.NewGuid()).Build();
+		var runtime = RuntimeProvider.Get(null);
 
 		var labelValue = Guid.NewGuid().ToString("D");
 
@@ -403,9 +404,9 @@ public sealed class BuildKitImageFromDockerfileTest
 			await image.DisposeAsync()
 				.ConfigureAwait(true);
 
-			var containerListParameters = new ContainersListParameters { All = true, Filters = new FilterByProperty().Add("ancestor", cliImage.FullName) };
+			var containerFilters = new FilterByProperty().Add("ancestor", cliImage.FullName);
 
-			var containers = await dockerClient.Containers.ListContainersAsync(containerListParameters, TestContext.Current.CancellationToken)
+			var containers = await runtime.Containers.ListAsync(containerFilters, TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -417,7 +418,7 @@ public sealed class BuildKitImageFromDockerfileTest
 			// session, which makes this test responsible for it.
 			if (!string.IsNullOrEmpty(imageName))
 			{
-				_ = await dockerClient.Images.DeleteImageAsync(imageName, new ImageDeleteParameters { Force = true }, TestContext.Current.CancellationToken)
+				await runtime.Images.DeleteAsync(imageName, TestContext.Current.CancellationToken)
 					.ConfigureAwait(true);
 			}
 		}

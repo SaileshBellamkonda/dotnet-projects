@@ -130,12 +130,12 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 
 		if (request.Since is { } since)
 		{
-			arguments.AddRange(["--since", since.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)]);
+			arguments.AddRange(["--since", UnixTime(since)]);
 		}
 
 		if (request.Until is { } until)
 		{
-			arguments.AddRange(["--until", until.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)]);
+			arguments.AddRange(["--until", UnixTime(until)]);
 		}
 
 		if (request.Follow)
@@ -156,6 +156,10 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 			throw CliError.ToException(CliResource.Container, new CliResult(exitCode, default, error.Tail));
 		}
 	}
+
+	// The command takes fractions of a second, which keep the output of an earlier run out.
+	private static string UnixTime(DateTimeOffset time)
+		=> ((time - DateTimeOffset.UnixEpoch).Ticks / (decimal)TimeSpan.TicksPerSecond).ToString("0.#######", CultureInfo.InvariantCulture);
 
 	/// <inheritdoc />
 	public async Task CopyToAsync(string id, string directory, Stream archive, CancellationToken cancellationToken = default)

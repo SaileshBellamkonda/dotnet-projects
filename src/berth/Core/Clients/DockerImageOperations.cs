@@ -7,38 +7,39 @@ namespace GoldBull.Berth.Clients
 	using System.Collections.Generic;
 	using System.IO;
 	using System.Linq;
+	using System.Net;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Runtimes.Cli;
 	using Microsoft.Extensions.Logging;
 
-	internal sealed class DockerImageOperations : DockerApiClient, IDockerImageOperations
+	internal sealed class DockerImageOperations : RuntimeClient, IDockerImageOperations
 	{
 		private const int MaxCreateAttempts = 3;
 
-		public DockerImageOperations(Guid sessionId, IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig, ILogger logger)
-			: base(sessionId, dockerEndpointAuthConfig, logger)
+		public DockerImageOperations(IContainerRuntime runtime, ILogger logger)
+			: base(runtime, logger)
 		{
 		}
 
 		public async Task<IEnumerable<ImagesListResponse>> GetAllAsync(CancellationToken ct = default)
 		{
-			return await DockerClient.Images.ListImagesAsync(new ImagesListParameters { All = true }, ct)
+			return await Runtime.Images.ListAsync(null, ct)
 				.ConfigureAwait(false);
 		}
 
 		public async Task<IEnumerable<ImagesListResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default)
 		{
-			return await DockerClient.Images.ListImagesAsync(new ImagesListParameters { All = true, Filters = filters }, ct)
+			return await Runtime.Images.ListAsync(filters, ct)
 				.ConfigureAwait(false);
 		}
 
 		public async Task<ImageInspectResponse> ByIdAsync(string id, CancellationToken ct = default)
 		{
-			return await DockerClient.Images.InspectImageAsync(id, ct)
+			return await Runtime.Images.InspectAsync(id, ct)
 				.ConfigureAwait(false);
 		}
 
@@ -80,16 +81,22 @@ namespace GoldBull.Berth.Clients
 				.WithRetryOn(DockerApiError.IsTransient)
 				.WithOnRetry((attempt, delay, exception) => Logger.RetryCreateDockerImage(image, attempt, MaxCreateAttempts, delay, DockerApiError.GetReason(exception)));
 
-			await createImageRetryStrategy.ExecuteAsync(token => DockerClient.Images.CreateImageAsync(createParameters, authConfig, traceProgress, token), ct)
+			await createImageRetryStrategy.ExecuteAsync(token => Runtime.Images.PullAsync(createParameters, authConfig, traceProgress, token), ct)
 				.ConfigureAwait(false);
 
 			Logger.DockerImageCreated(image);
 		}
 
-		public Task DeleteAsync(IImage image, CancellationToken ct = default)
+		public async Task DeleteAsync(IImage image, CancellationToken ct = default)
 		{
 			Logger.DeleteDockerImage(image);
-			return DockerClient.Images.DeleteImageAsync(image.FullName, new ImageDeleteParameters { Force = true }, ct);
+
+			// The forced removal of the command line succeeds for a missing image; the inspection reports it.
+			_ = await Runtime.Images.InspectAsync(image.FullName, ct)
+				.ConfigureAwait(false);
+
+			await Runtime.Images.DeleteAsync(image.FullName, ct)
+				.ConfigureAwait(false);
 		}
 
 		public ImageBuildParameters GetBuildParameters(IImageFromDockerfileConfiguration configuration)
@@ -137,8 +144,15 @@ namespace GoldBull.Berth.Clients
 			{
 				using (var dockerfileArchiveStream = new FileStream(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read))
 				{
-					await DockerClient.Images.BuildImageFromDockerfileAsync(buildParameters, dockerfileArchiveStream, Array.Empty<AuthConfig>(), new Dictionary<string, string>(), traceProgress, ct)
-						.ConfigureAwait(false);
+					try
+					{
+						await Runtime.Images.BuildAsync(new ImageBuildRequest(buildParameters, dockerfileArchiveStream), traceProgress, ct)
+							.ConfigureAwait(false);
+					}
+					catch (DockerApiException e) when (e.StatusCode != HttpStatusCode.ServiceUnavailable)
+					{
+						throw new ImageBuildFailedException(image, traceProgress.Errors.Append(new JSONError { Message = e.Message }).ToArray());
+					}
 
 					var imageHasBeenCreated = await ExistsWithIdAsync(image.FullName, ct)
 						.ConfigureAwait(false);

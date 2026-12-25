@@ -5,11 +5,11 @@ namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Collections.Generic;
-	using System.Linq;
 	using System.Text;
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
+	using GoldBull.Berth.Runtimes.Cli;
 	using JetBrains.Annotations;
 	using Microsoft.Extensions.Logging;
 
@@ -18,7 +18,7 @@ namespace GoldBull.Berth.Builders
 	/// </summary>
 	/// <typeparam name="TBuilderEntity">The builder entity.</typeparam>
 	/// <typeparam name="TResourceEntity">The resource entity.</typeparam>
-	/// <typeparam name="TCreateResourceEntity">The underlying Docker.DotNet resource entity.</typeparam>
+	/// <typeparam name="TCreateResourceEntity">The underlying resource entity.</typeparam>
 	/// <typeparam name="TConfigurationEntity">The configuration entity.</typeparam>
 	[PublicAPI]
 	public abstract class AbstractBuilder<TBuilderEntity, TResourceEntity, TCreateResourceEntity, TConfigurationEntity> : IAbstractBuilder<TBuilderEntity, TResourceEntity, TCreateResourceEntity>
@@ -39,21 +39,14 @@ namespace GoldBull.Berth.Builders
 		protected abstract TConfigurationEntity DockerResourceConfiguration { get; }
 
 		/// <inheritdoc />
-		public TBuilderEntity WithDockerEndpoint(string endpoint)
+		public TBuilderEntity WithRuntime(string runtime)
 		{
-			return WithDockerEndpoint(new Uri(endpoint));
-		}
+			_ = Guard.Argument(runtime, nameof(runtime))
+				.NotNull()
+				.NotEmpty()
+				.ThrowIf(argument => !RuntimeRegistry.Default.Contains(argument.Value), argument => new ArgumentException($"Unknown runtime '{argument.Value}'.", argument.Name));
 
-		/// <inheritdoc />
-		public TBuilderEntity WithDockerEndpoint(Uri endpoint)
-		{
-			return WithDockerEndpoint(new DockerEndpointAuthenticationConfiguration(endpoint));
-		}
-
-		/// <inheritdoc />
-		public TBuilderEntity WithDockerEndpoint(IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig)
-		{
-			return Clone(new ResourceConfiguration<TCreateResourceEntity>(dockerEndpointAuthenticationConfiguration: dockerEndpointAuthConfig));
+			return Clone(new ResourceConfiguration<TCreateResourceEntity>(runtime: runtime));
 		}
 
 		/// <inheritdoc />
@@ -141,7 +134,7 @@ namespace GoldBull.Berth.Builders
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 		protected virtual TBuilderEntity Init()
 		{
-			return WithDockerEndpoint(TestcontainersSettings.OS.DockerEndpointAuthConfig).WithLabel(DefaultLabels.Instance).WithLogger(ConsoleLogger.Instance);
+			return WithLabel(DefaultLabels.Instance).WithLogger(ConsoleLogger.Instance);
 		}
 
 		/// <summary>
@@ -153,8 +146,12 @@ namespace GoldBull.Berth.Builders
 			_ = Guard.Argument(DockerResourceConfiguration.Logger, nameof(DockerResourceConfiguration.Logger))
 				.NotNull();
 
-			_ = Guard.Argument(DockerResourceConfiguration.DockerEndpointAuthConfig, nameof(DockerResourceConfiguration.DockerEndpointAuthConfig))
-				.ThrowIf(argument => argument.Value == null, CreateDockerUnavailableException);
+			var unavailableReason = RuntimeProvider.GetUnavailableReason(DockerResourceConfiguration.Runtime);
+
+			if (unavailableReason != null)
+			{
+				throw CreateDockerUnavailableException(RuntimeProvider.ResolveName(DockerResourceConfiguration.Runtime), unavailableReason);
+			}
 
 			const string reuseNotSupported = "Reuse cannot be used in conjunction with WithCleanUp(true).";
 			_ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Reuse))
@@ -176,20 +173,14 @@ namespace GoldBull.Berth.Builders
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 		protected abstract TBuilderEntity Merge(TConfigurationEntity oldValue, TConfigurationEntity newValue);
 
-		private static Exception CreateDockerUnavailableException(Guard.ArgumentInfo<IDockerEndpointAuthenticationConfiguration> argument)
+		private static Exception CreateDockerUnavailableException(string runtime, Exception exception)
 		{
-			var unavailableExceptions = TestcontainersSettings.DockerEndpointAuthProviders
-				.Select(authProvider => authProvider.LastException)
-				.Where(exception => exception != null);
-
-			var exception = new AggregateException(unavailableExceptions);
-
 			var exceptionInfo = new StringBuilder(512);
-			exceptionInfo.AppendLine("Docker is either not running or misconfigured. Please ensure that Docker is running and that the endpoint is properly configured.");
+			exceptionInfo.AppendLine("Docker is either not running or misconfigured. Please ensure that Docker is running and that the runtime is properly configured.");
 			exceptionInfo.AppendLine("You can customize your configuration using either the environment variables or the ~/.testcontainers.properties file.");
 			exceptionInfo.AppendLine("For more information, visit: https://dotnet.testcontainers.org/custom_configuration/.");
-			exceptionInfo.AppendLine("  Details: ");
-			exceptionInfo.Append(string.Join(Environment.NewLine, exception.InnerExceptions.Select(e => "    " + e.Message)));
+			exceptionInfo.Append("  Runtime: ").AppendLine(runtime);
+			exceptionInfo.Append("  Details: ").Append(exception.Message);
 
 			return new DockerUnavailableException(exceptionInfo.ToString(), exception);
 		}

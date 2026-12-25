@@ -4,57 +4,42 @@
 namespace GoldBull.Berth.Clients
 {
 	using System;
-	using System.Collections.Concurrent;
 	using System.Collections.Generic;
 	using System.Globalization;
 	using System.Linq;
 	using System.Text;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet;
 	using GoldBull.Berth;
-	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Runtimes.Cli;
 	using JetBrains.Annotations;
 	using Microsoft.Extensions.Logging;
 
 	/// <summary>
-	/// A Docker Engine API client.
+	/// The base class of the operations on a container runtime.
 	/// </summary>
-	internal class DockerApiClient
+	internal class RuntimeClient
 	{
-		private static readonly ConcurrentDictionary<Uri, Lazy<IDockerClient>> Clients = new ConcurrentDictionary<Uri, Lazy<IDockerClient>>();
-
 		private static readonly ISet<int> ProcessedHashCodes = new HashSet<int>();
 
 		private static readonly SemaphoreSlim RuntimeInitialized = new SemaphoreSlim(1, 1);
 
 		/// <summary>
-		/// Initializes a new instance of the <see cref="DockerApiClient" /> class.
+		/// Initializes a new instance of the <see cref="RuntimeClient" /> class.
 		/// </summary>
-		/// <param name="sessionId">The test session id.</param>
-		/// <param name="dockerEndpointAuthConfig">The Docker endpoint authentication configuration.</param>
+		/// <param name="runtime">The container runtime.</param>
 		/// <param name="logger">The logger.</param>
-		protected DockerApiClient(Guid sessionId, IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig, ILogger logger)
-			: this(Clients.GetOrAdd(dockerEndpointAuthConfig.Endpoint, _ => new Lazy<IDockerClient>(() => GetDockerClient(sessionId, dockerEndpointAuthConfig))).Value, logger)
+		protected RuntimeClient(IContainerRuntime runtime, ILogger logger)
 		{
-		}
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="DockerApiClient" /> class.
-		/// </summary>
-		/// <param name="dockerClient">The Docker Engine API client.</param>
-		/// <param name="logger">The logger.</param>
-		protected DockerApiClient(IDockerClient dockerClient, ILogger logger)
-		{
-			DockerClient = dockerClient;
+			Runtime = runtime;
 			Logger = logger;
 		}
 
 		/// <summary>
-		/// Gets the Docker Engine API client.
+		/// Gets the container runtime.
 		/// </summary>
 		[NotNull]
-		protected IDockerClient DockerClient { get; }
+		protected IContainerRuntime Runtime { get; }
 
 		/// <summary>
 		/// Gets the logger.
@@ -66,13 +51,13 @@ namespace GoldBull.Berth.Clients
 		/// Logs the container runtime information.
 		/// </summary>
 		/// <remarks>
-		/// The method logs the information once per Docker Engine API client and logger.
+		/// The method logs the information once per runtime and logger.
 		/// </remarks>
 		/// <param name="ct">Cancellation token.</param>
 		/// <returns>Task that completes when the information has been logged.</returns>
 		public async Task LogContainerRuntimeInfoAsync(CancellationToken ct = default)
 		{
-			var hashCode = HashCode.Combine(DockerClient, Logger);
+			var hashCode = HashCode.Combine(Runtime, Logger);
 
 			await RuntimeInitialized.WaitAsync(ct)
 				.ConfigureAwait(false);
@@ -88,16 +73,16 @@ namespace GoldBull.Berth.Clients
 
 				var byteUnits = new[] { "KB", "MB", "GB" };
 
-				var dockerInfo = await DockerClient.System.GetSystemInfoAsync(ct)
+				var dockerInfo = await Runtime.System.GetInfoAsync(ct)
 					.ConfigureAwait(false);
 
-				var dockerVersion = await DockerClient.System.GetVersionAsync(ct)
+				var dockerVersion = await Runtime.System.GetVersionAsync(ct)
 					.ConfigureAwait(false);
 
 				runtimeInfo.AppendLine("Connected to Docker:");
 
 				runtimeInfo.Append("  Host: ");
-				runtimeInfo.AppendLine(DockerClient.Options.Endpoint.ToString());
+				runtimeInfo.AppendLine(Runtime.EngineEndpoint?.ToString() ?? Runtime.Name);
 
 				runtimeInfo.Append("  Server Version: ");
 				runtimeInfo.AppendLine(dockerInfo.ServerVersion);
@@ -112,7 +97,14 @@ namespace GoldBull.Berth.Clients
 				runtimeInfo.AppendLine(dockerInfo.OperatingSystem);
 
 				runtimeInfo.Append("  Total Memory: ");
-				runtimeInfo.AppendFormat(CultureInfo.InvariantCulture, "{0:F} {1}", dockerInfo.MemTotal / Math.Pow(1024, byteUnits.Length), byteUnits[byteUnits.Length - 1]);
+				if (dockerInfo.MemTotal is { } memory)
+				{
+					runtimeInfo.AppendFormat(CultureInfo.InvariantCulture, "{0:F} {1}", memory / Math.Pow(1024, byteUnits.Length), byteUnits[byteUnits.Length - 1]);
+				}
+				else
+				{
+					runtimeInfo.Append("unknown");
+				}
 
 				var labels = dockerInfo.Labels;
 				if (labels != null && labels.Count > 0)
@@ -133,12 +125,6 @@ namespace GoldBull.Berth.Clients
 				ProcessedHashCodes.Add(hashCode);
 				RuntimeInitialized.Release();
 			}
-		}
-
-		private static IDockerClient GetDockerClient(Guid sessionId, IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig)
-		{
-			var dockerClientBuilder = dockerEndpointAuthConfig.GetDockerClientBuilder(sessionId);
-			return dockerClientBuilder.Build();
 		}
 	}
 }

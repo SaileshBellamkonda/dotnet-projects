@@ -52,7 +52,7 @@ namespace GoldBull.Berth.Tests.Unit
 		public async Task CreateNetworkAssignsOptions()
 		{
 			// Given
-			var client = new TestcontainersClient(ResourceReaper.DefaultSessionId, TestcontainersSettings.OS.DockerEndpointAuthConfig, NullLogger.Instance);
+			var client = new TestcontainersClient(RuntimeProvider.Get(null), NullLogger.Instance);
 
 			// When
 			var networkResponse = await client.Network.ByIdAsync(_network.Name, TestContext.Current.CancellationToken)
@@ -66,7 +66,7 @@ namespace GoldBull.Berth.Tests.Unit
 		public async Task CreateNetworkAssignsLabels()
 		{
 			// Given
-			var client = new TestcontainersClient(ResourceReaper.DefaultSessionId, TestcontainersSettings.OS.DockerEndpointAuthConfig, NullLogger.Instance);
+			var client = new TestcontainersClient(RuntimeProvider.Get(null), NullLogger.Instance);
 
 			// When
 			var networkResponse = await client.Network.ByIdAsync(_network.Name, TestContext.Current.CancellationToken)

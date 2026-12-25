@@ -9,11 +9,11 @@ namespace GoldBull.Berth.Clients
 	using System.Net;
 	using System.Net.Http;
 	using System.Net.Sockets;
+	using GoldBull.Berth.Models;
 	using System.Threading;
-	using Docker.DotNet;
 
 	/// <summary>
-	/// Classifies and describes Docker Engine API errors.
+	/// Classifies and describes Docker errors.
 	/// </summary>
 	internal static class DockerApiError
 	{
@@ -23,7 +23,7 @@ namespace GoldBull.Berth.Clients
 		/// Gets a value indicating whether the exception represents a transient error that is worth retrying.
 		/// </summary>
 		/// <remarks>
-		/// An <see cref="OperationCanceledException" /> is transient too. The Docker Engine API client throws it when a request times out.
+		/// An <see cref="OperationCanceledException" /> is transient too. A request that times out throws it.
 		/// Callers are expected to check their own <see cref="CancellationToken" /> beforehand.
 		/// </remarks>
 		/// <param name="exception">The exception to classify.</param>
@@ -47,7 +47,7 @@ namespace GoldBull.Berth.Clients
 		/// Gets a short description of the exception that is safe to log.
 		/// </summary>
 		/// <remarks>
-		/// The description does not include the Docker Engine API response, which may contain sensitive information.
+		/// The description does not include the engine's message, which may contain sensitive information.
 		/// </remarks>
 		/// <param name="exception">The exception to describe.</param>
 		/// <returns>A short description of the exception.</returns>

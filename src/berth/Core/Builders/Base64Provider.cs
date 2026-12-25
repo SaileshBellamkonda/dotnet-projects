@@ -11,7 +11,7 @@ namespace GoldBull.Berth.Builders
 	using JetBrains.Annotations;
 	using Microsoft.Extensions.Logging;
 
-	/// <inheritdoc cref="IDockerEndpointAuthenticationProvider" />
+	/// <inheritdoc cref="IDockerRegistryAuthenticationProvider" />
 	internal sealed class Base64Provider : IDockerRegistryAuthenticationProvider
 	{
 		private readonly JsonElement _rootElement;

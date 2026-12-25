@@ -13,6 +13,7 @@ namespace GoldBull.Berth.Containers
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Runtimes.Cli;
 	using JetBrains.Annotations;
 	using Microsoft.Extensions.Logging;
 
@@ -61,15 +62,15 @@ namespace GoldBull.Berth.Containers
 		{
 		}
 
-		private ResourceReaper(Guid sessionId, IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig, IImage resourceReaperImage, IMount dockerSocket, ILogger logger, bool requiresPrivilegedMode)
+		private ResourceReaper(Guid sessionId, string runtime, IImage resourceReaperImage, IMount dockerSocket, ILogger logger, bool requiresPrivilegedMode)
 		{
 			_resourceReaperContainer = new ContainerBuilder(resourceReaperImage)
-				.WithDockerEndpoint(dockerEndpointAuthConfig)
+				.WithRuntime(RuntimeProvider.ResolveName(runtime))
 				.WithName($"testcontainers-ryuk-{sessionId:D}")
 				.WithPrivileged(requiresPrivilegedMode)
 				.WithAutoRemove(true)
 				.WithCleanUp(false)
-				.WithPortBinding(TestcontainersSettings.ResourceReaperPublicHostPort.Invoke(dockerEndpointAuthConfig), RyukPort)
+				.WithPortBinding(RyukPort, true)
 				.WithMount(dockerSocket)
 				.WithLogger(logger)
 				.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Started"))
@@ -91,7 +92,7 @@ namespace GoldBull.Berth.Containers
 		/// Gets the default <see cref="ResourceReaper" /> session id.
 		/// </summary>
 		/// <remarks>
-		/// The default <see cref="ResourceReaper" /> will start either on <see cref="GetAndStartDefaultAsync(IDockerEndpointAuthenticationConfiguration, ILogger, bool, CancellationToken)" />
+		/// The default <see cref="ResourceReaper" /> will start either on <see cref="GetAndStartDefaultAsync(string, ILogger, bool, CancellationToken)" />
 		/// or if a <see cref="IContainer" /> is configured with <see cref="IAbstractBuilder{TBuilderEntity, TContainerEntity, TCreateResourceEntity}.WithCleanUp" />.
 		/// </remarks>
 		[PublicAPI]
@@ -114,13 +115,13 @@ namespace GoldBull.Berth.Containers
 		/// <summary>
 		/// Starts and returns the default <see cref="ResourceReaper" /> instance.
 		/// </summary>
-		/// <param name="dockerEndpointAuthConfig">The Docker endpoint authentication configuration.</param>
+		/// <param name="runtime">The name of the container runtime, or <see langword="null" /> for the default runtime.</param>
 		/// <param name="logger">The logger.</param>
 		/// <param name="isWindowsEngineEnabled">Determines whether the Windows engine is enabled or not.</param>
 		/// <param name="ct">The cancellation token to cancel the <see cref="ResourceReaper" /> initialization.</param>
 		/// <returns>Task that completes when the <see cref="ResourceReaper" /> has been started.</returns>
 		[PublicAPI]
-		public static async Task<ResourceReaper> GetAndStartDefaultAsync(IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig, ILogger logger, bool isWindowsEngineEnabled = false, CancellationToken ct = default)
+		public static async Task<ResourceReaper> GetAndStartDefaultAsync(string runtime, ILogger logger, bool isWindowsEngineEnabled = false, CancellationToken ct = default)
 		{
 			if (isWindowsEngineEnabled)
 			{
@@ -146,7 +147,7 @@ namespace GoldBull.Berth.Containers
 
 				var requiresPrivilegedMode = TestcontainersSettings.ResourceReaperPrivilegedModeEnabled;
 
-				_defaultInstance = await GetAndStartNewAsync(DefaultSessionId, dockerEndpointAuthConfig, resourceReaperImage, new UnixSocketMount(dockerEndpointAuthConfig.Endpoint), logger, requiresPrivilegedMode, ct: ct)
+				_defaultInstance = await GetAndStartNewAsync(DefaultSessionId, runtime, resourceReaperImage, new UnixSocketMount(RuntimeProvider.Get(runtime).EngineEndpoint), logger, requiresPrivilegedMode, ct: ct)
 					.ConfigureAwait(false);
 
 				return _defaultInstance;
@@ -233,7 +234,7 @@ namespace GoldBull.Berth.Containers
 		/// <summary>
 		/// Starts and returns a new <see cref="ResourceReaper" /> instance.
 		/// </summary>
-		/// <param name="dockerEndpointAuthConfig">The Docker endpoint authentication configuration.</param>
+		/// <param name="runtime">The name of the container runtime, or <see langword="null" /> for the default runtime.</param>
 		/// <param name="resourceReaperImage">The Resource Reaper image.</param>
 		/// <param name="dockerSocket">The Docker socket.</param>
 		/// <param name="logger">The logger.</param>
@@ -241,16 +242,16 @@ namespace GoldBull.Berth.Containers
 		/// <param name="initTimeout">The timeout to initialize the Ryuk connection (Default: <inheritdoc cref="ConnectionTimeoutInSeconds" />).</param>
 		/// <param name="ct">The cancellation token to cancel the <see cref="ResourceReaper" /> initialization.</param>
 		/// <returns>Task that completes when the <see cref="ResourceReaper" /> has been started.</returns>
-		private static Task<ResourceReaper> GetAndStartNewAsync(IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig, IImage resourceReaperImage, IMount dockerSocket, ILogger logger, bool requiresPrivilegedMode = false, TimeSpan initTimeout = default, CancellationToken ct = default)
+		private static Task<ResourceReaper> GetAndStartNewAsync(string runtime, IImage resourceReaperImage, IMount dockerSocket, ILogger logger, bool requiresPrivilegedMode = false, TimeSpan initTimeout = default, CancellationToken ct = default)
 		{
-			return GetAndStartNewAsync(Guid.NewGuid(), dockerEndpointAuthConfig, resourceReaperImage, dockerSocket, logger, requiresPrivilegedMode, initTimeout, ct);
+			return GetAndStartNewAsync(Guid.NewGuid(), runtime, resourceReaperImage, dockerSocket, logger, requiresPrivilegedMode, initTimeout, ct);
 		}
 
 		/// <summary>
 		/// Starts and returns a new <see cref="ResourceReaper" /> instance.
 		/// </summary>
 		/// <param name="sessionId">The session id.</param>
-		/// <param name="dockerEndpointAuthConfig">The Docker endpoint authentication configuration.</param>
+		/// <param name="runtime">The name of the container runtime, or <see langword="null" /> for the default runtime.</param>
 		/// <param name="resourceReaperImage">The Resource Reaper image.</param>
 		/// <param name="dockerSocket">The Docker socket.</param>
 		/// <param name="logger">The logger.</param>
@@ -258,11 +259,11 @@ namespace GoldBull.Berth.Containers
 		/// <param name="initTimeout">The timeout to initialize the Ryuk connection (Default: <inheritdoc cref="ConnectionTimeoutInSeconds" />).</param>
 		/// <param name="ct">The cancellation token to cancel the <see cref="ResourceReaper" /> initialization.</param>
 		/// <returns>Task that completes when the <see cref="ResourceReaper" /> has been started.</returns>
-		private static async Task<ResourceReaper> GetAndStartNewAsync(Guid sessionId, IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig, IImage resourceReaperImage, IMount dockerSocket, ILogger logger, bool requiresPrivilegedMode = false, TimeSpan initTimeout = default, CancellationToken ct = default)
+		private static async Task<ResourceReaper> GetAndStartNewAsync(Guid sessionId, string runtime, IImage resourceReaperImage, IMount dockerSocket, ILogger logger, bool requiresPrivilegedMode = false, TimeSpan initTimeout = default, CancellationToken ct = default)
 		{
 			var ryukInitializedTaskSource = new TaskCompletionSource<bool>();
 
-			var resourceReaper = new ResourceReaper(sessionId, dockerEndpointAuthConfig, resourceReaperImage, dockerSocket, logger, requiresPrivilegedMode);
+			var resourceReaper = new ResourceReaper(sessionId, runtime, resourceReaperImage, dockerSocket, logger, requiresPrivilegedMode);
 
 			initTimeout = TimeSpan.Equals(TimeSpan.Zero, initTimeout) ? TimeSpan.FromSeconds(ConnectionTimeoutInSeconds) : initTimeout;
 

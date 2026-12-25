@@ -17,11 +17,11 @@ namespace GoldBull.Berth.Configurations
 		/// Initializes a new instance of the <see cref="UnixSocketMount" /> struct.
 		/// </summary>
 		/// <param name="dockerEndpoint">The Docker endpoint.</param>
-		public UnixSocketMount([NotNull] Uri dockerEndpoint)
+		public UnixSocketMount([CanBeNull] Uri dockerEndpoint)
 		{
 			// If the Docker endpoint is a Unix socket, extract the socket path from the
 			// URI; otherwise, fallback to the default Unix socket path.
-			var source = "unix".Equals(dockerEndpoint.Scheme, StringComparison.OrdinalIgnoreCase) ? dockerEndpoint.AbsolutePath : DockerSocketFilePath;
+			var source = "unix".Equals(dockerEndpoint?.Scheme, StringComparison.OrdinalIgnoreCase) ? dockerEndpoint.AbsolutePath : DockerSocketFilePath;
 
 			Type = MountType.Bind;
 

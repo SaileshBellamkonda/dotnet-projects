@@ -61,6 +61,7 @@ internal static class DockerContainerJson
 			ID = DockerJson.String(root, "Id"),
 			Image = DockerJson.String(config, "Image"),
 			Labels = DockerJson.Map(config, "Labels"),
+			State = DockerJson.String(DockerJson.Object(root, "State"), "Status"),
 			NetworkSettings = new Models.NetworkSettingsSummary { Networks = Networks(DockerJson.Object(root, "NetworkSettings")) },
 		};
 	}

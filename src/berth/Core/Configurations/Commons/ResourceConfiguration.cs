@@ -20,14 +20,14 @@ namespace GoldBull.Berth.Configurations
 		/// <summary>
 		/// Initializes a new instance of the <see cref="ResourceConfiguration{TCreateResourceEntity}" /> class.
 		/// </summary>
-		/// <param name="dockerEndpointAuthenticationConfiguration">The Docker endpoint authentication configuration.</param>
+		/// <param name="runtime">The name of the container runtime.</param>
 		/// <param name="labels">The test session id.</param>
-		/// <param name="parameterModifiers">A list of low level modifications of the Docker.DotNet entity.</param>
+		/// <param name="parameterModifiers">A list of low level modifications of the resource entity.</param>
 		/// <param name="reuse">A value indicating whether to reuse an existing resource configuration or not.</param>
 		/// <param name="reuseHashProvider">A function to override the reuse hash calculation, or <c>null</c> to use the default SHA-1-based implementation.</param>
 		/// <param name="logger">The logger.</param>
 		public ResourceConfiguration(
-			IDockerEndpointAuthenticationConfiguration dockerEndpointAuthenticationConfiguration = null,
+			string runtime = null,
 			IReadOnlyDictionary<string, string> labels = null,
 			IReadOnlyList<Action<TCreateResourceEntity>> parameterModifiers = null,
 			bool? reuse = null,
@@ -35,7 +35,7 @@ namespace GoldBull.Berth.Configurations
 			ILogger logger = null)
 		{
 			SessionId = labels != null && labels.TryGetValue(ResourceReaper.ResourceReaperSessionLabel, out var resourceReaperSessionId) && Guid.TryParseExact(resourceReaperSessionId, "D", out var sessionId) ? sessionId : Guid.Empty;
-			DockerEndpointAuthConfig = dockerEndpointAuthenticationConfiguration;
+			Runtime = runtime;
 			Labels = labels;
 			ParameterModifiers = parameterModifiers;
 			Reuse = reuse;
@@ -59,7 +59,7 @@ namespace GoldBull.Berth.Configurations
 		/// <param name="newValue">The new Docker resource configuration.</param>
 		protected ResourceConfiguration(IResourceConfiguration<TCreateResourceEntity> oldValue, IResourceConfiguration<TCreateResourceEntity> newValue)
 			: this(
-				dockerEndpointAuthenticationConfiguration: BuildConfiguration.Combine(oldValue.DockerEndpointAuthConfig, newValue.DockerEndpointAuthConfig),
+				runtime: BuildConfiguration.Combine(oldValue.Runtime, newValue.Runtime),
 				labels: BuildConfiguration.Combine(oldValue.Labels, newValue.Labels),
 				parameterModifiers: BuildConfiguration.Combine(oldValue.ParameterModifiers, newValue.ParameterModifiers),
 				reuse: (oldValue.Reuse.HasValue && oldValue.Reuse.Value) || (newValue.Reuse.HasValue && newValue.Reuse.Value),
@@ -74,7 +74,7 @@ namespace GoldBull.Berth.Configurations
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IDockerEndpointAuthenticationConfiguration DockerEndpointAuthConfig { get; }
+		public string Runtime { get; }
 
 		/// <inheritdoc />
 		[JsonConverter(typeof(JsonIgnoreRuntimeResourceLabels))]

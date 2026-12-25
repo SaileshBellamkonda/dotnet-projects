@@ -10,11 +10,11 @@ namespace GoldBull.Berth.Containers
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Runtimes.Cli;
 	using GoldBull.Berth.Networks;
 	using JetBrains.Annotations;
 	using Microsoft.Extensions.Logging;
@@ -35,7 +35,7 @@ namespace GoldBull.Berth.Containers
 
 		private IConnectionStringProvider _connectionStringProvider;
 
-		private IDisposable _attachedStream;
+		private IAsyncDisposable _attachedStream;
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="DockerContainer" /> class.
@@ -43,7 +43,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="configuration">The container configuration.</param>
 		public DockerContainer(IContainerConfiguration configuration)
 		{
-			_client = new TestcontainersClient(configuration.SessionId, configuration.DockerEndpointAuthConfig, configuration.Logger);
+			_client = new TestcontainersClient(RuntimeProvider.Get(configuration.Runtime), configuration.Logger);
 			_configuration = configuration;
 		}
 
@@ -151,40 +151,21 @@ namespace GoldBull.Berth.Containers
 					return TestcontainersSettings.DockerHostOverride;
 				}
 
-				var dockerEndpoint = _configuration.DockerEndpointAuthConfig.Endpoint;
-
-				switch (dockerEndpoint.Scheme)
-				{
-					case "http":
-					case "https":
-					case "tcp":
-					{
-						return dockerEndpoint.Host;
-					}
-
-					case "npipe":
-					case "unix":
-					{
-						const string localhost = "127.0.0.1";
-
-						if (!Exists())
-						{
-							return localhost;
-						}
-
-						if (!_client.IsRunningInsideDocker)
-						{
-							return localhost;
-						}
-
-						var endpointSettings = _container.NetworkSettings.Networks.First().Value;
-						return endpointSettings.Gateway;
-					}
-
-					default:
-						throw new InvalidOperationException($"Docker endpoint {dockerEndpoint} is not supported.");
-				}
+				return GetEngineHostname(RuntimeProvider.Get(_configuration.Runtime), Exists() ? _container : null);
 			}
+		}
+
+		/// <summary>
+		/// Gets the host name under which the published ports of a container are reached, without the configured override.
+		/// </summary>
+		/// <param name="runtime">The runtime that runs the container.</param>
+		/// <param name="container">The container, or <see langword="null" /> when it does not exist.</param>
+		/// <returns>The host of an engine that is reached over the network, otherwise what the runtime reports.</returns>
+		internal static string GetEngineHostname(IContainerRuntime runtime, [CanBeNull] ContainerInspectResponse container)
+		{
+			var engine = runtime.EngineEndpoint;
+
+			return engine?.Scheme is "http" or "https" or "tcp" ? engine.Host : runtime.GetPublishedPortHost(container);
 		}
 
 		/// <inheritdoc />
@@ -500,7 +481,8 @@ namespace GoldBull.Berth.Containers
 				// the container because another component owns its lifecycle. Detach
 				// from its stdout and stderr either way. This instance opened the
 				// connection and closes it.
-				DisposeAttachedStream();
+				await DisposeAttachedStreamAsync()
+					.ConfigureAwait(false);
 			}
 
 			await base.DisposeAsyncCore()
@@ -607,7 +589,8 @@ namespace GoldBull.Berth.Containers
 				return;
 			}
 
-			DisposeAttachedStream();
+			await DisposeAttachedStreamAsync()
+				.ConfigureAwait(false);
 
 			await _client.RemoveAsync(_container.ID, ct)
 				.ConfigureAwait(false);
@@ -631,14 +614,19 @@ namespace GoldBull.Berth.Containers
 		{
 			ThrowIfLockNotAcquired();
 
-			DisposeAttachedStream();
+			await DisposeAttachedStreamAsync()
+				.ConfigureAwait(false);
 
 			WaitStrategy portBindingsMapped = new WaitUntilPortBindingsMapped(this);
 
-			_attachedStream = await _client.AttachAsync(_container.ID, _configuration.OutputConsumer, ct)
-				.ConfigureAwait(false);
+			// Following a container that is not running ends at once, so the output is followed after the start. A
+			// container that ran before only adds what it writes from now on.
+			var since = GetOutputStartTime();
 
 			await UnsafeStartContainerAsync(ct)
+				.ConfigureAwait(false);
+
+			_attachedStream = await _client.AttachAsync(_container.ID, _configuration.OutputConsumer, since, ct)
 				.ConfigureAwait(false);
 
 			_ = await CheckReadinessAsync(new[] { portBindingsMapped }, ct)
@@ -688,7 +676,8 @@ namespace GoldBull.Berth.Containers
 			await _client.StopAsync(_container.ID, ct)
 				.ConfigureAwait(false);
 
-			DisposeAttachedStream();
+			await DisposeAttachedStreamAsync(drain: true)
+				.ConfigureAwait(false);
 
 			try
 			{
@@ -795,18 +784,48 @@ namespace GoldBull.Berth.Containers
 		/// </summary>
 		/// <remarks>
 		/// A client that stops reading blocks the container and every other
-		/// attached client, including Docker Engine API operations such as stopping
+		/// attached client, including operations such as stopping
 		/// or removing the container (see <see cref="AttachedStream" />).
 		/// </remarks>
-		private void DisposeAttachedStream()
+		private async Task DisposeAttachedStreamAsync(bool drain = false)
 		{
-			if (_attachedStream == null)
+			var attachedStream = _attachedStream;
+
+			if (attachedStream == null)
 			{
 				return;
 			}
 
-			_attachedStream.Dispose();
 			_attachedStream = null;
+
+			if (drain && attachedStream is AttachedStream followed)
+			{
+				await followed.DrainAsync()
+					.ConfigureAwait(false);
+			}
+			else
+			{
+				await attachedStream.DisposeAsync()
+					.ConfigureAwait(false);
+			}
+		}
+
+		private DateTimeOffset? GetOutputStartTime()
+		{
+			var state = _container.State;
+
+			if (state == null)
+			{
+				return null;
+			}
+
+			if (state.Status is "running" or "paused")
+			{
+				return DateTimeOffset.UtcNow;
+			}
+
+			// A container that never ran reports the first day of year one.
+			return DateTimeOffset.TryParse(state.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var finishedAt) && finishedAt.Year > 1 ? finishedAt : null;
 		}
 
 		/// <summary>

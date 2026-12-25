@@ -8,33 +8,33 @@ namespace GoldBull.Berth.Clients
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Runtimes.Cli;
 	using Microsoft.Extensions.Logging;
 
-	internal sealed class DockerNetworkOperations : DockerApiClient, IDockerNetworkOperations
+	internal sealed class DockerNetworkOperations : RuntimeClient, IDockerNetworkOperations
 	{
-		public DockerNetworkOperations(Guid sessionId, IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig, ILogger logger)
-			: base(sessionId, dockerEndpointAuthConfig, logger)
+		public DockerNetworkOperations(IContainerRuntime runtime, ILogger logger)
+			: base(runtime, logger)
 		{
 		}
 
 		public async Task<IEnumerable<NetworkResponse>> GetAllAsync(CancellationToken ct = default)
 		{
-			return await DockerClient.Networks.ListNetworksAsync(new NetworksListParameters(), ct)
+			return await Runtime.Networks.ListAsync(null, ct)
 				.ConfigureAwait(false);
 		}
 
 		public async Task<IEnumerable<NetworkResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default)
 		{
-			return await DockerClient.Networks.ListNetworksAsync(new NetworksListParameters { Filters = filters }, ct)
+			return await Runtime.Networks.ListAsync(filters, ct)
 				.ConfigureAwait(false);
 		}
 
 		public async Task<NetworkResponse> ByIdAsync(string id, CancellationToken ct = default)
 		{
-			return await DockerClient.Networks.InspectNetworkAsync(id, ct)
+			return await Runtime.Networks.InspectAsync(id, ct)
 				.ConfigureAwait(false);
 		}
 
@@ -76,23 +76,23 @@ namespace GoldBull.Berth.Clients
 				}
 			}
 
-			var createNetworkResponse = await DockerClient.Networks.CreateNetworkAsync(createParameters, ct)
+			var id = await Runtime.Networks.CreateAsync(createParameters, ct)
 				.ConfigureAwait(false);
 
-			Logger.DockerNetworkCreated(createNetworkResponse.ID);
-			return createNetworkResponse.ID;
+			Logger.DockerNetworkCreated(id);
+			return id;
 		}
 
 		public Task DeleteAsync(string id, CancellationToken ct = default)
 		{
 			Logger.DeleteDockerNetwork(id);
-			return DockerClient.Networks.DeleteNetworkAsync(id, ct);
+			return Runtime.Networks.DeleteAsync(id, ct);
 		}
 
 		public Task ConnectAsync(string networkId, string containerId, CancellationToken ct = default)
 		{
 			Logger.ConnectToDockerNetwork(networkId, containerId);
-			return DockerClient.Networks.ConnectNetworkAsync(networkId, new NetworkConnectParameters { Container = containerId }, ct);
+			return Runtime.Networks.ConnectAsync(networkId, containerId, ct);
 		}
 	}
 }

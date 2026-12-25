@@ -7,7 +7,7 @@ namespace GoldBull.Berth.Clients
 	using System.Collections.Concurrent;
 	using System.Collections.Generic;
 	using System.Text.Json;
-	using Docker.DotNet.Models;
+	using GoldBull.Berth.Models;
 	using Microsoft.Extensions.Logging;
 
 	internal sealed class TraceProgress : IProgress<JSONMessage>

@@ -23,6 +23,8 @@ internal sealed class DockerRuntime : IContainerRuntime
 
 	private readonly Func<bool> _isInsideContainer;
 
+	private readonly Lazy<Uri?> _engineEndpoint;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="DockerRuntime" /> class.
 	/// </summary>
@@ -40,6 +42,7 @@ internal sealed class DockerRuntime : IContainerRuntime
 		Networks = new DockerNetworkCommands(runner);
 		Volumes = new DockerVolumeCommands(runner);
 		System = new DockerSystemCommands(runner);
+		_engineEndpoint = new Lazy<Uri?>(() => FindEngineEndpoint(runner));
 	}
 
 	/// <inheritdoc />
@@ -54,6 +57,9 @@ internal sealed class DockerRuntime : IContainerRuntime
 			| RuntimeCapabilities.MacAddress
 			| RuntimeCapabilities.Platform
 			| RuntimeCapabilities.EngineSocket;
+
+	/// <inheritdoc/>
+	public Uri? EngineEndpoint => _engineEndpoint.Value;
 
 	/// <inheritdoc />
 	public IRuntimeContainerOperations Containers { get; }
@@ -95,4 +101,29 @@ internal sealed class DockerRuntime : IContainerRuntime
 
 	/// <inheritdoc />
 	public string ToBindSource(string source) => source;
+
+	// DOCKER_HOST wins over the current context, as it does for the command itself.
+	private Uri? FindEngineEndpoint(ICliRunner runner)
+	{
+		string? host = _getEnvironmentVariable("DOCKER_HOST");
+
+		if (string.IsNullOrEmpty(host))
+		{
+			try
+			{
+				// Task.Run keeps a caller with a synchronization context from blocking itself.
+				host = Task.Run(() => DockerCli.RunAsync(runner, ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], CliResource.Container, CancellationToken.None))
+					.GetAwaiter()
+					.GetResult()
+					.OutputText
+					.Trim();
+			}
+			catch (Exception exception) when (exception is Models.DockerApiException or global::System.ComponentModel.Win32Exception)
+			{
+				return null;
+			}
+		}
+
+		return Uri.TryCreate(host, UriKind.Absolute, out Uri? endpoint) ? endpoint : null;
+	}
 }

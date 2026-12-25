@@ -76,26 +76,20 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task ShouldReuseExistingResource()
 	{
-		using var dockerClient = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder(Guid.NewGuid()).Build();
+		var runtime = RuntimeProvider.Get(null);
 
-		var containersListParameters = new ContainersListParameters { All = true, Filters = _filters };
-
-		var networksListParameters = new NetworksListParameters { Filters = _filters };
-
-		var volumesListParameters = new VolumesListParameters { Filters = _filters };
-
-		var containers = await dockerClient.Containers.ListContainersAsync(containersListParameters, TestContext.Current.CancellationToken)
+		var containers = await runtime.Containers.ListAsync(_filters, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var networks = await dockerClient.Networks.ListNetworksAsync(networksListParameters, TestContext.Current.CancellationToken)
+		var networks = await runtime.Networks.ListAsync(_filters, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var response = await dockerClient.Volumes.ListAsync(volumesListParameters, TestContext.Current.CancellationToken)
+		var response = await runtime.Volumes.ListAsync(_filters, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		Assert.Single(containers);
 		Assert.Single(networks);
-		Assert.Single(response.Volumes);
+		Assert.Single(response);
 	}
 
 	public static class ReuseHashTest

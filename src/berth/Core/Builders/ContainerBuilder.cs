@@ -5,10 +5,10 @@ namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Diagnostics.CodeAnalysis;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Models;
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -21,7 +21,7 @@ namespace GoldBull.Berth.Builders
 	///   The default configuration is equivalent to:
 	///   <code>
 	///   _ = new ContainerBuilder()
-	///     .WithDockerEndpoint(TestcontainersSettings.OS.DockerEndpointAuthConfig)
+	///     .WithRuntime("docker")
 	///     .WithLabel(DefaultLabels.Instance)
 	///     .WithCleanUp(true)
 	///     .WithLogger(ConsoleLogger.Instance)

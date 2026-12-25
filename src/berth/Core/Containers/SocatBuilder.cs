@@ -7,10 +7,10 @@ namespace GoldBull.Berth.Containers
 	using System.Collections.Generic;
 	using System.Diagnostics.CodeAnalysis;
 	using System.Linq;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Models;
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />

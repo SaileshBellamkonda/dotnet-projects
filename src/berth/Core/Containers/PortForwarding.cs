@@ -8,9 +8,10 @@ namespace GoldBull.Berth.Containers
 	using System.Net;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Runtimes.Cli;
 	using JetBrains.Annotations;
 	using Renci.SshNet;
 	using Renci.SshNet.Common;
@@ -123,9 +124,9 @@ namespace GoldBull.Berth.Containers
 				// auto-discovery. It does not support configuring individual Docker hosts. If
 				// Testcontainers cannot detect a Docker host configuration, do not create an
 				// instance of the port forwarding container. To improve the user experience, it
-				// is preferable to stop supporting `WithDockerEndpoint(string)` and instead rely
+				// is preferable to stop supporting `WithRuntime(string)` and instead rely
 				// on the environment variables or the properties file custom configurations.
-				return DockerResourceConfiguration.DockerEndpointAuthConfig == null ? null : new PortForwardingContainer(DockerResourceConfiguration);
+				return RuntimeProvider.GetUnavailableReason(DockerResourceConfiguration.Runtime) != null ? null : new PortForwardingContainer(DockerResourceConfiguration);
 			}
 
 			/// <inheritdoc />

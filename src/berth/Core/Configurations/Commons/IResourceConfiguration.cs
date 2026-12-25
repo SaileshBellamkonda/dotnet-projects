@@ -11,7 +11,7 @@ namespace GoldBull.Berth.Configurations
 	/// <summary>
 	/// A resource configuration.
 	/// </summary>
-	/// <typeparam name="TCreateResourceEntity">The underlying Docker.DotNet resource entity.</typeparam>
+	/// <typeparam name="TCreateResourceEntity">The underlying resource entity.</typeparam>
 	[PublicAPI]
 	public interface IResourceConfiguration<TCreateResourceEntity>
 	{
@@ -21,9 +21,9 @@ namespace GoldBull.Berth.Configurations
 		Guid SessionId { get; }
 
 		/// <summary>
-		/// Gets the Docker endpoint authentication configuration.
+		/// Gets the name of the container runtime, or <see langword="null" /> for the default runtime.
 		/// </summary>
-		IDockerEndpointAuthenticationConfiguration DockerEndpointAuthConfig { get; }
+		string Runtime { get; }
 
 		/// <summary>
 		/// Gets a list of labels.
@@ -31,7 +31,7 @@ namespace GoldBull.Berth.Configurations
 		IReadOnlyDictionary<string, string> Labels { get; }
 
 		/// <summary>
-		/// Gets a list of low level modifications of the Docker.DotNet entity.
+		/// Gets a list of low level modifications of the resource entity.
 		/// </summary>
 		IReadOnlyList<Action<TCreateResourceEntity>> ParameterModifiers { get; }
 

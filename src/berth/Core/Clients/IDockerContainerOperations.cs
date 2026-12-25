@@ -8,9 +8,9 @@ namespace GoldBull.Berth.Clients
 	using System.IO;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
+	using GoldBull.Berth.Models;
 
 	internal interface IDockerContainerOperations : IHasListOperations<ContainerListResponse, ContainerInspectResponse>
 	{
@@ -32,7 +32,7 @@ namespace GoldBull.Berth.Clients
 
 		Task<Stream> GetArchiveFromContainerAsync(string id, string path, CancellationToken ct = default);
 
-		Task<IDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
+		Task<IAsyncDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, DateTimeOffset? since, CancellationToken ct = default);
 
 		Task<ExecResult> ExecAsync(string id, IList<string> command, CancellationToken ct = default);
 

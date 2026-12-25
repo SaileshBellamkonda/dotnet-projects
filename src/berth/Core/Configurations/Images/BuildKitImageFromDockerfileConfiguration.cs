@@ -6,9 +6,9 @@ namespace GoldBull.Berth.Configurations
 	using System;
 	using System.Collections.Generic;
 	using System.Text.Json.Serialization;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Models;
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="IBuildKitImageFromDockerfileConfiguration" />

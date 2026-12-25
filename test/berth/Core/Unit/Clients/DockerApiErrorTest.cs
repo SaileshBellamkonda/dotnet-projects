@@ -9,7 +9,6 @@ namespace GoldBull.Berth.Tests.Unit
 	using System.Net.Http;
 	using System.Net.Sockets;
 	using System.Threading.Tasks;
-	using Docker.DotNet;
 	using GoldBull.Berth.Clients;
 	using Xunit;
 

@@ -11,10 +11,10 @@ namespace GoldBull.Berth.Builders
 	using System.Text;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Networks;
 	using GoldBull.Berth.Volumes;
 	using JetBrains.Annotations;

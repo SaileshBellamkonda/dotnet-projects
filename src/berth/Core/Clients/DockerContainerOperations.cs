@@ -5,38 +5,39 @@ namespace GoldBull.Berth.Clients
 {
 	using System;
 	using System.Collections.Generic;
-	using System.Globalization;
 	using System.IO;
+	using System.Linq;
+	using System.Text;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
+	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Runtimes.Cli;
 	using Microsoft.Extensions.Logging;
 
-	internal sealed class DockerContainerOperations : DockerApiClient, IDockerContainerOperations
+	internal sealed class DockerContainerOperations : RuntimeClient, IDockerContainerOperations
 	{
-		public DockerContainerOperations(Guid sessionId, IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig, ILogger logger)
-			: base(sessionId, dockerEndpointAuthConfig, logger)
+		public DockerContainerOperations(IContainerRuntime runtime, ILogger logger)
+			: base(runtime, logger)
 		{
 		}
 
 		public async Task<IEnumerable<ContainerListResponse>> GetAllAsync(CancellationToken ct = default)
 		{
-			return await DockerClient.Containers.ListContainersAsync(new ContainersListParameters { All = true }, ct)
+			return await Runtime.Containers.ListAsync(null, ct)
 				.ConfigureAwait(false);
 		}
 
 		public async Task<IEnumerable<ContainerListResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default)
 		{
-			return await DockerClient.Containers.ListContainersAsync(new ContainersListParameters { All = true, Filters = filters }, ct)
+			return await Runtime.Containers.ListAsync(filters, ct)
 				.ConfigureAwait(false);
 		}
 
 		public async Task<ContainerInspectResponse> ByIdAsync(string id, CancellationToken ct = default)
 		{
-			return await DockerClient.Containers.InspectContainerAsync(id, ct)
+			return await Runtime.Containers.InspectAsync(id, ct)
 				.ConfigureAwait(false);
 		}
 
@@ -55,132 +56,97 @@ namespace GoldBull.Berth.Clients
 			}
 		}
 
-		public async Task<long> GetExitCodeAsync(string id, CancellationToken ct = default)
+		public Task<long> GetExitCodeAsync(string id, CancellationToken ct = default)
 		{
-			var response = await DockerClient.Containers.WaitContainerAsync(id, ct)
-				.ConfigureAwait(false);
-
-			return response.StatusCode;
+			return Runtime.Containers.WaitAsync(id, ct);
 		}
 
 		public async Task<(string Stdout, string Stderr)> GetLogsAsync(string id, TimeSpan since, TimeSpan until, bool timestampsEnabled = true, CancellationToken ct = default)
 		{
-			var logsParameters = new ContainerLogsParameters
+			var logsRequest = new ContainerLogsRequest
 			{
-				ShowStdout = true,
-				ShowStderr = true,
-				Since = Math.Max(0, Math.Floor(since.TotalSeconds)).ToString("0", CultureInfo.InvariantCulture),
-				Until = Math.Max(0, Math.Floor(until.TotalSeconds)).ToString("0", CultureInfo.InvariantCulture),
+				Since = ToTimestamp(since),
+				Until = ToTimestamp(until),
 				Timestamps = timestampsEnabled,
 			};
 
-			using (var stdOutAndErrStream = await DockerClient.Containers.GetContainerLogsAsync(id, logsParameters, ct)
-				.ConfigureAwait(false))
+			using (var stdout = new MemoryStream())
 			{
-				return await stdOutAndErrStream.ReadOutputToEndAsync(ct)
-					.ConfigureAwait(false);
+				using (var stderr = new MemoryStream())
+				{
+					await Runtime.Containers.ReadLogsAsync(id, logsRequest, stdout, stderr, ct)
+						.ConfigureAwait(false);
+
+					return (Encoding.UTF8.GetString(stdout.ToArray()), Encoding.UTF8.GetString(stderr.ToArray()));
+				}
 			}
 		}
 
 		public Task StartAsync(string id, CancellationToken ct = default)
 		{
 			Logger.StartDockerContainer(id);
-			return DockerClient.Containers.StartContainerAsync(id, new ContainerStartParameters(), ct);
+			return Runtime.Containers.StartAsync(id, ct);
 		}
 
 		public Task StopAsync(string id, CancellationToken ct = default)
 		{
 			Logger.StopDockerContainer(id);
-			return DockerClient.Containers.StopContainerAsync(id, new ContainerStopParameters(), ct);
+			return Runtime.Containers.StopAsync(id, ct);
 		}
 
 		public Task PauseAsync(string id, CancellationToken ct = default)
 		{
 			Logger.PauseDockerContainer(id);
-			return DockerClient.Containers.PauseContainerAsync(id, ct);
+			return Runtime.Containers.PauseAsync(id, ct);
 		}
 
 		public Task UnpauseAsync(string id, CancellationToken ct = default)
 		{
 			Logger.UnpauseDockerContainer(id);
-			return DockerClient.Containers.UnpauseContainerAsync(id, ct);
+			return Runtime.Containers.UnpauseAsync(id, ct);
 		}
 
 		public Task RemoveAsync(string id, CancellationToken ct = default)
 		{
 			Logger.DeleteDockerContainer(id);
-			return DockerClient.Containers.RemoveContainerAsync(id, new ContainerRemoveParameters { Force = true, RemoveVolumes = true }, ct);
+			return Runtime.Containers.RemoveAsync(id, ct);
 		}
 
 		public Task ExtractArchiveToContainerAsync(string id, string path, TarOutputMemoryStream tarStream, CancellationToken ct = default)
 		{
 			Logger.CopyArchiveToDockerContainer(id, tarStream.ContentLength);
 
-			var copyToContainerParameters = new CopyToContainerParameters
-			{
-				Path = path,
-			};
-
-			return DockerClient.Containers.ExtractArchiveToContainerAsync(id, copyToContainerParameters, tarStream, ct);
+			return Runtime.Containers.CopyToAsync(id, path, tarStream, ct);
 		}
 
 		public async Task<Stream> GetArchiveFromContainerAsync(string id, string path, CancellationToken ct = default)
 		{
 			Logger.ReadArchiveFromDockerContainer(id, path);
 
-			var tarResponse = await DockerClient.Containers.GetArchiveFromContainerAsync(id, new ContainerPathStatParameters { Path = path }, false, ct)
+			return await Runtime.Containers.CopyFromAsync(id, path, ct)
 				.ConfigureAwait(false);
-
-			return tarResponse.Stream;
 		}
 
-		public async Task<IDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
+		public Task<IAsyncDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, DateTimeOffset? since, CancellationToken ct = default)
 		{
 			if (!outputConsumer.Enabled)
 			{
-				return null;
+				return Task.FromResult<IAsyncDisposable>(null);
 			}
+
+			ct.ThrowIfCancellationRequested();
 
 			Logger.AttachToDockerContainer(id, outputConsumer.GetType());
 
-			var attachParameters = new ContainerAttachParameters
-			{
-				Stdout = true,
-				Stderr = true,
-				Stream = true,
-			};
-
-			var stream = await DockerClient.Containers.AttachContainerAsync(id, attachParameters, ct)
-				.ConfigureAwait(false);
-
-			return new AttachedStream(stream, outputConsumer, Logger, id);
+			return Task.FromResult<IAsyncDisposable>(new AttachedStream(Runtime.Containers, id, since, outputConsumer, Logger));
 		}
 
 		public async Task<ExecResult> ExecAsync(string id, IList<string> command, CancellationToken ct = default)
 		{
 			Logger.ExecuteCommandInDockerContainer(id, command);
 
-			var execCreateParameters = new ContainerExecCreateParameters
-			{
-				Cmd = command,
-				AttachStdout = true,
-				AttachStderr = true,
-			};
-
-			var execCreateResponse = await DockerClient.Exec.CreateContainerExecAsync(id, execCreateParameters, ct)
+			return await Runtime.Containers.ExecAsync(id, command.ToArray(), ct)
 				.ConfigureAwait(false);
-
-			using (var stdOutAndErrStream = await DockerClient.Exec.StartContainerExecAsync(execCreateResponse.ID, new ContainerExecStartParameters(), ct)
-				.ConfigureAwait(false))
-			{
-				var (stdout, stderr) = await stdOutAndErrStream.ReadOutputToEndAsync(ct)
-					.ConfigureAwait(false);
-
-				var execInspectResponse = await DockerClient.Exec.InspectContainerExecAsync(execCreateResponse.ID, ct)
-					.ConfigureAwait(false);
-
-				return new ExecResult(stdout, stderr, execInspectResponse.ExitCode);
-			}
 		}
 
 		public async Task<string> RunAsync(IContainerConfiguration configuration, CancellationToken ct = default)
@@ -230,11 +196,27 @@ namespace GoldBull.Berth.Clients
 				}
 			}
 
-			var createContainerResponse = await DockerClient.Containers.CreateContainerAsync(createParameters, ct)
+			// The engine used to refuse to create a container for a network it does not know; the command line only fails
+			// when the container starts.
+			foreach (var network in createParameters.NetworkingConfig?.EndpointsConfig?.Keys.ToArray() ?? Array.Empty<string>())
+			{
+				_ = await Runtime.Networks.InspectAsync(network, ct)
+					.ConfigureAwait(false);
+			}
+
+			var containerId = await Runtime.Containers.CreateAsync(createParameters, ct)
 				.ConfigureAwait(false);
 
-			Logger.DockerContainerCreated(createContainerResponse.ID);
-			return createContainerResponse.ID;
+			Logger.DockerContainerCreated(containerId);
+			return containerId;
+		}
+
+		// The default time stands for no limit; the engine takes whole seconds.
+		private static DateTimeOffset? ToTimestamp(TimeSpan sinceUnixEpoch)
+		{
+			var seconds = (long)Math.Floor(sinceUnixEpoch.TotalSeconds);
+
+			return seconds > 0 ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
 		}
 	}
 }

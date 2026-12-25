@@ -5,8 +5,8 @@ namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Collections.Generic;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Networks;
 	using JetBrains.Annotations;
 
@@ -17,7 +17,7 @@ namespace GoldBull.Berth.Builders
 	///   The default configuration is equivalent to:
 	///   <code>
 	///   _ = new NetworkBuilder()
-	///     .WithDockerEndpoint(TestcontainersSettings.OS.DockerEndpointAuthConfig)
+	///     .WithRuntime("docker")
 	///     .WithLabel(DefaultLabels.Instance)
 	///     .WithCleanUp(true)
 	///     .WithDriver(NetworkDriver.Bridge)

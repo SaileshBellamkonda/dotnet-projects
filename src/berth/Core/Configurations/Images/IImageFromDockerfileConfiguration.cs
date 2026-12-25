@@ -5,8 +5,8 @@ namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Collections.Generic;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Models;
 	using JetBrains.Annotations;
 
 	/// <summary>

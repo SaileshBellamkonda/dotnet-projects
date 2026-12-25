@@ -17,7 +17,7 @@ namespace GoldBull.Berth.Tests.Unit
 	{
 		private static readonly string ResourceIdOrName = Guid.NewGuid().ToString("D");
 
-		private static readonly ITestcontainersClient Client = new TestcontainersClient(Guid.Empty, TestcontainersSettings.OS.DockerEndpointAuthConfig, NullLogger.Instance);
+		private static readonly ITestcontainersClient Client = new TestcontainersClient(RuntimeProvider.Get(null), NullLogger.Instance);
 
 		[Fact]
 		public async Task QueryNotExistingDockerContainerById()

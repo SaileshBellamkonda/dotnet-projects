@@ -7,10 +7,10 @@ namespace GoldBull.Berth.Networks
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Runtimes.Cli;
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="INetwork" />
@@ -29,7 +29,7 @@ namespace GoldBull.Berth.Networks
 		/// <param name="configuration">The network configuration.</param>
 		public DockerNetwork(INetworkConfiguration configuration)
 		{
-			_client = new TestcontainersClient(configuration.SessionId, configuration.DockerEndpointAuthConfig, configuration.Logger);
+			_client = new TestcontainersClient(RuntimeProvider.Get(configuration.Runtime), configuration.Logger);
 			_configuration = configuration;
 		}
 

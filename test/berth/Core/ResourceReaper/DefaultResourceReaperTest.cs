@@ -5,7 +5,6 @@ namespace GoldBull.Berth.Tests
 {
 	using System;
 	using System.Threading.Tasks;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Testing;
 	using GoldBull.Berth.Configurations;
@@ -17,7 +16,7 @@ namespace GoldBull.Berth.Tests
 	{
 		public async ValueTask InitializeAsync()
 		{
-			var resourceReaper = await ResourceReaper.GetAndStartDefaultAsync(TestcontainersSettings.OS.DockerEndpointAuthConfig, ConsoleLogger.Instance, ct: TestContext.Current.CancellationToken)
+			var resourceReaper = await ResourceReaper.GetAndStartDefaultAsync(null, ConsoleLogger.Instance, ct: TestContext.Current.CancellationToken)
 				.ConfigureAwait(false);
 
 			await resourceReaper.DisposeAsync()
@@ -60,7 +59,7 @@ namespace GoldBull.Berth.Tests
 		public async Task ClosedConnectionTerminatesResourceReaperConnection()
 		{
 			// Given
-			using var dockerClient = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder(Guid.NewGuid()).Build();
+			var runtime = RuntimeProvider.Get(null);
 
 			var connectionTerminated = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -72,7 +71,7 @@ namespace GoldBull.Berth.Tests
 				}
 			};
 
-			var resourceReaper = await ResourceReaper.GetAndStartDefaultAsync(TestcontainersSettings.OS.DockerEndpointAuthConfig, ConsoleLogger.Instance, ct: TestContext.Current.CancellationToken)
+			var resourceReaper = await ResourceReaper.GetAndStartDefaultAsync(null, ConsoleLogger.Instance, ct: TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			ResourceReaper.StateChanged += stateChanged;
@@ -80,7 +79,7 @@ namespace GoldBull.Berth.Tests
 			try
 			{
 				// When
-				await dockerClient.Containers.RemoveContainerAsync("testcontainers-ryuk-" + ResourceReaper.DefaultSessionId.ToString("D"), new ContainerRemoveParameters { Force = true }, TestContext.Current.CancellationToken)
+				await runtime.Containers.RemoveAsync("testcontainers-ryuk-" + ResourceReaper.DefaultSessionId.ToString("D"), TestContext.Current.CancellationToken)
 					.ConfigureAwait(true);
 
 				var completedTask = await Task.WhenAny(connectionTerminated.Task, Task.Delay(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken))

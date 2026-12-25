@@ -6,9 +6,10 @@ namespace GoldBull.Berth.Images
 	using System;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Runtimes.Cli;
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="IFutureDockerImage" />
@@ -27,7 +28,7 @@ namespace GoldBull.Berth.Images
 		/// <param name="configuration">The image configuration.</param>
 		public FutureDockerImage(IImageFromDockerfileConfiguration configuration)
 		{
-			_client = new TestcontainersClient(configuration.SessionId, configuration.DockerEndpointAuthConfig, configuration.Logger);
+			_client = new TestcontainersClient(RuntimeProvider.Get(configuration.Runtime), configuration.Logger);
 			_configuration = configuration;
 		}
 

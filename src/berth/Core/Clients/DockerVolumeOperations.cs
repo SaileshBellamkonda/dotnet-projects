@@ -8,37 +8,33 @@ namespace GoldBull.Berth.Clients
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Runtimes.Cli;
 	using Microsoft.Extensions.Logging;
 
-	internal sealed class DockerVolumeOperations : DockerApiClient, IDockerVolumeOperations
+	internal sealed class DockerVolumeOperations : RuntimeClient, IDockerVolumeOperations
 	{
-		public DockerVolumeOperations(Guid sessionId, IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig, ILogger logger)
-			: base(sessionId, dockerEndpointAuthConfig, logger)
+		public DockerVolumeOperations(IContainerRuntime runtime, ILogger logger)
+			: base(runtime, logger)
 		{
 		}
 
 		public async Task<IEnumerable<VolumeResponse>> GetAllAsync(CancellationToken ct = default)
 		{
-			var response = await DockerClient.Volumes.ListAsync(ct)
+			return await Runtime.Volumes.ListAsync(null, ct)
 				.ConfigureAwait(false);
-
-			return response.Volumes;
 		}
 
 		public async Task<IEnumerable<VolumeResponse>> GetAllAsync(FilterByProperty filters, CancellationToken ct = default)
 		{
-			var response = await DockerClient.Volumes.ListAsync(new VolumesListParameters { Filters = filters }, ct)
+			return await Runtime.Volumes.ListAsync(filters, ct)
 				.ConfigureAwait(false);
-
-			return response.Volumes;
 		}
 
 		public async Task<VolumeResponse> ByIdAsync(string id, CancellationToken ct = default)
 		{
-			return await DockerClient.Volumes.InspectAsync(id, ct)
+			return await Runtime.Volumes.InspectAsync(id, ct)
 				.ConfigureAwait(false);
 		}
 
@@ -78,17 +74,17 @@ namespace GoldBull.Berth.Clients
 				}
 			}
 
-			var createVolumeResponse = await DockerClient.Volumes.CreateAsync(createParameters, ct)
+			var name = await Runtime.Volumes.CreateAsync(createParameters, ct)
 				.ConfigureAwait(false);
 
-			Logger.DockerVolumeCreated(createVolumeResponse.Name);
-			return createVolumeResponse.Name;
+			Logger.DockerVolumeCreated(name);
+			return name;
 		}
 
 		public Task DeleteAsync(string name, CancellationToken ct = default)
 		{
 			Logger.DeleteDockerVolume(name);
-			return DockerClient.Volumes.RemoveAsync(name, false, ct);
+			return Runtime.Volumes.DeleteAsync(name, ct);
 		}
 	}
 }

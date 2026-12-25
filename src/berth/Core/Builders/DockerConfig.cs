@@ -94,7 +94,7 @@ namespace GoldBull.Berth.Builders
 			var dockerContext = GetCurrentContext();
 			if (string.IsNullOrEmpty(dockerContext) || defaultDockerContext.Equals(dockerContext))
 			{
-				return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? NpipeEndpointAuthenticationProvider.DockerEngine : UnixEndpointAuthenticationProvider.DockerEngine;
+				return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? new Uri("npipe://./pipe/docker_engine") : new Uri("unix:///var/run/docker.sock");
 			}
 
 			var dockerContextHash = GetDockerContextHash(dockerContext);

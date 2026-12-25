@@ -7,10 +7,11 @@ namespace GoldBull.Berth.Builders
 	using System.Collections.Generic;
 	using System.IO;
 	using System.Linq;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Runtimes.Cli;
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
@@ -411,7 +412,7 @@ namespace GoldBull.Berth.Builders
 				.WithEnvironment("COMPOSE_PATH_SEPARATOR", pathSeparator)
 				.WithEnvironment("COMPOSE_FILE", composeFile)
 				.WithWorkingDirectory(projectDirectoryPath)
-				.WithMount(new UnixSocketMount(DockerResourceConfiguration.DockerEndpointAuthConfig.Endpoint));
+				.WithMount(new UnixSocketMount(RuntimeProvider.Get(DockerResourceConfiguration.Runtime).EngineEndpoint));
 
 			composeBuilder = resourcePaths.Select(GetResourceMapping)
 				.Aggregate(composeBuilder, (builder, resourceMapping) => builder.WithResourceMapping(resourceMapping));

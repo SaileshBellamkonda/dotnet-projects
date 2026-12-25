@@ -82,6 +82,8 @@ public sealed class RuntimeRegistryTest
 
 		public IReadOnlyList<SettingRejection> GetRejectedSettings(GoldBull.Berth.Models.CreateContainerParameters parameters) => throw new NotSupportedException();
 
+		public Uri? EngineEndpoint => null;
+
 		public string GetPublishedPortHost(GoldBull.Berth.Models.ContainerInspectResponse? container) => throw new NotSupportedException();
 
 		public string ToRuntimePath(string hostPath) => throw new NotSupportedException();

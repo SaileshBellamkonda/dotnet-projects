@@ -10,11 +10,12 @@ namespace GoldBull.Berth.Clients
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Runtimes.Cli;
 	using Microsoft.Extensions.Logging;
 	using Microsoft.Extensions.Logging.Abstractions;
 
@@ -305,11 +306,11 @@ namespace GoldBull.Berth.Clients
 			// command, which carries the build arguments, out of the log output.
 			var cliBuilder = new ContainerBuilder()
 				.WithImage(configuration.CliImage)
-				.WithDockerEndpoint(configuration.DockerEndpointAuthConfig)
+				.WithRuntime(RuntimeProvider.ResolveName(configuration.Runtime))
 				.WithLogger(NullLogger.Instance)
 				.WithEntrypoint("/bin/sh", "-c")
 				.WithCommand("trap 'exit 0' TERM; sleep infinity & wait $!")
-				.WithMount(new UnixSocketMount(configuration.DockerEndpointAuthConfig.Endpoint))
+				.WithMount(new UnixSocketMount(RuntimeProvider.Get(configuration.Runtime).EngineEndpoint))
 				.WithResourceMapping(FilePath.Of(contextArchiveFilePath), FilePath.Of(ContextArchiveFilePath));
 
 			// Bind-mount the SSH agent sockets and private keys, keeping the path they have

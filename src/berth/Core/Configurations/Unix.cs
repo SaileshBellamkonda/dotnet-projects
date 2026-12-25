@@ -4,7 +4,6 @@
 namespace GoldBull.Berth.Configurations
 {
 	using System;
-	using GoldBull.Berth.Builders;
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -83,48 +82,14 @@ namespace GoldBull.Berth.Configurations
 		/// </summary>
 		[PublicAPI]
 		public Unix()
-			: this(UnixEndpointAuthenticationProvider.DockerEngine)
 		{
-		}
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="Unix" /> class.
-		/// </summary>
-		/// <param name="endpoint">The Docker API endpoint.</param>
-		[PublicAPI]
-		public Unix(string endpoint)
-			: this(new Uri(endpoint))
-		{
-		}
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="Unix" /> class.
-		/// </summary>
-		/// <param name="endpoint">The Docker API endpoint.</param>
-		[PublicAPI]
-		public Unix(Uri endpoint)
-			: this(new DockerEndpointAuthenticationConfiguration(endpoint))
-		{
-		}
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="Unix" /> class.
-		/// </summary>
-		/// <param name="dockerEndpointAuthConfig">The Docker endpoint authentication configuration.</param>
-		[PublicAPI]
-		public Unix(IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig)
-		{
-			DockerEndpointAuthConfig = dockerEndpointAuthConfig;
 		}
 
 		/// <summary>
 		/// Gets the <see cref="IOperatingSystem" /> instance.
 		/// </summary>
 		public static IOperatingSystem Instance { get; }
-			= new Unix(dockerEndpointAuthConfig: null);
-
-		/// <inheritdoc />
-		public IDockerEndpointAuthenticationConfiguration DockerEndpointAuthConfig { get; }
+			= new Unix();
 
 		/// <inheritdoc />
 		public string NormalizePath(string path)

@@ -111,13 +111,14 @@ namespace GoldBull.Berth.Clients
 		/// </summary>
 		/// <param name="id">The container id.</param>
 		/// <param name="outputConsumer">The stdout and stderr consumer.</param>
+		/// <param name="since">The time from which the output is copied, or <c>null</c> for all of it.</param>
 		/// <param name="ct">Cancellation token.</param>
 		/// <returns>
 		/// Task that completes when the client has attached to the container's
 		/// stdout and stderr. The result detaches from the container when disposed,
 		/// or is <c>null</c> if the output consumer is disabled.
 		/// </returns>
-		Task<IDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
+		Task<IAsyncDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, DateTimeOffset? since, CancellationToken ct = default);
 
 		/// <summary>
 		/// Executes a command in the container.

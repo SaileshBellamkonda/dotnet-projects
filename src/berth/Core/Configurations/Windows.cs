@@ -4,7 +4,6 @@
 namespace GoldBull.Berth.Configurations
 {
 	using System;
-	using GoldBull.Berth.Builders;
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -22,48 +21,14 @@ namespace GoldBull.Berth.Configurations
 		/// </summary>
 		[PublicAPI]
 		public Windows()
-			: this(NpipeEndpointAuthenticationProvider.DockerEngine)
 		{
-		}
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="Windows" /> class.
-		/// </summary>
-		/// <param name="endpoint">The Docker API endpoint.</param>
-		[PublicAPI]
-		public Windows(string endpoint)
-			: this(new Uri(endpoint))
-		{
-		}
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="Windows" /> class.
-		/// </summary>
-		/// <param name="endpoint">The Docker API endpoint.</param>
-		[PublicAPI]
-		public Windows(Uri endpoint)
-			: this(new DockerEndpointAuthenticationConfiguration(endpoint))
-		{
-		}
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="Windows" /> class.
-		/// </summary>
-		/// <param name="dockerEndpointAuthConfig">The Docker endpoint authentication configuration.</param>
-		[PublicAPI]
-		public Windows(IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig)
-		{
-			DockerEndpointAuthConfig = dockerEndpointAuthConfig;
 		}
 
 		/// <summary>
 		/// Gets the <see cref="IOperatingSystem" /> instance.
 		/// </summary>
 		public static IOperatingSystem Instance { get; }
-			= new Windows(dockerEndpointAuthConfig: null);
-
-		/// <inheritdoc />
-		public IDockerEndpointAuthenticationConfiguration DockerEndpointAuthConfig { get; }
+			= new Windows();
 
 		/// <inheritdoc />
 		public string NormalizePath(string path)

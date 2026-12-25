@@ -219,7 +219,7 @@ public sealed class DockerContainerCommandsTest
 	[InlineData("unpause-running.stderr.txt", HttpStatusCode.Conflict, typeof(GoldBull.Berth.Models.DockerApiException))]
 	[InlineData("removal-in-progress.stderr.txt", HttpStatusCode.Conflict, typeof(GoldBull.Berth.Models.DockerApiException))]
 	[InlineData("port-allocated.stderr.txt", HttpStatusCode.Conflict, typeof(GoldBull.Berth.Models.DockerApiException))]
-	[InlineData("cp-from-missing-path.stderr.txt", HttpStatusCode.BadRequest, typeof(GoldBull.Berth.Models.DockerApiException))]
+	[InlineData("cp-from-missing-path.stderr.txt", HttpStatusCode.NotFound, typeof(GoldBull.Berth.Models.DockerApiException))]
 	[InlineData("daemon-unreachable.stderr.txt", HttpStatusCode.RequestTimeout, typeof(GoldBull.Berth.Models.DockerApiException))]
 	[InlineData("daemon-no-socket.stderr.txt", HttpStatusCode.ServiceUnavailable, typeof(GoldBull.Berth.Models.DockerApiException))]
 	public void RecordedFailureIsClassified(string recording, HttpStatusCode status, Type type)

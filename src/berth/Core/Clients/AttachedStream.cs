@@ -4,94 +4,89 @@
 namespace GoldBull.Berth.Clients
 {
 	using System;
-	using System.IO;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet;
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Runtimes.Cli;
 	using Microsoft.Extensions.Logging;
 
 	/// <summary>
-	/// A connection to the container's stdout and stderr that copies the output
-	/// to an <see cref="IOutputConsumer" /> until the connection is closed.
+	/// Follows the stdout and stderr of a container and copies the output to an
+	/// <see cref="IOutputConsumer" /> until the container stops or the instance is disposed.
 	/// </summary>
-	/// <remarks>
-	/// The Docker daemon writes the container's stdout and stderr to every
-	/// attached client synchronously. A client that stops reading blocks the
-	/// container and every other attached client, including Docker Engine API
-	/// operations such as stopping or removing the container. To avoid blocking
-	/// the container, this instance closes the connection as soon as it is
-	/// disposed, or as soon as the copy operation ends on its own.
-	/// </remarks>
-	internal sealed class AttachedStream : IDisposable
+	internal sealed class AttachedStream : IAsyncDisposable
 	{
-		private readonly MultiplexedStream _stream;
+		// The command that follows a stopped container ends on its own once it has written the rest of the output.
+		private static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(2);
 
-		private readonly ILogger _logger;
+		private readonly CancellationTokenSource _cts = new CancellationTokenSource();
 
-		private readonly string _id;
+		private readonly Task _follow;
 
 		private int _disposed;
 
 		/// <summary>
-		/// Initializes a new instance of the <see cref="AttachedStream" /> class.
+		/// Initializes a new instance of the <see cref="AttachedStream" /> class and starts to follow the output.
 		/// </summary>
-		/// <param name="stream">The attached stdout and stderr stream.</param>
+		/// <param name="containers">The container operations of the runtime.</param>
+		/// <param name="id">The container id.</param>
+		/// <param name="since">The time from which the output is copied, or <see langword="null" /> for all of it.</param>
 		/// <param name="outputConsumer">The stdout and stderr consumer.</param>
 		/// <param name="logger">The logger.</param>
-		/// <param name="id">The container id.</param>
-		public AttachedStream(MultiplexedStream stream, IOutputConsumer outputConsumer, ILogger logger, string id)
+		public AttachedStream(IRuntimeContainerOperations containers, string id, DateTimeOffset? since, IOutputConsumer outputConsumer, ILogger logger)
 		{
-			_stream = stream;
-			_logger = logger;
-			_id = id;
-
-			// The copy operation runs until the connection is closed. Do not pass
-			// the cancellation token of the operation that attached to the container.
-			// It does not cover the lifetime of the connection, and the caller might
-			// dispose its cancellation token source right after the container has
-			// started.
-			_ = stream.CopyOutputToAsync(Stream.Null, outputConsumer.Stdout, outputConsumer.Stderr, CancellationToken.None)
-				.ContinueWith(OnCopyOutputCompleted, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-		}
-
-		/// <inheritdoc />
-		/// <remarks>
-		/// Detaches from the container's stdout and stderr, closing the connection.
-		/// </remarks>
-		public void Dispose()
-		{
-			if (Interlocked.Exchange(ref _disposed, 1) == 0)
-			{
-				_stream.Dispose();
-			}
+			// The copy operation runs until the instance is disposed. Do not pass the
+			// cancellation token of the operation that attached to the container.
+			_follow = FollowAsync(containers, id, since, outputConsumer, logger, _cts.Token);
 		}
 
 		/// <summary>
-		/// Closes the connection once the copy operation has ended.
+		/// Stops following after the remaining output of a stopped container has been copied.
 		/// </summary>
-		/// <param name="task">The completed copy operation.</param>
-		private void OnCopyOutputCompleted(Task task)
+		/// <returns>Task that completes when the output is no longer followed.</returns>
+		public async Task DrainAsync()
 		{
-			// Read the exception to observe it. Disposing the stream ends the pending
-			// read with an exception too.
-			var exception = task.Exception;
+			_ = await Task.WhenAny(_follow, Task.Delay(DrainTimeout))
+				.ConfigureAwait(false);
 
+			await DisposeAsync()
+				.ConfigureAwait(false);
+		}
+
+		/// <inheritdoc />
+		public async ValueTask DisposeAsync()
+		{
 			if (Interlocked.Exchange(ref _disposed, 1) != 0)
 			{
 				return;
 			}
 
-			// The copy operation ended on its own. Either the container's stdout and
-			// stderr reached the end, or the output consumer stopped reading.
-			if (exception != null)
-			{
-				_logger.CanNotReadDockerContainerOutput(_id, exception);
-			}
+			await _cts.CancelAsync()
+				.ConfigureAwait(false);
 
-			// Close the connection instead of leaving a stalled reader attached to
-			// the container.
-			_stream.Dispose();
+			await _follow
+				.ConfigureAwait(false);
+
+			_cts.Dispose();
+		}
+
+		private static async Task FollowAsync(IRuntimeContainerOperations containers, string id, DateTimeOffset? since, IOutputConsumer outputConsumer, ILogger logger, CancellationToken ct)
+		{
+			try
+			{
+				var request = new ContainerLogsRequest { Since = since, Follow = true };
+
+				await containers.ReadLogsAsync(id, request, outputConsumer.Stdout, outputConsumer.Stderr, ct)
+					.ConfigureAwait(false);
+			}
+			catch (OperationCanceledException) when (ct.IsCancellationRequested)
+			{
+				// The instance has been disposed.
+			}
+			catch (Exception e)
+			{
+				logger.CanNotReadDockerContainerOutput(id, e);
+			}
 		}
 	}
 }

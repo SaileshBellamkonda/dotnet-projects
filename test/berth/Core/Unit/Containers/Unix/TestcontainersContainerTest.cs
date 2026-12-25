@@ -341,11 +341,11 @@ namespace GoldBull.Berth.Tests.Unit
 			}
 
 			[Fact]
-			public async Task DockerEndpoint()
+			public async Task Runtime()
 			{
 				// Given
 				await using var container = new ContainerBuilder(CommonImages.Alpine)
-					.WithDockerEndpoint(TestcontainersSettings.OS.DockerEndpointAuthConfig)
+					.WithRuntime("docker")
 					.Build();
 
 				// When
@@ -356,9 +356,66 @@ namespace GoldBull.Berth.Tests.Unit
 				Assert.Null(exception);
 			}
 
-			public static bool HasHostOverride => TestcontainersSettings.DockerHostOverride != null;
+			[Fact]
+			public void WithRuntimeRejectsUnknownName()
+			{
+				Assert.Throws<ArgumentException>(() => new ContainerBuilder(CommonImages.Alpine).WithRuntime("unknown"));
+			}
 
-			[Theory(SkipWhen = nameof(HasHostOverride), Skip = "A configured host override (TESTCONTAINERS_HOST_OVERRIDE) replaces the host name that this test checks.")]
+			// Each run writes one line; the output of the first run must not be copied a second time.
+			[Fact]
+			public async Task OutputConsumerGetsOutputOnceAfterRestart()
+			{
+				// Given
+				using var consumer = Consume.RedirectStdoutAndStderrToStream(new MemoryStream(), new MemoryStream());
+
+				await using var container = new ContainerBuilder(CommonImages.Alpine)
+					.WithEntrypoint("/bin/sh", "-c")
+					.WithCommand("echo started; trap 'exit 0' TERM; sleep infinity & wait $!")
+					.WithOutputConsumer(consumer)
+					.WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("started"))
+					.Build();
+
+				// When
+				for (var run = 0; run < 2; run++)
+				{
+					await container.StartAsync(TestContext.Current.CancellationToken)
+						.ConfigureAwait(true);
+
+					await container.StopAsync(TestContext.Current.CancellationToken)
+						.ConfigureAwait(true);
+				}
+
+				// Then
+				consumer.Stdout.Seek(0, SeekOrigin.Begin);
+
+				using var reader = new StreamReader(consumer.Stdout, leaveOpen: true);
+
+				var output = await reader.ReadToEndAsync(TestContext.Current.CancellationToken)
+					.ConfigureAwait(true);
+
+				Assert.Equal("started\nstarted\n", output);
+			}
+
+			// The engine refused the creation for an unknown network; the command line alone would only fail the start.
+			[Fact]
+			public async Task UnknownNetworkFailsBeforeTheContainerIsCreated()
+			{
+				// Given
+				await using var container = new ContainerBuilder(CommonImages.Alpine)
+					.WithNetwork(Guid.NewGuid().ToString("D"))
+					.Build();
+
+				// When
+				await Assert.ThrowsAsync<DockerNetworkNotFoundException>(() => container.StartAsync(TestContext.Current.CancellationToken))
+					.ConfigureAwait(true);
+
+				// Then
+				Assert.Equal(TestcontainersStates.Undefined, container.State);
+			}
+
+			// The rows give the engine that a builder used to name; the runtime now takes it from DOCKER_HOST.
+			[Theory]
 			[InlineData("127.0.0.1", "npipe://./pipe/docker_engine")]
 			[InlineData("127.0.0.1", "unix:/var/run/docker.sock")]
 			[InlineData("docker", "http://docker")]
@@ -367,13 +424,11 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("1.1.1.1", "http://1.1.1.1")]
 			[InlineData("1.1.1.1", "https://1.1.1.1")]
 			[InlineData("1.1.1.1", "tcp://1.1.1.1")]
-			public async Task HostnameShouldMatchDockerGatewayAddress(string expectedHostname, string endpoint)
+			public void HostnameShouldMatchDockerGatewayAddress(string expectedHostname, string endpoint)
 			{
-				await using var container = new ContainerBuilder(CommonImages.Alpine)
-					.WithDockerEndpoint(endpoint)
-					.Build();
+				var runtime = new GoldBull.Berth.Runtimes.Docker.DockerRuntime(new CliRunner(), _ => endpoint, () => false);
 
-				Assert.Equal(expectedHostname, container.Hostname);
+				Assert.Equal(expectedHostname, DockerContainer.GetEngineHostname(runtime, null));
 			}
 
 			[Fact]

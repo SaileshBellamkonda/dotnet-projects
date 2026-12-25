@@ -304,18 +304,19 @@ namespace GoldBull.Berth.Tests.Unit
 				.ConfigureAwait(true);
 
 			// Then
-			Assert.Contains(logger.Logs, line => line.Contains("FROM scratch AS base"));
-			Assert.Contains(logger.Logs, line => line.Contains("FROM base AS build"));
-			Assert.DoesNotContain(logger.Logs, line => line.Contains("FROM build AS final"));
+			// BuildKit logs the instructions of a stage, not its FROM line, so each stage has one instruction.
+			Assert.Contains(logger.Logs, line => line.Contains("COPY Dockerfile /base"));
+			Assert.Contains(logger.Logs, line => line.Contains("COPY Dockerfile /build"));
+			Assert.DoesNotContain(logger.Logs, line => line.Contains("COPY Dockerfile /final"));
 		}
 
 		[Fact]
 		public async Task BuildsImageForPlatform()
 		{
 			// Given
-			using var dockerClient = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder(Guid.NewGuid()).Build();
+			var runtime = RuntimeProvider.Get(null);
 
-			var versionResponse = await dockerClient.System.GetVersionAsync(TestContext.Current.CancellationToken)
+			var versionResponse = await runtime.System.GetVersionAsync(TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Build the image for a platform other than the platform of the Docker host.
@@ -332,7 +333,7 @@ namespace GoldBull.Berth.Tests.Unit
 				.ConfigureAwait(true);
 
 			// When
-			var imageInspectResponse = await dockerClient.Images.InspectImageAsync(imageFromDockerfileBuilder.FullName, TestContext.Current.CancellationToken)
+			var imageInspectResponse = await runtime.Images.InspectAsync(imageFromDockerfileBuilder.FullName, TestContext.Current.CancellationToken)
 				.ConfigureAwait(true);
 
 			// Then
@@ -354,7 +355,8 @@ namespace GoldBull.Berth.Tests.Unit
 			// Then
 			Assert.StartsWith("Docker image ", exception.Message);
 			Assert.Contains(" has not been created.", exception.Message);
-			Assert.EndsWith("The command '/bin/sh -c command-that-does-not-exist' returned a non-zero code: 127", exception.Message);
+			// The docker command builds with BuildKit, which words the failed step differently than the classic builder.
+			Assert.EndsWith("command-that-does-not-exist\" did not complete successfully: exit code: 127", exception.Message);
 		}
 
 		private sealed class TestLogger : ILogger

@@ -65,27 +65,21 @@ public sealed class DependsOnTest : IAsyncLifetime
 	public async Task DependsOnCreatesDependentResources()
 	{
 		// Given
-		using var dockerClient = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder(Guid.NewGuid()).Build();
-
-		var containersListParameters = new ContainersListParameters { All = true, Filters = _filters };
-
-		var networksListParameters = new NetworksListParameters { Filters = _filters };
-
-		var volumesListParameters = new VolumesListParameters { Filters = _filters };
+		var runtime = RuntimeProvider.Get(null);
 
 		// When
-		var containers = await dockerClient.Containers.ListContainersAsync(containersListParameters, TestContext.Current.CancellationToken)
+		var containers = await runtime.Containers.ListAsync(_filters, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var networks = await dockerClient.Networks.ListNetworksAsync(networksListParameters, TestContext.Current.CancellationToken)
+		var networks = await runtime.Networks.ListAsync(_filters, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
-		var response = await dockerClient.Volumes.ListAsync(volumesListParameters, TestContext.Current.CancellationToken)
+		var response = await runtime.Volumes.ListAsync(_filters, TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
 		Assert.Equal(3, containers.Count);
 		Assert.Single(networks);
-		Assert.Single(response.Volumes);
+		Assert.Single(response);
 	}
 }

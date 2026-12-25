@@ -5,7 +5,7 @@ namespace GoldBull.Berth.Clients
 {
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet.Models;
+	using GoldBull.Berth.Models;
 
 	internal interface IDockerSystemOperations
 	{

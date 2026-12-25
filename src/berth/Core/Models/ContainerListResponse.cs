@@ -36,4 +36,10 @@ public sealed class ContainerListResponse
 	/// </summary>
 	/// <value>The network settings. The default is <see langword="null" />.</value>
 	public NetworkSettingsSummary? NetworkSettings { get; set; }
+
+	/// <summary>
+	/// Gets or sets the state of the container, for example <c>running</c> or <c>exited</c>.
+	/// </summary>
+	/// <value>The state, or <see langword="null"/> when the engine sent none.</value>
+	public string? State { get; set; }
 }

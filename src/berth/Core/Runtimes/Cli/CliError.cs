@@ -71,6 +71,11 @@ internal static partial class CliError
 			return new Models.DockerApiException(HttpStatusCode.NotFound, message);
 		}
 
+		if (MissingFile().IsMatch(message))
+		{
+			return new Models.DockerApiException(HttpStatusCode.NotFound, message);
+		}
+
 		if (MissingObject().IsMatch(message))
 		{
 			return resource switch
@@ -134,6 +139,9 @@ internal static partial class CliError
 
 	[GeneratedRegex(@"no such volume|volume '[^']*' not found", Options)]
 	private static partial Regex MissingVolume();
+
+	[GeneratedRegex(@"could not find the file \S+ in container", Options)]
+	private static partial Regex MissingFile();
 
 	[GeneratedRegex(@"no such object|object not found", Options)]
 	private static partial Regex MissingObject();

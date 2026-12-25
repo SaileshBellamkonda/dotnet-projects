@@ -7,16 +7,17 @@ namespace GoldBull.Berth.Clients
 	using System.Collections.Generic;
 	using System.IO;
 	using System.Linq;
+	using System.Net;
 	using System.Reflection;
 	using System.Text;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using Docker.DotNet;
-	using Docker.DotNet.Models;
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Runtimes.Cli;
 	using ICSharpCode.SharpZipLib.Tar;
 	using Microsoft.Extensions.Logging;
 
@@ -46,16 +47,15 @@ namespace GoldBull.Berth.Clients
 		/// <summary>
 		/// Initializes a new instance of the <see cref="TestcontainersClient" /> class.
 		/// </summary>
-		/// <param name="sessionId">The session id.</param>
-		/// <param name="dockerEndpointAuthConfig">The Docker endpoint authentication configuration.</param>
+		/// <param name="runtime">The container runtime.</param>
 		/// <param name="logger">The logger.</param>
-		public TestcontainersClient(Guid sessionId, IDockerEndpointAuthenticationConfiguration dockerEndpointAuthConfig, ILogger logger)
+		public TestcontainersClient(IContainerRuntime runtime, ILogger logger)
 			: this(
-				new DockerContainerOperations(sessionId, dockerEndpointAuthConfig, logger),
-				new DockerImageOperations(sessionId, dockerEndpointAuthConfig, logger),
-				new DockerNetworkOperations(sessionId, dockerEndpointAuthConfig, logger),
-				new DockerVolumeOperations(sessionId, dockerEndpointAuthConfig, logger),
-				new DockerSystemOperations(sessionId, dockerEndpointAuthConfig, logger),
+				new DockerContainerOperations(runtime, logger),
+				new DockerImageOperations(runtime, logger),
+				new DockerNetworkOperations(runtime, logger),
+				new DockerVolumeOperations(runtime, logger),
+				new DockerSystemOperations(runtime, logger),
 				new DockerRegistryAuthenticationProvider(logger),
 				logger)
 		{
@@ -190,9 +190,9 @@ namespace GoldBull.Berth.Clients
 		}
 
 		/// <inheritdoc />
-		public Task<IDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
+		public Task<IAsyncDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, DateTimeOffset? since, CancellationToken ct = default)
 		{
-			return Container.AttachAsync(id, outputConsumer, ct);
+			return Container.AttachAsync(id, outputConsumer, since, ct);
 		}
 
 		/// <inheritdoc />
@@ -277,7 +277,7 @@ namespace GoldBull.Berth.Clients
 				tarStream = await Container.GetArchiveFromContainerAsync(id, containerPath, ct)
 					.ConfigureAwait(false);
 			}
-			catch (DockerContainerNotFoundException e)
+			catch (DockerApiException e) when (e.StatusCode == HttpStatusCode.NotFound)
 			{
 				throw new FileNotFoundException(null, Path.GetFileName(containerPath), e);
 			}
@@ -315,7 +315,7 @@ namespace GoldBull.Berth.Clients
 				var isWindowsEngineEnabled = await System.GetIsWindowsEngineEnabled(ct)
 					.ConfigureAwait(false);
 
-				_ = await ResourceReaper.GetAndStartDefaultAsync(configuration.DockerEndpointAuthConfig, configuration.Logger, isWindowsEngineEnabled, ct)
+				_ = await ResourceReaper.GetAndStartDefaultAsync(configuration.Runtime, configuration.Logger, isWindowsEngineEnabled, ct)
 					.ConfigureAwait(false);
 			}
 

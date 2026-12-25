@@ -28,7 +28,7 @@ namespace GoldBull.Berth.Containers
 		/// <see cref="ResourceReaper" /> maintains the TCP connection to Ryuk.
 		/// </summary>
 		/// <remarks>
-		/// <see cref="ResourceReaper.GetAndStartNewAsync(IDockerEndpointAuthenticationConfiguration, IImage, IMount, ILogger, bool, TimeSpan, CancellationToken)" /> will complete now.
+		/// <see cref="ResourceReaper.GetAndStartNewAsync(string, IImage, IMount, ILogger, bool, TimeSpan, CancellationToken)" /> will complete now.
 		/// </remarks>
 		MaintainingConnection,
 
