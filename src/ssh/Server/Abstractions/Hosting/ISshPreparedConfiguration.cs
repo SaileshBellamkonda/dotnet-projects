@@ -15,7 +15,7 @@ public interface ISshPreparedConfiguration : IAsyncDisposable
 {
 	/// <summary>Uses the configuration, as a whole, for the connections accepted from now on.</summary>
 	/// <remarks>
-	/// Connections that exist keep theirs. A server that was never started changes nothing and reports success.
+	/// Connections that exist keep theirs.
 	/// </remarks>
 	/// <returns>
 	/// <see langword="false"/> when the server drains or has stopped, so that the configuration was dropped.
