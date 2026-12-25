@@ -48,8 +48,16 @@ The grant type is client credentials by default; authorization code, password an
   writes `System.Text.Json` document types (`JsonNode`, `JsonObject` and so on). For your own types, pass
   `RefitSettings.ForJsonContext(...)` with your source-generated context to `AddJsonHttpClient`.
 - `AddOAuth2TokenHandler`: adds the token to the requests of an `HttpClient`.
+- `AddOAuth2AccessTokenProvider`: `IOAuth2AccessTokenProvider` gives a token to code that sends no request through such a
+  client. The handler gets its tokens from it too.
 - `UseCredentialSafeLogging`: replaces the default `HttpClient` loggers by one that never writes headers, query
   strings or bodies. The two registrations above apply it for you.
+
+Tokens are kept in an `IOAuth2TokenStore`, in memory unless the host registers one of its own, so a cached token and a
+refresh token that the server replaced survive the handler chains that `IHttpClientFactory` rebuilds. A token is used
+again by every handler with the same section and service key, and a change of the token endpoint, client id, grant type,
+scope or user name starts afresh. A configured refresh token that changes wins over the stored one. A token without
+`expires_in` is used for at most one hour.
 
 ## Metrics
 

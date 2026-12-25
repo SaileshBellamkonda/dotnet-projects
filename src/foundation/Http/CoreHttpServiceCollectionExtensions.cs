@@ -76,6 +76,9 @@ public static class CoreHttpServiceCollectionExtensions
 		// Validate if httpClientBuilder is null
 		ArgumentNullException.ThrowIfNull(httpClientBuilder);
 
+		// The handler gets its tokens from the provider, which outlives the handler chains that the factory replaces
+		_ = httpClientBuilder.Services.AddOAuth2AccessTokenProvider();
+
 		// Register options validator for OAuth2ClientOptions using TryAddEnumerable for proper registration
 		httpClientBuilder.Services.TryAddEnumerable(
 			ServiceDescriptor.Singleton<IValidateOptions<OAuth2ClientOptions>, OAuth2ClientOptionsValidator>()
@@ -114,11 +117,8 @@ public static class CoreHttpServiceCollectionExtensions
 				// Resolve named options for the serviceKey using IOptions
 				OAuth2ClientOptions options = provider.GetRequiredService<IOptions<OAuth2ClientOptions>>().Value;
 
-				// Resolve IHttpClientFactory for handler construction
-				IHttpClientFactory httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
-
 				// Create and return a new OAuth2TokenHandler instance
-				return new OAuth2TokenHandler(options, httpClientFactory);
+				return new OAuth2TokenHandler(options, provider.GetRequiredService<IOAuth2AccessTokenProvider>(), $"handler:{configurationSectionName}");
 			});
 
 			// Configure HttpClientFactoryOptions to add the handler to the pipeline
@@ -143,11 +143,8 @@ public static class CoreHttpServiceCollectionExtensions
 				// Resolve named options for the serviceKey using IOptionsMonitor
 				OAuth2ClientOptions options = provider.GetRequiredService<IOptionsMonitor<OAuth2ClientOptions>>().Get(serviceKey);
 
-				// Resolve IHttpClientFactory for handler construction
-				IHttpClientFactory httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
-
 				// Create and return a new OAuth2TokenHandler instance
-				return new OAuth2TokenHandler(options, httpClientFactory);
+				return new OAuth2TokenHandler(options, provider.GetRequiredService<IOAuth2AccessTokenProvider>(), $"handler:{configurationSectionName}/{serviceKey}");
 			});
 
 			// Configure HttpClientFactoryOptions to add the keyed handler to the pipeline
@@ -156,13 +153,40 @@ public static class CoreHttpServiceCollectionExtensions
 			);
 		}
 
-		// The factory's default loggers write header values (the bearer token, the Basic credentials) into their records: the API client and
-		// the dedicated token client log safely, each once, so a repeated call does not undo a host's opt-out
+		// The factory's default loggers write header values (the bearer token, the Basic credentials) into their records: the API client logs
+		// safely, as the dedicated token client does, each once, so a repeated call does not undo a host's opt-out
 		ApplySafeLoggingOnce(httpClientBuilder);
-		ApplySafeLoggingOnce(httpClientBuilder.Services.AddHttpClient(OAuth2ClientOptions.DEFAULT_HTTP_CLIENT_NAME));
 
 		// Return the builder for chaining additional configuration
 		return httpClientBuilder;
+	}
+
+	/// <summary>
+	/// Adds the <see cref="IOAuth2AccessTokenProvider"/> and, unless the host registered an <see cref="IOAuth2TokenStore"/>, a store that keeps the
+	/// tokens in memory.
+	/// </summary>
+	/// <param name="services">The <see cref="IServiceCollection"/> to add to.</param>
+	/// <returns>The same <see cref="IServiceCollection"/> for chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown if <paramref name="services"/> is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// <para>
+	/// <see cref="AddOAuth2TokenHandler"/> calls this. The client named <see cref="OAuth2ClientOptions.DEFAULT_HTTP_CLIENT_NAME"/>, which sends the token
+	/// requests of options without a client name, is added with <see cref="UseCredentialSafeLogging"/>. A <see cref="TimeProvider"/> registered in the
+	/// container decides when a token expires.
+	/// </para>
+	/// </remarks>
+	public static IServiceCollection AddOAuth2AccessTokenProvider(this IServiceCollection services)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		services.TryAddSingleton<IOAuth2TokenStore>(static _ => new InMemoryOAuth2TokenStore());
+		services.TryAddSingleton<IOAuth2AccessTokenProvider>(static provider => new OAuth2AccessTokenProvider(
+			provider.GetRequiredService<IOAuth2TokenStore>(),
+			provider.GetRequiredService<IHttpClientFactory>(),
+			provider.GetService<TimeProvider>() ?? TimeProvider.System));
+		ApplySafeLoggingOnce(services.AddHttpClient(OAuth2ClientOptions.DEFAULT_HTTP_CLIENT_NAME));
+
+		return services;
 	}
 
 	/// <summary>Applies <see cref="UseCredentialSafeLogging"/> to a client the first time its name is registered through this library.</summary>
