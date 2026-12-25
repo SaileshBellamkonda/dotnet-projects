@@ -10,11 +10,13 @@ namespace GoldBull.Berth.Tests.Unit
 	using System.Net.Sockets;
 	using System.Text;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Builders;
-	using GoldBull.Berth.Testing;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Testing;
 	using GoldBull.Berth.Tests.Fixtures;
+
 	using Xunit;
 
 	public static class TestcontainersContainerTest

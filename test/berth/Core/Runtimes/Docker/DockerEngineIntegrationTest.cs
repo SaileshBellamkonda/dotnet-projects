@@ -7,12 +7,16 @@ using System.Net;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+
 using GoldBull.Berth.Clients;
 using GoldBull.Berth.Configurations;
 using GoldBull.Berth.Runtimes.Cli;
 using GoldBull.Berth.Runtimes.Docker;
+
 using ICSharpCode.SharpZipLib.Tar;
+
 using Moq;
+
 using Xunit;
 
 namespace GoldBull.Berth.Tests.Runtimes.Docker;

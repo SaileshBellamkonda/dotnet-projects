@@ -8,9 +8,11 @@ namespace GoldBull.Berth.Configurations
 	using System.Runtime.InteropServices;
 	using System.Threading;
 	using System.Threading.Tasks;
-	using GoldBull.Berth.Runtimes.Docker;
+
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Runtimes.Docker;
+
 	using JetBrains.Annotations;
 
 	/// <summary>

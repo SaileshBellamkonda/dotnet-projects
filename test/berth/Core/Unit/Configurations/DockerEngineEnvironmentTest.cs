@@ -4,8 +4,10 @@
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Runtimes.Docker;
+
 	using Xunit;
 
 	// The engine the configuration names reaches the docker command as environment variables. The cases are those of

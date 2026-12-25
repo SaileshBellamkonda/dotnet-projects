@@ -5,7 +5,9 @@ namespace GoldBull.Berth.Tests;
 
 using System.Security.Cryptography;
 using System.Text.Json;
+
 using GoldBull.Berth.Images;
+
 using Microsoft.Extensions.Logging;
 
 public sealed class BuildKitImageFromDockerfileTest

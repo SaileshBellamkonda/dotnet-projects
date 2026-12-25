@@ -10,10 +10,12 @@ namespace GoldBull.Berth.Clients
 	using System.Net;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using Microsoft.Extensions.Logging;
 
 	internal sealed class DockerImageOperations : RuntimeClient, IDockerImageOperations

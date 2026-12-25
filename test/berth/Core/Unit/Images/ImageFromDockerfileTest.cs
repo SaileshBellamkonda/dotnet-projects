@@ -9,13 +9,17 @@ namespace GoldBull.Berth.Tests.Unit
 	using System.IO;
 	using System.Text;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Builders;
-	using GoldBull.Berth.Testing;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Testing;
+
 	using ICSharpCode.SharpZipLib.Tar;
+
 	using Microsoft.Extensions.Logging;
 	using Microsoft.Extensions.Logging.Abstractions;
+
 	using Xunit;
 
 	public sealed class ImageFromDockerfileTest : IDisposable
