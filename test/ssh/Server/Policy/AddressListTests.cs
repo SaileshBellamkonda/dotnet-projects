@@ -131,12 +131,15 @@ public sealed class AddressListTests : IDisposable
 		time.Advance(TimeSpan.FromSeconds(1));
 		await AssertRefusedAsync(server, "198.51.100.8");
 
-		await Waiting.UntilAsync(() => Refusals(server).Any(static record => record.Properties.ContainsKey("unrecorded")), Token);
+		// Each record is written on a task of its own, so they arrive in no particular order.
+		await Waiting.UntilAsync(() => Refusals(server).Length >= 11, Token);
 		SshAuditEvent[] refusals = Refusals(server);
 		Assert.Equal(11, refusals.Length);
-		Assert.Equal("20", refusals[^1].Properties["unrecorded"]);
+		SshAuditEvent summary = Assert.Single(refusals, static record => record.Properties.ContainsKey("unrecorded"));
+		Assert.Equal("20", summary.Properties["unrecorded"]);
 		Assert.All(refusals, static record => Assert.Equal(SshDisconnectReason.HostNotAllowedToConnect, record.DisconnectReason));
-		Assert.Equal(IPAddress.Parse("198.51.100.7"), Assert.IsType<IPEndPoint>(refusals[0].RemoteEndPoint).Address);
+		Assert.All(refusals.Where(record => record != summary), static record =>
+			Assert.Equal(IPAddress.Parse("198.51.100.7"), Assert.IsType<IPEndPoint>(record.RemoteEndPoint).Address));
 	}
 
 	[Fact]
@@ -159,7 +162,15 @@ public sealed class AddressListTests : IDisposable
 	{
 		await using PolicyServer server = await StartBehindRelayAsync(static _ => { });
 		await using InMemoryCarrier forged = server.Listener.Connect("198.51.100.66");
-		await forged.Stream.WriteAsync(Header("192.0.2.200"), Token);
+
+		// The server can close before it is written to, since the address alone already decides.
+		try
+		{
+			await forged.Stream.WriteAsync(Header("192.0.2.200"), Token);
+		}
+		catch (IOException)
+		{
+		}
 
 		string received = await Waiting.UntilDroppedAsync(forged, Token);
 
