@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The images, credentials and helpers that the Berth test projects share. A plain library, not a test project. -->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../../src/berth/Core/Berth.csproj" />
+	</ItemGroup>
+</Project>

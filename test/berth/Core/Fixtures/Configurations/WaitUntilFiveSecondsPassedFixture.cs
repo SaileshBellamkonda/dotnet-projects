@@ -1,0 +1,20 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Tests.Fixtures
+{
+	using System;
+	using System.Threading.Tasks;
+	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Containers;
+
+	public sealed class WaitUntilFiveSecondsPassedFixture : IWaitUntil
+	{
+		private readonly long _timestamp = new DateTimeOffset(DateTime.UtcNow).ToUnixTimeSeconds();
+
+		public Task<bool> UntilAsync(IContainer container)
+		{
+			return Task.FromResult(new DateTimeOffset(DateTime.UtcNow).ToUnixTimeSeconds() > _timestamp + 5);
+		}
+	}
+}

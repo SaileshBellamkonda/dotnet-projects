@@ -11,10 +11,10 @@
 	Builds dotnet-projects.linux.slnf once, then runs `dotnet test --project <project> --no-build` for each test project of the tier and ends with a short summary.
 	The test projects are the entries of the solution filter below test/ whose file name ends in .Tests.csproj. Run it from any folder.
 
-	Unit (default): every test project except the eight container projects and the four browser projects, with the Docker and
+	Unit (default): every test project except the nine container projects and the four browser projects, with the Docker and
 	ContainerLab tests filtered out. It needs no container engine.
 
-	Integration: the projects that have Docker-backed tests (those tests only) and the eight container projects (whole), always without the ContainerLab labs.
+	Integration: the projects that have Docker-backed tests (those tests only) and the nine container projects (whole), always without the ContainerLab labs.
 	It needs a container engine: when `docker info` does not answer, the script stops with exit code 2 before it builds anything.
 
 	All: Unit, then Integration, over one build.
@@ -60,7 +60,8 @@ $Configuration = @('Debug', 'Release', 'ReleaseLocal') -eq $Configuration | Sele
 # The container projects: projects with container-backed tests that Unit leaves out as a whole and Integration runs whole, their other tests included.
 $containerBound = @(
 	'NetTiller.Integration.Workflow.Tests', 'Workflow.Store.PostgreSQL.Tests', 'Workflow.Store.Http.Tests', 'Workflow.Api.Tests',
-	'OpsRotaPlus.PostgreSQL.Tests', 'Agent.General.Tests', 'Agent.Test.Tests', 'Agent.DTFx.Test.Tests'
+	'OpsRotaPlus.PostgreSQL.Tests', 'Agent.General.Tests', 'Agent.Test.Tests', 'Agent.DTFx.Test.Tests',
+	'Berth.Tests'
 );
 
 # Projects that drive a browser (Chrome) and run dotnet themselves: in neither tier.

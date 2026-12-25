@@ -233,6 +233,10 @@
   <Folder Name="/test/architecture/">
     <Project Path="test/architecture/Architecture.Tests.csproj" />
   </Folder>
+  <Folder Name="/test/berth/">
+    <Project Path="test/berth/Core/Berth.Tests.csproj" />
+    <Project Path="test/berth/Testing/Berth.Testing.csproj" />
+  </Folder>
   <Folder Name="/test/dtfx/">
     <Project Path="test/dtfx/Core/DTFx.Core.Tests.csproj" />
     <Project Path="test/dtfx/Testing/DTFx.Testing.csproj" />

@@ -1,0 +1,7 @@
+# Tests of test/berth that are expected to skip on some hosts. One per line: test name, then the reason.
+
+# Skipped on WSL only (seen with Rancher Desktop, where the engine runs in another distribution).
+TestcontainersContainerTest+WithConfiguration.StaticPortBinding: a published host port that the test process bound before gets no connection.
+
+# Skipped only when TESTCONTAINERS_HOST_OVERRIDE (or another host override) is configured; all 8 data rows.
+TestcontainersContainerTest+WithConfiguration.HostnameShouldMatchDockerGatewayAddress: the override replaces the host name that the test checks.

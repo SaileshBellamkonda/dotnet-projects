@@ -1,0 +1,11 @@
+Dockerfile
+credHelpers
+credsStore
+buildFailure
+context
+healthWaitStrategy
+platform
+pullBaseImages
+scratch
+target
+**/*.md

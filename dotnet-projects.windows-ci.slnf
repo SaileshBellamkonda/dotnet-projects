@@ -137,6 +137,8 @@
       "test/apps/Workflow/Server/Selenium/Apps.Workflow.Server.Selenium.Tests.csproj",
       "test/apps/Workflow/Wasm/Selenium/Apps.Workflow.Wasm.Selenium.Tests.csproj",
       "test/architecture/Architecture.Tests.csproj",
+      "test/berth/Core/Berth.Tests.csproj",
+      "test/berth/Testing/Berth.Testing.csproj",
       "test/dtfx/Core/DTFx.Core.Tests.csproj",
       "test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj",
       "test/dtfx/Activities/Http/DTFx.Activities.Http.Tests.csproj",

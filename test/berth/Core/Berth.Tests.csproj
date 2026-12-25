@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../../src/berth/Core/Berth.csproj" />
+		<ProjectReference Include="../Testing/Berth.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Assets/**/*" Exclude="Assets/.gitattributes" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

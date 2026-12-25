@@ -64,6 +64,7 @@ internal static class CiJobRules
 		("test/opsrotaplus/", "test-opsrotaplus"),
 		("test/logmgmt/", "test-logmgmt"),
 		("test/servicenow/", "test-servicenow"),
+		("test/berth/", "test-berth"),
 		("test/nettiller/Drivers/", "test-nettiller-drivers"),
 		("test/nettiller/Workflow/", "test-nettiller-engines"),
 		("test/nettiller/DTFx/", "test-nettiller-engines"),
