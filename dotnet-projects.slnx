@@ -18,6 +18,9 @@
     <Project Path="src/apps/Workflow/Server/Apps.Workflow.Server.csproj" />
     <Project Path="src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj" />
   </Folder>
+  <Folder Name="/src/berth/">
+    <Project Path="src/berth/Core/Berth.csproj" />
+  </Folder>
   <Folder Name="/src/foundation/">
     <Project Path="src/foundation/Http/Http.csproj" />
     <Project Path="src/foundation/PostgreSQL/PostgreSQL.csproj" />

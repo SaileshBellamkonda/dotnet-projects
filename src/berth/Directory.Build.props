@@ -1,0 +1,26 @@
+<!--
+	Purpose: Build settings for the Berth projects, a modified copy of Testcontainers for .NET.
+	Import Logic: Imports the parent Directory.Build.props first; -p:BerthStrict=true keeps the repository's analyzer settings.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!-- No AOT claim: the Docker API client the copied code is built on uses reflection. -->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<PropertyGroup Label="Imported code relaxation" Condition=" '$(BerthStrict)' != 'true' ">
+		<!-- The copied code has no nullable annotations yet. -->
+		<Nullable>disable</Nullable>
+		<!-- Empty gives the SDK defaults, which the copied code was written under. -->
+		<AnalysisMode></AnalysisMode>
+		<AnalysisLevel></AnalysisLevel>
+		<!-- The copied code follows upstream's style, not this repository's. -->
+		<EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+		<!-- Its warnings are not cleared yet, so they must not fail a CI build. -->
+		<TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+		<!-- Upstream's own suppressions; CS1591 because not every copied public member is documented. -->
+		<NoWarn>$(NoWarn);CA1510;CA1859;CA1861;CS0618;CS1591;S6444;xUnit1044;xUnit1045</NoWarn>
+	</PropertyGroup>
+</Project>
