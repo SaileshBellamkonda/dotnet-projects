@@ -39,18 +39,35 @@ public abstract class PlatformBaselineTests(string platform, params string[] dev
 	[Fact]
 	public void Evaluate_WeakConfiguration_FailsEveryRuleThatApplies() => AssertEveryRule("weak", ComplianceOutcome.Failed);
 
-	/// <summary>Asserts that the rules find one change of the hardened configuration.</summary>
+	/// <summary>Asserts that exactly one rule fails one change of the hardened configuration, and that no rule is left undecided.</summary>
+	/// <param name="ruleId">The rule that the change is a weakness for.</param>
 	/// <param name="line">The text to replace where it comes last, or an empty text to add <paramref name="replacement"/> at the end.</param>
 	/// <param name="replacement">What takes its place.</param>
-	protected void AssertFound(string line, string replacement)
+	protected void AssertFound(string ruleId, string line, string replacement)
 	{
 		string text = Changed(line, replacement);
 		foreach (string deviceType in deviceTypes)
 		{
 			IReadOnlyList<ComplianceRuleResult> results = Applicable(deviceType, ConfigRedactor.Redact(text));
 
-			Assert.Empty(results.Where(static result => result.Outcome == ComplianceOutcome.Error).Select(static result => result.RuleId));
-			Assert.Contains(results, static result => result.Outcome == ComplianceOutcome.Failed);
+			Assert.Equal(
+				[(ruleId, ComplianceOutcome.Failed)],
+				results.Where(static result => result.Outcome != ComplianceOutcome.Passed).Select(static result => (result.RuleId, result.Outcome)));
+		}
+	}
+
+	/// <summary>Asserts that one change of the hardened configuration leaves one rule undecided and every other one passed.</summary>
+	/// <param name="ruleId">The rule that cannot tell.</param>
+	/// <param name="line">The text to replace where it comes last, or an empty text to add <paramref name="replacement"/> at the end.</param>
+	/// <param name="replacement">What takes its place.</param>
+	protected void AssertUndecided(string ruleId, string line, string replacement)
+	{
+		string text = ConfigRedactor.Redact(Changed(line, replacement));
+		foreach (string deviceType in deviceTypes)
+		{
+			Assert.Equal(
+				[(ruleId, ComplianceOutcome.Error)],
+				Applicable(deviceType, text).Where(static result => result.Outcome != ComplianceOutcome.Passed).Select(static result => (result.RuleId, result.Outcome)));
 		}
 	}
 

@@ -11,8 +11,14 @@ namespace GoldBull.NetTiller.Management.Compliance.Baselines;
 /// </summary>
 internal static partial class BaselinePack
 {
+	// The SNMP versions that send a community in clear. It stands above the pack, whose building reads it: static fields are set in the order they are written.
+	private static readonly string[] _communityVersions = ["1", "2c"];
+
 	/// <summary>Gets the rule pack.</summary>
 	internal static string Json { get; } = Build();
+
+	// Where a rule names the lines of the version 1 and 2c receivers, which Cisco and EOS write alike.
+	private const string RECEIVERS = "@receivers@";
 
 	// Each part adds the rules of its platform, as objects with commas between them.
 	static partial void AddCiscoIos(List<string> rules);
@@ -20,6 +26,44 @@ internal static partial class BaselinePack
 	static partial void AddAristaEos(List<string> rules);
 
 	static partial void AddVyos(List<string> rules);
+
+	// One literal for each version and each way of writing the options before it: a literal matches from the start of a line, so it has to name them in the order
+	// of the line. The community follows the version, and is masked there.
+	private static string ReceiverLines() =>
+		string.Join(
+			",\n",
+			ReceiverOptions(vrf: true, kind: true, port: true)
+				.SelectMany(static options => _communityVersions.Select(version => $$"""{ "literal": "snmp-server host <any> {{options}}version {{version}} <redacted>" }""")));
+
+	// The options that may stand between the address of a receiver and its version, each once and in any order. "traps" and "informs" are one option.
+	private static IEnumerable<string> ReceiverOptions(bool vrf, bool kind, bool port)
+	{
+		yield return string.Empty;
+		if (vrf)
+		{
+			foreach (string rest in ReceiverOptions(false, kind, port))
+			{
+				yield return "vrf <any> " + rest;
+			}
+		}
+
+		if (kind)
+		{
+			foreach (string rest in ReceiverOptions(vrf, false, port))
+			{
+				yield return "traps " + rest;
+				yield return "informs " + rest;
+			}
+		}
+
+		if (port)
+		{
+			foreach (string rest in ReceiverOptions(vrf, kind, false))
+			{
+				yield return "udp-port <any> " + rest;
+			}
+		}
+	}
 
 	private static string Build()
 	{

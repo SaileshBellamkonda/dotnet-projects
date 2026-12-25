@@ -28,11 +28,26 @@ internal static partial class BaselinePack
 			"severity": "high",
 			"appliesTo": { "deviceTypes": [ "arista_eos" ] },
 			"check": {
-				"kind": "section", "literal": "management api http-commands", "requireSection": false, "checks": [
+				"kind": "section", "literal": "management api http-commands", "requireSection": false, "when": { "literal": "no shutdown" }, "checks": [
 					{ "kind": "absent", "literal": "protocol http" }
 				]
 			},
 			"remediation": "Set 'no protocol http' under 'management api http-commands' and use HTTPS."
+		},
+		{
+			"id": "arista-eos-user-nopassword",
+			"title": "No local user can log in without a password (not checked on a real device)",
+			"severity": "critical",
+			"appliesTo": { "deviceTypes": [ "arista_eos" ] },
+			"check": {
+				"kind": "absent", "lines": [
+					{ "literal": "username <any> nopassword" },
+					{ "literal": "username <any> privilege <any> nopassword" },
+					{ "literal": "username <any> role <any> nopassword" },
+					{ "literal": "username <any> privilege <any> role <any> nopassword" }
+				]
+			},
+			"remediation": "Give every user a secret, or delete the user."
 		},
 		{
 			"id": "arista-eos-ssh-idle-timeout",
@@ -62,11 +77,16 @@ internal static partial class BaselinePack
 		},
 		{
 			"id": "arista-eos-no-snmp-community",
-			"title": "No SNMP community is configured (not checked on a real device)",
+			"title": "No SNMP community and no version 1 or 2c receiver is configured (not checked on a real device)",
 			"severity": "high",
 			"appliesTo": { "deviceTypes": [ "arista_eos" ] },
-			"check": { "kind": "absent", "literal": "snmp-server community" },
-			"remediation": "Remove the communities and use SNMP version 3 with authentication and privacy."
+			"check": {
+				"kind": "absent", "lines": [
+					{ "literal": "snmp-server community" },
+					@receivers@
+				]
+			},
+			"remediation": "Remove the communities and the version 1 and 2c receivers, and use SNMP version 3 with authentication and privacy."
 		},
 		{
 			"id": "arista-eos-logging-host",
@@ -86,27 +106,27 @@ internal static partial class BaselinePack
 		},
 		{
 			"id": "arista-eos-aaa-login-authentication",
-			"title": "Logins are authenticated by an AAA method list (not checked on a real device)",
+			"title": "Logins are authenticated by a default AAA method list (not checked on a real device)",
 			"severity": "medium",
 			"appliesTo": { "deviceTypes": [ "arista_eos" ] },
-			"check": { "kind": "present", "literal": "aaa authentication login" },
-			"remediation": "Add an 'aaa authentication login' method list."
+			"check": { "kind": "present", "regex": "^aaa authentication login default( ([^nN ]|[nN]([^oO ]|[oO]([^nN ]|[nN][^eE ])))[^ ]*)+$" },
+			"remediation": "Set 'aaa authentication login default' with methods that check the user, and no 'none'."
 		},
 		{
 			"id": "arista-eos-aaa-exec-authorization",
-			"title": "Exec sessions are authorized (not checked on a real device)",
+			"title": "Exec sessions are authorized by default (not checked on a real device)",
 			"severity": "medium",
 			"appliesTo": { "deviceTypes": [ "arista_eos" ] },
-			"check": { "kind": "present", "literal": "aaa authorization exec" },
-			"remediation": "Add an 'aaa authorization exec' method list."
+			"check": { "kind": "present", "regex": "^aaa authorization exec default( ([^nN ]|[nN]([^oO ]|[oO]([^nN ]|[nN][^eE ])))[^ ]*)+$" },
+			"remediation": "Set 'aaa authorization exec default' with methods that check the user, and no 'none'."
 		},
 		{
 			"id": "arista-eos-aaa-exec-accounting",
-			"title": "Exec sessions are accounted (not checked on a real device)",
+			"title": "Exec sessions are accounted by default (not checked on a real device)",
 			"severity": "low",
 			"appliesTo": { "deviceTypes": [ "arista_eos" ] },
-			"check": { "kind": "present", "literal": "aaa accounting exec" },
-			"remediation": "Add 'aaa accounting exec' with a server group that keeps the records."
+			"check": { "kind": "present", "regex": "^aaa accounting exec default( ([^nN ]|[nN]([^oO ]|[oO]([^nN ]|[nN][^eE ])))[^ ]*)+$" },
+			"remediation": "Set 'aaa accounting exec default' with a server group that keeps the records, and not 'none'."
 		},
 		{
 			"id": "arista-eos-root-login-off",
@@ -134,25 +154,45 @@ internal static partial class BaselinePack
 		},
 		{
 			"id": "arista-eos-password-length",
-			"title": "New passwords have a shortest length (not checked on a real device)",
+			"title": "New passwords are at least 8 characters long (not checked on a real device)",
 			"severity": "medium",
 			"appliesTo": { "deviceTypes": [ "arista_eos" ] },
 			"check": {
 				"kind": "section", "literal": "management security", "requireSection": true, "checks": [
-					{ "kind": "present", "regex": " length [0-9]+$" }
+					{ "kind": "present", "regex": " length [0-9]+$" },
+					{
+						"kind": "absent", "lines": [
+							{ "literal": "password <redacted> length 0" },
+							{ "literal": "password <redacted> length 1" },
+							{ "literal": "password <redacted> length 2" },
+							{ "literal": "password <redacted> length 3" },
+							{ "literal": "password <redacted> length 4" },
+							{ "literal": "password <redacted> length 5" },
+							{ "literal": "password <redacted> length 6" },
+							{ "literal": "password <redacted> length 7" },
+							{ "literal": "minimum length 0" },
+							{ "literal": "minimum length 1" },
+							{ "literal": "minimum length 2" },
+							{ "literal": "minimum length 3" },
+							{ "literal": "minimum length 4" },
+							{ "literal": "minimum length 5" },
+							{ "literal": "minimum length 6" },
+							{ "literal": "minimum length 7" }
+						]
+					}
 				]
 			},
-			"remediation": "Set a minimum password length under 'management security'."
+			"remediation": "Set a minimum password length of 8 or more under 'management security'."
 		},
 		{
 			"id": "arista-eos-login-banner",
 			"title": "A banner is shown before the login (not checked on a real device)",
 			"severity": "low",
 			"appliesTo": { "deviceTypes": [ "arista_eos" ] },
-			"check": { "kind": "present", "literal": "banner login" },
+			"check": { "kind": "present", "regex": "^banner login$" },
 			"remediation": "Set 'banner login' with a notice about authorized use."
 		}
 		""";
 
-	static partial void AddAristaEos(List<string> rules) => rules.Add(ARISTA_EOS);
+	static partial void AddAristaEos(List<string> rules) => rules.Add(ARISTA_EOS.Replace(RECEIVERS, ReceiverLines(), StringComparison.Ordinal));
 }

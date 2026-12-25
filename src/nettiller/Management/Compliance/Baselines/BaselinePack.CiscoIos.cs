@@ -16,7 +16,15 @@ internal static partial class BaselinePack
 			"severity": "high",
 			"appliesTo": { "deviceTypes": [ "cisco_ios", "cisco_xe" ] },
 			"check": { "kind": "present", "literal": "enable secret" },
-			"remediation": "Set the enable password with 'enable secret' and remove 'enable password'."
+			"remediation": "Set the enable password with 'enable secret'."
+		},
+		{
+			"id": "cisco-ios-no-enable-password",
+			"title": "No enable password is kept beside the secret (not checked on a real device)",
+			"severity": "high",
+			"appliesTo": { "deviceTypes": [ "cisco_ios", "cisco_xe" ] },
+			"check": { "kind": "absent", "literal": "enable password" },
+			"remediation": "Remove 'enable password' and keep 'enable secret' only."
 		},
 		{
 			"id": "cisco-ios-user-password",
@@ -33,6 +41,21 @@ internal static partial class BaselinePack
 			"appliesTo": { "deviceTypes": [ "cisco_ios", "cisco_xe" ] },
 			"check": { "kind": "absent", "literal": "username <any> privilege <any> password" },
 			"remediation": "Define the user again with 'secret' instead of 'password'."
+		},
+		{
+			"id": "cisco-ios-user-nopassword",
+			"title": "No local user can log in without a password (not checked on a real device)",
+			"severity": "critical",
+			"appliesTo": { "deviceTypes": [ "cisco_ios", "cisco_xe" ] },
+			"check": {
+				"kind": "absent", "lines": [
+					{ "literal": "username <any> nopassword" },
+					{ "literal": "username <any> privilege <any> nopassword" },
+					{ "literal": "username <any> view <any> nopassword" },
+					{ "literal": "username <any> privilege <any> view <any> nopassword" }
+				]
+			},
+			"remediation": "Give every user a secret, or delete the user."
 		},
 		{
 			"id": "cisco-ios-password-encryption",
@@ -52,19 +75,19 @@ internal static partial class BaselinePack
 		},
 		{
 			"id": "cisco-ios-aaa-login-authentication",
-			"title": "Logins are authenticated by an AAA method list (not checked on a real device)",
+			"title": "Logins are authenticated by a default AAA method list (not checked on a real device)",
 			"severity": "medium",
 			"appliesTo": { "deviceTypes": [ "cisco_ios", "cisco_xe" ] },
-			"check": { "kind": "present", "literal": "aaa authentication login" },
-			"remediation": "Add an 'aaa authentication login' method list."
+			"check": { "kind": "present", "regex": "^aaa authentication login default( ([^nN ]|[nN]([^oO ]|[oO]([^nN ]|[nN][^eE ])))[^ ]*)+$" },
+			"remediation": "Set 'aaa authentication login default' with methods that check the user, and no 'none'."
 		},
 		{
 			"id": "cisco-ios-aaa-exec-accounting",
-			"title": "Exec sessions are accounted (not checked on a real device)",
+			"title": "Exec sessions are accounted by default (not checked on a real device)",
 			"severity": "low",
 			"appliesTo": { "deviceTypes": [ "cisco_ios", "cisco_xe" ] },
-			"check": { "kind": "present", "literal": "aaa accounting exec" },
-			"remediation": "Add 'aaa accounting exec' with a server group that keeps the records."
+			"check": { "kind": "present", "regex": "^aaa accounting exec default( ([^nN ]|[nN]([^oO ]|[oO]([^nN ]|[nN][^eE ])))[^ ]*)+$" },
+			"remediation": "Set 'aaa accounting exec default' with a server group that keeps the records, and not 'none'."
 		},
 		{
 			"id": "cisco-ios-ssh-version-2",
@@ -94,7 +117,7 @@ internal static partial class BaselinePack
 			"appliesTo": { "deviceTypes": [ "cisco_ios", "cisco_xe" ] },
 			"check": {
 				"kind": "section", "literal": "line", "requireSection": true, "checks": [
-					{ "kind": "absent", "literal": "exec-timeout 0 0" },
+					{ "kind": "absent", "regex": "^exec-timeout 0( 0)?$" },
 					{ "kind": "absent", "literal": "no exec-timeout" }
 				]
 			},
@@ -117,7 +140,7 @@ internal static partial class BaselinePack
 			"title": "A banner is shown before the login (not checked on a real device)",
 			"severity": "low",
 			"appliesTo": { "deviceTypes": [ "cisco_ios", "cisco_xe" ] },
-			"check": { "kind": "present", "literal": "banner login" },
+			"check": { "kind": "present", "regex": "^banner login +(\\^[A-Za-z]|[^ ^])$" },
 			"remediation": "Set 'banner login' with a notice about authorized use."
 		},
 		{
@@ -125,8 +148,8 @@ internal static partial class BaselinePack
 			"title": "The plain HTTP server is off (not checked on a real device)",
 			"severity": "high",
 			"appliesTo": { "deviceTypes": [ "cisco_ios", "cisco_xe" ] },
-			"check": { "kind": "absent", "literal": "ip http server" },
-			"remediation": "Disable it with 'no ip http server'."
+			"check": { "kind": "present", "literal": "no ip http server" },
+			"remediation": "Set 'no ip http server'."
 		},
 		{
 			"id": "cisco-ios-source-route-off",
@@ -138,11 +161,16 @@ internal static partial class BaselinePack
 		},
 		{
 			"id": "cisco-ios-no-snmp-community",
-			"title": "No SNMP community is configured (not checked on a real device)",
+			"title": "No SNMP community and no version 1 or 2c receiver is configured (not checked on a real device)",
 			"severity": "high",
 			"appliesTo": { "deviceTypes": [ "cisco_ios", "cisco_xe" ] },
-			"check": { "kind": "absent", "literal": "snmp-server community" },
-			"remediation": "Remove the communities and use SNMP version 3 with authentication and privacy."
+			"check": {
+				"kind": "absent", "lines": [
+					{ "literal": "snmp-server community" },
+					@receivers@
+				]
+			},
+			"remediation": "Remove the communities and the version 1 and 2c receivers, and use SNMP version 3 with authentication and privacy."
 		},
 		{
 			"id": "cisco-ios-logging-host",
@@ -162,5 +190,5 @@ internal static partial class BaselinePack
 		}
 		""";
 
-	static partial void AddCiscoIos(List<string> rules) => rules.Add(CISCO_IOS);
+	static partial void AddCiscoIos(List<string> rules) => rules.Add(CISCO_IOS.Replace(RECEIVERS, ReceiverLines(), StringComparison.Ordinal));
 }
