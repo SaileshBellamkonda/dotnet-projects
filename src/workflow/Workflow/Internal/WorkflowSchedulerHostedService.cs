@@ -33,6 +33,11 @@ internal sealed class WorkflowSchedulerHostedService(
 	// A schedule that cannot be evaluated here would fail again at once, and would be claimed again at once.
 	private static readonly TimeSpan _evaluationRetryDelay = TimeSpan.FromMinutes(5);
 
+	/// <summary>Gets the meter the rounds are counted on. Defaults to the engine's shared meter.</summary>
+	public Meter Meter { get; init; } = WorkflowEngineMeter.Instance;
+
+	private EngineMetrics Metrics => EngineMetrics.For(Meter);
+
 	/// <inheritdoc/>
 	/// <exception cref="WorkflowStoreConfigurationException">The store does not implement <see cref="IWorkflowScheduleStore"/>, so there would never be anything to run.</exception>
 	public override async Task StartAsync(CancellationToken cancellationToken)
@@ -66,18 +71,74 @@ internal sealed class WorkflowSchedulerHostedService(
 
 	private async Task RunDueRoundsAsync(IWorkflowScheduleStore schedules, CancellationToken cancellationToken)
 	{
+		while (!cancellationToken.IsCancellationRequested
+			&& await ClaimAsync(schedules, cancellationToken).ConfigureAwait(false) is { } claim
+			&& await TryCompleteAsync(schedules, claim, cancellationToken).ConfigureAwait(false))
+		{
+		}
+	}
+
+	// Nothing to claim and a failed claim both end the look.
+	private async Task<WorkflowScheduleClaim?> ClaimAsync(IWorkflowScheduleStore schedules, CancellationToken cancellationToken)
+	{
 		try
 		{
-			while (!cancellationToken.IsCancellationRequested
-				&& await schedules.TryClaimDueScheduleAsync(options.LeaseDuration, cancellationToken).ConfigureAwait(false) is { } claim)
-			{
-				// A lost lease needs nothing here: the schedule was changed or claimed again, and is planned from what it is then.
-				_ = await schedules.CompleteScheduleRoundAsync(PlanRound(claim), cancellationToken).ConfigureAwait(false);
-			}
+			return await schedules.TryClaimDueScheduleAsync(options.LeaseDuration, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (!cancellationToken.IsCancellationRequested && !exception.IsFatal())
 		{
-			WorkflowSchedulerLog.RoundFailed(logger, exception);
+			Metrics.RecordScheduleRound(EngineMetrics.SCHEDULE_ROUND_STORE_FAILED);
+			WorkflowSchedulerLog.ClaimFailed(logger, exception);
+			return null;
+		}
+	}
+
+	// Returns whether the look goes on: a failed store call ends it, a lost lease does not.
+	private async Task<bool> TryCompleteAsync(IWorkflowScheduleStore schedules, WorkflowScheduleClaim claim, CancellationToken cancellationToken)
+	{
+		WorkflowScheduleRound round = PlanRound(claim);
+		try
+		{
+			if (await schedules.CompleteScheduleRoundAsync(round, cancellationToken).ConfigureAwait(false))
+			{
+				Report(claim.Schedule.Definition, round);
+			}
+			else
+			{
+				// Nothing of the round happened. The schedule was changed or claimed again, and is planned from what it is then.
+				Metrics.RecordScheduleRound(EngineMetrics.SCHEDULE_ROUND_LEASE_LOST);
+				WorkflowSchedulerLog.LeaseLost(logger, round.ScheduleId);
+			}
+
+			return true;
+		}
+		catch (Exception exception) when (!cancellationToken.IsCancellationRequested && !exception.IsFatal())
+		{
+			Metrics.RecordScheduleRound(EngineMetrics.SCHEDULE_ROUND_STORE_FAILED);
+			WorkflowSchedulerLog.CompletionFailed(logger, round.ScheduleId, exception);
+			return false;
+		}
+	}
+
+	// What an applied round did. Only the planner leaves the error empty.
+	private void Report(WorkflowScheduleDefinition definition, WorkflowScheduleRound round)
+	{
+		Metrics.RecordScheduleRound(round.LastError is null ? EngineMetrics.SCHEDULE_ROUND_COMPLETED : EngineMetrics.SCHEDULE_ROUND_EVALUATION_FAILED);
+		Metrics.RecordScheduleDueTimes(round.Starts.Count, round.SkippedIncrement, round.MissedIncrement);
+
+		if (round.Starts.Count > 0)
+		{
+			WorkflowSchedulerLog.Started(logger, definition.Id, round.Starts.Count, definition.WorkflowName);
+		}
+
+		if (round.SkippedIncrement > 0)
+		{
+			WorkflowSchedulerLog.Skipped(logger, definition.Id, round.SkippedIncrement, definition.WorkflowName);
+		}
+
+		if (round.MissedIncrement > 0)
+		{
+			WorkflowSchedulerLog.Missed(logger, definition.Id, round.MissedIncrement, definition.WorkflowName);
 		}
 	}
 

@@ -414,7 +414,10 @@ public static class WorkflowServiceCollectionExtensions
 			options,
 			provider.GetService<TimeProvider>() ?? TimeProvider.System,
 			provider.GetService<ILoggerFactory>()?.CreateLogger<WorkflowSchedulerHostedService>()
-				?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
+				?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance)
+		{
+			Meter = provider.GetService<IMeterFactory>()?.Create(WorkflowEngineMeter.Instance.Name, "V1") ?? WorkflowEngineMeter.Instance,
+		});
 
 		return services;
 	}

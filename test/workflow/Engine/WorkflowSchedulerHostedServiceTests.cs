@@ -240,7 +240,7 @@ public sealed class WorkflowSchedulerHostedServiceTests
 	}
 
 	// Due at 12:00 by a schedule that runs every ten minutes, claimed five seconds later.
-	private static WorkflowScheduleClaim Claim(string id) => new()
+	internal static WorkflowScheduleClaim Claim(string id) => new()
 	{
 		LockToken = "token-" + id,
 		Now = _now,
@@ -256,7 +256,7 @@ public sealed class WorkflowSchedulerHostedServiceTests
 	};
 
 	// Disposing the service cancels its loop, which ends it at the end of a test.
-	private static async Task<WorkflowSchedulerHostedService> StartAsync(IWorkflowStore store, TimeProvider time, WorkflowSchedulerOptions? options = null, ILogger? logger = null)
+	internal static async Task<WorkflowSchedulerHostedService> StartAsync(IWorkflowStore store, TimeProvider time, WorkflowSchedulerOptions? options = null, ILogger? logger = null)
 	{
 		WorkflowSchedulerHostedService service = new(store, options ?? new WorkflowSchedulerOptions(), time, logger ?? new RecordingLogger());
 		await service.StartAsync(Ct).ConfigureAwait(false);
@@ -264,7 +264,7 @@ public sealed class WorkflowSchedulerHostedServiceTests
 	}
 
 	/// <summary>A clock whose timers fire only when the test moves it, and which says when a delay has begun.</summary>
-	private sealed class SteppedTimeProvider : TimeProvider
+	internal sealed class SteppedTimeProvider : TimeProvider
 	{
 		private readonly Lock _gate = new();
 		private readonly List<SteppedTimer> _timers = [];
@@ -327,7 +327,7 @@ public sealed class WorkflowSchedulerHostedServiceTests
 	}
 
 	/// <summary>A store that hands out the claims it was given, one at a time, and keeps the rounds they are completed with.</summary>
-	private sealed class ScriptedScheduleStore(params WorkflowScheduleClaim[] claims) : ScriptedWorkflowStore, IWorkflowScheduleStore
+	internal sealed class ScriptedScheduleStore(params WorkflowScheduleClaim[] claims) : ScriptedWorkflowStore, IWorkflowScheduleStore
 	{
 		private readonly ConcurrentQueue<WorkflowScheduleClaim> _claims = new(claims);
 		private readonly Channel<bool> _claimed = Channel.CreateUnbounded<bool>();
@@ -402,7 +402,7 @@ public sealed class WorkflowSchedulerHostedServiceTests
 			=> throw new NotSupportedException();
 	}
 
-	private sealed class RecordingLogger : ILogger
+	internal sealed class RecordingLogger : ILogger
 	{
 		public ConcurrentQueue<(LogLevel Level, string Message, Exception? Exception)> Entries { get; } = new();
 
