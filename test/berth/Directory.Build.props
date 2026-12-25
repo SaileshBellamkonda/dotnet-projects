@@ -6,6 +6,11 @@
 <Project>
 	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
+	<PropertyGroup Label="Source paths">
+		<!-- CommonDirectoryPath walks up from [CallerFilePath], and the /_/ paths of a CI build lead nowhere. -->
+		<DeterministicSourcePaths>false</DeterministicSourcePaths>
+	</PropertyGroup>
+
 	<PropertyGroup Label="Imported code relaxation" Condition=" '$(BerthStrict)' != 'true' ">
 		<!-- The copied code has no nullable annotations yet. -->
 		<Nullable>disable</Nullable>
