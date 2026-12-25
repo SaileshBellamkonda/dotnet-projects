@@ -56,9 +56,13 @@ public sealed class WorkflowSchedulerTelemetryTests
 		Observed observed = await RunAsync(new Doubles.ScriptedScheduleStore(late));
 
 		Assert.Equal([(ROUNDS, 1L, "workflow.outcome=completed"), (SKIPPED, 6L, ""), (MISSED, 7L, "")], observed.Measurements);
-		Assert.Contains(observed.Logs, entry => entry.Level == LogLevel.Information && entry.Message.Contains("'nightly'", StringComparison.Ordinal) && entry.Message.Contains('6', StringComparison.Ordinal));
-		Assert.Contains(observed.Logs, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("'nightly'", StringComparison.Ordinal) && entry.Message.Contains('7', StringComparison.Ordinal));
-		Assert.All(observed.Logs, entry => Assert.DoesNotContain("do-not-show-this", entry.Message, StringComparison.Ordinal));
+		// Whole messages: a digit alone would also be found in a date or an id.
+		Assert.Equal(
+			[
+				(LogLevel.Information, "Schedule 'nightly' skipped 6 due time(s) of workflow 'Report'."),
+				(LogLevel.Warning, "Schedule 'nightly' missed 7 due time(s) of workflow 'Report' that were older than its catch-up window."),
+			],
+			observed.Logs.Select(static entry => (entry.Level, entry.Message)));
 	}
 
 	[Fact]
