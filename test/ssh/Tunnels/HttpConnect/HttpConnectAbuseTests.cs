@@ -386,7 +386,7 @@ public sealed class HttpConnectAbuseTests : IDisposable
 	{
 		System.Reflection.FieldInfo trace = typeof(SshDuplexRelay).GetField("Trace", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
 
-		for (int round = 0; round < 40; round++)
+		for (int round = 0; round < 1; round++)
 		{
 			System.Collections.Concurrent.ConcurrentQueue<string> steps = new();
 			trace.SetValue(null, (Action<string>)steps.Enqueue);

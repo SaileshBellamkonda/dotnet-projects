@@ -129,6 +129,17 @@ jobs:
         id: build
         run: dotnet build ${{ matrix.solution }} -c Release -p:ContinuousIntegrationBuild=true
 
+      - name: Temporary - repeat the HTTP CONNECT tunnel test (Windows)
+        if: ${{ matrix.name == 'windows-x64' }}
+        shell: bash
+        run: |
+          project=test/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.Tests.csproj
+          dotnet restore "$project" -p:ContinuousIntegrationBuild=true
+          for i in $(seq 1 25); do
+            echo "== run $i"
+            dotnet test --project "$project" -c Release --no-build --filter-not-trait Category=Pending --timeout 5m || exit 1
+          done
+
       - name: WinNative.Tests (Windows)
         if: ${{ matrix.name == 'windows-x64' }}
         uses: ./.github/actions/dotnet-test
