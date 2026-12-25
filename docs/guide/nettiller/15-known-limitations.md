@@ -394,8 +394,9 @@ the features that do not exist.
   compile error until a project opts in, and it may change, or go, in a minor release
   ([experimental packages](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)).
 - **Inventory has a seam and two simple sources.** `IDeviceInventorySource` has `FileDeviceInventorySource` (a confined
-  JSON or CSV file) and `ConfigurationDeviceInventorySource` (a configuration section); the library merges no sources,
-  caches no listing and calls no source by itself, and no NetBox, Nautobot or Consul adapter exists
+  JSON or CSV file) and `ConfigurationDeviceInventorySource` (a configuration section); the inventory packages add
+  NetBox and Nautobot sources and the composite and cached sources ([chapter 20](20-inventory.md)). NetTiller calls no
+  source by itself, no Consul adapter exists, and the lifecycle report has no end of support for modules or software
   ([section 2](02a-layering-and-feature-model.md#the-feature-model), [section 17.6](17-design-guarantees.md#176-capabilities-not-yet-implemented)).
 - **Parsers have no host-level order.** The chain orders parsers by priority (the bands of `StructuredParserPriorities`)
   and, for equal priorities, by registration order; unlike state sources (`UpdateStateSourceOrder`) there is no verb that orders parsers, so only

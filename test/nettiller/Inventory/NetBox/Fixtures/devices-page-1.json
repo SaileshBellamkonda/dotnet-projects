@@ -1,0 +1,305 @@
+{
+	"count": null,
+	"next": "https://netbox.example.net/api/dcim/devices/?limit=3&start=4",
+	"previous": null,
+	"results": [
+		{
+			"id": 1,
+			"name": "edge-router-1",
+			"status": {
+				"value": "active",
+				"label": "Active"
+			},
+			"device_type": {
+				"id": 11,
+				"url": "https://netbox.example.net/api/dcim/device-types/11/",
+				"display": "ISR4331",
+				"manufacturer": {
+					"id": 1,
+					"url": "https://netbox.example.net/api/dcim/manufacturers/1/",
+					"display": "Cisco",
+					"name": "Cisco",
+					"slug": "cisco",
+					"description": ""
+				},
+				"model": "ISR4331",
+				"slug": "isr4331",
+				"description": "",
+				"device_count": 1
+			},
+			"role": {
+				"id": 1,
+				"url": "https://netbox.example.net/api/dcim/device-roles/1/",
+				"display": "Edge router",
+				"name": "Edge router",
+				"slug": "edge-router",
+				"description": ""
+			},
+			"platform": {
+				"id": 1,
+				"url": "https://netbox.example.net/api/dcim/platforms/1/",
+				"display": "Cisco IOS XE",
+				"name": "Cisco IOS XE",
+				"slug": "cisco-ios-xe",
+				"description": ""
+			},
+			"site": {
+				"id": 1,
+				"url": "https://netbox.example.net/api/dcim/sites/1/",
+				"display": "Oslo North",
+				"name": "Oslo North",
+				"slug": "oslo-north",
+				"description": ""
+			},
+			"primary_ip": {
+				"id": 16,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/16/",
+				"display": "2001:db8::1/64",
+				"family": {
+					"value": 6,
+					"label": "IPv6"
+				},
+				"address": "2001:db8::1/64",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip4": {
+				"id": 14,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/14/",
+				"display": "192.0.2.1/24",
+				"family": {
+					"value": 4,
+					"label": "IPv4"
+				},
+				"address": "192.0.2.1/24",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip6": {
+				"id": 16,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/16/",
+				"display": "2001:db8::1/64",
+				"family": {
+					"value": 6,
+					"label": "IPv6"
+				},
+				"address": "2001:db8::1/64",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"serial": "SN-0001",
+			"tags": [
+				{
+					"id": 1,
+					"url": "https://netbox.example.net/api/extras/tags/1/",
+					"display": "core",
+					"name": "core",
+					"slug": "core",
+					"description": "",
+					"color": "9e9e9e"
+				},
+				{
+					"id": 2,
+					"url": "https://netbox.example.net/api/extras/tags/2/",
+					"display": "wan",
+					"name": "wan",
+					"slug": "wan",
+					"description": "",
+					"color": "9e9e9e"
+				}
+			],
+			"custom_fields": {
+				"ssh_port": 2222,
+				"owner_team": {
+					"value": "netops",
+					"label": "Network operations"
+				},
+				"services": [
+					{
+						"value": "bgp",
+						"label": "BGP"
+					},
+					{
+						"value": "ospf",
+						"label": "OSPF"
+					}
+				],
+				"credential_zone": {
+					"value": "dmz",
+					"label": "DMZ"
+				}
+			}
+		},
+		{
+			"id": 2,
+			"name": "access-switch-1",
+			"status": {
+				"value": "active",
+				"label": "Active"
+			},
+			"device_type": {
+				"id": 12,
+				"url": "https://netbox.example.net/api/dcim/device-types/12/",
+				"display": "DCS-7050SX3",
+				"manufacturer": {
+					"id": 2,
+					"url": "https://netbox.example.net/api/dcim/manufacturers/2/",
+					"display": "Arista",
+					"name": "Arista",
+					"slug": "arista",
+					"description": ""
+				},
+				"model": "DCS-7050SX3",
+				"slug": "dcs-7050sx3",
+				"description": "",
+				"device_count": 1
+			},
+			"role": {
+				"id": 2,
+				"url": "https://netbox.example.net/api/dcim/device-roles/2/",
+				"display": "Access switch",
+				"name": "Access switch",
+				"slug": "access-switch",
+				"description": ""
+			},
+			"platform": {
+				"id": 2,
+				"url": "https://netbox.example.net/api/dcim/platforms/2/",
+				"display": "Arista EOS",
+				"name": "Arista EOS",
+				"slug": "arista-eos",
+				"description": ""
+			},
+			"site": {
+				"id": 1,
+				"url": "https://netbox.example.net/api/dcim/sites/1/",
+				"display": "Oslo North",
+				"name": "Oslo North",
+				"slug": "oslo-north",
+				"description": ""
+			},
+			"primary_ip": {
+				"id": 24,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/24/",
+				"display": "192.0.2.2/24",
+				"family": {
+					"value": 4,
+					"label": "IPv4"
+				},
+				"address": "192.0.2.2/24",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip4": {
+				"id": 24,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/24/",
+				"display": "192.0.2.2/24",
+				"family": {
+					"value": 4,
+					"label": "IPv4"
+				},
+				"address": "192.0.2.2/24",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip6": null,
+			"serial": "",
+			"tags": [],
+			"custom_fields": {
+				"ssh_port": null,
+				"owner_team": null,
+				"services": null,
+				"credential_zone": null
+			}
+		},
+		{
+			"id": 3,
+			"name": "lab-box-1",
+			"status": {
+				"value": "planned",
+				"label": "Planned"
+			},
+			"device_type": {
+				"id": 13,
+				"url": "https://netbox.example.net/api/dcim/device-types/13/",
+				"display": "C9200L",
+				"manufacturer": {
+					"id": 1,
+					"url": "https://netbox.example.net/api/dcim/manufacturers/1/",
+					"display": "Cisco",
+					"name": "Cisco",
+					"slug": "cisco",
+					"description": ""
+				},
+				"model": "C9200L",
+				"slug": "c9200l",
+				"description": "",
+				"device_count": 1
+			},
+			"role": {
+				"id": 2,
+				"url": "https://netbox.example.net/api/dcim/device-roles/2/",
+				"display": "Access switch",
+				"name": "Access switch",
+				"slug": "access-switch",
+				"description": ""
+			},
+			"platform": null,
+			"site": {
+				"id": 1,
+				"url": "https://netbox.example.net/api/dcim/sites/1/",
+				"display": "Oslo North",
+				"name": "Oslo North",
+				"slug": "oslo-north",
+				"description": ""
+			},
+			"primary_ip": {
+				"id": 34,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/34/",
+				"display": "192.0.2.3/24",
+				"family": {
+					"value": 4,
+					"label": "IPv4"
+				},
+				"address": "192.0.2.3/24",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip4": {
+				"id": 34,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/34/",
+				"display": "192.0.2.3/24",
+				"family": {
+					"value": 4,
+					"label": "IPv4"
+				},
+				"address": "192.0.2.3/24",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip6": null,
+			"serial": "",
+			"tags": [],
+			"custom_fields": {
+				"ssh_port": null,
+				"owner_team": null,
+				"services": null,
+				"credential_zone": null
+			}
+		}
+	]
+}

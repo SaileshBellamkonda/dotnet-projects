@@ -753,6 +753,52 @@
         }
       }
     },
+    "GoldBull.NetTiller.Inventory": {
+      "root": "src/nettiller/Inventory",
+      "feeds": [
+        "nettiller-inventory"
+      ],
+      "line": 97.4,
+      "branch": 94.7,
+      "folders": {
+        "(root)": {
+          "line": 97.2,
+          "branch": 95.9
+        },
+        "Lifecycle": {
+          "line": 97.7,
+          "branch": 92.7
+        }
+      }
+    },
+    "GoldBull.NetTiller.Inventory.Nautobot": {
+      "root": "src/nettiller/Inventory/Nautobot",
+      "feeds": [
+        "nettiller-inventory-nautobot"
+      ],
+      "line": 99.0,
+      "branch": 88.4,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 88.4
+        }
+      }
+    },
+    "GoldBull.NetTiller.Inventory.NetBox": {
+      "root": "src/nettiller/Inventory/NetBox",
+      "feeds": [
+        "nettiller-inventory-netbox"
+      ],
+      "line": 98.1,
+      "branch": 88.6,
+      "folders": {
+        "(root)": {
+          "line": 98.1,
+          "branch": 88.6
+        }
+      }
+    },
     "GoldBull.NetTiller.Leasing.InMemory": {
       "root": "src/nettiller/Leasing/InMemory",
       "feeds": [
@@ -1719,6 +1765,9 @@
         "GoldBull.NetTiller.Governance.DenyLists",
         "GoldBull.NetTiller.Governance.PolicyEngine",
         "GoldBull.NetTiller.Health",
+        "GoldBull.NetTiller.Inventory",
+        "GoldBull.NetTiller.Inventory.Nautobot",
+        "GoldBull.NetTiller.Inventory.NetBox",
         "GoldBull.NetTiller.Leasing.InMemory",
         "GoldBull.NetTiller.Profiles",
         "GoldBull.NetTiller.Protocol.RestConf",

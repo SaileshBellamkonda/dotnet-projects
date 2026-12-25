@@ -66,5 +66,7 @@
   href: 18-satellite-authoring.md
 - name: 19. RESTCONF
   href: 19-restconf.md
+- name: 20. Inventory
+  href: 20-inventory.md
 - name: Durable Task
   href: durable-task/toc.yml
