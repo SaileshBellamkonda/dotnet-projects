@@ -152,6 +152,10 @@ A second exception, for the project owner's decisions on defaults: what a peer's
 say it does by default may be compared with what these libraries do. No source code is read and no text is copied; the
 behaviour that results is designed and tested from the specifications.
 
+A third exception, for one file format: the line format of the `authorized_keys` text file, which no specification defines,
+is taken from the published `sshd` manual page, so that users' existing key files can be read. The code that reads it
+names the page.
+
 Allowed sources:
 
 - rfc-editor.org, datatracker.ietf.org, iana.org, trustee.ietf.org
