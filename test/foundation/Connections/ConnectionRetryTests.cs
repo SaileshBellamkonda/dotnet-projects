@@ -258,6 +258,46 @@ public sealed class ConnectionRetryTests : IDisposable
 		Assert.Equal([TimeSpan.FromSeconds(0.5), TimeSpan.FromSeconds(0.5)], _clock.Waits);
 	}
 
+	// Every send counts against the rate, a retry and the one after new credentials included.
+	[Theory]
+	[InlineData("GET", "503 Service Unavailable", "3")]
+	[InlineData("POST", "401 Unauthorized", "0")]
+	public async Task Send_AnotherSendOfARequest_TakesAPermitOfItsOwn(string method, string first, string retries)
+	{
+		using TokenServer server = new((_, number) => TokenServer.Response(number == 1 ? first : "200 OK"));
+		using ConnectionHost host = SignedHost(server, ("RateLimit:PermitsPerSecond", "2"), ("RateLimit:Burst", "1"), ("Retry:Delay", "00:00:00"), ("Retry:MaxRetries", retries));
+		using HttpRequestMessage request = Request(method);
+		HttpClient client = await ClientAsync(host);
+
+		using HttpResponseMessage response = await client.SendAsync(request, _limit.Token);
+
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Equal([TimeSpan.FromSeconds(0.5)], _clock.Waits);
+	}
+
+	// A request that stops waiting leaves its turn to the one behind it.
+	[Fact]
+	public async Task Send_CancelledWhileWaitingForItsTurn_GivesTheTurnUp()
+	{
+		using TokenServer server = new(static (_, _) => TokenServer.Response("200 OK"));
+		using ConnectionHost host = Host(server, ("RateLimit:PermitsPerSecond", "2"), ("RateLimit:Burst", "1"));
+		HttpClient client = await ClientAsync(host);
+		Uri things = new("things", UriKind.Relative);
+		using HttpResponseMessage first = await client.GetAsync(things, _limit.Token);
+		using CancellationTokenSource gaveUp = CancellationTokenSource.CreateLinkedTokenSource(_limit.Token);
+
+		_clock.Paused = true;
+		Task<HttpResponseMessage> waiting = client.GetAsync(things, gaveUp.Token);
+		Task<HttpResponseMessage> behind = client.GetAsync(things, _limit.Token);
+		_clock.Paused = false;
+		await gaveUp.CancelAsync();
+
+		_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+		using HttpResponseMessage response = await behind.ConfigureAwait(true);
+		Assert.Equal([TimeSpan.FromSeconds(0.5)], _clock.Waits);
+		Assert.Equal(2, server.Requests.Count);
+	}
+
 	// A turn that would come after the time limit is not waited for.
 	[Fact]
 	public async Task Send_WithATurnAfterTheTimeLimit_FailsWithTimeout()

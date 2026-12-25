@@ -14,7 +14,8 @@ namespace GoldBull.Connections.Pipeline;
 /// </summary>
 /// <param name="connection">The connection.</param>
 /// <param name="authenticator">The authenticator of its kind.</param>
-internal sealed class AuthenticationHandler(ConnectionDefinition connection, IConnectionAuthenticator authenticator) : DelegatingHandler
+/// <param name="rate">The rate of the connection, which the send after new credentials counts against.</param>
+internal sealed class AuthenticationHandler(ConnectionDefinition connection, IConnectionAuthenticator authenticator, RateGate? rate) : DelegatingHandler
 {
 	/// <summary>
 	/// What the authenticator added to a request, name and value, over all its attempts. The request itself is restored after each one, so a redaction
@@ -48,6 +49,11 @@ internal sealed class AuthenticationHandler(ConnectionDefinition connection, ICo
 
 			response.Dispose();
 			Restore();
+			if (rate is not null)
+			{
+				await rate.WaitAsync(cancellationToken).ConfigureAwait(false);
+			}
+
 			await AuthenticateAsync(request, cancellationToken).ConfigureAwait(false);
 			Remember();
 			return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);

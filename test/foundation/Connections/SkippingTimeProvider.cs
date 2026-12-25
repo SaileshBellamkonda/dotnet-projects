@@ -17,6 +17,9 @@ internal sealed class SkippingTimeProvider : TimeProvider
 	private readonly List<TimeSpan> _waits = [];
 	private DateTimeOffset _now = new(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
+	/// <summary>Gets or sets a value indicating whether the timers set from now on stay unfired, so that what waits on them can be cancelled.</summary>
+	public bool Paused { get; set; }
+
 	/// <summary>Gets the lengths of the timers that fired, in the order they were set.</summary>
 	public IReadOnlyList<TimeSpan> Waits
 	{
@@ -54,7 +57,7 @@ internal sealed class SkippingTimeProvider : TimeProvider
 
 		public bool Change(TimeSpan dueTime, TimeSpan period)
 		{
-			if (dueTime >= TimeSpan.Zero && dueTime <= Skips)
+			if (!clock.Paused && dueTime >= TimeSpan.Zero && dueTime <= Skips)
 			{
 				lock (clock._gate)
 				{

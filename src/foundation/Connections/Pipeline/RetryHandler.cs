@@ -33,14 +33,19 @@ internal sealed class RetryHandler : DelegatingHandler
 	private readonly IRateLimitHintParser[] _parsers;
 	private readonly TimeProvider _clock;
 	private readonly ResiliencePipeline<HttpResponseMessage> _pipeline;
+	private readonly ResiliencePipeline<HttpResponseMessage> _attempt;
+	private readonly RateGate? _rate;
 
 	/// <summary>Initializes the handler of one connection.</summary>
 	/// <param name="connection">The connection.</param>
 	/// <param name="resilience">Its time limits and retries.</param>
 	/// <param name="parsers">The rate limit parsers of every connection type.</param>
 	/// <param name="clock">The time.</param>
-	public RetryHandler(ConnectionDefinition connection, ConnectionResilience resilience, IEnumerable<IRateLimitHintParser> parsers, TimeProvider clock)
+	/// <param name="rate">The rate of the connection, or <see langword="null"/> when it has none. The handler disposes it.</param>
+	public RetryHandler(
+		ConnectionDefinition connection, ConnectionResilience resilience, IEnumerable<IRateLimitHintParser> parsers, TimeProvider clock, RateGate? rate)
 	{
+		_rate = rate;
 		_connectionName = connection.Name;
 		_resilience = resilience;
 		_parsers = [.. parsers.Where(parser => parser.ConnectionType.Equals(connection.Type, StringComparison.OrdinalIgnoreCase))];
@@ -64,7 +69,12 @@ internal sealed class RetryHandler : DelegatingHandler
 			});
 		}
 
-		_pipeline = builder.AddTimeout(new TimeoutStrategyOptions { Timeout = resilience.AttemptTimeout }).Build();
+		_pipeline = builder.Build();
+
+		// Apart, so that the wait for a permit is not counted into the time of an attempt
+		_attempt = new ResiliencePipelineBuilder<HttpResponseMessage> { TimeProvider = clock }
+			.AddTimeout(new TimeoutStrategyOptions { Timeout = resilience.AttemptTimeout })
+			.Build();
 	}
 
 	/// <inheritdoc />
@@ -107,7 +117,17 @@ internal sealed class RetryHandler : DelegatingHandler
 		{
 			context.Properties.Set(s_call, new Call(all, rate, timeout, _clock.GetTimestamp()));
 			return await _pipeline.ExecuteAsync(
-				async attempt => await base.SendAsync(request, attempt.CancellationToken).ConfigureAwait(false),
+				async attempt =>
+				{
+					if (_rate is not null)
+					{
+						await _rate.WaitAsync(attempt.CancellationToken).ConfigureAwait(false);
+					}
+
+					return await _attempt.ExecuteAsync(
+						async token => await base.SendAsync(request, token).ConfigureAwait(false),
+						attempt.CancellationToken).ConfigureAwait(false);
+				},
 				context).ConfigureAwait(false);
 		}
 		catch (TimeoutRejectedException)
@@ -127,6 +147,17 @@ internal sealed class RetryHandler : DelegatingHandler
 	/// <inheritdoc />
 	protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken) =>
 		throw new NotSupportedException("The client of a connection sends asynchronously only.");
+
+	/// <inheritdoc />
+	protected override void Dispose(bool disposing)
+	{
+		if (disposing)
+		{
+			_rate?.Dispose();
+		}
+
+		base.Dispose(disposing);
+	}
 
 	private async Task BufferAsync(HttpContent content, CancellationToken cancellationToken)
 	{

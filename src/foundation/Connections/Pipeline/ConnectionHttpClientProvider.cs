@@ -20,7 +20,8 @@ namespace GoldBull.Connections.Pipeline;
 /// <remarks>
 /// <para>
 /// A client is built again when a setting, the base address or the proxy credentials of its connection are no longer the ones it was built with. The one
-/// it replaces stays open until the provider is disposed, since a step may still be using it.
+/// it replaces is not closed, since a step may still be using it, and is not kept alive either: it is collected with its connections once nobody holds
+/// it. One that is still held when the provider is disposed is closed then.
 /// </para>
 /// </remarks>
 internal sealed class ConnectionHttpClientProvider(
@@ -33,7 +34,7 @@ internal sealed class ConnectionHttpClientProvider(
 {
 	private readonly Lock _gate = new();
 	private readonly Dictionary<string, (string Built, ConnectionClient Client)> _clients = new(StringComparer.OrdinalIgnoreCase);
-	private readonly List<ConnectionClient> _replaced = [];
+	private readonly List<WeakReference<ConnectionClient>> _replaced = [];
 	private bool _disposed;
 
 	/// <inheritdoc />
@@ -66,7 +67,8 @@ internal sealed class ConnectionHttpClientProvider(
 			ConnectionClient client = Build(connection, baseAddress, network);
 			if (kept.Client is not null)
 			{
-				_replaced.Add(kept.Client);
+				_ = _replaced.RemoveAll(static replaced => !replaced.TryGetTarget(out _));
+				_replaced.Add(new WeakReference<ConnectionClient>(kept.Client));
 			}
 
 			_clients[connection.Name] = (built, client);
@@ -85,9 +87,17 @@ internal sealed class ConnectionHttpClientProvider(
 			}
 
 			_disposed = true;
-			foreach (ConnectionClient client in _clients.Values.Select(static entry => entry.Client).Concat(_replaced))
+			foreach ((_, ConnectionClient client) in _clients.Values)
 			{
 				client.Close();
+			}
+
+			foreach (WeakReference<ConnectionClient> replaced in _replaced)
+			{
+				if (replaced.TryGetTarget(out ConnectionClient? client))
+				{
+					client.Close();
+				}
 			}
 		}
 	}
@@ -106,6 +116,7 @@ internal sealed class ConnectionHttpClientProvider(
 		bool keyInQuery = string.Equals(connection.GetOptional("Auth:Kind"), "ApiKey", StringComparison.OrdinalIgnoreCase)
 			&& !string.IsNullOrEmpty(connection.GetOptional("Auth:QueryParameter"));
 
+		RateGate? rate = resilience.PermitsPerSecond is null ? null : new RateGate(connection.Name, resilience, clock);
 		HttpMessageHandler chain = OutboundAddressGuard.CreateHandler(network);
 		if (secretAddress || keyInQuery)
 		{
@@ -114,15 +125,11 @@ internal sealed class ConnectionHttpClientProvider(
 
 		if (authenticator is not null)
 		{
-			chain = new AuthenticationHandler(connection, authenticator) { InnerHandler = chain };
+			chain = new AuthenticationHandler(connection, authenticator, rate) { InnerHandler = chain };
 		}
 
 		chain = new ResponseLimitHandler(connection.Name, maxResponseBytes) { InnerHandler = chain };
-		chain = new RetryHandler(connection, resilience, parsers, clock) { InnerHandler = chain };
-		if (resilience.PermitsPerSecond is not null)
-		{
-			chain = new RateLimitHandler(connection.Name, resilience, clock) { InnerHandler = chain };
-		}
+		chain = new RetryHandler(connection, resilience, parsers, clock, rate) { InnerHandler = chain };
 
 		checks.InnerHandler = secretAddress ? new HiddenFailureHandler(connection.Name) { InnerHandler = chain } : chain;
 

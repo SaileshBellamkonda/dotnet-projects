@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -49,6 +50,40 @@ public sealed class ConnectionClientTests : IDisposable
 
 		Assert.NotSame(first, second);
 		Assert.Equal(new Uri(Base(server) + "v2/"), second.BaseAddress);
+	}
+
+	// The provider keeps no replaced client alive, so that settings which change for ever do not collect clients for ever.
+	[Fact]
+	public async Task GetClientAsync_AReplacedClientThatNobodyHolds_IsReleased()
+	{
+		using TokenServer server = new();
+		using ConnectionHost host = Host(Base(server));
+		WeakReference replaced = Weakly(Clients(host));
+		host.Configuration["Connections:crm:BaseAddress"] = Base(server) + "v2/";
+		_ = await ClientAsync(host);
+
+		GC.Collect();
+		GC.WaitForPendingFinalizers();
+		GC.Collect();
+
+		Assert.False(replaced.IsAlive);
+	}
+
+	[Fact]
+	public async Task GetClientAsync_AReplacedClientThatIsHeld_StillSendsAndClosesWithTheHost()
+	{
+		using TokenServer server = new(static (_, _) => TokenServer.Response("200 OK", "{}"));
+		ConnectionHost host = Host(Base(server));
+		HttpClient first = await ClientAsync(host);
+		host.Configuration["Connections:crm:BaseAddress"] = Base(server) + "v2/";
+		_ = await ClientAsync(host);
+		GC.Collect();
+
+		using HttpResponseMessage response = await first.GetAsync(Relative("things"), _limit.Token);
+		host.Dispose();
+
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		_ = await Assert.ThrowsAsync<ObjectDisposedException>(() => first.GetAsync(Relative("things"), _limit.Token));
 	}
 
 	[Fact]
@@ -306,6 +341,16 @@ public sealed class ConnectionClientTests : IDisposable
 
 		_ = await Assert.ThrowsAsync<ObjectDisposedException>(() => clients.GetClientAsync("crm", stepName: null, _limit.Token).AsTask());
 		_ = await Assert.ThrowsAsync<ObjectDisposedException>(() => client.GetAsync(Relative("things"), _limit.Token));
+	}
+
+	// In a method of its own, so that no local of the test keeps the client alive; the configuration answers without waiting
+	[MethodImpl(MethodImplOptions.NoInlining)]
+	[SuppressMessage("Reliability", "CA2012:Use ValueTasks correctly", Justification = "The task has completed, and its result is read once.")]
+	private static WeakReference Weakly(IConnectionHttpClientProvider clients)
+	{
+		ValueTask<HttpClient> client = clients.GetClientAsync("crm", stepName: null, CancellationToken.None);
+		Assert.True(client.IsCompletedSuccessfully);
+		return new WeakReference(client.Result);
 	}
 
 	private static Uri Relative(string path) => new(path, UriKind.Relative);
