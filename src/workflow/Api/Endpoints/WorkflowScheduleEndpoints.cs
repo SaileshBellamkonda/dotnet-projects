@@ -229,14 +229,26 @@ internal static partial class WorkflowScheduleEndpoints
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
 				}
 
-				return (await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false)).MayUse
-					&& await schedules.DeleteScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false)
-					? TypedResults.NoContent()
-					: TypedResults.NotFound();
+				(bool mayUse, long? checkedRevision) = await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false);
+				if (!mayUse)
+				{
+					return TypedResults.NotFound();
+				}
+
+				try
+				{
+					return await schedules.DeleteScheduleAsync(scheduleId, checkedRevision, cancellationToken).ConfigureAwait(false)
+						? TypedResults.NoContent()
+						: TypedResults.NotFound();
+				}
+				catch (WorkflowScheduleRevisionConflictException)
+				{
+					return Changed();
+				}
 			})
 			.WithName("DeleteSchedule")
 			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
-			.ProducesProblemCodes([StatusCodes.Status501NotImplemented])
+			.ProducesProblemCodes([StatusCodes.Status409Conflict, StatusCodes.Status501NotImplemented])
 			.WithSummary("Deletes a schedule. The instances it started are left alone.")
 			.RequireAuthorization(WorkflowApiPolicies.SCHEDULES_MANAGE);
 
@@ -252,19 +264,27 @@ internal static partial class WorkflowScheduleEndpoints
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
 				}
 
-				if (!(await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false)).MayUse)
+				(bool mayUse, long? checkedRevision) = await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false);
+				if (!mayUse)
 				{
 					return TypedResults.NotFound();
 				}
 
-				return await context.FoundAsync(
-					taskHub,
-					await schedules.PauseScheduleAsync(scheduleId, context.Actor(), cancellationToken).ConfigureAwait(false),
-					cancellationToken).ConfigureAwait(false);
+				try
+				{
+					return await context.FoundAsync(
+						taskHub,
+						await schedules.PauseScheduleAsync(scheduleId, context.Actor(), checkedRevision, cancellationToken).ConfigureAwait(false),
+						cancellationToken).ConfigureAwait(false);
+				}
+				catch (WorkflowScheduleRevisionConflictException)
+				{
+					return Changed();
+				}
 			})
 			.WithName("PauseSchedule")
 			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
-			.ProducesProblemCodes([StatusCodes.Status501NotImplemented])
+			.ProducesProblemCodes([StatusCodes.Status409Conflict, StatusCodes.Status501NotImplemented])
 			.WithSummary("Pauses a schedule. Nothing that falls due during a pause is caught up.")
 			.RequireAuthorization(WorkflowApiPolicies.SCHEDULES_MANAGE);
 
@@ -280,7 +300,8 @@ internal static partial class WorkflowScheduleEndpoints
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
 				}
 
-				if (!(await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false)).MayUse)
+				(bool mayUse, long? checkedRevision) = await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false);
+				if (!mayUse)
 				{
 					return TypedResults.NotFound();
 				}
@@ -289,7 +310,7 @@ internal static partial class WorkflowScheduleEndpoints
 				{
 					return await context.FoundAsync(
 						taskHub,
-						await schedules.ResumeScheduleAsync(scheduleId, context.Actor(), cancellationToken).ConfigureAwait(false),
+						await schedules.ResumeScheduleAsync(scheduleId, context.Actor(), checkedRevision, cancellationToken).ConfigureAwait(false),
 						cancellationToken).ConfigureAwait(false);
 				}
 				catch (WorkflowScheduleRevisionConflictException)
@@ -321,14 +342,25 @@ internal static partial class WorkflowScheduleEndpoints
 					return PreviewCountRefused();
 				}
 
-				IReadOnlyList<DateTime>? due = (await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false)).MayUse
-					? await schedules.PreviewScheduleAsync(scheduleId, count, cancellationToken).ConfigureAwait(false)
-					: null;
-				return due is null ? TypedResults.NotFound() : TypedResults.Ok(new WorkflowSchedulePreviewResponse { DueTimes = due });
+				(bool mayUse, long? checkedRevision) = await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false);
+				if (!mayUse)
+				{
+					return TypedResults.NotFound();
+				}
+
+				try
+				{
+					IReadOnlyList<DateTime>? due = await schedules.PreviewScheduleAsync(scheduleId, count, checkedRevision, cancellationToken).ConfigureAwait(false);
+					return due is null ? TypedResults.NotFound() : TypedResults.Ok(new WorkflowSchedulePreviewResponse { DueTimes = due });
+				}
+				catch (WorkflowScheduleRevisionConflictException)
+				{
+					return Changed();
+				}
 			})
 			.WithName("PreviewSchedule")
 			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
-			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
+			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict, StatusCodes.Status501NotImplemented])
 			.WithSummary("Gives the next due times of a stored schedule.")
 			.RequireAuthorization(WorkflowApiPolicies.SCHEDULES_READ);
 

@@ -137,8 +137,16 @@ internal class FakeScheduleWorkflowStore : FakeWorkflowStore, IWorkflowScheduleS
 		}));
 	}
 
-	public Task<bool> DeleteScheduleAsync(string scheduleId, CancellationToken cancellationToken = default)
-		=> Task.FromResult(_schedules.Remove(scheduleId));
+	public Task<bool> DeleteScheduleAsync(string scheduleId, long? expectedRevision, CancellationToken cancellationToken = default)
+	{
+		if (!_schedules.TryGetValue(scheduleId, out WorkflowSchedule? stored))
+		{
+			return Task.FromResult(false);
+		}
+
+		CheckRevision(stored, expectedRevision);
+		return Task.FromResult(_schedules.Remove(scheduleId));
+	}
 
 	public Task<WorkflowScheduleClaim?> TryClaimDueScheduleAsync(TimeSpan leaseDuration, CancellationToken cancellationToken = default)
 		=> throw new NotSupportedException();
@@ -146,10 +154,24 @@ internal class FakeScheduleWorkflowStore : FakeWorkflowStore, IWorkflowScheduleS
 	public Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?> CompleteScheduleRoundAsync(WorkflowScheduleRound round, CancellationToken cancellationToken = default)
 		=> throw new NotSupportedException();
 
-	public Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>> StartScheduledAsync(string scheduleId, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken = default)
+	public Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?> StartScheduledAsync(string scheduleId, long expectedRevision, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken = default)
 	{
+		if (!_schedules.TryGetValue(scheduleId, out WorkflowSchedule? stored))
+		{
+			return Task.FromResult<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?>(null);
+		}
+
+		CheckRevision(stored, expectedRevision);
 		Started.AddRange(requests);
-		return Task.FromResult<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>>(requests.ToDictionary(static request => request.InstanceId, StartStatus));
+		return Task.FromResult<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?>(requests.ToDictionary(static request => request.InstanceId, StartStatus));
+	}
+
+	private static void CheckRevision(WorkflowSchedule stored, long? expectedRevision)
+	{
+		if (expectedRevision is not null && expectedRevision != stored.Revision)
+		{
+			throw new WorkflowScheduleRevisionConflictException("The schedule changed.");
+		}
 	}
 
 	private WorkflowSchedule? Change(string scheduleId, long? expectedRevision, Func<WorkflowSchedule, WorkflowSchedule> change)
@@ -159,11 +181,7 @@ internal class FakeScheduleWorkflowStore : FakeWorkflowStore, IWorkflowScheduleS
 			return null;
 		}
 
-		if (expectedRevision is not null && expectedRevision != stored.Revision)
-		{
-			throw new WorkflowScheduleRevisionConflictException("The schedule changed.");
-		}
-
+		CheckRevision(stored, expectedRevision);
 		return _schedules[scheduleId] = change(stored) with { Revision = stored.Revision + 1, UpdatedAt = DateTime.UtcNow };
 	}
 }

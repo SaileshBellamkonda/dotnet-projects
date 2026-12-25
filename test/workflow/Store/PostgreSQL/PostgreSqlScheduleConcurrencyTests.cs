@@ -168,8 +168,8 @@ public sealed class PostgreSqlScheduleConcurrencyTests(PostgreSqlContainerFixtur
 						break;
 
 					case 1:
-						IReadOnlyDictionary<string, WorkflowScheduleStartStatus> outcome = await Schedules.StartScheduledAsync(scheduleId, [start], ct).ConfigureAwait(false);
-						if (outcome[start.InstanceId] == WorkflowScheduleStartStatus.Created)
+						IReadOnlyDictionary<string, WorkflowScheduleStartStatus>? outcome = await Schedules.StartScheduledAsync(scheduleId, 1, [start], ct).ConfigureAwait(false);
+						if (outcome![start.InstanceId] == WorkflowScheduleStartStatus.Created)
 						{
 							created.Add(start.InstanceId);
 						}
@@ -219,7 +219,7 @@ public sealed class PostgreSqlScheduleConcurrencyTests(PostgreSqlContainerFixtur
 
 		// The instances that run from the start, which every round may terminate and every send may address.
 		CreateWorkflowRequest[] running = [.. Enumerable.Range(1, RUNNING).Select(static minute => BuildStart("schedule-00", _firstDue.AddMinutes(-minute)))];
-		_ = await Schedules.StartScheduledAsync("schedule-00", running, ct).ConfigureAwait(true);
+		_ = await Schedules.StartScheduledAsync("schedule-00", 1, running, ct).ConfigureAwait(true);
 
 		// Each round starts two instances: the one of its due time and one half a minute later.
 		(string ScheduleId, DateTime Due)[] upcoming =
@@ -278,7 +278,7 @@ public sealed class PostgreSqlScheduleConcurrencyTests(PostgreSqlContainerFixtur
 			{
 				string scheduleId = scheduleIds[Random.Shared.Next(SCHEDULES)];
 				CreateWorkflowRequest[] starts = [.. Enumerable.Range(0, 4).Select(_ => BuildStart(scheduleId, _firstDue.AddSeconds(Random.Shared.Next(ROUNDS * 2) * 30))).DistinctBy(static start => start.InstanceId)];
-				_ = await Schedules.StartScheduledAsync(scheduleId, starts, ct).ConfigureAwait(false);
+				_ = await Schedules.StartScheduledAsync(scheduleId, 1, starts, ct).ConfigureAwait(false);
 			}
 		}
 
@@ -293,6 +293,58 @@ public sealed class PostgreSqlScheduleConcurrencyTests(PostgreSqlContainerFixtur
 			(long)(RUNNING + upcoming.Length),
 			await CountAsync("SELECT count(*) FROM workflow.instances WHERE hub = @hub", ct).ConfigureAwait(true));
 		Assert.True(await CountAsync($"SELECT count(*) FROM workflow.messages WHERE hub = @hub AND payload = '{TERMINATE_PAYLOAD}'", ct).ConfigureAwait(true) > 0);
+	}
+
+	// A change that is not committed yet holds the schedule's row. A call that names the revision from before it has to
+	// wait for the change and then be refused; one that only read the row would see the old revision and act.
+	[Theory]
+	[InlineData("start")]
+	[InlineData("delete")]
+	[InlineData("pause")]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task ACallAtTheRevisionBeforeAnUncommittedChange_WaitsForIt_AndIsRefused(string operation)
+	{
+		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		limit.CancelAfter(TimeSpan.FromSeconds(TIMEOUT_SECONDS));
+		CancellationToken ct = limit.Token;
+		_ = await CreateScheduleAsync("schedule-00", ct).ConfigureAwait(true);
+		CreateWorkflowRequest start = BuildStart("schedule-00", _firstDue);
+
+		Task call;
+		NpgsqlConnection holder = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(true);
+		await using (holder.ConfigureAwait(true))
+		{
+			NpgsqlTransaction transaction = await holder.BeginTransactionAsync(ct).ConfigureAwait(true);
+			await using (transaction.ConfigureAwait(true))
+			{
+				NpgsqlCommand change = new("CALL workflow.sp_set_schedule_paused(@hub, 'schedule-00', TRUE, NULL, NULL, 'holder')", holder, transaction);
+				await using (change.ConfigureAwait(true))
+				{
+					change.Parameters.AddWithValue("hub", _hub);
+					_ = await change.ExecuteNonQueryAsync(ct).ConfigureAwait(true);
+				}
+
+				call = Task.Run(
+					() => operation switch
+					{
+						"start" => Schedules.StartScheduledAsync("schedule-00", 1, [start], ct),
+						"delete" => Schedules.DeleteScheduleAsync("schedule-00", 1, ct),
+						_ => Schedules.SetSchedulePausedAsync("schedule-00", true, null, 1, "late", ct),
+					},
+					ct);
+				while (!call.IsCompleted
+					&& await CountAsync($"SELECT count(*) FROM pg_stat_activity WHERE {holder.ProcessID} = ANY(pg_blocking_pids(pid)) AND @hub <> ''", ct).ConfigureAwait(true) == 0)
+				{
+					await Task.Delay(TimeSpan.FromMilliseconds(20), ct).ConfigureAwait(true);
+				}
+
+				await transaction.CommitAsync(ct).ConfigureAwait(true);
+			}
+		}
+
+		_ = await Assert.ThrowsAsync<WorkflowScheduleRevisionConflictException>(() => call).ConfigureAwait(true);
+		Assert.NotNull(await Schedules.GetScheduleAsync("schedule-00", ct).ConfigureAwait(true));
+		Assert.Equal(0L, await CountAsync("SELECT count(*) FROM workflow.instances WHERE hub = @hub", ct).ConfigureAwait(true));
 	}
 
 	// A failing loop ends the others, which would otherwise wait for rounds that never come.

@@ -30,7 +30,8 @@ internal static partial class WorkflowScheduleEndpoints
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
 				}
 
-				if (!(await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false)).MayUse)
+				(bool mayUse, long? checkedRevision) = await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false);
+				if (!mayUse)
 				{
 					return TypedResults.NotFound();
 				}
@@ -38,11 +39,15 @@ internal static partial class WorkflowScheduleEndpoints
 				WorkflowScheduleStartResult? started;
 				try
 				{
-					started = await schedules.TriggerScheduleAsync(scheduleId, request?.RequestId, cancellationToken).ConfigureAwait(false);
+					started = await schedules.TriggerScheduleAsync(scheduleId, request?.RequestId, checkedRevision, cancellationToken).ConfigureAwait(false);
 				}
 				catch (ArgumentException exception)
 				{
 					return Refused(exception.Message);
+				}
+				catch (WorkflowScheduleRevisionConflictException)
+				{
+					return Changed();
 				}
 
 				if (started is null)
@@ -73,7 +78,8 @@ internal static partial class WorkflowScheduleEndpoints
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
 				}
 
-				if (!(await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false)).MayUse)
+				(bool mayUse, long? checkedRevision) = await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false);
+				if (!mayUse)
 				{
 					return TypedResults.NotFound();
 				}
@@ -81,11 +87,15 @@ internal static partial class WorkflowScheduleEndpoints
 				IReadOnlyList<WorkflowScheduleStartResult>? starts;
 				try
 				{
-					starts = await schedules.BackfillScheduleAsync(scheduleId, request.From, request.To, cancellationToken).ConfigureAwait(false);
+					starts = await schedules.BackfillScheduleAsync(scheduleId, request.From, request.To, checkedRevision, cancellationToken).ConfigureAwait(false);
 				}
 				catch (ArgumentException exception)
 				{
 					return Refused(exception.Message);
+				}
+				catch (WorkflowScheduleRevisionConflictException)
+				{
+					return Changed();
 				}
 
 				if (starts is null)

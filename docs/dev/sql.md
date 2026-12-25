@@ -72,7 +72,8 @@ so `updated_at` and `updated_by` keep naming the last change a caller made.
 
 **The rules of the schedule routines.** `sp_create_schedule` refuses a taken id (`DT006`) and a hub that holds 1000
 schedules (`DT007`); it counts without a lock on other creates, so concurrent ones can pass the limit by a few.
-`sp_update_schedule` and `sp_set_schedule_paused` refuse a stale revision (`DT008`). The store maps the three to the
+`sp_update_schedule`, `sp_set_schedule_paused`, `sp_delete_schedule` and `sp_start_scheduled` refuse a stale revision
+(`DT008`). The store maps the three to the
 schedule exceptions.
 
 **The rota store records no row access.** `OpsRotaPlus.PostgreSQL` reads its tables with direct statements, the name,
@@ -198,8 +199,9 @@ the schema touches, the order is:
   `sp_start_scheduled`) takes the `workflow.hubs` row `FOR KEY SHARE` before any instance row, and `sp_delete_hub` takes
   it `FOR UPDATE`, so that a deletion waits for the writers in flight. The writers take it through `sp_lock_hub`, which
   raises `DT003` when the row was there and is gone after the wait.
-- **A schedule row sits between the two.** `sp_complete_schedule_round` takes the hub row, then its schedule row, then
-  every instance row of its starts and terminations in one pass. No routine takes a schedule row while it holds an
+- **A schedule row sits between the two.** `sp_complete_schedule_round` and `sp_start_scheduled` take the hub row, then
+  their schedule row (a scheduled start `FOR SHARE`, so that starts pass each other), then every instance row of their
+  starts and terminations in one pass. No routine takes a schedule row while it holds an
   instance row, except `sp_delete_hub`, whose hub lock keeps the rounds out.
 
 Routines that hold one row only, and claims that never wait (`FOR UPDATE SKIP LOCKED`), are outside the rule. A new

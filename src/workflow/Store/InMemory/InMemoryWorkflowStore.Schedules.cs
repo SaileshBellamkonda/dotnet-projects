@@ -129,11 +129,24 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowScheduleStore
 	}
 
 	/// <inheritdoc />
-	public async Task<bool> DeleteScheduleAsync(string scheduleId, CancellationToken cancellationToken = default)
+	public async Task<bool> DeleteScheduleAsync(string scheduleId, long? expectedRevision, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
 
-		return await ExecuteAsync((hub, _) => hub.Schedules.Remove(scheduleId), cancellationToken).ConfigureAwait(false);
+		return await ExecuteAsync((hub, _) =>
+		{
+			if (!hub.Schedules.TryGetValue(scheduleId, out InMemorySchedule? schedule))
+			{
+				return false;
+			}
+
+			if (expectedRevision is { } expected)
+			{
+				CheckRevision(schedule.State, expected);
+			}
+
+			return hub.Schedules.Remove(scheduleId);
+		}, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Refuses a change planned from another revision.</summary>

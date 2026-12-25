@@ -28,13 +28,19 @@ internal sealed partial class InMemoryWorkflowStore
 	}
 
 	/// <inheritdoc />
-	public async Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>> StartScheduledAsync(string scheduleId, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken = default)
+	public async Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?> StartScheduledAsync(string scheduleId, long expectedRevision, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
 		ArgumentNullException.ThrowIfNull(requests);
 
 		return await ExecuteAsync((hub, now) =>
 		{
+			if (!hub.Schedules.TryGetValue(scheduleId, out InMemorySchedule? schedule))
+			{
+				return null;
+			}
+
+			CheckRevision(schedule.State, expectedRevision);
 			Dictionary<string, WorkflowScheduleStartStatus> outcomes = StartInstances(hub, scheduleId, requests, now);
 			SignalWork(outcomes.Keys);
 			return outcomes;

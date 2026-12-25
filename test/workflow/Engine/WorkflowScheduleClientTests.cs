@@ -145,8 +145,8 @@ public sealed class WorkflowScheduleClientTests
 		Assert.Null(await client.GetScheduleAsync("other", Ct));
 		Assert.Single((await client.QuerySchedulesAsync(query, Ct)).Schedules);
 		Assert.Same(query, store.Query);
-		Assert.True(await client.DeleteScheduleAsync(ID, Ct));
-		Assert.False(await client.DeleteScheduleAsync(ID, Ct));
+		Assert.True(await client.DeleteScheduleAsync(ID, cancellationToken: Ct));
+		Assert.False(await client.DeleteScheduleAsync(ID, cancellationToken: Ct));
 	}
 
 	[Fact]
@@ -154,7 +154,7 @@ public sealed class WorkflowScheduleClientTests
 	{
 		ScriptedScheduleWorkflowStore store = Stored();
 
-		WorkflowSchedule? paused = await Client(store).PauseScheduleAsync(ID, "carol", Ct);
+		WorkflowSchedule? paused = await Client(store).PauseScheduleAsync(ID, "carol", cancellationToken: Ct);
 
 		Assert.True(paused?.Paused);
 		Assert.Equal(new StoredWrite("pause", null, "carol"), Assert.Single(store.Writes));
@@ -166,7 +166,7 @@ public sealed class WorkflowScheduleClientTests
 	{
 		ScriptedScheduleWorkflowStore store = Stored(change: schedule => schedule with { Paused = true, NextDueAt = null, LastDueAt = At(9, 0) });
 
-		WorkflowSchedule? resumed = await Client(store).ResumeScheduleAsync(ID, "carol", Ct);
+		WorkflowSchedule? resumed = await Client(store).ResumeScheduleAsync(ID, "carol", cancellationToken: Ct);
 
 		Assert.False(resumed?.Paused);
 		Assert.Equal(new StoredWrite("resume", At(12, 10), "carol", 3), Assert.Single(store.Writes));
@@ -180,7 +180,7 @@ public sealed class WorkflowScheduleClientTests
 		store.Conflicts = 1;
 		store.InBetween = static schedule => schedule with { Revision = 4, Definition = schedule.Definition with { Cron = "0 * * * *" } };
 
-		WorkflowSchedule? resumed = await Client(store).ResumeScheduleAsync(ID, "carol", Ct);
+		WorkflowSchedule? resumed = await Client(store).ResumeScheduleAsync(ID, "carol", cancellationToken: Ct);
 
 		Assert.False(resumed?.Paused);
 		Assert.Equal([new StoredWrite("resume", At(12, 10), "carol", 3), new StoredWrite("resume", At(13, 0), "carol", 4)], store.Writes);
@@ -227,7 +227,7 @@ public sealed class WorkflowScheduleClientTests
 	{
 		ScriptedScheduleWorkflowStore store = Stored(Cron() with { Tags = new Dictionary<string, string> { ["team"] = "ops" }, Input = "{}" });
 
-		WorkflowScheduleStartResult? result = await Client(store).TriggerScheduleAsync(ID, "abc", Ct);
+		WorkflowScheduleStartResult? result = await Client(store).TriggerScheduleAsync(ID, "abc", cancellationToken: Ct);
 
 		Assert.Equal(new WorkflowScheduleStartResult { InstanceId = "schedule:reports:manual-abc", Status = WorkflowScheduleStartStatus.Created }, result);
 		CreateWorkflowRequest request = Assert.Single(store.Started);
@@ -261,7 +261,7 @@ public sealed class WorkflowScheduleClientTests
 		ScriptedScheduleWorkflowStore store = Stored();
 		store.Status = status;
 
-		Assert.Equal(status, (await Client(store).TriggerScheduleAsync(ID, "abc", Ct))?.Status);
+		Assert.Equal(status, (await Client(store).TriggerScheduleAsync(ID, "abc", cancellationToken: Ct))?.Status);
 	}
 
 	[Fact]
@@ -271,7 +271,7 @@ public sealed class WorkflowScheduleClientTests
 		WorkflowClient client = Client(store);
 
 		Assert.Null(await client.TriggerScheduleAsync("other", cancellationToken: Ct));
-		_ = await Assert.ThrowsAsync<ArgumentException>(() => client.TriggerScheduleAsync(ID, "a:b", Ct));
+		_ = await Assert.ThrowsAsync<ArgumentException>(() => client.TriggerScheduleAsync(ID, "a:b", cancellationToken: Ct));
 
 		Assert.Empty(store.Started);
 	}
@@ -281,7 +281,7 @@ public sealed class WorkflowScheduleClientTests
 	{
 		ScriptedScheduleWorkflowStore store = Stored();
 
-		IReadOnlyList<WorkflowScheduleStartResult>? results = await Client(store).BackfillScheduleAsync(ID, At(10, 0), At(10, 20), Ct);
+		IReadOnlyList<WorkflowScheduleStartResult>? results = await Client(store).BackfillScheduleAsync(ID, At(10, 0), At(10, 20), cancellationToken: Ct);
 
 		string[] ids = [DueId(At(10, 0)), DueId(At(10, 10)), DueId(At(10, 20))];
 		Assert.Equal(ids, results?.Select(static result => result.InstanceId));
@@ -299,10 +299,10 @@ public sealed class WorkflowScheduleClientTests
 		WorkflowClient client = Client(store);
 		DateTime from = At(0, 0).AddDays(-1);
 
-		_ = await Assert.ThrowsAsync<ArgumentException>(() => client.BackfillScheduleAsync(ID, from, from.AddMinutes(10 * 100), Ct));
+		_ = await Assert.ThrowsAsync<ArgumentException>(() => client.BackfillScheduleAsync(ID, from, from.AddMinutes(10 * 100), cancellationToken: Ct));
 		Assert.Empty(store.Started);
 
-		Assert.Equal(100, (await client.BackfillScheduleAsync(ID, from, from.AddMinutes(10 * 99), Ct))?.Count);
+		Assert.Equal(100, (await client.BackfillScheduleAsync(ID, from, from.AddMinutes(10 * 99), cancellationToken: Ct))?.Count);
 	}
 
 	[Fact]
@@ -311,9 +311,9 @@ public sealed class WorkflowScheduleClientTests
 		ScriptedScheduleWorkflowStore store = Stored();
 		WorkflowClient client = Client(store);
 
-		_ = await Assert.ThrowsAsync<ArgumentException>(() => client.BackfillScheduleAsync(ID, At(11, 0), At(10, 0), Ct));
-		_ = await Assert.ThrowsAsync<ArgumentException>(() => client.BackfillScheduleAsync(ID, At(12, 0), At(12, 10), Ct));
-		_ = await Assert.ThrowsAsync<ArgumentException>(() => client.BackfillScheduleAsync(ID, new DateTime(2026, 3, 10, 9, 0, 0, DateTimeKind.Local), At(12, 0), Ct));
+		_ = await Assert.ThrowsAsync<ArgumentException>(() => client.BackfillScheduleAsync(ID, At(11, 0), At(10, 0), cancellationToken: Ct));
+		_ = await Assert.ThrowsAsync<ArgumentException>(() => client.BackfillScheduleAsync(ID, At(12, 0), At(12, 10), cancellationToken: Ct));
+		_ = await Assert.ThrowsAsync<ArgumentException>(() => client.BackfillScheduleAsync(ID, new DateTime(2026, 3, 10, 9, 0, 0, DateTimeKind.Local), At(12, 0), cancellationToken: Ct));
 
 		Assert.Empty(store.Started);
 	}
@@ -324,8 +324,8 @@ public sealed class WorkflowScheduleClientTests
 		ScriptedScheduleWorkflowStore store = Stored();
 		WorkflowClient client = Client(store);
 
-		Assert.Empty((await client.BackfillScheduleAsync(ID, At(10, 1), At(10, 9), Ct))!);
-		Assert.Null(await client.BackfillScheduleAsync("other", At(10, 0), At(11, 0), Ct));
+		Assert.Empty((await client.BackfillScheduleAsync(ID, At(10, 1), At(10, 9), cancellationToken: Ct))!);
+		Assert.Null(await client.BackfillScheduleAsync("other", At(10, 0), At(11, 0), cancellationToken: Ct));
 
 		Assert.Equal(0, store.StartCalls);
 	}
@@ -336,9 +336,102 @@ public sealed class WorkflowScheduleClientTests
 	{
 		ScriptedScheduleWorkflowStore store = Stored(Interval(), schedule => schedule with { NextDueAt = At(12, 10, 2), CreatedAt = At(11, 30, 1) });
 
-		IReadOnlyList<WorkflowScheduleStartResult>? results = await Client(store).BackfillScheduleAsync(ID, At(9, 0), _now, Ct);
+		IReadOnlyList<WorkflowScheduleStartResult>? results = await Client(store).BackfillScheduleAsync(ID, At(9, 0), _now, cancellationToken: Ct);
 
 		Assert.Equal([DueId(At(11, 40, 2)), DueId(At(11, 50, 2)), DueId(At(12, 0, 2))], results?.Select(static result => result.InstanceId));
+	}
+
+	// A caller that decided from the revision it read acts on that revision or not at all.
+	[Theory]
+	[InlineData("delete")]
+	[InlineData("pause")]
+	[InlineData("resume")]
+	[InlineData("trigger")]
+	[InlineData("backfill")]
+	[InlineData("preview")]
+	public async Task AnExpectedRevision_ThatTheScheduleIsNotAt_Refuses_AndChangesNothing(string operation)
+	{
+		ScriptedScheduleWorkflowStore store = Stored(change: schedule => schedule with { Paused = operation == "resume" });
+		WorkflowSchedule before = store.Schedules[ID];
+
+		_ = await Assert.ThrowsAsync<WorkflowScheduleRevisionConflictException>(() => Act(Client(store), operation, expectedRevision: 2));
+
+		Assert.Same(before, store.Schedules[ID]);
+		Assert.Empty(store.Started);
+	}
+
+	[Theory]
+	[InlineData("delete")]
+	[InlineData("pause")]
+	[InlineData("resume")]
+	[InlineData("trigger")]
+	[InlineData("backfill")]
+	[InlineData("preview")]
+	public async Task AnExpectedRevision_ThatTheScheduleIsAt_IsAccepted(string operation)
+	{
+		ScriptedScheduleWorkflowStore store = Stored(change: schedule => schedule with { Paused = operation == "resume" });
+
+		await Act(Client(store), operation, expectedRevision: 3);
+
+		Assert.Equal(operation is "trigger" or "backfill" ? 1 : 0, store.StartCalls);
+	}
+
+	// A change between the read of the definition and the start: the starts built from the old one are not made.
+	[Theory]
+	[InlineData("trigger")]
+	[InlineData("backfill")]
+	public async Task AStart_MeetingAnUpdate_ReadsAgainAndStartsTheNewDefinition(string operation)
+	{
+		ScriptedScheduleWorkflowStore store = Stored();
+		store.Conflicts = 1;
+		store.InBetween = static schedule => schedule with { Revision = 4, Definition = schedule.Definition with { WorkflowName = "Summary" } };
+
+		await Act(Client(store), operation, expectedRevision: null);
+
+		Assert.Equal("Summary", Assert.Single(store.Started).Name);
+		Assert.Equal(2, store.StartCalls);
+	}
+
+	[Theory]
+	[InlineData("trigger")]
+	[InlineData("backfill")]
+	public async Task AStart_AtAnExpectedRevision_MeetingAnUpdate_Refuses_AndStartsNothing(string operation)
+	{
+		ScriptedScheduleWorkflowStore store = Stored();
+		store.Conflicts = 1;
+
+		_ = await Assert.ThrowsAsync<WorkflowScheduleRevisionConflictException>(() => Act(Client(store), operation, expectedRevision: 3));
+
+		Assert.Empty(store.Started);
+		Assert.Equal(1, store.StartCalls);
+	}
+
+	[Theory]
+	[InlineData("trigger")]
+	[InlineData("backfill")]
+	public async Task AStart_MeetingAnUpdateTwice_Refuses_AndStartsNothing(string operation)
+	{
+		ScriptedScheduleWorkflowStore store = Stored();
+		store.Conflicts = 2;
+
+		_ = await Assert.ThrowsAsync<WorkflowScheduleRevisionConflictException>(() => Act(Client(store), operation, expectedRevision: null));
+
+		Assert.Empty(store.Started);
+		Assert.Equal(2, store.StartCalls);
+	}
+
+	[Fact]
+	public async Task AStart_OfAScheduleDeletedInBetween_StartsNothing()
+	{
+		ScriptedScheduleWorkflowStore store = Stored();
+		store.DeletedInBetween = true;
+		WorkflowClient client = Client(store);
+
+		Assert.Null(await client.TriggerScheduleAsync(ID, "abc", cancellationToken: Ct));
+		store.Schedules[ID] = Schedule(Cron());
+		Assert.Null(await client.BackfillScheduleAsync(ID, At(10, 0), At(10, 0), cancellationToken: Ct));
+
+		Assert.Empty(store.Started);
 	}
 
 	[Theory]
@@ -348,10 +441,10 @@ public sealed class WorkflowScheduleClientTests
 	{
 		ScriptedScheduleWorkflowStore store = Stored(change: schedule => paused ? schedule with { Paused = true, NextDueAt = null } : schedule);
 
-		IReadOnlyList<DateTime>? times = await Client(store).PreviewScheduleAsync(ID, 3, Ct);
+		IReadOnlyList<DateTime>? times = await Client(store).PreviewScheduleAsync(ID, 3, cancellationToken: Ct);
 
 		Assert.Equal([At(12, 10), At(12, 20), At(12, 30)], times);
-		Assert.Null(await Client(store).PreviewScheduleAsync("other", 3, Ct));
+		Assert.Null(await Client(store).PreviewScheduleAsync("other", 3, cancellationToken: Ct));
 		Assert.Empty(store.Writes);
 	}
 
@@ -360,7 +453,7 @@ public sealed class WorkflowScheduleClientTests
 	{
 		ScriptedScheduleWorkflowStore store = Stored(Interval(), schedule => schedule with { NextDueAt = At(12, 10, 2), CreatedAt = At(11, 30, 1) });
 
-		Assert.Equal([At(12, 10, 2), At(12, 20, 2)], await Client(store).PreviewScheduleAsync(ID, 2, Ct));
+		Assert.Equal([At(12, 10, 2), At(12, 20, 2)], await Client(store).PreviewScheduleAsync(ID, 2, cancellationToken: Ct));
 	}
 
 	[Fact]
@@ -382,7 +475,7 @@ public sealed class WorkflowScheduleClientTests
 	{
 		WorkflowClient client = Client(Stored());
 
-		_ = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(nameof(count), () => client.PreviewScheduleAsync(ID, count, Ct));
+		_ = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(nameof(count), () => client.PreviewScheduleAsync(ID, count, cancellationToken: Ct));
 		_ = Assert.Throws<ArgumentOutOfRangeException>(nameof(count), () => client.PreviewSchedule(Cron(), count));
 	}
 
@@ -396,12 +489,12 @@ public sealed class WorkflowScheduleClientTests
 			() => client.GetScheduleAsync(ID, Ct),
 			() => client.QuerySchedulesAsync(new WorkflowScheduleQuery(), Ct),
 			() => client.UpdateScheduleAsync(Cron(), 1, cancellationToken: Ct),
-			() => client.DeleteScheduleAsync(ID, Ct),
+			() => client.DeleteScheduleAsync(ID, cancellationToken: Ct),
 			() => client.PauseScheduleAsync(ID, cancellationToken: Ct),
 			() => client.ResumeScheduleAsync(ID, cancellationToken: Ct),
 			() => client.TriggerScheduleAsync(ID, cancellationToken: Ct),
-			() => client.BackfillScheduleAsync(ID, At(10, 0), At(11, 0), Ct),
-			() => client.PreviewScheduleAsync(ID, 1, Ct),
+			() => client.BackfillScheduleAsync(ID, At(10, 0), At(11, 0), cancellationToken: Ct),
+			() => client.PreviewScheduleAsync(ID, 1, cancellationToken: Ct),
 		];
 
 		foreach (Func<Task> call in calls)
@@ -420,6 +513,16 @@ public sealed class WorkflowScheduleClientTests
 
 		Assert.Same(provider.GetRequiredService<WorkflowClient>(), provider.GetService<IWorkflowScheduleClient>());
 	}
+
+	private static Task Act(WorkflowClient client, string operation, long? expectedRevision) => operation switch
+	{
+		"delete" => client.DeleteScheduleAsync(ID, expectedRevision, Ct),
+		"pause" => client.PauseScheduleAsync(ID, "carol", expectedRevision, Ct),
+		"resume" => client.ResumeScheduleAsync(ID, "carol", expectedRevision, Ct),
+		"trigger" => client.TriggerScheduleAsync(ID, "abc", expectedRevision, Ct),
+		"backfill" => client.BackfillScheduleAsync(ID, At(10, 0), At(10, 0), expectedRevision, Ct),
+		_ => client.PreviewScheduleAsync(ID, 1, expectedRevision, Ct),
+	};
 
 	private static DateTime At(int hour, int minute, int second = 0) => new(2026, 3, 10, hour, minute, second, DateTimeKind.Utc);
 
@@ -489,6 +592,9 @@ public sealed class WorkflowScheduleClientTests
 		/// <summary>Gets or sets how many of the next changes meet an update made in between.</summary>
 		public int Conflicts { get; set; }
 
+		/// <summary>Gets or sets a value indicating whether a start finds the schedule deleted since it was read.</summary>
+		public bool DeletedInBetween { get; set; }
+
 		/// <summary>Gets or sets what the update in between left.</summary>
 		public Func<WorkflowSchedule, WorkflowSchedule> InBetween { get; set; } = static schedule => schedule with { Revision = schedule.Revision + 1 };
 
@@ -502,11 +608,23 @@ public sealed class WorkflowScheduleClientTests
 				throw new WorkflowScheduleRevisionConflictException("The schedule was changed.");
 			}
 
+			if (Schedules.TryGetValue(scheduleId, out WorkflowSchedule? stored))
+			{
+				CheckRevision(stored, expectedRevision);
+			}
+
 			return Task.FromResult(Schedules.TryGetValue(scheduleId, out WorkflowSchedule? schedule) ? schedule with { Paused = paused, NextDueAt = nextDueAt } : null);
 		}
 
-		public Task<bool> DeleteScheduleAsync(string scheduleId, CancellationToken cancellationToken = default)
-			=> Task.FromResult(Schedules.Remove(scheduleId));
+		public Task<bool> DeleteScheduleAsync(string scheduleId, long? expectedRevision, CancellationToken cancellationToken = default)
+		{
+			if (Schedules.TryGetValue(scheduleId, out WorkflowSchedule? schedule))
+			{
+				CheckRevision(schedule, expectedRevision);
+			}
+
+			return Task.FromResult(Schedules.Remove(scheduleId));
+		}
 
 		public Task<WorkflowScheduleClaim?> TryClaimDueScheduleAsync(TimeSpan leaseDuration, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
@@ -514,12 +632,37 @@ public sealed class WorkflowScheduleClientTests
 		public Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?> CompleteScheduleRoundAsync(WorkflowScheduleRound round, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>> StartScheduledAsync(string scheduleId, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken = default)
+		public Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?> StartScheduledAsync(string scheduleId, long expectedRevision, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken = default)
 		{
 			Assert.Equal(ID, scheduleId);
 			StartCalls++;
+			if (DeletedInBetween)
+			{
+				_ = Schedules.Remove(scheduleId);
+			}
+
+			if (Conflicts > 0)
+			{
+				Conflicts--;
+				Schedules[scheduleId] = InBetween(Schedules[scheduleId]);
+			}
+
+			if (!Schedules.TryGetValue(scheduleId, out WorkflowSchedule? schedule))
+			{
+				return Task.FromResult<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?>(null);
+			}
+
+			CheckRevision(schedule, expectedRevision);
 			Started.AddRange(requests);
-			return Task.FromResult<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>>(requests.ToDictionary(static request => request.InstanceId, _ => Status, StringComparer.Ordinal));
+			return Task.FromResult<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?>(requests.ToDictionary(static request => request.InstanceId, _ => Status, StringComparer.Ordinal));
+		}
+
+		private static void CheckRevision(WorkflowSchedule schedule, long? expectedRevision)
+		{
+			if (expectedRevision is not null && expectedRevision != schedule.Revision)
+			{
+				throw new WorkflowScheduleRevisionConflictException("The schedule was changed.");
+			}
 		}
 	}
 }

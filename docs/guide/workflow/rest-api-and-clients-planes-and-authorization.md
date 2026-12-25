@@ -217,6 +217,11 @@ take `workflow.schedules.manage`.
 | `GET /schedules/{id}/preview?count=` | read | `{dueTimes}`, 1 to 100 |
 | `POST /schedules/preview` | read | `{definition, count}`; `{dueTimes}`, nothing is stored |
 
+For a caller [restricted to workflow names](rest-api-and-clients.md#8-restricting-callers-to-workflow-names), delete,
+pause, resume, trigger, backfill and the preview of a stored schedule act at the revision whose workflow name was
+checked. They answer `409`, and do nothing, when the schedule has changed since; read it again. Trigger and backfill
+also answer `409` to any caller when the schedule changes twice while they start.
+
 A definition has the properties of `WorkflowScheduleDefinition`, for example
 `{"id":"nightly-report","workflowName":"NightlyReport","cron":"0 2 * * *","timeZoneId":"Europe/Berlin"}`; a time span
 is written `[d.]hh:mm:ss`. A rule that a definition or a range breaks is `400`, an unknown schedule or hub `404`, and

@@ -204,20 +204,38 @@ public sealed class WorkflowScheduleNameTests
 		Assert.Equal("Payroll", store.Schedules[ALLOWED].Definition.WorkflowName);
 	}
 
-	// A change of name after the check cannot be fenced for a pause, but what it made is not shown.
+	// The schedule gets a name the caller may not use after the name was checked: the route acts on nothing and answers as
+	// an update does. The rename comes after the first read of the route, which is the check, or after the second, which is
+	// the read the client builds the change or the starts from.
 	[Theory]
-	[InlineData("pause")]
-	[InlineData("resume")]
-	public async Task AnAnswer_CarriesNoScheduleOfAHiddenName(string action)
+	[InlineData("DELETE", "schedules/{id}", null, 1, false)]
+	[InlineData("POST", "schedules/{id}/pause", "{}", 1, false)]
+	[InlineData("POST", "schedules/{id}/resume", "{}", 1, true)]
+	[InlineData("POST", "schedules/{id}/resume", "{}", 2, true)]
+	[InlineData("POST", "schedules/{id}/resume", "{}", 1, false)]
+	[InlineData("POST", "schedules/{id}/trigger", "{}", 1, false)]
+	[InlineData("POST", "schedules/{id}/trigger", "{}", 2, false)]
+	[InlineData("POST", "schedules/{id}/backfill", BACKFILL, 1, false)]
+	[InlineData("POST", "schedules/{id}/backfill", BACKFILL, 2, false)]
+	[InlineData("GET", "schedules/{id}/preview?count=3", null, 1, false)]
+	public async Task ARename_AfterTheNameWasChecked_Is409_AndNothingHappens(string method, string route, string? body, int reads, bool paused)
 	{
-		NameFilteringScheduleWorkflowStore store = Seeded();
-		store.AfterRead = () => store.Rename(ALLOWED, "Payroll");
+		NameFilteringScheduleWorkflowStore store = new();
+		_ = store.Seed(ALLOWED, paused);
+		Action rename = () => store.Rename(ALLOWED, "Payroll");
+		store.AfterRead = reads == 1 ? rename : () => store.AfterRead = rename;
 		using WorkflowNameTestHost host = new(store, new FakeWorkflowNameAuthorizer("Order*"));
 
-		(HttpStatusCode status, string body) = await SendAsync(host, "POST", $"schedules/{ALLOWED}/{action}", "{}").ConfigureAwait(true);
+		(HttpStatusCode status, string answer) = await SendAsync(host, method, For(route, ALLOWED), body).ConfigureAwait(true);
 
-		Assert.Equal(HttpStatusCode.NotFound, status);
-		Assert.DoesNotContain("Payroll", body, StringComparison.Ordinal);
+		Assert.Equal(HttpStatusCode.Conflict, status);
+		Assert.DoesNotContain("Payroll", answer, StringComparison.Ordinal);
+		Assert.DoesNotContain("dueTimes", answer, StringComparison.Ordinal);
+		WorkflowSchedule kept = store.Schedules[ALLOWED];
+		Assert.Equal("Payroll", kept.Definition.WorkflowName);
+		Assert.Equal(paused, kept.Paused);
+		Assert.Equal(2, kept.Revision);
+		Assert.Empty(store.Started);
 	}
 
 	// It computes times from a definition the caller sends and reads nothing stored.

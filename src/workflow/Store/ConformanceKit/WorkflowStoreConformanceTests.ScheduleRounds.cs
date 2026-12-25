@@ -122,7 +122,7 @@ public abstract partial class WorkflowStoreConformanceTests
 
 		if (delete)
 		{
-			Assert.True(await schedules.DeleteScheduleAsync(SCHEDULE, ct).ConfigureAwait(false));
+			Assert.True(await schedules.DeleteScheduleAsync(SCHEDULE, null, ct).ConfigureAwait(false));
 		}
 		else
 		{
@@ -301,29 +301,20 @@ public abstract partial class WorkflowStoreConformanceTests
 		Assert.Null(after.LastDueAt);
 	}
 
-	/// <summary>A manual start and a backfill start whether the schedule is paused or has just been deleted.</summary>
-	/// <param name="delete">Whether the schedule is deleted, rather than paused.</param>
-	[Theory]
-	[InlineData(false)]
-	[InlineData(true)]
+	/// <summary>A manual start and a backfill start while the schedule is paused.</summary>
+	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public async Task StartScheduledAsync_OfAPausedOrDeletedSchedule_Starts(bool delete)
+	public async Task StartScheduledAsync_OfAPausedSchedule_Starts()
 	{
 		IWorkflowScheduleStore schedules = RequireScheduleStore();
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		_ = await CreateScheduleAsync(schedules, BuildSchedule(SCHEDULE), nextDueAt: null).ConfigureAwait(false);
-		if (delete)
-		{
-			_ = await schedules.DeleteScheduleAsync(SCHEDULE, ct).ConfigureAwait(false);
-		}
-		else
-		{
-			_ = await schedules.SetSchedulePausedAsync(SCHEDULE, true, null, null, "alice", ct).ConfigureAwait(false);
-		}
-
+		_ = await schedules.SetSchedulePausedAsync(SCHEDULE, true, null, null, "alice", ct).ConfigureAwait(false);
 		CreateWorkflowRequest start = BuildStart(0);
 
-		Assert.Equal(WorkflowScheduleStartStatus.Created, (await StartAsync(schedules, start).ConfigureAwait(false))[start.InstanceId]);
+		IReadOnlyDictionary<string, WorkflowScheduleStartStatus>? started = await schedules.StartScheduledAsync(SCHEDULE, 2, [start], ct).ConfigureAwait(false);
+
+		Assert.Equal(WorkflowScheduleStartStatus.Created, started?[start.InstanceId]);
 		Assert.Equal(WorkflowStatus.Pending, (await ReadInstanceAsync(start.InstanceId).ConfigureAwait(false)).Status);
 	}
 
@@ -361,15 +352,55 @@ public abstract partial class WorkflowStoreConformanceTests
 	{
 		IWorkflowScheduleStore schedules = RequireScheduleStore();
 		CancellationToken ct = TestContext.Current.CancellationToken;
+		_ = await CreateScheduleAsync(schedules, BuildSchedule(SCHEDULE), nextDueAt: null).ConfigureAwait(false);
 		string instanceId = BuildStart(0).InstanceId;
 
 		IReadOnlyDictionary<string, WorkflowScheduleStartStatus>[] answers = await Task
-			.WhenAll(Enumerable.Range(0, 5).Select(_ => Task.Run(() => schedules.StartScheduledAsync(SCHEDULE, [BuildStart(0)], ct), ct)))
+			.WhenAll(Enumerable.Range(0, 5).Select(_ => Task.Run(() => StartAsync(schedules, BuildStart(0)), ct)))
 			.ConfigureAwait(false);
 
 		Assert.Equal(1, answers.Count(answer => answer[instanceId] == WorkflowScheduleStartStatus.Created));
 		Assert.Equal(4, answers.Count(answer => answer[instanceId] == WorkflowScheduleStartStatus.AlreadyStarted));
 		Assert.Single(await Store.GetAllExecutionStatesAsync(instanceId, ct).ConfigureAwait(false));
+	}
+
+	/// <summary>Starts built from an earlier revision of the definition create nothing.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task StartScheduledAsync_AtAStaleRevision_IsRefusedAndStartsNothing()
+	{
+		IWorkflowScheduleStore schedules = RequireScheduleStore();
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		_ = await CreateScheduleAsync(schedules, BuildSchedule(SCHEDULE), nextDueAt: null).ConfigureAwait(false);
+		_ = await schedules.UpdateScheduleAsync(BuildSchedule(SCHEDULE, "Payroll/Run"), 1, null, "bob", ct).ConfigureAwait(false);
+		CreateWorkflowRequest first = BuildStart(0);
+		CreateWorkflowRequest second = BuildStart(1);
+
+		_ = await Assert.ThrowsAsync<WorkflowScheduleRevisionConflictException>(
+			() => schedules.StartScheduledAsync(SCHEDULE, 1, [first, second], ct)).ConfigureAwait(false);
+
+		Assert.Empty(await Store.GetAllExecutionStatesAsync(first.InstanceId, ct).ConfigureAwait(false));
+		Assert.Empty(await Store.GetAllExecutionStatesAsync(second.InstanceId, ct).ConfigureAwait(false));
+		IReadOnlyDictionary<string, WorkflowScheduleStartStatus>? started = await schedules.StartScheduledAsync(SCHEDULE, 2, [first], ct).ConfigureAwait(false);
+		Assert.Equal(WorkflowScheduleStartStatus.Created, started?[first.InstanceId]);
+		Assert.Equal(2, (await ReadScheduleAsync(schedules, SCHEDULE).ConfigureAwait(false)).Revision);
+	}
+
+	/// <summary>A schedule that was never there, or has been deleted, starts nothing.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task StartScheduledAsync_OfAScheduleThatIsNotThere_StartsNothing()
+	{
+		IWorkflowScheduleStore schedules = RequireScheduleStore();
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		CreateWorkflowRequest request = BuildStart(0);
+
+		Assert.Null(await schedules.StartScheduledAsync(SCHEDULE, 1, [request], ct).ConfigureAwait(false));
+		_ = await CreateScheduleAsync(schedules, BuildSchedule(SCHEDULE), nextDueAt: null).ConfigureAwait(false);
+		Assert.True(await schedules.DeleteScheduleAsync(SCHEDULE, 1, ct).ConfigureAwait(false));
+		Assert.Null(await schedules.StartScheduledAsync(SCHEDULE, 1, [request], ct).ConfigureAwait(false));
+
+		Assert.Empty(await Store.GetAllExecutionStatesAsync(request.InstanceId, ct).ConfigureAwait(false));
 	}
 
 	/// <summary>
@@ -535,8 +566,13 @@ public abstract partial class WorkflowStoreConformanceTests
 	private static WorkflowOutboundMessage BuildTermination(string instanceId)
 		=> new() { TargetInstanceId = instanceId, Payload = """{"eventType":"ExecutionTerminated"}""" };
 
-	private static Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>> StartAsync(IWorkflowScheduleStore schedules, params CreateWorkflowRequest[] requests)
-		=> schedules.StartScheduledAsync(SCHEDULE, requests, TestContext.Current.CancellationToken);
+	// Starts from the definition as it was created.
+	private static async Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>> StartAsync(IWorkflowScheduleStore schedules, params CreateWorkflowRequest[] requests)
+	{
+		IReadOnlyDictionary<string, WorkflowScheduleStartStatus>? started = await schedules.StartScheduledAsync(SCHEDULE, 1, requests, TestContext.Current.CancellationToken).ConfigureAwait(false);
+		Assert.NotNull(started);
+		return started;
+	}
 
 	private static async Task<WorkflowScheduleClaim> ClaimDueAsync(IWorkflowScheduleStore schedules)
 	{

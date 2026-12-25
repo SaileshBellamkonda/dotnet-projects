@@ -30,8 +30,8 @@ internal static partial class WorkflowScheduleEndpoints
 	/// A blank id is never acted on. An unrestricted caller's schedule is not read.
 	/// </returns>
 	/// <remarks>
-	/// The check and the write of the route are two steps, and only an update can name the revision it checked. A name
-	/// changed by another caller between them is not seen by a delete, pause, resume, trigger or backfill.
+	/// The check and the act of a route are two steps. A route therefore acts at the checked revision only, so that a name
+	/// changed by another caller between them refuses the request. An unrestricted caller's route names no revision.
 	/// </remarks>
 	private static async Task<(bool MayUse, long? CheckedRevision)> CheckScheduleAsync(
 		this HttpContext context, IWorkflowScheduleClient schedules, string taskHub, string scheduleId, CancellationToken cancellationToken)

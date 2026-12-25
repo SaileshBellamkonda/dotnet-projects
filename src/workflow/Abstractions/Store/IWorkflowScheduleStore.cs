@@ -25,6 +25,11 @@ namespace GoldBull.Workflow.Store;
 /// is updated, paused, resumed or deleted.
 /// </para>
 /// <para>
+/// <strong>Expected revision.</strong> A change or a start that a caller decided on from a schedule it read can name the
+/// revision it read. At another revision nothing is changed and nothing is started, so that what was decided about one
+/// definition is never applied to another. A schedule deleted and created again starts over at revision 1.
+/// </para>
+/// <para>
 /// <strong>A round is atomic.</strong> <see cref="CompleteScheduleRoundAsync"/> creates the instances, queues the
 /// terminations and advances the schedule together, or does none of it. The terminations of a round make room for its new
 /// instances, so they are queued only when at least one start of the round is
@@ -114,10 +119,12 @@ public interface IWorkflowScheduleStore
 
 	/// <summary>Deletes a schedule. The instances it started are left alone.</summary>
 	/// <param name="scheduleId">The id of the schedule.</param>
+	/// <param name="expectedRevision">The revision the caller read, or <see langword="null"/> to take the schedule as it is.</param>
 	/// <param name="cancellationToken">A token to observe while deleting.</param>
 	/// <returns>A task completing with <see langword="true"/> when the schedule was deleted, or with <see langword="false"/> when the hub has none with this id.</returns>
+	/// <exception cref="Exceptions.WorkflowScheduleRevisionConflictException">The schedule is at another revision than <paramref name="expectedRevision"/>; it is not deleted.</exception>
 	/// <exception cref="Exceptions.WorkflowStoreException">The underlying store call failed.</exception>
-	Task<bool> DeleteScheduleAsync(string scheduleId, CancellationToken cancellationToken = default);
+	Task<bool> DeleteScheduleAsync(string scheduleId, long? expectedRevision, CancellationToken cancellationToken = default);
 
 	/// <summary>Leases one schedule that can be acted on now, when there is one.</summary>
 	/// <param name="leaseDuration">How long the schedule is not handed to another claim.</param>
@@ -152,13 +159,19 @@ public interface IWorkflowScheduleStore
 
 	/// <summary>Starts instances for a schedule outside a round, as a manual start and a backfill do.</summary>
 	/// <param name="scheduleId">The id of the schedule the starts are for.</param>
+	/// <param name="expectedRevision">The revision of the definition the requests were built from.</param>
 	/// <param name="requests">The instances to create, each with another instance id.</param>
 	/// <param name="cancellationToken">A token to observe while starting.</param>
-	/// <returns>A task completing with what became of each request, keyed by its instance id.</returns>
+	/// <returns>
+	/// A task completing with what became of each request, keyed by its instance id, or with <see langword="null"/> when
+	/// the hub has no schedule with this id, in which case nothing is started.
+	/// </returns>
 	/// <remarks>
-	/// The schedule itself is neither checked nor changed: the call starts whether the schedule is paused or has been
-	/// deleted meanwhile, and adds nothing to its recent instance ids.
+	/// The call starts whether the schedule is paused or not, and changes nothing of it: nothing is added to its recent
+	/// instance ids. No update, pause, resume or delete of the schedule takes effect between the check of the revision and
+	/// the creation of the instances.
 	/// </remarks>
+	/// <exception cref="Exceptions.WorkflowScheduleRevisionConflictException">The schedule is at another revision; nothing is started.</exception>
 	/// <exception cref="Exceptions.WorkflowStoreException">The underlying store call failed.</exception>
-	Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>> StartScheduledAsync(string scheduleId, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken = default);
+	Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?> StartScheduledAsync(string scheduleId, long expectedRevision, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken = default);
 }

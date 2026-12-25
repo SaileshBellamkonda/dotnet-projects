@@ -26,7 +26,7 @@ namespace GoldBull.Workflow.Store;
 	Justification = "Every statement is a fixed literal of this class; the role name is generated here.")]
 public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixture)
 {
-	private static readonly int[] _steps = [2, 3, 4];
+	private static readonly int[] _steps = [2, 3, 4, 5, 6];
 
 	private static readonly string[] _schemas = ["core", "workflow"];
 
@@ -35,6 +35,8 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 	private const string NAME_FILTERS_SLUG = "-workflow-name-filters.pgsql";
 
 	private const string SCHEDULES_SLUG = "-schedules.pgsql";
+
+	private const string SCHEDULE_FENCES_SLUG = "-schedule-revision-fences.pgsql";
 
 	private const string HUB = "upgrade-hub";
 
@@ -89,6 +91,8 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 	[Theory]
 	[InlineData(3)]
 	[InlineData(4)]
+	[InlineData(5)]
+	[InlineData(6)]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task AScript_OverAnOlderVersion_IsRefused_AndChangesNothing(int number)
 	{
@@ -203,6 +207,48 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 		Assert.Contains(listed, static file => file.EndsWith(SIGNALS_SLUG, StringComparison.Ordinal));
 		Assert.Contains(listed, static file => file.EndsWith(NAME_FILTERS_SLUG, StringComparison.Ordinal));
 		Assert.Contains(listed, static file => file.EndsWith(SCHEDULES_SLUG, StringComparison.Ordinal));
+		Assert.Contains(listed, static file => file.EndsWith(SCHEDULE_FENCES_SLUG, StringComparison.Ordinal));
+	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task TheFenceScript_KeepsTheGrantsOfTheRoutinesItRecreates_AndCallsMadeTheOldWayStillWork()
+	{
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		string role = "upgrade_" + Guid.NewGuid().ToString("N");
+		int number = SchemaScripts.List("workflow").Single(static script => script.Path.EndsWith(SCHEDULE_FENCES_SLUG, StringComparison.Ordinal)).Number;
+		string routines = $"SELECT p.proname || ' ' || pg_get_userbyid(p.proowner) || ' ' || a.privilege_type || ' ' || a.is_grantable::TEXT FROM pg_proc AS p CROSS JOIN LATERAL aclexplode(p.proacl) AS a JOIN pg_roles AS r ON r.oid = a.grantee WHERE p.pronamespace = 'workflow'::REGNAMESPACE AND p.proname IN ('sp_delete_schedule', 'sp_start_scheduled') AND r.rolname = '{role}' ORDER BY 1";
+		ScratchDatabase database = await CreatePreviousVersionAsync(role, number, ct).ConfigureAwait(true);
+		await using (database.ConfigureAwait(true))
+		{
+			await ExecuteAsync(
+				database.DataSource,
+				$"""
+				GRANT EXECUTE ON ROUTINE workflow.sp_delete_schedule(TEXT, TEXT, BOOLEAN) TO {role} WITH GRANT OPTION;
+				GRANT EXECUTE ON ROUTINE workflow.sp_start_scheduled(TEXT, TEXT, TEXT[], TEXT[], TIMESTAMPTZ[], TEXT[], TEXT[], TEXT[], JSONB[], TIMESTAMPTZ[], BOOLEAN[], TEXT[], TEXT[]) TO {role} WITH GRANT OPTION;
+				""",
+				ct).ConfigureAwait(true);
+			string[] before = await ReadStringsAsync(database, routines, ct).ConfigureAwait(true);
+			Assert.Equal(2, before.Length);
+
+			await ApplyScriptAsync(database, number, ct).ConfigureAwait(true);
+			await ApplyScriptAsync(database, number, ct).ConfigureAwait(true);
+
+			// The same two grants, each on the one signature that is left of its routine, which PUBLIC may not execute.
+			Assert.Equal(before, await ReadStringsAsync(database, routines, ct).ConfigureAwait(true));
+			Assert.Equal(
+				["sp_delete_schedule 1 0", "sp_start_scheduled 1 0"],
+				await ReadStringsAsync(database, "SELECT p.proname || ' ' || count(*) || ' ' || count(*) FILTER (WHERE EXISTS (SELECT 1 FROM aclexplode(p.proacl) AS a WHERE a.grantee = 0)) FROM pg_proc AS p WHERE p.pronamespace = 'workflow'::REGNAMESPACE AND p.proname IN ('sp_delete_schedule', 'sp_start_scheduled') GROUP BY p.proname ORDER BY 1", ct).ConfigureAwait(true));
+
+			NpgsqlDataSource app = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(database.DataSource.ConnectionString) { Username = role, Password = PASSWORD }.ConnectionString);
+			await using (app.ConfigureAwait(true))
+			{
+				await ExecuteAsync(app, $"CALL workflow.sp_delete_schedule('{HUB}', 'nobody', NULL)", ct).ConfigureAwait(true);
+				await ExecuteAsync(app, $"CALL workflow.sp_start_scheduled('{HUB}', 'nobody', ARRAY['old-start'], ARRAY['execution'], ARRAY[CURRENT_TIMESTAMP], ARRAY['Name'], ARRAY['1.0'], ARRAY['start'], ARRAY[NULL]::JSONB[], ARRAY[NULL]::TIMESTAMPTZ[], ARRAY[FALSE])", ct).ConfigureAwait(true);
+			}
+
+			Assert.Equal(["old-start", "seeded"], await ReadStringsAsync(database, $"SELECT instance_id FROM workflow.instances WHERE hub = '{HUB}' ORDER BY 1", ct).ConfigureAwait(true));
+		}
 	}
 
 	/// <summary>Gets the scripts that upgrade a database from the one before them, as the number of each.</summary>

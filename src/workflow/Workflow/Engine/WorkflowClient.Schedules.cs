@@ -58,42 +58,35 @@ public sealed partial class WorkflowClient : IWorkflowScheduleClient
 	}
 
 	/// <inheritdoc/>
-	public async Task<bool> DeleteScheduleAsync(string scheduleId, CancellationToken cancellationToken = default)
+	public async Task<bool> DeleteScheduleAsync(string scheduleId, long? expectedRevision = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
 
-		return await RequireScheduleStore().DeleteScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false);
+		return await RequireScheduleStore().DeleteScheduleAsync(scheduleId, expectedRevision, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
-	public async Task<WorkflowSchedule?> PauseScheduleAsync(string scheduleId, string? actor = null, CancellationToken cancellationToken = default)
+	public async Task<WorkflowSchedule?> PauseScheduleAsync(string scheduleId, string? actor = null, long? expectedRevision = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
 
-		return await RequireScheduleStore().SetSchedulePausedAsync(scheduleId, paused: true, nextDueAt: null, expectedRevision: null, actor, cancellationToken).ConfigureAwait(false);
+		return await RequireScheduleStore().SetSchedulePausedAsync(scheduleId, paused: true, nextDueAt: null, expectedRevision, actor, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
-	public async Task<WorkflowSchedule?> ResumeScheduleAsync(string scheduleId, string? actor = null, CancellationToken cancellationToken = default)
+	public async Task<WorkflowSchedule?> ResumeScheduleAsync(string scheduleId, string? actor = null, long? expectedRevision = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
 		IWorkflowScheduleStore schedules = RequireScheduleStore();
 
-		try
-		{
-			return await ResumeAsReadAsync(schedules, scheduleId, actor, cancellationToken).ConfigureAwait(false);
-		}
-		catch (WorkflowScheduleRevisionConflictException)
-		{
-			// Changed between the read and the write. Once more from what it is now; a second change is the caller's to see.
-			return await ResumeAsReadAsync(schedules, scheduleId, actor, cancellationToken).ConfigureAwait(false);
-		}
+		return await FromWhatWasReadAsync(expectedRevision, () => ResumeAsReadAsync(schedules, scheduleId, actor, expectedRevision, cancellationToken)).ConfigureAwait(false);
 	}
 
 	// The next due time comes from the definition that was read, so the resume names its revision.
-	private async Task<WorkflowSchedule?> ResumeAsReadAsync(IWorkflowScheduleStore schedules, string scheduleId, string? actor, CancellationToken cancellationToken)
+	private async Task<WorkflowSchedule?> ResumeAsReadAsync(
+		IWorkflowScheduleStore schedules, string scheduleId, string? actor, long? expectedRevision, CancellationToken cancellationToken)
 	{
-		WorkflowSchedule? stored = await schedules.GetScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false);
+		WorkflowSchedule? stored = await ReadAtAsync(schedules, scheduleId, expectedRevision, cancellationToken).ConfigureAwait(false);
 		if (stored is not { Paused: true })
 		{
 			return stored;
@@ -104,26 +97,30 @@ public sealed partial class WorkflowClient : IWorkflowScheduleClient
 	}
 
 	/// <inheritdoc/>
-	public async Task<WorkflowScheduleStartResult?> TriggerScheduleAsync(string scheduleId, string? requestId = null, CancellationToken cancellationToken = default)
+	public async Task<WorkflowScheduleStartResult?> TriggerScheduleAsync(string scheduleId, string? requestId = null, long? expectedRevision = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
 		IWorkflowScheduleStore schedules = RequireScheduleStore();
+		string request = requestId ?? Guid.NewGuid().ToString("N");
 
-		WorkflowSchedule? stored = await schedules.GetScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false);
-		if (stored is null)
+		return await FromWhatWasReadAsync(expectedRevision, async () =>
 		{
-			return null;
-		}
+			WorkflowSchedule? stored = await ReadAtAsync(schedules, scheduleId, expectedRevision, cancellationToken).ConfigureAwait(false);
+			if (stored is null)
+			{
+				return null;
+			}
 
-		DateTime now = UtcNow();
-		string instanceId = WorkflowScheduleInstanceId.ForRequest(stored.Definition.Id, requestId ?? Guid.NewGuid().ToString("N"));
-		IReadOnlyList<WorkflowScheduleStartResult> results = await StartScheduleAsync(
-			schedules, stored.Definition.Id, [WorkflowScheduleRoundPlanner.CreateStart(stored.Definition, instanceId, now, now)], cancellationToken).ConfigureAwait(false);
-		return results[0];
+			DateTime now = UtcNow();
+			string instanceId = WorkflowScheduleInstanceId.ForRequest(stored.Definition.Id, request);
+			IReadOnlyList<WorkflowScheduleStartResult>? results = await StartScheduleAsync(
+				schedules, stored, [WorkflowScheduleRoundPlanner.CreateStart(stored.Definition, instanceId, now, now)], cancellationToken).ConfigureAwait(false);
+			return results?[0];
+		}).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
-	public async Task<IReadOnlyList<WorkflowScheduleStartResult>?> BackfillScheduleAsync(string scheduleId, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+	public async Task<IReadOnlyList<WorkflowScheduleStartResult>?> BackfillScheduleAsync(string scheduleId, DateTime fromUtc, DateTime toUtc, long? expectedRevision = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
 		DateTime from = AsUtc(fromUtc, nameof(fromUtc));
@@ -135,38 +132,42 @@ public sealed partial class WorkflowClient : IWorkflowScheduleClient
 		}
 
 		IWorkflowScheduleStore schedules = RequireScheduleStore();
-		WorkflowSchedule? stored = await schedules.GetScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false);
-		if (stored is null)
-		{
-			return null;
-		}
 
-		WorkflowScheduleDefinition definition = stored.Definition;
-		List<DateTime> due = [.. WorkflowScheduleCalculator
-			.GetOccurrences(definition, WorkflowScheduleRoundPlanner.IntervalAnchor(stored, definition), from, inclusive: true)
-			.TakeWhile(occurrence => occurrence <= to)
-			.Take(WorkflowScheduleLimits.MAX_BACKFILL_OCCURRENCES + 1)];
-		if (due.Count > WorkflowScheduleLimits.MAX_BACKFILL_OCCURRENCES)
+		return await FromWhatWasReadAsync<IReadOnlyList<WorkflowScheduleStartResult>?>(expectedRevision, async () =>
 		{
-			throw new ArgumentException($"A backfill takes at most {WorkflowScheduleLimits.MAX_BACKFILL_OCCURRENCES} due times; narrow the range.", nameof(toUtc));
-		}
+			WorkflowSchedule? stored = await ReadAtAsync(schedules, scheduleId, expectedRevision, cancellationToken).ConfigureAwait(false);
+			if (stored is null)
+			{
+				return null;
+			}
 
-		return due.Count == 0
-			? []
-			: await StartScheduleAsync(
-				schedules,
-				definition.Id,
-				[.. due.Select(dueAt => WorkflowScheduleRoundPlanner.CreateStart(definition, WorkflowScheduleInstanceId.ForDueTime(definition.Id, dueAt), dueAt, now))],
-				cancellationToken).ConfigureAwait(false);
+			WorkflowScheduleDefinition definition = stored.Definition;
+			List<DateTime> due = [.. WorkflowScheduleCalculator
+				.GetOccurrences(definition, WorkflowScheduleRoundPlanner.IntervalAnchor(stored, definition), from, inclusive: true)
+				.TakeWhile(occurrence => occurrence <= to)
+				.Take(WorkflowScheduleLimits.MAX_BACKFILL_OCCURRENCES + 1)];
+			if (due.Count > WorkflowScheduleLimits.MAX_BACKFILL_OCCURRENCES)
+			{
+				throw new ArgumentException($"A backfill takes at most {WorkflowScheduleLimits.MAX_BACKFILL_OCCURRENCES} due times; narrow the range.", nameof(toUtc));
+			}
+
+			return due.Count == 0
+				? []
+				: await StartScheduleAsync(
+					schedules,
+					stored,
+					[.. due.Select(dueAt => WorkflowScheduleRoundPlanner.CreateStart(definition, WorkflowScheduleInstanceId.ForDueTime(definition.Id, dueAt), dueAt, now))],
+					cancellationToken).ConfigureAwait(false);
+		}).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
-	public async Task<IReadOnlyList<DateTime>?> PreviewScheduleAsync(string scheduleId, int count, CancellationToken cancellationToken = default)
+	public async Task<IReadOnlyList<DateTime>?> PreviewScheduleAsync(string scheduleId, int count, long? expectedRevision = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
 		ValidatePreviewCount(count);
 
-		WorkflowSchedule? stored = await RequireScheduleStore().GetScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false);
+		WorkflowSchedule? stored = await ReadAtAsync(RequireScheduleStore(), scheduleId, expectedRevision, cancellationToken).ConfigureAwait(false);
 		return stored is null
 			? null
 			: [.. WorkflowScheduleCalculator
@@ -203,12 +204,41 @@ public sealed partial class WorkflowClient : IWorkflowScheduleClient
 	private static DateTime AsUtc(DateTime value, string paramName)
 		=> value.Kind == DateTimeKind.Local ? throw new ArgumentException("The time must be in UTC.", paramName) : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
-	private static async Task<IReadOnlyList<WorkflowScheduleStartResult>> StartScheduleAsync(
-		IWorkflowScheduleStore schedules, string scheduleId, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken)
+	// A change built from a read names the revision it read. When that no longer holds, a caller without an expectation of
+	// its own has it done once more from what the schedule is now; a second change is the caller's to see.
+	private static async Task<TResult> FromWhatWasReadAsync<TResult>(long? expectedRevision, Func<Task<TResult>> action)
 	{
-		IReadOnlyDictionary<string, WorkflowScheduleStartStatus> statuses = await schedules.StartScheduledAsync(scheduleId, requests, cancellationToken).ConfigureAwait(false);
+		try
+		{
+			return await action().ConfigureAwait(false);
+		}
+		catch (WorkflowScheduleRevisionConflictException) when (expectedRevision is null)
+		{
+			return await action().ConfigureAwait(false);
+		}
+	}
 
-		return [.. requests.Select(request => new WorkflowScheduleStartResult { InstanceId = request.InstanceId, Status = statuses[request.InstanceId] })];
+	private static async Task<WorkflowSchedule?> ReadAtAsync(
+		IWorkflowScheduleStore schedules, string scheduleId, long? expectedRevision, CancellationToken cancellationToken)
+	{
+		WorkflowSchedule? stored = await schedules.GetScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false);
+
+		return stored is null || expectedRevision is null || stored.Revision == expectedRevision
+			? stored
+			: throw new WorkflowScheduleRevisionConflictException($"Schedule {scheduleId} is at revision {stored.Revision}, not {expectedRevision}.");
+	}
+
+	// The requests are built from the definition that was read, so the store takes them for that revision only. Null when
+	// the schedule is gone and nothing was started.
+	private static async Task<IReadOnlyList<WorkflowScheduleStartResult>?> StartScheduleAsync(
+		IWorkflowScheduleStore schedules, WorkflowSchedule stored, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken)
+	{
+		IReadOnlyDictionary<string, WorkflowScheduleStartStatus>? statuses =
+			await schedules.StartScheduledAsync(stored.Definition.Id, stored.Revision, requests, cancellationToken).ConfigureAwait(false);
+
+		return statuses is null
+			? null
+			: [.. requests.Select(request => new WorkflowScheduleStartResult { InstanceId = request.InstanceId, Status = statuses[request.InstanceId] })];
 	}
 
 	private DateTime UtcNow() => TimeProvider.GetUtcNow().UtcDateTime;

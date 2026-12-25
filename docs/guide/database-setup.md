@@ -89,7 +89,7 @@ schema       installed  available
 core                 0          1
 connections          0          1
 logging              0          1
-nettiller            0          1
+nettiller            0          2
 opsrotaplus          0          1
 workflow             0          4
 ```
@@ -101,6 +101,7 @@ core/00001-baseline.pgsql
 connections/00001-baseline.pgsql
 logging/00001-baseline.pgsql
 nettiller/00001-baseline.pgsql
+nettiller/00002-config-archive.pgsql
 opsrotaplus/00001-baseline.pgsql
 workflow/00001-baseline.pgsql
 workflow/00002-signals-after-commit.pgsql
@@ -300,6 +301,7 @@ psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/0000
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/connections/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00002-config-archive.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00002-signals-after-commit.pgsql
@@ -535,6 +537,7 @@ When the database cannot be asked, the result has no `version`.
 | `GoldBull.LogMgmt.PostgreSQL` | `core/`, `logging/` |
 | `GoldBull.OpsRotaPlus.PostgreSQL` | `core/`, `opsrotaplus/` |
 | `GoldBull.NetTiller.Leasing.PostgreSQL` | `core/`, `nettiller/` |
+| `GoldBull.NetTiller.Management.Archive.PostgreSQL` | `core/`, `nettiller/` |
 
 The packages carry the numbered scripts only, not the full-install scripts in `<schema>/full/`
 ([Adding a schema after a break](#adding-a-schema-after-a-break)). Take one from the repository or use `goldbull-db`.
@@ -634,6 +637,35 @@ GRANT EXECUTE ON PROCEDURE nettiller.sp_release_lease(TEXT, BIGINT) TO app_role;
 
 The store does not call `nettiller.fn_purge_expired_leases()`, which removes the lapsed rows of keys that are not claimed
 again. To schedule that housekeeping, grant `EXECUTE` on it to the role that runs it.
+
+A role that uses the NetTiller PostgreSQL configuration archive needs `USAGE` on the `nettiller` schema and `EXECUTE` on
+the archive routines. It needs no right on the table, and none on `core`:
+
+```sql
+GRANT USAGE ON SCHEMA nettiller TO app_role;
+GRANT EXECUTE ON FUNCTION nettiller.get_version(),
+    nettiller.fn_add_config_version(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, TIMESTAMPTZ, TEXT),
+    nettiller.fn_get_latest_config_version(TEXT, TEXT),
+    nettiller.fn_get_config_version(BIGINT),
+    nettiller.fn_list_config_versions(TEXT, TEXT, INTEGER),
+    nettiller.fn_list_config_devices(),
+    nettiller.fn_purge_config_versions(TEXT, INTEGER) TO app_role;
+```
+
+The functions that return a version record the access in `core`, so they need a primary server: a read-only transaction
+refuses them.
+
+The store sends the configuration text, which the archive has redacted, as a bound parameter, and the PostgreSQL server
+log can receive it:
+
+- `log_parameter_max_length_on_error` controls the parameter values that are logged with a failing statement. Its default,
+  `0`, logs none. Keep it at `0`.
+- `log_parameter_max_length` controls the values that `log_statement`, `log_min_duration_statement` and related settings
+  log with a statement that did not fail. Its default, `-1`, logs them in full. Where such logging is on, set it to `0`.
+- The `DETAIL` line of an error can quote part of a row. `log_error_verbosity = terse` leaves that line out.
+
+A superuser can set these for the role of the application alone, for example
+`ALTER ROLE app_role SET log_parameter_max_length = 0;`.
 
 Grant the narrowest set the application needs. The routines of a schema that a later script creates are not covered by a
 grant that ran earlier: grant again after each script.

@@ -65,7 +65,7 @@ public interface IWorkflowScheduleApiClient
 	/// <param name="taskHub">The task hub of the schedule.</param>
 	/// <param name="scheduleId">The id of the schedule.</param>
 	/// <param name="cancellationToken">A token to observe while sending.</param>
-	/// <returns>A task completing with <c>204</c>, or <c>404</c> when there is none the caller may see.</returns>
+	/// <returns>A task completing with <c>204</c>; <c>409</c> when it was changed in the meantime; or <c>404</c> when there is none the caller may see.</returns>
 	[Delete("/v1/api/{taskHub}/schedules/{scheduleId}")]
 	Task<ApiResponse<string>> DeleteScheduleAsync(string taskHub, string scheduleId, CancellationToken cancellationToken = default);
 
@@ -73,7 +73,7 @@ public interface IWorkflowScheduleApiClient
 	/// <param name="taskHub">The task hub of the schedule.</param>
 	/// <param name="scheduleId">The id of the schedule.</param>
 	/// <param name="cancellationToken">A token to observe while sending.</param>
-	/// <returns>A task completing with the paused schedule, or <c>404</c> when there is none the caller may see.</returns>
+	/// <returns>A task completing with the paused schedule; <c>409</c> when it was changed in the meantime; or <c>404</c> when there is none the caller may see.</returns>
 	/// <remarks>Nothing that falls due during a pause is caught up.</remarks>
 	[Post("/v1/api/{taskHub}/schedules/{scheduleId}/pause")]
 	Task<ApiResponse<WorkflowScheduleResponse>> PauseScheduleAsync(string taskHub, string scheduleId, CancellationToken cancellationToken = default);
@@ -91,7 +91,7 @@ public interface IWorkflowScheduleApiClient
 	/// <param name="scheduleId">The id of the schedule.</param>
 	/// <param name="request">The id of the request, or <see langword="null"/>.</param>
 	/// <param name="cancellationToken">A token to observe while sending.</param>
-	/// <returns>A task completing with the outcome; <c>400</c> for an unusable request id; <c>409</c> when another instance holds the id; or <c>404</c> when there is none the caller may see.</returns>
+	/// <returns>A task completing with the outcome; <c>400</c> for an unusable request id; <c>409</c> when another instance holds the id or the schedule was changed in the meantime; or <c>404</c> when there is none the caller may see.</returns>
 	[Post("/v1/api/{taskHub}/schedules/{scheduleId}/trigger")]
 	[Headers("Content-Type: application/json")]
 	Task<ApiResponse<WorkflowScheduleStartResponse>> TriggerScheduleAsync(string taskHub, string scheduleId, [Body] TriggerWorkflowScheduleRequest? request = null, CancellationToken cancellationToken = default);
@@ -101,7 +101,7 @@ public interface IWorkflowScheduleApiClient
 	/// <param name="scheduleId">The id of the schedule.</param>
 	/// <param name="request">The range.</param>
 	/// <param name="cancellationToken">A token to observe while sending.</param>
-	/// <returns>A task completing with the outcomes; <c>400</c> for a range that ends after now or holds more than 100 due times; <c>409</c> when another instance holds the id of one, although the others were started; or <c>404</c> when there is none the caller may see.</returns>
+	/// <returns>A task completing with the outcomes; <c>400</c> for a range that ends after now or holds more than 100 due times; <c>409</c> when another instance holds the id of one, although the others were started, or when the schedule was changed in the meantime and nothing was started; or <c>404</c> when there is none the caller may see.</returns>
 	[Post("/v1/api/{taskHub}/schedules/{scheduleId}/backfill")]
 	[Headers("Content-Type: application/json")]
 	Task<ApiResponse<WorkflowScheduleBackfillResponse>> BackfillScheduleAsync(string taskHub, string scheduleId, [Body] BackfillWorkflowScheduleRequest request, CancellationToken cancellationToken = default);

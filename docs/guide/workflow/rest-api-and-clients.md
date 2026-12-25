@@ -494,7 +494,7 @@ Restriction works on names inside the task hubs the caller can already reach, so
 | Reads by id: an instance, its executions, history, logs, pending work, children, entity state and backlog, approvals | `404`, the same as for an id that does not exist |
 | Controls (terminate, rewind, suspend, resume, raise event, restart, rerun, purge, entity signal, force release) | `404`, and nothing is sent or changed. A purge removes an instance only when every execution of it is allowed |
 | `POST /workflows` with a name that no pattern allows | `403` |
-| Schedules: the list; a route by id; create or update naming a workflow that no pattern allows | Only allowed names are listed; `404`; `403`. An update names the revision whose workflow name was checked, else `409` |
+| Schedules: the list; a route by id; create or update naming a workflow that no pattern allows | Only allowed names are listed; `404`; `403`. A route that changes, starts or previews a stored schedule acts at the revision whose workflow name was checked, else `409` |
 | The store plane (`/store/*`), the admin plane (`/admin/*`) and the entity call | `403`; the discovery document reports the `workflow.store` and `workflow.admin` policies as not authorized and the entity call as not available |
 | Any route that has not said how it handles names | `403` |
 | The live event stream of an instance (`/workflows/{instanceId}/events`) | `404` when it opens for a hidden instance. It ends when the instance id is reused under a name the caller may not see |
@@ -519,9 +519,9 @@ gets `403` on the routes that list or purge. An unrestricted caller is not affec
   can finish and be taken by an instance of another name, and a control is a message to whatever instance holds the id.
   The window is one request.
 - A replaced `IWorkflowApprovalClient` has to apply the patterns itself.
-- A delete, pause, resume, trigger or backfill of a schedule checks the schedule's workflow name and then acts. A
-  change of that name by another caller between the two is not seen. A create with the id of a hidden schedule answers
-  `409`. A schedule's running instances are recognised by the `schedule.id` tag alone, so `TerminateRunning` can end an
+- A schedule that another caller deletes and creates again under the same id, between the name check of a request and
+  what the request does, starts over at revision 1. When the checked revision was 1 too, the request acts on the new
+  schedule. A create with the id of a hidden schedule answers `409`. A schedule's running instances are recognised by the `schedule.id` tag alone, so `TerminateRunning` can end an
   instance that the schedule started under an earlier, hidden name.
 - On the PostgreSQL store, name matching needs a `UTF8` database
   ([the name filter script](../database-setup.md#workflow-script-00003-workflow-name-filters) says why).

@@ -133,7 +133,8 @@ public sealed class InMemoryWorkflowStoreScheduleTests : IAsyncDisposable
 		{
 			Assert.True(await watch.MoveNextAsync());
 
-			await _store.StartScheduledAsync("nightly", [Start("first")], ct);
+			await CreateAsync("nightly", "Order");
+			await _store.StartScheduledAsync("nightly", 1, [Start("first")], ct);
 
 			Assert.True(await watch.MoveNextAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10), ct));
 			Assert.Equal(new WorkflowChange { InstanceId = "first", ExecutionId = "first-run", Kind = WorkflowChangeKind.Created }, watch.Current);

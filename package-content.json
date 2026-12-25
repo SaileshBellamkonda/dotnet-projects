@@ -145,7 +145,8 @@
 				"database/postgresql/workflow/00002-signals-after-commit.pgsql",
 				"database/postgresql/workflow/00003-workflow-name-filters.pgsql",
 				"database/postgresql/workflow/00004-step-catalog.pgsql",
-				"database/postgresql/workflow/00005-schedules.pgsql"
+				"database/postgresql/workflow/00005-schedules.pgsql",
+				"database/postgresql/workflow/00006-schedule-revision-fences.pgsql"
 			]
 		}
 	}

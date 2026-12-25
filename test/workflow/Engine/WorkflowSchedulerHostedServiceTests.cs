@@ -400,9 +400,9 @@ public sealed class WorkflowSchedulerHostedServiceTests
 		public Task<WorkflowSchedule?> SetSchedulePausedAsync(string scheduleId, bool paused, DateTime? nextDueAt, long? expectedRevision, string? actor, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<bool> DeleteScheduleAsync(string scheduleId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+		public Task<bool> DeleteScheduleAsync(string scheduleId, long? expectedRevision, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-		public Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>> StartScheduledAsync(string scheduleId, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken = default)
+		public Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?> StartScheduledAsync(string scheduleId, long expectedRevision, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 	}
 

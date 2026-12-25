@@ -159,11 +159,11 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowScheduleStore
 
 	/// <inheritdoc />
 	/// <exception cref="ArgumentException"><paramref name="scheduleId"/> is <see langword="null"/>, empty, or white space.</exception>
-	async Task<bool> IWorkflowScheduleStore.DeleteScheduleAsync(string scheduleId, CancellationToken cancellationToken)
+	async Task<bool> IWorkflowScheduleStore.DeleteScheduleAsync(string scheduleId, long? expectedRevision, CancellationToken cancellationToken)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
 
-		const string sql = "CALL WORKFLOW.SP_DELETE_SCHEDULE(@P_HUB, @P_SCHEDULE_ID, NULL)";
+		const string sql = "CALL WORKFLOW.SP_DELETE_SCHEDULE(@P_HUB, @P_SCHEDULE_ID, NULL, @P_EXPECTED_REVISION)";
 
 		try
 		{
@@ -171,6 +171,7 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowScheduleStore
 			{
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_SCHEDULE_ID", scheduleId);
+				parameters.AddWithValue("P_EXPECTED_REVISION", NpgsqlDbType.Bigint, (object?)expectedRevision ?? DBNull.Value);
 			}, cancellationToken: cancellationToken)).ConfigureAwait(false);
 		}
 		catch (Exception ex) when (ex is PostgresException or NpgsqlException)
@@ -247,21 +248,22 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowScheduleStore
 	/// <inheritdoc />
 	/// <exception cref="ArgumentException"><paramref name="scheduleId"/> is <see langword="null"/>, empty, or white space.</exception>
 	/// <exception cref="ArgumentNullException"><paramref name="requests"/> is <see langword="null"/>.</exception>
-	async Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>> IWorkflowScheduleStore.StartScheduledAsync(string scheduleId, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken)
+	async Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?> IWorkflowScheduleStore.StartScheduledAsync(string scheduleId, long expectedRevision, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
 		ArgumentNullException.ThrowIfNull(requests);
 
 		const string sql = $"""
-			CALL WORKFLOW.SP_START_SCHEDULED(@P_HUB, @P_SCHEDULE_ID, {START_PARAMETERS_SQL}, NULL, @P_CHANGE_PAYLOADS)
+			CALL WORKFLOW.SP_START_SCHEDULED(@P_HUB, @P_SCHEDULE_ID, {START_PARAMETERS_SQL}, NULL, @P_CHANGE_PAYLOADS, @P_EXPECTED_REVISION)
 			""";
 
 		string[] workTargets = [.. requests.Select(static request => request.InstanceId).Distinct(StringComparer.Ordinal)];
-		IReadOnlyDictionary<string, WorkflowScheduleStartStatus>? statuses = await StartScheduleInstancesAsync(
-			StoreMetrics.OPERATION_START_SCHEDULED, sql, requests, workTargets,
-			parameters => parameters.AddWithValue("P_SCHEDULE_ID", scheduleId), cancellationToken).ConfigureAwait(false);
-
-		return statuses ?? throw new WorkflowStoreException($"The scheduled starts of '{scheduleId}' returned no outcome.");
+		// No statuses: the hub has no schedule with this id, and nothing was started.
+		return await StartScheduleInstancesAsync(StoreMetrics.OPERATION_START_SCHEDULED, sql, requests, workTargets, parameters =>
+		{
+			parameters.AddWithValue("P_SCHEDULE_ID", scheduleId);
+			parameters.AddWithValue("P_EXPECTED_REVISION", expectedRevision);
+		}, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Calls a routine that creates the instances of a schedule, and signals what it committed.</summary>
