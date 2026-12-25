@@ -73,6 +73,13 @@ public sealed class InMemoryWorkflowStoreRefusalTests : IAsyncDisposable
 		["acknowledge a notice without a token"] = store => Approvals(store).AcknowledgeApprovalNoticeAsync(FOREIGN_ID, " "),
 		["abandon a foreign notice"] = store => Approvals(store).AbandonApprovalNoticeAsync(FOREIGN_ID, "token", TimeSpan.Zero),
 		["abandon a notice with a negative delay"] = store => Approvals(store).AbandonApprovalNoticeAsync(Guid.Empty.ToString(), "token", TimeSpan.FromTicks(-1)),
+		["create schedule"] = store => store.CreateScheduleAsync(null!, null, null),
+		["get schedule"] = store => store.GetScheduleAsync(" "),
+		["query schedules"] = store => store.QuerySchedulesAsync(null!),
+		["query schedules without a page size"] = store => store.QuerySchedulesAsync(new() { PageSize = 0 }),
+		["update schedule"] = store => store.UpdateScheduleAsync(null!, 1, null, null),
+		["pause schedule"] = store => store.SetSchedulePausedAsync(" ", true, null, null, null),
+		["delete schedule"] = store => store.DeleteScheduleAsync(null!),
 	};
 
 	private readonly InMemoryWorkflowStore _store = new(new() { HubName = "refusals" });
