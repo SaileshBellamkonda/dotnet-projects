@@ -3,9 +3,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json;
 
+using GoldBull.Connections.Pipeline;
 using GoldBull.Http;
 using GoldBull.Http.Enums;
 using GoldBull.Http.Options;
@@ -24,6 +26,8 @@ namespace GoldBull.Connections.Authentication;
 internal sealed class ConnectionAccessTokenProvider(IOAuth2AccessTokenProvider tokens, IConnectionSecrets secrets) : IConnectionAccessTokenProvider
 {
 	private const string TOKEN_URL = "Auth:TokenUrl";
+
+	private readonly ConcurrentDictionary<string, string[]> _handedOut = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <inheritdoc />
 	public async ValueTask<ConnectionAccessToken> GetAsync(ConnectionDefinition connection, string? rejectedToken, CancellationToken cancellationToken)
@@ -51,7 +55,8 @@ internal sealed class ConnectionAccessTokenProvider(IOAuth2AccessTokenProvider t
 		}
 
 		OAuth2ClientOptions options = await ReadClientAsync(connection, cancellationToken).ConfigureAwait(false);
-		HttpMessageInvoker client = new(new TokenTransport(await ConnectionNetwork.ReadAsync(secrets, connection, cancellationToken).ConfigureAwait(false)));
+		OutboundAddressGuardOptions network = await ConnectionNetwork.ReadAsync(secrets, connection, cancellationToken).ConfigureAwait(false);
+		HttpMessageInvoker client = new(new TokenTransport(network, HiddenTelemetry.IsReference(connection, TOKEN_URL)));
 
 		OAuth2AccessToken token;
 		try
@@ -80,8 +85,18 @@ internal sealed class ConnectionAccessTokenProvider(IOAuth2AccessTokenProvider t
 		// Both go into a header next
 		_ = Credential.Whole(connection, token.TokenType);
 		_ = Credential.Whole(connection, token.Value);
+		_ = _handedOut.AddOrUpdate(
+			connection.Name,
+			static (_, value) => [value],
+			static (_, kept, value) => kept[^1] == value ? kept : [kept[^1], value],
+			token.Value);
 		return token;
 	}
+
+	/// <summary>Gets the last two access tokens that were handed out for a connection, for a redaction.</summary>
+	/// <param name="connectionName">The connection.</param>
+	/// <returns>The tokens, none when none was asked for.</returns>
+	public IReadOnlyList<string> HandedOut(string connectionName) => _handedOut.TryGetValue(connectionName, out string[]? kept) ? kept : [];
 
 	private static ConnectionFailureReason Reason(HttpRequestException exception) => exception.StatusCode switch
 	{

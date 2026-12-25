@@ -16,6 +16,12 @@ namespace GoldBull.Connections.Pipeline;
 /// <param name="authenticator">The authenticator of its kind.</param>
 internal sealed class AuthenticationHandler(ConnectionDefinition connection, IConnectionAuthenticator authenticator) : DelegatingHandler
 {
+	/// <summary>
+	/// What the authenticator added to a request, name and value, over all its attempts. The request itself is restored after each one, so a redaction
+	/// of a sent request reads it here.
+	/// </summary>
+	public static readonly HttpRequestOptionsKey<List<KeyValuePair<string, string>>> Added = new("GoldBull.Connections.Added");
+
 	private const int MAX_BODY_BYTES = 4 * 1024 * 1024;
 
 	/// <inheritdoc />
@@ -33,6 +39,7 @@ internal sealed class AuthenticationHandler(ConnectionDefinition connection, ICo
 		try
 		{
 			await AuthenticateAsync(request, cancellationToken).ConfigureAwait(false);
+			Remember();
 			HttpResponseMessage response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 			if (!await SendsAgainAsync(request, response, cancellationToken).ConfigureAwait(false))
 			{
@@ -42,11 +49,35 @@ internal sealed class AuthenticationHandler(ConnectionDefinition connection, ICo
 			response.Dispose();
 			Restore();
 			await AuthenticateAsync(request, cancellationToken).ConfigureAwait(false);
+			Remember();
 			return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
 			Restore();
+		}
+
+		void Remember()
+		{
+			if (!request.Options.TryGetValue(Added, out List<KeyValuePair<string, string>>? added))
+			{
+				request.Options.Set(Added, added = []);
+			}
+
+			Differences(headers, request.Headers, added);
+			Differences(contentHeaders, request.Content?.Headers, added);
+			if (address is not null && request.RequestUri is { } sent && sent != address)
+			{
+				string[] before = address.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries);
+				foreach (string parameter in sent.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Except(before))
+				{
+					string[] parts = parameter.Split('=', 2);
+					if (parts.Length > 1)
+					{
+						added.Add(KeyValuePair.Create(parts[0], Uri.UnescapeDataString(parts[1])));
+					}
+				}
+			}
 		}
 
 		void Restore()
@@ -89,6 +120,16 @@ internal sealed class AuthenticationHandler(ConnectionDefinition connection, ICo
 		catch (Exception exception) when (!Passes(exception, cancellationToken))
 		{
 			throw new ConnectionException(connection.Name, ConnectionFailureReason.SecretUnavailable);
+		}
+	}
+
+	// The values that are there now and were not before
+	private static void Differences(KeyValuePair<string, string[]>[] before, HttpHeaders? now, List<KeyValuePair<string, string>> added)
+	{
+		foreach (KeyValuePair<string, string[]> header in Copy(now))
+		{
+			string[] kept = before.FirstOrDefault(entry => entry.Key.Equals(header.Key, StringComparison.OrdinalIgnoreCase)).Value ?? [];
+			added.AddRange(header.Value.Except(kept, StringComparer.Ordinal).Select(value => KeyValuePair.Create(header.Key, value)));
 		}
 	}
 

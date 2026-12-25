@@ -139,8 +139,13 @@ using HttpClient client = new(OutboundAddressGuard.CreateHandler(new OutboundAdd
 It guards as a guarded client does: the same address check on the connection, the same refusals by name and IP literal,
 no redirect, no cookie, no proxy but the one you name under the same rule, and no HTTP/3. It gets nothing the factory
 adds: no handler or default of the host, so no logging, retry or other resilience, and no replacement of the handler
-over time (a connection is given up after two minutes). Its transport settings, such as TLS options or client
-certificates, cannot be changed. What the next section lists, it does not cover either.
+over time (a connection is given up after two minutes). What the next section lists, it does not cover either.
+
+The handler is a `DelegatingHandler` whose `InnerHandler` is the `SocketsHttpHandler` that connects. Before the first
+request you may change what the guard does not rest on, such as TLS options, client certificates, time limits, pool
+sizes, `ActivityHeadersPropagator` and `MeterFactory`. A change of `ConnectCallback`, `PlaintextStreamFilter`,
+`AllowAutoRedirect`, `UseCookies`, `UseProxy` or `Proxy`, or another inner handler, voids the guard, and this handler
+does not notice it. Requests sent through the inner handler alone skip the refusals by name.
 
 ### What the guard does not cover
 

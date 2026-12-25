@@ -86,6 +86,25 @@ refused for the rate), `IdempotencyKey` (allows retries; add the header of the s
 `MaxResponseBytes` (lowers the limit of the connection) and `Streaming` (the body is not read in advance; send with
 `HttpCompletionOption.ResponseHeadersRead`, and limit the time of reading it with your own token).
 
+## Secret addresses and redaction
+
+A `BaseAddress` that is a `secret:` reference is treated as a credential: the client makes no trace of its requests and
+publishes its transport metrics under another meter, and a failure is a `ConnectionException` without the message and
+the inner exception of the transport. Host and port can still appear in .NET connection and name resolution telemetry.
+An API key sent in the query is kept out of traces in the same way. The request that was sent holds the full address,
+so do not log it.
+
+Run a text of a service through a redaction before you return or log it:
+
+```csharp
+IConnectionRedaction redaction = await redactor.CreateAsync(connection, response.RequestMessage, cancellationToken);
+string safe = redaction.Redact(body);
+```
+
+It replaces the configured secrets and their previous values, the Basic credential, the last access tokens, what was
+added to the sent request and, for a secret address, the address, its path, its query values and its path segments of
+eight characters or more, each as written and percent encoded. A value that the service changed otherwise is not found.
+
 ## Install
 
 ```bash

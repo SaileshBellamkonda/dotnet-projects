@@ -117,9 +117,18 @@ public static class OutboundAddressGuard
 	/// resilience;</description></item>
 	/// <item><description>no replacement of the handler over time: a connection is given up after two minutes, so that a changed name entry is seen, and
 	/// the lifetime of the handler is the caller's;</description></item>
-	/// <item><description>no settings of its own: the transport handler is not exposed, so TLS options and client certificates cannot be
-	/// set.</description></item>
+	/// <item><description>no check that the guard is still whole: a client of the factory refuses to be created when the connect callback, redirect,
+	/// cookie or proxy setting of its handler was changed, this handler notices no change.</description></item>
 	/// </list>
+	/// <para>
+	/// The handler is a <see cref="DelegatingHandler"/> whose <see cref="DelegatingHandler.InnerHandler"/> is the <see cref="SocketsHttpHandler"/> that
+	/// connects. Before the first request a caller may change settings of it that the guard does not rest on, such as TLS options and client
+	/// certificates, time limits, pool sizes, <see cref="SocketsHttpHandler.ActivityHeadersPropagator"/> and
+	/// <see cref="SocketsHttpHandler.MeterFactory"/>. A change of <see cref="SocketsHttpHandler.ConnectCallback"/>,
+	/// <see cref="SocketsHttpHandler.PlaintextStreamFilter"/>, <see cref="SocketsHttpHandler.AllowAutoRedirect"/>,
+	/// <see cref="SocketsHttpHandler.UseCookies"/>, <see cref="SocketsHttpHandler.UseProxy"/> or <see cref="SocketsHttpHandler.Proxy"/> voids the guard,
+	/// and so does another inner handler. Requests sent through the inner handler alone skip the refusals by name.
+	/// </para>
 	/// <para>Use <c>AddOutboundAddressGuard</c> for a client of the factory.</para>
 	/// </remarks>
 	public static HttpMessageHandler CreateHandler(OutboundAddressGuardOptions options) =>

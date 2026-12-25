@@ -101,7 +101,17 @@ internal sealed class ConnectionHttpClientProvider(
 		ConnectionResilience resilience = ConnectionResilience.Read(connection);
 		RequestCheckHandler checks = new(connection, baseAddress);
 
+		// An address that is a secret, or a key in the query, must be in no trace
+		bool secretAddress = HiddenTelemetry.IsReference(connection, "BaseAddress");
+		bool keyInQuery = string.Equals(connection.GetOptional("Auth:Kind"), "ApiKey", StringComparison.OrdinalIgnoreCase)
+			&& !string.IsNullOrEmpty(connection.GetOptional("Auth:QueryParameter"));
+
 		HttpMessageHandler chain = OutboundAddressGuard.CreateHandler(network);
+		if (secretAddress || keyInQuery)
+		{
+			HiddenTelemetry.Apply(chain, secretAddress);
+		}
+
 		if (authenticator is not null)
 		{
 			chain = new AuthenticationHandler(connection, authenticator) { InnerHandler = chain };
@@ -114,7 +124,7 @@ internal sealed class ConnectionHttpClientProvider(
 			chain = new RateLimitHandler(connection.Name, resilience, clock) { InnerHandler = chain };
 		}
 
-		checks.InnerHandler = chain;
+		checks.InnerHandler = secretAddress ? new HiddenFailureHandler(connection.Name) { InnerHandler = chain } : chain;
 
 		// The time limit of the connection, or of the request, is the one that applies
 		return new ConnectionClient(checks) { BaseAddress = baseAddress, Timeout = System.Threading.Timeout.InfiniteTimeSpan };

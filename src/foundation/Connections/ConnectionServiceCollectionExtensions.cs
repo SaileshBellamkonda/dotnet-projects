@@ -44,6 +44,8 @@ public static class ConnectionServiceCollectionExtensions
 		services.TryAddSingleton(static provider => new ConnectionAccessTokenProvider(
 			provider.GetRequiredService<IOAuth2AccessTokenProvider>(), provider.GetRequiredService<IConnectionSecrets>()));
 		services.TryAddSingleton<IConnectionAccessTokenProvider>(static provider => provider.GetRequiredService<ConnectionAccessTokenProvider>());
+		services.TryAddSingleton<IConnectionRedactor>(static provider => new ConnectionRedactor(
+			provider.GetRequiredService<IConnectionSecrets>(), provider.GetRequiredService<ConnectionAccessTokenProvider>()));
 		services.TryAddSingleton(static provider => new ConnectionAuthenticators(
 			provider.GetRequiredService<IConnectionSecrets>(),
 			provider.GetRequiredService<ConnectionAccessTokenProvider>(),
