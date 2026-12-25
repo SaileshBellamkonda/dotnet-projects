@@ -53,6 +53,8 @@ public sealed partial class SshTransport : IAsyncDisposable
 	private readonly SemaphoreSlim _sending = new(1, 1);
 	private readonly CancellationTokenSource _lifetime = new();
 	private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+	// Set when this side has a last message to send, which needs the sending lock.
+	private readonly TaskCompletionSource _ownFarewell = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private readonly Channel<SshMessage> _received = Channel.CreateUnbounded<SshMessage>();
 
 	private byte[] _peerLine = [];

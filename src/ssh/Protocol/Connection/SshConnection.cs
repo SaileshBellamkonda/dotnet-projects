@@ -290,11 +290,19 @@ public sealed partial class SshConnection : ISshDroppableConnection
 	{
 		// Refuses a reserved reason before anything changes.
 		_ = SshTransportMessages.Disconnect(reason, description ?? string.Empty);
-		End(new SshDisconnectedException("The connection was closed by this side.")
+		bool first = End(new SshDisconnectedException("The connection was closed by this side.")
 		{
 			DisconnectReason = reason,
 			Disconnect = new SshDisconnect { Reason = reason, Description = description ?? string.Empty, SentByPeer = false },
 		});
+
+		// This can overtake a failure that has ended the connection and not yet told the peer: the peer gets that reason.
+		if (!first && _end is { DisconnectReason: SshDisconnectReason earlier, Disconnect: not { SentByPeer: true } } end)
+		{
+			reason = earlier;
+			description = end.Disconnect?.Description;
+		}
+
 		await _transport.DisconnectAsync(reason, description, cancellationToken).ConfigureAwait(false);
 	}
 

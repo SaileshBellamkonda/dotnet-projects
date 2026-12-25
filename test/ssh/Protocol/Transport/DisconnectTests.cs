@@ -115,6 +115,29 @@ public sealed class DisconnectTests
 		Assert.Equal(SshDisconnectReason.ConnectionLost, ended.DisconnectReason);
 	}
 
+	// The send that waits for the peer's last word holds what the disconnect needs, and on a clock that stands still only
+	// the disconnect can end that wait.
+	[Fact]
+	[Trait("Case", "TC-TRANSPORT-054")]
+	public async Task Disconnect_DoesNotWaitForASendThatFoundThePeerGone()
+	{
+		await using PeerSession session = new();
+		await using TappedCarrier silent = new(session.SutEnd);
+		SshClientTransportOptions options = PeerSession.ClientOptions();
+		options.TimeProvider = new ManualTimeProvider();
+		Task<SshTransport> accepting = SshTransport.AcceptAsync(session.PeerEnd, PeerSession.ServerOptions(), session.Token).AsTask();
+		await using SshTransport client = await SshTransport.ConnectAsync(silent, options, session.Token);
+		await using SshTransport server = await accepting;
+		silent.HoldReads();
+		await session.PeerEnd.DisposeAsync();
+		Task send = client.SendAsync(ServiceRequest(), session.Token).AsTask();
+		Assert.NotSame(send, await Task.WhenAny(send, Task.Delay(TimeSpan.FromMilliseconds(200), session.Token)));
+
+		await client.DisconnectAsync(cancellationToken: session.Token).AsTask().WaitAsync(TimeSpan.FromSeconds(10), session.Token);
+
+		await Assert.ThrowsAsync<SshDisconnectedException>(() => send);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-TRANSPORT-054")]
 	public async Task ReceivedDisconnect_StopsDelivery()

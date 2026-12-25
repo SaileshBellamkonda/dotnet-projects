@@ -56,12 +56,14 @@ public sealed partial class SshTransport
 	private static byte[] Farewell(SshDisconnectReason reason) => SshTransportMessages.Disconnect(reason, Explain(reason));
 
 	// A write can fail because the peer closed, while what it sent before, its reason among it, is not read yet. The
-	// reading flow gets a moment to come to that, so that callers learn why and not only that the write failed.
+	// reading flow gets a moment to come to that, so that callers learn why and not only that the write failed. The one that
+	// waits holds the sending lock, so it gives up as soon as this side ends the connection with a message of its own.
 	private async ValueTask AwaitPeerFarewellAsync()
 	{
 		if (Volatile.Read(ref _end) is null)
 		{
-			await _closed.Task.WaitAsync(FarewellTimeout, _options.TimeProvider).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			Task either = Task.WhenAny(_closed.Task, _ownFarewell.Task);
+			await either.WaitAsync(FarewellTimeout, _options.TimeProvider).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 		}
 	}
 
@@ -180,6 +182,7 @@ public sealed partial class SshTransport
 	[SuppressMessage("Roslynator", "RCS1075:Avoid empty catch clause that catches System.Exception", Justification = "There is nothing left to do with the failure.")]
 	private async ValueTask TrySendLastAsync(byte[] payload, CancellationToken cancellationToken)
 	{
+		_ = _ownFarewell.TrySetResult();
 		using CancellationTokenSource timeout = new(CloseTimeout, _options.TimeProvider);
 		using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
 
