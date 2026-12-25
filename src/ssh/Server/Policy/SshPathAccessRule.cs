@@ -20,10 +20,11 @@ namespace GoldBull.Ssh.Server.Policy;
 /// allows covers names as the platform compares them: on Windows without case, and elsewhere as written.
 /// </para>
 /// <para>
-/// 8.3 short names, such as <c>SECRET~1</c>, are not covered: the policy cannot know which folder one stands for. The
-/// SFTP server on Windows asks about the long names, but on a FAT or SMB share served from another platform a short name
-/// gets past a rule that denies or requires approval, so allow only what is wanted there. Nor are composed and
-/// decomposed forms of a letter taken as one.
+/// A policy cannot know which folder an 8.3 short name, such as <c>SECRET~1</c>, stands for. The SFTP server on Windows
+/// asks about the long names. A name of that form that reaches the policy is therefore taken, by a rule that denies or
+/// requires approval, to be any name of the rule at its place, so such a rule also covers files and folders that really
+/// are called so. A short name that was set by hand to another form is not recognized, so where the file system is not
+/// resolved by the server, allow only what is wanted. Composed and decomposed forms of a letter are not taken as one.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).

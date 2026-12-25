@@ -44,7 +44,8 @@ namespace GoldBull.Ssh.Server.Policy;
 /// Paths: a folder covers whole names below it. A path that is not absolute and normalized is denied. Deleting, which a
 /// rename asks for its source, is denied where a rule denies or holds anything at, below or above the path, since what
 /// is moved would leave the reach of the rule. Rules that deny or require approval ignore the case of folder names and
-/// their trailing dots and spaces, on every platform; 8.3 short names are not covered.
+/// their trailing dots and spaces, on every platform, and take a name of the 8.3 short form, such as <c>SECRET~1</c>,
+/// to be any name of the rule at its place.
 /// </para>
 /// <para>
 /// An instance is safe to use from several threads at once.

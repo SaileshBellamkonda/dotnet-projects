@@ -36,12 +36,12 @@ internal sealed class SshPathAccessRules(IEnumerable<SshPathAccessRule> rules)
 			}
 
 			bool restricts = rule.Effect != SshAccessRuleEffect.Allow;
-			bool covers = Below(rule.Folder, path, restricts);
+			bool covers = Below(rule.Folder, path, restricts, ruledFirst: true);
 
 			// What a rule restricts is not to be deleted or moved, as it is or with a folder above it.
 			bool moves = request.Operation == SshPathOperation.Delete
 				&& restricts
-				&& (covers || Below(path, rule.Folder, restricts));
+				&& (covers || Below(path, rule.Folder, restricts, ruledFirst: false));
 
 			if (!moves && !(covers && (rule.Operations.Length == 0 || rule.Operations.Contains(request.Operation))))
 			{
@@ -88,8 +88,9 @@ internal sealed class SshPathAccessRules(IEnumerable<SshPathAccessRule> rules)
 	}
 
 	// Whether a path is the folder or lies under it, name by name. A file system that ignores case, or trailing dots and
-	// spaces, can be served from any platform, so a restriction ignores them everywhere.
-	private static bool Below(string[] folder, string[] path, bool restricts)
+	// spaces and reads 8.3 short names, can be served from any platform, so a restriction allows for them everywhere.
+	// ruledFirst tells whether the folder is the rule's and the path the request's, or the other way round.
+	private static bool Below(string[] folder, string[] path, bool restricts, bool ruledFirst)
 	{
 		StringComparison comparison = restricts || OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
@@ -102,6 +103,7 @@ internal sealed class SshPathAccessRules(IEnumerable<SshPathAccessRule> rules)
 		{
 			bool same = restricts
 				? Bare(folder[index]).Equals(Bare(path[index]), comparison)
+					|| (ruledFirst ? MayStandFor(path[index], folder[index]) : MayStandFor(folder[index], path[index]))
 				: string.Equals(folder[index], path[index], comparison);
 
 			if (!same)
@@ -116,6 +118,26 @@ internal sealed class SshPathAccessRules(IEnumerable<SshPathAccessRule> rules)
 	// A name of dots and spaces alone is kept as it is, so that none becomes empty, "." or "..".
 	private static ReadOnlySpan<char> Bare(string name) =>
 		name.AsSpan().TrimEnd(". ") is { IsEmpty: false } bare ? bare : name;
+
+	// Which name a short name stands for only the file system knows: one that reaches the policy unresolved may be any.
+	// Only the form is checked, since the digits and letters before "~" need not come from the long name. A long name
+	// without a dot after its first character has a short name without an extension.
+	private static bool MayStandFor(string asked, string ruled)
+	{
+		ReadOnlySpan<char> name = Bare(asked);
+		int dot = name.IndexOf('.');
+		ReadOnlySpan<char> stem = dot < 0 ? name : name[..dot];
+		ReadOnlySpan<char> extension = dot < 0 ? [] : name[(dot + 1)..];
+		int tilde = stem.LastIndexOf('~');
+
+		return tilde > 0
+			&& tilde < stem.Length - 1
+			&& stem.Length <= 8
+			&& !stem[(tilde + 1)..].ContainsAnyExceptInRange('0', '9')
+			&& !name.Contains(' ')
+			&& (extension.IsEmpty
+				|| (extension.Length <= 3 && !extension.Contains('.') && Bare(ruled).TrimStart('.').Contains('.')));
+	}
 
 	private sealed record Rule(SshAccessRuleEffect Effect, string[] Folder, SshPathOperation[] Operations, string? UserName);
 }

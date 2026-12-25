@@ -130,6 +130,31 @@ public sealed partial class PathPolicyTests
 		Assert.Equal(expected, await AskAsync(policy, path, operation));
 	}
 
+	// An 8.3 short name that nothing resolved may stand for any name, so a restriction takes it for its own.
+	[Theory]
+	[InlineData("/srv/SECRET~1/key", READ, SshAuthorizationDecision.Deny)]
+	[InlineData("/SRV~1/se1a2b~1/key", READ, SshAuthorizationDecision.Deny)]
+	[InlineData("/srv/SECRET~1./key", READ, SshAuthorizationDecision.Deny)]
+	[InlineData("/srv/MYDATA~2.OLD/key", READ, SshAuthorizationDecision.Deny)]
+	[InlineData("/SRV~1", DELETE, SshAuthorizationDecision.Deny)]
+	[InlineData("/srv/HELD~1/key", READ, SshAuthorizationDecision.Deny)]
+	[InlineData("/srv/secret~/key", READ, SshAuthorizationDecision.Allow)]
+	[InlineData("/srv/~1/key", READ, SshAuthorizationDecision.Allow)]
+	[InlineData("/srv/secret~x/key", READ, SshAuthorizationDecision.Allow)]
+	[InlineData("/srv/longername~1/key", READ, SshAuthorizationDecision.Allow)]
+	[InlineData("/srv/se cr~1/key", READ, SshAuthorizationDecision.Allow)]
+	[InlineData("/srv/secret~1.backup/key", READ, SshAuthorizationDecision.Allow)]
+	[Trait("Case", "TC-POLICY-016")]
+	public async Task DeniedFolder_IsMatchedByAnUnresolvedShortName(string path, SshPathOperation operation, SshAuthorizationDecision expected)
+	{
+		SshAccessPolicy policy = Paths(
+			Rule("/", SshAccessRuleEffect.Allow),
+			Rule("/srv/secret", SshAccessRuleEffect.Deny),
+			Rule("/srv/my data.old", SshAccessRuleEffect.Deny));
+
+		Assert.Equal(expected, await AskAsync(policy, path, operation));
+	}
+
 	[Theory]
 	[InlineData("/srv/data./file")]
 	[InlineData("/srv/data /file")]
