@@ -142,8 +142,8 @@ internal static partial class EngineLog
 	[LoggerMessage(EventId = 1307, Level = LogLevel.Warning, Message = "Workflow worker '{WorkerId}' could not remove itself from the worker registry; it will be listed as stale until the registry reclaims it.")]
 	public static partial void WorkerRegistryRemovalFailed(ILogger logger, string workerId, Exception exception);
 
-	[LoggerMessage(EventId = 1308, Level = LogLevel.Warning, Message = "Workflow worker publishes {Published} of its {Total} definitions and {PublishedSchemas} of their {TotalSchemas} input schemas to the worker registry; the rest exceed its limits.")]
-	public static partial void WorkerRegistryDefinitionsDropped(ILogger logger, int published, int total, int publishedSchemas, int totalSchemas);
+	[LoggerMessage(EventId = 1308, Level = LogLevel.Warning, Message = "The worker registry cannot keep everything this worker publishes, so it leaves out: {LeftOut}.")]
+	public static partial void WorkerRegistryEntriesDropped(ILogger logger, string leftOut);
 
 	[LoggerMessage(EventId = 1309, Level = LogLevel.Debug, Message = "No input schema can be derived from '{InputType}'; none is published for it.")]
 	public static partial void InputSchemaNotDerived(ILogger logger, string inputType, Exception exception);
