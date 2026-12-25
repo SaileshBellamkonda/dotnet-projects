@@ -148,6 +148,10 @@ its interface headers are allowed sources. A file that holds a value of that int
 One exception, for test code only: a test project that runs another implementation's programs as a peer may read their
 manual pages for the options and configuration it needs to run them. Nothing learned there is used in code under `src/`.
 
+A second exception, for the project owner's decisions on defaults: what a peer's published manual pages and release notes
+say it does by default may be compared with what these libraries do. No source code is read and no text is copied; the
+behaviour that results is designed and tested from the specifications.
+
 Allowed sources:
 
 - rfc-editor.org, datatracker.ietf.org, iana.org, trustee.ietf.org
