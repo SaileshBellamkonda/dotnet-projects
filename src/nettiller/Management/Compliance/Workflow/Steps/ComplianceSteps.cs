@@ -104,6 +104,6 @@ internal sealed class ComplianceSteps(DeviceStepContext context) : IComplianceSt
 		.. failed
 			.SelectMany(static result => result.Evidence, static (result, line) => (result.RuleId, Line: line))
 			.Take(ComplianceWorkflowConstants.MAX_EVIDENCE_LINES)
-			.Select(found => new ComplianceEvidenceV1(found.RuleId, found.Line.LineNumber, context.Runner.Scrub(found.Line.Line))),
+			.Select(found => new ComplianceEvidenceV1(found.RuleId, found.Line.LineNumber, context.Runner.Scrub(ComplianceScanOperations.WholeWords(found.Line.Line)))),
 	];
 }

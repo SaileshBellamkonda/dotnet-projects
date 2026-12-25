@@ -131,6 +131,6 @@ internal sealed class ComplianceActivities(DeviceActivityContext context) : ICom
 		.. failed
 			.SelectMany(static result => result.Evidence, static (result, line) => (result.RuleId, Line: line))
 			.Take(ComplianceActivityConstants.MAX_EVIDENCE_LINES)
-			.Select(found => new ComplianceEvidenceV1(found.RuleId, found.Line.LineNumber, context.Runner.Scrub(found.Line.Line))),
+			.Select(found => new ComplianceEvidenceV1(found.RuleId, found.Line.LineNumber, context.Runner.Scrub(ComplianceScanOperations.WholeWords(found.Line.Line)))),
 	];
 }

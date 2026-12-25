@@ -221,6 +221,15 @@ internal sealed class ComplianceScanOperations(IServiceProvider services, string
 	public static IReadOnlyList<ComplianceRuleResult> FailedRules(ComplianceDeviceReport? report) =>
 		report is null ? [] : [.. report.Results.Where(static result => result.Outcome == ComplianceOutcome.Failed)];
 
+	/// <summary>
+	/// Drops the last word of a line of evidence that the length cap may have cut. A layer masks the secrets of its domain in
+	/// the line afterwards and finds a secret only whole, so no part of a word may stay.
+	/// </summary>
+	/// <param name="line">The line of evidence.</param>
+	/// <returns>The line, or what stands before its last white space when it is as long as the cap.</returns>
+	public static string WholeWords(string line) =>
+		line.Length < ComplianceEvaluator.MAX_EVIDENCE_LINE_LENGTH ? line : line[..(line.AsSpan().LastIndexOfAny(' ', '\t') + 1)].TrimEnd();
+
 	private static bool HasOneOf(DeviceInventoryEntry entry, string attribute, IReadOnlyList<string> wanted) =>
 		wanted.Count == 0 || (entry.Attributes.TryGetValue(attribute, out string? value) && wanted.Contains(value, StringComparer.OrdinalIgnoreCase));
 

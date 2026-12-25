@@ -129,6 +129,25 @@ public sealed class ComplianceScanStepTests
 	}
 
 	/// <summary>
+	/// A long line of evidence is cut, and the secrets of the domain are masked afterwards, which finds a secret only whole. So the
+	/// cut falls between words and no part of a secret goes into the history. The password here starts four characters before the
+	/// longest line that the evidence holds.
+	/// </summary>
+	[Fact]
+	public async Task ScanAsync_WithASecretAcrossTheCutOfALongLine_KeepsNoPartOfIt()
+	{
+		string start = SampleConfiguration.TELNET_LINE + " " + new string('x', 508 - SampleConfiguration.TELNET_LINE.Length - 2);
+		await using ComplianceStepHost host = new([Source()], defaultOptions: static options => options.AllowEvidence = true);
+		host.DefaultFleet.DefaultConfiguration = SampleConfiguration.TEXT.Replace(
+			SampleConfiguration.TELNET_LINE, start + " " + ComplianceStepHost.DEFAULT_PASSWORD, StringComparison.Ordinal);
+
+		ComplianceScanV1 scan = (await host.Steps().ScanAsync(Request() with { IncludeEvidence = true }, Ct)).Scan;
+
+		string line = Assert.Single(scan.Evidence).Line;
+		Assert.Equal(start, line);
+	}
+
+	/// <summary>
 	/// The archive answers "unchanged" to every delivery after the one that added the version. With the version that was
 	/// read before the first delivery, the scan still says that it added one.
 	/// </summary>
