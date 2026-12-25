@@ -1,18 +1,24 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Linq;
 	using System.Net;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using JetBrains.Annotations;
+
 	using Renci.SshNet;
 	using Renci.SshNet.Common;
 
@@ -22,7 +28,8 @@ namespace GoldBull.Berth.Containers
 	{
 		private readonly PortForwardingConfiguration _configuration;
 
-		private SshClient _sshClient;
+		[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The one instance forwards ports until the process ends.")]
+		private SshClient? _sshClient;
 
 		static PortForwardingContainer()
 		{
@@ -41,7 +48,7 @@ namespace GoldBull.Berth.Containers
 		/// <summary>
 		/// Gets the <see cref="PortForwardingContainer" /> instance.
 		/// </summary>
-		public static PortForwardingContainer Instance { get; }
+		public static PortForwardingContainer? Instance { get; }
 			= new PortForwardingBuilder().Build();
 
 		/// <summary>
@@ -70,7 +77,7 @@ namespace GoldBull.Berth.Containers
 					// Ignore exception for connections that do not exist anymore.
 				}
 
-				_sshClient = new SshClient(Hostname, GetMappedPublicPort(PortForwardingBuilder.SshdPort), _configuration.Username, _configuration.Password);
+				_sshClient = new SshClient(Hostname, GetMappedPublicPort(PortForwardingBuilder.SshdPort), _configuration.Username!, _configuration.Password!); // The builder sets both.
 				_sshClient.Connect();
 			}
 
@@ -126,7 +133,8 @@ namespace GoldBull.Berth.Containers
 				// instance of the port forwarding container. To improve the user experience, it
 				// is preferable to stop supporting `WithRuntime(string)` and instead rely
 				// on the environment variables or the properties file custom configurations.
-				return RuntimeProvider.GetUnavailableReason(DockerResourceConfiguration.Runtime) != null ? null : new PortForwardingContainer(DockerResourceConfiguration);
+				// The base declares a container; without a runtime there is none, and Instance is null.
+				return RuntimeProvider.GetUnavailableReason(DockerResourceConfiguration.Runtime) != null ? null! : new PortForwardingContainer(DockerResourceConfiguration);
 			}
 
 			/// <inheritdoc />
@@ -193,8 +201,8 @@ namespace GoldBull.Berth.Containers
 			/// <param name="username">The OpenSSH daemon username.</param>
 			/// <param name="password">The OpenSSH daemon password.</param>
 			public PortForwardingConfiguration(
-				string username = null,
-				string password = null)
+				string? username = null,
+				string? password = null)
 			{
 				Username = username;
 				Password = password;
@@ -245,12 +253,12 @@ namespace GoldBull.Berth.Containers
 			/// <summary>
 			/// Gets the OpenSSH daemon username.
 			/// </summary>
-			public string Username { get; }
+			public string? Username { get; }
 
 			/// <summary>
 			/// Gets the OpenSSH daemon password.
 			/// </summary>
-			public string Password { get; }
+			public string? Password { get; }
 		}
 	}
 }

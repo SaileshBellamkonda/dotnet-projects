@@ -1,20 +1,26 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
 	using System.IO;
 	using System.Net.Sockets;
 	using System.Text;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using JetBrains.Annotations;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <summary>
@@ -23,6 +29,9 @@ namespace GoldBull.Berth.Containers
 	[PublicAPI]
 	public sealed class ResourceReaper : IAsyncDisposable
 	{
+		/// <summary>
+		/// The label that holds the session of the Resource Reaper that removes a resource.
+		/// </summary>
 		public const string ResourceReaperSessionLabel = TestcontainersClient.TestcontainersLabel + ".resource-reaper-session";
 
 		private const ushort RyukPort = 8080;
@@ -48,7 +57,7 @@ namespace GoldBull.Berth.Containers
 
 		private static readonly LingerOption DiscardAllPendingData = new LingerOption(true, 0);
 
-		private static ResourceReaper _defaultInstance;
+		private static ResourceReaper? _defaultInstance;
 
 		private readonly CancellationTokenSource _maintainConnectionCts = new CancellationTokenSource();
 
@@ -86,7 +95,7 @@ namespace GoldBull.Berth.Containers
 		/// It emits state changes to uninitialized instances too.
 		/// </remarks>
 		[PublicAPI]
-		public static event EventHandler<ResourceReaperStateEventArgs> StateChanged;
+		public static event EventHandler<ResourceReaperStateEventArgs>? StateChanged;
 
 		/// <summary>
 		/// Gets the default <see cref="ResourceReaper" /> session id.
@@ -121,7 +130,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="ct">The cancellation token to cancel the <see cref="ResourceReaper" /> initialization.</param>
 		/// <returns>Task that completes when the <see cref="ResourceReaper" /> has been started.</returns>
 		[PublicAPI]
-		public static async Task<ResourceReaper> GetAndStartDefaultAsync(string runtime, ILogger logger, bool isWindowsEngineEnabled = false, CancellationToken ct = default)
+		public static async Task<ResourceReaper?> GetAndStartDefaultAsync(string runtime, ILogger logger, bool isWindowsEngineEnabled = false, CancellationToken ct = default)
 		{
 			if (isWindowsEngineEnabled)
 			{
@@ -147,7 +156,8 @@ namespace GoldBull.Berth.Containers
 
 				var requiresPrivilegedMode = TestcontainersSettings.ResourceReaperPrivilegedModeEnabled;
 
-				_defaultInstance = await GetAndStartNewAsync(DefaultSessionId, runtime, resourceReaperImage, new UnixSocketMount(RuntimeProvider.Get(runtime).EngineEndpoint), logger, requiresPrivilegedMode, ct: ct)
+				// The mount accepts a null engine endpoint.
+				_defaultInstance = await GetAndStartNewAsync(DefaultSessionId, runtime, resourceReaperImage, new UnixSocketMount(RuntimeProvider.Get(runtime).EngineEndpoint!), logger, requiresPrivilegedMode, ct: ct)
 					.ConfigureAwait(false);
 
 				return _defaultInstance;
@@ -402,7 +412,8 @@ namespace GoldBull.Berth.Containers
 			}
 		}
 
-		private bool TryGetEndpoint(out string host, out ushort port)
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure means there is no endpoint yet; the caller retries.")]
+		private bool TryGetEndpoint([NotNullWhen(true)] out string? host, out ushort port)
 		{
 			try
 			{
@@ -434,9 +445,10 @@ namespace GoldBull.Berth.Containers
 		/// </summary>
 		/// <param name="ryukInitializedTaskSource">The task that completes after the initialization.</param>
 		/// <param name="ct">The cancellation token to cancel the <see cref="ResourceReaper" /> initialization. This will not cancel the maintained connection.</param>
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A lost connection is logged and the loop connects again.")]
 		private async Task MaintainRyukConnection(TaskCompletionSource<bool> ryukInitializedTaskSource, CancellationToken ct)
 		{
-			connect_to_ryuk: while (!_maintainConnectionCts.IsCancellationRequested && !ct.IsCancellationRequested && !ryukInitializedTaskSource.Task.IsCompleted)
+		connect_to_ryuk: while (!_maintainConnectionCts.IsCancellationRequested && !ct.IsCancellationRequested && !ryukInitializedTaskSource.Task.IsCompleted)
 			{
 				if (!TryGetEndpoint(out var host, out var port))
 				{
@@ -492,7 +504,7 @@ namespace GoldBull.Berth.Containers
 							{
 								// Ryuk closed the connection. Reading from it again returns immediately
 								// without any data, which would keep this loop spinning.
-								_resourceReaperContainer.Logger.LostConnectionToResourceReaper(SessionId, host, port, null);
+								_resourceReaperContainer.Logger.LostConnectionToResourceReaper(SessionId, host, port, null!); // Nothing was thrown.
 								break;
 							}
 						}

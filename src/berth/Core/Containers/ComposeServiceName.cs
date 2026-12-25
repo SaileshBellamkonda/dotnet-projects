@@ -1,10 +1,13 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
 	using System.Collections.Generic;
 	using System.Globalization;
+
 	using GoldBull.Berth.Builders;
 
 	/// <summary>
@@ -42,7 +45,7 @@ namespace GoldBull.Berth.Containers
 		/// </summary>
 		/// <param name="labels">The labels of the Docker Compose container.</param>
 		/// <returns>The Docker Compose service instance, or <c>null</c> if the container does not belong to a Docker Compose service.</returns>
-		public static (string ServiceName, ushort Instance)? GetInstance(IDictionary<string, string> labels)
+		public static (string ServiceName, ushort Instance)? GetInstance(IDictionary<string, string>? labels)
 		{
 			if (labels == null || !labels.TryGetValue(ServiceLabel, out var serviceName))
 			{

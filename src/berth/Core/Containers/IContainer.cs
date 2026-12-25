@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
 	using System;
@@ -8,10 +10,13 @@ namespace GoldBull.Berth.Containers
 	using System.IO;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Networks;
+
 	using JetBrains.Annotations;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <summary>
@@ -24,61 +29,61 @@ namespace GoldBull.Berth.Containers
 		/// Subscribes to the creating event.
 		/// </summary>
 		[CanBeNull]
-		event EventHandler Creating;
+		event EventHandler? Creating;
 
 		/// <summary>
 		/// Subscribes to the starting event.
 		/// </summary>
 		[CanBeNull]
-		event EventHandler Starting;
+		event EventHandler? Starting;
 
 		/// <summary>
 		/// Subscribes to the stopping event.
 		/// </summary>
 		[CanBeNull]
-		event EventHandler Stopping;
+		event EventHandler? Stopping;
 
 		/// <summary>
 		/// Subscribes to the pausing event.
 		/// </summary>
 		[CanBeNull]
-		event EventHandler Pausing;
+		event EventHandler? Pausing;
 
 		/// <summary>
 		/// Subscribes to the unpausing event.
 		/// </summary>
 		[CanBeNull]
-		event EventHandler Unpausing;
+		event EventHandler? Unpausing;
 
 		/// <summary>
 		/// Subscribes to the created event.
 		/// </summary>
 		[CanBeNull]
-		event EventHandler Created;
+		event EventHandler? Created;
 
 		/// <summary>
 		/// Subscribes to the started event.
 		/// </summary>
 		[CanBeNull]
-		event EventHandler Started;
+		event EventHandler? Started;
 
 		/// <summary>
 		/// Subscribes to the stopped event.
 		/// </summary>
 		[CanBeNull]
-		event EventHandler Stopped;
+		event EventHandler? Stopped;
 
 		/// <summary>
 		/// Subscribes to the paused event.
 		/// </summary>
 		[CanBeNull]
-		event EventHandler Paused;
+		event EventHandler? Paused;
 
 		/// <summary>
 		/// Subscribes to the unpaused event.
 		/// </summary>
 		[CanBeNull]
-		event EventHandler Unpaused;
+		event EventHandler? Unpaused;
 
 		/// <summary>
 		/// Gets the created timestamp.

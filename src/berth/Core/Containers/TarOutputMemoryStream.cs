@@ -1,16 +1,22 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
 	using System.IO;
 	using System.Text;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth;
 	using GoldBull.Berth.Configurations;
+
 	using ICSharpCode.SharpZipLib.Tar;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <summary>
@@ -18,7 +24,7 @@ namespace GoldBull.Berth.Containers
 	/// </summary>
 	public sealed class TarOutputMemoryStream : TarOutputStream
 	{
-		private readonly string _targetDirectoryPath;
+		private readonly string? _targetDirectoryPath;
 
 		private readonly ILogger _logger;
 
@@ -60,6 +66,7 @@ namespace GoldBull.Berth.Containers
 		/// </summary>
 		/// <param name="resourceMapping">The resource mapping to add to the archive.</param>
 		/// <param name="ct">Cancellation token.</param>
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public async Task AddAsync(IResourceMapping resourceMapping, CancellationToken ct = default)
 		{
 			var fileContent = await resourceMapping.GetAllBytesAsync(ct)
@@ -100,9 +107,10 @@ namespace GoldBull.Berth.Containers
 		/// <param name="fileMode">The POSIX file mode permission.</param>
 		/// <param name="ct">Cancellation token.</param>
 		/// <returns>A task that completes when the file has been added to the archive.</returns>
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public Task AddAsync(FileInfo file, uint uid, uint gid, UnixFileModes fileMode, CancellationToken ct = default)
 		{
-			return AddAsync(file.Directory, file, uid, gid, fileMode, ct);
+			return AddAsync(file.Directory!, file, uid, gid, fileMode, ct);
 		}
 
 		/// <summary>
@@ -114,6 +122,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="gid">The group ID to set for the copied file or directory.</param>
 		/// <param name="fileMode">The POSIX file mode permission.</param>
 		/// <param name="ct">Cancellation token.</param>
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public async Task AddAsync(DirectoryInfo directory, bool recurse, uint uid, uint gid, UnixFileModes fileMode, CancellationToken ct = default)
 		{
 			var searchOption = recurse ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
@@ -134,11 +143,13 @@ namespace GoldBull.Berth.Containers
 		/// <param name="gid">The group ID to set for the copied file or directory.</param>
 		/// <param name="fileMode">The POSIX file mode permission.</param>
 		/// <param name="ct">Cancellation token.</param>
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public async Task AddAsync(DirectoryInfo directory, FileInfo file, uint uid, uint gid, UnixFileModes fileMode, CancellationToken ct = default)
 		{
 			using (var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read))
 			{
-				var targetFilePath = Unix.Instance.NormalizePath(Path.Combine(_targetDirectoryPath, file.FullName.Substring(directory.FullName.TrimEnd(Path.DirectorySeparatorChar).Length + 1)));
+				// Adding a directory needs the constructor that takes the target directory.
+				var targetFilePath = Unix.Instance.NormalizePath(Path.Combine(_targetDirectoryPath!, file.FullName.Substring(directory.FullName.TrimEnd(Path.DirectorySeparatorChar).Length + 1)));
 
 				var tarEntry = new TarEntry(new TarHeader());
 				tarEntry.TarHeader.Name = targetFilePath;

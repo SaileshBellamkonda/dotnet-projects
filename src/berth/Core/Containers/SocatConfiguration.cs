@@ -1,12 +1,17 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="ContainerConfiguration" />
@@ -18,7 +23,7 @@ namespace GoldBull.Berth.Containers
 		/// </summary>
 		/// <param name="targets">A list of target addresses.</param>
 		public SocatConfiguration(
-			IReadOnlyDictionary<int, string> targets = null)
+			IReadOnlyDictionary<int, string>? targets = null)
 		{
 			Targets = targets;
 		}
@@ -58,6 +63,7 @@ namespace GoldBull.Berth.Containers
 		/// </summary>
 		/// <param name="oldValue">The old Docker resource configuration.</param>
 		/// <param name="newValue">The new Docker resource configuration.</param>
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the builder calls this constructor, with its own configurations.")]
 		public SocatConfiguration(SocatConfiguration oldValue, SocatConfiguration newValue)
 			: base(oldValue, newValue)
 		{
@@ -67,6 +73,6 @@ namespace GoldBull.Berth.Containers
 		/// <summary>
 		/// Gets a list of target addresses.
 		/// </summary>
-		public IReadOnlyDictionary<int, string> Targets { get; }
+		public IReadOnlyDictionary<int, string>? Targets { get; }
 	}
 }

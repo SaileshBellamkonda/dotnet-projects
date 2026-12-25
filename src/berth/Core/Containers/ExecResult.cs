@@ -1,13 +1,18 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
+	using System.Diagnostics.CodeAnalysis;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
 	/// A command exec result.
 	/// </summary>
+	[SuppressMessage("Performance", "CA1815:Override equals and operator equals on value types", Justification = "The result is only read; equality would add public API.")]
 	[PublicAPI]
 	public readonly struct ExecResult
 	{

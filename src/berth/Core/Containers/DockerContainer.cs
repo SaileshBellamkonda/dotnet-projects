@@ -1,10 +1,13 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Globalization;
 	using System.IO;
 	using System.Linq;
@@ -30,20 +33,23 @@ namespace GoldBull.Berth.Containers
 
 		private const TestcontainersHealthStatus ContainerHasHealthCheck = TestcontainersHealthStatus.Starting | TestcontainersHealthStatus.Healthy | TestcontainersHealthStatus.Unhealthy;
 
-		private readonly ITestcontainersClient _client;
+		private readonly TestcontainersClient _client;
 
 		private readonly IContainerConfiguration _configuration;
 
+		// An inspected container has its ID, name, state and network settings. The ! operators on
+		// them rely on that, after the existence check of the member or of its caller.
 		private ContainerInspectResponse _container = new ContainerInspectResponse();
 
-		private IConnectionStringProvider _connectionStringProvider;
+		private IConnectionStringProvider? _connectionStringProvider;
 
-		private IAsyncDisposable _attachedStream;
+		private IAsyncDisposable? _attachedStream;
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="DockerContainer" /> class.
 		/// </summary>
 		/// <param name="configuration">The container configuration.</param>
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public DockerContainer(IContainerConfiguration configuration)
 		{
 			_client = new TestcontainersClient(RuntimeProvider.Get(configuration.Runtime), configuration.Logger);
@@ -51,34 +57,34 @@ namespace GoldBull.Berth.Containers
 		}
 
 		/// <inheritdoc />
-		public event EventHandler Creating;
+		public event EventHandler? Creating;
 
 		/// <inheritdoc />
-		public event EventHandler Starting;
+		public event EventHandler? Starting;
 
 		/// <inheritdoc />
-		public event EventHandler Stopping;
+		public event EventHandler? Stopping;
 
 		/// <inheritdoc />
-		public event EventHandler Pausing;
+		public event EventHandler? Pausing;
 
 		/// <inheritdoc />
-		public event EventHandler Unpausing;
+		public event EventHandler? Unpausing;
 
 		/// <inheritdoc />
-		public event EventHandler Created;
+		public event EventHandler? Created;
 
 		/// <inheritdoc />
-		public event EventHandler Started;
+		public event EventHandler? Started;
 
 		/// <inheritdoc />
-		public event EventHandler Stopped;
+		public event EventHandler? Stopped;
 
 		/// <inheritdoc />
-		public event EventHandler Paused;
+		public event EventHandler? Paused;
 
 		/// <inheritdoc />
-		public event EventHandler Unpaused;
+		public event EventHandler? Unpaused;
 
 		/// <inheritdoc />
 		public DateTime CreatedTime { get; private set; }
@@ -110,7 +116,7 @@ namespace GoldBull.Berth.Containers
 			get
 			{
 				ThrowIfResourceNotFound();
-				return _container.ID;
+				return _container.ID!;
 			}
 		}
 
@@ -120,7 +126,7 @@ namespace GoldBull.Berth.Containers
 			get
 			{
 				ThrowIfResourceNotFound();
-				return _container.Name;
+				return _container.Name!;
 			}
 		}
 
@@ -130,7 +136,7 @@ namespace GoldBull.Berth.Containers
 			get
 			{
 				ThrowIfResourceNotFound();
-				return _container.NetworkSettings.Networks.First().Value.IPAddress;
+				return _container.NetworkSettings!.Networks!.First().Value.IPAddress!;
 			}
 		}
 
@@ -140,7 +146,7 @@ namespace GoldBull.Berth.Containers
 			get
 			{
 				ThrowIfResourceNotFound();
-				return _container.NetworkSettings.Networks.First().Value.MacAddress;
+				return _container.NetworkSettings!.Networks!.First().Value.MacAddress!;
 			}
 		}
 
@@ -164,7 +170,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="runtime">The runtime that runs the container.</param>
 		/// <param name="container">The container, or <see langword="null" /> when it does not exist.</param>
 		/// <returns>The host of an engine that is reached over the network, otherwise what the runtime reports.</returns>
-		internal static string GetEngineHostname(IContainerRuntime runtime, [CanBeNull] ContainerInspectResponse container)
+		internal static string GetEngineHostname(IContainerRuntime runtime, [CanBeNull] ContainerInspectResponse? container)
 		{
 			var engine = runtime.EngineEndpoint;
 
@@ -181,6 +187,7 @@ namespace GoldBull.Berth.Containers
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A status the engine does not report, or that no value matches, reads as undefined.")]
 		public TestcontainersStates State
 		{
 			get
@@ -192,7 +199,7 @@ namespace GoldBull.Berth.Containers
 
 				try
 				{
-					return Enum.Parse<TestcontainersStates>(_container.State.Status, true);
+					return Enum.Parse<TestcontainersStates>(_container.State.Status!, true);
 				}
 				catch (Exception)
 				{
@@ -202,6 +209,7 @@ namespace GoldBull.Berth.Containers
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A status the engine does not report, or that no value matches, reads as undefined.")]
 		public TestcontainersHealthStatus Health
 		{
 			get
@@ -218,7 +226,7 @@ namespace GoldBull.Berth.Containers
 
 				try
 				{
-					return Enum.Parse<TestcontainersHealthStatus>(_container.State.Health.Status, true);
+					return Enum.Parse<TestcontainersHealthStatus>(_container.State.Health.Status!, true);
 				}
 				catch (Exception)
 				{
@@ -232,7 +240,7 @@ namespace GoldBull.Berth.Containers
 		{
 			get
 			{
-				return ContainerHasHealthCheck.HasFlag(Health) ? _container.State.Health.FailingStreak : 0;
+				return ContainerHasHealthCheck.HasFlag(Health) ? _container.State!.Health!.FailingStreak : 0;
 			}
 		}
 
@@ -250,13 +258,14 @@ namespace GoldBull.Berth.Containers
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public virtual ushort GetMappedPublicPort(string containerPort)
 		{
 			ThrowIfResourceNotFound();
 
 			var qualifiedContainerPort = ContainerConfigurationConverter.GetQualifiedPort(containerPort);
 
-			if (_container.NetworkSettings.Ports.TryGetValue(qualifiedContainerPort, out var portBindings) && portBindings != null && portBindings.Count > 0 && ushort.TryParse(portBindings[0].HostPort, out var hostPort))
+			if (_container.NetworkSettings!.Ports!.TryGetValue(qualifiedContainerPort, out var portBindings) && portBindings != null && portBindings.Count > 0 && ushort.TryParse(portBindings[0].HostPort, out var hostPort))
 			{
 				return hostPort;
 			}
@@ -271,11 +280,11 @@ namespace GoldBull.Berth.Containers
 		{
 			ThrowIfResourceNotFound();
 
-			return _container.NetworkSettings.Ports
+			return _container.NetworkSettings!.Ports!
 				.Where(
 					kvp =>
 					{
-						return kvp.Key.Contains('/') && kvp.Value != null && kvp.Value.Count > 0;
+						return kvp.Key.Contains('/', StringComparison.Ordinal) && kvp.Value != null && kvp.Value.Count > 0;
 					})
 				.OrderBy(
 					kvp =>
@@ -287,13 +296,13 @@ namespace GoldBull.Berth.Containers
 				.GroupBy(
 					kvp =>
 					{
-						var containerPort = kvp.Key.Substring(0, kvp.Key.IndexOf('/'));
-						return ushort.Parse(containerPort);
+						var containerPort = kvp.Key.Substring(0, kvp.Key.IndexOf('/', StringComparison.Ordinal));
+						return ushort.Parse(containerPort, CultureInfo.CurrentCulture);
 					},
 					kvp =>
 					{
 						var hostPort = kvp.Value[0].HostPort;
-						return ushort.Parse(hostPort);
+						return ushort.Parse(hostPort!, CultureInfo.CurrentCulture);
 					})
 				.ToDictionary(
 					hostPorts =>
@@ -382,6 +391,7 @@ namespace GoldBull.Berth.Containers
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public async Task ConnectAsync(INetwork network, CancellationToken ct = default)
 		{
 			using var disposable = await AcquireLockAsync(ct)
@@ -527,7 +537,7 @@ namespace GoldBull.Berth.Containers
 				{
 					Logger.ReusableResourceFound();
 
-					id = reusableContainer.ID;
+					id = reusableContainer.ID!;
 				}
 				else
 				{
@@ -576,7 +586,7 @@ namespace GoldBull.Berth.Containers
 		/// <returns>Task that completes when the container has been started.</returns>
 		protected virtual async Task UnsafeStartContainerAsync(CancellationToken ct = default)
 		{
-			_attachedStream = await _client.StartAsync(_container.ID, _configuration.OutputConsumer, ct)
+			_attachedStream = await _client.StartAsync(_container.ID!, _configuration.OutputConsumer, ct)
 				.ConfigureAwait(false);
 		}
 
@@ -587,7 +597,7 @@ namespace GoldBull.Berth.Containers
 		/// <returns>Task that completes when the output is followed.</returns>
 		private protected async Task UnsafeFollowOutputAsync(CancellationToken ct)
 		{
-			_attachedStream = await _client.FollowOutputAsync(_container.ID, _configuration.OutputConsumer, ct)
+			_attachedStream = await _client.FollowOutputAsync(_container.ID!, _configuration.OutputConsumer, ct)
 				.ConfigureAwait(false);
 		}
 
@@ -607,7 +617,7 @@ namespace GoldBull.Berth.Containers
 			await DisposeAttachedStreamAsync()
 				.ConfigureAwait(false);
 
-			await _client.RemoveAsync(_container.ID, ct)
+			await _client.RemoveAsync(_container.ID!, ct)
 				.ConfigureAwait(false);
 
 			_container = new ContainerInspectResponse();
@@ -645,14 +655,14 @@ namespace GoldBull.Berth.Containers
 			await _configuration.StartupCallback(this, _configuration, ct)
 				.ConfigureAwait(false);
 
-			Logger.StartReadinessCheck(_container.ID);
+			Logger.StartReadinessCheck(_container.ID!);
 
 			_ = await CheckReadinessAsync(_configuration.WaitStrategies, ct)
 				.ConfigureAwait(false);
 
-			Logger.CompleteReadinessCheck(_container.ID);
+			Logger.CompleteReadinessCheck(_container.ID!);
 
-			StartedTime = DateTime.TryParse(_container.State.StartedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var startedTime) ? startedTime : DateTime.UtcNow;
+			StartedTime = DateTime.TryParse(_container.State!.StartedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var startedTime) ? startedTime : DateTime.UtcNow;
 
 			if (_configuration.ConnectionStringProviderFactory != null)
 			{
@@ -681,7 +691,7 @@ namespace GoldBull.Berth.Containers
 
 			Stopping?.Invoke(this, EventArgs.Empty);
 
-			await _client.StopAsync(_container.ID, ct)
+			await _client.StopAsync(_container.ID!, ct)
 				.ConfigureAwait(false);
 
 			await DisposeAttachedStreamAsync(drain: true)
@@ -689,7 +699,7 @@ namespace GoldBull.Berth.Containers
 
 			try
 			{
-				_container = await _client.Container.ByIdAsync(_container.ID, ct)
+				_container = await _client.Container.ByIdAsync(_container.ID!, ct)
 					.ConfigureAwait(false);
 			}
 			catch (DockerContainerNotFoundException)
@@ -720,10 +730,10 @@ namespace GoldBull.Berth.Containers
 
 			Pausing?.Invoke(this, EventArgs.Empty);
 
-			await _client.PauseAsync(_container.ID, ct)
+			await _client.PauseAsync(_container.ID!, ct)
 				.ConfigureAwait(false);
 
-			_container = await _client.Container.ByIdAsync(_container.ID, ct)
+			_container = await _client.Container.ByIdAsync(_container.ID!, ct)
 				.ConfigureAwait(false);
 
 			PausedTime = DateTime.UtcNow;
@@ -749,10 +759,10 @@ namespace GoldBull.Berth.Containers
 
 			Unpausing?.Invoke(this, EventArgs.Empty);
 
-			await _client.UnpauseAsync(_container.ID, ct)
+			await _client.UnpauseAsync(_container.ID!, ct)
 				.ConfigureAwait(false);
 
-			_container = await _client.Container.ByIdAsync(_container.ID, ct)
+			_container = await _client.Container.ByIdAsync(_container.ID!, ct)
 				.ConfigureAwait(false);
 
 			UnpausedTime = DateTime.UtcNow;
@@ -774,10 +784,10 @@ namespace GoldBull.Berth.Containers
 
 			ThrowIfResourceNotFound();
 
-			await _client.Network.ConnectAsync(network, _container.ID, ct)
+			await _client.Network.ConnectAsync(network, _container.ID!, ct)
 				.ConfigureAwait(false);
 
-			_container = await _client.Container.ByIdAsync(_container.ID, ct)
+			_container = await _client.Container.ByIdAsync(_container.ID!, ct)
 				.ConfigureAwait(false);
 		}
 
@@ -826,9 +836,9 @@ namespace GoldBull.Berth.Containers
 		/// <returns>A task representing the asynchronous operation, returning true if the wait strategy indicates readiness; otherwise, false.</returns>
 		private async Task<bool> CheckReadinessAsync(WaitStrategy waitStrategy, CancellationToken ct = default)
 		{
-			Exception exception = null;
+			Exception? exception = null;
 
-			_container = await _client.Container.ByIdAsync(_container.ID, ct)
+			_container = await _client.Container.ByIdAsync(_container.ID!, ct)
 				.ConfigureAwait(false);
 
 			try
@@ -876,7 +886,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="waitStrategyMode">The wait strategy mode.</param>
 		/// <param name="innerException">The inner exception.</param>
 		/// <exception cref="ContainerNotRunningException">The container exited unexpectedly.</exception>
-		private async Task ThrowIfContainerNotRunningAsync(WaitStrategyMode waitStrategyMode, [CanBeNull] Exception innerException = null)
+		private async Task ThrowIfContainerNotRunningAsync(WaitStrategyMode waitStrategyMode, [CanBeNull] Exception? innerException = null)
 		{
 			if (innerException == null && (TestcontainersStates.Exited != State || WaitStrategyMode.Running != waitStrategyMode))
 			{
@@ -906,7 +916,7 @@ namespace GoldBull.Berth.Containers
 
 			public override Task<bool> UntilAsync(IContainer container, CancellationToken ct = default)
 			{
-				var boundPorts = _parent._container.NetworkSettings.Ports.Values.Where(portBindings => portBindings != null).SelectMany(portBinding => portBinding).Count(portBinding => !string.IsNullOrEmpty(portBinding.HostPort));
+				var boundPorts = _parent._container.NetworkSettings!.Ports!.Values.Where(portBindings => portBindings != null).SelectMany(portBinding => portBinding).Count(portBinding => !string.IsNullOrEmpty(portBinding.HostPort));
 				return Task.FromResult(_parent._configuration.PortBindings == null || /* not configured */ _parent._configuration.PortBindings.Count == 0 || /* IPv4 or IPv6 */ _parent._configuration.PortBindings.Count == boundPorts || /* IPv4 and IPv6 */ 2 * _parent._configuration.PortBindings.Count == boundPorts);
 			}
 		}

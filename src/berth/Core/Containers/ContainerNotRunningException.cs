@@ -1,17 +1,24 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
+	using System.Globalization;
 	using System.Linq;
 	using System.Text;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
 	/// Represents an exception that is thrown when a container is not running anymore,
 	/// and exited unexpectedly.
 	/// </summary>
+	[SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
+	[SuppressMessage("Roslynator", "RCS1194:Implement exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
 	[PublicAPI]
 	public sealed class ContainerNotRunningException : Exception
 	{
@@ -25,7 +32,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="stderr">The stderr.</param>
 		/// <param name="exitCode">The exit code.</param>
 		/// <param name="exception">The inner exception.</param>
-		public ContainerNotRunningException(string id, string stdout, string stderr, long exitCode, [CanBeNull] Exception exception)
+		public ContainerNotRunningException(string id, string stdout, string stderr, long exitCode, [CanBeNull] Exception? exception)
 			: base(CreateMessage(id, stdout, stderr, exitCode), exception)
 		{
 		}
@@ -33,7 +40,7 @@ namespace GoldBull.Berth.Containers
 		private static string CreateMessage(string id, string stdout, string stderr, long exitCode)
 		{
 			var exceptionInfo = new StringBuilder(256);
-			exceptionInfo.Append($"Container {id} exited with code {exitCode}.");
+			exceptionInfo.Append(CultureInfo.CurrentCulture, $"Container {id} exited with code {exitCode}.");
 
 			if (!string.IsNullOrEmpty(stdout))
 			{

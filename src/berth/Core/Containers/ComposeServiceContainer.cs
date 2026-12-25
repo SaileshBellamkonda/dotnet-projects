@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
 	using System;
@@ -36,7 +38,7 @@ namespace GoldBull.Berth.Containers
 
 		private readonly string _containerId;
 
-		private readonly SocatContainer _ambassadorContainer;
+		private readonly SocatContainer? _ambassadorContainer;
 
 		private readonly IReadOnlyDictionary<ushort, ushort> _ambassadorPorts;
 
@@ -47,7 +49,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="containerId">The id of the existing container that Docker Compose created.</param>
 		/// <param name="ambassadorContainer">The ambassador container that proxies the exposed service ports, or <c>null</c> if no service port is exposed.</param>
 		/// <param name="ambassadorPorts">A dictionary that maps the exposed service ports to the ambassador container ports.</param>
-		public ComposeServiceContainer(IContainerConfiguration configuration, string containerId, SocatContainer ambassadorContainer, IReadOnlyDictionary<ushort, ushort> ambassadorPorts)
+		public ComposeServiceContainer(IContainerConfiguration configuration, string containerId, SocatContainer? ambassadorContainer, IReadOnlyDictionary<ushort, ushort> ambassadorPorts)
 			: base(configuration)
 		{
 			_containerId = containerId;
@@ -70,7 +72,7 @@ namespace GoldBull.Berth.Containers
 				return _ambassadorContainer.GetMappedPublicPort(ambassadorPort);
 			}
 
-			return base.GetMappedPublicPort(containerPort);
+			return base.GetMappedPublicPort(containerPort!); // The base reports a null port.
 		}
 
 		/// <inheritdoc />

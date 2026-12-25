@@ -1,10 +1,13 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Globalization;
 	using System.Linq;
 	using System.Threading;
@@ -60,7 +63,7 @@ namespace GoldBull.Berth.Containers
 
 		private static readonly IImage AmbassadorImage = new DockerImage("alpine/socat:1.8.0.3");
 
-		private readonly ITestcontainersClient _client;
+		private readonly TestcontainersClient _client;
 
 		private readonly ComposeConfiguration _configuration;
 
@@ -68,7 +71,8 @@ namespace GoldBull.Berth.Containers
 
 		private IReadOnlyDictionary<(string ServiceName, ushort Instance), ComposeServiceContainer> _serviceContainers = new Dictionary<(string, ushort), ComposeServiceContainer>();
 
-		private SocatContainer _ambassadorContainer;
+		[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Docker Compose down disposes the ambassador asynchronously when the container stops.")]
+		private SocatContainer? _ambassadorContainer;
 
 		private bool _isComposeUp;
 
@@ -76,6 +80,7 @@ namespace GoldBull.Berth.Containers
 		/// Initializes a new instance of the <see cref="ComposeContainer" /> class.
 		/// </summary>
 		/// <param name="configuration">The container configuration.</param>
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public ComposeContainer(ComposeConfiguration configuration)
 			: base(configuration)
 		{
@@ -137,7 +142,7 @@ namespace GoldBull.Berth.Containers
 		public string GetServiceInstanceHost(string serviceName, ushort instance, ushort servicePort)
 		{
 			ThrowIfServiceNotExposed(serviceName, instance, servicePort);
-			return _ambassadorContainer.Hostname;
+			return _ambassadorContainer!.Hostname; // Exposed ports imply an ambassador.
 		}
 
 		/// <summary>
@@ -167,7 +172,7 @@ namespace GoldBull.Berth.Containers
 		public ushort GetServiceInstancePort(string serviceName, ushort instance, ushort servicePort)
 		{
 			ThrowIfServiceNotExposed(serviceName, instance, servicePort);
-			return _ambassadorContainer.GetMappedPublicPort(_ambassadorPorts[(serviceName, instance, servicePort)]);
+			return _ambassadorContainer!.GetMappedPublicPort(_ambassadorPorts[(serviceName, instance, servicePort)]);
 		}
 
 		/// <summary>
@@ -323,6 +328,7 @@ namespace GoldBull.Berth.Containers
 		/// </remarks>
 		/// <param name="ct">Cancellation token.</param>
 		/// <returns>Task that completes when the images have been pulled.</returns>
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Resolving and pulling ahead only saves time; Docker Compose pulls what is still missing.")]
 		private async Task PullImagesAsync(CancellationToken ct = default)
 		{
 			if (false.Equals(_configuration.Pull))
@@ -362,6 +368,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="image">The image of the Docker Compose service.</param>
 		/// <param name="ct">Cancellation token.</param>
 		/// <returns>Task that completes when the image has been pulled.</returns>
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Resolving and pulling ahead only saves time; Docker Compose pulls what is still missing.")]
 		private async Task PullImageAsync(string image, CancellationToken ct = default)
 		{
 			try
@@ -439,6 +446,7 @@ namespace GoldBull.Berth.Containers
 		/// </summary>
 		/// <param name="ct">Cancellation token.</param>
 		/// <returns>Task that completes when the Docker Compose services have been removed.</returns>
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A failed cleanup is logged and the remaining steps still run.")]
 		private async Task ComposeDownAsync(CancellationToken ct = default)
 		{
 			if (!_isComposeUp)
@@ -522,7 +530,7 @@ namespace GoldBull.Berth.Containers
 			return containers
 				.Select(container => (Service: ComposeServiceName.GetInstance(container.Labels), Container: container))
 				.Where(item => item.Service.HasValue)
-				.ToDictionary(item => item.Service.Value, item => item.Container);
+				.ToDictionary(item => item.Service!.Value, item => item.Container);
 		}
 
 		/// <summary>
@@ -579,8 +587,9 @@ namespace GoldBull.Berth.Containers
 				.WithLabel(ResourceReaper.ResourceReaperSessionLabel, _configuration.SessionId.ToString("D"))
 				.WithLogger(Logger);
 
+			// The services without an address have been reported above.
 			_ambassadorContainer = _ambassadorPorts
-				.Aggregate(socatBuilder, (builder, ambassadorPort) => builder.WithTarget(ambassadorPort.Value, serviceIpAddresses[(ambassadorPort.Key.ServiceName, ambassadorPort.Key.Instance)], ambassadorPort.Key.Port))
+				.Aggregate(socatBuilder, (builder, ambassadorPort) => builder.WithTarget(ambassadorPort.Value, serviceIpAddresses[(ambassadorPort.Key.ServiceName, ambassadorPort.Key.Instance)]!, ambassadorPort.Key.Port))
 				.Build();
 
 			await _ambassadorContainer.StartAsync(ct)
@@ -591,7 +600,7 @@ namespace GoldBull.Berth.Containers
 			// target when it accepts a connection, not when it starts, and the readiness
 			// check of the exposed service ports runs after this.
 			var networks = serviceIpAddresses.Keys
-				.SelectMany(service => composeContainers[service].NetworkSettings.Networks.Keys)
+				.SelectMany(service => composeContainers[service].NetworkSettings!.Networks!.Keys)
 				.Distinct();
 
 			foreach (var network in networks)
@@ -619,8 +628,9 @@ namespace GoldBull.Berth.Containers
 			// Wait until the exposed service ports accept connections. The check runs
 			// inside the ambassador container, which keeps it independent of the service
 			// image.
+			// A service with an exposed port has an address and an ambassador.
 			var servicePortWaitStrategies = ambassadorPorts.Keys
-				.Select(servicePort => new WaitStrategy(new UntilComposeServicePortIsAvailable(_ambassadorContainer, ipAddress, servicePort)));
+				.Select(servicePort => new WaitStrategy(new UntilComposeServicePortIsAvailable(_ambassadorContainer!, ipAddress!, servicePort)));
 
 			var serviceReadinessWaitStrategies = _configuration.ServiceReadiness
 				.Where(serviceReadiness => serviceReadiness.ServiceName == service.ServiceName && serviceReadiness.Instance == service.Instance)
@@ -642,7 +652,7 @@ namespace GoldBull.Berth.Containers
 				(IResourceConfiguration<CreateContainerParameters>)_configuration);
 
 			var containerConfiguration = new ContainerConfiguration(
-				image: GetServiceImage(container),
+				image: GetServiceImage(container)!, // The configuration accepts no image.
 				outputConsumer: Consume.DoNotConsumeStdoutAndStderr(),
 				waitStrategies: waitStrategies,
 				startupCallback: (_, _, _) => Task.CompletedTask);
@@ -651,7 +661,7 @@ namespace GoldBull.Berth.Containers
 				resourceConfiguration,
 				containerConfiguration);
 
-			return new ComposeServiceContainer(serviceConfiguration, container.ID, _ambassadorContainer, ambassadorPorts);
+			return new ComposeServiceContainer(serviceConfiguration, container.ID!, _ambassadorContainer, ambassadorPorts);
 		}
 
 		/// <summary>
@@ -664,7 +674,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="serviceFailures">The gathered failure of each Docker Compose service instance.</param>
 		/// <returns>Task that completes when the failures have been gathered.</returns>
 		/// <exception cref="ComposeServiceFailedException">One or more Docker Compose services failed.</exception>
-		private async Task ThrowIfAnyServiceFailedAsync(IEnumerable<Task<KeyValuePair<string, Exception>>> serviceFailures)
+		private async Task ThrowIfAnyServiceFailedAsync(IEnumerable<Task<KeyValuePair<string, Exception?>>> serviceFailures)
 		{
 			var services = await Task.WhenAll(serviceFailures)
 				.ConfigureAwait(false);
@@ -675,7 +685,7 @@ namespace GoldBull.Berth.Containers
 
 			if (failures.Length > 0)
 			{
-				throw new ComposeServiceFailedException(ProjectName, failures);
+				throw new ComposeServiceFailedException(ProjectName, failures!); // Every failure has an exception.
 			}
 		}
 
@@ -693,7 +703,7 @@ namespace GoldBull.Berth.Containers
 				.Where(composeContainer => nameof(TestcontainersStates.Exited).Equals(composeContainer.Value.State, StringComparison.OrdinalIgnoreCase));
 
 			return ThrowIfAnyServiceFailedAsync(exitedContainers
-				.Select(composeContainer => GetExitCodeFailureAsync(composeContainer.Key, composeContainer.Value.ID, ct)));
+				.Select(composeContainer => GetExitCodeFailureAsync(composeContainer.Key, composeContainer.Value.ID!, ct)));
 		}
 
 		/// <summary>
@@ -703,7 +713,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="id">The id of the Docker Compose container.</param>
 		/// <param name="ct">Cancellation token.</param>
 		/// <returns>Task that completes when the exit code has been checked, returning the failure of the service, or <c>null</c> if it succeeded.</returns>
-		private async Task<KeyValuePair<string, Exception>> GetExitCodeFailureAsync((string ServiceName, ushort Instance) service, string id, CancellationToken ct = default)
+		private async Task<KeyValuePair<string, Exception?>> GetExitCodeFailureAsync((string ServiceName, ushort Instance) service, string id, CancellationToken ct = default)
 		{
 			var serviceName = ComposeServiceName.GetDisplayName(service.ServiceName, service.Instance);
 
@@ -712,13 +722,13 @@ namespace GoldBull.Berth.Containers
 
 			if (exitCode == 0)
 			{
-				return new KeyValuePair<string, Exception>(serviceName, null);
+				return new KeyValuePair<string, Exception?>(serviceName, null);
 			}
 
 			var (stdout, stderr) = await _client.GetContainerLogsAsync(id, ct: ct)
 				.ConfigureAwait(false);
 
-			return new KeyValuePair<string, Exception>(serviceName, new ContainerNotRunningException(id, stdout, stderr, exitCode, null));
+			return new KeyValuePair<string, Exception?>(serviceName, new ContainerNotRunningException(id, stdout, stderr, exitCode, null));
 		}
 
 		/// <summary>
@@ -783,7 +793,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="operation">The operation that the Docker Compose service ran.</param>
 		/// <param name="ct">Cancellation token.</param>
 		/// <returns>Task that completes when the operation has run, returning its failure, or <c>null</c> if the operation succeeded.</returns>
-		private static async Task<KeyValuePair<string, Exception>> GetOperationFailureAsync((string ServiceName, ushort Instance) service, Task operation, CancellationToken ct = default)
+		private static async Task<KeyValuePair<string, Exception?>> GetOperationFailureAsync((string ServiceName, ushort Instance) service, Task operation, CancellationToken ct = default)
 		{
 			var serviceName = ComposeServiceName.GetDisplayName(service.ServiceName, service.Instance);
 
@@ -792,11 +802,11 @@ namespace GoldBull.Berth.Containers
 				await operation
 					.ConfigureAwait(false);
 
-				return new KeyValuePair<string, Exception>(serviceName, null);
+				return new KeyValuePair<string, Exception?>(serviceName, null);
 			}
 			catch (Exception e) when (!ct.IsCancellationRequested)
 			{
-				return new KeyValuePair<string, Exception>(serviceName, e);
+				return new KeyValuePair<string, Exception?>(serviceName, e);
 			}
 		}
 
@@ -805,9 +815,9 @@ namespace GoldBull.Berth.Containers
 		/// </summary>
 		/// <param name="container">The Docker Compose container.</param>
 		/// <returns>The IP address of the Docker Compose container on the first network it is attached to, or <c>null</c> if it does not have one.</returns>
-		private static string GetContainerIpAddress(ContainerListResponse container)
+		private static string? GetContainerIpAddress(ContainerListResponse container)
 		{
-			return container.NetworkSettings.Networks.Values
+			return container.NetworkSettings!.Networks!.Values
 				.Select(network => network.IPAddress)
 				.FirstOrDefault(ipAddress => !string.IsNullOrEmpty(ipAddress));
 		}
@@ -817,11 +827,11 @@ namespace GoldBull.Berth.Containers
 		/// </summary>
 		/// <param name="container">The Docker Compose container.</param>
 		/// <returns>The image of the Docker Compose service container, or <c>null</c> if the image reference cannot be parsed.</returns>
-		private static IImage GetServiceImage(ContainerListResponse container)
+		private static DockerImage? GetServiceImage(ContainerListResponse container)
 		{
 			try
 			{
-				return new DockerImage(container.Image);
+				return new DockerImage(container.Image!);
 			}
 			catch (ArgumentException)
 			{

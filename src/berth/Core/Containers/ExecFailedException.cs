@@ -1,17 +1,24 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
+	using System.Globalization;
 	using System.Linq;
 	using System.Text;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
 	/// Represents an exception that is thrown when executing a command inside a
 	/// running container fails.
 	/// </summary>
+	[SuppressMessage("Design", "CA1032:Implement standard exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
+	[SuppressMessage("Roslynator", "RCS1194:Implement exception constructors", Justification = "The exception keeps the constructors of the public API it was copied with.")]
 	[PublicAPI]
 	public sealed class ExecFailedException : Exception
 	{
@@ -35,7 +42,7 @@ namespace GoldBull.Berth.Containers
 		private static string CreateMessage(ExecResult execResult)
 		{
 			var exceptionInfo = new StringBuilder(256);
-			exceptionInfo.Append($"Process exited with code {execResult.ExitCode}.");
+			exceptionInfo.Append(CultureInfo.CurrentCulture, $"Process exited with code {execResult.ExitCode}.");
 
 			if (!string.IsNullOrEmpty(execResult.Stdout))
 			{

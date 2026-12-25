@@ -1,22 +1,30 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Containers
 {
 	using System;
 	using System.Collections.Generic;
 	using System.Diagnostics.CodeAnalysis;
+	using System.Globalization;
 	using System.Linq;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 	[PublicAPI]
 	public sealed class SocatBuilder : ContainerBuilder<SocatBuilder, SocatContainer, SocatConfiguration>
 	{
+		/// <summary>
+		/// The image the obsolete parameterless constructor uses.
+		/// </summary>
 		[Obsolete("This constant is obsolete and will be removed in the future. Use the constructor with the image parameter instead: https://github.com/testcontainers/testcontainers-dotnet/discussions/1470#discussioncomment-15185721.")]
 		public const string SocatImage = "alpine/socat:1.7.4.4";
 
@@ -58,7 +66,7 @@ namespace GoldBull.Berth.Containers
 		public SocatBuilder(IImage image)
 				: this(new SocatConfiguration())
 		{
-				DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
+			DockerResourceConfiguration = Init().WithImage(image).DockerResourceConfiguration;
 		}
 
 		/// <summary>
@@ -106,10 +114,10 @@ namespace GoldBull.Berth.Containers
 
 			const string argument = "socat TCP-LISTEN:{0},fork,reuseaddr TCP:{1}";
 
-			var command = string.Join(" & ", DockerResourceConfiguration.Targets
-				.Select(item => string.Format(argument, item.Key, item.Value)));
+			var command = string.Join(" & ", DockerResourceConfiguration.Targets!
+				.Select(item => string.Format(CultureInfo.CurrentCulture, argument, item.Key, item.Value)));
 
-			var waitStrategy = DockerResourceConfiguration.Targets
+			var waitStrategy = DockerResourceConfiguration.Targets!
 				.Aggregate(Wait.ForUnixContainer(), (waitStrategy, item) => waitStrategy
 					.UntilInternalTcpPortIsAvailable(item.Key)
 					.UntilExternalTcpPortIsAvailable(item.Key));
@@ -133,7 +141,7 @@ namespace GoldBull.Berth.Containers
 			base.Validate();
 
 			_ = Guard.Argument(DockerResourceConfiguration.Targets, nameof(DockerResourceConfiguration.Targets))
-				.ThrowIf(argument => argument.Value.Count == 0, argument => new ArgumentException(message, argument.Name));
+				.ThrowIf(argument => argument.Value!.Count == 0, argument => new ArgumentException(message, argument.Name));
 		}
 
 		/// <inheritdoc />
