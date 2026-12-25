@@ -308,6 +308,8 @@ limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seam
   steps exist ([section 8](08-commit-model-safety.md#8-commit-model-safety)), but there is no API that loads, compares, commits, confirms and
   rolls back a candidate as one object; the three-state rollback outcome belongs to the workflow and Durable Task
   layers.
+- **Archive and compliance only read.** They send no configuration command, remediate nothing and restore nothing
+  ([chapter 21](21-archive-and-compliance.md)).
 - **State sources carry a name only.** There are no getters and no state records, and the seam is experimental
   (`GBNP0002`, [section 7.4](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)). A platform is
   data that only code builds: no declarative loader exists, and no code is discovered by name or from a directory, so
@@ -371,10 +373,11 @@ Test-framework integration is out of scope.
   on) with a snapshot call and workflow steps. The state-source seam and the registry that orders sources per device
   type exist; a source carries a name only and nothing calls it. Contracts would live in `NetTiller.Core` and the
   aggregator in `NetTiller.Management.State`.
-- **Candidate configuration, compliance and rendering.** A transaction object (load, compare, commit with a message,
-  confirm, pending, discard, roll back) with per-driver capabilities, JSON compliance validation and template rendering.
-  The session-level commit primitives exist ([section 8](08-commit-model-safety.md#8-commit-model-safety)). Intended homes: `NetTiller.Core` for
-  the contracts, `NetTiller.Management.Compliance` and `NetTiller.Management.Rendering`.
+- **Candidate configuration, remediation and rendering.** A transaction object (load, compare, commit with a message,
+  confirm, pending, discard, roll back) with per-driver capabilities, remediation of failed compliance rules and template
+  rendering. The session-level commit primitives exist ([section 8](08-commit-model-safety.md#8-commit-model-safety)), and compliance checking with
+  JSON rule packs has shipped ([section 22](21-archive-and-compliance.md#22-compliance-and-fleet-scans)). Intended homes: `NetTiller.Core` for the contracts and
+  `NetTiller.Management.Rendering`.
 
 **Packages**
 
@@ -391,7 +394,8 @@ Test-framework integration is out of scope.
   - inventory sources for NetBox and Nautobot (REST), each implementing `IDeviceInventorySource` and reading its token
     from its own options, never from the entry;
   - a state source for OpenConfig;
-  - compliance baseline packs, and template packs for the configuration rendering above;
+  - compliance baseline packs for platforms other than Cisco IOS and IOS XE, Arista EOS and VyOS, and template packs for
+    the configuration rendering above;
   - approval hooks for ServiceNow, Teams and Jira (the callback approval only calls a delegate of the host);
   - sinks that send audit events or session transcripts to an external store or queue;
   - event ingest from syslog and from a NETCONF relay;
@@ -428,7 +432,8 @@ Test-framework integration is out of scope.
 
 **Archive**
 
-- **Archive automation and other stores.** `NetTiller.Management.Archive` captures redacted configurations, keeps their
-  versions in a Git repository (through the `git` executable) or a store of the application and reports drift
-  ([section 21](21-archive-and-compliance.md#21-configuration-archive)). Missing are an archive step, a drift-scan
-  workflow and a database store.
+- **Archive upkeep.** The archive keeps versions in a Git repository, in PostgreSQL or in a store of the application and
+  reports drift ([section 21](21-archive-and-compliance.md#21-configuration-archive)), and the compliance scans capture
+  and compare on both engines, also without a rule pack
+  ([section 22.5](21-archive-and-compliance.md#225-scan-on-an-engine)). Missing are a call that removes a chosen version and a
+  step that only archives, without the inventory source that a scan needs.

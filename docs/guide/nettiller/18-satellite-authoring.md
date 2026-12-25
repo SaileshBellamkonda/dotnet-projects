@@ -37,7 +37,7 @@ orchestrations.
   segments together: the pack of `NetTiller.Management.State` is `ManagementState`.
 
 Inside this repository `test/architecture` checks the reference list for the step and activity layers of packs under
-`src/nettiller` (there is none yet; the rule is exercised on fixtures), the body and protocol rules above
+`src/nettiller` (the compliance pack, `src/nettiller/Management/Compliance`, is one), the body and protocol rules above
 (the standalone guarantee, `docs/dev/nettiller/architecture.md`) and the folders. A pack keeps its `Workflow` and `DTFx` folders below the folder of its core
 (`src/nettiller/<Pack>/Workflow`, `src/nettiller/<Pack>/DTFx`), never below `src/nettiller/Workflow` or
 `src/nettiller/DTFx`, which hold NetTiller's own layers only. A package in another repository is not checked; follow the

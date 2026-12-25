@@ -380,7 +380,9 @@ reserves the block it logs in.
 | 11000-11999 | Governance (the block is named "Governance and resilience"; the resilience messages are in 14000-14099) | NetTiller.Core | 11000, 11010, 11020, 11030 |
 | 12000-12999 | Reserved for packages | - | none |
 | 13000-13099 | Configuration archive | NetTiller.Management.Archive | 13000, 13001 |
-| 13100-13999 | Management (compliance, rendering), reserved for future plugin families | - | none |
+| 13100-13199 | Management, reserved for future plugin families | - | none |
+| 13200-13299 | Configuration compliance | NetTiller.Management.Compliance | 13200 |
+| 13300-13999 | Management (rendering), reserved for future plugin families | - | none |
 | 14000-14099 | Resilience (connect retry and guards) | NetTiller.Resilience | 14000, 14001, 14002, 14003, 14004, 14005, 14006 |
 | 14100-14199 | Drivers (Fortinet) | NetTiller.Drivers.Fortinet | 14100 |
 | 14200-14299 | Drivers (Cisco) | NetTiller.Drivers.Cisco | 14200 |
@@ -476,6 +478,7 @@ set lists (section 13.2 of `docs/dev/nettiller/testing.md`).
 | 11030 | `PayloadWithheld` | Warning | `Protocol` | `A payload could not be redacted and was withheld. Later ones of the protocol are withheld without a message. Protocol={Protocol}.` | NetTiller.Core |
 | 13000 | `ArchiveHashKeyMissing` | Warning |  | `The configuration archive has no hash key, so each version is kept with a plain SHA-256 of the unredacted text. Set ConfigArchiveOptions.HashKey.` | NetTiller.Management.Archive |
 | 13001 | `ArchiveRootNotPrivate` | Warning |  | `The directory of the configuration archive is open to more than its owner. Restrict it to its owner.` | NetTiller.Management.Archive |
+| 13200 | `ReportWritten` | Debug | `IdempotencyKey` | `Wrote the compliance report of key {IdempotencyKey}.` | NetTiller.Management.Compliance |
 | 14000 | `ConnectRetrying` | Debug | `DeviceType`, `Attempt`, `MaxAttempts`, `DelayMs`, `ErrorType` | `The connect step failed and will be repeated. DeviceType={DeviceType}, Attempt={Attempt}, MaxAttempts={MaxAttempts}, DelayMs={DelayMs}, ErrorType={ErrorType}.` | NetTiller.Resilience |
 | 14001 | `TokenBucketSaturated` | Warning | `Capacity` | `The token bucket table is full of buckets in use, so attempts for devices without a bucket are refused until one is free. Capacity={Capacity}.` | NetTiller.Resilience |
 | 14002 | `CircuitOpened` | Warning | `FailureThreshold`, `CooldownMs` | `A circuit opened after repeated connect failures, so connects to that device are refused for the cooldown. FailureThreshold={FailureThreshold}, CooldownMs={CooldownMs}.` | NetTiller.Resilience |
@@ -524,7 +527,7 @@ other failed attempt.
 | Error | `UnclassifiedFailure` (no id) |
 | Warning | 1000, 1103, 1107, 1108, 1110, 1200, 1203, 1204, 1205, 2006, 4000, 4002, 6002, 6100, 6101, 6102, 6103, 6104, 6105, 7201, 7202, 7208, 7209, 9100, 10000, 10001, 11000, 11010, 11020, 11030, 13000, 13001, 14001, 14002, 14004, 14005, 14006, `ClassifiedFailure` (no id) |
 | Information | 1001, 7200, 9101, 10002, 14003 |
-| Debug | 1100, 1101, 1102, 1104, 1105, 1106, 1109, 1201, 1202, 1206, 2000, 2001, 2002, 2003, 2004, 2005, 3000, 3001, 3002, 3003, 4001, 6000, 6001, 7203, 7204, 7205, 7206, 7207, 9000, 9001, 9002, 9102, 14000, 14100, 14200 |
+| Debug | 1100, 1101, 1102, 1104, 1105, 1106, 1109, 1201, 1202, 1206, 2000, 2001, 2002, 2003, 2004, 2005, 3000, 3001, 3002, 3003, 4001, 6000, 6001, 7203, 7204, 7205, 7206, 7207, 9000, 9001, 9002, 9102, 13200, 14000, 14100, 14200 |
 
 - **A failure that is thrown to the caller is logged once, at Debug** (event 9002, with the outcome, the failure kind,
   whether repeating can succeed, the state impact, the sanitized type name and the fixed message of a NetTiller

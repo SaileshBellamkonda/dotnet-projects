@@ -3,12 +3,12 @@
 ## 2. Projects, packages and layering
 
 NetTiller is a product of this repository (`src/nettiller/`): a project's tier follows from its path and name and is never
-declared (`docs/dev/architecture.md#tiers`). It has 38 projects, all packable: the 35 of the table below (the four engine layers of the RESTCONF package share one row)
+declared (`docs/dev/architecture.md#tiers`). It has 50 projects, all packable: the 47 of the table below (the four engine layers of the RESTCONF package share one row)
 and the three of the Durable Task layer. The package ID, assembly name and root namespace of a project are
 `GoldBull.<project name>`; `NetTiller.Workflow.Abstractions` trims `.Abstractions` and uses the namespace
 `GoldBull.NetTiller.Workflow` (its package ID stays `GoldBull.NetTiller.Workflow.Abstractions`). `NetTiller.Workflow.Abstractions` is a Contract-tier project, like the two `.Abstractions` projects of the RESTCONF package, and every other project of the
-table is a Library-tier project. 27 of the 35 are built AOT-compatible (`IsAotCompatible=true`); `NetTiller.ContainerLab`,
-the three projects of the workflow layer and the four engine layers of the RESTCONF package are not ([section 15.8](15-known-limitations.md#158-native-aot-and-trimming)).
+table is a Library-tier project. 31 of the 47 are built AOT-compatible (`IsAotCompatible=true`); `NetTiller.ContainerLab`,
+the three projects of the workflow layer the four engine layers of the RESTCONF package and the six engine layers of the compliance pack are not ([section 15.8](15-known-limitations.md#158-native-aot-and-trimming)).
 
 | Project | Path under `src/nettiller` | Purpose | Depends on |
 |---|---|---|---|
@@ -21,6 +21,12 @@ the three projects of the workflow layer and the four engine layers of the RESTC
 | `NetTiller.Templates.TextExtract` | `Templates/TextExtract` | The template engine: the output parser that runs TextExtract templates from a directory, from template providers and from template packs, the verbs `UseTextExtractTemplates` and `AddTemplateProvider`, and the template suggester. It embeds no template. | `TextExtract` (foundation), `NetTiller.Core`, DI abstractions |
 | `NetTiller.Drivers.<Vendor>` (11 projects) | `Drivers/<Vendor>` | `Arista`, `Cisco`, `Fortinet`, `Frr`, `Huawei` (experimental), `Juniper`, `Linux`, `MikroTik`, `Nokia`, `PaloAlto`, `Vyos`: the platform descriptors and drivers of one vendor, their port-state profiles and rules, and, except for `Frr` and `Nokia`, its templates ([the verbs](#vendor-driver-and-template-verbs)). | `NetTiller.Core`, `NetTiller.Profiles` |
 | `NetTiller.Drivers` | `Drivers` | The umbrella package: verbs that add or remove the drivers and templates of every vendor at once ([The umbrella package](#the-umbrella-package)). | `NetTiller.Core`, the 11 vendor projects |
+| `NetTiller.Management.Archive` | `Management/Archive` | The configuration archive with its Git store, and drift ([chapter 21](21-archive-and-compliance.md)). | `NetTiller.Core` |
+| `NetTiller.Management.Archive.PostgreSQL` | `Management/Archive/PostgreSQL` | The PostgreSQL store of the archive. | `NetTiller.Core`, the archive, the foundation `PostgreSQL` project |
+| `NetTiller.Management.Compliance` | `Management/Compliance` | Rule packs, the evaluator, reports and scan sinks ([section 22](21-archive-and-compliance.md#22-compliance-and-fleet-scans)). | `NetTiller.Core`, the archive |
+| `NetTiller.Management.Compliance.Baselines` | `Management/Compliance/Baselines` | The shipped hardening rules. | the compliance package |
+| `NetTiller.Management.Compliance.Workflow.Abstractions`, `.Workflow`, `.Workflow.Steps` | `Management/Compliance/Workflow` | The compliance steps and scan workflows. | the compliance package, the workflow layers, `Workflow` |
+| `NetTiller.Management.Compliance.DTFx.Abstractions`, `.DTFx`, `.DTFx.Activities` | `Management/Compliance/DTFx` | The compliance activities and scan orchestrations. | the compliance package, the Durable Task layers, `DTFx.Core` |
 | `NetTiller.Health` | `Health` | The health checks of the engine and of the feature catalog ([section 10.6](10c-health-and-audit.md#106-health-checks)). | `NetTiller.Core`, `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` |
 | `NetTiller.Resilience` | `Resilience` | The connect retry policy, and the token bucket, circuit breaker and lockout guard (`CircuitBreaker`, `Lockout` and `TokenBucket` sub-namespaces). | `NetTiller.Core` |
 | `NetTiller.Leasing.InMemory` | `Leasing/InMemory` | The in-memory lease store and `UseInMemoryLeaseStore`. | `NetTiller.Core` |

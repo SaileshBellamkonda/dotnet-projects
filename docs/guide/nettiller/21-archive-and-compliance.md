@@ -88,8 +88,9 @@ configuration is not stored.
   recognize. A secret in a form that none of them knows is stored in clear text. See what is and is not masked in
   [configuration utilities](05-configuration-utilities.md#5-configuration-utilities), and check a captured
   configuration of each platform you run.
-- **History is permanent.** A later rule does not change versions that are already stored, and the package has no call
-  that removes one. A secret that got in has to be treated as disclosed: change it on the device.
+- **History is permanent.** A later rule does not change versions that are already stored, and there is no call that
+  removes a chosen one (the PostgreSQL store can only keep the newest versions, [section 21.9](#219-the-postgresql-store)).
+  A secret that got in has to be treated as disclosed: change it on the device.
 - **Keep the directory private.** On Linux the store creates its root readable by its owner alone. It does not change a
   root that already exists: when group or others have access, it logs warning 13001. On Windows, restrict the directory
   with its access control list.

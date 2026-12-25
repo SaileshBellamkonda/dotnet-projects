@@ -275,6 +275,9 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   ([section 15.7](#157-extension-seams-and-absent-features)). A multi-line banner is sent one element per line, and a
   banner whose delimiter is a raw ETX character cannot be sent through NetTiller (use a printable delimiter, or
   `DeviceSession.WriteAsync` for raw keystrokes) ([section 4.2](04a-client-and-sessions.md#42-command-options-and-results)).
+- **Compliance reads redacted text.** A rule cannot test the value of a secret, and no rule of the baseline pack has
+  been checked on a real device ([section 22](21-archive-and-compliance.md#22-compliance-and-fleet-scans)). On Durable
+  Task, a fleet scan does not finish when a credential domain of the inventory has no registered worker.
 
 ### 15.5 File transfer
 

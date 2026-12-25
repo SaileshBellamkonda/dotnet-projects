@@ -3,7 +3,8 @@
 ## 5. Configuration utilities
 
 The static or immutable helpers in `GoldBull.NetTiller.Core.Configuration` are used by the client and by the workflow
-steps so that every consumer hashes and redacts identically.
+steps so that every consumer hashes and redacts identically. The configuration archive and the compliance scans build on
+them ([chapter 21](21-archive-and-compliance.md)).
 
 | Type | Does |
 |---|---|
