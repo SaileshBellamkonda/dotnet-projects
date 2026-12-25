@@ -1,30 +1,33 @@
-# Tests of test/berth that are expected to skip on some hosts. One per line: test name, then the reason.
+# Tests of test/berth that are expected to be skipped on some hosts. One per line: test name | runtime | reason.
+# The test name is the full name of the test report (a data row of a theory ends with its arguments). The runtime is the
+# one of the test run: docker, nerdctl, wslc, wsl or windows. The reason says on which host the test is skipped.
+# scripts/pwsh/Test-ExpectedSkips.ps1 fails on a skipped test that has no line for the runtime of the run.
 
-# Skipped on WSL only (seen with Rancher Desktop, where the engine runs in another distribution).
-TestcontainersContainerTest+WithConfiguration.StaticPortBinding: a published host port that the test process bound before gets no connection.
+# Skipped on WSL only.
+GoldBull.Berth.Tests.Unit.TestcontainersContainerTest+WithConfiguration.StaticPortBinding | docker | On WSL with the engine in another distribution (Rancher Desktop), a published host port that the test process bound before gets no connection.
+GoldBull.Berth.Tests.ComposeContainerFileCopyInclusionTest.CopiesIncludedFilesOnly | docker | On WSL with Rancher Desktop, copying into a container with bind mounts fails now and then with "device or resource busy".
 
-# Skipped only when TESTCONTAINERS_HOST_OVERRIDE (or another host override) is configured; all 8 data rows.
+# Skipped when the engine runs no Windows containers.
+GoldBull.Berth.Tests.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | docker | Docker Windows engine is not available.
+GoldBull.Berth.Tests.WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning | docker | Docker Windows engine is not available.
+GoldBull.Berth.Tests.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | docker | Docker Windows engine is not available.
 
-# Skipped on WSL only (Rancher Desktop's Docker proxy fails intermittently).
-ComposeContainerFileCopyInclusionTest.CopiesIncludedFilesOnly: copying into a container with bind mounts fails with "device or resource busy".
+# Skipped when the resource reaper is turned off (TESTCONTAINERS_RYUK_DISABLED or ryuk.disabled).
+GoldBull.Berth.Tests.DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper(resourceReaperEnabled: True) | docker | No reaper starts.
+GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException | docker | WithCleanUp(true) asks for nothing.
+GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException | docker | WithCleanUp(true) asks for nothing.
+GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException | docker | WithCleanUp(true) asks for nothing.
 
-# Skipped when the host has no Windows container engine.
-WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning: Docker Windows engine is not available.
-WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning: Docker Windows engine is not available.
-WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning: Docker Windows engine is not available.
+# Skipped when a Docker host or context is set in ~/.testcontainers.properties.
+GoldBull.Berth.Tests.Unit.DockerConfigTests+DockerContextConfigurationTests.ReturnsActiveEndpointWhenDockerContextIsUnset | docker | The Docker CLI does not know about the properties file.
 
-# Skipped only when the resource reaper is turned off (TESTCONTAINERS_RYUK_DISABLED or ryuk.disabled).
-DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper (the resourceReaperEnabled: true row): no reaper starts.
-ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException: WithCleanUp(true) asks for nothing.
-ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException: WithCleanUp(true) asks for nothing.
-ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException: WithCleanUp(true) asks for nothing.
-
-# Skipped on Windows only; the tests that start a shell as the child process.
-CliRunnerTest.ArgumentsAreNotInterpreted: the child process is a POSIX shell.
-CliRunnerTest.OutputErrorAndExitCodeAreSeparate: the child process is a POSIX shell.
-CliRunnerTest.BinaryDataPassesUnchanged: the child process is a POSIX shell.
-CliRunnerTest.StandardInputIsClosedWithoutInput: the child process is a POSIX shell.
-CliRunnerTest.UnreadInputIsNotAFailure: the child process is a POSIX shell.
-CliRunnerTest.EnvironmentIsAddedForTheChild: the child process is a POSIX shell.
-CliRunnerTest.CancellationStopsTheRunningChild: the child process is a POSIX shell.
-CliRunnerTest.FailingDestinationStopsTheChild: the child process is a POSIX shell.
+# Skipped on Windows only.
+GoldBull.Berth.Tests.Unit.ComposeBuilderTest.ThrowsArgumentExceptionWhenComposeFilePathContainsEveryPathSeparator | docker | A Windows path cannot contain the path separator characters.
+GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.ArgumentsAreNotInterpreted | docker | The child process is a POSIX shell.
+GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.OutputErrorAndExitCodeAreSeparate | docker | The child process is a POSIX shell.
+GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.BinaryDataPassesUnchanged | docker | The child process is a POSIX shell.
+GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.StandardInputIsClosedWithoutInput | docker | The child process is a POSIX shell.
+GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.UnreadInputIsNotAFailure | docker | The child process is a POSIX shell.
+GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.EnvironmentIsAddedForTheChild | docker | The child process is a POSIX shell.
+GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.CancellationStopsTheRunningChild | docker | The child process is a POSIX shell.
+GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.FailingDestinationStopsTheChild | docker | The child process is a POSIX shell.
