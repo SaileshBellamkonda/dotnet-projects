@@ -13,4 +13,5 @@ IContainer container = new ContainerBuilder("nginx:1.29")
 await container.StartAsync(cancellationToken);
 ```
 
-Containers run on a Docker engine that the package reaches through its API.
+Containers run on a Docker engine, which the package drives with the `docker` command line, so `docker` has to be
+installed.

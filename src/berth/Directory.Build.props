@@ -5,7 +5,7 @@
 <Project>
 	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
-	<!-- No AOT claim: the Docker API client the copied code is built on uses reflection. -->
+	<!-- No AOT claim: the copied code serializes its resource configuration with reflection-based System.Text.Json. -->
 	<PropertyGroup>
 		<IsAotCompatible>false</IsAotCompatible>
 	</PropertyGroup>
