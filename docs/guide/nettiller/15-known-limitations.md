@@ -459,7 +459,7 @@ the features that do not exist.
 
 `NetTiller.Core`, the protocol, driver, profile, template, health, lease, resilience, governance and testing packages are
 marked AOT-compatible. `NetTiller.ContainerLab`, which brings Testcontainers, the three packages of the workflow
-layer and the four step and activity packages of RESTCONF, whose engines create step clients at run time and serialise by reflection, are not. The smoke host references `NetTiller.Core`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
+layer, the four step and activity packages of RESTCONF and the six engine layers of the compliance pack, whose engines create step clients at run time and serialise by reflection, are not. The smoke host references `NetTiller.Core`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
 the umbrella package of the drivers (and through it every vendor package), `NetTiller.Health`,
 `NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four governance packages. It registers the client and the
 protocol verbs, binds and validates options, resolves every device type, runs commands, configuration and detection

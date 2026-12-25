@@ -3,12 +3,12 @@
 ## 2. Projects, packages and layering
 
 NetTiller is a product of this repository (`src/nettiller/`): a project's tier follows from its path and name and is never
-declared (`docs/dev/architecture.md#tiers`). It has 50 projects, all packable: the 47 of the table below (the four engine layers of the RESTCONF package share one row)
+declared (`docs/dev/architecture.md#tiers`). It has 48 projects, all packable: the 45 of the table below (the four engine layers of the RESTCONF package share one row)
 and the three of the Durable Task layer. The package ID, assembly name and root namespace of a project are
 `GoldBull.<project name>`; `NetTiller.Workflow.Abstractions` trims `.Abstractions` and uses the namespace
-`GoldBull.NetTiller.Workflow` (its package ID stays `GoldBull.NetTiller.Workflow.Abstractions`). `NetTiller.Workflow.Abstractions` is a Contract-tier project, like the two `.Abstractions` projects of the RESTCONF package, and every other project of the
-table is a Library-tier project. 31 of the 47 are built AOT-compatible (`IsAotCompatible=true`); `NetTiller.ContainerLab`,
-the three projects of the workflow layer the four engine layers of the RESTCONF package and the six engine layers of the compliance pack are not ([section 15.8](15-known-limitations.md#158-native-aot-and-trimming)).
+`GoldBull.NetTiller.Workflow` (its package ID stays `GoldBull.NetTiller.Workflow.Abstractions`). `NetTiller.Workflow.Abstractions` is a Contract-tier project, like the other `.Abstractions` projects of the table, and every other project of the
+table is a Library-tier project. 31 of the 45 are built AOT-compatible (`IsAotCompatible=true`); `NetTiller.ContainerLab`,
+the three projects of the workflow layer, the four engine layers of the RESTCONF package and the six engine layers of the compliance pack are not ([section 15.8](15-known-limitations.md#158-native-aot-and-trimming)).
 
 | Project | Path under `src/nettiller` | Purpose | Depends on |
 |---|---|---|---|
@@ -56,7 +56,7 @@ each other (`ProductArchitectureRuleTests`). A pack outside this repository adds
 (`NetTiller.<Pack>.Workflow.*`, `NetTiller.<Pack>.DTFx.*`) on the facade of `NetTiller.Workflow.Steps` and
 `NetTiller.DTFx.Activities`; see [section 18](18-satellite-authoring.md#18-satellite-authoring-guide).
 
-The 43 projects under `test/nettiller` mirror the sources:
+The 50 projects under `test/nettiller` mirror the sources:
 
 - one project each for `NetTiller.Core`, the profiles package, the three protocol packages, the template package,
   `NetTiller.ContainerLab`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Testing`
@@ -64,6 +64,9 @@ The 43 projects under `test/nettiller` mirror the sources:
   four governance packages, the workflow layer (`NetTiller.Workflow.Tests`, `NetTiller.Workflow.Steps.Tests`) and the
   Durable Task layer (`NetTiller.DTFx.Tests`, `NetTiller.DTFx.Activities.Tests`), and the step and activity layers of the
   RESTCONF package (`NetTiller.Protocol.RestConf.Workflow.Steps.Tests`, `NetTiller.Protocol.RestConf.DTFx.Activities.Tests`);
+- six Management test projects: the archive and its PostgreSQL store, the compliance package and its baselines, and the
+  compliance steps and activities (`NetTiller.Management.*.Tests`);
+- `NetTiller.Protocol.RestConf.Live.Tests`, against real RESTCONF servers;
 - the 11 vendor test projects and `NetTiller.Drivers.Tests`, the aggregate over all vendors;
 - `NetTiller.Acme.Tests`, which has no source counterpart: it stands in for an external package;
 - `NetTiller.Sample.Tests`, `NetTiller.Sample.Workflow.Steps.Tests` and `NetTiller.Sample.DTFx.Activities.Tests`
