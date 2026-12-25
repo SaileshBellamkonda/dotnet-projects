@@ -105,9 +105,21 @@
           "line": 90.0,
           "branch": 80.0
         },
+        "Authentication": {
+          "line": 97.7,
+          "branch": 94.9
+        },
         "Internal": {
           "line": 90.0,
           "branch": 80.0
+        },
+        "Paging": {
+          "line": 97.1,
+          "branch": 92.7
+        },
+        "Pipeline": {
+          "line": 93.7,
+          "branch": 92.6
         }
       }
     },
@@ -1412,6 +1424,10 @@
         "(root)": {
           "line": 93.4,
           "branch": 85.0
+        },
+        "Attributes": {
+          "line": 99.0,
+          "branch": null
         },
         "Builder": {
           "line": 87.5,
