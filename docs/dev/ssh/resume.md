@@ -51,9 +51,7 @@ corrupting traffic, which ends a connection with a message and not by a loss.
 
 The extension and its channel type share one name, `SshResumeNames.EXTENSION`.
 
-**The domain in the name is a placeholder.** The project has not yet chosen the domain of its private extensions, so the
-name ends in `.invalid`, which RFC 2606 keeps free of real use. The name changes before the first release; nothing may
-depend on its value.
+The domain, `gold-bull.in`, is the one the project uses for its private names (RFC 4251 section 6).
 
 ## Negotiation
 

@@ -29,9 +29,7 @@ namespace GoldBull.Ssh.Carriers.CallHome;
 [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "A call that is still under way reads its token; it has no timer and no wait handle.")]
 public sealed class SshCallHomeCaller : IAsyncDisposable
 {
-	// The domain is a placeholder until the project chooses the domain of its private names, which happens before the
-	// first release.
-	private const string KEEPALIVE_NAME = "keepalive@placeholder.invalid";
+	private const string KEEPALIVE_NAME = $"keepalive@{SshPrivateNames.DOMAIN}";
 
 	private static TimeSpan DisconnectGrace => TimeSpan.FromSeconds(5);
 

@@ -21,12 +21,12 @@ namespace GoldBull.Ssh.Server.Authentication;
 public static class SshRestrictionNames
 {
 	/// <summary>No pseudo-terminal: <c>pty-req</c> is refused.</summary>
-	public const string NO_TERMINAL = "pty@placeholder.invalid";
+	public const string NO_TERMINAL = $"pty@{SshPrivateNames.DOMAIN}";
 
 	/// <summary>
 	/// The command of <c>command-override</c> also runs in place of every subsystem. Without this option a forced command
 	/// only refuses subsystems, or runs beside those a <c>subsystem</c> attribute lists. It does nothing where no
 	/// <c>command-override</c> is set.
 	/// </summary>
-	public const string FORCED_SUBSYSTEM = "command-override-subsystem@placeholder.invalid";
+	public const string FORCED_SUBSYSTEM = $"command-override-subsystem@{SshPrivateNames.DOMAIN}";
 }

@@ -40,8 +40,8 @@ namespace GoldBull.Ssh.Carriers.WebSocket;
 [SuppressMessage("Reliability", "CA2213:Disposable fields should be disposed", Justification = "The semaphore has no wait handle, and a write still running has to release it.")]
 public sealed class SshWebSocketCarrier : ISshCarrier
 {
-	/// <summary>The WebSocket subprotocol of SSH. The domain in it is a placeholder until the project chooses one.</summary>
-	public const string SUB_PROTOCOL = "ssh.placeholder.invalid";
+	/// <summary>The WebSocket subprotocol of SSH.</summary>
+	public const string SUB_PROTOCOL = $"ssh.{SshPrivateNames.DOMAIN}";
 
 	/// <summary>The longest message a carrier takes, all its fragments together.</summary>
 	public const int MAXIMUM_MESSAGE_LENGTH = 1024 * 1024;

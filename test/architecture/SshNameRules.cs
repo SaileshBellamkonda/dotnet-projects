@@ -5,6 +5,7 @@
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace GoldBull.Architecture;
 
@@ -39,6 +40,8 @@ internal static partial class SshNameRules
 
 	private const string RULE = "algorithm name";
 
+	private const string PRIVATE_DOMAIN = "SshPrivateNames.DOMAIN";
+
 	private const string ALLOW_LIST_PATH = "test/architecture/SshNameRules.cs";
 
 	/// <summary>
@@ -61,10 +64,10 @@ internal static partial class SshNameRules
 		new("kex-strict-s-v00@openssh.com", "draft-ietf-sshm-strict-kex-03"),
 		new("hostkeys-00@openssh.com", "draft-ietf-sshm-hostkey-update-02"),
 		new("hostkeys-prove-00@openssh.com", "draft-ietf-sshm-hostkey-update-02"),
-		new("resume@placeholder.invalid", "none (GoldBull design)"),
-		new("keepalive@placeholder.invalid", "none (GoldBull design)"),
-		new("pty@placeholder.invalid", "none (GoldBull design)"),
-		new("command-override-subsystem@placeholder.invalid", "none (GoldBull design)"),
+		new("resume@gold-bull.in", "none (GoldBull design)"),
+		new("keepalive@gold-bull.in", "none (GoldBull design)"),
+		new("pty@gold-bull.in", "none (GoldBull design)"),
+		new("command-override-subsystem@gold-bull.in", "none (GoldBull design)"),
 		new("ssh-rsa-cert", "draft-ietf-sshm-cert-03"),
 		new("rsa-sha2-256-cert", "draft-ietf-sshm-cert-03"),
 		new("rsa-sha2-512-cert", "draft-ietf-sshm-cert-03"),
@@ -125,9 +128,11 @@ internal static partial class SshNameRules
 		HashSet<string> allowed = new(allowances.Select(static allowance => allowance.Name), StringComparer.Ordinal);
 		HashSet<string> used = new(StringComparer.Ordinal);
 
+		string? domain = PrivateDomain(files);
+
 		foreach (CSharpSourceFile file in files)
 		{
-			foreach ((string name, int line) in Names(file))
+			foreach ((string name, int line) in Names(file, domain))
 			{
 				used.Add(name);
 
@@ -165,7 +170,7 @@ internal static partial class SshNameRules
 	/// <summary>
 	/// Gets the items of the string literals of a file, the text parts of interpolated strings included.
 	/// </summary>
-	private static IEnumerable<(string Name, int Line)> Names(CSharpSourceFile file) =>
+	private static IEnumerable<(string Name, int Line)> Names(CSharpSourceFile file, string? domain) =>
 		file.Tree.GetRoot()
 			.DescendantTokens()
 			.Where(static token => token.Kind() is SyntaxKind.StringLiteralToken
@@ -177,7 +182,28 @@ internal static partial class SshNameRules
 				or SyntaxKind.InterpolatedStringTextToken)
 			.SelectMany(static token => token.ValueText
 				.Split(',', StringSplitOptions.RemoveEmptyEntries)
-				.Select(name => (Name: name, Line: token.GetLocation().GetLineSpan().StartLinePosition.Line + 1)));
+				.Select(name => (Name: name, Line: token.GetLocation().GetLineSpan().StartLinePosition.Line + 1)))
+			.Concat(PrivateNames(file, domain));
+
+	// A private name is written with the domain constant in a hole, so it is put together before it is judged.
+	private static IEnumerable<(string Name, int Line)> PrivateNames(CSharpSourceFile file, string? domain) =>
+		domain is null
+			? []
+			: file.Tree.GetRoot()
+				.DescendantNodes()
+				.OfType<InterpolatedStringExpressionSyntax>()
+				.Where(static text => text.Contents.OfType<InterpolationSyntax>().Any(static hole => hole.Expression.ToString() == PRIVATE_DOMAIN))
+				.Select(text => (
+					Name: string.Concat(text.Contents.Select(part => part is InterpolatedStringTextSyntax literal ? literal.TextToken.ValueText : domain)),
+					Line: text.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
+
+	// The value of the domain constant, as the sources declare it.
+	private static string? PrivateDomain(IEnumerable<CSharpSourceFile> files) =>
+		files.SelectMany(static file => file.Tree.GetRoot().DescendantNodes().OfType<VariableDeclaratorSyntax>())
+			.Where(static declared => declared.Identifier.ValueText == "DOMAIN"
+				&& declared.FirstAncestorOrSelf<ClassDeclarationSyntax>()?.Identifier.ValueText == "SshPrivateNames")
+			.Select(static declared => (declared.Initializer?.Value as LiteralExpressionSyntax)?.Token.ValueText)
+			.FirstOrDefault();
 
 	private static bool LooksLikeAlgorithm(string name) =>
 		DomainNamePattern().IsMatch(name) || FamilyPattern().IsMatch(name) || SuffixPattern().IsMatch(name);

@@ -22,7 +22,7 @@ public sealed partial class WebSocketCarrierTests
 	[InlineData(SshWebSocketCarrier.SUB_PROTOCOL, null, null, true)]
 	[InlineData("chat, " + SshWebSocketCarrier.SUB_PROTOCOL, null, null, true)]
 	[InlineData("chat", null, null, false)]
-	[InlineData("SSH.PLACEHOLDER.INVALID", null, null, false)]
+	[InlineData("SSH.GOLD-BULL.IN", null, null, false)]
 	[InlineData("", null, null, false)]
 	[InlineData(SshWebSocketCarrier.SUB_PROTOCOL, "https://app.example", null, false)]
 	[InlineData(SshWebSocketCarrier.SUB_PROTOCOL, "https://app.example", "https://APP.example", true)]
