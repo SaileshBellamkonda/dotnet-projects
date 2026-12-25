@@ -40,6 +40,7 @@ public sealed record WorkflowSchedule
 	public long SkippedCount { get; init; }
 
 	/// <summary>Gets what went wrong in the last round, or <see langword="null"/> when nothing did.</summary>
+	/// <remarks>An update, a pause and a resume keep it.</remarks>
 	public string? LastError { get; init; }
 
 	/// <summary>Gets when the schedule was created, in UTC.</summary>
@@ -50,6 +51,7 @@ public sealed record WorkflowSchedule
 	public string? CreatedBy { get; init; }
 
 	/// <summary>Gets when the schedule was last changed, in UTC.</summary>
+	/// <remarks>A claim, a round and a scheduled start are not changes, so they leave this and <see cref="UpdatedBy"/>.</remarks>
 	public required DateTime UpdatedAt { get; init; }
 
 	/// <summary>Gets who last changed the schedule.</summary>

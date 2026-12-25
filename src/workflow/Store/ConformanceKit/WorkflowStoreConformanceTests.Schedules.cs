@@ -325,6 +325,43 @@ public abstract partial class WorkflowStoreConformanceTests
 		Assert.True(created.UpdatedAt <= updated.UpdatedAt && updated.UpdatedAt <= paused.UpdatedAt && paused.UpdatedAt <= resumed.UpdatedAt);
 	}
 
+	/// <summary>A claim and a round are the scheduler's work, not a change that somebody made.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task ScheduleRounds_LeaveWhoChangedTheScheduleLast()
+	{
+		IWorkflowScheduleStore schedules = RequireScheduleStore();
+		WorkflowSchedule created = await CreateScheduleAsync(schedules, BuildSchedule("nightly"), ScheduleTime(TimeSpan.FromMinutes(-1)), "alice").ConfigureAwait(false);
+
+		WorkflowScheduleClaim claim = await ClaimScheduleAsync(schedules).ConfigureAwait(false);
+		WorkflowSchedule claimed = await ReadScheduleAsync(schedules, "nightly").ConfigureAwait(false);
+		Assert.NotNull(await schedules.CompleteScheduleRoundAsync(
+			BuildRound(claim, ScheduleTime(TimeSpan.FromHours(1))), TestContext.Current.CancellationToken).ConfigureAwait(false));
+		WorkflowSchedule completed = await ReadScheduleAsync(schedules, "nightly").ConfigureAwait(false);
+
+		Assert.All([claimed, completed], schedule => Assert.Equal("alice", schedule.UpdatedBy));
+		Assert.All([claimed, completed], schedule => Assert.Equal(created.UpdatedAt, schedule.UpdatedAt));
+	}
+
+	/// <summary>What the last round reported stays until another round says otherwise.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task ScheduleChanges_KeepTheLastError()
+	{
+		IWorkflowScheduleStore schedules = RequireScheduleStore();
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		_ = await CreateScheduleAsync(schedules, BuildSchedule("nightly"), ScheduleTime(TimeSpan.FromMinutes(-1))).ConfigureAwait(false);
+		WorkflowScheduleClaim claim = await ClaimScheduleAsync(schedules).ConfigureAwait(false);
+		Assert.NotNull(await schedules.CompleteScheduleRoundAsync(
+			BuildRound(claim, ScheduleTime(TimeSpan.FromHours(1))) with { LastError = "The zone is missing." }, ct).ConfigureAwait(false));
+
+		WorkflowSchedule? updated = await schedules.UpdateScheduleAsync(BuildSchedule("nightly"), 1, ScheduleTime(TimeSpan.FromHours(1)), "bob", ct).ConfigureAwait(false);
+		WorkflowSchedule? paused = await schedules.SetSchedulePausedAsync("nightly", true, null, null, "bob", ct).ConfigureAwait(false);
+		WorkflowSchedule? resumed = await schedules.SetSchedulePausedAsync("nightly", false, ScheduleTime(TimeSpan.FromHours(1)), null, "bob", ct).ConfigureAwait(false);
+
+		Assert.Equal(["The zone is missing.", "The zone is missing.", "The zone is missing."], [updated?.LastError, paused?.LastError, resumed?.LastError]);
+	}
+
 	/// <summary>A paused schedule is not claimed, however long ago it fell due.</summary>
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]

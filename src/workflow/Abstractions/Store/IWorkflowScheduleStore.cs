@@ -41,6 +41,12 @@ namespace GoldBull.Workflow.Store;
 /// <see cref="CreateWorkflowRequest.DedupeStatuses"/> is empty. All of this holds while the instance exists.
 /// </para>
 /// <para>
+/// <strong>Who changed it, and what went wrong.</strong> <see cref="WorkflowSchedule.UpdatedAt"/> and
+/// <see cref="WorkflowSchedule.UpdatedBy"/> move only with the revision: an update, a pause and a resume set them, while
+/// a claim, a completed round and a scheduled start leave them. <see cref="WorkflowSchedule.LastError"/> is the other way
+/// round: only a completed round replaces or clears it, and an update, a pause and a resume keep it.
+/// </para>
+/// <para>
 /// The store checks no definition: <see cref="WorkflowScheduleDefinition"/> says who does. The times it is given are UTC,
 /// and due times are compared with the store's own clock.
 /// </para>
