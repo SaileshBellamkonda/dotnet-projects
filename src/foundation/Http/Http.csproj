@@ -11,6 +11,10 @@
 		<PackageReference Include="Refit.HttpClientFactory" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Http.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
 	<ItemGroup Label="System Usings">
 		<Using Include="System.Net.Http.Headers" />
 		<Using Include="System.Text.Json.Nodes" />

@@ -1393,6 +1393,14 @@ The icons come from the NuGet package Lumeo.Icons.MaterialSymbols, which holds t
 NuGet dependency, and none of its icons is copied into a package of this repository. The package is licensed under the
 Apache License, Version 2.0, and carries its own notice file; the license text is the one given above under Scripts.
 
+## Polly (repository only, not packaged)
+
+The HTTP resilience of some packages comes from the NuGet package Microsoft.Extensions.Http.Resilience (MIT), which
+depends on the library Polly (https://github.com/App-vNext/Polly), Copyright (c) 2024, App vNext: the packages
+Polly.Core, Polly.Extensions and Polly.RateLimiting. They are NuGet dependencies, and none of their files is copied into
+a package of this repository. They are licensed under the BSD 3-Clause License, which their NuGet packages declare; the
+license text is in the upstream repository.
+
 ## ntc-templates test fixtures (repository only, not packaged)
 
 The directory test/nettiller/Templates/TextExtract/Fixtures holds 112 .raw device-output files and 112 .yml expected-record files copied

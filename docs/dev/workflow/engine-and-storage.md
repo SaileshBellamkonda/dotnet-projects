@@ -346,12 +346,13 @@ and removes itself when it stops. It is best effort throughout: a failure is log
 never stops dispatch. `PublishRegistry` turns it off, and `WorkerId` (host name, process id and a random suffix by
 default) is what it is listed under, so whoever can list workers learns host names.
 
-A registration lists the worker's workflows and entities, not its steps. A workflow carries an input schema when it was
-registered from its annotation, derives from `WorkflowBase<TInput, TResult>` and the worker uses the default payload
-serializer: under any other serializer the schema could not be trusted to describe what that serializer reads.
-`IWorkflowWorkerBuilder.DescribeDefinition` states a schema explicitly, and naming a definition the worker does not
-register fails when the worker is built. `WorkflowWorkerRegistryLimits` bounds a registration; the worker cuts its own
-to fit, and the store plane refuses one that does not.
+A registration lists the worker's workflows, entities and steps. A step is listed when it was registered from an
+annotated interface method or described with `IWorkflowWorkerBuilder.DescribeStep`. A workflow carries an input schema
+when it was registered from its annotation and derives from `WorkflowBase<TInput, TResult>`. Schemas are derived only
+under the default payload serializer: under any other one they could not be trusted to describe what that serializer
+reads. `DescribeDefinition` and `DescribeStep` state what to publish, and naming a definition or a step the worker does
+not register fails when the worker is built. `WorkflowWorkerRegistryLimits` bounds a registration; the worker cuts its
+own to fit and logs what it leaves out, and the store plane refuses one that does not fit.
 
 ### Cancellation
 

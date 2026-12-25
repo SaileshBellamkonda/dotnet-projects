@@ -14,5 +14,7 @@
   href: rest-api-and-clients-hosting-and-the-refit-client.md
 - name: Step libraries
   href: step-libraries.md
+- name: Connections
+  href: connections.md
 - name: Store and observability
   href: store-and-observability.md

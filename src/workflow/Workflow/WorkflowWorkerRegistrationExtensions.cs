@@ -111,37 +111,13 @@ public static class WorkflowWorkerRegistrationExtensions
 			StepAttribute? methodStepAttribute = methodInfo.GetCustomAttribute<StepAttribute>();
 			if (methodStepAttribute is not null)
 			{
-				// Use serviceKey as step name prefix if provided, for keyed DI scenarios
-				if (!string.IsNullOrWhiteSpace(serviceKey))
-				{
-					string stepName = $"{serviceKey}/{methodStepAttribute.Name}";
-					builder.AddStep(provider =>
-						new MethodStep(
-							methodInfo.IsStatic ? null : provider.GetRequiredKeyedService(interfaceType, serviceKey),
-							methodInfo
-						)
-						{
-							PayloadSerializer = provider.GetService<IPayloadSerializer>() ?? JsonPayloadSerializer.Default,
-						},
-						stepName,
-						methodStepAttribute.Version
-					);
-				}
-				else
-				{
-					// Register step without serviceKey prefix for default DI
-					builder.AddStep(provider =>
-						new MethodStep(
-							methodInfo.IsStatic ? null : provider.GetRequiredService(interfaceType),
-							methodInfo
-						)
-						{
-							PayloadSerializer = provider.GetService<IPayloadSerializer>() ?? JsonPayloadSerializer.Default,
-						},
-						methodStepAttribute.Name,
-						methodStepAttribute.Version
-					);
-				}
+				// A service key selects the service and prefixes the step name.
+				string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+				MethodStepRegistration registration = new(interfaceType, methodInfo, key);
+				builder.AddStep(
+					registration.Create,
+					key is null ? methodStepAttribute.Name : $"{key}/{methodStepAttribute.Name}",
+					methodStepAttribute.Version);
 			}
 		}
 

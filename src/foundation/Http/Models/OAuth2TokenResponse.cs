@@ -45,24 +45,8 @@ namespace GoldBull.Http.Models;
 /// </list>
 /// </para>
 /// </remarks>
-/// <example>
-/// <code>
-/// // Deserialize from JSON response
-/// var tokenResponse = JsonSerializer.Deserialize&lt;OAuth2TokenResponse&gt;(json);
-/// // Use token for authenticated requests
-/// if (!tokenResponse.IsExpired) {
-///     httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(tokenResponse.TokenType, tokenResponse.AccessToken);
-/// }
-/// // Check expiration and renew if needed
-/// if (tokenResponse.IsExpired) {
-///     // Trigger token refresh logic
-/// }
-/// </code>
-/// </example>
 internal sealed class OAuth2TokenResponse
 {
-	private static readonly TimeSpan _expirySkew = TimeSpan.FromSeconds(30);
-
 	/// <summary>
 	/// Gets or sets the access token for authenticating API requests.
 	/// </summary>
@@ -138,7 +122,6 @@ internal sealed class OAuth2TokenResponse
 	/// <remarks>
 	/// Set once by <see cref="StampIssuedAt"/> as the issue time plus <see cref="ExpiresInSeconds"/>; reading it never moves it.
 	/// </remarks>
-	/// <seealso cref="IsExpired"/>
 	[JsonIgnore]
 	public DateTimeOffset? ExpiresAt { get; private set; }
 
@@ -147,25 +130,11 @@ internal sealed class OAuth2TokenResponse
 	/// </summary>
 	/// <param name="issuedAt">The time just before the token request was sent; the token cannot have been issued earlier.</param>
 	/// <remarks>
-	/// A token without <see cref="ExpiresInSeconds"/> has no known expiry and stays usable until the server rejects it; a lifetime of zero
-	/// or less expires immediately.
+	/// A token without <see cref="ExpiresInSeconds"/> has no known expiry, which leaves the limit to the caller; a lifetime of zero or less
+	/// expires immediately.
 	/// </remarks>
 	public void StampIssuedAt(DateTimeOffset issuedAt)
 	{
 		ExpiresAt = ExpiresInSeconds is { } seconds ? issuedAt.AddSeconds(Math.Max(seconds, 0)) : null;
 	}
-
-	/// <summary>
-	/// Determines whether the access token has expired, or will within the safety margin.
-	/// </summary>
-	/// <param name="now">The current UTC time.</param>
-	/// <returns>
-	/// <see langword="true"/> if <paramref name="now"/> is within 30 seconds of <see cref="ExpiresAt"/> or later; otherwise, <see langword="false"/>.
-	/// A token with no known expiry is never expired.
-	/// </returns>
-	/// <remarks>
-	/// The margin keeps a token from expiring in flight between the check and the server receiving the request.
-	/// </remarks>
-	/// <seealso cref="ExpiresAt"/>
-	public bool IsExpired(DateTimeOffset now) => ExpiresAt is { } expiresAt && now >= expiresAt - _expirySkew;
 }

@@ -4,12 +4,20 @@
 	A worker-process sample: AddWorkflowWorker + AddHttpWorkflowStore, demonstrating a process that dispatches real
 	workflows entirely over a remote Workflow.Api deployment's store plane - no direct database access at all,
 	unlike Web.WorkflowApi, which owns the PostgreSQL connection this worker never touches. It runs an echo workflow
-	and the purchase approval of the approval demo (docs/guide/ui/workflow-screens.md).
+	and the purchase approval of the approval demo (docs/guide/ui/workflow-screens.md). It can also test the connection "demo" of connections.json,
+	whose token is the environment variable DEMO_CONNECTION_TOKEN, with the workflow Connections/TestWorkflow.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\workflow\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Store\Http\Workflow.Store.Http.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Steps\Connections\Workflow.Steps.Connections.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Connections\Connections.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The connection that Connections/TestWorkflow can test. It names an environment variable and holds no secret. -->
+		<None Update="connections.json" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<!-- The approval test of the shell sample runs this worker and reads what its demo workflow answers. -->

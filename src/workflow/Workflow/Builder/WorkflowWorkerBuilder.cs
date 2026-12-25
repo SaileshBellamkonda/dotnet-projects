@@ -34,14 +34,20 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 	private readonly List<(string Name, Func<IServiceProvider, EntityDefinition> Factory)> _entities = [];
 
 	/// <summary>
-	/// The input type of each annotated workflow that has one, from which its input schema is derived.
+	/// The attribute of each annotated workflow and, where it has one, the type its input schema is derived from.
 	/// </summary>
-	private readonly Dictionary<(string Name, string Version), Type> _workflowInputTypes = [];
+	private readonly Dictionary<(string Name, string Version), (WorkflowAttribute Attribute, Type? InputType)> _annotatedWorkflows = [];
 
 	/// <summary>
-	/// Descriptions accumulated via <see cref="DescribeDefinition"/>.
+	/// Descriptions accumulated via <see cref="DescribeDefinition"/>, the last one of a definition standing. The version
+	/// is empty for an entity and for an unversioned workflow.
 	/// </summary>
-	private readonly List<WorkflowDefinitionDescriptor> _descriptors = [];
+	private readonly Dictionary<(WorkflowDefinitionKind Kind, string Name, string Version), WorkflowDefinitionDescriptor> _descriptors = [];
+
+	/// <summary>
+	/// Descriptions accumulated via <see cref="DescribeStep"/>, the last one of a step standing.
+	/// </summary>
+	private readonly Dictionary<(string Name, string Version), WorkflowStepDescriptor> _stepDescriptions = [];
 
 	/// <summary>
 	/// Workflow dispatch middleware delegates accumulated via <see cref="AddWorkflowDispatcherMiddleware"/>.
@@ -109,7 +115,7 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 
 	/// <inheritdoc/>
 	/// <exception cref="ArgumentNullException"><paramref name="descriptor"/> is <see langword="null"/>.</exception>
-	/// <exception cref="ArgumentException">The name is blank, the kind unknown, or the input schema not one the worker registry keeps.</exception>
+	/// <exception cref="ArgumentException">The name is blank, the kind unknown, or a schema not one the worker registry keeps.</exception>
 	public IWorkflowWorkerBuilder DescribeDefinition(WorkflowDefinitionDescriptor descriptor)
 	{
 		ArgumentNullException.ThrowIfNull(descriptor);
@@ -120,23 +126,44 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 			throw new ArgumentException($"'{descriptor.Kind}' is not a kind of definition.", nameof(descriptor));
 		}
 
-		if (descriptor.InputSchema is { } schema && !WorkflowWorkerRegistryLimits.IsValidInputSchema(schema))
-		{
-			throw new ArgumentException(
-				$"The input schema of '{descriptor.Name}' is not a JSON Schema document of at most {WorkflowWorkerRegistryLimits.MAX_INPUT_SCHEMA_BYTES} bytes.",
-				nameof(descriptor));
-		}
+		ThrowIfNoSchema(descriptor.InputSchema, "input", descriptor.Name, nameof(descriptor));
+		ThrowIfNoSchema(descriptor.OutputSchema, "output", descriptor.Name, nameof(descriptor));
 
-		_descriptors.Add(descriptor);
+		string version = descriptor.Kind == WorkflowDefinitionKind.Entity ? string.Empty : descriptor.Version ?? string.Empty;
+		_descriptors[(descriptor.Kind, descriptor.Name, version)] = descriptor;
 		return this;
 	}
 
-	/// <summary>Remembers what an annotated workflow reads its input as.</summary>
-	/// <param name="name">The registered name.</param>
-	/// <param name="version">The registered version.</param>
-	/// <param name="inputType">The input type.</param>
-	internal void RecordWorkflowInput(string name, string version, Type inputType)
-		=> _workflowInputTypes[(name, version)] = inputType;
+	/// <inheritdoc/>
+	/// <exception cref="ArgumentNullException"><paramref name="descriptor"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">The name or the version is blank, or a schema not one the worker registry keeps.</exception>
+	public IWorkflowWorkerBuilder DescribeStep(WorkflowStepDescriptor descriptor)
+	{
+		ArgumentNullException.ThrowIfNull(descriptor);
+		ArgumentException.ThrowIfNullOrWhiteSpace(descriptor.Name, nameof(descriptor));
+		ArgumentException.ThrowIfNullOrWhiteSpace(descriptor.Version, nameof(descriptor));
+		ThrowIfNoSchema(descriptor.InputSchema, "input", descriptor.Name, nameof(descriptor));
+		ThrowIfNoSchema(descriptor.OutputSchema, "output", descriptor.Name, nameof(descriptor));
+
+		_stepDescriptions[(descriptor.Name, descriptor.Version)] = descriptor;
+		return this;
+	}
+
+	/// <summary>Remembers what an annotated workflow says about itself and what it reads its input as.</summary>
+	/// <param name="attribute">The attribute the workflow is registered by.</param>
+	/// <param name="inputType">The input type, or <see langword="null"/> for a workflow that reads its input itself.</param>
+	internal void RecordAnnotatedWorkflow(WorkflowAttribute attribute, Type? inputType)
+		=> _annotatedWorkflows[(attribute.Name, attribute.Version)] = (attribute, inputType);
+
+	private static void ThrowIfNoSchema(string? schema, string what, string name, string parameterName)
+	{
+		if (schema is not null && !WorkflowWorkerRegistryLimits.IsValidInputSchema(schema))
+		{
+			throw new ArgumentException(
+				$"The {what} schema of '{name}' is not a JSON Schema document of at most {WorkflowWorkerRegistryLimits.MAX_INPUT_SCHEMA_BYTES} bytes.",
+				parameterName);
+		}
+	}
 
 	/// <inheritdoc/>
 	public IWorkflowWorkerBuilder AddWorkflowDispatcherMiddleware(Func<DispatchContext, Func<Task>, Task> middleware)
@@ -240,6 +267,9 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 
 		ILogger logger = loggerFactory?.CreateLogger<WorkflowWorker>() ?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
 		IPayloadSerializer serializer = provider.GetService<IPayloadSerializer>() ?? JsonPayloadSerializer.Default;
+		(Dictionary<(WorkflowDefinitionKind Kind, string Name, string Version), string?> inputSchemas,
+			Dictionary<(WorkflowDefinitionKind Kind, string Name, string Version), WorkflowDefinitionDescriptor> definitionDetails)
+			= DescribeDefinitions(serializer, options.PublishRegistry, logger);
 
 		WorkflowWorker worker = new(store)
 		{
@@ -259,7 +289,9 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 			PublishRegistry = options.PublishRegistry,
 			HeartbeatInterval = options.HeartbeatInterval,
 			WorkerId = options.WorkerId ?? WorkflowWorker.NewWorkerId(),
-			InputSchemas = BuildInputSchemas(serializer, options.PublishRegistry, logger),
+			InputSchemas = inputSchemas,
+			DefinitionDetails = definitionDetails,
+			StepDescriptors = DescribeSteps(serializer, options.PublishRegistry, logger),
 
 			MaxConcurrentWorkflows = options.MaxConcurrentWorkflows,
 			MaxConcurrentSteps = options.MaxConcurrentSteps,
@@ -311,28 +343,46 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 		return worker;
 	}
 
-	/// <summary>Works out the input schema published for each registration: the described ones, and else the derived ones.</summary>
+	/// <summary>Works out what is published about each workflow and entity: what is described, and else what is derived.</summary>
 	/// <param name="serializer">The worker's payload serializer.</param>
-	/// <param name="derive">Whether anything is published, so that deriving is worth doing.</param>
+	/// <param name="publish">Whether anything is published, so that deriving is worth doing.</param>
 	/// <param name="logger">Where a type no schema can be derived from is reported.</param>
-	/// <returns>The schemas, keyed by what they describe, the version empty for an unversioned registration.</returns>
+	/// <returns>
+	/// The input schemas, and the rest of each entry, both keyed by what they describe, the version empty for an
+	/// unversioned registration.
+	/// </returns>
 	/// <exception cref="InvalidOperationException">A description names nothing registered.</exception>
-	private Dictionary<(WorkflowDefinitionKind Kind, string Name, string Version), string?> BuildInputSchemas(IPayloadSerializer serializer, bool derive, ILogger logger)
+	private (Dictionary<(WorkflowDefinitionKind Kind, string Name, string Version), string?> InputSchemas,
+		Dictionary<(WorkflowDefinitionKind Kind, string Name, string Version), WorkflowDefinitionDescriptor> Details) DescribeDefinitions(
+			IPayloadSerializer serializer, bool publish, ILogger logger)
 	{
 		Dictionary<(WorkflowDefinitionKind Kind, string Name, string Version), string?> schemas = [];
+		Dictionary<(WorkflowDefinitionKind Kind, string Name, string Version), WorkflowDefinitionDescriptor> details = [];
 
 		// Only the default serializer's reading of a type is known; another one may spell the same type differently.
-		if (derive && serializer is JsonPayloadSerializer)
+		bool derive = publish && serializer is JsonPayloadSerializer;
+		foreach (((string name, string version), (WorkflowAttribute attribute, Type? inputType)) in _annotatedWorkflows)
 		{
-			foreach (((string name, string version), Type inputType) in _workflowInputTypes)
+			bool connectionsMarked = false;
+			if (derive && inputType is not null)
 			{
-				schemas[(WorkflowDefinitionKind.Workflow, name, version)] = WorkflowInputSchema.TryDerive(inputType, logger);
+				(schemas[(WorkflowDefinitionKind.Workflow, name, version)], connectionsMarked) =
+					WorkflowInputSchema.Describe(inputType, attribute.ConnectionsMarked, logger);
 			}
+
+			details[(WorkflowDefinitionKind.Workflow, name, version)] = new WorkflowDefinitionDescriptor
+			{
+				Kind = WorkflowDefinitionKind.Workflow,
+				Name = name,
+				Label = attribute.Label,
+				Description = attribute.Description,
+				ConnectionsMarked = connectionsMarked,
+			};
 		}
 
-		foreach (WorkflowDefinitionDescriptor descriptor in _descriptors)
+		foreach (((WorkflowDefinitionKind Kind, string Name, string Version) key, WorkflowDefinitionDescriptor descriptor) in _descriptors)
 		{
-			string version = descriptor.Kind == WorkflowDefinitionKind.Entity ? string.Empty : descriptor.Version ?? string.Empty;
+			string version = key.Version;
 			bool isRegistered = descriptor.Kind == WorkflowDefinitionKind.Entity
 				? _entities.Exists(entity => string.Equals(entity.Name, descriptor.Name, StringComparison.Ordinal))
 				: _workflows.Exists(workflow => string.Equals(workflow.Name, descriptor.Name, StringComparison.Ordinal)
@@ -344,9 +394,61 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 					$"A description names the {descriptor.Kind} '{descriptor.Name}' (version '{version}'), which is not registered on this worker.");
 			}
 
-			schemas[(descriptor.Kind, descriptor.Name, version)] = descriptor.InputSchema;
+			WorkflowDefinitionDescriptor? annotated = details.GetValueOrDefault(key);
+
+			// A description without an input schema leaves the one that was derived, and what was found about its marks.
+			bool keepsDerived = descriptor.InputSchema is null && schemas.ContainsKey(key);
+			if (!keepsDerived)
+			{
+				schemas[key] = descriptor.InputSchema;
+			}
+
+			details[key] = descriptor with
+			{
+				Label = descriptor.Label ?? annotated?.Label,
+				Description = descriptor.Description ?? annotated?.Description,
+				ConnectionsMarked = keepsDerived ? annotated?.ConnectionsMarked == true : descriptor.ConnectionsMarked,
+			};
 		}
 
-		return schemas;
+		return (schemas, details);
+	}
+
+	/// <summary>Works out the catalogue entry of each step: the described one, and else the one derived from its method.</summary>
+	/// <param name="serializer">The worker's payload serializer.</param>
+	/// <param name="publish">Whether anything is published, so that deriving is worth doing.</param>
+	/// <param name="logger">Where a method no schema can be derived from is reported.</param>
+	/// <returns>The entries, in the order the steps were registered. A step nothing is known about has none.</returns>
+	/// <exception cref="InvalidOperationException">A description names a step that is not registered.</exception>
+	private List<WorkflowStepDescriptor> DescribeSteps(IPayloadSerializer serializer, bool publish, ILogger logger)
+	{
+		foreach ((string name, string version) in _stepDescriptions.Keys)
+		{
+			if (!_stepOwners.ContainsKey((name, version)))
+			{
+				throw new InvalidOperationException(
+					$"A description names the step '{name}' (version '{version}'), which is not registered on this worker.");
+			}
+		}
+
+		List<WorkflowStepDescriptor> steps = [];
+		if (!publish)
+		{
+			return steps;
+		}
+
+		foreach ((string name, string version, Func<IServiceProvider, StepDefinition> factory) in _steps)
+		{
+			if (_stepDescriptions.TryGetValue((name, version), out WorkflowStepDescriptor? described))
+			{
+				steps.Add(described);
+			}
+			else if (factory.Target is MethodStepRegistration registration)
+			{
+				steps.Add(WorkflowStepSchema.Describe(registration.Method, name, version, serializer, logger));
+			}
+		}
+
+		return steps;
 	}
 }

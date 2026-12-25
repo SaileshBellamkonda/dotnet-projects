@@ -1,9 +1,11 @@
 {
 	"core/00001": {},
+	"connections/00001": { "requires": ["core/00001"] },
 	"logging/00001": { "requires": ["core/00001"] },
 	"nettiller/00001": { "requires": ["core/00001"] },
 	"opsrotaplus/00001": { "requires": ["core/00001"] },
 	"workflow/00001": { "requires": ["core/00001"] },
 	"workflow/00002": { "requires": ["core/00001"] },
-	"workflow/00003": { "requires": ["core/00001"] }
+	"workflow/00003": { "requires": ["core/00001"] },
+	"workflow/00004": { "requires": ["core/00001"] }
 }

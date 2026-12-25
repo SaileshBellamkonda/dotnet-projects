@@ -136,7 +136,7 @@ public sealed partial class PostgreSqlSchemaUpgradeTests
 		ScratchDatabase upgraded = await CreatePreviousVersionAsync("upgrade_" + Guid.NewGuid().ToString("N"), NameFiltersNumber, ct).ConfigureAwait(true);
 		await using (upgraded.ConfigureAwait(true))
 		{
-			await ApplyScriptAsync(upgraded, NameFiltersNumber, ct).ConfigureAwait(true);
+			await ApplyScriptsFromAsync(upgraded, NameFiltersNumber, ct).ConfigureAwait(true);
 			ScratchDatabase fresh = await CreateFreshAsync(ct).ConfigureAwait(true);
 			await using (fresh.ConfigureAwait(true))
 			{

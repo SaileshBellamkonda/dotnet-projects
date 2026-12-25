@@ -20,6 +20,8 @@
 7. [NetTiller](#7-nettiller)
 8. [OpsRotaPlus step contracts — no implementation yet](#8-opsrotaplus-step-contracts--no-implementation-yet)
 9. [Adding a new step library](#9-adding-a-new-step-library)
+10. [Connections](#10-connections)
+11. [The step catalogue](#11-the-step-catalogue)
 
 ---
 
@@ -54,7 +56,8 @@ and invokes methods on the returned proxy exactly as if it held a real `IXSteps`
 `WorkflowRunContext.ScheduleStep<TResult>` invocation keyed off the method's `[Step]` name/version,
 with no hand-written step name strings or manual parameter serialization at the call site.
 
-There are six implemented libraries: Data, Http, Mail and SSH here, ServiceNow's and NetTiller's. The Data steps and
+There are seven implemented libraries: Data, Http, Mail, SSH and [Connections](#10-connections) here, ServiceNow's and
+NetTiller's. The Data steps and
 ServiceNow's Table and Import Set API steps return `StepResponse` / `StepResponse<T>`
 (`src/workflow/Workflow/StepResponse.cs`): a required `StepCode`, an optional `Error`, and (for the generic form) typed
 `Data`. Every other step interface returns its own result records or primitives directly.
@@ -462,3 +465,28 @@ Contributor material, moved to `docs/dev/workflow/step-libraries.md`.
 ## 9. Adding a new step library
 
 Contributor material, moved to `docs/dev/workflow/step-libraries.md`.
+
+## 10. Connections
+
+**`Workflow.Steps.Connections`** (`GoldBull.Workflow.Steps.Connections`) has one step, `Connections/Test`, and the
+workflow `Connections/TestWorkflow` that runs it. Register them with
+`AddConnectionSteps().AddConnectionTestWorkflow()` beside `AddConnections`. The names that begin with `Connections`
+are reserved. The other libraries on this page do not read connections. [Workflow connections](connections.md) says
+how to declare, test and use one.
+
+## 11. The step catalogue
+
+A worker that publishes to the worker registry lists the steps it can run, beside its workflows and entities, and
+`GET /definitions?includeSteps=true` of the
+[REST API](rest-api-and-clients.md#2-endpoint-surface) returns them with their input and output schemas, label and
+description. A caller restricted to some workflow names sees only the steps whose names match.
+
+- **Which steps.** Those registered from a method with `[Step]`, and those that the worker describes with
+  `DescribeStep`. A step registered as a class or a delegate is not listed without a description, and a generic method
+  is listed without schemas.
+- **Labels.** Set `Label` and `Description` on `[Step]` or `[Workflow]`.
+- **Marks.** `[ConnectionName("http")]` puts `x-connection` on a member of the schema, and `[SecretValue]` puts
+  `writeOnly`. Both only describe: neither checks a value, and `[SecretValue]` removes nothing from history.
+- **Limits.** A worker publishes at most 1,000 steps and 2 MiB of step schemas, a label of 100 and a description of
+  1,000 characters. Over a limit, descriptions, then schemas, then entries are left out, and the worker logs it.
+- A worker of an earlier version publishes no steps, and `PublishRegistry = false` publishes nothing.
