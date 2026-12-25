@@ -51,3 +51,16 @@ services.AddNetTiller()
 - `AddComplianceJsonFileSink` writes one JSON file for each key and replaces it on a repeat. A file holds redacted
   configuration lines.
 - Log events: 13200 to 13299.
+
+## Scans
+
+Steps and workflows for the workflow engine are in `GoldBull.NetTiller.Management.Compliance.Workflow.Steps`, and
+activities and orchestrations for Durable Task in `.DTFx.Activities`. On Durable Task, every credential domain that the
+inventory names needs a registered worker, or a fleet scan stays running.
+
+The `.Baselines` package has hardening rules. None of them has been checked on a real device, and no compliance with a
+published benchmark is claimed.
+
+## Documentation
+
+[Compliance and fleet scans](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/21-archive-and-compliance.html)

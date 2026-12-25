@@ -457,3 +457,8 @@ Moved to [NetTiller on DTFx: the port-down orchestration, planners and limits](o
 ## Known limitations
 
 Moved to [NetTiller on DTFx: the port-down orchestration, planners and limits](orchestrations-port-down-and-planners.md#known-limitations).
+
+## Compliance scans
+
+The compliance package adds the orchestrations `ManagementCompliance/DeviceScan`, `FleetScan` and `FleetScheduledScan`
+([section 22.5](../21-archive-and-compliance.md#225-scan-on-an-engine)).
