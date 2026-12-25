@@ -28,6 +28,8 @@ public sealed record EntityCleanupRequest
 	/// <summary>Gets the name patterns the report is limited to, or <see langword="null"/> for no restriction.</summary>
 	/// <remarks>
 	/// The patterns are read as <see cref="WorkflowNamePatterns"/> describes, and an empty list selects nothing.
+	/// Removing an entity removes every execution of its instance, so an entity is reported only when every execution of
+	/// its instance is allowed.
 	/// Only the server sets this, from what the caller may see. It is not part of the JSON form, so a request body cannot.
 	/// A store applies it only if it implements <see cref="IWorkflowNameFilteringStore"/>.
 	/// </remarks>
