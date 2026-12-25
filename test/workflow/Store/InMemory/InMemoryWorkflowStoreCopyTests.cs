@@ -43,6 +43,22 @@ public sealed class InMemoryWorkflowStoreCopyTests : IAsyncDisposable
 		Assert.Equal("blue", second?.Tags?["team"]);
 	}
 
+	[Fact]
+	public async Task RegisterWorkerAsync_KeepsACopyOfTheSteps_AndListWorkersAsyncReturnsOne()
+	{
+		List<WorkflowStepDescriptor> steps = [new() { Name = "Send", Version = "V1" }];
+		await _store.RegisterWorkerAsync(
+			new WorkflowWorkerRegistration { WorkerId = "worker", HeartbeatInterval = TimeSpan.FromMinutes(1), Steps = steps },
+			TestContext.Current.CancellationToken);
+
+		steps[0] = steps[0] with { Name = "Changed" };
+		IReadOnlyList<WorkflowStepDescriptor> first = await ReadStepsAsync();
+		IReadOnlyList<WorkflowStepDescriptor> second = await ReadStepsAsync();
+		Assert.Equal("Send", Assert.Single(first).Name);
+		// Each read gets its own list, so a reader never holds the stored one.
+		Assert.NotSame(first, second);
+	}
+
 	private Task CreateAsync(Dictionary<string, string> tags)
 		=> ((IWorkflowStore)_store).CreateWorkflowAsync(new CreateWorkflowRequest
 		{
@@ -58,4 +74,11 @@ public sealed class InMemoryWorkflowStoreCopyTests : IAsyncDisposable
 
 	private Task<WorkflowSnapshot?> ReadAsync()
 		=> ((IWorkflowStore)_store).GetWorkflowStateAsync("one", null, TestContext.Current.CancellationToken);
+
+	private async Task<IReadOnlyList<WorkflowStepDescriptor>> ReadStepsAsync()
+	{
+		IReadOnlyList<WorkflowWorkerInfo>? workers = await _store.ListWorkersAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
+		Assert.NotNull(workers);
+		return Assert.Single(workers).Steps;
+	}
 }
