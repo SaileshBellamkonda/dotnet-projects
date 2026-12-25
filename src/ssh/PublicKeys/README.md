@@ -13,7 +13,7 @@ dotnet add package GoldBull.Ssh.PublicKeys
 ## Use
 
 `AddPublicKeySubsystem` adds it to a server and `SshPublicKeyClient` is its client. Each operation acts on the
-authenticated user only.
+authenticated user only. Additions and removals, and those refused, are audit events of type `authorized-key`.
 
 ## Documentation
 

@@ -82,6 +82,12 @@ internal sealed partial class SshPublicKeyServerSession
 
 		// A replaced key keeps its time limit: nothing a client sends says it may last longer.
 		SshAuthorizedKey added = new() { Key = key, Options = attributes, Owner = userName, Expires = same.Min(static entry => entry.Expires) };
+
+		if (!await TryRecordChangeAsync(cancellationToken).ConfigureAwait(false))
+		{
+			return SshPublicKeyStatus.GeneralFailure;
+		}
+
 		await keys.AddAsync(userName, added, cancellationToken).ConfigureAwait(false);
 
 		return SshPublicKeyStatus.Success;
@@ -120,6 +126,11 @@ internal sealed partial class SshPublicKeyServerSession
 			{
 				return SshPublicKeyStatus.AccessDenied;
 			}
+		}
+
+		if (!await TryRecordChangeAsync(cancellationToken).ConfigureAwait(false))
+		{
+			return SshPublicKeyStatus.GeneralFailure;
 		}
 
 		return await keys.RemoveAsync(userName, same[0].Key, cancellationToken).ConfigureAwait(false)
