@@ -384,9 +384,10 @@ public sealed class HttpConnectAbuseTests : IDisposable
 	[Trait("Case", "TC-FWD-032")]
 	public async Task EndOfTheConnection_EndsTheEndpointAndItsTunnels()
 	{
+		using Recorded recorded = new();
 		await using ProxyEndpoint endpoint = new();
 		ISshConnection connection = await endpoint.ConnectAsync(Token);
-		await using SshHttpConnectForwarding forwarding = await connection.ForwardHttpConnectAsync(cancellationToken: Token);
+		await using SshHttpConnectForwarding forwarding = await connection.ForwardHttpConnectAsync(new SshHttpConnectForwardingOptions { Logger = recorded }, Token);
 		using RawClient tunnel = await RawClient.DialAsync(forwarding.Binding.Port, Token);
 		await tunnel.SendAsync(REQUEST, Token);
 		Assert.StartsWith("HTTP/1.1 200 ", await tunnel.ReadHeaderAsync(Token), StringComparison.Ordinal);
@@ -394,7 +395,17 @@ public sealed class HttpConnectAbuseTests : IDisposable
 		await connection.DisposeAsync();
 
 		await forwarding.Closed.WaitAsync(Token);
-		await tunnel.ReadToCloseAsync(Token);
+
+		try
+		{
+			await tunnel.ReadToCloseAsync(Token);
+		}
+		catch (OperationCanceledException)
+		{
+			// The tunnel count tells a relay that never ended from a socket that was closed without the client seeing it.
+			Assert.Fail($"The tunnel stayed open. Connection ended: {connection.Closed.IsCompleted}.\n{recorded}");
+		}
+
 		await Assert.ThrowsAnyAsync<SocketException>(() => RawClient.DialAsync(forwarding.Binding.Port, Token));
 	}
 
