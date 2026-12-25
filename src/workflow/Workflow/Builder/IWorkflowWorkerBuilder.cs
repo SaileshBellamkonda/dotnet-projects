@@ -109,6 +109,27 @@ public interface IWorkflowWorkerBuilder
 	}
 
 	/// <summary>
+	/// Describes a registered step for the worker registry: what is published for it replaces whatever would be
+	/// derived from the registration.
+	/// </summary>
+	/// <param name="descriptor">The step, by name and version, and what is published about it.</param>
+	/// <returns>This builder, for chaining.</returns>
+	/// <remarks>
+	/// <para>
+	/// Needed only where nothing can be derived, such as for a step built on <see cref="StepDefinition"/> directly.
+	/// </para>
+	/// <para>
+	/// The default implementation checks <paramref name="descriptor"/> and ignores it, so a builder that publishes
+	/// nothing keeps working without change.
+	/// </para>
+	/// </remarks>
+	IWorkflowWorkerBuilder DescribeStep(WorkflowStepDescriptor descriptor)
+	{
+		ArgumentNullException.ThrowIfNull(descriptor);
+		return this;
+	}
+
+	/// <summary>
 	/// Adds a middleware to the workflow dispatch pipeline, run inside the per-work-item dependency-injection
 	/// scope.
 	/// </summary>

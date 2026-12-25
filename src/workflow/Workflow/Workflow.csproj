@@ -62,6 +62,8 @@
 		<Using Include="GoldBull.Workflow.Attributes.WorkflowAttribute" Alias="WorkflowAttribute" />
 		<Using Include="GoldBull.Workflow.Attributes.StepAttribute" Alias="StepAttribute" />
 		<Using Include="GoldBull.Workflow.Attributes.EntityAttribute" Alias="EntityAttribute" />
+		<Using Include="GoldBull.Workflow.Attributes.SecretValueAttribute" Alias="SecretValueAttribute" />
+		<Using Include="GoldBull.Workflow.Attributes.ConnectionNameAttribute" Alias="ConnectionNameAttribute" />
 		<Using Include="GoldBull.Workflow.Builder" />
 		<Using Include="GoldBull.Workflow.WorkflowConstants" Static="true" />
 		<Using Include="GoldBull.Workflow.Internal" />

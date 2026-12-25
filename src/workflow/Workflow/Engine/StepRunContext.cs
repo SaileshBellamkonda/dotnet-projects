@@ -18,6 +18,14 @@ public sealed class StepRunContext
 	/// <summary>Gets the workflow instance on whose behalf this step is running.</summary>
 	public required WorkflowInstanceId Instance { get; init; }
 
+	/// <summary>Gets the name the running step is registered under, a service key prefix included, such as <c>key/Name</c>.</summary>
+	/// <remarks>Not required: it is <see langword="null"/> for a step run directly, as in a unit test.</remarks>
+	public string? StepName { get; init; }
+
+	/// <summary>Gets the version of the running step.</summary>
+	/// <remarks>Not required: it is <see langword="null"/> for a step run directly, as in a unit test.</remarks>
+	public string? StepVersion { get; init; }
+
 	/// <summary>Gets the token a step's own work should observe, cancelled on a lost lease or a worker shutdown. Defaults to <see cref="CancellationToken.None"/>.</summary>
 	/// <remarks>
 	/// Not required: a step run directly (e.g. in a unit test) rather than through <see cref="StepDispatcher"/>
