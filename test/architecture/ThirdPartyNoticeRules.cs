@@ -141,6 +141,17 @@ internal static partial class ThirdPartyNoticeRules
 	public const string VENDORED_TEMPLATES_PROPERTY = "EmbedsVendoredTemplates";
 
 	/// <summary>
+	/// The family property of the packages that hold the modified copy of testcontainers-dotnet: the central props file sets it, and the
+	/// target of the family is gated on it.
+	/// </summary>
+	public const string TESTCONTAINERS_SOURCE_PROPERTY = "EmbedsTestcontainersSource";
+
+	/// <summary>
+	/// The repository-relative folder, with its trailing slash, below which every project is a member of the testcontainers-dotnet family.
+	/// </summary>
+	private const string BERTH_FOLDER = "src/berth/";
+
+	/// <summary>
 	/// The name of the file that marks a folder as vendored templates. The central props file sets the family property for a project
 	/// whose <c>templates</c> folder holds it.
 	/// </summary>
@@ -210,7 +221,7 @@ internal static partial class ThirdPartyNoticeRules
 	/// <summary>
 	/// The notice families: the sections that more than one package ships, each with the property that gates its one target.
 	/// </summary>
-	public static readonly ImmutableArray<NoticeFamily> Families = [new("ntc-templates", VENDORED_TEMPLATES_PROPERTY)];
+	public static readonly ImmutableArray<NoticeFamily> Families = [new("ntc-templates", VENDORED_TEMPLATES_PROPERTY), new("testcontainers-dotnet", TESTCONTAINERS_SOURCE_PROPERTY)];
 
 	/// <summary>
 	/// The notices that one package ships, each with the package that owns it. The target of such a notice is gated on the name of that

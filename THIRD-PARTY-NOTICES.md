@@ -1380,6 +1380,35 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## testcontainers-dotnet
+
+This package is built from a modified copy of the source of testcontainers-dotnet
+(https://github.com/testcontainers/testcontainers-dotnet), version 4.17.0. The copied files keep the copyright line of
+their authors and say that they were changed. testcontainers-dotnet is licensed under the MIT License, which follows.
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2019 - 2026 Andre Hofmeister and other authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
 ## SharpZipLib and JetBrains.Annotations (repository only, not packaged)
 
 The Berth library uses the NuGet packages SharpZipLib (https://github.com/icsharpcode/SharpZipLib) and, at build time

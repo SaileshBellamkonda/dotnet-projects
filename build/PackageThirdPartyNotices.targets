@@ -30,7 +30,8 @@
 	every package whose drivers have templates) is gated on a family property (EmbedsVendoredTemplates): the same
 	section is shipped by every member of the family, so one target serves them all, and
 	build/AfterMicrosoftNetSdkProps.props sets the property centrally for each project that embeds vendored
-	templates, never in a project file. The Oxidized, DatabaseTool, DurableTask, Fonts and Scripts targets are gated on the exact project name instead:
+	templates, never in a project file. The testcontainers-dotnet target is gated on a family property of the same kind
+	(EmbedsTestcontainersSource), set for every project that holds the copied source. The Oxidized, DatabaseTool, DurableTask, Fonts and Scripts targets are gated on the exact project name instead:
 	each serves a single package rather than a family, and no opt-in property exists for it — inventing one only to
 	carry a notice is what the rule below rules out.
 
@@ -68,6 +69,18 @@
 		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;ntc-templates&quot; -OutputPath &quot;$(_VendoredTemplatesNoticesOutputPath)&quot;" />
 		<ItemGroup>
 			<None Include="$(_VendoredTemplatesNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" Visible="false" />
+		</ItemGroup>
+	</Target>
+
+	<!-- testcontainers-dotnet family: every package built from the modified copy of testcontainers-dotnet (MIT) ships this section — see THIRD-PARTY-NOTICES.md and scripts/pwsh/New-PackageThirdPartyNotices.ps1. -->
+	<Target Name="GenerateTestcontainersThirdPartyNotices" BeforeTargets="_GetPackageFiles"
+			Condition=" '$(EmbedsTestcontainersSource)' == 'true' And '$(IsPackable)' == 'true' ">
+		<PropertyGroup>
+			<_TestcontainersNoticesOutputPath>$(IntermediateOutputPath)THIRD-PARTY-NOTICES.testcontainers-dotnet.md</_TestcontainersNoticesOutputPath>
+		</PropertyGroup>
+		<Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)../scripts/pwsh/New-PackageThirdPartyNotices.ps1&quot; -SourcePath &quot;$(MSBuildThisFileDirectory)../THIRD-PARTY-NOTICES.md&quot; -SectionHeading &quot;testcontainers-dotnet&quot; -OutputPath &quot;$(_TestcontainersNoticesOutputPath)&quot;" />
+		<ItemGroup>
+			<None Include="$(_TestcontainersNoticesOutputPath)" Pack="true" PackagePath="THIRD-PARTY-NOTICES.testcontainers-dotnet.md" Visible="false" />
 		</ItemGroup>
 	</Target>
 

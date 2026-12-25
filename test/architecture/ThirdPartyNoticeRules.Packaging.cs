@@ -352,6 +352,11 @@ internal static partial class ThirdPartyNoticeRules
 				properties.Add(VENDORED_TEMPLATES_PROPERTY);
 			}
 
+			if (path.StartsWith(BERTH_FOLDER, StringComparison.Ordinal) && !properties.Contains(TESTCONTAINERS_SOURCE_PROPERTY, StringComparer.Ordinal))
+			{
+				properties.Add(TESTCONTAINERS_SOURCE_PROPERTY);
+			}
+
 			projects.Add(new NoticeProject(Path.GetFileNameWithoutExtension(path), [.. properties]));
 		}
 

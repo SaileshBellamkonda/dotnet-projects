@@ -50,6 +50,25 @@ public partial class ThirdPartyNoticeRuleTests
 	}
 
 	/// <summary>
+	/// Control: a project below <c>src/berth/</c> holds the copy of testcontainers-dotnet, so it is a member of that family, as the
+	/// central props file decides it from the same folder; a project of another product is not, also when its name starts alike.
+	/// </summary>
+	[Fact]
+	public void ReadProjects_ProjectBelowTheBerthFolder_IsAMemberOfTheTestcontainersFamily()
+	{
+		// Arrange
+		const string TEXT = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><Description>x</Description></PropertyGroup></Project>";
+
+		// Act
+		List<NoticeProject> projects = ThirdPartyNoticeRules.ReadProjects([("src/berth/Core/Berth.csproj", TEXT), ("src/berth/Modules/Sample/Berth.Modules.Sample.csproj", TEXT), ("src/berthing/Other.csproj", TEXT)], []);
+
+		// Assert
+		Assert.Equal(["EmbedsTestcontainersSource"], projects[0].TrueProperties);
+		Assert.Equal(["EmbedsTestcontainersSource"], projects[1].TrueProperties);
+		Assert.Empty(projects[2].TrueProperties);
+	}
+
+	/// <summary>
 	/// Control: a project that opts out of packing is left out, because it ships no notice, and a project that sets the property to
 	/// true stays.
 	/// </summary>
