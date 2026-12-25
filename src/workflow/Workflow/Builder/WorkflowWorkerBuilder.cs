@@ -286,6 +286,7 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 			// custom payload format cannot change what the store holds. A keyed worker shares this non-keyed one.
 			PayloadSerializer = serializer,
 
+			TimeProvider = provider.GetService<TimeProvider>() ?? TimeProvider.System,
 			PublishRegistry = options.PublishRegistry,
 			HeartbeatInterval = options.HeartbeatInterval,
 			WorkerId = options.WorkerId ?? WorkflowWorker.NewWorkerId(),
