@@ -127,6 +127,18 @@
     <Project Path="src/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.csproj" />
     <Project Path="src/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.csproj" />
   </Folder>
+  <Folder Name="/src/nettiller/Management/">
+    <Project Path="src/nettiller/Management/Archive/NetTiller.Management.Archive.csproj" />
+    <Project Path="src/nettiller/Management/Archive/PostgreSQL/NetTiller.Management.Archive.PostgreSQL.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/NetTiller.Management.Compliance.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/Baselines/NetTiller.Management.Compliance.Baselines.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/Workflow/Abstractions/NetTiller.Management.Compliance.Workflow.Abstractions.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/Workflow/NetTiller.Management.Compliance.Workflow.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/Workflow/Steps/NetTiller.Management.Compliance.Workflow.Steps.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/DTFx/Abstractions/NetTiller.Management.Compliance.DTFx.Abstractions.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/DTFx/NetTiller.Management.Compliance.DTFx.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/DTFx/Activities/NetTiller.Management.Compliance.DTFx.Activities.csproj" />
+  </Folder>
   <Folder Name="/src/nettiller/Protocol/">
     <Project Path="src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj" />
     <Project Path="src/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.csproj" />
@@ -311,6 +323,14 @@
   <Folder Name="/test/nettiller/Leasing/">
     <Project Path="test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj" />
     <Project Path="test/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Management/">
+    <Project Path="test/nettiller/Management/Archive/NetTiller.Management.Archive.Tests.csproj" />
+    <Project Path="test/nettiller/Management/Archive/PostgreSQL/NetTiller.Management.Archive.PostgreSQL.Tests.csproj" />
+    <Project Path="test/nettiller/Management/Compliance/NetTiller.Management.Compliance.Tests.csproj" />
+    <Project Path="test/nettiller/Management/Compliance/Baselines/NetTiller.Management.Compliance.Baselines.Tests.csproj" />
+    <Project Path="test/nettiller/Management/Compliance/Workflow/Steps/NetTiller.Management.Compliance.Workflow.Steps.Tests.csproj" />
+    <Project Path="test/nettiller/Management/Compliance/DTFx/Activities/NetTiller.Management.Compliance.DTFx.Activities.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/Protocol/">
     <Project Path="test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj" />

@@ -55,6 +55,7 @@ them and which ones each use needs.
 - [18. Satellite authoring](18-satellite-authoring.md)
 - [19. RESTCONF](19-restconf.md)
 - [20. Inventory: NetBox, Nautobot, merging, caching and the lifecycle report](20-inventory.md)
+- [21-22. Configuration archive, compliance and fleet scans](21-archive-and-compliance.md)
 
 ## NetTiller on Durable Task
 

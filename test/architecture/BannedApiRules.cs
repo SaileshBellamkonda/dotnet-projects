@@ -6,7 +6,7 @@
 namespace GoldBull.Architecture;
 
 /// <summary>
-/// The banned-API rule of the read engine and the drivers of <c>NetTiller.Core</c>, of the umbrella package and the vendor projects of the device drivers (<c>src/nettiller/Drivers</c>), of the profiles package and of the step and activity layers of the
+/// The banned-API rule of the read engine and the drivers of <c>NetTiller.Core</c>, of the umbrella package and the vendor projects of the device drivers (<c>src/nettiller/Drivers</c>), of the profiles package, of the management packages (<c>src/nettiller/Management</c>) and of the step and activity layers of the
 /// workflow and DTFx products: no sleeping, and time only from <see cref="TimeProvider"/>.
 /// </summary>
 /// <remarks>
@@ -59,6 +59,7 @@ internal static partial class BannedApiRules
 		"src/nettiller/Governance/DenyLists",
 		"src/nettiller/Governance/PolicyEngine",
 		"src/nettiller/Inventory",
+		"src/nettiller/Management",
 		"src/nettiller/Profiles",
 		"src/nettiller/Resilience",
 		"src/nettiller/Testing",

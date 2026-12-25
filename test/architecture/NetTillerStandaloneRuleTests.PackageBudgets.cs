@@ -147,6 +147,154 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the configuration archive package references only <c>NetTiller.Core</c> and declares no <c>PackageReference</c>, so a consumer can capture and compare configurations without a database, an engine or
+	/// another library. It must reference the core, or the rule would pass on a package that lost its only dependency.
+	/// </summary>
+	[Fact]
+	public void ConfigArchivePackage_ShouldReferenceOnlyCoreNetTillerAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode archive = graph.Find(CONFIG_ARCHIVE_PROJECT_NAME)!;
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(archive, AllowedConfigArchiveReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([archive], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedConfigArchiveReferences.Order(StringComparer.Ordinal), archive.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The configuration archive package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
+	/// Verifies that the PostgreSQL store of the configuration archive references only <c>NetTiller.Core</c>, the archive package and the foundation <c>PostgreSQL</c> project, and declares no
+	/// <c>PackageReference</c>: the database driver reaches it through the foundation project.
+	/// </summary>
+	[Fact]
+	public void ConfigArchivePostgreSqlPackage_ShouldReferenceOnlyCoreArchiveAndPostgreSqlAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode store = graph.Find(CONFIG_ARCHIVE_POSTGRESQL_PROJECT_NAME)!;
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(store, AllowedConfigArchivePostgreSqlReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([store], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedConfigArchivePostgreSqlReferences.Order(StringComparer.Ordinal), store.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The PostgreSQL store of the configuration archive references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
+	/// Verifies that the compliance package references only <c>NetTiller.Core</c> and the archive package and declares no <c>PackageReference</c>, so a consumer can check
+	/// archived configurations without a database, an engine or a parser library. It must reference both, or the rule would pass on a package that lost a dependency.
+	/// </summary>
+	[Fact]
+	public void CompliancePackage_ShouldReferenceOnlyCoreAndArchiveAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode compliance = graph.Find(COMPLIANCE_PROJECT_NAME)!;
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(compliance, AllowedComplianceReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([compliance], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedComplianceReferences.Order(StringComparer.Ordinal), compliance.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The compliance package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
+	/// Verifies that the baseline rules package references only the compliance package and declares no <c>PackageReference</c>, so a consumer who takes the rules carries nothing
+	/// beyond what checking a configuration needs already. It must reference the compliance package, or the rule would pass on a package that lost its only dependency.
+	/// </summary>
+	[Fact]
+	public void ComplianceBaselinesPackage_ShouldReferenceOnlyComplianceAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode baselines = graph.Find(COMPLIANCE_BASELINES_PROJECT_NAME)!;
+
+		// Act
+		List<string> violations =
+		[
+			.. NetTillerStandaloneRules.FindUnexpectedReferences(baselines, AllowedComplianceBaselinesReferences),
+			.. NetTillerStandaloneRules.FindDeclaredPackageReferences([baselines], NetTillerStandaloneRules.LoadManifests(graph)),
+		];
+
+		// Assert
+		Assert.Equal(AllowedComplianceBaselinesReferences.Order(StringComparer.Ordinal), baselines.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The baseline rules package references or declares more than the weight budget allows", violations));
+	}
+
+	/// <summary>
+	/// Verifies that each workflow layer of the compliance pack references exactly its own list and declares no package.
+	/// </summary>
+	[Fact]
+	public void ComplianceWorkflowLayers_ShouldReferenceExactlyTheirListsAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		(string Name, ImmutableArray<string> Allowed)[] layers =
+		[
+			(COMPLIANCE_WORKFLOW_PROJECT_NAME + ".Abstractions", AllowedComplianceWorkflowAbstractionsReferences),
+			(COMPLIANCE_WORKFLOW_PROJECT_NAME, AllowedComplianceWorkflowReferences),
+			(COMPLIANCE_WORKFLOW_PROJECT_NAME + ".Steps", AllowedComplianceWorkflowStepsReferences),
+		];
+
+		foreach ((string name, ImmutableArray<string> allowed) in layers)
+		{
+			ProjectNode layer = graph.Find(name)!;
+
+			// Act
+			List<string> packages = [.. NetTillerStandaloneRules.FindDeclaredPackageReferences([layer], NetTillerStandaloneRules.LoadManifests(graph))];
+
+			// Assert
+			Assert.Equal(allowed.Order(StringComparer.Ordinal), layer.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+			Assert.True(packages.Count == 0, ViolationMessage.Describe("A workflow layer of the compliance pack declares a package", packages));
+		}
+	}
+
+	/// <summary>
+	/// Verifies that each Durable Task layer of the compliance pack references exactly its own list and declares no package.
+	/// </summary>
+	[Fact]
+	public void ComplianceDtfxLayers_ShouldReferenceExactlyTheirListsAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		(string Name, ImmutableArray<string> Allowed)[] layers =
+		[
+			(COMPLIANCE_DTFX_PROJECT_NAME + ".Abstractions", AllowedComplianceDtfxAbstractionsReferences),
+			(COMPLIANCE_DTFX_PROJECT_NAME, AllowedComplianceDtfxReferences),
+			(COMPLIANCE_DTFX_PROJECT_NAME + ".Activities", AllowedComplianceDtfxActivitiesReferences),
+		];
+
+		foreach ((string name, ImmutableArray<string> allowed) in layers)
+		{
+			ProjectNode layer = graph.Find(name)!;
+
+			// Act
+			List<string> packages = [.. NetTillerStandaloneRules.FindDeclaredPackageReferences([layer], NetTillerStandaloneRules.LoadManifests(graph))];
+
+			// Assert
+			Assert.Equal(allowed.Order(StringComparer.Ordinal), layer.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+			Assert.True(packages.Count == 0, ViolationMessage.Describe("A Durable Task layer of the compliance pack declares a package", packages));
+		}
+	}
+
+	/// <summary>
 	/// Verifies that the health package references only <c>NetTiller.Core</c> and declares exactly one <c>PackageReference</c>, the abstractions of the health checks, so a consumer that does not add the package does not carry
 	/// the health check package. It must reference the core, or the rule would pass on a package that lost its only dependency.
 	/// </summary>

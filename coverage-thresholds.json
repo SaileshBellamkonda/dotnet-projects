@@ -15,6 +15,7 @@
     "GoldBull.Logging.Testing",
     "GoldBull.LogMgmt.PostgreSQL",
     "GoldBull.NetTiller.Leasing.PostgreSQL",
+    "GoldBull.NetTiller.Management.Archive.PostgreSQL",
     "GoldBull.NetTiller.TestKit",
     "GoldBull.OpsRotaPlus.Abstractions",
     "GoldBull.OpsRotaPlus.Notifications.Testing",
@@ -810,6 +811,132 @@
         "(root)": {
           "line": 99.0,
           "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Archive": {
+      "root": "src/nettiller/Management/Archive",
+      "feeds": [
+        "nettiller-management-archive"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance": {
+      "root": "src/nettiller/Management/Compliance",
+      "feeds": [
+        "nettiller-management-compliance"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.Baselines": {
+      "root": "src/nettiller/Management/Compliance/Baselines",
+      "feeds": [
+        "nettiller-management-compliance-baselines"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.DTFx": {
+      "root": "src/nettiller/Management/Compliance/DTFx",
+      "feeds": [
+        "nettiller-management-compliance-dtfx-activities"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.DTFx.Abstractions": {
+      "root": "src/nettiller/Management/Compliance/DTFx/Abstractions",
+      "feeds": [
+        "nettiller-management-compliance-dtfx-activities"
+      ],
+      "line": 90.0,
+      "branch": null,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": null
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.DTFx.Activities": {
+      "root": "src/nettiller/Management/Compliance/DTFx/Activities",
+      "feeds": [
+        "nettiller-management-compliance-dtfx-activities"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.Workflow": {
+      "root": "src/nettiller/Management/Compliance/Workflow",
+      "feeds": [
+        "nettiller-management-compliance-workflow-steps"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.Workflow.Abstractions": {
+      "root": "src/nettiller/Management/Compliance/Workflow/Abstractions",
+      "feeds": [
+        "nettiller-management-compliance-workflow-steps"
+      ],
+      "line": 90.0,
+      "branch": null,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": null
+        }
+      }
+    },
+    "GoldBull.NetTiller.Management.Compliance.Workflow.Steps": {
+      "root": "src/nettiller/Management/Compliance/Workflow/Steps",
+      "feeds": [
+        "nettiller-management-compliance-workflow-steps"
+      ],
+      "line": 90.0,
+      "branch": 80.0,
+      "folders": {
+        "(root)": {
+          "line": 90.0,
+          "branch": 80.0
         }
       }
     },
@@ -1769,6 +1896,15 @@
         "GoldBull.NetTiller.Inventory.Nautobot",
         "GoldBull.NetTiller.Inventory.NetBox",
         "GoldBull.NetTiller.Leasing.InMemory",
+        "GoldBull.NetTiller.Management.Archive",
+        "GoldBull.NetTiller.Management.Compliance",
+        "GoldBull.NetTiller.Management.Compliance.Baselines",
+        "GoldBull.NetTiller.Management.Compliance.DTFx",
+        "GoldBull.NetTiller.Management.Compliance.DTFx.Abstractions",
+        "GoldBull.NetTiller.Management.Compliance.DTFx.Activities",
+        "GoldBull.NetTiller.Management.Compliance.Workflow",
+        "GoldBull.NetTiller.Management.Compliance.Workflow.Abstractions",
+        "GoldBull.NetTiller.Management.Compliance.Workflow.Steps",
         "GoldBull.NetTiller.Profiles",
         "GoldBull.NetTiller.Protocol.RestConf",
         "GoldBull.NetTiller.Protocol.RestConf.DTFx.Abstractions",

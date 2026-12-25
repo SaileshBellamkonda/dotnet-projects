@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Compliance.Workflow.Steps
+	The steps of the compliance pack over NetTiller.Management.Compliance and the facade of NetTiller.Workflow.Steps, and the one verb that registers them and the workflows. The references are those of section 18.1 of the satellite
+	authoring guide.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Workflow steps that run NetTiller compliance scans, and the verb that registers them and the scan workflows.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\Abstractions\NetTiller.Management.Compliance.Workflow.Abstractions.csproj" />
+		<ProjectReference Include="..\NetTiller.Management.Compliance.Workflow.csproj" />
+		<ProjectReference Include="..\..\NetTiller.Management.Compliance.csproj" />
+		<ProjectReference Include="..\..\..\..\Workflow\Steps\NetTiller.Workflow.Steps.csproj" />
+		<ProjectReference Include="..\..\..\..\Workflow\Abstractions\NetTiller.Workflow.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Compliance.Workflow.Steps.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

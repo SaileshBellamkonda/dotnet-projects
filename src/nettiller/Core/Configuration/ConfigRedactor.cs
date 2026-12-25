@@ -97,7 +97,7 @@ public static partial class ConfigRedactor
 	/// <param name="text">The configuration text.</param>
 	/// <param name="extras">The additional line expressions, used as they are, in the order they are applied.</param>
 	/// <param name="statefulRules">The stateful secret-line rules, which are applied after the built-in rules and before <paramref name="extras"/>, or <see langword="null"/> for none. A new state is made for each rule at the start of the call.</param>
-	/// <param name="builtInStatefulRules">Whether the stateful rules that the redactor carries itself are applied. Only a test that composes them as contributed rules passes <see langword="false"/>.</param>
+	/// <param name="builtInStatefulRules">Whether the rules of the FortiOS community block and of the VyOS trap target are applied. Only a test that composes them as contributed rules passes <see langword="false"/>.</param>
 	/// <param name="maskUnsafeControls">Whether a line with a character or sequence that can rewrite what is shown is masked whole whatever it shows: only for the output that a session hands to its caller.</param>
 	/// <returns>The text with secret values replaced by <see cref="MASK"/>; the same instance when nothing needed masking.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> or <paramref name="extras"/> is <see langword="null"/>.</exception>
@@ -258,7 +258,7 @@ public static partial class ConfigRedactor
 			UpdateBlockContext(line, state);
 		}
 
-		UpdateTrapTargetContext(line, indent, state);
+		UpdateOpenBlocks(line, indent, state);
 		foreach (IStatefulSecretLineScan scan in state.Scans)
 		{
 			scan.Observe(line, indent);
@@ -332,6 +332,16 @@ public static partial class ConfigRedactor
 			current = ApplyRule(BuiltInRedactionRules.VyosTrapTargetCommunity, current);
 		}
 
+		if (state.HsrpIndent >= 0 && indent > state.HsrpIndent)
+		{
+			current = ApplyRule(BuiltInRedactionRules.HsrpGroupAuthentication, current);
+		}
+
+		if (state.SnmpBlockIndent >= 0 && indent > state.SnmpBlockIndent)
+		{
+			current = ApplyRule(BuiltInRedactionRules.JunosSnmpBareName, current);
+		}
+
 		foreach (IStatefulSecretLineScan scan in state.Scans)
 		{
 			string? next = scan.Redact(current, indent);
@@ -351,11 +361,8 @@ public static partial class ConfigRedactor
 		return current;
 	}
 
-	private static void UpdateBlockContext(string line, LineState state)
-	{
+	private static void UpdateBlockContext(string line, LineState state) =>
 		state.InKeyChain = line.StartsWith("key chain", StringComparison.OrdinalIgnoreCase);
-		state.InFortiSnmpCommunity = line.AsSpan().TrimEnd().Equals("config system snmp community", StringComparison.OrdinalIgnoreCase);
-	}
 
 	/// <summary>Handles a line that opens (and possibly closes) a private key block; returns <see langword="null"/> when the line does not open one.</summary>
 	private static string? TryRedactPrivateKeyStart(string line, LineState state)
@@ -417,7 +424,7 @@ public static partial class ConfigRedactor
 
 	private sealed class LineState(IReadOnlyList<StatefulSecretLineRule>? statefulRules, bool builtInStatefulRules)
 	{
-		/// <summary>Gets whether the stateful rules that the redactor carries itself are applied.</summary>
+		/// <summary>Gets whether the rules of the FortiOS community block and of the VyOS trap target are applied.</summary>
 		public bool BuiltInStatefulRules { get; } = builtInStatefulRules;
 
 		/// <summary>Gets the states of the stateful rules for this call, in the order of the rules: made when the call starts and never shared with another call.</summary>
@@ -427,9 +434,18 @@ public static partial class ConfigRedactor
 
 		public bool InKeyChain { get; set; }
 
-		public bool InFortiSnmpCommunity { get; set; }
+		public bool InFortiSnmpCommunity => FortiSnmpIndent >= 0;
+
+		/// <summary>Gets or sets the indentation of the open FortiOS <c>config system snmp community</c> header, or <c>-1</c> when none is open.</summary>
+		public int FortiSnmpIndent { get; set; } = -1;
 
 		/// <summary>Gets or sets the indentation of the open VyOS <c>trap-target</c> block header, or <c>-1</c> when none is open.</summary>
 		public int TrapTargetIndent { get; set; } = -1;
+
+		/// <summary>Gets or sets the indentation of the open <c>hsrp &lt;group&gt;</c> block header, or <c>-1</c> when none is open.</summary>
+		public int HsrpIndent { get; set; } = -1;
+
+		/// <summary>Gets or sets the indentation of the open Junos <c>snmp {</c> block header, or <c>-1</c> when none is open.</summary>
+		public int SnmpBlockIndent { get; set; } = -1;
 	}
 }

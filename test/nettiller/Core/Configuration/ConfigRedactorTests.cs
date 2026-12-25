@@ -132,7 +132,7 @@ public sealed partial class ConfigRedactorTests
 	{
 		// Arrange
 		string[] lines = [.. ConfigRedactorCorpus.All.SelectMany(static sample => Lines(sample.Text))];
-		RedactionRule[] rules = [.. BuiltInRedactionRules.All, BuiltInRedactionRules.FortiOsSnmpCommunityName, BuiltInRedactionRules.IndentedKey, BuiltInRedactionRules.VyosTrapTargetCommunity];
+		RedactionRule[] rules = [.. BuiltInRedactionRules.All, BuiltInRedactionRules.FortiOsSnmpCommunityName, BuiltInRedactionRules.IndentedKey, BuiltInRedactionRules.VyosTrapTargetCommunity, BuiltInRedactionRules.HsrpGroupAuthentication, BuiltInRedactionRules.JunosSnmpBareName];
 
 		// Act
 		string[] unexercised = [.. rules.Where(rule => !lines.Any(line => Matches(rule, line))).Select(static rule => rule.Id)];
@@ -156,7 +156,7 @@ public sealed partial class ConfigRedactorTests
 	{
 		// Arrange
 		string[] lines = [.. ConfigRedactorCorpus.All.SelectMany(static sample => Lines(sample.Text))];
-		RedactionRule[] rules = [.. BuiltInRedactionRules.All, BuiltInRedactionRules.FortiOsSnmpCommunityName, BuiltInRedactionRules.IndentedKey, BuiltInRedactionRules.VyosTrapTargetCommunity];
+		RedactionRule[] rules = [.. BuiltInRedactionRules.All, BuiltInRedactionRules.FortiOsSnmpCommunityName, BuiltInRedactionRules.IndentedKey, BuiltInRedactionRules.VyosTrapTargetCommunity, BuiltInRedactionRules.HsrpGroupAuthentication, BuiltInRedactionRules.JunosSnmpBareName];
 
 		// Act
 		string[] unreachable =
@@ -181,7 +181,7 @@ public sealed partial class ConfigRedactorTests
 	public void BuiltInRules_HaveUniqueIdsCoverageTextAndBoundedExpressions()
 	{
 		// Arrange
-		RedactionRule[] rules = [.. BuiltInRedactionRules.All, BuiltInRedactionRules.FortiOsSnmpCommunityName, BuiltInRedactionRules.IndentedKey, BuiltInRedactionRules.VyosTrapTargetCommunity];
+		RedactionRule[] rules = [.. BuiltInRedactionRules.All, BuiltInRedactionRules.FortiOsSnmpCommunityName, BuiltInRedactionRules.IndentedKey, BuiltInRedactionRules.VyosTrapTargetCommunity, BuiltInRedactionRules.HsrpGroupAuthentication, BuiltInRedactionRules.JunosSnmpBareName];
 
 		// Act
 		int distinct = rules.Select(static rule => rule.Id).Distinct(StringComparer.Ordinal).Count();

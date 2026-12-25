@@ -29,7 +29,16 @@
 			"project": "src/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.csproj",
 			"files": [
 				"database/postgresql/core/00001-baseline.pgsql",
-				"database/postgresql/nettiller/00001-baseline.pgsql"
+				"database/postgresql/nettiller/00001-baseline.pgsql",
+				"database/postgresql/nettiller/00002-config-archive.pgsql"
+			]
+		},
+		"GoldBull.NetTiller.Management.Archive.PostgreSQL": {
+			"project": "src/nettiller/Management/Archive/PostgreSQL/NetTiller.Management.Archive.PostgreSQL.csproj",
+			"files": [
+				"database/postgresql/core/00001-baseline.pgsql",
+				"database/postgresql/nettiller/00001-baseline.pgsql",
+				"database/postgresql/nettiller/00002-config-archive.pgsql"
 			]
 		},
 		"GoldBull.OpsRotaPlus.PostgreSQL": {

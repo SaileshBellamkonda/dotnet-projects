@@ -3,12 +3,12 @@
 ## 2. Projects, packages and layering
 
 NetTiller is a product of this repository (`src/nettiller/`): a project's tier follows from its path and name and is never
-declared (`docs/dev/architecture.md#tiers`). It has 41 projects, all packable: the 38 of the table below (the four engine layers of the RESTCONF package share one row)
+declared (`docs/dev/architecture.md#tiers`). It has 51 projects, all packable: the 48 of the table below (the four engine layers of the RESTCONF package share one row)
 and the three of the Durable Task layer. The package ID, assembly name and root namespace of a project are
 `GoldBull.<project name>`; `NetTiller.Workflow.Abstractions` trims `.Abstractions` and uses the namespace
-`GoldBull.NetTiller.Workflow` (its package ID stays `GoldBull.NetTiller.Workflow.Abstractions`). `NetTiller.Workflow.Abstractions` is a Contract-tier project, like the two `.Abstractions` projects of the RESTCONF package, and every other project of the
-table is a Library-tier project. 30 of the 38 are built AOT-compatible (`IsAotCompatible=true`); `NetTiller.ContainerLab`,
-the three projects of the workflow layer and the four engine layers of the RESTCONF package are not ([section 15.8](15-known-limitations.md#158-native-aot-and-trimming)).
+`GoldBull.NetTiller.Workflow` (its package ID stays `GoldBull.NetTiller.Workflow.Abstractions`). `NetTiller.Workflow.Abstractions` is a Contract-tier project, like the other `.Abstractions` projects of the table, and every other project of the
+table is a Library-tier project. 34 of the 48 are built AOT-compatible (`IsAotCompatible=true`); `NetTiller.ContainerLab`,
+the three projects of the workflow layer, the four engine layers of the RESTCONF package and the six engine layers of the compliance pack are not ([section 15.8](15-known-limitations.md#158-native-aot-and-trimming)).
 
 | Project | Path under `src/nettiller` | Purpose | Depends on |
 |---|---|---|---|
@@ -24,6 +24,12 @@ the three projects of the workflow layer and the four engine layers of the RESTC
 | `NetTiller.Inventory` | `Inventory` | Merging and caching of inventory sources, the lifecycle sources' contract and file source, and the hardware replacement report ([chapter 20](20-inventory.md)). | `NetTiller.Core` |
 | `NetTiller.Inventory.NetBox` | `Inventory/NetBox` | The inventory source for NetBox and the lifecycle source for its netbox-lifecycle plugin. | `NetTiller.Core`, `NetTiller.Inventory` |
 | `NetTiller.Inventory.Nautobot` | `Inventory/Nautobot` | The inventory source for Nautobot and the lifecycle source for its Device Lifecycle app. | `NetTiller.Core`, `NetTiller.Inventory` |
+| `NetTiller.Management.Archive` | `Management/Archive` | The configuration archive with its Git store, and drift ([chapter 21](21-archive-and-compliance.md)). | `NetTiller.Core` |
+| `NetTiller.Management.Archive.PostgreSQL` | `Management/Archive/PostgreSQL` | The PostgreSQL store of the archive. | `NetTiller.Core`, the archive, the foundation `PostgreSQL` project |
+| `NetTiller.Management.Compliance` | `Management/Compliance` | Rule packs, the evaluator, reports and scan sinks ([section 22](21-archive-and-compliance.md#22-compliance-and-fleet-scans)). | `NetTiller.Core`, the archive |
+| `NetTiller.Management.Compliance.Baselines` | `Management/Compliance/Baselines` | The shipped hardening rules. | the compliance package |
+| `NetTiller.Management.Compliance.Workflow.Abstractions`, `.Workflow`, `.Workflow.Steps` | `Management/Compliance/Workflow` | The compliance steps and scan workflows. | the compliance package, the workflow layers, `Workflow` |
+| `NetTiller.Management.Compliance.DTFx.Abstractions`, `.DTFx`, `.DTFx.Activities` | `Management/Compliance/DTFx` | The compliance activities and scan orchestrations. | the compliance package, the Durable Task layers, `DTFx.Core` |
 | `NetTiller.Health` | `Health` | The health checks of the engine and of the feature catalog ([section 10.6](10c-health-and-audit.md#106-health-checks)). | `NetTiller.Core`, `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` |
 | `NetTiller.Resilience` | `Resilience` | The connect retry policy, and the token bucket, circuit breaker and lockout guard (`CircuitBreaker`, `Lockout` and `TokenBucket` sub-namespaces). | `NetTiller.Core` |
 | `NetTiller.Leasing.InMemory` | `Leasing/InMemory` | The in-memory lease store and `UseInMemoryLeaseStore`. | `NetTiller.Core` |
@@ -53,7 +59,7 @@ each other (`ProductArchitectureRuleTests`). A pack outside this repository adds
 (`NetTiller.<Pack>.Workflow.*`, `NetTiller.<Pack>.DTFx.*`) on the facade of `NetTiller.Workflow.Steps` and
 `NetTiller.DTFx.Activities`; see [section 18](18-satellite-authoring.md#18-satellite-authoring-guide).
 
-The 43 projects under `test/nettiller` mirror the sources:
+The 53 projects under `test/nettiller` mirror the sources:
 
 - one project each for `NetTiller.Core`, the profiles package, the three protocol packages, the template package,
   `NetTiller.ContainerLab`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Testing`
@@ -61,6 +67,10 @@ The 43 projects under `test/nettiller` mirror the sources:
   four governance packages, the workflow layer (`NetTiller.Workflow.Tests`, `NetTiller.Workflow.Steps.Tests`) and the
   Durable Task layer (`NetTiller.DTFx.Tests`, `NetTiller.DTFx.Activities.Tests`), and the step and activity layers of the
   RESTCONF package (`NetTiller.Protocol.RestConf.Workflow.Steps.Tests`, `NetTiller.Protocol.RestConf.DTFx.Activities.Tests`);
+- three inventory test projects: the package and its NetBox and Nautobot sources (`NetTiller.Inventory*.Tests`);
+- six Management test projects: the archive and its PostgreSQL store, the compliance package and its baselines, and the
+  compliance steps and activities (`NetTiller.Management.*.Tests`);
+- `NetTiller.Protocol.RestConf.Live.Tests`, against real RESTCONF servers;
 - the 11 vendor test projects and `NetTiller.Drivers.Tests`, the aggregate over all vendors;
 - `NetTiller.Acme.Tests`, which has no source counterpart: it stands in for an external package;
 - `NetTiller.Sample.Tests`, `NetTiller.Sample.Workflow.Steps.Tests` and `NetTiller.Sample.DTFx.Activities.Tests`

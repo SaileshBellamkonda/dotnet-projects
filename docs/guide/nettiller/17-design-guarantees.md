@@ -308,6 +308,8 @@ limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seam
   steps exist ([section 8](08-commit-model-safety.md#8-commit-model-safety)), but there is no API that loads, compares, commits, confirms and
   rolls back a candidate as one object; the three-state rollback outcome belongs to the workflow and Durable Task
   layers.
+- **Archive and compliance only read.** They send no configuration command, remediate nothing and restore nothing
+  ([chapter 21](21-archive-and-compliance.md)).
 - **State sources carry a name only.** There are no getters and no state records, and the seam is experimental
   (`GBNP0002`, [section 7.4](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)). A platform is
   data that only code builds: no declarative loader exists, and no code is discovered by name or from a directory, so
@@ -317,11 +319,11 @@ limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seam
 - **Only the connect is repeated.** `NetTiller.Core` makes one connect attempt for each call; a policy, such as the one
   of `NetTiller.Resilience`, can repeat the connect, and a command, a configuration line or a transfer that fails is
   never repeated by the library ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)).
-- **No inventory service, secret store or configuration archive.** The seams are `DeviceTarget`,
+- **No inventory service or secret store.** The seams are `DeviceTarget`,
   `IDeviceInventorySource` (file, configuration, NetBox and Nautobot sources ship, and the composite and cached sources
   merge and cache them, [chapter 20](20-inventory.md); they only read),
   `IDeviceCredentialProvider`, `ISecretDecoder` and the configuration snapshot with its hash; the application resolves
-  names to targets, looks credentials up and keeps the history ([section 1.3](01-standalone-use.md#13-using-the-client)).
+  names to targets and looks credentials up ([section 1.3](01-standalone-use.md#13-using-the-client)).
 - **Evidence differs by platform.** The rules above hold for every platform in the catalogue, but only `linux` over SSH
   and the captured `vyos`, `nokia_srl`, `frr` and `mikrotik_routeros` have been exercised against real device text; the
   others rest on documentation and recorded transcripts ([section 15.1](15-known-limitations.md#151-what-is-not-verified)).
@@ -372,10 +374,11 @@ Test-framework integration is out of scope.
   on) with a snapshot call and workflow steps. The state-source seam and the registry that orders sources per device
   type exist; a source carries a name only and nothing calls it. Contracts would live in `NetTiller.Core` and the
   aggregator in `NetTiller.Management.State`.
-- **Candidate configuration, compliance and rendering.** A transaction object (load, compare, commit with a message,
-  confirm, pending, discard, roll back) with per-driver capabilities, JSON compliance validation and template rendering.
-  The session-level commit primitives exist ([section 8](08-commit-model-safety.md#8-commit-model-safety)). Intended homes: `NetTiller.Core` for
-  the contracts, `NetTiller.Management.Compliance` and `NetTiller.Management.Rendering`.
+- **Candidate configuration, remediation and rendering.** A transaction object (load, compare, commit with a message,
+  confirm, pending, discard, roll back) with per-driver capabilities, remediation of failed compliance rules and template
+  rendering. The session-level commit primitives exist ([section 8](08-commit-model-safety.md#8-commit-model-safety)), and compliance checking with
+  JSON rule packs has shipped ([section 22](21-archive-and-compliance.md#22-compliance-and-fleet-scans)). Intended homes: `NetTiller.Core` for the contracts and
+  `NetTiller.Management.Rendering`.
 
 **Packages**
 
@@ -394,7 +397,8 @@ Test-framework integration is out of scope.
   - lifecycle sources for the end of support of modules and of software (the shipped ones cover hardware models,
     [section 20.5](20-inventory.md#205-lifecycle-dates-and-the-replacement-report));
   - a state source for OpenConfig;
-  - compliance baseline packs, and template packs for the configuration rendering above;
+  - compliance baseline packs for platforms other than Cisco IOS and IOS XE, Arista EOS and VyOS, and template packs for
+    the configuration rendering above;
   - approval hooks for ServiceNow, Teams and Jira (the callback approval only calls a delegate of the host);
   - sinks that send audit events or session transcripts to an external store or queue;
   - event ingest from syslog and from a NETCONF relay;
@@ -431,6 +435,8 @@ Test-framework integration is out of scope.
 
 **Archive**
 
-- **Configuration archive and drift.** Storing and comparing redacted configuration text in a Git repository (through
-  the `git` executable), a drift report, an archive step and a drift-scan workflow. Intended home:
-  `NetTiller.Management.Archive`; it needs the configuration transaction.
+- **Archive upkeep.** The archive keeps versions in a Git repository, in PostgreSQL or in a store of the application and
+  reports drift ([section 21](21-archive-and-compliance.md#21-configuration-archive)), and the compliance scans capture
+  and compare on both engines, also without a rule pack
+  ([section 22.5](21-archive-and-compliance.md#225-scan-on-an-engine)). Missing are a call that removes a chosen version and a
+  step that only archives, without the inventory source that a scan needs.

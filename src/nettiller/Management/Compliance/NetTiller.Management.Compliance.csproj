@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Configuration compliance for NetTiller: checks an archived device configuration against a pack of rules and gives a result with evidence for each rule.</Description>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<!-- Baselines\, Workflow\ and DTFx\ are folders of projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="Baselines\**\*;Workflow\**\*;DTFx\**\*" />
+		<Content Remove="Baselines\**\*;Workflow\**\*;DTFx\**\*" />
+		<EmbeddedResource Remove="Baselines\**\*;Workflow\**\*;DTFx\**\*" />
+		<None Remove="Baselines\**\*;Workflow\**\*;DTFx\**\*" />
+		<Resource Remove="Baselines\**\*;Workflow\**\*;DTFx\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\Archive\NetTiller.Management.Archive.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Compliance.Tests$(AssemblyNameSuffix)" />
+		<!-- The two engine layers share the scan operations, which are not part of the public surface. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Compliance.Workflow.Steps$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Compliance.DTFx.Activities$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.NetTiller.Management.Compliance" />
+	</ItemGroup>
+</Project>

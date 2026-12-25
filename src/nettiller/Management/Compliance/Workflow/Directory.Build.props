@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	src/nettiller/Management/Compliance/Workflow/Directory.Build.props
+	Project-level MSBuild configuration for the workflow layers of the compliance pack (this project and its Abstractions and Steps children).
+
+	Purpose:
+	- Imports the parent Directory.Build.props chain for shared/global settings.
+	- Withdraws the AOT claim: the layers build on the workflow engine, whose step clients are DispatchProxy types and whose step scanning reflects. The trim and AOT analyzers stay on for their own code.
+	- Sets no namespace override: the project names already derive the intended root namespaces.
+
+	Import Logic:
+	- Uses MSBuild's GetPathOfFileAbove to locate and import the parent Directory.Build.props chain.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+	</PropertyGroup>
+</Project>

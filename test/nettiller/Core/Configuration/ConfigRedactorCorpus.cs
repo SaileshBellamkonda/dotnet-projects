@@ -28,14 +28,14 @@ internal static partial class ConfigRedactorCorpus
 	/// <summary>Gets every sample.</summary>
 	internal static IReadOnlyList<Sample> All { get; } =
 	[
-		new("cisco_ios", Normalize(CISCO_IOS), ["$9$abcdEFGH1234$sEcReTiOsHaSh0123456789abcdefghijklmnopqrstuvwxyz", "0861A0D55422", "$1$sAlT$AbcdefghijklmnopqrstUV", "0614F4236050", "lab pass with spaces", "108160A000D4", "secretKeyString", "MyPresharedKey123", "13878755308010E160", "0760D4F582C0", "SHRDkey1", "VrrpTextKey", "155270F12011", "12401140C0A1", "s3cr3tRW", "trapCommunity99", "AuthPassw0rd", "PrivPassw0rd", "08A1F0D4E402", "MyTacacsSecret", "07F0B0A02350", "PlainRadiusKey", "053422C1F080", "MyPassphrase01", "MIIEowIBAAKCAQEAyFakeBodyLineOne", "BodyLineTwoBBBBBBBBBB", "publicRO", "KeyringLocalPsk1", "!KeyringRemoteHash6==", "KeyringClearFirst", "KeyringClearSecond", "ProfileLocalPsk1", "3F1A2B3C4D5E6F708192A3B4C5D6E7F8", "0123456789ABCDEF0123456789ABCDEF", "FEDCBA9876543210FEDCBA9876543210", "A1B2C3D4E5F60718293A4B5C6D7E8F90", "90F8E7D6C5B4A3928170695A4B3C2D1E", "0F1E2D3C4B5A69788796A5B4C3D2E1F00A1B2C3D", "NhrpKey01", "GlbpTextKey"]),
+		new("cisco_ios", Normalize(CISCO_IOS), ["$9$abcdEFGH1234$sEcReTiOsHaSh0123456789abcdefghijklmnopqrstuvwxyz", "0861A0D55422", "$1$sAlT$AbcdefghijklmnopqrstUV", "0614F4236050", "lab pass with spaces", "108160A000D4", "secretKeyString", "MyPresharedKey123", "13878755308010E160", "0760D4F582C0", "SHRDkey1", "VrrpTextKey", "155270F12011", "12401140C0A1", "s3cr3tRW", "trapCommunity99", "AuthPassw0rd", "PrivPassw0rd", "08A1F0D4E402", "MyTacacsSecret", "07F0B0A02350", "PlainRadiusKey", "053422C1F080", "MyPassphrase01", "MIIEowIBAAKCAQEAyFakeBodyLineOne", "BodyLineTwoBBBBBBBBBB", "publicRO", "KeyringLocalPsk1", "!KeyringRemoteHash6==", "KeyringClearFirst", "KeyringClearSecond", "ProfileLocalPsk1", "3F1A2B3C4D5E6F708192A3B4C5D6E7F8", "0123456789ABCDEF0123456789ABCDEF", "FEDCBA9876543210FEDCBA9876543210", "A1B2C3D4E5F60718293A4B5C6D7E8F90", "90F8E7D6C5B4A3928170695A4B3C2D1E", "0F1E2D3C4B5A69788796A5B4C3D2E1F00A1B2C3D", "NhrpKey01", "GlbpTextKey", "CorpusEigrpKey", "CorpusSapPmk", "CorpusPimKey", "CorpusMsdpKey"]),
 		new("cisco_iosxr", Normalize(CISCO_IOS_XR), ["$6$abc12$Hn9zXK.kQmL0ZzZzLongSaltedSha512HashValueXYZ", "0861A0D55422", "xrSecretCommunity", "155270F12011", "06A2F5E3C190", "02908084D050", "XrNtpClearKey", "13878755308010E160", "0A0F03291D5B", "IsisLspClearKey", "098121A0A1F4C5", "1A0F1C2A3B4D5E"]),
-		new("cisco_nxos", Normalize(CISCO_NXOS), ["$5$tH9bnQZk$SecretHashNx", "NxClearPw", "0x1122334455667788", "0x8877665544332211", "nxCommStr", "nxMapComm", "K7hashvalue", "HostKeyHash", "TacHostKey", "0xAA11BB22CC33DD44", "0xEE55FF6600771188", "0x99AABBCCDDEEFF00", "0x0011223344556677"]),
-		new("arista_eos", Normalize(ARISTA_EOS), ["$6$eosSaltXX$EosSha512HashValueLongerThanEight", "$6$enSalt$EnableShaHashValueABCDEFG", "$6$rtSalt$RootShaHashValueABCDEFG", "publiccom", "string123", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", "02E02181256170", "11A011D00140"]),
-		new("juniper_junos", Normalize(JUNIPER_JUNOS), ["$6$JunSalt$RootHashHashHash", "$1$abcd$JunUserHash", "AAAAB3NzaC1yc2EAAAADAQABAAABAQC7fakekeymaterial==", "$9$syntheticJunosCipherText0123456789abcdefghijklmnopq", "CorrectHorseBattery", "hunter22", "$9$FAKEHASHDATAXXXXXXXXXXXXXXXXXXXX", "publicJunos", "$9$bgpKeyEncrypted12345", "trapGroupComm1"]),
+		new("cisco_nxos", Normalize(CISCO_NXOS), ["$5$tH9bnQZk$SecretHashNx", "NxClearPw", "0x1122334455667788", "0x8877665544332211", "nxCommStr", "nxMapComm", "K7hashvalue", "HostKeyHash", "TacHostKey", "0xAA11BB22CC33DD44", "0xEE55FF6600771188", "0x99AABBCCDDEEFF00", "0x0011223344556677", "CorpusHsrpKey"]),
+		new("arista_eos", Normalize(ARISTA_EOS), ["$6$eosSaltXX$EosSha512HashValueLongerThanEight", "$6$enSalt$EnableShaHashValueABCDEFG", "$6$rtSalt$RootShaHashValueABCDEFG", "publiccom", "string123", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", "02E02181256170", "11A011D00140", "CorpusMacsecCak"]),
+		new("juniper_junos", Normalize(JUNIPER_JUNOS), ["$6$JunSalt$RootHashHashHash", "$1$abcd$JunUserHash", "AAAAB3NzaC1yc2EAAAADAQABAAABAQC7fakekeymaterial==", "$9$syntheticJunosCipherText0123456789abcdefghijklmnopq", "CorrectHorseBattery", "hunter22", "$9$FAKEHASHDATAXXXXXXXXXXXXXXXXXXXX", "publicJunos", "$9$bgpKeyEncrypted12345", "trapGroupComm1", "CorpusBareComm"]),
 		new("paloalto_panos", Normalize(PALO_ALTO_PAN_OS), ["$1$abcdefgh$PaloAltoPasswordHash", "panSnmpCommunity", "PanPskValue123", "MIIEvQIBADANBgkqhkiG9w0BAQEFAAPanPrivateKey"]),
 		new("fortinet", Normalize(FORTI_OS), ["SH2abcdefghijklmnopqrstuvwxyzABCDEFGH1234567890+/==", "fortiCommunityName", "LdapEncBlobABCDEFG0123456789==", "PskEncBlobXYZ0123456789ABCDEF==", "CertPwdEncBlob0123456789==", "MIIFHDBOBgkqhkiG9w0BBQ0wQTApBgkqhkiG9w0BBQwwHAQIKeyBodyLine1Aaaa", "BbbbBodyLine2CcccDdddEeeeFfff0123456789+/BodyLine3==", "BgpEnc0123456789ABCDEF==", "ClearFortiPw"]),
-		new("huawei", Normalize(HUAWEI_VRP), ["Huaw3iHashValueXYZ", "m`@d4R_wZ1Yq8LNKb)tCF%2vMs7HAE", "2nD=7!MQc4V-Rt8#bX/J}Pz5W3", "hwWriteCommunity", "AuthCipherBlob0123", "PrivCipherBlob4567", "OspfMd5Cipher123"]),
+		new("huawei", Normalize(HUAWEI_VRP), ["Huaw3iHashValueXYZ", "m`@d4R_wZ1Yq8LNKb)tCF%2vMs7HAE", "2nD=7!MQc4V-Rt8#bX/J}Pz5W3", "hwWriteCommunity", "AuthCipherBlob0123", "PrivCipherBlob4567", "OspfMd5Cipher123", "CorpusIsisKey", "CorpusTrapComm", "CorpusSaKey"]),
 		new("vyos", Normalize(VY_OS), ["$6$rounds=656000$abcdefgh$VyosHashValueXYZ", "snmpPublic", "trapCommVy", "BgpNeighborPw", "WgPrivateKeyBase64Value=", "WgPresharedValue=", "IpsecPskValue", "PkiPrivateKeyValue", "UrlPassw0rd", "VyosAuthPlainKey", "VyosPrivPlainKey", "VyosPlainPw"]),
 		new("vyos_brace", string.Join('\n', VyosCaptures.ShowConfigurationLines), [.. VyosCaptures.ShowConfigurationSecrets]),
 		new("vyos_brace_docs", Normalize(VY_OS_BRACE_DOCS), ["SECRETCOMM", "SECRETTRAP2", "AuthKeyDocs", "PrivKeyDocs", "OspfMd5KeyDocs", "IpsecSecretDocs", "IpsecPreSharedDocs", "WgDocsPrivateKey", "WgDocsPsk", "DocsPlainPw", "RadiusKeyDocs"]),
@@ -82,6 +82,9 @@ internal static partial class ConfigRedactorCorpus
 		username admin privilege 15 role network-admin secret sha512 $6$eosSaltXX$EosSha512HashValueLongerThanEight
 		enable secret sha512 $6$enSalt$EnableShaHashValueABCDEFG
 		aaa root secret sha512 $6$rtSalt$RootShaHashValueABCDEFG
+		mac security
+		···profile P1
+		······key 0a1b2c3d 7 CorpusMacsecCak
 		snmp-server community publiccom ro
 		snmp-server host 10.1.2.3 version 1 string123
 		snmp-server user u1 g1 v3 localized 0102030405060708 auth sha AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA priv aes BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
@@ -126,6 +129,7 @@ internal static partial class ConfigRedactorCorpus
 		····}
 		}
 		snmp {
+		····community CorpusBareComm;
 		····community publicJunos {
 		········authorization read-only;
 		····}
@@ -160,6 +164,9 @@ internal static partial class ConfigRedactorCorpus
 		ospf 1
 		·area 0.0.0.0
 		··authentication-mode md5 1 cipher OspfMd5Cipher123
+		·isis authentication-mode md5 plain CorpusIsisKey
+		snmp-agent target-host trap address udp-domain 10.1.1.1 params securityname CorpusTrapComm v2c
+		sa string-key outbound esp cipher CorpusSaKey
 		#
 		return
 		""";

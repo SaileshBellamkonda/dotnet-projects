@@ -85,7 +85,7 @@ public sealed class BuiltInRedactionRulesGroupTests : IDisposable
 		client.GetConfigAsync(new DeviceTarget(DEVICE_HOST), ConfigSource.Running, new ConfigRetrievalOptions { Command = RETRIEVAL_COMMAND }, Ct);
 
 	private static RedactionRule[] AllRules() =>
-		[.. BuiltInRedactionRules.All, BuiltInRedactionRules.FortiOsSnmpCommunityName, BuiltInRedactionRules.IndentedKey, BuiltInRedactionRules.VyosTrapTargetCommunity];
+		[.. BuiltInRedactionRules.All, BuiltInRedactionRules.FortiOsSnmpCommunityName, BuiltInRedactionRules.IndentedKey, BuiltInRedactionRules.VyosTrapTargetCommunity, BuiltInRedactionRules.HsrpGroupAuthentication, BuiltInRedactionRules.JunosSnmpBareName];
 
 	private static List<FeatureRecord> RuleRecords(ServiceProvider provider) =>
 		[.. provider.GetRequiredService<FeatureCatalog>().Effective.Where(static record => record.Seam == FeatureSeams.CONFIG_RULE)];
@@ -231,6 +231,7 @@ public sealed class BuiltInRedactionRulesGroupTests : IDisposable
 		[
 			"junos.secret-data-marker", "vrp.cipher-marker", "fortios.enc", "fortios.field", "panos.xml-element", "junos.snmp-community-block", "junos.snmp-trap-group", "vrp.mode-cipher", "vyos.api-key", "panos.ike-psk",
 			"fortios.snmp-community-name", "vyos.trap-target-community",
+			"vrp.mode-plain", "vrp.trap-securityname", "vrp.ipsec-sa-key", "junos.snmp-bare-name",
 		];
 
 		// Act
