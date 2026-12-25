@@ -6,6 +6,7 @@
 using System.Text.Json;
 
 using GoldBull.Workflow.Api.Security;
+using GoldBull.Workflow.Schedules;
 
 using Microsoft.AspNetCore.Routing;
 
@@ -36,6 +37,9 @@ public sealed partial class EndpointPolicyCoverageTests
 	private static readonly string[] _controlAndCreate = [WorkflowApiPolicies.WORKFLOWS_CREATE, WorkflowApiPolicies.WORKFLOWS_CONTROL];
 	private static readonly string[] _readAndControl = [WorkflowApiPolicies.WORKFLOWS_READ, WorkflowApiPolicies.WORKFLOWS_CONTROL];
 
+	private static readonly string[] _scheduleRead = [WorkflowApiPolicies.SCHEDULES_READ];
+	private static readonly string[] _scheduleManage = [WorkflowApiPolicies.SCHEDULES_MANAGE];
+
 	/// <summary>The kind of store a row needs, which decides which optional facet the API sees.</summary>
 	private enum Kind
 	{
@@ -45,6 +49,7 @@ public sealed partial class EndpointPolicyCoverageTests
 		Approvals,
 		Registry,
 		Feed,
+		Schedules,
 	}
 
 	/// <summary>What a request did, for the effect of a row to read.</summary>
@@ -64,6 +69,11 @@ public sealed partial class EndpointPolicyCoverageTests
 	private static int Served(Probe probe) => probe.Status is HttpStatusCode.NotFound or HttpStatusCode.Forbidden ? 0 : 1;
 
 	private static int Calls(Probe probe) => probe.Client.Calls.Count;
+
+	private static FakeScheduleWorkflowStore Schedules(Probe probe) => (FakeScheduleWorkflowStore)probe.Store;
+
+	// The seeded schedule is paused and at revision 1, so each write raises the revision and a resume has work to do.
+	private static int Changes(Probe probe) => (int)(Schedules(probe).Schedules["nightly"].Revision - 1);
 
 	private static int Patterns(IReadOnlyList<string>? patterns) => patterns is null ? 1 : patterns.Count;
 
@@ -124,6 +134,18 @@ public sealed partial class EndpointPolicyCoverageTests
 		// The registry lists only what the names allow.
 		Get("ListWorkers", "default/workers", [WorkflowApiPolicies.WORKERS_READ], JsonLengthOfWorkers, Kind.Registry),
 		Get("ListDefinitions", "default/definitions", [WorkflowApiPolicies.WORKFLOWS_CREATE], JsonLength, Kind.Registry),
+
+		// A schedule is judged by the workflow name stored with it: the list by the store, one schedule by the route.
+		Get("ListSchedules", "default/schedules", _scheduleRead, static probe => Patterns(Schedules(probe).LastScheduleQuery?.AllowedNamePatterns), Kind.Schedules),
+		Get("GetSchedule", "default/schedules/nightly", _scheduleRead, kind: Kind.Schedules),
+		Get("PreviewSchedule", "default/schedules/nightly/preview?count=3", _scheduleRead, kind: Kind.Schedules),
+		Post("CreateSchedule", "default/schedules", _scheduleManage, HttpStatusCode.Created, """{"id":"hourly","workflowName":"Order","cron":"0 * * * *"}""", static probe => Schedules(probe).Schedules.Count - 1, Kind.Schedules),
+		new("UpdateSchedule", Kind.Schedules, HttpMethod.Put, "default/schedules/nightly", _scheduleManage, """{"revision":1,"definition":{"id":"nightly","workflowName":"Order","interval":"00:05:00"}}""", Changes, HttpStatusCode.OK),
+		new("DeleteSchedule", Kind.Schedules, HttpMethod.Delete, "default/schedules/nightly", _scheduleManage, null, static probe => 1 - Schedules(probe).Schedules.Count, HttpStatusCode.NoContent),
+		Post("PauseSchedule", "default/schedules/nightly/pause", _scheduleManage, HttpStatusCode.OK, "{}", Changes, Kind.Schedules),
+		Post("ResumeSchedule", "default/schedules/nightly/resume", _scheduleManage, HttpStatusCode.OK, "{}", Changes, Kind.Schedules),
+		Post("TriggerSchedule", "default/schedules/nightly/trigger", _scheduleManage, HttpStatusCode.OK, "{}", static probe => Schedules(probe).Started.Count, Kind.Schedules),
+		Post("BackfillSchedule", "default/schedules/nightly/backfill", _scheduleManage, HttpStatusCode.OK, """{"from":"2020-01-01T00:00:00Z","to":"2020-01-02T00:00:00Z"}""", static probe => Schedules(probe).Started.Count, Kind.Schedules),
 	];
 
 	/// <summary>Counts the definitions the workers listed carry, so that a worker kept but emptied of names counts for nothing.</summary>
@@ -161,6 +183,11 @@ public sealed partial class EndpointPolicyCoverageTests
 				break;
 			case Kind.Feed:
 				store = new FakeChangeFeedWorkflowStore();
+				break;
+			case Kind.Schedules:
+				NameFilteringScheduleWorkflowStore schedules = new();
+				_ = schedules.Seed("nightly", paused: true);
+				store = schedules;
 				break;
 			default:
 				store = new NameFilteringWorkflowStore();

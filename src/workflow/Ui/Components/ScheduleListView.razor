@@ -1,0 +1,229 @@
+@implements IDisposable
+@inject IWorkflowScheduleApiClient ScheduleApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject WorkflowPermissionProvider Permissions
+@inject IOverlayService Overlays
+@inject NavigationManager Navigation
+
+@*
+	The schedules of the selected task hub, read a page at a time, where the hub offers them.
+*@
+
+<PageTitle>Schedules</PageTitle>
+
+<PageHeader Title="Schedules">
+	<Actions>
+		<Button Variant="Button.ButtonVariant.Outline" Disabled="_loading" OnClick="ReloadAsync">
+			<LeftIcon>
+				<Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" />
+			</LeftIcon>
+			<ChildContent>Refresh</ChildContent>
+		</Button>
+		@if (_canManage)
+		{
+			<Button OnClick="CreateAsync" data-testid="wf-schedule-new">New schedule</Button>
+		}
+	</Actions>
+</PageHeader>
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, ReloadAsync) : default)" />
+}
+else
+{
+	<RecordTable TItem="WorkflowScheduleResponse"
+	             Items="_schedules"
+	             Columns="Columns()"
+	             ItemKey="@(schedule => schedule.Definition.Id)"
+	             Caption="Schedules"
+	             EmptyMessage="No schedules found."
+	             HasMore="@(_continuationToken is not null)"
+	             LoadingMore="_loadingMore"
+	             OnLoadMore="LoadMoreAsync" />
+
+	@if (_moreError is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-follow" data-testid="wf-alert">@_moreError</Alert>
+	}
+}
+
+@code {
+	private const int PAGE_SIZE = 50;
+
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private string _taskHub = string.Empty;
+	private List<WorkflowScheduleResponse>? _schedules;
+	private string? _continuationToken;
+	private ViewStateKind? _state;
+	private string? _stateMessage;
+	private string? _moreError;
+	private bool _canManage;
+	private bool _creating;
+	private bool _loading;
+	private bool _loadingMore;
+	private bool _disposed;
+
+	// Counts the reads, so that the answer to an older one is dropped.
+	private int _version;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public ScheduleListView() => _lifetimeToken = _lifetime.Token;
+
+	// The addresses of the screens of the hub this view shows; the scope builds the view anew when the hub changes.
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => ReloadAsync();
+
+	/// <summary>Ends any read.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private async Task ReloadAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		int version = ++_version;
+		_loading = true;
+		_loadingMore = false;
+		_schedules = null;
+		_continuationToken = null;
+		_state = null;
+		_stateMessage = null;
+		_moreError = null;
+
+		try
+		{
+			if (!await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.SCHEDULES, _lifetimeToken).ConfigureAwait(true))
+			{
+				_state = ViewStateKind.FeatureOff;
+				_stateMessage = ScheduleText.FEATURE_OFF;
+				_loading = false;
+				return;
+			}
+
+			_canManage = await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.SCHEDULES_MANAGE, _lifetimeToken).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+		{
+			_state = ViewStateKind.Error;
+			_stateMessage = WorkflowApiCall.DescribeError("check your permissions", exception);
+			_loading = false;
+			return;
+		}
+
+		ApiResponse<WorkflowSchedulePageResponse>? response = await ListAsync(continuationToken: null).ConfigureAwait(true);
+
+		if (_disposed || version != _version)
+		{
+			return;
+		}
+
+		_loading = false;
+
+		if (response is { IsSuccessStatusCode: true, Content: { } page })
+		{
+			_schedules = [.. page.Schedules];
+			_continuationToken = page.ContinuationToken;
+		}
+		else
+		{
+			_state = WorkflowApiCall.StateOf(response?.StatusCode);
+			_stateMessage = _state == ViewStateKind.Error ? WorkflowApiCall.DescribeRefusal("load schedules", response) : null;
+		}
+	}
+
+	private async Task CreateAsync()
+	{
+		// A second press can arrive before the page is out of reach behind the dialog.
+		if (_creating)
+		{
+			return;
+		}
+
+		_creating = true;
+		OverlayResult result = await Overlays.ShowDialogAsync<ScheduleEditDialog>(
+			"New schedule",
+			new OverlayParameters().Add(nameof(ScheduleEditDialog.TaskHub), _taskHub),
+			new OverlayOptions { ShowCloseButton = false, ScrollableBody = true }).ConfigureAwait(true);
+		_creating = false;
+
+		if (!_disposed && result.Data is WorkflowScheduleResponse created)
+		{
+			Navigation.NavigateTo(Links.Schedule(created.Definition.Id));
+		}
+	}
+
+	private async Task LoadMoreAsync()
+	{
+		if (_continuationToken is not { } token || _schedules is null)
+		{
+			return;
+		}
+
+		int version = _version;
+		_loadingMore = true;
+		_moreError = null;
+		ApiResponse<WorkflowSchedulePageResponse>? response = await ListAsync(token).ConfigureAwait(true);
+
+		if (_disposed || version != _version)
+		{
+			return;
+		}
+
+		_loadingMore = false;
+
+		if (response is { IsSuccessStatusCode: true, Content: { } page })
+		{
+			_schedules = [.. _schedules, .. page.Schedules];
+			_continuationToken = page.ContinuationToken;
+		}
+		else
+		{
+			_moreError = WorkflowApiCall.DescribeRefusal("load more schedules", response);
+		}
+	}
+
+	private Task<ApiResponse<WorkflowSchedulePageResponse>?> ListAsync(string? continuationToken)
+		=> WorkflowApiCall.TrySendAsync(
+			() => ScheduleApiClient.ListSchedulesAsync(_taskHub, pageSize: PAGE_SIZE, continuationToken: continuationToken, cancellationToken: _lifetimeToken),
+			_lifetimeToken);
+
+	private List<RecordColumn<WorkflowScheduleResponse>> Columns() =>
+	[
+		new("Schedule") { Template = RenderSchedule },
+		new("Workflow") { Text = static schedule => schedule.Definition.WorkflowName },
+		new("Timing") { Text = static schedule => ScheduleText.Timing(schedule.Definition) },
+		new("State") { Template = static schedule => ScheduleText.State(schedule.Paused) },
+		new("Next run") { Template = RenderNext },
+		new("Last error") { Text = static schedule => schedule.LastError },
+	];
+
+	private RenderFragment RenderSchedule(WorkflowScheduleResponse schedule) => __builder =>
+	{
+		<Lumeo.Link Href="@Links.Schedule(schedule.Definition.Id)">@schedule.Definition.Id</Lumeo.Link>
+	};
+
+	private static RenderFragment RenderNext(WorkflowScheduleResponse schedule) => __builder =>
+	{
+		<LocalTime Value="@schedule.NextDueAt" />
+	};
+}

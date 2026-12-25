@@ -17,6 +17,7 @@ internal sealed class InMemoryWorkflowDatabase
 	private readonly Dictionary<string, InMemoryHub> _hubs = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, InMemoryWorkSignal> _workSignals = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, List<InMemoryChangeSubscription>> _watches = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, long> _deletedScheduleRevisions = new(StringComparer.Ordinal);
 
 	/// <summary>Gets the lock that guards every hub.</summary>
 	internal Lock Gate { get; } = new();
@@ -68,7 +69,28 @@ internal sealed class InMemoryWorkflowDatabase
 		return watches;
 	}
 
+	/// <summary>Gets the highest revision that a deleted schedule of a hub had, or 0. The caller holds <see cref="Gate"/>.</summary>
+	/// <remarks>Like the signal, it outlives the data of the hub, so that no revision is used twice for one schedule id.</remarks>
+	/// <param name="name">The name of the hub.</param>
+	/// <returns>The revision that a new schedule of the hub starts above.</returns>
+	internal long GetDeletedScheduleRevision(string name) => _deletedScheduleRevisions.GetValueOrDefault(name);
+
+	/// <summary>Notes the revision of a schedule that is deleted. The caller holds <see cref="Gate"/>.</summary>
+	/// <param name="name">The name of the hub.</param>
+	/// <param name="revision">The revision the schedule had.</param>
+	internal void KeepDeletedScheduleRevision(string name, long revision)
+		=> _deletedScheduleRevisions[name] = Math.Max(revision, GetDeletedScheduleRevision(name));
+
 	/// <summary>Removes a hub and everything it holds. The caller holds <see cref="Gate"/>.</summary>
 	/// <param name="name">The name of the hub.</param>
-	internal void RemoveHub(string name) => _hubs.Remove(name);
+	internal void RemoveHub(string name)
+	{
+		if (_hubs.Remove(name, out InMemoryHub? hub))
+		{
+			foreach (InMemorySchedule schedule in hub.Schedules.Values)
+			{
+				KeepDeletedScheduleRevision(name, schedule.State.Revision);
+			}
+		}
+	}
 }

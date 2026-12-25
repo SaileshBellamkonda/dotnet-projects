@@ -80,6 +80,13 @@ public sealed class WorkflowApiOptions
 	/// </remarks>
 	public bool EnableApprovals { get; set; }
 
+	/// <summary>Gets or sets a value indicating whether the host serves the schedule routes. Off by default.</summary>
+	/// <remarks>
+	/// The host reads this to decide whether to call <c>MapWorkflowScheduleApi</c>. The routes only manage schedules; a
+	/// scheduler (<c>AddWorkflowScheduler</c>) has to run for them to start anything.
+	/// </remarks>
+	public bool EnableSchedules { get; set; }
+
 	/// <summary>Gets how long an events stream may be quiet before the API writes a comment line to it.</summary>
 	/// <value>Defaults to 15 seconds. Must be above zero and at most 60 seconds, or <c>AddWorkflowApi</c> refuses it.</value>
 	/// <remarks>

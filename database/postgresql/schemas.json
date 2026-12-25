@@ -8,5 +8,8 @@
 	"workflow/00001": { "requires": ["core/00001"] },
 	"workflow/00002": { "requires": ["core/00001"] },
 	"workflow/00003": { "requires": ["core/00001"] },
-	"workflow/00004": { "requires": ["core/00001"] }
+	"workflow/00004": { "requires": ["core/00001"] },
+	"workflow/00005": { "requires": ["core/00001"] },
+	"workflow/00006": { "requires": ["core/00001"] },
+	"workflow/00007": { "requires": ["core/00001"] }
 }

@@ -6,22 +6,25 @@
 using GoldBull.Web.WorkflowDemo.Orders;
 using GoldBull.Web.WorkflowDemo.Platform;
 using GoldBull.Web.WorkflowDemo.Support;
+using GoldBull.Workflow.Schedules;
 
 namespace GoldBull.Web.WorkflowDemo;
 
 /// <summary>
-/// Starts a few instances when the demo starts, so that the screens show running, waiting, failed and completed ones
-/// without any action. Each has a fixed id and is started only when there is none with it, so a database that was used
-/// before gets nothing twice.
+/// Starts a few instances and creates one schedule when the demo starts, so that the screens show running, waiting,
+/// failed and completed instances and a schedule without any action. Each has a fixed id and is made only when there is
+/// none with it, so a database that was used before gets nothing twice.
 /// </summary>
 /// <param name="orders">The client of the orders hub.</param>
 /// <param name="support">The client of the support hub.</param>
 /// <param name="platform">The client of the platform hub.</param>
+/// <param name="schedules">The schedule client of the platform hub.</param>
 /// <param name="logger">Where it says what it started.</param>
 internal sealed class DemoSeeder(
 	[FromKeyedServices(DemoHubs.ORDERS)] IWorkflowClient orders,
 	[FromKeyedServices(DemoHubs.SUPPORT)] IWorkflowClient support,
 	[FromKeyedServices(DemoHubs.PLATFORM)] IWorkflowClient platform,
+	[FromKeyedServices(DemoHubs.PLATFORM)] IWorkflowScheduleClient schedules,
 	ILogger<DemoSeeder> logger) : IHostedService
 {
 	/// <summary>An order whose two parcels wait for the carrier.</summary>
@@ -44,6 +47,9 @@ internal sealed class DemoSeeder(
 
 	/// <summary>An import that failed, to rewind.</summary>
 	public const string FAILED_IMPORT = "demo-import";
+
+	/// <summary>A schedule that reconciles one night, once a day.</summary>
+	public const string RECONCILIATION_SCHEDULE = "demo-reconciliation-daily";
 
 	// Long enough that what waits still does when somebody comes back to it.
 	private const int ONE_WEEK_SECONDS = 7 * 24 * 60 * 60;
@@ -76,10 +82,35 @@ internal sealed class DemoSeeder(
 		await SeedAsync(platform, FAILED_IMPORT, PoisonedImportWorkflow.NAME,
 			new ImportInput { BatchId = "demo-batch" },
 			cancellationToken: cancellationToken).ConfigureAwait(false);
+
+		await SeedScheduleAsync(cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
 	public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+	// An interval, so that the first run is a day after the schedule is made and no start of the demo sets one off.
+	private async Task SeedScheduleAsync(CancellationToken cancellationToken)
+	{
+		if (await schedules.GetScheduleAsync(RECONCILIATION_SCHEDULE, cancellationToken).ConfigureAwait(false) is not null)
+		{
+			return;
+		}
+
+		await schedules.CreateScheduleAsync(
+			new WorkflowScheduleDefinition
+			{
+				Id = RECONCILIATION_SCHEDULE,
+				WorkflowName = NightlyReconciliationWorkflow.NAME,
+				WorkflowVersion = "V1",
+				// One night and done: an instance that ran night after night would block the next start.
+				Input = JsonPayloadSerializer.Default.Serialize(new ReconciliationInput { Nights = 1, IntervalSeconds = 1 }),
+				Interval = TimeSpan.FromDays(1),
+				Note = "Reconciles yesterday's orders with the payments.",
+			},
+			cancellationToken: cancellationToken).ConfigureAwait(false);
+		DemoLog.Scheduled(logger, RECONCILIATION_SCHEDULE, NightlyReconciliationWorkflow.NAME);
+	}
 
 	private static StartWorkflowOptions Tagged(string name, string value) => new() { Tags = new Dictionary<string, string> { [name] = value } };
 

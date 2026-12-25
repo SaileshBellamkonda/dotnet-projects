@@ -17,6 +17,7 @@
 | Understand how the engine dispatches/replays work, or how the PostgreSQL provider persists it | `docs/dev/workflow/engine-and-storage.md` |
 | Implement or consume the store contract, or watch the engine's telemetry | [Workflow store and observability](store-and-observability.md) |
 | Call the REST API, host it, or consume it from .NET code | [Workflow REST API and clients](rest-api-and-clients.md) |
+| Start a workflow on a cron expression or at an interval | [Workflow schedules](schedules.md) |
 | Use a pre-built step (HTTP, mail, generic data, ServiceNow, NetTiller) instead of writing one | [Workflow step libraries](step-libraries.md) |
 | Give steps named connections to external services, with secrets and limits | [Workflow connections](connections.md) |
 | Work on the UI, including the run graph, logs and the approval inbox | [Workflow UI guide](../ui/workflow-screens.md) · [WebAssembly render mode](../ui/webassembly.md) (WebAssembly render mode) |

@@ -11,6 +11,7 @@
 		<PackageReference Include="BenchmarkDotNet" />
 		<PackageReference Include="bunit" />
 		<PackageReference Include="Castle.Core" />
+		<PackageReference Include="Cronos" />
 		<PackageReference Include="Deque.AxeCore.Selenium" />
 		<PackageReference Include="Docker.DotNet.Enhanced" />
 		<PackageReference Include="Duende.AccessTokenManagement.OpenIdConnect" />

@@ -138,6 +138,12 @@ public sealed class Program
 			app.MapWorkflowApprovalApi();
 		}
 
+		// Opt-in too: without this the API serves nothing about schedules -- see WorkflowApiOptions.EnableSchedules.
+		if (apiOptions.EnableSchedules)
+		{
+			app.MapWorkflowScheduleApi();
+		}
+
 		app.MapHealthChecks("/health");
 
 		await app.RunAsync().ConfigureAwait(false);

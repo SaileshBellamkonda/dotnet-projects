@@ -12,6 +12,8 @@
   href: rest-api-and-clients-planes-and-authorization.md
 - name: REST API 4-7 Hosting and the Refit client
   href: rest-api-and-clients-hosting-and-the-refit-client.md
+- name: Schedules
+  href: schedules.md
 - name: Step libraries
   href: step-libraries.md
 - name: Connections

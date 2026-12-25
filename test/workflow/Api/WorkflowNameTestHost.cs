@@ -122,7 +122,7 @@ internal sealed class WorkflowNameTestHost : IDisposable
 	/// <summary>Initializes a new instance of the <see cref="WorkflowNameTestHost"/> class.</summary>
 	/// <param name="store">The store resolved for the <c>default</c> hub.</param>
 	/// <param name="authorizer">The authorizer to register, or <see langword="null"/> to register none.</param>
-	/// <param name="approvalGroups">The approval groups every caller is in, which also maps the approval routes; <see langword="null"/> to map none.</param>
+	/// <param name="approvalGroups">The approval groups every caller is in, which also maps the approval routes; <see langword="null"/> to map none. A store that keeps schedules has the schedule routes mapped.</param>
 	/// <param name="client">The workflow client resolved for the <c>default</c> hub, or <see langword="null"/> for none.</param>
 	/// <param name="mapPlanes">Whether to map the store and admin planes too.</param>
 	/// <param name="storeKeyNames">The names a configured store API key is restricted to, or <see langword="null"/> for a key with none; the key is <see cref="STORE_KEY"/>.</param>
@@ -145,6 +145,11 @@ internal sealed class WorkflowNameTestHost : IDisposable
 		if (approvalGroups is not null)
 		{
 			settings["WorkflowApi:EnableApprovals"] = "true";
+		}
+
+		if (store is IWorkflowScheduleStore)
+		{
+			settings["WorkflowApi:EnableSchedules"] = "true";
 		}
 
 		_factory = new WorkflowApiFactory(settings);

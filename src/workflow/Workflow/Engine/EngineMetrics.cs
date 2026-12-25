@@ -177,6 +177,31 @@ internal sealed class EngineMetrics
 	/// <summary>A renewal attempt that concluded the lease is genuinely lost — a declared <c>LeaseLostException</c>, or a failure recurring past the lock's own expiry. The loop stops rather than retrying.</summary>
 	internal const string RENEWAL_LOST = "lost";
 
+	// ---- Schedule round outcomes. ----
+
+	/// <summary>A round that was planned and applied.</summary>
+	internal const string SCHEDULE_ROUND_COMPLETED = "completed";
+
+	/// <summary>A round of a schedule that could not be evaluated, applied with the reason.</summary>
+	internal const string SCHEDULE_ROUND_EVALUATION_FAILED = "evaluation_failed";
+
+	/// <summary>A round the store did not apply, because the schedule was changed or claimed again meanwhile.</summary>
+	internal const string SCHEDULE_ROUND_LEASE_LOST = "lease_lost";
+
+	/// <summary>A claim of a due schedule or the completion of a round that threw.</summary>
+	internal const string SCHEDULE_ROUND_STORE_FAILED = "store_failed";
+
+	// ---- Schedule start outcomes. ----
+
+	/// <summary>A start whose instance the store created.</summary>
+	internal const string SCHEDULE_START_CREATED = "created";
+
+	/// <summary>A start whose instance the schedule had already, which counts as started.</summary>
+	internal const string SCHEDULE_START_ALREADY_STARTED = "already_started";
+
+	/// <summary>A start that started nothing, because another instance holds its id.</summary>
+	internal const string SCHEDULE_START_TAKEN_BY_ANOTHER = "taken_by_another";
+
 	// ---- Message kinds. ----
 
 	/// <summary>A message written to the step queue.</summary>
@@ -206,6 +231,10 @@ internal sealed class EngineMetrics
 	private readonly Counter<long> _entityOperationCount;
 	private readonly Counter<long> _cleanupPurgedEntries;
 	private readonly UpDownCounter<long> _cleanupActive;
+	private readonly Counter<long> _scheduleRounds;
+	private readonly Counter<long> _scheduleStarts;
+	private readonly Counter<long> _scheduleSkipped;
+	private readonly Counter<long> _scheduleMissed;
 	private readonly ConcurrentDictionary<WorkflowStatus, long> _instanceCountsByStatus = new();
 
 	private EngineMetrics(Meter meter)
@@ -226,6 +255,10 @@ internal sealed class EngineMetrics
 		_entityOperationCount = meter.CreateCounter<long>("workflow.engine.entity.operation.count");
 		_cleanupPurgedEntries = meter.CreateCounter<long>("workflow.cleanup.purged_entries");
 		_cleanupActive = meter.CreateUpDownCounter<long>("workflow.cleanup.active");
+		_scheduleRounds = meter.CreateCounter<long>("workflow.engine.schedule.round.count");
+		_scheduleStarts = meter.CreateCounter<long>("workflow.engine.schedule.start.count");
+		_scheduleSkipped = meter.CreateCounter<long>("workflow.engine.schedule.skipped.count");
+		_scheduleMissed = meter.CreateCounter<long>("workflow.engine.schedule.missed.count");
 
 		// Pull-based, not pushed: the SDK's own collection cycle decides how often this is sampled, so nothing
 		// here owns a timer. UpdateInstanceCounts is what keeps the observed values current — see its own remarks
@@ -376,6 +409,41 @@ internal sealed class EngineMetrics
 
 	/// <summary>Records that a <see cref="CleanupWorkflowV2"/> generation has finished running, however it ended.</summary>
 	internal void CleanupFinished() => _cleanupActive.Add(-1);
+
+	/// <summary>Records one round of the scheduler.</summary>
+	/// <param name="outcome">One of the <c>SCHEDULE_ROUND_*</c> values.</param>
+	/// <remarks>
+	/// The schedule measurements carry no schedule id and no workflow name: both are caller strings, and a scheduler has no
+	/// registration catalog to resolve them against. The log messages of the scheduler name them.
+	/// </remarks>
+	internal void RecordScheduleRound(string outcome) => _scheduleRounds.Add(1, new KeyValuePair<string, object?>(OUTCOME_TAG, outcome));
+
+	/// <summary>Records what became of starts of an applied round.</summary>
+	/// <param name="outcome">One of the <c>SCHEDULE_START_*</c> values.</param>
+	/// <param name="count">How many starts ended that way; none records nothing.</param>
+	internal void RecordScheduleStarts(string outcome, int count)
+	{
+		if (count > 0)
+		{
+			_scheduleStarts.Add(count, new KeyValuePair<string, object?>(OUTCOME_TAG, outcome));
+		}
+	}
+
+	/// <summary>Records the due times an applied round left out.</summary>
+	/// <param name="skipped">How many due times the overlap policy or a later due time left out.</param>
+	/// <param name="missed">How many due times were older than the catch-up window, as far as the round counted them.</param>
+	internal void RecordScheduleDueTimes(long skipped, long missed)
+	{
+		if (skipped > 0)
+		{
+			_scheduleSkipped.Add(skipped);
+		}
+
+		if (missed > 0)
+		{
+			_scheduleMissed.Add(missed);
+		}
+	}
 
 	/// <summary>Publishes a fresh instance count per status, replacing whatever <see cref="ObserveInstanceCounts"/> currently reports.</summary>
 	/// <param name="countsByStatus">The latest counts, keyed by status — e.g. from <see cref="Store.IWorkflowStateStore.CountAsync"/>.</param>

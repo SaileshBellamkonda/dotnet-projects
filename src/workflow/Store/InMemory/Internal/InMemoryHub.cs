@@ -39,6 +39,9 @@ internal sealed class InMemoryHub
 	/// <summary>Gets the notices about approvals that are still to be delivered, by notice id.</summary>
 	internal Dictionary<Guid, InMemoryApprovalNotice> ApprovalNotices { get; } = [];
 
+	/// <summary>Gets the schedules, by schedule id.</summary>
+	internal Dictionary<string, InMemorySchedule> Schedules { get; } = new(StringComparer.Ordinal);
+
 	/// <summary>Gets the next number of the order in which the hub queued its messages, steps and notices.</summary>
 	/// <returns>A number above every one returned before.</returns>
 	internal long NextSequence() => ++_sequence;

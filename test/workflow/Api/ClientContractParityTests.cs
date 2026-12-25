@@ -29,6 +29,7 @@ public sealed class ClientContractParityTests
 	[InlineData(typeof(IWorkflowApiClient))]
 	[InlineData(typeof(IWorkflowAdminApiClient))]
 	[InlineData(typeof(IWorkflowApprovalApiClient))]
+	[InlineData(typeof(IWorkflowScheduleApiClient))]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task EveryClientOperation_ExistsInThePublishedContract(Type client)
 	{
@@ -96,6 +97,22 @@ public sealed class ClientContractParityTests
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task EveryPublishedScheduleOperation_HasAScheduleClientMethod()
+	{
+		HashSet<string> clientRoutes = new(ClientOperations(typeof(IWorkflowScheduleApiClient)).Select(operation => operation.Route), StringComparer.Ordinal);
+
+		List<string> published = [.. (await PublishedOperationsAsync().ConfigureAwait(true)).Where(IsScheduleRoute).Order(StringComparer.Ordinal)];
+		List<string> missing = [.. published.Where(route => !clientRoutes.Contains(route))];
+
+		// The routes are opt-in, so the golden has to name them at all, or the check below would pass on nothing.
+		Assert.Equal(11, published.Count);
+		Assert.True(
+			missing.Count == 0,
+			$"IWorkflowScheduleApiClient is missing a method for a published route:{Environment.NewLine}  {string.Join($"{Environment.NewLine}  ", missing)}");
+	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void ClientOperations_AreFound_SoTheParityCheckIsNotVacuous()
 	{
 		// The guard the parity test needs: a reflection query that matched nothing would pass it forever.
@@ -141,11 +158,12 @@ public sealed class ClientContractParityTests
 	/// <summary>
 	/// Whether a published route falls within <see cref="IWorkflowApiClient"/>'s documented remit — the control
 	/// plane — rather than the store plane's internal <c>IWorkflowStoreApiClient</c>, the admin plane, which
-	/// <see cref="IWorkflowAdminApiClient"/> covers, or the approval routes, which
-	/// <see cref="IWorkflowApprovalApiClient"/> covers.
+	/// <see cref="IWorkflowAdminApiClient"/> covers, the approval routes, which
+	/// <see cref="IWorkflowApprovalApiClient"/> covers, or the schedule routes, which
+	/// <see cref="IWorkflowScheduleApiClient"/> covers.
 	/// </summary>
 	private static bool IsControlPlaneRoute(string route)
-		=> !route.Contains("/store/", StringComparison.Ordinal) && !IsAdminPlaneRoute(route) && !IsApprovalRoute(route);
+		=> !route.Contains("/store/", StringComparison.Ordinal) && !IsAdminPlaneRoute(route) && !IsApprovalRoute(route) && !IsScheduleRoute(route);
 
 	/// <summary>Whether a published route belongs to the admin plane.</summary>
 	private static bool IsAdminPlaneRoute(string route)
@@ -154,6 +172,10 @@ public sealed class ClientContractParityTests
 	/// <summary>Whether a published route is one of the opt-in approval routes.</summary>
 	private static bool IsApprovalRoute(string route)
 		=> route.Contains("/{taskHub}/approvals", StringComparison.Ordinal);
+
+	/// <summary>Whether a published route is one of the opt-in schedule routes.</summary>
+	private static bool IsScheduleRoute(string route)
+		=> route.Contains("/{taskHub}/schedules", StringComparison.Ordinal);
 
 	/// <summary>Reads the verb-and-route pairs a Refit interface declares.</summary>
 	private static List<(string Method, string Route)> ClientOperations(Type client)

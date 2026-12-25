@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Schedules;
+
 namespace GoldBull.Workflow.Store;
 
 /// <summary>
@@ -57,6 +59,30 @@ public sealed class InMemoryWorkflowStoreCopyTests : IAsyncDisposable
 		Assert.Equal("Send", Assert.Single(first).Name);
 		// Each read gets its own list, so a reader never holds the stored one.
 		Assert.NotSame(first, second);
+	}
+
+	[Fact]
+	public async Task CreateScheduleAsync_KeepsACopyOfTheTags_AndGetScheduleAsyncReturnsOne()
+	{
+		Dictionary<string, string> tags = new() { ["team"] = "blue" };
+		await _store.CreateScheduleAsync(
+			new WorkflowScheduleDefinition { Id = "nightly", WorkflowName = "Order", Cron = "0 0 * * *", Tags = tags },
+			null,
+			null,
+			TestContext.Current.CancellationToken);
+
+		tags["team"] = "red";
+		Dictionary<string, string> returned = await ReadScheduleTagsAsync();
+		Assert.Equal("blue", returned["team"]);
+		returned["team"] = "red";
+
+		Assert.Equal("blue", (await ReadScheduleTagsAsync())["team"]);
+	}
+
+	private async Task<Dictionary<string, string>> ReadScheduleTagsAsync()
+	{
+		WorkflowSchedule? schedule = await _store.GetScheduleAsync("nightly", TestContext.Current.CancellationToken).ConfigureAwait(false);
+		return Assert.IsType<Dictionary<string, string>>(schedule?.Definition.Tags);
 	}
 
 	private Task CreateAsync(Dictionary<string, string> tags)

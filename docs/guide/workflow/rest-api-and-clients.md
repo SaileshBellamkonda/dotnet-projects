@@ -13,6 +13,7 @@
    - [Store plane (opt-in)](rest-api-and-clients-planes-and-authorization.md#store-plane-opt-in)
    - [Admin plane (opt-in)](rest-api-and-clients-planes-and-authorization.md#admin-plane-opt-in)
    - [Approval routes (opt-in)](rest-api-and-clients-planes-and-authorization.md#approval-routes-opt-in)
+   - [Schedule routes (opt-in)](rest-api-and-clients-planes-and-authorization.md#schedule-routes-opt-in)
 3. [Authorization model](rest-api-and-clients-planes-and-authorization.md#3-authorization-model)
 4. [Contract stability: the OpenAPI shape golden](rest-api-and-clients-hosting-and-the-refit-client.md#4-contract-stability-the-openapi-shape-golden)
 5. [Hosting it](rest-api-and-clients-hosting-and-the-refit-client.md#5-hosting-it)
@@ -25,7 +26,7 @@
 ## 1. What this library is and isn't
 
 `Workflow.Api` (`src/workflow/Api/`) is a packagable class library with no entry point of its own. It
-supplies service-registration extension methods and four independent route-mapping extension methods, and
+supplies service-registration extension methods and five independent route-mapping extension methods, and
 nothing else runnable:
 
 - `AddWorkflowApi(this IServiceCollection, WorkflowApiOptions, IHostEnvironment)`
@@ -43,6 +44,9 @@ nothing else runnable:
 - `MapWorkflowApprovalApi(this WebApplication)`: maps the approval routes (§2). Opt-in per
   `WorkflowApiOptions.EnableApprovals`; without the call the API serves nothing about approvals. It is of use only with
   an `IWorkflowApprovalAuthorizer` registered (§3).
+- `MapWorkflowScheduleApi(this WebApplication)`: maps the schedule routes (§2). Opt-in per
+  `WorkflowApiOptions.EnableSchedules`. The routes manage [schedules](schedules.md); starting what is due takes a
+  scheduler.
 
 **It registers no storage provider.** A library cannot select one without dragging its package into every
 consumer, so a host must register an `IWorkflowStore` and, for the control endpoints, an `IWorkflowClient` per
@@ -64,8 +68,8 @@ the route.
 ## 2. Endpoint surface
 
 Every route below sits under `{RoutePrefix}/{taskHub}` (default prefix `/v1/api`), regardless of which call maps it,
-except the hub list at `{RoutePrefix}/hubs`. The control plane is always mapped; the store and admin planes and the
-approval routes are opt-in (§1). The store and admin planes serve a different trust boundary: a worker process's own
+except the hub list at `{RoutePrefix}/hubs`. The control plane is always mapped; the store and admin planes, the
+approval routes and the schedule routes are opt-in (§1). The store and admin planes serve a different trust boundary: a worker process's own
 dispatch loop, and hub provisioning, rather than a human or service caller (§3).
 
 ### Instance ids and entity keys in addresses
@@ -394,6 +398,7 @@ The entrypoint's `Features` map holds these flags (`WorkflowApiFeatures`, mirror
 | `admin.apiKeys` | the admin plane is mapped and an `IWorkflowApiKeyStore` is registered |
 | `admin.maintenance` | the admin plane is mapped and the store implements `IWorkflowStoreMaintenance` |
 | `approvals` | the approval routes are mapped and the store implements `IWorkflowApprovalStore` |
+| `workflow.schedules` | the schedule routes are mapped and the store implements `IWorkflowScheduleStore` |
 
 `workflow.suspendResume` and `entity.signal` need nothing to be probed: `/suspend`, `/resume`, `/raiseEvent/{eventName}`
 and the signal route go through the always-registered `IWorkflowClient`, never an optional store facet. The three
@@ -414,6 +419,10 @@ Moved to [Workflow REST API and Clients: hidden instances, the optional planes a
 ### Approval routes (opt-in)
 
 Moved to [Workflow REST API and Clients: hidden instances, the optional planes and authorization](rest-api-and-clients-planes-and-authorization.md#approval-routes-opt-in).
+
+### Schedule routes (opt-in)
+
+See [Workflow REST API and Clients: hidden instances, the optional planes and authorization](rest-api-and-clients-planes-and-authorization.md#schedule-routes-opt-in).
 
 ## 3. Authorization model
 
@@ -485,6 +494,7 @@ Restriction works on names inside the task hubs the caller can already reach, so
 | Reads by id: an instance, its executions, history, logs, pending work, children, entity state and backlog, approvals | `404`, the same as for an id that does not exist |
 | Controls (terminate, rewind, suspend, resume, raise event, restart, rerun, purge, entity signal, force release) | `404`, and nothing is sent or changed. A purge removes an instance only when every execution of it is allowed |
 | `POST /workflows` with a name that no pattern allows | `403` |
+| Schedules: the list; a route by id; create or update naming a workflow that no pattern allows | Only allowed names are listed; `404`; `403`. A route that changes, starts or previews a stored schedule acts at the revision whose workflow name was checked, else `409` |
 | The store plane (`/store/*`), the admin plane (`/admin/*`) and the entity call | `403`; the discovery document reports the `workflow.store` and `workflow.admin` policies as not authorized and the entity call as not available |
 | Any route that has not said how it handles names | `403` |
 | The live event stream of an instance (`/workflows/{instanceId}/events`) | `404` when it opens for a hidden instance. It ends when the instance id is reused under a name the caller may not see |
@@ -509,6 +519,9 @@ gets `403` on the routes that list or purge. An unrestricted caller is not affec
   can finish and be taken by an instance of another name, and a control is a message to whatever instance holds the id.
   The window is one request.
 - A replaced `IWorkflowApprovalClient` has to apply the patterns itself.
+- A create with the id of a hidden schedule answers `409`. A schedule's running instances are recognised by the
+  `schedule.id` tag alone, so `TerminateRunning` can end an instance that the schedule started under an earlier, hidden
+  name.
 - On the PostgreSQL store, name matching needs a `UTF8` database
   ([the name filter script](../database-setup.md#workflow-script-00003-workflow-name-filters) says why).
 - The failed-key throttle works as before, and a presented key that matches nothing is counted as before.

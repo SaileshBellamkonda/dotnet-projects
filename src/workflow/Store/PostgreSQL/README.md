@@ -1,7 +1,7 @@
 # GoldBull.Workflow.Store.PostgreSQL
 
 The PostgreSQL storage for the GoldBull workflow engine: history, instance and entity state, work queues and leases,
-approvals, logs and the worker registry, written directly to your database. It also has a store for API keys.
+approvals, schedules, logs and the worker registry, written directly to your database. It also has a store for API keys.
 
 ## Install
 

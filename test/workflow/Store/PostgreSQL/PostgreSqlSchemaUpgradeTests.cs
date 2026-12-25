@@ -26,7 +26,7 @@ namespace GoldBull.Workflow.Store;
 	Justification = "Every statement is a fixed literal of this class; the role name is generated here.")]
 public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixture)
 {
-	private static readonly int[] _steps = [2, 3, 4];
+	private static readonly int[] _steps = [2, 3, 4, 5, 6, 7];
 
 	private static readonly string[] _schemas = ["core", "workflow"];
 
@@ -34,13 +34,17 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 
 	private const string NAME_FILTERS_SLUG = "-workflow-name-filters.pgsql";
 
+	private const string SCHEDULES_SLUG = "-schedules.pgsql";
+
+	private const string SCHEDULE_FENCES_SLUG = "-schedule-revision-fences.pgsql";
+
 	private const string HUB = "upgrade-hub";
 
 	private const string RESOLVE_CALL = "CALL workflow.sp_resolve_approval('upgrade-hub', 'approval', 'Approve', NULL, NULL, 'seeded', 'decision', NULL)";
 
 	private const string PASSWORD = "upgrade";
 
-	private const string ROUTINES = "'fn_claim_step', 'sp_checkpoint_workflow', 'sp_complete_step', 'sp_create_workflow', 'sp_send_messages', 'sp_abandon_step', 'sp_resolve_approval'";
+	private const string ROUTINES = "'fn_claim_step', 'sp_checkpoint_workflow', 'sp_complete_step', 'sp_create_workflow', 'sp_send_messages', 'sp_abandon_step', 'sp_resolve_approval', 'sp_delete_hub'";
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -65,7 +69,8 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 			string[] grantsBefore = await ReadStringsAsync(database, GrantsSql(role), ct).ConfigureAwait(true);
 			string[] routinesBefore = await ReadStringsAsync(database, RoutinesSql, ct).ConfigureAwait(true);
 			string[] dataBefore = await ReadStringsAsync(database, DataSql, ct).ConfigureAwait(true);
-			Assert.Equal(7, grantsBefore.Length);
+			Assert.Equal(8, grantsBefore.Length);
+			Assert.Contains($"hub {HUB}", dataBefore);
 			Assert.Equal([(number - 1).ToString(CultureInfo.InvariantCulture)], await ReadStringsAsync(database, "SELECT workflow.get_version()::TEXT", ct).ConfigureAwait(true));
 
 			await ApplyScriptAsync(database, number, ct).ConfigureAwait(true);
@@ -86,6 +91,9 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 	[Theory]
 	[InlineData(3)]
 	[InlineData(4)]
+	[InlineData(5)]
+	[InlineData(6)]
+	[InlineData(7)]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task AScript_OverAnOlderVersion_IsRefused_AndChangesNothing(int number)
 	{
@@ -199,6 +207,49 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 		Assert.Equal(onDisk, listed);
 		Assert.Contains(listed, static file => file.EndsWith(SIGNALS_SLUG, StringComparison.Ordinal));
 		Assert.Contains(listed, static file => file.EndsWith(NAME_FILTERS_SLUG, StringComparison.Ordinal));
+		Assert.Contains(listed, static file => file.EndsWith(SCHEDULES_SLUG, StringComparison.Ordinal));
+		Assert.Contains(listed, static file => file.EndsWith(SCHEDULE_FENCES_SLUG, StringComparison.Ordinal));
+	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task TheFenceScript_KeepsTheGrantsOfTheRoutinesItRecreates_AndCallsMadeTheOldWayStillWork()
+	{
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		string role = "upgrade_" + Guid.NewGuid().ToString("N");
+		int number = SchemaScripts.List("workflow").Single(static script => script.Path.EndsWith(SCHEDULE_FENCES_SLUG, StringComparison.Ordinal)).Number;
+		string routines = $"SELECT p.proname || ' ' || pg_get_userbyid(p.proowner) || ' ' || a.privilege_type || ' ' || a.is_grantable::TEXT FROM pg_proc AS p CROSS JOIN LATERAL aclexplode(p.proacl) AS a JOIN pg_roles AS r ON r.oid = a.grantee WHERE p.pronamespace = 'workflow'::REGNAMESPACE AND p.proname IN ('sp_delete_schedule', 'sp_start_scheduled') AND r.rolname = '{role}' ORDER BY 1";
+		ScratchDatabase database = await CreatePreviousVersionAsync(role, number, ct).ConfigureAwait(true);
+		await using (database.ConfigureAwait(true))
+		{
+			await ExecuteAsync(
+				database.DataSource,
+				$"""
+				GRANT EXECUTE ON ROUTINE workflow.sp_delete_schedule(TEXT, TEXT, BOOLEAN) TO {role} WITH GRANT OPTION;
+				GRANT EXECUTE ON ROUTINE workflow.sp_start_scheduled(TEXT, TEXT, TEXT[], TEXT[], TIMESTAMPTZ[], TEXT[], TEXT[], TEXT[], JSONB[], TIMESTAMPTZ[], BOOLEAN[], TEXT[], TEXT[]) TO {role} WITH GRANT OPTION;
+				""",
+				ct).ConfigureAwait(true);
+			string[] before = await ReadStringsAsync(database, routines, ct).ConfigureAwait(true);
+			Assert.Equal(2, before.Length);
+
+			await ApplyScriptAsync(database, number, ct).ConfigureAwait(true);
+			await ApplyScriptAsync(database, number, ct).ConfigureAwait(true);
+
+			// The same two grants, each on the one signature that is left of its routine, which PUBLIC may not execute.
+			Assert.Equal(before, await ReadStringsAsync(database, routines, ct).ConfigureAwait(true));
+			Assert.Equal(
+				["sp_delete_schedule 1 0", "sp_start_scheduled 1 0"],
+				await ReadStringsAsync(database, "SELECT p.proname || ' ' || count(*) || ' ' || count(*) FILTER (WHERE EXISTS (SELECT 1 FROM aclexplode(p.proacl) AS a WHERE a.grantee = 0)) FROM pg_proc AS p WHERE p.pronamespace = 'workflow'::REGNAMESPACE AND p.proname IN ('sp_delete_schedule', 'sp_start_scheduled') GROUP BY p.proname ORDER BY 1", ct).ConfigureAwait(true));
+
+			NpgsqlDataSource app = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(database.DataSource.ConnectionString) { Username = role, Password = PASSWORD }.ConnectionString);
+			await using (app.ConfigureAwait(true))
+			{
+				await ExecuteAsync(app, $"CALL workflow.sp_delete_schedule('{HUB}', 'nobody', NULL)", ct).ConfigureAwait(true);
+				await ExecuteAsync(app, $"CALL workflow.sp_start_scheduled('{HUB}', 'nobody', ARRAY['old-start'], ARRAY['execution'], ARRAY[CURRENT_TIMESTAMP], ARRAY['Name'], ARRAY['1.0'], ARRAY['start'], ARRAY[NULL]::JSONB[], ARRAY[NULL]::TIMESTAMPTZ[], ARRAY[FALSE])", ct).ConfigureAwait(true);
+			}
+
+			Assert.Equal(["old-start", "seeded"], await ReadStringsAsync(database, $"SELECT instance_id FROM workflow.instances WHERE hub = '{HUB}' ORDER BY 1", ct).ConfigureAwait(true));
+		}
 	}
 
 	/// <summary>Gets the scripts that upgrade a database from the one before them, as the number of each.</summary>
@@ -214,6 +265,7 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 		UNION ALL SELECT 'step ' || instance_id || ' ' || execution_id || ' ' || payload FROM workflow.step_messages WHERE hub = '{HUB}'
 		UNION ALL SELECT 'message ' || target_instance_id || ' ' || payload FROM workflow.messages WHERE hub = '{HUB}'
 		UNION ALL SELECT 'approval ' || approval_id || ' ' || status FROM workflow.approvals WHERE hub = '{HUB}'
+		UNION ALL SELECT 'hub ' || name FROM workflow.hubs WHERE name = '{HUB}'
 		ORDER BY 1
 		""";
 
@@ -241,7 +293,8 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 		await ExecuteAsync(
 			database.DataSource,
 			$"""
-			CALL workflow.sp_create_workflow('{HUB}', 'seeded', 'execution', CURRENT_TIMESTAMP, 'Name', '1.0', 'start', NULL, NULL, NULL);
+			CALL workflow.sp_ensure_hub('{HUB}');
+			CALL workflow.sp_create_workflow('{HUB}', 'seeded','execution', CURRENT_TIMESTAMP, 'Name', '1.0', 'start', NULL, NULL, NULL);
 			INSERT INTO workflow.step_messages (hub, instance_id, execution_id, payload) VALUES ('{HUB}', 'seeded', 'execution', 'step-1'), ('{HUB}', 'seeded', 'execution', 'step-2');
 			INSERT INTO workflow.approvals (hub, approval_id, instance_id, execution_id, task_scheduled_id, group_name, description, requested_at, expires_at)
 			VALUES ('{HUB}', 'approval', 'seeded', 'execution', 1, 'group', 'description', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP + INTERVAL '1 hour');

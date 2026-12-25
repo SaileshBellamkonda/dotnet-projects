@@ -102,6 +102,31 @@ public static class WorkflowApiClientServiceCollectionExtensions
 		return Configure(services.AddRefitGeneratedClient<IWorkflowApprovalApiClient>(WorkflowApiClientFactory.CreateSettings()), baseAddress, configureClient);
 	}
 
+	/// <summary>
+	/// Adds an <see cref="IWorkflowScheduleApiClient"/> bound to a base address.
+	/// </summary>
+	/// <param name="services">The service collection to add to.</param>
+	/// <param name="baseAddress">The API's base address.</param>
+	/// <param name="configureClient">An optional hook to configure the underlying <see cref="HttpClient"/>, typically to attach a credential.</param>
+	/// <returns>The Refit builder, so a caller can add handlers.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="services"/> or <paramref name="baseAddress"/> is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// Registered apart from <see cref="AddWorkflowApiClient"/>, because the API serves schedule routes only when its host
+	/// maps them. Nothing is attached for authentication. The request timeout applies as it does to
+	/// <see cref="AddWorkflowApiClient"/>, and so does the removal of the loggers of <see cref="IHttpClientFactory"/>;
+	/// <c>AddDefaultLogger()</c> on the returned builder adds them back.
+	/// </remarks>
+	public static IHttpClientBuilder AddWorkflowScheduleApiClient(
+		this IServiceCollection services,
+		Uri baseAddress,
+		Action<HttpClient>? configureClient = null)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+		ArgumentNullException.ThrowIfNull(baseAddress);
+
+		return Configure(services.AddRefitGeneratedClient<IWorkflowScheduleApiClient>(WorkflowApiClientFactory.CreateSettings()), baseAddress, configureClient);
+	}
+
 	/// <summary>Applies what every client of the workflow API shares: the request timeout, no request logging, and the address.</summary>
 	/// <param name="builder">The builder of the client.</param>
 	/// <param name="baseAddress">The address of the API.</param>

@@ -37,6 +37,8 @@ public sealed class WorkflowHubUrlsTests
 		Assert.Equal(root + "/runs", urls.Runs);
 		Assert.Equal(root + "/entities", urls.Entities);
 		Assert.Equal(root + "/entities/cleanup", urls.EntityCleanup);
+		Assert.Equal(root + "/schedules", urls.Schedules);
+		Assert.Equal(root + "/schedules/nightly%3Areport", urls.Schedule("nightly:report"));
 		Assert.Equal(root + "/workers", urls.Workers);
 		Assert.Equal(root + "/instances/order-42", urls.Instance("order-42"));
 		Assert.Equal(root + "/entities/counter/key-1", urls.Entity("counter", "key-1"));

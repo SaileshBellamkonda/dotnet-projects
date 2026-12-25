@@ -1393,6 +1393,12 @@ The icons come from the NuGet package Lumeo.Icons.MaterialSymbols, which holds t
 NuGet dependency, and none of its icons is copied into a package of this repository. The package is licensed under the
 Apache License, Version 2.0, and carries its own notice file; the license text is the one given above under Scripts.
 
+## Cronos (repository only, not packaged)
+
+The workflow engine reads cron expressions with the library Cronos (https://github.com/HangfireIO/Cronos), Copyright (c)
+2017 Hangfire OÜ. It is a NuGet dependency, and none of its files is copied into a package of this repository. Cronos is
+licensed under the MIT License, which its NuGet package declares and whose text it carries.
+
 ## Polly (repository only, not packaged)
 
 The HTTP resilience of some packages comes from the NuGet package Microsoft.Extensions.Http.Resilience (MIT), which
