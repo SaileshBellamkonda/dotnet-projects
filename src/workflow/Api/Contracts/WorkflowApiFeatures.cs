@@ -100,4 +100,7 @@ internal static class WorkflowApiFeatures
 	/// Following an instance as server-sent events instead of polling: this hub's store implements the change feed. A client that reads the stream through a forwarder sends <c>Accept: text/event-stream</c>.
 	/// </summary>
 	public const string WORKFLOW_EVENTS = "workflow.events";
+
+	/// <summary>The schedule routes are mapped and the hub's store keeps schedules.</summary>
+	public const string SCHEDULES = "workflow.schedules";
 }

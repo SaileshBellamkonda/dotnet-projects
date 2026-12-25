@@ -183,6 +183,7 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 							[WorkflowApiFeatures.ADMIN_API_KEYS] = planes.AdminMapped && http.RequestServices.GetService<IWorkflowApiKeyStore>() is not null,
 							[WorkflowApiFeatures.ADMIN_MAINTENANCE] = planes.AdminMapped && store is IWorkflowStoreMaintenance,
 							[WorkflowApiFeatures.APPROVALS] = planes.ApprovalsMapped && store is IWorkflowApprovalStore,
+							[WorkflowApiFeatures.SCHEDULES] = planes.SchedulesMapped && store is IWorkflowScheduleStore,
 							// The HTTP store learns whether its server keeps a registry only on reading, so it reports that it does.
 							[WorkflowApiFeatures.WORKER_LIST] = store is IWorkflowWorkerRegistry,
 							[WorkflowApiFeatures.DEFINITION_LIST] = store is IWorkflowWorkerRegistry,
@@ -324,6 +325,41 @@ public static class WorkflowApiEndpointRouteBuilderExtensions
 		approvals.AllowConfiguredOrigins(apiOptions);
 		approvals.MapWorkflowApprovalEndpoints();
 		app.Services.GetRequiredService<WorkflowApiPlanes>().ApprovalsMapped = true;
+
+		return app;
+	}
+
+	/// <summary>
+	/// Maps the schedule endpoints, through which schedules that start workflows are managed. Opt-in: without this call
+	/// the API serves nothing about schedules.
+	/// </summary>
+	/// <param name="app">The built application to map onto.</param>
+	/// <returns><paramref name="app"/>, for chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="app"/> is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// <strong>Call after <see cref="MapWorkflowApi"/>, or otherwise after authentication/authorization middleware
+	/// is already registered.</strong> Same ordering requirement as <see cref="MapWorkflowStoreApi"/>, and the same CORS
+	/// one as <see cref="MapWorkflowAdminApi"/>. Discovery reports the <c>workflow.schedules</c> feature once this has run,
+	/// for a hub whose store keeps schedules. Each task hub needs an <c>IWorkflowScheduleClient</c> keyed by its route
+	/// segment, which <c>AddWorkflowClient</c> registers.
+	/// </remarks>
+	public static WebApplication MapWorkflowScheduleApi(this WebApplication app)
+	{
+		ArgumentNullException.ThrowIfNull(app);
+
+		WorkflowApiOptions apiOptions = app.Services.GetRequiredService<WorkflowApiOptions>();
+
+		RouteGroupBuilder schedules = app
+			.MapGroup($"{apiOptions.RoutePrefix.TrimEnd('/')}/{{taskHub}}")
+			.WithTags("WorkflowSchedules")
+			.WithMetadata(RawRouteValuesMarker.Instance)
+			.ProducesProblem(StatusCodes.Status401Unauthorized)
+			.ProducesProblem(StatusCodes.Status403Forbidden)
+			.WithNameGate();
+
+		schedules.AllowConfiguredOrigins(apiOptions);
+		schedules.MapWorkflowScheduleEndpoints();
+		app.Services.GetRequiredService<WorkflowApiPlanes>().SchedulesMapped = true;
 
 		return app;
 	}

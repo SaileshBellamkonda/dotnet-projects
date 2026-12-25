@@ -109,4 +109,7 @@ public static class WorkflowApiFeatureNames
 	/// <c>Accept: text/event-stream</c>, which <see cref="WorkflowApiEventExtensions"/> does.
 	/// </summary>
 	public const string WORKFLOW_EVENTS = "workflow.events";
+
+	/// <summary>The schedule routes are mapped and the hub's store keeps schedules.</summary>
+	public const string SCHEDULES = "workflow.schedules";
 }

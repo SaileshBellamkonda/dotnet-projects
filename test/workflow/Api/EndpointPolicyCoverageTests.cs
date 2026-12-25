@@ -144,13 +144,14 @@ public sealed partial class EndpointPolicyCoverageTests
 
 	private static string Describe(RouteEndpoint endpoint) => $"{endpoint.DisplayName} [{endpoint.RoutePattern.RawText}]";
 
-	/// <summary>Unsecured settings with the store, admin and approval routes also mapped, so both gates above sweep them too.</summary>
+	/// <summary>Unsecured settings with the store, admin, approval and schedule routes also mapped, so both gates above sweep them too.</summary>
 	private static Dictionary<string, string?> UnsecuredSettingsWithEveryPlane()
 	{
 		Dictionary<string, string?> settings = WorkflowApiFactory.UnsecuredSettings();
 		settings["WorkflowApi:EnableStore"] = "true";
 		settings["WorkflowApi:EnableAdmin"] = "true";
 		settings["WorkflowApi:EnableApprovals"] = "true";
+		settings["WorkflowApi:EnableSchedules"] = "true";
 		return settings;
 	}
 }

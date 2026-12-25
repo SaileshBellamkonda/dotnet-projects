@@ -62,6 +62,12 @@ public static class WorkflowApiPolicyNames
 	/// <summary>Approves or denies an approval of one of the caller's approval groups. A signed-in user only.</summary>
 	public const string APPROVALS_DECIDE = "workflow.approvals.decide";
 
+	/// <summary>Lists, reads and previews schedules.</summary>
+	public const string SCHEDULES_READ = "workflow.schedules.read";
+
+	/// <summary>Creates, changes, deletes, pauses, resumes and runs schedules.</summary>
+	public const string SCHEDULES_MANAGE = "workflow.schedules.manage";
+
 	/// <summary>Claims, leases, checkpoints, and reads state on the store plane, a worker's credential, not a caller's.</summary>
 	public const string STORE = "workflow.store";
 
@@ -88,6 +94,8 @@ public static class WorkflowApiPolicyNames
 		WORKERS_READ,
 		APPROVALS_READ,
 		APPROVALS_DECIDE,
+		SCHEDULES_READ,
+		SCHEDULES_MANAGE,
 		STORE,
 		ADMIN,
 	];
