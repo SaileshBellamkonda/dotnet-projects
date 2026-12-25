@@ -46,7 +46,8 @@ public sealed record WorkflowScheduleDefinition
 	/// <summary>Gets the time between two starts, or <see langword="null"/> when the schedule runs by <see cref="Cron"/>.</summary>
 	/// <remarks>
 	/// At least <see cref="WorkflowScheduleLimits.MinimumInterval"/>. An interval is counted in UTC from
-	/// <see cref="StartAt"/>, which is then the first due time, or else from the creation of the schedule.
+	/// <see cref="StartAt"/>, which is then the first due time. Without one it is counted from the due times that the
+	/// schedule already has, and from its creation when it has none.
 	/// </remarks>
 	public TimeSpan? Interval { get; init; }
 

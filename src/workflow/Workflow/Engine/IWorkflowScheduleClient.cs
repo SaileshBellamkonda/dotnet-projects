@@ -17,8 +17,15 @@ namespace GoldBull.Workflow.Engine;
 /// trigger and a backfill.
 /// </para>
 /// <para>
-/// Due times are computed from the clock of the client. An interval without a start is counted from the due times that the
-/// schedule already has, and from its creation when it has none.
+/// <strong>Clocks.</strong> Create, update and resume compute the next due time from the clock of the client's host, and
+/// the store claims schedules by its own clock, so keep the two synchronized. When the client is ahead, a due time that
+/// falls into the difference is left out: it is neither started nor counted. When it is behind, the computed time can
+/// already be past for the store, which then acts on it at once, or counts it as missed when it is older than the
+/// catch-up window. The range of a backfill and the due tag of a trigger follow the client's clock too.
+/// </para>
+/// <para>
+/// An interval without a start is counted from the next due time of the schedule, or from the last one when there is no
+/// next one, as for a paused or ended schedule. Only a schedule with neither is counted from its creation.
 /// </para>
 /// </remarks>
 public interface IWorkflowScheduleClient

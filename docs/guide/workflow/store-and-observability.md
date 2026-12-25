@@ -242,6 +242,17 @@ in-memory store (§9) implement it.
   and `WorkflowApprovalGateConformanceTests`, which a gate's own test project derives from. The first two are test
   doubles for approvals only; a whole store in memory is the package of §9.
 
+**Schedules** (`IWorkflowScheduleStore`): an optional facet for workflows that start on a cron expression or at an
+interval. `IWorkflowScheduleClient` (also registered by `AddWorkflowClient`) manages them and `AddWorkflowScheduler`
+starts their instances. The interface's XML documentation states the rules of a store.
+
+- **Clocks.** The client computes the next due time on create, update and resume from the clock of its host, and the
+  store claims schedules by its own clock, so keep the two synchronized. A client ahead of the store leaves out a due
+  time that falls into the difference. A client behind it can compute a time that is already past, which starts at once,
+  or counts as missed when it is older than the catch-up window. Backfill ranges follow the client's clock.
+- **Intervals without a start** are counted from the next due time of the schedule, or from the last one when it is
+  paused or has ended. A schedule with neither is counted from its creation.
+
 ## 6. The PostgreSQL provider
 
 Contributor material, moved to `docs/dev/workflow/engine-and-storage.md`.
