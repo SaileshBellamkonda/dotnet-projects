@@ -133,7 +133,8 @@ public sealed partial class PoolTests : IDisposable
 		await RentAndReturnAsync(client, identity);
 		SshConnection served = await server.ConnectionAsync(0, Token);
 
-		time.Advance(TimeSpan.FromMinutes(2));
+		// Not beyond the idle time: the close runs beside the advance, which would expire the time limit of its DISCONNECT.
+		time.Advance(TimeSpan.FromMinutes(1));
 		await served.Closed.WaitAsync(Token);
 
 		SshDisconnectedException failure = await Assert.ThrowsAsync<SshDisconnectedException>(
