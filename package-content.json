@@ -18,6 +18,13 @@
 				"database/postgresql/logging/00001-baseline.pgsql"
 			]
 		},
+		"GoldBull.Connections.PostgreSQL": {
+			"project": "src/foundation/Connections/PostgreSQL/Connections.PostgreSQL.csproj",
+			"files": [
+				"database/postgresql/connections/00001-baseline.pgsql",
+				"database/postgresql/core/00001-baseline.pgsql"
+			]
+		},
 		"GoldBull.NetTiller.Leasing.PostgreSQL": {
 			"project": "src/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.csproj",
 			"files": [
