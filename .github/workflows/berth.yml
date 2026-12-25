@@ -67,7 +67,7 @@ jobs:
           $list = Join-Path $env:RUNNER_TEMP 'expected-skips.txt'
           Get-Content test/berth/expected-skips.txt | Where-Object { $_ -notmatch 'WindowsContainerTest' } | Set-Content $list
           ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime docker -ListPath $list
-          if ($LASTEXITCODE -ne 1) {
+          if ($LASTEXITCODE -ne 2) {
             Write-Host "::error::The check accepted a run with unlisted skips (exit $LASTEXITCODE)."
             exit 1
           }

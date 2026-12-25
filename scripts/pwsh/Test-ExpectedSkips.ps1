@@ -16,7 +16,8 @@
 	The script needs PowerShell 7 only.
 
 	EXIT CODE
-	0 when every skipped test is listed; 1 for an unlisted skip, a malformed list line, or no test result to check.
+	0 when every skipped test is listed; 2 for an unlisted skip; 3 for a list that cannot be read or has a malformed line;
+	4 for no test result to check; 1 for any other failure.
 
 .PARAMETER Runtime
 	The runtime of the test run.
@@ -116,11 +117,11 @@ function Invoke-SelfTest {
 
 		$cases = @(
 			@{ Title = 'a listed skip passes'; Results = $one; List = 'Suite.Skipped(row: True) | docker | Why.'; Exit = 0 }
-			@{ Title = 'an unlisted skip fails'; Results = $one; List = '# Suite.Skipped(row: True) | docker | Why.'; Exit = 1 }
-			@{ Title = 'a skip listed for another runtime fails'; Results = $one; List = 'Suite.Skipped(row: True) | wslc | Why.'; Exit = 1 }
-			@{ Title = 'another data row of a listed theory fails'; Results = $one; List = 'Suite.Skipped(row: False) | docker | Why.'; Exit = 1 }
-			@{ Title = 'a line without a reason fails'; Results = $one; List = 'Suite.Skipped(row: True) | docker'; Exit = 1 }
-			@{ Title = 'a run without a report fails'; Results = $none; List = ''; Exit = 1 }
+			@{ Title = 'an unlisted skip fails'; Results = $one; List = '# Suite.Skipped(row: True) | docker | Why.'; Exit = 2 }
+			@{ Title = 'a skip listed for another runtime fails'; Results = $one; List = 'Suite.Skipped(row: True) | wslc | Why.'; Exit = 2 }
+			@{ Title = 'another data row of a listed theory fails'; Results = $one; List = 'Suite.Skipped(row: False) | docker | Why.'; Exit = 2 }
+			@{ Title = 'a line without a reason fails'; Results = $one; List = 'Suite.Skipped(row: True) | docker'; Exit = 3 }
+			@{ Title = 'a run without a report fails'; Results = $none; List = ''; Exit = 4 }
 		);
 
 		$failed = 0;
@@ -163,12 +164,20 @@ if (-not $ListPath) {
 	$ListPath = Join-Path $repositoryRoot 'test' 'berth' 'expected-skips.txt';
 }
 
-try {
-	if (-not $Runtime) {
-		throw 'Name the runtime of the test run with -Runtime.';
-	}
+if (-not $Runtime) {
+	Write-Host 'Name the runtime of the test run with -Runtime.' -ForegroundColor Red;
+	exit 1;
+}
 
+try {
 	$expected = Read-ExpectedSkips -Path $ListPath -Runtime $Runtime;
+}
+catch {
+	Write-Host $_.Exception.Message -ForegroundColor Red;
+	exit 3;
+}
+
+try {
 	$results = @(Read-TestResults -Directory $ResultsDirectory);
 	if ($results.Count -eq 0) {
 		throw "No test result in a *.trx report below '$ResultsDirectory'.";
@@ -176,7 +185,7 @@ try {
 }
 catch {
 	Write-Host $_.Exception.Message -ForegroundColor Red;
-	exit 1;
+	exit 4;
 }
 
 $skipped = @($results | Where-Object { $_.Skipped });
@@ -186,7 +195,7 @@ Write-Host "$($results.Count) test results, $($skipped.Count) skipped, $($unlist
 if ($unlisted.Count -gt 0) {
 	$unlisted | ForEach-Object { Write-Host "  $($_.Name): $($_.Reason)" -ForegroundColor Red };
 	Write-Host "Run the test, or add it to '$ListPath' with the reason." -ForegroundColor Red;
-	exit 1;
+	exit 2;
 }
 
 exit 0;
