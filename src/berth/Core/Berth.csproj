@@ -1,5 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<Description>Throwaway containers for tests with a fluent builder API, based on a modified copy of Testcontainers for .NET.</Description>
+		<!-- The LibraryImport source generator needs it for the native calls of the rootless Docker endpoint. -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Docker.DotNet.Enhanced" />
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+		<PackageReference Include="SharpZipLib" />
+		<PackageReference Include="SSH.NET" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Berth.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
 </Project>

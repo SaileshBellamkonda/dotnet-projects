@@ -33,11 +33,21 @@ internal static class SealedClassRules
 	internal static readonly IReadOnlyList<SealedClassAllowance> Allowances =
 	[
 		new("AdvisoryLock", "Base of the sealed AdvisoryTransactionLock; its constructor is internal, so only its own assembly derives from it."),
+		new("ContainerBuilder", "Open in Testcontainers for .NET, whose API the copy keeps; the generic class of the same name is the base of every module builder."),
+		new("ContainerConfiguration", "Base of the module configurations."),
+		new("DockerContainer", "Base of the module containers."),
 		new("ExecutionCompletedRecord", "Base of the sealed ContinueAsNewRecord."),
+		new("FilterByProperty", "Base of the sealed FilterByReuseHash."),
+		new("IgnoreFile", "Base of DockerIgnoreFile."),
+		new("ImageFromDockerfileBuilder", "Open in Testcontainers for .NET, whose API the copy keeps."),
+		new("NetworkBuilder", "Base of the builder for an existing network."),
 		new("PolicyRule", "Base of the sealed, experimental TypedOperationRule, which keeps the experimental conditions off the type that hosts bind."),
+		new("ResourceConfiguration", "Base of the container, network and volume configurations."),
 		new("SapGuiMockElement", "Base of the sealed controls of the SAP GUI mock; its constructor is internal, so only its own assembly derives from it."),
 		new("ServiceNowParms", "Base of ServiceNowParmsExtended."),
 		new("ServiceNowResult", "Generic base of the two sealed result types."),
+		new("VolumeBuilder", "Base of the builder for an existing volume."),
+		new("WaitStrategy", "Base of the wait strategy for mapped port bindings."),
 	];
 
 	/// <summary>Finds the public classes that are open for inheritance, listed or not.</summary>

@@ -1380,6 +1380,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## SharpZipLib and JetBrains.Annotations (repository only, not packaged)
+
+The Berth library uses the NuGet packages SharpZipLib (https://github.com/icsharpcode/SharpZipLib) and, at build time
+only, JetBrains.Annotations. They are NuGet dependencies, and none of their files is copied into a package of this
+repository. Both are licensed under the MIT License, which their NuGet packages declare; the license texts come with
+the packages and their upstream projects.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

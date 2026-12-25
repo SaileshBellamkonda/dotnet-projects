@@ -122,6 +122,8 @@
 		<PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
 		<PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.0" />
 		<PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
+		<!-- Berth builds tar archives with it (MIT). -->
+		<PackageVersion Include="SharpZipLib" Version="1.4.2" />
 		<PackageVersion Include="Sinch" Version="1.5.1" />
 		<PackageVersion Include="Spectre.Console.Cli" Version="0.57.2" />
 		<PackageVersion Include="SSH.NET" Version="2026.0.1" />
@@ -147,6 +149,8 @@
 
 	<ItemGroup Label="Dev Dependencies">
 		<PackageVersion Include="Grpc.Tools" Version="2.86.0" />
+		<!-- Compile-time annotations of the code copied into Berth, never a dependency of its package (MIT). -->
+		<PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
 		<!--
 			CodeTools is a Roslyn source generator and loads into whatever compiler runs the build. A generator compiled
 			against a newer Microsoft.CodeAnalysis than the host compiler does not load (CS9057), and every generated
@@ -177,7 +181,7 @@
 			The Docker client of Testcontainers, referenced directly by ContainerLab.Testing, whose engine probe uses its
 			types; ContainerLab and its tests use its types through Testcontainers too. Testcontainers 4.17.0 asks for
 			4.3.3: transitive pinning is on, so this entry deliberately lifts it to 4.6.0. Move it by hand, and build and
-			test ContainerLab after each move (Dependabot ignores it).
+			test ContainerLab and Berth, which also references it, after each move (Dependabot ignores it).
 		-->
 		<PackageVersion Include="Docker.DotNet.Enhanced" Version="4.6.0" />
 		<!--

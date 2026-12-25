@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project>
-	<!-- One Using per public namespace goes here; the project has no public types yet. -->
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Berth" />
+		<Using Include="GoldBull.Berth.Builders" />
+		<Using Include="GoldBull.Berth.Clients" />
+		<Using Include="GoldBull.Berth.Configurations" />
+		<Using Include="GoldBull.Berth.Containers" />
+		<Using Include="GoldBull.Berth.Images" />
+		<Using Include="GoldBull.Berth.Networks" />
+		<Using Include="GoldBull.Berth.Volumes" />
+	</ItemGroup>
 </Project>

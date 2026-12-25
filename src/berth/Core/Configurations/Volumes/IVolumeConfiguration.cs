@@ -1,0 +1,20 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+namespace GoldBull.Berth.Configurations
+{
+	using Docker.DotNet.Models;
+	using JetBrains.Annotations;
+
+	/// <summary>
+	/// A volume configuration.
+	/// </summary>
+	[PublicAPI]
+	public interface IVolumeConfiguration : IResourceConfiguration<VolumesCreateParameters>
+	{
+		/// <summary>
+		/// Gets the name.
+		/// </summary>
+		string Name { get; }
+	}
+}
