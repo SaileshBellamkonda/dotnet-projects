@@ -79,9 +79,11 @@ internal sealed class OutboundTargetGuardHandler(OutboundConnector connector) : 
 			return;
 		}
 
-		if (target.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6)
+		// An IP literal with a dot behind it is a name to Uri, and still the address to whoever connects
+		string name = target.IdnHost.TrimEnd('.');
+		if (IPAddress.TryParse(name, out IPAddress? address))
 		{
-			if (!IPAddress.TryParse(target.IdnHost, out IPAddress? address) || OutboundAddressGuard.IsBlocked(address, connector.AllowPrivate, connector.AllowLoopback))
+			if (OutboundAddressGuard.IsBlocked(address, connector.AllowPrivate, connector.AllowLoopback))
 			{
 				throw new OutboundAddressBlockedException();
 			}
@@ -89,9 +91,9 @@ internal sealed class OutboundTargetGuardHandler(OutboundConnector connector) : 
 			return;
 		}
 
-		string name = target.IdnHost.TrimEnd('.');
+		bool unreadable = target.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6;
 		bool local = name.Equals("localhost", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase);
-		if ((local && !connector.AllowLoopback) || _metadataNames.Contains(name, StringComparer.OrdinalIgnoreCase))
+		if (unreadable || (local && !connector.AllowLoopback) || _metadataNames.Contains(name, StringComparer.OrdinalIgnoreCase))
 		{
 			throw new OutboundAddressBlockedException();
 		}

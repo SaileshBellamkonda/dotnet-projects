@@ -95,6 +95,19 @@ public sealed class OutboundAddressGuardClientTests : IDisposable
 	}
 
 	[Fact]
+	public async Task Send_ToTheIPv6LoopbackLiteralWithAllowLoopback_IsAdmitted()
+	{
+		using LoopbackServer server = new(address: IPAddress.IPv6Loopback);
+		using HttpClient client = Client(new OutboundAddressGuardOptions { AllowLoopback = true });
+
+		using HttpResponseMessage response = await client.GetAsync(server.Address, Ct);
+
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Equal("[::1]", server.Address.Host);
+		Assert.Single(server.Requests);
+	}
+
+	[Fact]
 	public async Task Send_AnsweredWithARedirect_IsNotFollowed()
 	{
 		using TcpListener elsewhere = Listen();
@@ -266,6 +279,7 @@ public sealed class OutboundAddressGuardClientTests : IDisposable
 	[Theory]
 	[InlineData("127.0.0.1")]
 	[InlineData("localhost")]
+	[InlineData("[::1]")]
 	public async Task Send_ThroughAProxyForTheHostItself_GoesThroughTheProxy(string host)
 	{
 		using TcpListener direct = Listen();
@@ -293,6 +307,10 @@ public sealed class OutboundAddressGuardClientTests : IDisposable
 	[InlineData("http://metadata.google.internal/")]
 	[InlineData("http://metadata.goog./")]
 	[InlineData("https://169.254.169.254/")]
+	[InlineData("http://169.254.169.254./")]
+	[InlineData("http://127.0.0.1./")]
+	[InlineData("http://2130706433./")]
+	[InlineData("http://169.254.169.254\u3002/")]
 	public async Task Send_ThroughAProxyToABlockedTarget_IsRefusedBeforeAnythingIsSent(string target)
 	{
 		using TcpListener proxy = Listen();

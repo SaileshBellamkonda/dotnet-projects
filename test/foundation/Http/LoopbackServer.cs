@@ -13,12 +13,13 @@ namespace GoldBull.Http;
 // A server on the loopback address that answers each request with the given response and closes the connection. It reads the head of a request and no body.
 internal sealed class LoopbackServer : IDisposable
 {
-	private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+	private readonly TcpListener _listener;
 	private readonly CancellationTokenSource _stop = new();
 	private readonly Func<string, string> _respond;
 
-	public LoopbackServer(Func<string, string>? respond = null)
+	public LoopbackServer(Func<string, string>? respond = null, IPAddress? address = null)
 	{
+		_listener = new TcpListener(address ?? IPAddress.Loopback, 0);
 		_respond = respond ?? (static _ => Response("200 OK"));
 		_listener.Start();
 		_ = AcceptAsync();
@@ -26,7 +27,7 @@ internal sealed class LoopbackServer : IDisposable
 
 	public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
-	public Uri Address => new($"http://127.0.0.1:{Port}/");
+	public Uri Address => new($"http://{_listener.LocalEndpoint}/");
 
 	public ConcurrentQueue<string> Requests { get; } = new();
 
