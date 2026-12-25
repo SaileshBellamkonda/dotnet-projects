@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Connections.PostgreSQL
+	The OAuth2 token store that several workers share, in a PostgreSQL database.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Keeps OAuth2 tokens in PostgreSQL, encrypted, so that several worker processes share them and refresh each one once.</Description>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<ItemGroup Label="Schema scripts">
+		<!-- The scripts the store's table and routines come from, one folder per schema: run core first, and each folder's scripts in number order (docs/guide/database-setup.md). -->
+		<None Include="..\..\..\..\database\postgresql\core\*.pgsql" Pack="true" PackagePath="database/postgresql/core/" Visible="false" />
+		<None Include="..\..\..\..\database\postgresql\connections\*.pgsql" Pack="true" PackagePath="database/postgresql/connections/" Visible="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<!-- The start check runs as a hosted service. -->
+		<PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Abstractions\Connections.Abstractions.csproj" />
+		<ProjectReference Include="..\Connections.csproj" />
+		<ProjectReference Include="..\..\Http\Http.csproj" />
+		<ProjectReference Include="..\..\PostgreSQL\PostgreSQL.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Connections.PostgreSQL.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

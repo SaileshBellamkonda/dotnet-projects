@@ -18,6 +18,13 @@
 				"database/postgresql/logging/00001-baseline.pgsql"
 			]
 		},
+		"GoldBull.Connections.PostgreSQL": {
+			"project": "src/foundation/Connections/PostgreSQL/Connections.PostgreSQL.csproj",
+			"files": [
+				"database/postgresql/connections/00001-baseline.pgsql",
+				"database/postgresql/core/00001-baseline.pgsql"
+			]
+		},
 		"GoldBull.NetTiller.Leasing.PostgreSQL": {
 			"project": "src/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.csproj",
 			"files": [
@@ -136,7 +143,8 @@
 				"database/postgresql/core/00001-baseline.pgsql",
 				"database/postgresql/workflow/00001-baseline.pgsql",
 				"database/postgresql/workflow/00002-signals-after-commit.pgsql",
-				"database/postgresql/workflow/00003-workflow-name-filters.pgsql"
+				"database/postgresql/workflow/00003-workflow-name-filters.pgsql",
+				"database/postgresql/workflow/00004-step-catalog.pgsql"
 			]
 		}
 	}

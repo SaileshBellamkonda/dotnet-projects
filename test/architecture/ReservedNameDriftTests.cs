@@ -48,7 +48,7 @@ public partial class ReservedNameDriftTests
 	private static readonly FrozenSet<string> _kinds = FrozenSet.Create(StringComparer.Ordinal, "Step", "Activity", "Workflow", "Orchestration");
 
 	// The reserved first segments that the table of the core holds, compared without regard to case as the core does.
-	private static readonly string[] _coreWords = ["NetTiller", "ITSM", "ServiceNow", "Workflow", "Orchestration", "Database", "Email", "DTFx"];
+	private static readonly string[] _coreWords = ["NetTiller", "ITSM", "ServiceNow", "Workflow", "Orchestration", "Database", "Email", "DTFx", "Connections"];
 
 	// The reserved first segments that the core cannot hold: its vocabulary rule forbids Ssh and Sftp as words, and holding RestConf or ManagementCompliance would make the own registration of that first-party pack, which goes through the
 	// contributed-step helpers, fail the name policy for third parties (a name that starts with a reserved word is refused).

@@ -26,17 +26,21 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowWorkerRegistry
 
 		WorkflowDefinitionDescriptor[] listed = [.. registration.Definitions];
 		string definitions = JsonSerializer.Serialize(listed, WorkflowJsonSerializerContext.Default.WorkflowDefinitionDescriptorArray);
+		// A registration without steps sends an empty array: the procedure's default does not cover a NULL argument.
+		WorkflowStepDescriptor[] listedSteps = [.. registration.Steps];
+		string steps = JsonSerializer.Serialize(listedSteps, WorkflowJsonSerializerContext.Default.WorkflowStepDescriptorArray);
 
 		try
 		{
 			await Metrics.RecordCommandAsync(StoreMetrics.OPERATION_REGISTER_WORKER, () => DataSource.ExecuteNonQueryAsync(
-				"CALL WORKFLOW.SP_REGISTER_WORKER(@P_HUB, @P_WORKER_ID, @P_HEARTBEAT_INTERVAL, @P_DEFINITIONS)",
+				"CALL WORKFLOW.SP_REGISTER_WORKER(@P_HUB, @P_WORKER_ID, @P_HEARTBEAT_INTERVAL, @P_DEFINITIONS, @P_STEPS)",
 				parameterConfigurator: parameters =>
 				{
 					parameters.AddWithValue("P_HUB", HubName);
 					parameters.AddWithValue("P_WORKER_ID", registration.WorkerId);
 					parameters.AddWithValue("P_HEARTBEAT_INTERVAL", NpgsqlDbType.Interval, registration.HeartbeatInterval);
 					parameters.AddWithValue("P_DEFINITIONS", NpgsqlDbType.Jsonb, definitions);
+					parameters.AddWithValue("P_STEPS", NpgsqlDbType.Jsonb, steps);
 				},
 				cancellationToken: cancellationToken)).ConfigureAwait(false);
 		}
@@ -135,6 +139,9 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowWorkerRegistry
 			Definitions = JsonSerializer.Deserialize(
 				record.GetFieldValue<string>(record.GetOrdinal("definitions")),
 				WorkflowJsonSerializerContext.Default.WorkflowDefinitionDescriptorArray) ?? [],
+			Steps = JsonSerializer.Deserialize(
+				record.GetFieldValue<string>(record.GetOrdinal("steps")),
+				WorkflowJsonSerializerContext.Default.WorkflowStepDescriptorArray) ?? [],
 		};
 
 	/// <summary>Removes the workers, of every hub, that have been silent for longer than the configured retention.</summary>

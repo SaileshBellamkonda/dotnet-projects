@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Connections.Abstractions
+	The contracts of named connections to external services, which step libraries read. Base class library types only: no package and no project reference, so any step library can depend on it.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contracts for named connections to external services: the connection definition and its settings reader, secrets, authentication, testing, paging and redaction. Base class library types only.</Description>
+	</PropertyGroup>
+</Project>

@@ -87,16 +87,18 @@ On an empty database `status` prints:
 ```text
 schema       installed  available
 core                 0          1
+connections          0          1
 logging              0          1
 nettiller            0          2
 opsrotaplus          0          1
-workflow             0          3
+workflow             0          4
 ```
 
 and `plan` prints:
 
 ```text
 core/00001-baseline.pgsql
+connections/00001-baseline.pgsql
 logging/00001-baseline.pgsql
 nettiller/00001-baseline.pgsql
 nettiller/00002-config-archive.pgsql
@@ -104,6 +106,7 @@ opsrotaplus/00001-baseline.pgsql
 workflow/00001-baseline.pgsql
 workflow/00002-signals-after-commit.pgsql
 workflow/00003-workflow-name-filters.pgsql
+workflow/00004-step-catalog.pgsql
 ```
 
 When nothing is pending, `plan` and `apply` print `No pending scripts.` Otherwise `apply` prints an `applied <script>`
@@ -252,10 +255,11 @@ folders need only `core/`, so they can run in any order. This is the order that 
 
 ```
 1. core/        → No dependencies (extensions, audit function, USERS, GROUPS, APPLICATIONS)
-2. logging/     → Requires: core/
-3. nettiller/   → Requires: core/
-4. opsrotaplus/ → Requires: core/
-5. workflow/    → Requires: core/
+2. connections/ → Requires: core/
+3. logging/     → Requires: core/
+4. nettiller/   → Requires: core/
+5. opsrotaplus/ → Requires: core/
+6. workflow/    → Requires: core/
 ```
 
 A script is named `nnnnn-<slug>.pgsql`: `00001-baseline.pgsql` creates the schema, and a later change is the next number.
@@ -292,6 +296,7 @@ A schema that you add [after a break](#adding-a-schema-after-a-break) goes the s
 
 ```bash
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/connections/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00002-config-archive.pgsql
@@ -299,6 +304,7 @@ psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotapl
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00002-signals-after-commit.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00003-workflow-name-filters.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00004-step-catalog.pgsql
 ```
 
 The official `postgres` image runs only `*.sql`, `*.sql.gz` and `*.sh` files from `/docker-entrypoint-initdb.d`, so a
@@ -315,6 +321,7 @@ Each schema has a function that returns the highest script number recorded for i
 
 ```sql
 SELECT core.get_version();
+SELECT connections.get_version();
 SELECT logging.get_version();
 SELECT opsrotaplus.get_version();
 SELECT workflow.get_version();
@@ -401,6 +408,16 @@ Name matching counts a character as one code point only in a database with a `UT
 `?` matches one byte, so it can match half of a multi-byte character and allow a name that the C# matcher refuses. Use a
 `UTF8` database.
 
+### Workflow script 00004: step catalogue
+
+`workflow/00004-step-catalog.pgsql` takes the workflow schema to version 4 and requires version 3, so it runs after
+script 00003. **Apply it before you start upgraded workers or any other host that uses a PostgreSQL workflow store or
+API key store:** a store of this version refuses to start on version 3 or older ([Startup check](#startup-check)).
+
+The script adds the steps of a worker to the worker registry. It recreates `sp_register_worker` and
+`fn_list_workers`, and each takes the `EXECUTE` grants of the routine it replaces. Workers of an older version keep
+working on the upgraded schema and register no steps.
+
 ## Startup check
 
 Each PostgreSQL store in this table checks the version of its schema when the host starts, before any hosted service
@@ -411,24 +428,28 @@ starts. The NetTiller lease store is not one of them: it [checks on first use](#
 | `AddPostgreSqlWorkflowStore`, `AddPostgreSqlApiKeyStore` | `workflow` |
 | `AddLogManagementPostgreSqlInfrastructure` | `logging` |
 | `AddOpsRotaPlusPostgreSQL` | `opsrotaplus` |
+| `AddPostgreSqlOAuth2TokenStore` | `connections` |
 
 The check reads `<schema>.get_version()` through the data source of the registration. The start fails when the schema or
 that function does not exist, which counts as version 0, or when the version is older than the store needs:
 
 ```text
-The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 3. Run the scripts ...
+The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 4. Run the scripts ...
 ```
 
-A workflow schema at version 1 or 2 is refused the same way, with `is at version 1` or `is at version 2` in the message: the
-store needs the [signals script](#workflow-script-00002-signals-after-commit) and the
-[name filter script](#workflow-script-00003-workflow-name-filters) first.
+A workflow schema at version 1, 2 or 3 is refused the same way, with that version in the message: the store needs the
+[signals script](#workflow-script-00002-signals-after-commit), the
+[name filter script](#workflow-script-00003-workflow-name-filters) and the
+[step catalogue script](#workflow-script-00004-step-catalogue) first.
 
 The error names the schema, the version found and the version required, and the service key of a keyed data source. It is
-a `WorkflowStoreConfigurationException` for the workflow store and an `InvalidOperationException` for the other two. To
+a `WorkflowStoreConfigurationException` for the workflow store and an `InvalidOperationException` for the others. To
 fix it, run the scripts of `core/` and then of the named schema that are numbered above what each schema reports (every
 script where it reports none), as under [Upgrading](#upgrading).
 
-A database that cannot be asked does not stop the start: when it is unreachable, the login fails or a
+The OAuth2 token store is stricter: it also stops the host when its database cannot be reached
+([connections](workflow/connections.md#6-oauth2-tokens-across-workers)). For the other stores, a database that cannot be
+asked does not stop the start: when it is unreachable, the login fails or a
 [grant](#routine-privileges) is missing, the host logs the warning `The version of the <schema> schema could not be read,
 so it is not checked.` with the cause, and goes on. A database that drops packets delays the start by the connect timeout
 (`Timeout` in the connection string, 15 seconds by default) for each data source checked. A `HostOptions.StartupTimeout`
@@ -486,6 +507,7 @@ When the database cannot be asked, the result has no `version`.
 | Package | Script folders, in the order to run them |
 |---|---|
 | `GoldBull.Workflow.Store.PostgreSQL` | `core/`, `workflow/` |
+| `GoldBull.Connections.PostgreSQL` | `core/`, `connections/` |
 | `GoldBull.LogMgmt.PostgreSQL` | `core/`, `logging/` |
 | `GoldBull.OpsRotaPlus.PostgreSQL` | `core/`, `opsrotaplus/` |
 | `GoldBull.NetTiller.Leasing.PostgreSQL` | `core/`, `nettiller/` |
@@ -519,7 +541,7 @@ automation rules return at most 100,000 rows, and throw `InvalidOperationExcepti
 
 PostgreSQL makes a routine executable by every role (`PUBLIC`) when it is created, and a `SECURITY DEFINER` routine runs
 with the rights of its owner. The scripts therefore revoke `EXECUTE` from `PUBLIC` on every `SECURITY DEFINER` routine
-of their schema, the `get_version()` functions included, and grant it to no one. The objects of all five schemas belong to
+of their schema, the `get_version()` functions included, and grant it to no one. The objects of all six schemas belong to
 `goldbull_owner`, and so do the monthly partitions the `workflow` and `logging` routines create. Any other role, the
 application's own role included, needs an explicit grant:
 
@@ -568,6 +590,13 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.assignment_groups, opsrotapl
 
 The trigger that checks the target of an escalation runs as the writing role, which is why `SELECT` on `core.groups` and
 `opsrotaplus.assignment_groups` is part of this set even for a role that only writes escalation matrices.
+
+A role that uses the OAuth2 token store needs these grants and no right on its table:
+
+```sql
+GRANT USAGE ON SCHEMA connections TO app_role;
+GRANT EXECUTE ON ALL ROUTINES IN SCHEMA connections TO app_role;
+```
 
 A role that uses the NetTiller lease store needs `USAGE` on the `nettiller` schema and `EXECUTE` on the four routines the
 store calls. It needs no right on the table, and none on `core`:
@@ -696,7 +725,7 @@ DROP TABLE logging.logs_yyyy_mm;
 ## Extensions Used
 
 The `core`, `logging` and `opsrotaplus` scripts `CREATE EXTENSION IF NOT EXISTS` (idempotent, so safe to
-re-run). The `workflow` scripts create none:
+re-run). The `connections` and `workflow` scripts create none:
 
 | Extension | Purpose | Used In |
 |-----------|---------|---------|

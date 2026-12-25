@@ -217,6 +217,8 @@ public sealed partial class ContributedNamesTests
 	[InlineData("EMAIL")]
 	[InlineData("DTFx")]
 	[InlineData("dtfx")]
+	[InlineData("Connections")]
+	[InlineData("CONNECTIONS")]
 	public void Validate_WithAReservedPack_FindsTheReservedProblemOnly(string pack)
 	{
 		// Act

@@ -16,6 +16,9 @@ internal sealed class InMemoryWorker
 	/// <summary>Gets what the worker can run.</summary>
 	internal required WorkflowDefinitionDescriptor[] Definitions { get; init; }
 
+	/// <summary>Gets the steps the worker can run.</summary>
+	internal required WorkflowStepDescriptor[] Steps { get; init; }
+
 	/// <summary>Gets when the worker last registered.</summary>
 	internal required DateTime RegisteredAt { get; init; }
 

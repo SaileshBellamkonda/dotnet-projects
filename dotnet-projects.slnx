@@ -26,6 +26,9 @@
     <Project Path="src/foundation/WinNative/WinNative.csproj" />
     <Project Path="src/foundation/CodeTools/CodeTools.csproj" />
     <Project Path="src/foundation/Compliance/Abstractions/Compliance.Abstractions.csproj" />
+    <Project Path="src/foundation/Connections/Abstractions/Connections.Abstractions.csproj" />
+    <Project Path="src/foundation/Connections/Connections.csproj" />
+    <Project Path="src/foundation/Connections/PostgreSQL/Connections.PostgreSQL.csproj" />
     <Project Path="src/foundation/ContainerLab/ContainerLab.csproj" />
     <Project Path="src/foundation/Json/Json.csproj" />
     <Project Path="src/foundation/Logging/Abstractions/Logging.Abstractions.csproj" />
@@ -52,6 +55,7 @@
     <Project Path="src/workflow/Store/InMemory/Workflow.Store.InMemory.csproj" />
   </Folder>
   <Folder Name="/src/workflow/Steps/">
+    <Project Path="src/workflow/Steps/Connections/Workflow.Steps.Connections.csproj" />
     <Project Path="src/workflow/Steps/Data/Workflow.Steps.Data.csproj" />
     <Project Path="src/workflow/Steps/Http/Workflow.Steps.Http.csproj" />
     <Project Path="src/workflow/Steps/Mail/Workflow.Steps.Mail.csproj" />
@@ -247,6 +251,9 @@
     <Project Path="test/foundation/Cli/Cli.Tests.csproj" />
     <Project Path="test/foundation/CodeTools/CodeTools.Tests.csproj" />
     <Project Path="test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj" />
+    <Project Path="test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj" />
+    <Project Path="test/foundation/Connections/Connections.Tests.csproj" />
+    <Project Path="test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj" />
     <Project Path="test/foundation/Http/Http.Tests.csproj" />
     <Project Path="test/foundation/Json/Json.Tests.csproj" />
     <Project Path="test/foundation/JsonAotSmoke/Json.AotSmoke.csproj" />
@@ -400,6 +407,7 @@
     <Project Path="test/workflow/Api/Workflow.Api.Tests.csproj" />
   </Folder>
   <Folder Name="/test/workflow/Steps/">
+    <Project Path="test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj" />
     <Project Path="test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj" />
     <Project Path="test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj" />

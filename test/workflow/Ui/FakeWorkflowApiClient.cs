@@ -225,6 +225,13 @@ public sealed partial class FakeWorkflowApiClient : IWorkflowApiClient
 	}
 
 	/// <inheritdoc/>
+	public Task<ApiResponse<IReadOnlyList<DefinitionResponse>>> ListDefinitionsWithStepsAsync(string taskHub, CancellationToken cancellationToken = default)
+	{
+		Calls.Add($"definitions+steps:{taskHub}");
+		return Task.FromResult(ListDefinitionsResponse);
+	}
+
+	/// <inheritdoc/>
 	public Task<ApiResponse<HubListResponse>> ListHubsAsync(CancellationToken cancellationToken = default)
 	{
 		Calls.Add("hubs");

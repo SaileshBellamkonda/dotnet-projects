@@ -66,10 +66,13 @@ internal sealed record WorkerDefinitionResponse
 	public string? Version { get; init; }
 }
 
-/// <summary>A workflow or entity some healthy worker of the task hub can run.</summary>
+/// <summary>A workflow, entity or step some healthy worker of the task hub can run.</summary>
 internal sealed record DefinitionResponse
 {
-	/// <summary>Gets what it is: <c>Workflow</c>, which can be started, or <c>Entity</c>, which can be signalled and called.</summary>
+	/// <summary>
+	/// Gets what it is: <c>Workflow</c>, which can be started, <c>Entity</c>, which can be signalled and called, or
+	/// <c>Step</c>, which a workflow schedules.
+	/// </summary>
 	public required string Kind { get; init; }
 
 	/// <summary>Gets its registered name.</summary>
@@ -80,6 +83,15 @@ internal sealed record DefinitionResponse
 
 	/// <summary>Gets the JSON Schema of its input, absent when none is known.</summary>
 	public JsonElement? InputSchema { get; init; }
+
+	/// <summary>Gets the JSON Schema of its result, absent when none is known.</summary>
+	public JsonElement? OutputSchema { get; init; }
+
+	/// <summary>Gets the short name to show for it, absent when it has none.</summary>
+	public string? Label { get; init; }
+
+	/// <summary>Gets what it does, absent when nothing says.</summary>
+	public string? Description { get; init; }
 
 	/// <summary>Gets how many healthy workers run it.</summary>
 	public required int WorkerCount { get; init; }
