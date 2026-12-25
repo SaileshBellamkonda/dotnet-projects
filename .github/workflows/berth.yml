@@ -1,0 +1,83 @@
+# Berth tests on a push to a branch on which build-and-publish.yml does not run. On main, the release branches and pull
+# requests, the test-berth job of build-and-publish.yml runs the same tests and the same skip check.
+name: Berth
+
+on:
+  push:
+    branches:
+      - 'feature/**'
+      - 'track/worktree/**'
+    paths:
+      - 'src/berth/**'
+      - 'test/berth/**'
+      - 'test/Directory.*'
+      - 'build/**'
+      - 'Directory.*'
+      - 'global.json'
+      - 'scripts/pwsh/Test-ExpectedSkips.ps1'
+      - '.github/actions/dotnet-test/**'
+      - '.github/workflows/berth.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: berth-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker:
+    name: Berth (docker, Ubuntu)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Self-test the skip check
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -SelfTest
+
+      - name: Require a Docker engine
+        run: docker info --format 'server {{.ServerVersion}} {{.OSType}}/{{.Architecture}}'
+
+      - name: Build
+        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      - name: Test Berth
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-docker
+
+      - name: Check the skipped tests
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime docker
+
+      # A Linux engine always skips the Windows container tests, so without their lines the check must fail on this run.
+      - name: Prove that an unlisted skip fails the check
+        shell: pwsh
+        run: |
+          $list = Join-Path $env:RUNNER_TEMP 'expected-skips.txt'
+          Get-Content test/berth/expected-skips.txt | Where-Object { $_ -notmatch 'WindowsContainerTest' } | Set-Content $list
+          ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime docker -ListPath $list
+          if ($LASTEXITCODE -ne 1) {
+            Write-Host "::error::The check accepted a run with unlisted skips (exit $LASTEXITCODE)."
+            exit 1
+          }
+          exit 0
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-docker
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
