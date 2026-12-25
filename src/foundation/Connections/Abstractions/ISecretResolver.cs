@@ -8,7 +8,8 @@ namespace GoldBull.Connections;
 /// <summary>Resolves the secret references of one scheme.</summary>
 /// <remarks>
 /// <para>
-/// A setting value that starts with <c>secret:&lt;scheme&gt;:&lt;reference&gt;</c> is a reference; any other value is taken as it is.
+/// A setting value of the form <c>secret:&lt;scheme&gt;:&lt;reference&gt;</c> is a reference. Any other value is taken as it is, except one that starts with
+/// <c>secret:</c>, which is refused.
 /// </para>
 /// </remarks>
 public interface ISecretResolver

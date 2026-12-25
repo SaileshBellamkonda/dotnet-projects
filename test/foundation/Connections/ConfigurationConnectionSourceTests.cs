@@ -50,6 +50,37 @@ public sealed class ConfigurationConnectionSourceTests
 		Assert.Null(await host.Source.GetAsync(name, TestContext.Current.CancellationToken));
 	}
 
+	// The name compares as configuration keys do, and the definition carries the name as it is configured.
+	[Fact]
+	public async Task GetAsync_OfTheNameInAnotherCase_KeepsTheConfiguredName()
+	{
+		using ConnectionHost host = new(_settings);
+
+		Assert.Equal("crm", (await host.GetAsync("CRM")).Name);
+	}
+
+	[Fact]
+	public async Task GetAsync_WithoutAType_Fails()
+	{
+		using ConnectionHost host = new(new Dictionary<string, string?> { ["Connections:crm:BaseAddress"] = "https://crm.example/" });
+
+		InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => host.GetAsync("crm"));
+
+		Assert.Contains("crm", exception.Message, StringComparison.Ordinal);
+	}
+
+	// A list written as one value would otherwise read as no list, which admits every step.
+	[Fact]
+	public async Task GetAsync_WithAllowedStepsThatAreNotAList_Fails()
+	{
+		using ConnectionHost host = new(new Dictionary<string, string?> { ["Connections:crm:Type"] = "http", ["Connections:crm:AllowedSteps"] = "Mail/*" });
+
+		InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => host.GetAsync("crm"));
+
+		Assert.Contains("AllowedSteps", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("Mail", exception.Message, StringComparison.Ordinal);
+	}
+
 	// The guard is registered once before and once after the connections, and its type compares without case.
 	[Theory]
 	[InlineData(true)]

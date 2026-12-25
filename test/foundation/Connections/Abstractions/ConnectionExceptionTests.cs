@@ -29,6 +29,36 @@ public sealed class ConnectionExceptionTests
 		Assert.Equal(409, exception.StatusCode);
 	}
 
+	[Theory]
+	[InlineData("env")]
+	[InlineData("key-vault-2")]
+	[InlineData("abcdefghijklmnopqrstuvwxyz012345")]
+	public void SecretScheme_ThatLooksLikeAScheme_IsKeptAndNamed(string scheme)
+	{
+		ConnectionException exception = new("crm", ConnectionFailureReason.SecretUnavailable) { SecretScheme = scheme };
+
+		Assert.Equal(scheme, exception.SecretScheme);
+		Assert.Equal($"Connection 'crm' failed: SecretUnavailable, secret scheme '{scheme}'.", exception.Message);
+	}
+
+	// A mistyped value can put a secret where the scheme belongs, so anything else is not kept.
+	[Theory]
+	[InlineData(null)]
+	[InlineData("")]
+	[InlineData("Marker")]
+	[InlineData("marker secret")]
+	[InlineData("marker:secret")]
+	[InlineData("marker\n")]
+	[InlineData("marker_secret")]
+	[InlineData("marker-789012345678901234567890123")]
+	public void SecretScheme_OfAnyOtherText_IsNotKept(string? scheme)
+	{
+		ConnectionException exception = new("crm", ConnectionFailureReason.SecretUnavailable) { SecretScheme = scheme };
+
+		Assert.Null(exception.SecretScheme);
+		Assert.Equal("Connection 'crm' failed: SecretUnavailable.", exception.Message);
+	}
+
 	// A step can be given any text as a connection name, a pasted secret included, so only a text that can be a name is kept.
 	[Theory]
 	[InlineData("")]

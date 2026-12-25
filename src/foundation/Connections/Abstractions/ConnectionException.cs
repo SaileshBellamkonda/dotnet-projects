@@ -10,7 +10,7 @@ namespace GoldBull.Connections;
 /// <summary>A connection could not be used.</summary>
 /// <remarks>
 /// <para>
-/// The message holds the name of the connection, the reason and the status, and nothing else: no address, no setting and no text of the service. That is why
+/// The message holds the name of the connection, the reason, the status and the scheme of a secret reference, and nothing else: no address, no setting and no text of the service. That is why
 /// the type takes no message and no inner exception. A name that breaks the rule of <see cref="ConnectionDefinition.Name"/> is not kept, since a step can be
 /// given any text as a name, a pasted secret included.
 /// </para>
@@ -19,6 +19,8 @@ namespace GoldBull.Connections;
 [SuppressMessage("Roslynator", "RCS1194:Implement exception constructors", Justification = "A free message or an inner exception could carry a secret.")]
 public sealed class ConnectionException : Exception
 {
+	private const int MAX_SCHEME_LENGTH = 32;
+
 	/// <summary>Initializes a new instance of the <see cref="ConnectionException"/> class.</summary>
 	/// <param name="connectionName">The name of the connection.</param>
 	/// <param name="reason">Why the connection could not be used.</param>
@@ -40,8 +42,28 @@ public sealed class ConnectionException : Exception
 	/// <summary>Gets the HTTP status that the service answered with, or <see langword="null"/> when there is none.</summary>
 	public int? StatusCode { get; init; }
 
+	/// <summary>Gets the scheme of the secret reference that gave no secret, or <see langword="null"/> when none is known.</summary>
+	/// <remarks>
+	/// <para>
+	/// Only 1 to 32 lower case ASCII letters, digits and hyphens are kept, since a mistyped value can put a secret where the scheme belongs.
+	/// </para>
+	/// </remarks>
+	public string? SecretScheme
+	{
+		get;
+		init => field = value is { Length: > 0 and <= MAX_SCHEME_LENGTH } && value.All(static character => char.IsAsciiLetterLower(character) || char.IsAsciiDigit(character) || character == '-')
+			? value
+			: null;
+	}
+
 	/// <inheritdoc />
-	public override string Message => StatusCode is int status
-		? string.Create(CultureInfo.InvariantCulture, $"Connection '{ConnectionName}' failed: {Reason}, status {status}.")
-		: $"Connection '{ConnectionName}' failed: {Reason}.";
+	public override string Message
+	{
+		get
+		{
+			string status = StatusCode is int code ? string.Create(CultureInfo.InvariantCulture, $", status {code}") : string.Empty;
+			string scheme = SecretScheme is null ? string.Empty : $", secret scheme '{SecretScheme}'";
+			return $"Connection '{ConnectionName}' failed: {Reason}{status}{scheme}.";
+		}
+	}
 }

@@ -24,11 +24,12 @@ public sealed class ConnectionSecretsTests : IDisposable
 
 	public void Dispose() => _folder.Delete(recursive: true);
 
-	// A value that is not a whole reference is a literal, one that only mentions the marker included.
+	// A value that does not start with the marker is a literal, one that only mentions it included.
 	[Theory]
 	[InlineData("plain")]
 	[InlineData("a secret:env:NAME in the middle")]
 	[InlineData("Secretive")]
+	[InlineData("SECRET:env:NAME")]
 	public async Task ReadAsync_OfALiteralValue_ReturnsIt(string value)
 	{
 		using ConnectionHost host = Host(value);
@@ -93,19 +94,120 @@ public sealed class ConnectionSecretsTests : IDisposable
 		Assert.Equal("rotated", await host.ReadAsync("Password"));
 	}
 
-	// An unknown scheme, and a reference of each built in scheme that resolves to nothing.
+	// An unknown scheme, and a reference of each built in scheme that resolves to nothing. The scheme compares without case.
 	[Theory]
-	[InlineData("secret:vault:marker-reference")]
-	[InlineData("secret:env:marker-reference")]
-	[InlineData("secret:config:marker-reference")]
-	[InlineData("secret:file:marker-reference")]
-	[InlineData("secret:env:")]
-	[InlineData("secret:marker-reference")]
-	public async Task ReadAsync_OfAReferenceThatGivesNoSecret_IsRefusedWithoutNamingIt(string value)
+	[InlineData("secret:vault:marker-reference", "vault")]
+	[InlineData("secret:env:marker-reference", "env")]
+	[InlineData("secret:ENV:marker-reference", "env")]
+	[InlineData("secret:config:marker-reference", "config")]
+	[InlineData("secret:file:marker-reference", "file")]
+	[InlineData("secret:file:marker-reference\0", "file")]
+	[InlineData("secret:file:sub", "file")]
+	public async Task ReadAsync_OfAReferenceThatGivesNoSecret_IsRefusedNamingTheSchemeOnly(string value, string scheme)
 	{
 		using ConnectionHost host = Host(value);
 
-		await AssertUnavailableAsync(host);
+		ConnectionException exception = await AssertUnavailableAsync(host);
+
+		Assert.Equal(scheme, exception.SecretScheme);
+	}
+
+	// A value that starts with the marker was meant as a reference, so a broken one is not sent to a service as it is. Only a text in the place of
+	// a scheme that can be one is named: without a second ':' there is no scheme, and what stands there can be the secret.
+	[Theory]
+	[InlineData("secret:", null)]
+	[InlineData("secret:env:", "env")]
+	[InlineData("secret:marker-reference", null)]
+	[InlineData("secret::marker-reference", null)]
+	[InlineData("secret:9lives:marker-reference", "9lives")]
+	[InlineData("secret:Marker-reference:x", null)]
+	[InlineData("secret:not a scheme:marker-reference", null)]
+	[InlineData("secret:abcdefghijklmnopqrstuvwxyz0123456:marker-reference", null)]
+	public async Task ReadAsync_OfABrokenReference_IsRefused(string value, string? scheme)
+	{
+		using ConnectionHost host = Host(value);
+
+		ConnectionException exception = await AssertUnavailableAsync(host);
+
+		Assert.Equal(scheme, exception.SecretScheme);
+	}
+
+	[Theory]
+	[InlineData(64 * 1024, true)]
+	[InlineData((64 * 1024) + 1, false)]
+	public async Task ReadAsync_OfALargeFile_TakesAtMost64KiB(int length, bool accepted)
+	{
+		await File.WriteAllTextAsync(Path.Combine(Root, "sub", "password"), new string('s', length), TestContext.Current.CancellationToken);
+		using ConnectionHost host = Host("secret:file:sub/password");
+
+		if (accepted)
+		{
+			Assert.Equal(length, (await host.ReadAsync("Password"))!.Length);
+		}
+		else
+		{
+			_ = await AssertUnavailableAsync(host);
+		}
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("\n")]
+	public async Task ReadAsync_OfAnEmptyFile_IsRefused(string content)
+	{
+		await File.WriteAllTextAsync(Path.Combine(Root, "sub", "password"), content, TestContext.Current.CancellationToken);
+		using ConnectionHost host = Host("secret:file:sub/password");
+
+		_ = await AssertUnavailableAsync(host);
+	}
+
+	// The layout of a mounted Kubernetes secret: the file is a link through a linked folder, all of it below the root.
+	[Fact]
+	public async Task ReadAsync_OfALinkThatStaysBelowTheRoot_FollowsIt()
+	{
+		try
+		{
+			_ = Directory.CreateSymbolicLink(Path.Combine(Root, "..data"), "sub");
+			_ = File.CreateSymbolicLink(Path.Combine(Root, "mounted"), Path.Combine("..data", "password"));
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			Assert.Skip("This system does not let the test create a symbolic link.");
+		}
+
+		using ConnectionHost host = Host("secret:file:mounted");
+
+		Assert.Equal("from-file", await host.ReadAsync("Password"));
+	}
+
+	// The message of a resolver of the host can quote the reference, so neither it nor its exception goes on.
+	[Fact]
+	public async Task ReadAsync_WhenAResolverThrows_IsRefusedWithoutItsException()
+	{
+		using ConnectionHost host = Host("secret:broken:marker-reference", before: static services => services.AddSecretResolver<BrokenResolver>());
+
+		ConnectionException exception = await AssertUnavailableAsync(host);
+
+		Assert.Null(exception.InnerException);
+		Assert.Equal("broken", exception.SecretScheme);
+	}
+
+	[Fact]
+	public async Task ReadAsync_WithAResolverForABuiltInScheme_AsksTheOneOfTheHost()
+	{
+		using ConnectionHost host = Host("secret:env:PATH", before: static services => services.AddSecretResolver<EnvironmentResolver>());
+
+		Assert.Equal("host:PATH", await host.ReadAsync("Password"));
+	}
+
+	[Fact]
+	public void Secrets_WithTwoResolversOfOneScheme_AreRefused()
+	{
+		using ConnectionHost host = Host("plain", before: static services => services.AddSecretResolver<VaultResolver>().AddSecretResolver<OtherVaultResolver>());
+
+		InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => host.Secrets);
+
+		Assert.Contains("vault", exception.Message, StringComparison.OrdinalIgnoreCase);
 	}
 
 	// The reference points at a file that exists, so only the root check stands between it and the content.
@@ -198,7 +300,7 @@ public sealed class ConnectionSecretsTests : IDisposable
 		return new ConnectionHost(settings, before);
 	}
 
-	private static async Task AssertUnavailableAsync(ConnectionHost host)
+	private static async Task<ConnectionException> AssertUnavailableAsync(ConnectionHost host)
 	{
 		ConnectionException exception = await Assert.ThrowsAsync<ConnectionException>(() => host.ReadAsync("Password")).ConfigureAwait(true);
 
@@ -207,6 +309,7 @@ public sealed class ConnectionSecretsTests : IDisposable
 		string text = exception.ToString();
 		Assert.DoesNotContain("marker-reference", text, StringComparison.Ordinal);
 		Assert.DoesNotContain("outside", exception.Message, StringComparison.Ordinal);
+		return exception;
 	}
 
 	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container creates it.")]
@@ -215,5 +318,30 @@ public sealed class ConnectionSecretsTests : IDisposable
 		public string Scheme => "vault";
 
 		public ValueTask<string?> ResolveAsync(string reference, CancellationToken cancellationToken) => ValueTask.FromResult<string?>("vault:" + reference);
+	}
+
+	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container creates it.")]
+	private sealed class OtherVaultResolver : ISecretResolver
+	{
+		public string Scheme => "VAULT";
+
+		public ValueTask<string?> ResolveAsync(string reference, CancellationToken cancellationToken) => ValueTask.FromResult<string?>(reference);
+	}
+
+	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container creates it.")]
+	private sealed class EnvironmentResolver : ISecretResolver
+	{
+		public string Scheme => "env";
+
+		public ValueTask<string?> ResolveAsync(string reference, CancellationToken cancellationToken) => ValueTask.FromResult<string?>("host:" + reference);
+	}
+
+	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container creates it.")]
+	private sealed class BrokenResolver : ISecretResolver
+	{
+		public string Scheme => "broken";
+
+		public ValueTask<string?> ResolveAsync(string reference, CancellationToken cancellationToken) =>
+			throw new InvalidOperationException("No entry for " + reference);
 	}
 }

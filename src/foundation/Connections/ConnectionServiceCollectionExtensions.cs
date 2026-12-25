@@ -3,11 +3,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Connections.Internal;
+
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-
-using GoldBull.Connections.Internal;
 
 namespace GoldBull.Connections;
 
@@ -19,13 +19,22 @@ public static class ConnectionServiceCollectionExtensions
 	/// <param name="configuration">The configuration that holds the <c>Connections</c> section.</param>
 	/// <returns>The same services for chaining.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// <para>
+	/// A connection is <c>Connections:{name}</c> with <c>Type</c>, an optional list <c>AllowedSteps</c> and any other key as a setting. A setting value
+	/// of the form <c>secret:{scheme}:{reference}</c> is resolved each time it is read: <c>env</c> names an environment variable, <c>config</c> a
+	/// configuration key and <c>file</c> a file of at most 64 KiB below <c>ConnectionSecrets:FileRoot</c>. A value that starts with <c>secret:</c> without
+	/// having that whole form is refused. A resolver added with
+	/// <see cref="AddSecretResolver{TResolver}"/> serves its scheme instead of the built in one.
+	/// </para>
+	/// </remarks>
 	public static IServiceCollection AddConnections(this IServiceCollection services, IConfiguration configuration)
 	{
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(configuration);
 
-		services.TryAddSingleton<IConnectionSource>(static _ => new ConfigurationConnectionSource());
-		services.TryAddSingleton<IConnectionSecrets>(static _ => new ConnectionSecrets());
+		services.TryAddSingleton<IConnectionSource>(provider => new ConfigurationConnectionSource(configuration, provider.GetServices<GuardedConnectionType>()));
+		services.TryAddSingleton<IConnectionSecrets>(provider => new ConnectionSecrets(configuration, provider.GetServices<ISecretResolver>()));
 		return services;
 	}
 

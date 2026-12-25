@@ -14,7 +14,7 @@ public interface IConnectionSecrets
 	/// <param name="cancellationToken">A token that cancels the lookup.</param>
 	/// <returns>The value, or <see langword="null"/> when the connection has no such setting.</returns>
 	/// <exception cref="ConnectionException">
-	/// Thrown with <see cref="ConnectionFailureReason.SecretUnavailable"/> when the setting is a reference of an unknown scheme or one that resolves to
+	/// Thrown with <see cref="ConnectionFailureReason.SecretUnavailable"/> when the setting is a broken reference, one of an unknown scheme or one that resolves to
 	/// nothing.
 	/// </exception>
 	ValueTask<string?> ReadAsync(ConnectionDefinition connection, string key, CancellationToken cancellationToken);
@@ -25,7 +25,7 @@ public interface IConnectionSecrets
 	/// <param name="cancellationToken">A token that cancels the lookup.</param>
 	/// <returns>The current value first, then the previous one when set; empty when the connection has no such setting.</returns>
 	/// <exception cref="ConnectionException">
-	/// Thrown with <see cref="ConnectionFailureReason.SecretUnavailable"/> when a setting is a reference of an unknown scheme or one that resolves to
+	/// Thrown with <see cref="ConnectionFailureReason.SecretUnavailable"/> when a setting is a broken reference, one of an unknown scheme or one that resolves to
 	/// nothing.
 	/// </exception>
 	/// <remarks>
