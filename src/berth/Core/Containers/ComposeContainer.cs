@@ -9,12 +9,14 @@ namespace GoldBull.Berth.Containers
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
-	using GoldBull.Berth.Images;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
