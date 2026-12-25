@@ -290,3 +290,10 @@ Clause ids are requirements and gaps of [the forwarding requirements](../spec/fo
   allows the binding.
 - Input: The user asks the server to listen on port 80.
 - Expected: REQUEST_SUCCESS.
+
+## TC-FWD-042 Relay whose side fails
+
+- Clause: GoldBull design; RFC 4254 section 7.2
+- Preconditions: A relay between a side that sends nothing and a side whose read fails at once.
+- Input: The relay is started many times.
+- Expected: Every relay ends.

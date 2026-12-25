@@ -21,9 +21,6 @@ public static class SshDuplexRelay
 	// The most a channel packet carries here.
 	private const int BUFFER_SIZE = 32 * 1024;
 
-	// Temporary: finds where a relay stays on Windows. To be removed.
-	internal static Action<string>? Trace;
-
 	// How long what a closed channel still holds may take to move on, counted from the last bytes that did.
 	private static readonly TimeSpan DrainLimit = TimeSpan.FromSeconds(5);
 
@@ -72,20 +69,12 @@ public static class SshDuplexRelay
 
 		try
 		{
-			while ((!outward.Copy.IsCompleted || !back.Copy.IsCompleted) && !outward.SourceFailed && !back.SourceFailed)
+			while (true)
 			{
+				// What is waited for is taken before the look at what has ended: what ends after this returns the wait at once,
+				// and what ended before is seen below. Taken afterwards, an end between the two is neither.
 				Task?[] events = [outward.Copy, back.Copy, nearClosed, farClosed];
 				List<Task> next = [cancelled, .. events.OfType<Task>().Where(static task => !task.IsCompleted)];
-
-				if (outward.Limit is not null || back.Limit is not null)
-				{
-					next.Add(Task.Delay(Min(outward.Remaining, back.Remaining), time, done.Token));
-				}
-
-				Trace?.Invoke($"{near.GetHashCode()} wait out={outward.Copy.Status} back={back.Copy.Status} farClosed={farClosed?.IsCompleted}");
-				await Task.WhenAny(next).ConfigureAwait(false);
-				Trace?.Invoke($"{near.GetHashCode()} woke out={outward.Copy.Status} back={back.Copy.Status} farClosed={farClosed?.IsCompleted}");
-				cancellationToken.ThrowIfCancellationRequested();
 
 				// A channel that closed takes nothing more; the direction that reads from it has only its rest to pass on.
 				// The same holds for a side that can no longer be written.
@@ -110,13 +99,24 @@ public static class SshDuplexRelay
 
 				outward.CancelWhenIdle();
 				back.CancelWhenIdle();
+
+				if ((outward.Copy.IsCompleted && back.Copy.IsCompleted) || outward.SourceFailed || back.SourceFailed)
+				{
+					break;
+				}
+
+				if (outward.Limit is not null || back.Limit is not null)
+				{
+					next.Add(Task.Delay(Min(outward.Remaining, back.Remaining), time, done.Token));
+				}
+
+				await Task.WhenAny(next).ConfigureAwait(false);
+				cancellationToken.ThrowIfCancellationRequested();
 			}
 		}
 		finally
 		{
-			Trace?.Invoke($"{near.GetHashCode()} cancel out={outward.Copy.Status} back={back.Copy.Status}");
 			await done.CancelAsync().ConfigureAwait(false);
-			Trace?.Invoke($"{near.GetHashCode()} cancelled out={outward.Copy.Status} back={back.Copy.Status}");
 			await Task.WhenAll(outward.Copy, back.Copy).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 		}
 
@@ -195,8 +195,6 @@ public static class SshDuplexRelay
 			byte[] buffer = ArrayPool<byte>.Shared.Rent(BUFFER_SIZE);
 			bool writing = false;
 
-			Trace?.Invoke($"copy from {source.GetType().Name} starts");
-
 			try
 			{
 				int read;
@@ -210,7 +208,6 @@ public static class SshDuplexRelay
 					Volatile.Write(ref _moved, _time.GetTimestamp());
 				}
 
-				Trace?.Invoke($"copy from {source.GetType().Name} read the end");
 				writing = true;
 				await destination.CompleteWritesAsync(cancellationToken).ConfigureAwait(false);
 			}
@@ -220,7 +217,6 @@ public static class SshDuplexRelay
 			}
 			finally
 			{
-				Trace?.Invoke($"copy from {source.GetType().Name} ends, cancelled={cancellationToken.IsCancellationRequested} source={_sourceFailed} destination={_destinationFailed}");
 				// What was forwarded does not stay in a buffer that another part of the process will rent.
 				ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
 			}
