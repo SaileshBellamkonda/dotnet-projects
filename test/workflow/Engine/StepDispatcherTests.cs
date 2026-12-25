@@ -398,6 +398,34 @@ public sealed class StepDispatcherTests
 		Assert.IsType<StepCompletedRecord>(response);
 	}
 
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Dispatch_TellsTheStepTheNameAndVersionItWasScheduledAs()
+	{
+		(string? Name, string? Version) seen = default;
+		RegisteredInstanceCatalog<StepDefinition> catalog = new();
+		catalog.Add(new InstanceFactory<StepDefinition>("tenant/Echo", "V2", _ => new ScriptedStep((context, input) =>
+		{
+			seen = (context.StepName, context.StepVersion);
+			return Task.FromResult(input);
+		})));
+		using StepDispatcher dispatcher = new("steps", (_, _) => Task.FromResult<StepWorkItem?>(null), (_, _) => Task.CompletedTask, catalog);
+		StepWorkItem workItem = new()
+		{
+			Id = "wi-1",
+			LockedUntilUtc = DateTime.MaxValue,
+			Message = new WorkflowMessage
+			{
+				Instance = _instance,
+				Event = new StepScheduledRecord { EventId = 7, Name = "tenant/Echo", Version = "V2" },
+			},
+		};
+
+		await dispatcher.DispatchAsync(workItem, TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.Equal(("tenant/Echo", "V2"), seen);
+	}
+
 	private static Func<TimeSpan, CancellationToken, Task<StepWorkItem?>> FetchOnce(StepWorkItem item)
 	{
 		int served = 0;

@@ -21,6 +21,7 @@
 	<ItemGroup Label="Consuming test assemblies">
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Agent.DTFx.Test.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Apps.Cli.Database.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Connections.PostgreSQL.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)ContainerLab.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)LogMgmt.PostgreSQL.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Core.Tests$(AssemblyNameSuffix)" />

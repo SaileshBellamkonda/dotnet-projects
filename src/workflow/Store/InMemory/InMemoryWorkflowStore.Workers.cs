@@ -21,13 +21,15 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowWorkerRegistry
 			throw new ArgumentException(problem, nameof(registration));
 		}
 
-		// A copy, as the caller keeps its list.
+		// Copies, as the caller keeps its lists.
 		WorkflowDefinitionDescriptor[] definitions = [.. registration.Definitions];
+		WorkflowStepDescriptor[] steps = [.. registration.Steps];
 
 		await ExecuteAsync((hub, now) => hub.Workers[registration.WorkerId] = new InMemoryWorker
 		{
 			HeartbeatInterval = registration.HeartbeatInterval,
 			Definitions = definitions,
+			Steps = steps,
 			RegisteredAt = now,
 			LastHeartbeatAt = now,
 		}, cancellationToken).ConfigureAwait(false);
@@ -71,5 +73,6 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowWorkerRegistry
 					LastHeartbeatAt = entry.Value.LastHeartbeatAt,
 					IsStale = entry.Value.LastHeartbeatAt < now - (entry.Value.HeartbeatInterval * WorkflowWorkerRegistryLimits.STALE_AFTER_INTERVALS),
 					Definitions = [.. entry.Value.Definitions],
+					Steps = [.. entry.Value.Steps],
 				})], cancellationToken).ConfigureAwait(false);
 }

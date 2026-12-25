@@ -367,7 +367,11 @@ five methods:
   intervals. Worker ids name hosts by default, hence a policy of its own: `workflow.workers.read`.
 - `GET /definitions`: what the workers that are not stale can run, as `{kind, name, version?, inputSchema?,
   workerCount}`, one per kind, name and version, with the schema of the worker that registered last. The entity call
-  workflow is left out. Policy `workflow.workflows.create`.
+  workflow is left out. Policy `workflow.workflows.create`. A workflow or entity entry also has `outputSchema?`,
+  `label?` and `description?` when a worker publishes them.
+- `GET /definitions?includeSteps=true`: the same, with an entry of kind `Step` for every step in the
+  [step catalogue](step-libraries.md#11-the-step-catalogue). `IWorkflowApiClient.ListDefinitionsWithStepsAsync` asks
+  for it; a type of your own that implements the interface has to add the method.
 
 Both answer `501` when the hub keeps no worker registry. A worker that does not publish, or an older one, is absent.
 

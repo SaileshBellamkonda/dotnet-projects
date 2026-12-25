@@ -47,6 +47,33 @@ public sealed class WorkflowNameRegistryTests
 		return JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken).ConfigureAwait(false));
 	}
 
+	// Step names are cut by the same patterns, a service key prefix being part of the name.
+	[Fact]
+	public async Task RestrictedCaller_Steps_ShowOnlyAllowedNames_AndCountOnlyTheirWorkers()
+	{
+		FakeWorkerRegistryWorkflowStore store = new()
+		{
+			Workers =
+			[
+				FakeWorkerRegistryWorkflowStore.Worker("w-1") with { Steps = [Step("Orders"), Step("Secret"), Step("tenant/Orders")] },
+				FakeWorkerRegistryWorkflowStore.Worker("w-2") with { Steps = [Step("Orders"), Step("Secret")] },
+			],
+		};
+		using WorkflowNameTestHost host = new(store, new FakeWorkflowNameAuthorizer("Orders"));
+
+		using HttpResponseMessage response = await host.GetAsync("default/definitions?includeSteps=true", WorkflowApiPolicies.WORKFLOWS_CREATE).ConfigureAwait(true);
+		using JsonDocument body = await ReadAsync(response).ConfigureAwait(true);
+
+		Assert.Equal(
+			[("Step", "Orders", 2)],
+			body.RootElement.EnumerateArray()
+				.Select(static item => (item.GetProperty("kind").GetString()!, item.GetProperty("name").GetString()!, item.GetProperty("workerCount").GetInt32())));
+		Assert.DoesNotContain("Secret", body.RootElement.GetRawText(), StringComparison.Ordinal);
+		Assert.DoesNotContain("tenant/", body.RootElement.GetRawText(), StringComparison.Ordinal);
+	}
+
+	private static WorkflowStepDescriptor Step(string name) => new() { Name = name, Version = "V1" };
+
 	[Fact]
 	public async Task RestrictedCaller_Definitions_ShowOnlyAllowedNames_AndCountOnlyTheirWorkers()
 	{

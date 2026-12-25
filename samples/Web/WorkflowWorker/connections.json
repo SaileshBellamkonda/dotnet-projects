@@ -1,0 +1,13 @@
+{
+	"Connections": {
+		"demo": {
+			"Type": "http",
+			"BaseAddress": "https://service.example.invalid/",
+			"AllowedSteps": [ "Connections/*" ],
+			"Auth": {
+				"Kind": "Bearer",
+				"Token": "secret:env:DEMO_CONNECTION_TOKEN"
+			}
+		}
+	}
+}

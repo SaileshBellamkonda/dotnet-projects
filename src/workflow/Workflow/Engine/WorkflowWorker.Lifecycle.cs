@@ -194,7 +194,7 @@ public sealed partial class WorkflowWorker
 		}
 	}
 
-	/// <summary>Builds what this worker publishes: its workflows and entities, cut to what a registry accepts.</summary>
+	/// <summary>Builds what this worker publishes: its workflows, entities and steps, cut to what a registry accepts.</summary>
 	private WorkflowWorkerRegistration DescribeRegistration()
 	{
 		List<WorkflowDefinitionDescriptor> definitions =
@@ -203,30 +203,35 @@ public sealed partial class WorkflowWorker
 			.. _entities.Keys.Select(key => Describe(WorkflowDefinitionKind.Entity, key.Name, key.Version)),
 		];
 
-		WorkflowWorkerRegistration fitted = WorkflowWorkerRegistryLimits.Fit(new WorkflowWorkerRegistration
+		WorkflowWorkerRegistration built = new()
 		{
 			WorkerId = WorkerId,
 			HeartbeatInterval = HeartbeatInterval,
 			Definitions = definitions,
-		});
+			Steps = StepDescriptors,
+		};
+		WorkflowWorkerRegistration fitted = WorkflowWorkerRegistryLimits.Fit(built);
 
-		int schemas = definitions.Count(static definition => definition.InputSchema is not null);
-		int keptSchemas = fitted.Definitions.Count(static definition => definition.InputSchema is not null);
-		if (fitted.Definitions.Count < definitions.Count || keptSchemas < schemas)
+		if (RegistryOmissions.Describe(built, fitted) is { } leftOut)
 		{
-			EngineLog.WorkerRegistryDefinitionsDropped(Logger, fitted.Definitions.Count, definitions.Count, keptSchemas, schemas);
+			EngineLog.WorkerRegistryEntriesDropped(Logger, leftOut);
 		}
 
 		return fitted;
 	}
 
-	private WorkflowDefinitionDescriptor Describe(WorkflowDefinitionKind kind, string name, string version) => new()
+	private WorkflowDefinitionDescriptor Describe(WorkflowDefinitionKind kind, string name, string version)
 	{
-		Kind = kind,
-		Name = name,
-		Version = version.Length == 0 ? null : version,
-		InputSchema = InputSchemas.GetValueOrDefault((kind, name, version)),
-	};
+		WorkflowDefinitionDescriptor details = DefinitionDetails.GetValueOrDefault((kind, name, version))
+			?? new WorkflowDefinitionDescriptor { Kind = kind, Name = name };
+
+		return details with
+		{
+			Name = name,
+			Version = version.Length == 0 ? null : version,
+			InputSchema = InputSchemas.GetValueOrDefault((kind, name, version)),
+		};
+	}
 
 	/// <summary>Builds an id for one worker: the host name and process id, and enough of a random id to tell two workers of one process apart.</summary>
 	internal static string NewWorkerId()

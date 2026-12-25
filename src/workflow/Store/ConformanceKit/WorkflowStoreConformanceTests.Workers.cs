@@ -117,6 +117,73 @@ public abstract partial class WorkflowStoreConformanceTests
 		Assert.Empty(await ListWorkersAsync(registry).ConfigureAwait(false));
 	}
 
+	/// <summary>The steps a worker registered are listed with it, every member as given and in the order given.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task ListWorkersAsync_AfterRegisteringSteps_ReturnsThemWithEveryMember()
+	{
+		IWorkflowWorkerRegistry registry = RequireWorkerRegistry();
+		WorkflowStepDescriptor described = new()
+		{
+			Name = "billing/Send",
+			Version = "V1",
+			InputSchema = """{"type":"object","properties":{"to":{"type":"string","x-connection":"http"}}}""",
+			OutputSchema = """{"type":"boolean"}""",
+			Label = "Send a message",
+			Description = "Posts one message.",
+			ConnectionsMarked = true,
+		};
+		// Nothing but a name, and no version, which a registration without versions has.
+		WorkflowStepDescriptor bare = new() { Name = "Echo", Version = string.Empty };
+
+		await registry.RegisterWorkerAsync(Registration("worker-b", [Definition("Order")]) with { Steps = [described, bare] }, TestContext.Current.CancellationToken).ConfigureAwait(false);
+		await registry.RegisterWorkerAsync(Registration("worker-a", [Definition("Order")]), TestContext.Current.CancellationToken).ConfigureAwait(false);
+
+		IReadOnlyList<WorkflowWorkerInfo> workers = await ListWorkersAsync(registry).ConfigureAwait(false);
+
+		Assert.Equal(["worker-a", "worker-b"], workers.Select(worker => worker.WorkerId));
+		// A registration without steps lists none, not those of another worker.
+		Assert.Empty(workers[0].Steps);
+		Assert.Equal([described, bare], workers[1].Steps);
+		Assert.Equal("Order", Assert.Single(workers[1].Definitions).Name);
+	}
+
+	/// <summary>Registering an id again replaces its steps, with other steps or with none.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task RegisterWorkerAsync_Again_ReplacesTheSteps()
+	{
+		IWorkflowWorkerRegistry registry = RequireWorkerRegistry();
+		await registry.RegisterWorkerAsync(Registration("worker", []) with { Steps = [Step("Old"), Step("Gone")] }, TestContext.Current.CancellationToken).ConfigureAwait(false);
+
+		await registry.RegisterWorkerAsync(Registration("worker", []) with { Steps = [Step("New")] }, TestContext.Current.CancellationToken).ConfigureAwait(false);
+
+		Assert.Equal([Step("New")], Assert.Single(await ListWorkersAsync(registry).ConfigureAwait(false)).Steps);
+
+		await registry.RegisterWorkerAsync(Registration("worker", []), TestContext.Current.CancellationToken).ConfigureAwait(false);
+
+		Assert.Empty(Assert.Single(await ListWorkersAsync(registry).ConfigureAwait(false)).Steps);
+	}
+
+	/// <summary>A stale worker is still listed with its steps, as with its definitions.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task ListWorkersAsync_OfAStaleWorker_StillReturnsItsSteps()
+	{
+		IWorkflowWorkerRegistry registry = RequireWorkerRegistry();
+		TimeSpan interval = TimeSpan.FromMilliseconds(500);
+		await registry.RegisterWorkerAsync(
+			Registration("worker", [Definition("Order")]) with { HeartbeatInterval = interval, Steps = [Step("Send")] },
+			TestContext.Current.CancellationToken).ConfigureAwait(false);
+
+		await Task.Delay(interval * (WorkflowWorkerRegistryLimits.STALE_AFTER_INTERVALS + 1), TestContext.Current.CancellationToken).ConfigureAwait(false);
+
+		WorkflowWorkerInfo worker = Assert.Single(await ListWorkersAsync(registry).ConfigureAwait(false));
+		Assert.True(worker.IsStale);
+		Assert.Equal("Order", Assert.Single(worker.Definitions).Name);
+		Assert.Equal([Step("Send")], worker.Steps);
+	}
+
 	/// <summary>Gets the store's worker registry, or skips the test for a store without one.</summary>
 	private IWorkflowWorkerRegistry RequireWorkerRegistry()
 	{
@@ -131,6 +198,10 @@ public abstract partial class WorkflowStoreConformanceTests
 	/// <summary>Builds a workflow definition.</summary>
 	private static WorkflowDefinitionDescriptor Definition(string name)
 		=> new() { Kind = WorkflowDefinitionKind.Workflow, Name = name, Version = "V1" };
+
+	/// <summary>Builds a step.</summary>
+	private static WorkflowStepDescriptor Step(string name)
+		=> new() { Name = name, Version = "V1" };
 
 	/// <summary>Lists the workers, which a store with the facet can always say.</summary>
 	private static async Task<IReadOnlyList<WorkflowWorkerInfo>> ListWorkersAsync(IWorkflowWorkerRegistry registry)

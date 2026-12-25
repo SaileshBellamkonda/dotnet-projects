@@ -197,7 +197,14 @@ public sealed partial class StepDispatcher
 			? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token)
 			: null;
 
-		StepRunContext runContext = new() { Instance = workItem.Message.Instance, CancellationToken = combined?.Token ?? cancellationToken, PayloadSerializer = PayloadSerializer };
+		StepRunContext runContext = new()
+		{
+			Instance = workItem.Message.Instance,
+			StepName = scheduled.Name,
+			StepVersion = scheduled.Version,
+			CancellationToken = combined?.Token ?? cancellationToken,
+			PayloadSerializer = PayloadSerializer,
+		};
 
 		try
 		{

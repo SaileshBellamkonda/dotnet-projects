@@ -41,12 +41,12 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 ```
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
-`ContainerLab`, `Http`, `Json`, `Logging.Abstractions`, `PostgreSQL`,
+`Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `Http`, `Json`, `Logging.Abstractions`, `PostgreSQL`,
 `TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the seven
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
-API and client (`Workflow.Api`, `Workflow.Api.Client`), four step libraries
-(`Workflow.Steps.{Data,Http,Mail,Ssh}`), three storage providers (`Workflow.Store.{PostgreSQL,Http,InMemory}`, plus the
+API and client (`Workflow.Api`, `Workflow.Api.Client`), five step libraries
+(`Workflow.Steps.{Connections,Data,Http,Mail,Ssh}`), three storage providers (`Workflow.Store.{PostgreSQL,Http,InMemory}`, plus the
 test-only `Workflow.Store.ConformanceKit`, a shared behavioural-contract suite run against each, not a provider
 itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a UI module for any shell, and
 `Workflow.Ui.Approvals`, the approval inbox that a host adds explicitly).
@@ -323,6 +323,8 @@ the outer project, in `src/` and in `test/`.
 
 - `Workflow.Abstractions`, `TextExtract`, `NetTiller.Protocol.Telnet` and `NetTiller.Protocol.RestConf` declare **zero**
   `PackageReference`: all four must stay trivially embeddable regardless of a consumer's own package graph.
+- `Connections.Abstractions` declares **no** `PackageReference` and no `ProjectReference`, so that a step library takes
+  the contracts alone (no test checks this).
 - `Ui.Abstractions` declares **no** `PackageReference`, `ProjectReference` or `FrameworkReference` of its own: UI modules
   and shells share it, on the server and in the browser (`UiLayeringRuleTests`).
 - Each `OpsRotaPlus.Notifications.<Vendor>` reaches **at most one** distinguishing vendor SDK package (a vendor

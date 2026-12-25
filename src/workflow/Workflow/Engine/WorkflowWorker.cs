@@ -262,6 +262,13 @@ public sealed partial class WorkflowWorker : IDisposable, IAsyncDisposable
 	internal IReadOnlyDictionary<(WorkflowDefinitionKind Kind, string Name, string Version), string?> InputSchemas { get; init; }
 		= new Dictionary<(WorkflowDefinitionKind Kind, string Name, string Version), string?>();
 
+	/// <summary>Gets what is published about a definition besides its input schema, keyed as <see cref="InputSchemas"/> is.</summary>
+	internal IReadOnlyDictionary<(WorkflowDefinitionKind Kind, string Name, string Version), WorkflowDefinitionDescriptor> DefinitionDetails { get; init; }
+		= new Dictionary<(WorkflowDefinitionKind Kind, string Name, string Version), WorkflowDefinitionDescriptor>();
+
+	/// <summary>Gets the catalogue entries of the steps to publish.</summary>
+	internal IReadOnlyList<WorkflowStepDescriptor> StepDescriptors { get; init; } = [];
+
 	/// <summary>Gets the workflow dispatcher, or <see langword="null"/> before the first <see cref="StartAsync"/>.</summary>
 	internal WorkflowDispatcher? CurrentWorkflowDispatcher { get; private set; }
 

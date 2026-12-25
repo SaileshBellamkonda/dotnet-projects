@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Connections.Abstractions.Tests
+	Tests of the connection definition: its name, its settings reader and the steps it admits.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

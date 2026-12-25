@@ -38,8 +38,8 @@ public static class CoreHttpServiceCollectionExtensions
 	/// <returns>The <see cref="IHttpClientBuilder"/> for chaining.</returns>
 	/// <exception cref="ArgumentNullException">Thrown if <paramref name="httpClientBuilder"/> is <see langword="null"/>.</exception>
 	/// <exception cref="InvalidOperationException">
-	/// Thrown if an unkeyed registration is already present for a different <paramref name="configurationSectionName"/>; the unkeyed
-	/// registration shares one options instance, so the second section needs its own <paramref name="serviceKey"/>.
+	/// Thrown if a registration without a key, or with the same <paramref name="serviceKey"/>, is already present for a different
+	/// <paramref name="configurationSectionName"/>: each of them binds one options instance, so the second section needs a key of its own.
 	/// </exception>
 	/// <remarks>
 	/// <para>
@@ -76,29 +76,18 @@ public static class CoreHttpServiceCollectionExtensions
 		// Validate if httpClientBuilder is null
 		ArgumentNullException.ThrowIfNull(httpClientBuilder);
 
+		// The handler gets its tokens from the provider, which outlives the handler chains that the factory replaces
+		_ = httpClientBuilder.Services.AddOAuth2AccessTokenProvider();
+
 		// Register options validator for OAuth2ClientOptions using TryAddEnumerable for proper registration
 		httpClientBuilder.Services.TryAddEnumerable(
 			ServiceDescriptor.Singleton<IValidateOptions<OAuth2ClientOptions>, OAuth2ClientOptionsValidator>()
 		);
 
+		ClaimOptions(httpClientBuilder.Services, string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey, configurationSectionName);
+
 		if (string.IsNullOrWhiteSpace(serviceKey))
 		{
-			// The unkeyed registration binds one shared, unnamed options instance, so a second section would silently be ignored
-			UnkeyedSection? existing = httpClientBuilder.Services
-				.Where(descriptor => descriptor.ServiceType == typeof(UnkeyedSection))
-				.Select(descriptor => (UnkeyedSection?)descriptor.ImplementationInstance)
-				.FirstOrDefault();
-
-			if (existing is null)
-			{
-				httpClientBuilder.Services.AddSingleton(new UnkeyedSection(configurationSectionName));
-			}
-			else if (!string.Equals(existing.Name, configurationSectionName, StringComparison.Ordinal))
-			{
-				throw new InvalidOperationException(
-					$"An unkeyed OAuth2 token handler is already registered for the configuration section '{existing.Name}'; give '{configurationSectionName}' its own serviceKey.");
-			}
-
 			// Register options binding for default (unnamed) options with validation on start
 			OptionsBuilder<OAuth2ClientOptions> oauthClient2OptionsBuilder = httpClientBuilder.Services.AddOptions<OAuth2ClientOptions>()
 				.BindConfiguration(configurationSectionName);
@@ -114,11 +103,8 @@ public static class CoreHttpServiceCollectionExtensions
 				// Resolve named options for the serviceKey using IOptions
 				OAuth2ClientOptions options = provider.GetRequiredService<IOptions<OAuth2ClientOptions>>().Value;
 
-				// Resolve IHttpClientFactory for handler construction
-				IHttpClientFactory httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
-
 				// Create and return a new OAuth2TokenHandler instance
-				return new OAuth2TokenHandler(options, httpClientFactory);
+				return new OAuth2TokenHandler(options, provider.GetRequiredService<IOAuth2AccessTokenProvider>(), $"handler:{EscapeKeyPart(configurationSectionName)}");
 			});
 
 			// Configure HttpClientFactoryOptions to add the handler to the pipeline
@@ -143,11 +129,9 @@ public static class CoreHttpServiceCollectionExtensions
 				// Resolve named options for the serviceKey using IOptionsMonitor
 				OAuth2ClientOptions options = provider.GetRequiredService<IOptionsMonitor<OAuth2ClientOptions>>().Get(serviceKey);
 
-				// Resolve IHttpClientFactory for handler construction
-				IHttpClientFactory httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
-
 				// Create and return a new OAuth2TokenHandler instance
-				return new OAuth2TokenHandler(options, httpClientFactory);
+				return new OAuth2TokenHandler(
+					options, provider.GetRequiredService<IOAuth2AccessTokenProvider>(), $"handler:{EscapeKeyPart(configurationSectionName)}/{EscapeKeyPart(serviceKey)}");
 			});
 
 			// Configure HttpClientFactoryOptions to add the keyed handler to the pipeline
@@ -156,14 +140,65 @@ public static class CoreHttpServiceCollectionExtensions
 			);
 		}
 
-		// The factory's default loggers write header values (the bearer token, the Basic credentials) into their records: the API client and
-		// the dedicated token client log safely, each once, so a repeated call does not undo a host's opt-out
+		// The factory's default loggers write header values (the bearer token, the Basic credentials) into their records: the API client logs
+		// safely, as the dedicated token client does, each once, so a repeated call does not undo a host's opt-out
 		ApplySafeLoggingOnce(httpClientBuilder);
-		ApplySafeLoggingOnce(httpClientBuilder.Services.AddHttpClient(OAuth2ClientOptions.DEFAULT_HTTP_CLIENT_NAME));
 
 		// Return the builder for chaining additional configuration
 		return httpClientBuilder;
 	}
+
+	/// <summary>
+	/// Adds the <see cref="IOAuth2AccessTokenProvider"/> and, unless the host registered an <see cref="IOAuth2TokenStore"/>, a store that keeps the
+	/// tokens in memory.
+	/// </summary>
+	/// <param name="services">The <see cref="IServiceCollection"/> to add to.</param>
+	/// <returns>The same <see cref="IServiceCollection"/> for chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown if <paramref name="services"/> is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// <para>
+	/// <see cref="AddOAuth2TokenHandler"/> calls this. The client named <see cref="OAuth2ClientOptions.DEFAULT_HTTP_CLIENT_NAME"/>, which sends the token
+	/// requests of options without a client name, is added with <see cref="UseCredentialSafeLogging"/> and follows no redirect. A
+	/// <see cref="TimeProvider"/> registered in the container decides when a token expires and when a token request has run too long.
+	/// </para>
+	/// </remarks>
+	public static IServiceCollection AddOAuth2AccessTokenProvider(this IServiceCollection services)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		services.TryAddSingleton<IOAuth2TokenStore>(static _ => new InMemoryOAuth2TokenStore());
+		services.TryAddSingleton<IOAuth2AccessTokenProvider>(static provider => new OAuth2AccessTokenProvider(
+			provider.GetRequiredService<IOAuth2TokenStore>(),
+			provider.GetRequiredService<IHttpClientFactory>(),
+			provider.GetService<TimeProvider>() ?? TimeProvider.System));
+		ApplySafeLoggingOnce(services.AddHttpClient(OAuth2ClientOptions.DEFAULT_HTTP_CLIENT_NAME));
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<HttpClientFactoryOptions>, TokenClientRedirectRefusal>());
+
+		return services;
+	}
+
+	// Each serviceKey, and the unkeyed registration, binds one options instance, so a second section would overwrite what the first one set
+	private static void ClaimOptions(IServiceCollection services, string? serviceKey, string sectionName)
+	{
+		OAuth2Section? existing = services
+			.Where(descriptor => descriptor.ServiceType == typeof(OAuth2Section))
+			.Select(descriptor => (OAuth2Section?)descriptor.ImplementationInstance)
+			.FirstOrDefault(section => string.Equals(section?.ServiceKey, serviceKey, StringComparison.Ordinal));
+
+		if (existing is null)
+		{
+			services.AddSingleton(new OAuth2Section(serviceKey, sectionName));
+		}
+		else if (!string.Equals(existing.Name, sectionName, StringComparison.Ordinal))
+		{
+			throw new InvalidOperationException(serviceKey is null
+				? $"An unkeyed OAuth2 token handler is already registered for the configuration section '{existing.Name}'; give '{sectionName}' its own serviceKey."
+				: $"An OAuth2 token handler with the serviceKey '{serviceKey}' is already registered for the configuration section '{existing.Name}'; give '{sectionName}' another serviceKey.");
+		}
+	}
+
+	// '/' stands between the section and the serviceKey in a store key, so neither keeps one as it is
+	private static string EscapeKeyPart(string part) => part.Replace("%", "%25", StringComparison.Ordinal).Replace("/", "%2F", StringComparison.Ordinal);
 
 	/// <summary>Applies <see cref="UseCredentialSafeLogging"/> to a client the first time its name is registered through this library.</summary>
 	/// <param name="builder">The builder of the client.</param>
@@ -228,7 +263,39 @@ public static class CoreHttpServiceCollectionExtensions
 	/// <param name="ClientName">The name of the HTTP client.</param>
 	private sealed record SafeLoggingMarker(string ClientName);
 
-	/// <summary>Remembers the configuration section the unkeyed OAuth2 registration was bound to.</summary>
+	/// <summary>Remembers the configuration section an OAuth2 registration was bound to.</summary>
+	/// <param name="ServiceKey">The key of the registration, or <see langword="null"/> for the unkeyed one.</param>
 	/// <param name="Name">The configuration section name.</param>
-	private sealed record UnkeyedSection(string Name);
+	private sealed record OAuth2Section(string? ServiceKey, string Name);
+
+	// A redirect that keeps the method would send the form, and the secrets in it, to whatever address the answer names. It runs after every
+	// configuration of the client, so a primary handler that the host set is covered too.
+	private sealed class TokenClientRedirectRefusal : IPostConfigureOptions<HttpClientFactoryOptions>
+	{
+		public void PostConfigure(string? name, HttpClientFactoryOptions options)
+		{
+			if (string.Equals(name, OAuth2ClientOptions.DEFAULT_HTTP_CLIENT_NAME, StringComparison.Ordinal))
+			{
+				options.HttpMessageHandlerBuilderActions.Add(static builder => FollowNoRedirect(builder.PrimaryHandler));
+			}
+		}
+
+		private static void FollowNoRedirect(HttpMessageHandler handler)
+		{
+			while (handler is DelegatingHandler { InnerHandler: { } inner })
+			{
+				handler = inner;
+			}
+
+			// Written only when it has to change: a handler that has already sent refuses every write
+			if (handler is SocketsHttpHandler { AllowAutoRedirect: true } sockets)
+			{
+				sockets.AllowAutoRedirect = false;
+			}
+			else if (handler is HttpClientHandler { AllowAutoRedirect: true } client)
+			{
+				client.AllowAutoRedirect = false;
+			}
+		}
+	}
 }

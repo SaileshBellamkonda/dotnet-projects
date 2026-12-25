@@ -28,6 +28,7 @@ this repository adds to or changes in them; where the two differ, this page wins
 | Schema | Holds |
 |--------|-------|
 | `core` | Shared objects: extensions, the audit functions and the row-access table, the schema version history, `users`, `groups`, `group_members`, `applications` |
+| `connections` | The OAuth2 tokens that workers share, encrypted by the application: `oauth2_tokens` |
 | `logging` | Centralized structured logging: `logs`, with the structured properties in `hstore` |
 | `nettiller` | NetTiller's device session leases, shared by the workers that use one database: `device_leases` |
 | `opsrotaplus` | The OpsRotaPlus domain: assignment groups, shift roster, escalation matrix, automation rules |
@@ -47,7 +48,7 @@ exception: a name that is a reserved word and had to be quoted may be renamed.
 **Keys and server version.** PostgreSQL 16 is the minimum. The key default is `uuid_generate_v4()` from `uuid-ossp`;
 `uuidv7()` is not used while 16 is the minimum.
 
-**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all five schemas. The core scripts create it
+**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all six schemas. The core scripts create it
 behind a `to_regrole` guard, and it is never a superuser. The application role belongs to the deployer: the scripts
 neither create it nor grant it anything.
 

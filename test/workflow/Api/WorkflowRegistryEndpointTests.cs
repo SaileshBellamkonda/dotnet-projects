@@ -94,6 +94,62 @@ public sealed class WorkflowRegistryEndpointTests
 		Assert.Equal(1, response.Content[1].WorkerCount);
 	}
 
+	// The same step of two workers is one entry, told as the worker that registered last tells it. A stale worker counts
+	// for nothing.
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Definitions_WithSteps_AddTheStepsOfTheHealthyWorkers_AfterTheDefinitions()
+	{
+		FakeWorkerRegistryWorkflowStore store = StoreWithSteps();
+		using WorkflowApiFactory factory = new(WorkflowApiFactory.UnsecuredSettings());
+		using WebApplicationFactory<Program> host = factory.WithStore(store);
+		using HttpClient http = host.CreateClient();
+		IWorkflowApiClient api = WorkflowApiClientFactory.Create(http);
+
+		ApiResponse<IReadOnlyList<DefinitionResponse>> response = await api.ListDefinitionsWithStepsAsync("default", TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.True(response.IsSuccessStatusCode, (response.Error as ApiException)?.Content);
+		Assert.Equal(
+			["Workflow Order V1", "Step Mail/Send V1", "Step Orders/Ship V1", "Step Orders/Ship V2"],
+			response.Content!.Select(static definition => $"{definition.Kind} {definition.Name} {definition.Version}"));
+
+		DefinitionResponse ship = response.Content![2];
+		Assert.Equal(2, ship.WorkerCount);
+		Assert.Equal("Ship", ship.Label);
+		Assert.Equal("Ships an order.", ship.Description);
+		Assert.Equal("object", ship.InputSchema!.Value.GetProperty("type").GetString());
+		Assert.Equal("boolean", ship.OutputSchema!.Value.GetProperty("type").GetString());
+
+		DefinitionResponse mail = response.Content[1];
+		Assert.Null(mail.Label);
+		Assert.Null(mail.InputSchema);
+		Assert.Null(mail.OutputSchema);
+		Assert.Equal(1, mail.WorkerCount);
+	}
+
+	// The list of a caller that does not ask holds what it held before steps were published. A workflow entry does say
+	// what its worker publishes about it.
+	[Theory]
+	[InlineData("/v1/api/default/definitions")]
+	[InlineData("/v1/api/default/definitions?includeSteps=false")]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Definitions_WithoutSteps_ListNone(string path)
+	{
+		using WorkflowApiFactory factory = new(WorkflowApiFactory.UnsecuredSettings());
+		using WebApplicationFactory<Program> host = factory.WithStore(StoreWithSteps());
+		using HttpClient http = host.CreateClient();
+
+		using HttpResponseMessage response = await http.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken).ConfigureAwait(true);
+		using JsonDocument document = JsonDocument.Parse(
+			await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken).ConfigureAwait(true));
+
+		JsonElement order = Assert.Single(document.RootElement.EnumerateArray());
+		Assert.Equal("Order", order.GetProperty("name").GetString());
+		Assert.Equal("Orders", order.GetProperty("label").GetString());
+		Assert.Equal("Places an order.", order.GetProperty("description").GetString());
+		Assert.Equal("string", order.GetProperty("outputSchema").GetProperty("type").GetString());
+	}
+
 	[Theory]
 	[InlineData("/v1/api/default/workers", false)]
 	[InlineData("/v1/api/default/workers", true)]
@@ -160,6 +216,47 @@ public sealed class WorkflowRegistryEndpointTests
 		using HttpResponseMessage response = await http.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken).ConfigureAwait(true);
 
 		Assert.Equal(expected, response.StatusCode);
+	}
+
+	private static FakeWorkerRegistryWorkflowStore StoreWithSteps()
+	{
+		WorkflowDefinitionDescriptor order = new()
+		{
+			Kind = WorkflowDefinitionKind.Workflow,
+			Name = "Order",
+			Version = "V1",
+			Label = "Orders",
+			Description = "Places an order.",
+			OutputSchema = """{"type":"string"}""",
+		};
+		WorkflowStepDescriptor ship = new()
+		{
+			Name = "Orders/Ship",
+			Version = "V1",
+			Label = "Ship",
+			Description = "Ships an order.",
+			InputSchema = """{"type":"object"}""",
+			OutputSchema = """{"type":"boolean"}""",
+		};
+
+		return new FakeWorkerRegistryWorkflowStore
+		{
+			Workers =
+			[
+				FakeWorkerRegistryWorkflowStore.Worker("old", registeredAt: _older, definitions: [order]) with
+				{
+					Steps = [ship with { Label = "Old", InputSchema = null }],
+				},
+				FakeWorkerRegistryWorkflowStore.Worker("new", registeredAt: _newer, definitions: [order]) with
+				{
+					Steps = [ship with { Version = "V2" }, ship, new WorkflowStepDescriptor { Name = "Mail/Send", Version = "V1" }],
+				},
+				FakeWorkerRegistryWorkflowStore.Worker("silent", isStale: true, registeredAt: _newer) with
+				{
+					Steps = [new WorkflowStepDescriptor { Name = "Gone", Version = "V1" }],
+				},
+			],
+		};
 	}
 
 	private static WorkflowDefinitionDescriptor Published(string name, string version, string? inputSchema = null)

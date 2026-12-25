@@ -18,6 +18,7 @@
 | Implement or consume the store contract, or watch the engine's telemetry | [Workflow store and observability](store-and-observability.md) |
 | Call the REST API, host it, or consume it from .NET code | [Workflow REST API and clients](rest-api-and-clients.md) |
 | Use a pre-built step (HTTP, mail, generic data, ServiceNow, NetTiller) instead of writing one | [Workflow step libraries](step-libraries.md) |
+| Give steps named connections to external services, with secrets and limits | [Workflow connections](connections.md) |
 | Work on the UI, including the run graph, logs and the approval inbox | [Workflow UI guide](../ui/workflow-screens.md) · [WebAssembly render mode](../ui/webassembly.md) (WebAssembly render mode) |
 | Host the screens in an application of your own: shell, sign-in, theming, packages | [UI shell guide](../ui/shell.md) |
 | Understand the dependency rules these projects follow | `docs/dev/architecture.md` |

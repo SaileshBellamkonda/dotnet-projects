@@ -29,4 +29,7 @@ public sealed record WorkflowWorkerInfo
 
 	/// <summary>Gets the workflows and entities the worker runs.</summary>
 	public IReadOnlyList<WorkflowDefinitionDescriptor> Definitions { get; init; } = [];
+
+	/// <summary>Gets the steps the worker runs.</summary>
+	public IReadOnlyList<WorkflowStepDescriptor> Steps { get; init; } = [];
 }

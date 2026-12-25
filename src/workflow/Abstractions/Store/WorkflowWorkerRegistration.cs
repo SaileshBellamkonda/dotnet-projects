@@ -17,4 +17,7 @@ public sealed record WorkflowWorkerRegistration
 
 	/// <summary>Gets the workflows and entities this worker runs.</summary>
 	public IReadOnlyList<WorkflowDefinitionDescriptor> Definitions { get; init; } = [];
+
+	/// <summary>Gets the steps this worker runs.</summary>
+	public IReadOnlyList<WorkflowStepDescriptor> Steps { get; init; } = [];
 }
