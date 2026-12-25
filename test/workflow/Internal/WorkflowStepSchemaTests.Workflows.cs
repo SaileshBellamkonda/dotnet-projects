@@ -16,6 +16,7 @@ public sealed partial class WorkflowStepSchemaTests
 		Assert.Equal("true", At(Schema(schema), "properties", "password", "writeOnly").ToString());
 	}
 
+	/// <summary>A workflow input is published as marked only when the workflow states it.</summary>
 	/// <param name="declared">Whether the workflow states that its connections are marked.</param>
 	[Theory]
 	[InlineData(true)]
