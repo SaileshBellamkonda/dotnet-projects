@@ -26,7 +26,10 @@ namespace GoldBull.Workflow.Store;
 /// </para>
 /// <para>
 /// <strong>A round is atomic.</strong> <see cref="CompleteScheduleRoundAsync"/> creates the instances, queues the
-/// terminations and advances the schedule together, or does none of it.
+/// terminations and advances the schedule together, or does none of it. The terminations of a round make room for its new
+/// instances, so they are queued only when at least one start of the round is
+/// <see cref="WorkflowScheduleStartStatus.Created"/>; a round whose starts all exist already, whose ids others hold, or
+/// that has no start ends nothing.
 /// </para>
 /// <para>
 /// <strong>A duplicate start counts as started.</strong> An instance id is derived from what is being started, so a

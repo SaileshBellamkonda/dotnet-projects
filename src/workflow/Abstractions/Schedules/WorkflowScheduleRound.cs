@@ -24,6 +24,7 @@ public sealed record WorkflowScheduleRound
 	public IReadOnlyList<CreateWorkflowRequest> Starts { get; init; } = [];
 
 	/// <summary>Gets the messages that terminate the running instances.</summary>
+	/// <remarks>The store queues them only when it creates at least one of <see cref="Starts"/>.</remarks>
 	public IReadOnlyList<WorkflowOutboundMessage> Terminations { get; init; } = [];
 
 	/// <summary>Gets the next due time in UTC, or <see langword="null"/> when there is none.</summary>

@@ -183,6 +183,40 @@ public abstract partial class WorkflowStoreConformanceTests
 		Assert.Null(after.LastError);
 	}
 
+	/// <summary>A round that creates no instance ends none: its terminations are queued only for a new start.</summary>
+	/// <param name="holder">
+	/// The schedule tag of the instance that holds the id of the round's start: the schedule's own, another one, or
+	/// <see langword="null"/> for a round without a start.
+	/// </param>
+	[Theory]
+	[InlineData(SCHEDULE)]
+	[InlineData("another-schedule")]
+	[InlineData(null)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task CompleteScheduleRoundAsync_WithoutACreatedStart_QueuesNoTermination(string? holder)
+	{
+		IWorkflowScheduleStore schedules = RequireScheduleStore();
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		CreateWorkflowRequest earlier = BuildStart(0);
+		_ = await CreateScheduleAsync(schedules, BuildSchedule(SCHEDULE), ScheduleTime(TimeSpan.FromMinutes(-1))).ConfigureAwait(false);
+		await ApplyRoundAsync(schedules, earlier).ConfigureAwait(false);
+		await TakeTurnAsync(earlier, WorkflowStatus.Running).ConfigureAwait(false);
+		if (holder is not null)
+		{
+			CreateWorkflowRequest existing = BuildStart(1) with { Tags = new Dictionary<string, string> { [WorkflowScheduleTags.SCHEDULE_ID] = holder } };
+			await Store.CreateWorkflowAsync(existing, ct).ConfigureAwait(false);
+			await TakeTurnAsync(existing, WorkflowStatus.Running).ConfigureAwait(false);
+		}
+
+		WorkflowScheduleClaim claim = await ClaimDueAsync(schedules).ConfigureAwait(false);
+		CreateWorkflowRequest[] starts = holder is null ? [] : [BuildStart(1)];
+
+		Assert.True(await schedules.CompleteScheduleRoundAsync(
+			BuildRound(claim, ScheduleTime(TimeSpan.FromHours(1))) with { Starts = starts, Terminations = [BuildTermination(earlier.InstanceId)] }, ct).ConfigureAwait(false));
+
+		Assert.Null(await Store.TryClaimWorkflowAsync(WorkflowWorkItemKind.Workflow, TimeSpan.FromSeconds(1), ct).ConfigureAwait(false));
+	}
+
 	/// <summary>The times and the error of a round replace what was stored, an empty one included; the counts add up.</summary>
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]

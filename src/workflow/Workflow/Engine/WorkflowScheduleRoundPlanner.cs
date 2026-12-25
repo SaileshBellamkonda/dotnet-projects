@@ -22,7 +22,7 @@ namespace GoldBull.Workflow.Engine;
 /// starts every other one, the oldest first, and leaves those past the limit of the round for the next one. The other
 /// policies act on the latest and count the earlier ones as skipped.
 /// <see cref="WorkflowScheduleOverlapPolicy.TerminateRunning"/> ends the running instances in the round that starts a new
-/// one.
+/// one. The planner names them and the store ends them only when it creates that instance.
 /// </para>
 /// <para>
 /// <see cref="WorkflowScheduleOverlapPolicy.BufferOne"/> keeps one due time waiting while an instance runs and looks again
@@ -106,10 +106,7 @@ internal static class WorkflowScheduleRoundPlanner
 		List<WorkflowOutboundMessage> terminations = [];
 		if (overlap == WorkflowScheduleOverlapPolicy.TerminateRunning && starts.Count > 0)
 		{
-			// An instance that already holds the id of a start is that start, so it is not ended.
-			terminations.AddRange(claim.RunningInstanceIds
-				.Where(id => !starts.Exists(start => string.Equals(start.InstanceId, id, StringComparison.Ordinal)))
-				.Select(id => Terminate(id, definition.Id, now)));
+			terminations.AddRange(claim.RunningInstanceIds.Select(id => Terminate(id, definition.Id, now)));
 		}
 
 		DateTime? nextAction = next;

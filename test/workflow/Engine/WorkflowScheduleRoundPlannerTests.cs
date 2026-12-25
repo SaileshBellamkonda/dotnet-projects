@@ -147,13 +147,13 @@ public sealed class WorkflowScheduleRoundPlannerTests
 		Assert.Equal(0, round.SkippedIncrement);
 	}
 
-	// The store counts a start of an existing instance of the schedule as done, so that instance must not be ended by the same round.
+	// The planner cannot know whether the store will create the start, and the store ends nothing when it does not. An instance that already holds the id of the start makes it one of those cases.
 	[Fact]
-	public void Plan_TerminateRunningWhenTheStartedIdAlreadyRuns_DoesNotTerminateIt()
+	public void Plan_TerminateRunningWhenTheStartedIdAlreadyRuns_StillNamesEveryRunningInstance()
 	{
 		WorkflowScheduleRound round = Plan(Claim(WorkflowScheduleOverlapPolicy.TerminateRunning, nextDueAt: At(12, 0), now: At(12, 0, 5), running: ["first", DueId(At(12, 0))]));
 
-		Assert.Equal(["first"], round.Terminations.Select(static message => message.TargetInstanceId));
+		Assert.Equal(["first", DueId(At(12, 0))], round.Terminations.Select(static message => message.TargetInstanceId));
 	}
 
 	[Theory]
