@@ -13,6 +13,8 @@ The package is under construction: it holds the contracts, and no package implem
 - A step reaches a connection through `IConnectionSource.GetForStepAsync`, `IConnectionHttpClientProvider` or
   `IConnectionPager`, which check the step. A refusal is a `ConnectionException`, whose message holds the name, the reason
   and the status only.
+- `ConnectionRequestUri.Create` builds the URI of a request from the address of a connection and a relative path. It
+  refuses a path that could leave the address, such as `..` in any percent encoding or `//host`.
 - The other contracts cover secrets (`ISecretResolver`, `IConnectionSecrets`), authentication and access tokens, testing,
   rate limit hints and the redaction of secrets from the text of a service.
 
