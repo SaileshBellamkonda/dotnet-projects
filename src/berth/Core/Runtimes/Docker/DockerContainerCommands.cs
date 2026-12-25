@@ -19,7 +19,9 @@ namespace GoldBull.Berth.Runtimes.Docker;
 /// </summary>
 internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 {
-	private const string Executable = "docker";
+	private const string Executable = DockerCli.Executable;
+
+	private static readonly string[] Inspect = ["container", "inspect", "--format", "{{json .}}"];
 
 	private readonly IContainerRuntime _runtime;
 
@@ -39,46 +41,20 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<Models.ContainerListResponse>> ListAsync(FilterByProperty? filters, CancellationToken cancellationToken = default)
 	{
-		List<string> arguments = ["ps", "--all", "--no-trunc", "--quiet"];
-
-		foreach ((string property, IDictionary<string, bool> values) in filters ?? [])
-		{
-			foreach (string value in values.Where(static value => value.Value).Select(static value => value.Key))
-			{
-				arguments.AddRange(["--filter", $"{property}={value}"]);
-			}
-		}
-
-		CliResult listed = await RunAsync(arguments, cancellationToken)
-			.ConfigureAwait(false);
-
-		string[] ids = listed.OutputText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-		if (ids.Length == 0)
-		{
-			return [];
-		}
-
 		// The list command prints labels as one joined string, so the entries come from an inspection.
-		CliResult inspected = await _runner.CaptureAsync(new CliCommand(Executable, ["container", "inspect", "--format", "{{json .}}", .. ids]), cancellationToken)
+		string[] containers = await DockerCli.InspectListedAsync(_runner, ["ps", "--all", "--no-trunc", "--quiet"], Inspect, filters, CliResource.Container, cancellationToken)
 			.ConfigureAwait(false);
 
-		// A container that was removed since the listing is left out; any other failure counts.
-		if (inspected.ExitCode != 0 && !OnlyMissingContainers(inspected.ErrorText))
-		{
-			throw CliError.ToException(CliResource.Container, inspected);
-		}
-
-		return [.. Lines(inspected.OutputText).Select(DockerContainerJson.ParseListEntry)];
+		return [.. containers.Select(DockerContainerJson.ParseListEntry)];
 	}
 
 	/// <inheritdoc />
 	public async Task<Models.ContainerInspectResponse> InspectAsync(string id, CancellationToken cancellationToken = default)
 	{
-		CliResult result = await RunAsync(["container", "inspect", "--format", "{{json .}}", id], cancellationToken)
+		CliResult result = await RunAsync([.. Inspect, id], cancellationToken)
 			.ConfigureAwait(false);
 
-		return DockerContainerJson.ParseInspect(Lines(result.OutputText).First());
+		return DockerContainerJson.ParseInspect(DockerCli.Lines(result.OutputText)[0]);
 	}
 
 	/// <inheritdoc />
@@ -237,18 +213,6 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 		}
 	}
 
-	private async Task<CliResult> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
-	{
-		CliResult result = await _runner.CaptureAsync(new CliCommand(Executable, arguments), cancellationToken)
-			.ConfigureAwait(false);
-
-		return result.EnsureSuccess(CliResource.Container);
-	}
-
-	private static string[] Lines(string text)
-		=> text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-	private static bool OnlyMissingContainers(string error)
-		=> Lines(error).All(static line => line.Contains("No such container", StringComparison.OrdinalIgnoreCase)
-			|| line.Contains("No such object", StringComparison.OrdinalIgnoreCase));
+	private Task<CliResult> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+		=> DockerCli.RunAsync(_runner, arguments, CliResource.Container, cancellationToken);
 }

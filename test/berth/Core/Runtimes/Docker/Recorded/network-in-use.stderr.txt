@@ -1,0 +1,2 @@
+Error response from daemon: error while removing network: network berth-rec-4d376b76 has active endpoints (name:"berth-rec-4d376b76" id:"b4fb8cf0847f")
+exit status 1

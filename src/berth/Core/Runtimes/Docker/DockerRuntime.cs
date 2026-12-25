@@ -36,6 +36,10 @@ internal sealed class DockerRuntime : IContainerRuntime
 		_getEnvironmentVariable = getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
 		_isInsideContainer = isInsideContainer ?? (static () => File.Exists("/.dockerenv"));
 		Containers = new DockerContainerCommands(this, runner);
+		Images = new DockerImageCommands(this, runner, _getEnvironmentVariable);
+		Networks = new DockerNetworkCommands(runner);
+		Volumes = new DockerVolumeCommands(runner);
+		System = new DockerSystemCommands(runner);
 	}
 
 	/// <inheritdoc />
@@ -55,16 +59,16 @@ internal sealed class DockerRuntime : IContainerRuntime
 	public IRuntimeContainerOperations Containers { get; }
 
 	/// <inheritdoc />
-	public IRuntimeImageOperations Images => throw new NotImplementedException("The docker runtime has no image operations yet.");
+	public IRuntimeImageOperations Images { get; }
 
 	/// <inheritdoc />
-	public IRuntimeNetworkOperations Networks => throw new NotImplementedException("The docker runtime has no network operations yet.");
+	public IRuntimeNetworkOperations Networks { get; }
 
 	/// <inheritdoc />
-	public IRuntimeVolumeOperations Volumes => throw new NotImplementedException("The docker runtime has no volume operations yet.");
+	public IRuntimeVolumeOperations Volumes { get; }
 
 	/// <inheritdoc />
-	public IRuntimeSystemOperations System => throw new NotImplementedException("The docker runtime has no engine operations yet.");
+	public IRuntimeSystemOperations System { get; }
 
 	/// <inheritdoc />
 	public IReadOnlyList<SettingRejection> GetRejectedSettings(Models.CreateContainerParameters parameters)

@@ -1,0 +1,242 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text;
+using System.Threading.Tasks;
+using GoldBull.Berth.Configurations;
+using GoldBull.Berth.Runtimes.Cli;
+using GoldBull.Berth.Runtimes.Docker;
+using Moq;
+using Xunit;
+
+namespace GoldBull.Berth.Tests.Runtimes.Docker;
+
+/// <summary>
+/// Covers the image commands against what the engine printed, without an engine.
+/// </summary>
+public sealed class DockerImageCommandsTest
+{
+	private const string Engine = "unix:///var/run/docker.sock";
+
+	/// <summary>
+	/// A pull uses a configuration folder of its own, on the engine of the current context, and removes the folder.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task PullUsesItsOwnConfiguration()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Success(Engine + "\n"), FakeCliRunner.Success("one\ntwo"));
+		List<string?> progress = [];
+		Mock<IProgress<GoldBull.Berth.Models.JSONMessage>> receiver = new();
+		receiver.Setup(item => item.Report(It.IsAny<GoldBull.Berth.Models.JSONMessage>())).Callback<GoldBull.Berth.Models.JSONMessage>(message => progress.Add(message.Status));
+
+		await Runtime(runner).Images.PullAsync(new() { FromImage = "alpine:3", Platform = "linux/amd64" }, null, receiver.Object, TestContext.Current.CancellationToken);
+
+		Assert.Equal(["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], runner.Commands[0].Arguments);
+		CliCommand pull = runner.Commands[1];
+		Assert.Equal(["--config", pull.Arguments[1], "pull", "--platform", "linux/amd64", "alpine:3"], pull.Arguments);
+		Assert.Equal(Engine, pull.Environment!["DOCKER_HOST"]);
+		Assert.Equal("{\"auths\":{\"berth.invalid\":{}}}", Assert.Single(runner.Configurations));
+		Assert.False(Directory.Exists(pull.Arguments[1]));
+		Assert.Equal(["one", "two"], progress);
+	}
+
+	/// <summary>
+	/// A password reaches the command through standard input only.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task PasswordGoesThroughStandardInput()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Success("Login Succeeded"), FakeCliRunner.Success(string.Empty));
+		GoldBull.Berth.Models.AuthConfig credentials = new() { ServerAddress = "registry:5000", Username = "user", Password = "pass word" };
+
+		await new DockerRuntime(runner, _ => "tcp://engine:2375").Images.PullAsync(new() { FromImage = "registry:5000/a:1" }, credentials, null, TestContext.Current.CancellationToken);
+
+		CliCommand login = runner.Commands[0];
+		Assert.Equal(["--config", login.Arguments[1], "login", "--username", "user", "--password-stdin", "registry:5000"], login.Arguments);
+		Assert.Equal("tcp://engine:2375", login.Environment!["DOCKER_HOST"]);
+		Assert.Equal("pass word", Assert.Single(runner.Inputs));
+		Assert.Equal(login.Arguments[1], runner.Commands[1].Arguments[1]);
+		Assert.DoesNotContain(runner.Commands.SelectMany(command => command.Arguments), argument => argument.Contains("pass word", StringComparison.Ordinal));
+	}
+
+	/// <summary>
+	/// An identity token is written into the configuration folder, because the login command does not take one.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task IdentityTokenGoesIntoTheConfiguration()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Success(string.Empty));
+		GoldBull.Berth.Models.AuthConfig credentials = new() { ServerAddress = "registry", IdentityToken = "token" };
+
+		await new DockerRuntime(runner, _ => Engine).Images.PullAsync(new() { FromImage = "registry/a:1" }, credentials, null, TestContext.Current.CancellationToken);
+
+		Assert.Single(runner.Commands);
+		Assert.Contains("\"registry\":{\"identitytoken\":\"token\"}", Assert.Single(runner.Configurations), StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// A build reads its context from standard input and its secrets from files that do not outlive it.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task BuildArgumentsCoverTheParameters()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Success(string.Empty));
+		Mock<IResourceMapping> secret = new();
+		secret.Setup(item => item.GetAllBytesAsync(It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync("hidden"u8.ToArray());
+		using MemoryStream context = new("tar"u8.ToArray());
+
+		ImageBuildRequest request = new(
+			new()
+			{
+				Dockerfile = "docker/Dockerfile",
+				Target = "final",
+				Platform = "linux/amd64",
+				NetworkMode = "host",
+				ShmSize = 1024,
+				NoCache = true,
+				Pull = "true",
+				SuppressOutput = true,
+				ExtraHosts = ["a:1.2.3.4"],
+				CacheFrom = ["cache"],
+				Tags = ["one:1", "two:2"],
+				BuildArgs = new Dictionary<string, string> { ["ARG"] = "v" },
+				Labels = new Dictionary<string, string> { ["l"] = "1" },
+				Version = "2",
+				Remove = true,
+			},
+			context)
+		{
+			Secrets = new Dictionary<string, IResourceMapping> { ["key"] = secret.Object },
+			Ssh = new Dictionary<string, IEnumerable<string>> { ["default"] = [], ["other"] = ["/a", "/b"] },
+		};
+
+		await Runtime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken);
+
+		CliCommand build = Assert.Single(runner.Commands);
+		string source = build.Arguments[build.Arguments.ToList().IndexOf("--secret") + 1];
+		Assert.Equal(
+			[
+				"build", "--progress", "plain", "--load", "--file", "docker/Dockerfile", "--target", "final", "--platform", "linux/amd64",
+				"--network", "host", "--shm-size", "1024", "--no-cache", "--pull", "--quiet", "--add-host", "a:1.2.3.4", "--cache-from", "cache",
+				"--tag", "one:1", "--tag", "two:2", "--build-arg", "ARG=v", "--label", "l=1", "--secret", source,
+				"--ssh", "default", "--ssh", "other=/a,/b", "-",
+			],
+			build.Arguments);
+		Assert.StartsWith("id=key,src=", source, StringComparison.Ordinal);
+		Assert.Equal("hidden", Assert.Single(runner.Secrets));
+		Assert.False(File.Exists(source["id=key,src=".Length..]));
+		Assert.Same(context, build.StandardInput);
+	}
+
+	/// <summary>
+	/// A parameter the command cannot express throws and starts nothing.
+	/// </summary>
+	/// <param name="parameter">The parameter.</param>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Theory]
+	[InlineData("AuthConfigs")]
+	[InlineData("CPUPeriod")]
+	[InlineData("CPUQuota")]
+	[InlineData("CPUSetCPUs")]
+	[InlineData("CPUShares")]
+	[InlineData("ForceRemove")]
+	[InlineData("Memory")]
+	[InlineData("MemorySwap")]
+	[InlineData("Outputs")]
+	[InlineData("RemoteContext")]
+	[InlineData("Remove")]
+	[InlineData("Squash")]
+	[InlineData("Version")]
+	public async Task InexpressibleBuildParameterThrows(string parameter)
+	{
+		GoldBull.Berth.Models.ImageBuildParameters parameters = new();
+		var property = typeof(GoldBull.Berth.Models.ImageBuildParameters).GetProperty(parameter)!;
+		Type type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+
+		property.SetValue(parameters, type == typeof(string) ? "1" : type == typeof(long) ? 1L : type == typeof(bool) ? parameter == "Squash" : new Dictionary<string, GoldBull.Berth.Models.AuthConfig> { ["r"] = new() });
+
+		FakeCliRunner runner = new();
+
+		RuntimeSettingNotSupportedException exception = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(
+			() => Runtime(runner).Images.BuildAsync(new(parameters, Stream.Null), null, TestContext.Current.CancellationToken));
+
+		Assert.Equal("ImageBuildParameters." + parameter, exception.Setting.Name);
+		Assert.Empty(runner.Commands);
+	}
+
+	/// <summary>
+	/// The output of a build arrives line by line, and a failed build throws.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task FailedBuildThrowsAfterItsOutput()
+	{
+		CliResult failure = new(1, default, Encoding.UTF8.GetBytes(Recorded.Text("build-failure.stderr.txt")));
+		List<string?> progress = [];
+		Mock<IProgress<GoldBull.Berth.Models.JSONMessage>> receiver = new();
+		receiver.Setup(item => item.Report(It.IsAny<GoldBull.Berth.Models.JSONMessage>())).Callback<GoldBull.Berth.Models.JSONMessage>(message => progress.Add(message.Stream));
+
+		GoldBull.Berth.Models.DockerApiException exception = await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerApiException>(
+			() => Runtime(new(failure)).Images.BuildAsync(new(new(), Stream.Null), receiver.Object, TestContext.Current.CancellationToken));
+
+		Assert.Contains("exit code: 7", exception.ResponseBody, StringComparison.Ordinal);
+		Assert.Contains(progress, line => line!.Contains(">>> RUN exit 7", StringComparison.Ordinal));
+	}
+
+	/// <summary>
+	/// The inspection of an image maps to the model, and the list inspects each ID once.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task ImagesAreRead()
+	{
+		string json = Recorded.Text("image-inspect.json");
+		FakeCliRunner runner = new(FakeCliRunner.Success(json), FakeCliRunner.Success("id\nid\n"), FakeCliRunner.Success(json), FakeCliRunner.Success(string.Empty));
+		IRuntimeImageOperations images = Runtime(runner).Images;
+
+		var image = await images.InspectAsync("alpine:3.20.0", TestContext.Current.CancellationToken);
+		var listed = await images.ListAsync(new GoldBull.Berth.Clients.FilterByProperty().Add("reference", "alpine:3.20.0"), TestContext.Current.CancellationToken);
+		await images.DeleteAsync("alpine:3.20.0", TestContext.Current.CancellationToken);
+
+		Assert.StartsWith("sha256:", image.ID, StringComparison.Ordinal);
+		Assert.Contains("alpine:3.20.0", image.RepoTags!);
+		Assert.Equal("linux", image.Os);
+		Assert.Equal("amd64", image.Architecture);
+		Assert.Equal(2024, image.Created!.Value.Year);
+		Assert.Empty(image.Config!.Labels!);
+		Assert.Equal(image.ID, Assert.Single(listed).ID);
+		Assert.Equal(["image", "ls", "--no-trunc", "--quiet", "--filter", "reference=alpine:3.20.0"], runner.Commands[1].Arguments);
+		Assert.Equal(["image", "inspect", "--format", "{{json .}}", "id"], runner.Commands[2].Arguments);
+		Assert.Equal(["image", "rm", "--force", "alpine:3.20.0"], runner.Commands[3].Arguments);
+	}
+
+	/// <summary>
+	/// The messages about images and registries give the exception and its status.
+	/// </summary>
+	/// <param name="recording">The recorded error.</param>
+	/// <param name="status">The expected status.</param>
+	[Theory]
+	[InlineData("missing-image-inspect.stderr.txt", HttpStatusCode.NotFound)]
+	[InlineData("pull-missing-tag.stderr.txt", HttpStatusCode.NotFound)]
+	[InlineData("pull-missing-repository.stderr.txt", HttpStatusCode.NotFound)]
+	[InlineData("pull-missing-in-registry.stderr.txt", HttpStatusCode.NotFound)]
+	[InlineData("pull-unauthorized.stderr.txt", HttpStatusCode.Unauthorized)]
+	[InlineData("login-wrong-password.stderr.txt", HttpStatusCode.Unauthorized)]
+	public void RecordedFailureIsClassified(string recording, HttpStatusCode status)
+	{
+		GoldBull.Berth.Models.DockerApiException exception = CliError.ToException(CliResource.Image, FakeCliRunner.Failure(Recorded.Text(recording)));
+
+		Assert.Equal(status, exception.StatusCode);
+		Assert.Equal(status == HttpStatusCode.NotFound, exception is GoldBull.Berth.Models.DockerImageNotFoundException);
+	}
+
+	private static DockerRuntime Runtime(FakeCliRunner runner) => new(runner, _ => null);
+}

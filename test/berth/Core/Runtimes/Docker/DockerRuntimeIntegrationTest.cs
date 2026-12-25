@@ -39,7 +39,7 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 	/// <inheritdoc />
 	public async ValueTask InitializeAsync()
 	{
-		await EnsureImageAsync(Image)
+		await _runtime.Images.PullAsync(new() { FromImage = Image }, null, null, Token)
 			.ConfigureAwait(false);
 	}
 
@@ -106,7 +106,7 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 	[Fact]
 	public async Task PublishedPortIsReachable()
 	{
-		await EnsureImageAsync(WebImage);
+		await _runtime.Images.PullAsync(new() { FromImage = WebImage }, null, null, Token);
 		GoldBull.Berth.Models.CreateContainerParameters parameters = Parameters();
 		parameters.Image = WebImage;
 		parameters.HostConfig.PortBindings = new Dictionary<string, IList<GoldBull.Berth.Models.PortBinding>> { ["80/tcp"] = [new()] };
@@ -188,22 +188,6 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 
 		await Assert.ThrowsAnyAsync<OperationCanceledException>(
 			() => Containers.ReadLogsAsync(id, new() { Follow = true }, Stream.Null, Stream.Null, cancellation.Token));
-	}
-
-	// The driver never pulls; the image operations are not there yet.
-	private static async Task EnsureImageAsync(string image)
-	{
-		CliRunner runner = new();
-		CliResult present = await runner.CaptureAsync(new CliCommand("docker", ["image", "inspect", image]), Token)
-			.ConfigureAwait(false);
-
-		if (present.ExitCode != 0)
-		{
-			CliResult pulled = await runner.CaptureAsync(new CliCommand("docker", ["pull", image]), Token)
-				.ConfigureAwait(false);
-
-			pulled.EnsureSuccess(CliResource.Image);
-		}
 	}
 
 	// The port is open before the server answers, so a refused or dropped request is tried again.

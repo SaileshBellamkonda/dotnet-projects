@@ -26,6 +26,21 @@ internal sealed class FakeCliRunner(params CliResult[] results) : ICliRunner
 	/// </summary>
 	public List<string> EnvironmentFiles { get; } = [];
 
+	/// <summary>
+	/// Gets the text each command got on its standard input, when it came from a memory stream of a login.
+	/// </summary>
+	public List<string> Inputs { get; } = [];
+
+	/// <summary>
+	/// Gets the configuration file of each folder a command named first, read while the command ran.
+	/// </summary>
+	public List<string> Configurations { get; } = [];
+
+	/// <summary>
+	/// Gets the content of each secret file a command named, read while the command ran.
+	/// </summary>
+	public List<string> Secrets { get; } = [];
+
 	public static CliResult Success(string output) => new(0, Encoding.UTF8.GetBytes(output), default);
 
 	public static CliResult Failure(string error) => new(1, default, Encoding.UTF8.GetBytes(error));
@@ -39,6 +54,27 @@ internal sealed class FakeCliRunner(params CliResult[] results) : ICliRunner
 		if (file >= 0)
 		{
 			EnvironmentFiles.Add(await File.ReadAllTextAsync(command.Arguments[file + 1], cancellationToken)
+				.ConfigureAwait(false));
+		}
+
+		if (command.Arguments.Contains("--password-stdin"))
+		{
+			Inputs.Add(Encoding.UTF8.GetString(((MemoryStream)command.StandardInput!).ToArray()));
+		}
+
+		if (command.Arguments[0] == "--config" && !command.Arguments.Contains("login"))
+		{
+			Configurations.Add(await File.ReadAllTextAsync(Path.Combine(command.Arguments[1], "config.json"), cancellationToken)
+				.ConfigureAwait(false));
+		}
+
+		int secret = command.Arguments.ToList().IndexOf("--secret");
+
+		if (secret >= 0)
+		{
+			string spec = command.Arguments[secret + 1];
+
+			Secrets.Add(await File.ReadAllTextAsync(spec[(spec.IndexOf("src=", StringComparison.Ordinal) + 4)..], cancellationToken)
 				.ConfigureAwait(false));
 		}
 

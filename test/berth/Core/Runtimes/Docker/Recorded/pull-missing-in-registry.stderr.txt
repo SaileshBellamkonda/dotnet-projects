@@ -1,0 +1,1 @@
+Error response from daemon: failed to resolve reference "localhost:35775/none:1": localhost:35775/none:1: not found

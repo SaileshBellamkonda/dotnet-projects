@@ -44,6 +44,12 @@ internal static partial class CliError
 			message = string.Create(CultureInfo.InvariantCulture, $"The command exited with code {result.ExitCode}.");
 		}
 
+		// A registry that refuses the request also says that the repository may not exist.
+		if (Refused().IsMatch(message))
+		{
+			return new Models.DockerApiException(HttpStatusCode.Unauthorized, message);
+		}
+
 		// The specific messages come first: creating a container can fail for a missing image or network.
 		if (MissingNetwork().IsMatch(message))
 		{
@@ -114,10 +120,13 @@ internal static partial class CliError
 		return ServerFailure().IsMatch(message) ? HttpStatusCode.InternalServerError : HttpStatusCode.BadRequest;
 	}
 
+	[GeneratedRegex(@"authorization failed|no basic auth credentials", Options)]
+	private static partial Regex Refused();
+
 	[GeneratedRegex(@"no such network|network not found|network \S+ not found", Options)]
 	private static partial Regex MissingNetwork();
 
-	[GeneratedRegex(@"no such image|image '[^']*' not found|manifest unknown|manifest for \S+ not found|repository does not exist", Options)]
+	[GeneratedRegex(@"no such image|image '[^']*' not found|manifest unknown|manifest for \S+ not found|failed to resolve reference .*: not found|repository does not exist", Options)]
 	private static partial Regex MissingImage();
 
 	[GeneratedRegex(@"no such container|container '[^']*' not found|WSLC_E_CONTAINER_NOT_FOUND", Options)]
@@ -129,13 +138,13 @@ internal static partial class CliError
 	[GeneratedRegex(@"no such object|object not found", Options)]
 	private static partial Regex MissingObject();
 
-	[GeneratedRegex(@"already in progress|already in use|already exists|is not running|is not paused|is already paused|is paused|port is already allocated|\bconflict\b", Options)]
+	[GeneratedRegex(@"already in progress|already in use|already exists|is not running|is not paused|is already paused|is paused|port is already allocated|has active endpoints|volume is in use|\bconflict\b", Options)]
 	private static partial Regex Conflict();
 
 	[GeneratedRegex(@"toomanyrequests|too many requests|rate limit", Options)]
 	private static partial Regex TooManyRequests();
 
-	[GeneratedRegex(@"unauthorized|authentication required|incorrect username or password", Options)]
+	[GeneratedRegex(@"unauthorized|authentication required|authorization failed|incorrect username or password", Options)]
 	private static partial Regex Unauthorized();
 
 	[GeneratedRegex(@"cannot connect to the docker daemon|failed to connect to the docker API|error during connect|is the docker daemon running", Options)]

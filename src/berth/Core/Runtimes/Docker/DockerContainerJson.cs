@@ -21,24 +21,24 @@ internal static class DockerContainerJson
 	{
 		using JsonDocument document = JsonDocument.Parse(json);
 		JsonElement root = document.RootElement;
-		JsonElement? state = Object(root, "State");
-		JsonElement? health = Object(state, "Health");
-		JsonElement? network = Object(root, "NetworkSettings");
+		JsonElement? state = DockerJson.Object(root, "State");
+		JsonElement? health = DockerJson.Object(state, "Health");
+		JsonElement? network = DockerJson.Object(root, "NetworkSettings");
 
 		return new Models.ContainerInspectResponse
 		{
-			ID = String(root, "Id"),
-			Name = String(root, "Name"),
+			ID = DockerJson.String(root, "Id"),
+			Name = DockerJson.String(root, "Name"),
 			Created = root.TryGetProperty("Created", out JsonElement created) ? created.GetDateTime() : default,
 			State = state is null
 				? null
 				: new Models.State
 				{
-					Status = String(state, "Status"),
-					StartedAt = String(state, "StartedAt"),
-					FinishedAt = String(state, "FinishedAt"),
+					Status = DockerJson.String(state, "Status"),
+					StartedAt = DockerJson.String(state, "StartedAt"),
+					FinishedAt = DockerJson.String(state, "FinishedAt"),
 					Health = health is { } value
-						? new Models.Health { Status = String(value, "Status"), FailingStreak = value.GetProperty("FailingStreak").GetInt64() }
+						? new Models.Health { Status = DockerJson.String(value, "Status"), FailingStreak = value.GetProperty("FailingStreak").GetInt64() }
 						: null,
 				},
 			NetworkSettings = network is null ? null : new Models.NetworkSettings { Ports = Ports(network), Networks = Networks(network) },
@@ -54,15 +54,14 @@ internal static class DockerContainerJson
 	{
 		using JsonDocument document = JsonDocument.Parse(json);
 		JsonElement root = document.RootElement;
-		JsonElement? config = Object(root, "Config");
+		JsonElement? config = DockerJson.Object(root, "Config");
 
 		return new Models.ContainerListResponse
 		{
-			ID = String(root, "Id"),
-			Image = String(config, "Image"),
-			Labels = Object(config, "Labels")?.EnumerateObject().ToDictionary(label => label.Name, label => label.Value.GetString() ?? string.Empty, StringComparer.Ordinal)
-				?? new Dictionary<string, string>(StringComparer.Ordinal),
-			NetworkSettings = new Models.NetworkSettingsSummary { Networks = Networks(Object(root, "NetworkSettings")) },
+			ID = DockerJson.String(root, "Id"),
+			Image = DockerJson.String(config, "Image"),
+			Labels = DockerJson.Map(config, "Labels"),
+			NetworkSettings = new Models.NetworkSettingsSummary { Networks = Networks(DockerJson.Object(root, "NetworkSettings")) },
 		};
 	}
 
@@ -70,11 +69,11 @@ internal static class DockerContainerJson
 	{
 		Dictionary<string, IList<Models.PortBinding>> ports = new(StringComparer.Ordinal);
 
-		foreach (JsonProperty port in Object(network, "Ports")?.EnumerateObject() ?? default(JsonElement.ObjectEnumerator))
+		foreach (JsonProperty port in DockerJson.Object(network, "Ports")?.EnumerateObject() ?? default(JsonElement.ObjectEnumerator))
 		{
 			// An exposed port that is not published has no bindings.
 			ports[port.Name] = port.Value.ValueKind == JsonValueKind.Array
-				? [.. port.Value.EnumerateArray().Select(static binding => new Models.PortBinding { HostIP = String(binding, "HostIp"), HostPort = String(binding, "HostPort") })]
+				? [.. port.Value.EnumerateArray().Select(static binding => new Models.PortBinding { HostIP = DockerJson.String(binding, "HostIp"), HostPort = DockerJson.String(binding, "HostPort") })]
 				: null!; // The model holds null for it, as the Engine API does.
 		}
 
@@ -85,13 +84,13 @@ internal static class DockerContainerJson
 	{
 		Dictionary<string, Models.EndpointSettings> networks = new(StringComparer.Ordinal);
 
-		foreach (JsonProperty endpoint in Object(network, "Networks")?.EnumerateObject() ?? default(JsonElement.ObjectEnumerator))
+		foreach (JsonProperty endpoint in DockerJson.Object(network, "Networks")?.EnumerateObject() ?? default(JsonElement.ObjectEnumerator))
 		{
 			networks[endpoint.Name] = new Models.EndpointSettings
 			{
-				IPAddress = String(endpoint.Value, "IPAddress"),
-				MacAddress = String(endpoint.Value, "MacAddress"),
-				Gateway = String(endpoint.Value, "Gateway"),
+				IPAddress = DockerJson.String(endpoint.Value, "IPAddress"),
+				MacAddress = DockerJson.String(endpoint.Value, "MacAddress"),
+				Gateway = DockerJson.String(endpoint.Value, "Gateway"),
 				Aliases = endpoint.Value.TryGetProperty("Aliases", out JsonElement aliases) && aliases.ValueKind == JsonValueKind.Array
 					? [.. aliases.EnumerateArray().Select(static alias => alias.GetString()!)] // The engine lists names only.
 					: null,
@@ -100,10 +99,4 @@ internal static class DockerContainerJson
 
 		return networks;
 	}
-
-	private static JsonElement? Object(JsonElement? element, string name)
-		=> element is { } parent && parent.TryGetProperty(name, out JsonElement child) && child.ValueKind == JsonValueKind.Object ? child : null;
-
-	private static string? String(JsonElement? element, string name)
-		=> element is { } parent && parent.TryGetProperty(name, out JsonElement child) && child.ValueKind == JsonValueKind.String ? child.GetString() : null;
 }
