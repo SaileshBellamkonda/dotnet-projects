@@ -7,6 +7,8 @@
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<!-- One trial publishes with Native AOT; the analyzers run on every build. -->
+		<IsAotCompatible>true</IsAotCompatible>
 		<AssemblyName>WindowsTrials</AssemblyName>
 		<!-- A throwaway program needs no source information, and the query fails on this repository's commit hashes. -->
 		<EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>

@@ -47,7 +47,7 @@ internal static class TrialS8
             {
                 SocketInformation information = accepted.DuplicateAndClose((int)child.Id);
                 Log.Line("  DuplicateAndClose: ok");
-                using StreamWriter writer = new(child.Input) { AutoFlush = true };
+                StreamWriter writer = child.Writer;
                 writer.WriteLine((int)information.Options);
                 writer.WriteLine(Convert.ToBase64String(information.ProtocolInformation));
                 client.ReceiveTimeout = 30_000;

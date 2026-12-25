@@ -71,7 +71,7 @@ internal static unsafe class TrialS4
 
     private static void Launch(SafeAccessTokenHandle token, string? desktop, uint flags)
     {
-        using ChildProcess? child = ChildProcess.Start(token, "identity", desktop, flags);
+        using ChildProcess? child = ChildProcess.Start(token, "identity", new ChildOptions { Desktop = desktop, Flags = flags });
         child?.Finish();
     }
 

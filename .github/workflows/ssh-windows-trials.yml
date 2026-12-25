@@ -19,7 +19,7 @@ jobs:
   trials:
     name: Trials as SYSTEM
     runs-on: windows-2022
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -36,14 +36,18 @@ jobs:
         run: |
           dotnet publish test/ssh/WindowsTrials/WindowsTrials.csproj -c Release -o C:\gbtrials\app
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish test/ssh/WindowsTrials/WindowsTrials.csproj -c Release -p:PublishAot=true -o C:\gbtrials\aot
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # The job-made users and LocalService start the program again.
           icacls C:\gbtrials\app /grant '*S-1-5-32-545:(OI)(CI)RX' '*S-1-5-19:(OI)(CI)RX' /T /Q
+          icacls C:\gbtrials\aot /grant '*S-1-5-32-545:(OI)(CI)RX' '*S-1-5-19:(OI)(CI)RX' /T /Q
 
       - name: Run the trials as SYSTEM
         shell: pwsh
         run: >-
           ./test/ssh/WindowsTrials/Run-Trials.ps1
           -Executable C:\gbtrials\app\WindowsTrials.exe
+          -AotExecutable C:\gbtrials\aot\WindowsTrials.exe
           -LogDirectory C:\gbtrials\logs
 
       - name: Remove anything a trial left behind

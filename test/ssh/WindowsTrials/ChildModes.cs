@@ -12,44 +12,59 @@ internal static class ChildModes
     {
         using AnonymousPipeClientStream input = new(PipeDirection.In, args[1]);
         using AnonymousPipeClientStream output = new(PipeDirection.Out, args[2]);
+        using StreamReader reader = new(input);
         using StreamWriter writer = new(output) { AutoFlush = true };
+
+        // Log lines of shared helpers go to the parent too.
+        Console.SetOut(writer);
         try
         {
-            using WindowsIdentity identity = WindowsIdentity.GetCurrent();
-            writer.WriteLine($"identity={identity.Name} session={System.Diagnostics.Process.GetCurrentProcess().SessionId} " +
-                $"userprofile={Environment.GetEnvironmentVariable("USERPROFILE")} " +
-                $"adminEnabled={new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)}");
-            if (args[0] == "socket")
+            Identity();
+            switch (args[0])
             {
-                Socket(input, writer);
+                case "socket": AdoptSocket(reader); break;
+                case "admintest": AdminChecks.Run(); break;
+                case "pty": PtyChecks.Run(); break;
+                case "sleeper":
+                    Log.Line("ready");
+                    reader.ReadLine();
+                    break;
+                case "probe": RestrictedChecks.Run(reader); break;
+                case "pipe": TrialS10.Child(reader); break;
+                default: break;
             }
 
             return 0;
         }
         catch (Exception exception)
         {
-            writer.WriteLine(exception.ToString());
+            Log.Line(exception.ToString());
             return 2;
         }
     }
 
-    private static void Socket(Stream input, StreamWriter writer)
+    public static void AdoptSocket(StreamReader reader)
     {
-        using StreamReader reader = new(input);
         SocketInformation information = new()
         {
             Options = (SocketInformationOptions)int.Parse(reader.ReadLine()!, System.Globalization.CultureInfo.InvariantCulture),
             ProtocolInformation = Convert.FromBase64String(reader.ReadLine()!),
         };
         using Socket socket = new(information);
-        writer.WriteLine($"socket adopted: connected={socket.Connected} remote={socket.RemoteEndPoint}");
+        Log.Line($"socket adopted: connected={socket.Connected}");
         using NetworkStream stream = new(socket, ownsSocket: false);
         byte[] buffer = new byte[4];
         // An asynchronous read proves the handle can be bound to this process's completion port.
-        ValueTask read = stream.ReadExactlyAsync(buffer);
-        read.AsTask().GetAwaiter().GetResult();
-        writer.WriteLine($"received {Encoding.ASCII.GetString(buffer)}");
+        stream.ReadExactlyAsync(buffer).AsTask().GetAwaiter().GetResult();
+        Log.Line($"received {Encoding.ASCII.GetString(buffer)}");
         stream.WriteAsync("pong"u8.ToArray()).AsTask().GetAwaiter().GetResult();
-        writer.WriteLine("sent pong");
+        Log.Line("sent pong");
     }
+
+    private static void Identity() => Log.Step("identity", () =>
+    {
+        using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+        Log.Line($"identity={identity.Name} userprofile={Environment.GetEnvironmentVariable("USERPROFILE")} " +
+            $"adminEnabled={new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)}");
+    });
 }
