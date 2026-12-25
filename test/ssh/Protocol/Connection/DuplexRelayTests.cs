@@ -25,8 +25,10 @@ public sealed class DuplexRelayTests
 	{
 		for (int relay = 0; relay < RELAYS; relay++)
 		{
-			await using Side silent = new(new SilentStream());
-			await using Side failing = new(new FailingStream());
+			await using SilentStream quiet = new();
+			await using FailingStream broken = new();
+			await using Side silent = new(quiet);
+			await using Side failing = new(broken);
 
 			Task running = farFails
 				? SshDuplexRelay.RelayAsync(silent, failing, Timeout.InfiniteTimeSpan, cancellationToken: TestContext.Current.CancellationToken)
