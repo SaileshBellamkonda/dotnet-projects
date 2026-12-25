@@ -15,6 +15,9 @@ A connection is tested only when it admits `Connections/Test`. One with `Allowed
 whose type a step library guards has to list it. The workflow `Connections/TestWorkflow` runs the step, so whoever may
 start workflows may then test every connection that admits it.
 
+Declaring connections, and the limits of what protects them, are in the
+[connections guide](https://saileshbellamkonda.github.io/dotnet-projects/workflow/connections.html).
+
 ## Install
 
 ```bash
