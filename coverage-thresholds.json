@@ -1610,6 +1610,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Store.InMemory": {
+      "root": "src/workflow/Store/InMemory",
+      "feeds": [
+        "workflow-store-inmemory"
+      ],
+      "line": 98.4,
+      "branch": 93.6,
+      "folders": {
+        "(root)": {
+          "line": 98.4,
+          "branch": 93.3
+        },
+        "Internal": {
+          "line": 98.2,
+          "branch": 97.5
+        }
+      }
+    },
     "GoldBull.Workflow.Ui": {
       "root": "src/workflow/Ui",
       "feeds": [

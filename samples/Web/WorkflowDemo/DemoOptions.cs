@@ -9,9 +9,22 @@ using System.Net.Sockets;
 
 namespace GoldBull.Web.WorkflowDemo;
 
+/// <summary>Where the demo keeps its workflows.</summary>
+internal enum DemoStore
+{
+	/// <summary>A PostgreSQL database: the one of the connection string, or a container the demo starts.</summary>
+	PostgreSql,
+
+	/// <summary>The memory of the demo's own process, which needs no database and keeps nothing.</summary>
+	InMemory,
+}
+
 /// <summary>The demo's own settings, the configuration section <c>Demo</c>.</summary>
 internal sealed record DemoOptions
 {
+	/// <summary>The key of where the demo keeps its workflows.</summary>
+	public const string STORE_KEY = "Demo:Store";
+
 	/// <summary>The key of the database to use instead of a container.</summary>
 	public const string CONNECTION_STRING_KEY = "Demo:PostgreSql:ConnectionString";
 
@@ -29,8 +42,12 @@ internal sealed record DemoOptions
 
 	private const string DEFAULT_UI_URL = "http://localhost:5281";
 
+	/// <summary>Gets where the demo keeps its workflows.</summary>
+	/// <value><see cref="DemoStore.PostgreSql"/> unless <c>Demo:Store</c> says otherwise.</value>
+	public DemoStore Store { get; private init; }
+
 	/// <summary>Gets the connection string of the database to use, or <see langword="null"/> to start a container.</summary>
-	/// <value>Never blank.</value>
+	/// <value>Never blank, and always <see langword="null"/> with <see cref="DemoStore.InMemory"/>.</value>
 	public string? ConnectionString { get; private init; }
 
 	/// <summary>Gets whether a few instances are started when the demo starts.</summary>
@@ -49,7 +66,10 @@ internal sealed record DemoOptions
 	/// <param name="configuration">The configuration to read.</param>
 	/// <param name="environment">The environment the demo runs in.</param>
 	/// <returns>The settings.</returns>
-	/// <exception cref="DemoStartupException">The environment is not Development, an address is not a plain loopback address, or a Kestrel endpoint is configured.</exception>
+	/// <exception cref="DemoStartupException">
+	/// The environment is not Development, an address is not a plain loopback address, a Kestrel endpoint is configured, the
+	/// store is unknown, or a connection string is set together with the in-memory store.
+	/// </exception>
 	public static DemoOptions Read(IConfiguration configuration, IHostEnvironment environment)
 	{
 		ArgumentNullException.ThrowIfNull(configuration);
@@ -64,15 +84,42 @@ internal sealed record DemoOptions
 
 		RefuseKestrelEndpoints(configuration);
 
+		DemoStore store = ReadStore(configuration);
 		string? connectionString = configuration[CONNECTION_STRING_KEY];
+		if (string.IsNullOrWhiteSpace(connectionString))
+		{
+			connectionString = null;
+		}
+		else if (store == DemoStore.InMemory)
+		{
+			// The message must not repeat the connection string, which may hold a password.
+			throw new DemoStartupException(
+				$"{STORE_KEY} is {DemoStore.InMemory}, which uses no database, and {CONNECTION_STRING_KEY} is set. "
+				+ "Remove one of the two settings.");
+		}
 
 		return new DemoOptions
 		{
-			ConnectionString = string.IsNullOrWhiteSpace(connectionString) ? null : connectionString,
+			Store = store,
+			ConnectionString = connectionString,
 			Seed = configuration.GetValue("Demo:Seed", defaultValue: true),
 			ApiUrl = ReadLoopbackUrl(configuration, API_URL_KEY, DEFAULT_API_URL),
 			UiUrl = ReadLoopbackUrl(configuration, UI_URL_KEY, DEFAULT_UI_URL),
 		};
+	}
+
+	// Only the two names: Enum.TryParse would also take a number.
+	private static DemoStore ReadStore(IConfiguration configuration)
+	{
+		string? value = configuration[STORE_KEY];
+		if (string.IsNullOrWhiteSpace(value) || string.Equals(value, nameof(DemoStore.PostgreSql), StringComparison.OrdinalIgnoreCase))
+		{
+			return DemoStore.PostgreSql;
+		}
+
+		return string.Equals(value, nameof(DemoStore.InMemory), StringComparison.OrdinalIgnoreCase)
+			? DemoStore.InMemory
+			: throw new DemoStartupException($"{STORE_KEY} must be {DemoStore.PostgreSql} or {DemoStore.InMemory}; it is '{value}'.");
 	}
 
 	// Nobody has to sign in, so nothing outside this machine may reach either app. The value goes to Kestrel through UseUrls, which

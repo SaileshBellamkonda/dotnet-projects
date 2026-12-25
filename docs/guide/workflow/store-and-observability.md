@@ -216,7 +216,8 @@ the timeout message with each; `GetApprovalAsync` / `QueryApprovalsAsync` read t
 answering `Accepted`, `NotFound`, `AlreadyResolved`, `Expired` or `NotAllowed`; and each opening and closing is a
 leased notice (`TryClaimApprovalNoticeAsync`, acknowledge, abandon), the closing one held until the opening one is
 acknowledged. The interface's XML documentation states the full rules, and the conformance kit's approval cases
-check them (skipped for a store without the facet). The PostgreSQL provider (§6) and the HTTP store (§7) implement it.
+check them (skipped for a store without the facet). The PostgreSQL provider (§6), the HTTP store (§7) and the
+in-memory store (§9) implement it.
 
 - **Deciding.** `WorkflowClient` implements `IWorkflowApprovalClient` (also registered by `AddWorkflowClient`) and
   checks nothing about who is asking. A `Deny` cannot be built without a reason (`ApprovalResult`). `Accepted` means
@@ -238,7 +239,8 @@ check them (skipped for a store without the facet). The PostgreSQL provider (§6
   `Closed` for a withdrawal or an execution that ended, `Approved` or `Denied` for a decision. An approval service that
   holds a pending request cancels it on `TimedOut` and `Closed`.
 - **Testing.** The conformance kit package also holds `InMemoryWorkflowApprovalStore`, `InMemoryWorkflowApprovalGate`
-  and `WorkflowApprovalGateConformanceTests`, which a gate's own test project derives from.
+  and `WorkflowApprovalGateConformanceTests`, which a gate's own test project derives from. The first two are test
+  doubles for approvals only; a whole store in memory is the package of §9.
 
 ## 6. The PostgreSQL provider
 
@@ -391,3 +393,39 @@ would mint a permanent new series that never stops receiving points.
 whether the worker's store is reachable. Built on the plain `Microsoft.Extensions.Diagnostics.HealthChecks` NuGet
 package rather than the ASP.NET Core shared framework `Workflow.Api`'s own `AddWorkflowStoreHealthCheck` relies on,
 so a non-web, worker-only host can use it without referencing `Workflow.Api` or ASP.NET Core at all.
+
+## 9. The in-memory store
+
+`GoldBull.Workflow.Store.InMemory` keeps everything in the memory of the process. It is for demos, tests and local
+development without a database. It is **not for production**: all data is lost when the process ends, and only one
+process can use it.
+
+```csharp
+using GoldBull.Workflow.Store;
+
+builder.Services.AddInMemoryWorkflowStore(options => options.HubName = "default");
+```
+
+Every store registered in one service provider works on the same data, kept apart by hub. A client, a worker and the
+REST API that are to see the same workflows therefore have to be in the same service provider. For several hubs, pass
+`serviceKey`. The store takes its time from a registered `TimeProvider`, or from the system clock without one.
+
+It implements every facet of §5 that the PostgreSQL provider implements. It has no API key store.
+
+| Option | Default | What it sets |
+|---|---|---|
+| `HubName` | required | The task hub the store instance is bound to. |
+| `LeaseDuration` | 2 minutes | How long a claim lasts without a renewal before another worker may take the work over. |
+| `WorkerRetention` | 1 day | How long a silent worker stays listed before a maintenance round removes it. |
+
+Where it differs from the PostgreSQL provider:
+
+- **Disposal.** The store is `IAsyncDisposable` only. Dispose the service provider that holds it with `DisposeAsync`
+  (`await using`); a synchronous `Dispose` throws an `InvalidOperationException` once the store has been resolved.
+- **Claims.** One workflow or entity claim delivers every due message. It is not bounded to 100, and there is no
+  `MaxMessagesPerClaim` option.
+- **Comparisons.** Ids and workflow names are compared and ordered ordinally, so they are case-sensitive and can sort
+  differently from a database collation.
+- **Maintenance.** A round removes silent workers only. Finished instances are not expired by age: they stay, and use
+  memory, until they are purged or the process ends. `WorkflowStoreMaintenanceOptions.TerminalRetention` (§5) purges
+  them.
