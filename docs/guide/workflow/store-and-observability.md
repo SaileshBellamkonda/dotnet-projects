@@ -254,6 +254,18 @@ documentation states the rules of a store.
 - **Intervals without a start** are counted from the next due time of the schedule, or from the last one when it is
   paused or has ended. A schedule with neither is counted from its creation.
 
+**The engine's clock.** The worker and the client take the `TimeProvider` registered in the host, without a service key,
+and the system clock when none is registered. It drives polling, lease renewal, step attempt timeouts, heartbeats and
+`WaitForCompletionAsync`, sets the due times of timers, retries and schedules, and stamps new instances and turns. The
+approval gate, maintenance and scheduler services use the same registration.
+
+A host that already registers a `TimeProvider` for its own code now drives the engine with it too:
+
+- A fake clock that nobody advances stops the workers, because polling and lease renewal wait on its timers.
+- A clock with an offset skews due times against the database clock, which the PostgreSQL store claims work by.
+
+In either case, register `TimeProvider.System` for the host that runs the engine, or remove the registration.
+
 ## 6. The PostgreSQL provider
 
 Contributor material, moved to `docs/dev/workflow/engine-and-storage.md`.
