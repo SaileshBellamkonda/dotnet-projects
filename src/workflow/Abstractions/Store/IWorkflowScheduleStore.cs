@@ -94,12 +94,17 @@ public interface IWorkflowScheduleStore
 	/// <param name="scheduleId">The id of the schedule.</param>
 	/// <param name="paused"><see langword="true"/> to pause, <see langword="false"/> to resume.</param>
 	/// <param name="nextDueAt">On a resume, the next due time counted from now. A pause ignores it.</param>
+	/// <param name="expectedRevision">
+	/// The revision the caller read, or <see langword="null"/> to take the schedule as it is. A resume names it, because
+	/// its next due time was computed from the definition of that revision; a pause needs none.
+	/// </param>
 	/// <param name="actor">Who changes it, or <see langword="null"/> when nobody is named.</param>
 	/// <param name="cancellationToken">A token to observe while storing.</param>
 	/// <returns>A task completing with the changed schedule, or with <see langword="null"/> when the hub has none with this id.</returns>
 	/// <remarks>A pause clears the next due time and a buffered one. Nothing that fell due during a pause is caught up.</remarks>
+	/// <exception cref="Exceptions.WorkflowScheduleRevisionConflictException">The schedule is at another revision than <paramref name="expectedRevision"/>; nothing is changed.</exception>
 	/// <exception cref="Exceptions.WorkflowStoreException">The underlying store call failed.</exception>
-	Task<WorkflowSchedule?> SetSchedulePausedAsync(string scheduleId, bool paused, DateTime? nextDueAt, string? actor, CancellationToken cancellationToken = default);
+	Task<WorkflowSchedule?> SetSchedulePausedAsync(string scheduleId, bool paused, DateTime? nextDueAt, long? expectedRevision, string? actor, CancellationToken cancellationToken = default);
 
 	/// <summary>Deletes a schedule. The instances it started are left alone.</summary>
 	/// <param name="scheduleId">The id of the schedule.</param>

@@ -93,8 +93,13 @@ public interface IWorkflowScheduleClient
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the schedule, or <see langword="null"/> when the hub has none with this id.</returns>
 	/// <exception cref="ArgumentException"><paramref name="scheduleId"/> is <see langword="null"/>, empty, or white space.</exception>
+	/// <exception cref="Store.Exceptions.WorkflowScheduleRevisionConflictException">The schedule was changed twice while it was being resumed; it is left as the last change made it.</exception>
 	/// <exception cref="Store.Exceptions.WorkflowStoreConfigurationException">The store keeps no schedules.</exception>
-	/// <remarks>Nothing that fell due during the pause is started. A schedule that is not paused is returned as it is.</remarks>
+	/// <remarks>
+	/// Nothing that fell due during the pause is started. A schedule that is not paused is returned as it is. The next due
+	/// time is computed from the definition the resume applies to: a change made meanwhile is read and the resume tried once
+	/// more.
+	/// </remarks>
 	Task<WorkflowSchedule?> ResumeScheduleAsync(string scheduleId, string? actor = null, CancellationToken cancellationToken = default);
 
 	/// <summary>Starts an instance of a schedule now, whatever its overlap policy and whether or not it is paused.</summary>

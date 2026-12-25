@@ -169,7 +169,45 @@ public sealed class WorkflowScheduleClientTests
 		WorkflowSchedule? resumed = await Client(store).ResumeScheduleAsync(ID, "carol", Ct);
 
 		Assert.False(resumed?.Paused);
-		Assert.Equal(new StoredWrite("resume", At(12, 10), "carol"), Assert.Single(store.Writes));
+		Assert.Equal(new StoredWrite("resume", At(12, 10), "carol", 3), Assert.Single(store.Writes));
+	}
+
+	// The next due time belongs to the definition it was computed from, so a resume that meets an update is computed again from the new one.
+	[Fact]
+	public async Task ResumeScheduleAsync_MeetingAnUpdate_ReadsAgainAndTriesOnce()
+	{
+		ScriptedScheduleWorkflowStore store = Stored(change: schedule => schedule with { Paused = true, NextDueAt = null });
+		store.Conflicts = 1;
+		store.InBetween = static schedule => schedule with { Revision = 4, Definition = schedule.Definition with { Cron = "0 * * * *" } };
+
+		WorkflowSchedule? resumed = await Client(store).ResumeScheduleAsync(ID, "carol", Ct);
+
+		Assert.False(resumed?.Paused);
+		Assert.Equal([new StoredWrite("resume", At(12, 10), "carol", 3), new StoredWrite("resume", At(13, 0), "carol", 4)], store.Writes);
+	}
+
+	[Fact]
+	public async Task ResumeScheduleAsync_MeetingAnUpdateTwice_Refuses()
+	{
+		ScriptedScheduleWorkflowStore store = Stored(change: schedule => schedule with { Paused = true, NextDueAt = null });
+		store.Conflicts = 2;
+
+		_ = await Assert.ThrowsAsync<WorkflowScheduleRevisionConflictException>(() => Client(store).ResumeScheduleAsync(ID, cancellationToken: Ct));
+
+		Assert.Equal(2, store.Writes.Count);
+	}
+
+	[Fact]
+	public async Task ResumeScheduleAsync_ResumedByAnotherInBetween_ChangesNothingMore()
+	{
+		ScriptedScheduleWorkflowStore store = Stored(change: schedule => schedule with { Paused = true, NextDueAt = null });
+		store.Conflicts = 1;
+		store.InBetween = static schedule => schedule with { Revision = 4, Paused = false };
+
+		WorkflowSchedule? resumed = await Client(store).ResumeScheduleAsync(ID, cancellationToken: Ct);
+
+		Assert.Same(store.Schedules[ID], resumed);
+		Assert.Single(store.Writes);
 	}
 
 	// Computing from now again would drop a due time that is about to start.
@@ -448,9 +486,22 @@ public sealed class WorkflowScheduleClientTests
 			return Task.FromResult<WorkflowSchedule?>(Schedules[definition.Id] with { Definition = definition, NextDueAt = nextDueAt });
 		}
 
-		public Task<WorkflowSchedule?> SetSchedulePausedAsync(string scheduleId, bool paused, DateTime? nextDueAt, string? actor, CancellationToken cancellationToken = default)
+		/// <summary>Gets or sets how many of the next changes meet an update made in between.</summary>
+		public int Conflicts { get; set; }
+
+		/// <summary>Gets or sets what the update in between left.</summary>
+		public Func<WorkflowSchedule, WorkflowSchedule> InBetween { get; set; } = static schedule => schedule with { Revision = schedule.Revision + 1 };
+
+		public Task<WorkflowSchedule?> SetSchedulePausedAsync(string scheduleId, bool paused, DateTime? nextDueAt, long? expectedRevision, string? actor, CancellationToken cancellationToken = default)
 		{
-			Writes.Add(new StoredWrite(paused ? "pause" : "resume", nextDueAt, actor));
+			Writes.Add(new StoredWrite(paused ? "pause" : "resume", nextDueAt, actor, expectedRevision));
+			if (Conflicts > 0)
+			{
+				Conflicts--;
+				Schedules[scheduleId] = InBetween(Schedules[scheduleId]);
+				throw new WorkflowScheduleRevisionConflictException("The schedule was changed.");
+			}
+
 			return Task.FromResult(Schedules.TryGetValue(scheduleId, out WorkflowSchedule? schedule) ? schedule with { Paused = paused, NextDueAt = nextDueAt } : null);
 		}
 

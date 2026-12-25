@@ -393,7 +393,7 @@ public sealed class WorkflowSchedulerHostedServiceTests
 		public Task<WorkflowSchedule?> UpdateScheduleAsync(WorkflowScheduleDefinition definition, long expectedRevision, DateTime? nextDueAt, string? actor, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkflowSchedule?> SetSchedulePausedAsync(string scheduleId, bool paused, DateTime? nextDueAt, string? actor, CancellationToken cancellationToken = default)
+		public Task<WorkflowSchedule?> SetSchedulePausedAsync(string scheduleId, bool paused, DateTime? nextDueAt, long? expectedRevision, string? actor, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
 		public Task<bool> DeleteScheduleAsync(string scheduleId, CancellationToken cancellationToken = default) => throw new NotSupportedException();

@@ -70,7 +70,7 @@ public sealed partial class WorkflowClient : IWorkflowScheduleClient
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
 
-		return await RequireScheduleStore().SetSchedulePausedAsync(scheduleId, paused: true, nextDueAt: null, actor, cancellationToken).ConfigureAwait(false);
+		return await RequireScheduleStore().SetSchedulePausedAsync(scheduleId, paused: true, nextDueAt: null, expectedRevision: null, actor, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
@@ -79,6 +79,20 @@ public sealed partial class WorkflowClient : IWorkflowScheduleClient
 		ArgumentException.ThrowIfNullOrWhiteSpace(scheduleId);
 		IWorkflowScheduleStore schedules = RequireScheduleStore();
 
+		try
+		{
+			return await ResumeAsReadAsync(schedules, scheduleId, actor, cancellationToken).ConfigureAwait(false);
+		}
+		catch (WorkflowScheduleRevisionConflictException)
+		{
+			// Changed between the read and the write. Once more from what it is now; a second change is the caller's to see.
+			return await ResumeAsReadAsync(schedules, scheduleId, actor, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	// The next due time comes from the definition that was read, so the resume names its revision.
+	private async Task<WorkflowSchedule?> ResumeAsReadAsync(IWorkflowScheduleStore schedules, string scheduleId, string? actor, CancellationToken cancellationToken)
+	{
 		WorkflowSchedule? stored = await schedules.GetScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false);
 		if (stored is not { Paused: true })
 		{
@@ -86,7 +100,7 @@ public sealed partial class WorkflowClient : IWorkflowScheduleClient
 		}
 
 		DateTime? nextDueAt = WorkflowScheduleCalculator.GetNextOccurrence(stored.Definition, WorkflowScheduleRoundPlanner.IntervalAnchor(stored, stored.Definition), UtcNow());
-		return await schedules.SetSchedulePausedAsync(scheduleId, paused: false, nextDueAt, actor, cancellationToken).ConfigureAwait(false);
+		return await schedules.SetSchedulePausedAsync(scheduleId, paused: false, nextDueAt, stored.Revision, actor, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>

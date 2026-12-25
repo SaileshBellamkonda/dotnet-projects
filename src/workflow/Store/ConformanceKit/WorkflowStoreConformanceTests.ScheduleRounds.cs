@@ -312,7 +312,7 @@ public abstract partial class WorkflowStoreConformanceTests
 		}
 		else
 		{
-			_ = await schedules.SetSchedulePausedAsync(SCHEDULE, true, null, "alice", ct).ConfigureAwait(false);
+			_ = await schedules.SetSchedulePausedAsync(SCHEDULE, true, null, null, "alice", ct).ConfigureAwait(false);
 		}
 
 		CreateWorkflowRequest start = BuildStart(0);

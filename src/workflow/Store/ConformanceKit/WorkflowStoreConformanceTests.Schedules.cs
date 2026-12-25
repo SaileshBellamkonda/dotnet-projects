@@ -100,7 +100,7 @@ public abstract partial class WorkflowStoreConformanceTests
 
 		Assert.Null(await schedules.GetScheduleAsync("nobody", ct).ConfigureAwait(false));
 		Assert.Null(await schedules.UpdateScheduleAsync(BuildSchedule("nobody"), 1, null, "alice", ct).ConfigureAwait(false));
-		Assert.Null(await schedules.SetSchedulePausedAsync("nobody", true, null, "alice", ct).ConfigureAwait(false));
+		Assert.Null(await schedules.SetSchedulePausedAsync("nobody", true, null, null, "alice", ct).ConfigureAwait(false));
 		Assert.False(await schedules.DeleteScheduleAsync("nobody", ct).ConfigureAwait(false));
 		Assert.Null(await schedules.GetScheduleAsync("nobody", ct).ConfigureAwait(false));
 	}
@@ -149,7 +149,7 @@ public abstract partial class WorkflowStoreConformanceTests
 		IWorkflowScheduleStore schedules = RequireScheduleStore();
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		_ = await CreateScheduleAsync(schedules, BuildSchedule("nightly"), nextDueAt: null).ConfigureAwait(false);
-		_ = await schedules.SetSchedulePausedAsync("nightly", true, null, "alice", ct).ConfigureAwait(false);
+		_ = await schedules.SetSchedulePausedAsync("nightly", true, null, null, "alice", ct).ConfigureAwait(false);
 
 		Assert.True(await schedules.DeleteScheduleAsync("nightly", ct).ConfigureAwait(false));
 
@@ -231,7 +231,7 @@ public abstract partial class WorkflowStoreConformanceTests
 		IWorkflowScheduleStore schedules = RequireScheduleStore();
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		_ = await CreateScheduleAsync(schedules, BuildSchedule("nightly"), ScheduleTime(TimeSpan.FromHours(1))).ConfigureAwait(false);
-		WorkflowSchedule? paused = await schedules.SetSchedulePausedAsync("nightly", true, null, "alice", ct).ConfigureAwait(false);
+		WorkflowSchedule? paused = await schedules.SetSchedulePausedAsync("nightly", true, null, null, "alice", ct).ConfigureAwait(false);
 		Assert.NotNull(paused);
 
 		WorkflowSchedule? updated = await schedules.UpdateScheduleAsync(
@@ -253,10 +253,10 @@ public abstract partial class WorkflowStoreConformanceTests
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		await CompleteBufferingRoundAsync(schedules, "nightly").ConfigureAwait(false);
 
-		WorkflowSchedule? paused = await schedules.SetSchedulePausedAsync("nightly", true, ScheduleTime(TimeSpan.FromHours(1)), "alice", ct).ConfigureAwait(false);
+		WorkflowSchedule? paused = await schedules.SetSchedulePausedAsync("nightly", true, ScheduleTime(TimeSpan.FromHours(1)), null, "alice", ct).ConfigureAwait(false);
 		WorkflowSchedule readPaused = await ReadScheduleAsync(schedules, "nightly").ConfigureAwait(false);
 		DateTime nextDueAt = ScheduleTime(TimeSpan.FromHours(2));
-		WorkflowSchedule? resumed = await schedules.SetSchedulePausedAsync("nightly", false, nextDueAt, "alice", ct).ConfigureAwait(false);
+		WorkflowSchedule? resumed = await schedules.SetSchedulePausedAsync("nightly", false, nextDueAt, null, "alice", ct).ConfigureAwait(false);
 		WorkflowSchedule readResumed = await ReadScheduleAsync(schedules, "nightly").ConfigureAwait(false);
 
 		Assert.NotNull(paused);
@@ -278,6 +278,30 @@ public abstract partial class WorkflowStoreConformanceTests
 		}
 	}
 
+	/// <summary>A resume computed from an older definition is refused: the schedule stays paused as it was.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task SetSchedulePausedAsync_AtAStaleRevision_IsRefusedAndChangesNothing()
+	{
+		IWorkflowScheduleStore schedules = RequireScheduleStore();
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		_ = await CreateScheduleAsync(schedules, BuildSchedule("nightly"), ScheduleTime(TimeSpan.FromHours(1))).ConfigureAwait(false);
+		WorkflowSchedule? paused = await schedules.SetSchedulePausedAsync("nightly", true, null, null, "alice", ct).ConfigureAwait(false);
+		Assert.NotNull(paused);
+		_ = await schedules.UpdateScheduleAsync(BuildSchedule("nightly") with { Note = "changed" }, paused.Revision, null, "bob", ct).ConfigureAwait(false);
+
+		_ = await Assert.ThrowsAsync<WorkflowScheduleRevisionConflictException>(
+			() => schedules.SetSchedulePausedAsync("nightly", false, ScheduleTime(TimeSpan.FromHours(2)), paused.Revision, "carol", ct)).ConfigureAwait(false);
+
+		WorkflowSchedule after = await ReadScheduleAsync(schedules, "nightly").ConfigureAwait(false);
+		Assert.True(after.Paused);
+		Assert.Null(after.NextDueAt);
+		Assert.Equal(paused.Revision + 1, after.Revision);
+		Assert.Equal("bob", after.UpdatedBy);
+		Assert.NotNull(await schedules.SetSchedulePausedAsync("nightly", false, ScheduleTime(TimeSpan.FromHours(2)), after.Revision, "carol", ct).ConfigureAwait(false));
+		Assert.Null(await schedules.SetSchedulePausedAsync("nobody", false, null, 1, "carol", ct).ConfigureAwait(false));
+	}
+
 	/// <summary>The creator is kept for good, and whoever changed the schedule last is named.</summary>
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -289,9 +313,9 @@ public abstract partial class WorkflowStoreConformanceTests
 
 		_ = await schedules.UpdateScheduleAsync(BuildSchedule("nightly"), 1, null, "bob", ct).ConfigureAwait(false);
 		WorkflowSchedule updated = await ReadScheduleAsync(schedules, "nightly").ConfigureAwait(false);
-		_ = await schedules.SetSchedulePausedAsync("nightly", true, null, "carol", ct).ConfigureAwait(false);
+		_ = await schedules.SetSchedulePausedAsync("nightly", true, null, null, "carol", ct).ConfigureAwait(false);
 		WorkflowSchedule paused = await ReadScheduleAsync(schedules, "nightly").ConfigureAwait(false);
-		_ = await schedules.SetSchedulePausedAsync("nightly", false, null, "dave", ct).ConfigureAwait(false);
+		_ = await schedules.SetSchedulePausedAsync("nightly", false, null, null, "dave", ct).ConfigureAwait(false);
 		WorkflowSchedule resumed = await ReadScheduleAsync(schedules, "nightly").ConfigureAwait(false);
 
 		Assert.Equal("alice", created.CreatedBy);
@@ -309,11 +333,11 @@ public abstract partial class WorkflowStoreConformanceTests
 		IWorkflowScheduleStore schedules = RequireScheduleStore();
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		_ = await CreateScheduleAsync(schedules, BuildSchedule("nightly"), ScheduleTime(TimeSpan.FromDays(-1))).ConfigureAwait(false);
-		_ = await schedules.SetSchedulePausedAsync("nightly", true, null, "alice", ct).ConfigureAwait(false);
+		_ = await schedules.SetSchedulePausedAsync("nightly", true, null, null, "alice", ct).ConfigureAwait(false);
 
 		Assert.Null(await schedules.TryClaimDueScheduleAsync(LeaseDuration, ct).ConfigureAwait(false));
 
-		_ = await schedules.SetSchedulePausedAsync("nightly", false, ScheduleTime(TimeSpan.FromMinutes(-1)), "alice", ct).ConfigureAwait(false);
+		_ = await schedules.SetSchedulePausedAsync("nightly", false, ScheduleTime(TimeSpan.FromMinutes(-1)), null, "alice", ct).ConfigureAwait(false);
 		WorkflowScheduleClaim claim = await ClaimScheduleAsync(schedules).ConfigureAwait(false);
 		Assert.Equal("nightly", claim.Schedule.Definition.Id);
 	}
@@ -353,12 +377,12 @@ public abstract partial class WorkflowStoreConformanceTests
 
 		if (pause)
 		{
-			_ = await schedules.SetSchedulePausedAsync("nightly", true, null, "alice", ct).ConfigureAwait(false);
+			_ = await schedules.SetSchedulePausedAsync("nightly", true, null, null, "alice", ct).ConfigureAwait(false);
 		}
 
 		if (resume)
 		{
-			_ = await schedules.SetSchedulePausedAsync("nightly", false, ScheduleTime(TimeSpan.FromHours(2)), "alice", ct).ConfigureAwait(false);
+			_ = await schedules.SetSchedulePausedAsync("nightly", false, ScheduleTime(TimeSpan.FromHours(2)), null, "alice", ct).ConfigureAwait(false);
 		}
 
 		WorkflowSchedule before = await ReadScheduleAsync(schedules, "nightly").ConfigureAwait(false);
