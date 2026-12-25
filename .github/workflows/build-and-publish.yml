@@ -109,7 +109,7 @@ jobs:
           - { name: windows-x64,   os: windows-2022,     solution: dotnet-projects.windows-ci.slnf, timeout: 60 }
           - { name: windows-arm64, os: windows-11-arm,   solution: dotnet-projects.linux.slnf, timeout: 30 }
           - { name: macos-arm64,   os: macos-26,         solution: dotnet-projects.linux.slnf, timeout: 30 }
-          - { name: macos-x64,     os: macos-26-intel,   solution: dotnet-projects.linux.slnf, timeout: 30 }
+          - { name: macos-x64,     os: macos-26-intel,   solution: dotnet-projects.linux.slnf, timeout: 60 }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
