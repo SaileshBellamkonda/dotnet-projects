@@ -80,6 +80,10 @@ public sealed class InMemoryWorkflowStoreRefusalTests : IAsyncDisposable
 		["update schedule"] = store => store.UpdateScheduleAsync(null!, 1, null, null),
 		["pause schedule"] = store => store.SetSchedulePausedAsync(" ", true, null, null, null),
 		["delete schedule"] = store => store.DeleteScheduleAsync(null!),
+		["claim a schedule without a lease"] = store => store.TryClaimDueScheduleAsync(TimeSpan.Zero),
+		["complete schedule round"] = store => store.CompleteScheduleRoundAsync(null!),
+		["start scheduled without a schedule"] = store => store.StartScheduledAsync(" ", []),
+		["start scheduled without requests"] = store => store.StartScheduledAsync("nightly", null!),
 	};
 
 	private readonly InMemoryWorkflowStore _store = new(new() { HubName = "refusals" });

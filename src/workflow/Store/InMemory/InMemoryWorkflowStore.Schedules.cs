@@ -136,18 +136,6 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowScheduleStore
 		return await ExecuteAsync((hub, _) => hub.Schedules.Remove(scheduleId), cancellationToken).ConfigureAwait(false);
 	}
 
-	/// <inheritdoc />
-	public Task<WorkflowScheduleClaim?> TryClaimDueScheduleAsync(TimeSpan leaseDuration, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?> CompleteScheduleRoundAsync(WorkflowScheduleRound round, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>> StartScheduledAsync(string scheduleId, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
 	/// <summary>Refuses a change planned from another revision.</summary>
 	/// <exception cref="WorkflowScheduleRevisionConflictException">The schedule is at another revision.</exception>
 	private static void CheckRevision(WorkflowSchedule schedule, long expectedRevision)
