@@ -22,7 +22,7 @@ namespace GoldBull.Berth.Tests.Unit
 				services:
 					web:
 						image: "{CommonImages.Nginx.FullName}"
-				""");
+				""".Replace("\t", "  "));
 		}
 
 		public static bool IsNotWindows
