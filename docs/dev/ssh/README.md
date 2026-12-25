@@ -2,8 +2,8 @@
 
 The `ssh` product (`src/ssh/`, tests in `test/ssh/`, namespace `GoldBull.Ssh`) is a set of SSH-2 client and server
 libraries written from published specifications. The client, the server, SFTP, forwarding, the carriers, audit and the
-operations features are implemented. It is still under development: every project sets `IsPackable` to `false`, and some
-tests keep the trait `Category=Pending`. The Windows code has not run on Windows. The
+operations features are implemented, and every library is packable. It is not yet released, and some tests keep the
+trait `Category=Pending`. The Windows code runs in the `windows-x64` job of CI. The
 [usage guide](../../guide/ssh/index.md) says how to use the libraries and what their limits are.
 
 | Project | Holds | References |
