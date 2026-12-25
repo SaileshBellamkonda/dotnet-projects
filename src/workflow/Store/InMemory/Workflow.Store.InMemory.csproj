@@ -30,5 +30,7 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Store.InMemory.Tests$(AssemblyNameSuffix)" />
+		<!-- The test environment reads the activity of the store before it moves its clock. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Testing$(AssemblyNameSuffix)" />
 	</ItemGroup>
 </Project>

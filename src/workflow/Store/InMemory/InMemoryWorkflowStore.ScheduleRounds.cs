@@ -47,11 +47,15 @@ internal sealed partial class InMemoryWorkflowStore
 		}, cancellationToken).ConfigureAwait(false);
 	}
 
+	/// <summary>Tells whether a claim would take a schedule.</summary>
+	private static bool IsClaimable(InMemorySchedule schedule, DateTime now)
+		=> !schedule.State.Paused && schedule.NextActionAt <= now && (schedule.LockedUntil is null || schedule.LockedUntil <= now);
+
 	/// <summary>Leases the schedule that has been due longest, when there is one.</summary>
 	private static WorkflowScheduleClaim? ClaimSchedule(InMemoryHub hub, TimeSpan leaseDuration, DateTime now)
 	{
 		InMemorySchedule? next = hub.Schedules.Values
-			.Where(schedule => !schedule.State.Paused && schedule.NextActionAt <= now && (schedule.LockedUntil is null || schedule.LockedUntil <= now))
+			.Where(schedule => IsClaimable(schedule, now))
 			.OrderBy(schedule => schedule.NextActionAt)
 			.ThenBy(schedule => schedule.State.Definition.Id, StringComparer.Ordinal)
 			.FirstOrDefault();
