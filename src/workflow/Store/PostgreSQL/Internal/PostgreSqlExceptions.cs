@@ -20,13 +20,22 @@ internal static class PostgreSqlExceptions
 	/// <summary>SQLSTATE this schema's routines raise when a create request's dedupe statuses name a non-terminal status.</summary>
 	private const string INVALID_DEDUPE_STATUS_SQL_STATE = "DT005";
 
+	/// <summary>SQLSTATE this schema's routines raise when a schedule is created under an id the hub already has.</summary>
+	private const string SCHEDULE_ALREADY_EXISTS_SQL_STATE = "DT006";
+
+	/// <summary>SQLSTATE this schema's routines raise when a hub already holds as many schedules as it may.</summary>
+	private const string SCHEDULE_LIMIT_SQL_STATE = "DT007";
+
+	/// <summary>SQLSTATE this schema's routines raise when a schedule is at another revision than the caller named.</summary>
+	private const string SCHEDULE_REVISION_CONFLICT_SQL_STATE = "DT008";
+
 	/// <summary>Translates a driver exception into the engine SPI's exception family.</summary>
 	/// <param name="exception">The driver exception.</param>
 	/// <returns>The translated exception.</returns>
 	/// <remarks>
 	/// Classifies by SQL state directly; the mapping table below is the only copy of the classification.
 	/// <para>
-	/// The four <c>DT0*</c> states below are raised by this schema's own routines rather than by PostgreSQL; the rest
+	/// The <c>DT0*</c> states below are raised by this schema's own routines rather than by PostgreSQL; the rest
 	/// are standard classes — serialization failure, deadlock, lock timeout, statement cancellation and
 	/// out-of-resources are all retryable, while a missing table or denied privilege is a deployment problem no
 	/// retry will fix.
@@ -51,6 +60,9 @@ internal static class PostgreSqlExceptions
 			INSTANCE_ALREADY_EXISTS_SQL_STATE => new WorkflowInstanceAlreadyExistsException(postgres.MessageText, postgres.SqlState, postgres),
 			HUB_NOT_FOUND_SQL_STATE => new HubNotFoundException(postgres.MessageText, postgres.SqlState, postgres),
 			INVALID_DEDUPE_STATUS_SQL_STATE => new InvalidDedupeStatusException(postgres.MessageText, postgres.SqlState, postgres),
+			SCHEDULE_ALREADY_EXISTS_SQL_STATE => new WorkflowScheduleAlreadyExistsException(postgres.MessageText, postgres.SqlState, postgres),
+			SCHEDULE_LIMIT_SQL_STATE => new WorkflowScheduleLimitExceededException(postgres.MessageText, postgres.SqlState, postgres),
+			SCHEDULE_REVISION_CONFLICT_SQL_STATE => new WorkflowScheduleRevisionConflictException(postgres.MessageText, postgres.SqlState, postgres),
 			"40001" or "40P01" or "55P03" or "57014" or "53300" => new TransientWorkflowStoreException(postgres.MessageText, postgres.SqlState, postgres),
 			"42501" or "3F000" or "42P01" => new WorkflowStoreConfigurationException(postgres.MessageText, postgres.SqlState, postgres),
 			_ when postgres.SqlState.StartsWith("08", StringComparison.Ordinal)

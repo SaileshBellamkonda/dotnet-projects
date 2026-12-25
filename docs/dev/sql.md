@@ -32,7 +32,7 @@ this repository adds to or changes in them; where the two differ, this page wins
 | `logging` | Centralized structured logging: `logs`, with the structured properties in `hstore` |
 | `nettiller` | NetTiller's device session leases and configuration archive, shared by the workers that use one database: `device_leases`, `config_versions` |
 | `opsrotaplus` | The OpsRotaPlus domain: assignment groups, shift roster, escalation matrix, automation rules |
-| `workflow` | The workflow engine's storage: hubs, instances, execution history, dispatch queues, approvals, run logs, workers |
+| `workflow` | The workflow engine's storage: hubs, instances, execution history, dispatch queues, approvals, run logs, workers, schedules |
 
 ## Differences from the skill's defaults
 
@@ -65,6 +65,15 @@ instead.
 PostgreSQL rejects that clause in a `BEFORE` trigger on a table with a stored generated column, so the triggers of
 `core.users`, `core.groups` and `core.applications` (each has `search_vector`) have none. Use the clause only on tables
 without generated columns.
+
+**The audit trigger of `workflow.schedules`.** It fires only `WHEN (OLD.revision IS DISTINCT FROM NEW.revision)`. The
+revision rises with what a caller does (update, pause, resume) and not with the lease and round writes of the scheduler,
+so `updated_at` and `updated_by` keep naming the last change a caller made.
+
+**The rules of the schedule routines.** `sp_create_schedule` refuses a taken id (`DT006`) and a hub that holds 1000
+schedules (`DT007`); it counts without a lock on other creates, so concurrent ones can pass the limit by a few.
+`sp_update_schedule` and `sp_set_schedule_paused` refuse a stale revision (`DT008`). The store maps the three to the
+schedule exceptions.
 
 **The rota store records no row access.** `OpsRotaPlus.PostgreSQL` reads its tables with direct statements, the name,
 e-mail address and phone number of `core.users` included, so none of those reads reaches
@@ -125,6 +134,7 @@ which the renewal sets itself.
 - `workflow.log_entries` is append-only and `workflow.log_streams` fully audited, neither hot-path; `fn_get_logs` records
   the access, one entry per execution read.
 - `workflow.workers` is not hot-path; it has the audit trigger, and `fn_list_workers` records the access.
+- `workflow.schedules` is not hot-path; `fn_get_schedule` and `fn_query_schedules` record the schedules they return.
 - `workflow.hubs`, `workflow.api_keys`, `workflow.approvals` and `workflow.approval_notices` are not hot-path and have the
   audit trigger. `fn_list_api_keys` records the keys it returns and `fn_validate_api_key` records a key only when it
   matches. `fn_get_approval`, `fn_query_approvals` and `fn_claim_approval_notice` record the approvals they return; a
@@ -184,9 +194,13 @@ the schema touches, the order is:
   [Workflow engine and storage](workflow/engine-and-storage.md).
 - **After the pass, touch only rows the pass holds.**
 - **The hub row comes first.** A routine that creates rows of a hub (`sp_create_workflow`, `sp_send_messages`,
-  `sp_append_logs`, `sp_register_worker`, `sp_create_api_key`) takes the `workflow.hubs` row `FOR KEY SHARE` before any
-  instance row, and `sp_delete_hub` takes it `FOR UPDATE`, so that a deletion waits for the writers in flight. The
-  writers take it through `sp_lock_hub`, which raises `DT003` when the row was there and is gone after the wait.
+  `sp_append_logs`, `sp_register_worker`, `sp_create_api_key`, `sp_create_schedule`, `sp_complete_schedule_round`,
+  `sp_start_scheduled`) takes the `workflow.hubs` row `FOR KEY SHARE` before any instance row, and `sp_delete_hub` takes
+  it `FOR UPDATE`, so that a deletion waits for the writers in flight. The writers take it through `sp_lock_hub`, which
+  raises `DT003` when the row was there and is gone after the wait.
+- **A schedule row sits between the two.** `sp_complete_schedule_round` takes the hub row, then its schedule row, then
+  every instance row of its starts and terminations in one pass. No routine takes a schedule row while it holds an
+  instance row, except `sp_delete_hub`, whose hub lock keeps the rounds out.
 
 Routines that hold one row only, and claims that never wait (`FOR UPDATE SKIP LOCKED`), are outside the rule. A new
 routine does not reach for an advisory lock or a table lock to avoid thinking about the order: they serialize calls that
@@ -198,7 +212,7 @@ yet, so there is no row to lock. Only calls on the same key wait for each other.
 an add and a lease claim of one device do not wait for each other.
 
 The rule governs the engine's per-call write routines (checkpoint, send, step completion, create, decision, log
-append), `sp_delete_hub`, which locks the hub row and then passes over the
+append, schedule round and scheduled start), `sp_delete_hub`, which locks the hub row and then passes over the
 hub's instance rows in this order, and `sp_purge_instances` when it is given instance ids, which takes them with one
 `ORDER BY instance_id ... FOR UPDATE OF` statement. The maintenance routines never wait for an instance row, so no order
 protects them from each other or from anybody: `sp_apply_entity_cleanup`, `sp_purge_instances` over a time range,
