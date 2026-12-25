@@ -50,6 +50,7 @@ public sealed partial class WorkflowStepSchemaTests
 		Assert.Null(user["x-connection"]);
 	}
 
+	/// <summary>The statement is published only when the schema can show every mark.</summary>
 	/// <param name="method">A step that states that its connections are marked.</param>
 	/// <param name="published">Whether the statement is published.</param>
 	/// <param name="logged">How many things are reported.</param>
@@ -60,6 +61,9 @@ public sealed partial class WorkflowStepSchemaTests
 	[InlineData(nameof(IOrderSteps.HideDeepAsync), false, 1)]
 	// With nothing marked inside, a converter hides nothing the author has stated.
 	[InlineData(nameof(IOrderSteps.SealAsync), true, 0)]
+	[InlineData(nameof(IOrderSteps.HideOneAsync), false, 1)]
+	[InlineData(nameof(IOrderSteps.GuardAsync), true, 0)]
+	[InlineData(nameof(IOrderSteps.ChooseAsync), true, 0)]
 	public void Describe_PublishesConnectionsMarked_OnlyWhenEveryMarkShows(string method, bool published, int logged)
 	{
 		ArgumentNullException.ThrowIfNull(method);
@@ -69,6 +73,31 @@ public sealed partial class WorkflowStepSchemaTests
 		Assert.NotNull(step.InputSchema);
 		Assert.Equal(published, step.ConnectionsMarked);
 		Assert.Equal(logged, _logger.Entries.Count);
+	}
+
+	/// <summary>A mark is found wherever the value it stands on is described.</summary>
+	/// <param name="method">A step method.</param>
+	/// <param name="path">Where the mark stands in the input schema.</param>
+	[Theory]
+	[InlineData(nameof(IOrderSteps.GuardAsync), "properties/value/properties/value/writeOnly")]
+	[InlineData(nameof(IOrderSteps.StampAsync), "properties/value/properties/key/writeOnly")]
+	[InlineData(nameof(IOrderSteps.KeyAsync), "properties/value/properties/key/writeOnly")]
+	// A derived type is one of the alternatives of its base.
+	[InlineData(nameof(IOrderSteps.ChooseAsync), "properties/value/anyOf/0/properties/key/writeOnly")]
+	public void Describe_MarksAMemberBehindAConverterAndInADerivedType(string method, string path)
+	{
+		ArgumentNullException.ThrowIfNull(method);
+		ArgumentNullException.ThrowIfNull(path);
+
+		WorkflowStepDescriptor step = Describe(method);
+
+		System.Text.Json.Nodes.JsonNode? node = Schema(step.InputSchema);
+		foreach (string segment in path.Split('/'))
+		{
+			node = node is System.Text.Json.Nodes.JsonArray items ? items[int.Parse(segment, CultureInfo.InvariantCulture)] : node?[segment];
+		}
+
+		Assert.Equal("true", node?.ToString());
 	}
 
 	[Fact]

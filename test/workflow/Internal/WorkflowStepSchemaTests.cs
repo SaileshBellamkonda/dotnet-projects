@@ -53,6 +53,9 @@ public sealed partial class WorkflowStepSchemaTests
 		Assert.Equal(["orderId", "parcels"], input["required"]?.AsArray().Select(required => required!.ToString()));
 		Assert.Contains("integer", At(input, "properties", "parcels", "type").ToJsonString(), StringComparison.Ordinal);
 		Assert.Contains("boolean", At(input, "properties", "express", "type").ToJsonString(), StringComparison.Ordinal);
+		// A parameter declared nullable takes null, and no other one does.
+		Assert.Contains("\"null\"", At(input, "properties", "note", "type").ToJsonString(), StringComparison.Ordinal);
+		Assert.DoesNotContain("\"null\"", At(input, "properties", "orderId", "type").ToJsonString(), StringComparison.Ordinal);
 	}
 
 	/// <summary>The result is what the step serializes: the value of a task, or the returned value itself.</summary>
@@ -71,6 +74,30 @@ public sealed partial class WorkflowStepSchemaTests
 		Assert.Contains(type, At(Schema(step.OutputSchema), "type").ToJsonString(), StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public void Describe_AResultDeclaredNullable_TakesNull()
+	{
+		Assert.Contains("\"null\"", At(Schema(Describe(nameof(IOrderSteps.FindAsync)).OutputSchema), "type").ToJsonString(), StringComparison.Ordinal);
+		Assert.DoesNotContain("\"null\"", At(Schema(Describe(nameof(IOrderSteps.Name)).OutputSchema), "type").ToJsonString(), StringComparison.Ordinal);
+	}
+
+	// The exporter of the runtime fails on a value type parameter of a constructor that defaults to "default", which
+	// many result records of the step libraries have.
+	[Fact]
+	public void Describe_OfARecordWithAValueTypeDefaultingToDefault_KeepsItsSchemasAndMarks()
+	{
+		WorkflowStepDescriptor step = Describe(nameof(IOrderSteps.TimeAsync));
+
+		Assert.NotNull(step.OutputSchema);
+		JsonNode request = At(Schema(step.InputSchema), "properties", "request");
+		Assert.Equal("http", At(request, "properties", "connection", "x-connection").ToString());
+		Assert.Contains("string", At(request, "properties", "duration", "type").ToJsonString(), StringComparison.Ordinal);
+		Assert.Equal(["connection"], request["required"]?.AsArray().Select(required => required!.ToString()));
+		Assert.True(step.ConnectionsMarked);
+		Assert.Empty(_logger.Entries);
+	}
+
+	/// <summary>A step without a result has no output schema.</summary>
 	/// <param name="method">A step method that returns nothing.</param>
 	[Theory]
 	[InlineData(nameof(IOrderSteps.CancelAsync))]

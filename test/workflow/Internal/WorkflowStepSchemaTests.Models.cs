@@ -68,6 +68,27 @@ public sealed partial class WorkflowStepSchemaTests
 
 		[Step(Name = "Orders/Seal", Version = "V1", ConnectionsMarked = true)]
 		Task SealAsync(Sealed value);
+
+		[Step(Name = "Orders/HideOne", Version = "V1", ConnectionsMarked = true)]
+		Task HideOneAsync(OpaqueProperty value);
+
+		[Step(Name = "Orders/Guard", Version = "V1", ConnectionsMarked = true)]
+		Task GuardAsync(Guarded value);
+
+		[Step(Name = "Orders/Choose", Version = "V1", ConnectionsMarked = true)]
+		Task ChooseAsync(Choice value);
+
+		[Step(Name = "Orders/Time", Version = "V1", ConnectionsMarked = true)]
+		Task<Timed> TimeAsync(Timed request);
+
+		[Step(Name = "Orders/Stamp", Version = "V1", ConnectionsMarked = true)]
+		Task StampAsync(Stamp value);
+
+		[Step(Name = "Orders/Key", Version = "V1", ConnectionsMarked = true)]
+		Task KeyAsync(TimedKey value);
+
+		[Step(Name = "Orders/Find", Version = "V1")]
+		Task<string?> FindAsync(string orderId);
 	}
 
 	private sealed record Login(string User, [property: SecretValue] string Password);
@@ -93,6 +114,27 @@ public sealed partial class WorkflowStepSchemaTests
 
 	[JsonConverter(typeof(OpaqueConverter<Sealed>))]
 	private sealed record Sealed(string Text);
+
+	private sealed record Timed([ConnectionName("http")] string Connection, TimeSpan Duration = default);
+
+	// The attribute of a positional struct stands on the constructor parameter, which fills nothing.
+	private readonly record struct Stamp([SecretValue] string Key);
+
+	private record Keyed(string Key);
+
+	// The property belongs to the base, so the attribute stays on the parameter of the derived constructor.
+	private sealed record TimedKey([SecretValue] string Key, TimeSpan Duration = default) : Keyed(Key);
+
+	// The converter stands on the property alone, not on the type.
+	private sealed record OpaqueProperty([property: JsonConverter(typeof(OpaqueConverter<Login>))] Login Inner);
+
+	// The mark stands on a member whose own type a converter writes, so there is a schema to mark but nothing below it.
+	private sealed record Guarded([property: SecretValue] Sealed Value);
+
+	[JsonDerivedType(typeof(KeyChoice), "key")]
+	private abstract record Choice;
+
+	private sealed record KeyChoice([property: SecretValue] string Key) : Choice;
 
 	private sealed class ExplosiveConverterFactory : JsonConverterFactory
 	{
