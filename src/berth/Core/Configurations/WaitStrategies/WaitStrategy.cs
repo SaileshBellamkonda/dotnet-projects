@@ -1,12 +1,17 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Containers;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="IWaitStrategy" />
@@ -15,9 +20,9 @@ namespace GoldBull.Berth.Configurations
 	{
 		private const string MaximumRetryExceededException = "The maximum number of retries has been exceeded.";
 
-		private IWaitWhile _waitWhile;
+		private IWaitWhile? _waitWhile;
 
-		private IWaitUntil _waitUntil;
+		private IWaitUntil? _waitUntil;
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="WaitStrategy" /> class.
@@ -48,7 +53,7 @@ namespace GoldBull.Berth.Configurations
 		/// Gets the wait strategy mode.
 		/// </summary>
 		public WaitStrategyMode Mode { get; private set; }
-			=  WaitStrategyMode.Running;
+			= WaitStrategyMode.Running;
 
 		/// <summary>
 		/// Gets the number of retries.
@@ -104,7 +109,7 @@ namespace GoldBull.Berth.Configurations
 		/// <returns>A task representing the asynchronous operation, returning false if the container satisfies the condition; otherwise, true.</returns>
 		public virtual Task<bool> WhileAsync(IContainer container, CancellationToken ct = default)
 		{
-			return _waitWhile.WhileAsync(container);
+			return _waitWhile!.WhileAsync(container); // Set by the constructor, or this member is overridden.
 		}
 
 		/// <summary>
@@ -115,7 +120,7 @@ namespace GoldBull.Berth.Configurations
 		/// <returns>A task representing the asynchronous operation, returning true if the container satisfies the condition; otherwise, false.</returns>
 		public virtual Task<bool> UntilAsync(IContainer container, CancellationToken ct = default)
 		{
-			return _waitUntil.UntilAsync(container);
+			return _waitUntil!.UntilAsync(container); // Set by the constructor, or this member is overridden.
 		}
 
 		/// <summary>
@@ -173,6 +178,7 @@ namespace GoldBull.Berth.Configurations
 		/// <exception cref="RetryLimitExceededException">Thrown when the number of retries is exceeded.</exception>
 		/// <exception cref="OperationCanceledException">Thrown when the waiting operation gets canceled.</exception>
 		/// <returns>A task that represents the asynchronous block operation.</returns>
+		[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "Cancel runs the callbacks before the method returns; CancelAsync would move them to the thread pool.")]
 		private static async Task WaitAsync(Func<Task<bool>> wait, bool expected, TimeSpan interval, TimeSpan timeout, int retries, CancellationToken ct)
 		{
 			using (var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct))

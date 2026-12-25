@@ -1,16 +1,21 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Linq;
 	using System.Net;
 	using System.Net.Http;
 	using System.Text;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Containers;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -25,25 +30,26 @@ namespace GoldBull.Berth.Configurations
 
 		private static readonly char[] QuerySeparator = ['?'];
 
-		private readonly IDictionary<string, string> _httpHeaders = new Dictionary<string, string>();
+		private readonly Dictionary<string, string> _httpHeaders = new Dictionary<string, string>();
 
-		private readonly ISet<HttpStatusCode> _httpStatusCodes = new HashSet<HttpStatusCode>();
+		private readonly HashSet<HttpStatusCode> _httpStatusCodes = new HashSet<HttpStatusCode>();
 
-		private Predicate<HttpStatusCode> _httpStatusCodePredicate;
+		private Predicate<HttpStatusCode>? _httpStatusCodePredicate;
 
-		private Func<HttpResponseMessage, Task<bool>> _httpResponseMessagePredicate;
+		// The constructor sets the fields initialized with null! through the fluent methods.
+		private Func<HttpResponseMessage, Task<bool>> _httpResponseMessagePredicate = null!;
 
-		private HttpMethod _httpMethod;
+		private HttpMethod _httpMethod = null!;
 
-		private string _schemeName;
+		private string _schemeName = null!;
 
-		private string _pathValue;
+		private string _pathValue = null!;
 
 		private ushort? _portNumber;
 
-		private HttpMessageHandler _httpMessageHandler;
+		private HttpMessageHandler? _httpMessageHandler;
 
-		private Func<HttpContent> _httpContentCallback;
+		private Func<HttpContent?> _httpContentCallback = null!;
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="HttpWaitStrategy" /> class.
@@ -54,6 +60,9 @@ namespace GoldBull.Berth.Configurations
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A request that fails for any reason means the service is not ready yet.")]
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null container keeps failing as it did upstream; a guard would change the behaviour.")]
+		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The HttpClient disposes the handler that is created here.")]
 		public async Task<bool> UntilAsync(IContainer container)
 		{
 			// Java falls back to the first exposed port. The .NET wait strategies do not have access to the exposed port information yet.
@@ -105,21 +114,21 @@ namespace GoldBull.Berth.Configurations
 
 						Predicate<HttpStatusCode> predicate;
 
-						if (!_httpStatusCodes.Any() && _httpStatusCodePredicate == null)
+						if (_httpStatusCodes.Count == 0 && _httpStatusCodePredicate == null)
 						{
 							predicate = statusCode => HttpStatusCode.OK.Equals(statusCode);
 						}
-						else if (_httpStatusCodes.Any() && _httpStatusCodePredicate == null)
+						else if (_httpStatusCodes.Count > 0 && _httpStatusCodePredicate == null)
 						{
 							predicate = statusCode => _httpStatusCodes.Contains(statusCode);
 						}
-						else if (_httpStatusCodes.Any())
+						else if (_httpStatusCodes.Count > 0)
 						{
-							predicate = statusCode => _httpStatusCodes.Contains(statusCode) || _httpStatusCodePredicate.Invoke(statusCode);
+							predicate = statusCode => _httpStatusCodes.Contains(statusCode) || _httpStatusCodePredicate!.Invoke(statusCode);
 						}
 						else
 						{
-							predicate = _httpStatusCodePredicate;
+							predicate = _httpStatusCodePredicate!;
 						}
 
 						try
@@ -280,7 +289,7 @@ namespace GoldBull.Berth.Configurations
 		/// It is important to create a new instance of <see cref="HttpContent" /> within the callback, the HTTP client disposes the content after each call.
 		/// </remarks>
 		/// <returns>A configured instance of <see cref="HttpWaitStrategy" />.</returns>
-		public HttpWaitStrategy WithContent(Func<HttpContent> httpContentCallback)
+		public HttpWaitStrategy WithContent(Func<HttpContent?> httpContentCallback)
 		{
 			_httpContentCallback = httpContentCallback;
 			return this;

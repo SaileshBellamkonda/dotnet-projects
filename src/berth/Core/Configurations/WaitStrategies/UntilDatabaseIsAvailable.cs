@@ -1,11 +1,15 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Data.Common;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Containers;
 
 	internal sealed class UntilDatabaseIsAvailable : IWaitUntil
@@ -17,6 +21,7 @@ namespace GoldBull.Berth.Configurations
 			_dbProviderFactory = dbProviderFactory;
 		}
 
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A connection that fails for any reason means the database is not ready yet.")]
 		public async Task<bool> UntilAsync(IContainer container)
 		{
 			if (container is not IDatabaseContainer dbContainer)

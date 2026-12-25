@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
@@ -11,7 +13,7 @@ namespace GoldBull.Berth.Configurations
 	/// <inheritdoc cref="IWaitForContainerOS" />
 	internal abstract class WaitForContainerOS : IWaitForContainerOS
 	{
-		private readonly ICollection<WaitStrategy> _waitStrategies = new List<WaitStrategy>();
+		private readonly List<WaitStrategy> _waitStrategies = new List<WaitStrategy>();
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="WaitForContainerOS" /> class.
@@ -28,16 +30,16 @@ namespace GoldBull.Berth.Configurations
 		public abstract IWaitForContainerOS UntilCommandIsCompleted(params string[] command);
 
 		/// <inheritdoc />
-		public abstract IWaitForContainerOS UntilCommandIsCompleted(string command, Action<IWaitStrategy> waitStrategyModifier = null);
+		public abstract IWaitForContainerOS UntilCommandIsCompleted(string command, Action<IWaitStrategy>? waitStrategyModifier = null);
 
 		/// <inheritdoc />
-		public abstract IWaitForContainerOS UntilCommandIsCompleted(IEnumerable<string> command, Action<IWaitStrategy> waitStrategyModifier = null);
+		public abstract IWaitForContainerOS UntilCommandIsCompleted(IEnumerable<string> command, Action<IWaitStrategy>? waitStrategyModifier = null);
 
 		/// <inheritdoc />
-		public abstract IWaitForContainerOS UntilInternalTcpPortIsAvailable(int containerPort, Action<IWaitStrategy> waitStrategyModifier = null);
+		public abstract IWaitForContainerOS UntilInternalTcpPortIsAvailable(int containerPort, Action<IWaitStrategy>? waitStrategyModifier = null);
 
 		/// <inheritdoc />
-		public IWaitForContainerOS AddCustomWaitStrategy(IWaitUntil waitUntil, Action<IWaitStrategy> waitStrategyModifier = null)
+		public IWaitForContainerOS AddCustomWaitStrategy(IWaitUntil waitUntil, Action<IWaitStrategy>? waitStrategyModifier = null)
 		{
 			var waitStrategy = new WaitStrategy(waitUntil);
 
@@ -51,13 +53,13 @@ namespace GoldBull.Berth.Configurations
 		}
 
 		/// <inheritdoc />
-		public IWaitForContainerOS UntilExternalTcpPortIsAvailable(int containerPort, Action<IWaitStrategy> waitStrategyModifier = null)
+		public IWaitForContainerOS UntilExternalTcpPortIsAvailable(int containerPort, Action<IWaitStrategy>? waitStrategyModifier = null)
 		{
 			return AddCustomWaitStrategy(new UntilExternalTcpPortIsAvailable(containerPort), waitStrategyModifier);
 		}
 
 		/// <inheritdoc />
-		public IWaitForContainerOS UntilFileExists(string filePath, FileSystem fileSystem = FileSystem.Host, Action<IWaitStrategy> waitStrategyModifier = null)
+		public IWaitForContainerOS UntilFileExists(string filePath, FileSystem fileSystem = FileSystem.Host, Action<IWaitStrategy>? waitStrategyModifier = null)
 		{
 			switch (fileSystem)
 			{
@@ -70,31 +72,31 @@ namespace GoldBull.Berth.Configurations
 		}
 
 		/// <inheritdoc />
-		public IWaitForContainerOS UntilMessageIsLogged(string pattern, Action<IWaitStrategy> waitStrategyModifier = null)
+		public IWaitForContainerOS UntilMessageIsLogged(string pattern, Action<IWaitStrategy>? waitStrategyModifier = null)
 		{
 			return AddCustomWaitStrategy(new UntilMessageIsLogged(pattern), waitStrategyModifier);
 		}
 
 		/// <inheritdoc />
-		public IWaitForContainerOS UntilMessageIsLogged(Regex pattern, Action<IWaitStrategy> waitStrategyModifier = null)
+		public IWaitForContainerOS UntilMessageIsLogged(Regex pattern, Action<IWaitStrategy>? waitStrategyModifier = null)
 		{
 			return AddCustomWaitStrategy(new UntilMessageIsLogged(pattern), waitStrategyModifier);
 		}
 
 		/// <inheritdoc />
-		public IWaitForContainerOS UntilHttpRequestIsSucceeded(Func<HttpWaitStrategy, HttpWaitStrategy> request, Action<IWaitStrategy> waitStrategyModifier = null)
+		public IWaitForContainerOS UntilHttpRequestIsSucceeded(Func<HttpWaitStrategy, HttpWaitStrategy> request, Action<IWaitStrategy>? waitStrategyModifier = null)
 		{
 			return AddCustomWaitStrategy(request.Invoke(new HttpWaitStrategy()), waitStrategyModifier);
 		}
 
 		/// <inheritdoc />
-		public IWaitForContainerOS UntilContainerIsHealthy(long failingStreak = 3, Action<IWaitStrategy> waitStrategyModifier = null)
+		public IWaitForContainerOS UntilContainerIsHealthy(long failingStreak = 3, Action<IWaitStrategy>? waitStrategyModifier = null)
 		{
 			return AddCustomWaitStrategy(new UntilContainerIsHealthy(failingStreak), waitStrategyModifier);
 		}
 
 		/// <inheritdoc />
-		public IWaitForContainerOS UntilDatabaseIsAvailable(DbProviderFactory dbProviderFactory, Action<IWaitStrategy> waitStrategyModifier = null)
+		public IWaitForContainerOS UntilDatabaseIsAvailable(DbProviderFactory dbProviderFactory, Action<IWaitStrategy>? waitStrategyModifier = null)
 		{
 			return AddCustomWaitStrategy(new UntilDatabaseIsAvailable(dbProviderFactory), waitStrategyModifier);
 		}
