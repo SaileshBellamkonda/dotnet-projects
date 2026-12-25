@@ -5,6 +5,8 @@
 
 using GoldBull.Http;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace GoldBull.Connections.PostgreSQL;
 
 /// <summary>Tests the store against a database. Each test has a namespace of its own.</summary>
@@ -132,6 +134,75 @@ public sealed class TokenStoreDockerTests : IClassFixture<TokenStoreDatabaseFixt
 		using TokenStoreHost host = new(empty.ConnectionString, _space, TokenStoreHost.KeyA);
 
 		_ = await Assert.ThrowsAnyAsync<Exception>(() => host.StartAsync(_limit.Token));
+	}
+
+	[Fact]
+	public async Task AHostThatRegistersNoConnections_StillReadsTheKey()
+	{
+		using TokenStoreHost host = new(
+			_database.RequireConnectionString(), _space, TokenStoreHost.KeyA, before: static services => services.AddOAuth2AccessTokenProvider(), connections: false);
+		await host.StartAsync(_limit.Token);
+
+		OAuth2AccessToken token = await TokenAsync(host);
+
+		Assert.Equal("access-1", token.Value);
+	}
+
+	[Fact]
+	public async Task TheTable_HoldsNoPlainToken()
+	{
+		using TokenStoreHost host = await StartAsync();
+		_ = await host.Store.UpdateAsync("key", static (_, _) => ValueTask.FromResult(State("plain-secret")), _limit.Token);
+
+		using NpgsqlDataSource server = NpgsqlDataSource.Create(_database.RequireConnectionString());
+		using NpgsqlCommand read = server.CreateCommand(
+			"SELECT row_to_json(t)::TEXT || encode(t.payload, 'escape') FROM connections.oauth2_tokens AS t WHERE t.namespace = @space");
+		_ = read.Parameters.AddWithValue("space", _space);
+		string row = (string)(await read.ExecuteScalarAsync(_limit.Token))!;
+
+		Assert.DoesNotContain("plain-secret", row, StringComparison.Ordinal);
+		Assert.DoesNotContain(Convert.ToHexStringLower(Encoding.UTF8.GetBytes("plain-secret")), row, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task AnUpdateThatTakesTooLong_IsGivenUp_AndKeepsNothing()
+	{
+		using TokenStoreHost host = await StartAsync();
+		using NpgsqlDataSource server = NpgsqlDataSource.Create(_database.RequireConnectionString());
+		PostgreSqlOAuth2TokenStoreOptions options = new() { Namespace = _space, EncryptionKey = "secret:config:Keys:Current" };
+		PostgreSqlOAuth2TokenStore store = new(
+			server, null, options, host.Services.GetRequiredService<IConnectionSecrets>(), requestTimeout: TimeSpan.FromMilliseconds(500));
+
+		_ = await Assert.ThrowsAsync<TimeoutException>(() => store.UpdateAsync(
+			"key",
+			static async (_, token) =>
+			{
+				await Task.Delay(Timeout.InfiniteTimeSpan, token).ConfigureAwait(false);
+				return State("never");
+			},
+			_limit.Token).AsTask());
+
+		// The lock is free again and nothing was written
+		Assert.Null(await host.Store.GetAsync("key", _limit.Token));
+		_ = await store.UpdateAsync("key", static (_, _) => ValueTask.FromResult(State("next")), _limit.Token);
+	}
+
+	[Fact]
+	public async Task ACallerThatCancelsAfterTheTokenAnswered_DoesNotLoseIt()
+	{
+		using TokenStoreHost host = await StartAsync();
+		using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(_limit.Token);
+
+		_ = await host.Store.UpdateAsync(
+			"key",
+			async (_, _) =>
+			{
+				await caller.CancelAsync().ConfigureAwait(false);
+				return State("rotated");
+			},
+			caller.Token);
+
+		Assert.Equal(State("rotated"), await host.Store.GetAsync("key", _limit.Token));
 	}
 
 	private static OAuth2TokenState State(string value) => new()

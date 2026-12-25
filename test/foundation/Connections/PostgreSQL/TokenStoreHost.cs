@@ -30,13 +30,18 @@ internal sealed class TokenStoreHost : IDisposable
 		string key,
 		string? previousKey = null,
 		Action<IServiceCollection>? before = null,
-		Action<IServiceCollection>? after = null)
+		Action<IServiceCollection>? after = null,
+		bool connections = true)
 	{
 		HostApplicationBuilder builder = Host.CreateEmptyApplicationBuilder(settings: null);
 		_ = builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Keys:Current"] = key, ["Keys:Previous"] = previousKey });
 		before?.Invoke(builder.Services);
 		_ = builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
-		_ = builder.Services.AddConnections(builder.Configuration);
+		if (connections)
+		{
+			_ = builder.Services.AddConnections(builder.Configuration);
+		}
+
 		_ = builder.Services.AddPostgreSqlOAuth2TokenStore(options =>
 		{
 			options.Namespace = space;
@@ -46,6 +51,8 @@ internal sealed class TokenStoreHost : IDisposable
 		after?.Invoke(builder.Services);
 		_host = builder.Build();
 	}
+
+	public IServiceProvider Services => _host.Services;
 
 	public IOAuth2TokenStore Store => _host.Services.GetRequiredService<IOAuth2TokenStore>();
 

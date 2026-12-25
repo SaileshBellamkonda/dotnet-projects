@@ -20,6 +20,26 @@ namespace GoldBull.Connections;
 /// <summary>Registers named connections.</summary>
 public static class ConnectionServiceCollectionExtensions
 {
+	// Held in a field so that AddConnections can tell this registration from one of the host and replace it
+	private static readonly Func<IServiceProvider, IConnectionSecrets> s_secretsOfHostConfiguration = static provider =>
+		new ConnectionSecrets(provider.GetRequiredService<IConfiguration>(), provider.GetServices<ISecretResolver>());
+
+	/// <summary>Adds only the reader of secret references, for a library that has secrets of its own and no connections.</summary>
+	/// <param name="services">The services to add to.</param>
+	/// <returns>The same services for chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// The <c>config</c> scheme reads the <see cref="IConfiguration"/> of the services. <see cref="AddConnections"/>, called before or
+	/// after, makes it read the configuration given there. A registered <see cref="IConnectionSecrets"/> is kept.
+	/// </remarks>
+	public static IServiceCollection AddConnectionSecrets(this IServiceCollection services)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		services.TryAddSingleton(s_secretsOfHostConfiguration);
+		return services;
+	}
+
 	/// <summary>Adds the source of the connections that the configuration defines and the reader of their secrets.</summary>
 	/// <param name="services">The services to add to.</param>
 	/// <param name="configuration">The configuration that holds the <c>Connections</c> section.</param>
@@ -40,6 +60,14 @@ public static class ConnectionServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(configuration);
 
 		services.TryAddSingleton<IConnectionSource>(provider => new ConfigurationConnectionSource(configuration, provider.GetServices<GuardedConnectionType>()));
+		for (int index = services.Count - 1; index >= 0; index--)
+		{
+			if (services[index] is { IsKeyedService: false } descriptor && ReferenceEquals(descriptor.ImplementationFactory, s_secretsOfHostConfiguration))
+			{
+				services.RemoveAt(index);
+			}
+		}
+
 		services.TryAddSingleton<IConnectionSecrets>(provider => new ConnectionSecrets(configuration, provider.GetServices<ISecretResolver>()));
 
 		_ = services.AddOAuth2AccessTokenProvider();
