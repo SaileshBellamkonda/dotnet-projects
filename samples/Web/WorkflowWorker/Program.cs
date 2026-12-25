@@ -6,6 +6,8 @@
 using System.Net.Http.Headers;
 
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.Json;
+using Microsoft.Extensions.FileProviders;
 
 namespace GoldBull.Web.WorkflowWorker;
 
@@ -60,9 +62,18 @@ internal sealed class Program
 			},
 			configureClient: attachAdminToken);
 		builder.Services.AddWorkflowClient();
+
+		// The connection of connections.json, whose token is read from an environment variable when it is used. The file is put under every other
+		// source, so that each of its settings can be overridden.
+		using PhysicalFileProvider output = new(AppContext.BaseDirectory);
+		builder.Configuration.Sources.Insert(0, new JsonConfigurationSource { FileProvider = output, Path = "connections.json", Optional = true });
+		builder.Services.AddConnections(builder.Configuration);
+
 		builder.Services.AddWorkflowWorker(worker => worker
 			.AddAnnotatedWorkflowsFrom(typeof(EchoWorkflow))
-			.AddAnnotatedWorkflowsFrom(typeof(PurchaseApprovalWorkflow)));
+			.AddAnnotatedWorkflowsFrom(typeof(PurchaseApprovalWorkflow))
+			.AddConnectionSteps()
+			.AddConnectionTestWorkflow());
 		builder.Services.AddHealthChecks().AddWorkflowWorkerHealthCheck("workflow-worker");
 
 		return builder.Build();
