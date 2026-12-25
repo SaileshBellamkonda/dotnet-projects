@@ -128,8 +128,9 @@ public interface IWorkflowScheduleStore
 	/// <param name="round">What the round starts, terminates and changes.</param>
 	/// <param name="cancellationToken">A token to observe while completing.</param>
 	/// <returns>
-	/// A task completing with <see langword="true"/> when the round was applied, or with <see langword="false"/> when the
-	/// token no longer holds, in which case nothing is changed.
+	/// A task completing, when the round was applied, with what became of each of
+	/// <see cref="WorkflowScheduleRound.Starts"/>, keyed by its instance id and empty for a round without one, or with
+	/// <see langword="null"/> when the token no longer holds, in which case nothing is changed.
 	/// </returns>
 	/// <remarks>
 	/// The ids of the starts that are <see cref="WorkflowScheduleStartStatus.Created"/> or
@@ -141,7 +142,7 @@ public interface IWorkflowScheduleStore
 	/// rest of the round is applied. The revision does not change.
 	/// </remarks>
 	/// <exception cref="Exceptions.WorkflowStoreException">The underlying store call failed.</exception>
-	Task<bool> CompleteScheduleRoundAsync(WorkflowScheduleRound round, CancellationToken cancellationToken = default);
+	Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?> CompleteScheduleRoundAsync(WorkflowScheduleRound round, CancellationToken cancellationToken = default);
 
 	/// <summary>Starts instances for a schedule outside a round, as a manual start and a backfill do.</summary>
 	/// <param name="scheduleId">The id of the schedule the starts are for.</param>

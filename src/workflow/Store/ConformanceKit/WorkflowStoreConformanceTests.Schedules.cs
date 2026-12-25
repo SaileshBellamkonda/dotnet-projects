@@ -352,7 +352,7 @@ public abstract partial class WorkflowStoreConformanceTests
 		WorkflowScheduleClaim claim = await ClaimScheduleAsync(schedules).ConfigureAwait(false);
 		DateTime nextDueAt = ScheduleTime(TimeSpan.FromHours(1));
 
-		Assert.True(await schedules.CompleteScheduleRoundAsync(BuildRound(claim, nextDueAt), TestContext.Current.CancellationToken).ConfigureAwait(false));
+		Assert.NotNull(await schedules.CompleteScheduleRoundAsync(BuildRound(claim, nextDueAt), TestContext.Current.CancellationToken).ConfigureAwait(false));
 
 		WorkflowSchedule after = await ReadScheduleAsync(schedules, "nightly").ConfigureAwait(false);
 		Assert.Equal(nextDueAt, after.NextDueAt);
@@ -386,11 +386,11 @@ public abstract partial class WorkflowStoreConformanceTests
 		}
 
 		WorkflowSchedule before = await ReadScheduleAsync(schedules, "nightly").ConfigureAwait(false);
-		bool applied = await schedules.CompleteScheduleRoundAsync(
+		IReadOnlyDictionary<string, WorkflowScheduleStartStatus>? applied = await schedules.CompleteScheduleRoundAsync(
 			BuildRound(claim, ScheduleTime(TimeSpan.FromHours(1))) with { MissedIncrement = 1, LastError = "late" }, ct).ConfigureAwait(false);
 		WorkflowSchedule after = await ReadScheduleAsync(schedules, "nightly").ConfigureAwait(false);
 
-		Assert.False(applied);
+		Assert.Null(applied);
 		Assert.Equal(before.Paused, after.Paused);
 		Assert.Equal(before.Revision, after.Revision);
 		Assert.Equal(before.NextDueAt, after.NextDueAt);
@@ -589,7 +589,7 @@ public abstract partial class WorkflowStoreConformanceTests
 		WorkflowScheduleClaim claim = await ClaimScheduleAsync(schedules).ConfigureAwait(false);
 		DateTime buffered = ScheduleTime(TimeSpan.FromMinutes(-1));
 
-		Assert.True(await schedules.CompleteScheduleRoundAsync(
+		Assert.NotNull(await schedules.CompleteScheduleRoundAsync(
 			BuildRound(claim, ScheduleTime(TimeSpan.FromHours(1))) with { BufferedDueAt = buffered, MissedIncrement = 2, SkippedIncrement = 3 },
 			TestContext.Current.CancellationToken).ConfigureAwait(false));
 

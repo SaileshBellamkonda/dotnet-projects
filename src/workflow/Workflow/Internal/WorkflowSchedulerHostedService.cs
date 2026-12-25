@@ -99,9 +99,9 @@ internal sealed class WorkflowSchedulerHostedService(
 		WorkflowScheduleRound round = PlanRound(claim);
 		try
 		{
-			if (await schedules.CompleteScheduleRoundAsync(round, cancellationToken).ConfigureAwait(false))
+			if (await schedules.CompleteScheduleRoundAsync(round, cancellationToken).ConfigureAwait(false) is { } outcomes)
 			{
-				Report(claim.Schedule.Definition, round);
+				Report(claim.Schedule.Definition, round, outcomes);
 			}
 			else
 			{
@@ -121,15 +121,11 @@ internal sealed class WorkflowSchedulerHostedService(
 	}
 
 	// What an applied round did. Only the planner leaves the error empty.
-	private void Report(WorkflowScheduleDefinition definition, WorkflowScheduleRound round)
+	private void Report(WorkflowScheduleDefinition definition, WorkflowScheduleRound round, IReadOnlyDictionary<string, WorkflowScheduleStartStatus> outcomes)
 	{
 		Metrics.RecordScheduleRound(round.LastError is null ? EngineMetrics.SCHEDULE_ROUND_COMPLETED : EngineMetrics.SCHEDULE_ROUND_EVALUATION_FAILED);
-		Metrics.RecordScheduleDueTimes(round.Starts.Count, round.SkippedIncrement, round.MissedIncrement);
-
-		if (round.Starts.Count > 0)
-		{
-			WorkflowSchedulerLog.Started(logger, definition.Id, round.Starts.Count, definition.WorkflowName);
-		}
+		Metrics.RecordScheduleDueTimes(round.SkippedIncrement, round.MissedIncrement);
+		ReportStarts(definition, round, outcomes);
 
 		if (round.SkippedIncrement > 0)
 		{
@@ -139,6 +135,39 @@ internal sealed class WorkflowSchedulerHostedService(
 		if (round.MissedIncrement > 0)
 		{
 			WorkflowSchedulerLog.Missed(logger, definition.Id, round.MissedIncrement, definition.WorkflowName);
+		}
+	}
+
+	// What the store says became of each start: asking for one does not mean that it happened.
+	private void ReportStarts(WorkflowScheduleDefinition definition, WorkflowScheduleRound round, IReadOnlyDictionary<string, WorkflowScheduleStartStatus> outcomes)
+	{
+		int created = 0;
+		int existing = 0;
+		int taken = 0;
+		foreach (CreateWorkflowRequest start in round.Starts)
+		{
+			switch (outcomes[start.InstanceId])
+			{
+				case WorkflowScheduleStartStatus.Created:
+					created++;
+					break;
+				case WorkflowScheduleStartStatus.AlreadyStarted:
+					existing++;
+					break;
+				default:
+					taken++;
+					WorkflowSchedulerLog.StartRefused(logger, definition.Id, start.InstanceId, definition.WorkflowName);
+					break;
+			}
+		}
+
+		Metrics.RecordScheduleStarts(EngineMetrics.SCHEDULE_START_CREATED, created);
+		Metrics.RecordScheduleStarts(EngineMetrics.SCHEDULE_START_ALREADY_STARTED, existing);
+		Metrics.RecordScheduleStarts(EngineMetrics.SCHEDULE_START_TAKEN_BY_ANOTHER, taken);
+
+		if (created + existing > 0)
+		{
+			WorkflowSchedulerLog.Started(logger, definition.Id, created + existing, definition.WorkflowName);
 		}
 	}
 

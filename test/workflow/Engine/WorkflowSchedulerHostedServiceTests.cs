@@ -371,7 +371,10 @@ public sealed class WorkflowSchedulerHostedServiceTests
 			return _claims.TryDequeue(out WorkflowScheduleClaim? claim) ? claim : null;
 		}
 
-		public Task<bool> CompleteScheduleRoundAsync(WorkflowScheduleRound round, CancellationToken cancellationToken = default)
+		/// <summary>Gets or sets what becomes of a start.</summary>
+		public WorkflowScheduleStartStatus Outcome { get; init; } = WorkflowScheduleStartStatus.Created;
+
+		public Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?> CompleteScheduleRoundAsync(WorkflowScheduleRound round, CancellationToken cancellationToken = default)
 		{
 			if (CompletionFailure is { } failure)
 			{
@@ -380,7 +383,8 @@ public sealed class WorkflowSchedulerHostedServiceTests
 			}
 
 			Rounds.Enqueue(round);
-			return Task.FromResult(LeaseHolds);
+			return Task.FromResult<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>?>(
+				LeaseHolds ? round.Starts.ToDictionary(static start => start.InstanceId, _ => Outcome, StringComparer.Ordinal) : null);
 		}
 
 		public Task<WorkflowSchedule> CreateScheduleAsync(WorkflowScheduleDefinition definition, DateTime? nextDueAt, string? actor, CancellationToken cancellationToken = default)

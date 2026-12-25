@@ -99,8 +99,8 @@ public abstract partial class WorkflowStoreConformanceTests
 		WorkflowScheduleClaim claim = await ClaimDueAsync(schedules).ConfigureAwait(false);
 
 		Assert.NotEqual(abandoned.LockToken, claim.LockToken);
-		Assert.False(await schedules.CompleteScheduleRoundAsync(BuildRound(abandoned, null) with { SkippedIncrement = 1 }, ct).ConfigureAwait(false));
-		Assert.True(await schedules.CompleteScheduleRoundAsync(BuildRound(claim, null), ct).ConfigureAwait(false));
+		Assert.Null(await schedules.CompleteScheduleRoundAsync(BuildRound(abandoned, null) with { SkippedIncrement = 1 }, ct).ConfigureAwait(false));
+		Assert.NotNull(await schedules.CompleteScheduleRoundAsync(BuildRound(claim, null), ct).ConfigureAwait(false));
 		Assert.Equal(0, (await ReadScheduleAsync(schedules, SCHEDULE).ConfigureAwait(false)).SkippedCount);
 	}
 
@@ -129,10 +129,10 @@ public abstract partial class WorkflowStoreConformanceTests
 			_ = await schedules.UpdateScheduleAsync(BuildSchedule(SCHEDULE), 1, ScheduleTime(TimeSpan.FromHours(2)), "alice", ct).ConfigureAwait(false);
 		}
 
-		bool applied = await schedules.CompleteScheduleRoundAsync(
+		IReadOnlyDictionary<string, WorkflowScheduleStartStatus>? applied = await schedules.CompleteScheduleRoundAsync(
 			BuildRound(claim, ScheduleTime(TimeSpan.FromHours(1))) with { Starts = [start], Terminations = [BuildTermination(running)] }, ct).ConfigureAwait(false);
 
-		Assert.False(applied);
+		Assert.Null(applied);
 		Assert.Null(await Store.GetWorkflowStateAsync(start.InstanceId, null, ct).ConfigureAwait(false));
 		Assert.Null(await Store.TryClaimWorkflowAsync(WorkflowWorkItemKind.Workflow, TimeSpan.FromSeconds(1), ct).ConfigureAwait(false));
 		WorkflowSchedule? after = await schedules.GetScheduleAsync(SCHEDULE, ct).ConfigureAwait(false);
@@ -157,8 +157,10 @@ public abstract partial class WorkflowStoreConformanceTests
 		WorkflowOutboundMessage termination = BuildTermination(earlier.InstanceId);
 		DateTime nextDueAt = ScheduleTime(TimeSpan.FromHours(1));
 
-		Assert.True(await schedules.CompleteScheduleRoundAsync(
-			BuildRound(claim, nextDueAt) with { Starts = [later], Terminations = [termination] }, ct).ConfigureAwait(false));
+		IReadOnlyDictionary<string, WorkflowScheduleStartStatus>? outcomes = await schedules.CompleteScheduleRoundAsync(
+			BuildRound(claim, nextDueAt) with { Starts = [later], Terminations = [termination] }, ct).ConfigureAwait(false);
+
+		Assert.Equal([KeyValuePair.Create(later.InstanceId, WorkflowScheduleStartStatus.Created)], outcomes);
 
 		WorkflowSnapshot created = await ReadInstanceAsync(later.InstanceId).ConfigureAwait(false);
 		Assert.Equal(WorkflowStatus.Pending, created.Status);
@@ -211,8 +213,12 @@ public abstract partial class WorkflowStoreConformanceTests
 		WorkflowScheduleClaim claim = await ClaimDueAsync(schedules).ConfigureAwait(false);
 		CreateWorkflowRequest[] starts = holder is null ? [] : [BuildStart(1)];
 
-		Assert.True(await schedules.CompleteScheduleRoundAsync(
-			BuildRound(claim, ScheduleTime(TimeSpan.FromHours(1))) with { Starts = starts, Terminations = [BuildTermination(earlier.InstanceId)] }, ct).ConfigureAwait(false));
+		IReadOnlyDictionary<string, WorkflowScheduleStartStatus>? outcomes = await schedules.CompleteScheduleRoundAsync(
+			BuildRound(claim, ScheduleTime(TimeSpan.FromHours(1))) with { Starts = starts, Terminations = [BuildTermination(earlier.InstanceId)] }, ct).ConfigureAwait(false);
+
+		Assert.NotNull(outcomes);
+		Assert.Equal(starts.Length, outcomes.Count);
+		Assert.DoesNotContain(WorkflowScheduleStartStatus.Created, outcomes.Values);
 
 		Assert.Null(await Store.TryClaimWorkflowAsync(WorkflowWorkItemKind.Workflow, TimeSpan.FromSeconds(1), ct).ConfigureAwait(false));
 	}
@@ -227,13 +233,13 @@ public abstract partial class WorkflowStoreConformanceTests
 		_ = await CreateScheduleAsync(schedules, BuildSchedule(SCHEDULE), ScheduleTime(TimeSpan.FromMinutes(-1))).ConfigureAwait(false);
 		WorkflowScheduleClaim first = await ClaimDueAsync(schedules).ConfigureAwait(false);
 		DateTime past = ScheduleTime(TimeSpan.FromMinutes(-1));
-		Assert.True(await schedules.CompleteScheduleRoundAsync(
+		Assert.NotNull(await schedules.CompleteScheduleRoundAsync(
 			BuildRound(first, past) with { BufferedDueAt = past, MissedIncrement = 2, SkippedIncrement = 3, LastError = "The zone is missing." },
 			ct).ConfigureAwait(false));
 		WorkflowSchedule between = await ReadScheduleAsync(schedules, SCHEDULE).ConfigureAwait(false);
 
 		WorkflowScheduleClaim second = await ClaimDueAsync(schedules).ConfigureAwait(false);
-		Assert.True(await schedules.CompleteScheduleRoundAsync(
+		Assert.NotNull(await schedules.CompleteScheduleRoundAsync(
 			BuildRound(second, null) with { LastDueAt = null, MissedIncrement = 5, SkippedIncrement = 7 }, ct).ConfigureAwait(false));
 		WorkflowSchedule after = await ReadScheduleAsync(schedules, SCHEDULE).ConfigureAwait(false);
 
@@ -257,12 +263,12 @@ public abstract partial class WorkflowStoreConformanceTests
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		_ = await CreateScheduleAsync(schedules, BuildSchedule(SCHEDULE), ScheduleTime(TimeSpan.FromMinutes(-1))).ConfigureAwait(false);
 		WorkflowScheduleClaim first = await ClaimDueAsync(schedules).ConfigureAwait(false);
-		Assert.True(await schedules.CompleteScheduleRoundAsync(
+		Assert.NotNull(await schedules.CompleteScheduleRoundAsync(
 			BuildRound(first, ScheduleTime(TimeSpan.FromHours(1))) with { NextActionAt = ScheduleTime(TimeSpan.FromMinutes(-1)) },
 			ct).ConfigureAwait(false));
 
 		WorkflowScheduleClaim second = await ClaimDueAsync(schedules).ConfigureAwait(false);
-		Assert.True(await schedules.CompleteScheduleRoundAsync(
+		Assert.NotNull(await schedules.CompleteScheduleRoundAsync(
 			BuildRound(second, ScheduleTime(TimeSpan.FromMinutes(-1))) with { NextActionAt = null }, ct).ConfigureAwait(false));
 
 		Assert.Null(await schedules.TryClaimDueScheduleAsync(_scheduleLease, ct).ConfigureAwait(false));
@@ -396,8 +402,13 @@ public abstract partial class WorkflowStoreConformanceTests
 		IReadOnlyDictionary<string, WorkflowScheduleStartStatus> manual = await StartAsync(schedules, taken).ConfigureAwait(false);
 		WorkflowScheduleClaim claim = await ClaimDueAsync(schedules).ConfigureAwait(false);
 		DateTime nextDueAt = ScheduleTime(TimeSpan.FromHours(1));
-		Assert.True(await schedules.CompleteScheduleRoundAsync(
-			BuildRound(claim, nextDueAt) with { Starts = [taken, free], LastError = "planned" }, ct).ConfigureAwait(false));
+		IReadOnlyDictionary<string, WorkflowScheduleStartStatus>? round = await schedules.CompleteScheduleRoundAsync(
+			BuildRound(claim, nextDueAt) with { Starts = [taken, free], LastError = "planned" }, ct).ConfigureAwait(false);
+
+		Assert.NotNull(round);
+		Assert.Equal(2, round.Count);
+		Assert.Equal(WorkflowScheduleStartStatus.TakenByAnother, round[taken.InstanceId]);
+		Assert.Equal(WorkflowScheduleStartStatus.Created, round[free.InstanceId]);
 
 		Assert.Equal(WorkflowScheduleStartStatus.TakenByAnother, manual[taken.InstanceId]);
 		WorkflowSnapshot kept = await ReadInstanceAsync(holder.InstanceId).ConfigureAwait(false);
@@ -538,7 +549,7 @@ public abstract partial class WorkflowStoreConformanceTests
 	private static async Task ApplyRoundAsync(IWorkflowScheduleStore schedules, params CreateWorkflowRequest[] starts)
 	{
 		WorkflowScheduleClaim claim = await ClaimDueAsync(schedules).ConfigureAwait(false);
-		Assert.True(await schedules.CompleteScheduleRoundAsync(
+		Assert.NotNull(await schedules.CompleteScheduleRoundAsync(
 			BuildRound(claim, ScheduleTime(TimeSpan.FromMinutes(-1))) with { Starts = starts },
 			TestContext.Current.CancellationToken).ConfigureAwait(false));
 	}

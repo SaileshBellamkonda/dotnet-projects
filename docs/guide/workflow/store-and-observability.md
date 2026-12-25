@@ -355,9 +355,9 @@ that clears the providers afterwards, or uses a logger factory that ignores prov
 - The dispatch log scope carries `InstanceId` and `ExecutionId`, and for a step `TaskId` and `StepName`.
 
 **Scheduler.** The scheduler of `AddWorkflowScheduler` logs, by schedule id and workflow name, the instances a round
-started, the due times it skipped or missed (a warning), a schedule it could not evaluate and a failed store call (both
-warnings), and a round that was not applied because its lease was lost. Its log events are 1601 to 1607. No message
-holds the input or the tags of a schedule.
+started, the due times it skipped or missed (a warning), a start whose instance id another instance holds, a schedule it
+could not evaluate and a failed store call (all three warnings), and a round that was not applied because its lease was
+lost. Its log events are 1601 to 1608. No message holds the input or the tags of a schedule.
 
 **Metrics** (`Engine/EngineMetrics.cs`): one instrument set per `Meter`, cached in a
 `ConditionalWeakTable<Meter, Lazy<EngineMetrics>>` so a dispatcher and the pump it owns never publish duplicate
@@ -367,9 +367,11 @@ same-named instruments. Every instrument lives under `workflow.engine.*`:
 `entity.operation.count`, `global_step.count` (the [global step](authoring-guide.md#global-steps-hashasync) results
 computed, tagged by workflow and step name), and the gauge `instances.by_status` (where `CollectInstanceCountMetrics`
 is on), which counts hidden instances too. The scheduler adds `schedule.round.count`, tagged `workflow.outcome`
-(`completed`, `evaluation_failed`, `lease_lost`, or `store_failed`, which counts a failed claim too), and
-`schedule.start.count`, `schedule.skipped.count` and `schedule.missed.count`; none of them is tagged with a schedule id
-or a workflow name, and the missed count of one round stops at 10000. Durations are milliseconds, matching the repo's only other duration
+(`completed`, `evaluation_failed`, `lease_lost`, or `store_failed`, which counts a failed claim too),
+`schedule.start.count`, tagged `workflow.outcome` with what the store answered for a start (`created`,
+`already_started` or `taken_by_another`, the last of which started nothing), and `schedule.skipped.count` and
+`schedule.missed.count`; none of them is tagged with a schedule id or a workflow name, and the missed count of one round
+stops at 10000. Durations are milliseconds, matching the repo's only other duration
 histograms, not OpenTelemetry's seconds convention, a deliberate, documented exception to keep the repo internally consistent.
 
 **Tracing** (`Engine/EngineTracing.cs`): one `ActivitySource` (`"GoldBull.Workflow.Engine"`), a span-name

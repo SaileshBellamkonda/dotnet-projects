@@ -191,6 +191,17 @@ internal sealed class EngineMetrics
 	/// <summary>A claim of a due schedule or the completion of a round that threw.</summary>
 	internal const string SCHEDULE_ROUND_STORE_FAILED = "store_failed";
 
+	// ---- Schedule start outcomes. ----
+
+	/// <summary>A start whose instance the store created.</summary>
+	internal const string SCHEDULE_START_CREATED = "created";
+
+	/// <summary>A start whose instance the schedule had already, which counts as started.</summary>
+	internal const string SCHEDULE_START_ALREADY_STARTED = "already_started";
+
+	/// <summary>A start that started nothing, because another instance holds its id.</summary>
+	internal const string SCHEDULE_START_TAKEN_BY_ANOTHER = "taken_by_another";
+
 	// ---- Message kinds. ----
 
 	/// <summary>A message written to the step queue.</summary>
@@ -407,17 +418,22 @@ internal sealed class EngineMetrics
 	/// </remarks>
 	internal void RecordScheduleRound(string outcome) => _scheduleRounds.Add(1, new KeyValuePair<string, object?>(OUTCOME_TAG, outcome));
 
-	/// <summary>Records what an applied round did with the due times of its schedule.</summary>
-	/// <param name="started">How many instances it asked the store to start.</param>
+	/// <summary>Records what became of starts of an applied round.</summary>
+	/// <param name="outcome">One of the <c>SCHEDULE_START_*</c> values.</param>
+	/// <param name="count">How many starts ended that way; none records nothing.</param>
+	internal void RecordScheduleStarts(string outcome, int count)
+	{
+		if (count > 0)
+		{
+			_scheduleStarts.Add(count, new KeyValuePair<string, object?>(OUTCOME_TAG, outcome));
+		}
+	}
+
+	/// <summary>Records the due times an applied round left out.</summary>
 	/// <param name="skipped">How many due times the overlap policy or a later due time left out.</param>
 	/// <param name="missed">How many due times were older than the catch-up window, as far as the round counted them.</param>
-	internal void RecordScheduleDueTimes(int started, long skipped, long missed)
+	internal void RecordScheduleDueTimes(long skipped, long missed)
 	{
-		if (started > 0)
-		{
-			_scheduleStarts.Add(started);
-		}
-
 		if (skipped > 0)
 		{
 			_scheduleSkipped.Add(skipped);

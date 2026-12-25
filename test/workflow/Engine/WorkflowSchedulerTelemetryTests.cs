@@ -38,7 +38,7 @@ public sealed class WorkflowSchedulerTelemetryTests
 	{
 		Observed observed = await RunAsync(new Doubles.ScriptedScheduleStore(WithInput(Doubles.Claim("nightly"))));
 
-		Assert.Equal([(ROUNDS, 1L, "workflow.outcome=completed"), (STARTS, 1L, "")], observed.Measurements);
+		Assert.Equal([(ROUNDS, 1L, "workflow.outcome=completed"), (STARTS, 1L, "workflow.outcome=created")], observed.Measurements);
 		(LogLevel level, string message, _) = Assert.Single(observed.Logs);
 		Assert.Equal(LogLevel.Information, level);
 		Assert.Contains("'nightly'", message, StringComparison.Ordinal);
@@ -62,6 +62,28 @@ public sealed class WorkflowSchedulerTelemetryTests
 				(LogLevel.Information, "Schedule 'nightly' skipped 6 due time(s) of workflow 'Report'."),
 				(LogLevel.Warning, "Schedule 'nightly' missed 7 due time(s) of workflow 'Report' that were older than its catch-up window."),
 			],
+			observed.Logs.Select(static entry => (entry.Level, entry.Message)));
+	}
+
+	// The schedule's own instance already holds the id, so the start counts as done.
+	[Fact]
+	public async Task AStartThatExistedAlready_IsCountedAsStartedUnderItsOwnOutcome()
+	{
+		Observed observed = await RunAsync(new Doubles.ScriptedScheduleStore(Doubles.Claim("nightly")) { Outcome = WorkflowScheduleStartStatus.AlreadyStarted });
+
+		Assert.Equal([(ROUNDS, 1L, "workflow.outcome=completed"), (STARTS, 1L, "workflow.outcome=already_started")], observed.Measurements);
+		Assert.Equal([(LogLevel.Information, "Schedule 'nightly' started 1 instance(s) of workflow 'Report'.")], observed.Logs.Select(static entry => (entry.Level, entry.Message)));
+	}
+
+	// Nothing was started: another instance has the id. That is a warning, not a start.
+	[Fact]
+	public async Task AStartWhoseIdAnotherInstanceHolds_IsAWarningAndNotAStart()
+	{
+		Observed observed = await RunAsync(new Doubles.ScriptedScheduleStore(WithInput(Doubles.Claim("nightly"))) { Outcome = WorkflowScheduleStartStatus.TakenByAnother });
+
+		Assert.Equal([(ROUNDS, 1L, "workflow.outcome=completed"), (STARTS, 1L, "workflow.outcome=taken_by_another")], observed.Measurements);
+		Assert.Equal(
+			[(LogLevel.Warning, "Schedule 'nightly' could not start instance 'schedule:nightly:20260310T120000Z' of workflow 'Report': another instance holds the id.")],
 			observed.Logs.Select(static entry => (entry.Level, entry.Message)));
 	}
 

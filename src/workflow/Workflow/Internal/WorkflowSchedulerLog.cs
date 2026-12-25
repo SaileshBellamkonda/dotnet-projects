@@ -31,4 +31,7 @@ internal static partial class WorkflowSchedulerLog
 
 	[LoggerMessage(EventId = 1607, Level = LogLevel.Warning, Message = "Schedule '{ScheduleId}' missed {Count} due time(s) of workflow '{WorkflowName}' that were older than its catch-up window.")]
 	public static partial void Missed(ILogger logger, string scheduleId, long count, string workflowName);
+
+	[LoggerMessage(EventId = 1608, Level = LogLevel.Warning, Message = "Schedule '{ScheduleId}' could not start instance '{InstanceId}' of workflow '{WorkflowName}': another instance holds the id.")]
+	public static partial void StartRefused(ILogger logger, string scheduleId, string instanceId, string workflowName);
 }
