@@ -105,6 +105,14 @@ internal sealed class Program
 			serviceKey: DemoHubs.ORDERS);
 		#endregion
 
+		#region workflow-schedules
+		// One scheduler per hub, after the workers that create the hubs.
+		foreach (string hub in DemoHubs.All)
+		{
+			builder.Services.AddWorkflowScheduler(serviceKey: hub);
+		}
+		#endregion
+
 		#region workflow-maintenance
 		foreach (string hub in DemoHubs.All)
 		{
@@ -122,6 +130,7 @@ internal sealed class Program
 				Authentication = new WorkflowApiAuthenticationOptions { DisableAuthorization = true },
 				EnableAdmin = true,
 				EnableApprovals = true,
+				EnableSchedules = true,
 			},
 			builder.Environment);
 		#endregion
@@ -182,6 +191,10 @@ internal sealed class Program
 
 		#region workflow-approvals
 		app.MapWorkflowApprovalApi();
+		#endregion
+
+		#region workflow-schedules
+		app.MapWorkflowScheduleApi();
 		#endregion
 
 		#region workflow-health

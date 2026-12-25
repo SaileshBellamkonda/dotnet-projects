@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Schedules;
+
 using Npgsql;
 
 namespace GoldBull.Web.WorkflowDemo;
@@ -35,6 +37,7 @@ public sealed class DemoSeedTests(DemoFixture fixture)
 		await DemoPostgreSql.ApplySchemaAsync(connectionString, TestContext.Current.CancellationToken);
 
 		List<string> first;
+		DateTime created;
 		RunningDemo demo = await Program.StartAsync(Arguments(connectionString), cancellationToken: TestContext.Current.CancellationToken);
 		await using (demo.ConfigureAwait(true))
 		{
@@ -53,12 +56,14 @@ public sealed class DemoSeedTests(DemoFixture fixture)
 			await platform.UntilStatusAsync(DemoSeeder.FAILED_IMPORT, WorkflowStatus.Failed);
 
 			first = await EverythingAsync(demo);
+			created = await ScheduleCreatedAtAsync(demo);
 		}
 
 		RunningDemo again = await Program.StartAsync(Arguments(connectionString), cancellationToken: TestContext.Current.CancellationToken);
 		await using (again.ConfigureAwait(true))
 		{
 			Assert.Equal(first, await EverythingAsync(again));
+			Assert.Equal(created, await ScheduleCreatedAtAsync(again));
 		}
 
 		// Seven seeded ones, the two parcels of the waiting order, the parcel of the cancelled one and the welcome.
@@ -84,6 +89,14 @@ public sealed class DemoSeedTests(DemoFixture fixture)
 
 		all.Sort(StringComparer.Ordinal);
 		return all;
+	}
+
+	// The one seeded schedule: a second start must find it, not replace it.
+	private static async Task<DateTime> ScheduleCreatedAtAsync(RunningDemo demo)
+	{
+		IWorkflowScheduleClient schedules = demo.Api.Services.GetRequiredKeyedService<IWorkflowScheduleClient>(DemoHubs.PLATFORM);
+		WorkflowSchedule? schedule = await schedules.GetScheduleAsync(DemoSeeder.RECONCILIATION_SCHEDULE, TestContext.Current.CancellationToken).ConfigureAwait(false);
+		return schedule!.CreatedAt;
 	}
 
 	private async Task<string> CreateDatabaseAsync()

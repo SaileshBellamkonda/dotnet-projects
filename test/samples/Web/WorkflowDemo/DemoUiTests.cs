@@ -31,6 +31,7 @@ public sealed partial class DemoUiTests(DemoFixture fixture)
 	[InlineData("hubs/orders/entities")]
 	[InlineData("hubs/orders/workers")]
 	[InlineData("hubs/orders/approvals")]
+	[InlineData("hubs/platform/schedules")]
 	[InlineData("admin/hubs")]
 	[InlineData("admin/maintenance")]
 	public async Task AScreen_Answers(string path)
