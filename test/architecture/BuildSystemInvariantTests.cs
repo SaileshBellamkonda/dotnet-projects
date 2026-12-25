@@ -49,7 +49,7 @@ public partial class BuildSystemInvariantTests
 
 	/// <summary>
 	/// Projects intentionally missing from <see cref="LINUX_SOLUTION_FILTER_FILE_NAME"/>: <c>Sap.NCo</c> needs binaries CI cannot restore, the tests of <c>Sap.GuiScripting</c> and its testing package
-	/// target Windows, <c>WinNative.Tests</c> belongs to Windows, and the NetTiller and JSON AOT smoke hosts are published from source by the <c>aot-smoke</c> job. Update this set — not
+	/// target Windows, <c>WinNative.Tests</c> belongs to Windows, and the NetTiller, JSON and SSH AOT smoke hosts are published from source, outside the solution filter's build. Update this set — not
 	/// the filter alone — when adding or removing such a project.
 	/// </summary>
 	private static readonly ImmutableArray<string> ExcludedFromLinuxFilter =
@@ -61,6 +61,7 @@ public partial class BuildSystemInvariantTests
 		"test/foundation/WinNative/WinNative.Tests.csproj",
 		"test/foundation/JsonAotSmoke/Json.AotSmoke.csproj",
 		"test/nettiller/Integration/AotSmoke/NetTiller.Integration.AotSmoke.csproj",
+		"test/ssh/AotSmoke/Ssh.AotSmoke.csproj",
 	];
 
 	/// <summary>

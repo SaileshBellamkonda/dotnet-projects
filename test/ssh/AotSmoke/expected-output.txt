@@ -1,0 +1,43 @@
+== session
+ok a command copies its input
+ok and does so after a key re-exchange
+== sftp
+ok a file is uploaded
+ok and downloaded unchanged
+ok the folder lists it under its new name
+ok both are removed
+== tunnels
+ok local forwarding
+ok remote forwarding
+ok dynamic SOCKS5 forwarding
+ok HTTP CONNECT forwarding
+== algorithms
+ok legacy algorithms are registered
+ok certificate algorithms are registered
+ok X.509 algorithms are registered
+ok ecdh-sha2-nistp256
+ok ecdh-sha2-nistp384
+ok ecdh-sha2-nistp521
+ok aes128-gcm@openssh.com
+ok aes256-gcm@openssh.com
+ok aes128-ctr
+ok aes256-ctr
+ok aes256-cbc
+ok ecdsa-sha2-nistp256
+ok ecdsa-sha2-nistp521
+ok rsa-sha2-256
+ok rsa-sha2-512
+ok ecdsa-sha2-nistp256-cert
+ok x509v3-ecdsa-sha2-nistp256
+ok zlib@openssh.com
+ok every ML-KEM key exchange this platform has
+== audit
+ok the server recorded events
+ok each follows the one before in the chain
+== telemetry
+ok traces of GoldBull.Ssh.Client
+ok measurements of GoldBull.Ssh.Client
+ok traces of GoldBull.Ssh.Server
+ok measurements of GoldBull.Ssh.Server
+== result
+failed checks: 0

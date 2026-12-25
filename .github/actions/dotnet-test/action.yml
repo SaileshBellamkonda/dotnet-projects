@@ -50,7 +50,12 @@ runs:
         fi
         # FILTER is a list of options whose values hold no white space. read splits it into an array without expanding globs.
         read -r -a filter_options <<< "$FILTER"
-        dotnet test --project "$PROJECT" -c Release --no-build "${filter_options[@]}" \
+        # A hung test would hold the Windows runner until the job's time is up, and the legs after it would not run.
+        timeout_options=()
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          timeout_options=(--timeout 10m)
+        fi
+        dotnet test --project "$PROJECT" -c Release --no-build "${filter_options[@]}" "${timeout_options[@]}" \
           --report-xunit-trx --report-xunit-trx-filename "$RESULT_NAME.trx" \
           --results-directory "$GITHUB_WORKSPACE/artifacts/test-results" \
           "${coverage_options[@]}"

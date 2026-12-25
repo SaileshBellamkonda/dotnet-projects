@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Local and remote TCP forwarding and jump hosts over SSH.</Description>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Client\Abstractions\Ssh.Client.Abstractions.csproj" />
+		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contracts of an SSH server: authentication, authorization, defence, handlers and hosting.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Abstractions\Ssh.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

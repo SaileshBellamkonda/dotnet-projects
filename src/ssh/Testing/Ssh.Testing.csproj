@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Test doubles and contract scenarios for code that uses or extends the SSH libraries.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Client\Ssh.Client.csproj" />
+		<ProjectReference Include="..\Server\Ssh.Server.csproj" />
+	</ItemGroup>
+</Project>

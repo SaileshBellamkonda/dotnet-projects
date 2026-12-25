@@ -6,7 +6,7 @@ name: Build and publish
 # fanned-out leg would waste GitHub Actions minutes - macOS bills at 10x Linux, Windows at 2x - see
 # docs/dev/ci.md#ci-build-scope). build-other-os runs across the other OS/arch combinations to catch
 # platform-specific breakage early; only its windows-x64 leg also tests: it builds dotnet-projects.windows-ci.slnf and runs the Windows
-# tests. The `build` job (ubuntu-x64) builds dotnet-projects.linux.slnf once, in
+# tests and the SSH tests, and so has the longest time limit. The `build` job (ubuntu-x64) builds dotnet-projects.linux.slnf once, in
 # Release, with ContinuousIntegrationBuild=true (analyzer, code-style and documentation warnings are errors, see
 # Directory.Build.props), and uploads the build output and the published Workflow hosts as artifacts. The test jobs download the artifacts they need and run
 # with --no-build, one test project at a time; the NetTiller projects run one trait category at a time (hermetic, Slow,
@@ -95,21 +95,21 @@ jobs:
         run: ./scripts/pwsh/Get-ReleaseVersion.ps1 -Tag $env:RELEASE_TAG -ReleaseName $env:RELEASE_NAME -Prerelease $env:RELEASE_PRERELEASE
 
   # The other OS/arch combinations prove that the solution builds there; the ubuntu-x64 build below also feeds the tests.
-  # The windows-x64 leg builds the Windows CI solution filter and runs the tests that behave differently on Windows.
+  # The windows-x64 leg builds the Windows CI solution filter, runs the tests that behave differently on Windows and the SSH tests.
   build-other-os:
     name: .NET build (${{ matrix.name }})
     needs: validate-format
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: ubuntu-arm64,  os: ubuntu-24.04-arm, solution: dotnet-projects.linux.slnf }
-          - { name: windows-x64,   os: windows-2022,     solution: dotnet-projects.windows-ci.slnf }
-          - { name: windows-arm64, os: windows-11-arm,   solution: dotnet-projects.linux.slnf }
-          - { name: macos-arm64,   os: macos-26,         solution: dotnet-projects.linux.slnf }
-          - { name: macos-x64,     os: macos-26-intel,   solution: dotnet-projects.linux.slnf }
+          - { name: ubuntu-arm64,  os: ubuntu-24.04-arm, solution: dotnet-projects.linux.slnf, timeout: 30 }
+          - { name: windows-x64,   os: windows-2022,     solution: dotnet-projects.windows-ci.slnf, timeout: 60 }
+          - { name: windows-arm64, os: windows-11-arm,   solution: dotnet-projects.linux.slnf, timeout: 30 }
+          - { name: macos-arm64,   os: macos-26,         solution: dotnet-projects.linux.slnf, timeout: 30 }
+          - { name: macos-x64,     os: macos-26-intel,   solution: dotnet-projects.linux.slnf, timeout: 60 }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -143,6 +143,375 @@ jobs:
           project: test/nettiller/Core/NetTiller.Core.Tests.csproj
           filter: --filter-class *LocalPathGuard*
           name: nettiller-core-pathguard-windows
+
+      # The SSH libraries are supported on Windows as well as Linux. Cases that are not implemented yet are left out.
+      - name: Ssh.Abstractions.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Abstractions/Ssh.Abstractions.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-abstractions-windows
+
+      - name: Ssh.Protocol.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Protocol/Ssh.Protocol.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-protocol-windows
+
+      - name: Ssh.Client.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Client/Ssh.Client.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-client-windows
+
+      - name: Ssh.Server.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Server/Ssh.Server.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-server-windows
+
+      - name: Ssh.Tunnels.Tcp.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-tcp-windows
+
+      - name: Ssh.Tunnels.Socks5.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-socks5-windows
+
+      - name: Ssh.Tunnels.HttpConnect.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-httpconnect-windows
+
+      - name: Ssh.Tunnels.X11.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/X11/Ssh.Tunnels.X11.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-x11-windows
+
+      - name: Ssh.Carriers.Proxy.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-proxy-windows
+
+      - name: Ssh.Carriers.Tls.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/Tls/Ssh.Carriers.Tls.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-tls-windows
+
+      - name: Ssh.Carriers.WebSocket.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/WebSocket/Ssh.Carriers.WebSocket.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-websocket-windows
+
+      - name: Ssh.Carriers.ProxyProtocol.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/ProxyProtocol/Ssh.Carriers.ProxyProtocol.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-proxyprotocol-windows
+
+      - name: Ssh.Carriers.CallHome.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/CallHome/Ssh.Carriers.CallHome.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-callhome-windows
+
+      - name: Ssh.Sftp.Protocol.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Sftp/Protocol/Ssh.Sftp.Protocol.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-sftp-protocol-windows
+
+      - name: Ssh.Sftp.Client.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Sftp/Client/Ssh.Sftp.Client.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-sftp-client-windows
+
+      - name: Ssh.Sftp.Server.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Sftp/Server/Ssh.Sftp.Server.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-sftp-server-windows
+
+      - name: Ssh.Agent.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Agent/Ssh.Agent.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-agent-windows
+
+      - name: Ssh.Authentication.Gssapi.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Authentication/Gssapi/Ssh.Authentication.Gssapi.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-authentication-gssapi-windows
+
+      - name: Ssh.Certificates.X509.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Certificates/X509/Ssh.Certificates.X509.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-certificates-x509-windows
+
+      - name: Ssh.PublicKeys.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/PublicKeys/Ssh.PublicKeys.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-publickeys-windows
+
+      - name: Ssh.HostKeys.Dns.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/HostKeys/Dns/Ssh.HostKeys.Dns.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-hostkeys-dns-windows
+
+      - name: Ssh.Signers.CertificateStore.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Signers/CertificateStore/Ssh.Signers.CertificateStore.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-signers-certificatestore-windows
+
+      - name: Ssh.Signers.Pkcs11.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Signers/Pkcs11/Ssh.Signers.Pkcs11.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-signers-pkcs11-windows
+
+      - name: Ssh.Algorithms.Legacy.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-algorithms-legacy-windows
+
+      - name: Ssh.Profiles.Cnsa.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Profiles/Cnsa/Ssh.Profiles.Cnsa.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-profiles-cnsa-windows
+
+      - name: Ssh.Audit.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Audit/Ssh.Audit.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-audit-windows
+
+      - name: Ssh.Audit.Syslog.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Audit/Syslog/Ssh.Audit.Syslog.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-audit-syslog-windows
+
+      - name: Ssh.Recording.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Recording/Ssh.Recording.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-recording-windows
+
+      - name: Ssh.Server.Policy.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Server/Policy/Ssh.Server.Policy.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-server-policy-windows
+
+      - name: Ssh.Server.Admin.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Server/Admin/Ssh.Server.Admin.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-server-admin-windows
+
+      - name: Ssh.Server.Terminal.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Server/Terminal/Ssh.Server.Terminal.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-server-terminal-windows
+
+      - name: Ssh.Broker.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Broker/Ssh.Broker.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-broker-windows
+
+      - name: Ssh.Resume.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Resume/Ssh.Resume.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-resume-windows
+
+      - name: Ssh.Automation.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Automation/Ssh.Automation.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-automation-windows
+
+      - name: Ssh.Certificates.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Certificates/Ssh.Certificates.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-certificates-windows
+
+      - name: Ssh.Signatures.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Signatures/Ssh.Signatures.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-signatures-windows
+
+      - name: Ssh.Testing.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Testing/Ssh.Testing.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-testing-windows
+
+      - name: Ssh.Fuzz.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Fuzz/Ssh.Fuzz.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-fuzz-windows
+
+      - name: Ssh.HostKeys.Rotation.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/HostKeys/Rotation/Ssh.HostKeys.Rotation.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-hostkeys-rotation-windows
+
+      - name: Ssh.Authentication.Kem.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Authentication/Kem/Ssh.Authentication.Kem.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-authentication-kem-windows
+
+      - name: Ssh.Algorithms.Experimental.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-algorithms-experimental-windows
+
+      - name: Ssh.Extensions.Experimental.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-extensions-experimental-windows
+
+      - name: Apps.Cli.Ssh.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: apps-cli-ssh-windows
+
+      # The SSH command-line tool, published native and run: keygen, add-host, serve and the sftp commands.
+      - name: Publish the SSH tool (native, Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        run: dotnet publish src/apps/Cli/Ssh/Apps.Cli.Ssh.csproj -c Release -f net10.0 -r win-x64 -p:ContinuousIntegrationBuild=true -o artifacts/ssh-cli
+
+      - name: Run the published SSH tool (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: ./test/apps/Cli/Ssh/Invoke-PublishSmoke.ps1 -Tool artifacts/ssh-cli/GoldBull.Apps.Cli.Ssh.exe
+
+      # The SSH libraries, published native and run: a client, a server, SFTP and the tunnels over loopback.
+      - name: Publish the SSH smoke host (native, Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        run: dotnet publish test/ssh/AotSmoke -c Release -f net10.0 -r win-x64 -p:ContinuousIntegrationBuild=true -o artifacts/ssh-aot-smoke
+
+      - name: Run the native SSH smoke host (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          ./artifacts/ssh-aot-smoke/GoldBull.Ssh.AotSmoke.exe expect-native | tee artifacts/ssh-aot-smoke-actual.txt
+          diff --strip-trailing-cr test/ssh/AotSmoke/expected-output.txt artifacts/ssh-aot-smoke-actual.txt
 
       - name: Upload test results
         if: ${{ always() && matrix.name == 'windows-x64' }}
@@ -251,6 +620,7 @@ jobs:
           )
           foundation_projects=(
             test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj
+            test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj
             test/apps/Cli/TextExtract/Apps.Cli.TextExtract.Tests.csproj
             test/foundation/Cli/Cli.Tests.csproj
             test/foundation/CodeTools/CodeTools.Tests.csproj
@@ -322,6 +692,51 @@ jobs:
             test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj
             test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj
             test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj
+          )
+          ssh_projects=(
+            test/ssh/Abstractions/Ssh.Abstractions.Tests.csproj
+            test/ssh/Protocol/Ssh.Protocol.Tests.csproj
+            test/ssh/Client/Ssh.Client.Tests.csproj
+            test/ssh/Server/Ssh.Server.Tests.csproj
+            test/ssh/Agent/Ssh.Agent.Tests.csproj
+            test/ssh/Authentication/Gssapi/Ssh.Authentication.Gssapi.Tests.csproj
+            test/ssh/Certificates/X509/Ssh.Certificates.X509.Tests.csproj
+            test/ssh/PublicKeys/Ssh.PublicKeys.Tests.csproj
+            test/ssh/HostKeys/Dns/Ssh.HostKeys.Dns.Tests.csproj
+            test/ssh/Signers/CertificateStore/Ssh.Signers.CertificateStore.Tests.csproj
+            test/ssh/Signers/Pkcs11/Ssh.Signers.Pkcs11.Tests.csproj
+            test/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.Tests.csproj
+            test/ssh/Profiles/Cnsa/Ssh.Profiles.Cnsa.Tests.csproj
+            test/ssh/Audit/Ssh.Audit.Tests.csproj
+            test/ssh/Audit/Syslog/Ssh.Audit.Syslog.Tests.csproj
+            test/ssh/Recording/Ssh.Recording.Tests.csproj
+            test/ssh/Server/Policy/Ssh.Server.Policy.Tests.csproj
+            test/ssh/Server/Admin/Ssh.Server.Admin.Tests.csproj
+            test/ssh/Server/Terminal/Ssh.Server.Terminal.Tests.csproj
+            test/ssh/Broker/Ssh.Broker.Tests.csproj
+            test/ssh/Resume/Ssh.Resume.Tests.csproj
+            test/ssh/Automation/Ssh.Automation.Tests.csproj
+            test/ssh/Certificates/Ssh.Certificates.Tests.csproj
+            test/ssh/Signatures/Ssh.Signatures.Tests.csproj
+            test/ssh/Testing/Ssh.Testing.Tests.csproj
+            test/ssh/HostKeys/Rotation/Ssh.HostKeys.Rotation.Tests.csproj
+            test/ssh/Authentication/Kem/Ssh.Authentication.Kem.Tests.csproj
+            test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj
+            test/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.Tests.csproj
+            test/ssh/Interop/Ssh.Interop.Tests.csproj
+            test/ssh/Fuzz/Ssh.Fuzz.Tests.csproj
+            test/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.Tests.csproj
+            test/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.Tests.csproj
+            test/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.Tests.csproj
+            test/ssh/Tunnels/X11/Ssh.Tunnels.X11.Tests.csproj
+            test/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.Tests.csproj
+            test/ssh/Carriers/Tls/Ssh.Carriers.Tls.Tests.csproj
+            test/ssh/Carriers/WebSocket/Ssh.Carriers.WebSocket.Tests.csproj
+            test/ssh/Carriers/ProxyProtocol/Ssh.Carriers.ProxyProtocol.Tests.csproj
+            test/ssh/Carriers/CallHome/Ssh.Carriers.CallHome.Tests.csproj
+            test/ssh/Sftp/Protocol/Ssh.Sftp.Protocol.Tests.csproj
+            test/ssh/Sftp/Client/Ssh.Sftp.Client.Tests.csproj
+            test/ssh/Sftp/Server/Ssh.Sftp.Server.Tests.csproj
           )
           nettiller_projects=(
             test/nettiller/Acme/NetTiller.Acme.Tests.csproj
@@ -415,6 +830,7 @@ jobs:
             test/nettiller/TestKit/NetTiller.TestKit.csproj
             test/opsrotaplus/Notifications/Testing/OpsRotaPlus.Notifications.Testing.csproj
             test/servicenow/Testing/ServiceNow.Testing.csproj
+            test/ssh/TestKit/Ssh.TestKit.csproj
           )
           standalone=test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj
           nettiller_workflow=test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj
@@ -422,7 +838,7 @@ jobs:
 
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
-          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
+          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${ssh_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
           actual=$(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
             echo "::error::The test projects of dotnet-projects.linux.slnf and of the 'List the projects of each build archive' step differ."
@@ -442,6 +858,7 @@ jobs:
           list build-opsrotaplus "${opsrotaplus_projects[@]}" "${test_libraries[@]}"
           list build-logmgmt "${logmgmt_projects[@]}" "${test_libraries[@]}"
           list build-servicenow "${servicenow_projects[@]}" "${test_libraries[@]}"
+          list build-ssh "${ssh_projects[@]}" "${test_libraries[@]}"
           list build-nettiller "${nettiller_projects[@]}" "${test_libraries[@]}"
           list build-browser "${browser_projects[@]}" "${test_libraries[@]}" "${browser_hosts[@]}" "${asset_hosts[@]}"
           list build-nettiller-standalone "$standalone" "${test_libraries[@]}"
@@ -487,6 +904,11 @@ jobs:
         uses: ./.github/actions/upload-build
         with:
           name: build-servicenow
+
+      - name: Upload build output (SSH test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-ssh
 
       - name: Upload build output (NetTiller test projects)
         uses: ./.github/actions/upload-build
@@ -607,6 +1029,14 @@ jobs:
           project: test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj
           name: apps-cli-database
           coverage: true
+
+      - name: Apps.Cli.Ssh.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: apps-cli-ssh
 
       - name: Apps.Cli.TextExtract.Tests
         uses: ./.github/actions/dotnet-test
@@ -1347,6 +1777,383 @@ jobs:
         with:
           name: coverage-servicenow
           path: artifacts/coverage
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # test/ssh. Ssh.Interop.Tests needs Linux containers, so the job requires a Docker engine; the windows-x64 leg of
+  # build-other-os runs the other projects.
+  test-ssh:
+    name: Test (SSH)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      # A runner without a Docker engine would make every Docker test skip, and a skip is green.
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-ssh
+
+      - name: Ssh.Abstractions.Tests
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Abstractions/Ssh.Abstractions.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-abstractions
+
+      - name: Ssh.Protocol.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Protocol/Ssh.Protocol.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-protocol
+
+      - name: Ssh.Client.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Client/Ssh.Client.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-client
+
+      - name: Ssh.Server.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Server/Ssh.Server.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-server
+
+      - name: Ssh.Tunnels.Tcp.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/Tcp/Ssh.Tunnels.Tcp.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-tcp
+
+      - name: Ssh.Tunnels.Socks5.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/Socks5/Ssh.Tunnels.Socks5.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-socks5
+
+      - name: Ssh.Tunnels.HttpConnect.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/HttpConnect/Ssh.Tunnels.HttpConnect.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-httpconnect
+
+      - name: Ssh.Tunnels.X11.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Tunnels/X11/Ssh.Tunnels.X11.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-tunnels-x11
+
+      - name: Ssh.Carriers.Proxy.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/Proxy/Ssh.Carriers.Proxy.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-proxy
+
+      - name: Ssh.Carriers.Tls.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/Tls/Ssh.Carriers.Tls.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-tls
+
+      - name: Ssh.Carriers.WebSocket.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/WebSocket/Ssh.Carriers.WebSocket.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-websocket
+
+      - name: Ssh.Carriers.ProxyProtocol.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/ProxyProtocol/Ssh.Carriers.ProxyProtocol.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-proxyprotocol
+
+      - name: Ssh.Carriers.CallHome.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Carriers/CallHome/Ssh.Carriers.CallHome.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-carriers-callhome
+
+      - name: Ssh.Sftp.Protocol.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Sftp/Protocol/Ssh.Sftp.Protocol.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-sftp-protocol
+
+      - name: Ssh.Sftp.Client.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Sftp/Client/Ssh.Sftp.Client.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-sftp-client
+
+      - name: Ssh.Sftp.Server.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Sftp/Server/Ssh.Sftp.Server.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-sftp-server
+
+      - name: Ssh.Agent.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Agent/Ssh.Agent.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-agent
+
+      - name: Ssh.Authentication.Gssapi.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Authentication/Gssapi/Ssh.Authentication.Gssapi.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-authentication-gssapi
+
+      - name: Ssh.Certificates.X509.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Certificates/X509/Ssh.Certificates.X509.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-certificates-x509
+
+      - name: Ssh.PublicKeys.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/PublicKeys/Ssh.PublicKeys.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-publickeys
+
+      - name: Ssh.HostKeys.Dns.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/HostKeys/Dns/Ssh.HostKeys.Dns.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-hostkeys-dns
+
+      - name: Ssh.Signers.CertificateStore.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Signers/CertificateStore/Ssh.Signers.CertificateStore.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-signers-certificatestore
+
+      - name: Ssh.Signers.Pkcs11.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Signers/Pkcs11/Ssh.Signers.Pkcs11.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-signers-pkcs11
+
+      - name: Ssh.Algorithms.Legacy.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-algorithms-legacy
+
+      - name: Ssh.Profiles.Cnsa.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Profiles/Cnsa/Ssh.Profiles.Cnsa.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-profiles-cnsa
+
+      - name: Ssh.Audit.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Audit/Ssh.Audit.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-audit
+
+      - name: Ssh.Audit.Syslog.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Audit/Syslog/Ssh.Audit.Syslog.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-audit-syslog
+
+      - name: Ssh.Recording.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Recording/Ssh.Recording.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-recording
+
+      - name: Ssh.Server.Policy.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Server/Policy/Ssh.Server.Policy.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-server-policy
+
+      - name: Ssh.Server.Admin.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Server/Admin/Ssh.Server.Admin.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-server-admin
+
+      - name: Ssh.Server.Terminal.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Server/Terminal/Ssh.Server.Terminal.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-server-terminal
+
+      - name: Ssh.Broker.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Broker/Ssh.Broker.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-broker
+
+      - name: Ssh.Resume.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Resume/Ssh.Resume.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-resume
+
+      - name: Ssh.Automation.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Automation/Ssh.Automation.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-automation
+
+      - name: Ssh.Certificates.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Certificates/Ssh.Certificates.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-certificates
+
+      - name: Ssh.Signatures.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Signatures/Ssh.Signatures.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-signatures
+
+      - name: Ssh.Testing.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Testing/Ssh.Testing.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-testing
+
+      - name: Ssh.HostKeys.Rotation.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/HostKeys/Rotation/Ssh.HostKeys.Rotation.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-hostkeys-rotation
+
+      - name: Ssh.Authentication.Kem.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Authentication/Kem/Ssh.Authentication.Kem.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-authentication-kem
+
+      - name: Ssh.Algorithms.Experimental.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-algorithms-experimental
+
+      - name: Ssh.Extensions.Experimental.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-extensions-experimental
+
+      - name: Ssh.Interop.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Interop/Ssh.Interop.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-interop
+
+      - name: Ssh.Fuzz.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Fuzz/Ssh.Fuzz.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-fuzz
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-ssh
+          path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
 
@@ -2575,6 +3382,19 @@ jobs:
           set -uo pipefail
           ./artifacts/json-aot-smoke/GoldBull.Json.AotSmoke expect-native > artifacts/json-aot-smoke-actual.txt
 
+      - name: Publish the SSH smoke host (native)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          dotnet publish test/ssh/AotSmoke -c Release -f net10.0 -r linux-x64 -p:ContinuousIntegrationBuild=true -o artifacts/ssh-aot-smoke 2>&1 | tee artifacts/ssh-aot-smoke-publish.log
+
+      - name: Run the native SSH smoke host
+        if: ${{ !cancelled() }}
+        run: |
+          set -uo pipefail
+          ./artifacts/ssh-aot-smoke/GoldBull.Ssh.AotSmoke expect-native > artifacts/ssh-aot-smoke-actual.txt
+
       - name: Run the same program as managed code
         if: ${{ !cancelled() }}
         run: |
@@ -2588,6 +3408,26 @@ jobs:
           set -euo pipefail
           dotnet build test/foundation/JsonAotSmoke -c Release -f net10.0 -p:PublishAot=false -p:ContinuousIntegrationBuild=true -o artifacts/json-aot-smoke-jit
           dotnet artifacts/json-aot-smoke-jit/GoldBull.Json.AotSmoke.dll > artifacts/json-aot-smoke-jit-actual.txt
+
+      - name: Run the same SSH program as managed code
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          dotnet build test/ssh/AotSmoke -c Release -f net10.0 -p:PublishAot=false -p:ContinuousIntegrationBuild=true -o artifacts/ssh-aot-smoke-jit
+          dotnet artifacts/ssh-aot-smoke-jit/GoldBull.Ssh.AotSmoke.dll > artifacts/ssh-aot-smoke-jit-actual.txt
+
+      - name: Publish the SSH tool (native)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          dotnet publish src/apps/Cli/Ssh/Apps.Cli.Ssh.csproj -c Release -f net10.0 -r linux-x64 -p:ContinuousIntegrationBuild=true -o artifacts/ssh-cli 2>&1 | tee artifacts/ssh-cli-publish.log
+
+      # keygen, add-host, serve and the sftp commands of the native binary.
+      - name: Run the published SSH tool
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./test/apps/Cli/Ssh/Invoke-PublishSmoke.ps1 -Tool artifacts/ssh-cli/GoldBull.Apps.Cli.Ssh
 
       # Both outputs are compared with the expected file and with each other, after both runs, so that a failure says which kind it is:
       #   both differ from the file   -> the file is stale (an intended change of a text, a count or a device type): regenerate it from the managed output;
@@ -2620,6 +3460,7 @@ jobs:
           }
           compare NetTiller test/nettiller/Integration/AotSmoke/expected-output.txt artifacts/aot-smoke-actual.txt artifacts/aot-smoke-jit-actual.txt || overall=1
           compare Json test/foundation/JsonAotSmoke/expected-output.txt artifacts/json-aot-smoke-actual.txt artifacts/json-aot-smoke-jit-actual.txt || overall=1
+          compare Ssh test/ssh/AotSmoke/expected-output.txt artifacts/ssh-aot-smoke-actual.txt artifacts/ssh-aot-smoke-jit-actual.txt || overall=1
           exit "$overall"
 
       - name: List the trimming and AOT diagnostics
@@ -2628,7 +3469,7 @@ jobs:
           {
             echo "### Trimming and AOT diagnostics of the native publish"
             echo
-            grep -oE '(error|warning) IL[23][0-9]{3}[^[]*' artifacts/aot-smoke-publish.log artifacts/json-aot-smoke-publish.log | sort -u | sed 's/^/- /' || true
+            grep -oE '(error|warning) IL[23][0-9]{3}[^[]*' artifacts/aot-smoke-publish.log artifacts/json-aot-smoke-publish.log artifacts/ssh-aot-smoke-publish.log artifacts/ssh-cli-publish.log | sort -u | sed 's/^/- /' || true
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results
@@ -2643,6 +3484,10 @@ jobs:
             artifacts/json-aot-smoke-publish.log
             artifacts/json-aot-smoke-actual.txt
             artifacts/json-aot-smoke-jit-actual.txt
+            artifacts/ssh-aot-smoke-publish.log
+            artifacts/ssh-aot-smoke-actual.txt
+            artifacts/ssh-aot-smoke-jit-actual.txt
+            artifacts/ssh-cli-publish.log
           retention-days: 7
           if-no-files-found: ignore
 
@@ -2705,6 +3550,7 @@ jobs:
       - test-opsrotaplus
       - test-logmgmt
       - test-servicenow
+      - test-ssh
       - test-nettiller
       - test-nettiller-drivers
       - test-nettiller-engines

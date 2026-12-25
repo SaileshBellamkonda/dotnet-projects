@@ -2,11 +2,11 @@
 
 GoldBull is a family of .NET 10 libraries and tools: a workflow engine, a Durable Task Framework stack, network-device
 automation (NetTiller), text-to-records parsing (TextExtract), containerlab test labs, a Blazor application shell,
-central log storage, localized log messages, on-call rota storage and notifications, data redaction and a ServiceNow
-client. The [product table](docs/guide/index.md#products) says what each one does and where to start.
+central log storage, localized log messages, on-call rota storage and notifications, data redaction, a ServiceNow
+client and SSH client and server libraries (under development). The [product table](docs/guide/index.md#products) says what each one does and where to start.
 
 The repository is one multi-project solution organized product-first, one folder per product (foundation, workflow, dtfx,
-opsrotaplus, logmgmt, servicenow, nettiller, sap, apps), with dependency rules enforced by `test/architecture` rather than a
+opsrotaplus, logmgmt, servicenow, nettiller, sap, ssh, apps), with dependency rules enforced by `test/architecture` rather than a
 layer stack.
 
 ## Packages

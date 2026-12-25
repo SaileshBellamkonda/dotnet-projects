@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Exports the SSH audit trail to a syslog collector.</Description>
+	</PropertyGroup>
+
+	<!-- Linked, not referenced: the exporter takes no carrier package for one internal stream. -->
+	<ItemGroup>
+		<Compile Include="..\..\Carriers\Tls\SshTlsAlertStream.cs" Link="SshTlsAlertStream.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Ssh.Audit.csproj" />
+	</ItemGroup>
+</Project>

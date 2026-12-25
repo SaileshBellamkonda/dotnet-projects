@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>An SFTP client over an SSH connection, with file and folder transfers.</Description>
+	</PropertyGroup>
+
+	<!-- SFTP is specified by Internet-Drafts only, so the whole assembly is experimental. -->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExperimentalAttribute">
+			<_Parameter1>GBSSH001</_Parameter1>
+			<UrlFormat>https://saileshbellamkonda.github.io/dotnet-projects/ssh/sftp.html</UrlFormat>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Sftp.Client.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Protocol\Ssh.Sftp.Protocol.csproj" />
+		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
+		<ProjectReference Include="..\..\Client\Abstractions\Ssh.Client.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

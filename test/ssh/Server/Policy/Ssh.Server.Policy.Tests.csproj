@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- GBSSH001: the SFTP API is experimental, and the path rules are checked through a file transfer. -->
+	<PropertyGroup>
+		<NoWarn>$(NoWarn);GBSSH001</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\ssh\Carriers\ProxyProtocol\Ssh.Carriers.ProxyProtocol.csproj" />
+		<ProjectReference Include="..\..\..\..\src\ssh\Server\Policy\Ssh.Server.Policy.csproj" />
+		<ProjectReference Include="..\..\..\..\src\ssh\Sftp\Client\Ssh.Sftp.Client.csproj" />
+		<ProjectReference Include="..\..\..\..\src\ssh\Sftp\Server\Ssh.Sftp.Server.csproj" />
+		<ProjectReference Include="..\..\..\..\src\ssh\Tunnels\Tcp\Ssh.Tunnels.Tcp.csproj" />
+		<ProjectReference Include="..\..\TestKit\Ssh.TestKit.csproj" />
+	</ItemGroup>
+</Project>

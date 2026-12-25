@@ -292,6 +292,7 @@ or build the image, and the variable that names another tag).
 
 | Project | What its Docker-backed tests start |
 |---|---|
+| `Ssh.Interop.Tests` (`test/ssh/Interop`) | An OpenSSH container as the peer of the interoperability tests (`OpenSshServerFixture`), with keys made for each run |
 | `NetTiller.Core.Tests` (`test/nettiller/Core`) | An OpenSSH container for the `Docker` classes of its `Integration/` folder |
 | `NetTiller.Protocol.Ssh.Tests` (`test/nettiller/Protocol/Ssh`) | An OpenSSH container for the classes of its `Docker/` folder (authentication, channels, host keys, jump host, probe, server limits, the channel-provider contract) |
 | `NetTiller.Integration.Standalone.Tests` (`test/nettiller/Integration/Standalone`) | OpenSSH and telnet containers (`Docker/` folder, the governance rows included: denied commands, the `linux` deny list, the lockout row of the authentication matrix), and in its `Live/` folder a real Linux sshd and, one lab per router class, a real FRRouting, Nokia SR Linux, VyOS or RouterOS node that ContainerLab deploys, and, in the opt-in Gated tier, an Arista cEOS or Cisco IOL node from an image the user supplies |

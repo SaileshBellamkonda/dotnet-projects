@@ -1,0 +1,55 @@
+# SSH server
+
+`Ssh.Server` hosts an SSH server inside a .NET host. `AddSshServer` registers it as an `IHostedService`, so it starts
+and stops with the host. Stopping accepts no further connection, waits for the open ones until the stop token is
+cancelled and then disconnects them.
+
+## A server with public key login
+
+```csharp
+ISshPrivateKey hostKey = SshPrivateKeyFile.Parse(keyText, registry, passphrase);
+
+services.AddSshServer()
+    .AddHostKey("my-app", "host", hostKey)
+    .UpdateListenOptions("my-app", options => options.Port = 2222)
+    .ConfigureAuthentication(authentication => authentication.UseAuthorizedKeyStore(
+        "my-app",
+        new SshAuthorizedKeysFile("/etc/my-app/authorized_keys")))
+    .AddAccessPolicy("my-app", "rules", options => options.Sessions.Add(new SshSessionAccessRule
+    {
+        Effect = SshAccessRuleEffect.Allow,
+        Kind = SshSessionAccessKind.Login,
+        UserName = "deploy",
+    }))
+    .UseTerminalHandler("my-app");
+```
+
+`"my-app"` is the owner that each verb records, so that a mistake can be traced to who made it. `registry` is the
+`ISshRegistry` of a container that called `AddSsh`. Without a `UpdateListenOptions` call the server listens on port 22
+of every address of the host.
+
+The server refuses whatever nothing allows:
+
+- A server lets nobody log in until an authorization policy allows it. Every registered policy is asked, and a denial
+  wins.
+- Without an authentication policy, one method that passes is enough, and a method passes only when its verifier
+  accepts the credential. `UsePublicKeyVerifier`, `UsePasswordVerifier`, `UseHostBasedVerifier` and
+  `UseInteractiveAuthenticator` select the verifiers.
+- Root and members of the administrators cannot log in unless `SshServerOptions.AllowAdministratorLogin` is set.
+  Set it with `UpdateServerOptions`.
+
+## What a session can run
+
+| Verb | Selects |
+|---|---|
+| `UseTerminalHandler` | the built-in handler: shells and commands as processes of the server's account |
+| `UseShellHandler` | what starts shells |
+| `UseCommandHandler` | what starts commands |
+| `ConfigureChannels` with `AddSubsystem` | a subsystem |
+
+`Ssh.Server.Terminal` holds the built-in handler. A process gets the variables named in `SshTerminalOptions` and those
+that authorization let the client set, and nothing else of the server's environment. ⚠️ Its Windows side has not run on
+Windows.
+
+SFTP is added with [its own verbs](sftp.md), and forwarding with [the forwarding verbs](tunnels.md). Policies,
+brute-force protection, administration and recording are in [SSH operations](operations.md).

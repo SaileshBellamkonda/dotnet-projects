@@ -9,6 +9,7 @@
 		<PackageReference Include="AngleSharp" />
 		<PackageReference Include="Azure.Identity" />
 		<PackageReference Include="BenchmarkDotNet" />
+		<PackageReference Include="BouncyCastle.Cryptography" />
 		<PackageReference Include="bunit" />
 		<PackageReference Include="Castle.Core" />
 		<PackageReference Include="Cronos" />

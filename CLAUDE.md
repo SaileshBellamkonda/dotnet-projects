@@ -18,6 +18,7 @@ src/
 ├── servicenow/   # standalone REST client + workflow and Durable Task layers
 ├── nettiller/    # network-device automation: core, vendor drivers, protocols, workflow and Durable Task layers
 ├── sap/          # SAP GUI scripting and SAP .NET Connector helpers
+├── ssh/          # SSH-2 client and server, from specifications only (docs/dev/ssh/README.md)
 └── apps/         # composition roots only; every project is runnable
 
 test/        # mirrors src/ 1:1 (`.Tests` suffix); test/architecture enforces the rules below
@@ -124,6 +125,8 @@ any project      → foundation/                 ✅
 within a product → any tier                    ✅  but a DTFx-named project never reaches a Workflow-named one, or back
 across products  → ❌  except the engine edge: a nettiller/servicenow project with a Workflow name segment below a
                    Workflow folder → Workflow; with a DTFx segment below a DTFx folder → DTFx.Core; never both
+ssh/               → ssh/ and foundation/ only; never referenced by another product (Apps.* exempt); no SSH
+                     library; no third-party cryptography package under src/ssh/
 protocol packages  ❌  under src/, except from Apps.* and from NetTiller.Protocol.<X>.Workflow.Steps /
                    .DTFx.Activities (their own NetTiller.Protocol.<X> only)
 Apps.*           → anything                    ✅  composition roots wire DI across products

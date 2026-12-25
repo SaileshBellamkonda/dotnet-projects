@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>X11 forwarding over SSH sessions.</Description>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<!-- The source generator of LibraryImport needs it for the call that asks for the effective user id. -->
+	<PropertyGroup>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
+		<ProjectReference Include="..\..\Server\Abstractions\Ssh.Server.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Fuzz.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

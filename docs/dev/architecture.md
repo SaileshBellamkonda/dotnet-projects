@@ -32,6 +32,7 @@ src/
 ├── servicenow/    # The ServiceNow product: standalone REST client + workflow-step and Durable Task contracts/implementation
 ├── nettiller/      # The NetTiller product: network-device automation (engine core, vendor driver, transport and extension packages), workflow steps/workflows, Durable Task orchestrations
 ├── sap/           # The SAP product: SAP GUI scripting and SAP .NET Connector helpers
+├── ssh/           # The SSH product: SSH-2 client and server libraries written from specifications (under development)
 └── apps/          # Composition roots only — every project here is runnable (a hosted browser client counts)
 
 samples/           # Demo hosts (Web, Ui: an application on the UI shell), the NetTiller sample (a library of verbs) and its satellites
@@ -42,7 +43,7 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
 `Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `Http`, `Json`, `Logging.Abstractions`, `PostgreSQL`,
-`TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the seven
+`TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the eight
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
 API and client (`Workflow.Api`, `Workflow.Api.Client`), five step libraries
@@ -52,6 +53,10 @@ itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a U
 `Workflow.Ui.Approvals`, the approval inbox that a host adds explicitly).
 
 `src/sap/` holds `Sap.GuiScripting`, which automates SAP GUI for Windows, and `Sap.NCo`, helpers over SAP's .NET Connector.
+
+`src/ssh/` holds the SSH-2 libraries: the core (`Abstractions`, `Protocol`, and `Client` and `Server`, each of the last
+two with a nested `Abstractions` project) and the packages around it for SFTP, tunnels, carriers, authentication,
+signers, audit and server operations. Each project and what it references is listed in [the SSH libraries](ssh/README.md).
 
 `src/nettiller/` holds a core and the packages around it: `Core` (the engine), `Profiles`, `Protocol/{RestConf,Ssh,Telnet}`,
 `Templates/TextExtract`, `Drivers` (the umbrella `NetTiller.Drivers`, with one `Drivers/<Vendor>` project for each of the
@@ -96,6 +101,7 @@ one only an `Apps.*` host consumes.
 | `logmgmt` | `LogMgmt.Abstractions`, `LogMgmt.Grpc`, `LogMgmt.PostgreSQL`, `LogMgmt.Serilog` |
 | `servicenow` | `ServiceNow.Api.Client`, `ServiceNow.Workflow`, `ServiceNow.Workflow.Abstractions`, `ServiceNow.DTFx`, `ServiceNow.DTFx.Abstractions` |
 | `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{RestConf,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Inventory`, `NetTiller.Inventory.Nautobot`, `NetTiller.Inventory.NetBox`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive`, `NetTiller.Management.Archive.PostgreSQL`, `NetTiller.Management.Compliance`, `NetTiller.Management.Compliance.Baselines`, `NetTiller.Management.Compliance.Workflow`, `NetTiller.Management.Compliance.Workflow.{Abstractions,Steps}`, `NetTiller.Management.Compliance.DTFx`, `NetTiller.Management.Compliance.DTFx.{Abstractions,Activities}`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
+| `ssh` | `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client`, `Ssh.Server`, `Ssh.Sftp.Client`, `Ssh.Tunnels.Tcp`, `Ssh.Carriers.Tls`, `Ssh.Server.Policy` ([all of them](ssh/README.md)) |
 | `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |
 
 Inside `nettiller`, a project that belongs to a family is named `NetTiller.<Area>.<Name>`: `NetTiller.Protocol.<Name>`,
@@ -129,6 +135,8 @@ satellite authoring guide is section 18 of [the NetTiller guide](../guide/nettil
 - `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`) is an executable, not a test project: the
   native-AOT smoke host that the CI `aot-smoke` job publishes and runs
   ([the native-AOT smoke host in CI](ci.md#native-aot-smoke-host)).
+- `Ssh.AotSmoke` (`test/ssh/AotSmoke`) is the same kind of program for the SSH libraries; CI publishes and runs it on
+  Linux (`aot-smoke`) and Windows (`build-other-os`).
 
 **Benchmark Projects**: `benchmark/` mirrors `test/`. The benchmarks of the library that
 `test/<folder>/<Project>.Tests.csproj` tests are in `benchmark/<folder>/<Project>.Benchmarks.csproj`, and the
@@ -294,6 +302,21 @@ holds no DTFx project and declares no package whose id names `DurableTask`, `LLL
 a protocol package `NetTiller.Protocol.<X>` may be referenced only by the `Apps.*` roots and by its own
 `NetTiller.Protocol.<X>.Workflow.Steps` and `NetTiller.Protocol.<X>.DTFx.Activities`.
 `NetTillerAotSmokeRuleTests` keeps the native-AOT smoke host from reaching any workflow or Durable Task project.
+
+### The ssh product
+
+The `ssh` product has stricter rules than the others (`SshProductRuleTests`):
+
+- An `ssh` project references only `ssh` and `foundation` projects, and no other product references `ssh`. Apps are
+  exempt, as everywhere.
+- A `.Abstractions` project under `src/ssh/` references no `ssh` code project, only other contracts and `foundation`, and
+  declares no `PackageReference` of its own, in its project file, its `build/` folder or a `Directory.Build` file below
+  `src/ssh/`.
+- No project under `src/ssh/` or `test/ssh/` takes an SSH library package, and no source there uses the namespace of one.
+- No project under `src/ssh/` takes a third-party cryptography package, `BouncyCastle.Cryptography` included, and no
+  source there uses its namespace. The algorithms come from .NET; samples and tests may use one.
+
+Why, and what else is checked for this product: [the SSH libraries](ssh/README.md).
 
 ### Blazor UI Layering
 
@@ -482,6 +505,8 @@ sources, build files, test and sample projects or the CI workflow:
 | `CiTimeoutTests` | Every CI job that deploys real labs (`test-live`, and the matrix jobs `test-clab` and `test-clab-dtfx`) ends after a bound: a literal positive `timeout-minutes`, or an expression of the matrix whose every entry carries a positive whole number of minutes; and no other job selects the lab tier with `--filter-trait Category=ContainerLab` or `Lab=...`. The rule pins the shape, not the values. A second test pins the two legs of `test-live` (a `Lab=MikroTik` leg and a catch-all leg that excludes it), so that a router class is run by exactly one leg. The split rule also covers the families that CI never runs (`NeverSelectedFamilies`, today `Gated`): no leg selects one, and every catch-all leg excludes it. |
 | `CiTestSelectionTests` | No test step of the workflow selects a class of a family that CI never runs. The rule evaluates the filter of each step of the projects that hold lab classes (`LabTestProjects`, kept true to the sources by a second test) against a class with `Category=Docker`, `Category=ContainerLab` and `Lab=Gated`: repeated `--filter-trait` options are alternatives, a matching `--filter-not-trait` excludes, and a filter with no positive option (or none at all) selects what is not excluded; a step that reads the matrix is judged once per leg. A step whose project or filter cannot be resolved, or whose filter holds an option the rule does not evaluate, is reported. |
 | `SealedClassRuleTests` | Every public class under `src/` is sealed, abstract, static, a record, an exception or listed with a reason in `SealedClassRules.Allowances`, and every listed class is still open. Partial classes of the Blazor component folders are not judged. |
+| `SshProductRuleTests` | [The `ssh` product rules](#the-ssh-product): references, contract projects, and no SSH or third-party cryptography library. |
+| `SshCitationRuleTests`, `SshNameRuleTests`, `SshExperimentalRuleTests`, `SshSourceRuleTests`, `SshProvenanceRuleTests`, `SshTestCaseRuleTests` | Source, naming, marking and test-case rules of the `ssh` product ([what each checks](ssh/README.md#architecture-checks)). |
 | `TelemetryCardinalityRuleTests` | A separate, unrelated rule guarding metric-tag cardinality. Not part of the product/tier model. |
 
 The complete list of what the standalone rules pin is in

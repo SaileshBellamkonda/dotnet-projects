@@ -28,6 +28,8 @@ public class CiJobTests
 
 	private const string RESTCONF_TESTS = "test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj";
 
+	private const string SSH_TESTS = "test/ssh/Client/Ssh.Client.Tests.csproj";
+
 	private const string OTHER_PLATFORMS_JOB = "build-other-os";
 
 	private const string OTHER_PLATFORMS_MESSAGE = "build-other-os: step 'Sample' is not a test step this job may hold";
@@ -153,6 +155,8 @@ public class CiJobTests
 	[InlineData("test/foundation/Http/Http.Tests.csproj", null)]
 	[InlineData("test/nettiller/Drivers/Cisco/NetTiller.Drivers.Cisco.Tests.csproj", "--filter-class *LocalPathGuard*")]
 	[InlineData(null, null)]
+	[InlineData(SSH_TESTS, null)]
+	[InlineData(SSH_TESTS, "--filter-not-trait Category=Docker")]
 	public void Rules_ReportAnyOtherStep_InTheJobOfTheOtherPlatforms(string? project, string? filter)
 	{
 		// Act
@@ -180,6 +184,63 @@ public class CiJobTests
 		// Assert
 		string violation = Assert.Single(violations);
 		Assert.StartsWith(OTHER_PLATFORMS_MESSAGE, violation, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Verifies that an SSH test project passes with a step in <c>test-ssh</c> and one in the job of the other platforms, and that the
+	/// missing one of the two is reported.
+	/// </summary>
+	[Fact]
+	public void Rules_WantAnSshProjectOnBothPlatforms()
+	{
+		// Arrange
+		string linux = string.Join('\n', "  test-ssh:", "    steps:", ActionStep(SSH_TESTS));
+		string windows = string.Join('\n', $"  {OTHER_PLATFORMS_JOB}:", "    steps:", ActionStep(SSH_TESTS, CiTestSelectionRules.PENDING_EXCLUSION));
+
+		// Act
+		List<string> both = CiJobRules.FindViolations(string.Join('\n', "jobs:", linux, windows), [SSH_TESTS]);
+		List<string> linuxOnly = CiJobRules.FindViolations(string.Join('\n', "jobs:", linux), [SSH_TESTS]);
+		List<string> windowsOnly = CiJobRules.FindViolations(string.Join('\n', "jobs:", windows), [SSH_TESTS]);
+
+		// Assert
+		Assert.Empty(both);
+		Assert.Equal($"{SSH_TESTS}: no step of build-other-os runs it; the SSH tests run on Windows too.", Assert.Single(linuxOnly));
+		Assert.Equal($"{SSH_TESTS}: no step runs it; it belongs to test-ssh.", Assert.Single(windowsOnly));
+	}
+
+	/// <summary>Verifies that the SSH command-line tool is wanted on both platforms, though its job is that of the other tools.</summary>
+	[Fact]
+	public void Rules_WantTheSshCommandLineToolOnBothPlatforms()
+	{
+		// Arrange
+		const string tool = "test/apps/Cli/Ssh/Apps.Cli.Ssh.Tests.csproj";
+		string linux = string.Join('\n', "  test-foundation:", "    steps:", ActionStep(tool, CiTestSelectionRules.PENDING_EXCLUSION));
+		string windows = string.Join('\n', $"  {OTHER_PLATFORMS_JOB}:", "    steps:", ActionStep(tool, CiTestSelectionRules.PENDING_EXCLUSION));
+
+		// Act
+		List<string> both = CiJobRules.FindViolations(string.Join('\n', "jobs:", linux, windows), [tool]);
+		List<string> linuxOnly = CiJobRules.FindViolations(string.Join('\n', "jobs:", linux), [tool]);
+
+		// Assert
+		Assert.Empty(both);
+		Assert.Equal($"{tool}: no step of build-other-os runs it; the SSH tests run on Windows too.", Assert.Single(linuxOnly));
+	}
+
+	/// <summary>Verifies that the SSH interop tests, which all need Linux containers, are wanted in <c>test-ssh</c> alone.</summary>
+	[Fact]
+	public void Rules_WantTheSshInteropTestsOnLinuxAlone()
+	{
+		// Arrange
+		const string interop = "test/ssh/Interop/Ssh.Interop.Tests.csproj";
+		string linux = string.Join('\n', "  test-ssh:", "    steps:", ActionStep(interop, CiTestSelectionRules.PENDING_EXCLUSION));
+
+		// Act
+		List<string> linuxOnly = CiJobRules.FindViolations(string.Join('\n', "jobs:", linux), [interop]);
+		List<string> neither = CiJobRules.FindViolations("jobs:", [interop]);
+
+		// Assert
+		Assert.Empty(linuxOnly);
+		Assert.Equal($"{interop}: no step runs it; it belongs to test-ssh.", Assert.Single(neither));
 	}
 
 	/// <summary>Verifies that a Windows step does not stand in for the step in the job of the product.</summary>

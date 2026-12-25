@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Ssh.TestKit.Certificates" />
+		<Using Include="GoldBull.Ssh.TestKit.InMemory" />
+		<Using Include="GoldBull.Ssh.TestKit.Logging" />
+		<Using Include="GoldBull.Ssh.TestKit.Peers" />
+		<Using Include="GoldBull.Ssh.TestKit.Servers" />
+		<Using Include="GoldBull.Ssh.TestKit.Time" />
+	</ItemGroup>
+</Project>

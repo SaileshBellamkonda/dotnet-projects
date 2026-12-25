@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>GSS-API user authentication and key exchange for SSH.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Client\Abstractions\Ssh.Client.Abstractions.csproj" />
+		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
+		<ProjectReference Include="..\..\Server\Abstractions\Ssh.Server.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

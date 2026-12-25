@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Draft SSH protocol extensions: server algorithm preference and pre-authentication.</Description>
+	</PropertyGroup>
+
+	<!-- Draft extensions: specified by Internet-Drafts only, so the whole assembly is experimental. -->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExperimentalAttribute">
+			<_Parameter1>GBSSH010</_Parameter1>
+			<UrlFormat>https://saileshbellamkonda.github.io/dotnet-projects/ssh/draft-extensions.html</UrlFormat>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+	<!-- The revision of RFC 4716 is a package of its own, with its own id. -->
+	<ItemGroup>
+		<Compile Remove="KeyFormat\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Options" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
+	</ItemGroup>
+</Project>

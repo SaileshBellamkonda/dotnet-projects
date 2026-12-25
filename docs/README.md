@@ -28,6 +28,8 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [ITSM ticket dedup](guide/itsm-ticket-dedup/index.md) | Comparison rules, resolution, the ServiceNow adapter |
 | [LogMgmt](guide/logmgmt/index.md) | gRPC log service, PostgreSQL store, Serilog sink |
 | [OpsRotaPlus](guide/opsrotaplus/index.md) | On-call rota store and notification vendor adapters |
+| [SSH](guide/ssh/index.md) | Overview of the SSH libraries, their pages and their limits |
+| [SFTP over SSH](guide/ssh/sftp.md) | The SFTP client and server, their experimental diagnostic id and path rules |
 
 ### Libraries
 
@@ -60,6 +62,7 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 | [Code standards](dev/code-standards.md) | Additions to the `dotnet` skills: naming, code quality, patterns, testing |
 | [SQL standards](dev/sql.md) | Additions to the `database:postgresql` skill: schemas, lock order, partitioning, adding a script |
 | [Documentation](dev/documentation.md) | How the docs are organized, linked and published |
+| [Experimental diagnostic ids](dev/experimental-ids.md) | The id of each experimental feature of the SSH libraries, and the marking rules |
 
 ### Process and CI
 
@@ -112,6 +115,109 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 | [Logging](dev/logging.md) | The in-repository quick start and where log methods live |
 | [Compliance](dev/compliance.md) | Rules for contributors |
 | [ITSM ticket dedup](dev/itsm-ticket-dedup.md) | Adding another ITSM product, testing, the Durable Task projects |
+
+### SSH libraries
+
+[SSH libraries](dev/ssh/README.md) covers the scope, the algorithms, the specification-only rule and the architecture
+checks. [Key store formats](dev/ssh/key-formats.md) defines the known-hosts and authorized-keys files.
+[Connection broker](dev/ssh/broker.md) and [session resume](dev/ssh/resume.md) define our own protocols.
+[TLS carrier](dev/ssh/tls-carrier.md) and [WebSocket carrier](dev/ssh/websocket-carrier.md) describe how SSH runs inside
+TLS and inside a WebSocket, [PROXY protocol](dev/ssh/proxy-protocol.md) how a server behind a relay learns the client's
+address, and [call home](dev/ssh/call-home.md) how a server opens the connection to its client.
+[Session recording](dev/ssh/recording-format.md) says what a server records and how the files are laid out.
+
+### SSH specification digest
+
+The numbered requirements the SSH libraries are built and tested against, each with its source and the recorded spec
+gaps.
+
+| Page | What it covers |
+|---|---|
+| [Transport](dev/ssh/spec/transport.md) | Packets, negotiation, rekeying, extensions, strict key exchange |
+| [Algorithms](dev/ssh/spec/algorithms.md) | Key exchange, signatures, ciphers, MACs, compression, what a plug-in contract must express |
+| [Authentication](dev/ssh/spec/authentication.md) | User authentication methods and GSS-API key exchange |
+| [Connection](dev/ssh/spec/connection.md) | Channels, sessions, terminals, signals |
+| [Keys](dev/ssh/spec/keys.md) | Host key verification, key files, certificates, the agent |
+| [Forwarding](dev/ssh/spec/forwarding.md) | TCP and X11 forwarding, SOCKS, HTTP CONNECT, PROXY protocol, call home |
+| [SFTP](dev/ssh/spec/sftp.md) | Protocol versions 3 to 6 and extensions |
+| [Operations](dev/ssh/spec/operations.md) | Audit, recording, policy, defences, administration, resume, carriers |
+| [Experimental drafts](dev/ssh/spec/experimental.md) | Features built from Internet-Drafts |
+
+### SSH test cases
+
+The numbered cases the SSH tests are written from.
+
+| Page | What it covers |
+|---|---|
+| [Transport 1](dev/ssh/test-cases/transport-00001.md) | Data types and identification |
+| [Transport 2](dev/ssh/test-cases/transport-00002.md) | Packets, messages, extension negotiation |
+| [Negotiation](dev/ssh/test-cases/negotiation-00001.md) | KEXINIT and algorithm choice |
+| [Rekeying](dev/ssh/test-cases/rekey-00001.md) | Triggers and messages during an exchange |
+| [Limits](dev/ssh/test-cases/limits-00001.md) | Packet, channel, attempt and time limits |
+| [Strict key exchange](dev/ssh/test-cases/strict-kex-00001.md) | Markers, allowed messages, sequence reset |
+| [Key exchange](dev/ssh/test-cases/kex-00001.md) | ECDH, ML-KEM hybrids, RSA, plugged-in methods |
+| [Host keys](dev/ssh/test-cases/hostkey-00001.md) | Verification and signatures |
+| [Host key trust](dev/ssh/test-cases/trust-00001.md) | Unknown, changed and revoked keys, key stores in use |
+| [Key stores of both sides](dev/ssh/test-cases/stores-00001.md) | Consumer stores on a client and a server |
+| [Host keys in DNS](dev/ssh/test-cases/sshfp-00001.md) | SSHFP records |
+| [Ciphers](dev/ssh/test-cases/cipher-00001.md) | AES-CTR, AES-GCM, plugged-in ciphers |
+| [MAC](dev/ssh/test-cases/mac-00001.md) | HMAC and tag failures |
+| [Compression](dev/ssh/test-cases/compression-00001.md) | zlib and delayed compression |
+| [Keys](dev/ssh/test-cases/keys-00001.md) | Public and private key files, key stores |
+| [Legacy algorithms](dev/ssh/test-cases/legacy-00001.md) | The separate legacy package |
+| [CNSA profile](dev/ssh/test-cases/cnsa-00001.md) | RFC 9212 |
+| [Published vectors](dev/ssh/test-cases/vectors-00001.md) | Known answers from third-party vector files |
+| [Log warnings](dev/ssh/test-cases/logging-00001.md) | What a side writes to its log |
+| [Authentication messages](dev/ssh/test-cases/auth-messages-00001.md) | Message and method field layouts, malformed input |
+| [Client authentication](dev/ssh/test-cases/auth-client-00001.md) | What a client sends and accepts, method order, banners |
+| [Public key authentication](dev/ssh/test-cases/auth-publickey-00001.md) | Shared authentication rules, queries, signatures |
+| [Password authentication](dev/ssh/test-cases/auth-password-00001.md) | Password and password change |
+| [Keyboard-interactive authentication](dev/ssh/test-cases/auth-interactive-00001.md) | Prompts and responses |
+| [Host-based authentication](dev/ssh/test-cases/auth-hostbased-00001.md) | Host key and host name checks |
+| [Connection](dev/ssh/test-cases/connection-00001.md) | Channels, windows, global requests |
+| [Sessions](dev/ssh/test-cases/session-00001.md) | Shell, exec, terminal, environment, signals, exit status |
+| [Client sessions](dev/ssh/test-cases/session-client-00001.md) | What a client sends and reports for shells, commands and subsystems |
+| [Session requests](dev/ssh/test-cases/session-requests-00001.md) | Request parsing, start rules, subsystem dispatch |
+| [Connecting](dev/ssh/test-cases/connect-00001.md) | Connect, refusal of host keys, cancellation, time limits |
+| [Client](dev/ssh/test-cases/client-00001.md) | Pool, keepalive, reconnect |
+| [Server](dev/ssh/test-cases/server-00001.md) | Listening, connections, limits, hosting |
+| [Server authentication](dev/ssh/test-cases/server-auth-00001.md) | Handler outcomes and authorization |
+| [Server handlers](dev/ssh/test-cases/server-handlers-00001.md) | Requests, handler faults, subsystems |
+| [Server telemetry](dev/ssh/test-cases/server-telemetry-00001.md) | Activities, metrics, redaction |
+| [Terminal handlers](dev/ssh/test-cases/terminal-00001.md) | Linux and Windows terminal handlers |
+| [Extension model](dev/ssh/test-cases/extensions-00001.md) | Verbs, start-up check, consumer algorithms |
+| [TCP forwarding](dev/ssh/test-cases/forwarding-tcp-00001.md) | Local and remote forwarding, jump hosts |
+| [Forwarding from a client](dev/ssh/test-cases/forwarding-client-00001.md) | What a client reports when a forwarding is refused |
+| [SOCKS5](dev/ssh/test-cases/socks5-00001.md) | Dynamic forwarding |
+| [HTTP CONNECT](dev/ssh/test-cases/http-connect-00001.md) | Proxy endpoint and its authentication |
+| [X11](dev/ssh/test-cases/x11-00001.md) | X11 forwarding and cookies |
+| [Carriers](dev/ssh/test-cases/carriers-00001.md) | Outbound proxy, TLS, WebSocket, PROXY protocol |
+| [Call home](dev/ssh/test-cases/call-home-00001.md) | Server-initiated connections |
+| [SFTP version 3](dev/ssh/test-cases/sftp-v3-00001.md) | Requests, attributes and status codes |
+| [SFTP versions 4 to 6](dev/ssh/test-cases/sftp-v4-v6-00001.md) | What the later versions add |
+| [SFTP extensions](dev/ssh/test-cases/sftp-extensions-00001.md) | Copy, space and limit extensions |
+| [SFTP server and client](dev/ssh/test-cases/sftp-server-00001.md) | Confinement, quotas, resume and bulk transfer |
+| [Agent protocol](dev/ssh/test-cases/agent-00001.md) | Messages, constraints, lock |
+| [Agent forwarding](dev/ssh/test-cases/agent-00002.md) | Endpoint, client, forwarding |
+| [GSS-API](dev/ssh/test-cases/gssapi-00001.md) | Authentication and key exchange |
+| [X.509](dev/ssh/test-cases/x509-00001.md) | Certificate keys and chains |
+| [Public key subsystem](dev/ssh/test-cases/publickey-subsystem-00001.md) | Key management operations |
+| [Signers](dev/ssh/test-cases/signers-00001.md) | Certificate store and PKCS#11 signing |
+| [Audit](dev/ssh/test-cases/audit-00001.md) | Events, chain, syslog, telemetry |
+| [Recording](dev/ssh/test-cases/recording-00001.md) | Session recording |
+| [Policy](dev/ssh/test-cases/policy-00001.md) | Access policy and approval |
+| [Defences](dev/ssh/test-cases/defence-00001.md) | Rate limits, lockout, address lists |
+| [Administration](dev/ssh/test-cases/admin-00001.md) | List, watch, end, reload, drain |
+| [Automation](dev/ssh/test-cases/automation-00001.md) | Prompt automation and control sequences |
+| [Broker](dev/ssh/test-cases/broker-00001.md) | Shared connection between processes |
+| [Resume](dev/ssh/test-cases/resume-00001.md) | Session resume |
+| [Certificates](dev/ssh/test-cases/certificates-00001.md) | User and host certificates |
+| [Signature files](dev/ssh/test-cases/sshsig-00001.md) | SSHSIG sign and verify |
+| [Host key rotation](dev/ssh/test-cases/rotation-00001.md) | Advertisement and proof |
+| [Draft extensions](dev/ssh/test-cases/draft-extensions-00001.md) | Server preference, pre-authentication, CNSA 2.0 |
+| [Post-quantum](dev/ssh/test-cases/post-quantum-00001.md) | ML-DSA, composite, ML-KEM, KEM authentication |
+| [Testing kit](dev/ssh/test-cases/testing-kit-00001.md) | In-memory transport and fake peers |
+| [Command-line tools](dev/ssh/test-cases/cli-00001.md) | Key generation, SFTP, server host |
 
 ## AI assistant instructions
 

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ssh.AotSmoke
+	The native-AOT smoke host of the SSH libraries: a console program that is published native (PublishAot) and then RUN. It is not a test project (its name does not end in .Tests, so there is no
+	test runner and no xunit); the exit code of the published program is the verdict, and its standard output is compared with expected-output.txt.
+	What it covers: a client and a server of the libraries over the loopback interface, built by dependency injection with the built-in, legacy, experimental, certificate and X.509 algorithm
+	registrations; a command, a key re-exchange, SFTP, local, remote, SOCKS5 and HTTP CONNECT tunnels, traces and metrics, and the audit trail. Every library of src/ssh except the testing package is a
+	root of the native compilation, so what the program does not call is analysed too.
+	Run it (from the repository root; the first command needs clang and the zlib headers):
+		dotnet publish test/ssh/AotSmoke/Ssh.AotSmoke.csproj -c Release -f net10.0 -r linux-x64 -o artifacts/ssh-aot-smoke
+		artifacts/ssh-aot-smoke/GoldBull.Ssh.AotSmoke expect-native > actual.txt ; diff, ignoring the carriage returns of the expected file, test/ssh/AotSmoke/expected-output.txt actual.txt
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<IsPackable>false</IsPackable>
+
+		<!-- Native AOT. A warning of the trimming or AOT analysis of this host or of an SSH library fails the publish (IlcTreatWarningsAsErrors), and every distinct warning is listed
+			(TrimmerSingleWarn=false). IsAotCompatible also switches on the trim and AOT analyzers for this project; the test projects' default (off) is overridden here. -->
+		<IsAotCompatible>true</IsAotCompatible>
+		<PublishAot>true</PublishAot>
+		<TrimmerSingleWarn>false</TrimmerSingleWarn>
+		<IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+		<InvariantGlobalization>true</InvariantGlobalization>
+		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+		<!-- The GBSSH codes mark the experimental parts of the libraries, which the host runs like the others. -->
+		<NoWarn>$(NoWarn);GBSSH001;GBSSH002;GBSSH003;GBSSH004;GBSSH005;GBSSH006;GBSSH007;GBSSH008;GBSSH009;GBSSH010;GBSSH011</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\ssh\Abstractions\Ssh.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Agent\Ssh.Agent.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Algorithms\Experimental\Ssh.Algorithms.Experimental.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Algorithms\Legacy\Ssh.Algorithms.Legacy.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Audit\Ssh.Audit.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Audit\Syslog\Ssh.Audit.Syslog.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Authentication\Gssapi\Ssh.Authentication.Gssapi.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Authentication\Kem\Server\Ssh.Authentication.Kem.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Authentication\Kem\Ssh.Authentication.Kem.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Automation\Ssh.Automation.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Broker\Ssh.Broker.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Carriers\CallHome\Ssh.Carriers.CallHome.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Carriers\Proxy\Ssh.Carriers.Proxy.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Carriers\ProxyProtocol\Ssh.Carriers.ProxyProtocol.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Carriers\Tls\Ssh.Carriers.Tls.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Carriers\WebSocket\Ssh.Carriers.WebSocket.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Certificates\Ssh.Certificates.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Certificates\X509\Ssh.Certificates.X509.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Client\Abstractions\Ssh.Client.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Client\Ssh.Client.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Extensions\Experimental\KeyFormat\Ssh.Extensions.Experimental.KeyFormat.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Extensions\Experimental\Ssh.Extensions.Experimental.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\HostKeys\Dns\Ssh.HostKeys.Dns.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\HostKeys\Rotation\Ssh.HostKeys.Rotation.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Profiles\Cnsa\Ssh.Profiles.Cnsa.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Protocol\Ssh.Protocol.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\PublicKeys\Ssh.PublicKeys.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Recording\Ssh.Recording.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Resume\Server\Ssh.Resume.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Resume\Ssh.Resume.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Server\Abstractions\Ssh.Server.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Server\Admin\Ssh.Server.Admin.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Server\Policy\Ssh.Server.Policy.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Server\Ssh.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Server\Terminal\Ssh.Server.Terminal.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Sftp\Abstractions\Ssh.Sftp.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Sftp\Client\Ssh.Sftp.Client.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Sftp\Protocol\Ssh.Sftp.Protocol.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Sftp\Server\Ssh.Sftp.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Signatures\Ssh.Signatures.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Signers\CertificateStore\Ssh.Signers.CertificateStore.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Signers\Pkcs11\Ssh.Signers.Pkcs11.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Tunnels\HttpConnect\Ssh.Tunnels.HttpConnect.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Tunnels\Socks5\Ssh.Tunnels.Socks5.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Tunnels\Tcp\Ssh.Tunnels.Tcp.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Tunnels\X11\Ssh.Tunnels.X11.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Abstractions$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Agent$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Algorithms.Experimental$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Algorithms.Legacy$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Audit$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Audit.Syslog$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Authentication.Gssapi$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Authentication.Kem.Server$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Authentication.Kem$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Automation$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Broker$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Carriers.CallHome$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Carriers.Proxy$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Carriers.ProxyProtocol$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Carriers.Tls$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Carriers.WebSocket$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Certificates$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Certificates.X509$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Client.Abstractions$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Client$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Extensions.Experimental.KeyFormat$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Extensions.Experimental$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.HostKeys.Dns$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.HostKeys.Rotation$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Profiles.Cnsa$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Protocol$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.PublicKeys$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Recording$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Resume.Server$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Resume$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Server.Abstractions$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Server.Admin$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Server.Policy$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Server$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Server.Terminal$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Sftp.Abstractions$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Sftp.Client$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Sftp.Protocol$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Sftp.Server$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Signatures$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Signers.CertificateStore$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Signers.Pkcs11$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Tunnels.HttpConnect$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Tunnels.Socks5$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Tunnels.Tcp$(AssemblyNameSuffix)" />
+		<TrimmerRootAssembly Include="$(AssemblyNamePrefix)Ssh.Tunnels.X11$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="expected-output.txt" />
+	</ItemGroup>
+</Project>

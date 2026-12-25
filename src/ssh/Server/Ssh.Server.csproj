@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>An SSH-2 server that runs as a hosted service, with pluggable authentication and authorization.</Description>
+		<UseLogging>true</UseLogging>
+		<UseCompliance>true</UseCompliance>
+		<!-- The generated code of the native calls that ask the system about an account needs it. -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+
+	<!-- Abstractions/, Admin/, Policy/ and Terminal/ are projects of their own inside this folder. -->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<Content Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<None Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<Resource Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Server.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Options" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Protocol\Ssh.Protocol.csproj" />
+		<ProjectReference Include="Abstractions\Ssh.Server.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

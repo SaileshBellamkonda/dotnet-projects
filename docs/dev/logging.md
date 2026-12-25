@@ -49,3 +49,17 @@ of two places, never in a file of its own:
   `Logging.Abstractions`.
 
 A library's `LogExtensions` never reuses a namespace another library owns (the old copies all sat in `GoldBull.Telemetry`).
+
+## Secrets in the SSH libraries
+
+The credential-logging rule (`test/architecture/CredentialLoggingRules.Ssh.cs`) reads every file under `src/ssh/`:
+
+- A library writes only through generated log methods, never through `ILogger` calls or scopes.
+- A log method takes no parameter named after a secret (password, passphrase, prompt answer, key, channel data), no
+  raw data and no exception. A failure is logged as the name of its type.
+- A parameter that names a person carries a data classification, and the method takes the `IRedactorProvider` that
+  redacts it.
+- The message of an exception goes into no log call, span tag, span status or span event.
+
+The event ids of these libraries are blocks of a hundred; [event id ranges](../guide/logging.md#13-event-id-ranges)
+records them.
