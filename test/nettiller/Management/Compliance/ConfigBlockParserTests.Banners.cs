@@ -126,6 +126,30 @@ public sealed partial class ConfigBlockParserTests
 	public void Parse_QuotedBannerOnOneLine_KeepsOnlyItsCommand(string deviceType, string line, string command) =>
 		Assert.Equal(["1 " + command, "2 sysname edge-1"], Configuration(ConfigBlockParser.Parse(line + "\nsysname edge-1", deviceType)));
 
+	// A banner without a text shows nothing, and keeps its end beside its command so that a rule can tell it from one with a text.
+	[Theory]
+	[InlineData("cisco_ios", "banner login ^C^C", "banner login ^C^C")]
+	[InlineData("cisco_ios", "banner login ^C   ^C", "banner login ^C^C")]
+	[InlineData("cisco_xe", "banner login ^C\n^C", "banner login ^C^C")]
+	[InlineData("cisco_nxos", "banner motd ##", "banner motd ##")]
+	[InlineData("cisco_ios", "banner motd @\n\n   \n@", "banner motd @@")]
+	[InlineData("arista_eos", "banner login\nEOF", "banner login EOF")]
+	[InlineData("arista_eos", "banner motd\n\n   \nEOF", "banner motd EOF")]
+	[InlineData("vyos", "pre-login \"\"", "pre-login \"\"")]
+	[InlineData("vyos", "set system login banner pre-login ''", "set system login banner pre-login ''")]
+	[InlineData("vyos", "pre-login \"\n   \n\"", "pre-login \"\"")]
+	[InlineData("juniper_junos", "message \"\";", "message \"\"")]
+	[InlineData("huawei", "header login information \"\"", "header login information \"\"")]
+	public void Parse_EmptyBanner_KeepsItsWholeHeader(string deviceType, string banner, string command)
+	{
+		ArgumentNullException.ThrowIfNull(banner);
+		int after = banner.Split('\n').Length + 1;
+
+		Assert.Equal(
+			["1 " + command, after.ToString(CultureInfo.InvariantCulture) + " sysname edge-1"],
+			Configuration(ConfigBlockParser.Parse(banner + "\nsysname edge-1", deviceType)));
+	}
+
 	// These platforms print a banner as one command a line, or the type is not one whose banners are known.
 	[Theory]
 	[InlineData("cisco_asa")]

@@ -6,7 +6,10 @@
 namespace GoldBull.NetTiller.Management.Compliance;
 
 /// <summary>A banner that starts on a line.</summary>
-/// <param name="Command">The part of the first line that is configuration: the command up to where the text begins.</param>
+/// <param name="Command">
+/// The part of the banner that is configuration: the command up to where the text begins. For a banner without a text it also holds what ends it, so that a rule
+/// can tell the two apart.
+/// </param>
 /// <param name="End">The index of the last line of the banner; that of the first line when the banner is on one line.</param>
 internal readonly record struct ConfigBanner(string Command, int End);
 
@@ -216,9 +219,11 @@ internal static class ConfigBanners
 		int closing = rest.IndexOf(delimiter, delimiter.Length, StringComparison.Ordinal);
 		if (closing >= 0)
 		{
-			return closing + delimiter.Length == rest.Length ? new ConfigBanner(command, index) : throw Refused(index);
+			bool empty = rest.AsSpan(delimiter.Length, closing - delimiter.Length).IsWhiteSpace();
+			return closing + delimiter.Length == rest.Length ? new ConfigBanner(empty ? command + delimiter : command, index) : throw Refused(index);
 		}
 
+		bool blank = rest.AsSpan(delimiter.Length).IsWhiteSpace();
 		for (int end = index + 1; end < lines.Length; end++)
 		{
 			string body = lines[end].Trim();
@@ -230,8 +235,11 @@ internal static class ConfigBanners
 			int found = body.IndexOf(delimiter, StringComparison.Ordinal);
 			if (found >= 0)
 			{
-				return found + delimiter.Length == body.Length ? new ConfigBanner(command, end) : throw Refused(index);
+				bool empty = blank && found == 0;
+				return found + delimiter.Length == body.Length ? new ConfigBanner(empty ? command + delimiter : command, end) : throw Refused(index);
 			}
+
+			blank &= body.Length == 0;
 		}
 
 		throw Refused(index);
@@ -244,18 +252,21 @@ internal static class ConfigBanners
 			return null;
 		}
 
+		bool blank = true;
 		for (int end = index + 1; end < lines.Length; end++)
 		{
 			string body = lines[end].Trim();
 			if (body == "EOF")
 			{
-				return new ConfigBanner(line, end);
+				return new ConfigBanner(blank ? line + " EOF" : line, end);
 			}
 
 			if (body.StartsWith("banner ", StringComparison.Ordinal))
 			{
 				break;
 			}
+
+			blank &= body.Length == 0;
 		}
 
 		throw Refused(index);
@@ -273,21 +284,26 @@ internal static class ConfigBanners
 
 		char quote = line[opening];
 		string command = line[..(opening + 1)];
+		ReadOnlySpan<char> first = line.AsSpan(opening + 1);
 		if (!LeavesAQuoteOpen(line, quote))
 		{
-			return new ConfigBanner(command, index);
+			int closed = first.IndexOf(quote);
+			return new ConfigBanner(closed >= 0 && first[..closed].IsWhiteSpace() ? command + quote : command, index);
 		}
 
+		bool blank = first.IsWhiteSpace();
 		for (int end = index + 1; end < lines.Length; end++)
 		{
 			if (!LeavesAQuoteOpen(lines[end], quote))
 			{
+				blank &= lines[end].AsSpan().IsWhiteSpace();
 				continue;
 			}
 
 			string closing = lines[end].Trim().TrimEnd(';');
+			bool empty = blank && closing.Length == 1;
 			return closing.EndsWith(quote) && !closing.StartsWith("set ", StringComparison.Ordinal) && !Array.Exists(_quotedAtStart, start => closing.StartsWith(start, StringComparison.Ordinal))
-				? new ConfigBanner(command, end)
+				? new ConfigBanner(empty ? command + quote : command, end)
 				: throw Refused(index);
 		}
 
