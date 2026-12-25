@@ -347,6 +347,44 @@ public sealed class PostgreSqlScheduleConcurrencyTests(PostgreSqlContainerFixtur
 		Assert.Equal(0L, await CountAsync("SELECT count(*) FROM workflow.instances WHERE hub = @hub", ct).ConfigureAwait(true));
 	}
 
+	// The create reads what the delete noted only once the delete has committed, so it cannot miss the deleted revision.
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task ACreateDuringAnUncommittedDelete_WaitsForIt_AndStartsAboveTheDeletedRevision()
+	{
+		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		limit.CancelAfter(TimeSpan.FromSeconds(TIMEOUT_SECONDS));
+		CancellationToken ct = limit.Token;
+		_ = await CreateScheduleAsync("schedule-00", ct).ConfigureAwait(true);
+
+		Task<WorkflowSchedule> create;
+		NpgsqlConnection holder = await _dataSource!.OpenConnectionAsync(ct).ConfigureAwait(true);
+		await using (holder.ConfigureAwait(true))
+		{
+			NpgsqlTransaction transaction = await holder.BeginTransactionAsync(ct).ConfigureAwait(true);
+			await using (transaction.ConfigureAwait(true))
+			{
+				NpgsqlCommand delete = new("CALL workflow.sp_delete_schedule(@hub, 'schedule-00', NULL, NULL)", holder, transaction);
+				await using (delete.ConfigureAwait(true))
+				{
+					delete.Parameters.AddWithValue("hub", _hub);
+					_ = await delete.ExecuteNonQueryAsync(ct).ConfigureAwait(true);
+				}
+
+				create = Task.Run(() => CreateScheduleAsync("schedule-00", ct), ct);
+				while (!create.IsCompleted
+					&& await CountAsync($"SELECT count(*) FROM pg_stat_activity WHERE {holder.ProcessID} = ANY(pg_blocking_pids(pid)) AND @hub <> ''", ct).ConfigureAwait(true) == 0)
+				{
+					await Task.Delay(TimeSpan.FromMilliseconds(20), ct).ConfigureAwait(true);
+				}
+
+				await transaction.CommitAsync(ct).ConfigureAwait(true);
+			}
+		}
+
+		Assert.Equal(2, (await create.ConfigureAwait(true)).Revision);
+	}
+
 	// A failing loop ends the others, which would otherwise wait for rounds that never come.
 	private static Task RunAsync(Func<Task> loop, CancellationTokenSource limit)
 		=> Task.Run(

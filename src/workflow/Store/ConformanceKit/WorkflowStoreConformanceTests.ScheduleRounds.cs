@@ -105,12 +105,13 @@ public abstract partial class WorkflowStoreConformanceTests
 	}
 
 	/// <summary>A round planned before an update or a delete starts nothing, terminates nothing and changes nothing.</summary>
-	/// <param name="delete">Whether the schedule is deleted, rather than updated, after the claim.</param>
+	/// <param name="change">What happens to the schedule after the claim.</param>
 	[Theory]
-	[InlineData(false)]
-	[InlineData(true)]
+	[InlineData("update")]
+	[InlineData("delete")]
+	[InlineData("delete and create")]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public async Task CompleteScheduleRoundAsync_AfterAnUpdateOrADelete_IsRefused(bool delete)
+	public async Task CompleteScheduleRoundAsync_AfterAnUpdateOrADelete_IsRefused(string change)
 	{
 		IWorkflowScheduleStore schedules = RequireScheduleStore();
 		CancellationToken ct = TestContext.Current.CancellationToken;
@@ -120,13 +121,18 @@ public abstract partial class WorkflowStoreConformanceTests
 		WorkflowScheduleClaim claim = await ClaimDueAsync(schedules).ConfigureAwait(false);
 		CreateWorkflowRequest start = BuildStart(0);
 
-		if (delete)
+		if (change == "update")
 		{
-			Assert.True(await schedules.DeleteScheduleAsync(SCHEDULE, null, ct).ConfigureAwait(false));
+			_ = await schedules.UpdateScheduleAsync(BuildSchedule(SCHEDULE), 1, ScheduleTime(TimeSpan.FromHours(2)), "alice", ct).ConfigureAwait(false);
 		}
 		else
 		{
-			_ = await schedules.UpdateScheduleAsync(BuildSchedule(SCHEDULE), 1, ScheduleTime(TimeSpan.FromHours(2)), "alice", ct).ConfigureAwait(false);
+			Assert.True(await schedules.DeleteScheduleAsync(SCHEDULE, null, ct).ConfigureAwait(false));
+		}
+
+		if (change == "delete and create")
+		{
+			_ = await CreateScheduleAsync(schedules, BuildSchedule(SCHEDULE), ScheduleTime(TimeSpan.FromMinutes(-1))).ConfigureAwait(false);
 		}
 
 		IReadOnlyDictionary<string, WorkflowScheduleStartStatus>? applied = await schedules.CompleteScheduleRoundAsync(
@@ -136,7 +142,7 @@ public abstract partial class WorkflowStoreConformanceTests
 		Assert.Null(await Store.GetWorkflowStateAsync(start.InstanceId, null, ct).ConfigureAwait(false));
 		Assert.Null(await Store.TryClaimWorkflowAsync(WorkflowWorkItemKind.Workflow, TimeSpan.FromSeconds(1), ct).ConfigureAwait(false));
 		WorkflowSchedule? after = await schedules.GetScheduleAsync(SCHEDULE, ct).ConfigureAwait(false);
-		Assert.Equal(delete, after is null);
+		Assert.Equal(change == "delete", after is null);
 		Assert.Null(after?.LastDueAt);
 		Assert.Empty(after?.RecentInstanceIds ?? []);
 	}

@@ -30,7 +30,7 @@ public sealed class SqlStandardsConformanceTests(PostgreSqlContainerFixture fixt
 	};
 
 	/// <summary>Every table that is neither hot-path nor append-only, and so keeps full audit conformance.</summary>
-	private static readonly IReadOnlyList<string> _auditedTables = ["hubs", "api_keys", "approvals", "approval_notices", "log_streams", "workers", "schedules"];
+	private static readonly IReadOnlyList<string> _auditedTables = ["hubs", "api_keys", "approvals", "approval_notices", "log_streams", "workers", "schedules", "schedule_revision_floors"];
 
 	/// <summary>Every append-only table that is not hot-path: no update columns and no update trigger, its reads audited.</summary>
 	private static readonly IReadOnlyList<string> _appendOnlyTables = ["log_entries"];

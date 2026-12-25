@@ -27,7 +27,9 @@ namespace GoldBull.Workflow.Store;
 /// <para>
 /// <strong>Expected revision.</strong> A change or a start that a caller decided on from a schedule it read can name the
 /// revision it read. At another revision nothing is changed and nothing is started, so that what was decided about one
-/// definition is never applied to another. A schedule deleted and created again starts over at revision 1.
+/// definition is never applied to another. This holds across a delete too: a new schedule's revision is above that of
+/// every schedule deleted from the hub, by itself or with the hub, so a revision read from a deleted schedule is stale
+/// for a later one of the same id. A provider keeps that bound for as long as it keeps schedules.
 /// </para>
 /// <para>
 /// <strong>A round is atomic.</strong> <see cref="CompleteScheduleRoundAsync"/> creates the instances, queues the
@@ -58,7 +60,10 @@ namespace GoldBull.Workflow.Store;
 /// </remarks>
 public interface IWorkflowScheduleStore
 {
-	/// <summary>Stores a new schedule with revision 1.</summary>
+	/// <summary>
+	/// Stores a new schedule. Its revision is 1 in a hub from which no schedule has been deleted, and otherwise above that
+	/// of every deleted one.
+	/// </summary>
 	/// <param name="definition">What the schedule starts and when.</param>
 	/// <param name="nextDueAt">The first due time, which is also when the schedule can first be claimed, or <see langword="null"/> when nothing is ever due.</param>
 	/// <param name="actor">Who creates it, or <see langword="null"/> when nobody is named.</param>

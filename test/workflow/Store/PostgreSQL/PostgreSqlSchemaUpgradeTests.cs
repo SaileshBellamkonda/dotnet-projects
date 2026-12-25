@@ -26,7 +26,7 @@ namespace GoldBull.Workflow.Store;
 	Justification = "Every statement is a fixed literal of this class; the role name is generated here.")]
 public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixture fixture)
 {
-	private static readonly int[] _steps = [2, 3, 4, 5, 6];
+	private static readonly int[] _steps = [2, 3, 4, 5, 6, 7];
 
 	private static readonly string[] _schemas = ["core", "workflow"];
 
@@ -93,6 +93,7 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 	[InlineData(4)]
 	[InlineData(5)]
 	[InlineData(6)]
+	[InlineData(7)]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task AScript_OverAnOlderVersion_IsRefused_AndChangesNothing(int number)
 	{

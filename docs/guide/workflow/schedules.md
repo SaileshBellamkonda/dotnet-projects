@@ -8,9 +8,11 @@ hub's store, so it survives restarts and can be changed while the hosts run.
 - **A store that keeps schedules** (`IWorkflowScheduleStore`): the PostgreSQL store or the
   [in-memory store](store-and-observability.md#9-the-in-memory-store). The HTTP store does not.
 - **For PostgreSQL, the database scripts** `workflow/00005-schedules.pgsql`
-  ([upgrading](../database-setup.md#workflow-script-00005-schedules)) and
+  ([upgrading](../database-setup.md#workflow-script-00005-schedules)),
   `workflow/00006-schedule-revision-fences.pgsql`
-  ([upgrading](../database-setup.md#workflow-script-00006-schedule-revision-fences)). Every PostgreSQL host has to run
+  ([upgrading](../database-setup.md#workflow-script-00006-schedule-revision-fences)) and
+  `workflow/00007-schedule-revision-floors.pgsql`
+  ([upgrading](../database-setup.md#workflow-script-00007-schedule-revision-floors)). Every PostgreSQL host has to run
   them before the upgrade, whether it uses schedules or not.
 - **A scheduler.** Nothing is started on a due time until a process runs one.
 
@@ -81,8 +83,12 @@ that decided from a schedule it read. When the schedule is at another revision t
 `WorkflowScheduleRevisionConflictException`, and nothing is changed or started. Without it, delete and pause take the
 schedule as it is, and resume, trigger and backfill read it again once when it changes while they act. A trigger or a
 backfill never starts anything from a definition that has been replaced, and starts nothing for a schedule that has been
-deleted meanwhile. A schedule that is deleted and created again under the same id starts over at revision 1, so an
-expected revision does not tell the two apart.
+deleted meanwhile.
+
+A schedule id does not see a revision twice. Once a schedule has been deleted from a hub, by itself or with the hub, every new one
+starts above its revision, so a revision read from a deleted schedule is refused by a later one of the same id. In a hub
+that has deleted none, a new schedule is at revision 1. The in-memory store keeps this as long as it keeps schedules,
+which is until the process ends.
 
 ## 3. When a schedule is due
 

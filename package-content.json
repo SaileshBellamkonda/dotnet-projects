@@ -146,7 +146,8 @@
 				"database/postgresql/workflow/00003-workflow-name-filters.pgsql",
 				"database/postgresql/workflow/00004-step-catalog.pgsql",
 				"database/postgresql/workflow/00005-schedules.pgsql",
-				"database/postgresql/workflow/00006-schedule-revision-fences.pgsql"
+				"database/postgresql/workflow/00006-schedule-revision-fences.pgsql",
+				"database/postgresql/workflow/00007-schedule-revision-floors.pgsql"
 			]
 		}
 	}

@@ -142,7 +142,7 @@ public abstract partial class WorkflowStoreConformanceTests
 		_ = await CreateScheduleAsync(schedules, BuildSchedule("one-too-many"), nextDueAt: null).ConfigureAwait(false);
 	}
 
-	/// <summary>A deleted schedule is gone, and its id can be used by a new one that starts over.</summary>
+	/// <summary>A deleted schedule is gone, and its id can be used by a new one.</summary>
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task DeleteScheduleAsync_RemovesTheScheduleAndFreesItsId()
@@ -158,8 +158,74 @@ public abstract partial class WorkflowStoreConformanceTests
 		Assert.Empty(await QueryScheduleIdsAsync(schedules, new WorkflowScheduleQuery()).ConfigureAwait(false));
 		Assert.False(await schedules.DeleteScheduleAsync("nightly", null, ct).ConfigureAwait(false));
 		WorkflowSchedule again = await CreateScheduleAsync(schedules, BuildSchedule("nightly"), nextDueAt: null).ConfigureAwait(false);
-		Assert.Equal(1, again.Revision);
+		// Above the two revisions the deleted one had.
+		Assert.True(again.Revision > 2);
 		Assert.False(again.Paused);
+	}
+
+	/// <summary>
+	/// A schedule created under the id of a deleted one is another schedule: no revision that was read from the deleted one
+	/// is accepted by it, so nothing that was decided about the old definition is applied to the new one.
+	/// </summary>
+	/// <param name="deleteTheHub">Whether the first schedule goes with its hub, rather than by itself.</param>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task AScheduleCreatedAfterADelete_AcceptsNoRevisionOfTheDeletedOne(bool deleteTheHub)
+	{
+		IWorkflowScheduleStore schedules = RequireScheduleStore();
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		_ = await CreateScheduleAsync(schedules, BuildSchedule(SCHEDULE), ScheduleTime(TimeSpan.FromHours(1))).ConfigureAwait(false);
+		_ = await schedules.SetSchedulePausedAsync(SCHEDULE, true, null, null, "bob", ct).ConfigureAwait(false);
+		WorkflowSchedule? last = await schedules.UpdateScheduleAsync(BuildSchedule(SCHEDULE), 2, null, "bob", ct).ConfigureAwait(false);
+		Assert.Equal(3, last?.Revision);
+		if (deleteTheHub)
+		{
+			await Store.DeleteAsync(ct).ConfigureAwait(false);
+			await Store.CreateIfNotExistsAsync(ct).ConfigureAwait(false);
+		}
+		else
+		{
+			Assert.True(await schedules.DeleteScheduleAsync(SCHEDULE, 3, ct).ConfigureAwait(false));
+		}
+
+		WorkflowSchedule created = await CreateScheduleAsync(schedules, BuildSchedule(SCHEDULE, "Payroll/Run"), ScheduleTime(TimeSpan.FromHours(1)), "carol").ConfigureAwait(false);
+		CreateWorkflowRequest start = BuildStart(0);
+
+		Assert.True(created.Revision > 3);
+		for (long stale = 1; stale <= 3; stale++)
+		{
+			long revision = stale;
+			Func<Task>[] calls =
+			[
+				() => schedules.UpdateScheduleAsync(BuildSchedule(SCHEDULE), revision, null, "bob", ct),
+				() => schedules.DeleteScheduleAsync(SCHEDULE, revision, ct),
+				() => schedules.SetSchedulePausedAsync(SCHEDULE, true, null, revision, "bob", ct),
+				() => schedules.SetSchedulePausedAsync(SCHEDULE, false, ScheduleTime(TimeSpan.FromHours(2)), revision, "bob", ct),
+				() => schedules.StartScheduledAsync(SCHEDULE, revision, [start], ct),
+			];
+			foreach (Func<Task> call in calls)
+			{
+				_ = await Assert.ThrowsAsync<WorkflowScheduleRevisionConflictException>(call).ConfigureAwait(false);
+			}
+		}
+
+		WorkflowSchedule kept = await ReadScheduleAsync(schedules, SCHEDULE).ConfigureAwait(false);
+		Assert.Equal("Payroll/Run", kept.Definition.WorkflowName);
+		Assert.False(kept.Paused);
+		Assert.Equal(created.Revision, kept.Revision);
+		Assert.Equal(created.NextDueAt, kept.NextDueAt);
+		// A new schedule, not a changed one.
+		Assert.Equal(kept.CreatedAt, kept.UpdatedAt);
+		Assert.Equal("carol", kept.CreatedBy);
+		Assert.Equal("carol", kept.UpdatedBy);
+		Assert.Empty(await Store.GetAllExecutionStatesAsync(start.InstanceId, ct).ConfigureAwait(false));
+
+		// The same holds for the schedule after this one.
+		Assert.True(await schedules.DeleteScheduleAsync(SCHEDULE, created.Revision, ct).ConfigureAwait(false));
+		WorkflowSchedule next = await CreateScheduleAsync(schedules, BuildSchedule(SCHEDULE), nextDueAt: null).ConfigureAwait(false);
+		Assert.True(next.Revision > created.Revision);
 	}
 
 	/// <summary>An update at the revision that was read replaces the definition and raises the revision.</summary>

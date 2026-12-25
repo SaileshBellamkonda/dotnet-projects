@@ -519,10 +519,9 @@ gets `403` on the routes that list or purge. An unrestricted caller is not affec
   can finish and be taken by an instance of another name, and a control is a message to whatever instance holds the id.
   The window is one request.
 - A replaced `IWorkflowApprovalClient` has to apply the patterns itself.
-- A schedule that another caller deletes and creates again under the same id, between the name check of a request and
-  what the request does, starts over at revision 1. When the checked revision was 1 too, the request acts on the new
-  schedule. A create with the id of a hidden schedule answers `409`. A schedule's running instances are recognised by the `schedule.id` tag alone, so `TerminateRunning` can end an
-  instance that the schedule started under an earlier, hidden name.
+- A create with the id of a hidden schedule answers `409`. A schedule's running instances are recognised by the
+  `schedule.id` tag alone, so `TerminateRunning` can end an instance that the schedule started under an earlier, hidden
+  name.
 - On the PostgreSQL store, name matching needs a `UTF8` database
   ([the name filter script](../database-setup.md#workflow-script-00003-workflow-name-filters) says why).
 - The failed-key throttle works as before, and a presented key that matches nothing is counted as before.

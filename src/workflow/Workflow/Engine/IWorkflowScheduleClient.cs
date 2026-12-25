@@ -30,7 +30,8 @@ namespace GoldBull.Workflow.Engine;
 /// <para>
 /// <strong>Expected revision.</strong> A caller that decided from a schedule it read, for example whether it may act on
 /// the workflow the schedule starts, names the revision it read. When the schedule is at another revision the call throws
-/// <see cref="Store.Exceptions.WorkflowScheduleRevisionConflictException"/> and changes and starts nothing.
+/// <see cref="Store.Exceptions.WorkflowScheduleRevisionConflictException"/> and changes and starts nothing. A revision
+/// read from a schedule that has been deleted since is stale for a new one of the same id.
 /// </para>
 /// </remarks>
 public interface IWorkflowScheduleClient

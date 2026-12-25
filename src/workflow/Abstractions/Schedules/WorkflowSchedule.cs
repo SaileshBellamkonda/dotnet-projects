@@ -17,7 +17,10 @@ public sealed record WorkflowSchedule
 	public bool Paused { get; init; }
 
 	/// <summary>Gets the revision that an update has to name.</summary>
-	/// <remarks>It rises with every update, pause and resume. A round of the scheduler leaves it as it is.</remarks>
+	/// <remarks>
+	/// It rises with every update, pause and resume. A round of the scheduler leaves it as it is. A new schedule starts
+	/// above the revision of every schedule deleted from the hub, so it can start above 1.
+	/// </remarks>
 	public required long Revision { get; init; }
 
 	/// <summary>Gets the next due time in UTC, or <see langword="null"/> when there is none, as for a paused or ended schedule.</summary>

@@ -136,6 +136,8 @@ which the renewal sets itself.
   the access, one entry per execution read.
 - `workflow.workers` is not hot-path; it has the audit trigger, and `fn_list_workers` records the access.
 - `workflow.schedules` is not hot-path; `fn_get_schedule` and `fn_query_schedules` record the schedules they return.
+- `workflow.schedule_revision_floors` is not hot-path and has the audit trigger. It holds one number for each hub that
+  has had a schedule deleted, no personal data, and no function returns it.
 - `workflow.hubs`, `workflow.api_keys`, `workflow.approvals` and `workflow.approval_notices` are not hot-path and have the
   audit trigger. `fn_list_api_keys` records the keys it returns and `fn_validate_api_key` records a key only when it
   matches. `fn_get_approval`, `fn_query_approvals` and `fn_claim_approval_notice` record the approvals they return; a
@@ -203,6 +205,10 @@ the schema touches, the order is:
   their schedule row (a scheduled start `FOR SHARE`, so that starts pass each other), then every instance row of their
   starts and terminations in one pass. No routine takes a schedule row while it holds an
   instance row, except `sp_delete_hub`, whose hub lock keeps the rounds out.
+- **The hub's revision floor comes after schedule rows.** The delete trigger of `workflow.schedules` writes
+  `workflow.schedule_revision_floors` once the schedule rows are locked, and nothing takes a schedule row while it holds
+  the floor. The insert trigger only reads it, after its own row is in, which it could not be while a delete of the same
+  id was uncommitted.
 
 Routines that hold one row only, and claims that never wait (`FOR UPDATE SKIP LOCKED`), are outside the rule. A new
 routine does not reach for an advisory lock or a table lock to avoid thinking about the order: they serialize calls that

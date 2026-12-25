@@ -36,7 +36,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowScheduleStore
 				State = new WorkflowSchedule
 				{
 					Definition = Keep(definition),
-					Revision = 1,
+					Revision = _database.GetDeletedScheduleRevision(HubName) + 1,
 					NextDueAt = due,
 					CreatedAt = now,
 					CreatedBy = named,
@@ -145,6 +145,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowScheduleStore
 				CheckRevision(schedule.State, expected);
 			}
 
+			_database.KeepDeletedScheduleRevision(HubName, schedule.State.Revision);
 			return hub.Schedules.Remove(scheduleId);
 		}, cancellationToken).ConfigureAwait(false);
 	}
