@@ -5,3 +5,17 @@ TestcontainersContainerTest+WithConfiguration.StaticPortBinding: a published hos
 
 # Skipped only when TESTCONTAINERS_HOST_OVERRIDE (or another host override) is configured; all 8 data rows.
 TestcontainersContainerTest+WithConfiguration.HostnameShouldMatchDockerGatewayAddress: the override replaces the host name that the test checks.
+
+# Skipped on WSL only (Rancher Desktop's Docker proxy fails intermittently).
+ComposeContainerFileCopyInclusionTest.CopiesIncludedFilesOnly: copying into a container with bind mounts fails with "device or resource busy".
+
+# Skipped when the host has no Windows container engine.
+WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning: Docker Windows engine is not available.
+WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning: Docker Windows engine is not available.
+WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning: Docker Windows engine is not available.
+
+# Skipped only when the resource reaper is turned off (TESTCONTAINERS_RYUK_DISABLED or ryuk.disabled).
+DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper (the resourceReaperEnabled: true row): no reaper starts.
+ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException: WithCleanUp(true) asks for nothing.
+ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException: WithCleanUp(true) asks for nothing.
+ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException: WithCleanUp(true) asks for nothing.

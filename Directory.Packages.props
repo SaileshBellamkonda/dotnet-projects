@@ -197,6 +197,10 @@
 		<PackageVersion Include="LLL.DurableTask.EFCore.PostgreSQL" Version="$(NuGet_LLL_DurableTask_Version)" />
 		<PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
 		<PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<!-- The next three are test-only packages of Berth.Tests (MIT, BSD-3-Clause and Apache-2.0). -->
+		<PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="$(NuGet_Microsoft_Extensions_Resilience_Version)" />
+		<PackageVersion Include="Moq" Version="4.20.72" />
+		<PackageVersion Include="ReflectionMagic" Version="5.0.1" />
 		<PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
 		<PackageVersion Include="xunit.v3.assert" Version="$(NuGet_XUnit_V3_Version)" />
 		<PackageVersion Include="xunit.v3.extensibility.core" Version="$(NuGet_XUnit_V3_Version)" />

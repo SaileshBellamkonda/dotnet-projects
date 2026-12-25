@@ -63,6 +63,7 @@
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
 		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
 		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
 		<PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" />
 		<PackageReference Include="Microsoft.Extensions.Hosting" />
 		<PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
@@ -74,6 +75,7 @@
 		<PackageReference Include="Microsoft.Graph" />
 		<PackageReference Include="Microsoft.SourceLink.GitHub" />
 		<PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+		<PackageReference Include="Moq" />
 		<PackageReference Include="Newtonsoft.Json" />
 		<PackageReference Include="Npgsql" />
 		<PackageReference Include="Npgsql.DependencyInjection" />
@@ -82,6 +84,7 @@
 		<PackageReference Include="OpenTelemetry.Extensions.Hosting" />
 		<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
 		<PackageReference Include="Plivo" />
+		<PackageReference Include="ReflectionMagic" />
 		<PackageReference Include="Refit.HttpClientFactory" />
 		<PackageReference Include="Refit.Reflection" />
 		<PackageReference Include="Roslynator.Analyzers" />

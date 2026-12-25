@@ -1416,6 +1416,14 @@ only, JetBrains.Annotations. They are NuGet dependencies, and none of their file
 repository. Both are licensed under the MIT License, which their NuGet packages declare; the license texts come with
 the packages and their upstream projects.
 
+## Moq and ReflectionMagic (repository only, not packaged)
+
+The tests of the Berth library use the NuGet packages Moq (https://github.com/devlooped/moq), licensed under the BSD
+3-Clause License, which depends on Castle.Core (Apache License, Version 2.0), and ReflectionMagic
+(https://github.com/ReflectionMagic/ReflectionMagic), licensed under the Apache License, Version 2.0. They are NuGet
+dependencies of test projects, and none of their files is part of a package of this repository. The license texts are
+in the upstream projects.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
