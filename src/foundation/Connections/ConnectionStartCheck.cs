@@ -21,6 +21,8 @@ internal sealed class ConnectionStartCheck(IConfiguration configuration, Connect
 {
 	private const int MAX_KIND_LENGTH = 32;
 
+	private static readonly string[] s_checked = ["Limits", "Timeout", "Retry", "RateLimit"];
+
 	/// <inheritdoc />
 	public ValidateOptionsResult Validate(string? name, ConnectionStartOptions options)
 	{
@@ -79,9 +81,11 @@ internal sealed class ConnectionStartCheck(IConfiguration configuration, Connect
 				Name = shownName,
 				Type = "limits",
 				Settings = connection.AsEnumerable(makePathsRelative: true)
-					.Where(static setting => setting.Value is not null && (setting.Key.Equals("Limits", StringComparison.OrdinalIgnoreCase) || setting.Key.StartsWith("Limits:", StringComparison.OrdinalIgnoreCase)))
+					.Where(static setting => setting.Value is not null && s_checked.Contains(setting.Key.Split(':')[0], StringComparer.OrdinalIgnoreCase))
 					.ToDictionary(static setting => setting.Key, static setting => setting.Value!),
 			};
+
+			_ = ConnectionResilience.Read(limits);
 
 			// Reads the limits as a client does; they do not depend on the address
 			using RequestCheckHandler checks = new(limits, new Uri("https://limits.invalid/"));

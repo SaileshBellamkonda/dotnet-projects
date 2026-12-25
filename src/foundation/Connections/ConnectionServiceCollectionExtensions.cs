@@ -52,7 +52,9 @@ public static class ConnectionServiceCollectionExtensions
 		services.TryAddSingleton<IConnectionHttpClientProvider>(static provider => new ConnectionHttpClientProvider(
 			provider.GetRequiredService<IConnectionSource>(),
 			provider.GetRequiredService<IConnectionSecrets>(),
-			provider.GetRequiredService<ConnectionAuthenticators>()));
+			provider.GetRequiredService<ConnectionAuthenticators>(),
+			provider.GetServices<IRateLimitHintParser>(),
+			provider.GetService<TimeProvider>() ?? TimeProvider.System));
 
 		// The host validates this at start, which is when an unknown authentication kind, a bad limit or an unusable proxy stops it
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ConnectionStartOptions>, ConnectionStartCheck>(

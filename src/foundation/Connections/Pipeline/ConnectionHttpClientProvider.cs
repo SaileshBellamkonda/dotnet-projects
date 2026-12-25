@@ -15,13 +15,20 @@ namespace GoldBull.Connections.Pipeline;
 /// <param name="source">Gives the definitions and checks the step.</param>
 /// <param name="secrets">Reads the base address and the proxy credentials.</param>
 /// <param name="authenticators">The authenticators by kind.</param>
+/// <param name="parsers">The rate limit parsers.</param>
+/// <param name="clock">The time that limits, retries and rates go by.</param>
 /// <remarks>
 /// <para>
 /// A client is built again when a setting, the base address or the proxy credentials of its connection are no longer the ones it was built with. The one
 /// it replaces stays open until the provider is disposed, since a step may still be using it.
 /// </para>
 /// </remarks>
-internal sealed class ConnectionHttpClientProvider(IConnectionSource source, IConnectionSecrets secrets, ConnectionAuthenticators authenticators)
+internal sealed class ConnectionHttpClientProvider(
+	IConnectionSource source,
+	IConnectionSecrets secrets,
+	ConnectionAuthenticators authenticators,
+	IEnumerable<IRateLimitHintParser> parsers,
+	TimeProvider clock)
 	: IConnectionHttpClientProvider, IDisposable
 {
 	private readonly Lock _gate = new();
@@ -91,6 +98,7 @@ internal sealed class ConnectionHttpClientProvider(IConnectionSource source, ICo
 		// What can refuse the settings comes first, before there is a handler to dispose
 		IConnectionAuthenticator? authenticator = authenticators.For(connection);
 		int maxResponseBytes = ConnectionLimits.MaxResponseBytes(connection.Name, connection.GetOptional(ConnectionLimits.MAX_RESPONSE_BYTES));
+		ConnectionResilience resilience = ConnectionResilience.Read(connection);
 		RequestCheckHandler checks = new(connection, baseAddress);
 
 		HttpMessageHandler chain = OutboundAddressGuard.CreateHandler(network);
@@ -99,8 +107,17 @@ internal sealed class ConnectionHttpClientProvider(IConnectionSource source, ICo
 			chain = new AuthenticationHandler(connection, authenticator) { InnerHandler = chain };
 		}
 
-		checks.InnerHandler = new ResponseLimitHandler(connection.Name, maxResponseBytes) { InnerHandler = chain };
-		return new ConnectionClient(checks) { BaseAddress = baseAddress };
+		chain = new ResponseLimitHandler(connection.Name, maxResponseBytes) { InnerHandler = chain };
+		chain = new RetryHandler(connection, resilience, parsers, clock) { InnerHandler = chain };
+		if (resilience.PermitsPerSecond is not null)
+		{
+			chain = new RateLimitHandler(connection.Name, resilience, clock) { InnerHandler = chain };
+		}
+
+		checks.InnerHandler = chain;
+
+		// The time limit of the connection, or of the request, is the one that applies
+		return new ConnectionClient(checks) { BaseAddress = baseAddress, Timeout = System.Threading.Timeout.InfiniteTimeSpan };
 	}
 
 	// A hash, so that no second copy of a secret stays in memory

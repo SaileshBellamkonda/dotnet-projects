@@ -3,8 +3,8 @@
 Named connections to external services, defined in configuration, over the contracts of
 `GoldBull.Connections.Abstractions`.
 
-The package is under construction: definitions, secrets and the HTTP client are there; retry, rate limits, paging and
-testing of a connection are not yet.
+The package is under construction: definitions, secrets and the HTTP client with retry and rate limits are there; paging
+and testing of a connection are not yet.
 
 ```csharp
 services.AddConnections(configuration);
@@ -63,6 +63,28 @@ of more than 4 MiB is refused then. It sends asynchronously only.
 
 A proxy is named in `Network:Proxy` and needs `Network:ProxyEnforcesAddressPolicy` true. A bad limit or such a proxy
 stops the host at start.
+
+### Time limits, retries and rate
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `Timeout` | `00:01:40` | One request with its attempts and the waits between them |
+| `Retry:AttemptTimeout` | `00:00:30` | One attempt |
+| `Retry:MaxRetries` | `3` | Sends after the first one, up to 10; `0` sends once |
+| `Retry:Delay` | `00:00:01` | Wait before the first retry, doubling after it |
+| `RateLimit:PermitsPerSecond` | none | Requests a second, counted in this process only |
+| `RateLimit:Burst` | the rate, rounded up | Requests that may go at once |
+
+`GET`, `HEAD`, `OPTIONS` and a request with an idempotency key are repeated after a network failure, a slow attempt, a
+rate limit refusal and the statuses 408, 500, 502, 503 and 504. Any other write is sent once. `Retry-After`, or the delay
+that an `IRateLimitHintParser` of the connection type reads, is kept when it fits into the time limit. When the
+authenticator has new credentials after a 401, the request is sent once more, writes included. A request that runs out of
+time, or whose turn under the rate would come after `Timeout`, fails with `ConnectionFailureReason.Timeout`.
+
+`ConnectionRequestOptions` changes one request: `RetryMode` (`Never`, or `RateLimitOnly` to repeat a write that was
+refused for the rate), `IdempotencyKey` (allows retries; add the header of the service yourself), `Timeout`,
+`MaxResponseBytes` (lowers the limit of the connection) and `Streaming` (the body is not read in advance; send with
+`HttpCompletionOption.ResponseHeadersRead`, and limit the time of reading it with your own token).
 
 ## Install
 

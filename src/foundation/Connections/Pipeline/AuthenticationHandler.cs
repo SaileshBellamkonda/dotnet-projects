@@ -3,11 +3,14 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Net;
+using System.Net.Http.Headers;
+
 namespace GoldBull.Connections.Pipeline;
 
 /// <summary>
 /// Calls the authenticator of a connection for each attempt, as the innermost handler, so that what it signs is what is sent. The body is in memory when
-/// it does.
+/// it does. An answer 401 that the authenticator has new credentials for is followed by one more send.
 /// </summary>
 /// <param name="connection">The connection.</param>
 /// <param name="authenticator">The authenticator of its kind.</param>
@@ -23,8 +26,35 @@ internal sealed class AuthenticationHandler(ConnectionDefinition connection, ICo
 			await BufferAsync(content, cancellationToken).ConfigureAwait(false);
 		}
 
-		await AuthenticateAsync(request, cancellationToken).ConfigureAwait(false);
-		return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+		// What the authenticator adds is taken off again, so that each attempt is signed over the request of the caller
+		Uri? address = request.RequestUri;
+		KeyValuePair<string, string[]>[] headers = Copy(request.Headers);
+		KeyValuePair<string, string[]>[] contentHeaders = Copy(request.Content?.Headers);
+		try
+		{
+			await AuthenticateAsync(request, cancellationToken).ConfigureAwait(false);
+			HttpResponseMessage response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+			if (!await SendsAgainAsync(request, response, cancellationToken).ConfigureAwait(false))
+			{
+				return response;
+			}
+
+			response.Dispose();
+			Restore();
+			await AuthenticateAsync(request, cancellationToken).ConfigureAwait(false);
+			return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			Restore();
+		}
+
+		void Restore()
+		{
+			request.RequestUri = address;
+			Put(request.Headers, headers);
+			Put(request.Content?.Headers, contentHeaders);
+		}
 	}
 
 	/// <inheritdoc />
@@ -59,6 +89,52 @@ internal sealed class AuthenticationHandler(ConnectionDefinition connection, ICo
 		catch (Exception exception) when (!Passes(exception, cancellationToken))
 		{
 			throw new ConnectionException(connection.Name, ConnectionFailureReason.SecretUnavailable);
+		}
+	}
+
+	private static KeyValuePair<string, string[]>[] Copy(HttpHeaders? headers) =>
+		headers is null ? [] : [.. headers.NonValidated.Select(static header => KeyValuePair.Create(header.Key, header.Value.ToArray()))];
+
+	private static void Put(HttpHeaders? headers, KeyValuePair<string, string[]>[] kept)
+	{
+		if (headers is null)
+		{
+			return;
+		}
+
+		headers.Clear();
+		foreach (KeyValuePair<string, string[]> header in kept)
+		{
+			_ = headers.TryAddWithoutValidation(header.Key, header.Value);
+		}
+	}
+
+	// Once for a request, whatever its attempts are answered with
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The exception of an authenticator can quote a header value.")]
+	private async Task<bool> SendsAgainAsync(HttpRequestMessage request, HttpResponseMessage response, CancellationToken cancellationToken)
+	{
+		if (response.StatusCode != HttpStatusCode.Unauthorized
+			|| (request.Options.TryGetValue(ConnectionRequestOptions.RetryMode, out ConnectionRetryMode mode) && mode == ConnectionRetryMode.Never)
+			|| (request.Options.TryGetValue(RetryHandler.Reauthenticated, out bool done) && done))
+		{
+			return false;
+		}
+
+		try
+		{
+			bool again = await authenticator.OnRejectedAsync(response, connection, cancellationToken).ConfigureAwait(false);
+			request.Options.Set(RetryHandler.Reauthenticated, again);
+			return again;
+		}
+		catch (Exception exception) when (!Passes(exception, cancellationToken))
+		{
+			response.Dispose();
+			throw new ConnectionException(connection.Name, ConnectionFailureReason.SecretUnavailable);
+		}
+		catch
+		{
+			response.Dispose();
+			throw;
 		}
 	}
 
