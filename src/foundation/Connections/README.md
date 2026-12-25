@@ -3,8 +3,8 @@
 Named connections to external services, defined in configuration, over the contracts of
 `GoldBull.Connections.Abstractions`.
 
-The package is under construction: definitions and secrets are read and requests are authenticated; the HTTP client and
-testing of a connection are not there yet.
+The package is under construction: definitions, secrets and the HTTP client are there; retry, rate limits, paging and
+testing of a connection are not yet.
 
 ```csharp
 services.AddConnections(configuration);
@@ -49,6 +49,20 @@ The token request goes to `TokenUrl` under the network settings of the connectio
 are refused unless `AllowPrivate` or `AllowLoopback` permits them, and no redirect is followed. With `Proxy` it goes
 through that proxy, with `ProxyUserName` and `ProxyPassword` when set; `ProxyEnforcesAddressPolicy` has to be `true`,
 which states that the proxy blocks internal and metadata addresses.
+
+## HTTP client
+
+`IConnectionHttpClientProvider.GetClientAsync(name, stepName, ct)` gives the client of a connection that the step may use.
+Its `BaseAddress` is the configured one; build request addresses with `ConnectionRequestUri.Create`. All steps share the
+client, so do not change its headers.
+
+The client keeps to the base path and the `Limits` of the connection, follows no redirect, keeps no cookie, blocks internal
+addresses unless `Network:AllowPrivate` or `Network:AllowLoopback` is true, and fails a response larger than
+`MaxResponseBytes` (1 MiB by default). The authentication kind of `Auth:Kind` is applied to each request; a request body
+of more than 4 MiB is refused then. It sends asynchronously only.
+
+A proxy is named in `Network:Proxy` and needs `Network:ProxyEnforcesAddressPolicy` true. A bad limit or such a proxy
+stops the host at start.
 
 ## Install
 

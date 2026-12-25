@@ -5,6 +5,7 @@
 
 using GoldBull.Connections.Authentication;
 using GoldBull.Connections.Internal;
+using GoldBull.Connections.Pipeline;
 using GoldBull.Http;
 
 using Microsoft.Extensions.Configuration;
@@ -48,7 +49,12 @@ public static class ConnectionServiceCollectionExtensions
 			provider.GetRequiredService<ConnectionAccessTokenProvider>(),
 			provider.GetServices<IConnectionAuthenticator>()));
 
-		// The host validates this at start, which is when an unknown authentication kind stops it
+		services.TryAddSingleton<IConnectionHttpClientProvider>(static provider => new ConnectionHttpClientProvider(
+			provider.GetRequiredService<IConnectionSource>(),
+			provider.GetRequiredService<IConnectionSecrets>(),
+			provider.GetRequiredService<ConnectionAuthenticators>()));
+
+		// The host validates this at start, which is when an unknown authentication kind, a bad limit or an unusable proxy stops it
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ConnectionStartOptions>, ConnectionStartCheck>(
 			provider => new ConnectionStartCheck(configuration, provider.GetRequiredService<ConnectionAuthenticators>())));
 		_ = services.AddOptions<ConnectionStartOptions>().ValidateOnStart();

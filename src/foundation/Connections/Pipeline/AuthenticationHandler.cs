@@ -1,0 +1,70 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Connections.Pipeline;
+
+/// <summary>
+/// Calls the authenticator of a connection for each attempt, as the innermost handler, so that what it signs is what is sent. The body is in memory when
+/// it does.
+/// </summary>
+/// <param name="connection">The connection.</param>
+/// <param name="authenticator">The authenticator of its kind.</param>
+internal sealed class AuthenticationHandler(ConnectionDefinition connection, IConnectionAuthenticator authenticator) : DelegatingHandler
+{
+	private const int MAX_BODY_BYTES = 4 * 1024 * 1024;
+
+	/// <inheritdoc />
+	protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+	{
+		if (request.Content is { } content)
+		{
+			await BufferAsync(content, cancellationToken).ConfigureAwait(false);
+		}
+
+		await AuthenticateAsync(request, cancellationToken).ConfigureAwait(false);
+		return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken) =>
+		throw new NotSupportedException("The client of a connection sends asynchronously only.");
+
+	private async Task BufferAsync(HttpContent content, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await content.LoadIntoBufferAsync(MAX_BODY_BYTES, cancellationToken).ConfigureAwait(false);
+		}
+		catch (HttpRequestException exception) when (exception.HttpRequestError == HttpRequestError.ConfigurationLimitExceeded)
+		{
+			throw new ConnectionException(connection.Name, ConnectionFailureReason.RequestRefused);
+		}
+
+		// A content that the caller had buffered already was not measured above
+		if (content.Headers.ContentLength > MAX_BODY_BYTES)
+		{
+			throw new ConnectionException(connection.Name, ConnectionFailureReason.RequestRefused);
+		}
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The exception of an authenticator can quote a header value.")]
+	private async Task AuthenticateAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await authenticator.AuthenticateAsync(request, connection, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!Passes(exception, cancellationToken))
+		{
+			throw new ConnectionException(connection.Name, ConnectionFailureReason.SecretUnavailable);
+		}
+	}
+
+	// The built in kinds name a setting that is wrong and never a value, which an operator needs to read
+	private bool Passes(Exception exception, CancellationToken cancellationToken) =>
+		exception is ConnectionException
+		|| (exception is OperationCanceledException && cancellationToken.IsCancellationRequested)
+		|| (exception is InvalidOperationException && authenticator.GetType().Assembly == typeof(AuthenticationHandler).Assembly);
+}

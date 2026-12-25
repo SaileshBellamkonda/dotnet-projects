@@ -15,13 +15,16 @@ internal sealed class ConnectionHost : IDisposable
 
 	public ConnectionHost(IDictionary<string, string?> settings, Action<IServiceCollection>? before = null, Action<IServiceCollection>? after = null)
 	{
-		IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+		Configuration = configuration;
 		ServiceCollection services = new();
 		before?.Invoke(services);
 		_ = services.AddConnections(configuration);
 		after?.Invoke(services);
 		_services = services.BuildServiceProvider();
 	}
+
+	public IConfiguration Configuration { get; }
 
 	public IServiceProvider Services => _services;
 
