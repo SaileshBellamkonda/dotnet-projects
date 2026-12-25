@@ -154,6 +154,9 @@ public static class WorkflowUiServiceCollectionExtensions
 		// The administration screens call the same API with the same credential; it refuses what the user may not do.
 		services.AddUiApiClient<IWorkflowAdminApiClient>(api, static (client, _) => WorkflowApiClientFactory.CreateAdmin(client));
 
+		// The schedule routes are apart from the main client, as a host maps them apart.
+		services.AddUiApiClient<IWorkflowScheduleApiClient>(api, static (client, _) => WorkflowApiClientFactory.CreateSchedules(client));
+
 		return services;
 	}
 
@@ -222,6 +225,13 @@ public static class WorkflowUiServiceCollectionExtensions
 					GroupId = WorkflowUiModule.NAV_GROUP_ID,
 					Order = 20,
 					RequiredPermission = WorkflowUiPermissions.ENTITIES,
+				},
+				new UiNavItem("Schedules", hub?.Schedules ?? urls.Dashboard)
+				{
+					Icon = UiIcons.NODE_TIMER,
+					GroupId = WorkflowUiModule.NAV_GROUP_ID,
+					Order = 22,
+					RequiredPermission = WorkflowUiPermissions.SCHEDULES,
 				},
 				new UiNavItem("Workers", hub?.Workers ?? urls.Dashboard)
 				{

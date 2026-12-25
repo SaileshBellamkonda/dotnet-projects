@@ -75,6 +75,10 @@ public sealed class WorkflowHubUrls
 	/// <value>A reference relative to the application base.</value>
 	public string EntityCleanup => _root + "/entities/cleanup";
 
+	/// <summary>Gets the address of the list of schedules of the hub.</summary>
+	/// <value>A reference relative to the application base.</value>
+	public string Schedules => _root + "/schedules";
+
 	/// <summary>Gets the address of the list of workers of the hub.</summary>
 	/// <value>A reference relative to the application base.</value>
 	public string Workers => _root + "/workers";
@@ -131,6 +135,17 @@ public sealed class WorkflowHubUrls
 		ArgumentNullException.ThrowIfNull(entityKey);
 
 		return $"{Entities}/{Uri.EscapeDataString(entityName)}/{EscapeSegments(entityKey)}";
+	}
+
+	/// <summary>Gets the address of one schedule of the hub.</summary>
+	/// <param name="scheduleId">The id of the schedule.</param>
+	/// <returns>A reference relative to the application base.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="scheduleId"/> is <see langword="null"/>.</exception>
+	public string Schedule(string scheduleId)
+	{
+		ArgumentNullException.ThrowIfNull(scheduleId);
+
+		return $"{Schedules}/{Uri.EscapeDataString(scheduleId)}";
 	}
 
 	private static string EscapeSegments(string value) => string.Join('/', value.Split('/').Select(static segment => Uri.EscapeDataString(segment)));

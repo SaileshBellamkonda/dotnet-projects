@@ -2,8 +2,8 @@
 
 The screens of the GoldBull workflow product for Blazor, as a UI module that any shell can host: a dashboard,
 instances, one instance with its run graph, step panel, overview, timeline, history, pending waits and logs, the recent
-runs of a workflow, starting a workflow, entities and entity cleanup, workers, and administration of task hubs, API
-keys and maintenance. The pages are routed below `<base>/hubs/{hub}` (the administration pages at `<base>/admin/...`),
+runs of a workflow, starting a workflow, entities and entity cleanup, schedules, workers, and administration of task
+hubs, API keys and maintenance. The pages are routed below `<base>/hubs/{hub}` (the administration pages at `<base>/admin/...`),
 where the base is `WorkflowUi:BasePath`, empty by default. Components
 take their colours and fonts from the host. They are built on [Lumeo](https://www.nuget.org/packages/Lumeo) (with
 `Lumeo.Charts` and `Lumeo.Flow`), which comes with the package.
@@ -20,6 +20,8 @@ take their colours and fonts from the host. They are built on [Lumeo](https://ww
   signal and call, entity totals, workers and administration.
 - Where the API lists definitions, a workflow can be picked and its input entered in a form made from its input schema;
   a schema the form does not support is edited as JSON.
+- Schedules are listed and opened where the API reports `workflow.schedules` and the user holds
+  `workflow.schedules.read`; pausing, resuming, triggering, backfilling and deleting need `workflow.schedules.manage`.
 - Calling an entity needs both `workflow.entities.signal` and `workflow.workflows.create`.
 - The administration screens need the API to map its admin routes and a user whose token carries `workflow.admin`, so
   add it to `WorkflowApi:Scopes` where the identity provider issues scopes. Deleting a hub, revoking a key and running

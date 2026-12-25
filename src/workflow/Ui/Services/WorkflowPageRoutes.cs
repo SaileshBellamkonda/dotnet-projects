@@ -39,6 +39,8 @@ internal static class WorkflowPageRoutes
 		Add<EntityListPage>(root, "hubs/{Hub}/entities");
 		Add<EntityCleanupPage>(root, "hubs/{Hub}/entities/cleanup");
 		Add<EntityDetailPage>(root, "hubs/{Hub}/entities/{EntityName}/{*EntityKey}");
+		Add<ScheduleListPage>(root, "hubs/{Hub}/schedules");
+		Add<ScheduleDetailPage>(root, "hubs/{Hub}/schedules/{*ScheduleId}");
 		Add<WorkerListPage>(root, "hubs/{Hub}/workers");
 		Add<AdminHubsPage>(root, "admin/hubs");
 		Add<AdminKeysPage>(root, "admin/keys");
