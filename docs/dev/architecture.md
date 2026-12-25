@@ -46,8 +46,8 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
 API and client (`Workflow.Api`, `Workflow.Api.Client`), four step libraries
-(`Workflow.Steps.{Data,Http,Mail,Ssh}`), two storage providers (`Workflow.Store.{PostgreSQL,Http}`, plus the
-test-only `Workflow.Store.ConformanceKit`, a shared behavioural-contract suite run against both, not a provider
+(`Workflow.Steps.{Data,Http,Mail,Ssh}`), three storage providers (`Workflow.Store.{PostgreSQL,Http,InMemory}`, plus the
+test-only `Workflow.Store.ConformanceKit`, a shared behavioural-contract suite run against each, not a provider
 itself), and two presentation projects (`Workflow.Ui`, the Blazor screens as a UI module for any shell, and
 `Workflow.Ui.Approvals`, the approval inbox that a host adds explicitly).
 

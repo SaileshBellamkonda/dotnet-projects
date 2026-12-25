@@ -452,6 +452,9 @@ Restriction works on names inside the task hubs the caller can already reach, so
   ([Workflow UI guide](../ui/workflow-screens.md)). A key from `Authentication:ApiKeys` takes
   `WorkflowApiKeyOptions.WorkflowNames`: not set means unrestricted, and a blank entry stops the host at start. The
   configuration binder cannot write an empty list, which would allow no name.
+  **A wrong entry there restricts nothing and reports no error:** a misspelled property name (`WorkflowName`), a single
+  string instead of an array, and `[]` all leave the property not set, so that key sees every name. After a change,
+  confirm with the key itself that a workflow outside its patterns is not shown.
 - **Any other caller (a JWT) needs a name authorizer.** `AddWorkflowNameClaimAuthorizer(claimType)` reads one pattern from
   each claim of that type. A value is one whole pattern and is never split on spaces, because a workflow name can
   contain them. Once the authorizer is registered, a caller without the claim sees no name. To decide in another way,

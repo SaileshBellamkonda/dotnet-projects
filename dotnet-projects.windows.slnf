@@ -32,6 +32,7 @@
       "src/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.csproj",
       "src/workflow/Store/ConformanceKit/Workflow.Store.ConformanceKit.csproj",
       "src/workflow/Store/Http/Workflow.Store.Http.csproj",
+      "src/workflow/Store/InMemory/Workflow.Store.InMemory.csproj",
       "src/workflow/Steps/Data/Workflow.Steps.Data.csproj",
       "src/workflow/Steps/Http/Workflow.Steps.Http.csproj",
       "src/workflow/Steps/Mail/Workflow.Steps.Mail.csproj",
@@ -257,6 +258,7 @@
       "test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj",
       "test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj",
       "test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj",
+      "test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj",
       "test/workflow/Ui/Workflow.Ui.Tests.csproj",
       "test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj"
     ]

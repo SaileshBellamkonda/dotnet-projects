@@ -49,6 +49,7 @@
     <Project Path="src/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.csproj" />
     <Project Path="src/workflow/Store/ConformanceKit/Workflow.Store.ConformanceKit.csproj" />
     <Project Path="src/workflow/Store/Http/Workflow.Store.Http.csproj" />
+    <Project Path="src/workflow/Store/InMemory/Workflow.Store.InMemory.csproj" />
   </Folder>
   <Folder Name="/src/workflow/Steps/">
     <Project Path="src/workflow/Steps/Data/Workflow.Steps.Data.csproj" />
@@ -407,6 +408,7 @@
   <Folder Name="/test/workflow/Store/">
     <Project Path="test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj" />
     <Project Path="test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj" />
+    <Project Path="test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj" />
   </Folder>
   <Folder Name="/test/workflow/Ui/">
     <Project Path="test/workflow/Ui/Workflow.Ui.Tests.csproj" />

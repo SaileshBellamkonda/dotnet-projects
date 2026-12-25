@@ -28,4 +28,7 @@ internal static partial class DemoLog
 
 	[LoggerMessage(EventId = 7, Level = LogLevel.Information, Message = "Started {InstanceId} ({Workflow}) to have something to look at.")]
 	public static partial void Seeded(ILogger logger, string instanceId, string workflow);
+
+	[LoggerMessage(EventId = 8, Level = LogLevel.Warning, Message = "The demo keeps its workflows in the memory of this process: nothing survives a stop.")]
+	public static partial void StoreInMemory(ILogger logger);
 }
