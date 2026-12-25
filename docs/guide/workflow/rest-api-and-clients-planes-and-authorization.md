@@ -198,13 +198,41 @@ All three answer `501` when the hub's store does not implement `IWorkflowApprova
 They need a keyed `IWorkflowApprovalClient` per hub, which `AddWorkflowClient` registers. They honour the same opt-in
 CORS policy as the control plane.
 
+### Schedule routes (opt-in)
+
+Mapped when a host calls `MapWorkflowScheduleApi` (§1), for the people and services that manage
+[schedules](schedules.md). `{id}` is the schedule id. Reading takes `workflow.schedules.read`, changing and starting
+take `workflow.schedules.manage`.
+
+| Route | Policy | Body and answer |
+|---|---|---|
+| `GET /schedules?name=&pageSize=&continuationToken=` | read | `{schedules, continuationToken?}`, ordered by id; `name` is a workflow name pattern |
+| `POST /schedules` | manage | a definition; `201` with the schedule. `409` for a taken id or a full hub |
+| `GET /schedules/{id}` | read | `{definition, paused, revision, nextDueAt?, ...}` |
+| `PUT /schedules/{id}` | manage | `{revision, definition}`; `409` when the schedule has changed since that revision |
+| `DELETE /schedules/{id}` | manage | `204` |
+| `POST /schedules/{id}/pause`, `/resume` | manage | the schedule; a resume answers `409` when the schedule keeps changing |
+| `POST /schedules/{id}/trigger` | manage | optional `{requestId}`; `{instanceId, status}`, `409` when another instance holds the id |
+| `POST /schedules/{id}/backfill` | manage | `{from, to}` in UTC with `Z` (an offset is `400`); `{starts: [{instanceId, status}]}` |
+| `GET /schedules/{id}/preview?count=` | read | `{dueTimes}`, 1 to 100 |
+| `POST /schedules/preview` | read | `{definition, count}`; `{dueTimes}`, nothing is stored |
+
+A definition has the properties of `WorkflowScheduleDefinition`, for example
+`{"id":"nightly-report","workflowName":"NightlyReport","cron":"0 2 * * *","timeZoneId":"Europe/Berlin"}`; a time span
+is written `[d.]hh:mm:ss`. A rule that a definition or a range breaks is `400`, an unknown schedule or hub `404`, and
+a hub whose store keeps no schedules `501`. A backfill in which some ids are held by other instances answers `409`
+although the other due times were started. The creator and the last editor are the user id that
+`IWorkflowApprovalUserResolver` gives (§3); for a caller that it names nobody for, the store records nobody or an actor
+of its own. The routes need a keyed `IWorkflowScheduleClient` per hub, which `AddWorkflowClient` registers, and honour
+the same opt-in CORS policy as the control plane.
+
 ## 3. Authorization model
 
 Authorization is **fine-grained per operation**, not a coarse role model:
-`WorkflowApiPolicies` (`src/workflow/Api/Security/WorkflowApiPolicies.cs`) declares eighteen named policies:
+`WorkflowApiPolicies` (`src/workflow/Api/Security/WorkflowApiPolicies.cs`) declares twenty named policies:
 `workflow.discovery.read`, `workflow.hubs.list`, `workflow.workflows.{list,read,create,control,raiseEvent,purge}`,
 `workflow.logs.read`, `workflow.entities.{read,clean,control,signal}`, `workflow.workers.read`,
-`workflow.approvals.{read,decide}`, plus the two coarse plane-level policies `workflow.store` and `workflow.admin`, one
+`workflow.approvals.{read,decide}`, `workflow.schedules.{read,manage}`, plus the two coarse plane-level policies `workflow.store` and `workflow.admin`, one
 per route group above. Each requires a scope claim of the same name. Control-plane policies are fine-grained per
 operation. The store and admin planes each have a single policy, because their caller is a worker's or provisioner's
 credential and not a varying human or service scope. `EndpointPolicyCoverageTests` enumerates
@@ -241,6 +269,10 @@ and `workflow.approvals.decide` require the JWT bearer scheme specifically
 (`WorkflowApiSecurityExtensions.AddPolicies`): an API key can never satisfy `workflow.admin` (key issuance would
 otherwise be able to mint more keys), and a JWT can never satisfy `workflow.store` regardless of the scopes either
 credential carries.
+
+**`workflow.schedules.manage` starts workflows.** A new schedule, a trigger and a backfill start instances without
+`workflow.workflows.create`, and a schedule keeps running after its creator has lost access
+([schedule security](schedules.md#9-security)).
 
 **Who may follow changes.** The two event streams (§2) ask for different credentials, because they serve different callers:
 

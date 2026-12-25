@@ -244,7 +244,8 @@ in-memory store (§9) implement it.
 
 **Schedules** (`IWorkflowScheduleStore`): an optional facet for workflows that start on a cron expression or at an
 interval. `IWorkflowScheduleClient` (also registered by `AddWorkflowClient`) manages them and `AddWorkflowScheduler`
-starts their instances. The interface's XML documentation states the rules of a store.
+starts their instances; [Workflow schedules](schedules.md) describes what a schedule does. The interface's XML
+documentation states the rules of a store.
 
 - **Clocks.** The client computes the next due time on create, update and resume from the clock of its host, and the
   store claims schedules by its own clock, so keep the two synchronized. A client ahead of the store leaves out a due

@@ -34,6 +34,15 @@ The host's whole composition is `AddUiShell`, `AddUiShellServer("Authentication"
 `VerifyUiHost`, `UseHttpsRedirection` and `MapUiShellServer<ShellDocument>`
 (`src/apps/Workflow/Server/Program.cs`).
 
+#### The schedule screens
+
+`ScheduleListPage` (`hubs/{Hub}/schedules`) and `ScheduleDetailPage` (`hubs/{Hub}/schedules/{*ScheduleId}`) wrap
+`ScheduleListView` and `ScheduleDetailView`. They call `IWorkflowScheduleApiClient`, which is apart from the main client
+because a host maps the schedule routes apart. The entry and the pages need the permission `ui.schedules`; the actions
+need the manage policy. `ScheduleEditDialog` creates and edits, and `ScheduleForm` holds what it shows and builds the
+definition. A trigger keeps its request id until the API gives a definite answer, so that a repeat after no answer
+starts nothing twice.
+
 #### Routes are built when the application starts
 
 The pages carry no `@page` directive. A route is a `[Route]` attribute, which takes a constant, and the router and the

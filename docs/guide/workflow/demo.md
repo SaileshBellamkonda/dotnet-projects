@@ -129,6 +129,10 @@ Seeded instances:
 `demo-reconciliation` waits for its next night, and `demo-import` has failed. The import remembers in memory that a batch
 has failed once, so after a restart on your own database the first rewind of an older failed import fails again.
 
+The hub also has the [schedule](schedules.md) `demo-reconciliation-daily`, which starts `NightlyReconciliation` once a
+day, first a day after it was created. Open **Schedules** to trigger, pause or change it. One scheduler runs for each
+hub.
+
 ## Reading the code
 
 `samples/Web/WorkflowDemo/Program.cs` is
@@ -145,6 +149,7 @@ something to map or resolve, again after `Build()`.
 | `workflow-approvals` | Who may decide, the approval notices and the approval routes. |
 | `workflow-maintenance` | The store maintenance of each hub. |
 | `workflow-api` | The REST API and the admin routes. |
+| `workflow-schedules` | The scheduler of each hub and the schedule routes. |
 | `workflow-observability` | Telemetry. |
 | `workflow-health` | The health checks. |
 | `workflow-demo-seed` | The seeded instances. |
