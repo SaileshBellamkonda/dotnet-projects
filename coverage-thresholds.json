@@ -714,16 +714,16 @@
       "feeds": [
         "nettiller-inventory"
       ],
-      "line": 0.0,
-      "branch": null,
+      "line": 97.4,
+      "branch": 94.7,
       "folders": {
         "(root)": {
-          "line": 0.0,
-          "branch": null
+          "line": 97.2,
+          "branch": 95.9
         },
         "Lifecycle": {
-          "line": 0.0,
-          "branch": null
+          "line": 97.7,
+          "branch": 92.7
         }
       }
     },
@@ -732,12 +732,12 @@
       "feeds": [
         "nettiller-inventory-nautobot"
       ],
-      "line": 0.0,
-      "branch": null,
+      "line": 99.0,
+      "branch": 88.4,
       "folders": {
         "(root)": {
-          "line": 0.0,
-          "branch": null
+          "line": 99.0,
+          "branch": 88.4
         }
       }
     },
@@ -746,12 +746,12 @@
       "feeds": [
         "nettiller-inventory-netbox"
       ],
-      "line": 0.0,
-      "branch": null,
+      "line": 98.1,
+      "branch": 88.6,
       "folders": {
         "(root)": {
-          "line": 0.0,
-          "branch": null
+          "line": 98.1,
+          "branch": 88.6
         }
       }
     },
