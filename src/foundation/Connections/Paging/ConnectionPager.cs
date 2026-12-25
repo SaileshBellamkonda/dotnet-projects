@@ -5,6 +5,7 @@
 
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json.Nodes;
 
 using GoldBull.Json.JmesPath;
 
@@ -62,7 +63,7 @@ internal sealed class ConnectionPager(IConnectionHttpClientProvider clients, IJm
 			}
 
 			pages++;
-			(List<JsonElement> found, string? next) = Read(connectionName, status, body, itemsAt, nextAt);
+			(List<JsonElement> found, string? next) = Read(connectionName, status, body, itemsAt, nextAt, maxItems - items.Count);
 			if (found.Count > maxItems - items.Count)
 			{
 				items.AddRange(found.Take(maxItems - items.Count));
@@ -151,9 +152,11 @@ internal sealed class ConnectionPager(IConnectionHttpClientProvider clients, IJm
 	}
 
 	// The service's words can be in the message of a parser or of an expression, so neither is passed on
+	// No more than one item above what may still be returned is copied, which is enough to know that the list was cut
 	private static (List<JsonElement> Items, string? Next) Read(
-		string connectionName, int status, byte[] body, JmesPathExpression? itemsAt, JmesPathExpression? nextAt)
+		string connectionName, int status, byte[] body, JmesPathExpression? itemsAt, JmesPathExpression? nextAt, int remaining)
 	{
+		int most = remaining < int.MaxValue ? remaining + 1 : remaining;
 		ReadOnlyMemory<byte> json = body;
 		if (json.Span.StartsWith(Encoding.UTF8.Preamble))
 		{
@@ -171,12 +174,15 @@ internal sealed class ConnectionPager(IConnectionHttpClientProvider clients, IJm
 			List<JsonElement> items = [];
 			if (itemsAt is null)
 			{
-				items.AddRange(Elements(document.RootElement));
+				items.AddRange(document.RootElement.ValueKind == JsonValueKind.Array
+					? document.RootElement.EnumerateArray().Take(most).Select(static item => item.Clone())
+					: throw new JsonException());
 			}
 			else if (itemsAt.Evaluate(document.RootElement) is { } selected)
 			{
-				using JsonDocument array = JsonDocument.Parse(selected.ToJsonString());
-				items.AddRange(Elements(array.RootElement));
+				items.AddRange(selected is JsonArray array
+					? array.Take(most).Select(static item => JsonElement.Parse(item?.ToJsonString() ?? "null"))
+					: throw new JsonException());
 			}
 
 			string? next = null;
@@ -197,9 +203,6 @@ internal sealed class ConnectionPager(IConnectionHttpClientProvider clients, IJm
 			throw new ConnectionException(connectionName, ConnectionFailureReason.Rejected) { StatusCode = status };
 		}
 	}
-
-	private static List<JsonElement> Elements(JsonElement array) =>
-		array.ValueKind == JsonValueKind.Array ? [.. array.EnumerateArray().Select(static item => item.Clone())] : throw new JsonException();
 
 	private static string? NextOf(HttpResponseHeaders headers) =>
 		headers.NonValidated.TryGetValues("Link", out HeaderStringValues values)

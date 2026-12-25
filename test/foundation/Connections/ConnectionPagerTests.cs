@@ -168,6 +168,27 @@ public sealed class ConnectionPagerTests : IDisposable
 		Assert.Equal(truncated, result.Truncated);
 	}
 
+	// A page is bounded in bytes only, so the items past the limit are not copied out of it.
+	[Theory]
+	[InlineData(null)]
+	[InlineData("items")]
+	public async Task APageWithFarMoreItemsThanAllowed_CopiesOnlyThoseReturned(string? expression)
+	{
+		string list = "[" + string.Join(',', Enumerable.Repeat("1", 20_000)) + "]";
+		using Service service = new(_ => Page(expression is null ? list : $$"""{"items":{{list}}}"""));
+		PagedRequest request = Cursor() with { ItemsExpression = expression, MaxItems = 2 };
+		_ = await ReadAsync(service, request);
+
+		long before = GC.GetAllocatedBytesForCurrentThread();
+		PagedResult result = await ReadAsync(service, request);
+		long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+		Assert.Equal(2, result.Items.Count);
+		Assert.True(result.Truncated);
+		// The expression engine copies what it selects once, which the second bound leaves room for
+		Assert.InRange(allocated, 0, expression is null ? 1_000_000 : 4_000_000);
+	}
+
 	[Theory]
 	[InlineData(HttpStatusCode.Unauthorized, ConnectionFailureReason.Unauthorized)]
 	[InlineData(HttpStatusCode.Forbidden, ConnectionFailureReason.Unauthorized)]
