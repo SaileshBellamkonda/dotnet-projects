@@ -8,6 +8,7 @@ namespace GoldBull.Berth.Clients
 	using System.IO;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Models;
@@ -32,7 +33,9 @@ namespace GoldBull.Berth.Clients
 
 		Task<Stream> GetArchiveFromContainerAsync(string id, string path, CancellationToken ct = default);
 
-		Task<IAsyncDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, DateTimeOffset? since, CancellationToken ct = default);
+		Task<IAsyncDisposable> StartWithOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
+
+		Task<IAsyncDisposable> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
 
 		Task<ExecResult> ExecAsync(string id, IList<string> command, CancellationToken ct = default);
 

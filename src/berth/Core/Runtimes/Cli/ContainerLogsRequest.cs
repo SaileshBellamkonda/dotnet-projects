@@ -32,4 +32,10 @@ internal sealed record ContainerLogsRequest
 	/// </summary>
 	/// <value>The default is <see langword="false" />.</value>
 	public bool Follow { get; init; }
+
+	/// <summary>
+	/// Gets the number of earlier lines to copy.
+	/// </summary>
+	/// <value>The number, or <see langword="null"/> for all of them.</value>
+	public int? Tail { get; init; }
 }

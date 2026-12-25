@@ -53,7 +53,8 @@ internal sealed class ContainerEnvironment
 			// Without a value a command takes the variable of the host, which the caller did not ask for.
 			if (separator < 1)
 			{
-				throw Rejected(runtimeName, separator < 0 ? assignment : "(empty name)");
+				// The text of an assignment without a value may itself be a secret.
+				throw Rejected(runtimeName, separator < 0 ? "(no value)" : "(empty name)");
 			}
 
 			variables[assignment[..separator]] = assignment[(separator + 1)..];
@@ -87,7 +88,12 @@ internal sealed class ContainerEnvironment
 			&& value.AsSpan().IndexOfAny('\r', '\n') < 0
 			&& Encoding.UTF8.GetByteCount(name) + 1 + Encoding.UTF8.GetByteCount(value) <= MaxLineBytes;
 
-	private static bool ConfiguresCommand(string name)
+	/// <summary>
+	/// Returns a value indicating whether a variable of this name would change how a runtime command runs.
+	/// </summary>
+	/// <param name="name">The name of the variable.</param>
+	/// <returns><see langword="true"/> for a name that must not be set for the command.</returns>
+	internal static bool ConfiguresCommand(string name)
 		=> name.Equals("PATH", StringComparison.OrdinalIgnoreCase)
 			|| name.Equals("HOME", StringComparison.OrdinalIgnoreCase)
 			|| name.Equals("USERPROFILE", StringComparison.OrdinalIgnoreCase)
@@ -95,6 +101,9 @@ internal sealed class ContainerEnvironment
 			|| name.StartsWith("CONTAINERD_", StringComparison.OrdinalIgnoreCase)
 			|| name.StartsWith("NERDCTL_", StringComparison.OrdinalIgnoreCase)
 			|| name.StartsWith("BUILDKIT_", StringComparison.OrdinalIgnoreCase)
+			|| name.StartsWith("BUILDX_", StringComparison.OrdinalIgnoreCase)
+			|| name.StartsWith("LD_", StringComparison.OrdinalIgnoreCase)
+			|| name.StartsWith("DYLD_", StringComparison.OrdinalIgnoreCase)
 			|| name.StartsWith("WSL", StringComparison.OrdinalIgnoreCase);
 
 	private static RuntimeSettingNotSupportedException Rejected(string runtimeName, string name)

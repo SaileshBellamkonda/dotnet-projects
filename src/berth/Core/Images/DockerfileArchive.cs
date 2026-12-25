@@ -10,9 +10,14 @@ namespace GoldBull.Berth.Images
 	using System.Text;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Runtimes.Cli;
+
 	using ICSharpCode.SharpZipLib.Tar;
+
 	using JetBrains.Annotations;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <summary>
@@ -192,16 +197,16 @@ namespace GoldBull.Berth.Images
 
 					if (!fromArgs.TryGetValue("platform", out var fromPlatform))
 					{
-							platform = targetPlatform;
+						platform = targetPlatform;
 					}
 					else if (fromPlatform != null && fromPlatform.Contains('$'))
 					{
-							// The Docker daemon rejects unresolved variables such as $BUILDPLATFORM.
-							platform = null;
+						// The Docker daemon rejects unresolved variables such as $BUILDPLATFORM.
+						platform = null;
 					}
 					else
 					{
-							platform = fromPlatform;
+						platform = fromPlatform;
 					}
 
 					return new DockerImage(item.Image, new Platform(platform));
@@ -228,7 +233,7 @@ namespace GoldBull.Berth.Images
 
 			try
 			{
-				using (var tarOutputFileStream = new FileStream(dockerfileArchiveFilePath, FileMode.Create, FileAccess.Write))
+				using (var tarOutputFileStream = PrivateFile.Create(dockerfileArchiveFilePath))
 				{
 					using (var tarOutputStream = new TarOutputStream(tarOutputFileStream, Encoding.Default))
 					{

@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+
 using JetBrains.Annotations;
 
 namespace GoldBull.Berth.Models;
@@ -40,4 +41,10 @@ public sealed class ContainerInspectResponse
 	/// </summary>
 	/// <value>The network settings. The default is <see langword="null" />.</value>
 	public NetworkSettings? NetworkSettings { get; set; }
+
+	/// <summary>
+	/// Gets or sets the host settings of the container. The docker runtime fills <see cref="Models.HostConfig.AutoRemove"/> only.
+	/// </summary>
+	/// <value>The host settings, or <see langword="null"/> when the engine sent none.</value>
+	public HostConfig? HostConfig { get; set; }
 }

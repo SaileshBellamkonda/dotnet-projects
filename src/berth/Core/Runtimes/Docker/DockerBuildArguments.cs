@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+
 using GoldBull.Berth.Runtimes.Cli;
 
 namespace GoldBull.Berth.Runtimes.Docker;
@@ -46,6 +47,15 @@ internal static class DockerBuildArguments
 		{
 			throw new RuntimeSettingNotSupportedException(runtimeName, new SettingRejection($"{nameof(Models.ImageBuildParameters)}.{rejected}", SupportedByAnotherRuntime: false));
 		}
+
+		// The value travels as a variable of the command, which must not change how the command itself runs.
+		foreach (string name in parameters.BuildArgs?.Keys ?? [])
+		{
+			if (name.Length == 0 || name.Contains('=', StringComparison.Ordinal) || (!IsBuilderSetting(name) && ContainerEnvironment.ConfiguresCommand(name)))
+			{
+				throw new RuntimeSettingNotSupportedException(runtimeName, new SettingRejection($"{nameof(Models.ImageBuildParameters)}.{nameof(parameters.BuildArgs)}[{name.Split('=')[0]}]", SupportedByAnotherRuntime: false));
+			}
+		}
 	}
 
 	/// <summary>
@@ -85,7 +95,7 @@ internal static class DockerBuildArguments
 		AddEach(arguments, "--add-host", parameters.ExtraHosts);
 		AddEach(arguments, "--cache-from", parameters.CacheFrom);
 		AddEach(arguments, "--tag", parameters.Tags);
-		AddEach(arguments, "--build-arg", parameters.BuildArgs?.Select(static argument => $"{argument.Key}={argument.Value}"));
+		AddEach(arguments, "--build-arg", parameters.BuildArgs?.Select(static argument => IsBuilderSetting(argument.Key) ? $"{argument.Key}={argument.Value}" : argument.Key));
 		AddEach(arguments, "--label", parameters.Labels.Select(static label => $"{label.Key}={label.Value}"));
 		AddEach(arguments, "--secret", secretPaths.Select(static secret => $"id={secret.Key},src={secret.Value}"));
 		AddEach(arguments, "--ssh", request.Ssh?.Select(static ssh => ssh.Value.Any() ? $"{ssh.Key}={string.Join(',', ssh.Value)}" : ssh.Key));
@@ -93,6 +103,19 @@ internal static class DockerBuildArguments
 		arguments.Add("-");
 		return arguments;
 	}
+
+	/// <summary>
+	/// Returns the variables that hold the values of the build arguments named on the command line.
+	/// </summary>
+	/// <param name="parameters">The build parameters.</param>
+	/// <returns>The variables by name.</returns>
+	public static IReadOnlyDictionary<string, string> Variables(Models.ImageBuildParameters parameters)
+		=> (parameters.BuildArgs ?? new Dictionary<string, string>())
+			.Where(static argument => !IsBuilderSetting(argument.Key))
+			.ToDictionary(static argument => argument.Key, static argument => argument.Value ?? string.Empty, StringComparer.Ordinal);
+
+	// The builder's own build arguments are settings, not secrets; as variables they would configure the command.
+	private static bool IsBuilderSetting(string name) => name.StartsWith("BUILDKIT_", StringComparison.Ordinal);
 
 	private static void AddOption(List<string> arguments, string option, string? value)
 	{

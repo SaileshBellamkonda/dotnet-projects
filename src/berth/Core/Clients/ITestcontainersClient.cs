@@ -8,6 +8,7 @@ namespace GoldBull.Berth.Clients
 	using System.IO;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
@@ -107,18 +108,28 @@ namespace GoldBull.Berth.Clients
 		Task RemoveAsync(string id, CancellationToken ct = default);
 
 		/// <summary>
-		/// Attaches to the container and copies the output to the <see cref="IOutputConsumer" />.
+		/// Starts the container and copies the output to the <see cref="IOutputConsumer" />, if the consumer is enabled.
 		/// </summary>
 		/// <param name="id">The container id.</param>
 		/// <param name="outputConsumer">The stdout and stderr consumer.</param>
-		/// <param name="since">The time from which the output is copied, or <c>null</c> for all of it.</param>
 		/// <param name="ct">Cancellation token.</param>
 		/// <returns>
-		/// Task that completes when the client has attached to the container's
-		/// stdout and stderr. The result detaches from the container when disposed,
+		/// Task that completes when the container has started. The result ends the copying when disposed,
 		/// or is <c>null</c> if the output consumer is disabled.
 		/// </returns>
-		Task<IAsyncDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, DateTimeOffset? since, CancellationToken ct = default);
+		Task<IAsyncDisposable> StartAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
+
+		/// <summary>
+		/// Copies the output of a container that something else started to the <see cref="IOutputConsumer" />.
+		/// </summary>
+		/// <param name="id">The container id.</param>
+		/// <param name="outputConsumer">The stdout and stderr consumer.</param>
+		/// <param name="ct">Cancellation token.</param>
+		/// <returns>
+		/// Task that completes when the output is followed. The result ends the copying when disposed,
+		/// or is <c>null</c> if the output consumer is disabled.
+		/// </returns>
+		Task<IAsyncDisposable> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
 
 		/// <summary>
 		/// Executes a command in the container.

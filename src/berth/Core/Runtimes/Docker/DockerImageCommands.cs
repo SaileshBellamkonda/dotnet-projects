@@ -4,9 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+
 using GoldBull.Berth.Clients;
 using GoldBull.Berth.Runtimes.Cli;
 
@@ -66,10 +69,8 @@ internal sealed class DockerImageCommands : IRuntimeImageOperations
 		ArgumentNullException.ThrowIfNull(parameters);
 		ArgumentException.ThrowIfNullOrEmpty(parameters.FromImage, nameof(parameters));
 
-		Dictionary<string, string> environment = new(StringComparer.Ordinal)
-		{
-			["DOCKER_HOST"] = await GetEngineAsync(cancellationToken).ConfigureAwait(false),
-		};
+		Dictionary<string, string> environment = await GetEngineAsync(cancellationToken)
+			.ConfigureAwait(false);
 
 		using RegistryConfigFolder config = RegistryConfigFolder.Create(authConfig);
 
@@ -128,8 +129,16 @@ internal sealed class DockerImageCommands : IRuntimeImageOperations
 
 				string path = Path.Combine(secrets.FullName, secretPaths.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-				await File.WriteAllBytesAsync(path, await secret.GetAllBytesAsync(cancellationToken).ConfigureAwait(false), cancellationToken)
+				byte[] content = await secret.GetAllBytesAsync(cancellationToken)
 					.ConfigureAwait(false);
+
+				FileStream file = PrivateFile.Create(path, options: FileOptions.Asynchronous);
+
+				await using (file.ConfigureAwait(false))
+				{
+					await file.WriteAsync(content, cancellationToken)
+						.ConfigureAwait(false);
+				}
 
 				secretPaths.Add(id, _runtime.ToRuntimePath(path));
 			}
@@ -137,7 +146,11 @@ internal sealed class DockerImageCommands : IRuntimeImageOperations
 			using LineStream progressLines = new(line => progress?.Report(new Models.JSONMessage { Stream = line }));
 			using TailStream error = new(progressLines);
 
-			CliCommand command = new(DockerCli.Executable, DockerBuildArguments.Build(request, secretPaths)) { StandardInput = request.Context };
+			CliCommand command = new(DockerCli.Executable, DockerBuildArguments.Build(request, secretPaths))
+			{
+				Environment = DockerBuildArguments.Variables(request.Parameters),
+				StandardInput = request.Context,
+			};
 
 			int exitCode = await _runner.RunAsync(command, Stream.Null, error, cancellationToken)
 				.ConfigureAwait(false);
@@ -155,20 +168,49 @@ internal sealed class DockerImageCommands : IRuntimeImageOperations
 		}
 	}
 
-	// A configuration folder of its own has no contexts, so the engine of the current one is named.
-	private async Task<string> GetEngineAsync(CancellationToken cancellationToken)
+	// A configuration folder of its own has no contexts, so the engine of the current one is named, with its TLS files.
+	private async Task<Dictionary<string, string>> GetEngineAsync(CancellationToken cancellationToken)
 	{
+		Dictionary<string, string> environment = new(StringComparer.Ordinal);
 		string? host = _getEnvironmentVariable("DOCKER_HOST");
 
 		if (!string.IsNullOrEmpty(host))
 		{
-			return host;
+			environment["DOCKER_HOST"] = host;
+			return environment;
 		}
 
-		CliResult result = await DockerCli.RunAsync(_runner, ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], CliResource.Image, cancellationToken)
+		CliResult result = await DockerCli.RunAsync(_runner, ["context", "inspect", "--format", "{{json .}}"], CliResource.Image, cancellationToken)
 			.ConfigureAwait(false);
 
-		return result.OutputText.Trim();
+		using JsonDocument document = JsonDocument.Parse(result.OutputText);
+		JsonElement root = document.RootElement;
+		JsonElement? endpoint = DockerJson.Object(DockerJson.Object(root, "Endpoints"), "docker");
+
+		host = DockerJson.String(endpoint, "Host") ?? string.Empty;
+		environment["DOCKER_HOST"] = host;
+
+		bool skipVerify = endpoint?.TryGetProperty("SkipTLSVerify", out JsonElement skip) == true && skip.ValueKind == JsonValueKind.True;
+		bool hasFiles = DockerJson.Object(root, "TLSMaterial")?.TryGetProperty("docker", out JsonElement files) == true && files.GetArrayLength() > 0;
+
+		if (hasFiles)
+		{
+			string folder = DockerJson.String(DockerJson.Object(root, "Storage"), "TLSPath")
+				?? throw new Models.DockerApiException(HttpStatusCode.BadRequest, "The current docker context uses TLS but names no folder for its files. Set DOCKER_HOST and DOCKER_CERT_PATH.");
+
+			environment["DOCKER_CERT_PATH"] = _runtime.ToRuntimePath(Path.Combine(folder, "docker"));
+		}
+
+		if (hasFiles && !skipVerify)
+		{
+			environment["DOCKER_TLS_VERIFY"] = "1";
+		}
+		else if (hasFiles || (skipVerify && host.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase)))
+		{
+			environment["DOCKER_TLS"] = "1";
+		}
+
+		return environment;
 	}
 
 	private async Task LogInAsync(string folder, Models.AuthConfig authConfig, Dictionary<string, string> environment, CancellationToken cancellationToken)

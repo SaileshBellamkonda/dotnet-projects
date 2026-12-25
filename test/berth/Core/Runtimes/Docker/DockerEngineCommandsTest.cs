@@ -5,9 +5,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
+
 using GoldBull.Berth.Clients;
 using GoldBull.Berth.Runtimes.Cli;
 using GoldBull.Berth.Runtimes.Docker;
+
 using Xunit;
 
 namespace GoldBull.Berth.Tests.Runtimes.Docker;
@@ -82,6 +84,39 @@ public sealed class DockerEngineCommandsTest
 		Assert.Equal(
 			["volume create --label l=1 vol", "volume create", "volume inspect --format {{json .}} vol", "volume ls --quiet", "volume rm vol"],
 			Lines(runner));
+	}
+
+	/// <summary>
+	/// A failed inspection that says nothing is not taken for resources that are gone.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task SilentInspectionFailureThrows()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Success("vol\n"), new CliResult(137, default, default));
+
+		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerApiException>(() => new DockerRuntime(runner).Volumes.ListAsync(null, TestContext.Current.CancellationToken));
+	}
+
+	/// <summary>
+	/// The names of a long listing are inspected in parts that fit on a Windows command line.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task LongListingIsInspectedInParts()
+	{
+		string[] names = [.. Enumerable.Range(0, 1000).Select(index => new string('v', 60) + index)];
+		List<CliResult> results = [FakeCliRunner.Success(string.Join('\n', names))];
+		results.AddRange(Enumerable.Range(0, 20).Select(_ => FakeCliRunner.Success(Recorded.Text("volume-inspect.json"))));
+		FakeCliRunner runner = new([.. results]);
+
+		var listed = await new DockerRuntime(runner).Volumes.ListAsync(null, TestContext.Current.CancellationToken);
+
+		List<CliCommand> inspections = [.. runner.Commands.Skip(1)];
+		Assert.True(inspections.Count > 1);
+		Assert.Equal(inspections.Count, listed.Count);
+		Assert.All(inspections, command => Assert.True(command.Arguments.Sum(argument => argument.Length + 1) < 9000));
+		Assert.Equal(names, inspections.SelectMany(command => command.Arguments.Skip(4)));
 	}
 
 	/// <summary>

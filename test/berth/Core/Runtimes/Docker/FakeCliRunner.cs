@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+
 using GoldBull.Berth.Runtimes.Cli;
 
 namespace GoldBull.Berth.Tests.Runtimes.Docker;
@@ -41,6 +42,11 @@ internal sealed class FakeCliRunner(params CliResult[] results) : ICliRunner
 	/// </summary>
 	public List<string> Secrets { get; } = [];
 
+	/// <summary>
+	/// Gets the Unix modes of the configuration and secret files and their folders; empty on Windows.
+	/// </summary>
+	public List<UnixFileMode> Modes { get; } = [];
+
 	public static CliResult Success(string output) => new(0, Encoding.UTF8.GetBytes(output), default);
 
 	public static CliResult Failure(string error) => new(1, default, Encoding.UTF8.GetBytes(error));
@@ -64,6 +70,8 @@ internal sealed class FakeCliRunner(params CliResult[] results) : ICliRunner
 
 		if (command.Arguments[0] == "--config" && !command.Arguments.Contains("login"))
 		{
+			RecordModes(Path.Combine(command.Arguments[1], "config.json"));
+
 			Configurations.Add(await File.ReadAllTextAsync(Path.Combine(command.Arguments[1], "config.json"), cancellationToken)
 				.ConfigureAwait(false));
 		}
@@ -73,6 +81,8 @@ internal sealed class FakeCliRunner(params CliResult[] results) : ICliRunner
 		if (secret >= 0)
 		{
 			string spec = command.Arguments[secret + 1];
+
+			RecordModes(spec[(spec.IndexOf("src=", StringComparison.Ordinal) + 4)..]);
 
 			Secrets.Add(await File.ReadAllTextAsync(spec[(spec.IndexOf("src=", StringComparison.Ordinal) + 4)..], cancellationToken)
 				.ConfigureAwait(false));
@@ -87,5 +97,14 @@ internal sealed class FakeCliRunner(params CliResult[] results) : ICliRunner
 			.ConfigureAwait(false);
 
 		return result.ExitCode;
+	}
+
+	private void RecordModes(string path)
+	{
+		if (!OperatingSystem.IsWindows())
+		{
+			Modes.Add(File.GetUnixFileMode(path));
+			Modes.Add(File.GetUnixFileMode(Path.GetDirectoryName(path)!));
+		}
 	}
 }

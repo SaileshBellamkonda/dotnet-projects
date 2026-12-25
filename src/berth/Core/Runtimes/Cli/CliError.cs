@@ -44,6 +44,9 @@ internal static partial class CliError
 			message = string.Create(CultureInfo.InvariantCulture, $"The command exited with code {result.ExitCode}.");
 		}
 
+		// The command names the engine or registry it failed on, with the credentials of its URL.
+		message = UrlUser().Replace(message, string.Empty);
+
 		// A registry that refuses the request also says that the repository may not exist.
 		if (Refused().IsMatch(message))
 		{
@@ -124,6 +127,9 @@ internal static partial class CliError
 
 		return ServerFailure().IsMatch(message) ? HttpStatusCode.InternalServerError : HttpStatusCode.BadRequest;
 	}
+
+	[GeneratedRegex("""(?<=://)[^/\s"']*@""", Options)]
+	private static partial Regex UrlUser();
 
 	[GeneratedRegex(@"authorization failed|no basic auth credentials", Options)]
 	private static partial Regex Refused();

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
+
 using GoldBull.Berth.Runtimes.Docker;
 
 namespace GoldBull.Berth.Runtimes.Cli;
@@ -13,6 +14,8 @@ namespace GoldBull.Berth.Runtimes.Cli;
 /// </summary>
 internal static class RuntimeProvider
 {
+	private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(60);
+
 	private static readonly ConcurrentDictionary<string, Lazy<IContainerRuntime>> Runtimes = new(StringComparer.OrdinalIgnoreCase);
 
 	private static readonly ConcurrentDictionary<string, Lazy<Exception?>> Failures = new(StringComparer.OrdinalIgnoreCase);
@@ -23,16 +26,7 @@ internal static class RuntimeProvider
 	/// <param name="name">The configured name, or <see langword="null"/> to use the override variable or the docker runtime.</param>
 	/// <returns>The name of the runtime.</returns>
 	public static string ResolveName(string? name)
-	{
-		if (!string.IsNullOrEmpty(name))
-		{
-			return name;
-		}
-
-		string? variable = Environment.GetEnvironmentVariable(RuntimeRegistry.OverrideVariable)?.Trim();
-
-		return string.IsNullOrEmpty(variable) ? DockerRuntime.RuntimeName : variable;
-	}
+		=> RuntimeRegistry.Default.ResolveName(name, DockerRuntime.RuntimeName, Environment.GetEnvironmentVariable);
 
 	/// <summary>
 	/// Returns a runtime.
@@ -49,17 +43,27 @@ internal static class RuntimeProvider
 	/// <param name="name">The configured name, or <see langword="null"/> for the default runtime.</param>
 	/// <returns>The failure, or <see langword="null"/> when the engine answered.</returns>
 	public static Exception? GetUnavailableReason(string? name)
-		=> Failures.GetOrAdd(ResolveName(name), static key => new Lazy<Exception?>(() => Probe(key))).Value;
+		=> Failures.GetOrAdd(ResolveName(name), static key => new Lazy<Exception?>(() => Probe(Get(key), ProbeTimeout))).Value;
 
-	private static Exception? Probe(string name)
+	/// <summary>
+	/// Asks the engine of a runtime for its version.
+	/// </summary>
+	/// <param name="runtime">The runtime.</param>
+	/// <param name="timeout">The longest time the engine may take to answer.</param>
+	/// <returns>The failure, or <see langword="null"/> when the engine answered in time.</returns>
+	internal static Exception? Probe(IContainerRuntime runtime, TimeSpan timeout)
 	{
-		IContainerRuntime runtime = Get(name);
+		using CancellationTokenSource source = new(timeout);
 
 		try
 		{
 			// Task.Run keeps a caller with a synchronization context from blocking itself.
-			_ = Task.Run(() => runtime.System.GetVersionAsync(CancellationToken.None)).GetAwaiter().GetResult();
+			_ = Task.Run(() => runtime.System.GetVersionAsync(source.Token)).GetAwaiter().GetResult();
 			return null;
+		}
+		catch (OperationCanceledException exception) when (source.IsCancellationRequested)
+		{
+			return new TimeoutException($"The engine did not answer within {timeout.TotalSeconds:0.###} seconds.", exception);
 		}
 #pragma warning disable CA1031 // Any failure means that the engine cannot be used; it is reported to the caller.
 		catch (Exception exception)

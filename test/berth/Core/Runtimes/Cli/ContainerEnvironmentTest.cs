@@ -2,7 +2,9 @@
 
 using System;
 using System.IO;
+
 using GoldBull.Berth.Runtimes.Cli;
+
 using Xunit;
 
 namespace GoldBull.Berth.Tests.Runtimes.Cli;
@@ -92,5 +94,36 @@ public sealed class ContainerEnvironmentTest
 		}
 
 		Assert.False(File.Exists(path));
+	}
+
+	/// <summary>
+	/// An assignment without a name or value may be a secret, so the exception does not repeat it.
+	/// </summary>
+	[Fact]
+	public void RejectedAssignmentIsNotRepeated()
+	{
+		RuntimeSettingNotSupportedException exception = Assert.Throws<RuntimeSettingNotSupportedException>(() => ContainerEnvironment.Create("wslc", ["hunter2"]));
+
+		Assert.DoesNotContain("hunter2", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("hunter2", exception.Setting.Name, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// A file that exists before the call is not the call's to delete.
+	/// </summary>
+	[Fact]
+	public void ExistingFileIsKept()
+	{
+		string path = Path.GetTempFileName();
+
+		try
+		{
+			Assert.Throws<IOException>(() => EnvironmentFile.Create(path, ["A=1"]));
+			Assert.True(File.Exists(path));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
 	}
 }

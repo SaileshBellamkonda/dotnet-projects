@@ -4,11 +4,16 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
+
 using GoldBull.Berth.Clients;
 using GoldBull.Berth.Containers;
 using GoldBull.Berth.Runtimes.Cli;
 using GoldBull.Berth.Runtimes.Docker;
+
+using Microsoft.Extensions.Logging.Testing;
+
 using Xunit;
 
 namespace GoldBull.Berth.Tests.Runtimes.Docker;
@@ -271,8 +276,111 @@ public sealed class DockerContainerCommandsTest
 	[Fact]
 	public void DriverIsRegistered()
 	{
-		IContainerRuntime? runtime = RuntimeRegistry.Default.CreateOverride(new FakeCliRunner(), _ => "docker");
+		IContainerRuntime runtime = RuntimeRegistry.Default.Create("docker", new FakeCliRunner());
 
 		Assert.IsType<DockerRuntime>(runtime);
+	}
+
+	/// <summary>
+	/// The temporary file of a copy from a container is readable by its owner only.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task CopiedArchiveIsPrivate()
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no Unix file modes.");
+
+		FakeCliRunner runner = new(FakeCliRunner.Success("archive"));
+
+		using Stream archive = await new DockerRuntime(runner, _ => null).Containers.CopyFromAsync("id", "/file", TestContext.Current.CancellationToken);
+
+		if (!OperatingSystem.IsWindows())
+		{
+			Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(Assert.IsType<FileStream>(archive).SafeFileHandle));
+		}
+	}
+
+	/// <summary>
+	/// The output is attached by the start itself, and the exit code of a container that ran is not a failure.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task StartAttachedKeepsTheOutputOfAShortRun()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Success(Recorded.Text("inspect-running.json").Replace("\"running\"", "\"exited\"", StringComparison.Ordinal)), new CliResult(3, "quick"u8.ToArray(), default), FakeCliRunner.Failure("error: no such object: c"));
+		using MemoryStream output = new();
+
+		Task copy = await new DockerRuntime(runner).Containers.StartAttachedAsync("c", output, Stream.Null, TestContext.Current.CancellationToken, TestContext.Current.CancellationToken);
+		await copy.ConfigureAwait(true);
+
+		Assert.Equal(["start", "--attach", "c"], runner.Commands[1].Arguments);
+		Assert.Equal("quick"u8.ToArray(), output.ToArray());
+	}
+
+	/// <summary>
+	/// A start the engine refuses throws, also when the refused container is removed at once.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task RefusedStartThrows()
+	{
+		FakeCliRunner runner = new(
+			FakeCliRunner.Success(Recorded.Text("inspect-running.json").Replace("\"running\"", "\"created\"", StringComparison.Ordinal)),
+			FakeCliRunner.Failure("Error response from daemon: network gone not found"),
+			FakeCliRunner.Failure("error: no such object: c"));
+
+		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerNetworkNotFoundException>(
+			() => new DockerRuntime(runner).Containers.StartAttachedAsync("c", Stream.Null, Stream.Null, TestContext.Current.CancellationToken, TestContext.Current.CancellationToken));
+	}
+
+	/// <summary>
+	/// A lookup of the engine address that hangs is given up.
+	/// </summary>
+	[Fact]
+	public void HangingEngineLookupIsGivenUp()
+	{
+		DockerRuntime runtime = new(new HangingCliRunner(), _ => null, () => false, TimeSpan.FromMilliseconds(100));
+
+		Assert.Null(runtime.EngineEndpoint);
+	}
+
+	/// <summary>
+	/// An engine that does not answer counts as unavailable.
+	/// </summary>
+	[Fact]
+	public void HangingProbeIsGivenUp()
+	{
+		DockerRuntime runtime = new(new HangingCliRunner(), _ => null);
+
+		Assert.IsType<TimeoutException>(RuntimeProvider.Probe(runtime, TimeSpan.FromMilliseconds(100)));
+	}
+
+	/// <summary>
+	/// The user and password of the engine address do not reach the log.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task RuntimeInformationOmitsTheUserOfTheAddress()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Success(Recorded.Text("info.json")), FakeCliRunner.Success(Recorded.Text("version.json")));
+		FakeLogger logger = new();
+
+		await new DockerSystemOperations(new DockerRuntime(runner, _ => "tcp://admin:hunter2@engine:2376"), logger).LogContainerRuntimeInfoAsync(TestContext.Current.CancellationToken);
+
+		string message = logger.LatestRecord.Message;
+		Assert.Contains("tcp://engine:2376", message, StringComparison.Ordinal);
+		Assert.DoesNotContain("hunter2", message, StringComparison.Ordinal);
+		Assert.DoesNotContain("admin", message, StringComparison.Ordinal);
+	}
+
+	private sealed class HangingCliRunner : ICliRunner
+	{
+		public async Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
+		{
+			await Task.Delay(Timeout.Infinite, cancellationToken)
+				.ConfigureAwait(false);
+
+			return 0;
+		}
 	}
 }

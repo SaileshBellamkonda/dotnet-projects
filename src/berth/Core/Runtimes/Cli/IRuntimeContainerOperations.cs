@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+
 using GoldBull.Berth.Clients;
 using GoldBull.Berth.Containers;
 
@@ -51,6 +52,20 @@ internal interface IRuntimeContainerOperations
 	/// <returns>A <see cref="Task" /> that completes when the container has started.</returns>
 	/// <exception cref="Models.DockerApiException">The command failed.</exception>
 	Task StartAsync(string id, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Starts a container with its output attached, so that nothing it writes is missed.
+	/// </summary>
+	/// <param name="id">The id or name of the container.</param>
+	/// <param name="standardOutput">The stream the standard output of the container goes to.</param>
+	/// <param name="standardError">The stream the standard error of the container goes to.</param>
+	/// <param name="detachToken">Stops the copying of the output, also after the method has returned. The container keeps running.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the start.</param>
+	/// <returns>
+	/// A task that returns once the container has started, with the task that copies the output until the container stops.
+	/// </returns>
+	/// <exception cref="Models.DockerApiException">Thrown when the container does not start.</exception>
+	Task<Task> StartAttachedAsync(string id, Stream standardOutput, Stream standardError, CancellationToken detachToken, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Stops a container.

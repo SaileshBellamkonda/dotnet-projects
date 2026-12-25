@@ -6,8 +6,10 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+
 using GoldBull.Berth.Clients;
 using GoldBull.Berth.Containers;
 using GoldBull.Berth.Runtimes.Cli;
@@ -22,6 +24,8 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 	private const string Executable = DockerCli.Executable;
 
 	private static readonly string[] Inspect = ["container", "inspect", "--format", "{{json .}}"];
+
+	private static readonly TimeSpan StartPollInterval = TimeSpan.FromMilliseconds(50);
 
 	private readonly IContainerRuntime _runtime;
 
@@ -81,6 +85,123 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 	public Task StartAsync(string id, CancellationToken cancellationToken = default) => RunAsync(["start", id], cancellationToken);
 
 	/// <inheritdoc />
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned copy task disposes the source.")]
+	public async Task<Task> StartAttachedAsync(string id, Stream standardOutput, Stream standardError, CancellationToken detachToken, CancellationToken cancellationToken = default)
+	{
+		Models.State? before = (await InspectAsync(id, cancellationToken).ConfigureAwait(false)).State;
+
+		CancellationTokenSource client = CancellationTokenSource.CreateLinkedTokenSource(detachToken);
+
+		// The start and the container share the error stream; its end is kept for the message of a failed start.
+		TailStream error = new(standardError);
+
+		Task<int> attached = _runner.RunAsync(new CliCommand(Executable, ["start", "--attach", id]), standardOutput, error, client.Token);
+
+		try
+		{
+			// A running container has nothing to wait for. A paused one does not start, and the command says so.
+			if (before?.Status != "running")
+			{
+				await ConfirmStartAsync(id, before?.StartedAt, attached, error, cancellationToken)
+					.ConfigureAwait(false);
+			}
+		}
+		catch
+		{
+			await client.CancelAsync()
+				.ConfigureAwait(false);
+
+			await ((Task)attached).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			client.Dispose();
+			await error.DisposeAsync()
+				.ConfigureAwait(false);
+
+			throw;
+		}
+
+#pragma warning disable CA2025 // The copy task owns both and disposes them when the command has ended.
+		return CopyAsync(attached, client, error);
+#pragma warning restore CA2025
+
+		// The exit code is the one of the container, which is not a failure of the copying.
+		static async Task CopyAsync(Task<int> attached, CancellationTokenSource client, TailStream error)
+		{
+			using (client)
+			{
+				await using (error.ConfigureAwait(false))
+				{
+					_ = await attached
+						.ConfigureAwait(false);
+				}
+			}
+		}
+	}
+
+	// The command that attaches does not say when the container started, so the container is asked.
+	private async Task ConfirmStartAsync(string id, string? startedBefore, Task<int> attached, TailStream error, CancellationToken cancellationToken)
+	{
+		while (!attached.IsCompleted)
+		{
+			Models.State? state = await FindStateAsync(id, cancellationToken)
+				.ConfigureAwait(false);
+
+			if (state is null)
+			{
+				// Removed already: only the end of the command tells a failed start from a short run.
+				await ((Task)attached).WaitAsync(cancellationToken)
+					.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+				cancellationToken.ThrowIfCancellationRequested();
+			}
+			else if (state.StartedAt != startedBefore)
+			{
+				return;
+			}
+			else
+			{
+				_ = await Task.WhenAny(attached, Task.Delay(StartPollInterval, cancellationToken))
+					.ConfigureAwait(false);
+
+				cancellationToken.ThrowIfCancellationRequested();
+			}
+		}
+
+		if (attached.IsCompletedSuccessfully && await attached.ConfigureAwait(false) == 0)
+		{
+			return;
+		}
+
+		Models.State? after = await FindStateAsync(id, cancellationToken)
+			.ConfigureAwait(false);
+
+		bool ran = after is null
+			? !Encoding.UTF8.GetString(error.Tail.Span).StartsWith("Error response from daemon:", StringComparison.Ordinal)
+			: after.StartedAt != startedBefore;
+
+		if (ran)
+		{
+			return;
+		}
+
+		int exitCode = await attached
+			.ConfigureAwait(false);
+
+		throw CliError.ToException(CliResource.Container, new CliResult(exitCode, default, error.Tail));
+	}
+
+	private async Task<Models.State?> FindStateAsync(string id, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return (await InspectAsync(id, cancellationToken).ConfigureAwait(false)).State;
+		}
+		catch (Models.DockerContainerNotFoundException)
+		{
+			return null;
+		}
+	}
+
+	/// <inheritdoc />
 	public Task StopAsync(string id, CancellationToken cancellationToken = default) => RunAsync(["stop", id], cancellationToken);
 
 	/// <inheritdoc />
@@ -138,6 +259,11 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 			arguments.AddRange(["--until", UnixTime(until)]);
 		}
 
+		if (request.Tail is { } tail)
+		{
+			arguments.AddRange(["--tail", tail.ToString(CultureInfo.InvariantCulture)]);
+		}
+
 		if (request.Follow)
 		{
 			arguments.Add("--follow");
@@ -189,9 +315,10 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 	public async Task<Stream> CopyFromAsync(string id, string path, CancellationToken cancellationToken = default)
 	{
 		// A file keeps an archive of any size out of memory.
-		FileStream archive = new(
+		FileStream archive = PrivateFile.Create(
 			Path.Combine(Path.GetTempPath(), "berth-" + Path.GetRandomFileName() + ".tar"),
-			new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Options = FileOptions.DeleteOnClose | FileOptions.Asynchronous });
+			FileAccess.ReadWrite,
+			FileOptions.DeleteOnClose | FileOptions.Asynchronous);
 
 		try
 		{

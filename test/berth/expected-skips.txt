@@ -31,3 +31,5 @@ GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.UnreadInputIsNotAFailure | docke
 GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.EnvironmentIsAddedForTheChild | docker | The child process is a POSIX shell.
 GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.CancellationStopsTheRunningChild | docker | The child process is a POSIX shell.
 GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.FailingDestinationStopsTheChild | docker | The child process is a POSIX shell.
+GoldBull.Berth.Tests.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsArePrivate | docker | Windows has no Unix file modes.
+GoldBull.Berth.Tests.Runtimes.Docker.DockerContainerCommandsTest.CopiedArchiveIsPrivate | docker | Windows has no Unix file modes.

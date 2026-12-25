@@ -10,9 +10,12 @@ namespace GoldBull.Berth.Clients
 	using System.Text;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using JetBrains.Annotations;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <summary>
@@ -82,7 +85,7 @@ namespace GoldBull.Berth.Clients
 				runtimeInfo.AppendLine("Connected to Docker:");
 
 				runtimeInfo.Append("  Host: ");
-				runtimeInfo.AppendLine(Runtime.EngineEndpoint?.ToString() ?? Runtime.Name);
+				runtimeInfo.AppendLine(Runtime.EngineEndpoint is { } engine ? WithoutUserInfo(engine) : Runtime.Name);
 
 				runtimeInfo.Append("  Server Version: ");
 				runtimeInfo.AppendLine(dockerInfo.ServerVersion);
@@ -126,5 +129,9 @@ namespace GoldBull.Berth.Clients
 				RuntimeInitialized.Release();
 			}
 		}
+
+		// The user and password of an engine address do not belong into a log.
+		private static string WithoutUserInfo(Uri engine)
+			=> engine.UserInfo.Length == 0 ? engine.ToString() : new UriBuilder(engine) { UserName = string.Empty, Password = string.Empty }.Uri.ToString();
 	}
 }

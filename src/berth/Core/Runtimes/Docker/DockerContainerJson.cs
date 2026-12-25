@@ -27,6 +27,7 @@ internal static class DockerContainerJson
 
 		return new Models.ContainerInspectResponse
 		{
+			HostConfig = new Models.HostConfig { AutoRemove = DockerJson.Object(root, "HostConfig") is { } host && host.TryGetProperty("AutoRemove", out JsonElement autoRemove) && autoRemove.ValueKind == JsonValueKind.True },
 			ID = DockerJson.String(root, "Id"),
 			Name = DockerJson.String(root, "Name"),
 			Created = root.TryGetProperty("Created", out JsonElement created) ? created.GetDateTime() : default,

@@ -7,10 +7,13 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading.Tasks;
+
 using GoldBull.Berth.Configurations;
 using GoldBull.Berth.Runtimes.Cli;
 using GoldBull.Berth.Runtimes.Docker;
+
 using Moq;
+
 using Xunit;
 
 namespace GoldBull.Berth.Tests.Runtimes.Docker;
@@ -29,17 +32,19 @@ public sealed class DockerImageCommandsTest
 	[Fact]
 	public async Task PullUsesItsOwnConfiguration()
 	{
-		FakeCliRunner runner = new(FakeCliRunner.Success(Engine + "\n"), FakeCliRunner.Success("one\ntwo"));
+		FakeCliRunner runner = new(FakeCliRunner.Success("{\"Endpoints\":{\"docker\":{\"Host\":\"" + Engine + "\",\"SkipTLSVerify\":false}},\"TLSMaterial\":{}}"), FakeCliRunner.Success("one\ntwo"));
 		List<string?> progress = [];
 		Mock<IProgress<GoldBull.Berth.Models.JSONMessage>> receiver = new();
 		receiver.Setup(item => item.Report(It.IsAny<GoldBull.Berth.Models.JSONMessage>())).Callback<GoldBull.Berth.Models.JSONMessage>(message => progress.Add(message.Status));
 
 		await Runtime(runner).Images.PullAsync(new() { FromImage = "alpine:3", Platform = "linux/amd64" }, null, receiver.Object, TestContext.Current.CancellationToken);
 
-		Assert.Equal(["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], runner.Commands[0].Arguments);
+		Assert.Equal(["context", "inspect", "--format", "{{json .}}"], runner.Commands[0].Arguments);
 		CliCommand pull = runner.Commands[1];
 		Assert.Equal(["--config", pull.Arguments[1], "pull", "--platform", "linux/amd64", "alpine:3"], pull.Arguments);
 		Assert.Equal(Engine, pull.Environment!["DOCKER_HOST"]);
+		Assert.False(pull.Environment.ContainsKey("DOCKER_CERT_PATH"));
+		Assert.False(pull.Environment.ContainsKey("DOCKER_TLS_VERIFY"));
 		Assert.Equal("{\"auths\":{\"berth.invalid\":{}}}", Assert.Single(runner.Configurations));
 		Assert.False(Directory.Exists(pull.Arguments[1]));
 		Assert.Equal(["one", "two"], progress);
@@ -126,7 +131,7 @@ public sealed class DockerImageCommandsTest
 			[
 				"build", "--progress", "plain", "--load", "--file", "docker/Dockerfile", "--target", "final", "--platform", "linux/amd64",
 				"--network", "host", "--shm-size", "1024", "--no-cache", "--pull", "--quiet", "--add-host", "a:1.2.3.4", "--cache-from", "cache",
-				"--tag", "one:1", "--tag", "two:2", "--build-arg", "ARG=v", "--label", "l=1", "--secret", source,
+				"--tag", "one:1", "--tag", "two:2", "--build-arg", "ARG", "--label", "l=1", "--secret", source,
 				"--ssh", "default", "--ssh", "other=/a,/b", "-",
 			],
 			build.Arguments);
@@ -134,6 +139,7 @@ public sealed class DockerImageCommandsTest
 		Assert.Equal("hidden", Assert.Single(runner.Secrets));
 		Assert.False(File.Exists(source["id=key,src=".Length..]));
 		Assert.Same(context, build.StandardInput);
+		Assert.Equal("v", build.Environment!["ARG"]);
 	}
 
 	/// <summary>
@@ -239,4 +245,89 @@ public sealed class DockerImageCommandsTest
 	}
 
 	private static DockerRuntime Runtime(FakeCliRunner runner) => new(runner, _ => null);
+
+	/// <summary>
+	/// The value of a build argument reaches the command through its environment, not through its arguments.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task BuildArgumentValuesStayOffTheCommandLine()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Success(string.Empty));
+		using MemoryStream context = new();
+		ImageBuildRequest request = new(new() { BuildArgs = new Dictionary<string, string> { ["TOKEN"] = "hidden", ["BUILDKIT_INLINE_CACHE"] = "1" } }, context);
+
+		await Runtime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken);
+
+		CliCommand build = Assert.Single(runner.Commands);
+		Assert.DoesNotContain(build.Arguments, argument => argument.Contains("hidden", StringComparison.Ordinal));
+		Assert.Equal("hidden", build.Environment!["TOKEN"]);
+
+		// A setting of the builder is not a secret, and as a variable it would configure the command.
+		Assert.Contains("BUILDKIT_INLINE_CACHE=1", build.Arguments);
+		Assert.False(build.Environment.ContainsKey("BUILDKIT_INLINE_CACHE"));
+	}
+
+	/// <summary>
+	/// A build argument whose variable would configure the command itself throws and starts nothing.
+	/// </summary>
+	/// <param name="name">The name of the build argument.</param>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Theory]
+	[InlineData("PATH")]
+	[InlineData("DOCKER_HOST")]
+	[InlineData("BUILDX_BUILDER")]
+	[InlineData("LD_PRELOAD")]
+	[InlineData("A=B")]
+	[InlineData("")]
+	public async Task BuildArgumentThatWouldConfigureTheCommandThrows(string name)
+	{
+		FakeCliRunner runner = new();
+		using MemoryStream context = new();
+		ImageBuildRequest request = new(new() { BuildArgs = new Dictionary<string, string> { [name] = "hidden" } }, context);
+
+		RuntimeSettingNotSupportedException exception = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(() => Runtime(runner).Images.BuildAsync(request, null, TestContext.Current.CancellationToken));
+
+		Assert.DoesNotContain("hidden", exception.Message, StringComparison.Ordinal);
+		Assert.Empty(runner.Commands);
+	}
+
+	/// <summary>
+	/// The configuration and secret files are readable by their owner only.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task FilesWithSecretsArePrivate()
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no Unix file modes.");
+
+		FakeCliRunner runner = new(FakeCliRunner.Success(string.Empty), FakeCliRunner.Success(string.Empty));
+		Mock<IResourceMapping> secret = new();
+		secret.Setup(mapping => mapping.GetAllBytesAsync(It.IsAny<System.Threading.CancellationToken>())).ReturnsAsync("hidden"u8.ToArray());
+		using MemoryStream context = new();
+
+		await new DockerRuntime(runner, _ => Engine).Images.PullAsync(new() { FromImage = "alpine:3" }, null, null, TestContext.Current.CancellationToken);
+		await Runtime(runner).Images.BuildAsync(new(new(), context) { Secrets = new Dictionary<string, IResourceMapping> { ["key"] = secret.Object } }, null, TestContext.Current.CancellationToken);
+
+		const UnixFileMode file = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+		const UnixFileMode folder = file | UnixFileMode.UserExecute;
+		Assert.Equal([file, folder, file, folder], runner.Modes);
+	}
+
+	/// <summary>
+	/// The configuration folder of a pull has no contexts, so the TLS files of the current one are passed on.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task PullCarriesTheTlsFilesOfTheContext()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Success(Recorded.Text("context-inspect-tls.json")), FakeCliRunner.Success(string.Empty));
+
+		await Runtime(runner).Images.PullAsync(new() { FromImage = "alpine:3" }, null, null, TestContext.Current.CancellationToken);
+
+		var environment = runner.Commands[1].Environment!;
+		Assert.Equal("tcp://engine:2376", environment["DOCKER_HOST"]);
+		Assert.Equal(Path.Combine("/contexts/tls/71614c1f", "docker"), environment["DOCKER_CERT_PATH"]);
+		Assert.Equal("1", environment["DOCKER_TLS_VERIFY"]);
+	}
 }

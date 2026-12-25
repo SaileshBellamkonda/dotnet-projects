@@ -9,6 +9,7 @@ namespace GoldBull.Berth.Containers
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Configurations;
 
 	/// <summary>
@@ -125,7 +126,7 @@ namespace GoldBull.Berth.Containers
 		/// </remarks>
 		protected override Task UnsafeStartContainerAsync(CancellationToken ct = default)
 		{
-			return Task.CompletedTask;
+			return UnsafeFollowOutputAsync(ct);
 		}
 
 		/// <inheritdoc />

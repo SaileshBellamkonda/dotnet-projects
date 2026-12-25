@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+
 using GoldBull.Berth.Runtimes.Docker;
 
 namespace GoldBull.Berth.Runtimes.Cli;
@@ -64,30 +65,32 @@ internal sealed class RuntimeRegistry
 	}
 
 	/// <summary>
-	/// Creates the runtime that <see cref="OverrideVariable" /> names for Linux containers.
+	/// Returns the name of the runtime to use: the configured one, else the one the override variable names, else the default.
 	/// </summary>
-	/// <param name="runner">The runner the runtime starts its commands with.</param>
+	/// <param name="name">The configured name, or <see langword="null"/>.</param>
+	/// <param name="defaultName">The name used when nothing else names a runtime.</param>
 	/// <param name="getEnvironmentVariable">Reads an environment variable.</param>
-	/// <returns>The runtime, or <see langword="null" /> when the variable is unset or blank.</returns>
-	/// <exception cref="InvalidOperationException">The variable names a runtime that is not registered.</exception>
-	public IContainerRuntime? CreateOverride(ICliRunner runner, Func<string, string?> getEnvironmentVariable)
+	/// <returns>The name of the runtime.</returns>
+	/// <exception cref="InvalidOperationException">Thrown when the override variable names no registered runtime.</exception>
+	public string ResolveName(string? name, string defaultName, Func<string, string?> getEnvironmentVariable)
 	{
-		ArgumentNullException.ThrowIfNull(runner);
 		ArgumentNullException.ThrowIfNull(getEnvironmentVariable);
 
-		string? name = getEnvironmentVariable(OverrideVariable)?.Trim();
-
-		if (string.IsNullOrEmpty(name))
+		if (!string.IsNullOrEmpty(name))
 		{
-			return null;
+			return name;
 		}
 
-		if (_factories.TryGetValue(name, out Func<ICliRunner, IContainerRuntime>? factory))
+		string? variable = getEnvironmentVariable(OverrideVariable)?.Trim();
+
+		if (string.IsNullOrEmpty(variable))
 		{
-			return factory(runner);
+			return defaultName;
 		}
 
-		throw new InvalidOperationException($"{OverrideVariable} names the unknown runtime '{name}'. Registered runtimes: {KnownNames()}.");
+		return Contains(variable)
+			? variable
+			: throw new InvalidOperationException($"{OverrideVariable} names the unknown runtime '{variable}'. Registered runtimes: {KnownNames()}.");
 	}
 
 	private string KnownNames() => _factories.Count == 0 ? "none" : string.Join(", ", _factories.Keys.Order(StringComparer.Ordinal));

@@ -26,22 +26,24 @@ internal sealed class EnvironmentFile : IDisposable
 	/// <param name="lines">The lines, see <see cref="ContainerEnvironment.FileLines" />.</param>
 	/// <returns>The file, which disposing removes.</returns>
 	public static EnvironmentFile Create(IEnumerable<string> lines)
+		=> Create(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "berth-" + System.IO.Path.GetRandomFileName() + ".env"), lines);
+
+	/// <summary>
+	/// Writes the lines to a new file at a path.
+	/// </summary>
+	/// <param name="path">The path of the file, which must not exist.</param>
+	/// <param name="lines">The lines.</param>
+	/// <returns>The file.</returns>
+	/// <exception cref="IOException">Thrown when the file exists or cannot be written.</exception>
+	internal static EnvironmentFile Create(string path, IEnumerable<string> lines)
 	{
-		string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "berth-" + System.IO.Path.GetRandomFileName() + ".env");
-
-		FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write };
-
-		// The temporary folder of Windows belongs to the user already.
-		if (!OperatingSystem.IsWindows())
-		{
-			options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-		}
-
+		// The file is removed on failure only once it is this call's own.
+		FileStream stream = PrivateFile.Create(path);
 		EnvironmentFile file = new(path);
 
 		try
 		{
-			using StreamWriter writer = new(path, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), options);
+			using StreamWriter writer = new(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
 			foreach (string line in lines)
 			{

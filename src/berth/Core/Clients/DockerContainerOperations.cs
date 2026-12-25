@@ -5,15 +5,18 @@ namespace GoldBull.Berth.Clients
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Globalization;
 	using System.IO;
 	using System.Linq;
 	using System.Text;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using Microsoft.Extensions.Logging;
 
 	internal sealed class DockerContainerOperations : RuntimeClient, IDockerContainerOperations
@@ -127,18 +130,56 @@ namespace GoldBull.Berth.Clients
 				.ConfigureAwait(false);
 		}
 
-		public Task<IAsyncDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, DateTimeOffset? since, CancellationToken ct = default)
+		public async Task<IAsyncDisposable> StartWithOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
+		{
+			var container = await Runtime.Containers.InspectAsync(id, ct)
+				.ConfigureAwait(false);
+
+			Logger.AttachToDockerContainer(id, outputConsumer.GetType());
+			Logger.StartDockerContainer(id);
+
+			// An attached start forwards the signals of this process to the container, so it is used only where the output
+			// would otherwise be lost with the container.
+			if (container.HostConfig?.AutoRemove == true && container.State?.Status != "running")
+			{
+				return await AttachedStream.StartAsync(Runtime.Containers, id, outputConsumer, Logger, ct)
+					.ConfigureAwait(false);
+			}
+
+			await Runtime.Containers.StartAsync(id, ct)
+				.ConfigureAwait(false);
+
+			return AttachedStream.Follow(Runtime.Containers, id, OutputSince(container.State), outputConsumer, Logger);
+		}
+
+		public async Task<IAsyncDisposable> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
 		{
 			if (!outputConsumer.Enabled)
 			{
-				return Task.FromResult<IAsyncDisposable>(null);
+				return null;
 			}
 
-			ct.ThrowIfCancellationRequested();
+			var container = await Runtime.Containers.InspectAsync(id, ct)
+				.ConfigureAwait(false);
 
 			Logger.AttachToDockerContainer(id, outputConsumer.GetType());
 
-			return Task.FromResult<IAsyncDisposable>(new AttachedStream(Runtime.Containers, id, since, outputConsumer, Logger));
+			return AttachedStream.Follow(Runtime.Containers, id, OutputSince(container.State), outputConsumer, Logger);
+		}
+
+		// The state is the one before the start: a running container only adds what it writes from now on, and one that
+		// ran before what follows its last end. Neither depends on the clock of this host.
+		private static ContainerLogsRequest OutputSince(State state)
+		{
+			if (state?.Status is "running" or "paused")
+			{
+				return new ContainerLogsRequest { Tail = 0, Follow = true };
+			}
+
+			// A container that never ran reports the first day of year one.
+			var ran = DateTimeOffset.TryParse(state?.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var finishedAt) && finishedAt.Year > 1;
+
+			return new ContainerLogsRequest { Since = ran ? finishedAt : null, Follow = true };
 		}
 
 		public async Task<ExecResult> ExecAsync(string id, IList<string> command, CancellationToken ct = default)

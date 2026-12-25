@@ -4,6 +4,8 @@ using System;
 using System.IO;
 using System.Text.Json;
 
+using GoldBull.Berth.Runtimes.Cli;
+
 namespace GoldBull.Berth.Runtimes.Docker;
 
 /// <summary>
@@ -36,7 +38,7 @@ internal sealed class RegistryConfigFolder : IDisposable
 
 		try
 		{
-			using FileStream file = File.Create(System.IO.Path.Combine(folder.Path, "config.json"));
+			using FileStream file = PrivateFile.Create(System.IO.Path.Combine(folder.Path, "config.json"));
 			using Utf8JsonWriter writer = new(file);
 
 			writer.WriteStartObject();

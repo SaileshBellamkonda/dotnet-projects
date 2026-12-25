@@ -7,6 +7,7 @@ using System.Net;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+
 using GoldBull.Berth.Clients;
 using GoldBull.Berth.Runtimes.Cli;
 
@@ -21,6 +22,9 @@ internal static class DockerCli
 	/// The command.
 	/// </summary>
 	public const string Executable = "docker";
+
+	// Windows limits a command line to 32767 characters, and a shell in between adds its own.
+	private const int MaxBatchLength = 8000;
 
 	/// <summary>
 	/// Runs the command and throws if it fails.
@@ -70,16 +74,28 @@ internal static class DockerCli
 			return [];
 		}
 
-		CliResult inspected = await runner.CaptureAsync(new CliCommand(Executable, [.. inspect, .. ids]), cancellationToken)
-			.ConfigureAwait(false);
+		List<string> entries = [];
 
-		// A resource that was removed since the listing is left out; any other failure counts.
-		if (inspected.ExitCode != 0 && !Lines(inspected.ErrorText).All(line => IsMissing(line, resource)))
+		foreach (string[] batch in Batches(ids))
 		{
-			throw CliError.ToException(resource, inspected);
+			CliResult inspected = await runner.CaptureAsync(new CliCommand(Executable, [.. inspect, .. batch]), cancellationToken)
+				.ConfigureAwait(false);
+
+			// A resource that was removed since the listing is left out; any other failure, also a silent one, counts.
+			if (inspected.ExitCode != 0)
+			{
+				string[] errors = Lines(inspected.ErrorText);
+
+				if (errors.Length == 0 || !errors.All(line => IsMissing(line, resource)))
+				{
+					throw CliError.ToException(resource, inspected);
+				}
+			}
+
+			entries.AddRange(Lines(inspected.OutputText));
 		}
 
-		return Lines(inspected.OutputText);
+		return [.. entries];
 	}
 
 	/// <summary>
@@ -89,6 +105,27 @@ internal static class DockerCli
 	/// <returns>The lines that hold something.</returns>
 	public static string[] Lines(string text)
 		=> text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+	private static IEnumerable<string[]> Batches(string[] ids)
+	{
+		List<string> batch = [];
+		int length = 0;
+
+		foreach (string id in ids)
+		{
+			if (batch.Count > 0 && length + id.Length + 1 > MaxBatchLength)
+			{
+				yield return [.. batch];
+				batch.Clear();
+				length = 0;
+			}
+
+			batch.Add(id);
+			length += id.Length + 1;
+		}
+
+		yield return [.. batch];
+	}
 
 	private static bool IsMissing(string line, CliResource resource)
 		=> CliError.ToException(resource, new CliResult(1, default, Encoding.UTF8.GetBytes(line))).StatusCode == HttpStatusCode.NotFound;

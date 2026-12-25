@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+
 using GoldBull.Berth.Runtimes.Cli;
 
 namespace GoldBull.Berth.Runtimes.Docker;
@@ -25,16 +26,21 @@ internal sealed class DockerRuntime : IContainerRuntime
 
 	private readonly Lazy<Uri?> _engineEndpoint;
 
+	private readonly TimeSpan _discoveryTimeout;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="DockerRuntime" /> class.
 	/// </summary>
 	/// <param name="runner">The runner that starts the commands.</param>
 	/// <param name="getEnvironmentVariable">Reads an environment variable; the process environment by default.</param>
 	/// <param name="isInsideContainer">Tells whether the test process runs in a container; detected by default.</param>
-	public DockerRuntime(ICliRunner runner, Func<string, string?>? getEnvironmentVariable = null, Func<bool>? isInsideContainer = null)
+	/// <param name="discoveryTimeout">The longest time the lookup of the engine address may take; ten seconds by default.</param>
+	public DockerRuntime(ICliRunner runner, Func<string, string?>? getEnvironmentVariable = null, Func<bool>? isInsideContainer = null, TimeSpan? discoveryTimeout = null)
 	{
 		ArgumentNullException.ThrowIfNull(runner);
 
+		// Reading the current context is local; a command that takes longer hangs.
+		_discoveryTimeout = discoveryTimeout ?? TimeSpan.FromSeconds(10);
 		_getEnvironmentVariable = getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
 		_isInsideContainer = isInsideContainer ?? (static () => File.Exists("/.dockerenv"));
 		Containers = new DockerContainerCommands(this, runner);
@@ -109,16 +115,18 @@ internal sealed class DockerRuntime : IContainerRuntime
 
 		if (string.IsNullOrEmpty(host))
 		{
+			using CancellationTokenSource timeout = new(_discoveryTimeout);
+
 			try
 			{
 				// Task.Run keeps a caller with a synchronization context from blocking itself.
-				host = Task.Run(() => DockerCli.RunAsync(runner, ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], CliResource.Container, CancellationToken.None))
+				host = Task.Run(() => DockerCli.RunAsync(runner, ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], CliResource.Container, timeout.Token))
 					.GetAwaiter()
 					.GetResult()
 					.OutputText
 					.Trim();
 			}
-			catch (Exception exception) when (exception is Models.DockerApiException or global::System.ComponentModel.Win32Exception)
+			catch (Exception exception) when (exception is Models.DockerApiException or OperationCanceledException or global::System.ComponentModel.Win32Exception)
 			{
 				return null;
 			}

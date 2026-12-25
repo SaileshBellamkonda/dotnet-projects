@@ -2,7 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+
 using GoldBull.Berth.Runtimes.Cli;
+
 using Xunit;
 
 namespace GoldBull.Berth.Tests.Runtimes.Cli;
@@ -26,9 +28,9 @@ public sealed class RuntimeRegistryTest
 	[InlineData(" WSLC ", "wslc")]
 	public void VariablePicksTheRuntime(string value, string expected)
 	{
-		IContainerRuntime? runtime = _registry.CreateOverride(_runner, name => name == "BERTH_RUNTIME" ? value : null);
+		string name = _registry.ResolveName(null, "docker", variable => variable == "BERTH_RUNTIME" ? value : null);
 
-		Assert.Equal(expected, runtime?.Name);
+		Assert.Equal(expected, _registry.Create(name, _runner).Name);
 	}
 
 	/// <summary>
@@ -41,7 +43,7 @@ public sealed class RuntimeRegistryTest
 	[InlineData("  ")]
 	public void BlankVariableOverridesNothing(string? value)
 	{
-		Assert.Null(_registry.CreateOverride(_runner, _ => value));
+		Assert.Equal("fallback", _registry.ResolveName(null, "fallback", _ => value));
 	}
 
 	/// <summary>
@@ -50,13 +52,22 @@ public sealed class RuntimeRegistryTest
 	[Fact]
 	public void UnknownNameThrows()
 	{
-		InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => _registry.CreateOverride(_runner, _ => "podman"));
+		InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => _registry.ResolveName(null, "docker", _ => "podman"));
 
 		Assert.Equal("BERTH_RUNTIME names the unknown runtime 'podman'. Registered runtimes: docker, wslc.", exception.Message);
 	}
 
 	/// <summary>
-	/// A name can be registered once.
+	/// A configured runtime is used whatever the variable says.
+	/// </summary>
+	[Fact]
+	public void ConfiguredNameWinsOverTheVariable()
+	{
+		Assert.Equal("docker", _registry.ResolveName("docker", "fallback", _ => "wslc"));
+	}
+
+	/// <summary>
+	/// Two registrations of one name, in any casing, throw.
 	/// </summary>
 	[Fact]
 	public void DuplicateNameThrows()

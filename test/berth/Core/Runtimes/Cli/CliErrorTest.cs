@@ -3,7 +3,9 @@
 using System;
 using System.Net;
 using System.Text;
+
 using GoldBull.Berth.Runtimes.Cli;
+
 using Xunit;
 
 namespace GoldBull.Berth.Tests.Runtimes.Cli;
@@ -87,6 +89,19 @@ public sealed class CliErrorTest
 
 		Assert.Equal(result, result.EnsureSuccess(CliResource.Container));
 		Assert.Throws<GoldBull.Berth.Models.DockerApiException>(() => Failure("boom").EnsureSuccess(CliResource.Container));
+	}
+
+	/// <summary>
+	/// The user of a URL in the command's message does not reach the exception.
+	/// </summary>
+	[Fact]
+	public void UrlUserIsNotRepeated()
+	{
+		var exception = CliError.ToException(CliResource.Container, Failure("error during connect: Get \"tcp://admin:hunter2@engine:2376/v1\": no route"));
+
+		Assert.DoesNotContain("admin", exception.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("hunter2", exception.Message, StringComparison.Ordinal);
+		Assert.Contains("tcp://engine:2376/v1", exception.ResponseBody, StringComparison.Ordinal);
 	}
 
 	private static CliResult Failure(string error) => new(1, default, Encoding.UTF8.GetBytes(error + "\n"));

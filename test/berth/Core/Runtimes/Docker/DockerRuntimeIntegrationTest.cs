@@ -9,11 +9,14 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+
 using GoldBull.Berth.Clients;
 using GoldBull.Berth.Containers;
 using GoldBull.Berth.Runtimes.Cli;
 using GoldBull.Berth.Runtimes.Docker;
+
 using ICSharpCode.SharpZipLib.Tar;
+
 using Xunit;
 
 namespace GoldBull.Berth.Tests.Runtimes.Docker;
@@ -171,6 +174,43 @@ public sealed class DockerRuntimeIntegrationTest : IAsyncLifetime
 		Assert.Equal("out\nlast\n", Text(consumer.Stdout));
 		Assert.Equal("err\n", Text(consumer.Stderr));
 		Assert.Equal(4, await Containers.WaitAsync(id, Token));
+	}
+
+	/// <summary>
+	/// The start attaches the output, so a container that removes itself at once loses nothing.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task ShortAutoRemovedRunKeepsItsOutput()
+	{
+		GoldBull.Berth.Models.CreateContainerParameters parameters = Parameters("sh", "-c", "echo out; echo err >&2; exit 3");
+		parameters.HostConfig = new() { AutoRemove = true };
+		string id = await Containers.CreateAsync(parameters, Token);
+
+		using IOutputConsumer consumer = Consume.RedirectStdoutAndStderrToStream(new MemoryStream(), new MemoryStream());
+		Task copy = await Containers.StartAttachedAsync(id, consumer.Stdout, consumer.Stderr, Token, Token);
+		await copy.ConfigureAwait(true);
+
+		Assert.Equal("out\n", Text(consumer.Stdout));
+		Assert.Equal("err\n", Text(consumer.Stderr));
+	}
+
+	/// <summary>
+	/// A container that cannot start throws, also when the engine removes it.
+	/// </summary>
+	/// <param name="autoRemove">Whether the engine removes the container.</param>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task AttachedStartOfAMissingExecutableThrows(bool autoRemove)
+	{
+		GoldBull.Berth.Models.CreateContainerParameters parameters = Parameters("no-such-command");
+		parameters.HostConfig = new() { AutoRemove = autoRemove };
+		string id = await Containers.CreateAsync(parameters, Token);
+
+		await Assert.ThrowsAsync<GoldBull.Berth.Models.DockerApiException>(
+			() => Containers.StartAttachedAsync(id, Stream.Null, Stream.Null, Token, Token));
 	}
 
 	/// <summary>

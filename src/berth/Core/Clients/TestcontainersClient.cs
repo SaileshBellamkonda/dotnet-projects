@@ -12,13 +12,16 @@ namespace GoldBull.Berth.Clients
 	using System.Text;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using ICSharpCode.SharpZipLib.Tar;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <inheritdoc cref="ITestcontainersClient" />
@@ -190,9 +193,25 @@ namespace GoldBull.Berth.Clients
 		}
 
 		/// <inheritdoc />
-		public Task<IAsyncDisposable> AttachAsync(string id, IOutputConsumer outputConsumer, DateTimeOffset? since, CancellationToken ct = default)
+		public async Task<IAsyncDisposable> StartAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
 		{
-			return Container.AttachAsync(id, outputConsumer, since, ct);
+			if (!outputConsumer.Enabled)
+			{
+				await StartAsync(id, ct)
+					.ConfigureAwait(false);
+
+				return null;
+			}
+
+			return await Container.ExistsWithIdAsync(id, ct).ConfigureAwait(false)
+				? await Container.StartWithOutputAsync(id, outputConsumer, ct).ConfigureAwait(false)
+				: null;
+		}
+
+		/// <inheritdoc />
+		public Task<IAsyncDisposable> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
+		{
+			return Container.FollowOutputAsync(id, outputConsumer, ct);
 		}
 
 		/// <inheritdoc />

@@ -10,13 +10,16 @@ namespace GoldBull.Berth.Containers
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
-	using GoldBull.Berth.Runtimes.Cli;
 	using GoldBull.Berth.Networks;
+	using GoldBull.Berth.Runtimes.Cli;
+
 	using JetBrains.Annotations;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <inheritdoc cref="IContainer" />
@@ -571,9 +574,21 @@ namespace GoldBull.Berth.Containers
 		/// </remarks>
 		/// <param name="ct">Cancellation token.</param>
 		/// <returns>Task that completes when the container has been started.</returns>
-		protected virtual Task UnsafeStartContainerAsync(CancellationToken ct = default)
+		protected virtual async Task UnsafeStartContainerAsync(CancellationToken ct = default)
 		{
-			return _client.StartAsync(_container.ID, ct);
+			_attachedStream = await _client.StartAsync(_container.ID, _configuration.OutputConsumer, ct)
+				.ConfigureAwait(false);
+		}
+
+		/// <summary>
+		/// Copies the output of a container that is already started to the output consumer.
+		/// </summary>
+		/// <param name="ct">Cancellation token.</param>
+		/// <returns>Task that completes when the output is followed.</returns>
+		private protected async Task UnsafeFollowOutputAsync(CancellationToken ct)
+		{
+			_attachedStream = await _client.FollowOutputAsync(_container.ID, _configuration.OutputConsumer, ct)
+				.ConfigureAwait(false);
 		}
 
 		/// <inheritdoc />
@@ -619,14 +634,7 @@ namespace GoldBull.Berth.Containers
 
 			WaitStrategy portBindingsMapped = new WaitUntilPortBindingsMapped(this);
 
-			// Following a container that is not running ends at once, so the output is followed after the start. A
-			// container that ran before only adds what it writes from now on.
-			var since = GetOutputStartTime();
-
 			await UnsafeStartContainerAsync(ct)
-				.ConfigureAwait(false);
-
-			_attachedStream = await _client.AttachAsync(_container.ID, _configuration.OutputConsumer, since, ct)
 				.ConfigureAwait(false);
 
 			_ = await CheckReadinessAsync(new[] { portBindingsMapped }, ct)
@@ -808,24 +816,6 @@ namespace GoldBull.Berth.Containers
 				await attachedStream.DisposeAsync()
 					.ConfigureAwait(false);
 			}
-		}
-
-		private DateTimeOffset? GetOutputStartTime()
-		{
-			var state = _container.State;
-
-			if (state == null)
-			{
-				return null;
-			}
-
-			if (state.Status is "running" or "paused")
-			{
-				return DateTimeOffset.UtcNow;
-			}
-
-			// A container that never ran reports the first day of year one.
-			return DateTimeOffset.TryParse(state.FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var finishedAt) && finishedAt.Year > 1 ? finishedAt : null;
 		}
 
 		/// <summary>
