@@ -361,6 +361,68 @@ public static class WorkflowServiceCollectionExtensions
 		return services;
 	}
 
+	/// <summary>
+	/// Registers an opt-in hosted service that starts the workflows of a store's schedules when they are due.
+	/// </summary>
+	/// <param name="services">The service collection to configure.</param>
+	/// <param name="configure">Configures the <see cref="WorkflowSchedulerOptions"/> the scheduler runs with.</param>
+	/// <param name="serviceKey">
+	/// When set, the <see cref="IWorkflowStore"/> whose schedules are run is resolved as a keyed service under this key,
+	/// for a host that runs one scheduler per hub. When <see langword="null"/>, it is resolved as an ordinary, non-keyed
+	/// service.
+	/// </param>
+	/// <returns><paramref name="services"/>, for chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">
+	/// <see cref="WorkflowSchedulerOptions.PollInterval"/> is not positive or is longer than a timer supports,
+	/// <see cref="WorkflowSchedulerOptions.LeaseDuration"/> is not positive, or
+	/// <see cref="WorkflowSchedulerOptions.MaxStartsPerRound"/> is less than 1.
+	/// </exception>
+	/// <remarks>
+	/// Never registered implicitly. It runs in a worker host or an API host, and needs no worker in the same process; a
+	/// second call for the same <paramref name="serviceKey"/> registers nothing. Several processes may run it against one
+	/// store: a due time starts one instance. The host fails to start when the store does not implement
+	/// <see cref="IWorkflowScheduleStore"/>.
+	/// </remarks>
+	public static IServiceCollection AddWorkflowScheduler(
+		this IServiceCollection services,
+		Action<WorkflowSchedulerOptions>? configure = null,
+		string? serviceKey = null)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		WorkflowSchedulerOptions options = new();
+		configure?.Invoke(options);
+
+		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.PollInterval, TimeSpan.Zero, nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(options.PollInterval, _maxTimerPeriod, nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.LeaseDuration, TimeSpan.Zero, nameof(configure));
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxStartsPerRound, nameof(configure));
+
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		SchedulerRegistration registration = new(key);
+		if (services.Any(descriptor => descriptor.ServiceType == typeof(SchedulerRegistration) && registration.Equals(descriptor.ImplementationInstance)))
+		{
+			return services;
+		}
+
+		services.AddSingleton(registration);
+
+		// Not AddHostedService, which keeps one registration of a type and would drop the schedulers of further keys.
+		services.AddSingleton<IHostedService>(provider => new WorkflowSchedulerHostedService(
+			provider.GetRequiredKeyedService<IWorkflowStore>(key),
+			options,
+			provider.GetService<TimeProvider>() ?? TimeProvider.System,
+			provider.GetService<ILoggerFactory>()?.CreateLogger<WorkflowSchedulerHostedService>()
+				?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
+
+		return services;
+	}
+
+	/// <summary>Marks that the scheduler of one store is registered, so a second call can see it.</summary>
+	/// <param name="ServiceKey">The store's service key, or <see langword="null"/> for the unkeyed store.</param>
+	private sealed record SchedulerRegistration(string? ServiceKey);
+
 	/// <summary>Marks that the maintenance loop of one store is registered, so a second call can see it.</summary>
 	/// <param name="ServiceKey">The store's service key, or <see langword="null"/> for the unkeyed store.</param>
 	private sealed record MaintenanceRegistration(string? ServiceKey);

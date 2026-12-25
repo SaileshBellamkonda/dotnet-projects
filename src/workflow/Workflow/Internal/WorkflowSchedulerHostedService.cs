@@ -1,0 +1,108 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Workflow.Internal;
+
+/// <summary>
+/// Runs the rounds of the due schedules of one store for the lifetime of the host.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A look claims one due schedule after the other, plans its round and completes it, until nothing is due, and then waits
+/// <see cref="WorkflowSchedulerOptions.PollInterval"/>. A schedule that cannot be evaluated records why and is looked at
+/// again after five minutes. A store call that fails ends the look; the next one tries again, and the store hands the
+/// schedule out again once its lease has ended.
+/// </para>
+/// <para>
+/// The store is neither provisioned nor started here: a worker's own hosted service does that.
+/// </para>
+/// </remarks>
+/// <param name="store">The store; it must implement <see cref="IWorkflowScheduleStore"/>.</param>
+/// <param name="options">The tuning to run with.</param>
+/// <param name="timeProvider">The time provider that drives the wait between two looks.</param>
+/// <param name="logger">The logger a failed round is reported to.</param>
+[SuppressMessage("Performance", "CA1812", Justification = "Instantiated by the DI container via AddWorkflowScheduler.")]
+internal sealed class WorkflowSchedulerHostedService(
+	IWorkflowStore store,
+	WorkflowSchedulerOptions options,
+	TimeProvider timeProvider,
+	ILogger logger) : BackgroundService
+{
+	// A schedule that cannot be evaluated here would fail again at once, and would be claimed again at once.
+	private static readonly TimeSpan _evaluationRetryDelay = TimeSpan.FromMinutes(5);
+
+	/// <inheritdoc/>
+	/// <exception cref="WorkflowStoreConfigurationException">The store does not implement <see cref="IWorkflowScheduleStore"/>, so there would never be anything to run.</exception>
+	public override async Task StartAsync(CancellationToken cancellationToken)
+	{
+		if (store is not IWorkflowScheduleStore)
+		{
+			throw new WorkflowStoreConfigurationException(
+				$"A scheduler is registered, but the workflow store '{store.GetType().Name}' keeps no schedules: it does not implement {nameof(IWorkflowScheduleStore)}.");
+		}
+
+		await base.StartAsync(cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc/>
+	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+	{
+		IWorkflowScheduleStore schedules = (IWorkflowScheduleStore)store;
+		try
+		{
+			while (!stoppingToken.IsCancellationRequested)
+			{
+				await RunDueRoundsAsync(schedules, stoppingToken).ConfigureAwait(false);
+				await Task.Delay(options.PollInterval, timeProvider, stoppingToken).ConfigureAwait(false);
+			}
+		}
+		catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+		{
+			// The host is stopping. A claimed schedule whose round was not completed is claimed again after its lease.
+		}
+	}
+
+	private async Task RunDueRoundsAsync(IWorkflowScheduleStore schedules, CancellationToken cancellationToken)
+	{
+		try
+		{
+			while (!cancellationToken.IsCancellationRequested
+				&& await schedules.TryClaimDueScheduleAsync(options.LeaseDuration, cancellationToken).ConfigureAwait(false) is { } claim)
+			{
+				// A lost lease needs nothing here: the schedule was changed or claimed again, and is planned from what it is then.
+				_ = await schedules.CompleteScheduleRoundAsync(PlanRound(claim), cancellationToken).ConfigureAwait(false);
+			}
+		}
+		catch (Exception exception) when (!cancellationToken.IsCancellationRequested && !exception.IsFatal())
+		{
+			WorkflowSchedulerLog.RoundFailed(logger, exception);
+		}
+	}
+
+	private WorkflowScheduleRound PlanRound(WorkflowScheduleClaim claim)
+	{
+		try
+		{
+			return WorkflowScheduleRoundPlanner.Plan(claim, options.MaxStartsPerRound);
+		}
+		catch (Exception exception) when (!exception.IsFatal())
+		{
+			// The planner does no I/O, so what it throws is about this schedule on this host.
+			WorkflowSchedule schedule = claim.Schedule;
+			WorkflowSchedulerLog.EvaluationFailed(logger, schedule.Definition.Id, exception);
+
+			return new WorkflowScheduleRound
+			{
+				ScheduleId = schedule.Definition.Id,
+				LockToken = claim.LockToken,
+				NextDueAt = schedule.NextDueAt,
+				NextActionAt = claim.Now + _evaluationRetryDelay,
+				LastDueAt = schedule.LastDueAt,
+				BufferedDueAt = schedule.BufferedDueAt,
+				LastError = $"The schedule could not be evaluated: {exception.Message}",
+			};
+		}
+	}
+}
