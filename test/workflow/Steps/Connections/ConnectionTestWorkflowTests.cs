@@ -46,6 +46,37 @@ public sealed class ConnectionTestWorkflowTests : IDisposable
 		Assert.Contains("x-connection", workflow.InputSchema, StringComparison.Ordinal);
 	}
 
+	// The service is asked once, whatever the outcome: nothing retries a test.
+	[Theory]
+	[InlineData(false, WorkflowStatus.Completed)]
+	[InlineData(true, WorkflowStatus.Failed)]
+	public async Task ATestThatDoesNotPass_IsNotRunAgain_AndLeavesNoSecretInTheHistory(bool testerThrows, WorkflowStatus expected)
+	{
+		await using ConnectionStepsHost host = new();
+		host.Tester.Reason = ConnectionFailureReason.Unauthorized;
+		if (testerThrows)
+		{
+			host.Tester.Failure = new InvalidDataException($"The service echoed {ConnectionStepsHost.SECRET}.");
+		}
+
+		WorkflowWorker worker = host.Services.GetRequiredService<WorkflowWorker>();
+		WorkflowClient client = host.Services.GetRequiredService<WorkflowClient>();
+		IWorkflowStore store = host.Services.GetRequiredService<IWorkflowStore>();
+		await worker.StartAsync(_limit.Token);
+
+		WorkflowInstanceId started = await client.StartWorkflowAsync(
+			"Connections/TestWorkflow", "V1", new ConnectionTestWorkflowInput { ConnectionName = "crm" }, _limit.Token);
+		WorkflowSnapshot? state = await client.WaitForCompletionAsync(started.InstanceId, executionId: null, TimeSpan.FromSeconds(20), _limit.Token);
+		IReadOnlyList<WorkflowHistoryEnvelope> history = await store.GetHistoryEventsAsync(started.InstanceId, started.ExecutionId!, _limit.Token);
+		await worker.StopAsync(forced: true, _limit.Token);
+
+		Assert.NotNull(state);
+		Assert.Equal(expected, state.Status);
+		Assert.Equal(["crm"], host.Tester.Tested);
+		Assert.DoesNotContain(ConnectionStepsHost.SECRET, JsonSerializer.Serialize(history), StringComparison.Ordinal);
+		Assert.DoesNotContain(ConnectionStepsHost.SECRET, JsonSerializer.Serialize(state), StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public async Task TheHistory_HoldsTheNameAndTheResultOnly()
 	{

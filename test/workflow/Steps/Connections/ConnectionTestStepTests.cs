@@ -38,6 +38,36 @@ public sealed class ConnectionTestStepTests
 		Assert.True(result.Succeeded);
 	}
 
+	[Fact]
+	public async Task ATesterThatThrowsAConnectionException_GivesItsReasonAndStatusClass()
+	{
+		await using ConnectionStepsHost host = new();
+		host.Tester.Failure = new ConnectionException("crm", ConnectionFailureReason.SecretUnavailable) { StatusCode = 503 };
+
+		ConnectionTestResult result = await host.Steps.TestV1Async("crm", TestContext.Current.CancellationToken);
+
+		Assert.False(result.Succeeded);
+		Assert.Equal(5, result.StatusClass);
+		Assert.Equal(ConnectionFailureReason.SecretUnavailable, result.Reason);
+		Assert.Equal(["crm"], host.Tester.Tested);
+	}
+
+	// A failed step keeps its message in the history, and what a tester throws may quote the service or a secret.
+	[Fact]
+	public async Task ATesterThatThrowsAnythingElse_FailsTheStep_WithoutWhatItSaid()
+	{
+		await using ConnectionStepsHost host = new();
+		host.Tester.Failure = new InvalidDataException($"The service echoed {ConnectionStepsHost.SECRET}.");
+
+		InvalidOperationException thrown = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => host.Steps.TestV1Async("crm", TestContext.Current.CancellationToken));
+
+		Assert.Null(thrown.InnerException);
+		Assert.Contains("crm", thrown.Message, StringComparison.Ordinal);
+		Assert.Contains(nameof(InvalidDataException), thrown.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain(ConnectionStepsHost.SECRET, thrown.ToString(), StringComparison.Ordinal);
+	}
+
 	// The step answers with a reason instead of failing, and no tester sees the connection.
 	[Theory]
 	[InlineData("nothing", ConnectionFailureReason.UnknownConnection)]

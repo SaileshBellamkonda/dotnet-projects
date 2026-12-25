@@ -52,6 +52,8 @@ internal sealed class ConnectionStepsHost : IAsyncDisposable
 	{
 		public ConnectionFailureReason Reason { get; set; }
 
+		public Exception? Failure { get; set; }
+
 		public List<string> Tested { get; } = [];
 
 		public string Type => "fake";
@@ -59,6 +61,11 @@ internal sealed class ConnectionStepsHost : IAsyncDisposable
 		public ValueTask<ConnectionTestResult> TestAsync(ConnectionDefinition connection, CancellationToken cancellationToken)
 		{
 			Tested.Add(connection.Name);
+			if (Failure is not null)
+			{
+				return ValueTask.FromException<ConnectionTestResult>(Failure);
+			}
+
 			return ValueTask.FromResult(new ConnectionTestResult
 			{
 				Succeeded = Reason == ConnectionFailureReason.None,
