@@ -61,16 +61,28 @@ Tokens are kept in an `IOAuth2TokenStore`, in memory unless the host registers o
 refresh token that the server replaced survive the handler chains that `IHttpClientFactory` rebuilds (every two minutes
 by default). The token handler used to hold the token itself and lost both at each rebuild.
 
-The store key is the caller's name (`handler:{section}` or `handler:{section}/{serviceKey}` for the token handler)
-followed by a SHA-256 over the token endpoint, client id, grant type, scope and user name. It holds no secret.
+The store key is the caller's name followed by a SHA-256 over the token endpoint, client id, grant type, scope, user
+name, authorization code and redirect URI. It holds no secret in readable form, and the client secret and password are
+no part of it. The token handler's name is `handler:{section}` or `handler:{section}/{serviceKey}`, with `%` and `/`
+inside either written as `%25` and `%2F`.
 
-- Clients with the same configuration section and service key share one token.
-- A change of any of the five values gives a new key, and what was kept under the old one is not read again. A client
+- Clients with the same configuration section and service key share one token. A service key belongs to one section: a
+  second section under it is refused at registration.
+- A change of any of the seven values gives a new key, and what was kept under the old one is not read again. A client
   whose refresh token is replaced at each use then has to be authorized anew.
-- A change of only the client secret, password or authorization code keeps the key: the cached token is used until it
-  expires or the server rejects it.
+- A change of only the client secret or password keeps the key: the cached token is used until it expires or the server
+  rejects it.
 - A configured refresh token that changes wins over the stored one.
-- A token without `expires_in` is used for at most one hour.
+- A token without `expires_in` is used for at most one hour. A token is given up 30 seconds before it expires; one that
+  lives no longer than that still goes to the calls that waited for it.
+
+A token request does not end with the call that started it, because the server may replace the refresh token as soon as
+it has the request. It runs for at most 100 seconds and its tokens are stored. A `tokenClient` that you give the
+provider has to stay usable until then.
+
+The default token client follows no redirect: a `307` or `308` would send the form, and the secrets in it, to another
+address. Turn redirects off in a token client of your own, whether you name it with `HttpClientName` or pass it to the
+provider.
 
 A store of your own holds secrets: encrypt what it writes outside the process and do not log it. `UpdateAsync` has to be
 exclusive for a key among every user of the store, so that a refresh token replaced at each use is used only once.
