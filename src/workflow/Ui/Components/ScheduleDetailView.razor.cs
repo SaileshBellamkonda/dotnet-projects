@@ -6,6 +6,8 @@
 using GoldBull.Ui.Components;
 using GoldBull.Workflow.Ui.Services;
 
+using Lumeo;
+
 using Microsoft.AspNetCore.Components;
 
 namespace GoldBull.Workflow.Ui.Components;
@@ -30,6 +32,9 @@ public sealed partial class ScheduleDetailView
 	private string? _actionError;
 	private bool _canManage;
 	private bool _busy;
+
+	// Names one wish to trigger. It is kept while the outcome is unknown, so that pressing again cannot start a second run.
+	private string? _triggerId;
 
 	// Counts the schedules the page was given, so that an answer about an earlier one is dropped.
 	private int _version;
@@ -61,6 +66,7 @@ public sealed partial class ScheduleDetailView
 		_schedule = null;
 		_next = [];
 		_busy = false;
+		_triggerId = null;
 		_actionMessage = null;
 		_actionError = null;
 
@@ -146,8 +152,24 @@ public sealed partial class ScheduleDetailView
 
 	private Task TriggerAsync() => ActAsync(
 		"trigger the schedule",
-		() => ScheduleApiClient.TriggerScheduleAsync(_taskHub, ScheduleId, request: null, _lifetimeToken),
+		SendTriggerAsync,
 		static start => start is null ? "Triggered." : start.Status == "AlreadyStarted" ? $"{start.InstanceId} was started before." : $"Started {start.InstanceId}.");
+
+	private async Task<ApiResponse<WorkflowScheduleStartResponse>> SendTriggerAsync()
+	{
+		_triggerId ??= Guid.NewGuid().ToString("N");
+		ApiResponse<WorkflowScheduleStartResponse> response = await ScheduleApiClient
+			.TriggerScheduleAsync(_taskHub, ScheduleId, new TriggerWorkflowScheduleRequest { RequestId = _triggerId }, _lifetimeToken)
+			.ConfigureAwait(true);
+
+		// A server failure or a timeout does not say whether the run was started.
+		if (response.StatusCode is { } status && status < HttpStatusCode.InternalServerError && status != HttpStatusCode.RequestTimeout)
+		{
+			_triggerId = null;
+		}
+
+		return response;
+	}
 
 	private Task BackfillAsync(BackfillWorkflowScheduleRequest request) => ActAsync(
 		"backfill the schedule",
@@ -155,6 +177,42 @@ public sealed partial class ScheduleDetailView
 		static result => result?.Starts.Count is { } count and > 0
 			? string.Create(CultureInfo.InvariantCulture, $"Backfilled {count} due times.")
 			: "The range has no due time.");
+
+	private async Task EditAsync()
+	{
+		if (_busy || _schedule is not { } schedule)
+		{
+			return;
+		}
+
+		int version = _version;
+		_busy = true;
+		OverlayResult result = await Overlays.ShowDialogAsync<ScheduleEditDialog>(
+			"Edit schedule",
+			new OverlayParameters()
+				.Add(nameof(ScheduleEditDialog.TaskHub), _taskHub)
+				.Add(nameof(ScheduleEditDialog.Schedule), schedule),
+			new OverlayOptions { ShowCloseButton = false, ScrollableBody = true }).ConfigureAwait(true);
+
+		if (version != _version)
+		{
+			return;
+		}
+
+		if (result.Data is WorkflowScheduleResponse)
+		{
+			_actionError = null;
+			_actionMessage = "Saved.";
+		}
+
+		// Read also after a cancel: the dialog may have found that the schedule moved on.
+		await LoadAsync().ConfigureAwait(true);
+
+		if (version == _version)
+		{
+			_busy = false;
+		}
+	}
 
 	private async Task DeleteAsync()
 	{

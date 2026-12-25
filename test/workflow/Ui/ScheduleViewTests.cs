@@ -195,6 +195,35 @@ public sealed class ScheduleViewTests : WorkflowUiTestContext
 		cut.WaitForAssertion(() => Assert.Contains("Could not trigger the schedule (409).", cut.Markup, StringComparison.Ordinal));
 	}
 
+	// The API starts one instance per request id, so a press after an unknown outcome must repeat the id, and a press
+	// after a known one must not.
+	[Theory]
+	[InlineData(HttpStatusCode.ServiceUnavailable, true)]
+	[InlineData(HttpStatusCode.GatewayTimeout, true)]
+	[InlineData(HttpStatusCode.RequestTimeout, true)]
+	[InlineData(HttpStatusCode.Conflict, false)]
+	[InlineData(HttpStatusCode.OK, false)]
+	public void Trigger_RepeatsItsRequestIdOnlyWhileTheOutcomeIsUnknown(HttpStatusCode first, bool repeats)
+	{
+		Offer();
+		ScheduleClient.GetResponse = FakeWorkflowApiClient.Ok(FakeWorkflowScheduleApiClient.Sample("nightly"));
+		if (first != HttpStatusCode.OK)
+		{
+			ScheduleClient.TriggerResponse = FakeWorkflowApiClient.Failed<WorkflowScheduleStartResponse>(first);
+		}
+
+		IRenderedComponent<ScheduleDetailPage> cut = RenderDetail();
+
+		cut.Find("[data-testid=wf-schedule-trigger]").Click();
+		cut.WaitForAssertion(() => Assert.False(cut.Find("[data-testid=wf-schedule-trigger]").HasAttribute("disabled")));
+		cut.Find("[data-testid=wf-schedule-trigger]").Click();
+		cut.WaitForAssertion(() => Assert.Equal(2, ScheduleClient.TriggerRequestIds.Count));
+
+		// The API takes at most 32 characters.
+		Assert.All(ScheduleClient.TriggerRequestIds, static id => Assert.Equal(32, id?.Length));
+		Assert.Equal(repeats, ScheduleClient.TriggerRequestIds[0] == ScheduleClient.TriggerRequestIds[1]);
+	}
+
 	[Fact]
 	public void Backfill_SendsTheRangeInUtc()
 	{

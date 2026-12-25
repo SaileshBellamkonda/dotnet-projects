@@ -3,6 +3,8 @@
 @inject WorkflowHubSelection Hubs
 @inject WorkflowUiUrls Urls
 @inject WorkflowPermissionProvider Permissions
+@inject IOverlayService Overlays
+@inject NavigationManager Navigation
 
 @*
 	The schedules of the selected task hub, read a page at a time, where the hub offers them.
@@ -18,6 +20,10 @@
 			</LeftIcon>
 			<ChildContent>Refresh</ChildContent>
 		</Button>
+		@if (_canManage)
+		{
+			<Button OnClick="CreateAsync" data-testid="wf-schedule-new">New schedule</Button>
+		}
 	</Actions>
 </PageHeader>
 
@@ -54,6 +60,8 @@ else
 	private ViewStateKind? _state;
 	private string? _stateMessage;
 	private string? _moreError;
+	private bool _canManage;
+	private bool _creating;
 	private bool _loading;
 	private bool _loadingMore;
 	private bool _disposed;
@@ -111,6 +119,8 @@ else
 				_loading = false;
 				return;
 			}
+
+			_canManage = await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.SCHEDULES_MANAGE, _lifetimeToken).ConfigureAwait(true);
 		}
 		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
 		{
@@ -138,6 +148,27 @@ else
 		{
 			_state = WorkflowApiCall.StateOf(response?.StatusCode);
 			_stateMessage = _state == ViewStateKind.Error ? WorkflowApiCall.DescribeRefusal("load schedules", response) : null;
+		}
+	}
+
+	private async Task CreateAsync()
+	{
+		// A second press can arrive before the page is out of reach behind the dialog.
+		if (_creating)
+		{
+			return;
+		}
+
+		_creating = true;
+		OverlayResult result = await Overlays.ShowDialogAsync<ScheduleEditDialog>(
+			"New schedule",
+			new OverlayParameters().Add(nameof(ScheduleEditDialog.TaskHub), _taskHub),
+			new OverlayOptions { ShowCloseButton = false, ScrollableBody = true }).ConfigureAwait(true);
+		_creating = false;
+
+		if (!_disposed && result.Data is WorkflowScheduleResponse created)
+		{
+			Navigation.NavigateTo(Links.Schedule(created.Definition.Id));
 		}
 	}
 

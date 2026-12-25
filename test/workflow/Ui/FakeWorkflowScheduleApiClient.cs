@@ -40,6 +40,10 @@ public sealed class FakeWorkflowScheduleApiClient : IWorkflowScheduleApiClient
 	public ApiResponse<WorkflowSchedulePreviewResponse> PreviewResponse { get; set; }
 		= FakeWorkflowApiClient.Ok(new WorkflowSchedulePreviewResponse { DueTimes = [] });
 
+	/// <summary>Gets the request ids of the triggers, in order.</summary>
+	[SuppressMessage("Design", "CA1002:Do not expose generic lists", Justification = "Test-only fake; a test asserts against this list directly.")]
+	public List<string?> TriggerRequestIds { get; } = [];
+
 	/// <summary>Gets the last backfill request.</summary>
 	public BackfillWorkflowScheduleRequest? LastBackfill { get; private set; }
 
@@ -99,7 +103,10 @@ public sealed class FakeWorkflowScheduleApiClient : IWorkflowScheduleApiClient
 
 	/// <inheritdoc/>
 	public Task<ApiResponse<WorkflowScheduleStartResponse>> TriggerScheduleAsync(string taskHub, string scheduleId, TriggerWorkflowScheduleRequest? request = null, CancellationToken cancellationToken = default)
-		=> Answer($"trigger:{taskHub}:{scheduleId}", TriggerResponse);
+	{
+		TriggerRequestIds.Add(request?.RequestId);
+		return Answer($"trigger:{taskHub}:{scheduleId}", TriggerResponse);
+	}
 
 	/// <inheritdoc/>
 	public Task<ApiResponse<WorkflowScheduleBackfillResponse>> BackfillScheduleAsync(string taskHub, string scheduleId, BackfillWorkflowScheduleRequest request, CancellationToken cancellationToken = default)

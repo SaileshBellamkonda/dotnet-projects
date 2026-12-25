@@ -1,0 +1,129 @@
+@implements IDisposable
+@inject IWorkflowScheduleApiClient ScheduleApiClient
+@inject IWorkflowApiClient WorkflowApiClient
+@inject WorkflowPermissionProvider Permissions
+@inject NavigationManager Navigation
+@inject IServiceProvider Services
+
+@*
+	The body of the dialog that creates a schedule, or changes one. It stays open while the API refuses what was entered,
+	and closes with the stored schedule.
+*@
+
+<div class="wf-rerun">
+	@Field("id", "Schedule id", _form.Id, value => _form.Id = value, readOnly: Schedule is not null)
+
+	@if (_definitions is { Count: > 0 } definitions)
+	{
+		<div class="wf-field">
+			<Label For="@IdOf("definition")">Definition</Label>
+			<Select Value="@_form.Name" ValueChanged="PickDefinition">
+				<SelectTrigger id="@IdOf("definition")" data-testid="wf-schedule-edit-definition" />
+				<SelectContent>
+					@foreach (string name in definitions.Select(static definition => definition.Name).Distinct(StringComparer.Ordinal))
+					{
+						<SelectItem Value="@name">@name</SelectItem>
+					}
+				</SelectContent>
+			</Select>
+		</div>
+	}
+
+	@Field("name", "Workflow name", _form.Name, value => _form.Name = value)
+	@if (IsUnknownName())
+	{
+		<Alert Variant="Alert.AlertVariant.Warning" data-testid="wf-schedule-edit-unknown">
+			No healthy worker publishes a workflow of this name. A run fails unless a worker knows it by then.
+		</Alert>
+	}
+	@Field("version", "Version (optional)", _form.Version, value => _form.Version = value)
+
+	<div class="wf-field">
+		<Label For="@IdOf("kind")">Timing</Label>
+		<Select Value="@_form.Kind" ValueChanged="@(value => Change(() => _form.Kind = value ?? ScheduleForm.CRON))">
+			<SelectTrigger id="@IdOf("kind")" data-testid="wf-schedule-edit-kind" />
+			<SelectContent>
+				<SelectItem Value="@ScheduleForm.CRON">Cron expression</SelectItem>
+				<SelectItem Value="@ScheduleForm.INTERVAL">Interval</SelectItem>
+			</SelectContent>
+		</Select>
+	</div>
+	@if (_form.Kind == ScheduleForm.CRON)
+	{
+		@Field("cron", "Cron expression", _form.Cron, value => _form.Cron = value, "Minute, hour, day of month, month and day of week.")
+		@Field("zone", "Time zone", _form.TimeZoneId, value => _form.TimeZoneId = value)
+	}
+	else
+	{
+		@Field("interval", "Interval", _form.Interval, value => _form.Interval = value, $"Written as {ScheduleForm.DURATION_HINT}.")
+	}
+
+	@Field("start", "Starts at (optional)", _form.StartAt, value => _form.StartAt = value, $"Your local time ({Zone.Id}).", type: "datetime-local")
+	@Field("end", "Ends at (optional)", _form.EndAt, value => _form.EndAt = value, type: "datetime-local")
+
+	<div class="wf-field">
+		<Label For="@IdOf("overlap")">When the previous run has not ended</Label>
+		<Select Value="@_form.Overlap" ValueChanged="@(value => Change(() => _form.Overlap = value ?? "Skip"))">
+			<SelectTrigger id="@IdOf("overlap")" data-testid="wf-schedule-edit-overlap" />
+			<SelectContent>
+				<SelectItem Value="Skip">Skip the new run</SelectItem>
+				<SelectItem Value="BufferOne">Start one run after it</SelectItem>
+				<SelectItem Value="AllowAll">Run side by side</SelectItem>
+				<SelectItem Value="@ScheduleForm.TERMINATE_RUNNING">Terminate the running one</SelectItem>
+			</SelectContent>
+		</Select>
+	</div>
+	@if (_form.Overlap == ScheduleForm.TERMINATE_RUNNING)
+	{
+		<Alert Variant="Alert.AlertVariant.Warning">Terminating a run runs no compensation: what it has done stays done.</Alert>
+	}
+
+	@Field("catch-up", "Catch-up window (optional)", _form.CatchUpWindow, value => _form.CatchUpWindow = value, $"How late a run may still start, written as {ScheduleForm.DURATION_HINT}.")
+
+	<SchemaForm Schema="@SelectedSchema()" Value="@_form.Input" ValueChanged="@(value => Change(() => _form.Input = value))"
+				ValidityChanged="@(valid => _inputValid = valid)" ShowAllErrors="_showInputErrors" Label="Input (JSON, optional)" />
+
+	<div class="wf-field">
+		<Label For="@IdOf("tags")">Tags (optional, one key=value on a line)</Label>
+		<Textarea id="@IdOf("tags")" rows="2" Value="@_form.Tags" ValueChanged="@(value => Change(() => _form.Tags = value))" data-testid="wf-schedule-edit-tags" />
+	</div>
+	@Field("note", "Note (optional)", _form.Note, value => _form.Note = value)
+
+	@if (_canHide)
+	{
+		<Checkbox Checked="_form.IsHidden" CheckedChanged="@(value => _form.IsHidden = value)" Label="Start hidden" data-testid="wf-schedule-edit-hidden" />
+	}
+
+	@if (_times is { } times)
+	{
+		@if (times.Count == 0)
+		{
+			<p role="status">No run is due.</p>
+		}
+		else
+		{
+			<ul data-testid="wf-schedule-preview-times" aria-label="Next runs">
+				@foreach (DateTime due in times)
+				{
+					<li><LocalTime Value="@due" /></li>
+				}
+			</ul>
+		}
+	}
+
+	@if (_error is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" data-testid="wf-alert">
+			@_error
+			@if (_stale)
+			{
+				<Button Variant="Button.ButtonVariant.Ghost" Size="Button.ButtonSize.Sm" OnClick="ReloadAsync" data-testid="wf-schedule-edit-reload">Read the current schedule</Button>
+			}
+		</Alert>
+	}
+</div>
+<DialogFooter Class="wf-actions wf-dialog-actions">
+	<Button Variant="Button.ButtonVariant.Ghost" OnClick="Cancel" data-testid="wf-schedule-edit-cancel">Cancel</Button>
+	<Button Variant="Button.ButtonVariant.Outline" OnClick="PreviewAsync" Disabled="_busy" data-testid="wf-schedule-edit-preview">Preview</Button>
+	<Button OnClick="SaveAsync" Disabled="_busy" data-testid="wf-schedule-edit-save">Save</Button>
+</DialogFooter>

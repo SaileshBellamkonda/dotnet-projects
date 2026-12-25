@@ -21,7 +21,7 @@ take their colours and fonts from the host. They are built on [Lumeo](https://ww
 - Where the API lists definitions, a workflow can be picked and its input entered in a form made from its input schema;
   a schema the form does not support is edited as JSON.
 - Schedules are listed and opened where the API reports `workflow.schedules` and the user holds
-  `workflow.schedules.read`; pausing, resuming, triggering, backfilling and deleting need `workflow.schedules.manage`.
+  `workflow.schedules.read`; creating, editing, pausing, resuming, triggering, backfilling and deleting need `workflow.schedules.manage`.
 - Calling an entity needs both `workflow.entities.signal` and `workflow.workflows.create`.
 - The administration screens need the API to map its admin routes and a user whose token carries `workflow.admin`, so
   add it to `WorkflowApi:Scopes` where the identity provider issues scopes. Deleting a hub, revoking a key and running
