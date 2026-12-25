@@ -122,7 +122,8 @@
 	<ItemGroup Label="Usings" Condition=" '$(MSBuildProjectName)' != 'CodeTools' ">
 		<Using Include="System.Collections.Concurrent" />
 		<Using Include="System.Collections.Frozen" />
-		<Using Include="System.ComponentModel" />
+		<!-- Not in Berth projects: System.ComponentModel.IContainer clashes with their own IContainer. -->
+		<Using Include="System.ComponentModel" Condition=" '$(MSBuildProjectName)' != 'Berth' And !$(MSBuildProjectName.StartsWith('Berth.')) " />
 		<Using Include="System.ComponentModel.DataAnnotations" />
 		<Using Include="System.Diagnostics" />
 		<Using Include="System.Diagnostics.CodeAnalysis" />
