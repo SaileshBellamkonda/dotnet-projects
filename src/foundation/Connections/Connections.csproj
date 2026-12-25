@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Connections
+	Named connections from configuration: the source of the definitions and the resolvers of their secret references.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Named connections to external services, defined in configuration, with secret references that are resolved when a value is used.</Description>
+	</PropertyGroup>
+
+	<!--
+		Abstractions/ and PostgreSQL/ hold separate projects nested under this one, so they are removed from every default item glob. Without this,
+		this assembly would compile their sources and generated files as its own.
+	-->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*" />
+		<Content Remove="Abstractions\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*" />
+		<None Remove="Abstractions\**\*" />
+		<Resource Remove="Abstractions\**\*" />
+
+		<Compile Remove="PostgreSQL\**\*" />
+		<Content Remove="PostgreSQL\**\*" />
+		<EmbeddedResource Remove="PostgreSQL\**\*" />
+		<None Remove="PostgreSQL\**\*" />
+		<Resource Remove="PostgreSQL\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="Abstractions\Connections.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Connections.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

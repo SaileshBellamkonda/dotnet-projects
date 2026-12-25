@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Connections.Tests
+	The connections that configuration defines and the resolvers of their secrets.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Abstractions/ and PostgreSQL/ hold separate test projects nested under this one, mirroring src/foundation/Connections, so they are removed
+		from every default item glob.
+	-->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*" />
+		<Content Remove="Abstractions\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*" />
+		<None Remove="Abstractions\**\*" />
+		<Resource Remove="Abstractions\**\*" />
+
+		<Compile Remove="PostgreSQL\**\*" />
+		<Content Remove="PostgreSQL\**\*" />
+		<EmbeddedResource Remove="PostgreSQL\**\*" />
+		<None Remove="PostgreSQL\**\*" />
+		<Resource Remove="PostgreSQL\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Configuration" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Connections\Connections.csproj" />
+	</ItemGroup>
+</Project>
