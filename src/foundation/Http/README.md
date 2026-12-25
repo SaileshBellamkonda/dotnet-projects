@@ -127,6 +127,21 @@ the guard only refuses blocked IP literals, `localhost` and the two metadata nam
 address, and a redirect that the proxy follows, are for the proxy to refuse. A `Host` header set by the caller is not
 checked either.
 
+### Without `IHttpClientFactory`
+
+For a client that the factory does not build, `OutboundAddressGuard.CreateHandler(options)` gives a handler that you
+dispose:
+
+```csharp
+using HttpClient client = new(OutboundAddressGuard.CreateHandler(new OutboundAddressGuardOptions()));
+```
+
+It guards as a guarded client does: the same address check on the connection, the same refusals by name and IP literal,
+no redirect, no cookie, no proxy but the one you name under the same rule, and no HTTP/3. It gets nothing the factory
+adds: no handler or default of the host, so no logging, retry or other resilience, and no replacement of the handler
+over time (a connection is given up after two minutes). Its transport settings, such as TLS options or client
+certificates, cannot be changed. What the next section lists, it does not cover either.
+
 ### What the guard does not cover
 
 - **The OAuth2 token request.** `AddOAuth2TokenHandler` requests its token through another client, which is not guarded.

@@ -6,6 +6,8 @@
 using System.Net;
 using System.Net.Sockets;
 
+using GoldBull.Http.Internal;
+
 namespace GoldBull.Http;
 
 /// <summary>Says which addresses a request that leaves the host must not reach.</summary>
@@ -93,6 +95,47 @@ public static class OutboundAddressGuard
 		ArgumentNullException.ThrowIfNull(options);
 
 		return IsBlocked(address, options.AllowPrivate, options.AllowLoopback);
+	}
+
+	/// <summary>Creates a handler with the guard, for a client that <see cref="IHttpClientFactory"/> does not build.</summary>
+	/// <param name="options">What is permitted beyond the public addresses, and the proxy.</param>
+	/// <returns>The handler, which the caller disposes.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">
+	/// Thrown when a proxy is named without <see cref="OutboundAddressGuardOptions.ProxyEnforcesAddressPolicy"/> or is not an http or https address.
+	/// </exception>
+	/// <remarks>
+	/// <para>
+	/// The handler guards as a client with <c>AddOutboundAddressGuard</c> does: it checks every address of a target name and connects to one it checked,
+	/// refuses a blocked IP literal, <c>localhost</c> (unless permitted) and the names of the metadata services before anything is sent, follows no redirect,
+	/// keeps no cookie, uses only a proxy that the options name, under the same rule, and does not use HTTP/3. A refused request fails with
+	/// <see cref="OutboundAddressBlockedException"/>. What that guard does not cover, this one does not cover either.
+	/// </para>
+	/// <para>A handler built this way does not get what <see cref="IHttpClientFactory"/> gives its clients:</para>
+	/// <list type="bullet">
+	/// <item><description>no handler that the host adds to every client or to one, and none of its defaults: no logging, retry, timeout or other
+	/// resilience;</description></item>
+	/// <item><description>no replacement of the handler over time: a connection is given up after two minutes, so that a changed name entry is seen, and
+	/// the lifetime of the handler is the caller's;</description></item>
+	/// <item><description>no settings of its own: the transport handler is not exposed, so TLS options and client certificates cannot be
+	/// set.</description></item>
+	/// </list>
+	/// <para>Use <c>AddOutboundAddressGuard</c> for a client of the factory.</para>
+	/// </remarks>
+	public static HttpMessageHandler CreateHandler(OutboundAddressGuardOptions options) =>
+		CreateHandler(options, static (host, cancellationToken) => Dns.GetHostAddressesAsync(host, cancellationToken));
+
+	// The resolver is a parameter so that a test can name the addresses of a host.
+	internal static HttpMessageHandler CreateHandler(OutboundAddressGuardOptions options, Func<string, CancellationToken, Task<IPAddress[]>> resolve)
+	{
+		ArgumentNullException.ThrowIfNull(options);
+
+		OutboundConnector connector = new(options, resolve);
+		SocketsHttpHandler transport = connector.CreateHandler();
+
+		// As long as the factory keeps a handler by default, so that a changed name entry is seen
+		transport.PooledConnectionLifetime = TimeSpan.FromMinutes(2);
+		return new OutboundTargetGuardHandler(connector) { InnerHandler = transport };
 	}
 
 	internal static bool IsBlocked(IPAddress address, bool allowPrivate, bool allowLoopback)

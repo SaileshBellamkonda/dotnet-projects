@@ -23,6 +23,8 @@ internal sealed class ConnectionHost : IDisposable
 		_services = services.BuildServiceProvider();
 	}
 
+	public IServiceProvider Services => _services;
+
 	public IConnectionSource Source => _services.GetRequiredService<IConnectionSource>();
 
 	public IConnectionSecrets Secrets => _services.GetRequiredService<IConnectionSecrets>();

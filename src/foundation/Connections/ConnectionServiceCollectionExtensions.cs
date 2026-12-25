@@ -3,11 +3,14 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Connections.Authentication;
 using GoldBull.Connections.Internal;
+using GoldBull.Http;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace GoldBull.Connections;
 
@@ -35,6 +38,20 @@ public static class ConnectionServiceCollectionExtensions
 
 		services.TryAddSingleton<IConnectionSource>(provider => new ConfigurationConnectionSource(configuration, provider.GetServices<GuardedConnectionType>()));
 		services.TryAddSingleton<IConnectionSecrets>(provider => new ConnectionSecrets(configuration, provider.GetServices<ISecretResolver>()));
+
+		_ = services.AddOAuth2AccessTokenProvider();
+		services.TryAddSingleton(static provider => new ConnectionAccessTokenProvider(
+			provider.GetRequiredService<IOAuth2AccessTokenProvider>(), provider.GetRequiredService<IConnectionSecrets>()));
+		services.TryAddSingleton<IConnectionAccessTokenProvider>(static provider => provider.GetRequiredService<ConnectionAccessTokenProvider>());
+		services.TryAddSingleton(static provider => new ConnectionAuthenticators(
+			provider.GetRequiredService<IConnectionSecrets>(),
+			provider.GetRequiredService<ConnectionAccessTokenProvider>(),
+			provider.GetServices<IConnectionAuthenticator>()));
+
+		// The host validates this at start, which is when an unknown authentication kind stops it
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ConnectionStartOptions>, ConnectionStartCheck>(
+			provider => new ConnectionStartCheck(configuration, provider.GetRequiredService<ConnectionAuthenticators>())));
+		_ = services.AddOptions<ConnectionStartOptions>().ValidateOnStart();
 		return services;
 	}
 
@@ -50,6 +67,21 @@ public static class ConnectionServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<ISecretResolver, TResolver>());
+		return services;
+	}
+
+	/// <summary>Adds an authentication kind, or replaces the built-in one of its <see cref="IConnectionAuthenticator.Kind"/>.</summary>
+	/// <typeparam name="TAuthenticator">The authenticator, created once by the container.</typeparam>
+	/// <param name="services">The services to add to.</param>
+	/// <returns><paramref name="services"/> for chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>
+	public static IServiceCollection AddConnectionAuthenticator<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TAuthenticator>(
+		this IServiceCollection services)
+		where TAuthenticator : class, IConnectionAuthenticator
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IConnectionAuthenticator, TAuthenticator>());
 		return services;
 	}
 }
