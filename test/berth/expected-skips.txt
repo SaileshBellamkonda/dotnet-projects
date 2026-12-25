@@ -19,3 +19,13 @@ DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper (the resou
 ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException: WithCleanUp(true) asks for nothing.
 ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException: WithCleanUp(true) asks for nothing.
 ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException: WithCleanUp(true) asks for nothing.
+
+# Skipped on Windows only; the tests that start a shell as the child process.
+CliRunnerTest.ArgumentsAreNotInterpreted: the child process is a POSIX shell.
+CliRunnerTest.OutputErrorAndExitCodeAreSeparate: the child process is a POSIX shell.
+CliRunnerTest.BinaryDataPassesUnchanged: the child process is a POSIX shell.
+CliRunnerTest.StandardInputIsClosedWithoutInput: the child process is a POSIX shell.
+CliRunnerTest.UnreadInputIsNotAFailure: the child process is a POSIX shell.
+CliRunnerTest.EnvironmentIsAddedForTheChild: the child process is a POSIX shell.
+CliRunnerTest.CancellationStopsTheRunningChild: the child process is a POSIX shell.
+CliRunnerTest.FailingDestinationStopsTheChild: the child process is a POSIX shell.
