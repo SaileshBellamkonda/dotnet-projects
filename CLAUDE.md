@@ -152,6 +152,11 @@ Apps.*           → anything                    ✅  composition roots wire DI 
     checks this).
   - `NetTiller.Management.Archive.PostgreSQL`: only `NetTiller.Core`, `NetTiller.Management.Archive` and
     `foundation/PostgreSQL`, no `PackageReference`.
+  - `NetTiller.Inventory.NetBox`, `NetTiller.Inventory.Nautobot`: only `NetTiller.Core` and `NetTiller.Inventory`, no
+    packages.
+  - `NetTiller.Management.Compliance`: only `NetTiller.Core` and `NetTiller.Management.Archive`, no packages; its
+    `.Baselines`, `.Workflow*` and `.DTFx*` projects have their own rows in the full table, no packages.
+  - `Connections.Abstractions`: no `PackageReference`, no `ProjectReference` (no test checks this).
 
 **Details**: [`architecture.md`](docs/dev/architecture.md#dependency--layering-conventions)
 
