@@ -88,14 +88,18 @@ public interface IWorkflowWorkerBuilder
 	/// whatever would be derived from the registration.
 	/// </summary>
 	/// <param name="descriptor">
-	/// What is described, by kind, name and version, and its input schema, or <see langword="null"/> to publish none.
+	/// What is described, by kind, name and version, and what is published about it. A member left <see langword="null"/>
+	/// keeps what is derived or what the annotation says.
 	/// </param>
 	/// <returns>This builder, for chaining.</returns>
 	/// <remarks>
 	/// <para>
-	/// Needed only where no schema can be derived: one is derived for an annotated workflow built on
-	/// <c>WorkflowBase</c> while the default payload serializer is in use. The order of this call and of the registration
-	/// does not matter. A description of nothing registered is refused when the worker is built.
+	/// An input schema is derived for an annotated workflow built on <c>WorkflowBase</c> while the default payload
+	/// serializer is in use. A described input schema replaces it, with the connection marks as the description states
+	/// them; without one, the derived schema and what was found about its marks stand. An output schema is published only
+	/// as described. A label or description that is not given is taken from <c>[Workflow]</c>. A second description of a
+	/// definition replaces the first. The order of this call and of the registration does not matter. A description of
+	/// nothing registered is refused when the worker is built.
 	/// </para>
 	/// <para>
 	/// The default implementation checks <paramref name="descriptor"/> and ignores it, so a builder that publishes
@@ -116,7 +120,9 @@ public interface IWorkflowWorkerBuilder
 	/// <returns>This builder, for chaining.</returns>
 	/// <remarks>
 	/// <para>
-	/// Needed only where nothing can be derived, such as for a step built on <see cref="StepDefinition"/> directly.
+	/// Needed only where nothing can be derived, such as for a step built on <see cref="StepDefinition"/> directly. The
+	/// order of this call and of the registration does not matter, and a description of a step that is not registered is
+	/// refused when the worker is built.
 	/// </para>
 	/// <para>
 	/// The default implementation checks <paramref name="descriptor"/> and ignores it, so a builder that publishes

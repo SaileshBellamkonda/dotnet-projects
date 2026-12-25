@@ -18,6 +18,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\workflow\Api\Workflow.Api.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Store\InMemory\Workflow.Store.InMemory.csproj" />
 		<!-- The test host: WebApplicationFactory<Program> resolves GoldBull.Web.WorkflowApi.Program, brought into
 			scope by the global using below (Program.cs has its own namespace, not top-level statements). -->
 		<ProjectReference Include="..\..\..\samples\Web\WorkflowApi\Web.WorkflowApi.csproj" />

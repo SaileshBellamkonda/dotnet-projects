@@ -409,4 +409,15 @@ public partial interface IWorkflowApiClient
 	/// <remarks>Only what a worker publishes is listed, so a worker that does not publish, or an older one, is absent.</remarks>
 	[Get("/v1/api/{taskHub}/definitions")]
 	Task<ApiResponse<IReadOnlyList<DefinitionResponse>>> ListDefinitionsAsync(string taskHub, CancellationToken cancellationToken = default);
+
+	/// <summary>Lists what <see cref="ListDefinitionsAsync"/> lists, and after it the steps of the healthy workers.</summary>
+	/// <param name="taskHub">The task hub to read.</param>
+	/// <param name="cancellationToken">A token to observe while reading.</param>
+	/// <returns>
+	/// A task completing with the definitions, then the steps ordered by name and version; the statuses are those of
+	/// <see cref="ListDefinitionsAsync"/>.
+	/// </returns>
+	/// <remarks>Only the steps a worker publishes are listed: those registered from an annotation or described.</remarks>
+	[Get("/v1/api/{taskHub}/definitions?includeSteps=true")]
+	Task<ApiResponse<IReadOnlyList<DefinitionResponse>>> ListDefinitionsWithStepsAsync(string taskHub, CancellationToken cancellationToken = default);
 }

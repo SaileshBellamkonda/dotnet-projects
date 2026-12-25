@@ -45,10 +45,10 @@ public static class WorkflowWorkerBuilderExtensions
 			typeAttribute.Name,
 			typeAttribute.Version);
 
-		// Remembered so that the input schema can be derived once the payload serializer is known.
-		if (builder is WorkflowWorkerBuilder annotated && FindInputType(workflowType) is { } inputType)
+		// Remembered so that the entry can be published, its input schema derived once the payload serializer is known.
+		if (builder is WorkflowWorkerBuilder annotated)
 		{
-			annotated.RecordWorkflowInput(typeAttribute.Name, typeAttribute.Version, inputType);
+			annotated.RecordAnnotatedWorkflow(typeAttribute, FindInputType(workflowType));
 		}
 
 		return registered;

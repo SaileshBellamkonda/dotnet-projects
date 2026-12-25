@@ -165,7 +165,8 @@ public sealed class ClientContractParityTests
 			{
 				// The golden records the catch-all key as an ordinary parameter, because that is how it reaches the
 				// OpenAPI document; the client spells it the same way, so no normalization is needed beyond the verb.
-				operations.Add(($"{method.Name}", $"{attribute.Method.Method} {attribute.Path}"));
+				// A query written into the path selects what a route answers, so it is no part of the route.
+				operations.Add(($"{method.Name}", $"{attribute.Method.Method} {attribute.Path.Split('?')[0]}"));
 			}
 		}
 
