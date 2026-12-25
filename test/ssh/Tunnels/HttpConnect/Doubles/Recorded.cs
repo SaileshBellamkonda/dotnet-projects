@@ -42,8 +42,8 @@ internal sealed class Recorded : ILogger, IDisposable
 				}
 			},
 		};
-		_meters.SetMeasurementEventCallback<long>((instrument, value, tags, _) =>
-			_lines.Enqueue($"{instrument.Meter.Name} {instrument.Name} {value} {string.Join(' ', tags.ToArray())}"));
+		_meters.SetMeasurementEventCallback<long>((instrument, _, tags, _) =>
+			_lines.Enqueue($"{instrument.Name} {string.Join(' ', tags.ToArray())}"));
 		_meters.Start();
 	}
 

@@ -384,37 +384,18 @@ public sealed class HttpConnectAbuseTests : IDisposable
 	[Trait("Case", "TC-FWD-032")]
 	public async Task EndOfTheConnection_EndsTheEndpointAndItsTunnels()
 	{
-		System.Reflection.FieldInfo trace = typeof(SshDuplexRelay).GetField("Trace", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+		await using ProxyEndpoint endpoint = new();
+		ISshConnection connection = await endpoint.ConnectAsync(Token);
+		await using SshHttpConnectForwarding forwarding = await connection.ForwardHttpConnectAsync(cancellationToken: Token);
+		using RawClient tunnel = await RawClient.DialAsync(forwarding.Binding.Port, Token);
+		await tunnel.SendAsync(REQUEST, Token);
+		Assert.StartsWith("HTTP/1.1 200 ", await tunnel.ReadHeaderAsync(Token), StringComparison.Ordinal);
 
-		for (int round = 0; round < 1; round++)
-		{
-			System.Collections.Concurrent.ConcurrentQueue<string> steps = new();
-			trace.SetValue(null, (Action<string>)steps.Enqueue);
-			using CancellationTokenSource limit = new(TimeSpan.FromSeconds(10));
-			CancellationToken token = limit.Token;
-			using Recorded recorded = new();
-			await using ProxyEndpoint endpoint = new();
-			ISshConnection connection = await endpoint.ConnectAsync(token);
-			await using SshHttpConnectForwarding forwarding = await connection.ForwardHttpConnectAsync(new SshHttpConnectForwardingOptions { Logger = recorded }, token);
-			using RawClient tunnel = await RawClient.DialAsync(forwarding.Binding.Port, token);
-			await tunnel.SendAsync(REQUEST, token);
-			Assert.StartsWith("HTTP/1.1 200 ", await tunnel.ReadHeaderAsync(token), StringComparison.Ordinal);
+		await connection.DisposeAsync();
 
-			await connection.DisposeAsync();
-
-			await forwarding.Closed.WaitAsync(token);
-
-			try
-			{
-				await tunnel.ReadToCloseAsync(token);
-			}
-			catch (OperationCanceledException)
-			{
-				Assert.Fail($"Round {round}: the tunnel stayed open.\n{string.Join('\n', steps)}");
-			}
-
-			await Assert.ThrowsAnyAsync<SocketException>(() => RawClient.DialAsync(forwarding.Binding.Port, token));
-		}
+		await forwarding.Closed.WaitAsync(Token);
+		await tunnel.ReadToCloseAsync(Token);
+		await Assert.ThrowsAnyAsync<SocketException>(() => RawClient.DialAsync(forwarding.Binding.Port, Token));
 	}
 
 	[Fact]
