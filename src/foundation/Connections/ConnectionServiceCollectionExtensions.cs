@@ -81,12 +81,16 @@ public static class ConnectionServiceCollectionExtensions
 			provider.GetRequiredService<ConnectionAccessTokenProvider>(),
 			provider.GetServices<IConnectionAuthenticator>()));
 
-		services.TryAddSingleton<IConnectionHttpClientProvider>(static provider => new ConnectionHttpClientProvider(
+		services.TryAddSingleton(static provider => new ConnectionHttpClientProvider(
 			provider.GetRequiredService<IConnectionSource>(),
 			provider.GetRequiredService<IConnectionSecrets>(),
 			provider.GetRequiredService<ConnectionAuthenticators>(),
 			provider.GetServices<IRateLimitHintParser>(),
 			provider.GetService<TimeProvider>() ?? TimeProvider.System));
+
+		services.TryAddSingleton<IConnectionHttpClientProvider>(static provider => provider.GetRequiredService<ConnectionHttpClientProvider>());
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IConnectionTester, HttpConnectionTester>(static provider => new HttpConnectionTester(
+			provider.GetRequiredService<ConnectionHttpClientProvider>(), provider.GetService<TimeProvider>() ?? TimeProvider.System)));
 
 		_ = services.AddJmesPath();
 		services.TryAddSingleton<IConnectionPager>(static provider => new ConnectionPager(

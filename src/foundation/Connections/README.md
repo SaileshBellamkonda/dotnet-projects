@@ -3,8 +3,8 @@
 Named connections to external services, defined in configuration, over the contracts of
 `GoldBull.Connections.Abstractions`.
 
-The package is under construction: definitions, secrets and the HTTP client with retry, rate limits and paging are
-there; testing of a connection is not yet.
+The package gives named connections to external services: definitions, secrets and an HTTP client with authentication,
+retry, rate limits, paging and a test of the connection.
 
 ```csharp
 services.AddConnections(configuration);
@@ -127,6 +127,14 @@ A read stops at `MaxPages` (100), `MaxItems` (10000) or `MaxTotalBytes` (10 MiB)
 would pass the byte limit is left out. A next page stays at the scheme, host, port and base path of the connection and
 within its `Limits`; another address, or one already read, fails with `ConnectionFailureReason.RequestRefused`. A page
 without a success status fails with its `StatusCode`.
+
+## Testing a connection
+
+The `IConnectionTester` of the type `http` sends one `GET` to `TestPath`, a path below the base address that is empty
+when not set, through the client of the connection. It does not retry and does not read the body. The result holds
+whether it passed, the class of the status, the time it took and a `ConnectionFailureReason`: `Unauthorized` for 401 and
+403, `Rejected` for any other status without success, `RequestRefused` also for settings that cannot be used. The tester
+does not check `AllowedSteps`; look the connection up with `GetForStepAsync` first.
 
 ## Install
 

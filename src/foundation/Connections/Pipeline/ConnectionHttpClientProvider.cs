@@ -43,6 +43,17 @@ internal sealed class ConnectionHttpClientProvider(
 		ObjectDisposedException.ThrowIf(_disposed, this);
 
 		ConnectionDefinition connection = await source.GetForStepAsync(connectionName, stepName, cancellationToken).ConfigureAwait(false);
+		return await GetClientAsync(connection, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>Gets the client of a definition that the caller has looked up, without asking which step uses it.</summary>
+	/// <param name="connection">The connection.</param>
+	/// <param name="cancellationToken">A token that cancels the reading of its secrets.</param>
+	/// <returns>The client.</returns>
+	public async ValueTask<HttpClient> GetClientAsync(ConnectionDefinition connection, CancellationToken cancellationToken)
+	{
+		ObjectDisposedException.ThrowIf(_disposed, this);
+
 		string? address = await secrets.ReadAsync(connection, "BaseAddress", cancellationToken).ConfigureAwait(false);
 		if (!Uri.TryCreate(address, UriKind.Absolute, out Uri? baseAddress))
 		{
