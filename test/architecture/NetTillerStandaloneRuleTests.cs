@@ -99,6 +99,8 @@ public partial class NetTillerStandaloneRuleTests
 
 	private const string COMPLIANCE_WORKFLOW_PROJECT_NAME = "NetTiller.Management.Compliance.Workflow";
 
+	private const string COMPLIANCE_DTFX_PROJECT_NAME = "NetTiller.Management.Compliance.DTFx";
+
 	private const string HEALTH_PROJECT_NAME = "NetTiller.Health";
 
 	private const string RESILIENCE_PROJECT_NAME = "NetTiller.Resilience";
@@ -146,6 +148,15 @@ public partial class NetTillerStandaloneRuleTests
 	private static readonly ImmutableArray<string> AllowedComplianceWorkflowStepsReferences =
 	[
 		COMPLIANCE_PROJECT_NAME, COMPLIANCE_WORKFLOW_PROJECT_NAME, COMPLIANCE_WORKFLOW_PROJECT_NAME + ".Abstractions", "NetTiller.Core", "NetTiller.Workflow.Abstractions", "NetTiller.Workflow.Steps", "Workflow",
+	];
+
+	private static readonly ImmutableArray<string> AllowedComplianceDtfxAbstractionsReferences = ["DTFx.Core", "NetTiller.DTFx.Abstractions"];
+
+	private static readonly ImmutableArray<string> AllowedComplianceDtfxReferences = [COMPLIANCE_DTFX_PROJECT_NAME + ".Abstractions", "DTFx.Core"];
+
+	private static readonly ImmutableArray<string> AllowedComplianceDtfxActivitiesReferences =
+	[
+		COMPLIANCE_PROJECT_NAME, COMPLIANCE_DTFX_PROJECT_NAME, COMPLIANCE_DTFX_PROJECT_NAME + ".Abstractions", "NetTiller.Core", "NetTiller.DTFx.Abstractions", "NetTiller.DTFx.Activities", "DTFx.Core",
 	];
 
 	private static readonly ImmutableArray<string> AllowedHealthReferences = ["NetTiller.Core"];

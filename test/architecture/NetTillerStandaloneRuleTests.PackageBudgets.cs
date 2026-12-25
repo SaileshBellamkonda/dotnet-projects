@@ -197,6 +197,34 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that each Durable Task layer of the compliance pack references exactly its own list and declares no package.
+	/// </summary>
+	[Fact]
+	public void ComplianceDtfxLayers_ShouldReferenceExactlyTheirListsAndDeclareNoPackage()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		(string Name, ImmutableArray<string> Allowed)[] layers =
+		[
+			(COMPLIANCE_DTFX_PROJECT_NAME + ".Abstractions", AllowedComplianceDtfxAbstractionsReferences),
+			(COMPLIANCE_DTFX_PROJECT_NAME, AllowedComplianceDtfxReferences),
+			(COMPLIANCE_DTFX_PROJECT_NAME + ".Activities", AllowedComplianceDtfxActivitiesReferences),
+		];
+
+		foreach ((string name, ImmutableArray<string> allowed) in layers)
+		{
+			ProjectNode layer = graph.Find(name)!;
+
+			// Act
+			List<string> packages = [.. NetTillerStandaloneRules.FindDeclaredPackageReferences([layer], NetTillerStandaloneRules.LoadManifests(graph))];
+
+			// Assert
+			Assert.Equal(allowed.Order(StringComparer.Ordinal), layer.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+			Assert.True(packages.Count == 0, ViolationMessage.Describe("A Durable Task layer of the compliance pack declares a package", packages));
+		}
+	}
+
+	/// <summary>
 	/// Verifies that the health package references only <c>NetTiller.Core</c> and declares exactly one <c>PackageReference</c>, the abstractions of the health checks, so a consumer that does not add the package does not carry
 	/// the health check package. It must reference the core, or the rule would pass on a package that lost its only dependency.
 	/// </summary>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Management.Compliance.DTFx.Activities.Tests
+	Tests of the activities and the orchestration bodies of the compliance pack, run the way a host that adds the pack runs them.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Management\Compliance\DTFx\Activities\NetTiller.Management.Compliance.DTFx.Activities.csproj" />
+	</ItemGroup>
+</Project>

@@ -125,6 +125,9 @@
     <Project Path="src/nettiller/Management/Compliance/Workflow/Abstractions/NetTiller.Management.Compliance.Workflow.Abstractions.csproj" />
     <Project Path="src/nettiller/Management/Compliance/Workflow/NetTiller.Management.Compliance.Workflow.csproj" />
     <Project Path="src/nettiller/Management/Compliance/Workflow/Steps/NetTiller.Management.Compliance.Workflow.Steps.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/DTFx/Abstractions/NetTiller.Management.Compliance.DTFx.Abstractions.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/DTFx/NetTiller.Management.Compliance.DTFx.csproj" />
+    <Project Path="src/nettiller/Management/Compliance/DTFx/Activities/NetTiller.Management.Compliance.DTFx.Activities.csproj" />
   </Folder>
   <Folder Name="/src/nettiller/Protocol/">
     <Project Path="src/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.csproj" />
@@ -309,6 +312,7 @@
     <Project Path="test/nettiller/Management/Compliance/NetTiller.Management.Compliance.Tests.csproj" />
     <Project Path="test/nettiller/Management/Compliance/Baselines/NetTiller.Management.Compliance.Baselines.Tests.csproj" />
     <Project Path="test/nettiller/Management/Compliance/Workflow/Steps/NetTiller.Management.Compliance.Workflow.Steps.Tests.csproj" />
+    <Project Path="test/nettiller/Management/Compliance/DTFx/Activities/NetTiller.Management.Compliance.DTFx.Activities.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/Protocol/">
     <Project Path="test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj" />

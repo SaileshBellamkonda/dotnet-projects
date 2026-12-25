@@ -95,7 +95,7 @@ one only an `Apps.*` host consumes.
 | `opsrotaplus` | `OpsRotaPlus.Abstractions`, `OpsRotaPlus.PostgreSQL`, `OpsRotaPlus.Notifications.Twilio` |
 | `logmgmt` | `LogMgmt.Abstractions`, `LogMgmt.Grpc`, `LogMgmt.PostgreSQL`, `LogMgmt.Serilog` |
 | `servicenow` | `ServiceNow.Api.Client`, `ServiceNow.Workflow`, `ServiceNow.Workflow.Abstractions`, `ServiceNow.DTFx`, `ServiceNow.DTFx.Abstractions` |
-| `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{RestConf,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive`, `NetTiller.Management.Archive.PostgreSQL`, `NetTiller.Management.Compliance`, `NetTiller.Management.Compliance.Baselines`, `NetTiller.Management.Compliance.Workflow`, `NetTiller.Management.Compliance.Workflow.{Abstractions,Steps}`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
+| `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{RestConf,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive`, `NetTiller.Management.Archive.PostgreSQL`, `NetTiller.Management.Compliance`, `NetTiller.Management.Compliance.Baselines`, `NetTiller.Management.Compliance.Workflow`, `NetTiller.Management.Compliance.Workflow.{Abstractions,Steps}`, `NetTiller.Management.Compliance.DTFx`, `NetTiller.Management.Compliance.DTFx.{Abstractions,Activities}`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
 | `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |
 
 Inside `nettiller`, a project that belongs to a family is named `NetTiller.<Area>.<Name>`: `NetTiller.Protocol.<Name>`,
@@ -160,6 +160,8 @@ layout. How to run them: [the benchmarks section](development-process.md#benchma
   to their project names with `.Abstractions` dropped (no override)
 - `GoldBull.NetTiller.Management.Compliance.Workflow` (shared by `...Workflow.Abstractions` through Rule 1) and
   `GoldBull.NetTiller.Management.Compliance.Workflow.Steps`: the workflow layers of the compliance pack (no override)
+- `GoldBull.NetTiller.Management.Compliance.DTFx` (shared by `...DTFx.Abstractions` through Rule 1) and
+  `GoldBull.NetTiller.Management.Compliance.DTFx.Activities`: the Durable Task layers of the compliance pack (no override)
 - `GoldBull.NetTiller.Drivers`, `GoldBull.NetTiller.Drivers.<Vendor>`: the umbrella and each vendor driver project; the
   namespace is derived from the project name (no override)
 - `GoldBull.NetTiller.Testing.Contracts`, `GoldBull.NetTiller.Profiles.Port`: a sub-folder of a package adds a segment,
@@ -356,6 +358,9 @@ the outer project, in `src/` and in `test/`.
 | `NetTiller.Management.Compliance.Workflow.Abstractions` | `NetTiller.Workflow.Abstractions` | none |
 | `NetTiller.Management.Compliance.Workflow` | its own Abstractions and `Workflow` | none |
 | `NetTiller.Management.Compliance.Workflow.Steps` | the two projects above, `NetTiller.Management.Compliance`, `NetTiller.Core`, `NetTiller.Workflow.Steps`, `NetTiller.Workflow.Abstractions` and `Workflow` | none |
+| `NetTiller.Management.Compliance.DTFx.Abstractions` | `DTFx.Core` and `NetTiller.DTFx.Abstractions` | none |
+| `NetTiller.Management.Compliance.DTFx` | its own Abstractions and `DTFx.Core` | none |
+| `NetTiller.Management.Compliance.DTFx.Activities` | the two projects above, `NetTiller.Management.Compliance`, `NetTiller.Core`, `NetTiller.DTFx.Activities`, `NetTiller.DTFx.Abstractions` and `DTFx.Core` | none |
 | `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}` | `NetTiller.Core` only, so no other governance project | none |
 | `NetTiller.Health` | `NetTiller.Core` only | exactly `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` |
 | `NetTiller.Testing` | `NetTiller.Core` only | exactly `Microsoft.Extensions.DependencyInjection.Abstractions`; no framework reference, so no test framework |
