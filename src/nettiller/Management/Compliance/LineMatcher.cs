@@ -198,8 +198,11 @@ internal static class LineMatcher
 	// Whether an expression asks, from the start of the line, for plain characters of which one differs from the line before its first mask.
 	private static bool StartsOtherwise(string pattern, string text, int maskStart)
 	{
-		// An alternative outside every group would not be bound by the anchor.
-		if (pattern is not ['^', ..] || HasTopLevelAlternative(pattern))
+		// An alternative outside every group would not be bound by the anchor. A comment, which takes '#' and '(?', can hold
+		// parentheses that hide one from the count of the groups.
+		if (pattern is not ['^', ..]
+			|| (pattern.Contains('#', StringComparison.Ordinal) && pattern.Contains("(?", StringComparison.Ordinal))
+			|| HasTopLevelAlternative(pattern))
 		{
 			return false;
 		}
@@ -249,8 +252,11 @@ internal static class LineMatcher
 				case '\\':
 					index++;
 					break;
-				case '[':
+				case '[' when !inClass:
 					inClass = true;
+
+					// A ']' that comes first in a class is one of its characters, so the class goes on.
+					index += pattern.AsSpan(index + 1) is ['^', ']', ..] ? 2 : pattern.AsSpan(index + 1) is [']', ..] ? 1 : 0;
 					break;
 				case ']':
 					inClass = false;

@@ -49,6 +49,11 @@ public sealed partial class ComplianceEvaluatorTests
 	[InlineData("absent", "^snmp-server comm", ComplianceOutcome.Failed)]
 	[InlineData("absent", "^snmp-server contact", ComplianceOutcome.Passed)]
 	[InlineData("absent", "^snmp-server host|public", ComplianceOutcome.Error)]
+	// A parenthesis inside a class or a comment opens no group, so the alternative after it is outside every group.
+	[InlineData("absent", "^x[](]|public", ComplianceOutcome.Error)]
+	[InlineData("absent", "^x[^](]|public", ComplianceOutcome.Error)]
+	[InlineData("absent", "^x(?#()|public", ComplianceOutcome.Error)]
+	[InlineData("absent", "^x(?x) #(\\n|public", ComplianceOutcome.Error)]
 	[InlineData("absent", "^(snmp|ntp) x", ComplianceOutcome.Error)]
 	[InlineData("absent", "^snmp-serverx? y", ComplianceOutcome.Error)]
 	[InlineData("absent", "^(?i)ip http", ComplianceOutcome.Error)]
