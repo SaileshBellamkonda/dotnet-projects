@@ -210,6 +210,7 @@ public static class WorkflowServiceCollectionExtensions
 		// separately would mint a second client, and a caller holding one would not see state the other cached.
 		services.TryAddKeyedSingleton<IWorkflowClient>(key, (provider, _) => provider.GetRequiredKeyedService<WorkflowClient>(key));
 		services.TryAddKeyedSingleton<IWorkflowApprovalClient>(key, (provider, _) => provider.GetRequiredKeyedService<WorkflowClient>(key));
+		services.TryAddKeyedSingleton<IWorkflowScheduleClient>(key, (provider, _) => provider.GetRequiredKeyedService<WorkflowClient>(key));
 
 		return services;
 	}

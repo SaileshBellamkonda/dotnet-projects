@@ -10,8 +10,9 @@ namespace GoldBull.Workflow.Engine;
 /// </summary>
 /// <remarks>
 /// Every method is one <see cref="IWorkflowStore"/> call plus serialization, except
-/// <see cref="ResolveApprovalAsync"/>, which first reads the approval it addresses; the client holds no state and
-/// runs no loops apart from <see cref="WaitForCompletionAsync"/>'s poll.
+/// <see cref="ResolveApprovalAsync"/>, which first reads the approval it addresses, and the schedule members that
+/// first read the schedule they act on; the client holds no state and runs no loops apart from
+/// <see cref="WaitForCompletionAsync"/>'s poll.
 /// <para>
 /// Covers start, terminate, suspend, resume, raise-event, rewind, force-release-entity-lock, entity signal,
 /// state/history reads, wait-for-completion, purge, and, over a store that implements

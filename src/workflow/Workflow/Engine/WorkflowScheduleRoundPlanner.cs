@@ -102,7 +102,7 @@ internal static class WorkflowScheduleRoundPlanner
 			}
 		}
 
-		List<CreateWorkflowRequest> starts = [.. starting.Select(dueAt => Start(definition, dueAt, now))];
+		List<CreateWorkflowRequest> starts = [.. starting.Select(dueAt => CreateStart(definition, WorkflowScheduleInstanceId.ForDueTime(definition.Id, dueAt), dueAt, now))];
 		List<WorkflowOutboundMessage> terminations = [];
 		if (overlap == WorkflowScheduleOverlapPolicy.TerminateRunning && starts.Count > 0)
 		{
@@ -160,9 +160,7 @@ internal static class WorkflowScheduleRoundPlanner
 		}
 
 		WorkflowScheduleDefinition definition = schedule.Definition;
-		// The stored due time is the truth about where an interval without a start stands: the time of creation that the
-		// store wrote is not the one its first due time was computed from.
-		DateTime anchor = definition is { Interval: { } interval, StartAt: null } ? first - interval : schedule.CreatedAt;
+		DateTime anchor = IntervalAnchor(schedule, definition);
 		DateTime oldest = now - definition.CatchUpWindow;
 		DateTime from = first;
 		if (first < oldest)
@@ -193,7 +191,36 @@ internal static class WorkflowScheduleRoundPlanner
 		return taken;
 	}
 
-	private static CreateWorkflowRequest Start(WorkflowScheduleDefinition definition, DateTime dueAt, DateTime now)
+	/// <summary>Gets the creation time to compute the due times of a schedule with.</summary>
+	/// <param name="schedule">The stored schedule.</param>
+	/// <param name="definition">The definition to compute for, which an update may be about to store.</param>
+	/// <returns>
+	/// The creation time of the schedule, or for an interval without a start whose schedule has a next or a last due time,
+	/// the time that puts the first due time on the grid of that one.
+	/// </returns>
+	/// <remarks>
+	/// The time of creation that the store wrote is not the one the first due time was computed from, so the stored due
+	/// times say where such an interval stands. The first due time is the earliest of the grid at least half an interval
+	/// after the creation.
+	/// </remarks>
+	internal static DateTime IntervalAnchor(WorkflowSchedule schedule, WorkflowScheduleDefinition definition)
+	{
+		if (definition is not { Interval: { } interval, StartAt: null } || (schedule.NextDueAt ?? schedule.LastDueAt) is not { } due)
+		{
+			return schedule.CreatedAt;
+		}
+
+		long steps = Math.Max(0, (due - (schedule.CreatedAt + (interval / 2))).Ticks / interval.Ticks);
+		return due - TimeSpan.FromTicks((steps + 1) * interval.Ticks);
+	}
+
+	/// <summary>Builds the request of one start of a schedule.</summary>
+	/// <param name="definition">The definition of the schedule, which has been validated.</param>
+	/// <param name="instanceId">The instance id of the start.</param>
+	/// <param name="dueAt">The time the start is for, in UTC.</param>
+	/// <param name="createdAt">The creation time of the execution, in UTC.</param>
+	/// <returns>The create request, which replaces no existing instance.</returns>
+	internal static CreateWorkflowRequest CreateStart(WorkflowScheduleDefinition definition, string instanceId, DateTime dueAt, DateTime createdAt)
 	{
 		Dictionary<string, string> tags = new(definition.Tags ?? new Dictionary<string, string>(), StringComparer.Ordinal)
 		{
@@ -201,7 +228,7 @@ internal static class WorkflowScheduleRoundPlanner
 			[WorkflowScheduleTags.SCHEDULE_DUE] = dueAt.ToString(DUE_TAG_FORMAT, CultureInfo.InvariantCulture),
 		};
 
-		WorkflowInstanceId instance = new() { InstanceId = WorkflowScheduleInstanceId.ForDueTime(definition.Id, dueAt), ExecutionId = Guid.NewGuid().ToString("N") };
+		WorkflowInstanceId instance = new() { InstanceId = instanceId, ExecutionId = Guid.NewGuid().ToString("N") };
 
 		return WorkflowStartRequestFactory.Create(
 			instance,
@@ -209,7 +236,7 @@ internal static class WorkflowScheduleRoundPlanner
 			definition.WorkflowVersion,
 			definition.Input,
 			new StartWorkflowOptions { Tags = tags, IsHidden = definition.IsHidden },
-			now,
+			createdAt,
 			traceParent: null,
 			traceState: null);
 	}
