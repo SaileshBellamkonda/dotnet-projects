@@ -53,7 +53,7 @@ public sealed class TokenStoreDatabaseFixture : IAsyncLifetime
 	}
 
 	// In the order of their numbers; a folder that is not there yet has none
-	private static IEnumerable<string> Scripts(string schema)
+	internal static IEnumerable<string> Scripts(string schema)
 	{
 		DirectoryInfo? root = new(AppContext.BaseDirectory);
 		while (root is not null && !File.Exists(Path.Combine(root.FullName, "dotnet-projects.slnx")))
