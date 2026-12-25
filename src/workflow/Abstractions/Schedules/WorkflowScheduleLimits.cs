@@ -25,6 +25,18 @@ public static class WorkflowScheduleLimits
 	/// <summary>The most UTF-16 code units the request id of a manual start may hold.</summary>
 	public const int MAX_REQUEST_ID_LENGTH = 32;
 
+	/// <summary>The most UTF-16 code units the workflow name of a schedule may hold.</summary>
+	public const int MAX_WORKFLOW_NAME_LENGTH = 255;
+
+	/// <summary>The most UTF-16 code units the workflow version of a schedule may hold.</summary>
+	public const int MAX_WORKFLOW_VERSION_LENGTH = 255;
+
+	/// <summary>The most UTF-16 code units a cron expression may hold.</summary>
+	public const int MAX_CRON_LENGTH = 256;
+
+	/// <summary>The most UTF-16 code units the note of a schedule may hold.</summary>
+	public const int MAX_NOTE_LENGTH = 1024;
+
 	/// <summary>The most UTF-8 bytes the input of a schedule may take.</summary>
 	public const int MAX_INPUT_BYTES = 64 * 1024;
 

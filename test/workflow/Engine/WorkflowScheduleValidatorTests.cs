@@ -93,6 +93,40 @@ public sealed class WorkflowScheduleValidatorTests
 	public void AWorkflowNameOfWhiteSpace_IsRefused()
 		=> AssertRefused(_valid with { WorkflowName = " " }, "workflow name");
 
+	[Fact]
+	public void AWorkflowNameIsAcceptedUpToItsLimit()
+	{
+		WorkflowScheduleValidator.Validate(_valid with { WorkflowName = new string('w', WorkflowScheduleLimits.MAX_WORKFLOW_NAME_LENGTH) });
+		AssertRefused(_valid with { WorkflowName = new string('w', WorkflowScheduleLimits.MAX_WORKFLOW_NAME_LENGTH + 1) }, "workflow name");
+	}
+
+	[Fact]
+	public void AWorkflowVersionIsAcceptedUpToItsLimit()
+	{
+		WorkflowScheduleValidator.Validate(_valid with { WorkflowVersion = new string('1', WorkflowScheduleLimits.MAX_WORKFLOW_VERSION_LENGTH) });
+		AssertRefused(_valid with { WorkflowVersion = new string('1', WorkflowScheduleLimits.MAX_WORKFLOW_VERSION_LENGTH + 1) }, "workflow version");
+	}
+
+	// Both expressions parse, so only the length tells them apart.
+	[Fact]
+	public void ACronExpressionIsAcceptedUpToItsLimit()
+	{
+		string atLimit = $"{string.Join(',', Enumerable.Repeat('0', 124))} 02 * * *";
+		string overLimit = $"{string.Join(',', Enumerable.Repeat('0', 125))} 2 * * *";
+		Assert.Equal(WorkflowScheduleLimits.MAX_CRON_LENGTH, atLimit.Length);
+		Assert.Equal(WorkflowScheduleLimits.MAX_CRON_LENGTH + 1, overLimit.Length);
+
+		WorkflowScheduleValidator.Validate(_valid with { Cron = atLimit });
+		AssertRefused(_valid with { Cron = overLimit }, "cron expression");
+	}
+
+	[Fact]
+	public void ANoteIsAcceptedUpToItsLimit()
+	{
+		WorkflowScheduleValidator.Validate(_valid with { Note = new string('n', WorkflowScheduleLimits.MAX_NOTE_LENGTH) });
+		AssertRefused(_valid with { Note = new string('n', WorkflowScheduleLimits.MAX_NOTE_LENGTH + 1) }, "note");
+	}
+
 	// The limit counts UTF-8 bytes: each 'ä' takes two.
 	[Fact]
 	public void InputIsAcceptedUpToItsLimitInBytes()

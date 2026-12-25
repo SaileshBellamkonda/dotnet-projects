@@ -36,6 +36,21 @@ internal static class WorkflowScheduleValidator
 			throw Refuse("The workflow name is empty.");
 		}
 
+		if (definition.WorkflowName.Length > WorkflowScheduleLimits.MAX_WORKFLOW_NAME_LENGTH)
+		{
+			throw Refuse($"The workflow name must be at most {WorkflowScheduleLimits.MAX_WORKFLOW_NAME_LENGTH} characters.");
+		}
+
+		if (definition.WorkflowVersion?.Length > WorkflowScheduleLimits.MAX_WORKFLOW_VERSION_LENGTH)
+		{
+			throw Refuse($"The workflow version must be at most {WorkflowScheduleLimits.MAX_WORKFLOW_VERSION_LENGTH} characters.");
+		}
+
+		if (definition.Note?.Length > WorkflowScheduleLimits.MAX_NOTE_LENGTH)
+		{
+			throw Refuse($"The note must be at most {WorkflowScheduleLimits.MAX_NOTE_LENGTH} characters.");
+		}
+
 		ValidateTiming(definition);
 		if (!Enum.IsDefined(definition.Overlap))
 		{
@@ -75,6 +90,12 @@ internal static class WorkflowScheduleValidator
 		if (definition.Interval is { } interval && interval < WorkflowScheduleLimits.MinimumInterval)
 		{
 			throw Refuse($"The interval must be at least {WorkflowScheduleLimits.MinimumInterval}.");
+		}
+
+		// Measured before it is read, so that an oversize expression is not parsed.
+		if (definition.Cron?.Length > WorkflowScheduleLimits.MAX_CRON_LENGTH)
+		{
+			throw Refuse($"The cron expression must be at most {WorkflowScheduleLimits.MAX_CRON_LENGTH} characters.");
 		}
 
 		if (definition.Cron is not null && !WorkflowScheduleCalculator.TryParseCron(definition.Cron, out _, out string? reason))

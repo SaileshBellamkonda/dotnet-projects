@@ -20,9 +20,11 @@ public sealed record WorkflowScheduleDefinition
 	public required string Id { get; init; }
 
 	/// <summary>Gets the registered name of the workflow to start.</summary>
+	/// <remarks>At most <see cref="WorkflowScheduleLimits.MAX_WORKFLOW_NAME_LENGTH"/> long.</remarks>
 	public required string WorkflowName { get; init; }
 
 	/// <summary>Gets the version of the workflow to start, or <see langword="null"/> for the version that a start without one gets.</summary>
+	/// <remarks>At most <see cref="WorkflowScheduleLimits.MAX_WORKFLOW_VERSION_LENGTH"/> long.</remarks>
 	public string? WorkflowVersion { get; init; }
 
 	/// <summary>Gets the input of each started instance as JSON text, or <see langword="null"/> for none.</summary>
@@ -40,7 +42,7 @@ public sealed record WorkflowScheduleDefinition
 	public bool IsHidden { get; init; }
 
 	/// <summary>Gets the five field cron expression or macro such as <c>@daily</c>, or <see langword="null"/> when the schedule runs at an interval.</summary>
-	/// <remarks>Day of month and day of week both have to match, unlike in Unix cron.</remarks>
+	/// <remarks>At most <see cref="WorkflowScheduleLimits.MAX_CRON_LENGTH"/> long. Day of month and day of week both have to match, unlike in Unix cron.</remarks>
 	public string? Cron { get; init; }
 
 	/// <summary>Gets the time between two starts, or <see langword="null"/> when the schedule runs by <see cref="Cron"/>.</summary>
@@ -68,5 +70,6 @@ public sealed record WorkflowScheduleDefinition
 	public TimeSpan CatchUpWindow { get; init; } = TimeSpan.FromHours(1);
 
 	/// <summary>Gets a note for the people who manage the schedule, or <see langword="null"/> for none.</summary>
+	/// <remarks>At most <see cref="WorkflowScheduleLimits.MAX_NOTE_LENGTH"/> long.</remarks>
 	public string? Note { get; init; }
 }
