@@ -1,14 +1,19 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.IO;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -152,6 +157,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the base builder calls this override, with its own configurations.")]
 		protected override ImageFromDockerfileBuilder Merge(IImageFromDockerfileConfiguration oldValue, IImageFromDockerfileConfiguration newValue)
 		{
 			return new ImageFromDockerfileBuilder(new ImageFromDockerfileConfiguration(oldValue, newValue));

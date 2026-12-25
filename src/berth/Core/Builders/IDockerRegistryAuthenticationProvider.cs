@@ -1,9 +1,12 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using GoldBull.Berth.Configurations;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -27,6 +30,6 @@ namespace GoldBull.Berth.Builders
 		/// <returns>The Docker registry authentication configuration or null if no configuration matches the hostname.</returns>
 		[PublicAPI]
 		[CanBeNull]
-		IDockerRegistryAuthenticationConfiguration GetAuthConfig(string hostname);
+		IDockerRegistryAuthenticationConfiguration? GetAuthConfig(string hostname);
 	}
 }

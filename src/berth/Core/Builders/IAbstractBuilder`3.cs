@@ -1,13 +1,18 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Collections.Generic;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
+
 	using JetBrains.Annotations;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <summary>
@@ -78,7 +83,7 @@ namespace GoldBull.Berth.Builders
 		/// <param name="reuseHashProvider">A function that receives the resource configuration and returns the reuse hash, replacing the default SHA-1-based implementation.</param>
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 		[PublicAPI]
-		TBuilderEntity WithReuse(Func<IResourceConfiguration<TCreateResourceEntity>, string> reuseHashProvider);
+		TBuilderEntity WithReuse(Func<IResourceConfiguration<TCreateResourceEntity>, string>? reuseHashProvider);
 
 		/// <summary>
 		/// Adds user-defined metadata to the Docker resource.

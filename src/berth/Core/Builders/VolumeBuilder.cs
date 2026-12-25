@@ -1,12 +1,17 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Volumes;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -83,6 +88,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the base builder calls this override, with its own configurations.")]
 		protected override VolumeBuilder Merge(IVolumeConfiguration oldValue, IVolumeConfiguration newValue)
 		{
 			return new VolumeBuilder(new VolumeConfiguration(oldValue, newValue));

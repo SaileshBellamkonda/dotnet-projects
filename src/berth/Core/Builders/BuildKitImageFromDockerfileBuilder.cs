@@ -1,16 +1,21 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Globalization;
 	using System.IO;
 	using System.Linq;
 	using System.Text;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="ImageFromDockerfileBuilder" />
@@ -256,23 +261,23 @@ namespace GoldBull.Berth.Builders
 
 			const string secretIdInvalid = "The build secret id '{0}' must start with a letter or digit and can only contain letters, digits, dots, dashes, and underscores.";
 			_ = Guard.Argument(DockerResourceConfiguration.Secrets, nameof(DockerResourceConfiguration.Secrets))
-				.ThrowIf(argument => argument.Value.Keys.Any(id => !IsIdValid(id)), argument => new ArgumentException(string.Format(secretIdInvalid, argument.Value.Keys.First(id => !IsIdValid(id))), argument.Name));
+				.ThrowIf(argument => argument.Value.Keys.Any(id => !IsIdValid(id)), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, secretIdInvalid, argument.Value.Keys.First(id => !IsIdValid(id))), argument.Name));
 
 			const string secretSourceDoesNotExist = "The build secret file '{0}' does not exist.";
 			_ = Guard.Argument(DockerResourceConfiguration.Secrets, nameof(DockerResourceConfiguration.Secrets))
-				.ThrowIf(argument => argument.Value.Values.Any(IsSecretSourceMissing), argument => new FileNotFoundException(string.Format(secretSourceDoesNotExist, argument.Value.Values.First(IsSecretSourceMissing).Source)));
+				.ThrowIf(argument => argument.Value.Values.Any(IsSecretSourceMissing), argument => new FileNotFoundException(string.Format(CultureInfo.CurrentCulture, secretSourceDoesNotExist, argument.Value.Values.First(IsSecretSourceMissing).Source)));
 
 			const string sshIdInvalid = "The SSH id '{0}' must start with a letter or digit and can only contain letters, digits, dots, dashes, and underscores.";
 			_ = Guard.Argument(DockerResourceConfiguration.Ssh, nameof(DockerResourceConfiguration.Ssh))
-				.ThrowIf(argument => argument.Value.Keys.Any(id => !IsIdValid(id)), argument => new ArgumentException(string.Format(sshIdInvalid, argument.Value.Keys.First(id => !IsIdValid(id))), argument.Name));
+				.ThrowIf(argument => argument.Value.Keys.Any(id => !IsIdValid(id)), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, sshIdInvalid, argument.Value.Keys.First(id => !IsIdValid(id))), argument.Name));
 
 			const string sshPathNotSet = "The SSH id '{0}' does not set a path. The Docker CLI container does not run an SSH agent, so at least one SSH agent socket or private key path is required.";
 			_ = Guard.Argument(DockerResourceConfiguration.Ssh, nameof(DockerResourceConfiguration.Ssh))
-				.ThrowIf(argument => argument.Value.Any(IsSshPathMissing), argument => new ArgumentException(string.Format(sshPathNotSet, argument.Value.First(IsSshPathMissing).Key), argument.Name));
+				.ThrowIf(argument => argument.Value.Any(IsSshPathMissing), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, sshPathNotSet, argument.Value.First(IsSshPathMissing).Key), argument.Name));
 
 			const string sshPathInvalid = "The SSH path '{0}' cannot contain a comma, which separates the paths of an SSH id.";
 			_ = Guard.Argument(DockerResourceConfiguration.Ssh, nameof(DockerResourceConfiguration.Ssh))
-				.ThrowIf(argument => GetSshPaths(argument.Value).Any(IsPathInvalid), argument => new ArgumentException(string.Format(sshPathInvalid, GetSshPaths(argument.Value).First(IsPathInvalid)), argument.Name));
+				.ThrowIf(argument => GetSshPaths(argument.Value).Any(IsPathInvalid), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, sshPathInvalid, GetSshPaths(argument.Value).First(IsPathInvalid)), argument.Name));
 		}
 
 		/// <inheritdoc />
@@ -368,7 +373,7 @@ namespace GoldBull.Berth.Builders
 		/// <returns>True if the path is invalid; otherwise, false.</returns>
 		private static bool IsPathInvalid(string path)
 		{
-			return path.IndexOf(',') > -1;
+			return path.IndexOf(',', StringComparison.Ordinal) > -1;
 		}
 	}
 }

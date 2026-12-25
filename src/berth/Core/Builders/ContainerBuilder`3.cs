@@ -1,22 +1,27 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Globalization;
 	using System.IO;
 	using System.Linq;
 	using System.Text;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Networks;
 	using GoldBull.Berth.Volumes;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -43,17 +48,17 @@ namespace GoldBull.Berth.Builders
 		/// <summary>
 		/// Gets the name of the environment variable that must be set to accept the image license agreement.
 		/// </summary>
-		protected virtual string AcceptLicenseAgreementEnvVar { get; }
+		protected virtual string? AcceptLicenseAgreementEnvVar { get; }
 
 		/// <summary>
 		/// Gets the expected value of <see cref="AcceptLicenseAgreementEnvVar" /> that indicates acceptance of the license agreement.
 		/// </summary>
-		protected virtual string AcceptLicenseAgreement { get; }
+		protected virtual string? AcceptLicenseAgreement { get; }
 
 		/// <summary>
 		/// Gets the expected value of <see cref="AcceptLicenseAgreementEnvVar" /> that indicates rejection of the license agreement.
 		/// </summary>
-		protected virtual string DeclineLicenseAgreement { get; }
+		protected virtual string? DeclineLicenseAgreement { get; }
 
 		/// <inheritdoc />
 		public virtual TBuilderEntity WithAcceptLicenseAgreement(bool acceptLicenseAgreement)
@@ -232,6 +237,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(byte[] resourceContent, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
 			return WithResourceMapping(resourceContent, FilePath.Of(target.ToString()), uid, gid, fileMode);
@@ -266,12 +272,14 @@ namespace GoldBull.Berth.Builders
 
 		/// <inheritdoc />
 		[Obsolete("Use WithResourceMapping(DirectoryPath, DirectoryPath, UnixFileModes) instead.")]
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(DirectoryInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
 			return WithResourceMapping(DirectoryPath.Of(source.FullName), DirectoryPath.Of(target), uid, gid, fileMode);
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(DirectoryInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
 			return WithResourceMapping(DirectoryPath.Of(source.FullName), DirectoryPath.Of(target.ToString()), uid, gid, fileMode);
@@ -285,12 +293,14 @@ namespace GoldBull.Berth.Builders
 
 		/// <inheritdoc />
 		[Obsolete("Use WithResourceMapping(FilePath, DirectoryPath, UnixFileModes) instead.")]
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(FileInfo source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
 			return WithResourceMapping(FilePath.Of(source.FullName), DirectoryPath.Of(target), uid, gid, fileMode);
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(FileInfo source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
 			return WithResourceMapping(FilePath.Of(source.FullName), DirectoryPath.Of(target.ToString()), uid, gid, fileMode);
@@ -305,6 +315,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(FileInfo source, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
 			return WithResourceMapping(FilePath.Of(source.FullName), FilePath.Of(target.ToString()), uid, gid, fileMode);
@@ -325,6 +336,7 @@ namespace GoldBull.Berth.Builders
 
 		/// <inheritdoc />
 		[Obsolete("Use WithResourceMapping(Uri, FilePath, UnixFileModes) or WithResourceMapping(Uri, DirectoryPath, UnixFileModes) instead.")]
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(Uri source, string target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
 			if (source.IsFile)
@@ -338,12 +350,14 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(Uri source, DirectoryInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
 			return WithResourceMapping(source, DirectoryPath.Of(target.ToString()), uid, gid, fileMode);
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(Uri source, DirectoryPath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
 			const string message = "The URI '{0}' does not contain a file name segment.";
@@ -351,19 +365,21 @@ namespace GoldBull.Berth.Builders
 			var fileName = Path.GetFileName(source.LocalPath);
 
 			_ = Guard.Argument(source, nameof(source))
-				.ThrowIf(_ => string.IsNullOrEmpty(fileName), argument => new ArgumentException(string.Format(message, argument.Value), argument.Name));
+				.ThrowIf(_ => string.IsNullOrEmpty(fileName), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, message, argument.Value), argument.Name));
 
 			var filePath = FilePath.Of(Path.Combine(target.Value, fileName));
 			return WithResourceMapping(source, filePath, uid, gid, fileMode);
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(Uri source, FileInfo target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
 			return WithResourceMapping(source, FilePath.Of(target.ToString()), uid, gid, fileMode);
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithResourceMapping(Uri source, FilePath target, uint uid = 0, uint gid = 0, UnixFileModes fileMode = Unix.FileMode644)
 		{
 			if (source.IsFile)
@@ -484,6 +500,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public TBuilderEntity WithWaitStrategy(IWaitForContainerOS waitStrategy)
 		{
 			return Clone(new ContainerConfiguration(waitStrategies: waitStrategy.Build()));
@@ -547,11 +564,12 @@ namespace GoldBull.Berth.Builders
 		{
 			const string message = "The image '{0}' requires you to accept a license agreement.";
 
+			// Only a module that sets both properties calls this method.
 			Predicate<TConfigurationEntity> licenseAgreementNotAccepted = value =>
-				!value.Environments.TryGetValue(AcceptLicenseAgreementEnvVar, out var licenseAgreementValue) || !AcceptLicenseAgreement.Equals(licenseAgreementValue, StringComparison.Ordinal);
+				!value.Environments.TryGetValue(AcceptLicenseAgreementEnvVar!, out var licenseAgreementValue) || !AcceptLicenseAgreement!.Equals(licenseAgreementValue, StringComparison.Ordinal);
 
 			_ = Guard.Argument(DockerResourceConfiguration, nameof(DockerResourceConfiguration.Image))
-				.ThrowIf(argument => licenseAgreementNotAccepted(argument.Value), argument => new ArgumentException(string.Format(message, argument.Value.Image.FullName), argument.Name));
+				.ThrowIf(argument => licenseAgreementNotAccepted(argument.Value), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, message, argument.Value.Image.FullName), argument.Name));
 		}
 
 		/// <summary>

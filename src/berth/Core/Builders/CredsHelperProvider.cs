@@ -1,12 +1,17 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System.Linq;
 	using System.Text.Json;
+
 	using GoldBull.Berth.Configurations;
+
 	using JetBrains.Annotations;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <inheritdoc cref="IDockerRegistryAuthenticationProvider" />
@@ -46,7 +51,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
-		public IDockerRegistryAuthenticationConfiguration GetAuthConfig(string hostname)
+		public IDockerRegistryAuthenticationConfiguration? GetAuthConfig(string hostname)
 		{
 			_logger.SearchingDockerRegistryCredential("CredHelpers");
 
@@ -62,12 +67,14 @@ namespace GoldBull.Berth.Builders
 				return null;
 			}
 
-			if (string.IsNullOrEmpty(registryEndpointProperty.Value.GetString()))
+			var credentialHelper = registryEndpointProperty.Value.GetString();
+
+			if (string.IsNullOrEmpty(credentialHelper))
 			{
 				return null;
 			}
 
-			var credentialProviderOutput = DockerCredentialProcess.Get(registryEndpointProperty.Value.GetString(), hostname);
+			var credentialProviderOutput = DockerCredentialProcess.Get(credentialHelper, hostname);
 			if (string.IsNullOrEmpty(credentialProviderOutput))
 			{
 				return null;

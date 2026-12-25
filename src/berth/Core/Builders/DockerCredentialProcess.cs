@@ -1,14 +1,18 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Diagnostics;
+	using System.Diagnostics.CodeAnalysis;
 
 	internal static class DockerCredentialProcess
 	{
-		public static string Get(string credentialProviderName, string hostname)
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure of the credential helper means it has no credential to offer.")]
+		public static string? Get(string credentialProviderName, string hostname)
 		{
 			var dockerCredentialStartInfo = new ProcessStartInfo();
 			dockerCredentialStartInfo.FileName = "docker-credential-" + credentialProviderName;

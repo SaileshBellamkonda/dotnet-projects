@@ -1,16 +1,21 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Collections.Generic;
 	using System.Text;
+
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using JetBrains.Annotations;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <summary>
@@ -62,10 +67,10 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
-		public TBuilderEntity WithReuse(Func<IResourceConfiguration<TCreateResourceEntity>, string> reuseHashProvider)
+		public TBuilderEntity WithReuse(Func<IResourceConfiguration<TCreateResourceEntity>, string>? reuseHashProvider)
 		{
 			var reuse = reuseHashProvider != null;
-			return Clone(new ResourceConfiguration<TCreateResourceEntity>(reuse: reuse, reuseHashProvider: reuseHashProvider)).WithCleanUp(!reuse);
+			return Clone(new ResourceConfiguration<TCreateResourceEntity>(reuse: reuse, reuseHashProvider: reuseHashProvider!)).WithCleanUp(!reuse); // The constructor accepts null.
 		}
 
 		/// <inheritdoc />
@@ -173,7 +178,7 @@ namespace GoldBull.Berth.Builders
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 		protected abstract TBuilderEntity Merge(TConfigurationEntity oldValue, TConfigurationEntity newValue);
 
-		private static Exception CreateDockerUnavailableException(string runtime, Exception exception)
+		private static DockerUnavailableException CreateDockerUnavailableException(string runtime, Exception exception)
 		{
 			var exceptionInfo = new StringBuilder(512);
 			exceptionInfo.AppendLine("Docker is either not running or misconfigured. Please ensure that Docker is running and that the runtime is properly configured.");

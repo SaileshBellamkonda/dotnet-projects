@@ -1,18 +1,22 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.IO;
 	using System.Linq;
 	using System.Runtime.CompilerServices;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
 	/// Resolves common directory paths.
 	/// </summary>
 	[PublicAPI]
+	[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1815:Override equals and operator equals on value types", Justification = "The struct only carries a path to the builders; equality would add public API.")]
 	public readonly struct CommonDirectoryPath
 	{
 		private static readonly string WorkingDirectoryPath = Directory.GetCurrentDirectory();
@@ -64,7 +68,7 @@ namespace GoldBull.Berth.Builders
 		[PublicAPI]
 		public static CommonDirectoryPath GetGitDirectory([CallerFilePath, NotNull] string filePath = "")
 		{
-			return new CommonDirectoryPath(GetDirectoryPath(Path.GetDirectoryName(filePath), ".git"));
+			return new CommonDirectoryPath(GetDirectoryPath(Path.GetDirectoryName(filePath)!, ".git"));
 		}
 
 		/// <summary>
@@ -79,7 +83,7 @@ namespace GoldBull.Berth.Builders
 		[PublicAPI]
 		public static CommonDirectoryPath GetSolutionDirectory([CallerFilePath, NotNull] string filePath = "")
 		{
-			return new CommonDirectoryPath(GetDirectoryPath(Path.GetDirectoryName(filePath), "*.sln", "*.slnx"));
+			return new CommonDirectoryPath(GetDirectoryPath(Path.GetDirectoryName(filePath)!, "*.sln", "*.slnx"));
 		}
 
 		/// <summary>
@@ -94,7 +98,7 @@ namespace GoldBull.Berth.Builders
 		[PublicAPI]
 		public static CommonDirectoryPath GetProjectDirectory([CallerFilePath, NotNull] string filePath = "")
 		{
-			return new CommonDirectoryPath(GetDirectoryPath(Path.GetDirectoryName(filePath), "*.csproj", "*.fsproj", "*.vbproj"));
+			return new CommonDirectoryPath(GetDirectoryPath(Path.GetDirectoryName(filePath)!, "*.csproj", "*.fsproj", "*.vbproj"));
 		}
 
 		/// <summary>
@@ -105,15 +109,15 @@ namespace GoldBull.Berth.Builders
 		[PublicAPI]
 		public static CommonDirectoryPath GetCallerFileDirectory([CallerFilePath, NotNull] string filePath = "")
 		{
-			return new CommonDirectoryPath(Path.GetDirectoryName(filePath));
+			return new CommonDirectoryPath(Path.GetDirectoryName(filePath)!);
 		}
 
-		private static string GetDirectoryPath(string path, params string[] searchPatterns)
+		private static string GetDirectoryPath(string? path, params string[] searchPatterns)
 		{
 			return GetDirectoryPath(Directory.Exists(path) ? new DirectoryInfo(path) : null, searchPatterns);
 		}
 
-		private static string GetDirectoryPath(DirectoryInfo path, params string[] searchPatterns)
+		private static string GetDirectoryPath(DirectoryInfo? path, params string[] searchPatterns)
 		{
 			if (path != null)
 			{

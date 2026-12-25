@@ -1,10 +1,14 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
+
 	using GoldBull.Berth.Configurations;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -36,10 +40,7 @@ namespace GoldBull.Berth.Builders
 		[PublicAPI]
 		public static FilePath Of(string path)
 		{
-			if (path == null)
-			{
-				throw new ArgumentNullException(nameof(path));
-			}
+			ArgumentNullException.ThrowIfNull(path);
 
 			if (string.IsNullOrWhiteSpace(path))
 			{

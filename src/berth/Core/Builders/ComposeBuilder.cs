@@ -1,17 +1,23 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
+	using System.Globalization;
 	using System.IO;
 	using System.Linq;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
@@ -306,6 +312,7 @@ namespace GoldBull.Berth.Builders
 		/// <param name="instance">The number of the container within the Docker Compose service.</param>
 		/// <param name="waitStrategy">The wait strategy that indicates the readiness of the service.</param>
 		/// <returns>A configured instance of <see cref="ComposeBuilder" />.</returns>
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public ComposeBuilder WaitingForInstance(string serviceName, ushort instance, IWaitForContainerOS waitStrategy)
 		{
 			var serviceReadiness = new[] { new ComposeServiceReadiness(serviceName, instance, waitStrategy.Build()) };
@@ -389,13 +396,14 @@ namespace GoldBull.Berth.Builders
 			// Docker Compose splits COMPOSE_FILE on the path separator. Use a path
 			// separator that none of the Docker Compose file paths contains, otherwise
 			// Docker Compose reads a single path as multiple Docker Compose files.
-			var pathSeparator = GetPathSeparator(containerComposeFilePaths);
+			// Validate has rejected paths that leave no path separator.
+			var pathSeparator = GetPathSeparator(containerComposeFilePaths)!;
 
 			var composeFile = string.Join(pathSeparator, containerComposeFilePaths);
 
 			// Docker Compose resolves relative references, such as bind mount sources,
 			// against the directory of the first Docker Compose file.
-			var projectDirectoryPath = GetContainerPath(Path.GetDirectoryName(composeFiles[0]));
+			var projectDirectoryPath = GetContainerPath(Path.GetDirectoryName(composeFiles[0])!);
 
 			var fileCopyInclusions = GetFileCopyInclusionPaths();
 
@@ -404,7 +412,7 @@ namespace GoldBull.Berth.Builders
 			// themselves are copied. Docker Compose cannot read the Docker Compose files
 			// otherwise.
 			var resourcePaths = fileCopyInclusions.Length == 0
-				? composeFiles.Select(Path.GetDirectoryName).Distinct()
+				? composeFiles.Select(filePath => Path.GetDirectoryName(filePath)!).Distinct()
 				: composeFiles.Concat(fileCopyInclusions);
 
 			var composeBuilder = Merge(DockerResourceConfiguration, new ComposeConfiguration(projectName: projectName))
@@ -412,7 +420,8 @@ namespace GoldBull.Berth.Builders
 				.WithEnvironment("COMPOSE_PATH_SEPARATOR", pathSeparator)
 				.WithEnvironment("COMPOSE_FILE", composeFile)
 				.WithWorkingDirectory(projectDirectoryPath)
-				.WithMount(new UnixSocketMount(RuntimeProvider.Get(DockerResourceConfiguration.Runtime).EngineEndpoint));
+				// The mount accepts a null engine endpoint.
+				.WithMount(new UnixSocketMount(RuntimeProvider.Get(DockerResourceConfiguration.Runtime).EngineEndpoint!));
 
 			composeBuilder = resourcePaths.Select(GetResourceMapping)
 				.Aggregate(composeBuilder, (builder, resourceMapping) => builder.WithResourceMapping(resourceMapping));
@@ -446,19 +455,19 @@ namespace GoldBull.Berth.Builders
 
 			const string composeFileDoesNotExist = "The Docker Compose file '{0}' does not exist.";
 			_ = Guard.Argument(composeFiles, nameof(DockerResourceConfiguration.ComposeFiles))
-				.ThrowIf(argument => argument.Value.Any(filePath => !File.Exists(filePath)), argument => new FileNotFoundException(string.Format(composeFileDoesNotExist, argument.Value.First(filePath => !File.Exists(filePath)))));
+				.ThrowIf(argument => argument.Value.Any(filePath => !File.Exists(filePath)), argument => new FileNotFoundException(string.Format(CultureInfo.CurrentCulture, composeFileDoesNotExist, argument.Value.First(filePath => !File.Exists(filePath)))));
 
 			const string composeFileOnUncPath = "The Docker Compose file '{0}' is on a UNC path. The Docker Compose files must be on a local drive because the Docker daemon cannot resolve a UNC path.";
 			_ = Guard.Argument(composeFiles, nameof(DockerResourceConfiguration.ComposeFiles))
-				.ThrowIf(argument => argument.Value.Any(IsUncPath), argument => new ArgumentException(string.Format(composeFileOnUncPath, argument.Value.First(IsUncPath)), argument.Name));
+				.ThrowIf(argument => argument.Value.Any(IsUncPath), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, composeFileOnUncPath, argument.Value.First(IsUncPath)), argument.Name));
 
 			const string composeFilePathSeparatorNotFound = "The Docker Compose file paths contain every supported path separator character ({0}). At least one of these characters must not occur in any Docker Compose file path because Docker Compose separates the paths with it.";
 			_ = Guard.Argument(composeFiles, nameof(DockerResourceConfiguration.ComposeFiles))
-				.ThrowIf(argument => argument.Value.Length > 0 && GetPathSeparator(argument.Value.Select(GetContainerPath)) == null, argument => new ArgumentException(string.Format(composeFilePathSeparatorNotFound, string.Join(" ", PathSeparators)), argument.Name));
+				.ThrowIf(argument => argument.Value.Length > 0 && GetPathSeparator(argument.Value.Select(GetContainerPath)) == null, argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, composeFilePathSeparatorNotFound, string.Join(" ", PathSeparators)), argument.Name));
 
 			const string fileCopyInclusionDoesNotExist = "The file or directory '{0}' does not exist.";
 			_ = Guard.Argument(GetFileCopyInclusionPaths(), nameof(DockerResourceConfiguration.FileCopyInclusions))
-				.ThrowIf(argument => argument.Value.Any(IsFileCopyInclusionMissing), argument => new FileNotFoundException(string.Format(fileCopyInclusionDoesNotExist, argument.Value.First(IsFileCopyInclusionMissing))));
+				.ThrowIf(argument => argument.Value.Any(IsFileCopyInclusionMissing), argument => new FileNotFoundException(string.Format(CultureInfo.CurrentCulture, fileCopyInclusionDoesNotExist, argument.Value.First(IsFileCopyInclusionMissing))));
 
 			const string projectNamePrefixInvalid = "The Docker Compose project name prefix must start with a lowercase letter or digit and can only contain lowercase letters, digits, dashes, and underscores.";
 			_ = Guard.Argument(DockerResourceConfiguration.ProjectNamePrefix, nameof(DockerResourceConfiguration.ProjectNamePrefix))
@@ -466,18 +475,18 @@ namespace GoldBull.Berth.Builders
 
 			const string projectNamePrefixTooLong = "The Docker Compose project name prefix must not exceed {0} characters, keeping the project name Docker Compose derives from it within the 63-character DNS label limit.";
 			_ = Guard.Argument(DockerResourceConfiguration.ProjectNamePrefix, nameof(DockerResourceConfiguration.ProjectNamePrefix))
-				.ThrowIf(argument => argument.Value != null && argument.Value.Length > ProjectNamePrefixMaxLength, argument => new ArgumentException(string.Format(projectNamePrefixTooLong, ProjectNamePrefixMaxLength), argument.Name));
+				.ThrowIf(argument => argument.Value != null && argument.Value.Length > ProjectNamePrefixMaxLength, argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, projectNamePrefixTooLong, ProjectNamePrefixMaxLength), argument.Name));
 
 			const string serviceInstanceInvalid = "The Docker Compose service instance must be {0} or greater.";
 			_ = Guard.Argument(DockerResourceConfiguration.ExposedServices, nameof(DockerResourceConfiguration.ExposedServices))
-				.ThrowIf(argument => argument.Value != null && argument.Value.Any(exposedService => exposedService.Instance < ComposeServiceName.FirstInstance), argument => new ArgumentException(string.Format(serviceInstanceInvalid, ComposeServiceName.FirstInstance), argument.Name));
+				.ThrowIf(argument => argument.Value != null && argument.Value.Any(exposedService => exposedService.Instance < ComposeServiceName.FirstInstance), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, serviceInstanceInvalid, ComposeServiceName.FirstInstance), argument.Name));
 
 			_ = Guard.Argument(DockerResourceConfiguration.ServiceReadiness, nameof(DockerResourceConfiguration.ServiceReadiness))
-				.ThrowIf(argument => argument.Value != null && argument.Value.Any(serviceReadiness => serviceReadiness.Instance < ComposeServiceName.FirstInstance), argument => new ArgumentException(string.Format(serviceInstanceInvalid, ComposeServiceName.FirstInstance), argument.Name));
+				.ThrowIf(argument => argument.Value != null && argument.Value.Any(serviceReadiness => serviceReadiness.Instance < ComposeServiceName.FirstInstance), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, serviceInstanceInvalid, ComposeServiceName.FirstInstance), argument.Name));
 
 			const string composeUpOptionNotDetached = "The Docker Compose services always start detached. The option '{0}' is not supported.";
 			_ = Guard.Argument(DockerResourceConfiguration.UpOptions, nameof(DockerResourceConfiguration.UpOptions))
-				.ThrowIf(argument => argument.Value != null && argument.Value.Any(IsNotDetached), argument => new ArgumentException(string.Format(composeUpOptionNotDetached, argument.Value.First(IsNotDetached)), argument.Name));
+				.ThrowIf(argument => argument.Value != null && argument.Value.Any(IsNotDetached), argument => new ArgumentException(string.Format(CultureInfo.CurrentCulture, composeUpOptionNotDetached, argument.Value.First(IsNotDetached)), argument.Name));
 		}
 
 		/// <inheritdoc />
@@ -524,7 +533,7 @@ namespace GoldBull.Berth.Builders
 				return Array.Empty<string>();
 			}
 
-			var projectDirectoryPath = Path.GetDirectoryName(composeFiles[0]);
+			var projectDirectoryPath = Path.GetDirectoryName(composeFiles[0])!;
 			return DockerResourceConfiguration.FileCopyInclusions.Select(fileCopyInclusion => Path.GetFullPath(Path.Combine(projectDirectoryPath, fileCopyInclusion))).ToArray();
 		}
 
@@ -567,9 +576,9 @@ namespace GoldBull.Berth.Builders
 		/// <param name="containerPaths">The Docker Compose file paths inside the container.</param>
 		/// <returns>The first supported path separator that none of the paths contains; otherwise, null.</returns>
 		[CanBeNull]
-		private static string GetPathSeparator(IEnumerable<string> containerPaths)
+		private static string? GetPathSeparator(IEnumerable<string> containerPaths)
 		{
-			return PathSeparators.FirstOrDefault(pathSeparator => !containerPaths.Any(containerPath => containerPath.Contains(pathSeparator)));
+			return PathSeparators.FirstOrDefault(pathSeparator => !containerPaths.Any(containerPath => containerPath.Contains(pathSeparator, StringComparison.Ordinal)));
 		}
 
 		/// <summary>
@@ -587,7 +596,7 @@ namespace GoldBull.Berth.Builders
 		{
 			// Despite its name, FileResourceMapping works for directories too, the copy
 			// logic picks the strategy based on the source path at copy time.
-			var targetDirectoryPath = Directory.Exists(path) ? path : Path.GetDirectoryName(path);
+			var targetDirectoryPath = Directory.Exists(path) ? path : Path.GetDirectoryName(path)!;
 			return new FileResourceMapping(path, GetContainerPath(targetDirectoryPath), 0, 0, Unix.FileMode644);
 		}
 

@@ -1,14 +1,19 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Collections.Concurrent;
 	using System.Linq;
 	using System.Text.Json;
+
 	using GoldBull.Berth.Configurations;
+
 	using JetBrains.Annotations;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <inheritdoc cref="IDockerRegistryAuthenticationProvider" />
@@ -51,7 +56,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
-		public IDockerRegistryAuthenticationConfiguration GetAuthConfig(string hostname)
+		public IDockerRegistryAuthenticationConfiguration GetAuthConfig(string? hostname)
 		{
 			var lazyAuthConfig = Credentials.GetOrAdd(hostname ?? DockerHub, key => new Lazy<IDockerRegistryAuthenticationConfiguration>(() => GetUncachedAuthConfig(key)));
 			return lazyAuthConfig.Value;
@@ -66,7 +71,7 @@ namespace GoldBull.Berth.Builders
 		{
 			using (var dockerAuthConfigJsonDocument = GetDefaultDockerAuthConfig())
 			{
-				IDockerRegistryAuthenticationConfiguration authConfig;
+				IDockerRegistryAuthenticationConfiguration? authConfig;
 
 				if (_dockerConfig.Exists)
 				{
@@ -86,7 +91,7 @@ namespace GoldBull.Berth.Builders
 				else
 				{
 					_logger.DockerConfigFileNotFound(_dockerConfig.FullName);
-					IDockerRegistryAuthenticationProvider authConfigProvider = new Base64Provider(dockerAuthConfigJsonDocument, _logger);
+					Base64Provider authConfigProvider = new Base64Provider(dockerAuthConfigJsonDocument, _logger);
 					authConfig = authConfigProvider.GetAuthConfig(hostname);
 				}
 

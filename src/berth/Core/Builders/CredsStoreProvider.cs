@@ -1,11 +1,16 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System.Text.Json;
+
 	using GoldBull.Berth.Configurations;
+
 	using JetBrains.Annotations;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <inheritdoc cref="IDockerRegistryAuthenticationProvider" />
@@ -45,7 +50,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
-		public IDockerRegistryAuthenticationConfiguration GetAuthConfig(string hostname)
+		public IDockerRegistryAuthenticationConfiguration? GetAuthConfig(string hostname)
 		{
 			_logger.SearchingDockerRegistryCredential("CredsStore");
 
@@ -54,7 +59,8 @@ namespace GoldBull.Berth.Builders
 				return null;
 			}
 
-			var credentialProviderOutput = DockerCredentialProcess.Get(_rootElement.GetString(), hostname);
+			// IsApplicable has checked that the store name is not empty.
+			var credentialProviderOutput = DockerCredentialProcess.Get(_rootElement.GetString()!, hostname);
 			if (string.IsNullOrEmpty(credentialProviderOutput))
 			{
 				return null;

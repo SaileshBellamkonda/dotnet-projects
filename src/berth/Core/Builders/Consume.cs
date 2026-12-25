@@ -1,10 +1,15 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
+	using System.Diagnostics.CodeAnalysis;
 	using System.IO;
+
 	using GoldBull.Berth.Configurations;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -45,6 +50,7 @@ namespace GoldBull.Berth.Builders
 		/// <param name="stderr">Receives Stderr.</param>
 		/// <returns>A output consumer.</returns>
 		[PublicAPI]
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public static IOutputConsumer RedirectStdoutAndStderrToStream(Stream stdout, Stream stderr)
 		{
 			return new RedirectStdoutAndStderrToStream(stdout, stderr);

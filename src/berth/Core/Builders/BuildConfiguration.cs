@@ -1,12 +1,15 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Collections.Generic;
 	using System.Collections.ObjectModel;
 	using System.Linq;
+
 	using GoldBull.Berth.Configurations;
 
 	/// <summary>
@@ -22,6 +25,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		private static class EmptyReadOnlyDictionaryCache<TKey, TValue>
+			where TKey : notnull
 		{
 			internal static readonly IReadOnlyDictionary<TKey, TValue> Instance
 				= new ReadOnlyDictionary<TKey, TValue>(new Dictionary<TKey, TValue>());
@@ -49,17 +53,12 @@ namespace GoldBull.Berth.Builders
 		/// <typeparam name="T">The type of elements in the collection.</typeparam>
 		/// <returns>An updated configuration.</returns>
 		public static IEnumerable<T> Combine<T>(
-			IEnumerable<T> oldValue,
-			IEnumerable<T> newValue)
+			IEnumerable<T>? oldValue,
+			IEnumerable<T>? newValue)
 		{
-			if (newValue == null && oldValue == null)
-			{
-				return Array.Empty<T>();
-			}
-
 			if (newValue == null)
 			{
-				return oldValue;
+				return oldValue ?? Array.Empty<T>();
 			}
 
 			if (oldValue == null)
@@ -95,17 +94,12 @@ namespace GoldBull.Berth.Builders
 		/// <typeparam name="T">The type of elements in the collection.</typeparam>
 		/// <returns>An updated configuration.</returns>
 		public static IReadOnlyList<T> Combine<T>(
-			IReadOnlyList<T> oldValue,
-			IReadOnlyList<T> newValue)
+			IReadOnlyList<T>? oldValue,
+			IReadOnlyList<T>? newValue)
 		{
-			if (newValue == null && oldValue == null)
-			{
-				return Array.Empty<T>();
-			}
-
 			if (newValue == null)
 			{
-				return oldValue;
+				return oldValue ?? Array.Empty<T>();
 			}
 
 			if (oldValue == null)
@@ -135,21 +129,21 @@ namespace GoldBull.Berth.Builders
 		/// <typeparam name="T">The type of elements in the collection.</typeparam>
 		/// <returns>An updated configuration.</returns>
 		public static ComposableEnumerable<T> Combine<T>(
-			ComposableEnumerable<T> oldValue,
-			ComposableEnumerable<T> newValue)
+			ComposableEnumerable<T>? oldValue,
+			ComposableEnumerable<T>? newValue)
 		{
 			// Creating a new container configuration before merging will follow this branch
 			// and return the default value. If we use the overwrite implementation,
 			// merging will reset the collection, we should either return null or use
 			// the append implementation.
-			if (newValue == null && oldValue == null)
+			if (newValue == null)
 			{
-				return EmptyComposableEnumerableCache<T>.Instance;
+				return oldValue ?? EmptyComposableEnumerableCache<T>.Instance;
 			}
 
-			if (newValue == null || oldValue == null)
+			if (oldValue == null)
 			{
-				return newValue ?? oldValue;
+				return newValue;
 			}
 
 			return newValue.Compose(oldValue);
@@ -165,17 +159,13 @@ namespace GoldBull.Berth.Builders
 		/// <typeparam name="TValue">The type of values in the dictionary.</typeparam>
 		/// <returns>An updated configuration.</returns>
 		public static IReadOnlyDictionary<TKey, TValue> Combine<TKey, TValue>(
-			IReadOnlyDictionary<TKey, TValue> oldValue,
-			IReadOnlyDictionary<TKey, TValue> newValue)
+			IReadOnlyDictionary<TKey, TValue>? oldValue,
+			IReadOnlyDictionary<TKey, TValue>? newValue)
+			where TKey : notnull
 		{
-			if (newValue == null && oldValue == null)
-			{
-				return EmptyReadOnlyDictionaryCache<TKey, TValue>.Instance;
-			}
-
 			if (newValue == null)
 			{
-				return oldValue;
+				return oldValue ?? EmptyReadOnlyDictionaryCache<TKey, TValue>.Instance;
 			}
 
 			if (oldValue == null)

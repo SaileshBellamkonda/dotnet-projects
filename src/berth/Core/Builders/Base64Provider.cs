@@ -1,14 +1,19 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Linq;
 	using System.Text;
 	using System.Text.Json;
+
 	using GoldBull.Berth.Configurations;
+
 	using JetBrains.Annotations;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <inheritdoc cref="IDockerRegistryAuthenticationProvider" />
@@ -79,7 +84,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
-		public IDockerRegistryAuthenticationConfiguration GetAuthConfig(string hostname)
+		public IDockerRegistryAuthenticationConfiguration? GetAuthConfig(string hostname)
 		{
 			_logger.SearchingDockerRegistryCredential("Auths");
 
@@ -102,7 +107,7 @@ namespace GoldBull.Berth.Builders
 				if (!string.IsNullOrEmpty(identityTokenValue))
 				{
 					_logger.DockerRegistryCredentialFound(hostname);
-					return new DockerRegistryAuthenticationConfiguration(authProperty.Name, null, null, identityTokenValue);
+					return new DockerRegistryAuthenticationConfiguration(authProperty.Name, identityToken: identityTokenValue);
 				}
 			}
 
@@ -137,7 +142,7 @@ namespace GoldBull.Berth.Builders
 				return null;
 			}
 
-			var credential = Encoding.Default.GetString(credentialInBytes).Split(new[] { ':' }, 2);
+			var credential = Encoding.Default.GetString(credentialInBytes).Split(':', 2);
 
 			if (credential.Length != 2)
 			{
@@ -157,7 +162,7 @@ namespace GoldBull.Berth.Builders
 		/// <returns><c>true</c> if the host was successfully extracted; otherwise, <c>false</c>.</returns>
 		private static bool TryGetHost(string value, out string host)
 		{
-			var uriToParse = value.Contains("://") ? value : "dummy://" + value;
+			var uriToParse = value.Contains("://", StringComparison.Ordinal) ? value : "dummy://" + value;
 
 			if (Uri.TryCreate(uriToParse, UriKind.Absolute, out var uri))
 			{

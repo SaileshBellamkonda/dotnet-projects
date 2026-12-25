@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Builders
 {
 	using System;
@@ -11,7 +13,9 @@ namespace GoldBull.Berth.Builders
 	using System.Text;
 	using System.Text.Json;
 	using System.Text.Json.Serialization;
+
 	using GoldBull.Berth.Configurations;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -92,7 +96,7 @@ namespace GoldBull.Berth.Builders
 			}
 
 			var dockerContext = GetCurrentContext();
-			if (string.IsNullOrEmpty(dockerContext) || defaultDockerContext.Equals(dockerContext))
+			if (string.IsNullOrEmpty(dockerContext) || defaultDockerContext.Equals(dockerContext, StringComparison.Ordinal))
 			{
 				return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? new Uri("npipe://./pipe/docker_engine") : new Uri("unix:///var/run/docker.sock");
 			}
@@ -106,14 +110,15 @@ namespace GoldBull.Berth.Builders
 				using (var metaFileStream = File.OpenRead(metaFilePath))
 				{
 					var meta = JsonSerializer.Deserialize(metaFileStream, SourceGenerationContext.Default.DockerContextMeta);
-					var host = meta.Endpoints?.Docker?.Host;
+					// A null document throws here, which the last catch below reports.
+					var host = meta!.Endpoints?.Docker?.Host;
 
 					if (string.IsNullOrEmpty(host))
 					{
 						throw new DockerConfigurationException($"The Docker host is null or empty in '{metaFilePath}' (JSONPath: Endpoints.docker.Host).");
 					}
 
-					return new Uri(host.Replace("npipe:////./", "npipe://./"));
+					return new Uri(host.Replace("npipe:////./", "npipe://./", StringComparison.Ordinal));
 				}
 			}
 			catch (Exception e) when (e is DirectoryNotFoundException or FileNotFoundException)
@@ -134,7 +139,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		[CanBeNull]
-		private string GetCurrentContext()
+		private string? GetCurrentContext()
 		{
 			var dockerContext = GetDockerContext();
 			if (!string.IsNullOrEmpty(dockerContext))
@@ -168,13 +173,13 @@ namespace GoldBull.Berth.Builders
 		}
 
 		[CanBeNull]
-		private Uri GetDockerHost()
+		private Uri? GetDockerHost()
 		{
 			return _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerHost()).FirstOrDefault(dockerHost => dockerHost != null);
 		}
 
 		[CanBeNull]
-		private string GetDockerContext()
+		private string? GetDockerContext()
 		{
 			return _customConfigurations.Select(customConfiguration => customConfiguration.GetDockerContext()).FirstOrDefault(dockerContext => !string.IsNullOrEmpty(dockerContext));
 		}
@@ -182,37 +187,37 @@ namespace GoldBull.Berth.Builders
 		internal sealed class DockerContextMeta
 		{
 			[JsonConstructor]
-			public DockerContextMeta(DockerContextMetaEndpoints endpoints)
+			public DockerContextMeta(DockerContextMetaEndpoints? endpoints)
 			{
 				Endpoints = endpoints;
 			}
 
 			[JsonPropertyName("Endpoints")]
-			public DockerContextMetaEndpoints Endpoints { get; }
+			public DockerContextMetaEndpoints? Endpoints { get; }
 		}
 
 		internal sealed class DockerContextMetaEndpoints
 		{
 			[JsonConstructor]
-			public DockerContextMetaEndpoints(DockerContextMetaEndpointsDocker docker)
+			public DockerContextMetaEndpoints(DockerContextMetaEndpointsDocker? docker)
 			{
 				Docker = docker;
 			}
 
 			[JsonPropertyName("docker")]
-			public DockerContextMetaEndpointsDocker Docker { get; }
+			public DockerContextMetaEndpointsDocker? Docker { get; }
 		}
 
 		internal sealed class DockerContextMetaEndpointsDocker
 		{
 			[JsonConstructor]
-			public DockerContextMetaEndpointsDocker(string host)
+			public DockerContextMetaEndpointsDocker(string? host)
 			{
 				Host = host;
 			}
 
 			[JsonPropertyName("Host")]
-			public string Host { get; }
+			public string? Host { get; }
 		}
 	}
 }
