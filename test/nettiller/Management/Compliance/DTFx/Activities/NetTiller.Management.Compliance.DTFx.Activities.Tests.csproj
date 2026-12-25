@@ -5,6 +5,14 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Management\Compliance\DTFx\Activities\NetTiller.Management.Compliance.DTFx.Activities.csproj" />
+		<!-- The scripted devices: the fake protocol and clock, and the driver that reads their configuration. -->
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+		<ProjectReference Include="..\..\..\..\..\..\src\nettiller\Drivers\Cisco\NetTiller.Drivers.Cisco.csproj" />
 	</ItemGroup>
 </Project>

@@ -21,6 +21,9 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Compliance.Tests$(AssemblyNameSuffix)" />
+		<!-- The two engine layers share the scan operations, which are not part of the public surface. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Compliance.Workflow.Steps$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Management.Compliance.DTFx.Activities$(AssemblyNameSuffix)" />
 	</ItemGroup>
 
 	<ItemGroup Label="Project Usings">

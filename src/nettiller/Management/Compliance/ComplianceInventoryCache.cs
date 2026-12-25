@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-namespace GoldBull.NetTiller.Management.Compliance.Workflow.Steps;
+namespace GoldBull.NetTiller.Management.Compliance;
 
 /// <summary>
 /// Keeps one listing of each inventory source for at most a minute, so that the scans of a fleet do not read the
