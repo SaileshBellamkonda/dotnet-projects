@@ -29,10 +29,18 @@ public interface IOAuth2AccessTokenProvider
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A task that returns the token.</returns>
 	/// <remarks>
-	/// The provider appends to <paramref name="key"/> a SHA-256 over the token endpoint, client id, grant type, scope and
-	/// user name, and keeps the tokens in the <see cref="IOAuth2TokenStore"/> under the result. A change of any of the five
-	/// gives a new key, and what was kept under the old one is not read again: a client whose refresh token is replaced at
-	/// each use then has to be authorized anew.
+	/// <para>
+	/// The provider appends to <paramref name="key"/> a SHA-256 over the token endpoint, client id, grant type, scope,
+	/// user name, authorization code and redirect URI, and keeps the tokens in the <see cref="IOAuth2TokenStore"/> under
+	/// the result. A change of any of the seven gives a new key, and what was kept under the old one is not read again: a
+	/// client whose refresh token is replaced at each use then has to be authorized anew.
+	/// </para>
+	/// <para>
+	/// Cancelling <paramref name="cancellationToken"/> ends the wait of this caller only. A token request that was started
+	/// runs on, for at most 100 seconds, and its tokens are stored; <paramref name="tokenClient"/> has to stay usable until
+	/// then. A request that does not finish in that time fails with a <see cref="TimeoutException"/>. Turn redirects off in
+	/// a token client of your own, since a redirect can send the secrets of the request to another address.
+	/// </para>
 	/// </remarks>
 	ValueTask<OAuth2AccessToken> GetAccessTokenAsync(
 		string key,

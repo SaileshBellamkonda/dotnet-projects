@@ -185,6 +185,27 @@ public sealed class OAuth2AccessTokenProviderTests
 		Assert.Equal(7, host.Endpoint.Requests.Count);
 	}
 
+	// Another code is another authorization: what was kept for the first one belongs to it, a refresh token included.
+	[Fact]
+	public async Task GetAccessToken_WithAnotherAuthorizationCodeOrRedirectUri_DoesNotUseTheKeptToken()
+	{
+		RecordingStore store = new();
+		using Host host = new(store: store);
+		OAuth2ClientOptions options = Options();
+		options.GrantType = OAuth2GrantType.AuthorizationCode;
+		options.Code = "marker-code";
+		options.RedirectUri = new Uri("https://app.example/callback");
+
+		_ = await host.GetAsync(options: options);
+		options.Code = "marker-other";
+		OAuth2AccessToken newCode = await host.GetAsync(options: options);
+		options.RedirectUri = new Uri("https://app.example/other");
+		OAuth2AccessToken newRedirect = await host.GetAsync(options: options);
+
+		Assert.Equal(("t2", "t3"), (newCode.Value, newRedirect.Value));
+		Assert.All(store.Keys, static key => Assert.Matches("^connection:crm#[0-9A-F]{64}$", key));
+	}
+
 	[Fact]
 	public void AddOAuth2AccessTokenProvider_KeepsTheStoreOfTheHost()
 	{

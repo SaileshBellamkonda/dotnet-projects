@@ -27,6 +27,9 @@ internal sealed class OAuth2AccessTokenProvider(IOAuth2TokenStore store, IHttpCl
 	// A token whose lifetime the server does not name is used no longer than this
 	private static readonly TimeSpan _unnamedLifetime = TimeSpan.FromHours(1);
 
+	// A token request does not end with the caller that started it, so it has a limit of its own, the default one of HttpClient
+	private static readonly TimeSpan _requestTimeout = TimeSpan.FromSeconds(100);
+
 	private readonly ConcurrentDictionary<string, Entry> _entries = new(StringComparer.Ordinal);
 
 	/// <inheritdoc />
@@ -44,6 +47,8 @@ internal sealed class OAuth2AccessTokenProvider(IOAuth2TokenStore store, IHttpCl
 		string? configuredHash = string.IsNullOrWhiteSpace(options.RefreshToken) ? null : Hash(options.RefreshToken);
 		Entry entry = _entries.GetOrAdd(storeKey, static _ => new Entry());
 
+		// Read before the state: a caller shares what is obtained from here on
+		int seen = entry.Version;
 		OAuth2TokenState? cached = entry.State;
 		if (IsUsable(cached, configuredHash, rejectedAccessToken))
 		{
@@ -61,21 +66,48 @@ internal sealed class OAuth2AccessTokenProvider(IOAuth2TokenStore store, IHttpCl
 			throw;
 		}
 
+		// From here the gate belongs to the renewal, which goes on when this caller no longer waits for it
+		Task<(OAuth2TokenState State, string Outcome)> renewal = RenewAsync(entry, seen, storeKey, options, tokenClient, configuredHash, rejectedAccessToken);
 		try
 		{
-			// Another caller may have got a token while this one waited
-			cached = entry.State;
-			if (IsUsable(cached, configuredHash, rejectedAccessToken))
+			(OAuth2TokenState state, string outcome) = await renewal.WaitAsync(cancellationToken).ConfigureAwait(false);
+			HttpTelemetry.TokenNeeded(outcome);
+			return ToAccessToken(state);
+		}
+		catch
+		{
+			// Nobody may be left to see how a renewal ends that the caller gave up on
+			_ = renewal.ContinueWith(
+				static task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+			HttpTelemetry.TokenNeeded(cancellationToken.IsCancellationRequested ? "cancelled" : "failed");
+			throw;
+		}
+	}
+
+	// Takes no token of a caller: the server may replace the refresh token as soon as it has the request, so the answer has to be kept
+	private async Task<(OAuth2TokenState State, string Outcome)> RenewAsync(
+		Entry entry,
+		int seen,
+		string storeKey,
+		OAuth2ClientOptions options,
+		HttpMessageInvoker? tokenClient,
+		string? configuredHash,
+		string? rejectedAccessToken)
+	{
+		try
+		{
+			// A token obtained while the caller waited is for it too, even one that lives no longer than the margin
+			OAuth2TokenState? cached = entry.State;
+			if (entry.Version == seen ? IsUsable(cached, configuredHash, rejectedAccessToken) : IsFor(cached, configuredHash, rejectedAccessToken))
 			{
-				HttpTelemetry.TokenNeeded("reused");
-				return ToAccessToken(cached);
+				return (cached, "reused");
 			}
 
+			using CancellationTokenSource limit = new(_requestTimeout, timeProvider);
 			bool acquired = false;
-			OAuth2TokenState state;
 			try
 			{
-				state = await store.UpdateAsync(
+				OAuth2TokenState state = await store.UpdateAsync(
 					storeKey,
 					async (kept, updateToken) =>
 					{
@@ -92,17 +124,15 @@ internal sealed class OAuth2AccessTokenProvider(IOAuth2TokenStore store, IHttpCl
 							: options.RefreshToken;
 						return await AcquireAsync(options, tokenClient, refreshToken, configuredHash, updateToken).ConfigureAwait(false);
 					},
-					cancellationToken).ConfigureAwait(false);
-			}
-			catch
-			{
-				HttpTelemetry.TokenNeeded(cancellationToken.IsCancellationRequested ? "cancelled" : "failed");
-				throw;
-			}
+					limit.Token).ConfigureAwait(false);
 
-			HttpTelemetry.TokenNeeded(!acquired ? "reused" : rejectedAccessToken is null ? "acquired" : "refreshed_after_401");
-			entry.State = state;
-			return ToAccessToken(state);
+				entry.Keep(state);
+				return (state, !acquired ? "reused" : rejectedAccessToken is null ? "acquired" : "refreshed_after_401");
+			}
+			catch (OperationCanceledException) when (limit.IsCancellationRequested)
+			{
+				throw new TimeoutException("The OAuth2 token request did not finish within its time limit.");
+			}
 		}
 		finally
 		{
@@ -111,8 +141,11 @@ internal sealed class OAuth2AccessTokenProvider(IOAuth2TokenStore store, IHttpCl
 	}
 
 	private bool IsUsable([NotNullWhen(true)] OAuth2TokenState? state, string? configuredHash, string? rejectedAccessToken) =>
+		IsFor(state, configuredHash, rejectedAccessToken) && timeProvider.GetUtcNow() < state.ExpiresAt;
+
+	// Whether the token belongs to these settings and has not been refused, however long it still lives
+	private static bool IsFor([NotNullWhen(true)] OAuth2TokenState? state, string? configuredHash, string? rejectedAccessToken) =>
 		state is not null
-		&& timeProvider.GetUtcNow() < state.ExpiresAt
 		&& string.Equals(state.ConfiguredRefreshTokenHash, configuredHash, StringComparison.Ordinal)
 		&& !string.Equals(state.AccessToken, rejectedAccessToken, StringComparison.Ordinal);
 
@@ -123,7 +156,7 @@ internal sealed class OAuth2AccessTokenProvider(IOAuth2TokenStore store, IHttpCl
 	private static string ClientHash(OAuth2ClientOptions options)
 	{
 		StringBuilder parts = new();
-		foreach (string? part in (string?[])[options.TokenEndpoint?.AbsoluteUri, options.ClientId, options.GrantType.ToString(), options.Scope, options.Username])
+		foreach (string? part in (string?[])[options.TokenEndpoint?.AbsoluteUri, options.ClientId, options.GrantType.ToString(), options.Scope, options.Username, options.Code, options.RedirectUri?.OriginalString])
 		{
 			_ = parts.Append(CultureInfo.InvariantCulture, $"{part?.Length ?? 0}:{part}");
 		}
@@ -251,13 +284,20 @@ internal sealed class OAuth2AccessTokenProvider(IOAuth2TokenStore store, IHttpCl
 	private sealed class Entry
 	{
 		private volatile OAuth2TokenState? _state;
+		private volatile int _version;
 
 		public SemaphoreSlim Gate { get; } = new(1, 1);
 
-		public OAuth2TokenState? State
+		public OAuth2TokenState? State => _state;
+
+		// How many times a state was kept
+		public int Version => _version;
+
+		// Only the holder of the gate calls this
+		public void Keep(OAuth2TokenState state)
 		{
-			get => _state;
-			set => _state = value;
+			_state = state;
+			_version++;
 		}
 	}
 }
