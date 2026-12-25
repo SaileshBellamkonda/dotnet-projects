@@ -84,9 +84,27 @@ internal sealed class ComplianceOrchestrationHost : IAsyncDisposable
 		while (state.OrchestrationStatus == OrchestrationStatus.ContinuedAsNew);
 
 		string json = await _client.GetOrchestrationHistoryAsync(state.OrchestrationInstance).ConfigureAwait(false);
+		return (state, Read(json), json);
+	}
+
+	private static List<HistoryEvent> Read(string json)
+	{
 		JsonSerializerSettings settings = new();
 		settings.Converters.Add(new HistoryEventConverter());
-		return (state, JsonConvert.DeserializeObject<List<HistoryEvent>>(json, settings) ?? [], json);
+		return JsonConvert.DeserializeObject<List<HistoryEvent>>(json, settings) ?? [];
+	}
+
+	/// <summary>Starts an orchestration that is not expected to end, and reads what it did in a given time.</summary>
+	/// <returns>The state and the history at the end of that time.</returns>
+	internal async Task<(OrchestrationState State, IReadOnlyList<HistoryEvent> History)> RunForAsync(string name, object input, TimeSpan time, CancellationToken cancellationToken)
+	{
+		OrchestrationInstance instance = await _client.CreateOrchestrationInstanceAsync(name, "V1", Guid.NewGuid().ToString("N"), input)
+			.WaitAsync(cancellationToken).ConfigureAwait(false);
+		await Task.Delay(time, cancellationToken).ConfigureAwait(false);
+		OrchestrationState state = await _client.GetOrchestrationStateAsync(instance.InstanceId).ConfigureAwait(false)
+			?? throw new InvalidOperationException($"The engine holds no orchestration '{name}'.");
+		string json = await _client.GetOrchestrationHistoryAsync(state.OrchestrationInstance).ConfigureAwait(false);
+		return (state, Read(json));
 	}
 
 	/// <summary>Runs an orchestration that has to complete, and reads its result.</summary>
