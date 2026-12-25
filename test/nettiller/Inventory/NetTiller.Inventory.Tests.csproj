@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Inventory.Tests
+	Tests of the inventory package: the composite source (priority, matching by key and name, attributes, a source that cannot list) and the cached source (time to live, stale limit, one read for concurrent callers), on a manual
+	clock. No container and no external server.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- NetBox\ and Nautobot\ hold projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="NetBox\**\*;Nautobot\**\*" />
+		<Content Remove="NetBox\**\*;Nautobot\**\*" />
+		<EmbeddedResource Remove="NetBox\**\*;Nautobot\**\*" />
+		<None Remove="NetBox\**\*;Nautobot\**\*" />
+		<Resource Remove="NetBox\**\*;Nautobot\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Inventory\NetTiller.Inventory.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the registration tests build a ServiceProvider to read the sources and the feature catalog. NetTiller.Core references the abstractions package only. -->
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>

@@ -459,6 +459,9 @@ do not add a Docker-backed figure to the gate.
 | `nettiller-governance-denylists` | `test-nettiller` | `NetTiller.Governance.DenyLists.Tests` | the whole project |
 | `nettiller-governance-policyengine` | `test-nettiller` | `NetTiller.Governance.PolicyEngine.Tests` | the whole project |
 | `nettiller-health` | `test-nettiller` | `NetTiller.Health.Tests` | the whole project |
+| `nettiller-inventory` | `test-nettiller` | `NetTiller.Inventory.Tests` | the whole project |
+| `nettiller-inventory-nautobot` | `test-nettiller` | `NetTiller.Inventory.Nautobot.Tests` | the whole project |
+| `nettiller-inventory-netbox` | `test-nettiller` | `NetTiller.Inventory.NetBox.Tests` | the whole project |
 | `nettiller-leasing-inmemory` | `test-nettiller` | `NetTiller.Leasing.InMemory.Tests` | the whole project |
 | `nettiller-management-archive` | `test-nettiller` | `NetTiller.Management.Archive.Tests` | the whole project |
 | `nettiller-management-compliance` | `test-nettiller` | `NetTiller.Management.Compliance.Tests` | the whole project |
@@ -612,6 +615,9 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg nettiller-governance-denylists test/nettiller/Governance/DenyLists/NetTiller.Governance.DenyLists.Tests.csproj
   leg nettiller-governance-policyengine test/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.Tests.csproj
   leg nettiller-health test/nettiller/Health/NetTiller.Health.Tests.csproj
+  leg nettiller-inventory test/nettiller/Inventory/NetTiller.Inventory.Tests.csproj
+  leg nettiller-inventory-nautobot test/nettiller/Inventory/Nautobot/NetTiller.Inventory.Nautobot.Tests.csproj
+  leg nettiller-inventory-netbox test/nettiller/Inventory/NetBox/NetTiller.Inventory.NetBox.Tests.csproj
   leg nettiller-leasing-inmemory test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj
   leg nettiller-management-archive test/nettiller/Management/Archive/NetTiller.Management.Archive.Tests.csproj
   leg nettiller-management-compliance test/nettiller/Management/Compliance/NetTiller.Management.Compliance.Tests.csproj

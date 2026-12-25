@@ -34,6 +34,9 @@ namespace GoldBull.Architecture;
 /// whole closure;</item>
 /// <item>the use-case profiles package (<c>NetTiller.Profiles</c>) is a standalone project like the others, references only <c>NetTiller.Core</c> and declares no package, so what it adds to
 /// the weight of a consumer is itself (rule (h));</item>
+/// <item>the inventory package (<c>NetTiller.Inventory</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares no package, so it adds nothing to the weight of a consumer that the core does not already carry;</item>
+/// <item>the Nautobot inventory source (<c>NetTiller.Inventory.Nautobot</c>) references only <c>NetTiller.Core</c> and <c>NetTiller.Inventory</c> and declares no package;</item>
+/// <item>the NetBox inventory source (<c>NetTiller.Inventory.NetBox</c>) references only <c>NetTiller.Core</c> and <c>NetTiller.Inventory</c> and declares no package;</item>
 /// <item>the in-memory lease store package (<c>NetTiller.Leasing.InMemory</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares no package, so it adds nothing to the weight of a consumer that the core does not already carry;</item>
 /// <item>the configuration archive package (<c>NetTiller.Management.Archive</c>) is a standalone project too, references only <c>NetTiller.Core</c> and declares no package, so archiving needs no database and no engine;</item>
 /// <item>the PostgreSQL lease store package (<c>NetTiller.Leasing.PostgreSQL</c>) is a standalone project too, references only <c>NetTiller.Core</c> and the foundation <c>PostgreSQL</c> project and declares no package of its own;</item>
@@ -103,6 +106,12 @@ public partial class NetTillerStandaloneRuleTests
 
 	private const string HEALTH_PROJECT_NAME = "NetTiller.Health";
 
+	private const string INVENTORY_PROJECT_NAME = "NetTiller.Inventory";
+
+	private const string INVENTORY_NAUTOBOT_PROJECT_NAME = "NetTiller.Inventory.Nautobot";
+
+	private const string INVENTORY_NETBOX_PROJECT_NAME = "NetTiller.Inventory.NetBox";
+
 	private const string RESILIENCE_PROJECT_NAME = "NetTiller.Resilience";
 
 	private const string APPROVAL_PROJECT_NAME = "NetTiller.Governance.Approval";
@@ -161,6 +170,12 @@ public partial class NetTillerStandaloneRuleTests
 
 	private static readonly ImmutableArray<string> AllowedHealthReferences = ["NetTiller.Core"];
 
+	private static readonly ImmutableArray<string> AllowedInventoryReferences = ["NetTiller.Core"];
+
+	private static readonly ImmutableArray<string> AllowedInventoryNautobotReferences = ["NetTiller.Core", "NetTiller.Inventory"];
+
+	private static readonly ImmutableArray<string> AllowedInventoryNetBoxReferences = ["NetTiller.Core", "NetTiller.Inventory"];
+
 	private static readonly ImmutableArray<string> AllowedResilienceReferences = ["NetTiller.Core"];
 
 	private static readonly ImmutableArray<string> AllowedTestingReferences = ["NetTiller.Core"];
@@ -194,7 +209,7 @@ public partial class NetTillerStandaloneRuleTests
 	private static readonly ImmutableArray<string> AllowedTestKitReferences = ["ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", TESTING_PROJECT_NAME];
 
 	/// <summary>
-	/// Verifies that the standalone NetTiller projects are derived from the project files: at least the core, the health package, the in-memory and PostgreSQL lease store packages, the compliance package and its baseline rules, the configuration archive package, the profiles package, the template package, the two protocol plugins, the container-lab
+	/// Verifies that the standalone NetTiller projects are derived from the project files: at least the core, the health package, the inventory package, the in-memory and PostgreSQL lease store packages, the compliance package and its baseline rules, the configuration archive package, the profiles package, the template package, the two protocol plugins, the container-lab
 	/// bridge, the test-support package, the governance packages, and none of the engine-facing projects. Without this guard, a rename or a move would leave every rule below iterating an empty set and passing vacuously.
 	/// </summary>
 	[Fact]
@@ -204,7 +219,7 @@ public partial class NetTillerStandaloneRuleTests
 		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
 
 		// Act
-		string[] required = ["NetTiller.Core", HEALTH_PROJECT_NAME, RESILIENCE_PROJECT_NAME, APPROVAL_PROJECT_NAME, AUDIT_CHAIN_PROJECT_NAME, DENY_LISTS_PROJECT_NAME, POLICY_ENGINE_PROJECT_NAME, LEASING_IN_MEMORY_PROJECT_NAME, LEASING_POSTGRESQL_PROJECT_NAME, CONFIG_ARCHIVE_PROJECT_NAME, COMPLIANCE_PROJECT_NAME, COMPLIANCE_BASELINES_PROJECT_NAME, PROFILES_PROJECT_NAME, TEMPLATES_PROJECT_NAME, SSH_PROTOCOL_NAME, TELNET_PROTOCOL_NAME, "NetTiller.ContainerLab", TESTING_PROJECT_NAME];
+		string[] required = ["NetTiller.Core", HEALTH_PROJECT_NAME, INVENTORY_PROJECT_NAME, INVENTORY_NAUTOBOT_PROJECT_NAME, INVENTORY_NETBOX_PROJECT_NAME, RESILIENCE_PROJECT_NAME, APPROVAL_PROJECT_NAME, AUDIT_CHAIN_PROJECT_NAME, DENY_LISTS_PROJECT_NAME, POLICY_ENGINE_PROJECT_NAME, LEASING_IN_MEMORY_PROJECT_NAME, LEASING_POSTGRESQL_PROJECT_NAME, CONFIG_ARCHIVE_PROJECT_NAME, COMPLIANCE_PROJECT_NAME, COMPLIANCE_BASELINES_PROJECT_NAME, PROFILES_PROJECT_NAME, TEMPLATES_PROJECT_NAME, SSH_PROTOCOL_NAME, TELNET_PROTOCOL_NAME, "NetTiller.ContainerLab", TESTING_PROJECT_NAME];
 		List<string> violations =
 		[
 			.. required

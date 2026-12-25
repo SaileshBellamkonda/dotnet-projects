@@ -397,8 +397,9 @@ the features that do not exist.
   compile error until a project opts in, and it may change, or go, in a minor release
   ([experimental packages](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)).
 - **Inventory has a seam and two simple sources.** `IDeviceInventorySource` has `FileDeviceInventorySource` (a confined
-  JSON or CSV file) and `ConfigurationDeviceInventorySource` (a configuration section); the library merges no sources,
-  caches no listing and calls no source by itself, and no NetBox, Nautobot or Consul adapter exists
+  JSON or CSV file) and `ConfigurationDeviceInventorySource` (a configuration section); the inventory packages add
+  NetBox and Nautobot sources and the composite and cached sources ([chapter 20](20-inventory.md)). NetTiller calls no
+  source by itself, no Consul adapter exists, and the lifecycle report has no end of support for modules or software
   ([section 2](02a-layering-and-feature-model.md#the-feature-model), [section 17.6](17-design-guarantees.md#176-capabilities-not-yet-implemented)).
 - **Parsers have no host-level order.** The chain orders parsers by priority (the bands of `StructuredParserPriorities`)
   and, for equal priorities, by registration order; unlike state sources (`UpdateStateSourceOrder`) there is no verb that orders parsers, so only
@@ -457,8 +458,9 @@ the features that do not exist.
 
 ### 15.8 Native AOT and trimming
 
-`NetTiller.Core`, the protocol, driver, profile, template, health, lease, resilience, governance and testing packages are
-marked AOT-compatible. `NetTiller.ContainerLab`, which brings Testcontainers, the three packages of the workflow
+`NetTiller.Core`, the protocol, driver, profile, template, health, inventory, lease, resilience, governance and testing
+packages, the configuration archive with its PostgreSQL store, and compliance with its baseline rules are marked
+AOT-compatible. `NetTiller.ContainerLab`, which brings Testcontainers, the three packages of the workflow
 layer, the four step and activity packages of RESTCONF and the six engine layers of the compliance pack, whose engines create step clients at run time and serialise by reflection, are not. The smoke host references `NetTiller.Core`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
 the umbrella package of the drivers (and through it every vendor package), `NetTiller.Health`,
 `NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four governance packages. It registers the client and the
@@ -470,8 +472,8 @@ ci.md (`docs/dev/ci.md`)).
 
 What the host does not cover is stated there and repeated in the table of [section 15.1](#151-what-is-not-verified):
 the SSH carrier against a real server, file transfer beyond compilation and analysis, other operating systems and
-architectures, the template and testing packages (analyzed in their builds; the host references neither), and the
-reading of a port-state profile. The Durable Task projects opt out of AOT compatibility
+architectures, the template, testing, inventory, configuration archive and compliance packages (analyzed in their builds;
+the host references none of them), and the reading of a port-state profile. The Durable Task projects opt out of AOT compatibility
 ([the DTFx guide](../dtfx/index.md)). A type you pass to a generic verb that the container constructs
 (`UseOutputParser<T>`, `UseCredentialProvider<T>`, `UseLeaseCoordinator<T>`, `UseLeaseStore<T>`,
 `UseActorProvider<T>`, `UseConnectRetryPolicy<T>`, `UseSessionFactory<T>`, `UseDeviceTypeDetector<T>`,

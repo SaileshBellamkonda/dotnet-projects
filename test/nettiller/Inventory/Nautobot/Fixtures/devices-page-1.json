@@ -1,0 +1,386 @@
+{
+	"count": 6,
+	"next": "http://nautobot.internal.example/api/dcim/devices/?depth=1&limit=3&offset=3",
+	"previous": null,
+	"results": [
+		{
+			"id": "fe000000-0000-4000-8000-000000000001",
+			"object_type": "dcim.device",
+			"display": "edge-router-1",
+			"url": "https://nautobot.example.net/api/dcim/devices/fe000000-0000-4000-8000-000000000001/",
+			"natural_slug": "edge-router-1_fe00",
+			"face": null,
+			"local_config_context_data": null,
+			"name": "edge-router-1",
+			"serial": "SN-0001",
+			"asset_tag": null,
+			"position": null,
+			"device_type": {
+				"id": "11000000-0000-4000-8000-000000000011",
+				"object_type": "dcim.devicetype",
+				"display": "Cisco ISR4331",
+				"url": "https://nautobot.example.net/api/dcim/device-types/11000000-0000-4000-8000-000000000011/",
+				"natural_slug": "cisco-isr4331_1100",
+				"model": "ISR4331",
+				"part_number": "ISR4331/K9",
+				"u_height": 1,
+				"is_full_depth": true,
+				"subdevice_role": null,
+				"comments": "",
+				"manufacturer": {
+					"id": "21000000-0000-4000-8000-000000000033",
+					"object_type": "dcim.manufacturer",
+					"url": "https://nautobot.example.net/api/dcim/manufacturers/21000000-0000-4000-8000-000000000033/"
+				}
+			},
+			"status": {
+				"id": "31000000-0000-4000-8000-000000000001",
+				"object_type": "extras.status",
+				"display": "Active",
+				"url": "https://nautobot.example.net/api/extras/statuses/31000000-0000-4000-8000-000000000001/",
+				"natural_slug": "active_3100",
+				"name": "Active",
+				"color": "4caf50",
+				"description": "",
+				"content_types": [
+					"dcim.device"
+				]
+			},
+			"role": {
+				"id": "41000000-0000-4000-8000-000000000001",
+				"object_type": "extras.role",
+				"display": "Edge router",
+				"url": "https://nautobot.example.net/api/extras/roles/41000000-0000-4000-8000-000000000001/",
+				"natural_slug": "edge-router_4100",
+				"name": "Edge router",
+				"color": "9e9e9e",
+				"weight": null,
+				"description": ""
+			},
+			"tenant": null,
+			"platform": {
+				"id": "51000000-0000-4000-8000-000000000001",
+				"object_type": "dcim.platform",
+				"display": "Cisco IOS XE",
+				"url": "https://nautobot.example.net/api/dcim/platforms/51000000-0000-4000-8000-000000000001/",
+				"natural_slug": "cisco-ios-xe_5100",
+				"name": "Cisco IOS XE",
+				"network_driver": "cisco_xe",
+				"network_driver_mappings": {
+					"netmiko": "cisco_xe"
+				},
+				"description": "",
+				"manufacturer": {
+					"id": "21000000-0000-4000-8000-000000000033",
+					"object_type": "dcim.manufacturer",
+					"url": "https://nautobot.example.net/api/dcim/manufacturers/21000000-0000-4000-8000-000000000033/"
+				}
+			},
+			"location": {
+				"id": "61000000-0000-4000-8000-000000000001",
+				"object_type": "dcim.location",
+				"display": "Oslo North",
+				"url": "https://nautobot.example.net/api/dcim/locations/61000000-0000-4000-8000-000000000001/",
+				"natural_slug": "oslo-north_6100",
+				"name": "Oslo North",
+				"description": "",
+				"location_type": {
+					"id": "62000000-0000-4000-8000-000000000001",
+					"object_type": "dcim.locationtype",
+					"url": "https://nautobot.example.net/api/dcim/location-types/62000000-0000-4000-8000-000000000001/"
+				},
+				"parent": null
+			},
+			"rack": null,
+			"primary_ip4": {
+				"id": "71000000-0000-4000-8000-000000000011",
+				"object_type": "ipam.ipaddress",
+				"display": "192.0.2.1/24",
+				"url": "https://nautobot.example.net/api/ipam/ip-addresses/71000000-0000-4000-8000-000000000011/",
+				"natural_slug": "192.0.2.1/24_7100",
+				"address": "192.0.2.1/24",
+				"host": "192.0.2.1",
+				"mask_length": 24,
+				"ip_version": 4,
+				"dns_name": "",
+				"description": ""
+			},
+			"primary_ip6": {
+				"id": "71000000-0000-4000-8000-000000000021",
+				"object_type": "ipam.ipaddress",
+				"display": "2001:db8::1/64",
+				"url": "https://nautobot.example.net/api/ipam/ip-addresses/71000000-0000-4000-8000-000000000021/",
+				"natural_slug": "2001:db8::1/64_7100",
+				"address": "2001:db8::1/64",
+				"host": "2001:db8::1",
+				"mask_length": 64,
+				"ip_version": 6,
+				"dns_name": "",
+				"description": ""
+			},
+			"cluster": null,
+			"virtual_chassis": null,
+			"software_version": null,
+			"comments": "",
+			"tags": [
+				{
+					"id": "81000000-0000-4000-8000-000000000001",
+					"object_type": "extras.tag",
+					"display": "core",
+					"url": "https://nautobot.example.net/api/extras/tags/81000000-0000-4000-8000-000000000001/",
+					"natural_slug": "core_8100",
+					"name": "core",
+					"color": "9e9e9e",
+					"description": ""
+				},
+				{
+					"id": "81000000-0000-4000-8000-000000000002",
+					"object_type": "extras.tag",
+					"display": "wan",
+					"url": "https://nautobot.example.net/api/extras/tags/81000000-0000-4000-8000-000000000002/",
+					"natural_slug": "wan_8100",
+					"name": "wan",
+					"color": "9e9e9e",
+					"description": ""
+				}
+			],
+			"custom_fields": {
+				"ssh_port": 2222,
+				"owner_team": "netops",
+				"services": [
+					"bgp",
+					"ospf"
+				],
+				"credential_zone": "dmz"
+			},
+			"notes_url": "https://nautobot.example.net/api/dcim/devices/fe000000-0000-4000-8000-000000000001/notes/"
+		},
+		{
+			"id": "fd000000-0000-4000-8000-000000000002",
+			"object_type": "dcim.device",
+			"display": "access-switch-1",
+			"url": "https://nautobot.example.net/api/dcim/devices/fd000000-0000-4000-8000-000000000002/",
+			"natural_slug": "access-switch-1_fd00",
+			"face": null,
+			"local_config_context_data": null,
+			"name": "access-switch-1",
+			"serial": "",
+			"asset_tag": null,
+			"position": null,
+			"device_type": {
+				"id": "12000000-0000-4000-8000-000000000012",
+				"object_type": "dcim.devicetype",
+				"display": "Arista DCS-7050SX3",
+				"url": "https://nautobot.example.net/api/dcim/device-types/12000000-0000-4000-8000-000000000012/",
+				"natural_slug": "arista-dcs-7050sx3_1200",
+				"model": "DCS-7050SX3",
+				"part_number": "DCS-7050SX3-48YC8-F",
+				"u_height": 1,
+				"is_full_depth": true,
+				"subdevice_role": null,
+				"comments": "",
+				"manufacturer": {
+					"id": "22000000-0000-4000-8000-000000000034",
+					"object_type": "dcim.manufacturer",
+					"url": "https://nautobot.example.net/api/dcim/manufacturers/22000000-0000-4000-8000-000000000034/"
+				}
+			},
+			"status": {
+				"id": "31000000-0000-4000-8000-000000000001",
+				"object_type": "extras.status",
+				"display": "Active",
+				"url": "https://nautobot.example.net/api/extras/statuses/31000000-0000-4000-8000-000000000001/",
+				"natural_slug": "active_3100",
+				"name": "Active",
+				"color": "4caf50",
+				"description": "",
+				"content_types": [
+					"dcim.device"
+				]
+			},
+			"role": {
+				"id": "41000000-0000-4000-8000-000000000002",
+				"object_type": "extras.role",
+				"display": "Access switch",
+				"url": "https://nautobot.example.net/api/extras/roles/41000000-0000-4000-8000-000000000002/",
+				"natural_slug": "access-switch_4100",
+				"name": "Access switch",
+				"color": "9e9e9e",
+				"weight": null,
+				"description": ""
+			},
+			"tenant": null,
+			"platform": {
+				"id": "51000000-0000-4000-8000-000000000002",
+				"object_type": "dcim.platform",
+				"display": "Arista EOS",
+				"url": "https://nautobot.example.net/api/dcim/platforms/51000000-0000-4000-8000-000000000002/",
+				"natural_slug": "arista-eos_5100",
+				"name": "Arista EOS",
+				"network_driver": "arista_eos",
+				"network_driver_mappings": {
+					"netmiko": "arista_eos"
+				},
+				"description": "",
+				"manufacturer": {
+					"id": "22000000-0000-4000-8000-000000000034",
+					"object_type": "dcim.manufacturer",
+					"url": "https://nautobot.example.net/api/dcim/manufacturers/22000000-0000-4000-8000-000000000034/"
+				}
+			},
+			"location": {
+				"id": "61000000-0000-4000-8000-000000000001",
+				"object_type": "dcim.location",
+				"display": "Oslo North",
+				"url": "https://nautobot.example.net/api/dcim/locations/61000000-0000-4000-8000-000000000001/",
+				"natural_slug": "oslo-north_6100",
+				"name": "Oslo North",
+				"description": "",
+				"location_type": {
+					"id": "62000000-0000-4000-8000-000000000001",
+					"object_type": "dcim.locationtype",
+					"url": "https://nautobot.example.net/api/dcim/location-types/62000000-0000-4000-8000-000000000001/"
+				},
+				"parent": null
+			},
+			"rack": null,
+			"primary_ip4": {
+				"id": "71000000-0000-4000-8000-000000000012",
+				"object_type": "ipam.ipaddress",
+				"display": "192.0.2.2/24",
+				"url": "https://nautobot.example.net/api/ipam/ip-addresses/71000000-0000-4000-8000-000000000012/",
+				"natural_slug": "192.0.2.2/24_7100",
+				"address": "192.0.2.2/24",
+				"host": "192.0.2.2",
+				"mask_length": 24,
+				"ip_version": 4,
+				"dns_name": "",
+				"description": ""
+			},
+			"primary_ip6": null,
+			"cluster": null,
+			"virtual_chassis": null,
+			"software_version": null,
+			"comments": "",
+			"tags": [],
+			"custom_fields": {
+				"ssh_port": null,
+				"owner_team": null,
+				"services": [],
+				"credential_zone": null
+			},
+			"notes_url": "https://nautobot.example.net/api/dcim/devices/fd000000-0000-4000-8000-000000000002/notes/"
+		},
+		{
+			"id": "fc000000-0000-4000-8000-000000000003",
+			"object_type": "dcim.device",
+			"display": "lab-box-1",
+			"url": "https://nautobot.example.net/api/dcim/devices/fc000000-0000-4000-8000-000000000003/",
+			"natural_slug": "lab-box-1_fc00",
+			"face": null,
+			"local_config_context_data": null,
+			"name": "lab-box-1",
+			"serial": "",
+			"asset_tag": null,
+			"position": null,
+			"device_type": {
+				"id": "13000000-0000-4000-8000-000000000013",
+				"object_type": "dcim.devicetype",
+				"display": "Cisco C9200L",
+				"url": "https://nautobot.example.net/api/dcim/device-types/13000000-0000-4000-8000-000000000013/",
+				"natural_slug": "cisco-c9200l_1300",
+				"model": "C9200L",
+				"part_number": "",
+				"u_height": 1,
+				"is_full_depth": true,
+				"subdevice_role": null,
+				"comments": "",
+				"manufacturer": {
+					"id": "21000000-0000-4000-8000-000000000033",
+					"object_type": "dcim.manufacturer",
+					"url": "https://nautobot.example.net/api/dcim/manufacturers/21000000-0000-4000-8000-000000000033/"
+				}
+			},
+			"status": {
+				"id": "31000000-0000-4000-8000-000000000002",
+				"object_type": "extras.status",
+				"display": "Planned",
+				"url": "https://nautobot.example.net/api/extras/statuses/31000000-0000-4000-8000-000000000002/",
+				"natural_slug": "planned_3100",
+				"name": "Planned",
+				"color": "4caf50",
+				"description": "",
+				"content_types": [
+					"dcim.device"
+				]
+			},
+			"role": {
+				"id": "41000000-0000-4000-8000-000000000002",
+				"object_type": "extras.role",
+				"display": "Access switch",
+				"url": "https://nautobot.example.net/api/extras/roles/41000000-0000-4000-8000-000000000002/",
+				"natural_slug": "access-switch_4100",
+				"name": "Access switch",
+				"color": "9e9e9e",
+				"weight": null,
+				"description": ""
+			},
+			"tenant": null,
+			"platform": {
+				"id": "51000000-0000-4000-8000-000000000001",
+				"object_type": "dcim.platform",
+				"display": "Cisco IOS XE",
+				"url": "https://nautobot.example.net/api/dcim/platforms/51000000-0000-4000-8000-000000000001/",
+				"natural_slug": "cisco-ios-xe_5100",
+				"name": "Cisco IOS XE",
+				"network_driver": "cisco_xe",
+				"network_driver_mappings": {
+					"netmiko": "cisco_xe"
+				},
+				"description": "",
+				"manufacturer": {
+					"id": "21000000-0000-4000-8000-000000000033",
+					"object_type": "dcim.manufacturer",
+					"url": "https://nautobot.example.net/api/dcim/manufacturers/21000000-0000-4000-8000-000000000033/"
+				}
+			},
+			"location": {
+				"id": "61000000-0000-4000-8000-000000000001",
+				"object_type": "dcim.location",
+				"display": "Oslo North",
+				"url": "https://nautobot.example.net/api/dcim/locations/61000000-0000-4000-8000-000000000001/",
+				"natural_slug": "oslo-north_6100",
+				"name": "Oslo North",
+				"description": "",
+				"location_type": {
+					"id": "62000000-0000-4000-8000-000000000001",
+					"object_type": "dcim.locationtype",
+					"url": "https://nautobot.example.net/api/dcim/location-types/62000000-0000-4000-8000-000000000001/"
+				},
+				"parent": null
+			},
+			"rack": null,
+			"primary_ip4": {
+				"id": "71000000-0000-4000-8000-000000000013",
+				"object_type": "ipam.ipaddress",
+				"display": "192.0.2.3/24",
+				"url": "https://nautobot.example.net/api/ipam/ip-addresses/71000000-0000-4000-8000-000000000013/",
+				"natural_slug": "192.0.2.3/24_7100",
+				"address": "192.0.2.3/24",
+				"host": "192.0.2.3",
+				"mask_length": 24,
+				"ip_version": 4,
+				"dns_name": "",
+				"description": ""
+			},
+			"primary_ip6": null,
+			"cluster": null,
+			"virtual_chassis": null,
+			"software_version": null,
+			"comments": "",
+			"tags": [],
+			"custom_fields": {},
+			"notes_url": "https://nautobot.example.net/api/dcim/devices/fc000000-0000-4000-8000-000000000003/notes/"
+		}
+	]
+}

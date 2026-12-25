@@ -1,0 +1,218 @@
+{
+	"count": null,
+	"next": null,
+	"previous": null,
+	"results": [
+		{
+			"id": 4,
+			"name": "v6-only-switch",
+			"status": {
+				"value": "active",
+				"label": "Active"
+			},
+			"device_type": {
+				"id": 12,
+				"url": "https://netbox.example.net/api/dcim/device-types/12/",
+				"display": "DCS-7050SX3",
+				"manufacturer": {
+					"id": 2,
+					"url": "https://netbox.example.net/api/dcim/manufacturers/2/",
+					"display": "Arista",
+					"name": "Arista",
+					"slug": "arista",
+					"description": ""
+				},
+				"model": "DCS-7050SX3",
+				"slug": "dcs-7050sx3",
+				"description": "",
+				"device_count": 1
+			},
+			"role": {
+				"id": 2,
+				"url": "https://netbox.example.net/api/dcim/device-roles/2/",
+				"display": "Access switch",
+				"name": "Access switch",
+				"slug": "access-switch",
+				"description": ""
+			},
+			"platform": null,
+			"site": {
+				"id": 2,
+				"url": "https://netbox.example.net/api/dcim/sites/2/",
+				"display": "Bergen",
+				"name": "Bergen",
+				"slug": "bergen",
+				"description": ""
+			},
+			"primary_ip": {
+				"id": 46,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/46/",
+				"display": "2001:db8::4/64",
+				"family": {
+					"value": 6,
+					"label": "IPv6"
+				},
+				"address": "2001:db8::4/64",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip4": null,
+			"primary_ip6": {
+				"id": 46,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/46/",
+				"display": "2001:db8::4/64",
+				"family": {
+					"value": 6,
+					"label": "IPv6"
+				},
+				"address": "2001:db8::4/64",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"serial": "",
+			"tags": [],
+			"custom_fields": {
+				"ssh_port": null,
+				"owner_team": null,
+				"services": null,
+				"credential_zone": null
+			}
+		},
+		{
+			"id": 5,
+			"name": null,
+			"status": {
+				"value": "active",
+				"label": "Active"
+			},
+			"device_type": {
+				"id": 13,
+				"url": "https://netbox.example.net/api/dcim/device-types/13/",
+				"display": "C9200L",
+				"manufacturer": {
+					"id": 1,
+					"url": "https://netbox.example.net/api/dcim/manufacturers/1/",
+					"display": "Cisco",
+					"name": "Cisco",
+					"slug": "cisco",
+					"description": ""
+				},
+				"model": "C9200L",
+				"slug": "c9200l",
+				"description": "",
+				"device_count": 1
+			},
+			"role": {
+				"id": 2,
+				"url": "https://netbox.example.net/api/dcim/device-roles/2/",
+				"display": "Access switch",
+				"name": "Access switch",
+				"slug": "access-switch",
+				"description": ""
+			},
+			"platform": null,
+			"site": {
+				"id": 2,
+				"url": "https://netbox.example.net/api/dcim/sites/2/",
+				"display": "Bergen",
+				"name": "Bergen",
+				"slug": "bergen",
+				"description": ""
+			},
+			"primary_ip": {
+				"id": 54,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/54/",
+				"display": "198.51.100.5/24",
+				"family": {
+					"value": 4,
+					"label": "IPv4"
+				},
+				"address": "198.51.100.5/24",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip4": {
+				"id": 54,
+				"url": "https://netbox.example.net/api/ipam/ip-addresses/54/",
+				"display": "198.51.100.5/24",
+				"family": {
+					"value": 4,
+					"label": "IPv4"
+				},
+				"address": "198.51.100.5/24",
+				"description": "",
+				"dns_name": "",
+				"nat_inside": null,
+				"nat_outside": []
+			},
+			"primary_ip6": null,
+			"serial": "",
+			"tags": [],
+			"custom_fields": {
+				"ssh_port": null,
+				"owner_team": null,
+				"services": null,
+				"credential_zone": null
+			}
+		},
+		{
+			"id": 6,
+			"name": "no-address-switch",
+			"status": {
+				"value": "active",
+				"label": "Active"
+			},
+			"device_type": {
+				"id": 13,
+				"url": "https://netbox.example.net/api/dcim/device-types/13/",
+				"display": "C9200L",
+				"manufacturer": {
+					"id": 1,
+					"url": "https://netbox.example.net/api/dcim/manufacturers/1/",
+					"display": "Cisco",
+					"name": "Cisco",
+					"slug": "cisco",
+					"description": ""
+				},
+				"model": "C9200L",
+				"slug": "c9200l",
+				"description": "",
+				"device_count": 1
+			},
+			"role": {
+				"id": 2,
+				"url": "https://netbox.example.net/api/dcim/device-roles/2/",
+				"display": "Access switch",
+				"name": "Access switch",
+				"slug": "access-switch",
+				"description": ""
+			},
+			"platform": null,
+			"site": {
+				"id": 2,
+				"url": "https://netbox.example.net/api/dcim/sites/2/",
+				"display": "Bergen",
+				"name": "Bergen",
+				"slug": "bergen",
+				"description": ""
+			},
+			"primary_ip": null,
+			"primary_ip4": null,
+			"primary_ip6": null,
+			"serial": "",
+			"tags": [],
+			"custom_fields": {
+				"ssh_port": null,
+				"owner_team": null,
+				"services": null,
+				"credential_zone": null
+			}
+		}
+	]
+}

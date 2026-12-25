@@ -118,6 +118,11 @@
     <Project Path="src/nettiller/Governance/DenyLists/NetTiller.Governance.DenyLists.csproj" />
     <Project Path="src/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.csproj" />
   </Folder>
+  <Folder Name="/src/nettiller/Inventory/">
+    <Project Path="src/nettiller/Inventory/Nautobot/NetTiller.Inventory.Nautobot.csproj" />
+    <Project Path="src/nettiller/Inventory/NetBox/NetTiller.Inventory.NetBox.csproj" />
+    <Project Path="src/nettiller/Inventory/NetTiller.Inventory.csproj" />
+  </Folder>
   <Folder Name="/src/nettiller/Leasing/">
     <Project Path="src/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.csproj" />
     <Project Path="src/nettiller/Leasing/PostgreSQL/NetTiller.Leasing.PostgreSQL.csproj" />
@@ -309,6 +314,11 @@
     <Project Path="test/nettiller/Governance/AuditChain/NetTiller.Governance.AuditChain.Tests.csproj" />
     <Project Path="test/nettiller/Governance/DenyLists/NetTiller.Governance.DenyLists.Tests.csproj" />
     <Project Path="test/nettiller/Governance/PolicyEngine/NetTiller.Governance.PolicyEngine.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/nettiller/Inventory/">
+    <Project Path="test/nettiller/Inventory/Nautobot/NetTiller.Inventory.Nautobot.Tests.csproj" />
+    <Project Path="test/nettiller/Inventory/NetBox/NetTiller.Inventory.NetBox.Tests.csproj" />
+    <Project Path="test/nettiller/Inventory/NetTiller.Inventory.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/Leasing/">
     <Project Path="test/nettiller/Leasing/InMemory/NetTiller.Leasing.InMemory.Tests.csproj" />

@@ -320,7 +320,8 @@ limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seam
   of `NetTiller.Resilience`, can repeat the connect, and a command, a configuration line or a transfer that fails is
   never repeated by the library ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)).
 - **No inventory service or secret store.** The seams are `DeviceTarget`,
-  `IDeviceInventorySource` (a file source and a configuration source ship; nothing merges sources),
+  `IDeviceInventorySource` (file, configuration, NetBox and Nautobot sources ship, and the composite and cached sources
+  merge and cache them, [chapter 20](20-inventory.md); they only read),
   `IDeviceCredentialProvider`, `ISecretDecoder` and the configuration snapshot with its hash; the application resolves
   names to targets and looks credentials up ([section 1.3](01-standalone-use.md#13-using-the-client)).
 - **Evidence differs by platform.** The rules above hold for every platform in the catalogue, but only `linux` over SSH
@@ -391,8 +392,10 @@ Test-framework integration is out of scope.
   The following do not exist; each would be a package under `src/nettiller/` whose verbs supply one seam of
   [the feature model](02a-layering-and-feature-model.md#the-feature-model):
   - secret decoders for Key Vault and Vault;
-  - inventory sources for NetBox and Nautobot (REST), each implementing `IDeviceInventorySource` and reading its token
-    from its own options, never from the entry;
+  - an inventory source for Consul, implementing `IDeviceInventorySource` and reading its token from its own options,
+    never from the entry;
+  - lifecycle sources for the end of support of modules and of software (the shipped ones cover hardware models,
+    [section 20.5](20-inventory.md#205-lifecycle-dates-and-the-replacement-report));
   - a state source for OpenConfig;
   - compliance baseline packs for platforms other than Cisco IOS and IOS XE, Arista EOS and VyOS, and template packs for
     the configuration rendering above;

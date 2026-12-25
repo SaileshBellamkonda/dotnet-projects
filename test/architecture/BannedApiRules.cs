@@ -58,6 +58,7 @@ internal static partial class BannedApiRules
 		"src/nettiller/Governance/AuditChain",
 		"src/nettiller/Governance/DenyLists",
 		"src/nettiller/Governance/PolicyEngine",
+		"src/nettiller/Inventory",
 		"src/nettiller/Management",
 		"src/nettiller/Profiles",
 		"src/nettiller/Resilience",

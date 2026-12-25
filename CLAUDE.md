@@ -142,8 +142,8 @@ Apps.*           → anything                    ✅  composition roots wire DI 
   - `ServiceNow.Api.Client` never references an engine product; `Workflow.Api.Client` has no `ProjectReference`.
   - `NetTiller.Core`: exactly four `Microsoft.Extensions` packages, one `InternalsVisibleTo`, no SSH library (only
     `NetTiller.Protocol.Ssh` has one).
-  - `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Management.Archive`, each
-    `NetTiller.Governance.*`: only `NetTiller.Core`, no packages.
+  - `NetTiller.Profiles`, `NetTiller.Resilience`, `NetTiller.Inventory`, `NetTiller.Leasing.InMemory`,
+    `NetTiller.Management.Archive`, each `NetTiller.Governance.*`: only `NetTiller.Core`, no packages.
   - `NetTiller.Protocol.RestConf`: only `NetTiller.Core`, no packages, and `IsAotCompatible` never anything but `true`.
   - `NetTiller.Health`, `NetTiller.Testing`: only `NetTiller.Core`, exactly one package.
   - `NetTiller.Drivers.<Vendor>`: only `NetTiller.Core` and `NetTiller.Profiles`; umbrella `NetTiller.Drivers`: only

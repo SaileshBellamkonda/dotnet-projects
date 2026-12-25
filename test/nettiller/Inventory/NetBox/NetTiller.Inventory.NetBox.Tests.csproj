@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Inventory.NetBox.Tests
+	Tests of the NetBox inventory source over a stub HttpMessageHandler and recorded response fixtures: the mapping of devices to entries and skipped devices, and the inventory source contract of NetTiller.Testing. No socket is
+	opened and no NetBox server is needed.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Inventory\NetBox\NetTiller.Inventory.NetBox.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

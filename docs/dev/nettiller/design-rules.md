@@ -311,9 +311,9 @@ fake clock like the deadlines do; neither layer reads a `Stopwatch`.
 
 **Enforced by** `BannedApiScanTests.ScannedFolders_ShouldNotSleepOrReadTheSystemClock`, with a negative control for
 every banned call. It scans `Core/Engine` and `Core/Drivers`, `Drivers` (the umbrella and the vendor packages), the four
-governance packages, `Management`, `Profiles`, `Resilience` and `Testing` (except `Testing/Contracts`, whose scenarios
-time real implementations), all below `src/nettiller`, and every `Workflow/Steps` and `DTFx/Activities` folder below it.
-Outside those folders the rule is kept by convention and by the tests that run on `ManualTimeProvider`
+governance packages, `Inventory`, `Management`, `Profiles`, `Resilience` and `Testing` (except `Testing/Contracts`, whose
+scenarios time real implementations), all below `src/nettiller`, and every `Workflow/Steps` and `DTFx/Activities` folder
+below it. Outside those folders the rule is kept by convention and by the tests that run on `ManualTimeProvider`
 ([section 13.2](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles)).
 
 #### A change that breaks the public surface of Core raises the contract
@@ -328,17 +328,18 @@ breaks the surface is judged at review.
 #### Nothing in the core or the protocols uses reflection
 
 `NetTiller.Core`, the protocol and driver packages, `NetTiller.Profiles`, the governance packages, `NetTiller.Health`,
-`NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, the `NetTiller.Management` packages, `NetTiller.Testing` and the
-TextExtract engine discover and bind nothing at run time: no `System.Reflection`, `Activator`, `ActivatorUtilities`,
-`Type.GetType`, `MakeGenericType`, `Assembly.Load`, `AssemblyLoadContext`, `dynamic`, expression trees, member lookup by
-name or manifest-resource call (`GetManifestResourceStream`, `GetManifestResourceNames`, `GetManifestResourceInfo`). The
-only exemption is a file on an allow-list, each entry with a reason, for a file that exists and still needs it. The list
+`NetTiller.Inventory`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, the `NetTiller.Management` packages,
+`NetTiller.Testing` and the TextExtract engine discover and bind nothing at run time: no `System.Reflection`,
+`Activator`, `ActivatorUtilities`, `Type.GetType`, `MakeGenericType`, `Assembly.Load`, `AssemblyLoadContext`, `dynamic`,
+expression trees, member lookup by name or manifest-resource call (`GetManifestResourceStream`,
+`GetManifestResourceNames`, `GetManifestResourceInfo`). The only exemption is a file on an allow-list, each entry with a
+reason, for a file that exists and still needs it. The list
 holds one entry, `Core/Parsing/EmbeddedTemplateSource.cs`, the one reader of embedded resources in the scanned
 libraries: a vendor package passes its assembly to it to serve its templates and calls no resource API itself, and the
 resource calls carry no trimming or native-AOT annotation.
 
 **Enforced by** `ReflectionScanTests`, which scan the folders of those packages (`src/nettiller/Core`, `Drivers`,
-`Governance/*`, `Health`, `Leasing`, `Management`, `Profiles`, `Protocol`, `Resilience`, `Testing`, and
+`Governance/*`, `Health`, `Inventory`, `Leasing`, `Management`, `Profiles`, `Protocol`, `Resilience`, `Testing`, and
 `src/foundation/TextExtract`) for code and for project-level global usings, with a negative control per construct, a
 violating fixture for a vendor file that reads a resource, a test that the allow-list holds exactly that one entry and a
 violating fixture for each rule of the list. The template package (`src/nettiller/Templates`) and the workflow and
@@ -346,11 +347,12 @@ Durable Task layers are not scanned.
 
 #### The core and both transports are AOT-clean
 
-`NetTiller.Core`, the transports, drivers, profiles, templates, health, resilience, lease, governance and testing
-packages are marked `IsAotCompatible`, so the trim and AOT analyzers run in every build of them; the Durable Task
-projects, `NetTiller.ContainerLab` and the workflow layer opt out. The native-AOT smoke host references the core, both transports and further runtime packages, eleven
-NetTiller projects in all ([section 13.8](integration-tiers.md#138-the-native-aot-smoke-host)), and nothing that is not meant to be
-AOT-clean. Packages are compile-time references: no code is found by name or in a directory.
+`NetTiller.Core`, the transports, drivers, profiles, templates, health, inventory, resilience, lease, governance, testing,
+configuration archive and compliance packages are marked `IsAotCompatible`, so the trim and AOT analyzers run in every
+build of them; the Durable Task projects, `NetTiller.ContainerLab` and the workflow layers opt out. The native-AOT smoke
+host references the core, both transports and further runtime packages, twelve NetTiller projects in all
+([section 13.8](integration-tiers.md#138-the-native-aot-smoke-host)), and nothing that is not meant to be AOT-clean.
+Packages are compile-time references: no code is found by name or in a directory.
 
 **Enforced by** the analyzers, the reflection scan above, `NetTillerAotSmokeRuleTests` (the references of the smoke host)
 and the CI job `aot-smoke`, which publishes the host native and compares its output with the managed build

@@ -1,0 +1,73 @@
+{
+	"count": 3,
+	"next": null,
+	"previous": null,
+	"results": [
+		{
+			"id": "11000000-0000-4000-8000-000000000011",
+			"object_type": "dcim.devicetype",
+			"display": "Cisco ISR4331",
+			"url": "https://nautobot.example.net/api/dcim/device-types/11000000-0000-4000-8000-000000000011/",
+			"natural_slug": "cisco-isr4331_1100",
+			"model": "ISR4331",
+			"part_number": "ISR4331/K9",
+			"u_height": 1,
+			"is_full_depth": true,
+			"subdevice_role": null,
+			"comments": "",
+			"manufacturer": {
+				"id": "21000000-0000-4000-8000-000000000033",
+				"object_type": "dcim.manufacturer",
+				"display": "Cisco",
+				"url": "https://nautobot.example.net/api/dcim/manufacturers/21000000-0000-4000-8000-000000000033/",
+				"natural_slug": "cisco_2100",
+				"name": "Cisco",
+				"description": ""
+			}
+		},
+		{
+			"id": "12000000-0000-4000-8000-000000000012",
+			"object_type": "dcim.devicetype",
+			"display": "Arista DCS-7050SX3",
+			"url": "https://nautobot.example.net/api/dcim/device-types/12000000-0000-4000-8000-000000000012/",
+			"natural_slug": "arista-dcs-7050sx3_1200",
+			"model": "DCS-7050SX3",
+			"part_number": "DCS-7050SX3-48YC8-F",
+			"u_height": 1,
+			"is_full_depth": true,
+			"subdevice_role": null,
+			"comments": "",
+			"manufacturer": {
+				"id": "22000000-0000-4000-8000-000000000034",
+				"object_type": "dcim.manufacturer",
+				"display": "Arista",
+				"url": "https://nautobot.example.net/api/dcim/manufacturers/22000000-0000-4000-8000-000000000034/",
+				"natural_slug": "arista_2200",
+				"name": "Arista",
+				"description": ""
+			}
+		},
+		{
+			"id": "13000000-0000-4000-8000-000000000013",
+			"object_type": "dcim.devicetype",
+			"display": "Cisco C9200L",
+			"url": "https://nautobot.example.net/api/dcim/device-types/13000000-0000-4000-8000-000000000013/",
+			"natural_slug": "cisco-c9200l_1300",
+			"model": "C9200L",
+			"part_number": "",
+			"u_height": 1,
+			"is_full_depth": true,
+			"subdevice_role": null,
+			"comments": "",
+			"manufacturer": {
+				"id": "21000000-0000-4000-8000-000000000033",
+				"object_type": "dcim.manufacturer",
+				"display": "Cisco",
+				"url": "https://nautobot.example.net/api/dcim/manufacturers/21000000-0000-4000-8000-000000000033/",
+				"natural_slug": "cisco_2100",
+				"name": "Cisco",
+				"description": ""
+			}
+		}
+	]
+}

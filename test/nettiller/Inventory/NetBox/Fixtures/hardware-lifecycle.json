@@ -1,0 +1,81 @@
+{
+	"count": null,
+	"next": null,
+	"previous": null,
+	"results": [
+		{
+			"url": "https://netbox.example.net/api/plugins/lifecycle/hardwarelifecycle/1/",
+			"id": 1,
+			"display": "Cisco ISR4331",
+			"assigned_object_type": "dcim.devicetype",
+			"assigned_object_id": 11,
+			"end_of_sale": "2025-03-31",
+			"end_of_maintenance": "2026-03-31",
+			"end_of_security": "2027-03-31",
+			"last_contract_attach": "2026-03-31",
+			"last_contract_renewal": null,
+			"end_of_support": "2030-03-31",
+			"notice": "https://example.com/notices/1",
+			"documentation": "https://example.com/lifecycle/isr4331",
+			"description": "",
+			"comments": "",
+			"tags": [],
+			"custom_fields": {}
+		},
+		{
+			"url": "https://netbox.example.net/api/plugins/lifecycle/hardwarelifecycle/2/",
+			"id": 2,
+			"display": "Arista DCS-7050SX3",
+			"assigned_object_type": "dcim.devicetype",
+			"assigned_object_id": 12,
+			"end_of_sale": null,
+			"end_of_maintenance": null,
+			"end_of_security": null,
+			"last_contract_attach": null,
+			"last_contract_renewal": null,
+			"end_of_support": "2028-06-30",
+			"notice": null,
+			"documentation": "",
+			"description": "",
+			"comments": "",
+			"tags": [],
+			"custom_fields": {}
+		},
+		{
+			"url": "https://netbox.example.net/api/plugins/lifecycle/hardwarelifecycle/3/",
+			"id": 3,
+			"display": "A line card",
+			"assigned_object_type": "dcim.moduletype",
+			"assigned_object_id": 11,
+			"end_of_sale": "2024-01-31",
+			"end_of_maintenance": null,
+			"end_of_security": null,
+			"end_of_support": "2025-01-31",
+			"documentation": ""
+		},
+		{
+			"url": "https://netbox.example.net/api/plugins/lifecycle/hardwarelifecycle/4/",
+			"id": 4,
+			"display": "4",
+			"assigned_object_type": "dcim.devicetype",
+			"assigned_object_id": 99,
+			"end_of_sale": null,
+			"end_of_maintenance": null,
+			"end_of_security": null,
+			"end_of_support": "2029-01-31",
+			"documentation": ""
+		},
+		{
+			"url": "https://netbox.example.net/api/plugins/lifecycle/hardwarelifecycle/5/",
+			"id": 5,
+			"display": "5",
+			"assigned_object_type": null,
+			"assigned_object_id": null,
+			"end_of_sale": null,
+			"end_of_maintenance": null,
+			"end_of_security": null,
+			"end_of_support": "2029-01-31",
+			"documentation": ""
+		}
+	]
+}
