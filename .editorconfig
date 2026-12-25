@@ -312,3 +312,7 @@ dotnet_naming_style.begins_with_underscore.capitalization = camel_case
 # A modified copy of Apache-2.0 code keeps its own header, not the template above.
 [src/dtfx/Core/Internal/RetryProxyInterceptor.cs]
 file_header_template = unset
+
+# A modified copy of MIT code keeps its own header, not the template above.
+[{src,test}/berth/**.cs]
+file_header_template = unset
