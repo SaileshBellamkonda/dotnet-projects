@@ -1,0 +1,91 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using GoldBull.Berth.Runtimes.Cli;
+using Xunit;
+
+namespace GoldBull.Berth.Tests.Runtimes.Cli;
+
+/// <summary>
+/// Covers the runtime registry and the runtime override.
+/// </summary>
+public sealed class RuntimeRegistryTest
+{
+	private readonly CliRunner _runner = new();
+
+	private readonly RuntimeRegistry _registry = new(("docker", _ => new FakeRuntime("docker")), ("wslc", _ => new FakeRuntime("wslc")));
+
+	/// <summary>
+	/// The variable picks a registered runtime, whatever the casing and the surrounding blanks.
+	/// </summary>
+	/// <param name="value">The value of the variable.</param>
+	/// <param name="expected">The name of the picked runtime.</param>
+	[Theory]
+	[InlineData("docker", "docker")]
+	[InlineData(" WSLC ", "wslc")]
+	public void VariablePicksTheRuntime(string value, string expected)
+	{
+		IContainerRuntime? runtime = _registry.CreateOverride(_runner, name => name == "BERTH_RUNTIME" ? value : null);
+
+		Assert.Equal(expected, runtime?.Name);
+	}
+
+	/// <summary>
+	/// Without a value nothing is overridden.
+	/// </summary>
+	/// <param name="value">The value of the variable.</param>
+	[Theory]
+	[InlineData(null)]
+	[InlineData("")]
+	[InlineData("  ")]
+	public void BlankVariableOverridesNothing(string? value)
+	{
+		Assert.Null(_registry.CreateOverride(_runner, _ => value));
+	}
+
+	/// <summary>
+	/// A name that is not registered fails and lists the registered ones, rather than falling back to another runtime.
+	/// </summary>
+	[Fact]
+	public void UnknownNameThrows()
+	{
+		InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => _registry.CreateOverride(_runner, _ => "podman"));
+
+		Assert.Equal("BERTH_RUNTIME names the unknown runtime 'podman'. Registered runtimes: docker, wslc.", exception.Message);
+	}
+
+	/// <summary>
+	/// A name can be registered once.
+	/// </summary>
+	[Fact]
+	public void DuplicateNameThrows()
+	{
+		Assert.Throws<ArgumentException>(() => new RuntimeRegistry(("docker", _ => new FakeRuntime("docker")), ("Docker", _ => new FakeRuntime("Docker"))));
+	}
+
+	private sealed class FakeRuntime(string name) : IContainerRuntime
+	{
+		public string Name => name;
+
+		public RuntimeCapabilities Capabilities => RuntimeCapabilities.None;
+
+		public IRuntimeContainerOperations Containers => throw new NotSupportedException();
+
+		public IRuntimeImageOperations Images => throw new NotSupportedException();
+
+		public IRuntimeNetworkOperations Networks => throw new NotSupportedException();
+
+		public IRuntimeVolumeOperations Volumes => throw new NotSupportedException();
+
+		public IRuntimeSystemOperations System => throw new NotSupportedException();
+
+		public IReadOnlyList<SettingRejection> GetRejectedSettings(GoldBull.Berth.Models.CreateContainerParameters parameters) => throw new NotSupportedException();
+
+		public string GetPublishedPortHost(GoldBull.Berth.Models.ContainerInspectResponse? container) => throw new NotSupportedException();
+
+		public string ToRuntimePath(string hostPath) => throw new NotSupportedException();
+
+		public string ToBindSource(string source) => throw new NotSupportedException();
+	}
+}
