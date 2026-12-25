@@ -55,6 +55,7 @@
     <Project Path="src/workflow/Store/InMemory/Workflow.Store.InMemory.csproj" />
   </Folder>
   <Folder Name="/src/workflow/Steps/">
+    <Project Path="src/workflow/Steps/Connections/Workflow.Steps.Connections.csproj" />
     <Project Path="src/workflow/Steps/Data/Workflow.Steps.Data.csproj" />
     <Project Path="src/workflow/Steps/Http/Workflow.Steps.Http.csproj" />
     <Project Path="src/workflow/Steps/Mail/Workflow.Steps.Mail.csproj" />
@@ -386,6 +387,7 @@
     <Project Path="test/workflow/Api/Workflow.Api.Tests.csproj" />
   </Folder>
   <Folder Name="/test/workflow/Steps/">
+    <Project Path="test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj" />
     <Project Path="test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj" />
     <Project Path="test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj" />

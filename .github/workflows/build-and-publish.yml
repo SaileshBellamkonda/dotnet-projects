@@ -276,6 +276,7 @@ jobs:
             test/samples/Agents/Test/Agent.Test.Tests.csproj
             test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj
             test/workflow/Api/Workflow.Api.Tests.csproj
+            test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
             test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
             test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
             test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
@@ -834,6 +835,13 @@ jobs:
           project: test/workflow/Workflow.Tests.csproj
           name: workflow
           coverage: true
+
+      - name: Workflow.Steps.Connections.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
+          name: workflow-steps-connections
 
       - name: Workflow.Steps.Data.Tests
         if: ${{ !cancelled() }}
