@@ -18,7 +18,38 @@ internal sealed partial class SshSftpLocalFileSystem
 	{
 		ArgumentNullException.ThrowIfNull(path);
 
+		return ValueTask.FromResult(Walk(new Stack<string>(Split(path).Reverse()), followFinalLink, passed: null, cancellationToken));
+	}
+
+	public ValueTask<string> ResolvePathAsync(string path, bool followFinalLink, ISet<string> passed, CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(path);
+		ArgumentNullException.ThrowIfNull(passed);
+
 		Stack<string> pending = new(Split(path).Reverse());
+		bool backed = pending.Contains(PARENT);
+
+		try
+		{
+			return ValueTask.FromResult(Walk(pending, followFinalLink, passed, cancellationToken));
+		}
+		finally
+		{
+			// A link may bring a ".." of its own, gone from what is pending once it was taken.
+			if (!backed && !passed.Contains(PARENT))
+			{
+				passed.Clear();
+			}
+			else
+			{
+				_ = passed.Remove(PARENT);
+			}
+		}
+	}
+
+	// What is passed holds PARENT besides, as a mark, when a link brought one.
+	private string Walk(Stack<string> pending, bool followFinalLink, ISet<string>? passed, CancellationToken cancellationToken)
+	{
 		List<string> done = [];
 		int links = 0;
 
@@ -55,13 +86,21 @@ internal sealed partial class SshSftpLocalFileSystem
 					throw SshSftpDiskFailure.Of(SshSftpStatusCode.LinkLoop);
 				}
 
+				_ = passed?.Add(Join(here));
 				Follow(disk.ReadLink(here), pending, done);
+
+				if (pending.Contains(PARENT))
+				{
+					_ = passed?.Add(PARENT);
+				}
 
 				continue;
 			}
 
 			if (!last && item?.Attributes.Type != SshSftpFileType.Directory)
 			{
+				_ = passed?.Add(Join(here));
+
 				// What is missing can be no link, so the rest is judged as it is written.
 				RequireBelowRoot(done.Count + 1, pending);
 
@@ -69,9 +108,10 @@ internal sealed partial class SshSftpLocalFileSystem
 			}
 
 			done.Add(item?.Name ?? name);
+			_ = passed?.Add(Join(done));
 		}
 
-		return ValueTask.FromResult(Join(done));
+		return Join(done);
 	}
 
 	public ValueTask<string> ReadLinkAsync(string path, CancellationToken cancellationToken = default)
