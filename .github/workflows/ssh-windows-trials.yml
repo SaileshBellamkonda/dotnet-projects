@@ -1,0 +1,55 @@
+name: SSH Windows trials
+
+# Throwaway: answers questions about Windows logon APIs on a disposable runner. It runs only for pushes of the trial
+# branch, publishes nothing and uses no secrets. The trial program creates and deletes its own local accounts with
+# passwords generated at run time.
+on:
+  push:
+    branches:
+      - 'trial/ssh-windows'
+
+concurrency:
+  group: ssh-windows-trials
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  trials:
+    name: Trials as SYSTEM
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Publish the trial program
+        shell: pwsh
+        run: |
+          dotnet publish test/ssh/WindowsTrials/WindowsTrials.csproj -c Release -o C:\gbtrials\app
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # The job-made users and LocalService start the program again.
+          icacls C:\gbtrials\app /grant '*S-1-5-32-545:(OI)(CI)RX' '*S-1-5-19:(OI)(CI)RX' /T /Q
+
+      - name: Run the trials as SYSTEM
+        shell: pwsh
+        run: >-
+          ./test/ssh/WindowsTrials/Run-Trials.ps1
+          -Executable C:\gbtrials\app\WindowsTrials.exe
+          -LogDirectory C:\gbtrials\logs
+
+      - name: Remove anything a trial left behind
+        if: always()
+        shell: pwsh
+        run: |
+          Get-LocalUser -Name 'gbt*' -ErrorAction SilentlyContinue | Remove-LocalUser
+          Get-SmbShare -Name 'gbtshare' -ErrorAction SilentlyContinue | Remove-SmbShare -Force
+          Get-ScheduledTask -TaskName 'gbtrial-*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
