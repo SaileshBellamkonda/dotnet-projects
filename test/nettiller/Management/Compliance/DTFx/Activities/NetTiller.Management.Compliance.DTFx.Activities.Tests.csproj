@@ -5,6 +5,8 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
+		<!-- The in-process engine that the orchestration tests run on. -->
+		<PackageReference Include="LLL.DurableTask.EFCore.InMemory" />
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
 		<PackageReference Include="Microsoft.Extensions.Hosting" />
 	</ItemGroup>
