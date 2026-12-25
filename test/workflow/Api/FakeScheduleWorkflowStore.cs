@@ -8,10 +8,10 @@ using GoldBull.Workflow.Schedules;
 namespace GoldBull.Workflow.Api;
 
 /// <summary>
-/// A <see cref="FakeWorkflowStore"/> that keeps schedules too, in a dictionary, and records what it was asked. It has no
-/// scheduler rounds or starts.
+/// A <see cref="FakeWorkflowStore"/> that keeps schedules too, in a dictionary, and records what it was asked and what it
+/// was asked to start. It has no scheduler rounds.
 /// </summary>
-internal sealed class FakeScheduleWorkflowStore : FakeWorkflowStore, IWorkflowScheduleStore
+internal class FakeScheduleWorkflowStore : FakeWorkflowStore, IWorkflowScheduleStore
 {
 	private readonly SortedDictionary<string, WorkflowSchedule> _schedules = new(StringComparer.Ordinal);
 
@@ -33,16 +33,26 @@ internal sealed class FakeScheduleWorkflowStore : FakeWorkflowStore, IWorkflowSc
 	/// <summary>Gets or sets a value indicating whether every resume finds the schedule changed since it was read.</summary>
 	public bool ResumeConflicts { get; set; }
 
+	/// <summary>Gets or sets what runs once, after the next read of one schedule has taken its answer: a change made in between.</summary>
+	public Action? AfterRead { get; set; }
+
+	/// <summary>Gets the start requests this store was given outside a round, in order.</summary>
+	public List<CreateWorkflowRequest> Started { get; } = [];
+
+	/// <summary>Gets or sets what becomes of each start.</summary>
+	public Func<CreateWorkflowRequest, WorkflowScheduleStartStatus> StartStatus { get; set; } = static _ => WorkflowScheduleStartStatus.Created;
+
 	/// <summary>Stores a schedule, as a create that already happened.</summary>
 	/// <param name="id">The id of the schedule.</param>
 	/// <param name="paused">Whether it is paused.</param>
+	/// <param name="workflowName">The workflow it starts.</param>
 	/// <returns>The stored schedule.</returns>
-	public WorkflowSchedule Seed(string id, bool paused = false)
+	public WorkflowSchedule Seed(string id, bool paused = false, string workflowName = "Order")
 	{
 		DateTime now = DateTime.UtcNow;
 		return _schedules[id] = new WorkflowSchedule
 		{
-			Definition = new WorkflowScheduleDefinition { Id = id, WorkflowName = "Order", Cron = "0 2 * * *" },
+			Definition = new WorkflowScheduleDefinition { Id = id, WorkflowName = workflowName, Cron = "0 2 * * *" },
 			Revision = 1,
 			Paused = paused,
 			NextDueAt = paused ? null : now.AddHours(1),
@@ -50,6 +60,12 @@ internal sealed class FakeScheduleWorkflowStore : FakeWorkflowStore, IWorkflowSc
 			UpdatedAt = now,
 		};
 	}
+
+	/// <summary>Gives a stored schedule another workflow name, as an update by another caller would.</summary>
+	/// <param name="id">The id of the schedule.</param>
+	/// <param name="workflowName">The new workflow name.</param>
+	public void Rename(string id, string workflowName)
+		=> _ = Change(id, expectedRevision: null, stored => stored with { Definition = stored.Definition with { WorkflowName = workflowName } });
 
 	public Task<WorkflowSchedule> CreateScheduleAsync(WorkflowScheduleDefinition definition, DateTime? nextDueAt, string? actor, CancellationToken cancellationToken = default)
 	{
@@ -77,13 +93,24 @@ internal sealed class FakeScheduleWorkflowStore : FakeWorkflowStore, IWorkflowSc
 	}
 
 	public Task<WorkflowSchedule?> GetScheduleAsync(string scheduleId, CancellationToken cancellationToken = default)
-		=> Task.FromResult(_schedules.GetValueOrDefault(scheduleId));
+	{
+		WorkflowSchedule? stored = _schedules.GetValueOrDefault(scheduleId);
+		Action? after = AfterRead;
+		AfterRead = null;
+		after?.Invoke();
+		return Task.FromResult(stored);
+	}
 
 	public Task<WorkflowScheduleQueryResult> QuerySchedulesAsync(WorkflowScheduleQuery query, CancellationToken cancellationToken = default)
 	{
 		LastScheduleQuery = query;
 		return ScheduleQueryException is null
-			? Task.FromResult(new WorkflowScheduleQueryResult { Schedules = [.. _schedules.Values], ContinuationToken = NextContinuationToken })
+			? Task.FromResult(new WorkflowScheduleQueryResult
+			{
+				Schedules = [.. _schedules.Values.Where(schedule => query.AllowedNamePatterns is not { } patterns
+					|| WorkflowNamePatterns.IsAllowed(patterns, schedule.Definition.WorkflowName))],
+				ContinuationToken = NextContinuationToken,
+			})
 			: throw ScheduleQueryException;
 	}
 
@@ -120,7 +147,10 @@ internal sealed class FakeScheduleWorkflowStore : FakeWorkflowStore, IWorkflowSc
 		=> throw new NotSupportedException();
 
 	public Task<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>> StartScheduledAsync(string scheduleId, IReadOnlyList<CreateWorkflowRequest> requests, CancellationToken cancellationToken = default)
-		=> throw new NotSupportedException();
+	{
+		Started.AddRange(requests);
+		return Task.FromResult<IReadOnlyDictionary<string, WorkflowScheduleStartStatus>>(requests.ToDictionary(static request => request.InstanceId, StartStatus));
+	}
 
 	private WorkflowSchedule? Change(string scheduleId, long? expectedRevision, Func<WorkflowSchedule, WorkflowSchedule> change)
 	{
@@ -137,3 +167,6 @@ internal sealed class FakeScheduleWorkflowStore : FakeWorkflowStore, IWorkflowSc
 		return _schedules[scheduleId] = change(stored) with { Revision = stored.Revision + 1, UpdatedAt = DateTime.UtcNow };
 	}
 }
+
+/// <summary>A <see cref="FakeScheduleWorkflowStore"/> that declares it applies the name patterns of its queries.</summary>
+internal sealed class NameFilteringScheduleWorkflowStore : FakeScheduleWorkflowStore, IWorkflowNameFilteringStore;

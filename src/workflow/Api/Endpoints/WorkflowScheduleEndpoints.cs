@@ -16,14 +16,14 @@ namespace GoldBull.Workflow.Api.Endpoints;
 
 /// <summary>
 /// Maps the schedule endpoints onto a task-hub-scoped route group: listing, reading, changing and previewing the
-/// schedules that start workflows.
+/// schedules that start workflows, and starting their instances by hand.
 /// </summary>
 /// <remarks>
 /// A hub whose store does not implement <see cref="IWorkflowScheduleStore"/> answers <c>501</c>; the hub is checked
-/// first, so an unknown one is <c>404</c>. A route that names no workflow name treatment is refused by the name gate to a
-/// caller restricted to some names.
+/// first, so an unknown one is <c>404</c>. A caller restricted to some workflow names gets the schedules of those names
+/// only.
 /// </remarks>
-internal static class WorkflowScheduleEndpoints
+internal static partial class WorkflowScheduleEndpoints
 {
 	/// <summary>Maps every schedule endpoint under the task-hub group.</summary>
 	/// <param name="group">The <c>{taskHub}</c>-scoped route group.</param>
@@ -42,6 +42,8 @@ internal static class WorkflowScheduleEndpoints
 		group.MapScheduleResume();
 		group.MapStoredSchedulePreview();
 		group.MapDefinitionPreview();
+		group.MapScheduleTrigger();
+		group.MapScheduleBackfill();
 
 		return group;
 	}
@@ -60,6 +62,12 @@ internal static class WorkflowScheduleEndpoints
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
 				}
 
+				(bool canServe, IReadOnlyList<string>? allowedNamePatterns) = await context.ResolveNamePatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
+				if (!canServe)
+				{
+					return WorkflowEndpoints.NameFilteringUnavailable();
+				}
+
 				try
 				{
 					return TypedResults.Ok(await schedules.QuerySchedulesAsync(
@@ -68,6 +76,7 @@ internal static class WorkflowScheduleEndpoints
 							WorkflowNamePattern = name,
 							PageSize = WorkflowEndpoints.ClampPageSize(pageSize),
 							ContinuationToken = continuationToken,
+							AllowedNamePatterns = allowedNamePatterns,
 						},
 						cancellationToken).ConfigureAwait(false));
 				}
@@ -78,6 +87,7 @@ internal static class WorkflowScheduleEndpoints
 				}
 			})
 			.WithName("ListSchedules")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 			.WithSummary("Lists the schedules, ordered by id.")
 			.RequireAuthorization(WorkflowApiPolicies.SCHEDULES_READ);
@@ -92,6 +102,11 @@ internal static class WorkflowScheduleEndpoints
 				if (context.ResolveSchedules(taskHub) is not { } schedules)
 				{
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
+				}
+
+				if (await context.RefuseNameAsync(taskHub, definition.WorkflowName, cancellationToken).ConfigureAwait(false) is { } refusal)
+				{
+					return refusal;
 				}
 
 				try
@@ -115,6 +130,7 @@ internal static class WorkflowScheduleEndpoints
 				}
 			})
 			.WithName("CreateSchedule")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict, StatusCodes.Status501NotImplemented])
 			.WithSummary("Creates a schedule.")
 			.RequireAuthorization(WorkflowApiPolicies.SCHEDULES_MANAGE);
@@ -131,11 +147,14 @@ internal static class WorkflowScheduleEndpoints
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
 				}
 
-				return Found(string.IsNullOrWhiteSpace(scheduleId)
-					? null
-					: await schedules.GetScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false));
+				// The one read is judged as it is answered.
+				return await context.FoundAsync(
+					taskHub,
+					string.IsNullOrWhiteSpace(scheduleId) ? null : await schedules.GetScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false),
+					cancellationToken).ConfigureAwait(false);
 			})
 			.WithName("GetSchedule")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status501NotImplemented])
 			.WithSummary("Reads one schedule.")
 			.RequireAuthorization(WorkflowApiPolicies.SCHEDULES_READ);
@@ -158,9 +177,30 @@ internal static class WorkflowScheduleEndpoints
 					return Refused("The definition must be given, with the id of the schedule in the route.");
 				}
 
+				if (await context.RefuseNameAsync(taskHub, request.Definition.WorkflowName, cancellationToken).ConfigureAwait(false) is { } refusal)
+				{
+					return refusal;
+				}
+
+				(bool mayUse, long? checkedRevision) = await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false);
+				if (!mayUse)
+				{
+					return TypedResults.NotFound();
+				}
+
+				// The store writes over the revision the request names. For a restricted caller that must be the one whose name
+				// was checked, or a change made in between, to a name the caller may not use, would be written over.
+				if (checkedRevision is not null && checkedRevision != request.Revision)
+				{
+					return Changed();
+				}
+
 				try
 				{
-					return Found(await schedules.UpdateScheduleAsync(request.Definition, request.Revision, context.Actor(), cancellationToken).ConfigureAwait(false));
+					return await context.FoundAsync(
+						taskHub,
+						await schedules.UpdateScheduleAsync(request.Definition, request.Revision, context.Actor(), cancellationToken).ConfigureAwait(false),
+						cancellationToken).ConfigureAwait(false);
 				}
 				catch (ArgumentException exception)
 				{
@@ -172,6 +212,7 @@ internal static class WorkflowScheduleEndpoints
 				}
 			})
 			.WithName("UpdateSchedule")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict, StatusCodes.Status501NotImplemented])
 			.WithSummary("Replaces the definition of a schedule.")
 			.RequireAuthorization(WorkflowApiPolicies.SCHEDULES_MANAGE);
@@ -188,11 +229,13 @@ internal static class WorkflowScheduleEndpoints
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
 				}
 
-				return !string.IsNullOrWhiteSpace(scheduleId) && await schedules.DeleteScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false)
+				return (await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false)).MayUse
+					&& await schedules.DeleteScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false)
 					? TypedResults.NoContent()
 					: TypedResults.NotFound();
 			})
 			.WithName("DeleteSchedule")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status501NotImplemented])
 			.WithSummary("Deletes a schedule. The instances it started are left alone.")
 			.RequireAuthorization(WorkflowApiPolicies.SCHEDULES_MANAGE);
@@ -209,11 +252,18 @@ internal static class WorkflowScheduleEndpoints
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
 				}
 
-				return Found(string.IsNullOrWhiteSpace(scheduleId)
-					? null
-					: await schedules.PauseScheduleAsync(scheduleId, context.Actor(), cancellationToken).ConfigureAwait(false));
+				if (!(await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false)).MayUse)
+				{
+					return TypedResults.NotFound();
+				}
+
+				return await context.FoundAsync(
+					taskHub,
+					await schedules.PauseScheduleAsync(scheduleId, context.Actor(), cancellationToken).ConfigureAwait(false),
+					cancellationToken).ConfigureAwait(false);
 			})
 			.WithName("PauseSchedule")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status501NotImplemented])
 			.WithSummary("Pauses a schedule. Nothing that falls due during a pause is caught up.")
 			.RequireAuthorization(WorkflowApiPolicies.SCHEDULES_MANAGE);
@@ -230,11 +280,17 @@ internal static class WorkflowScheduleEndpoints
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
 				}
 
+				if (!(await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false)).MayUse)
+				{
+					return TypedResults.NotFound();
+				}
+
 				try
 				{
-					return Found(string.IsNullOrWhiteSpace(scheduleId)
-						? null
-						: await schedules.ResumeScheduleAsync(scheduleId, context.Actor(), cancellationToken).ConfigureAwait(false));
+					return await context.FoundAsync(
+						taskHub,
+						await schedules.ResumeScheduleAsync(scheduleId, context.Actor(), cancellationToken).ConfigureAwait(false),
+						cancellationToken).ConfigureAwait(false);
 				}
 				catch (WorkflowScheduleRevisionConflictException)
 				{
@@ -242,6 +298,7 @@ internal static class WorkflowScheduleEndpoints
 				}
 			})
 			.WithName("ResumeSchedule")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status409Conflict, StatusCodes.Status501NotImplemented])
 			.WithSummary("Resumes a paused schedule, counting its next due time from now.")
 			.RequireAuthorization(WorkflowApiPolicies.SCHEDULES_MANAGE);
@@ -264,12 +321,13 @@ internal static class WorkflowScheduleEndpoints
 					return PreviewCountRefused();
 				}
 
-				IReadOnlyList<DateTime>? due = string.IsNullOrWhiteSpace(scheduleId)
-					? null
-					: await schedules.PreviewScheduleAsync(scheduleId, count, cancellationToken).ConfigureAwait(false);
+				IReadOnlyList<DateTime>? due = (await context.CheckScheduleAsync(schedules, taskHub, scheduleId, cancellationToken).ConfigureAwait(false)).MayUse
+					? await schedules.PreviewScheduleAsync(scheduleId, count, cancellationToken).ConfigureAwait(false)
+					: null;
 				return due is null ? TypedResults.NotFound() : TypedResults.Ok(new WorkflowSchedulePreviewResponse { DueTimes = due });
 			})
 			.WithName("PreviewSchedule")
+			.WithNameTreatment(WorkflowNameTreatment.EnforcedByHandler)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 			.WithSummary("Gives the next due times of a stored schedule.")
 			.RequireAuthorization(WorkflowApiPolicies.SCHEDULES_READ);
@@ -306,6 +364,7 @@ internal static class WorkflowScheduleEndpoints
 				}
 			})
 			.WithName("PreviewScheduleDefinition")
+			.WithNameTreatment(WorkflowNameTreatment.NoInstanceData)
 			.ProducesProblemCodes([StatusCodes.Status400BadRequest, StatusCodes.Status501NotImplemented])
 			.WithSummary("Gives the next due times of a definition without storing it.")
 			.RequireAuthorization(WorkflowApiPolicies.SCHEDULES_READ);
@@ -328,9 +387,6 @@ internal static class WorkflowScheduleEndpoints
 	/// <summary>Who the caller is, named as for an approval decision.</summary>
 	private static string? Actor(this HttpContext context)
 		=> context.RequestServices.GetService<IWorkflowApprovalUserResolver>()?.GetUserId(context.User);
-
-	private static Results<Ok<WorkflowSchedule>, NotFound, ProblemHttpResult> Found(WorkflowSchedule? schedule)
-		=> schedule is null ? TypedResults.NotFound() : TypedResults.Ok(schedule);
 
 	private static bool IsPreviewCount(int count) => count is >= 1 and <= WorkflowScheduleLimits.MAX_BACKFILL_OCCURRENCES;
 
