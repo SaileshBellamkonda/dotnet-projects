@@ -110,6 +110,7 @@ workflow/00004-step-catalog.pgsql
 workflow/00005-schedules.pgsql
 workflow/00006-schedule-revision-fences.pgsql
 workflow/00007-schedule-revision-floors.pgsql
+workflow/00008-entity-cleanup-every-run.pgsql
 ```
 
 When nothing is pending, `plan` and `apply` print `No pending scripts.` Otherwise `apply` prints an `applied <script>`
@@ -311,6 +312,7 @@ psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00005-schedules.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00006-schedule-revision-fences.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00007-schedule-revision-floors.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00008-entity-cleanup-every-run.pgsql
 ```
 
 The official `postgres` image runs only `*.sql`, `*.sql.gz` and `*.sh` files from `/docker-entrypoint-initdb.d`, so a
@@ -417,8 +419,8 @@ Name matching counts a character as one code point only in a database with a `UT
 ### Workflow script 00004: step catalogue
 
 `workflow/00004-step-catalog.pgsql` takes the workflow schema to version 4 and requires version 3, so it runs after
-script 00003. **Apply it, and the three scripts below, before you start upgraded workers or any other host that uses a
-PostgreSQL workflow store or API key store:** a store of this version refuses to start on version 6 or older
+script 00003. **Apply it, and the four scripts below, before you start upgraded workers or any other host that uses a
+PostgreSQL workflow store or API key store:** a store of this version refuses to start on version 7 or older
 ([Startup check](#startup-check)).
 
 The script adds the steps of a worker to the worker registry. It recreates `sp_register_worker` and
@@ -429,9 +431,9 @@ working on the upgraded schema and register no steps.
 
 `workflow/00005-schedules.pgsql` takes the workflow schema to version 5 and requires version 4, so it runs after
 script 00004; it needs only `core` at version 1. **Run it, and scripts
-[00006](#workflow-script-00006-schedule-revision-fences) and [00007](#workflow-script-00007-schedule-revision-floors),
-before you upgrade any host that uses a PostgreSQL workflow store or API key store, whether or not it uses
-[schedules](workflow/schedules.md):** a store of this version refuses to start on version 6 or older
+[00006](#workflow-script-00006-schedule-revision-fences), [00007](#workflow-script-00007-schedule-revision-floors) and
+[00008](#workflow-script-00008-entity-cleanup-judges-every-run), before you upgrade any host that uses a PostgreSQL workflow store or API key store, whether or not it uses
+[schedules](workflow/schedules.md):** a store of this version refuses to start on version 7 or older
 ([Startup check](#startup-check)).
 
 The script adds the table `workflow.schedules` and the routines that manage and start schedules, and recreates
@@ -452,6 +454,14 @@ runs after script 00006; it needs only `core` at version 1. It adds the table `w
 two triggers of `workflow.schedules`, so that a schedule created under the id of a deleted one does not repeat its
 revisions. The table keeps one number for each hub that has had a schedule deleted, also after the hub is deleted.
 
+### Workflow script 00008: entity cleanup judges every run
+
+`workflow/00008-entity-cleanup-every-run.pgsql` takes the workflow schema to version 8 and requires version 7, so it
+runs after script 00007; it needs only `core` at version 1. It recreates `fn_list_entities_for_cleanup` and
+`sp_apply_entity_cleanup` with the same arguments, so their grants stay. Under a name restriction, an entity is now
+reported and deleted only when every run of its instance is allowed, not only the current one, because removing an
+entity removes all of them. Without a restriction nothing changes.
+
 ## Startup check
 
 Each PostgreSQL store in this table checks the version of its schema when the host starts, before any hosted service
@@ -468,16 +478,17 @@ The check reads `<schema>.get_version()` through the data source of the registra
 that function does not exist, which counts as version 0, or when the version is older than the store needs:
 
 ```text
-The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 7. Run the scripts ...
+The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 8. Run the scripts ...
 ```
 
-A workflow schema at version 1 to 6 is refused the same way, with that version in the message: the store needs the
+A workflow schema at version 1 to 7 is refused the same way, with that version in the message: the store needs the
 [signals script](#workflow-script-00002-signals-after-commit), the
 [name filter script](#workflow-script-00003-workflow-name-filters), the
 [step catalogue script](#workflow-script-00004-step-catalogue), the
 [schedules script](#workflow-script-00005-schedules), the
-[schedule revision script](#workflow-script-00006-schedule-revision-fences) and the
-[revision floor script](#workflow-script-00007-schedule-revision-floors) first.
+[schedule revision script](#workflow-script-00006-schedule-revision-fences), the
+[revision floor script](#workflow-script-00007-schedule-revision-floors) and the
+[entity cleanup script](#workflow-script-00008-entity-cleanup-judges-every-run) first.
 
 The error names the schema, the version found and the version required, and the service key of a keyed data source. It is
 a `WorkflowStoreConfigurationException` for the workflow store and an `InvalidOperationException` for the others. To

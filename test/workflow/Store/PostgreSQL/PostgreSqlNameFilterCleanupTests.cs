@@ -12,7 +12,8 @@ namespace GoldBull.Workflow.Store;
 /// The entity cleanup under a name restriction: the report holds only entities that
 /// <see cref="WorkflowNamePatterns.IsExecutionAllowed"/> allows (the expectation is computed in C# from the seeded rows), the
 /// deletion removes exactly what the report lists and nothing else, an entity that is not allowed keeps every row it has, and
-/// a restricted page or limit is spent on allowed entities only.
+/// a restricted page or limit is spent on allowed entities only. An entity is allowed only when every execution of its
+/// instance is, an earlier one included, because removing it removes them all.
 /// </summary>
 [Collection(nameof(PostgreSqlCollection))]
 [Trait("Category", "Docker")]
@@ -64,7 +65,12 @@ public sealed class PostgreSqlNameFilterCleanupTests : IAsyncLifetime
 			INSERT INTO workflow.executions (hub, instance_id, execution_id, execution_created_at, name, run_status, custom_status)
 			SELECT @hub, i.instance_id, 'e1', i.current_execution_created_at, u.name, 'Running', u.status
 			FROM unnest(@instances, @names, @statuses) AS u(instance_id, name, status)
+			JOIN workflow.instances AS i ON i.hub = @hub AND i.instance_id = u.instance_id;
+			INSERT INTO workflow.executions (hub, instance_id, execution_id, execution_created_at, name, run_status)
+			SELECT @hub, i.instance_id, 'e0', i.current_execution_created_at - INTERVAL '1 second', u.earlier, 'ContinuedAsNew'
+			FROM unnest(@instances, @earlier) AS u(instance_id, earlier)
 			JOIN workflow.instances AS i ON i.hub = @hub AND i.instance_id = u.instance_id
+			WHERE u.earlier IS NOT NULL
 			""",
 			seed: true,
 			TestContext.Current.CancellationToken).ConfigureAwait(false);
@@ -231,6 +237,12 @@ public sealed class PostgreSqlNameFilterCleanupTests : IAsyncLifetime
 		seeds.Add(new Seed("@counter@l2", "counter", SeedKind.Locked));
 		seeds.Add(new Seed("@ledger@l1", "ledger", SeedKind.Locked));
 
+		// Judged by every execution: the current one is allowed by a list that refuses an earlier one. "a1" sorts first, so a
+		// restricted limit would be spent on it if the earlier execution were not judged before the limit.
+		seeds.Add(new Seed("@ledger@a1", "ledger", SeedKind.Empty, EarlierName: "counter"));
+		seeds.Add(new Seed("@counter@r1", "counter", SeedKind.Empty, EarlierName: "ledger"));
+		seeds.Add(new Seed("@counter@r2", "counter", SeedKind.Locked, EarlierName: "Workflow/EntityCall"));
+
 		// A live entity is a candidate for nothing.
 		seeds.Add(new Seed("@counter@live1", "counter", SeedKind.Live));
 		seeds.Add(new Seed("@ledger@live1", "ledger", SeedKind.Live));
@@ -250,7 +262,9 @@ public sealed class PostgreSqlNameFilterCleanupTests : IAsyncLifetime
 	/// <summary>The instance ids of a kind that the patterns allow, in ordinal order, as the routines are meant to select them.</summary>
 	private string[] Expected(string[] patterns, SeedKind kind)
 		=> Sorted(_seeds
-			.Where(seed => seed.Kind == kind && WorkflowNamePatterns.IsExecutionAllowed(patterns, seed.Name, seed.InstanceId))
+			.Where(seed => seed.Kind == kind
+				&& WorkflowNamePatterns.IsExecutionAllowed(patterns, seed.Name, seed.InstanceId)
+				&& (seed.EarlierName is null || WorkflowNamePatterns.IsExecutionAllowed(patterns, seed.EarlierName, seed.InstanceId)))
 			.Select(static seed => seed.InstanceId));
 
 	private async Task<string[]> RemainingAsync(string table = "instances")
@@ -306,6 +320,7 @@ public sealed class PostgreSqlNameFilterCleanupTests : IAsyncLifetime
 				_ = command.Parameters.AddWithValue("instances", _seeds.Select(static seed => seed.InstanceId).ToArray());
 				_ = command.Parameters.AddWithValue("names", _seeds.Select(static seed => seed.Name).ToArray());
 				_ = command.Parameters.AddWithValue("statuses", _seeds.Select(StatusOf).ToArray());
+				_ = command.Parameters.AddWithValue("earlier", _seeds.Select(static seed => seed.EarlierName).ToArray());
 			}
 			else if (withHub)
 			{
@@ -324,6 +339,9 @@ public sealed class PostgreSqlNameFilterCleanupTests : IAsyncLifetime
 		Live,
 	}
 
-	/// <summary>One seeded entity: its instance id, the name of its first execution and its kind.</summary>
-	private sealed record Seed(string InstanceId, string Name, SeedKind Kind);
+	/// <summary>
+	/// One seeded entity: its instance id, the name of its current execution, its kind and, when it ran before, the name of
+	/// the earlier execution.
+	/// </summary>
+	private sealed record Seed(string InstanceId, string Name, SeedKind Kind, string? EarlierName = null);
 }

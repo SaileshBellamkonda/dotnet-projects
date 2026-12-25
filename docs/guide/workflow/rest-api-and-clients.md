@@ -492,7 +492,7 @@ Restriction works on names inside the task hubs the caller can already reach, so
 |---|---|
 | Lists (`/workflows`, `/entities`, approvals, workers, definitions), counts, totals and the trend | Only allowed names are listed and counted |
 | Reads by id: an instance, its executions, history, logs, pending work, children, entity state and backlog, approvals | `404`, the same as for an id that does not exist |
-| Controls (terminate, rewind, suspend, resume, raise event, restart, rerun, purge, entity signal, force release) | `404`, and nothing is sent or changed. A purge removes an instance only when every execution of it is allowed |
+| Controls (terminate, rewind, suspend, resume, raise event, restart, rerun, purge, entity signal, force release) | `404`, and nothing is sent or changed. A purge or an entity cleanup removes an instance only when every execution of it is allowed |
 | `POST /workflows` with a name that no pattern allows | `403` |
 | Schedules: the list; a route by id; create or update naming a workflow that no pattern allows | Only allowed names are listed; `404`; `403`. A route that changes, starts or previews a stored schedule acts at the revision whose workflow name was checked, else `409` |
 | The store plane (`/store/*`), the admin plane (`/admin/*`) and the entity call | `403`; the discovery document reports the `workflow.store` and `workflow.admin` policies as not authorized and the entity call as not available |
