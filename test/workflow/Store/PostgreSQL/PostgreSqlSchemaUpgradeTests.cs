@@ -34,13 +34,15 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 
 	private const string NAME_FILTERS_SLUG = "-workflow-name-filters.pgsql";
 
+	private const string SCHEDULES_SLUG = "-schedules.pgsql";
+
 	private const string HUB = "upgrade-hub";
 
 	private const string RESOLVE_CALL = "CALL workflow.sp_resolve_approval('upgrade-hub', 'approval', 'Approve', NULL, NULL, 'seeded', 'decision', NULL)";
 
 	private const string PASSWORD = "upgrade";
 
-	private const string ROUTINES = "'fn_claim_step', 'sp_checkpoint_workflow', 'sp_complete_step', 'sp_create_workflow', 'sp_send_messages', 'sp_abandon_step', 'sp_resolve_approval'";
+	private const string ROUTINES = "'fn_claim_step', 'sp_checkpoint_workflow', 'sp_complete_step', 'sp_create_workflow', 'sp_send_messages', 'sp_abandon_step', 'sp_resolve_approval', 'sp_delete_hub'";
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -65,7 +67,8 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 			string[] grantsBefore = await ReadStringsAsync(database, GrantsSql(role), ct).ConfigureAwait(true);
 			string[] routinesBefore = await ReadStringsAsync(database, RoutinesSql, ct).ConfigureAwait(true);
 			string[] dataBefore = await ReadStringsAsync(database, DataSql, ct).ConfigureAwait(true);
-			Assert.Equal(7, grantsBefore.Length);
+			Assert.Equal(8, grantsBefore.Length);
+			Assert.Contains($"hub {HUB}", dataBefore);
 			Assert.Equal([(number - 1).ToString(CultureInfo.InvariantCulture)], await ReadStringsAsync(database, "SELECT workflow.get_version()::TEXT", ct).ConfigureAwait(true));
 
 			await ApplyScriptAsync(database, number, ct).ConfigureAwait(true);
@@ -199,6 +202,7 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 		Assert.Equal(onDisk, listed);
 		Assert.Contains(listed, static file => file.EndsWith(SIGNALS_SLUG, StringComparison.Ordinal));
 		Assert.Contains(listed, static file => file.EndsWith(NAME_FILTERS_SLUG, StringComparison.Ordinal));
+		Assert.Contains(listed, static file => file.EndsWith(SCHEDULES_SLUG, StringComparison.Ordinal));
 	}
 
 	/// <summary>Gets the scripts that upgrade a database from the one before them, as the number of each.</summary>
@@ -214,6 +218,7 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 		UNION ALL SELECT 'step ' || instance_id || ' ' || execution_id || ' ' || payload FROM workflow.step_messages WHERE hub = '{HUB}'
 		UNION ALL SELECT 'message ' || target_instance_id || ' ' || payload FROM workflow.messages WHERE hub = '{HUB}'
 		UNION ALL SELECT 'approval ' || approval_id || ' ' || status FROM workflow.approvals WHERE hub = '{HUB}'
+		UNION ALL SELECT 'hub ' || name FROM workflow.hubs WHERE name = '{HUB}'
 		ORDER BY 1
 		""";
 
@@ -241,7 +246,8 @@ public sealed partial class PostgreSqlSchemaUpgradeTests(PostgreSqlContainerFixt
 		await ExecuteAsync(
 			database.DataSource,
 			$"""
-			CALL workflow.sp_create_workflow('{HUB}', 'seeded', 'execution', CURRENT_TIMESTAMP, 'Name', '1.0', 'start', NULL, NULL, NULL);
+			CALL workflow.sp_ensure_hub('{HUB}');
+			CALL workflow.sp_create_workflow('{HUB}', 'seeded','execution', CURRENT_TIMESTAMP, 'Name', '1.0', 'start', NULL, NULL, NULL);
 			INSERT INTO workflow.step_messages (hub, instance_id, execution_id, payload) VALUES ('{HUB}', 'seeded', 'execution', 'step-1'), ('{HUB}', 'seeded', 'execution', 'step-2');
 			INSERT INTO workflow.approvals (hub, approval_id, instance_id, execution_id, task_scheduled_id, group_name, description, requested_at, expires_at)
 			VALUES ('{HUB}', 'approval', 'seeded', 'execution', 1, 'group', 'description', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP + INTERVAL '1 hour');
