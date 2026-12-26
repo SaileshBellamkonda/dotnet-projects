@@ -51,7 +51,7 @@ internal sealed partial class SshServerConnection
 	private bool _overRate;
 	private SshTransport? _transport;
 	private SshConnection? _connection;
-	private SshServerForwardingListeners? _listeners;
+	private IAsyncDisposable? _listeners;
 
 	// What holds the host keys and the login record.
 	private ISshServerAuthority? _authority;
@@ -159,6 +159,9 @@ internal sealed partial class SshServerConnection
 
 	/// <summary>Gets the user. It is set before the connection protocol starts.</summary>
 	public SshAuthenticatedUser User => _authority?.User ?? throw new InvalidOperationException("Nobody has authenticated.");
+
+	/// <summary>Gets what decides and owns what the client asks for. It is there once a user is.</summary>
+	public ISshServerAuthority Authority => _authority ?? throw new InvalidOperationException("Nobody has authenticated.");
 
 	/// <summary>Gets a task that completes when the connection and what ran on it are gone.</summary>
 	public Task Completed => _completed.Task;
@@ -493,7 +496,7 @@ internal sealed partial class SshServerConnection
 	private SshConnection Start(SshTransport transport, SshAuthenticatedUser user, ISshServerAuthority authority)
 	{
 		SshServerForwardingListeners listeners = new(this);
-		_listeners = listeners;
+		_listeners = authority.Listeners;
 		SshConnectionOptions options = new()
 		{
 			Limits = _settings.Limits,

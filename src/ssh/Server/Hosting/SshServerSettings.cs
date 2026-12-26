@@ -6,6 +6,7 @@
 using GoldBull.Ssh.Features;
 using GoldBull.Ssh.Protocol.Transport;
 using GoldBull.Ssh.Server.Authentication;
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Features;
@@ -77,6 +78,9 @@ internal sealed class SshServerSettings
 	public bool LayersNameTheClient => LayersBeforeTheClientIsKnown > 0;
 
 	public required SshServerAuthentication Authentication { get; init; }
+
+	/// <summary>Gets what makes the authority of each connection.</summary>
+	public required ISshServerAuthorityFactory Authorities { get; init; }
 
 	public required SshServerAuthorization Authorization { get; init; }
 
@@ -177,6 +181,7 @@ internal sealed class SshServerSettings
 			Registry = registry,
 			Limits = limits,
 			TimeProvider = time,
+			Authorities = provider.GetService<ISshServerAuthorityFactory>() ?? new SshInProcessAuthorityFactory(),
 			Logger = logger,
 			Redactors = provider.GetService<IRedactorProvider>() ?? RedactorProvider.Default,
 			Audit = provider.GetSshAuditRecorder(name),

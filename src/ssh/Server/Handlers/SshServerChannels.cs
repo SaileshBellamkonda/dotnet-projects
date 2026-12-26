@@ -24,11 +24,11 @@ internal static class SshServerChannels
 			handlers.Add(new SshServerSessionChannel(server));
 		}
 
-		foreach ((ISshForwardingProtocol protocol, ISshForwardingConnector connector) in server.Settings.Forwardings)
+		foreach ((ISshForwardingProtocol protocol, ISshForwardingConnector _) in server.Settings.Forwardings)
 		{
 			if (!handlers.Exists(handler => handler.ChannelType == protocol.DirectChannelType))
 			{
-				handlers.Add(new SshServerForwardingChannel(server, protocol, connector));
+				handlers.Add(new SshServerForwardingChannel(server, protocol));
 			}
 		}
 

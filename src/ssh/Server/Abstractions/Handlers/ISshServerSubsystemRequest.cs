@@ -3,8 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authentication;
-using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Policy;
 
 namespace GoldBull.Ssh.Server.Handlers;
@@ -23,12 +23,8 @@ namespace GoldBull.Ssh.Server.Handlers;
 /// Specification: RFC 4254 section 6.5.
 /// </para>
 /// </remarks>
-public interface ISshServerSubsystemRequest : ISshSubsystemRequest
+public interface ISshServerSubsystemRequest : ISshSubsystemRequest, ISshUserSession
 {
-	/// <summary>Gets the authenticated user.</summary>
-	/// <value>The user and how they authenticated.</value>
-	SshAuthenticatedUser User { get; }
-
 	/// <summary>Gets the path policies of the server.</summary>
 	/// <value>
 	/// The policies added to this server with its path policy verbs, in the order they were added. A policy registered

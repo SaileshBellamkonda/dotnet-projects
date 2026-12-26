@@ -176,3 +176,52 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 - Preconditions: The server authority of one connection with a client peer.
 - Input: A method that notes the address and protection.
 - Expected: Those the authority holds.
+
+## TC-SRVAUTH-026 Data for an issued stream
+
+- Clause: OPS-107; GoldBull design
+- Preconditions: The server authority with a stream it issued.
+- Input: Data for its identifier.
+- Expected: The stream takes it.
+
+## TC-SRVAUTH-027 Forged stream identifier
+
+- Clause: OPS-107; OPS-108
+- Preconditions: The server authority with a stream it issued.
+- Input: Data for another identifier, then for the issued one.
+- Expected: Both refused; the connection ends.
+
+## TC-SRVAUTH-028 Closed stream identifier
+
+- Clause: OPS-107; OPS-108
+- Preconditions: A stream that was closed.
+- Input: Data for its identifier.
+- Expected: Refused; the connection ends.
+
+## TC-SRVAUTH-029 Oversized stream data
+
+- Clause: OPS-108; GoldBull design
+- Preconditions: The server authority with a stream it issued.
+- Input: Data beyond the largest a write takes.
+- Expected: Refused; the connection ends.
+
+## TC-SRVAUTH-030 Forged session identifier
+
+- Clause: OPS-107; OPS-108
+- Preconditions: The server authority with no session.
+- Input: A question about a session.
+- Expected: Refused; the connection ends.
+
+## TC-SRVAUTH-031 Authority from the registered factory
+
+- Clause: OPS-98; GoldBull design
+- Preconditions: A server with a registered factory.
+- Input: One connection.
+- Expected: The factory makes its authority.
+
+## TC-SRVAUTH-032 User session of a handler
+
+- Clause: OPS-95; GoldBull design
+- Preconditions: A server with a command handler.
+- Input: A login and a command.
+- Expected: The handler gets the session of that user; it is not marked user-scoped.
