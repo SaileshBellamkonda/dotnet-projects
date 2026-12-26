@@ -46,11 +46,18 @@ internal sealed partial class SshMonitorDispatcher
 
 		_ = await AnswerBesideAsync(
 			request.Correlation,
-			async () => (
-				await IsAllowedAsync(host, request, session, cancellationToken).ConfigureAwait(false)
-					? new SshMonitorDone()
-					: Refused(SshMonitorRefusal.Denied),
-				null),
+			async () =>
+			{
+				if (!await IsAllowedAsync(host, request, session, cancellationToken).ConfigureAwait(false))
+				{
+					return (Refused(SshMonitorRefusal.Denied), null);
+				}
+
+				// What was allowed runs in the network process, where the monitor sees none of its traffic.
+				_runsUnseen |= request.Kind != SshMonitorAuthorizeKind.GlobalRequest;
+
+				return ((SshMonitorMessage)new SshMonitorDone(), (Action?)null);
+			},
 			cancellationToken).ConfigureAwait(false);
 
 		return true;

@@ -7,7 +7,10 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
+using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Separation.Launch;
+
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GoldBull.Ssh.Server.Separation;
 
@@ -84,6 +87,14 @@ public static class SshServerProcess
 			{
 				using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 				bound.CancelAfter(HandshakeTime);
+				// Asked before anything of the server is made: a process that faces the client holds no host key.
+				if (provider.GetRequiredService<SshServerSetup>().HasAny(SshServerHandlerFeatureSeams.HOST_KEY))
+				{
+					Environment.ExitCode = REFUSED;
+
+					return true;
+				}
+
 				IReadOnlyList<string> manifest = SshServerManifest.Of(provider, arguments.ServerName);
 
 				if (await SshServerHandshake.OfferAsync(channel, manifest, bound.Token).ConfigureAwait(false) is null)

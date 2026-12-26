@@ -96,6 +96,20 @@ internal sealed class SshMonitorChannel : ISshChannel
 		_ = _closed.TrySetResult();
 	}
 
+	/// <summary>Ends the stream as idle: tells the network process and no longer waits for its word.</summary>
+	/// <returns>A <see cref="ValueTask"/> that completes once the process was told.</returns>
+	public async ValueTask ExpireAsync()
+	{
+		if (_closed.Task.IsCompleted)
+		{
+			return;
+		}
+
+		// First, so that what runs on the stream ends even where the process reads nothing.
+		CloseByPeer();
+		await TrySendAsync(new SshMonitorClose { StreamId = Id, Mode = SshMonitorCloseMode.Close }).ConfigureAwait(false);
+	}
+
 	/// <inheritdoc/>
 	public async ValueTask CompleteWritesAsync(CancellationToken cancellationToken = default)
 	{

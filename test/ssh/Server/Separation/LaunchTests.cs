@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.Versioning;
@@ -143,6 +144,81 @@ public sealed class LaunchTests
 		Assert.Equal(new SshNetworkArguments(Environment.ProcessId, SshNetworkArguments.CHECK, "second"), read);
 
 		static IServiceProvider Unused() => throw new InvalidOperationException("Not a network process.");
+	}
+
+	/// <summary>TC-SEPARATION-043: killing a process kills what it started.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-043")]
+	public async Task Launch_Killed_TakesItsGroupWithIt()
+	{
+		if (!OperatingSystem.IsLinux())
+		{
+			Assert.Skip("Linux only.");
+			return;
+		}
+
+		await using SshNetworkProcess process = await SshNetworkLauncher.StartAsync(SHELL, ["-c", "sleep 60 & echo $! >&3; read line <&3"]);
+		int started = await ReadProcessAsync(process);
+
+		process.Kill();
+
+		await AssertGoneAsync(started);
+	}
+
+	/// <summary>TC-SEPARATION-044: what an ended process left running is killed.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-044")]
+	public async Task Launch_Ended_LeavesNothingOfItsGroup()
+	{
+		if (!OperatingSystem.IsLinux())
+		{
+			Assert.Skip("Linux only.");
+			return;
+		}
+
+		await using SshNetworkProcess process = await SshNetworkLauncher.StartAsync(SHELL, ["-c", "sleep 60 & echo $! >&3; exit 0"]);
+		int started = await ReadProcessAsync(process);
+
+		Assert.Equal(0, await process.Exited.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+		await AssertGoneAsync(started);
+	}
+
+	[SupportedOSPlatform("linux")]
+	private static async Task<int> ReadProcessAsync(SshNetworkProcess process)
+	{
+		using StreamReader reader = new(process.Channel, Encoding.UTF8, leaveOpen: true);
+		string? line = await reader.ReadLineAsync(TestContext.Current.CancellationToken);
+
+		return int.Parse(Assert.IsType<string>(line), CultureInfo.InvariantCulture);
+	}
+
+	// Gone, or a zombie until whoever adopted it looks.
+	private static async Task AssertGoneAsync(int process)
+	{
+		using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		bound.CancelAfter(TimeSpan.FromSeconds(30));
+
+		while (IsRunning(process))
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(20), bound.Token);
+		}
+	}
+
+	private static bool IsRunning(int process)
+	{
+		try
+		{
+			string status = File.ReadAllText($"/proc/{process}/stat");
+
+			// proc(5): the state follows the name, which is in parentheses.
+			return status[status.LastIndexOf(')') + 2] is not ('Z' or 'X');
+		}
+		catch (IOException)
+		{
+			return false;
+		}
 	}
 
 	// The flags are in octal; 02000000 is O_CLOEXEC.

@@ -47,6 +47,7 @@ internal sealed partial class SshMonitorDispatcher
 				{
 					_user = user;
 					LoggedIn?.Invoke(user);
+					WatchIdle();
 				},
 				cancellationToken).ConfigureAwait(false);
 		}

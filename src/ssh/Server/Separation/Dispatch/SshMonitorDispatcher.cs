@@ -56,6 +56,7 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 	private readonly TimeProvider _time;
 	private readonly List<Task> _work = [];
 	private int _operations;
+	private SshDisconnectReason? _reason;
 
 	/// <summary>Initializes a new instance of the <see cref="SshMonitorDispatcher"/> class.</summary>
 	/// <param name="channel">The channel of the network process, which the caller owns.</param>
@@ -108,6 +109,13 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 	/// <summary>Gets why the network process said the connection ended.</summary>
 	/// <value><see langword="null"/> when it did not say, or named a reason that is not one to end a connection with.</value>
 	public SshDisconnectReason? EndedBy { get; private set; }
+
+	/// <summary>Gets why the monitor ended the connection: what it decided, or the protocol the process broke.</summary>
+	/// <value><see langword="null"/> when the monitor did not end it.</value>
+	public SshDisconnectReason? Reason => _reason
+		?? (_gate.Violation is not (SshMonitorViolation.None or SshMonitorViolation.ChannelFailed)
+			? SshDisconnectReason.ProtocolError
+			: null);
 
 	/// <summary>Has the network process disconnect the client and reads nothing more; also before <see cref="RunAsync"/>.</summary>
 	/// <param name="reason">Why.</param>
@@ -293,6 +301,7 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The connection ends whether or not the process takes the message.")]
 	private async ValueTask DisconnectAsync(SshDisconnectReason reason, string description)
 	{
+		_reason ??= reason;
 		// Before the message goes out: a request that crosses it is dropped, not judged.
 		_states.Abandon();
 		_authority.Close();

@@ -26,6 +26,9 @@ internal static class SeparationHostServices
 	/// <summary>A test starts the program with this to make its names differ from those of the monitor.</summary>
 	public const string EXTRA_SUBSYSTEM = "--extra-subsystem";
 
+	/// <summary>A test starts the program with this to register a host key, which is never made.</summary>
+	public const string HOST_KEY = "--host-key";
+
 	public static IServiceProvider Build(string[] args)
 	{
 		ServiceCollection services = new();
@@ -34,6 +37,11 @@ internal static class SeparationHostServices
 		if (args.Contains(EXTRA_SUBSYSTEM))
 		{
 			SeparationHostDifference.Apply(builder);
+		}
+
+		if (args.Contains(HOST_KEY))
+		{
+			builder.AddHostKey("test", "test", static _ => throw new InvalidOperationException("A network process made a host key."));
 		}
 
 		return services.BuildServiceProvider();

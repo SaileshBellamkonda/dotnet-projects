@@ -288,3 +288,59 @@ The start of the network process of a connection and its first messages are Gold
 - Preconditions: A started separated server that listens on a loopback port.
 - Input: A public key login and a command.
 - Expected: The login succeeds and the command's output reaches the client.
+
+## TC-SEPARATION-042 Network process with a host key
+
+- Clause: GoldBull design
+- Preconditions: A network process whose registration holds a host key.
+- Input: Start it.
+- Expected: It leaves before its hello, having made no key.
+
+## TC-SEPARATION-043 Killed process group
+
+- Clause: GoldBull design
+- Preconditions: A started process that started another.
+- Input: Kill it.
+- Expected: Both end.
+
+## TC-SEPARATION-044 Group of an ended process
+
+- Clause: GoldBull design
+- Preconditions: A process that left another running.
+- Input: It ends by itself.
+- Expected: What it left is killed.
+
+## TC-SEPARATION-045 Idle session in the monitor
+
+- Clause: GoldBull design
+- Preconditions: A session with a program and a channel idle limit.
+- Input: Let the limit pass.
+- Expected: The monitor closes the stream and ends the program.
+
+## TC-SEPARATION-046 Idle forwarded connection in the monitor
+
+- Clause: GoldBull design
+- Preconditions: A forwarded connection and a forwarding idle limit.
+- Input: Let the limit pass.
+- Expected: The monitor closes the stream and the connection to the target.
+
+## TC-SEPARATION-047 Idle connection in the monitor
+
+- Clause: GoldBull design
+- Preconditions: A login and a connection idle limit.
+- Input: Let the limit pass.
+- Expected: The monitor disconnects, with that as its own reason.
+
+## TC-SEPARATION-048 Own reason of the monitor
+
+- Clause: GoldBull design
+- Preconditions: A login.
+- Input: Data for a stream never issued.
+- Expected: The reason is a protocol error and none is reported.
+
+## TC-SEPARATION-049 Reason of the network process
+
+- Clause: GoldBull design
+- Preconditions: A login.
+- Input: The process says it disconnects, with a reason.
+- Expected: The reason is reported only; the monitor has none of its own.

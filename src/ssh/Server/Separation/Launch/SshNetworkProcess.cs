@@ -11,8 +11,9 @@ namespace GoldBull.Ssh.Server.Separation.Launch;
 /// <summary>A network process that was started, and the channel to it.</summary>
 /// <remarks>
 /// <para>
-/// The process is reaped as soon as it ends, whether or not anybody waits for it, so that none stays as a zombie. A
-/// signal is sent only before it is reaped, so it cannot reach another process that was given the same identifier.
+/// The process is reaped as soon as it ends, whether or not anybody waits for it, so that none stays as a zombie. It was
+/// started in a session of its own, so it leads a process group, and whatever it left there is killed with it: a signal
+/// goes to the group, and only while the leader is not reaped, so neither identifier can have been given to another.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
@@ -50,14 +51,14 @@ internal sealed class SshNetworkProcess : IAsyncDisposable
 	/// </value>
 	public Task<int> Exited { get; }
 
-	/// <summary>Ends the process at once.</summary>
+	/// <summary>Ends the process and its group at once.</summary>
 	public void Kill()
 	{
 		lock (_gate)
 		{
 			if (!_reaped)
 			{
-				_ = SshSeparationNative.Kill(Id, SshSeparationNative.SIGKILL);
+				_ = SshSeparationNative.Kill(-Id, SshSeparationNative.SIGKILL);
 			}
 		}
 	}
@@ -79,6 +80,19 @@ internal sealed class SshNetworkProcess : IAsyncDisposable
 		}
 	}
 
+	// Looks without reaping. Nothing is filled in while the process runs.
+	private bool HasEnded()
+	{
+		Span<int> information = stackalloc int[32];
+		information.Clear();
+
+		return SshSeparationNative.WaitIdentified(
+			SshSeparationNative.P_PID,
+			Id,
+			information,
+			SshSeparationNative.WEXITED | SshSeparationNative.WNOHANG | SshSeparationNative.WNOWAIT) == 0 && information[0] != 0;
+	}
+
 	private async Task<int> ReapAsync()
 	{
 		TimeSpan pause = FirstLook;
@@ -87,6 +101,12 @@ internal sealed class SshNetworkProcess : IAsyncDisposable
 		{
 			lock (_gate)
 			{
+				if (HasEnded())
+				{
+					// Before it is reaped, which would free the identifier of the group.
+					_ = SshSeparationNative.Kill(-Id, SshSeparationNative.SIGKILL);
+				}
+
 				int result = SshSeparationNative.WaitProcess(Id, out int status, SshSeparationNative.WNOHANG);
 
 				if (result == Id)
