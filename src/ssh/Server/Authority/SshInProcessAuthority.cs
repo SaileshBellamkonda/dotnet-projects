@@ -28,6 +28,7 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 {
 	private readonly Lock _gate = new();
 	private readonly SshServerAuthentication _authentication;
+	private readonly SshAuthorityStreams _streams;
 	private readonly SshServerKeyExchangeAuthority _exchange;
 	private readonly ISshAuditRecorder? _audit;
 	private readonly ISshRegistry _registry;
@@ -53,6 +54,7 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 		ArgumentNullException.ThrowIfNull(authentication);
 		ArgumentNullException.ThrowIfNull(keys);
 		_authentication = authentication;
+		_streams = new SshAuthorityStreams(Violate);
 		_exchange = new SshServerKeyExchangeAuthority(keys);
 		_hostKeys = keys.HostKeys;
 		_registry = keys.Registry;
@@ -225,6 +227,8 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 		{
 			_state = SshAuthorityState.Closing;
 		}
+
+		_streams.StopIssuing();
 	}
 
 	/// <inheritdoc />
@@ -240,6 +244,7 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 		}
 
 		state?.Dispose();
+		_streams.Shut();
 	}
 
 	private static InvalidOperationException Closing() => new("The connection is closing.");

@@ -29,6 +29,7 @@ internal sealed partial class SshAuthoritySession
 	private SshServerRecording? _recording;
 	private bool _starting;
 	private bool _over;
+	private bool _ending;
 
 	public SshAuthoritySession(SshServerConnection host, ISshChannel? io)
 	{
@@ -51,6 +52,21 @@ internal sealed partial class SshAuthoritySession
 			}
 		}
 	}
+
+	/// <summary>Gets whether nothing of the session runs or can start any more.</summary>
+	public bool IsSpent
+	{
+		get
+		{
+			lock (_gate)
+			{
+				return _ending || (_over && _program is null);
+			}
+		}
+	}
+
+	/// <summary>Gets whether the connection the session is under has ended.</summary>
+	public bool HasLeftItsConnection => _host.HasEnded;
 
 	/// <summary>Gets the request that started the program.</summary>
 	public SshRequest? StartedWith
@@ -97,6 +113,8 @@ internal sealed partial class SshAuthoritySession
 	/// <returns>How it ended; <see langword="null"/> when there is no program or <paramref name="abandoned"/> completed first.</returns>
 	public async ValueTask<SshSessionExit?> WaitForExitAsync(Task abandoned)
 	{
+		// Nothing of a consumer runs before the caller has its task, which it may ask for under a lock.
+		await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
 		ISshSessionProgram? program;
 		SshServerRecording? recording;
 
@@ -137,9 +155,14 @@ internal sealed partial class SshAuthoritySession
 
 		lock (_gate)
 		{
+			// At once, so that the place is free before anything is awaited.
+			_ending = true;
 			program = _program;
 			recording = _recording;
 		}
+
+		// As for the wait above.
+		await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
 
 		if (program is null)
 		{

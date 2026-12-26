@@ -94,6 +94,18 @@ internal sealed partial class SshServerConnection
 		}
 	}
 
+	/// <summary>Gets whether the connection protocol has ended, so that nothing of it serves a channel any more.</summary>
+	public bool HasEnded
+	{
+		get
+		{
+			lock (_gate)
+			{
+				return _connection is ISshDroppableConnection { IsEnded: true };
+			}
+		}
+	}
+
 	/// <summary>Counts a failed attempt against the client. A guard that fails counts nothing.</summary>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The guard is a plug-in; the refusal does not depend on it.")]
 	public async ValueTask RecordFailedAttemptAsync(string method, CancellationToken cancellationToken)
@@ -544,7 +556,6 @@ internal sealed partial class SshServerConnection
 		await EndPartAsync(_connection).ConfigureAwait(false);
 		await EndPartAsync(_listeners).ConfigureAwait(false);
 		await EndPartAsync(_transport).ConfigureAwait(false);
-		_authority?.Dispose();
 
 		try
 		{
@@ -554,6 +565,9 @@ internal sealed partial class SshServerConnection
 		{
 			SshServerLog.LeftBehind(_settings.Logger, Id);
 		}
+
+		// Last, as it closes the streams that are still open: what was relayed has drained by now.
+		_authority?.Dispose();
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Teardown goes on whatever one part of it does.")]

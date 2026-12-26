@@ -22,7 +22,7 @@ namespace GoldBull.Ssh.Server.Authority;
 /// Specification: RFC 4254 sections 7.1 and 7.2; RFC 4819 section 4.1.
 /// </para>
 /// </remarks>
-internal sealed class SshAuthorityListeners(SshServerConnection server, SshAuthorityStreams streams) : IAsyncDisposable
+internal sealed class SshAuthorityListeners(SshServerConnection server, SshAuthorityStreams streams, Func<bool> open) : IAsyncDisposable
 {
 	private readonly Lock _gate = new();
 	private readonly List<Entry> _entries = [];
@@ -149,7 +149,7 @@ internal sealed class SshAuthorityListeners(SshServerConnection server, SshAutho
 		lock (_gate)
 		{
 			// One that was cancelled meanwhile accepts nothing.
-			if (_entries.Find(item => item.Id == listener.Id) is { Accepting: null } entry)
+			if (open() && _entries.Find(item => item.Id == listener.Id) is { Accepting: null } entry)
 			{
 				entry.Accepting = AcceptAsync(entry, carry);
 			}
@@ -202,11 +202,13 @@ internal sealed class SshAuthorityListeners(SshServerConnection server, SshAutho
 	// Gives back a reserved place, and lists the listener that took it. One that came too late is left to the caller.
 	private bool Keep(Entry? entry)
 	{
+		bool closing = !open();
+
 		lock (_gate)
 		{
 			_starting--;
 
-			if (entry is null || _closed)
+			if (entry is null || _closed || closing)
 			{
 				return false;
 			}
@@ -283,13 +285,25 @@ internal sealed class SshAuthorityListeners(SshServerConnection server, SshAutho
 		Func<SshForwardingOpen, SshAuthorityStreamId, CancellationToken, Task> carry)
 	{
 		using IDisposable working = server.Work.Enter();
-		SshAuthorityStreamId stream = streams.Issue(accepted);
+		SshAuthorityStreamId stream;
+
+		try
+		{
+			stream = streams.Issue(accepted);
+		}
+		catch (InvalidOperationException)
+		{
+			// The connection is closing, so nothing takes what arrived.
+			await accepted.DisposeAsync().ConfigureAwait(false);
+
+			return;
+		}
 
 		try
 		{
 			// Read before anything is awaited: the source is disposed when the connection has ended.
 			CancellationToken closing = _closing.Token;
-			SshForwardingOpen open = new(entry.Binding, accepted.Originator ?? new SshForwardingEndpoint(string.Empty, 0));
+			SshForwardingOpen from = new(entry.Binding, accepted.Originator ?? new SshForwardingEndpoint(string.Empty, 0));
 
 			if (!await SshAuthorityForwarding.RecordAsync(server, SshAuditOutcome.Success, "accept", entry.Binding, closing)
 				.ConfigureAwait(false))
@@ -297,7 +311,7 @@ internal sealed class SshAuthorityListeners(SshServerConnection server, SshAutho
 				return;
 			}
 
-			await carry(open, stream, closing).ConfigureAwait(false);
+			await carry(from, stream, closing).ConfigureAwait(false);
 		}
 		catch (Exception failure)
 		{

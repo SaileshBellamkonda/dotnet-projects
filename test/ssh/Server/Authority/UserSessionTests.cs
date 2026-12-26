@@ -18,8 +18,9 @@ namespace GoldBull.Ssh.Server.Authority;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class UserSessionTests
 {
-	// TC-SRVAUTH-032: the user of the session is the one who logged in, and a handler without the marker can be told apart.
+	// The user of the session is the one who logged in, and a handler without the marker can be told apart.
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-032")]
 	public async Task CommandHandler_IsGivenTheUserSessionOfTheLogin()
 	{
 		using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

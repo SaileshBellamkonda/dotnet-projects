@@ -225,3 +225,52 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 - Preconditions: A server with a command handler.
 - Input: A login and a command.
 - Expected: The handler gets the session of that user; it is not marked user-scoped.
+
+## TC-SRVAUTH-033 Attach of a session still hosted
+
+- Clause: OPS-107; GoldBull design
+- Preconditions: A session on a connection that is open.
+- Input: An allowed attach from another login of the user.
+- Expected: Refused; the holder keeps the session.
+
+## TC-SRVAUTH-034 Attach that fails
+
+- Clause: OPS-107; GoldBull design
+- Preconditions: A session of a connection that is gone; a closing authority.
+- Input: An attach.
+- Expected: Refused; the holder keeps the session.
+
+## TC-SRVAUTH-035 Session moved once
+
+- Clause: OPS-107; GoldBull design
+- Preconditions: A session of a gone connection, allowed to two others.
+- Input: Both attach.
+- Expected: The first takes it; the second is refused.
+
+## TC-SRVAUTH-036 Sessions beyond the channel limit
+
+- Clause: OPS-108; GoldBull design
+- Preconditions: A channel limit of two.
+- Input: Three sessions.
+- Expected: The third is refused for shortage.
+
+## TC-SRVAUTH-037 Connections beyond the forwarding limit
+
+- Clause: OPS-108; GoldBull design
+- Preconditions: A forwarding channel limit of one.
+- Input: Two targets, then one is closed and another asked.
+- Expected: The second is refused; the third connects.
+
+## TC-SRVAUTH-038 Nothing new for a closing authority
+
+- Clause: OPS-106; GoldBull design
+- Preconditions: A closing authority.
+- Input: A new stream.
+- Expected: Refused and the stream closed by the caller.
+
+## TC-SRVAUTH-039 Streams of a disposed authority
+
+- Clause: OPS-107; GoldBull design
+- Preconditions: An authority with an open stream.
+- Input: The authority is disposed.
+- Expected: The stream is closed.
