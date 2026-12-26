@@ -1,0 +1,14 @@
+[
+  {
+    "Id": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+    "RepoTags": [
+      "mirror.gcr.io/library/alpine:3.22"
+    ],
+    "Created": "2026-11-05T18:01:05.474909592Z",
+    "Os": "linux",
+    "Architecture": "amd64",
+    "Config": {
+      "Labels": null
+    }
+  }
+]

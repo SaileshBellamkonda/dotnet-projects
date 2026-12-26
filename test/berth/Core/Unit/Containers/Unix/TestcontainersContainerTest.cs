@@ -88,7 +88,7 @@ namespace GoldBull.Berth.Tests.Unit
 				Assert.Equal(0, exitCode);
 			}
 
-			[Fact]
+			[Fact(SkipType = typeof(RuntimeUnderTest), SkipWhen = nameof(RuntimeUnderTest.IsWslc), Skip = "wslc cannot set a MAC address.")]
 			public async Task MacAddress()
 			{
 				// Given
@@ -163,6 +163,12 @@ namespace GoldBull.Berth.Tests.Unit
 				socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
 				var hostPort = ((IPEndPoint)socket.LocalEndPoint).Port;
 
+				// Windows does not let an engine publish a port that a socket of this process still holds.
+				if (OperatingSystem.IsWindows())
+				{
+					socket.Close();
+				}
+
 				await using var container = new ContainerBuilder(CommonImages.Nginx)
 					.WithPortBinding(hostPort, containerPort)
 					.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
@@ -188,13 +194,18 @@ namespace GoldBull.Berth.Tests.Unit
 				const string udpContainerPort = "53/udp";
 
 				// Bind two TCP sockets at the same time to get two distinct host ports.
-				using var tcpSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-				tcpSocket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+				using var tcpSocket = BindPortFreeForTcpAndUdp();
 				var tcpHostPort = ((IPEndPoint)tcpSocket.LocalEndPoint).Port;
 
-				using var udpSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-				udpSocket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+				using var udpSocket = BindPortFreeForTcpAndUdp();
 				var udpHostPort = ((IPEndPoint)udpSocket.LocalEndPoint).Port;
+
+				// Windows does not let an engine publish a port that a socket of this process still holds.
+				if (OperatingSystem.IsWindows())
+				{
+					tcpSocket.Close();
+					udpSocket.Close();
+				}
 
 				await using var container = new ContainerBuilder(CommonImages.Alpine)
 					.WithEntrypoint(CommonCommands.SleepInfinity)
@@ -212,6 +223,27 @@ namespace GoldBull.Berth.Tests.Unit
 				Assert.Equal(tcpHostPort, mappedPublicPort.Value);
 				Assert.Equal(tcpHostPort, container.GetMappedPublicPort());
 				Assert.Equal(udpHostPort, container.GetMappedPublicPort(udpContainerPort));
+			}
+
+			// Windows reserves port ranges for one protocol only. The UDP socket is closed at once: Linux would keep the engine off it.
+			private static Socket BindPortFreeForTcpAndUdp()
+			{
+				for (var attempt = 1; ; attempt++)
+				{
+					var tcpSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+					tcpSocket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+
+					try
+					{
+						using var udpSocket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+						udpSocket.Bind(tcpSocket.LocalEndPoint);
+						return tcpSocket;
+					}
+					catch (SocketException) when (attempt < 1000)
+					{
+						tcpSocket.Dispose();
+					}
+				}
 			}
 
 			[Fact]
@@ -347,7 +379,7 @@ namespace GoldBull.Berth.Tests.Unit
 			{
 				// Given
 				await using var container = new ContainerBuilder(CommonImages.Alpine)
-					.WithRuntime("docker")
+					.WithRuntime(RuntimeUnderTest.Name)
 					.Build();
 
 				// When

@@ -26,7 +26,8 @@ internal static class DockerJson
 		{
 			ID = String(root, "Id"),
 			RepoTags = Strings(root, "RepoTags"),
-			Created = root.TryGetProperty("Created", out JsonElement created) && created.ValueKind == JsonValueKind.String ? created.GetDateTime() : null,
+			// wslc writes an empty text for an image that records no creation time.
+			Created = root.TryGetProperty("Created", out JsonElement created) && created.ValueKind == JsonValueKind.String && created.TryGetDateTime(out DateTime time) ? time : null,
 			Os = String(root, "Os"),
 			Architecture = String(root, "Architecture"),
 			Config = new Models.DockerOCIImageConfig { Labels = Map(Object(root, "Config"), "Labels") },

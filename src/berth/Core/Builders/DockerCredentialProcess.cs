@@ -5,6 +5,7 @@ namespace GoldBull.Berth.Builders
 {
 	using System;
 	using System.Diagnostics;
+	using GoldBull.Berth.Runtimes.Cli;
 
 	internal static class DockerCredentialProcess
 	{
@@ -22,7 +23,15 @@ namespace GoldBull.Berth.Builders
 
 			try
 			{
-				if (dockerCredentialProcess.Start())
+				bool started;
+
+				// No start of a process may overlap another one that has made handles inheritable.
+				lock (CliRunner.ProcessStartLock)
+				{
+					started = dockerCredentialProcess.Start();
+				}
+
+				if (started)
 				{
 					dockerCredentialProcess.StandardInput.WriteLine(hostname);
 					dockerCredentialProcess.StandardInput.Close();

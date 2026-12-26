@@ -46,19 +46,29 @@ public static class DockerCli
 
 	public static bool PlatformIsEnabled(DockerPlatform platform)
 	{
-		var commandResult = new Command("version", "--format {{.Server.Os}}").Execute();
+		// wslc runs Linux containers only, whatever engine the docker command of the host reaches.
+		if (RuntimeUnderTest.IsWslc)
+		{
+			return DockerPlatform.Linux.Equals(platform);
+		}
+
+		var commandResult = new Command("docker", "version", "--format {{.Server.Os}}").Execute();
 		return 0.Equals(commandResult.ExitCode) && commandResult.Stdout.Contains(platform.ToString(), StringComparison.OrdinalIgnoreCase);
 	}
 
+	/// <summary>
+	/// Asks the runtime of the run whether it holds a resource.
+	/// </summary>
 	public static bool ResourceExists(DockerResource resource, string id)
 	{
-		var commandResult = new Command("inspect", "--type=" + resource.ToString().ToLowerInvariant(), id).Execute();
+		var executable = RuntimeUnderTest.IsWslc ? "wslc" : "docker";
+		var commandResult = new Command(executable, "inspect", "--type " + resource.ToString().ToLowerInvariant(), id).Execute();
 		return 0.Equals(commandResult.ExitCode);
 	}
 
 	public static Uri GetCurrentEndpoint(string context = "")
 	{
-		var commandResult = new Command("context", "inspect", "--format {{.Endpoints.docker.Host}}", context).Execute();
+		var commandResult = new Command("docker", "context", "inspect", "--format {{.Endpoints.docker.Host}}", context).Execute();
 		commandResult.ThrowIfExecutionFailed();
 		return new Uri(commandResult.Stdout.Replace("npipe:////./", "npipe://./"));
 	}
@@ -72,9 +82,8 @@ public static class DockerCli
 
 		private readonly StringBuilder _stderr = new StringBuilder();
 
-		public Command(params string[] arguments)
+		public Command(string executable, params string[] arguments)
 		{
-			const string executable = "docker";
 			_processStartInfo.FileName = executable;
 			_processStartInfo.Arguments = string.Join(" ", arguments);
 			_processStartInfo.RedirectStandardOutput = true;

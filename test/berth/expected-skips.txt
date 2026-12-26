@@ -23,13 +23,60 @@ GoldBull.Berth.Tests.Unit.DockerConfigTests+DockerContextConfigurationTests.Retu
 
 # Skipped on Windows only.
 GoldBull.Berth.Tests.Unit.ComposeBuilderTest.ThrowsArgumentExceptionWhenComposeFilePathContainsEveryPathSeparator | docker | A Windows path cannot contain the path separator characters.
-GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.ArgumentsAreNotInterpreted | docker | The child process is a POSIX shell.
-GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.OutputErrorAndExitCodeAreSeparate | docker | The child process is a POSIX shell.
-GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.BinaryDataPassesUnchanged | docker | The child process is a POSIX shell.
-GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.StandardInputIsClosedWithoutInput | docker | The child process is a POSIX shell.
-GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.UnreadInputIsNotAFailure | docker | The child process is a POSIX shell.
-GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.EnvironmentIsAddedForTheChild | docker | The child process is a POSIX shell.
-GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.CancellationStopsTheRunningChild | docker | The child process is a POSIX shell.
-GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.FailingDestinationStopsTheChild | docker | The child process is a POSIX shell.
 GoldBull.Berth.Tests.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsArePrivate | docker | Windows has no Unix file modes.
 GoldBull.Berth.Tests.Runtimes.Docker.DockerContainerCommandsTest.CopiedArchiveIsPrivate | docker | Windows has no Unix file modes.
+
+# Skipped everywhere but on Windows.
+GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.FileInputRunDoesNotWaitForAProcessLeftBehind | docker | Only Windows runs a command with its input from a file.
+
+# Skipped on the wslc runtime (a Windows host).
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.AppliesImageBuildParametersToBuildCommand | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.AppliesLabelsAndBuildArgumentsToImage | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.BuildsForExpectedPlatform | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.BuildsFromContextDirectory | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.BuildsHeredocDockerfile | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.BuildsImageWhenImageBuildParameterCollectionsAreReset | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.BuildsUpToExpectedTarget | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.LogsRedactedBuildCommandAndBuildOutputAtDebugLevel | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.MountsBuildSecret | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.MountsBuildSecretFromFile | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.RemovesDockerCliContainerWhenCleanUpIsDisabled | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.ThrowsWhenBuildFails | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerExampleTest.EstablishesConnectionToExposedService | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerExampleTest.ReadsLogsOfNonExposedService | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.StartsWhenServiceRanToCompletion | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.ThrowsWhenMultipleServicesExitedUnsuccessfully | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.ThrowsWhenServiceExitedUnsuccessfully | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerFileCopyInclusionTest.CopiesIncludedFilesOnly | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerOptionTest.AddsOptionsToComposeUpAndDownCommand | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerPathSeparatorTest.StartsWhenComposeFilePathContainsPathSeparator | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerPullTest.StartsWhenImageCannotBePulled | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerRelativeBindMountTest.ResolvesRelativeBindMountToTestHostPath | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.EstablishesConnectionToEachServiceInstance(instance: 1) | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.EstablishesConnectionToEachServiceInstance(instance: 2) | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.ResolvesEachServiceInstanceIndividually | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.ResolvesServiceNameToFirstInstance | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerServiceNameWithInstanceSuffixTest.ResolvesServiceNameThatEndsWithInstanceNumber | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerServiceNotFoundTest.ThrowsWhenWaitStrategyReferencesUnknownService | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerTest.EstablishesConnectionToExposedService | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerTest.ReturnsServiceContainer | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.ComposeContainerWaitingForTest.WaitsForServiceWithoutExposedPort | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.DefaultResourceReaperTest.ClosedConnectionTerminatesResourceReaperConnection | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper(resourceReaperEnabled: False) | wslc | The test mounts the engine socket, which wslc cannot do.
+GoldBull.Berth.Tests.DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper(resourceReaperEnabled: True) | wslc | The resource reaper is turned off, because it mounts the engine socket.
+GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException | wslc | The resource reaper is turned off, because it mounts the engine socket.
+GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException | wslc | The resource reaper is turned off, because it mounts the engine socket.
+GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException | wslc | The resource reaper is turned off, because it mounts the engine socket.
+GoldBull.Berth.Tests.PortForwardingDuplicateHostPortTest.SkipsAlreadyForwardedHostPort | wslc | wslc cannot add an extra host, which port forwarding needs.
+GoldBull.Berth.Tests.PortForwardingTest+PortForwardingDefaultConfiguration.EstablishesHostConnection | wslc | wslc cannot add an extra host, which port forwarding needs.
+GoldBull.Berth.Tests.PortForwardingTest+PortForwardingNetworkConfiguration.EstablishesHostConnection | wslc | wslc cannot add an extra host, which port forwarding needs.
+GoldBull.Berth.Tests.PauseUnpauseTest.PausesAndUnpausesContainerSuccessfully | wslc | wslc cannot pause a container.
+GoldBull.Berth.Tests.PauseUnpauseTest.UnpausingRunningContainerThrowsDockerApiException | wslc | wslc cannot pause a container.
+GoldBull.Berth.Tests.Unit.TestcontainersContainerTest+WithConfiguration.MacAddress | wslc | wslc cannot set a MAC address.
+GoldBull.Berth.Tests.Unit.ImageFromDockerfileTest.BuildsImageForPlatform | wslc | wslc builds for the platform of its host only.
+GoldBull.Berth.Tests.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | wslc | wslc runs no Windows containers.
+GoldBull.Berth.Tests.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | wslc | wslc runs no Windows containers.
+GoldBull.Berth.Tests.WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning | wslc | wslc runs no Windows containers.
+GoldBull.Berth.Tests.Unit.ComposeBuilderTest.ThrowsArgumentExceptionWhenComposeFilePathContainsEveryPathSeparator | wslc | Windows: a path cannot contain the path separator characters.
+GoldBull.Berth.Tests.Runtimes.Docker.DockerContainerCommandsTest.CopiedArchiveIsPrivate | wslc | Windows has no Unix file modes.
+GoldBull.Berth.Tests.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsArePrivate | wslc | Windows has no Unix file modes.

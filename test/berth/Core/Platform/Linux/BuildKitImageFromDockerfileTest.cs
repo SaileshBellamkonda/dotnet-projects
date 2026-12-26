@@ -12,6 +12,11 @@ using Microsoft.Extensions.Logging;
 
 public sealed class BuildKitImageFromDockerfileTest
 {
+	public BuildKitImageFromDockerfileTest()
+	{
+		RuntimeSkips.IfNoEngineSocket();
+	}
+
 	[Fact]
 	public async Task BuildsHeredocDockerfile()
 	{

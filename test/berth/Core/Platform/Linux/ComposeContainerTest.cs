@@ -14,6 +14,8 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 
 	public ComposeContainerTest()
 	{
+		RuntimeSkips.IfNoEngineSocket();
+
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
 		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
@@ -89,6 +91,8 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 
 	public ComposeContainerScaledServiceTest()
 	{
+		RuntimeSkips.IfNoEngineSocket();
+
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
 		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
@@ -184,6 +188,8 @@ public sealed class ComposeContainerServiceNameWithInstanceSuffixTest : IAsyncLi
 
 	public ComposeContainerServiceNameWithInstanceSuffixTest()
 	{
+		RuntimeSkips.IfNoEngineSocket();
+
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
 		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
@@ -229,6 +235,11 @@ public sealed class ComposeContainerServiceNameWithInstanceSuffixTest : IAsyncLi
 
 public sealed class ComposeContainerServiceNotFoundTest
 {
+	public ComposeContainerServiceNotFoundTest()
+	{
+		RuntimeSkips.IfNoEngineSocket();
+	}
+
 	[Fact]
 	public async Task ThrowsWhenWaitStrategyReferencesUnknownService()
 	{
@@ -264,6 +275,8 @@ public sealed class ComposeContainerWaitingForTest : IAsyncLifetime
 
 	public ComposeContainerWaitingForTest()
 	{
+		RuntimeSkips.IfNoEngineSocket();
+
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
 		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
@@ -313,6 +326,11 @@ public sealed class ComposeContainerWaitingForTest : IAsyncLifetime
 
 public sealed class ComposeContainerExitedServiceTest
 {
+	public ComposeContainerExitedServiceTest()
+	{
+		RuntimeSkips.IfNoEngineSocket();
+	}
+
 	private static ComposeContainer BuildComposeContainer(int exitCode)
 	{
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
@@ -425,6 +443,8 @@ public sealed class ComposeContainerFileCopyInclusionTest : IAsyncLifetime
 
 	public ComposeContainerFileCopyInclusionTest()
 	{
+		RuntimeSkips.IfNoEngineSocket();
+
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
 		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
@@ -492,6 +512,8 @@ public sealed class ComposeContainerRelativeBindMountTest : IAsyncLifetime
 
 	public ComposeContainerRelativeBindMountTest()
 	{
+		RuntimeSkips.IfNoEngineSocket();
+
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
 		_ = Directory.CreateDirectory(Path.Combine(composeFileDirectoryPath, "data"));
@@ -553,6 +575,8 @@ public sealed class ComposeContainerPathSeparatorTest : IAsyncLifetime
 
 	public ComposeContainerPathSeparatorTest()
 	{
+		RuntimeSkips.IfNoEngineSocket();
+
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D") + DirectoryNameSuffix)).FullName;
 
 		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
@@ -603,6 +627,8 @@ public sealed class ComposeContainerPullTest : IAsyncLifetime
 
 	public ComposeContainerPullTest()
 	{
+		RuntimeSkips.IfNoEngineSocket();
+
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
 		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
@@ -665,6 +691,8 @@ public sealed class ComposeContainerOptionTest : IAsyncLifetime
 
 	public ComposeContainerOptionTest()
 	{
+		RuntimeSkips.IfNoEngineSocket();
+
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
 		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
