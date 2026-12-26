@@ -1446,7 +1446,7 @@ none of its files is part of a package of this repository.
 
 ## MySqlConnector (repository only, not packaged)
 
-The tests of the Berth MySql module use the NuGet package MySqlConnector
+The tests of the Berth MySql and MariaDb modules use the NuGet package MySqlConnector
 (https://github.com/mysql-net/MySqlConnector), licensed under the MIT License, which its NuGet package declares. It is a
 NuGet dependency of a test project, and none of its files is part of a package of this repository.
 
