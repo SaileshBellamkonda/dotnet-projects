@@ -72,6 +72,7 @@ internal static class SshMonitorCatalog
 		[SshMonitorMessageType.KeyRemove] = Request(KEY, static () => new SshMonitorKeyRemove()),
 		[SshMonitorMessageType.HostKeyProof] = Request(FIXED + SshMonitorMaximum.HOST_KEYS * KEY, static () => new SshMonitorHostKeyProof()),
 		[SshMonitorMessageType.Report] = Request(FIXED + SshMonitorMaximum.REPORT_FIELDS * (LENGTH * 2 + SshMonitorMaximum.NAME + SshMonitorMaximum.REPORT_VALUE), static () => new SshMonitorReport()),
+		[SshMonitorMessageType.Authorize] = Request(FIXED + SshMonitorMaximum.NAME * 2 + SshMonitorMaximum.REQUEST_DATA, static () => new SshMonitorAuthorize()),
 
 		[SshMonitorMessageType.Welcome] = Reply(LENGTH + SshMonitorMaximum.IDENTIFICATION, static () => new SshMonitorWelcome()),
 		[SshMonitorMessageType.Done] = Reply(0, static () => new SshMonitorDone()),

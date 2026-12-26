@@ -44,8 +44,12 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The caller owns it.")]
 	private readonly ISshServerAuthority _authority;
 	private readonly ReadOnlyMemory<byte> _identification;
+	private readonly SshServerConnection? _host;
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Disposing it would disconnect; it holds nothing.")]
+	private readonly SshMonitorConnection _connection;
 	private readonly SemaphoreSlim _writing = new(1, 1);
 	private readonly CancellationTokenSource _ending = new();
+	private readonly CancellationToken _endingToken;
 	private readonly CancellationTokenSource _exchanged = new();
 	private readonly TimeSpan _handshakeTimeout;
 	private readonly TimeProvider _time;
@@ -60,6 +64,10 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 	/// <param name="identification">The identification string of the server, without the line end.</param>
 	/// <param name="handshakeTimeout">How long the first key exchange may take, from the start of <see cref="RunAsync"/>.</param>
 	/// <param name="time">The clock of that limit.</param>
+	/// <param name="host">
+	/// What the server runs with, for sessions, forwarding and authorization, which <paramref name="authority"/> serves; it
+	/// takes that authority as its own. Without it those are refused.
+	/// </param>
 	public SshMonitorDispatcher(
 		Stream channel,
 		SshMonitorStateMachine states,
@@ -67,7 +75,8 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 		ISshServerAuthority authority,
 		ReadOnlyMemory<byte> identification,
 		TimeSpan handshakeTimeout,
-		TimeProvider time)
+		TimeProvider time,
+		SshServerConnection? host = null)
 	{
 		ArgumentNullException.ThrowIfNull(channel);
 		ArgumentNullException.ThrowIfNull(states);
@@ -81,6 +90,15 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 		_gate = gate;
 		_authority = authority;
 		_identification = identification;
+		_host = host;
+		host?.Hold(authority);
+		_endingToken = _ending.Token;
+		_connection = new SshMonitorConnection(
+			() => _user?.UserName,
+			() => _authority.SessionId,
+			() => (_authority as SshInProcessAuthority)?.Algorithms ?? throw new InvalidOperationException("No algorithms are agreed."),
+			DisconnectAsync,
+			_closed.Task);
 	}
 
 	/// <summary>Serves the connection until the process leaves, breaks the protocol or is told to disconnect.</summary>
@@ -117,10 +135,21 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 			_authority.Close();
 			await _ending.CancelAsync().ConfigureAwait(false);
 			EndConversation();
-			await Task.WhenAll(_work).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			EndStreams();
+
+			// First, so that nothing more is accepted while the work is waited for.
+			if (_listened && _user is not null)
+			{
+				await _authority.Listeners.DisposeAsync().AsTask().WaitAsync(FarewellTime, CancellationToken.None)
+					.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			}
+
+			// A program or a target that does not end is left, so that the caller gets on to end the process.
+			await FinishWorkAsync().WaitAsync(FarewellTime, CancellationToken.None).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 			// After the exchange, which is what starts it.
 			await _authentication.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 			await expiry.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
 			EraseWaiting();
 		}
 	}
@@ -174,10 +203,28 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 					return await StartProofAsync(proof, cancellationToken).ConfigureAwait(false);
 				case SshMonitorDisconnect:
 					return false;
-				case SshMonitorData or SshMonitorCredit or SshMonitorClose:
-					// No stream was opened, so there is none to name.
-					await _gate.ViolateAsync(SshMonitorViolation.OutOfState, request.Type).ConfigureAwait(false);
-					return false;
+				case SshMonitorOpenSession open:
+					await OpenSessionAsync(open, cancellationToken).ConfigureAwait(false);
+					return true;
+				case SshMonitorSessionRequest asked:
+					return await AskSessionAsync(asked, cancellationToken).ConfigureAwait(false);
+				case SshMonitorData data:
+					return await DeliverAsync(data).ConfigureAwait(false);
+				case SshMonitorCredit credit:
+					return await GrantAsync(credit).ConfigureAwait(false);
+				case SshMonitorClose close:
+					return await CloseStreamAsync(close).ConfigureAwait(false);
+				case SshMonitorOpenConnect connect:
+					await ConnectAsync(connect, cancellationToken).ConfigureAwait(false);
+					return true;
+				case SshMonitorListen listen:
+					await ListenAsync(listen, cancellationToken).ConfigureAwait(false);
+					return true;
+				case SshMonitorCancelListen cancel:
+					await CancelListenAsync(cancel, cancellationToken).ConfigureAwait(false);
+					return true;
+				case SshMonitorAuthorize authorize:
+					return await AuthorizeAsync(authorize, cancellationToken).ConfigureAwait(false);
 				case SshMonitorReport:
 					return true;
 				default:
@@ -197,8 +244,33 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 
 	private void Track(Task work)
 	{
-		_ = _work.RemoveAll(static task => task.IsCompleted);
-		_work.Add(work);
+		lock (_work)
+		{
+			_ = _work.RemoveAll(static task => task.IsCompleted);
+			_work.Add(work);
+		}
+	}
+
+	// Work may start more work while it is waited for.
+	private async Task FinishWorkAsync()
+	{
+		while (true)
+		{
+			Task[] left;
+
+			lock (_work)
+			{
+				_ = _work.RemoveAll(static task => task.IsCompleted);
+				left = [.. _work];
+			}
+
+			if (left.Length == 0)
+			{
+				return;
+			}
+
+			await Task.WhenAll(left).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+		}
 	}
 
 	/// <summary>Tells the process to disconnect the client and reads nothing more.</summary>

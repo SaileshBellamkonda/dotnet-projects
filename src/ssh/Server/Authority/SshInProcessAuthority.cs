@@ -97,6 +97,10 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 	/// <inheritdoc />
 	public ReadOnlyMemory<byte> SessionId => _exchange.SessionId;
 
+	/// <summary>Gets the algorithms of the latest key exchange.</summary>
+	/// <value><see langword="null"/> before the first exchange.</value>
+	public SshNegotiatedAlgorithms? Algorithms => _exchange.Algorithms;
+
 	/// <inheritdoc />
 	public IReadOnlyList<SshPublicKey> HostPublicKeys { get; }
 

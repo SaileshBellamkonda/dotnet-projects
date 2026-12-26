@@ -102,6 +102,10 @@ internal sealed class SshMonitorGate(
 		}
 	}
 
+	/// <summary>Ends the connection for a request that is not taken: ends the network process, audits and counts it.</summary>
+	/// <param name="violation">Why it is not taken.</param>
+	/// <param name="type">The type of the request, or <see langword="null"/> when none could be read.</param>
+	/// <returns>A <see cref="ValueTask"/> that represents the operation; it does nothing for a connection the monitor gave up.</returns>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Each step is taken whatever the one before it throws.")]
 	public async ValueTask ViolateAsync(SshMonitorViolation violation, SshMonitorMessageType? type)
 	{

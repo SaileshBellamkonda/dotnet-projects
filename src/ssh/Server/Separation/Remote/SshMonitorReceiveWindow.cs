@@ -11,7 +11,7 @@ namespace GoldBull.Ssh.Server.Separation.Remote;
 /// <remarks>
 /// <para>
 /// It holds at most the size of the window. Data beyond it is refused, so that the other end cannot make this one hold
-/// more. Adding never waits, so that whoever reads the channel is never held up by one stream. One reader at a time.
+/// more. What arrives is copied into blocks, so that many small messages cost no more than their bytes. Adding never waits, so that whoever reads the channel is never held up by one stream. One reader at a time.
 /// </para>
 /// <para>
 /// Specification: none (GoldBull design).
@@ -20,10 +20,12 @@ namespace GoldBull.Ssh.Server.Separation.Remote;
 /// <param name="size">The bytes that may be on their way, which both ends agree on.</param>
 internal sealed class SshMonitorReceiveWindow(int size) : IDisposable
 {
+	private const int BLOCK = 16 * 1024;
+
 	private readonly Lock _gate = new();
-	private readonly Queue<byte[]> _held = new();
+	private readonly Queue<Block> _held = new();
+	private Block? _last;
 	private TaskCompletionSource? _changed;
-	private int _offset;
 
 	// Bytes that arrived and for which no credit went back.
 	private int _outstanding;
@@ -34,7 +36,7 @@ internal sealed class SshMonitorReceiveWindow(int size) : IDisposable
 	private bool _disposed;
 
 	/// <summary>Takes data that arrived.</summary>
-	/// <param name="data">The data, which the window owns from now on and erases.</param>
+	/// <param name="data">The data, which the window copies and erases.</param>
 	/// <returns>
 	/// <see langword="false"/> when it is more than the window has room for, or follows the end of the data; the other end
 	/// then does not keep to the protocol.
@@ -63,7 +65,8 @@ internal sealed class SshMonitorReceiveWindow(int size) : IDisposable
 			if (data.Length > 0)
 			{
 				_outstanding += data.Length;
-				_held.Enqueue(data);
+				Append(data);
+				CryptographicOperations.ZeroMemory(data);
 				Wake();
 			}
 
@@ -104,20 +107,10 @@ internal sealed class SshMonitorReceiveWindow(int size) : IDisposable
 					return 0;
 				}
 
-				if (_held.TryPeek(out byte[]? head))
+				// What arrived, less what was read of it.
+				if (_outstanding > _read)
 				{
-					int count = Math.Min(head.Length - _offset, buffer.Length);
-					head.AsSpan(_offset, count).CopyTo(buffer.Span);
-					_offset += count;
-					_read += count;
-
-					if (_offset == head.Length)
-					{
-						CryptographicOperations.ZeroMemory(_held.Dequeue());
-						_offset = 0;
-					}
-
-					return count;
+					return Take(buffer.Span);
 				}
 
 				if (_completed)
@@ -159,18 +152,82 @@ internal sealed class SshMonitorReceiveWindow(int size) : IDisposable
 		{
 			_disposed = true;
 
-			while (_held.TryDequeue(out byte[]? data))
+			while (_held.TryDequeue(out Block? block))
 			{
-				CryptographicOperations.ZeroMemory(data);
+				CryptographicOperations.ZeroMemory(block.Bytes);
 			}
+
+			_last = null;
 
 			Wake();
 		}
+	}
+
+	// Fills the last block and as many new ones as the data needs. The caller holds the lock.
+	private void Append(ReadOnlySpan<byte> data)
+	{
+		while (!data.IsEmpty)
+		{
+			if (_last is not { } last || last.Written == last.Bytes.Length)
+			{
+				_last = last = new Block(new byte[Math.Min(size, BLOCK)]);
+				_held.Enqueue(last);
+			}
+
+			int count = Math.Min(last.Bytes.Length - last.Written, data.Length);
+			data[..count].CopyTo(last.Bytes.AsSpan(last.Written));
+			last.Written += count;
+			data = data[count..];
+		}
+	}
+
+	// Copies out what is held, as far as the buffer goes. The last block is kept, to be filled again. The caller holds the lock.
+	private int Take(Span<byte> destination)
+	{
+		int taken = 0;
+
+		while (taken < destination.Length && _held.TryPeek(out Block? head) && head.Written > head.Read)
+		{
+			int count = Math.Min(head.Written - head.Read, destination.Length - taken);
+			head.Bytes.AsSpan(head.Read, count).CopyTo(destination[taken..]);
+			head.Read += count;
+			taken += count;
+
+			if (head.Read < head.Written)
+			{
+				break;
+			}
+
+			CryptographicOperations.ZeroMemory(head.Bytes.AsSpan(0, head.Written));
+
+			if (ReferenceEquals(head, _last))
+			{
+				head.Read = 0;
+				head.Written = 0;
+			}
+			else
+			{
+				_ = _held.Dequeue();
+			}
+		}
+
+		_read += taken;
+
+		return taken;
 	}
 
 	private void Wake()
 	{
 		_ = _changed?.TrySetResult();
 		_changed = null;
+	}
+
+	private sealed class Block(byte[] bytes)
+	{
+		public byte[] Bytes => bytes;
+
+		public int Written { get; set; }
+
+		public int Read { get; set; }
 	}
 }

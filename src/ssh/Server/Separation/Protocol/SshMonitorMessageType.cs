@@ -38,6 +38,7 @@ internal enum SshMonitorMessageType : byte
 	KeyRemove = 27,
 	HostKeyProof = 28,
 	Report = 29,
+	Authorize = 30,
 
 	Welcome = 64,
 	Done = 65,

@@ -61,6 +61,7 @@ public sealed class StateMachineTests
 		[SshMonitorMessageType.Credit] = "LX",
 		[SshMonitorMessageType.Close] = "LXZ",
 		[SshMonitorMessageType.Report] = "NEKURLXCVPZ",
+		[SshMonitorMessageType.Authorize] = "LX",
 		[SshMonitorMessageType.Disconnect] = STATES,
 	};
 

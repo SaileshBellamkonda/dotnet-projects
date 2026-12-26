@@ -35,6 +35,9 @@ internal static class SshMonitorMaximum
 	public const int KEX = 256 * 1024;
 	public const int REQUEST_DATA = 128 * 1024;
 	public const int MANIFEST = 32 * 1024;
+
+	// The bytes of one stream that may be on their way in one direction, which both ends agree on.
+	public const int WINDOW = 2 * DATA;
 	public const int SECRET = 32;
 
 	// One round of prompts or of answers: the largest packet of the default limits, so that what one process sends a

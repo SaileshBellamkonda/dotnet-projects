@@ -131,6 +131,14 @@ internal static class MonitorSamples
 				Failed = true,
 				Fields = [new SshMonitorField { Name = "reason", Value = "text" }],
 			},
+			SshMonitorMessageType.Authorize => new SshMonitorAuthorize
+			{
+				Kind = SshMonitorAuthorizeKind.ChannelRequest,
+				SessionId = 2,
+				ChannelType = "session",
+				RequestName = "pty-req",
+				Data = [1],
+			},
 			SshMonitorMessageType.Welcome => new SshMonitorWelcome { ServerIdentification = [1] },
 			SshMonitorMessageType.Done => new SshMonitorDone(),
 			SshMonitorMessageType.Refused => new SshMonitorRefused { Reason = SshMonitorRefusal.Failed, Description = "no" },
