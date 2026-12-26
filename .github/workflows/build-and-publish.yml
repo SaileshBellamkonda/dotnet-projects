@@ -331,6 +331,9 @@ jobs:
           berth_core_projects=(
             test/berth/Core/Berth.Tests.csproj
           )
+          berth_databases_projects=(
+            test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
+          )
           nettiller_projects=(
             test/nettiller/Acme/NetTiller.Acme.Tests.csproj
             test/nettiller/ContainerLab/NetTiller.ContainerLab.Tests.csproj
@@ -425,7 +428,7 @@ jobs:
 
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
-          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
+          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${berth_databases_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
           actual=$(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
             echo "::error::The test projects of dotnet-projects.linux.slnf and of the 'List the projects of each build archive' step differ."
@@ -446,6 +449,7 @@ jobs:
           list build-logmgmt "${logmgmt_projects[@]}" "${test_libraries[@]}"
           list build-servicenow "${servicenow_projects[@]}" "${test_libraries[@]}"
           list build-berth-core "${berth_core_projects[@]}" "${test_libraries[@]}"
+          list build-berth-databases "${berth_databases_projects[@]}" "${test_libraries[@]}"
           list build-nettiller "${nettiller_projects[@]}" "${test_libraries[@]}"
           list build-browser "${browser_projects[@]}" "${test_libraries[@]}" "${browser_hosts[@]}" "${asset_hosts[@]}"
           list build-nettiller-standalone "$standalone" "${test_libraries[@]}"
@@ -496,6 +500,11 @@ jobs:
         uses: ./.github/actions/upload-build
         with:
           name: build-berth-core
+
+      - name: Upload build output (Berth database module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-databases
 
       - name: Upload build output (NetTiller test projects)
         uses: ./.github/actions/upload-build
@@ -1373,6 +1382,8 @@ jobs:
         include:
           - leg: core
             timeout: 30
+          - leg: databases
+            timeout: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1397,6 +1408,13 @@ jobs:
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth
+
+      - name: Berth.Modules.PostgreSql.Tests
+        if: ${{ matrix.leg == 'databases' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
+          name: berth-postgresql
 
       - name: Check the skipped tests
         shell: pwsh
