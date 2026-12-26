@@ -1,6 +1,8 @@
 #!/bin/sh
 # Accounts of the account tests that need root. Runs as root in the throwaway test container, never on a host.
 set -eu
+# The account the network processes of a separated server run as.
+id goldbull-ssh >/dev/null 2>&1 || useradd --system --user-group --no-create-home --shell /usr/sbin/nologin goldbull-ssh
 groupadd --system goldbull-keys
 useradd --system --no-create-home --shell /usr/sbin/nologin goldbull-reader
 useradd --create-home --shell /bin/sh --groups goldbull-keys goldbull-alice

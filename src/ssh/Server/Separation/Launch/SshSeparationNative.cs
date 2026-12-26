@@ -77,6 +77,11 @@ internal static partial class SshSeparationNative
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
 	public static partial int ProcessControl(int option, nuint argument2, nuint argument3, nuint argument4, nuint argument5);
 
+	/// <summary>Gets the effective user id of this process (geteuid(2)).</summary>
+	[LibraryImport("libc", EntryPoint = "geteuid")]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+	public static partial uint EffectiveUser();
+
 	[LibraryImport("libc", EntryPoint = "getppid")]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
 	public static partial int ParentProcess();

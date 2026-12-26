@@ -9,6 +9,7 @@ using System.Text;
 using GoldBull.Ssh.Protocol.Keys;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation.UserProcess;
 
 namespace GoldBull.Ssh.Server.Authority;
 
@@ -55,20 +56,32 @@ internal sealed partial class SshAuthoritySession
 		// A command that a key sets runs in place of what the client asks for.
 		string? forced = SshKeyRestrictions.ForcedCommand(_host.User.KeyOptions);
 
+		ISshCommandHandler? runsCommands = settings.Commands;
+		ISshShellHandler? runsShell = settings.Shell;
+
+		// With accounts the registered handlers never run here, as the server: the process of the account runs them, and
+		// where there is none nothing runs.
+		if (settings.RunsAsAccount)
+		{
+			SshUserPrograms? programs = _host.UserPrograms;
+			runsCommands = runsCommands is null ? null : programs;
+			runsShell = runsShell is null ? null : programs;
+		}
+
 		switch (request.Name)
 		{
-			case SshSessionRequestNames.EXEC when settings.Commands is { } commands:
+			case SshSessionRequestNames.EXEC when runsCommands is { } commands:
 				return forced is null
 					? RunAsync(channel, commands, SshSessionRequests.ParseCommand(request), cancellationToken)
 					: ForceAsync(channel, commands, forced, SshSessionRequests.ParseCommand(request), cancellationToken);
-			case SshSessionRequestNames.SHELL when settings.Shell is { } shell:
+			case SshSessionRequestNames.SHELL when runsShell is { } shell:
 				return forced is null ? ShellAsync(channel, shell, cancellationToken)
-					: settings.Commands is { } runner ? ForceAsync(channel, runner, forced, asked: null, cancellationToken)
+					: runsCommands is { } runner ? ForceAsync(channel, runner, forced, asked: null, cancellationToken)
 					: ValueTask.FromResult(false);
 			case SshSessionRequestNames.SUBSYSTEM:
 				// Only the command of a key runs here; a subsystem itself is not a program of the session.
 				return _io is null && forced is not null && SshKeyRestrictions.ReplacesSubsystems(_host.User.KeyOptions)
-					&& settings.Commands is { } replacing
+					&& runsCommands is { } replacing
 						? ForceAsync(channel, replacing, forced, asked: null, cancellationToken)
 						: ValueTask.FromResult(false);
 			case SshSessionRequestNames.PSEUDO_TERMINAL:

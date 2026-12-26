@@ -37,4 +37,14 @@ public interface ISshAccountLogin : ISshPasswordVerifier, IAsyncDisposable
 	/// does not change from login to login and holds no secret, for the audit trail.
 	/// </returns>
 	ValueTask<string?> FindRefusalAsync(SshAuthenticatedUser user, CancellationToken cancellationToken = default);
+
+	/// <summary>Starts the process that runs the programs of the admitted account.</summary>
+	/// <param name="user">The user who was admitted.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the process. It is asked for once for a login.</returns>
+	/// <exception cref="IOException">Thrown when the process cannot be started.</exception>
+	/// <exception cref="NotSupportedException">Thrown by default: such a login runs no program.</exception>
+	/// <remarks>A server with operating system accounts runs programs nowhere else.</remarks>
+	ValueTask<SshAccountProcess> StartProcessAsync(SshAuthenticatedUser user, CancellationToken cancellationToken = default) =>
+		throw new NotSupportedException("This login starts no process of the account.");
 }

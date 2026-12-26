@@ -10,6 +10,7 @@ using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Separation;
+using GoldBull.Ssh.Server.Terminal;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -63,6 +64,12 @@ internal static class SeparationHostServices
 		if (args.Contains(ACCOUNTS) || args.Contains("helper:pam"))
 		{
 			builder.UseOperatingSystemAccounts("test");
+		}
+
+		// The process of an account, which runs the shells and commands of such a server.
+		if (args.Contains("helper:user"))
+		{
+			builder.UseTerminalHandler("test");
 		}
 
 		if (args.Contains(HOST_KEY))

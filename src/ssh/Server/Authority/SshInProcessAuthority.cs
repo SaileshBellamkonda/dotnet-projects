@@ -249,6 +249,19 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority, ISshA
 	/// <returns>A <see cref="ValueTask"/> that represents the operation.</returns>
 	public ValueTask ReleaseAsync() => Shut()?.DisposeAsync() ?? ValueTask.CompletedTask;
 
+	/// <summary>Gets the login of the connection to an account.</summary>
+	/// <value><see langword="null"/> for a server without accounts, and once the authority is shut.</value>
+	public ISshAccountLogin? AccountLogin
+	{
+		get
+		{
+			lock (_gate)
+			{
+				return _accountLogin;
+			}
+		}
+	}
+
 	// Everything but the login, which closes the session of the system and can take long.
 	private ISshAccountLogin? Shut()
 	{

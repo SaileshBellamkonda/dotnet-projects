@@ -12,6 +12,7 @@ using GoldBull.Ssh.Protocol.Transport;
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Handlers;
+using GoldBull.Ssh.Server.Separation.UserProcess;
 
 namespace GoldBull.Ssh.Server.Hosting;
 
@@ -55,6 +56,7 @@ internal sealed partial class SshServerConnection
 
 	// What holds the host keys and the login record.
 	private ISshServerAuthority? _authority;
+	private SshUserPrograms? _userPrograms;
 	private (SshDisconnectReason Reason, string? Description)? _disconnect;
 
 	// Only for a carrier that was handed in: somebody waits for it to authenticate.
@@ -171,6 +173,30 @@ internal sealed partial class SshServerConnection
 
 	/// <summary>Gets the user. It is set before the connection protocol starts.</summary>
 	public SshAuthenticatedUser User => _authority?.User ?? throw new InvalidOperationException("Nobody has authenticated.");
+
+	/// <summary>
+	/// Gets what runs shells and commands as the account of the login, where the server has operating system accounts.
+	/// </summary>
+	/// <value><see langword="null"/> when there is no login to an account, and then nothing is run.</value>
+	public SshUserPrograms? UserPrograms
+	{
+		get
+		{
+			lock (_gate)
+			{
+				if (_userPrograms is null && _authority is SshInProcessAuthority { AccountLogin: { } login })
+				{
+					_userPrograms = new SshUserPrograms(
+						login,
+						User,
+						_settings.ServerName,
+						() => _ = DisconnectAsync(SshDisconnectReason.ByApplication, description: null));
+				}
+
+				return _userPrograms;
+			}
+		}
+	}
 
 	/// <summary>Takes what decides for the connection where the connection protocol does not run here.</summary>
 	public void Hold(ISshServerAuthority authority)
@@ -602,6 +628,12 @@ internal sealed partial class SshServerConnection
 
 		// Last, as it closes the streams that are still open: what was relayed has drained by now.
 		// Waited for, so that a server that stops leaves no session of an account open behind it.
+		if (_userPrograms is { } programs)
+		{
+			// Its channel ends with the login, which is no loss of the process.
+			await programs.DisposeAsync().ConfigureAwait(false);
+		}
+
 		if (_authority is ISshAuthorityRelease released)
 		{
 			try

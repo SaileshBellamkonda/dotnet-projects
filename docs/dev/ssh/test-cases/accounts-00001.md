@@ -3,10 +3,10 @@
 Logins of operating system accounts and the reading of their login keys, which is GoldBull design. The cases that need
 root run in a container, through the script for the root tests.
 
-## TC-ACCOUNTS-001 Server that cannot yet run work as the user
+## TC-ACCOUNTS-001 Server with accounts is separated
 
 - Clause: GoldBull design
-- Expected: A server with operating system accounts does not start while it would run work as itself.
+- Expected: A server with operating system accounts is separated, whatever its settings say.
 
 ## TC-ACCOUNTS-002 Settings of a named server
 
@@ -342,3 +342,83 @@ root run in a container, through the script for the root tests.
 
 - Clause: GoldBull design
 - Expected: Who waits for a password check is served in the order of arrival.
+
+## TC-ACCOUNTS-080 Identity of the process of an account
+
+- Clause: GoldBull design
+- Expected: A command has the user id, group id, groups and file mode mask of the account, and no capability.
+
+## TC-ACCOUNTS-081 Process of an account is not dumpable
+
+- Clause: GoldBull design
+- Expected: The process that runs the programs of an account has every user id of the account, and its files under /proc are root's (prctl(2)).
+
+## TC-ACCOUNTS-082 Command in the account's shell
+
+- Clause: GoldBull design
+- Expected: A command is run by the account's shell, its output and error output arrive apart and its exit status is told.
+
+## TC-ACCOUNTS-083 Shell on a pseudo-terminal
+
+- Clause: GoldBull design
+- Expected: A shell runs on a terminal of the account, reads what the client types and ends with its status.
+
+## TC-ACCOUNTS-084 Command on a pseudo-terminal
+
+- Clause: GoldBull design
+- Expected: A command with a pseudo-terminal runs on a terminal the account owns.
+
+## TC-ACCOUNTS-085 Much data both ways
+
+- Clause: GoldBull design
+- Expected: More data than the parts allow on their way arrives whole in both directions.
+
+## TC-ACCOUNTS-086 Signal to a program
+
+- Clause: GoldBull design
+- Expected: A signal of the client ends the program, and its name is told.
+
+## TC-ACCOUNTS-087 Two accounts at once
+
+- Clause: GoldBull design
+- Expected: Each session runs as its own account.
+
+## TC-ACCOUNTS-088 Account without a home
+
+- Clause: GoldBull design
+- Expected: A program starts in the root folder.
+
+## TC-ACCOUNTS-089 Account whose shell refuses logins
+
+- Clause: GoldBull design
+- Expected: Neither a command nor a shell runs anything.
+
+## TC-ACCOUNTS-090 Lost process of an account
+
+- Clause: GoldBull design
+- Expected: The connection ends.
+
+## TC-ACCOUNTS-091 Work that would run as the server
+
+- Clause: GoldBull design
+- Expected: A server with accounts does not start with a registration that does not work through the session of the user.
+
+## TC-ACCOUNTS-092 Environment of a program
+
+- Clause: GoldBull design
+- Expected: It holds the account's HOME, USER, LOGNAME and SHELL and a fixed PATH, the variables of the login and of the session, and nothing of the server's environment.
+
+## TC-ACCOUNTS-093 Variables a client cannot set
+
+- Clause: GoldBull design
+- Expected: A client replaces none of the identity variables, and a variable that changes what a program loads does not arrive.
+
+## TC-ACCOUNTS-094 Command set by a key
+
+- Clause: GoldBull design
+- Expected: The command of the key runs, as the account, with the client's in SSH_ORIGINAL_COMMAND.
+
+## TC-ACCOUNTS-095 Session of an account in another process
+
+- Clause: GoldBull design
+- Expected: The terminal handler starts nothing for an account in a process that is not that of the account.

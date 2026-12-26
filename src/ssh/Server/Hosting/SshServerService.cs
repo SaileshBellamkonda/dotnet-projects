@@ -9,6 +9,7 @@ using System.Net;
 
 using GoldBull.Ssh.Protocol.Packets;
 using GoldBull.Ssh.Protocol.Transport;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Separation;
 using GoldBull.Ssh.Server.Separation.Launch;
@@ -310,9 +311,40 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			throw new InvalidOperationException("A separated server takes no extension of the identification.");
 		}
 
+		if (settings.RunsAsAccount)
+		{
+			CheckAccountWork(settings, separation);
+		}
+
 		await SshNetworkCheck
 			.RunAsync(separation.Command ?? SshNetworkCommand.Current(), provider, name, SshLinuxAccount.Of(separation), separation.StartTimeout, cancellationToken)
 			.ConfigureAwait(false);
+	}
+
+	// What does its own work on behalf of a client runs in the server's process or the network process, as the server or
+	// as the service account. With accounts only what does it through the session of the user is taken.
+	private static void CheckAccountWork(SshServerSettings settings, SshServerSeparationOptions separation)
+	{
+		if (separation.KeepsIdentity)
+		{
+			throw new InvalidOperationException("A server with operating system accounts gives up the identity of its network processes.");
+		}
+
+		IEnumerable<object> work =
+		[
+			.. settings.ChannelHandlers,
+			.. settings.ChannelRequestHandlers,
+			.. settings.GlobalRequestHandlers,
+			.. settings.Subsystems,
+			.. settings.Forwardings.Select(static forwarding => (object)forwarding.Connector),
+			.. settings.ForwardingListeners.Select(static listener => (object)listener.Factory),
+		];
+
+		if (work.FirstOrDefault(static item => item is not ISshUserScoped) is { } other)
+		{
+			throw new InvalidOperationException(
+				$"A server with operating system accounts cannot use {other.GetType().Name}: it would work as the server, not as the user.");
+		}
 	}
 
 	// Gives the connection, or why it was refused; neither when the server is stopping. Nothing here waits for the peer:

@@ -14,7 +14,7 @@ namespace GoldBull.Ssh.Server.Accounts.Linux;
 /// <remarks>
 /// <para>
 /// The functions are those of pam(3), pam_start(3), pam_authenticate(3), pam_acct_mgmt(3), pam_setcred(3),
-/// pam_open_session(3), pam_get_item(3), pam_set_item(3) and initgroups(3); the constants and structures are those of
+/// pam_open_session(3), pam_get_item(3), pam_set_item(3), pam_getenvlist(3) and initgroups(3); the constants and structures are those of
 /// security/_pam_types.h, and the conversation is that of pam_conv(3). A handle is used by one thread at a time.
 /// </para>
 /// <para>
@@ -142,10 +142,18 @@ internal sealed unsafe partial class SshLinuxPamSession : IDisposable
 	public string? CurrentUser() =>
 		PamGetItem(_handle, USER_ITEM, out nint item) == SUCCESS ? Marshal.PtrToStringUTF8(item) : null;
 
+	/// <summary>Gets the user id the session was opened for.</summary>
+	/// <value><see langword="null"/> before <see cref="Open"/>.</value>
+	public string? UserId { get; private set; }
+
+	/// <summary>Gets the primary group the session was opened with.</summary>
+	public uint Group { get; private set; }
+
 	/// <summary>Takes the groups of the user, its credentials and opens its session.</summary>
 	/// <param name="group">The primary group of the user.</param>
+	/// <param name="userId">The user id of the user.</param>
 	/// <returns>The PAM result; a session is open only for 0.</returns>
-	public int Open(uint group)
+	public int Open(uint group, string userId)
 	{
 		if (InitializeGroups(UserName, group) != 0)
 		{
@@ -162,8 +170,40 @@ internal sealed unsafe partial class SshLinuxPamSession : IDisposable
 		_credentials = true;
 		_status = PamOpenSession(_handle, SILENT);
 		Opened = _status == SUCCESS;
+		UserId = Opened ? userId : null;
+		Group = group;
 
 		return _status;
+	}
+
+	/// <summary>Gets the variables the modules set for the session (pam_getenvlist(3)).</summary>
+	/// <returns>Each name and value.</returns>
+	public Dictionary<string, string> Environment()
+	{
+		Dictionary<string, string> variables = new(StringComparer.Ordinal);
+		nint* list = PamEnvironment(_handle);
+
+		if (list == null)
+		{
+			return variables;
+		}
+
+		// The list and each text are the caller's to free (pam_getenvlist(3)).
+		for (nint* entry = list; *entry != 0; entry++)
+		{
+			string text = Marshal.PtrToStringUTF8(*entry) ?? "";
+
+			if (text.IndexOf('=', StringComparison.Ordinal) is int equals and > 0)
+			{
+				variables[text[..equals]] = text[(equals + 1)..];
+			}
+
+			NativeMemory.Free((void*)*entry);
+		}
+
+		NativeMemory.Free(list);
+
+		return variables;
 	}
 
 	/// <summary>Closes the session, deletes the credentials and ends the handle.</summary>
@@ -298,6 +338,10 @@ internal sealed unsafe partial class SshLinuxPamSession : IDisposable
 	[LibraryImport(LIBRARY, EntryPoint = "pam_get_item")]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
 	private static partial int PamGetItem(nint handle, int type, out nint item);
+
+	[LibraryImport(LIBRARY, EntryPoint = "pam_getenvlist")]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+	private static partial nint* PamEnvironment(nint handle);
 
 	[LibraryImport("libc", EntryPoint = "initgroups", StringMarshalling = StringMarshalling.Utf8)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]

@@ -24,15 +24,12 @@ using GoldBull.Ssh.Server.Separation.Launch;
 using GoldBull.Ssh.TestKit.InMemory;
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Server.Accounts.Root;
 
 /// <summary>
-/// A running server with operating system accounts and clients that log in to it. The check that keeps such a server from
-/// starting is taken out: the tests here log in and run no program.
+/// A running server with operating system accounts and clients that log in to it.
 /// </summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
 [SupportedOSPlatform("linux")]
@@ -69,7 +66,6 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		string host = Path.Combine(AppContext.BaseDirectory, "GoldBull.Ssh.SeparationHost");
 		_ = services.Configure<SshServerSeparationOptions>(options =>
 			options.Command = new SshNetworkCommand(host, []) { Suffix = ["--accounts"] });
-		services.RemoveAll<IValidateOptions<SshServerOptions>>();
 		_server = services.BuildServiceProvider();
 	}
 

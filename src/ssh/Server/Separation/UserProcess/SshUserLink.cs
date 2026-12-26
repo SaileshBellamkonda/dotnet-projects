@@ -1,0 +1,234 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Buffers.Binary;
+using System.Text;
+
+namespace GoldBull.Ssh.Server.Separation.UserProcess;
+
+/// <summary>What a frame between the server and the process of an account says.</summary>
+/// <remarks>Specification: none (GoldBull design).</remarks>
+internal enum SshUserFrame : byte
+{
+	/// <summary>To the process: who it works for.</summary>
+	Hello = 1,
+
+	/// <summary>To the process: start the shell or a command.</summary>
+	Start = 2,
+
+	/// <summary>To the process: bytes for a program's input.</summary>
+	Input = 3,
+
+	/// <summary>To the process: the input has ended.</summary>
+	InputEnd = 4,
+
+	/// <summary>Either way: one more block of data may be sent for a program.</summary>
+	Credit = 5,
+
+	/// <summary>To the process: the terminal changed size.</summary>
+	Resize = 6,
+
+	/// <summary>To the process: a signal.</summary>
+	Signal = 7,
+
+	/// <summary>To the process: a break.</summary>
+	Break = 8,
+
+	/// <summary>To the process: end the program and forget it.</summary>
+	Close = 9,
+
+	/// <summary>From the process: whether the program started, and what it says about its echo.</summary>
+	Started = 10,
+
+	/// <summary>From the process: output of a program.</summary>
+	Output = 11,
+
+	/// <summary>From the process: error output of a program.</summary>
+	Errors = 12,
+
+	/// <summary>From the process: whether the terminal of a program echoes now.</summary>
+	Echo = 13,
+
+	/// <summary>From the process: what became of a break.</summary>
+	Broke = 14,
+
+	/// <summary>From the process: how a program ended, after all its output.</summary>
+	Exited = 15,
+
+	/// <summary>From the process: the end of a program cannot be told.</summary>
+	Failed = 16,
+
+	/// <summary>From the process: the program is gone.</summary>
+	Closed = 17,
+}
+
+/// <summary>The frames on the channel between the server and the process of an account.</summary>
+/// <remarks>
+/// <para>
+/// A frame is its length in four bytes, one byte for its kind, the program it is about in four bytes, then its fields.
+/// Data goes in blocks of at most <see cref="BLOCK"/> bytes, and a side sends at most <see cref="WINDOW"/> blocks of a
+/// program in one direction that the other side has not said it took, so that a program that is not read holds up no
+/// other one. A frame that is not as written is an <see cref="IOException"/>, at either end: what an account's process
+/// sends is taken as hostile.
+/// </para>
+/// <para>Specification: none (GoldBull design).</para>
+/// </remarks>
+internal sealed class SshUserLink(Stream channel) : IDisposable
+{
+	/// <summary>The most bytes of data in one frame.</summary>
+	public const int BLOCK = 32 * 1024;
+
+	/// <summary>The most blocks of a program on their way in one direction.</summary>
+	public const int WINDOW = 8;
+
+	// A command is as long as a packet of the client, and the variables of a session are bounded well below this.
+	private const int LARGEST = 1 << 21;
+	private const int HEAD = sizeof(int) + 1 + sizeof(uint);
+
+	private readonly SemaphoreSlim _writing = new(1, 1);
+
+	/// <summary>Sends a frame whose fields a writer fills.</summary>
+	/// <param name="kind">The kind.</param>
+	/// <param name="program">The program, or 0.</param>
+	/// <param name="fields">Writes the fields, or <see langword="null"/> for none.</param>
+	/// <returns>A <see cref="Task"/> that completes when the frame is written.</returns>
+	/// <exception cref="IOException">Thrown when the channel is gone or the frame is too large.</exception>
+	public Task SendAsync(SshUserFrame kind, uint program, Action<BinaryWriter>? fields = null)
+	{
+		using MemoryStream buffer = new();
+		using (BinaryWriter writer = new(buffer, Encoding.UTF8, leaveOpen: true))
+		{
+			writer.Write(0);
+			writer.Write((byte)kind);
+			writer.Write(program);
+			fields?.Invoke(writer);
+		}
+
+		return WriteAsync(buffer.ToArray());
+	}
+
+	/// <summary>Sends a block of data.</summary>
+	/// <param name="kind">The kind.</param>
+	/// <param name="program">The program.</param>
+	/// <param name="data">From one to <see cref="BLOCK"/> bytes.</param>
+	/// <returns>A <see cref="Task"/> that completes when the frame is written.</returns>
+	public Task SendDataAsync(SshUserFrame kind, uint program, ReadOnlySpan<byte> data)
+	{
+		byte[] message = new byte[HEAD + data.Length];
+		message[sizeof(int)] = (byte)kind;
+		BinaryPrimitives.WriteUInt32LittleEndian(message.AsSpan(sizeof(int) + 1), program);
+		data.CopyTo(message.AsSpan(HEAD));
+
+		return WriteAsync(message);
+	}
+
+	/// <summary>Reads the next frame.</summary>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns the frame, or <see langword="null"/> when the other side closed the
+	/// channel.
+	/// </returns>
+	/// <exception cref="IOException">Thrown when the frame is cut short or too large.</exception>
+	public async Task<(SshUserFrame Kind, uint Program, byte[] Fields)?> ReadAsync(CancellationToken cancellationToken)
+	{
+		byte[] head = new byte[HEAD];
+		int read = await channel.ReadAtLeastAsync(head, HEAD, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
+
+		if (read == 0)
+		{
+			return null;
+		}
+
+		int length = BinaryPrimitives.ReadInt32LittleEndian(head);
+
+		if (read < HEAD || length is < HEAD - sizeof(int) or > LARGEST)
+		{
+			throw Malformed();
+		}
+
+		byte[] fields = new byte[length - (HEAD - sizeof(int))];
+		await channel.ReadExactlyAsync(fields, cancellationToken).ConfigureAwait(false);
+
+		return ((SshUserFrame)head[sizeof(int)], BinaryPrimitives.ReadUInt32LittleEndian(head.AsSpan(sizeof(int) + 1)), fields);
+	}
+
+	/// <summary>Reads the fields of a frame.</summary>
+	/// <param name="fields">The bytes of the fields.</param>
+	/// <param name="read">Reads them.</param>
+	/// <returns>What <paramref name="read"/> gives.</returns>
+	/// <exception cref="IOException">Thrown when the fields are not as written.</exception>
+	public static T Parse<T>(byte[] fields, Func<BinaryReader, T> read)
+	{
+		using BinaryReader reader = new(new MemoryStream(fields, writable: false), Encoding.UTF8);
+
+		try
+		{
+			T value = read(reader);
+
+			return reader.BaseStream.Position == fields.Length ? value : throw Malformed();
+		}
+		catch (Exception exception) when (exception is ArgumentException or FormatException)
+		{
+			throw Malformed();
+		}
+	}
+
+	/// <summary>Reads how many items follow, at most as many as the frame can hold.</summary>
+	public static int Count(BinaryReader reader)
+	{
+		int count = reader.ReadInt32();
+
+		return count >= 0 && count <= reader.BaseStream.Length - reader.BaseStream.Position ? count : throw Malformed();
+	}
+
+	public static void Write(BinaryWriter writer, IReadOnlyCollection<KeyValuePair<string, string>> variables)
+	{
+		writer.Write(variables.Count);
+
+		foreach ((string name, string value) in variables)
+		{
+			writer.Write(name);
+			writer.Write(value);
+		}
+	}
+
+	public static Dictionary<string, string> ReadVariables(BinaryReader reader)
+	{
+		Dictionary<string, string> variables = new(StringComparer.Ordinal);
+
+		for (int left = Count(reader); left > 0; left--)
+		{
+			string name = reader.ReadString();
+			variables[name] = reader.ReadString();
+		}
+
+		return variables;
+	}
+
+	public static IOException Malformed() => new("A message to or from the process of an account is not as written.");
+
+	public void Dispose() => _writing.Dispose();
+
+	private async Task WriteAsync(byte[] message)
+	{
+		if (message.Length > LARGEST)
+		{
+			throw new IOException("A message to or from the process of an account is too large.");
+		}
+
+		BinaryPrimitives.WriteInt32LittleEndian(message, message.Length - sizeof(int));
+		await _writing.WaitAsync().ConfigureAwait(false);
+
+		try
+		{
+			// Not cancelled: half a frame would end the channel for every program.
+			await channel.WriteAsync(message).ConfigureAwait(false);
+		}
+		finally
+		{
+			_ = _writing.Release();
+		}
+	}
+}

@@ -59,6 +59,10 @@ internal sealed class SshLinuxAccountPolicy(
 		// Ends of the helpers that were told to go.
 		private Task _ended = Task.CompletedTask;
 
+		// The account that was admitted, while the helper holds its session; and whether the channel was given away.
+		private SshAccount? _admitted;
+		private bool _running;
+
 		public async ValueTask PrepareAsync(EndPoint? client, CancellationToken cancellationToken = default)
 		{
 			await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -140,6 +144,11 @@ internal sealed class SshLinuxAccountPolicy(
 				SshPamMessages.Kind.Admit, account.Name, account.Id, user.RemoteEndPoint, default, cancellationToken)
 				.ConfigureAwait(false);
 
+			if (reply.Outcome == SshPamMessages.Outcome.Allowed)
+			{
+				_admitted = account;
+			}
+
 			return reply.Outcome switch
 			{
 				SshPamMessages.Outcome.Allowed => null,
@@ -147,6 +156,55 @@ internal sealed class SshLinuxAccountPolicy(
 				SshPamMessages.Outcome.OtherUser => "PAM ended with another user than the account.",
 				_ => string.Create(CultureInfo.InvariantCulture, $"PAM refused the account with result {reply.Code}."),
 			};
+		}
+
+		public async ValueTask<SshAccountProcess> StartProcessAsync(SshAuthenticatedUser user, CancellationToken cancellationToken = default)
+		{
+			ArgumentNullException.ThrowIfNull(user);
+			await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+			try
+			{
+				ObjectDisposedException.ThrowIf(_disposed, this);
+
+				if (_running || _helper is not { } helper || _admitted is not { } account || user.Account?.Id != account.Id)
+				{
+					throw new IOException("There is no admitted session to start a process of.");
+				}
+
+				bool started = false;
+
+				try
+				{
+					await SshPamMessages.WriteRequestAsync(
+						helper.Channel, SshPamMessages.Kind.Run, policy.Service, account.Name, account.Id, "", default, cancellationToken)
+						.ConfigureAwait(false);
+					SshPamMessages.Reply reply = await SshPamMessages.ReadReplyAsync(helper.Channel, cancellationToken).ConfigureAwait(false);
+
+					if (reply.Outcome != SshPamMessages.Outcome.Allowed)
+					{
+						throw new IOException("The process of the account was not started.");
+					}
+
+					IReadOnlyDictionary<string, string> variables =
+						await SshPamMessages.ReadVariablesAsync(helper.Channel, cancellationToken).ConfigureAwait(false);
+					_running = true;
+					started = true;
+
+					return new SshAccountProcess(helper.Channel, variables);
+				}
+				finally
+				{
+					if (!started)
+					{
+						await EndAsync(kill: false).ConfigureAwait(false);
+					}
+				}
+			}
+			finally
+			{
+				_ = _turn.Release();
+			}
 		}
 
 		public async ValueTask DisposeAsync()
@@ -188,6 +246,12 @@ internal sealed class SshLinuxAccountPolicy(
 			try
 			{
 				ObjectDisposedException.ThrowIf(_disposed, this);
+
+				if (_running)
+				{
+					throw new IOException("The helper of the login takes no more requests.");
+				}
+
 				// Root: PAM needs it, and so does the session it opens.
 				_helper ??= await policy.StartAsync(cancellationToken).ConfigureAwait(false);
 				bool answered = false;

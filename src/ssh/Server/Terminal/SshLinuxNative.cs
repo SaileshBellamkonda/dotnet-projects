@@ -68,6 +68,11 @@ internal static partial class SshLinuxNative
 		public ushort PixelHeight;
 	}
 
+	// geteuid(2).
+	[LibraryImport("libc", EntryPoint = "geteuid")]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+	public static partial uint EffectiveUser();
+
 	[LibraryImport("libc", EntryPoint = "open", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
 	public static partial int Open(string path, int flags);
