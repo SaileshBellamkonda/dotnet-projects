@@ -50,4 +50,9 @@ internal enum RuntimeCapabilities
 	/// The socket of the engine can be mounted into a container.
 	/// </summary>
 	EngineSocket = 1 << 6,
+
+	/// <summary>
+	/// A container gets all its networks when it is created; none can be connected later.
+	/// </summary>
+	NetworksAtCreationOnly = 1 << 7,
 }

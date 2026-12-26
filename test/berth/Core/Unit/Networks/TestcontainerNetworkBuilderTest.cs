@@ -61,6 +61,8 @@ namespace GoldBull.Berth.Tests.Unit
 		[Fact]
 		public async Task CreateNetworkAssignsOptions()
 		{
+			RuntimeSkips.IfNoNetworkOptions();
+
 			// Given
 			var client = new TestcontainersClient(RuntimeProvider.Get(null), NullLogger.Instance);
 

@@ -239,6 +239,8 @@ namespace GoldBull.Berth.Clients
 				}
 			}
 
+			AddForwardingNetwork(createParameters, Runtime, PortForwardingContainer.Instance != null && TestcontainersStates.Running.Equals(PortForwardingContainer.Instance.State));
+
 			// The engine used to refuse to create a container for a network it does not know; the command line only fails
 			// when the container starts.
 			foreach (var network in createParameters.NetworkingConfig?.EndpointsConfig?.Keys.ToArray() ?? Array.Empty<string>())
@@ -252,6 +254,23 @@ namespace GoldBull.Berth.Clients
 
 			Logger.DockerContainerCreated(containerId);
 			return containerId;
+		}
+
+		/// <summary>
+		/// Gives a container on networks of its own the default network too, on which it reaches the forwarded ports of the
+		/// host, where the runtime cannot connect that network after the creation.
+		/// </summary>
+		/// <param name="parameters">The parameters of the container.</param>
+		/// <param name="runtime">The runtime that creates the container.</param>
+		/// <param name="isPortForwardingRunning">Whether host ports are being forwarded.</param>
+		internal static void AddForwardingNetwork(CreateContainerParameters parameters, IContainerRuntime runtime, bool isPortForwardingRunning)
+		{
+			if (isPortForwardingRunning
+					&& runtime.Capabilities.HasFlag(RuntimeCapabilities.NetworksAtCreationOnly)
+					&& parameters.NetworkingConfig?.EndpointsConfig is { Count: > 0 } networks)
+			{
+				_ = networks.TryAdd("bridge", new EndpointSettings());
+			}
 		}
 
 		// The default time stands for no limit; the engine takes whole seconds.

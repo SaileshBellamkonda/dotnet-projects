@@ -243,6 +243,8 @@ namespace GoldBull.Berth.Tests.Unit
 		[Fact]
 		public async Task BuildsDockerScratchImage()
 		{
+			RuntimeSkips.IfNoScratchImages();
+
 			// Given
 			var imageFromDockerfileBuilder = new ImageFromDockerfileBuilder()
 				.WithDockerfileDirectory("Assets/scratch/")

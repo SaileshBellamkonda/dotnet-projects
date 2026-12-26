@@ -318,7 +318,8 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// When
-		var imageHistoryResult = await new CliRunner().CaptureAsync(new CliCommand("docker", ["history", "--no-trunc", image.FullName]), TestContext.Current.CancellationToken)
+		var (executable, arguments) = DockerCli.CommandOfRuntime("history", "--no-trunc", image.FullName);
+		var imageHistoryResult = await new CliRunner().CaptureAsync(new CliCommand(executable, arguments), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		var imageInspectResponse = await runtime.Images.InspectAsync(image.FullName, TestContext.Current.CancellationToken)

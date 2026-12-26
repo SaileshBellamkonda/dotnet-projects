@@ -1,0 +1,382 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Formats.Tar;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+using GoldBull.Berth.Clients;
+using GoldBull.Berth.Containers;
+using GoldBull.Berth.Runtimes.Cli;
+using GoldBull.Berth.Runtimes.Docker;
+using GoldBull.Berth.Runtimes.Nerdctl;
+
+using Xunit;
+
+namespace GoldBull.Berth.Tests.Runtimes.Nerdctl;
+
+/// <summary>
+/// Covers where <c>nerdctl</c> is driven differently from <c>docker</c>. The messages are written from the sources of
+/// <c>nerdctl</c> 2.4.5, not recorded.
+/// </summary>
+public sealed class NerdctlRuntimeTest
+{
+	private readonly Fake _nerdctl = new();
+
+	private NerdctlRuntime Runtime() => new(_nerdctl);
+
+	/// <summary>
+	/// Networks are given when the container is created, each with a flag of its own.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task NetworksAreGivenAtCreation()
+	{
+		Models.CreateContainerParameters parameters = Create(("first", new Models.EndpointSettings()), ("second", new Models.EndpointSettings()));
+		parameters.Cmd = ["--network", "name=kept,alias=x"];
+
+		_ = await Runtime().Containers.CreateAsync(parameters, TestContext.Current.CancellationToken);
+
+		CliCommand command = Assert.Single(_nerdctl.Commands);
+		Assert.Equal("nerdctl", command.FileName);
+		Assert.Equal(["create", "--pull", "never", "--network", "first", "--network", "second", "alpine", "--network", "name=kept,alias=x"], command.Arguments);
+	}
+
+	/// <summary>
+	/// The address of the only network goes into flags of the container.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task AddressOfTheOnlyNetworkBecomesFlags()
+	{
+		Models.CreateContainerParameters parameters = Create(("net", new Models.EndpointSettings { MacAddress = "02:42:ac:11:00:02" }));
+
+		_ = await Runtime().Containers.CreateAsync(parameters, TestContext.Current.CancellationToken);
+
+		Assert.Equal(["create", "--mac-address", "02:42:ac:11:00:02", "--pull", "never", "--network", "net", "alpine"], Assert.Single(_nerdctl.Commands).Arguments);
+	}
+
+	/// <summary>
+	/// <c>nerdctl</c> has no network aliases.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task NetworkAliasThrows()
+	{
+		Models.CreateContainerParameters parameters = Create(("net", new Models.EndpointSettings { Aliases = ["db"] }));
+
+		RuntimeSettingNotSupportedException exception = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(() => Runtime().Containers.CreateAsync(parameters, TestContext.Current.CancellationToken));
+
+		Assert.Equal("NetworkingConfig.EndpointsConfig.Aliases", exception.Setting.Name);
+		Assert.Equal("nerdctl", exception.RuntimeName);
+		Assert.Single(Runtime().GetRejectedSettings(parameters));
+		Assert.Empty(_nerdctl.Commands);
+	}
+
+	/// <summary>
+	/// A network cannot be connected after the container exists.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task NetworkConnectThrows()
+	{
+		await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(() => Runtime().Networks.ConnectAsync("net", "id", TestContext.Current.CancellationToken));
+
+		Assert.Empty(_nerdctl.Commands);
+	}
+
+	/// <summary>
+	/// While host ports are forwarded, a container on its own networks gets the default network at its creation, since it
+	/// cannot be connected later. Another runtime connects it afterwards and leaves the creation as it is.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task ForwardingNetworkIsGivenAtCreation()
+	{
+		NerdctlRuntime runtime = Runtime();
+		Models.CreateContainerParameters parameters = Create(("net", new Models.EndpointSettings()));
+		Models.CreateContainerParameters others = Create(("net", new Models.EndpointSettings()));
+		Models.CreateContainerParameters alone = Create();
+
+		DockerContainerOperations.AddForwardingNetwork(parameters, runtime, isPortForwardingRunning: true);
+		DockerContainerOperations.AddForwardingNetwork(others, new DockerRuntime(_nerdctl), isPortForwardingRunning: true);
+		DockerContainerOperations.AddForwardingNetwork(alone, runtime, isPortForwardingRunning: true);
+		_ = await runtime.Containers.CreateAsync(parameters, TestContext.Current.CancellationToken);
+
+		Assert.Equal(["create", "--pull", "never", "--network", "net", "--network", "bridge", "alpine"], Assert.Single(_nerdctl.Commands).Arguments);
+		Assert.Equal(["net"], others.NetworkingConfig!.EndpointsConfig!.Keys);
+		Assert.Empty(alone.NetworkingConfig!.EndpointsConfig!);
+	}
+
+	/// <summary>
+	/// The list of networks takes no <c>--no-trunc</c>.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task NetworksAreListedWithoutNoTrunc()
+	{
+		_nerdctl.Output = string.Empty;
+
+		_ = await Runtime().Networks.ListAsync(null, TestContext.Current.CancellationToken);
+
+		Assert.Equal(["network", "ls", "--quiet"], Assert.Single(_nerdctl.Commands).Arguments);
+	}
+
+	/// <summary>
+	/// A missing network or volume is reported as missing.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task MissingResourcesAreRecognized()
+	{
+		NerdctlRuntime runtime = Runtime();
+		_nerdctl.ExitCode = 1;
+
+		_nerdctl.Error = "time=\"2026-01-01T00:00:00Z\" level=fatal msg=\"1 errors:\\nno network found matching: net\"";
+		await Assert.ThrowsAsync<Models.DockerNetworkNotFoundException>(() => runtime.Networks.InspectAsync("net", TestContext.Current.CancellationToken));
+
+		_nerdctl.Error = "time=\"2026-01-01T00:00:00Z\" level=warning msg=\"volume \\\"data\\\": not found\"";
+		Models.DockerApiException exception = await Assert.ThrowsAsync<Models.DockerApiException>(() => runtime.Volumes.InspectAsync("data", TestContext.Current.CancellationToken));
+		Assert.Equal(global::System.Net.HttpStatusCode.NotFound, exception.StatusCode);
+	}
+
+	/// <summary>
+	/// A refused exec throws; a command that ran and failed does not.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task RefusedExecIsToldFromAFailedCommand()
+	{
+		NerdctlRuntime runtime = Runtime();
+		_nerdctl.ExitCode = 1;
+		_nerdctl.Output = string.Empty;
+
+		_nerdctl.Error = "cat: missing\n";
+		ExecResult result = await runtime.Containers.ExecAsync("id", ["cat", "missing"], TestContext.Current.CancellationToken);
+		Assert.Equal("cat: missing\n", result.Stderr);
+
+		_nerdctl.Error = "time=\"2026-01-01T00:00:00Z\" level=fatal msg=\"container is not running\"\n";
+		await Assert.ThrowsAsync<Models.DockerApiException>(() => runtime.Containers.ExecAsync("id", ["true"], TestContext.Current.CancellationToken));
+	}
+
+	/// <summary>
+	/// The registry credentials are found through <c>DOCKER_CONFIG</c>, and no context is asked for.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task PullNamesTheConfigurationFolderByVariable()
+	{
+		await Runtime().Images.PullAsync(new Models.ImagesCreateParameters { FromImage = "alpine" }, null, null, TestContext.Current.CancellationToken);
+
+		CliCommand command = Assert.Single(_nerdctl.Commands);
+		Assert.Equal(["pull", "alpine"], command.Arguments);
+		Assert.Equal(["DOCKER_CONFIG"], command.Environment!.Keys);
+	}
+
+	/// <summary>
+	/// The build context is unpacked into a folder, which is gone after the build.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task BuildContextIsAFolder()
+	{
+		using MemoryStream context = new();
+
+		TarWriter writer = new(context, leaveOpen: true);
+
+		await using (writer.ConfigureAwait(true))
+		{
+			using MemoryStream content = new(Encoding.UTF8.GetBytes("FROM scratch\n"));
+			await writer.WriteEntryAsync(new PaxTarEntry(TarEntryType.RegularFile, "Dockerfile") { DataStream = content }, TestContext.Current.CancellationToken);
+		}
+
+		context.Position = 0;
+		Models.ImageBuildParameters parameters = new() { Dockerfile = "Dockerfile", Tags = ["a:1"] };
+
+		await Runtime().Images.BuildAsync(new ImageBuildRequest(parameters, context), null, TestContext.Current.CancellationToken);
+
+		CliCommand command = Assert.Single(_nerdctl.Commands);
+		string folder = command.Arguments[^1];
+		Assert.DoesNotContain("--load", command.Arguments);
+		Assert.Contains(Path.Combine(folder, "Dockerfile"), command.Arguments);
+		Assert.Equal(["Dockerfile"], _nerdctl.ContextFiles);
+		Assert.False(Directory.Exists(folder));
+	}
+
+	/// <summary>
+	/// The default registry is named when <c>nerdctl</c> names none, and there is no engine socket.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task InfoNamesTheDefaultRegistry()
+	{
+		_nerdctl.Output = "{}";
+
+		Models.SystemInfoResponse info = await Runtime().System.GetInfoAsync(TestContext.Current.CancellationToken);
+
+		Assert.Equal("https://index.docker.io/v1/", info.IndexServerAddress);
+		Assert.Null(Runtime().EngineEndpoint);
+		Assert.False(Runtime().Capabilities.HasFlag(RuntimeCapabilities.EngineSocket));
+	}
+
+	/// <summary>
+	/// The line nerdctl adds to the error output of a failed command is taken off again.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task ExecKeepsTheErrorOutputOfTheCommand()
+	{
+		// nerdctl itself exits with 1 whatever the command in the container exited with.
+		_nerdctl.ExitCode = 1;
+		_nerdctl.Output = string.Empty;
+		NerdctlRuntime runtime = Runtime();
+
+		_nerdctl.Error = "err\ntime=\"2026-01-01T00:00:00Z\" level=fatal msg=\"exec failed with exit code 255\"\n";
+		Assert.Equal("err\n", (await runtime.Containers.ExecAsync("id", ["x"], TestContext.Current.CancellationToken)).Stderr);
+
+		_nerdctl.Error = "time=\"2026-01-01T00:00:00Z\" level=fatal msg=\"exec failed with exit code 255\"\n";
+		Assert.Equal(255, (await runtime.Containers.ExecAsync("id", ["x"], TestContext.Current.CancellationToken)).ExitCode);
+	}
+
+	/// <summary>
+	/// A missing file of a copy is reported as not found.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task MissingFileOfACopyIsNotFound()
+	{
+		_nerdctl.ExitCode = 1;
+		_nerdctl.Error = "time=\"2026-01-01T00:00:00Z\" level=fatal msg=\"unable to copy: source does not exist\"";
+
+		Models.DockerApiException exception = await Assert.ThrowsAsync<Models.DockerApiException>(() => Runtime().Containers.CopyFromAsync("id", "/no such", TestContext.Current.CancellationToken));
+
+		Assert.Equal(global::System.Net.HttpStatusCode.NotFound, exception.StatusCode);
+	}
+
+	/// <summary>
+	/// A stopped container that removes itself is removed, which nerdctl leaves undone.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task StopRemovesAContainerWithAutoRemove()
+	{
+		NerdctlRuntime runtime = Runtime();
+
+		_nerdctl.Output = "false\n";
+		await runtime.Containers.StopAsync("kept", TestContext.Current.CancellationToken);
+		_nerdctl.Output = "true\n";
+		await runtime.Containers.StopAsync("gone", TestContext.Current.CancellationToken);
+
+		Assert.Equal(["stop", "container", "stop", "container", "rm"], _nerdctl.Commands.Select(static command => command.Arguments[0]));
+	}
+
+	/// <summary>
+	/// Lines of the logs before a time with a fraction are left out, although nerdctl applies whole seconds only.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task LogTimesKeepTheirFractions()
+	{
+		_nerdctl.Output = "1970-01-01T00:00:10.2Z old\n1970-01-01T00:00:10.8Z new\n";
+		using MemoryStream output = new();
+		ContainerLogsRequest request = new() { Since = DateTimeOffset.UnixEpoch.AddSeconds(10.5) };
+
+		await Runtime().Containers.ReadLogsAsync("id", request, output, Stream.Null, TestContext.Current.CancellationToken);
+
+		Assert.Equal("new\n", Encoding.UTF8.GetString(output.ToArray()));
+		Assert.Equal(["logs", "--timestamps", "--since", "10", "id"], Assert.Single(_nerdctl.Commands).Arguments);
+	}
+
+	/// <summary>
+	/// A line the container wrote in pieces has one timestamp, and a time the container wrote itself stays.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task TimestampsInsideALineAreTakenOut()
+	{
+		_nerdctl.Output = "1970-01-01T00:00:10.2Z Authorization: Basic 1970-01-01T00:00:10.3Z dXNlcg== at 1970-01-01T00:00:09Z \n";
+		using MemoryStream output = new();
+		ContainerLogsRequest request = new() { Timestamps = true };
+
+		await Runtime().Containers.ReadLogsAsync("id", request, output, Stream.Null, TestContext.Current.CancellationToken);
+
+		Assert.Equal("1970-01-01T00:00:10.2Z Authorization: Basic dXNlcg== at 1970-01-01T00:00:09Z \n", Encoding.UTF8.GetString(output.ToArray()));
+	}
+
+	/// <summary>
+	/// Two copies for one container do not run at the same time.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task CopiesIntoOneContainerTakeTurns()
+	{
+		NerdctlRuntime runtime = Runtime();
+		using MemoryStream first = new();
+		using MemoryStream second = new();
+
+		await Task.WhenAll(
+			runtime.Containers.CopyToAsync("id", "/a", first, TestContext.Current.CancellationToken),
+			runtime.Containers.CopyToAsync("id", "/b", second, TestContext.Current.CancellationToken));
+
+		Assert.Equal(1, _nerdctl.MostAtOnce);
+	}
+
+	private static Models.CreateContainerParameters Create(params (string Network, Models.EndpointSettings Endpoint)[] networks)
+		=> new()
+		{
+			Image = "alpine",
+			NetworkingConfig = new Models.NetworkingConfig
+			{
+				EndpointsConfig = networks.ToDictionary(static network => network.Network, static network => network.Endpoint),
+			},
+		};
+
+	private sealed class Fake : ICliRunner
+	{
+		public List<CliCommand> Commands { get; } = [];
+
+		public List<string> ContextFiles { get; } = [];
+
+		public int ExitCode { get; set; }
+
+		public string Output { get; set; } = "0123456789abcdef\n";
+
+		public string Error { get; set; } = string.Empty;
+
+		private int _running;
+
+		public int MostAtOnce { get; private set; }
+
+		public async Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
+		{
+			Commands.Add(command);
+
+			if (command.Arguments[0] == "cp")
+			{
+				MostAtOnce = Math.Max(MostAtOnce, Interlocked.Increment(ref _running));
+
+				await Task.Delay(50, cancellationToken)
+					.ConfigureAwait(false);
+
+				_ = Interlocked.Decrement(ref _running);
+			}
+
+			if (command.Arguments[0] == "build")
+			{
+				ContextFiles.AddRange(Directory.GetFiles(command.Arguments[^1]).Select(static file => Path.GetFileName(file)));
+			}
+
+			await standardOutput.WriteAsync(Encoding.UTF8.GetBytes(Output), cancellationToken)
+				.ConfigureAwait(false);
+
+			await standardError.WriteAsync(Encoding.UTF8.GetBytes(Error), cancellationToken)
+				.ConfigureAwait(false);
+
+			return ExitCode;
+		}
+	}
+}

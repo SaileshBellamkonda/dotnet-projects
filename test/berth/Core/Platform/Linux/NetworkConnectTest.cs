@@ -11,6 +11,8 @@ public sealed class NetworkConnectTest
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task ConnectsRunningContainerToExistingNetworks()
 	{
+		RuntimeSkips.IfNoNetworkConnect();
+
 		// Given
 		await using var networkByName = new NetworkBuilder()
 			.Build();

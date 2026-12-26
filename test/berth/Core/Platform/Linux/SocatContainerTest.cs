@@ -21,6 +21,8 @@ public sealed class SocatContainerTest : IAsyncLifetime
 
 	public SocatContainerTest()
 	{
+		RuntimeSkips.IfNoNetworkAliases();
+
 		_network = new NetworkBuilder()
 			.Build();
 
