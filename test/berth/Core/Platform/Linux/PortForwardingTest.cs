@@ -14,6 +14,8 @@ public abstract class PortForwardingTest : IAsyncLifetime
 
 	public async ValueTask InitializeAsync()
 	{
+		RuntimeSkips.IfNoExtraHosts();
+
 		await _container.StartAsync()
 			.ConfigureAwait(false);
 	}
@@ -96,6 +98,12 @@ public abstract class PortForwardingTest : IAsyncLifetime
 
 		public async ValueTask InitializeAsync()
 		{
+			// Once the forwarding container runs, every later container gets an extra host, which wslc rejects.
+			if (RuntimeUnderTest.IsWslc)
+			{
+				return;
+			}
+
 			await Task.WhenAny(TestcontainersSettings.ExposeHostPortsAsync(Port), AcceptSocketAsync())
 				.ConfigureAwait(false);
 		}
@@ -133,6 +141,11 @@ public abstract class PortForwardingTest : IAsyncLifetime
 [Collection(nameof(PortForwardingCollection))]
 public sealed class PortForwardingDuplicateHostPortTest
 {
+	public PortForwardingDuplicateHostPortTest()
+	{
+		RuntimeSkips.IfNoExtraHosts();
+	}
+
 	[Fact]
 	[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
 	public async Task SkipsAlreadyForwardedHostPort()

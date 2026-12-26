@@ -224,7 +224,23 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			var execResults = await Task.WhenAll(targetFilePaths.Select(containerFilePath => container.ExecAsync(new[] { "test", "-f", containerFilePath }, TestContext.Current.CancellationToken)))
 				.ConfigureAwait(true);
 
-			Assert.All(execResults, result => Assert.Equal(0, result.ExitCode));
+			// A failure names the path, what the command wrote and what the same command answers when it runs on its own.
+			var failures = new List<string>();
+
+			for (var index = 0; index < execResults.Length; index++)
+			{
+				var result = execResults[index];
+
+				if (result.ExitCode != 0)
+				{
+					var again = await container.ExecAsync(new[] { "test", "-f", targetFilePaths[index] }, TestContext.Current.CancellationToken)
+						.ConfigureAwait(true);
+
+					failures.Add($"[{index}] {targetFilePaths[index]}: exit code {result.ExitCode}, stdout '{result.Stdout}', stderr '{result.Stderr}'; exit code {again.ExitCode} on its own");
+				}
+			}
+
+			Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
 		}
 
 		[Fact]

@@ -14,6 +14,6 @@
 
 	<ItemGroup>
 		<None Include="Assets/**/*" Exclude="Assets/.gitattributes" CopyToOutputDirectory="PreserveNewest" />
-		<None Include="Runtimes/Docker/Recorded/*" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="Runtimes/*/Recorded/*" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 </Project>

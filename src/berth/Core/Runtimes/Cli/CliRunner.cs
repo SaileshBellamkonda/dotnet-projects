@@ -13,9 +13,21 @@ namespace GoldBull.Berth.Runtimes.Cli;
 /// <summary>
 /// Runs commands as child processes. The arguments are passed as a list and the streams as bytes.
 /// </summary>
-internal sealed class CliRunner : ICliRunner
+/// <param name="temporaryFolder">The folder of the files of <see cref="CliCommand.InputFromFile" />; the temporary folder of the user by default.</param>
+internal sealed class CliRunner(string? temporaryFolder = null) : ICliRunner
 {
 	private const int BufferSize = 81920;
+
+	/// <summary>
+	/// Gets the lock that every start of a process by this library takes.
+	/// </summary>
+	/// <value>One lock for the whole process.</value>
+	/// <remarks>
+	/// A child of <see cref="Process.Start()" /> inherits every handle that is inheritable at that moment, so no such start may
+	/// run while <see cref="WindowsProcess" /> has made handles inheritable. A child that inherits the files of
+	/// <see cref="CliCommand.InputFromFile" /> keeps them until it ends. Starts by other code cannot be held back.
+	/// </remarks>
+	internal static Lock ProcessStartLock { get; } = new();
 
 	/// <inheritdoc />
 	public async Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
@@ -25,8 +37,22 @@ internal sealed class CliRunner : ICliRunner
 		ArgumentNullException.ThrowIfNull(standardError);
 		cancellationToken.ThrowIfCancellationRequested();
 
+		if (command.InputFromFile)
+		{
+			if (command.Environment is { Count: > 0 })
+			{
+				throw new NotSupportedException("A command with its input from a file takes no environment variables.");
+			}
+
+			return await FileInputRun.RunAsync(command, standardOutput, standardError, temporaryFolder ?? Path.GetTempPath(), cancellationToken)
+				.ConfigureAwait(false);
+		}
+
 		using Process process = new() { StartInfo = CreateStartInfo(command) };
-		process.Start();
+		lock (ProcessStartLock)
+		{
+			process.Start();
+		}
 
 		List<Task> pending =
 		[

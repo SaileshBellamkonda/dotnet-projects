@@ -17,6 +17,8 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 
 	public ComposeContainerExampleTest()
 	{
+		RuntimeSkips.IfNoEngineSocket();
+
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
 		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");

@@ -24,4 +24,15 @@ internal sealed record CliCommand(string FileName, IReadOnlyList<string> Argumen
 	/// </summary>
 	/// <value>The data, read from the current position. The default is <see langword="null" />, which closes the input at once.</value>
 	public Stream? StandardInput { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether the standard input of the child process is a file that holds the whole input.
+	/// </summary>
+	/// <value>The default is <see langword="false" />: the input is written into a pipe while the program runs.</value>
+	/// <remarks>
+	/// For a program that asks for the length of its input when it starts, as <c>wslc cp -</c> does. Output and error are
+	/// then copied after the program has ended. Only Windows can do this, and such a command takes no
+	/// <see cref="Environment" />.
+	/// </remarks>
+	public bool InputFromFile { get; init; }
 }

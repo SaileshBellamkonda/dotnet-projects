@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using GoldBull.Berth.Runtimes.Docker;
+using GoldBull.Berth.Runtimes.Wslc;
 
 namespace GoldBull.Berth.Runtimes.Cli;
 
@@ -38,7 +39,8 @@ internal sealed class RuntimeRegistry
 	/// </summary>
 	/// <value>The registry. Each runtime adds its registration here.</value>
 	public static RuntimeRegistry Default { get; } = new(
-		(DockerRuntime.RuntimeName, static runner => DockerEngineEnvironment.CreateRuntime(runner)));
+		(DockerRuntime.RuntimeName, static runner => DockerEngineEnvironment.CreateRuntime(runner)),
+		(WslcRuntime.RuntimeName, static runner => new WslcRuntime(runner)));
 
 	/// <summary>
 	/// Returns a value indicating whether a runtime is registered.

@@ -9,6 +9,8 @@ namespace GoldBull.Berth.Builders
 	using System.Diagnostics;
 	using System.Diagnostics.CodeAnalysis;
 
+	using GoldBull.Berth.Runtimes.Cli;
+
 	internal static class DockerCredentialProcess
 	{
 		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any failure of the credential helper means it has no credential to offer.")]
@@ -26,7 +28,15 @@ namespace GoldBull.Berth.Builders
 
 			try
 			{
-				if (dockerCredentialProcess.Start())
+				bool started;
+
+				// No start of a process may overlap another one that has made handles inheritable.
+				lock (CliRunner.ProcessStartLock)
+				{
+					started = dockerCredentialProcess.Start();
+				}
+
+				if (started)
 				{
 					dockerCredentialProcess.StandardInput.WriteLine(hostname);
 					dockerCredentialProcess.StandardInput.Close();

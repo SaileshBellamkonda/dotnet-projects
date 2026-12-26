@@ -314,7 +314,7 @@ namespace GoldBull.Berth.Tests.Unit
 			Assert.DoesNotContain(logger.Logs, line => line.Contains("COPY Dockerfile /final"));
 		}
 
-		[Fact]
+		[Fact(SkipType = typeof(RuntimeUnderTest), SkipWhen = nameof(RuntimeUnderTest.IsWslc), Skip = "wslc builds for the platform of its host only.")]
 		public async Task BuildsImageForPlatform()
 		{
 			// Given

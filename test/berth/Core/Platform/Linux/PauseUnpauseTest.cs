@@ -11,6 +11,8 @@ public sealed class PauseUnpauseTest : IAsyncLifetime
 
 	public async ValueTask InitializeAsync()
 	{
+		RuntimeSkips.IfNoPause();
+
 		await _container.StartAsync()
 			.ConfigureAwait(false);
 	}
