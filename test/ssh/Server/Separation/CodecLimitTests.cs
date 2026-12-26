@@ -164,7 +164,7 @@ public sealed class CodecLimitTests
 		// An attribute bit without a meaning.
 		AssertRefused(SshMonitorMessageType.Sftp, [7, .. Number(1), .. Number(1u << 19), .. Number(0)]);
 
-		// Empty stream data, a short manifest hash and an attach without a secret.
+		// Empty stream data, a control character among the names of a hello and an attach without a secret.
 		AssertRefused(SshMonitorMessageType.Data, [.. Number(1), 1, .. Block()]);
 		AssertRefused(SshMonitorMessageType.Hello, [.. Number(1), .. Block(), .. Block(1)]);
 		AssertRefused(SshMonitorMessageType.Attach, [.. Number(0), .. Block(MonitorSamples.Fill(32)), .. Number(0), .. Number(0)]);
