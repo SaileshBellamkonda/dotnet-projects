@@ -16,6 +16,10 @@ namespace GoldBull.Utils.Files;
 /// link that already lies inside a root, get past it. Both need write access to a directory that is trusted already.
 /// </para>
 /// <para>
+/// Windows: <see cref="Path.GetFullPath(string)"/> expands the 8.3 names of what exists, so a short name does not get past
+/// a read-only root. It leaves a path with the <c>\\?\</c> prefix as it is, so configure no root in that form.
+/// </para>
+/// <para>
 /// The path itself is judged, not what lies below it: a caller that removes or moves a directory has to check that no
 /// read-only directory is inside it.
 /// </para>
@@ -54,11 +58,14 @@ public sealed class ConfinedPathResolver
 	/// <param name="intent">Whether the path is to be read or written.</param>
 	/// <param name="followLastSegment">
 	/// Whether a link in the last segment is followed. Pass <see langword="false"/> to act on the link itself, as a delete
-	/// does; a trailing separator is then removed.
+	/// does; a trailing separator is then removed. A read has to follow it.
 	/// </param>
 	/// <returns>The canonical path with every followed link replaced by its target.</returns>
 	/// <exception cref="ConfinedPathException">Thrown when the path is refused; its reason says why.</exception>
-	/// <exception cref="ArgumentException">Thrown when <paramref name="path"/> is empty, white space or holds a null character.</exception>
+	/// <exception cref="ArgumentException">
+	/// Thrown when <paramref name="path"/> is empty, white space or holds a null character, or when a read is asked to leave
+	/// the last link unfollowed.
+	/// </exception>
 	/// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="intent"/> is not a defined value.</exception>
 	public string Resolve(string path, ConfinedPathIntent intent, bool followLastSegment = true)
 	{
@@ -66,6 +73,12 @@ public sealed class ConfinedPathResolver
 		if (intent is not (ConfinedPathIntent.Read or ConfinedPathIntent.Write))
 		{
 			throw new ArgumentOutOfRangeException(nameof(intent), intent, "The intent is not a defined value.");
+		}
+
+		// The target of an unfollowed link is not checked, and reading the returned path would follow it.
+		if (!followLastSegment && intent == ConfinedPathIntent.Read)
+		{
+			throw new ArgumentException("A read follows the last link; only a write may leave it unfollowed.", nameof(followLastSegment));
 		}
 
 		if (_allowedRoots.Length == 0 && _readOnlyRoots.Length == 0)

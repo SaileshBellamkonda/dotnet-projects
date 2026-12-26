@@ -54,6 +54,31 @@ public sealed partial class ConfinedPathResolverTests
 		AssertRefused(resolver, Path.Combine(_root, "kept", "file.txt"), ConfinedPathIntent.Write, ConfinedPathReason.ReadOnlyRoot);
 	}
 
+	/// <summary>
+	/// Verifies that the 8.3 name Windows gives a read-only directory does not get around it. <see cref="Path.GetFullPath(string)"/>
+	/// expands such a name there, and this holds it to that.
+	/// </summary>
+	[Fact]
+	public void Resolve_ShortNameOfAReadOnlyRoot_RefusesTheWrite()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "8.3 names are a Windows feature.");
+		string kept = Directory.CreateDirectory(Path.Combine(_root, "kept-directory")).FullName;
+		string shortName = Path.Combine(_root, "KEPT-D~1");
+		Assert.SkipUnless(Directory.Exists(shortName), "The volume creates no 8.3 names.");
+		ConfinedPathResolver resolver = new([_root], [kept]);
+
+		AssertRefused(resolver, Path.Combine(shortName, "file.txt"), ConfinedPathIntent.Write, ConfinedPathReason.ReadOnlyRoot);
+	}
+
+	/// <summary>Verifies that a name that only looks like an 8.3 name is an ordinary name.</summary>
+	[Fact]
+	public void Resolve_NameWithATilde_IsAllowed()
+	{
+		string path = Path.Combine(_root, "report~1.txt");
+
+		Assert.Equal(path, Writable().Resolve(path, ConfinedPathIntent.Write));
+	}
+
 	/// <summary>Verifies that a link from a writable root into a read-only one is read but not written.</summary>
 	[Fact]
 	public void Resolve_LinkFromAllowedIntoReadOnlyRoot_RefusesTheWriteOnly()

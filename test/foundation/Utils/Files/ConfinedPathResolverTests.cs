@@ -172,6 +172,20 @@ public sealed partial class ConfinedPathResolverTests : IDisposable
 		AssertRefused(Writable(), Path.Combine(link, "file.txt"), ConfinedPathIntent.Write, ConfinedPathReason.OutsideRoots, followLastSegment: false);
 	}
 
+	/// <summary>
+	/// Verifies that a read cannot leave the last link unfollowed: it would hand back a link that was not checked, and
+	/// whoever reads the returned path follows it.
+	/// </summary>
+	[Fact]
+	public void Resolve_ReadWithoutFollowingTheLastSegment_Throws()
+	{
+		string path = Path.Combine(_root, "file.txt");
+
+		ArgumentException exception = Assert.Throws<ArgumentException>(() => Writable().Resolve(path, ConfinedPathIntent.Read, followLastSegment: false));
+
+		Assert.Equal("followLastSegment", exception.ParamName);
+	}
+
 	/// <summary>Verifies that a blank root is a configuration fault.</summary>
 	[Fact]
 	public void Constructor_BlankRoot_Throws()
