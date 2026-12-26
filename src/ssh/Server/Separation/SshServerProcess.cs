@@ -6,6 +6,7 @@
 using System.Net.Sockets;
 using System.Runtime.Versioning;
 
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Separation.Launch;
 
@@ -53,7 +54,9 @@ public static class SshServerProcess
 	/// <exception cref="PlatformNotSupportedException">Thrown when a network process is asked for on a system other than Linux.</exception>
 	/// <remarks>
 	/// Before it reads anything, the process takes the identity of the service account of the server and proves that in
-	/// each of its threads; when it cannot, it ends.
+	/// each of its threads; when it cannot, it ends. A helper process (<c>ISshHelperProcessRole</c>) likewise takes the
+	/// identity the server names for it before <paramref name="network"/> is called. Where the server names none, as for
+	/// an account with user id 0, <paramref name="network"/> and the role run with the identity of the server.
 	/// </remarks>
 	public static Task<bool> TryRunChildAsync(string[] args, Func<IServiceProvider> network, CancellationToken cancellationToken = default)
 	{
@@ -84,6 +87,19 @@ public static class SshServerProcess
 		// Disposed with the process; nothing is read from it before the checks below.
 		using Socket? owned = Channel();
 
+		// Before anything of the application is made. The change clears the signal asked for below.
+		if (owned is not null && arguments.Mode.StartsWith(SshNetworkArguments.HELPER, StringComparison.Ordinal))
+		{
+			int refusal = await TakeHelperIdentityAsync(owned, cancellationToken).ConfigureAwait(false);
+
+			if (refusal != 0)
+			{
+				Environment.ExitCode = refusal;
+
+				return true;
+			}
+		}
+
 		// Asked first, then looked at: a parent that ended before the signal was asked for is seen by the second call.
 		if (SshSeparationNative.ProcessControl(SshSeparationNative.PR_SET_PDEATHSIG, SshSeparationNative.SIGKILL, 0, 0, 0) != 0
 			|| SshSeparationNative.ParentProcess() != arguments.Parent
@@ -111,6 +127,13 @@ public static class SshServerProcess
 					return true;
 				}
 
+				if (arguments.Mode.StartsWith(SshNetworkArguments.HELPER, StringComparison.Ordinal))
+				{
+					await RunHelperAsync(provider, arguments.Mode[SshNetworkArguments.HELPER.Length..], channel, cancellationToken).ConfigureAwait(false);
+
+					return true;
+				}
+
 				IReadOnlyList<string> manifest = SshServerManifest.Of(provider, arguments.ServerName);
 
 				if (await SshServerHandshake.OfferAsync(channel, manifest, bound.Token).ConfigureAwait(false) is null)
@@ -133,6 +156,44 @@ public static class SshServerProcess
 		}
 
 		return true;
+	}
+
+	// Gives 0 when the process has the identity it was told to take, and otherwise the code to exit with.
+	[SupportedOSPlatform("linux")]
+	private static async Task<int> TakeHelperIdentityAsync(Socket socket, CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		bound.CancelAfter(HandshakeTime);
+		NetworkStream channel = new(socket, ownsSocket: false);
+
+		await using (channel.ConfigureAwait(false))
+		{
+			try
+			{
+				SshHelperIdentity? identity = await SshHelperPreamble.ReadAsync(channel, bound.Token).ConfigureAwait(false);
+
+				return identity is null || SshLinuxUserIdentity.TryTake(identity.User, identity.Groups) ? 0 : IDENTITY_REFUSED;
+			}
+			catch (Exception exception) when (exception is IOException or OperationCanceledException)
+			{
+				return REFUSED;
+			}
+		}
+	}
+
+	// A helper is told nothing before its role reads the channel: it has no names to agree on.
+	private static async Task RunHelperAsync(IServiceProvider provider, string name, Stream channel, CancellationToken cancellationToken)
+	{
+		ISshHelperProcessRole? role = provider.GetServices<ISshHelperProcessRole>().FirstOrDefault(candidate => candidate.Name == name);
+
+		if (role is null)
+		{
+			Environment.ExitCode = REFUSED;
+
+			return;
+		}
+
+		await role.RunAsync(channel, cancellationToken).ConfigureAwait(false);
 	}
 
 	[SupportedOSPlatform("linux")]

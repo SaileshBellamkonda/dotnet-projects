@@ -1,0 +1,78 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Runtime.Versioning;
+
+using GoldBull.Ssh.Server.Accounts;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace GoldBull.Ssh.Server.Separation.Launch;
+
+/// <summary>Starts helper processes with the launcher of the network processes.</summary>
+/// <remarks>
+/// <para>
+/// The launcher gives up gaining privileges (PR_SET_NO_NEW_PRIVS, prctl(2)) for every process it starts. A role that
+/// runs programs for a user can therefore not be started by it.
+/// </para>
+/// <para>Specification: none (GoldBull design).</para>
+/// </remarks>
+internal sealed class SshHelperProcessLauncher(IServiceProvider services) : ISshHelperProcessLauncher
+{
+	public async ValueTask<ISshHelperProcess> StartAsync(
+		string role,
+		SshHelperIdentity? identity,
+		string? serverName,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(role);
+		cancellationToken.ThrowIfCancellationRequested();
+
+		if (!OperatingSystem.IsLinux())
+		{
+			throw new PlatformNotSupportedException("Helper processes run on Linux only.");
+		}
+
+		SshNetworkCommand command = services.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>()
+			.Get(serverName ?? Options.DefaultName)
+			.Command ?? SshNetworkCommand.Current();
+		SshNetworkProcess process = await SshNetworkLauncher
+			.StartAsync(command.Path, SshNetworkArguments.Compose(command, SshNetworkArguments.HELPER + role, serverName, account: null))
+			.ConfigureAwait(false);
+
+		try
+		{
+			await SshHelperPreamble.WriteAsync(process.Channel, identity, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			process.Kill();
+			_ = process.DisposeAsync().AsTask();
+
+			throw;
+		}
+
+		return new Helper(process);
+	}
+
+	[SupportedOSPlatform("linux")]
+	private sealed class Helper(SshNetworkProcess process) : ISshHelperProcess
+	{
+		public Stream Channel => process.Channel;
+
+		public Task Exited => process.Exited;
+
+		public void Kill() => process.Kill();
+
+		// Not awaited: a process that waits for a hung file system is not reaped, and holds nobody up for that.
+		public ValueTask DisposeAsync()
+		{
+			_ = process.DisposeAsync().AsTask();
+
+			return ValueTask.CompletedTask;
+		}
+	}
+}

@@ -11,6 +11,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\ssh\Server\Ssh.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Server\Accounts\Ssh.Server.Accounts.csproj" />
 		<!-- For the algorithms some server tests register: the network process of such a server has them too. -->
 		<ProjectReference Include="..\TestKit\Ssh.TestKit.csproj" />
 	</ItemGroup>

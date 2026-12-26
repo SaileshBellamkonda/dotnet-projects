@@ -5,10 +5,12 @@
 
 using GoldBull.Ssh.Features;
 using GoldBull.Ssh.Protocol.Features;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Handlers;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation.Launch;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -75,6 +77,8 @@ public static class SshServerServiceCollectionExtensions
 		{
 			BuiltIn(builder, SshServerFeatureSeams.AUTHENTICATION_METHOD, method);
 		}
+
+		services.TryAddSingleton<ISshHelperProcessLauncher>(provider => new SshHelperProcessLauncher(provider));
 
 		// One service for a name, however it is asked for.
 		ServiceKey key = new(name);
