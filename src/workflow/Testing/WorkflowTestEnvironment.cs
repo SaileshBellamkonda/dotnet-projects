@@ -176,6 +176,22 @@ public sealed partial class WorkflowTestEnvironment : IAsyncDisposable
 		return (TResult?)serializer.Deserialize(state.Output, typeof(TResult));
 	}
 
+	/// <summary>Takes the history of the current execution of an instance.</summary>
+	/// <param name="instanceId">The instance.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the history, which a <see cref="WorkflowReplayer"/> takes.</returns>
+	/// <remarks>The history of an instance that still runs is what it has done up to now.</remarks>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="instanceId"/> is <see langword="null"/>, empty or white space.</exception>
+	/// <exception cref="WorkflowTestException">Thrown when there is no such instance.</exception>
+	public async Task<WorkflowHistory> ExportHistoryAsync(string instanceId, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
+		ThrowIfDisposed();
+		WorkflowSnapshot state = await Client.GetStateAsync(instanceId, cancellationToken: cancellationToken).ConfigureAwait(false)
+			?? throw new WorkflowTestException($"No instance '{instanceId}' exists.");
+		return await WorkflowHistory.FromStoreAsync(_store, instanceId, state.Instance.ExecutionId!, cancellationToken).ConfigureAwait(false);
+	}
+
 	/// <summary>Stops the worker and the other hosted services and disposes the services.</summary>
 	/// <returns>A <see cref="ValueTask"/> that completes when everything has stopped.</returns>
 	public async ValueTask DisposeAsync()
