@@ -153,14 +153,15 @@
 	<ItemGroup Label="Dev Dependencies">
 		<PackageVersion Include="Grpc.Tools" Version="2.86.0" />
 		<!--
-			CodeTools is a Roslyn source generator and loads into whatever compiler runs the build. A generator compiled
-			against a newer Microsoft.CodeAnalysis than the host compiler does not load (CS9057), and every generated
-			partial method then fails with CS8795. It therefore compiles against the 4.4 API, the same floor Microsoft's own
-			logging generator ships under analyzers/dotnet/roslyn4.4. Every other project (Architecture.Tests, the
-			CodeTools.Tests harness) parses and compiles in-process and is free to use the current package.
+			CodeTools is a Roslyn source generator and Workflow.Analyzers a Roslyn analyzer, and both load into whatever
+			compiler runs the build. One compiled against a newer Microsoft.CodeAnalysis than the host compiler does not load
+			(CS9057), and every method the generator writes then fails with CS8795. They therefore compile against the 4.4
+			API, the same floor Microsoft's own logging generator ships under analyzers/dotnet/roslyn4.4. Every other project
+			(Architecture.Tests, the CodeTools.Tests and Workflow.Analyzers.Tests harnesses) parses and compiles in-process and
+			is free to use the current package.
 		-->
-		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.4.0" Condition=" '$(MSBuildProjectName)' == 'CodeTools' " />
-		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" Condition=" '$(MSBuildProjectName)' != 'CodeTools' " />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.4.0" Condition=" '$(MSBuildProjectName)' == 'CodeTools' Or '$(MSBuildProjectName)' == 'Workflow.Analyzers' " />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" Condition=" '$(MSBuildProjectName)' != 'CodeTools' And '$(MSBuildProjectName)' != 'Workflow.Analyzers' " />
 		<!-- The SourceLink bundled in SDK 10.0.x rejects the 64-character commit hash of a SHA-256 repository (build/BeforeMicrosoftNETSdkTargets.props references this package for every project). -->
 		<PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
 		<PackageVersion Include="Roslynator.Analyzers" Version="$(NuGet_Roslynator_Version)" />
