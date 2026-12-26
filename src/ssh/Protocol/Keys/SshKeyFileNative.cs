@@ -152,9 +152,19 @@ internal static partial class SshKeyFileNative
 	private static SshKeyException NotRegular(string path) =>
 		new($"'{path}' is a symbolic link or not a regular file.") { Failure = SshKeyFailure.UnsafePermissions };
 
+	// open(2) returns an int; a handle built from it has defined upper bits, unlike one marshalled as the return value.
+	private static SafeFileHandle Open(string path, int flags, uint mode)
+	{
+		int descriptor = OpenDescriptor(path, flags, mode);
+		int error = Marshal.GetLastPInvokeError();
+		SafeFileHandle handle = new(descriptor, ownsHandle: true);
+		Marshal.SetLastPInvokeError(error);
+		return handle;
+	}
+
 	[LibraryImport("libc", EntryPoint = "open", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
-	private static partial SafeFileHandle Open(string path, int flags, uint mode);
+	private static partial int OpenDescriptor(string path, int flags, uint mode);
 
 	[LibraryImport("libc", EntryPoint = "statx", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
