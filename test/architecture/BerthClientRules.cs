@@ -44,19 +44,7 @@ internal static class BerthClientRules
 		ArgumentNullException.ThrowIfNull(central);
 		ArgumentNullException.ThrowIfNull(manifests);
 
-		return
-		[
-			.. graph.Projects
-				.Where(IsBerthProject)
-				.SelectMany(root => NetTillerStandaloneRules.ClosureOf(graph, root, central)
-					.Prepend(root)
-					.SelectMany(project => (manifests.GetValueOrDefault(project.Name) ?? ProjectManifest.Empty).PackageReferences
-						.Concat(central.PackagesFor(project.Name))
-						.Where(IsClientPackage)
-						.Select(package => $"{root.Name}: {project.Name} references {package}")))
-				.Distinct(StringComparer.Ordinal)
-				.Order(StringComparer.Ordinal),
-		];
+		return PackageReachRules.Find(graph, central, manifests, IsBerthProject, IsClientPackage);
 	}
 
 	private static bool IsClientPackage(string package)

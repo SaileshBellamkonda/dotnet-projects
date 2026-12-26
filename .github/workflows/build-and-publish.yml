@@ -327,7 +327,8 @@ jobs:
             test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj
             test/servicenow/Workflow/ServiceNow.Workflow.Tests.csproj
           )
-          berth_projects=(
+          # One array, archive and leg of test-berth per batch of Berth modules.
+          berth_core_projects=(
             test/berth/Core/Berth.Tests.csproj
           )
           nettiller_projects=(
@@ -424,7 +425,7 @@ jobs:
 
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
-          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
+          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
           actual=$(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
             echo "::error::The test projects of dotnet-projects.linux.slnf and of the 'List the projects of each build archive' step differ."
@@ -444,7 +445,7 @@ jobs:
           list build-opsrotaplus "${opsrotaplus_projects[@]}" "${test_libraries[@]}"
           list build-logmgmt "${logmgmt_projects[@]}" "${test_libraries[@]}"
           list build-servicenow "${servicenow_projects[@]}" "${test_libraries[@]}"
-          list build-berth "${berth_projects[@]}" "${test_libraries[@]}"
+          list build-berth-core "${berth_core_projects[@]}" "${test_libraries[@]}"
           list build-nettiller "${nettiller_projects[@]}" "${test_libraries[@]}"
           list build-browser "${browser_projects[@]}" "${test_libraries[@]}" "${browser_hosts[@]}" "${asset_hosts[@]}"
           list build-nettiller-standalone "$standalone" "${test_libraries[@]}"
@@ -491,10 +492,10 @@ jobs:
         with:
           name: build-servicenow
 
-      - name: Upload build output (Berth test projects)
+      - name: Upload build output (Berth core test projects)
         uses: ./.github/actions/upload-build
         with:
-          name: build-berth
+          name: build-berth-core
 
       - name: Upload build output (NetTiller test projects)
         uses: ./.github/actions/upload-build
@@ -1359,11 +1360,19 @@ jobs:
           if-no-files-found: ignore
 
   # test/berth: the copied tests of Testcontainers for .NET, which all run containers or sit in a project that does.
+  # One leg per batch of modules, so that a failing image stops one leg only; pack needs them all. A leg with several
+  # projects prunes the images between them, and a leg that nears its time limit is split.
   test-berth:
-    name: Test (Berth)
+    name: Test (Berth, ${{ matrix.leg }})
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: core
+            timeout: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1380,9 +1389,10 @@ jobs:
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
-          pattern: build-berth
+          pattern: build-berth-${{ matrix.leg }}
 
       - name: Berth.Tests
+        if: ${{ matrix.leg == 'core' }}
         uses: ./.github/actions/dotnet-test
         with:
           project: test/berth/Core/Berth.Tests.csproj
@@ -1396,7 +1406,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: test-results-berth
+          name: test-results-berth-${{ matrix.leg }}
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
