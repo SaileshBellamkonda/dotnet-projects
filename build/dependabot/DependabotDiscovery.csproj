@@ -94,6 +94,7 @@
 		<PackageReference Include="ChromaDotNet.Client" />
 		<PackageReference Include="ClickHouse.Client" />
 		<PackageReference Include="Microsoft.Azure.Cosmos" />
+		<PackageReference Include="Microsoft.Azure.Kusto.Data" />
 		<PackageReference Include="OpenSearch.Client" />
 		<PackageReference Include="InfluxDB.Client" />
 		<PackageReference Include="OllamaSharp" />

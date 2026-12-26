@@ -1545,6 +1545,15 @@ under Microsoft's license terms and is not open source. Its dependencies are Mic
 the MIT License. These packages are dependencies of a test project only: no package of this repository references or
 contains Microsoft.Azure.Cosmos.
 
+## Microsoft.Azure.Kusto.Data (repository only, not packaged)
+
+The tests of the Berth Kusto module use the NuGet package Microsoft.Azure.Kusto.Data with
+Microsoft.Azure.Kusto.Cloud.Platform and Microsoft.Azure.Kusto.Cloud.Platform.Msal, under the Microsoft Software License
+Terms for the Azure Data Explorer SDK in the EULA-agreement.txt of the packages, which are not an open source license.
+Their other dependencies are Microsoft packages and Newtonsoft.Json, which declare the MIT License. These packages are
+dependencies of a test project only: no package of this repository references or contains them, and whoever restores or
+runs the tests accepts those terms.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
