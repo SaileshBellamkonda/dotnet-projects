@@ -164,6 +164,7 @@ The numbered cases the SSH tests are written from.
 | [MAC](dev/ssh/test-cases/mac-00001.md) | HMAC and tag failures |
 | [Compression](dev/ssh/test-cases/compression-00001.md) | zlib and delayed compression |
 | [Keys](dev/ssh/test-cases/keys-00001.md) | Public and private key files, key stores |
+| [Login keys of a home folder](dev/ssh/test-cases/authorized-keys-00001.md) | Text `authorized_keys`, the two files and their changes |
 | [Legacy algorithms](dev/ssh/test-cases/legacy-00001.md) | The separate legacy package |
 | [CNSA profile](dev/ssh/test-cases/cnsa-00001.md) | RFC 9212 |
 | [Published vectors](dev/ssh/test-cases/vectors-00001.md) | Known answers from third-party vector files |

@@ -352,7 +352,18 @@ public sealed class LocalForwardingTests : IDisposable
 	[InlineData("other.example.com", false)]
 	[InlineData("other.example.com,127.0.0.1", true)]
 	[Trait("Case", "TC-PKSUB-017")]
-	public async Task KeyWithPortForward_ReachesOnlyTheHostsItLists(string hosts, bool reached)
+	public Task KeyWithPortForward_ReachesOnlyTheHostsItLists(string hosts, bool reached) =>
+		AssertReachesAsync(new SshAuthorizedKeyOption("port-forward", hosts, IsCritical: true), reached);
+
+	[Theory]
+	[InlineData("127.0.0.1:81", false)]
+	[InlineData("other.example.com:80", false)]
+	[InlineData("other.example.com:80,127.0.0.1:80", true)]
+	[Trait("Case", "TC-AUTHKEYS-007")]
+	public Task KeyWithPermitOpen_ReachesOnlyThePairsItLists(string pairs, bool reached) =>
+		AssertReachesAsync(new SshAuthorizedKeyOption(SshAuthorizedKeyOption.PERMIT_OPEN, pairs, IsCritical: true), reached);
+
+	private async Task AssertReachesAsync(SshAuthorizedKeyOption option, bool reached)
 	{
 		using ECDsa algorithm = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 		using SshEcdsaPrivateKey key = new(algorithm);
@@ -369,7 +380,7 @@ public sealed class LocalForwardingTests : IDisposable
 					return true;
 				})(scope);
 			},
-			configure: builder => builder.UsePublicKeyVerifier(ForwardingClient.OWNER, new OneRestriction(new("port-forward", hosts, IsCritical: true))));
+			configure: builder => builder.UsePublicKeyVerifier(ForwardingClient.OWNER, new OneRestriction(option)));
 		await server.StartAsync(Token);
 		await using ForwardingClient client = new(server.Connector);
 		SshConnectionIdentity identity = ForwardingClient.Identity() with

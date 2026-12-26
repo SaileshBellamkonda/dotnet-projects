@@ -68,6 +68,8 @@ internal static partial class SshNameRules
 		new("keepalive@gold-bull.in", "none (GoldBull design)"),
 		new("pty@gold-bull.in", "none (GoldBull design)"),
 		new("command-override-subsystem@gold-bull.in", "none (GoldBull design)"),
+		new("permit-open@gold-bull.in", "none (GoldBull design)"),
+		new("permit-listen@gold-bull.in", "none (GoldBull design)"),
 		new("ssh-rsa-cert", "draft-ietf-sshm-cert-03"),
 		new("rsa-sha2-256-cert", "draft-ietf-sshm-cert-03"),
 		new("rsa-sha2-512-cert", "draft-ietf-sshm-cert-03"),

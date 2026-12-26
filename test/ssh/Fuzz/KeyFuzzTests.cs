@@ -39,6 +39,26 @@ public sealed class KeyFuzzTests
 		20_000);
 
 	[Fact]
+	public Task TextAuthorizedKeyLines()
+	{
+		byte[] blob = Seeds.Ecdsa.PublicKey.Blob.ToArray();
+		string key = $"{Seeds.Ecdsa.PublicKey.KeyType} {Convert.ToBase64String(blob)}";
+
+		return Fuzzer.RunAsync(
+			[
+				Seeds.Utf8(key + " comment"),
+				Seeds.Utf8("restrict,pty,command=\"a \\\"b\\\"\",from=\"192.0.2.0/24,2001:db8::1\" " + key),
+				Seeds.Utf8("expiry-time=\"202701311230Z\",permitopen=\"[::1]:22\",permitlisten=\"8080\",no-port-forwarding " + key),
+			],
+			input =>
+			{
+				_ = SshTextAuthorizedKeys.ParseLine(input, out _);
+				_ = SshTextAuthorizedKeys.HoldsKey(input, blob);
+			},
+			20_000);
+	}
+
+	[Fact]
 	public async Task Signatures()
 	{
 		CancellationToken token = TestContext.Current.CancellationToken;

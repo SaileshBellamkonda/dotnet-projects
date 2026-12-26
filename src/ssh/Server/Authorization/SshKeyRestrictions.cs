@@ -34,6 +34,10 @@ namespace GoldBull.Ssh.Server.Authorization;
 /// that runs in place of every subsystem as well. No subsystem of the server or of a consumer runs for such a login.
 /// </para>
 /// <para>
+/// <see cref="SshAuthorizedKeyOption.PERMIT_OPEN"/> and <see cref="SshAuthorizedKeyOption.PERMIT_LISTEN"/> go beyond it
+/// too: they list host and port pairs, and are read as <c>port-forward</c> and <c>reverse-forward</c> are.
+/// </para>
+/// <para>
 /// Specification: RFC 4819 sections 3.1 and 4.1.
 /// </para>
 /// </remarks>
@@ -55,7 +59,8 @@ internal static class SshKeyRestrictions
 	/// <summary>Says whether every attribute that has to be applied is one of RFC 4819 or of <see cref="SshRestrictionNames"/>.</summary>
 	public static bool Understood(IReadOnlyList<SshAuthorizedKeyOption> options) => options.All(static option => !option.IsCritical
 		|| option.Name is COMMENT or COMMENT_LANGUAGE or COMMAND_OVERRIDE or SUBSYSTEM or X11 or SHELL or EXEC or AGENT or ENV or FROM
-			or PORT_FORWARD or REVERSE_FORWARD or SshRestrictionNames.NO_TERMINAL or SshRestrictionNames.FORCED_SUBSYSTEM);
+			or PORT_FORWARD or REVERSE_FORWARD or SshRestrictionNames.NO_TERMINAL or SshRestrictionNames.FORCED_SUBSYSTEM
+			or SshAuthorizedKeyOption.PERMIT_OPEN or SshAuthorizedKeyOption.PERMIT_LISTEN);
 
 	/// <summary>Says whether every <c>from</c> list names the client.</summary>
 	/// <remarks>
@@ -67,20 +72,27 @@ internal static class SshKeyRestrictions
 			&& hosts.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
 				.Any(host => IsListed(host, Plain(client.Address))));
 
-	/// <summary>Says whether every <c>port-forward</c> list names the target of a forwarding.</summary>
+	/// <summary>Says whether every list of a key names the target of a forwarding.</summary>
 	/// <remarks>
 	/// An entry names the target as the client asked for it: by the same name whatever its case, or by the same address.
-	/// No name is resolved, and an empty list names none. The list limits hosts and not ports.
+	/// No name is resolved, and an empty list names none. A <c>port-forward</c> list limits hosts and not ports.
 	/// </remarks>
-	public static bool PermitsForwardTo(IReadOnlyList<SshAuthorizedKeyOption> options, string host) =>
+	public static bool PermitsForwardTo(IReadOnlyList<SshAuthorizedKeyOption> options, string host, int port) =>
 		Values(options, PORT_FORWARD).All(hosts => hosts.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-			.Any(listed => IsSameHost(listed, host)));
+			.Any(listed => IsSameHost(listed, host)))
+		&& Values(options, SshAuthorizedKeyOption.PERMIT_OPEN).All(pairs => pairs.Split(',', StringSplitOptions.RemoveEmptyEntries)
+			.Any(listed => IsPair(listed, host, port)));
 
-	/// <summary>Gets whether the key may have the server listen on a port.</summary>
-	/// <remarks>A <c>reverse-forward</c> attribute lists the ports; an empty one allows none.</remarks>
-	public static bool PermitsListenOn(IReadOnlyList<SshAuthorizedKeyOption> options, int port) =>
+	/// <summary>Gets whether the key may have the server listen on a port of an address.</summary>
+	/// <remarks>
+	/// A <c>reverse-forward</c> attribute lists the ports; an empty one allows none. A pair without a host allows its port
+	/// on every address, and one with a host only where the client asks for that host.
+	/// </remarks>
+	public static bool PermitsListenOn(IReadOnlyList<SshAuthorizedKeyOption> options, string address, int port) =>
 		Values(options, REVERSE_FORWARD).All(ports => ports.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-			.Any(listed => int.TryParse(listed, NumberStyles.None, CultureInfo.InvariantCulture, out int one) && one == port));
+			.Any(listed => IsPort(listed, port)))
+		&& Values(options, SshAuthorizedKeyOption.PERMIT_LISTEN).All(places => places.Split(',', StringSplitOptions.RemoveEmptyEntries)
+			.Any(listed => IsPort(listed, port) || IsPair(listed, address, port)));
 
 	private static bool IsListed(string entry, IPAddress client)
 	{
@@ -104,6 +116,17 @@ internal static class SshKeyRestrictions
 
 	private static bool IsSameHost(string listed, string host) => string.Equals(listed, host, StringComparison.OrdinalIgnoreCase)
 		|| (IPAddress.TryParse(listed, out IPAddress? one) && IPAddress.TryParse(host, out IPAddress? other) && Plain(one).Equals(Plain(other)));
+
+	private static bool IsPort(ReadOnlySpan<char> listed, int port) =>
+		int.TryParse(listed, NumberStyles.None, CultureInfo.InvariantCulture, out int one) && one == port;
+
+	// host:port, where square brackets set an IPv6 address apart from the port.
+	private static bool IsPair(string listed, string host, int port)
+	{
+		int colon = listed.LastIndexOf(':');
+
+		return colon > 0 && IsPort(listed.AsSpan(colon + 1), port) && IsSameHost(listed[..colon].TrimStart('[').TrimEnd(']'), host);
+	}
 
 	/// <summary>Gets the command that runs for <c>exec</c> and <c>shell</c> requests in place of what they ask.</summary>
 	/// <returns>The command, or <see langword="null"/> where no key sets one, or none that can run.</returns>
@@ -130,8 +153,10 @@ internal static class SshKeyRestrictions
 		options.Count == 0
 		|| request.Kind switch
 		{
-			SshAuthorizationKind.ChannelOpen => request.ChannelType != "direct-tcpip" || !Has(options, PORT_FORWARD),
-			SshAuthorizationKind.GlobalRequest => request.RequestName != "tcpip-forward" || !Has(options, REVERSE_FORWARD),
+			SshAuthorizationKind.ChannelOpen => request.ChannelType != "direct-tcpip"
+				|| !(Has(options, PORT_FORWARD) || Has(options, SshAuthorizedKeyOption.PERMIT_OPEN)),
+			SshAuthorizationKind.GlobalRequest => request.RequestName != "tcpip-forward"
+				|| !(Has(options, REVERSE_FORWARD) || Has(options, SshAuthorizedKeyOption.PERMIT_LISTEN)),
 			SshAuthorizationKind.ChannelRequest => PermitsRequest(options, request),
 			_ => true,
 		};
@@ -165,7 +190,8 @@ internal static class SshKeyRestrictions
 		bool addsKeys = name == "publickey" || name.StartsWith("publickey@", StringComparison.Ordinal);
 
 		if (addsKeys && options.Any(static option => option.Name is COMMAND_OVERRIDE or X11 or SHELL or EXEC or AGENT or ENV or FROM
-			or PORT_FORWARD or REVERSE_FORWARD or SshRestrictionNames.NO_TERMINAL))
+			or PORT_FORWARD or REVERSE_FORWARD or SshRestrictionNames.NO_TERMINAL
+			or SshAuthorizedKeyOption.PERMIT_OPEN or SshAuthorizedKeyOption.PERMIT_LISTEN))
 		{
 			return false;
 		}

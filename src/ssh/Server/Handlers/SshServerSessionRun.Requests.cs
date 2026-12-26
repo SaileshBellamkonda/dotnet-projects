@@ -6,6 +6,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
+using GoldBull.Ssh.Protocol.Keys;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Hosting;
 
@@ -35,14 +36,14 @@ internal sealed partial class SshServerSessionRun
 			handlers.Add(new Starting(this, new Asked(_server, SshSessionRequestNames.EXEC, (channel, request, token) =>
 				forced is null
 					? RunAsync(channel, commands, SshSessionRequests.ParseCommand(request), token)
-					: ForceAsync(channel, commands, forced, token))));
+					: ForceAsync(channel, commands, forced, SshSessionRequests.ParseCommand(request), token))));
 		}
 
 		if (settings.Shell is { } shell)
 		{
 			handlers.Add(new Starting(this, new Asked(_server, SshSessionRequestNames.SHELL, (channel, _, token) =>
 				forced is null ? ShellAsync(channel, shell, token)
-					: settings.Commands is { } runner ? ForceAsync(channel, runner, forced, token)
+					: settings.Commands is { } runner ? ForceAsync(channel, runner, forced, asked: null, token)
 					: ValueTask.FromResult(false))));
 		}
 
@@ -64,7 +65,7 @@ internal sealed partial class SshServerSessionRun
 			// The handler stands before every subsystem of the name, so that none runs, also where nothing can run instead.
 			handlers.Add(new Starting(this, new Asked(_server, SshSessionRequestNames.SUBSYSTEM, (channel, _, token) =>
 				forced is not null && settings.Commands is { } runner
-					? ForceAsync(channel, runner, forced, token)
+					? ForceAsync(channel, runner, forced, asked: null, token)
 					: ValueTask.FromResult(false))));
 		}
 
@@ -104,7 +105,13 @@ internal sealed partial class SshServerSessionRun
 		&& await StartAsync(channel, command: null, shell.StartAsync, cancellationToken).ConfigureAwait(false);
 
 	// The policies are asked about what runs, besides what was asked.
-	private async ValueTask<bool> ForceAsync(ISshChannel channel, ISshCommandHandler commands, string command, CancellationToken cancellationToken)
+	// The program learns what the client asked to run, where it asked for a command.
+	private async ValueTask<bool> ForceAsync(
+		ISshChannel channel,
+		ISshCommandHandler commands,
+		string command,
+		string? asked,
+		CancellationToken cancellationToken)
 	{
 		SshAuthorizationRequest runs = SshAuthorizationTarget.Request(_server.User, channel, SshSessionRequests.Command(command));
 
@@ -115,6 +122,14 @@ internal sealed partial class SshServerSessionRun
 			_ = await _server.Audit.DeniedAsync(runs, cancellationToken).ConfigureAwait(false);
 
 			return false;
+		}
+
+		if (asked is not null)
+		{
+			lock (_gate)
+			{
+				_variables[SshTextAuthorizedKeys.ORIGINAL_COMMAND_VARIABLE] = asked;
+			}
 		}
 
 		return await _server.Audit.RecordAsync(SshAuditEventTypes.COMMAND, SshAuditOutcome.Success, "forced", _server.Settings.Redaction.Redact(command), cancellationToken)
