@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>xunit v3 base classes and fixtures that give tests a GoldBull.Berth container, based on a modified copy of Testcontainers for .NET.</Description>
+		<DefineConstants>$(DefineConstants);XUNIT_V3</DefineConstants>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+		<PackageReference Include="xunit.v3.extensibility.core" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../Core/Berth.csproj" />
+	</ItemGroup>
+
+	<!-- The sources are the ones of the xunit v2 package; XUNIT_V3 selects the xunit v3 interfaces. -->
+	<ItemGroup>
+		<Compile Include="../Xunit/*.cs" />
+	</ItemGroup>
+</Project>

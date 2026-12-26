@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>xunit v2 base classes and fixtures that give tests a GoldBull.Berth container, based on a modified copy of Testcontainers for .NET.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+		<PackageReference Include="xunit.extensibility.execution" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../Core/Berth.csproj" />
+	</ItemGroup>
+</Project>

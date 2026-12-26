@@ -205,6 +205,8 @@
 		<PackageVersion Include="xunit.v3.assert" Version="$(NuGet_XUnit_V3_Version)" />
 		<PackageVersion Include="xunit.v3.extensibility.core" Version="$(NuGet_XUnit_V3_Version)" />
 		<PackageVersion Include="xunit.v3.mtp-v2" Version="$(NuGet_XUnit_V3_Version)" />
+		<!-- A dependency of the Berth.Xunit package, the base classes for xunit v2 tests (Apache-2.0). -->
+		<PackageVersion Include="xunit.extensibility.execution" Version="2.9.3" />
 		<!-- TextExtract.Tests and NetTiller.Templates.TextExtract.Tests: YAML-encoded ntc-templates conformance fixtures (MIT). -->
 		<PackageVersion Include="YamlDotNet" Version="18.1.2" />
 	</ItemGroup>

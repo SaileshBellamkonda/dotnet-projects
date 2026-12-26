@@ -20,6 +20,8 @@
   </Folder>
   <Folder Name="/src/berth/">
     <Project Path="src/berth/Core/Berth.csproj" />
+    <Project Path="src/berth/Xunit/Berth.Xunit.csproj" />
+    <Project Path="src/berth/XunitV3/Berth.XunitV3.csproj" />
   </Folder>
   <Folder Name="/src/foundation/">
     <Project Path="src/foundation/Http/Http.csproj" />

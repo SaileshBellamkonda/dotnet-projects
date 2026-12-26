@@ -35,6 +35,7 @@ internal static class SealedClassRules
 		new("AdvisoryLock", "Base of the sealed AdvisoryTransactionLock; its constructor is internal, so only its own assembly derives from it."),
 		new("ContainerBuilder", "Open in Testcontainers for .NET, whose API the copy keeps; the generic class of the same name is the base of every module builder."),
 		new("ContainerConfiguration", "Base of the module configurations."),
+		new("ContainerFixture", "Base of DbContainerFixture and of the fixtures that test projects derive; also used as a class fixture as it is."),
 		new("DockerContainer", "Base of the module containers."),
 		new("ExecutionCompletedRecord", "Base of the sealed ContinueAsNewRecord."),
 		new("FilterByProperty", "Base of the sealed FilterByReuseHash."),

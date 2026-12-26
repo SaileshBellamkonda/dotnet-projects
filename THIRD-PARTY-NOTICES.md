@@ -1416,6 +1416,13 @@ only, JetBrains.Annotations. They are NuGet dependencies, and none of their file
 repository. Both are licensed under the MIT License, which their NuGet packages declare; the license texts come with
 the packages and their upstream projects.
 
+## xUnit.net (repository only, not packaged)
+
+The Berth.Xunit and Berth.XunitV3 libraries use the xUnit.net NuGet packages xunit.extensibility.execution (which depends
+on xunit.extensibility.core and xunit.abstractions) and xunit.v3.extensibility.core (https://github.com/xunit/xunit).
+They are NuGet dependencies, and none of their files is copied into a package of this repository. They are licensed under
+the Apache License, Version 2.0, and the license texts come from the upstream project.
+
 ## Moq and ReflectionMagic (repository only, not packaged)
 
 The tests of the Berth library use the NuGet packages Moq (https://github.com/devlooped/moq), licensed under the BSD

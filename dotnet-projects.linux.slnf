@@ -8,6 +8,8 @@
       "src/apps/Workflow/Server/Apps.Workflow.Server.csproj",
       "src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj",
       "src/berth/Core/Berth.csproj",
+      "src/berth/Xunit/Berth.Xunit.csproj",
+      "src/berth/XunitV3/Berth.XunitV3.csproj",
       "src/foundation/Http/Http.csproj",
       "src/foundation/PostgreSQL/PostgreSQL.csproj",
       "src/foundation/Utils/Utils.csproj",
