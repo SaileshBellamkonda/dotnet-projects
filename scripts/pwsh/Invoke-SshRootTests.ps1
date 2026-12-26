@@ -1,0 +1,111 @@
+# ----------------------------------------------------------------------------------
+# Copyright (c) 2026 Sailesh Bellamkonda.
+# Licensed under the MIT License. See LICENSE file in the project root for full license information.
+# ----------------------------------------------------------------------------------
+
+<#
+.SYNOPSIS
+	Runs the SSH tests that need root (trait Category=Root) as root in a throwaway Linux container. A skipped test is a failure.
+
+.DESCRIPTION
+	The repository is mounted read-only, copied inside the container, published there and run there, so nothing on the host changes and no file is written into the
+	working tree. The container gets clang and the zlib headers (for Native AOT) and restores packages itself, so it needs the network. DOTNET_PROCESSOR_COUNT is handed
+	on to the container when it is set.
+
+	For each test project:
+	- Projects in its Probe/ folder are programs the tests start: each is published native into probe-aot and for the runtime into probe-jit, beside the tests.
+	- A container-setup.sh in its folder runs as root before the tests (accounts, PAM service files).
+	- The tests run with --filter-trait Category=Root --fail-skips on --minimum-expected-tests 1.
+
+	EXIT CODE
+	0 when every project ran at least one test and none failed or was skipped.
+
+.PARAMETER Project
+	Test project files, relative to the repository root. Default: every project under test/ssh with a test of the trait Category=Root.
+
+.PARAMETER Filter
+	A test class filter (--filter-class), for example *IdentityDrop*.
+
+.PARAMETER Image
+	The SDK image. Default: mcr.microsoft.com/dotnet/sdk with the version of global.json.
+
+.PARAMETER Docker
+	The docker command. Default: the environment variable DOCKER, else docker from PATH.
+
+.EXAMPLE
+	./scripts/pwsh/Invoke-SshRootTests.ps1
+#>
+
+[CmdletBinding()]
+param(
+	[string[]]$Project,
+	[string]$Filter,
+	[string]$Image,
+	[string]$Docker = $(if ($env:DOCKER) { $env:DOCKER } else { 'docker' })
+)
+
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+
+if (-not $Project) {
+	$Project = @(
+		Get-ChildItem (Join-Path $root 'test/ssh') -Recurse -Filter '*.Tests.csproj' | Where-Object {
+			Get-ChildItem $_.DirectoryName -Recurse -Filter '*.cs' |
+				Where-Object FullName -NotMatch '[\\/](bin|obj)[\\/]' |
+				Select-String -SimpleMatch 'Trait("Category", "Root")' -List
+		} | ForEach-Object { [IO.Path]::GetRelativePath($root, $_.FullName).Replace('\', '/') }
+	)
+}
+
+if (-not $Project) {
+	throw 'No test project under test/ssh has a test of the trait Category=Root.'
+}
+
+if (-not $Image) {
+	$version = (Get-Content (Join-Path $root 'global.json') -Raw | ConvertFrom-Json).sdk.version
+	$Image = "mcr.microsoft.com/dotnet/sdk:$version-noble"
+}
+
+$inside = @'
+set -eu
+filter="$1"
+shift
+apt-get update -qq >/dev/null
+apt-get install -y -qq --no-install-recommends clang zlib1g-dev >/dev/null
+mkdir /work
+cd /src
+tar --exclude=bin --exclude=obj --exclude=./.git --exclude=./.claude --exclude=./.coderag --exclude=./.mcp.json --exclude='.env*' --exclude=./artifacts -cf - . | tar -xf - -C /work
+cd /work
+rid="linux-$(dpkg --print-architecture | sed 's/amd64/x64/')"
+failed=0
+for project; do
+	directory="$(dirname "$project")"
+	out="/out/$(basename "$project" .csproj)"
+	dotnet publish "$project" -c ReleaseLocal -f net10.0 -o "$out" -tl:off -v quiet -p:EnableSourceControlManagerQueries=false -p:EnableSourceLink=false
+	for probe in "$directory"/Probe/*.csproj; do
+		[ -e "$probe" ] || continue
+		dotnet publish "$probe" -c ReleaseLocal -f net10.0 -r "$rid" -o "$out/probe-aot" -tl:off -v quiet -p:EnableSourceControlManagerQueries=false -p:EnableSourceLink=false
+		dotnet publish "$probe" -c ReleaseLocal -f net10.0 -p:PublishAot=false -o "$out/probe-jit" -tl:off -v quiet -p:EnableSourceControlManagerQueries=false -p:EnableSourceLink=false
+	done
+	# The tests start programs as other accounts.
+	chmod -R a+rX /out
+	if [ -f "$directory/container-setup.sh" ]; then
+		sed 's/\r$//' "$directory/container-setup.sh" | sh
+	fi
+	set -- "$out"/*.Tests.dll --filter-trait Category=Root --fail-skips on --minimum-expected-tests 1 --output Detailed
+	[ -z "$filter" ] || set -- "$@" --filter-class "$filter"
+	dotnet "$@" || failed=1
+done
+exit $failed
+'@ -replace "`r", ''
+
+$arguments = @('run', '--rm', '--name', "ssh-trial-root-$([guid]::NewGuid().ToString('N').Substring(0, 8))", '--volume', "${root}:/src:ro")
+
+if ($env:DOTNET_PROCESSOR_COUNT) {
+	$arguments += @('--env', "DOTNET_PROCESSOR_COUNT=$env:DOTNET_PROCESSOR_COUNT")
+}
+
+$arguments += @('--env', 'DOTNET_CLI_TELEMETRY_OPTOUT=1', $Image, 'bash', '-c', $inside, 'bash', $Filter) + $Project
+
+& $Docker @arguments
+exit $LASTEXITCODE
