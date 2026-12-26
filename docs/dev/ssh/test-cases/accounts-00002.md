@@ -59,3 +59,8 @@ in [the first accounts file](accounts-00001.md).
 
 - Clause: GoldBull design
 - Expected: A server compiled ahead of time logs an account in through all its processes and runs `id` as the account.
+
+## TC-ACCOUNTS-114 Long chain of processes
+
+- Clause: GoldBull design
+- Expected: After a killed process of an account, a chain of hundreds of processes started by one another is ended.

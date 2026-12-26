@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Server.Doubles;
@@ -47,6 +48,35 @@ public sealed class AuditReasonTests : IDisposable
 		Assert.Equal("The attempt could not be checked.", refused.Properties["reason"]);
 	}
 
+	/// <summary>TC-AUTHPW-028: a check of the name that fails is not told as its answer.</summary>
+	/// <param name="part">What fails.</param>
+	/// <param name="accepted">Whether the method takes the credential.</param>
+	/// <param name="reason">What the trail says.</param>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Theory]
+	[InlineData("lookup", false, "The account could not be looked up.")]
+	[InlineData("lookup", true, "The account could not be looked up.")]
+	[InlineData("administrator check", false, "Whether the name is that of an administrator could not be checked.")]
+	[Trait("Case", "TC-AUTHPW-028")]
+	public async Task Audit_NameCheckThatFails_SaysSo(string part, bool accepted, string reason)
+	{
+		Trail trail = new();
+		SshServerAuthenticationSettings settings = new()
+		{
+			Methods = [new Word(accepted)],
+			Accounts = part == "lookup" ? new NoLookup() : null,
+			IsAdministrator = part == "lookup" ? static _ => false : static _ => throw new InvalidOperationException("Gone."),
+		};
+		await using AuthenticationSession session = await AuthenticationSession.StartAsync(_ => settings, Token, audit: trail);
+
+		_ = Replies.Failure(await session.Client.AuthenticateAsync("alice", "word", [], Token));
+
+		// An accepted credential is refused at the end, by an event of its own.
+		Assert.Contains(trail.Events, one => one.Properties.GetValueOrDefault("reason") == reason
+			&& one.Type == (accepted ? SshAuditEventTypes.POLICY_DECISION : SshAuditEventTypes.AUTHENTICATION));
+		Assert.DoesNotContain(trail.Events, static one => one.Properties.GetValueOrDefault("reason") == "There is no account of the name.");
+	}
+
 	private async Task<SshAuditEvent> RefusedAsync(ISshPasswordVerifier verifier)
 	{
 		AuditRecorder audit = new();
@@ -59,6 +89,40 @@ public sealed class AuditReasonTests : IDisposable
 		await Waiting.UntilAsync(() => audit.Authentications.Any(), Token);
 
 		return Assert.Single(audit.Authentications);
+	}
+
+	private sealed class Trail : ISshAuditRecorder
+	{
+		public ConcurrentQueue<SshAuditEvent> Events { get; } = new();
+
+		public ValueTask<bool> RecordAsync(SshAuditEvent auditEvent, CancellationToken cancellationToken = default)
+		{
+			Events.Enqueue(auditEvent);
+
+			return ValueTask.FromResult(true);
+		}
+	}
+
+	private sealed class NoLookup : ISshAccountProvider
+	{
+		public ValueTask<SshAccount?> FindAsync(string userName, CancellationToken cancellationToken = default) =>
+			throw new InvalidOperationException("The directory is gone.");
+	}
+
+	private sealed class Word(bool accepted) : ISshServerAuthenticationMethod
+	{
+		public string Name => "word";
+
+		public SshTransportProtections RequiredProtection => SshTransportProtections.None;
+
+		public IReadOnlyList<SshMessageDeclaration> Messages => [];
+
+		public ValueTask<SshServerAuthenticationResult> AuthenticateAsync(
+			ISshServerAuthenticationContext context,
+			CancellationToken cancellationToken = default) => ValueTask.FromResult(new SshServerAuthenticationResult
+			{
+				Decision = accepted ? SshServerAuthenticationDecision.Accepted : SshServerAuthenticationDecision.Rejected,
+			});
 	}
 
 	// Without a reason it fails, as a verifier whose store is gone does.

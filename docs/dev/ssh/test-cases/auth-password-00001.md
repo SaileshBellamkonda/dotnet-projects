@@ -169,3 +169,10 @@ Clause ids are requirements and gaps of [the authentication requirements](../spe
 - Preconditions: An audit sink and a verifier that fails.
 - Input: A password.
 - Expected: FAILURE, and the event says that the attempt could not be checked.
+
+## TC-AUTHPW-028 Check of a name that fails
+
+- Clause: OPS-2 (NISTIR 7966 section 5.1.2)
+- Preconditions: An audit recorder, and an account lookup or an administrator check that fails.
+- Input: A request.
+- Expected: FAILURE, and the event says that the check failed, not what it would have answered.

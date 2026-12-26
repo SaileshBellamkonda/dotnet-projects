@@ -121,11 +121,21 @@ internal sealed partial class SshServerAuthentication
 	{
 		if (settings.Accounts is not null && run.LookedUp && run.Account is null)
 		{
-			return "There is no account of the name.";
+			return NoAccount(run.LookupFailed);
 		}
 
-		return run.Refused is true ? "The name is that of an administrator, which does not log in." : null;
+		if (run.Refused is not true)
+		{
+			return null;
+		}
+
+		return run.RefusalUnchecked
+			? "Whether the name is that of an administrator could not be checked."
+			: "The name is that of an administrator, which does not log in.";
 	}
+
+	private static string NoAccount(bool lookupFailed) =>
+		lookupFailed ? "The account could not be looked up." : "There is no account of the name.";
 
 	// What the server says replaces what a method said under the same name.
 	private static SshAuditEvent With(SshAuditEvent auditEvent, params ReadOnlySpan<(string Name, string Value)> properties)
