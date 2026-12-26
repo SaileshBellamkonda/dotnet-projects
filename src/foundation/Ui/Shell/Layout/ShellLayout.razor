@@ -239,6 +239,13 @@
 				}
 
 				_module ??= await Runtime.InvokeAsync<IJSObjectReference>("import", SCRIPT_PATH).ConfigureAwait(true);
+
+				// Gone while the script was on its way: nothing is asked of it, and no reference is made that would stay.
+				if (_disposed)
+				{
+					break;
+				}
+
 				_self ??= DotNetObjectReference.Create(this);
 				_hold = _module is null ? null : await _module.InvokeAsync<IJSObjectReference?>("holdDrawer", _self).ConfigureAwait(true);
 

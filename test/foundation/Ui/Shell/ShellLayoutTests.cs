@@ -10,6 +10,7 @@ using Lumeo.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 
 namespace GoldBull.Ui.Shell;
 
@@ -278,6 +279,25 @@ public sealed class ShellLayoutTests : ShellTestContext
 		await layout.WaitForAssertionAsync(() => AssertNavigation(layout, open: false)).ConfigureAwait(true);
 	}
 
+	[Fact]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Releasing the module is what the component under test has to do.")]
+	public async Task AScriptThatArrivesAfterTheLayoutIsGone_IsReleasedAndAskedNothing()
+	{
+		ImportHandler import = new();
+		JSInterop.AddInvocationHandler(import);
+		SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+		IRenderedComponent<ShellLayout> layout = RenderLayout();
+		await ResizeAsync(layout, 400).ConfigureAwait(true);
+		await layout.Find("[data-testid=nav-toggle]").ClickAsync(new()).ConfigureAwait(true);
+		await DisposeComponentsAsync().ConfigureAwait(true);
+		RecordingModule module = new();
+
+		import.SetResult(module);
+
+		await module.Released.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true);
+		Assert.DoesNotContain("holdDrawer", module.Calls);
+	}
+
 	// The sidebar of Lumeo would take Ctrl+B, which a text field uses.
 	[Fact]
 	public void TheLayout_TakesNoShortcutForTheNavigation()
@@ -369,6 +389,38 @@ public sealed class ShellLayoutTests : ShellTestContext
 	}
 
 	private sealed class PlainShell : ShellTestContext;
+
+	// bUnit sets up a module only with its import already done, so the import gets a handler that waits for the test.
+	private sealed class ImportHandler() : JSRuntimeInvocationHandler<IJSObjectReference>(
+		static invocation => invocation.Identifier == "import" && Equals(invocation.Arguments[0], "./_content/GoldBull.Ui.Shell/shell.js"),
+		isCatchAllHandler: false);
+
+	// Stands for the module of the script: notes what it is asked, and says when it was released.
+	private sealed class RecordingModule : IJSObjectReference
+	{
+		private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public Task Released => _released.Task;
+
+		public ConcurrentQueue<string> Calls { get; } = new();
+
+		public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+		{
+			Calls.Enqueue(identifier);
+
+			return ValueTask.FromResult<TValue>(default!);
+		}
+
+		public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+			=> InvokeAsync<TValue>(identifier, args);
+
+		public ValueTask DisposeAsync()
+		{
+			_released.TrySetResult();
+
+			return ValueTask.CompletedTask;
+		}
+	}
 
 	[SuppressMessage("Performance", "CA1812", Justification = "Named by the tests.")]
 	private sealed class ItemA : ComponentBase
