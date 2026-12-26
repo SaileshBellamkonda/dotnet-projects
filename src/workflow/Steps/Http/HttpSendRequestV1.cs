@@ -13,8 +13,12 @@ namespace GoldBull.Workflow.Steps.Http;
 /// <param name="Path">The path below the address of the connection, which may hold a query. A full address is refused.</param>
 /// <param name="Query">Query parameters, appended with their names and values escaped.</param>
 /// <param name="Headers">
-/// Request headers. A header that carries a credential, or that describes the connection or the body, is refused: credentials come from the connection and
-/// the content type from <see cref="HttpBodyV1.ContentType"/>.
+/// Request headers. Refused, with <c>_</c> read as <c>-</c>: <c>Authorization</c>, <c>Proxy-Authorization</c>, <c>Authentication</c>, <c>Cookie</c>,
+/// <c>Cookie2</c>, <c>X-Api-Key</c>, <c>Api-Key</c>, <c>ApiKey</c>, <c>X-Api-Token</c>, <c>X-Auth-Token</c>, <c>X-Access-Token</c>,
+/// <c>Private-Token</c>, <c>X-Gitlab-Token</c>, <c>X-Vault-Token</c>, <c>X-Amz-Security-Token</c>, <c>X-Goog-Api-Key</c>,
+/// <c>Ocp-Apim-Subscription-Key</c>, <c>Host</c>, <c>Transfer-Encoding</c>, <c>Connection</c>, <c>Proxy-Connection</c>, <c>Keep-Alive</c>,
+/// <c>Upgrade</c>, <c>TE</c>, <c>Trailer</c>, <c>Expect</c> and every <c>Content-</c> header. A credential under another name is not recognized;
+/// put credentials into the connection. The content type comes from <see cref="HttpBodyV1.ContentType"/>.
 /// </param>
 /// <param name="Body">The body, or <see langword="null"/> for none.</param>
 public sealed record HttpSendRequestV1(

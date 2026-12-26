@@ -13,10 +13,12 @@ namespace GoldBull.Workflow.Steps.Http.Internal;
 /// <remarks>No message of this class quotes a value of the input, which can carry a secret and is kept in the history.</remarks>
 internal static class HttpRequestFactory
 {
-	// Set by the connection, by the client, or by the body.
+	// The common names of credential headers, and what the connection or the client sets. A name of its own that a service uses is not known here.
 	private static readonly HashSet<string> FORBIDDEN_HEADERS = new(StringComparer.OrdinalIgnoreCase)
 	{
-		"Authorization", "Proxy-Authorization", "Cookie", "Cookie2", "Host", "Transfer-Encoding", "Connection", "Proxy-Connection",
+		"Authorization", "Proxy-Authorization", "Authentication", "Cookie", "Cookie2", "X-Api-Key", "Api-Key", "ApiKey", "X-Api-Token", "X-Auth-Token",
+		"X-Access-Token", "Private-Token", "X-Gitlab-Token", "X-Vault-Token", "X-Amz-Security-Token", "X-Goog-Api-Key", "Ocp-Apim-Subscription-Key",
+		"Host", "Transfer-Encoding", "Connection", "Proxy-Connection",
 		"Keep-Alive", "Upgrade", "TE", "Trailer", "Expect",
 	};
 
@@ -189,19 +191,30 @@ internal static class HttpRequestFactory
 		{
 			foreach (HttpPartV1 part in parts)
 			{
+				// Read first: a part can hold an open file, which nothing closes until the multipart content has it.
+				MediaTypeHeaderValue? type = part.ContentType is null ? null : ContentType(part.ContentType);
 				(HttpContent content, string? fileName) = Part(part, options);
-				if (part.ContentType is not null)
+				try
 				{
-					content.Headers.ContentType = ContentType(part.ContentType);
-				}
+					if (type is not null)
+					{
+						content.Headers.ContentType = type;
+					}
 
-				if (fileName is null)
-				{
-					multipart.Add(content, part.Name);
+					if (fileName is null)
+					{
+						multipart.Add(content, part.Name);
+					}
+					else
+					{
+						// The name of a file on disk was not checked, and can be one the content refuses.
+						multipart.Add(content, part.Name, fileName);
+					}
 				}
-				else
+				catch
 				{
-					multipart.Add(content, part.Name, fileName);
+					content.Dispose();
+					throw;
 				}
 			}
 

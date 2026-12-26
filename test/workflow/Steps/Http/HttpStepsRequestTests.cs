@@ -54,6 +54,21 @@ public sealed class HttpStepsRequestTests
 	[InlineData("Authorization", "Bearer x")]
 	[InlineData("proxy-authorization", "Basic x")]
 	[InlineData("Cookie", "a=b")]
+	[InlineData("Cookie2", "a=b")]
+	[InlineData("Authentication", "x")]
+	[InlineData("X-Api-Key", "x")]
+	[InlineData("x_api_key", "x")]
+	[InlineData("Api-Key", "x")]
+	[InlineData("ApiKey", "x")]
+	[InlineData("X-Api-Token", "x")]
+	[InlineData("X-Auth-Token", "x")]
+	[InlineData("X-Access-Token", "x")]
+	[InlineData("Private-Token", "x")]
+	[InlineData("X-Gitlab-Token", "x")]
+	[InlineData("X-Vault-Token", "x")]
+	[InlineData("X-Amz-Security-Token", "x")]
+	[InlineData("X-Goog-Api-Key", "x")]
+	[InlineData("Ocp-Apim-Subscription-Key", "x")]
 	[InlineData("Host", "evil.example.test")]
 	[InlineData("Content-Length", "1")]
 	[InlineData("Content-Type", "text/xml")]
@@ -141,6 +156,23 @@ public sealed class HttpStepsRequestTests
 
 		Assert.Empty(allowed.Sent);
 		Assert.Empty(none.Sent);
+	}
+
+	// A file that stays open cannot be opened without sharing, on Windows by the sharing mode and on Unix by the lock .NET takes.
+	[Fact]
+	public async Task AFilePartWithAContentTypeThatIsNotValid_LeavesTheFileClosed()
+	{
+		using TempFolder root = new();
+		string file = Path.Combine(root.Path, "report.txt");
+		await File.WriteAllTextAsync(file, "x", Cancel).ConfigureAwait(true);
+		using HttpStepsHost host = new(options => options.AllowedRoots.Add(root.Path));
+
+		await HttpStepsHost.FailsWithAsync<ArgumentException>(() => host.SendAsync(
+			new HttpSendRequestV1("crm", "POST", "x", Body: new HttpBodyV1(Parts: [new HttpPartV1("file", LocalPath: file, ContentType: "not a type")])),
+			Cancel)).ConfigureAwait(true);
+
+		using FileStream exclusive = new(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+		Assert.Empty(host.Sent);
 	}
 
 	[Fact]
