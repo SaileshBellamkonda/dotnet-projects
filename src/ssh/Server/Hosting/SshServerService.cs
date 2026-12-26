@@ -297,6 +297,11 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			throw new PlatformNotSupportedException("A separated server runs on Linux only.");
 		}
 
+		if (separation.MaximumProcesses < 1)
+		{
+			throw new InvalidOperationException("A separated server needs room for at least one network process.");
+		}
+
 		// The monitor signs the identification of the library; an extension that changes it cannot be served.
 #pragma warning disable GBSSH010 // The draft hook is only looked for.
 		if (settings.Extensions.OfType<ISshIdentificationExtension>().Any())
@@ -372,6 +377,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		{
 			Detached = Detached,
 			Retain = () => run.Retain(configuration),
+			NetworkProcesses = run.NetworkProcesses,
 		};
 
 		// The stop may have taken the connections it waits for since it was checked for above.
@@ -616,6 +622,9 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		public ISshServerListener Listener => listener;
 
 		public SshUnauthenticatedSlots Slots { get; } = new(settings.Defence, settings.TimeProvider);
+
+		/// <summary>Gets the count of network processes, over every configuration of this start.</summary>
+		public SshNetworkProcessLimit NetworkProcesses { get; } = new();
 
 		public SshRefusalRecords Refusals { get; } = new(settings.Audit, settings.TimeProvider, settings.Logger);
 

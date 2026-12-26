@@ -50,6 +50,7 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 	private readonly QueuedForwarding _forwarding = new();
 	private readonly SshEcdsaPrivateKey _hostKey = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 	private readonly ManualTimeProvider _time = new();
+	private readonly AuditRecorder _audit = new();
 	private ServiceProvider _provider = null!;
 	private ISshRegistry _registry = null!;
 	private ISshServerAuthority _authority = null!;
@@ -70,6 +71,7 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 		ServiceCollection services = new();
 		ISshServerBuilder builder = services.AddSshServer(SERVER);
 		builder.AddHostKey(ServerHost.OWNER, "test", _hostKey);
+		builder.ConfigureGovernance(governance => governance.AddAuditSink(ServerHost.OWNER, "test", _audit));
 		builder.UsePasswordVerifier(ServerHost.OWNER, new ServerHost.AnyUserPassword());
 		builder.UseCommandHandler(ServerHost.OWNER, _commands);
 		builder.AddAuthorizationPolicy(ServerHost.OWNER, "test", _policy);
@@ -408,6 +410,29 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 		await target.Disposed.WaitAsync(Token);
 		await _commands.Started.Single().Disposed.WaitAsync(Token);
 		Assert.Equal(SshDisconnectReason.ByApplication, _dispatcher.Reason);
+	}
+
+	// What the process says happened is kept as its word, which cannot take the place of the monitor's marks.
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-063")]
+	public async Task Report_IsRecordedAsReported()
+	{
+		await LoginAsync();
+
+		await SendAsync(new SshMonitorReport
+		{
+			Event = SshMonitorReportType.Channel,
+			Failed = true,
+			Fields = [new SshMonitorField { Name = "reported", Value = "false" }],
+		});
+		_ = await AskAsync<SshMonitorRefused>(new SshMonitorListen { ProtocolName = "tcpip", Address = "127.0.0.1" });
+
+		SshAuditEvent recorded = Assert.Single(
+			_audit.Events,
+			static entry => entry.Type == SshAuditEventTypes.CHANNEL && entry.Properties.ContainsKey("reported"));
+		Assert.Equal(SshAuditOutcome.Failure, recorded.Outcome);
+		Assert.Equal("true", recorded.Properties["reported"]);
+		Assert.Equal("false", recorded.Properties["reported.reported"]);
 	}
 
 	private async Task ListenAsync() =>

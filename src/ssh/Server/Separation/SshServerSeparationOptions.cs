@@ -29,4 +29,8 @@ internal sealed class SshServerSeparationOptions
 	/// <summary>Gets or sets how long a network process has to say hello.</summary>
 	/// <value>30 seconds by default.</value>
 	public TimeSpan StartTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+	/// <summary>Gets or sets how many network processes serve connections at once, logged in or not.</summary>
+	/// <value>512 by default. A connection over the limit is closed, never served in the server's process.</value>
+	public int MaximumProcesses { get; set; } = 512;
 }

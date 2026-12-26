@@ -64,6 +64,8 @@ abstractions, for the builders. The dependency rules are in [Architecture](../ar
 `Ssh.Protocol` holds the transport, the message codecs and the connection protocol. User authentication is run by
 `Ssh.Client` and `Ssh.Server` over the transport; each then starts the connection with the authenticated user.
 
+`Ssh.Server` has an internal, unfinished mode that runs each connection's protocol in [a network process](separation.md).
+
 ## Scope
 
 Covered: the SSH-2 transport, user authentication and connection protocols, key files and host key verification, the

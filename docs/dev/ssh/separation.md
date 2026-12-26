@@ -1,0 +1,46 @@
+# Network process of the server
+
+`Ssh.Server` can run the network side of each connection in a process of its own. That process reads what the client
+sends; the server's process, the monitor, decides. The mode is internal and unfinished: an application cannot turn it on,
+and **it does not yet separate privileges**, because the network process runs under the same account as the server.
+It contains a crash or a fault of the protocol code to one connection, and nothing more may be expected of it. It runs on
+Linux only. Without it everything runs in the server's process.
+
+## The two processes
+
+The server starts a program, by default itself, once per connection. It gives that process the client's socket, or one end
+of a relay where the carrier is no plain socket, and one end of a channel to the monitor. The first line of the program's
+`Main` calls `SshServerProcess.TryRunChildAsync` with a registration that holds no host key.
+
+| The monitor | The network process |
+| --- | --- |
+| Holds the host keys, verifies every proof, decides who is logged in | Reads and writes the packets of the client |
+| Asks the policies, runs commands, opens forwarded connections | Asks for each of these over the channel |
+| Writes the audit trail | Has no audit sink |
+
+The monitor takes the network process to be hostile. A request that is unknown, too long, malformed, out of state or over
+its rate ends the process and the connection, is audited, and counts against the client's address. What the process
+reports about events is recorded with the property `reported`, as are its words on why the connection ended.
+
+At the start the server runs the program once. It does not start when the two processes differ in version, or in the names
+of their algorithms, subsystems or channel types.
+
+## Failure and limits
+
+| What happens | What the monitor does |
+| --- | --- |
+| The process cannot be started, or does not answer within the start time | Closes the connection and audits `network-process-failed` |
+| The process ends without saying that it leaves | Ends the connection and audits `network-process-ended` with the exit code |
+| As many processes run as `MaximumProcesses` allows | Closes the new connection with no process |
+
+A connection is never served in the server's process instead. There is no limit per account.
+
+## What is missing
+
+- The network process has no account or restriction of its own.
+- A carrier that a caller hands to the server is refused.
+- SFTP, the publickey subsystem, agent and X11 forwarding and session resume are not served.
+- The test suites of the server run against the in-process mode only.
+
+The options are `SshServerSeparationOptions`. The cases are in
+[the network process cases](test-cases/separation-00001.md).

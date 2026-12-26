@@ -6,6 +6,7 @@
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 
+using GoldBull.Ssh.Audit;
 using GoldBull.Ssh.Protocol;
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
@@ -109,6 +110,10 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 	/// <summary>Gets why the network process said the connection ended.</summary>
 	/// <value><see langword="null"/> when it did not say, or named a reason that is not one to end a connection with.</value>
 	public SshDisconnectReason? EndedBy { get; private set; }
+
+	/// <summary>Gets whether the network process said that it leaves.</summary>
+	/// <value><see langword="false"/> while it serves, and for one that only stopped talking.</value>
+	public bool Left { get; private set; }
 
 	/// <summary>Gets why the monitor ended the connection: what it decided, or the protocol the process broke.</summary>
 	/// <value><see langword="null"/> when the monitor did not end it.</value>
@@ -224,6 +229,7 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 				case SshMonitorHostKeyProof proof:
 					return await StartProofAsync(proof, cancellationToken).ConfigureAwait(false);
 				case SshMonitorDisconnect left:
+					Left = true;
 					EndedBy = Enum.IsDefined((SshDisconnectReason)left.Reason) ? (SshDisconnectReason)left.Reason : null;
 
 					return false;
@@ -249,7 +255,8 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 					return true;
 				case SshMonitorAuthorize authorize:
 					return await AuthorizeAsync(authorize, cancellationToken).ConfigureAwait(false);
-				case SshMonitorReport:
+				case SshMonitorReport report:
+					await ReportAsync(report, cancellationToken).ConfigureAwait(false);
 					return true;
 				default:
 					await RefuseAsync(request.Correlation, SshMonitorRefusal.Unsupported, cancellationToken).ConfigureAwait(false);
@@ -261,6 +268,43 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 			// What holds a secret was copied by whatever took it.
 			request.Erase();
 		}
+	}
+
+	// What the process says happened is recorded as said by it, never as known. Its names cannot take the place of the
+	// monitor's own.
+	private async ValueTask ReportAsync(SshMonitorReport report, CancellationToken cancellationToken)
+	{
+		if (_host is null)
+		{
+			return;
+		}
+
+		Dictionary<string, string> properties = new(StringComparer.Ordinal);
+
+		foreach (SshMonitorField field in report.Fields)
+		{
+			properties["reported." + field.Name] = field.Value;
+		}
+
+		properties["reported"] = "true";
+
+		_ = await _host.Audit.RecordAsync(
+			new SshAuditEvent
+			{
+				Type = report.Event switch
+				{
+					SshMonitorReportType.KeyExchange => SshAuditEventTypes.KEY_EXCHANGE,
+					SshMonitorReportType.Channel => SshAuditEventTypes.CHANNEL,
+					SshMonitorReportType.Subsystem => SshAuditEventTypes.SUBSYSTEM,
+					SshMonitorReportType.Disconnect => SshAuditEventTypes.DISCONNECT,
+					_ => SshAuditEventTypes.CONNECTION,
+				},
+				Time = default,
+				Outcome = report.Failed ? SshAuditOutcome.Failure : SshAuditOutcome.Success,
+				Action = report.Event == SshMonitorReportType.EventsLost ? "events-lost" : null,
+				Properties = properties,
+			},
+			cancellationToken).ConfigureAwait(false);
 	}
 
 	private ValueTask RefuseAsync(uint correlation, SshMonitorRefusal reason, CancellationToken cancellationToken) =>
