@@ -23,7 +23,28 @@ internal static class PamSessions
 	public const string EMPTY = "goldbull-empty";
 	public const string CLOSED_SHELL = "goldbull-closed";
 
+	// Accounts of one test each, so that a line that another session writes late does not count for it.
+	public const string GIVEN_UP = "goldbull-late";
+	public const string KILLED = "goldbull-killed";
+
+	/// <summary>The account of the test that stops a server, for the same reason.</summary>
+	public const string STOPPED = "goldbull-stopped";
+
+	/// <summary>A file that makes the session module of the test service slow to open.</summary>
+	public const string SLOW_OPEN = "/tmp/goldbull-slow-open";
+
+	/// <summary>A file that makes it slow to close.</summary>
+	public const string SLOW_CLOSE = "/tmp/goldbull-slow-close";
+
 	private const string RECORD = "/var/log/goldbull-pam.log";
+
+	/// <summary>Makes the session module slow until the result is disposed of.</summary>
+	public static IDisposable Slow(string flag)
+	{
+		File.WriteAllText(flag, "");
+
+		return new Flag(flag);
+	}
 
 	public static void Clear() => File.Delete(RECORD);
 
@@ -40,5 +61,10 @@ internal static class PamSessions
 		}
 
 		Assert.Contains(line, Lines());
+	}
+
+	private sealed class Flag(string path) : IDisposable
+	{
+		public void Dispose() => File.Delete(path);
 	}
 }

@@ -15,12 +15,15 @@ namespace GoldBull.Ssh.Server.Accounts.Linux;
 /// <summary>Holds logins to the rules of the system: PAM and the rule of the accounts with user id 0.</summary>
 /// <remarks>
 /// <para>
-/// Each connection has one PAM helper process, started at its first password or at its login. It lives until the login is
-/// disposed of, and its session with it. A helper that fails or is left is ended, and the login is refused.
+/// Each connection has one PAM helper process at most, started at a password or at the login. One that did not get through
+/// is ended at once; one that did lives until the login is disposed of, and its session with it. The helpers that
+/// passwords keep before a login are bounded in number for the server. A helper that may hold a session is not killed: its
+/// channel is closed, and it closes the session and ends.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
 [SupportedOSPlatform("linux")]
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "A semaphore holds no handle unless its wait handle is asked for.")]
 internal sealed class SshLinuxAccountPolicy(
 	ISshAccountProvider accounts,
 	ISshHelperProcessLauncher launcher,
@@ -29,6 +32,11 @@ internal sealed class SshLinuxAccountPolicy(
 {
 	// Only for the rule of user id 0.
 	private readonly SshLinuxAccountProvider _rules = new(options);
+
+	// Held by a helper that a password started, until its connection logs in or the helper ends.
+	private readonly SemaphoreSlim _beforeLogin = new(Math.Max(1, options.MaximumPamHelpers));
+
+	public TimeSpan MinimumRefusalTime => options.MinimumRefusalTime;
 
 	public ISshAccountLogin BeginLogin() => new Login(this);
 
@@ -41,6 +49,7 @@ internal sealed class SshLinuxAccountPolicy(
 		// One exchange with the helper at a time.
 		private readonly SemaphoreSlim _turn = new(1, 1);
 		private ISshHelperProcess? _helper;
+		private bool _counted;
 		private bool _disposed;
 
 		public async ValueTask<SshPasswordVerification> VerifyAsync(SshPasswordAttempt attempt, CancellationToken cancellationToken = default)
@@ -105,7 +114,18 @@ internal sealed class SshLinuxAccountPolicy(
 			try
 			{
 				_disposed = true;
-				await EndAsync(kill: false).ConfigureAwait(false);
+				// Waited for, so that the session is closed when this returns.
+				if (await EndAsync(kill: false).ConfigureAwait(false) is { } ended)
+				{
+					try
+					{
+						await ended.WaitAsync(SshLinuxPamHelper.CloseTime + TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+					}
+					catch (TimeoutException)
+					{
+						// Its process cannot be ended; nothing waits for it longer.
+					}
+				}
 			}
 			finally
 			{
@@ -126,8 +146,27 @@ internal sealed class SshLinuxAccountPolicy(
 			try
 			{
 				ObjectDisposedException.ThrowIf(_disposed, this);
-				// Root: PAM needs it, and so does the session it opens.
-				_helper ??= await policy.StartAsync(cancellationToken).ConfigureAwait(false);
+				if (_helper is null)
+				{
+					if (kind == SshPamMessages.Kind.Authenticate)
+					{
+						await policy._beforeLogin.WaitAsync(cancellationToken).ConfigureAwait(false);
+						_counted = true;
+					}
+
+					try
+					{
+						// Root: PAM needs it, and so does the session it opens.
+						_helper = await policy.StartAsync(cancellationToken).ConfigureAwait(false);
+					}
+					catch
+					{
+						Uncount();
+
+						throw;
+					}
+				}
+
 				bool answered = false;
 
 				try
@@ -138,14 +177,26 @@ internal sealed class SshLinuxAccountPolicy(
 					SshPamMessages.Reply reply = await SshPamMessages.ReadReplyAsync(_helper.Channel, cancellationToken).ConfigureAwait(false);
 					answered = true;
 
+					if (reply.Outcome != SshPamMessages.Outcome.Allowed)
+					{
+						// It holds no session; the next attempt has a new one.
+						_ = await EndAsync(kill: false).ConfigureAwait(false);
+					}
+					else if (kind == SshPamMessages.Kind.Admit)
+					{
+						// Its connection is logged in.
+						Uncount();
+					}
+
 					return reply;
 				}
 				finally
 				{
-					// An exchange left half way cannot be taken up again.
+					// An exchange left half way cannot be taken up again. A helper that was asked to admit may have opened a
+					// session, which it closes when its channel ends.
 					if (!answered)
 					{
-						await EndAsync(kill: true).ConfigureAwait(false);
+						_ = await EndAsync(kill: kind == SshPamMessages.Kind.Authenticate).ConfigureAwait(false);
 					}
 				}
 			}
@@ -155,11 +206,21 @@ internal sealed class SshLinuxAccountPolicy(
 			}
 		}
 
-		private async ValueTask EndAsync(bool kill)
+		private void Uncount()
+		{
+			if (_counted)
+			{
+				_counted = false;
+				_ = policy._beforeLogin.Release();
+			}
+		}
+
+		// Gives the end of the process, when there was one.
+		private async ValueTask<Task?> EndAsync(bool kill)
 		{
 			if (_helper is not { } helper)
 			{
-				return;
+				return null;
 			}
 
 			_helper = null;
@@ -170,6 +231,9 @@ internal sealed class SshLinuxAccountPolicy(
 			}
 
 			await helper.DisposeAsync().ConfigureAwait(false);
+			Uncount();
+
+			return helper.Exited;
 		}
 	}
 

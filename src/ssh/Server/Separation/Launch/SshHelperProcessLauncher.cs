@@ -39,17 +39,19 @@ internal sealed class SshHelperProcessLauncher(IServiceProvider services) : ISsh
 		SshNetworkCommand command = services.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>()
 			.Get(serverName ?? Options.DefaultName)
 			.Command ?? SshNetworkCommand.Current();
-		bool mayGainPrivileges = services.GetServices<ISshHelperProcessRole>().Any(candidate => candidate.Name == role && candidate.MayGainPrivileges);
+		ISshHelperProcessRole? known = services.GetServices<ISshHelperProcessRole>().FirstOrDefault(candidate => candidate.Name == role);
+		TimeSpan timeToClose = known?.TimeToClose ?? TimeSpan.Zero;
 		SshNetworkProcess process = await SshNetworkLauncher
 			.StartAsync(
 				command.Path,
 				SshNetworkArguments.Compose(command, SshNetworkArguments.HELPER + role, serverName, account: null),
-				mayGainPrivileges: mayGainPrivileges)
+				mayGainPrivileges: known?.MayGainPrivileges ?? false,
+				timeToClose: timeToClose)
 			.ConfigureAwait(false);
 
 		try
 		{
-			await SshHelperPreamble.WriteAsync(process.Channel, identity, cancellationToken).ConfigureAwait(false);
+			await SshHelperPreamble.WriteAsync(process.Channel, identity, timeToClose, cancellationToken).ConfigureAwait(false);
 		}
 		catch
 		{

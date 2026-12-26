@@ -33,6 +33,9 @@ internal sealed class SshServerAuthenticationContext(
 	private readonly Dictionary<byte, int> _received = [];
 	private volatile bool _closed;
 
+	/// <summary>Gets what is told of each message of the client that the method reads.</summary>
+	public Action? Received { get; init; }
+
 	/// <inheritdoc />
 	public string UserName => request.UserName ?? string.Empty;
 

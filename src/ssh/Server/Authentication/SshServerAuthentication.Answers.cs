@@ -78,6 +78,8 @@ internal sealed partial class SshServerAuthentication
 
 		await RecordPassedAsync(run, request, userName, result, "partial", cancellationToken).ConfigureAwait(false);
 		await RecordAsync(run, request, SshServerAuthenticationDecision.Accepted, cancellationToken).ConfigureAwait(false);
+		// As late as a refusal at the earliest.
+		await HoldAsync(run, request, cancellationToken).ConfigureAwait(false);
 		await run.Conversation.SendAsync(SshAuthenticationMessages.Failure(Offered(run, requirement), partialSuccess: true), cancellationToken)
 			.ConfigureAwait(false);
 
@@ -142,7 +144,8 @@ internal sealed partial class SshServerAuthentication
 		{
 			await RecordRefusedAsync(run, userName, refusal, cancellationToken).ConfigureAwait(false);
 
-			// The answer is that of any failed request, and as late, so that it does not say the credential was right.
+			// The answer is that of any failed request. For keyboard-interactive the failure delay passes here too, as the
+			// method does for a wrong answer; with accounts the rejection below is also held to its minimum time.
 			run.Reset();
 
 			if (request.MethodName == INTERACTIVE)
@@ -198,6 +201,7 @@ internal sealed partial class SshServerAuthentication
 		SshServerAuthenticationResult? result = null)
 	{
 		await RecordAsync(run, request, SshServerAuthenticationDecision.Rejected, cancellationToken, result).ConfigureAwait(false);
+		await HoldAsync(run, request, cancellationToken).ConfigureAwait(false);
 		await run.Conversation.SendAsync(SshAuthenticationMessages.Failure(offered, partialSuccess: false), cancellationToken).ConfigureAwait(false);
 
 		Count(run);
@@ -206,6 +210,23 @@ internal sealed partial class SshServerAuthentication
 		if (IsQuery(request))
 		{
 			CountQuery(run);
+		}
+	}
+
+	// The system holds back a wrong password, and nothing else. So with accounts every answer to a password or to
+	// keyboard-interactive that is not a success waits out one time, whatever the cause.
+	private async ValueTask HoldAsync(Run run, SshAuthenticationRequest request, CancellationToken cancellationToken)
+	{
+		if (settings.Accounts is null || settings.AccountPolicy is not { } policy || request.MethodName is not ("password" or INTERACTIVE))
+		{
+			return;
+		}
+
+		TimeSpan left = policy.MinimumRefusalTime - settings.TimeProvider.GetElapsedTime(run.Heard);
+
+		if (left > TimeSpan.Zero)
+		{
+			await Task.Delay(left, settings.TimeProvider, cancellationToken).ConfigureAwait(false);
 		}
 	}
 

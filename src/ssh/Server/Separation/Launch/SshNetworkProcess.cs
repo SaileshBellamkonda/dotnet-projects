@@ -27,10 +27,12 @@ internal sealed class SshNetworkProcess : IAsyncDisposable
 	private static readonly TimeSpan Grace = TimeSpan.FromSeconds(5);
 
 	private readonly Lock _gate = new();
+	private readonly TimeSpan _grace;
 	private bool _reaped;
 
-	public SshNetworkProcess(int id, Stream channel)
+	public SshNetworkProcess(int id, Stream channel, TimeSpan timeToClose = default)
 	{
+		_grace = timeToClose > Grace ? timeToClose : Grace;
 		Id = id;
 		Channel = channel;
 		Exited = ReapAsync();
@@ -86,7 +88,7 @@ internal sealed class SshNetworkProcess : IAsyncDisposable
 
 		try
 		{
-			_ = await Exited.WaitAsync(Grace).ConfigureAwait(false);
+			_ = await Exited.WaitAsync(_grace).ConfigureAwait(false);
 		}
 		catch (TimeoutException)
 		{

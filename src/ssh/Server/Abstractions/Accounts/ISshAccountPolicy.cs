@@ -17,6 +17,13 @@ namespace GoldBull.Ssh.Server.Accounts;
 /// </remarks>
 public interface ISshAccountPolicy
 {
+	/// <summary>Gets how soon at the earliest a password or keyboard-interactive attempt is refused.</summary>
+	/// <value>
+	/// Longer than the system holds a wrong password back, so that the time of a refusal does not say why it was refused.
+	/// Counted from the last message of the client for the attempt, and kept for a partial success too.
+	/// </value>
+	TimeSpan MinimumRefusalTime { get; }
+
 	/// <summary>Begins the login of one connection.</summary>
 	/// <returns>The login, which the connection disposes of when it ends.</returns>
 	ISshAccountLogin BeginLogin();

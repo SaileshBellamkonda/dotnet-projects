@@ -45,7 +45,11 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 	private readonly ServiceProvider _server;
 	private readonly ConcurrentQueue<IAsyncDisposable> _opened = new();
 
-	private LoginServer(Action<SshOperatingSystemAccountOptions>? configure, bool administrators, ISshAccountPolicy? policy)
+	private LoginServer(
+		Action<SshOperatingSystemAccountOptions>? configure,
+		bool administrators,
+		ISshAccountPolicy? policy,
+		Action<ISshServerBuilder>? more)
 	{
 		ServiceCollection services = new();
 		services.AddSingleton<ISshAuditRecorder>(this);
@@ -60,6 +64,7 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		builder.UseListener(OWNER, _listener);
 		builder.AddHostKey(OWNER, "test", _hostKey);
 		builder.AddAuthorizationPolicy(OWNER, "test", this);
+		more?.Invoke(builder);
 		_ = services.Configure<SshServerOptions>(options => options.AllowAdministratorLogin = administrators);
 		string host = Path.Combine(AppContext.BaseDirectory, "GoldBull.Ssh.SeparationHost");
 		_ = services.Configure<SshServerSeparationOptions>(options =>
@@ -76,9 +81,10 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 	public static async Task<LoginServer> StartAsync(
 		Action<SshOperatingSystemAccountOptions>? configure = null,
 		bool administrators = false,
-		ISshAccountPolicy? policy = null)
+		ISshAccountPolicy? policy = null,
+		Action<ISshServerBuilder>? more = null)
 	{
-		LoginServer server = new(configure, administrators, policy);
+		LoginServer server = new(configure, administrators, policy, more);
 
 		foreach (IHostedService service in server._server.GetServices<IHostedService>())
 		{
@@ -93,6 +99,27 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 
 	public Task<IAsyncDisposable> KeyAsync(string user, SshEcdsaPrivateKey key) =>
 		ConnectAsync(user, new SshPublicKeyAuthenticationMethod(key));
+
+	/// <summary>Gets or sets a value that says whether the authorization policy refuses every login.</summary>
+	public bool Refusing { get; set; }
+
+	public Task<IAsyncDisposable> InteractiveAsync(string user) =>
+		ConnectAsync(user, new SshKeyboardInteractiveAuthenticationMethod(new NoAnswers()));
+
+	/// <summary>Gets whether an attempt of a user was recorded as passed, with more to pass.</summary>
+	public bool PartiallyPassed(string user) =>
+		Events.Any(one => one.Type == SshAuditEventTypes.AUTHENTICATION && one.Action == "partial" && one.UserName == user);
+
+	/// <summary>Stops the server as a host does, which closes the connections it has.</summary>
+	public async Task StopAsync()
+	{
+		using CancellationTokenSource drained = new(TimeSpan.FromMilliseconds(100));
+
+		foreach (IHostedService service in _server.GetServices<IHostedService>())
+		{
+			await service.StopAsync(drained.Token);
+		}
+	}
 
 	/// <summary>Gets the reasons the audit trail gives for logins that were refused after a credential passed.</summary>
 	public IReadOnlyList<string> Refusals() =>
@@ -110,7 +137,7 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 	{
 		Users.Enqueue(request.User);
 
-		return ValueTask.FromResult(SshAuthorizationDecision.Allow);
+		return ValueTask.FromResult(Refusing ? SshAuthorizationDecision.Deny : SshAuthorizationDecision.Allow);
 	}
 
 	public async ValueTask DisposeAsync()
@@ -152,6 +179,12 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 			TestContext.Current.CancellationToken);
 
 		return connection;
+	}
+
+	private sealed class NoAnswers : ISshPromptHandler
+	{
+		public ValueTask<IReadOnlyList<char[]>?> AnswerAsync(SshPromptRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<IReadOnlyList<char[]>?>([]);
 	}
 
 	private sealed class Password(string value) : ISshPasswordProvider

@@ -5,6 +5,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
 using GoldBull.Ssh.Server.Accounts;
@@ -33,6 +34,9 @@ public static class SshServerProcess
 	// The exit codes of a network process that could not do its work.
 	private const int NOT_STARTED_BY_SERVER = 2;
 	private const int REFUSED = 3;
+
+	// signal(7).
+	private const int SIGTERM = 15;
 
 	/// <summary>The exit code of a network process that could not take or prove the identity it was given.</summary>
 	internal const int IDENTITY_REFUSED = 4;
@@ -90,10 +94,12 @@ public static class SshServerProcess
 		// Handed to the serving below, which disposes of it; nothing is read from it before the checks.
 		Socket? owned = Channel();
 
+		TimeSpan timeToClose = TimeSpan.Zero;
+
 		// Before anything of the application is made. The change clears the signal asked for below.
 		if (owned is not null && arguments.Mode.StartsWith(SshNetworkArguments.HELPER, StringComparison.Ordinal))
 		{
-			int refusal = TakeHelperIdentity(owned);
+			int refusal = TakeHelperIdentity(owned, out timeToClose);
 
 			if (refusal != 0)
 			{
@@ -104,28 +110,36 @@ public static class SshServerProcess
 			}
 		}
 
+		// A process with something to close is not killed with its server: it is asked to end, and the channel it reads ends
+		// with the server. Taken before the signal can arrive.
+		PosixSignalRegistration? outlive = timeToClose > TimeSpan.Zero ? OutliveServer(arguments.Parent, timeToClose) : null;
+		nuint signal = outlive is null ? (nuint)SshSeparationNative.SIGKILL : SIGTERM;
+
 		// Asked first, then looked at: a parent that ended before the signal was asked for is seen by the second call.
-		if (SshSeparationNative.ProcessControl(SshSeparationNative.PR_SET_PDEATHSIG, SshSeparationNative.SIGKILL, 0, 0, 0) != 0
+		if (SshSeparationNative.ProcessControl(SshSeparationNative.PR_SET_PDEATHSIG, signal, 0, 0, 0) != 0
 			|| SshSeparationNative.ParentProcess() != arguments.Parent
 			|| owned is null)
 		{
+			outlive?.Dispose();
 			owned?.Dispose();
 			Environment.ExitCode = NOT_STARTED_BY_SERVER;
 
 			return Task.FromResult(true);
 		}
 
-		return ServeAsync(owned, arguments, network, cancellationToken);
+		return ServeAsync(owned, outlive, arguments, network, cancellationToken);
 	}
 
 	[SupportedOSPlatform("linux")]
 	private static async Task<bool> ServeAsync(
 		Socket socket,
+		PosixSignalRegistration? outlive,
 		SshNetworkArguments arguments,
 		Func<IServiceProvider> network,
 		CancellationToken cancellationToken)
 	{
 		using Socket owned = socket;
+		using PosixSignalRegistration? signalled = outlive;
 		NetworkStream channel = new(owned, ownsSocket: false);
 		await using (channel.ConfigureAwait(false))
 		{
@@ -176,14 +190,16 @@ public static class SshServerProcess
 
 	// Gives 0 when the process has the identity it was told to take, and otherwise the code to exit with.
 	[SupportedOSPlatform("linux")]
-	private static int TakeHelperIdentity(Socket socket)
+	private static int TakeHelperIdentity(Socket socket, out TimeSpan timeToClose)
 	{
+		timeToClose = TimeSpan.Zero;
+
 		try
 		{
 			// The server writes the identity at once; a process it has forgotten does not stay.
 			socket.ReceiveTimeout = (int)HandshakeTime.TotalMilliseconds;
 			using NetworkStream channel = new(socket, ownsSocket: false);
-			SshHelperIdentity? identity = SshHelperPreamble.Read(channel);
+			(SshHelperIdentity? identity, timeToClose) = SshHelperPreamble.Read(channel);
 			socket.ReceiveTimeout = 0;
 
 			return identity is null || SshLinuxUserIdentity.TryTake(identity.User, identity.Groups) ? 0 : IDENTITY_REFUSED;
@@ -193,6 +209,27 @@ public static class SshServerProcess
 			return REFUSED;
 		}
 	}
+
+	// SIGTERM is left without effect while the server lives, since a whole control group may get it when a service stops
+	// and the server still needs the helper then. Once the server is gone, the process has the given time to end.
+	[SupportedOSPlatform("linux")]
+	private static PosixSignalRegistration OutliveServer(int server, TimeSpan timeToClose) =>
+		PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+		{
+			context.Cancel = true;
+
+			if (SshSeparationNative.ParentProcess() == server)
+			{
+				return;
+			}
+
+			new Thread(() =>
+			{
+				Thread.Sleep(timeToClose);
+				_ = SshSeparationNative.Kill(Environment.ProcessId, SshSeparationNative.SIGKILL);
+			})
+			{ IsBackground = true }.Start();
+		});
 
 	// A helper is told nothing before its role reads the channel: it has no names to agree on.
 	private static async Task RunHelperAsync(IServiceProvider provider, string name, Stream channel, CancellationToken cancellationToken)

@@ -25,6 +25,14 @@ public interface ISshHelperProcessRole
 	/// </value>
 	bool MayGainPrivileges => false;
 
+	/// <summary>Gets how long the process takes at most to close what it opened, once its channel ends.</summary>
+	/// <value>
+	/// Zero by default: the process opens nothing that needs closing and is killed when the server dies (PR_SET_PDEATHSIG,
+	/// prctl(2)). With a longer time it is not: it ends by itself at the end of its channel, and is killed only when it
+	/// has not ended within this time.
+	/// </value>
+	TimeSpan TimeToClose => TimeSpan.Zero;
+
 	/// <summary>Does the work of the process.</summary>
 	/// <param name="channel">The channel to the server.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
