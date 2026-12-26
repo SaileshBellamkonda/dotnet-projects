@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Qdrant.Client" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../../../src/berth/Modules/Qdrant/Berth.Modules.Qdrant.csproj" />
+		<ProjectReference Include="../../Testing/Berth.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

@@ -1484,6 +1484,52 @@ of a test project only: no package of this repository references or contains the
 The tests of the Berth QuestDB module use the NuGet package net-questdb-client, under the Apache License 2.0. It is a
 dependency of a test project only: no package of this repository references or contains it.
 
+## Elastic.Clients.Elasticsearch (repository only, not packaged)
+
+The tests of the Berth Elasticsearch module use the NuGet package Elastic.Clients.Elasticsearch, which depends on
+Elastic.Transport and Elastic.Esql, all under the Apache License 2.0. These packages are dependencies of a test project
+only: no package of this repository references or contains them.
+
+## OpenSearch.Client (repository only, not packaged)
+
+The tests of the Berth OpenSearch module use the NuGet package OpenSearch.Client, which depends on OpenSearch.Net, both
+under the Apache License 2.0. These packages are dependencies of a test project only: no package of this repository
+references or contains them.
+
+## Qdrant.Client (repository only, not packaged)
+
+The tests of the Berth Qdrant module use the NuGet package Qdrant.Client, under the Apache License 2.0. It depends on the
+gRPC packages for .NET, under the Apache License 2.0, and on Google.Protobuf, under the BSD 3-Clause License. In these
+tests it is a dependency of a test project only.
+
+## ChromaDotNet.Client (repository only, not packaged)
+
+The tests of the Berth Chroma module use the NuGet package ChromaDotNet.Client, under the MIT License. It depends on
+Microsoft packages under the MIT License. These packages are dependencies of a test project only: no package of this
+repository references or contains ChromaDotNet.Client.
+
+## Milvus.Client (repository only, not packaged)
+
+The tests of the Berth Milvus module use the NuGet package Milvus.Client, under the Apache License 2.0. The package
+metadata names no license; the license is that of the LICENSE file in milvus-io/milvus-sdk-csharp at commit
+2ccee694092952ca86c2648e9653863951ea8dc5, which the metadata records. It depends on the gRPC packages for .NET, under
+the Apache License 2.0, on Google.Protobuf, under the BSD 3-Clause License, and on Microsoft packages under the MIT
+License. In these tests it is a dependency of a test project only.
+
+## InfluxDB.Client (repository only, not packaged)
+
+The tests of the Berth InfluxDB module use the NuGet packages InfluxDB.Client and InfluxDB.Client.Core, under the MIT
+License. They depend on CsvHelper (Microsoft Public License or Apache License 2.0), NodaTime,
+NodaTime.Serialization.JsonNet and RestSharp (Apache License 2.0), Microsoft.Net.Http.Headers (Apache License 2.0), and
+JsonSubTypes, Newtonsoft.Json, System.Reactive and other Microsoft packages (MIT License). These packages are
+dependencies of a test project only: no package of this repository references or contains InfluxDB.Client.
+
+## OllamaSharp (repository only, not packaged)
+
+The tests of the Berth Ollama module use the NuGet package OllamaSharp, under the MIT License, Copyright (c) 2024
+Andreas Wäscher. It depends on Microsoft.Extensions.AI.Abstractions, under the MIT License. These packages are
+dependencies of a test project only: no package of this repository references or contains OllamaSharp.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

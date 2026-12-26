@@ -20,17 +20,26 @@
   </Folder>
   <Folder Name="/src/berth/">
     <Project Path="src/berth/Core/Berth.csproj" />
+    <Project Path="src/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.csproj" />
     <Project Path="src/berth/Modules/MariaDb/Berth.Modules.MariaDb.csproj" />
+    <Project Path="src/berth/Modules/Milvus/Berth.Modules.Milvus.csproj" />
     <Project Path="src/berth/Modules/MsSql/Berth.Modules.MsSql.csproj" />
     <Project Path="src/berth/Modules/MySql/Berth.Modules.MySql.csproj" />
+    <Project Path="src/berth/Modules/Ollama/Berth.Modules.Ollama.csproj" />
+    <Project Path="src/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.csproj" />
     <Project Path="src/berth/Modules/Oracle/Berth.Modules.Oracle.csproj" />
+    <Project Path="src/berth/Modules/Chroma/Berth.Modules.Chroma.csproj" />
     <Project Path="src/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.csproj" />
     <Project Path="src/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.csproj" />
+    <Project Path="src/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.csproj" />
     <Project Path="src/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.csproj" />
     <Project Path="src/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.csproj" />
+    <Project Path="src/berth/Modules/Qdrant/Berth.Modules.Qdrant.csproj" />
     <Project Path="src/berth/Modules/QuestDb/Berth.Modules.QuestDb.csproj" />
     <Project Path="src/berth/Modules/Redis/Berth.Modules.Redis.csproj" />
     <Project Path="src/berth/Xunit/Berth.Xunit.csproj" />
+    <Project Path="src/berth/Modules/Typesense/Berth.Modules.Typesense.csproj" />
+    <Project Path="src/berth/Modules/Weaviate/Berth.Modules.Weaviate.csproj" />
     <Project Path="src/berth/XunitV3/Berth.XunitV3.csproj" />
   </Folder>
   <Folder Name="/src/foundation/">
@@ -247,17 +256,26 @@
   </Folder>
   <Folder Name="/test/berth/">
     <Project Path="test/berth/Core/Berth.Tests.csproj" />
+    <Project Path="test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj" />
     <Project Path="test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj" />
+    <Project Path="test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj" />
     <Project Path="test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj" />
     <Project Path="test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj" />
+    <Project Path="test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj" />
+    <Project Path="test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj" />
     <Project Path="test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj" />
+    <Project Path="test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj" />
     <Project Path="test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj" />
     <Project Path="test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj" />
+    <Project Path="test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj" />
     <Project Path="test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj" />
     <Project Path="test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj" />
+    <Project Path="test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj" />
     <Project Path="test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj" />
     <Project Path="test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj" />
     <Project Path="test/berth/Testing/Berth.Testing.csproj" />
+    <Project Path="test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj" />
+    <Project Path="test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj" />
     <Project Path="test/berth/XunitV3/Berth.XunitV3.Tests.csproj" />
   </Folder>
   <Folder Name="/test/dtfx/">

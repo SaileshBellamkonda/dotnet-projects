@@ -1,0 +1,14 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+	<para>The builder applies the following default configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Port: <c>8000</c> (see <see cref="F:GoldBull.Berth.Modules.Chroma.ChromaBuilder.ChromaPort" />)</description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until the heartbeat endpoint responds successfully.</description>
+	  </item>
+	</list>
+	</member>
+</doc>

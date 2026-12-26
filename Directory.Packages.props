@@ -106,10 +106,14 @@
 		<PackageVersion Include="Microsoft.Extensions.Options" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Graph" Version="6.12.0" />
+		<!-- The package names no licence; the LICENSE file at the commit it records is Apache-2.0. -->
+		<PackageVersion Include="Milvus.Client" Version="2.3.0-preview.1" />
 		<PackageVersion Include="net-questdb-client" Version="4.0.0" />
 		<PackageVersion Include="Npgsql" Version="10.0.4" />
 		<PackageVersion Include="Npgsql.DependencyInjection" Version="10.0.4" />
 		<PackageVersion Include="Npgsql.OpenTelemetry" Version="10.0.4" />
+		<PackageVersion Include="OllamaSharp" Version="5.4.26" />
+		<PackageVersion Include="OpenSearch.Client" Version="2.1.0" />
 		<PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(NuGet_OpenTelemetry_Version)" />
 		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(NuGet_OpenTelemetry_Version)" />
 		<PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(NuGet_OpenTelemetry_Version)" />
@@ -151,6 +155,7 @@
 	<ItemGroup Label="Dev Dependencies">
 		<PackageVersion Include="Grpc.Tools" Version="2.86.0" />
 		<!-- Compile-time annotations of the code copied into Berth, never a dependency of its package (MIT). -->
+		<PackageVersion Include="InfluxDB.Client" Version="5.1.0" />
 		<PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
 		<!--
 			CodeTools is a Roslyn source generator and loads into whatever compiler runs the build. A generator compiled
@@ -201,6 +206,7 @@
 		<!-- The next three are test-only packages of Berth.Tests (MIT, BSD-3-Clause and Apache-2.0). -->
 		<PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="$(NuGet_Microsoft_Extensions_Resilience_Version)" />
 		<PackageVersion Include="Moq" Version="4.20.72" />
+		<PackageVersion Include="Qdrant.Client" Version="1.19.0" />
 		<PackageVersion Include="ReflectionMagic" Version="5.0.1" />
 		<!-- Initial Developer's Public License, restricted: test projects only. -->
 		<PackageVersion Include="FirebirdSql.Data.FirebirdClient" Version="10.3.4" />
@@ -213,7 +219,9 @@
 		<!-- The client of the Berth MySql module tests; no package of this repository depends on it (MIT). -->
 		<PackageVersion Include="MySqlConnector" Version="2.6.2" />
 		<!-- Queries of the Berth.XunitV3 tests; no package of this repository depends on it (Apache-2.0). -->
+		<PackageVersion Include="ChromaDotNet.Client" Version="2.18.1" />
 		<PackageVersion Include="ClickHouse.Client" Version="7.14.0" />
+		<PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.5.0" />
 		<PackageVersion Include="Dapper" Version="2.1.79" />
 		<!-- The client of the Berth Redis module tests; no package of this repository depends on it (MIT). -->
 		<PackageVersion Include="StackExchange.Redis" Version="3.1.13" />
