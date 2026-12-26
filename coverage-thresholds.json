@@ -138,6 +138,25 @@
         }
       }
     },
+    "GoldBull.Connections.PostgreSQL": {
+      "root": "src/foundation/Connections/PostgreSQL",
+      "feeds": [
+        "connections-postgresql-hermetic",
+        "connections-postgresql-docker"
+      ],
+      "line": 95.2,
+      "branch": 83.0,
+      "folders": {
+        "(root)": {
+          "line": 96.4,
+          "branch": 81.1
+        },
+        "Internal": {
+          "line": 93.3,
+          "branch": 85.3
+        }
+      }
+    },
     "GoldBull.DTFx.Activities.Data": {
       "root": "src/dtfx/Activities/Data",
       "feeds": [
@@ -1700,6 +1719,24 @@
         "(root)": {
           "line": 93.8,
           "branch": 89.2
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Connections": {
+      "root": "src/workflow/Steps/Connections",
+      "feeds": [
+        "workflow-steps-connections"
+      ],
+      "line": 99.0,
+      "branch": 86.5,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": null
+        },
+        "Internal": {
+          "line": 99.0,
+          "branch": 86.5
         }
       }
     },
