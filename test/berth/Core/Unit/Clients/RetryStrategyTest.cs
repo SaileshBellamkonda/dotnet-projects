@@ -1,15 +1,23 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Clients;
+
 	using Xunit;
 
+	[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "The test calls the synchronous member on purpose.")]
+	[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
+	[SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
 	public sealed class RetryStrategyTest
 	{
 		private const int MaxAttempts = 3;
@@ -251,13 +259,13 @@ namespace GoldBull.Berth.Tests.Unit
 		/// </summary>
 		private sealed class NoDelayRetryStrategy : RetryStrategy
 		{
-			private readonly CancellationTokenSource _cts;
+			private readonly CancellationTokenSource? _cts;
 
 			/// <summary>
 			/// Initializes a new instance of the <see cref="NoDelayRetryStrategy" /> class.
 			/// </summary>
 			/// <param name="cts">The cancellation token source to cancel while waiting for the next attempt.</param>
-			public NoDelayRetryStrategy(CancellationTokenSource cts = null)
+			public NoDelayRetryStrategy(CancellationTokenSource? cts = null)
 			{
 				_cts = cts;
 			}

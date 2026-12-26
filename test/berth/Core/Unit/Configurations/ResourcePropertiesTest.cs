@@ -1,18 +1,25 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Clients;
-	using GoldBull.Berth.Testing;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
+	using GoldBull.Berth.Testing;
+
 	using Microsoft.Extensions.Logging.Abstractions;
+
 	using Xunit;
 
+	[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 	public sealed class ResourcePropertiesTest
 	{
 		private static readonly string ResourceIdOrName = Guid.NewGuid().ToString("D");

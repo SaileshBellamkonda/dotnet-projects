@@ -1,8 +1,15 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests;
 
+using System.Diagnostics.CodeAnalysis;
+
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xUnit and the code under test pass the arguments.")]
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 public sealed class ContainerNotRunningExceptionTest
 {
 	public static TheoryData<ContainerInfoSerializable, string> ContainerTestData { get; }
@@ -55,11 +62,11 @@ public sealed class ContainerNotRunningExceptionTest
 	[PublicAPI]
 	public sealed class ContainerInfoSerializable : IXunitSerializable
 	{
-		private string _id;
+		private string _id = null!;
 
-		private string _stdout;
+		private string _stdout = null!;
 
-		private string _stderr;
+		private string _stderr = null!;
 
 		private long _exitCode;
 
@@ -82,9 +89,9 @@ public sealed class ContainerNotRunningExceptionTest
 
 		public void Deserialize(IXunitSerializationInfo info)
 		{
-			_id = info.GetValue<string>(nameof(_id));
-			_stdout = info.GetValue<string>(nameof(_stdout));
-			_stderr = info.GetValue<string>(nameof(_stderr));
+			_id = info.GetValue<string>(nameof(_id))!;
+			_stdout = info.GetValue<string>(nameof(_stdout))!;
+			_stderr = info.GetValue<string>(nameof(_stderr))!;
 			_exitCode = info.GetValue<long>(nameof(_exitCode));
 		}
 

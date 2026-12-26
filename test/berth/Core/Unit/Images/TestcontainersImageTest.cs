@@ -1,20 +1,28 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
+
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Tests.Fixtures;
+
 	using Xunit;
 
+	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xUnit and the code under test pass the arguments.")]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 	public sealed class TestcontainersImageTest
 	{
 		[Fact]
 		public void ShouldThrowArgumentNullExceptionWhenInstantiateDockerImage()
 		{
-			Assert.Throws<ArgumentException>(() => new DockerImage((string)null));
-			Assert.Throws<ArgumentException>(() => new DockerImage(null, null));
+			Assert.Throws<ArgumentException>(() => new DockerImage((string)null!));
+			Assert.Throws<ArgumentException>(() => new DockerImage(null!, null));
 		}
 
 		[Fact]

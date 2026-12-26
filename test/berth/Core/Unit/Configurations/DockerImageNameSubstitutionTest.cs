@@ -1,15 +1,22 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
+
 	using Xunit;
 
+	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+	[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 	[CollectionDefinition(nameof(DockerImageNameSubstitutionTest), DisableParallelization = true)]
 	public static class DockerImageNameSubstitutionTest
 	{
@@ -102,7 +109,7 @@ namespace GoldBull.Berth.Tests.Unit
 			public void KeepsOriginalImageWhenSubstitutionReturnsNull()
 			{
 				// Given
-				TestcontainersSettings.ImageNameSubstitution = _ => null;
+				TestcontainersSettings.ImageNameSubstitution = _ => null!;
 
 				// When
 				IContainer container = new ContainerBuilder("bar:1.0.0")

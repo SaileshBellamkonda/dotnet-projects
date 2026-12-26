@@ -1,12 +1,16 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
 	using System.IO;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Testing;
+
 	using Xunit;
 
 	public sealed class BuildKitImageFromDockerfileBuilderTest
@@ -34,7 +38,7 @@ namespace GoldBull.Berth.Tests.Unit
 			var exception = Assert.Throws<ArgumentException>(buildKitImageFromDockerfileBuilder.Build);
 
 			// Then
-			Assert.StartsWith("Building an image does not support the reuse feature.", exception.Message);
+			Assert.StartsWith("Building an image does not support the reuse feature.", exception.Message, StringComparison.Ordinal);
 		}
 
 		[Theory]
@@ -52,7 +56,7 @@ namespace GoldBull.Berth.Tests.Unit
 			var exception = Assert.Throws<ArgumentException>(buildKitImageFromDockerfileBuilder.Build);
 
 			// Then
-			Assert.StartsWith($"The build secret id '{secretId}' must start with", exception.Message);
+			Assert.StartsWith($"The build secret id '{secretId}' must start with", exception.Message, StringComparison.Ordinal);
 		}
 
 		[Fact]
@@ -80,7 +84,7 @@ namespace GoldBull.Berth.Tests.Unit
 			var exception = Assert.Throws<ArgumentException>(buildKitImageFromDockerfileBuilder.Build);
 
 			// Then
-			Assert.StartsWith("The SSH id 'invalid id' must start with", exception.Message);
+			Assert.StartsWith("The SSH id 'invalid id' must start with", exception.Message, StringComparison.Ordinal);
 		}
 
 		[Fact]
@@ -93,22 +97,22 @@ namespace GoldBull.Berth.Tests.Unit
 			var exception = Assert.Throws<ArgumentException>(buildKitImageFromDockerfileBuilder.Build);
 
 			// Then
-			Assert.StartsWith("The SSH id 'default' does not set a path.", exception.Message);
+			Assert.StartsWith("The SSH id 'default' does not set a path.", exception.Message, StringComparison.Ordinal);
 		}
 
 		[Theory]
 		[InlineData(null)]
 		[InlineData("")]
-		public void ThrowsArgumentExceptionWhenSshPathIsEmpty(string sshPath)
+		public void ThrowsArgumentExceptionWhenSshPathIsEmpty(string? sshPath)
 		{
 			// Given
-			var buildKitImageFromDockerfileBuilder = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli).WithSsh("default", sshPath);
+			var buildKitImageFromDockerfileBuilder = new BuildKitImageFromDockerfileBuilder(CommonImages.DockerCli).WithSsh("default", sshPath!);
 
 			// When
 			var exception = Assert.Throws<ArgumentException>(buildKitImageFromDockerfileBuilder.Build);
 
 			// Then
-			Assert.StartsWith("The SSH id 'default' does not set a path.", exception.Message);
+			Assert.StartsWith("The SSH id 'default' does not set a path.", exception.Message, StringComparison.Ordinal);
 		}
 
 		[Fact]
@@ -123,7 +127,7 @@ namespace GoldBull.Berth.Tests.Unit
 			var exception = Assert.Throws<ArgumentException>(buildKitImageFromDockerfileBuilder.Build);
 
 			// Then
-			Assert.StartsWith($"The SSH path '{sshPath}' cannot contain a comma", exception.Message);
+			Assert.StartsWith($"The SSH path '{sshPath}' cannot contain a comma", exception.Message, StringComparison.Ordinal);
 		}
 	}
 }

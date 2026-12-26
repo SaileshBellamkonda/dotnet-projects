@@ -1,7 +1,11 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests;
+
+using System.Diagnostics.CodeAnalysis;
 
 // We cannot run these tests in parallel because they interfere with the port
 // forwarding tests. When the port forwarding container is running, Testcontainers
@@ -10,6 +14,9 @@ namespace GoldBull.Berth.Tests;
 // starts the port forwarding container, these extra hosts can lead to flakiness.
 // This happens because the reuse hash changes, resulting in two containers with
 // the same labels running instead of one.
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
+[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 [CollectionDefinition(nameof(ReusableResourceTest), DisableParallelization = true)]
 [Collection(nameof(ReusableResourceTest))]
 public sealed class ReusableResourceTest : IAsyncLifetime
@@ -69,7 +76,8 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 				// reflection afterward to delete the container, network, and volume.
 				disposable.AsDynamic()._configuration.SessionId = ResourceReaper.DefaultSessionId;
 				return disposable.DisposeAsync().AsTask();
-			}));
+			}))
+			.ConfigureAwait(true);
 	}
 
 	[Fact]
@@ -215,7 +223,9 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			public void EnabledCleanUpThrowsException()
 			{
 				// Given
+#pragma warning disable CS0618 // The test covers the constructor without an image.
 				var containerBuilder = new ContainerBuilder().WithReuse(true).WithCleanUp(true);
+#pragma warning restore CS0618
 
 				// When
 				var exception = Assert.Throws<ArgumentException>(containerBuilder.Build);
@@ -229,7 +239,9 @@ public sealed class ReusableResourceTest : IAsyncLifetime
 			public void EnabledAutoRemoveThrowsException()
 			{
 				// Given
+#pragma warning disable CS0618 // The test covers the constructor without an image.
 				var containerBuilder = new ContainerBuilder().WithReuse(true).WithAutoRemove(true);
+#pragma warning restore CS0618
 
 				// When
 				var exception = Assert.Throws<ArgumentException>(containerBuilder.Build);

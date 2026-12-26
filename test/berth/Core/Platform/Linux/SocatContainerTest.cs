@@ -1,8 +1,14 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests;
 
+using System;
+using System.Diagnostics.CodeAnalysis;
+
+[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 public sealed class SocatContainerTest : IAsyncLifetime
 {
 	private const string HelloWorldAlias = "hello-world-container";
@@ -61,7 +67,7 @@ public sealed class SocatContainerTest : IAsyncLifetime
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _socatContainer.Hostname, _socatContainer.GetMappedPublicPort(containerPort)).Uri;
 
 		// When
-		using var httpResponse = await httpClient.GetAsync("/ping", TestContext.Current.CancellationToken)
+		using var httpResponse = await httpClient.GetAsync(new Uri("/ping", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		var response = await httpResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)

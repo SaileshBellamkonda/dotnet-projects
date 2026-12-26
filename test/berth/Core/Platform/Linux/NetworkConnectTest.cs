@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests;
 
 public sealed class NetworkConnectTest
@@ -42,7 +44,7 @@ public sealed class NetworkConnectTest
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Contains(networkByName.Name, response.NetworkSettings.Networks.Keys);
+		Assert.Contains(networkByName.Name, response.NetworkSettings!.Networks!.Keys);
 		Assert.Contains(networkByReference.Name, response.NetworkSettings.Networks.Keys);
 	}
 }

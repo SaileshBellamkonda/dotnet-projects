@@ -1,13 +1,17 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
 	using System.IO;
+
 	using GoldBull.Berth.Builders;
-	using GoldBull.Berth.Testing;
 	using GoldBull.Berth.Containers;
+	using GoldBull.Berth.Testing;
+
 	using Xunit;
 
 	public sealed class ComposeBuilderTest
@@ -16,13 +20,13 @@ namespace GoldBull.Berth.Tests.Unit
 
 		static ComposeBuilderTest()
 		{
-			_ = Directory.CreateDirectory(Path.GetDirectoryName(ComposeFilePath));
+			_ = Directory.CreateDirectory(Path.GetDirectoryName(ComposeFilePath)!);
 
 			File.WriteAllText(ComposeFilePath, $"""
 				services:
 					web:
 						image: "{CommonImages.Nginx.FullName}"
-				""".Replace("\t", "  "));
+				""".Replace("\t", "  ", StringComparison.Ordinal));
 		}
 
 		public static bool IsNotWindows
@@ -41,7 +45,7 @@ namespace GoldBull.Berth.Tests.Unit
 			// which allows Docker Compose files to share their name.
 			var composeFilePath = Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"), Path.GetFileName(ComposeFilePath));
 
-			_ = Directory.CreateDirectory(Path.GetDirectoryName(composeFilePath));
+			_ = Directory.CreateDirectory(Path.GetDirectoryName(composeFilePath)!);
 			File.Copy(ComposeFilePath, composeFilePath);
 
 			// When
@@ -61,7 +65,7 @@ namespace GoldBull.Berth.Tests.Unit
 			var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
 
 			// Then
-			Assert.StartsWith("At least one Docker Compose file must be set.", exception.Message);
+			Assert.StartsWith("At least one Docker Compose file must be set.", exception.Message, StringComparison.Ordinal);
 		}
 
 		[Fact]
@@ -79,7 +83,7 @@ namespace GoldBull.Berth.Tests.Unit
 			// cannot be passed to Docker Compose.
 			var composeFilePath = Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D") + ":;|,", Path.GetFileName(ComposeFilePath));
 
-			_ = Directory.CreateDirectory(Path.GetDirectoryName(composeFilePath));
+			_ = Directory.CreateDirectory(Path.GetDirectoryName(composeFilePath)!);
 			File.Copy(ComposeFilePath, composeFilePath);
 
 			var composeBuilder = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(composeFilePath);
@@ -88,7 +92,7 @@ namespace GoldBull.Berth.Tests.Unit
 			var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
 
 			// Then
-			Assert.StartsWith("The Docker Compose file paths contain every supported path separator character", exception.Message);
+			Assert.StartsWith("The Docker Compose file paths contain every supported path separator character", exception.Message, StringComparison.Ordinal);
 		}
 
 		[Fact]
@@ -107,7 +111,7 @@ namespace GoldBull.Berth.Tests.Unit
 			var composeContainer = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(ComposeFilePath).WithProjectNamePrefix(projectNamePrefix).Build();
 
 			// Then
-			Assert.StartsWith(projectNamePrefix + "-", composeContainer.ProjectName);
+			Assert.StartsWith(projectNamePrefix + "-", composeContainer.ProjectName, StringComparison.Ordinal);
 			Assert.NotEqual(projectNamePrefix, composeContainer.ProjectName);
 		}
 
@@ -125,7 +129,7 @@ namespace GoldBull.Berth.Tests.Unit
 			var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
 
 			// Then
-			Assert.StartsWith("The Docker Compose project name prefix must start with", exception.Message);
+			Assert.StartsWith("The Docker Compose project name prefix must start with", exception.Message, StringComparison.Ordinal);
 		}
 
 		[Fact]
@@ -139,7 +143,7 @@ namespace GoldBull.Berth.Tests.Unit
 			var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
 
 			// Then
-			Assert.StartsWith("The Docker Compose project name prefix must not exceed", exception.Message);
+			Assert.StartsWith("The Docker Compose project name prefix must not exceed", exception.Message, StringComparison.Ordinal);
 		}
 
 		[Theory]
@@ -154,7 +158,7 @@ namespace GoldBull.Berth.Tests.Unit
 			var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
 
 			// Then
-			Assert.StartsWith("The Docker Compose services always start detached", exception.Message);
+			Assert.StartsWith("The Docker Compose services always start detached", exception.Message, StringComparison.Ordinal);
 		}
 
 		[Fact]
@@ -167,7 +171,7 @@ namespace GoldBull.Berth.Tests.Unit
 			var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
 
 			// Then
-			Assert.StartsWith("Reuse cannot be used", exception.Message);
+			Assert.StartsWith("Reuse cannot be used", exception.Message, StringComparison.Ordinal);
 		}
 
 		[Fact]
@@ -180,7 +184,7 @@ namespace GoldBull.Berth.Tests.Unit
 			var exception = Assert.Throws<ComposeServiceNotExposedException>(() => composeContainer.GetServicePort("web", 80));
 
 			// Then
-			Assert.Contains("'web-1'", exception.Message);
+			Assert.Contains("'web-1'", exception.Message, StringComparison.Ordinal);
 		}
 	}
 }

@@ -1,19 +1,31 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
+	using System.Globalization;
 	using System.IO;
 	using System.Runtime.CompilerServices;
 	using System.Security.Cryptography;
 	using System.Text;
+
 	using GoldBull.Berth.Builders;
-	using GoldBull.Berth.Testing;
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Testing;
+
 	using JetBrains.Annotations;
+
 	using Xunit;
 
+	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+	[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The expected value is in lower case.")]
+	[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
+	[SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
+	[SuppressMessage("Performance", "CA1863:Use 'CompositeFormat'", Justification = "The format string is used by one test.")]
 	public static class DockerConfigTests
 	{
 		public sealed class DockerContextConfigurationTests
@@ -114,9 +126,9 @@ namespace GoldBull.Berth.Tests.Unit
 				var exception = Assert.Throws<DockerConfigurationException>(() => dockerConfig.GetCurrentEndpoint());
 
 				// Then
-				Assert.StartsWith("The Docker host is null or empty in ", exception.Message);
-				Assert.Contains(context.DockerConfigDirectoryPath, exception.Message);
-				Assert.EndsWith(" (JSONPath: Endpoints.docker.Host).", exception.Message);
+				Assert.StartsWith("The Docker host is null or empty in ", exception.Message, StringComparison.Ordinal);
+				Assert.Contains(context.DockerConfigDirectoryPath, exception.Message, StringComparison.Ordinal);
+				Assert.EndsWith(" (JSONPath: Endpoints.docker.Host).", exception.Message, StringComparison.Ordinal);
 				Assert.Null(exception.InnerException);
 			}
 		}
@@ -157,7 +169,7 @@ namespace GoldBull.Berth.Tests.Unit
 		private sealed class SkipIfHostOrContextIsSet : FactAttribute
 		{
 			public SkipIfHostOrContextIsSet(
-				[CallerFilePath] [CanBeNull] string sourceFilePath = null,
+				[CallerFilePath][CanBeNull] string? sourceFilePath = null,
 				[CallerLineNumber] int sourceLineNumber = -1)
 				: base(sourceFilePath, sourceLineNumber)
 			{
@@ -174,14 +186,14 @@ namespace GoldBull.Berth.Tests.Unit
 
 			private const string MetaFileJson = "{{\"Name\":\"{0}\",\"Metadata\":{{}},\"Endpoints\":{{\"docker\":{{\"Host\":\"{1}\",\"SkipTLSVerify\":false}}}}}}";
 
-			public ConfigMetaFile(string context, Uri endpoint, [CallerMemberName] string caller = "")
+			public ConfigMetaFile(string context, Uri? endpoint, [CallerMemberName] string caller = "")
 			{
 				DockerConfigDirectoryPath = Path.Combine(TestSession.TempDirectoryPath, caller);
 				var dockerContextHash = Convert.ToHexString(SHA256.HashData(Encoding.Default.GetBytes(context))).ToLowerInvariant();
 				var dockerContextMetaDirectoryPath = Path.Combine(DockerConfigDirectoryPath, "contexts", "meta", dockerContextHash);
 				_ = Directory.CreateDirectory(dockerContextMetaDirectoryPath);
-				File.WriteAllText(Path.Combine(DockerConfigDirectoryPath, "config.json"), string.Format(ConfigFileJson, context));
-				File.WriteAllText(Path.Combine(dockerContextMetaDirectoryPath, "meta.json"), endpoint == null ?  "{}" : string.Format(MetaFileJson, context, endpoint.AbsoluteUri));
+				File.WriteAllText(Path.Combine(DockerConfigDirectoryPath, "config.json"), string.Format(CultureInfo.CurrentCulture, ConfigFileJson, context));
+				File.WriteAllText(Path.Combine(dockerContextMetaDirectoryPath, "meta.json"), endpoint == null ? "{}" : string.Format(CultureInfo.CurrentCulture, MetaFileJson, context, endpoint.AbsoluteUri));
 			}
 
 			public string DockerConfigDirectoryPath { get; }

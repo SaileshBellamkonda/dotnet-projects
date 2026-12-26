@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
@@ -9,7 +11,9 @@ namespace GoldBull.Berth.Tests.Unit
 	using System.Net.Http;
 	using System.Net.Sockets;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Clients;
+
 	using Xunit;
 
 	public sealed class DockerApiErrorTest
@@ -70,7 +74,7 @@ namespace GoldBull.Berth.Tests.Unit
 
 			// Then
 			Assert.Equal("Docker API status code 500 (InternalServerError)", reason);
-			Assert.DoesNotContain(sensitiveResponse, reason);
+			Assert.DoesNotContain(sensitiveResponse, reason, StringComparison.Ordinal);
 		}
 
 		[Fact]

@@ -1,13 +1,21 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
+
 	using GoldBull.Berth.Configurations;
+
 	using Xunit;
 
+	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+	[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
+	[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 	public static class CustomConfigurationTest
 	{
 		[CollectionDefinition(nameof(EnvironmentConfigurationTest), DisableParallelization = true)]
@@ -43,7 +51,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("DOCKER_API_VERSION", "", null)]
 			[InlineData("DOCKER_API_VERSION", "version", null)]
 			[InlineData("DOCKER_API_VERSION", "1.52", "1.52")]
-			public void GetDockerApiVersionCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetDockerApiVersionCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -54,7 +62,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", "", null)]
 			[InlineData("DOCKER_CONFIG", "", null)]
 			[InlineData("DOCKER_CONFIG", "~/.docker/", "~/.docker/")]
-			public void GetDockerConfigCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetDockerConfigCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -65,7 +73,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", "", null)]
 			[InlineData("DOCKER_HOST", "", null)]
 			[InlineData("DOCKER_HOST", "tcp://127.0.0.1:2375/", "tcp://127.0.0.1:2375/")]
-			public void GetDockerHostCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetDockerHostCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -76,7 +84,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", "", null)]
 			[InlineData("DOCKER_CONTEXT", "", null)]
 			[InlineData("DOCKER_CONTEXT", "default", "default")]
-			public void GetDockerContextCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetDockerContextCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -87,7 +95,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", "", null)]
 			[InlineData("TESTCONTAINERS_HOST_OVERRIDE", "", null)]
 			[InlineData("TESTCONTAINERS_HOST_OVERRIDE", "docker.svc.local", "docker.svc.local")]
-			public void GetDockerHostOverrideCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetDockerHostOverrideCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -98,7 +106,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", "", null)]
 			[InlineData("TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE", "", null)]
 			[InlineData("TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE", "/var/run/docker.sock", "/var/run/docker.sock")]
-			public void GetDockerSocketOverrideCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetDockerSocketOverrideCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -113,7 +121,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("DOCKER_AUTH_CONFIG", "{\"auths\":null}", "{\"auths\":null}")]
 			[InlineData("DOCKER_AUTH_CONFIG", "{\"auths\":{}}", "{\"auths\":{}}")]
 			[InlineData("DOCKER_AUTH_CONFIG", "{\"auths\":{\"ghcr.io\":{}}}", "{\"auths\":{\"ghcr.io\":{}}}")]
-			public void GetDockerAuthConfigCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetDockerAuthConfigCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -124,7 +132,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", "", null)]
 			[InlineData("DOCKER_CERT_PATH", "", null)]
 			[InlineData("DOCKER_CERT_PATH", "/etc/docker/certs", "/etc/docker/certs")]
-			public void GetDockerCertPathCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetDockerCertPathCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -191,7 +199,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", "", null)]
 			[InlineData("TESTCONTAINERS_RYUK_CONTAINER_IMAGE", "", null)]
 			[InlineData("TESTCONTAINERS_RYUK_CONTAINER_IMAGE", "alpine:latest", "alpine:latest")]
-			public void GetRyukContainerImageCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetRyukContainerImageCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -202,7 +210,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", "", null)]
 			[InlineData("TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX", "", null)]
 			[InlineData("TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX", "my.proxy.com", "my.proxy.com")]
-			public void GetHubImageNamePrefixCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetHubImageNamePrefixCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -225,7 +233,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("TESTCONTAINERS_WAIT_STRATEGY_INTERVAL", "", null)]
 			[InlineData("TESTCONTAINERS_WAIT_STRATEGY_INTERVAL", "-00:00:00.001", null)]
 			[InlineData("TESTCONTAINERS_WAIT_STRATEGY_INTERVAL", "00:00:01", "00:00:01")]
-			public void GetWaitStrategyIntervalCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetWaitStrategyIntervalCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -237,7 +245,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("TESTCONTAINERS_WAIT_STRATEGY_TIMEOUT", "", null)]
 			[InlineData("TESTCONTAINERS_WAIT_STRATEGY_TIMEOUT", "-00:00:00.001", null)]
 			[InlineData("TESTCONTAINERS_WAIT_STRATEGY_TIMEOUT", "00:00:01", "00:00:01")]
-			public void GetWaitStrategyTimeoutCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetWaitStrategyTimeoutCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -249,7 +257,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("TESTCONTAINERS_NAMED_PIPE_CONNECTION_TIMEOUT", "", null)]
 			[InlineData("TESTCONTAINERS_NAMED_PIPE_CONNECTION_TIMEOUT", "-00:00:00.001", null)]
 			[InlineData("TESTCONTAINERS_NAMED_PIPE_CONNECTION_TIMEOUT", "00:00:01", "00:00:01")]
-			public void GetNamedPipeConnectionTimeoutCustomConfiguration(string propertyName, string propertyValue, string expected)
+			public void GetNamedPipeConnectionTimeoutCustomConfiguration(string propertyName, string propertyValue, string? expected)
 			{
 				SetEnvironmentVariable(propertyName, propertyValue);
 				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
@@ -264,7 +272,7 @@ namespace GoldBull.Berth.Tests.Unit
 				}
 			}
 
-			private static void SetEnvironmentVariable(string propertyName, string propertyValue)
+			private static void SetEnvironmentVariable(string propertyName, string? propertyValue)
 			{
 				if (!string.IsNullOrEmpty(propertyName))
 				{
@@ -280,7 +288,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("docker.api.version=", null)]
 			[InlineData("docker.api.version=version", null)]
 			[InlineData("docker.api.version=1.52", "1.52")]
-			public void GetDockerApiVersionCustomConfiguration(string configuration, string expected)
+			public void GetDockerApiVersionCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetDockerApiVersion()?.ToString());
@@ -290,7 +298,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", null)]
 			[InlineData("docker.config=", null)]
 			[InlineData("docker.config=~/.docker/", "~/.docker/")]
-			public void GetDockerConfigCustomConfiguration(string configuration, string expected)
+			public void GetDockerConfigCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetDockerConfig());
@@ -300,7 +308,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", null)]
 			[InlineData("docker.host=", null)]
 			[InlineData("docker.host=tcp://127.0.0.1:2375/", "tcp://127.0.0.1:2375/")]
-			public void GetDockerHostCustomConfiguration(string configuration, string expected)
+			public void GetDockerHostCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetDockerHost()?.ToString());
@@ -310,7 +318,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", null)]
 			[InlineData("docker.context=", null)]
 			[InlineData("docker.context=default", "default")]
-			public void GetDockerContextCustomConfiguration(string configuration, string expected)
+			public void GetDockerContextCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetDockerContext());
@@ -320,7 +328,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", null)]
 			[InlineData("host.override=", null)]
 			[InlineData("host.override=docker.svc.local", "docker.svc.local")]
-			public void GetDockerHostOverrideCustomConfiguration(string configuration, string expected)
+			public void GetDockerHostOverrideCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetDockerHostOverride());
@@ -330,7 +338,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", null)]
 			[InlineData("docker.socket.override=", null)]
 			[InlineData("docker.socket.override=/var/run/docker.sock", "/var/run/docker.sock")]
-			public void GetDockerSocketOverrideCustomConfiguration(string configuration, string expected)
+			public void GetDockerSocketOverrideCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetDockerSocketOverride());
@@ -344,7 +352,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("docker.auth.config={\"auths\":null}", "{\"auths\":null}")]
 			[InlineData("docker.auth.config={\"auths\":{}}", "{\"auths\":{}}")]
 			[InlineData("docker.auth.config={\"auths\":{\"ghcr.io\":{}}}", "{\"auths\":{\"ghcr.io\":{}}}")]
-			public void GetDockerAuthConfigCustomConfiguration(string configuration, string expected)
+			public void GetDockerAuthConfigCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetDockerAuthConfig()?.RootElement.ToString());
@@ -354,7 +362,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", null)]
 			[InlineData("docker.cert.path=", null)]
 			[InlineData("docker.cert.path=/etc/docker/certs", "/etc/docker/certs")]
-			public void GetDockerCertPathCustomConfiguration(string configuration, string expected)
+			public void GetDockerCertPathCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetDockerCertPath());
@@ -416,7 +424,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", null)]
 			[InlineData("ryuk.container.image=", null)]
 			[InlineData("ryuk.container.image=alpine:latest", "alpine:latest")]
-			public void GetRyukContainerImageCustomConfiguration(string configuration, string expected)
+			public void GetRyukContainerImageCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetRyukContainerImage()?.FullName);
@@ -426,7 +434,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("", null)]
 			[InlineData("hub.image.name.prefix=", null)]
 			[InlineData("hub.image.name.prefix=my.proxy.com", "my.proxy.com")]
-			public void GetHubImageNamePrefixCustomConfiguration(string configuration, string expected)
+			public void GetHubImageNamePrefixCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetHubImageNamePrefix());
@@ -447,7 +455,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("wait.strategy.interval=", null)]
 			[InlineData("wait.strategy.interval=-00:00:00.001", null)]
 			[InlineData("wait.strategy.interval=00:00:01", "00:00:01")]
-			public void GetWaitStrategyIntervalCustomConfiguration(string configuration, string expected)
+			public void GetWaitStrategyIntervalCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetWaitStrategyInterval()?.ToString());
@@ -458,7 +466,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("wait.strategy.timeout=", null)]
 			[InlineData("wait.strategy.timeout=-00:00:00.001", null)]
 			[InlineData("wait.strategy.timeout=00:00:01", "00:00:01")]
-			public void GetWaitStrategyTimeoutCustomConfiguration(string configuration, string expected)
+			public void GetWaitStrategyTimeoutCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetWaitStrategyTimeout()?.ToString());
@@ -469,7 +477,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("named.pipe.connection.timeout=", null)]
 			[InlineData("named.pipe.connection.timeout=-00:00:00.001", null)]
 			[InlineData("named.pipe.connection.timeout=00:00:01", "00:00:01")]
-			public void GetNamedPipeConnectionTimeoutCustomConfiguration(string configuration, string expected)
+			public void GetNamedPipeConnectionTimeoutCustomConfiguration(string configuration, string? expected)
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetNamedPipeConnectionTimeout()?.ToString());

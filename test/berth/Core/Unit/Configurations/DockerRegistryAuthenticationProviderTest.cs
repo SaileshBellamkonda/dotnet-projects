@@ -1,22 +1,31 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.IO;
 	using System.Linq;
 	using System.Runtime.InteropServices;
 	using System.Text.Json;
+
 	using GoldBull.Berth.Builders;
-	using GoldBull.Berth.Testing;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
+	using GoldBull.Berth.Testing;
+
 	using Microsoft.Extensions.Logging;
 	using Microsoft.Extensions.Logging.Abstractions;
+
 	using Xunit;
 
+	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+	[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
+	[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 	public sealed class DockerRegistryAuthenticationProviderTest
 	{
 		private const string DockerRegistry = "https://index.docker.io/v1/";
@@ -39,7 +48,7 @@ namespace GoldBull.Berth.Tests.Unit
 		[InlineData("myregistryhost:5000/fedora/httpd:version1.0", "myregistryhost:5000")]
 		[InlineData("myregistryhost:5000/httpd:version1.0", "myregistryhost:5000")]
 		[InlineData("myregistry.azurecr.io/baz.foo/bar:1.0.0", "myregistry.azurecr.io")]
-		public void GetHostnameFromDockerImage(string dockerImageName, string hostname)
+		public void GetHostnameFromDockerImage(string dockerImageName, string? hostname)
 		{
 			IImage image = new DockerImage(dockerImageName);
 			Assert.Equal(hostname, image.GetHostname());
@@ -49,7 +58,7 @@ namespace GoldBull.Berth.Tests.Unit
 		[InlineData("baz/foo/bar", null)]
 		[InlineData("baz/foo/bar", "")]
 		[InlineData("baz/foo/bar", "1.0.0")]
-		public void GetHostnameFromHubImageNamePrefix(string repository, string tag)
+		public void GetHostnameFromHubImageNamePrefix(string repository, string? tag)
 		{
 			const string hubImageNamePrefix = "myregistry.azurecr.io";
 			IImage image = new DockerImage(repository, null, tag, null, null, hubImageNamePrefix);
@@ -118,7 +127,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"identitytoken\":null}}}", true, null)]
 			[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"identitytoken\":\"\"}}}", true, null)]
 			[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"identitytoken\":{}}}}", true, null)]
-			public void ShouldGetNull(string jsonDocument, bool isApplicable, string logMessage)
+			public void ShouldGetNull(string jsonDocument, bool isApplicable, string? logMessage)
 			{
 				// Given
 				var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
@@ -137,14 +146,14 @@ namespace GoldBull.Berth.Tests.Unit
 				}
 				else
 				{
-					Assert.Single(_warnLogger.LogMessages, item => logMessage.Equals(item.Item2));
+					Assert.Single(_warnLogger.LogMessages, item => logMessage.Equals(item.Item2, StringComparison.Ordinal));
 				}
 			}
 
 			[Theory]
 			[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"auth\":\"dXNlcm5hbWU6cGFzc3dvcmQ=\"}}}", "username", "password", null)]
 			[InlineData("{\"auths\":{\"" + DockerRegistry + "\":{\"identitytoken\":\"identitytoken\"}}}", null, null, "identitytoken")]
-			public void ShouldGetAuthConfig(string jsonDocument, string expectedUsername, string expectedPassword, string expectedIdentityToken)
+			public void ShouldGetAuthConfig(string jsonDocument, string? expectedUsername, string? expectedPassword, string? expectedIdentityToken)
 			{
 				// Given
 				var jsonElement = JsonDocument.Parse(jsonDocument).RootElement;
@@ -233,7 +242,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[Theory]
 			[InlineData("password", "username", "password", null)]
 			[InlineData("token", null, null, "identitytoken")]
-			public void ShouldGetAuthConfig(string credHelperName, string expectedUsername, string expectedPassword, string expectedIdentityToken)
+			public void ShouldGetAuthConfig(string credHelperName, string? expectedUsername, string? expectedPassword, string? expectedIdentityToken)
 			{
 				// Given
 				var credHelpersScriptName = Path.ChangeExtension(credHelperName, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "bat" : "sh");
@@ -332,7 +341,7 @@ namespace GoldBull.Berth.Tests.Unit
 
 			public IEnumerable<Tuple<LogLevel, string>> LogMessages => _logMessages;
 
-			public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+			public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
 			{
 				if (IsEnabled(logLevel))
 				{
@@ -346,6 +355,7 @@ namespace GoldBull.Berth.Tests.Unit
 			}
 
 			public IDisposable BeginScope<TState>(TState state)
+				where TState : notnull
 			{
 				return Disposable.Empty;
 			}

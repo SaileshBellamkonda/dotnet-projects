@@ -1,12 +1,16 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Containers;
+
 	using Xunit;
 
 	public sealed class GetContainerLogsTest : IAsyncLifetime

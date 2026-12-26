@@ -1,11 +1,15 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System.IO;
-	using GoldBull.Berth.Testing;
+
 	using GoldBull.Berth.Builders;
+	using GoldBull.Berth.Testing;
+
 	using Xunit;
 
 	public sealed class CommonDirectoryPathTest
@@ -36,7 +40,7 @@ namespace GoldBull.Berth.Tests.Unit
 		public void CommonDirectoryPathNotExists()
 		{
 			var callerFilePath = Path.GetPathRoot(Directory.GetCurrentDirectory());
-			Assert.Throws<DirectoryNotFoundException>(() => CommonDirectoryPath.GetGitDirectory(callerFilePath));
+			Assert.Throws<DirectoryNotFoundException>(() => CommonDirectoryPath.GetGitDirectory(callerFilePath!));
 		}
 	}
 }

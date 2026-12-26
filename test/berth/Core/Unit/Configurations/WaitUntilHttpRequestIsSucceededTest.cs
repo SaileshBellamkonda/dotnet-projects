@@ -1,21 +1,30 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Linq;
 	using System.Net;
 	using System.Net.Http;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Builders;
-	using GoldBull.Berth.Testing;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
+	using GoldBull.Berth.Testing;
+
 	using JetBrains.Annotations;
+
 	using Xunit;
 
+	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xUnit and the code under test pass the arguments.")]
+	[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 	public sealed class WaitUntilHttpRequestIsSucceededTest : IClassFixture<WaitUntilHttpRequestIsSucceededTest.HttpFixture>
 	{
 		private const ushort HttpPort = 80;
@@ -72,10 +81,10 @@ namespace GoldBull.Berth.Tests.Unit
 
 			// Then
 			Assert.True(succeeded);
-			Assert.Contains("Authorization", stderr);
-			Assert.Contains("QWxhZGRpbjpvcGVuIHNlc2FtZQ==", stderr);
-			Assert.Contains(httpHeaders.First().Key, stderr);
-			Assert.Contains(httpHeaders.First().Value, stderr);
+			Assert.Contains("Authorization", stderr, StringComparison.Ordinal);
+			Assert.Contains("QWxhZGRpbjpvcGVuIHNlc2FtZQ==", stderr, StringComparison.Ordinal);
+			Assert.Contains(httpHeaders.First().Key, stderr, StringComparison.Ordinal);
+			Assert.Contains(httpHeaders.First().Value, stderr, StringComparison.Ordinal);
 		}
 
 		[Fact]
@@ -98,7 +107,7 @@ namespace GoldBull.Berth.Tests.Unit
 
 			// Then
 			Assert.True(succeeded);
-			Assert.Contains($"GET {path} HTTP/1.1", stderr);
+			Assert.Contains($"GET {path} HTTP/1.1", stderr, StringComparison.Ordinal);
 		}
 
 		[Fact]
@@ -125,8 +134,8 @@ namespace GoldBull.Berth.Tests.Unit
 
 			// Then
 			Assert.True(succeeded);
-			Assert.Contains("Cookie", stderr);
-			Assert.Contains("Key1=Value1", stderr);
+			Assert.Contains("Cookie", stderr, StringComparison.Ordinal);
+			Assert.Contains("Key1=Value1", stderr, StringComparison.Ordinal);
 		}
 
 		[Fact]

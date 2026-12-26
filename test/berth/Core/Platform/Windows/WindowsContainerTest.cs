@@ -1,13 +1,19 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests;
+
+using System.Diagnostics.CodeAnalysis;
 
 // Parallelization is disabled due to a known issue with GitHub-hosted runners:
 // https://github.com/actions/runner-images/issues/13888.
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xunit discovers only public test classes and collection definitions.")]
 [CollectionDefinition(nameof(WindowsContainerTest), DisableParallelization = true)]
 public static class WindowsContainerTestCollectionDefinition;
 
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
 public abstract class WindowsContainerTest : IAsyncLifetime
 {
 	private readonly IContainer _container;

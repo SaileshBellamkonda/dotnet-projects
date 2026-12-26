@@ -1,15 +1,22 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
+
 	using Xunit;
 
+	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+	[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 	public static class TestcontainersWaitStrategyTest
 	{
 		public sealed class Finish : IWaitUntil, IWaitWhile
@@ -17,7 +24,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[Fact]
 			public async Task ImmediatelyUntil()
 			{
-				var exception = await Record.ExceptionAsync(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
+				var exception = await Record.ExceptionAsync(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
 					.ConfigureAwait(true);
 
 				Assert.Null(exception);
@@ -26,7 +33,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[Fact]
 			public async Task ImmediatelyWhile()
 			{
-				var exception = await Record.ExceptionAsync(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
+				var exception = await Record.ExceptionAsync(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
 					.ConfigureAwait(true);
 
 				Assert.Null(exception);
@@ -50,19 +57,19 @@ namespace GoldBull.Berth.Tests.Unit
 			[Fact]
 			public Task After100MsUntil()
 			{
-				return Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
+				return Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
 			}
 
 			[Fact]
 			public Task After100MsWhile()
 			{
-				return Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
+				return Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
 			}
 
 			[Fact]
 			public async Task StopsEvaluationUntil()
 			{
-				_ = await Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
+				_ = await Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
 					.ConfigureAwait(true);
 
 				await AssertEvaluationStoppedAsync()
@@ -72,7 +79,7 @@ namespace GoldBull.Berth.Tests.Unit
 			[Fact]
 			public async Task StopsEvaluationWhile()
 			{
-				_ = await Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
+				_ = await Assert.ThrowsAsync<TimeoutException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken))
 					.ConfigureAwait(true);
 
 				await AssertEvaluationStoppedAsync()
@@ -115,7 +122,7 @@ namespace GoldBull.Berth.Tests.Unit
 			{
 				using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
-				var waitTask = WaitStrategy.WaitUntilAsync(() => UntilAsync(null), TimeSpan.FromMilliseconds(25), TimeSpan.FromMinutes(1), ct: cts.Token);
+				var waitTask = WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMinutes(1), ct: cts.Token);
 
 				await cts.CancelAsync()
 					.ConfigureAwait(true);
@@ -129,7 +136,7 @@ namespace GoldBull.Berth.Tests.Unit
 			{
 				using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
-				var waitTask = WaitStrategy.WaitWhileAsync(() => WhileAsync(null), TimeSpan.FromMilliseconds(25), TimeSpan.FromMinutes(1), ct: cts.Token);
+				var waitTask = WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMinutes(1), ct: cts.Token);
 
 				await cts.CancelAsync()
 					.ConfigureAwait(true);
@@ -154,13 +161,13 @@ namespace GoldBull.Berth.Tests.Unit
 			[Fact]
 			public Task RethrowUntil()
 			{
-				return Assert.ThrowsAsync<NotImplementedException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
+				return Assert.ThrowsAsync<NotImplementedException>(() => WaitStrategy.WaitUntilAsync(() => UntilAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
 			}
 
 			[Fact]
 			public Task RethrowWhile()
 			{
-				return Assert.ThrowsAsync<NotImplementedException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
+				return Assert.ThrowsAsync<NotImplementedException>(() => WaitStrategy.WaitWhileAsync(() => WhileAsync(null!), TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(100), ct: TestContext.Current.CancellationToken));
 			}
 
 			public Task<bool> UntilAsync(IContainer container)

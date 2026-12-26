@@ -1,15 +1,22 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Linq;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Configurations;
+
 	using Xunit;
 
+	[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "xUnit creates the theory data from its type.")]
+	[SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
 	public sealed class BuildConfigurationTest
 	{
 		[Theory]
@@ -18,9 +25,9 @@ namespace GoldBull.Berth.Tests.Unit
 		[InlineData("A", null, "A")]
 		[InlineData("A", "B", "B")]
 		public void CombineReferenceTypes(
-			string oldValue,
-			string newValue,
-			string expected)
+			string? oldValue,
+			string? newValue,
+			string? expected)
 		{
 			var actual = BuildConfiguration.Combine(oldValue, newValue);
 			Assert.Equal(expected, actual);
@@ -29,8 +36,8 @@ namespace GoldBull.Berth.Tests.Unit
 		[Theory]
 		[ClassData(typeof(EnumerableCombinationTestData))]
 		public void CombineEnumerables(
-			IEnumerable<string> oldValue,
-			IEnumerable<string> newValue,
+			IEnumerable<string>? oldValue,
+			IEnumerable<string>? newValue,
 			IEnumerable<string> expected)
 		{
 			var actual = BuildConfiguration.Combine(oldValue, newValue);
@@ -40,8 +47,8 @@ namespace GoldBull.Berth.Tests.Unit
 		[Theory]
 		[ClassData(typeof(ReadOnlyListCombinationTestData))]
 		public void CombineReadOnlyLists(
-			IReadOnlyList<string> oldValue,
-			IReadOnlyList<string> newValue,
+			IReadOnlyList<string>? oldValue,
+			IReadOnlyList<string>? newValue,
 			IReadOnlyList<string> expected)
 		{
 			var actual = BuildConfiguration.Combine(oldValue, newValue);
@@ -51,8 +58,8 @@ namespace GoldBull.Berth.Tests.Unit
 		[Theory]
 		[ClassData(typeof(DictionaryCombinationTestData))]
 		public void CombineReadOnlyDictionaries(
-			IReadOnlyDictionary<string, string> oldValue,
-			IReadOnlyDictionary<string, string> newValue,
+			IReadOnlyDictionary<string, string>? oldValue,
+			IReadOnlyDictionary<string, string>? newValue,
 			IReadOnlyDictionary<string, string> expected)
 		{
 			var actual = BuildConfiguration.Combine(oldValue, newValue);
@@ -62,8 +69,8 @@ namespace GoldBull.Berth.Tests.Unit
 		[Theory]
 		[ClassData(typeof(ComposableEnumerableCombinationTestData))]
 		public void CombineComposableEnumerables(
-			ComposableEnumerable<string> oldValue,
-			ComposableEnumerable<string> newValue,
+			ComposableEnumerable<string>? oldValue,
+			ComposableEnumerable<string>? newValue,
 			IEnumerable<string> expected)
 		{
 			var actual = BuildConfiguration.Combine(oldValue, newValue);
@@ -121,10 +128,10 @@ namespace GoldBull.Berth.Tests.Unit
 		[Fact]
 		public void ComposableEnumerableHandlesNullCollection()
 		{
-			var append = new AppendEnumerable<string>(null);
+			var append = new AppendEnumerable<string>(null!);
 			Assert.Empty(append);
 
-			var overwrite = new OverwriteEnumerable<string>(null);
+			var overwrite = new OverwriteEnumerable<string>(null!);
 			Assert.Empty(overwrite);
 		}
 
@@ -140,8 +147,8 @@ namespace GoldBull.Berth.Tests.Unit
 
 		private sealed class EnumerableCombinationTestData
 			: TheoryData<
-					IEnumerable<string>,
-					IEnumerable<string>,
+					IEnumerable<string>?,
+					IEnumerable<string>?,
 					IEnumerable<string>
 				>
 		{
@@ -171,8 +178,8 @@ namespace GoldBull.Berth.Tests.Unit
 
 		private sealed class ReadOnlyListCombinationTestData
 			: TheoryData<
-					IReadOnlyList<string>,
-					IReadOnlyList<string>,
+					IReadOnlyList<string>?,
+					IReadOnlyList<string>?,
 					IReadOnlyList<string>
 				>
 		{
@@ -202,8 +209,8 @@ namespace GoldBull.Berth.Tests.Unit
 
 		private sealed class DictionaryCombinationTestData
 			: TheoryData<
-					IReadOnlyDictionary<string, string>,
-					IReadOnlyDictionary<string, string>,
+					IReadOnlyDictionary<string, string>?,
+					IReadOnlyDictionary<string, string>?,
 					IReadOnlyDictionary<string, string>
 				>
 		{
@@ -229,8 +236,8 @@ namespace GoldBull.Berth.Tests.Unit
 
 		private sealed class ComposableEnumerableCombinationTestData
 			: TheoryData<
-					ComposableEnumerable<string>,
-					ComposableEnumerable<string>,
+					ComposableEnumerable<string>?,
+					ComposableEnumerable<string>?,
 					IEnumerable<string>
 				>
 		{
