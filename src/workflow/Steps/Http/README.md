@@ -51,7 +51,8 @@ HttpResultV1 result = await http.SendV1Async(
 
 - The host does not start without the connection services.
 - `Path` cannot leave the address of the connection: a full address, a leading `//` or a `.` or `..` segment is refused.
-- Credential, cookie, host and content headers cannot be passed in `Headers`.
+- `Headers` refuses the common credential headers (such as `Authorization`, `Cookie` and `X-Api-Key`), the headers of the
+  HTTP connection and every `Content-` header. The guide lists them. A credential under another name is not recognized.
 - The connection may repeat `GET` and other safe requests, and a write only when it has an `IdempotencyKey`. A workflow
   retry sends the request again either way.
 - A status outside 2xx fails the step unless `FailOnError` is `false`. A failure holds the status, never the body.

@@ -103,8 +103,15 @@ connection limits what is downloaded, and `MaxInlineBytes` limits what the workf
 
 - `Path` cannot leave the address of the connection. A full address, a leading `//`, a backslash and a `.` or `..` segment,
   also percent encoded, are refused, and nothing is sent.
-- `Headers` cannot carry `Authorization`, `Proxy-Authorization`, `Cookie`, `Host`, any `Content-` header or a header that
-  belongs to the HTTP connection. Credentials come from the connection, and the content type from the body.
+- `Headers` cannot carry the headers listed below, or any `Content-` header. An `_` in a name counts as `-`.
+  Credentials come from the connection, and the content type from the body.
+  - Credentials and cookies: `Authorization`, `Proxy-Authorization`, `Authentication`, `Cookie`, `Cookie2`, `X-Api-Key`,
+    `Api-Key`, `ApiKey`, `X-Api-Token`, `X-Auth-Token`, `X-Access-Token`, `Private-Token`, `X-Gitlab-Token`,
+    `X-Vault-Token`, `X-Amz-Security-Token`, `X-Goog-Api-Key`, `Ocp-Apim-Subscription-Key`.
+  - The HTTP connection: `Host`, `Transfer-Encoding`, `Connection`, `Proxy-Connection`, `Keep-Alive`, `Upgrade`, `TE`,
+    `Trailer`, `Expect`.
+- A service can use a credential header of another name, which the step does not recognize and would keep in the history.
+  Set such a credential on the connection.
 - The secrets of the connection that the service sends back are replaced with `[redacted]` in the answer and in logs.
   A value that the service changes in another way is not found.
 - Response headers that carry credentials or cookies, such as `Set-Cookie`, are left out of the result.
