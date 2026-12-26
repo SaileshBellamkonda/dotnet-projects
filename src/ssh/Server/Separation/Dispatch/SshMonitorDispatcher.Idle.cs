@@ -1,0 +1,121 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Ssh.Server.Separation.Dispatch;
+
+// The idle limits, which the network process applies to the client's channels and which the monitor applies again to what it
+// holds for them, since that process is not trusted. Activity is the opening of a stream, data either way and a request.
+// A stream with no program and no forwarded connection holds nothing, and is left to the network process. Once something
+// that runs only in that process was allowed, its traffic is not seen here, so the limit of the connection is left to it.
+// Specification: none (GoldBull design).
+internal sealed partial class SshMonitorDispatcher
+{
+	// A timer takes no more.
+	private static readonly TimeSpan LongestTimer = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
+
+	private long _lastActive;
+	private volatile bool _runsUnseen;
+
+	private static TimeSpan Earlier(TimeSpan first, TimeSpan second) => first < second ? first : second;
+
+	// The caller has a stream, or none for what is not of one.
+	private void Active(Held? held = null)
+	{
+		long now = _time.GetTimestamp();
+		_ = Interlocked.Exchange(ref _lastActive, now);
+		held?.Touch(now);
+	}
+
+	// Once, at the login; before it the authentication has a limit of its own.
+	private void WatchIdle()
+	{
+		if (_host?.Settings.Limits is not { } limits)
+		{
+			return;
+		}
+
+		TimeSpan? channel = limits.ChannelIdleTimeout;
+		// As in one process: the limit of a forwarded connection is never above that of the other channels.
+		TimeSpan? forwarded = limits.ForwardingIdleTimeout is TimeSpan own ? Earlier(own, channel ?? own) : channel;
+		TimeSpan? connection = limits.ConnectionIdleTimeout;
+
+		if (forwarded is null && connection is null)
+		{
+			return;
+		}
+
+		Active();
+		Track(IdleAsync(connection, channel, forwarded));
+	}
+
+	private async Task IdleAsync(TimeSpan? connection, TimeSpan? channel, TimeSpan? forwarded)
+	{
+		TimeSpan next = Earlier(Earlier(connection ?? LongestTimer, forwarded ?? LongestTimer), LongestTimer);
+
+		while (true)
+		{
+			try
+			{
+				await Task.Delay(next, _time, _endingToken).ConfigureAwait(false);
+			}
+			catch (OperationCanceledException)
+			{
+				return;
+			}
+
+			// A stream opened from here on has the whole limit, so this is early enough for it.
+			next = Earlier(forwarded ?? LongestTimer, LongestTimer);
+			List<Held> idle = [];
+
+			lock (_streamGate)
+			{
+				foreach ((uint id, Held held) in _streams)
+				{
+					bool forwarding = held.Program is null;
+
+					if ((held.Program is { } program && !_authority.HasProgram(program)) || (forwarding ? forwarded : channel) is not TimeSpan limit)
+					{
+						continue;
+					}
+
+					TimeSpan left = limit - _time.GetElapsedTime(held.LastActive);
+
+					if (left > TimeSpan.Zero)
+					{
+						next = Earlier(next, left);
+					}
+					else
+					{
+						_ = _streams.Remove(id);
+						idle.Add(held);
+					}
+				}
+			}
+
+			foreach (Held held in idle)
+			{
+				await held.Channel.ExpireAsync().ConfigureAwait(false);
+			}
+
+			if (connection is TimeSpan ofConnection && !_runsUnseen)
+			{
+				TimeSpan left = ofConnection - _time.GetElapsedTime(Interlocked.Read(ref _lastActive));
+
+				if (left <= TimeSpan.Zero)
+				{
+					await DisconnectAsync(SshDisconnectReason.ByApplication, "The connection was idle.").ConfigureAwait(false);
+
+					return;
+				}
+
+				next = Earlier(next, left);
+			}
+			else if (connection is TimeSpan unseen)
+			{
+				next = Earlier(next, Earlier(unseen, LongestTimer));
+			}
+		}
+	}
+}

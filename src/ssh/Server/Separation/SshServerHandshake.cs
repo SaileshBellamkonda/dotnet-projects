@@ -59,7 +59,7 @@ internal static class SshServerHandshake
 
 		if (await gate.ReceiveAsync(channel, cancellationToken).ConfigureAwait(false) is not SshMonitorHello hello)
 		{
-			throw new InvalidOperationException("The network process did not say hello.");
+			throw new InvalidOperationException("The network process did not say hello. One whose registration holds a host key leaves before it does.");
 		}
 
 		if (Refusal(hello, manifest) is { } refusal)

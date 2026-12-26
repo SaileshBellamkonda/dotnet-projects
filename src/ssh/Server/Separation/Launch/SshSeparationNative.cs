@@ -37,6 +37,11 @@ internal static partial class SshSeparationNative
 	public const short POSIX_SPAWN_SETSIGMASK = 0x08;
 	public const short POSIX_SPAWN_SETSID = 0x80;
 
+	// waitid(2): one process by its identifier, ended, and left to be reaped.
+	public const int P_PID = 1;
+	public const int WEXITED = 4;
+	public const int WNOWAIT = 0x01000000;
+
 	[LibraryImport("libc", EntryPoint = "socketpair", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
 	public static partial int SocketPair(int domain, int type, int protocol, Span<int> ends);
@@ -56,6 +61,11 @@ internal static partial class SshSeparationNative
 	[LibraryImport("libc", EntryPoint = "kill", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
 	public static partial int Kill(int process, int signal);
+
+	/// <summary>waitid(2), whose siginfo_t is 128 bytes and starts with the signal number.</summary>
+	[LibraryImport("libc", EntryPoint = "waitid", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+	public static partial int WaitIdentified(int kind, int id, Span<int> information, int options);
 
 	[LibraryImport("libc", EntryPoint = "waitpid", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]

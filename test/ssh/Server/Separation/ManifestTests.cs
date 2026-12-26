@@ -183,6 +183,25 @@ public sealed class ManifestTests
 		}
 	}
 
+	/// <summary>TC-SEPARATION-042: a network process whose registration holds a host key does not start.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-042")]
+	public async Task Manifest_ProcessWithAHostKey_IsRefused()
+	{
+		if (!OperatingSystem.IsLinux())
+		{
+			Assert.Skip("Linux only.");
+			return;
+		}
+
+		await using ServiceProvider monitor = Monitor(subsystem: null);
+
+		InvalidOperationException refused = await RefusedAsync(Command("--host-key"), monitor);
+
+		Assert.Contains("did not say hello", refused.Message, StringComparison.Ordinal);
+	}
+
 	private static Action<ISshServerBuilder> Separated(SshNetworkCommand command) =>
 		builder => builder.Services.Configure<SshServerSeparationOptions>(options =>
 		{

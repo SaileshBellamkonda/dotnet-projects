@@ -30,8 +30,8 @@ internal sealed partial class SshServerConnection
 		return Encoding.ASCII.GetBytes($"SSH-2.0-GoldBull_{version?.Major}.{version?.Minor}");
 	}
 
-	// Why the connection ended, where the network process said.
-	private async Task<SshDisconnectReason?> ServeSeparatedAsync(
+	// Why the connection ended: the monitor's own reason, or else what the network process said, which is only reported.
+	private async Task<(SshDisconnectReason? Reason, bool Reported)> ServeSeparatedAsync(
 		ISshCarrier carrier,
 		ISshServerAuthority authority,
 		SshServerSeparationOptions separation,
@@ -72,7 +72,7 @@ internal sealed partial class SshServerConnection
 
 	[SupportedOSPlatform("linux")]
 	[SuppressMessage("Reliability", "CA2025:Ensure tasks using IDisposable instances complete", Justification = "A stop after the dispatcher is gone is caught.")]
-	private async Task<SshDisconnectReason?> MonitorAsync(
+	private async Task<(SshDisconnectReason? Reason, bool Reported)> MonitorAsync(
 		SshNetworkProcess process,
 		ISshServerAuthority authority,
 		TimeSpan startTimeout,
@@ -115,7 +115,7 @@ internal sealed partial class SshServerConnection
 			await dispatcher.RunAsync(CancellationToken.None).ConfigureAwait(false);
 		}
 
-		return dispatcher.EndedBy;
+		return dispatcher.Reason is SshDisconnectReason own ? (own, false) : (dispatcher.EndedBy, dispatcher.EndedBy is not null);
 	}
 
 	private async Task StopAsync(SshMonitorDispatcher dispatcher)

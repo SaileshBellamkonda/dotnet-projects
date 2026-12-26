@@ -5,6 +5,8 @@
 
 #pragma warning disable GBSSH010 // The exception is the draft hook's; the server only counts it.
 
+using System.Collections.ObjectModel;
+
 using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Protocol.Transport;
 using GoldBull.Ssh.Server.Authority;
@@ -198,7 +200,7 @@ internal sealed partial class SshServerConnection
 	}
 
 	// The end is recorded once everything of the connection is gone; a sink that hangs holds it only so long.
-	private async ValueTask DisconnectedAsync(SshDisconnectReason? reason)
+	private async ValueTask DisconnectedAsync(SshDisconnectReason? reason, bool reported)
 	{
 		Task exchanges;
 
@@ -220,6 +222,9 @@ internal sealed partial class SshServerConnection
 				Time = default,
 				Outcome = SshAuditOutcome.Success,
 				DisconnectReason = reason,
+				Properties = reported
+					? new Dictionary<string, string>(StringComparer.Ordinal) { ["reported"] = "true" }
+					: ReadOnlyDictionary<string, string>.Empty,
 			},
 			CancellationToken.None).AsTask();
 		Task waiting = recording.WaitAsync(Grace, _settings.TimeProvider);

@@ -44,6 +44,9 @@ internal sealed class SshMonitorGate(
 
 	private int _violated;
 
+	/// <summary>Gets the violation that ended the connection, or <see cref="SshMonitorViolation.None"/>.</summary>
+	public SshMonitorViolation Violation { get; private set; }
+
 	/// <summary>Reads the next request and judges it.</summary>
 	/// <param name="channel">The channel from the network process.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
@@ -123,6 +126,9 @@ internal sealed class SshMonitorGate(
 		{
 			return;
 		}
+
+		// A process that left before its channel failed broke nothing.
+		Violation = ending ? SshMonitorViolation.None : violation;
 
 		Dictionary<string, string> properties = new(StringComparer.Ordinal) { ["violation"] = violation.ToString() };
 

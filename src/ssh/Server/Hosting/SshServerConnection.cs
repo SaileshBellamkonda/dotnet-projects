@@ -276,6 +276,9 @@ internal sealed partial class SshServerConnection
 		bool recorded = false;
 		SshDisconnectReason? endedBy = null;
 
+		// Set where only the network process said why the connection ended.
+		bool reported = false;
+
 		// A connection is no part of whatever was traced where the server started.
 		Activity.Current = null;
 		using SshServerOperation accepting = SshServerTelemetry.StartAccept(_settings.TimeProvider);
@@ -336,7 +339,7 @@ internal sealed partial class SshServerConnection
 			if (_settings.Separation is { } separation)
 			{
 				// The network process serves it; the carrier is closed with the rest at the end.
-				endedBy = await ServeSeparatedAsync(carrier, authority, separation, slot, accepting).ConfigureAwait(false);
+				(endedBy, reported) = await ServeSeparatedAsync(carrier, authority, separation, slot, accepting).ConfigureAwait(false);
 
 				return;
 			}
@@ -396,7 +399,9 @@ internal sealed partial class SshServerConnection
 
 			if (recorded)
 			{
-				await DisconnectedAsync(_connection?.Disconnection?.Reason ?? _disconnect?.Reason ?? endedBy).ConfigureAwait(false);
+				await DisconnectedAsync(
+					_connection?.Disconnection?.Reason ?? _disconnect?.Reason ?? endedBy,
+					reported && _disconnect is null).ConfigureAwait(false);
 			}
 
 			slot.Dispose();

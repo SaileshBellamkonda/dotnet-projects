@@ -41,13 +41,22 @@ internal sealed partial class SshMonitorDispatcher
 			// Never reused, so that a message for a stream that is gone is told from one for a stream that never was.
 			_streamsIssued = checked(_streamsIssued + 1);
 			Held held = new(new SshMonitorChannel(_streamsIssued, channelType, _connection, SendOfStreamAsync), program);
+			Active(held);
 			_streams.Add(_streamsIssued, held);
 
 			return held;
 		}
 	}
 
-	private ValueTask SendOfStreamAsync(SshMonitorMessage message) => SendAsync(message, _endingToken);
+	private ValueTask SendOfStreamAsync(SshMonitorMessage message)
+	{
+		if (message is SshMonitorData data)
+		{
+			Active(FindStream(data.StreamId, out _));
+		}
+
+		return SendAsync(message, _endingToken);
+	}
 
 	private Held? FindStream(uint id, out bool issued)
 	{
@@ -78,6 +87,8 @@ internal sealed partial class SshMonitorDispatcher
 		{
 			return await GoneAsync(issued, data.Type).ConfigureAwait(false);
 		}
+
+		Active(held);
 
 		// Only the monitor has two kinds of output.
 		bool taken = data.Kind == SshMonitorDataKind.Output && held.Channel.Deliver(data.Data);
@@ -254,6 +265,13 @@ internal sealed partial class SshMonitorDispatcher
 
 		// One request of a session is outstanding at a time.
 		public bool Asking { get; set; }
+
+		private long _lastActive;
+
+		/// <summary>Gets the timestamp of the latest activity of the stream.</summary>
+		public long LastActive => Interlocked.Read(ref _lastActive);
+
+		public void Touch(long now) => _ = Interlocked.Exchange(ref _lastActive, now);
 
 		// Set once the reply that starts a program is on its way.
 		public TaskCompletionSource Decided { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

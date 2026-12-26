@@ -49,6 +49,7 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The server disposes the listener it is given.")]
 	private readonly QueuedForwarding _forwarding = new();
 	private readonly SshEcdsaPrivateKey _hostKey = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
+	private readonly ManualTimeProvider _time = new();
 	private ServiceProvider _provider = null!;
 	private ISshRegistry _registry = null!;
 	private ISshServerAuthority _authority = null!;
@@ -74,6 +75,12 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 			new MemoryKeyStore().With(LIMITED, _key, new SshAuthorizedKeyOption(SshRestrictionNames.NO_TERMINAL, "", false)),
 			TimeProvider.System));
 		builder.ConfigureChannels(channels => channels.AddChannelHandler(ServerHost.OWNER, new OwnSession()));
+		builder.ConfigureTransport(transport => transport.UpdateLimits(ServerHost.OWNER, limits =>
+		{
+			limits.ChannelIdleTimeout = TimeSpan.FromMinutes(1);
+			limits.ForwardingIdleTimeout = TimeSpan.FromSeconds(30);
+			limits.ConnectionIdleTimeout = TimeSpan.FromMinutes(5);
+		}));
 		builder.ConfigureTransport(transport => transport.UpdateLimits(ServerHost.OWNER, limits => limits.MaximumForwardingChannels = 1));
 		builder.ConfigureForwarding(forwarding =>
 		{
@@ -96,7 +103,7 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 		SshMonitorStateMachine states = new(TimeProvider.System);
 		SshMonitorGate gate = new(states, audit: null, guard: null, remoteEndPoint: null, () => Interlocked.Increment(ref _killed));
 		_dispatcher = new SshMonitorDispatcher(
-			_monitor.Stream, states, gate, _authority, "SSH-2.0-server"u8.ToArray(), TimeSpan.FromSeconds(30), TimeProvider.System, host);
+			_monitor.Stream, states, gate, _authority, "SSH-2.0-server"u8.ToArray(), TimeSpan.FromSeconds(30), _time, host);
 		_serving = ServeAsync(gate);
 	}
 
@@ -284,6 +291,86 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 		await LoginAsync();
 
 		_ = await AskAsync<SshMonitorDone>(new SshMonitorAuthorize { ChannelType = OWN_SESSION });
+	}
+
+	// The network process is not trusted to apply the idle limits, so the monitor does too. Its clock only the test moves.
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-045")]
+	public async Task IdleSession_IsEndedByTheMonitor()
+	{
+		await LoginAsync();
+		uint session = (await AskAsync<SshMonitorOpened>(new SshMonitorOpenSession())).Id;
+		_ = await AskAsync<SshMonitorDone>(new SshMonitorSessionRequest
+		{
+			SessionId = session,
+			RequestName = SshSessionRequestNames.EXEC,
+			WantReply = true,
+			Data = SshSessionRequests.Command(TestCommands.WAIT).Data.ToArray(),
+		});
+
+		_time.Advance(TimeSpan.FromMinutes(1));
+		SshMonitorClose close = Assert.IsType<SshMonitorClose>(await ReadAsync());
+
+		Assert.Equal((session, SshMonitorCloseMode.Close), (close.StreamId, close.Mode));
+		await _commands.Started.Single().Disposed.WaitAsync(Token);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-046")]
+	public async Task IdleForwardedConnection_IsEndedByTheMonitor()
+	{
+		await LoginAsync();
+		await ListenAsync();
+		Target target = new(ignoresCancellation: false);
+		_forwarding.Offer(target);
+		SshMonitorIncoming incoming = Assert.IsType<SshMonitorIncoming>(await ReadAsync());
+
+		_time.Advance(TimeSpan.FromSeconds(30));
+		SshMonitorClose close = Assert.IsType<SshMonitorClose>(await ReadAsync());
+
+		Assert.Equal((incoming.StreamId, SshMonitorCloseMode.Close), (close.StreamId, close.Mode));
+		await target.Disposed.WaitAsync(Token);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-047")]
+	public async Task IdleConnection_IsEndedByTheMonitor()
+	{
+		await LoginAsync();
+
+		_time.Advance(TimeSpan.FromMinutes(5));
+		SshMonitorDisconnect disconnect = Assert.IsType<SshMonitorDisconnect>(await ReadAsync());
+
+		Assert.Equal((uint)SshDisconnectReason.ByApplication, disconnect.Reason);
+		await _serving.WaitAsync(Token);
+		Assert.Equal(SshDisconnectReason.ByApplication, _dispatcher.Reason);
+	}
+
+	// What the server records: its own reason where it has one, and else the word of the process.
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-048")]
+	public async Task Reason_AfterAViolation_IsTheMonitorsOwn()
+	{
+		await LoginAsync();
+		await SendAsync(new SshMonitorData { StreamId = 7, Data = [1] });
+
+		await AssertEndedAsync();
+
+		Assert.Equal(SshDisconnectReason.ProtocolError, _dispatcher.Reason);
+		Assert.Null(_dispatcher.EndedBy);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-049")]
+	public async Task Reason_ThatTheProcessClaims_IsNotTheMonitors()
+	{
+		await LoginAsync();
+		await SendAsync(new SshMonitorDisconnect { Reason = (uint)SshDisconnectReason.HostNotAllowedToConnect });
+
+		await _serving.WaitAsync(Token);
+
+		Assert.Null(_dispatcher.Reason);
+		Assert.Equal(SshDisconnectReason.HostNotAllowedToConnect, _dispatcher.EndedBy);
 	}
 
 	private async Task ListenAsync() =>

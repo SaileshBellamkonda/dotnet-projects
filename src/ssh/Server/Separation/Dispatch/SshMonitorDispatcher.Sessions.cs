@@ -86,6 +86,7 @@ internal sealed partial class SshMonitorDispatcher
 			return false;
 		}
 
+		Active(held);
 		held.Asking = true;
 		SshRequest asked = new(request.RequestName, request.Data, request.WantReply);
 
