@@ -32,8 +32,8 @@ Data, Http, Mail and SSH are each a single merged project, `Workflow.Steps.{X}` 
 `[Step(Name = "...", Version = "...")]` plus their request/response DTOs, `internal sealed` implementation class(es)
 under `Internal/` wrapping whatever external dependency the library integrates (`DbProviderFactory`, `SmtpClient`,
 this repo's generic JSON `HttpClient` wrapper, `SSH.NET`), and the DI extension, all in one project, referencing
-`Workflow` (the engine) directly. SSH is the only one of the four with two interfaces in its one project
-(`ISshSteps`/`ISftpSteps`, see [§6](#6-ssh)); ServiceNow and NetTiller are the exceptions to the merged-project
+`Workflow` (the engine) directly. Http and SSH have two interfaces in their one project
+(`IJsonHttpSteps`/`IHttpSteps`, see [§3](#3-http), and `ISshSteps`/`ISftpSteps`, see [§6](#6-ssh)); ServiceNow and NetTiller are the exceptions to the merged-project
 shape itself, each needing a sanctioned cross-product edge from its own product back to the workflow engine.
 ServiceNow splits across two projects, `ServiceNow.Workflow.Abstractions` (contracts) and `ServiceNow.Workflow`
 (implementation); see [§5](#5-servicenow). NetTiller splits across three, because its workflow layer separates
@@ -127,7 +127,8 @@ StepResponse<JsonArray> result = await db.ExecuteQueryV2Async(
 ## 3. Http
 
 **`Workflow.Steps.Http`** (`GoldBull.Workflow.Steps.Http`, under `src/workflow/Steps/Http/`) is a single project
-combining the contract and the implementation. It defines `IJsonHttpSteps`
+combining the contract and the implementation. It defines `IHttpSteps`, whose `Http/Send` step calls an HTTP API through
+a named connection and is described in [HTTP requests from a workflow](http.md), and `IJsonHttpSteps`
 (`src/workflow/Steps/Http/IJsonHttpSteps.cs`): `GetV1Async`/`PostV1Async`/`PutV1Async`/`PatchV1Async`/
 `DeleteV1Async`, each taking a `JsonHttpRequestV1` (`Path`, optional JMESPath `PathExpression` to extract from the
 response, optional JSON `Body`, `Query`, `Headers`, and a `JsonHttpRequestOptions` flags value: `SkipContent`,
@@ -470,8 +471,8 @@ Contributor material, moved to `docs/dev/workflow/step-libraries.md`.
 **`Workflow.Steps.Connections`** (`GoldBull.Workflow.Steps.Connections`) has one step, `Connections/Test`, and the
 workflow `Connections/TestWorkflow` that runs it. Register them with
 `AddConnectionSteps().AddConnectionTestWorkflow()` beside `AddConnections`. The names that begin with `Connections`
-are reserved. The other libraries on this page do not read connections. [Workflow connections](connections.md) says
-how to declare, test and use one.
+are reserved. `Http/Send` also [reads a connection](http.md); the other libraries on this page do not.
+[Workflow connections](connections.md) says how to declare, test and use one.
 
 ## 11. The step catalogue
 

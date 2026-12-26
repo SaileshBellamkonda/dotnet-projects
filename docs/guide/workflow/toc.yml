@@ -18,5 +18,7 @@
   href: step-libraries.md
 - name: Connections
   href: connections.md
+- name: HTTP requests
+  href: http.md
 - name: Store and observability
   href: store-and-observability.md
