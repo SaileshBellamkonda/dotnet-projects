@@ -22,8 +22,6 @@ public sealed partial class SshTransport
 	private bool _discardGuessed;
 	private Guess? _guess;
 
-	private bool OffersStrictKeyExchange => _options.StrictKeyExchange;
-
 	/// <summary>Turns strict key exchange on when both first messages offer it.</summary>
 	private void AgreeStrictness(SshKeyExchangeInit client, SshKeyExchangeInit server, uint peerSequenceNumber)
 	{

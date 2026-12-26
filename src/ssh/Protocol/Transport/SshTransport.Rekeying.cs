@@ -126,7 +126,8 @@ public sealed partial class SshTransport
 				return (_ownInit!, _exchange.Task, false);
 			}
 
-			payload = (offer ?? Offer()).ToPayload();
+			// A server's KEXINIT is its authority's; only a client offers one of its own, with a guess.
+			payload = _authority is null ? (offer ?? Offer()).ToPayload() : _authority.CreateKexInit().ToArray();
 			_exchange = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 			_exchangeStarted = _options.TimeProvider.GetTimestamp();
 			_ownInit = payload;

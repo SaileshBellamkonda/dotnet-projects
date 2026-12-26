@@ -38,11 +38,14 @@ namespace GoldBull.Ssh.Protocol.Transport;
 /// Specification: RFC 4253 sections 4 to 11; RFC 8308 sections 2 and 3; draft-ietf-sshm-strict-kex-03 section 3.
 /// </para>
 /// </remarks>
-public sealed partial class SshTransport : IAsyncDisposable
+public sealed partial class SshTransport : IAsyncDisposable, ISshKeyExchangeChannel
 {
 	private readonly ISshCarrier _carrier;
 	private readonly SshTransportOptions _options;
 	private readonly ISshRandom _random;
+
+	// What holds the host keys of a server; null on a client.
+	private readonly ISshServerKeyExchangeAuthority? _authority;
 	private readonly PipeReader _input;
 	private readonly PipeWriter _output;
 	private readonly SshPacketReader _reader;
@@ -75,6 +78,9 @@ public sealed partial class SshTransport : IAsyncDisposable
 		_carrier = carrier;
 		_options = options;
 		_random = options.Random ?? new SshSystemRandom();
+		_authority = options is SshServerTransportOptions server
+			? server.KeyExchangeAuthority ?? new SshServerKeyExchangeAuthority(server, validated: true)
+			: null;
 		_input = PipeReader.Create(carrier.Stream, new StreamPipeReaderOptions(leaveOpen: true));
 		_output = PipeWriter.Create(carrier.Stream, new StreamPipeWriterOptions(leaveOpen: true));
 		_reader = new SshPacketReader(_input, options.Limits) { RefuseSequenceWrap = true };
