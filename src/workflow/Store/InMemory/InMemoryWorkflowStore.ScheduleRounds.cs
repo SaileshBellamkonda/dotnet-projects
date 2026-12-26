@@ -16,7 +16,7 @@ internal sealed partial class InMemoryWorkflowStore
 	{
 		ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(leaseDuration, TimeSpan.Zero);
 
-		return await ExecuteAsync((hub, now) => ClaimSchedule(hub, leaseDuration, now), cancellationToken).ConfigureAwait(false);
+		return await ExecuteAsync((hub, now) => SchedulesHeld ? null : ClaimSchedule(hub, leaseDuration, now), cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />

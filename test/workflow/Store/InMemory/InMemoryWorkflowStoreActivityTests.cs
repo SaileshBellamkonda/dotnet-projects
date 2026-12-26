@@ -204,6 +204,29 @@ public sealed class InMemoryWorkflowStoreActivityTests : IAsyncDisposable
 		Assert.Null(await TryClaimAsync());
 	}
 
+	// A worker that registers no entity never takes entity work, so it must not hold a caller back.
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task ReadActivity_MessageToAnEntity_CountsOnlyWhenEntitiesDo(bool included)
+	{
+		await _store.SendMessagesAsync(
+			[
+				new WorkflowOutboundMessage
+				{
+					TargetInstanceId = "@counter@one",
+					Payload = "{}",
+					TargetInstanceBootstrap = new WorkflowInstanceBootstrap { ExecutionId = "first", ExecutionCreatedAt = _time.Now, Name = "counter", Version = string.Empty },
+				},
+				new WorkflowOutboundMessage { TargetInstanceId = "@counter@one", Payload = "{}", AvailableAt = _time.Now + _hour },
+			],
+			TestContext.Current.CancellationToken);
+
+		InMemoryStoreActivity activity = Read(entities: included);
+
+		Assert.Equal(new InMemoryStoreActivity(included, NextDueAt: null, NextScheduleAt: null), activity);
+	}
+
 	[Theory]
 	[InlineData(true)]
 	[InlineData(false)]
@@ -214,6 +237,18 @@ public sealed class InMemoryWorkflowStoreActivityTests : IAsyncDisposable
 		InMemoryStoreActivity activity = Read(schedules: included);
 
 		Assert.Equal(new InMemoryStoreActivity(included, NextDueAt: null, NextScheduleAt: null), activity);
+	}
+
+	[Fact]
+	public async Task TryClaimDueScheduleAsync_WhileSchedulesAreHeld_ClaimsNothingUntilTheyAreReleased()
+	{
+		await CreateScheduleAsync(_time.Now);
+		_store.SchedulesHeld = true;
+
+		Assert.Null(await _store.TryClaimDueScheduleAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken));
+
+		_store.SchedulesHeld = false;
+		Assert.NotNull(await _store.TryClaimDueScheduleAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken));
 	}
 
 	[Theory]
@@ -261,7 +296,7 @@ public sealed class InMemoryWorkflowStoreActivityTests : IAsyncDisposable
 		Assert.Equal(expected, activity.NextDueAt);
 	}
 
-	private InMemoryStoreActivity Read(bool schedules = false, bool notices = false) => _store.ReadActivity(schedules, notices);
+	private InMemoryStoreActivity Read(bool schedules = false, bool notices = false, bool entities = true) => _store.ReadActivity(schedules, notices, entities);
 
 	private Task CreateAsync(string instanceId, DateTime? scheduledStart = null)
 		=> _store.CreateWorkflowAsync(new CreateWorkflowRequest
