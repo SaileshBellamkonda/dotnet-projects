@@ -39,8 +39,9 @@ public sealed class StreamIdTests : IAsyncDisposable
 		_timeout.Dispose();
 	}
 
-	// TC-SRVAUTH-026: an issued identifier reaches its stream and no other.
+	// An issued identifier reaches its stream and no other.
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-026")]
 	public async Task IssuedIdentifier_ReachesItsStream()
 	{
 		SshInProcessAuthority authority = await StartAsync();
@@ -52,8 +53,9 @@ public sealed class StreamIdTests : IAsyncDisposable
 		Assert.False(authority.Violated.IsCompleted);
 	}
 
-	// TC-SRVAUTH-027: a number the authority never gave is a forged one; nothing reaches any stream and the connection ends.
+	// A number the authority never gave is a forged one; nothing reaches any stream and the connection ends.
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-027")]
 	public async Task ForgedIdentifier_IsRefusedAndEndsTheConnection()
 	{
 		SshInProcessAuthority authority = await StartAsync();
@@ -70,8 +72,9 @@ public sealed class StreamIdTests : IAsyncDisposable
 		Assert.Empty(_endpoint.Written);
 	}
 
-	// TC-SRVAUTH-028: an identifier is never taken again once its stream is closed.
+	// An identifier is never taken again once its stream is closed.
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-028")]
 	public async Task ClosedIdentifier_IsRefusedAndEndsTheConnection()
 	{
 		SshInProcessAuthority authority = await StartAsync();
@@ -86,8 +89,9 @@ public sealed class StreamIdTests : IAsyncDisposable
 		Assert.Empty(_endpoint.Written);
 	}
 
-	// TC-SRVAUTH-029: a write beyond the limit is not taken, so no side can make the authority hold it.
+	// A write beyond the limit is not taken, so no side can make the authority hold it.
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-029")]
 	public async Task OversizedData_IsRefusedAndEndsTheConnection()
 	{
 		SshInProcessAuthority authority = await StartAsync();
@@ -100,8 +104,9 @@ public sealed class StreamIdTests : IAsyncDisposable
 		Assert.Empty(_endpoint.Written);
 	}
 
-	// TC-SRVAUTH-030: a session identifier the authority never gave ends the connection, as a stream one does.
+	// A session identifier the authority never gave ends the connection, as a stream one does.
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-030")]
 	public async Task ForgedSession_IsRefusedAndEndsTheConnection()
 	{
 		SshInProcessAuthority authority = await StartAsync();
@@ -110,6 +115,29 @@ public sealed class StreamIdTests : IAsyncDisposable
 			() => authority.HasProgram(new SshAuthorityProgramId(1)));
 
 		AssertEnded(authority, refused);
+	}
+
+	// A connection that is closing has nothing that would close what it took afterwards.
+	[Fact]
+	[Trait("Case", "TC-SRVAUTH-038")]
+	public async Task ClosingAuthority_TakesNoStream()
+	{
+		SshInProcessAuthority authority = await StartAsync();
+		authority.Close();
+
+		_ = Assert.Throws<InvalidOperationException>(() => authority.Issue(_endpoint));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SRVAUTH-039")]
+	public async Task DisposedAuthority_ClosesItsStreams()
+	{
+		SshInProcessAuthority authority = await StartAsync();
+		_ = authority.Issue(_endpoint);
+
+		authority.Dispose();
+
+		Assert.True(_endpoint.Disposed);
 	}
 
 	private static void AssertEnded(SshInProcessAuthority authority, SshDisconnectedException refused)

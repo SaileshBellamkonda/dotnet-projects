@@ -15,10 +15,10 @@ internal sealed partial class SshInProcessAuthority
 	private readonly TaskCompletionSource _violated = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private readonly Dictionary<uint, SshAuthoritySession> _sessions = [];
 	private readonly HashSet<SshAuthoritySession> _attachable = [];
-	private SshAuthorityStreams? _streams;
 	private SshAuthorityListeners? _listeners;
 	private SshServerConnection? _host;
 	private uint _sessionsIssued;
+	private int _outbound;
 
 	/// <summary>Gets a task that completes once the protocol side has asked for what it cannot have.</summary>
 	/// <value>The connection then ends.</value>
@@ -46,7 +46,7 @@ internal sealed partial class SshInProcessAuthority
 		SshServerConnection host = Host();
 		SshAuthoritySession session = new(host, io);
 
-		return Add(session);
+		return Add(session, host.Settings.Limits.MaximumChannels);
 	}
 
 	/// <inheritdoc />
@@ -125,16 +125,36 @@ internal sealed partial class SshInProcessAuthority
 		SshInProcessAuthority other = (SshInProcessAuthority)holder;
 		SshAuthoritySession? session = other.Find(program);
 
+		if (session is null || !SshAuthoritySession.SameLogin(host.User, session.User))
+		{
+			throw NotAllowed();
+		}
+
+		// One that a connection still has is not taken from it.
+		if (ReferenceEquals(other, this) || !session.HasLeftItsConnection)
+		{
+			throw NotAllowed();
+		}
+
 		lock (_gate)
 		{
-			if (session is null || !_attachable.Remove(session) || !SshAuthoritySession.SameLogin(host.User, session.User))
+			if (!_attachable.Remove(session))
 			{
-				throw new InvalidOperationException("No attach of the session was allowed.");
+				throw NotAllowed();
 			}
 		}
 
-		_ = other.Remove(program);
-		SshAuthorityProgramId here = Add(session);
+		// Taken here before it is given up there, so that a failure leaves it with a holder that ends it.
+		SshAuthorityProgramId here = Add(session, host.Settings.Limits.MaximumChannels);
+
+		// Of two that were allowed, the one that gets it from the holder has it.
+		if (!other.Remove(program))
+		{
+			_ = Remove(here);
+
+			throw NotAllowed();
+		}
+
 		session.MoveTo(host);
 
 		return here;
@@ -147,11 +167,38 @@ internal sealed partial class SshInProcessAuthority
 		SshForwardingOpen open,
 		CancellationToken cancellationToken = default)
 	{
-		ISshForwardedConnection target = await SshAuthorityForwarding
-			.ConnectAsync(Host(), connection, channelType, open, cancellationToken)
-			.ConfigureAwait(false);
+		SshServerConnection host = Host();
+		ReserveOutbound(host.Settings.Limits.MaximumForwardingChannels);
+		bool held = false;
 
-		return Streams().Issue(target);
+		try
+		{
+			ISshForwardedConnection target = await SshAuthorityForwarding
+				.ConnectAsync(host, connection, channelType, open, cancellationToken)
+				.ConfigureAwait(false);
+
+			try
+			{
+				SshAuthorityStreamId stream = _streams.Issue(target, ReleaseOutbound);
+				held = true;
+
+				return stream;
+			}
+			catch (InvalidOperationException)
+			{
+				// The connection began to close while the target was reached.
+				await target.DisposeAsync().ConfigureAwait(false);
+
+				throw Unavailable(SshChannelOpenFailureReason.AdministrativelyProhibited);
+			}
+		}
+		finally
+		{
+			if (!held)
+			{
+				ReleaseOutbound();
+			}
+		}
 	}
 
 	/// <inheritdoc />
@@ -160,7 +207,9 @@ internal sealed partial class SshInProcessAuthority
 		string protocolName,
 		SshForwardingEndpoint requested,
 		CancellationToken cancellationToken = default) =>
-		ListenersOfTheConnection().ListenAsync(connection, protocolName, requested, cancellationToken);
+		State == SshAuthorityState.LoggedIn
+			? ListenersOfTheConnection().ListenAsync(connection, protocolName, requested, cancellationToken)
+			: ValueTask.FromResult<SshAuthorityListener?>(null);
 
 	/// <inheritdoc />
 	public void StartAccepting(
@@ -174,27 +223,27 @@ internal sealed partial class SshInProcessAuthority
 
 	/// <inheritdoc />
 	public ValueTask<int> ReadAsync(SshAuthorityStreamId stream, Memory<byte> buffer, CancellationToken cancellationToken = default) =>
-		Streams().ReadAsync(stream, buffer, cancellationToken);
+		_streams.ReadAsync(stream, buffer, cancellationToken);
 
 	/// <inheritdoc />
 	public ValueTask WriteAsync(SshAuthorityStreamId stream, ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default) =>
-		Streams().WriteAsync(stream, data, cancellationToken);
+		_streams.WriteAsync(stream, data, cancellationToken);
 
 	/// <inheritdoc />
 	public ValueTask FlushAsync(SshAuthorityStreamId stream, CancellationToken cancellationToken = default) =>
-		Streams().FlushAsync(stream, cancellationToken);
+		_streams.FlushAsync(stream, cancellationToken);
 
 	/// <inheritdoc />
 	public ValueTask CompleteWritesAsync(SshAuthorityStreamId stream, CancellationToken cancellationToken = default) =>
-		Streams().CompleteWritesAsync(stream, cancellationToken);
+		_streams.CompleteWritesAsync(stream, cancellationToken);
 
 	/// <inheritdoc />
-	public ValueTask CloseAsync(SshAuthorityStreamId stream) => Streams().CloseAsync(stream);
+	public ValueTask CloseAsync(SshAuthorityStreamId stream) => _streams.CloseAsync(stream);
 
 	/// <summary>Takes a stream the authority opened and names it.</summary>
 	/// <param name="stream">The stream, which the authority owns from now on.</param>
 	/// <returns>The identifier of the stream.</returns>
-	public SshAuthorityStreamId Issue(ISshForwardedConnection stream) => Streams().Issue(stream);
+	public SshAuthorityStreamId Issue(ISshForwardedConnection stream) => _streams.Issue(stream);
 
 	// Ends the connection: what asks for this is not the protocol side of this server as it should be.
 	private void Violate()
@@ -203,22 +252,13 @@ internal sealed partial class SshInProcessAuthority
 		_ = _violated.TrySetResult();
 	}
 
-	private SshAuthorityStreams Streams()
-	{
-		lock (_gate)
-		{
-			return _streams ??= new SshAuthorityStreams(Violate);
-		}
-	}
-
 	private SshAuthorityListeners ListenersOfTheConnection()
 	{
 		SshServerConnection host = Host();
-		SshAuthorityStreams streams = Streams();
 
 		lock (_gate)
 		{
-			return _listeners ??= new SshAuthorityListeners(host, streams);
+			return _listeners ??= new SshAuthorityListeners(host, _streams, () => State == SshAuthorityState.LoggedIn);
 		}
 	}
 
@@ -226,13 +266,52 @@ internal sealed partial class SshInProcessAuthority
 	private SshServerConnection Host() =>
 		_host is { } host && User is not null ? host : throw new InvalidOperationException("Nobody has logged in.");
 
-	private SshAuthorityProgramId Add(SshAuthoritySession session)
+	private static InvalidOperationException NotAllowed() => new("No attach of the session was allowed.");
+
+	private static SshChannelOpenException Unavailable(SshChannelOpenFailureReason reason) => new("The connection has no room for this.")
+	{
+		FailureReason = reason,
+	};
+
+	private void ReserveOutbound(int limit)
+	{
+		lock (_gate)
+		{
+			if (_state != SshAuthorityState.LoggedIn)
+			{
+				throw Unavailable(SshChannelOpenFailureReason.AdministrativelyProhibited);
+			}
+
+			if (_outbound >= limit)
+			{
+				throw Unavailable(SshChannelOpenFailureReason.ResourceShortage);
+			}
+
+			_outbound++;
+		}
+	}
+
+	private void ReleaseOutbound()
+	{
+		lock (_gate)
+		{
+			_outbound--;
+		}
+	}
+
+	private SshAuthorityProgramId Add(SshAuthoritySession session, int limit)
 	{
 		lock (_gate)
 		{
 			if (_state != SshAuthorityState.LoggedIn)
 			{
 				throw Closing();
+			}
+
+			// A session whose program is being ended holds no place any more.
+			if (_sessions.Values.Count(static held => !held.IsSpent) >= limit)
+			{
+				throw Unavailable(SshChannelOpenFailureReason.ResourceShortage);
 			}
 
 			_sessionsIssued = checked(_sessionsIssued + 1);

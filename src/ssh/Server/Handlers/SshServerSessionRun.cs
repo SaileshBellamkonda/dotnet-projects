@@ -43,9 +43,10 @@ internal sealed partial class SshServerSessionRun
 	{
 		get
 		{
-			(SshServerConnection server, SshAuthorityProgramId session, bool? ended) = Current();
-
-			return ended ?? server.Authority.HasProgram(session);
+			lock (_gate)
+			{
+				return _ended ?? _server.Authority.HasProgram(_session);
+			}
 		}
 	}
 
@@ -58,7 +59,7 @@ internal sealed partial class SshServerSessionRun
 		ISshConnection connection,
 		CancellationToken cancellationToken)
 	{
-		(SshServerConnection server, SshAuthorityProgramId session, _) = Current();
+		(SshServerConnection server, SshAuthorityProgramId session) = Current();
 
 		return attaching.Authority.AuthorizeAttachAsync(server.Authority, session, connection, cancellationToken);
 	}
@@ -79,11 +80,12 @@ internal sealed partial class SshServerSessionRun
 	public async Task RunAsync(ISshChannel channel, CancellationToken cancellationToken)
 	{
 		_ = await Task.WhenAny(_decided.Task, channel.Closed).ConfigureAwait(false);
-		(SshServerConnection server, SshAuthorityProgramId session, _) = Current();
-		bool started = server.Authority.Seal(session);
+		bool started;
 
+		// The session is asked for and acted on in one step, so that an attach cannot move it in between.
 		lock (_gate)
 		{
+			started = _server.Authority.Seal(_session);
 			_ended = started;
 		}
 
@@ -107,19 +109,21 @@ internal sealed partial class SshServerSessionRun
 			}
 			finally
 			{
-				(server, session, _) = Current();
-				await server.Authority.EndAsync(session).ConfigureAwait(false);
+				ValueTask ending;
+
+				lock (_gate)
+				{
+					ending = _server.Authority.EndAsync(_session);
+				}
+
+				await ending.ConfigureAwait(false);
 			}
 		}
 		finally
 		{
 			// A hosted session is asked about until its channel has closed.
 			_ = channel.Closed.ContinueWith(
-				_ =>
-				{
-					(SshServerConnection last, SshAuthorityProgramId closed, bool? _) = Current();
-					last.Authority.CloseSession(closed);
-				},
+				_ => Abandon(),
 				CancellationToken.None,
 				TaskContinuationOptions.ExecuteSynchronously,
 				TaskScheduler.Default);
@@ -129,11 +133,16 @@ internal sealed partial class SshServerSessionRun
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A program's failure closes its channel only.")]
 	private async Task ReportEndAsync(ISshChannel channel, CancellationToken cancellationToken)
 	{
-		(SshServerConnection server, SshAuthorityProgramId session, _) = Current();
+		ValueTask<SshSessionExit?> exiting;
+
+		lock (_gate)
+		{
+			exiting = _server.Authority.WaitForExitAsync(_session, channel.Closed);
+		}
 
 		try
 		{
-			if (await server.Authority.WaitForExitAsync(session, channel.Closed).ConfigureAwait(false) is not { } ended)
+			if (await exiting.ConfigureAwait(false) is not { } ended)
 			{
 				return;
 			}
@@ -153,11 +162,20 @@ internal sealed partial class SshServerSessionRun
 		}
 	}
 
-	private (SshServerConnection Server, SshAuthorityProgramId Session, bool? Ended) Current()
+	/// <summary>Lets the authority forget the session, which has no channel any more or never got one.</summary>
+	public void Abandon()
 	{
 		lock (_gate)
 		{
-			return (_server, _session, _ended);
+			_server.Authority.CloseSession(_session);
+		}
+	}
+
+	private (SshServerConnection Server, SshAuthorityProgramId Session) Current()
+	{
+		lock (_gate)
+		{
+			return (_server, _session);
 		}
 	}
 }

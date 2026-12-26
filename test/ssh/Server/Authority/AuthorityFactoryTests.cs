@@ -22,8 +22,9 @@ namespace GoldBull.Ssh.Server.Authority;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class AuthorityFactoryTests
 {
-	// TC-SRVAUTH-031: every server test runs over whatever is registered, which holds only if the server asks it.
+	// Every server test runs over whatever is registered, which holds only if the server asks it.
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-031")]
 	public async Task RegisteredFactory_MakesTheAuthorityOfAConnection()
 	{
 		using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

@@ -45,9 +45,20 @@ internal sealed class SshServerSessionChannel(SshServerConnection server) : ISsh
 	public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default)
 	{
 		SshServerSessionRun run = new(server);
-		ISshChannel channel = await request
-			.AcceptAsync(new SshChannelOptions { RequestHandlers = run.Handlers }, cancellationToken)
-			.ConfigureAwait(false);
+		ISshChannel channel;
+
+		try
+		{
+			channel = await request
+				.AcceptAsync(new SshChannelOptions { RequestHandlers = run.Handlers }, cancellationToken)
+				.ConfigureAwait(false);
+		}
+		catch
+		{
+			run.Abandon();
+
+			throw;
+		}
 		await run.RunAsync(channel, cancellationToken).ConfigureAwait(false);
 	}
 }
