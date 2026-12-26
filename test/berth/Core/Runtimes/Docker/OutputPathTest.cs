@@ -44,9 +44,10 @@ public sealed class OutputPathTest
 		FakeCliRunner runner = autoRemove && status != "running" ? new(inspection, inspection, nothing) : new(inspection, nothing, nothing);
 		using IOutputConsumer consumer = Consume.RedirectStdoutAndStderrToStream(new MemoryStream(), new MemoryStream());
 
-		IAsyncDisposable output = await new DockerContainerOperations(new DockerRuntime(runner, _ => null), NullLogger.Instance)
+		IAsyncDisposable? output = await new DockerContainerOperations(new DockerRuntime(runner, _ => null), NullLogger.Instance)
 			.StartWithOutputAsync("c", consumer, TestContext.Current.CancellationToken);
 
+		Assert.NotNull(output);
 		await output.DisposeAsync();
 
 		Assert.Equal(expected, string.Join('|', runner.Commands.Where(command => command.Arguments[0] != "container").Select(command => string.Join(' ', command.Arguments))));

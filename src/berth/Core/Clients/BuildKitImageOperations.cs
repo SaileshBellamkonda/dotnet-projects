@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Clients
 {
 	using System;
@@ -10,12 +12,14 @@ namespace GoldBull.Berth.Clients
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using Microsoft.Extensions.Logging;
 	using Microsoft.Extensions.Logging.Abstractions;
 
@@ -74,7 +78,7 @@ namespace GoldBull.Berth.Clients
 			var contextArchiveFilePath = await dockerfileArchive.Tar(ct)
 				.ConfigureAwait(false);
 
-			IContainer cliContainer = null;
+			IContainer? cliContainer = null;
 
 			try
 			{
@@ -197,7 +201,7 @@ namespace GoldBull.Berth.Clients
 		/// <param name="configuration">The Dockerfile configuration.</param>
 		/// <param name="buildParameters">The image build parameters.</param>
 		/// <returns>The Docker CLI command that builds the Docker image.</returns>
-		private IList<string> GetBuildCommand(IBuildKitImageFromDockerfileConfiguration configuration, ImageBuildParameters buildParameters)
+		private List<string> GetBuildCommand(IBuildKitImageFromDockerfileConfiguration configuration, ImageBuildParameters buildParameters)
 		{
 			foreach (var parameterName in GetUnsupportedParameterNames(buildParameters))
 			{
@@ -207,7 +211,7 @@ namespace GoldBull.Berth.Clients
 			var buildCommand = new List<string>(BuildCommand);
 
 			buildCommand.Add("--file");
-			buildCommand.Add(buildParameters.Dockerfile);
+			buildCommand.Add(buildParameters.Dockerfile!); // The builder sets it.
 
 			if (!string.IsNullOrEmpty(buildParameters.Target))
 			{
@@ -238,7 +242,7 @@ namespace GoldBull.Berth.Clients
 				buildCommand.Add("--no-cache");
 			}
 
-			if (IsPullEnabled(buildParameters.Pull))
+			if (IsPullEnabled(buildParameters.Pull!))
 			{
 				buildCommand.Add("--pull");
 			}
@@ -304,8 +308,7 @@ namespace GoldBull.Berth.Clients
 			// built image, it does not keep the container that built it, which carries the
 			// build secrets. Not logging to the configured logger keeps the Docker CLI
 			// command, which carries the build arguments, out of the log output.
-			var cliBuilder = new ContainerBuilder()
-				.WithImage(configuration.CliImage)
+			var cliBuilder = new ContainerBuilder(configuration.CliImage)
 				.WithRuntime(RuntimeProvider.ResolveName(configuration.Runtime))
 				.WithLogger(NullLogger.Instance)
 				.WithEntrypoint("/bin/sh", "-c")
@@ -377,7 +380,7 @@ namespace GoldBull.Berth.Clients
 
 			foreach (var argument in buildCommand)
 			{
-				var separatorIndex = isBuildArgument ? argument.IndexOf('=') : -1;
+				var separatorIndex = isBuildArgument ? argument.IndexOf('=', StringComparison.Ordinal) : -1;
 				yield return separatorIndex > -1 ? string.Concat(argument.Substring(0, separatorIndex + 1), redacted) : argument;
 				isBuildArgument = "--build-arg".Equals(argument, StringComparison.Ordinal);
 			}

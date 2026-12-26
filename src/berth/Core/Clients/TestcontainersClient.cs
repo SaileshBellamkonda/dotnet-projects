@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Clients
 {
 	using System;
@@ -37,9 +39,9 @@ namespace GoldBull.Berth.Clients
 
 		public const string TestcontainersReuseHashLabel = TestcontainersLabel + ".reuse-hash";
 
-		public static readonly string Version = typeof(TestcontainersClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
+		public static readonly string Version = typeof(TestcontainersClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
 
-		private static readonly string OSRootDirectory = Path.GetPathRoot(Directory.GetCurrentDirectory());
+		private static readonly string OSRootDirectory = Path.GetPathRoot(Directory.GetCurrentDirectory())!;
 
 		private readonly DockerRegistryAuthenticationProvider _registryAuthenticationProvider;
 
@@ -184,7 +186,7 @@ namespace GoldBull.Berth.Clients
 				{
 					// The Docker daemon may already start the progress to removes the container (AutoRemove):
 					// https://docs.docker.com/engine/api/v1.43/#operation/ContainerCreate.
-					if (!e.Message.Contains($"removal of container {id} is already in progress"))
+					if (!e.Message.Contains($"removal of container {id} is already in progress", StringComparison.Ordinal))
 					{
 						throw;
 					}
@@ -193,7 +195,7 @@ namespace GoldBull.Berth.Clients
 		}
 
 		/// <inheritdoc />
-		public async Task<IAsyncDisposable> StartAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
+		public async Task<IAsyncDisposable?> StartAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
 		{
 			if (!outputConsumer.Enabled)
 			{
@@ -209,7 +211,7 @@ namespace GoldBull.Berth.Clients
 		}
 
 		/// <inheritdoc />
-		public Task<IAsyncDisposable> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
+		public Task<IAsyncDisposable?> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
 		{
 			return Container.FollowOutputAsync(id, outputConsumer, ct);
 		}
@@ -325,7 +327,7 @@ namespace GoldBull.Berth.Clients
 		/// <inheritdoc />
 		public async Task<string> RunAsync(IContainerConfiguration configuration, CancellationToken ct = default)
 		{
-			ImageInspectResponse cachedImage;
+			ImageInspectResponse? cachedImage;
 
 			if (TestcontainersSettings.ResourceReaperEnabled
 					&& ResourceReaper.IsUnavailable
@@ -457,9 +459,9 @@ namespace GoldBull.Berth.Clients
 		/// <param name="buildParameters">The image build parameters.</param>
 		/// <param name="ct">Cancellation token.</param>
 		/// <returns>Task that completes when the build context has been created, returning the tar archive, or <c>null</c> if the image build policy does not build the image.</returns>
-		private async Task<DockerfileArchive> PrepareBuildAsync(IImageFromDockerfileConfiguration configuration, ImageBuildParameters buildParameters, CancellationToken ct = default)
+		private async Task<DockerfileArchive?> PrepareBuildAsync(IImageFromDockerfileConfiguration configuration, ImageBuildParameters buildParameters, CancellationToken ct = default)
 		{
-			ImageInspectResponse cachedImage;
+			ImageInspectResponse? cachedImage;
 
 			try
 			{
@@ -490,7 +492,7 @@ namespace GoldBull.Berth.Clients
 
 			// The base images pull for the single platform the image build targets.
 			// A multi-platform build pulls them for the platform of the Docker host.
-			var targetPlatform = string.IsNullOrEmpty(platforms) || platforms.Contains(',') ? null : platforms;
+			var targetPlatform = string.IsNullOrEmpty(platforms) || platforms.Contains(',', StringComparison.Ordinal) ? null : platforms;
 
 			var baseImages = dockerfileArchive.GetBaseImages(targetPlatform);
 

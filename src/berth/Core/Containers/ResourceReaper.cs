@@ -503,7 +503,7 @@ namespace GoldBull.Berth.Containers
 							{
 								// Ryuk closed the connection. Reading from it again returns immediately
 								// without any data, which would keep this loop spinning.
-								_resourceReaperContainer.Logger.LostConnectionToResourceReaper(SessionId, host, port, null!); // Nothing was thrown.
+								_resourceReaperContainer.Logger.LostConnectionToResourceReaper(SessionId, host, port, null);
 								break;
 							}
 						}

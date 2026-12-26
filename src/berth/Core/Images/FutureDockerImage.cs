@@ -1,22 +1,26 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Images
 {
 	using System;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="IFutureDockerImage" />
 	[PublicAPI]
 	internal sealed class FutureDockerImage : Resource, IFutureDockerImage
 	{
-		private readonly ITestcontainersClient _client;
+		private readonly TestcontainersClient _client;
 
 		private readonly IImageFromDockerfileConfiguration _configuration;
 
@@ -43,7 +47,7 @@ namespace GoldBull.Berth.Images
 		}
 
 		/// <inheritdoc />
-		public string Registry
+		public string? Registry
 		{
 			get
 			{
@@ -53,7 +57,7 @@ namespace GoldBull.Berth.Images
 		}
 
 		/// <inheritdoc />
-		public string Tag
+		public string? Tag
 		{
 			get
 			{
@@ -63,7 +67,7 @@ namespace GoldBull.Berth.Images
 		}
 
 		/// <inheritdoc />
-		public string Digest
+		public string? Digest
 		{
 			get
 			{
@@ -73,7 +77,7 @@ namespace GoldBull.Berth.Images
 		}
 
 		/// <inheritdoc />
-		public string Platform
+		public string? Platform
 		{
 			get
 			{
@@ -93,7 +97,7 @@ namespace GoldBull.Berth.Images
 		}
 
 		/// <inheritdoc />
-		public string GetHostname()
+		public string? GetHostname()
 		{
 			ThrowIfResourceNotFound();
 			return _configuration.Image.GetHostname();
@@ -106,7 +110,7 @@ namespace GoldBull.Berth.Images
 		}
 
 		/// <inheritdoc />
-		public bool MatchVersion(Predicate<string> predicate)
+		public bool MatchVersion(Predicate<string?> predicate)
 		{
 			return _configuration.Image.MatchVersion(predicate);
 		}

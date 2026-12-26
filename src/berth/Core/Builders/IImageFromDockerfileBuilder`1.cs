@@ -94,10 +94,10 @@ namespace GoldBull.Berth.Builders
 		/// <summary>
 		/// Sets the image build policy.
 		/// </summary>
-		/// <param name="imageBuildPolicy">The image build policy.</param>
+		/// <param name="imageBuildPolicy">The image build policy. The policy gets null if the engine does not have the image.</param>
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 		[PublicAPI]
-		TBuilderEntity WithImageBuildPolicy(Func<ImageInspectResponse, bool> imageBuildPolicy);
+		TBuilderEntity WithImageBuildPolicy(Func<ImageInspectResponse?, bool> imageBuildPolicy);
 
 		/// <summary>
 		/// Removes an existing image before building it again.

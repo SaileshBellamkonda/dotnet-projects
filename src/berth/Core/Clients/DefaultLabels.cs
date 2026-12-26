@@ -1,12 +1,17 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Clients
 {
 	using System.Collections.Generic;
 	using System.Collections.ObjectModel;
+	using System.Diagnostics.CodeAnalysis;
+
 	using GoldBull.Berth.Containers;
 
+	[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The label value is in lower case, as other tools read it.")]
 	internal sealed class DefaultLabels : ReadOnlyDictionary<string, string>
 	{
 		static DefaultLabels()

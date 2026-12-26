@@ -1,14 +1,19 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Clients
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Linq;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Networks;
+
 	using JetBrains.Annotations;
 
 	internal sealed class ContainerConfigurationConverter
@@ -34,24 +39,25 @@ namespace GoldBull.Berth.Clients
 			Networks = new ToNetworks(configuration).Convert(configuration.Networks)?.ToDictionary(item => item.Key, item => item.Value);
 		}
 
-		public IList<string> Entrypoint { get; }
+		public IList<string>? Entrypoint { get; }
 
-		public IList<string> Command { get; }
+		public IList<string>? Command { get; }
 
-		public IList<string> ExtraHosts { get; }
+		public IList<string>? ExtraHosts { get; }
 
-		public IList<string> Environments { get; }
+		public IList<string>? Environments { get; }
 
-		public IDictionary<string, string> Labels { get; }
+		public IDictionary<string, string>? Labels { get; }
 
-		public IDictionary<string, EmptyStruct> ExposedPorts { get; }
+		public IDictionary<string, EmptyStruct>? ExposedPorts { get; }
 
-		public IDictionary<string, IList<PortBinding>> PortBindings { get; }
+		public IDictionary<string, IList<PortBinding>>? PortBindings { get; }
 
-		public IList<Mount> Mounts { get; }
+		public IList<Mount>? Mounts { get; }
 
-		public IDictionary<string, EndpointSettings> Networks { get; }
+		public IDictionary<string, EndpointSettings>? Networks { get; }
 
+		[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The engine names a port protocol in lower case.")]
 		public static string GetQualifiedPort(string containerPort)
 		{
 			return Array.Exists(Protocols, portSuffix => containerPort.EndsWith(portSuffix, StringComparison.OrdinalIgnoreCase))
@@ -65,7 +71,7 @@ namespace GoldBull.Berth.Clients
 			{
 			}
 
-			public override IEnumerable<string> Convert([CanBeNull] IEnumerable<string> source)
+			public override IEnumerable<string>? Convert([CanBeNull] IEnumerable<string>? source)
 			{
 				return source;
 			}
@@ -78,7 +84,7 @@ namespace GoldBull.Berth.Clients
 			{
 			}
 
-			public override IEnumerable<Mount> Convert([CanBeNull] IEnumerable<IMount> source)
+			public override IEnumerable<Mount>? Convert([CanBeNull] IEnumerable<IMount>? source)
 			{
 				return source?.Select(mount =>
 				{
@@ -98,7 +104,7 @@ namespace GoldBull.Berth.Clients
 				_configuration = configuration;
 			}
 
-			public override IEnumerable<KeyValuePair<string, EndpointSettings>> Convert([CanBeNull] IEnumerable<INetwork> source)
+			public override IEnumerable<KeyValuePair<string, EndpointSettings>>? Convert([CanBeNull] IEnumerable<INetwork>? source)
 			{
 				var endpointSettings = new EndpointSettings { Aliases = _configuration.NetworkAliases?.ToList(), MacAddress = _configuration.MacAddress };
 				return source?.Select(network => new KeyValuePair<string, EndpointSettings>(network.Name, endpointSettings));
@@ -112,7 +118,7 @@ namespace GoldBull.Berth.Clients
 			{
 			}
 
-			public override IEnumerable<string> Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>> source)
+			public override IEnumerable<string>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source)
 			{
 				return source?.Select(item => string.Join("=", item.Key, item.Value));
 			}
@@ -125,7 +131,7 @@ namespace GoldBull.Berth.Clients
 			{
 			}
 
-			public override IEnumerable<KeyValuePair<string, string>> Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>> source)
+			public override IEnumerable<KeyValuePair<string, string>>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source)
 			{
 				return source;
 			}
@@ -138,7 +144,7 @@ namespace GoldBull.Berth.Clients
 			{
 			}
 
-			public override IEnumerable<KeyValuePair<string, EmptyStruct>> Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>> source)
+			public override IEnumerable<KeyValuePair<string, EmptyStruct>>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source)
 			{
 				return source?.Select(exposedPort => new KeyValuePair<string, EmptyStruct>(
 					GetQualifiedPort(exposedPort.Key), default));
@@ -152,7 +158,7 @@ namespace GoldBull.Berth.Clients
 			{
 			}
 
-			public override IEnumerable<KeyValuePair<string, IList<PortBinding>>> Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>> source)
+			public override IEnumerable<KeyValuePair<string, IList<PortBinding>>>? Convert([CanBeNull] IEnumerable<KeyValuePair<string, string>>? source)
 			{
 				return source?.Select(portBinding => new KeyValuePair<string, IList<PortBinding>>(
 					GetQualifiedPort(portBinding.Key), new[] { new PortBinding { HostPort = portBinding.Value } }));

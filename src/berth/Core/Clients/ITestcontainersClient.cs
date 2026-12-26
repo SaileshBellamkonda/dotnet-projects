@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Clients
 {
 	using System;
@@ -117,7 +119,7 @@ namespace GoldBull.Berth.Clients
 		/// Task that completes when the container has started. The result ends the copying when disposed,
 		/// or is <c>null</c> if the output consumer is disabled.
 		/// </returns>
-		Task<IAsyncDisposable> StartAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
+		Task<IAsyncDisposable?> StartAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
 
 		/// <summary>
 		/// Copies the output of a container that something else started to the <see cref="IOutputConsumer" />.
@@ -129,7 +131,7 @@ namespace GoldBull.Berth.Clients
 		/// Task that completes when the output is followed. The result ends the copying when disposed,
 		/// or is <c>null</c> if the output consumer is disabled.
 		/// </returns>
-		Task<IAsyncDisposable> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
+		Task<IAsyncDisposable?> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
 
 		/// <summary>
 		/// Executes a command in the container.

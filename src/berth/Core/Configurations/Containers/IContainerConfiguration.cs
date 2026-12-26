@@ -41,7 +41,10 @@ namespace GoldBull.Berth.Configurations
 		/// <summary>
 		/// Gets the image pull policy.
 		/// </summary>
-		Func<ImageInspectResponse, bool> ImagePullPolicy { get; }
+		/// <remarks>
+		/// The policy gets null if the engine does not have the image.
+		/// </remarks>
+		Func<ImageInspectResponse?, bool> ImagePullPolicy { get; }
 
 		/// <summary>
 		/// Gets the name.

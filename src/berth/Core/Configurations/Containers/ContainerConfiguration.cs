@@ -31,7 +31,7 @@ namespace GoldBull.Berth.Configurations
 		/// Initializes a new instance of the <see cref="ContainerConfiguration" /> class.
 		/// </summary>
 		/// <param name="image">The image.</param>
-		/// <param name="imagePullPolicy">The image pull policy.</param>
+		/// <param name="imagePullPolicy">The image pull policy. The policy gets null if the engine does not have the image.</param>
 		/// <param name="name">The name.</param>
 		/// <param name="hostname">The hostname.</param>
 		/// <param name="macAddress">The MAC address.</param>
@@ -55,7 +55,7 @@ namespace GoldBull.Berth.Configurations
 		/// <param name="privileged">A value indicating whether the privileged flag is set or not.</param>
 		public ContainerConfiguration(
 			IImage? image = null,
-			Func<ImageInspectResponse, bool>? imagePullPolicy = null,
+			Func<ImageInspectResponse?, bool>? imagePullPolicy = null,
 			string? name = null,
 			string? hostname = null,
 			string? macAddress = null,
@@ -168,7 +168,7 @@ namespace GoldBull.Berth.Configurations
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public Func<ImageInspectResponse, bool> ImagePullPolicy { get; } = null!;
+		public Func<ImageInspectResponse?, bool> ImagePullPolicy { get; } = null!;
 
 		/// <inheritdoc />
 		public string? Name { get; }

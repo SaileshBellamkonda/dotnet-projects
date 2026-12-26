@@ -1,9 +1,12 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Images
 {
 	using System;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -22,19 +25,19 @@ namespace GoldBull.Berth.Images
 		/// Gets the registry.
 		/// </summary>
 		[CanBeNull]
-		string Registry { get; }
+		string? Registry { get; }
 
 		/// <summary>
 		/// Gets the tag.
 		/// </summary>
 		[CanBeNull]
-		string Tag { get; }
+		string? Tag { get; }
 
 		/// <summary>
 		/// Gets the digest.
 		/// </summary>
 		[CanBeNull]
-		string Digest { get; }
+		string? Digest { get; }
 
 		/// <summary>
 		/// Gets the platform.
@@ -44,7 +47,7 @@ namespace GoldBull.Berth.Images
 		/// <c>&lt;os&gt;|&lt;arch&gt;|&lt;os&gt;/&lt;arch&gt;[/&lt;variant&gt;]</c>.
 		/// </remarks>
 		[CanBeNull]
-		string Platform { get; }
+		string? Platform { get; }
 
 		/// <summary>
 		/// Gets the full image name.
@@ -59,8 +62,9 @@ namespace GoldBull.Berth.Images
 		/// Gets the registry hostname.
 		/// </summary>
 		/// <returns>The registry hostname.</returns>
+		[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1024:Use properties where appropriate", Justification = "A method is part of the public API.")]
 		[CanBeNull]
-		string GetHostname();
+		string? GetHostname();
 
 		/// <summary>
 		/// Checks if the tag matches either the latest or nightly tag.
@@ -73,7 +77,7 @@ namespace GoldBull.Berth.Images
 		/// </summary>
 		/// <param name="predicate">The predicate to match the tag against.</param>
 		/// <returns>True if the tag matches the predicate, otherwise false.</returns>
-		bool MatchVersion(Predicate<string> predicate);
+		bool MatchVersion(Predicate<string?> predicate);
 
 		/// <summary>
 		/// Checks if the tag matches the specified predicate.

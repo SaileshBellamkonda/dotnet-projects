@@ -1,9 +1,13 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth
 {
 	using System.Diagnostics;
+	using System.Diagnostics.CodeAnalysis;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -29,6 +33,8 @@ namespace GoldBull.Berth
 		/// An argument.
 		/// </summary>
 		/// <typeparam name="TType">The type.</typeparam>
+		[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "The argument type belongs to the guard that creates it.")]
+		[SuppressMessage("Performance", "CA1815:Override equals and operator equals on value types", Justification = "An argument is only passed from one check to the next.")]
 		[DebuggerStepThrough]
 		public readonly struct ArgumentInfo<TType>
 		{

@@ -118,7 +118,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
-		public TBuilderEntity WithImagePullPolicy(Func<ImageInspectResponse, bool> imagePullPolicy)
+		public TBuilderEntity WithImagePullPolicy(Func<ImageInspectResponse?, bool> imagePullPolicy)
 		{
 			return Clone(new ContainerConfiguration(imagePullPolicy: imagePullPolicy));
 		}

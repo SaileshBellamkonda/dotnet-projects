@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Clients
 {
 	using System;
@@ -130,7 +132,7 @@ namespace GoldBull.Berth.Clients
 				.ConfigureAwait(false);
 		}
 
-		public async Task<IAsyncDisposable> StartWithOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
+		public async Task<IAsyncDisposable?> StartWithOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
 		{
 			var container = await Runtime.Containers.InspectAsync(id, ct)
 				.ConfigureAwait(false);
@@ -152,7 +154,7 @@ namespace GoldBull.Berth.Clients
 			return AttachedStream.Follow(Runtime.Containers, id, OutputSince(container.State), outputConsumer, Logger);
 		}
 
-		public async Task<IAsyncDisposable> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
+		public async Task<IAsyncDisposable?> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
 		{
 			if (!outputConsumer.Enabled)
 			{
@@ -169,7 +171,7 @@ namespace GoldBull.Berth.Clients
 
 		// The state is the one before the start: a running container only adds what it writes from now on, and one that
 		// ran before what follows its last end. Neither depends on the clock of this host.
-		private static ContainerLogsRequest OutputSince(State state)
+		private static ContainerLogsRequest OutputSince(State? state)
 		{
 			if (state?.Status is "running" or "paused")
 			{
@@ -218,7 +220,7 @@ namespace GoldBull.Berth.Clients
 				Entrypoint = converter.Entrypoint,
 				Cmd = converter.Command,
 				Env = converter.Environments,
-				Labels = converter.Labels,
+				Labels = converter.Labels!, // A built configuration has labels.
 				ExposedPorts = converter.ExposedPorts,
 				HostConfig = hostConfig,
 				NetworkingConfig = networkingConfig,

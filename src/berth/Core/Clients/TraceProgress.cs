@@ -1,13 +1,18 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Clients
 {
 	using System;
 	using System.Collections.Concurrent;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Text.Json;
+
 	using GoldBull.Berth.Models;
+
 	using Microsoft.Extensions.Logging;
 
 	internal sealed class TraceProgress : IProgress<JSONMessage>
@@ -23,6 +28,7 @@ namespace GoldBull.Berth.Clients
 
 		public IEnumerable<JSONError> Errors => _errors;
 
+		[SuppressMessage("Performance", "CA1848:Use the LoggerMessage delegates", Justification = "The message passes the engine output through; a generated method would give it an event id.")]
 		public void Report(JSONMessage value)
 		{
 			if (value.Error != null)

@@ -1,12 +1,15 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Images
 {
 	using System;
 	using System.Collections.Generic;
 	using System.IO;
 	using System.Linq;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <summary>
@@ -14,6 +17,8 @@ namespace GoldBull.Berth.Images
 	/// </summary>
 	internal sealed class DockerIgnoreFile : IgnoreFile
 	{
+		private static readonly string[] DefaultIgnorePatterns = { "**/.idea", "**/.vs" };
+
 		/// <summary>
 		/// Initializes a new instance of the <see cref="DockerIgnoreFile" /> class.
 		/// </summary>
@@ -51,7 +56,7 @@ namespace GoldBull.Berth.Images
 				? File.ReadLines(dockerignoreFilePath)
 				: Array.Empty<string>();
 
-			return new[] { "**/.idea", "**/.vs" }
+			return DefaultIgnorePatterns
 				.Concat(dockerignorePatterns)
 				.Concat(negateNecessaryFiles);
 		}

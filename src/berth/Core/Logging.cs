@@ -1,16 +1,21 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Globalization;
 	using System.Linq;
 	using System.Text;
 	using System.Text.Json;
 	using System.Text.RegularExpressions;
+
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
+
 	using Microsoft.Extensions.Logging;
 
 	internal readonly struct TruncatedId
@@ -129,13 +134,13 @@ namespace GoldBull.Berth
 		private static partial void CanNotCleanUpComposeProjectCore(ILogger logger, string projectName, Exception exception);
 
 		[LoggerMessage(Level = LogLevel.Debug, Message = "Cannot get resource reaper {Id} endpoint")]
-		private static partial void CanNotGetResourceReaperEndpointCore(ILogger logger, Guid id, Exception exception);
+		private static partial void CanNotGetResourceReaperEndpointCore(ILogger logger, Guid id, Exception? exception);
 
 		[LoggerMessage(Level = LogLevel.Debug, Message = "Cannot connect to resource reaper {Id} at {Endpoint}")]
 		private static partial void CanNotConnectToResourceReaperCore(ILogger logger, Guid id, string endpoint, Exception exception);
 
 		[LoggerMessage(Level = LogLevel.Debug, Message = "Lost connection to resource reaper {Id} at {Endpoint}")]
-		private static partial void LostConnectionToResourceReaperCore(ILogger logger, Guid id, string endpoint, Exception exception);
+		private static partial void LostConnectionToResourceReaperCore(ILogger logger, Guid id, string endpoint, Exception? exception);
 
 		[LoggerMessage(Level = LogLevel.Information, Message = "Docker config \"{DockerConfigFilePath}\" not found")]
 		private static partial void DockerConfigFileNotFoundCore(ILogger logger, string dockerConfigFilePath);
@@ -339,7 +344,7 @@ namespace GoldBull.Berth
 			CanNotCleanUpComposeProjectCore(logger, projectName, e);
 		}
 
-		public static void CanNotGetResourceReaperEndpoint(this ILogger logger, Guid id, Exception e)
+		public static void CanNotGetResourceReaperEndpoint(this ILogger logger, Guid id, Exception? e)
 		{
 			CanNotGetResourceReaperEndpointCore(logger, id, logger.IsEnabled(LogLevel.Debug) ? e : null);
 		}
@@ -350,7 +355,7 @@ namespace GoldBull.Berth
 			CanNotConnectToResourceReaperCore(logger, id, endpoint, e);
 		}
 
-		public static void LostConnectionToResourceReaper(this ILogger logger, Guid id, string host, ushort port, Exception e)
+		public static void LostConnectionToResourceReaper(this ILogger logger, Guid id, string host, ushort port, Exception? e)
 		{
 			var endpoint = $"{host}:{port}";
 			LostConnectionToResourceReaperCore(logger, id, endpoint, e);
@@ -431,7 +436,7 @@ namespace GoldBull.Berth
 				.Select(line => "    " + line);
 
 			output.AppendLine();
-			output.AppendLine($"  {name}: ");
+			output.AppendLine(CultureInfo.CurrentCulture, $"  {name}: ");
 			output.Append(string.Join(Environment.NewLine, lines));
 		}
 	}

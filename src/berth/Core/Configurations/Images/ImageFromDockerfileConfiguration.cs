@@ -31,7 +31,7 @@ namespace GoldBull.Berth.Configurations
 		/// <param name="target">The target.</param>
 		/// <param name="platform">The platform.</param>
 		/// <param name="image">The image.</param>
-		/// <param name="imageBuildPolicy">The image build policy.</param>
+		/// <param name="imageBuildPolicy">The image build policy. The policy gets null if the engine does not have the image.</param>
 		/// <param name="buildArguments">A list of build arguments.</param>
 		/// <param name="deleteIfExists">A value indicating whether Testcontainers removes an existing image or not.</param>
 		public ImageFromDockerfileConfiguration(
@@ -41,7 +41,7 @@ namespace GoldBull.Berth.Configurations
 			string? target = null,
 			string? platform = null,
 			IImage? image = null,
-			Func<ImageInspectResponse, bool>? imageBuildPolicy = null,
+			Func<ImageInspectResponse?, bool>? imageBuildPolicy = null,
 			IReadOnlyDictionary<string, string>? buildArguments = null,
 			bool? deleteIfExists = null)
 		{
@@ -123,7 +123,7 @@ namespace GoldBull.Berth.Configurations
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public Func<ImageInspectResponse, bool> ImageBuildPolicy { get; } = null!;
+		public Func<ImageInspectResponse?, bool> ImageBuildPolicy { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]

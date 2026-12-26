@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Clients
 {
 	using System;
@@ -8,9 +10,11 @@ namespace GoldBull.Berth.Clients
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using Microsoft.Extensions.Logging;
 
 	internal sealed class DockerNetworkOperations : RuntimeClient, IDockerNetworkOperations

@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Clients
 {
 	using System;
@@ -33,9 +35,9 @@ namespace GoldBull.Berth.Clients
 
 		Task<Stream> GetArchiveFromContainerAsync(string id, string path, CancellationToken ct = default);
 
-		Task<IAsyncDisposable> StartWithOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
+		Task<IAsyncDisposable?> StartWithOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
 
-		Task<IAsyncDisposable> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
+		Task<IAsyncDisposable?> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
 
 		Task<ExecResult> ExecAsync(string id, IList<string> command, CancellationToken ct = default);
 

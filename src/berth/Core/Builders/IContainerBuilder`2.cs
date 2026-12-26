@@ -124,10 +124,10 @@ namespace GoldBull.Berth.Builders
 		/// <summary>
 		/// Sets the image pull policy.
 		/// </summary>
-		/// <param name="imagePullPolicy">The image pull policy.</param>
+		/// <param name="imagePullPolicy">The image pull policy. The policy gets null if the engine does not have the image.</param>
 		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
 		[PublicAPI]
-		TBuilderEntity WithImagePullPolicy(Func<ImageInspectResponse, bool> imagePullPolicy);
+		TBuilderEntity WithImagePullPolicy(Func<ImageInspectResponse?, bool> imagePullPolicy);
 
 		/// <summary>
 		/// Sets the name.

@@ -1,23 +1,27 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Networks
 {
 	using System;
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="INetwork" />
 	[PublicAPI]
 	internal sealed class DockerNetwork : Resource, INetwork
 	{
-		private readonly ITestcontainersClient _client;
+		private readonly TestcontainersClient _client;
 
 		private readonly INetworkConfiguration _configuration;
 
@@ -39,7 +43,7 @@ namespace GoldBull.Berth.Networks
 			get
 			{
 				ThrowIfResourceNotFound();
-				return _network.Name;
+				return _network.Name!; // An existing resource has a name.
 			}
 		}
 
@@ -117,7 +121,7 @@ namespace GoldBull.Berth.Networks
 				{
 					_configuration.Logger.ReusableResourceFound();
 
-					id = reusableNetwork.ID;
+					id = reusableNetwork.ID!;
 				}
 				else
 				{
@@ -149,7 +153,7 @@ namespace GoldBull.Berth.Networks
 
 			try
 			{
-				await _client.Network.DeleteAsync(_network.ID, ct)
+				await _client.Network.DeleteAsync(_network.ID!, ct)
 					.ConfigureAwait(false);
 			}
 			catch (DockerApiException)

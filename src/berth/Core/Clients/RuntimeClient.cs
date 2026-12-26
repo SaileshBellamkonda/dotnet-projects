@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Clients
 {
 	using System;
@@ -23,7 +25,7 @@ namespace GoldBull.Berth.Clients
 	/// </summary>
 	internal class RuntimeClient
 	{
-		private static readonly ISet<int> ProcessedHashCodes = new HashSet<int>();
+		private static readonly HashSet<int> ProcessedHashCodes = new HashSet<int>();
 
 		private static readonly SemaphoreSlim RuntimeInitialized = new SemaphoreSlim(1, 1);
 
@@ -58,6 +60,8 @@ namespace GoldBull.Berth.Clients
 		/// </remarks>
 		/// <param name="ct">Cancellation token.</param>
 		/// <returns>Task that completes when the information has been logged.</returns>
+		[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The information is only logged; failing to read it must not stop the caller.")]
+		[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1848:Use the LoggerMessage delegates", Justification = "The message is written once per failure; a generated method would give it an event id.")]
 		public async Task LogContainerRuntimeInfoAsync(CancellationToken ct = default)
 		{
 			var hashCode = HashCode.Combine(Runtime, Logger);

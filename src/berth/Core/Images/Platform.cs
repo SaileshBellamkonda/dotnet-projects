@@ -1,8 +1,12 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Images
 {
+	using System.Diagnostics.CodeAnalysis;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -15,6 +19,7 @@ namespace GoldBull.Berth.Images
 	/// You can provide either the operating system or the architecture or both.
 	/// For more details, see <see href="https://github.com/containerd/platforms">containerd/platforms</see>.
 	/// </remarks>
+	[SuppressMessage("Performance", "CA1815:Override equals and operator equals on value types", Justification = "The struct only carries a value to the image; equality would add public API.")]
 	[PublicAPI]
 	public readonly struct Platform
 	{
@@ -23,7 +28,7 @@ namespace GoldBull.Berth.Images
 		/// </summary>
 		/// <param name="value">The platform identifier.</param>
 		[PublicAPI]
-		public Platform([CanBeNull] string value)
+		public Platform([CanBeNull] string? value)
 		{
 			Value = value;
 		}
@@ -37,6 +42,6 @@ namespace GoldBull.Berth.Images
 		/// </remarks>
 		[PublicAPI]
 		[CanBeNull]
-		public string Value { get; }
+		public string? Value { get; }
 	}
 }

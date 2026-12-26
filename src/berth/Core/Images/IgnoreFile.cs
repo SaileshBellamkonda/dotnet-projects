@@ -1,12 +1,15 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Images
 {
 	using System;
 	using System.Collections.Generic;
 	using System.Linq;
 	using System.Text.RegularExpressions;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <summary>
@@ -63,10 +66,10 @@ namespace GoldBull.Berth.Images
 				{
 					const string globstar = "**/";
 
-					if (line.Key.Contains(globstar))
+					if (line.Key.Contains(globstar, StringComparison.Ordinal))
 					{
 						lines.Add(line);
-						lines.Add(new KeyValuePair<string, bool>(line.Key.Replace(globstar, string.Empty), line.Value));
+						lines.Add(new KeyValuePair<string, bool>(line.Key.Replace(globstar, string.Empty, StringComparison.Ordinal), line.Value));
 					}
 					else
 					{
@@ -166,7 +169,7 @@ namespace GoldBull.Berth.Images
 			/// <inheritdoc />
 			public string Replace(string input)
 			{
-				return input.Replace("**", "(.+)");
+				return input.Replace("**", "(.+)", StringComparison.Ordinal);
 			}
 		}
 
@@ -180,7 +183,7 @@ namespace GoldBull.Berth.Images
 			/// <inheritdoc />
 			public string Replace(string input)
 			{
-				return input.Replace("*", MatchAllExceptPathSeparator);
+				return input.Replace("*", MatchAllExceptPathSeparator, StringComparison.Ordinal);
 			}
 		}
 
@@ -192,7 +195,7 @@ namespace GoldBull.Berth.Images
 			/// <inheritdoc />
 			public string Replace(string input)
 			{
-				return input.Contains("\\?") ? $"{input.Replace("\\?", ".?")}$" : input;
+				return input.Contains("\\?", StringComparison.Ordinal) ? $"{input.Replace("\\?", ".?", StringComparison.Ordinal)}$" : input;
 			}
 		}
 	}

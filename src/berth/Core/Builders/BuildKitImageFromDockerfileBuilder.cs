@@ -142,7 +142,7 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
-		public BuildKitImageFromDockerfileBuilder WithImageBuildPolicy(Func<ImageInspectResponse, bool> imageBuildPolicy)
+		public BuildKitImageFromDockerfileBuilder WithImageBuildPolicy(Func<ImageInspectResponse?, bool> imageBuildPolicy)
 		{
 			return Merge(DockerResourceConfiguration, new BuildKitImageFromDockerfileConfiguration(imageBuildPolicy: imageBuildPolicy));
 		}

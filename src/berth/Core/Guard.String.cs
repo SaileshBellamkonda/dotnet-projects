@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth
 {
 	using System;
@@ -19,7 +21,7 @@ namespace GoldBull.Berth
 		/// <param name="exceptionMessage">The exception message.</param>
 		/// <returns>An instance of the <see cref="ArgumentInfo{TType}" /> struct.</returns>
 		/// <exception cref="ArgumentException">Thrown when the condition is not met.</exception>
-		public static ref readonly ArgumentInfo<string> Empty(in this ArgumentInfo<string> argument, string exceptionMessage = null)
+		public static ref readonly ArgumentInfo<string> Empty(in this ArgumentInfo<string> argument, string? exceptionMessage = null)
 		{
 			if (argument.Value.Length == 0)
 			{
@@ -37,7 +39,7 @@ namespace GoldBull.Berth
 		/// <param name="exceptionMessage">The exception message.</param>
 		/// <returns>An instance of the <see cref="ArgumentInfo{TType}" /> struct.</returns>
 		/// <exception cref="ArgumentException">Thrown when the condition is not met.</exception>
-		public static ref readonly ArgumentInfo<string> NotEmpty(in this ArgumentInfo<string> argument, string exceptionMessage = null)
+		public static ref readonly ArgumentInfo<string> NotEmpty(in this ArgumentInfo<string> argument, string? exceptionMessage = null)
 		{
 			if (argument.Value.Length > 0)
 			{
@@ -55,7 +57,7 @@ namespace GoldBull.Berth
 		/// <param name="exceptionMessage">The exception message.</param>
 		/// <returns>An instance of the <see cref="ArgumentInfo{TType}" /> struct.</returns>
 		/// <exception cref="ArgumentException">Thrown when the condition is not met.</exception>
-		public static ref readonly ArgumentInfo<string> NotUppercase(in this ArgumentInfo<string> argument, string exceptionMessage = null)
+		public static ref readonly ArgumentInfo<string> NotUppercase(in this ArgumentInfo<string> argument, string? exceptionMessage = null)
 		{
 			if (!argument.Value.Any(char.IsUpper))
 			{

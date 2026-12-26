@@ -1,23 +1,27 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Volumes
 {
 	using System;
 	using System.Linq;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="IVolume" />
 	[PublicAPI]
 	internal sealed class DockerVolume : Resource, IVolume
 	{
-		private readonly ITestcontainersClient _client;
+		private readonly TestcontainersClient _client;
 
 		private readonly IVolumeConfiguration _configuration;
 
@@ -39,7 +43,7 @@ namespace GoldBull.Berth.Volumes
 			get
 			{
 				ThrowIfResourceNotFound();
-				return _volume.Name;
+				return _volume.Name!; // An existing resource has a name.
 			}
 		}
 
@@ -117,7 +121,7 @@ namespace GoldBull.Berth.Volumes
 				{
 					_configuration.Logger.ReusableResourceFound();
 
-					id = reusableVolume.Name;
+					id = reusableVolume.Name!;
 				}
 				else
 				{

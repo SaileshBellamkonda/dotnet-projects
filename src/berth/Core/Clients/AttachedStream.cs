@@ -1,9 +1,12 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Clients
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Threading;
 	using System.Threading.Tasks;
 
@@ -113,6 +116,7 @@ namespace GoldBull.Berth.Clients
 			_cts.Dispose();
 		}
 
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Output that cannot be read is logged; it must not fail the container.")]
 		private static async Task ObserveAsync(Task copy, string id, ILogger logger, CancellationToken ct)
 		{
 			try

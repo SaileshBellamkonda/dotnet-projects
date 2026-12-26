@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Images
 {
 	using System;
@@ -25,6 +27,8 @@ namespace GoldBull.Berth.Images
 	/// </summary>
 	internal sealed class DockerfileArchive : ITarArchive
 	{
+		private static readonly string[] StageSeparators = { " AS ", " As ", " aS ", " as " };
+
 		private readonly DirectoryInfo _contextDirectory;
 
 		private readonly DirectoryInfo _dockerfileDirectory;
@@ -50,7 +54,7 @@ namespace GoldBull.Berth.Images
 		/// <param name="logger">The logger.</param>
 		/// <exception cref="ArgumentException">Thrown when the Dockerfile directory does not exist or the directory does not contain a Dockerfile.</exception>
 		public DockerfileArchive(
-			[CanBeNull] string contextDirectory,
+			[CanBeNull] string? contextDirectory,
 			[NotNull] string dockerfileDirectory,
 			[NotNull] string dockerfile,
 			[NotNull] IImage image,
@@ -130,7 +134,7 @@ namespace GoldBull.Berth.Images
 		/// </remarks>
 		/// <param name="targetPlatform">The platform the image build targets, or <c>null</c> if it does not target a single platform.</param>
 		/// <returns>An <see cref="IEnumerable{T}" /> of <see cref="IImage" />.</returns>
-		public IEnumerable<IImage> GetBaseImages([CanBeNull] string targetPlatform = null)
+		public IEnumerable<IImage> GetBaseImages([CanBeNull] string? targetPlatform = null)
 		{
 			const string targetPlatformArg = "TARGETPLATFORM";
 
@@ -178,7 +182,7 @@ namespace GoldBull.Berth.Images
 
 			var stages = fromMatches
 				.Select(line => line.Value)
-				.Select(line => line.Split(new[] { " AS ", " As ", " aS ", " as " }, StringSplitOptions.RemoveEmptyEntries))
+				.Select(line => line.Split(StageSeparators, StringSplitOptions.RemoveEmptyEntries))
 				.Where(substrings => substrings.Length > 1)
 				.Select(substrings => substrings[substrings.Length - 1])
 				.Distinct()
@@ -191,7 +195,7 @@ namespace GoldBull.Berth.Images
 				.Where(item => !stages.Contains(item.Image))
 				.Select(item =>
 				{
-					string platform;
+					string? platform;
 
 					var fromArgs = ParseFromArgs(item.FromArgs).ToDictionary(arg => arg.Name, arg => arg.Value);
 
@@ -199,7 +203,7 @@ namespace GoldBull.Berth.Images
 					{
 						platform = targetPlatform;
 					}
-					else if (fromPlatform != null && fromPlatform.Contains('$'))
+					else if (fromPlatform != null && fromPlatform.Contains('$', StringComparison.Ordinal))
 					{
 						// The Docker daemon rejects unresolved variables such as $BUILDPLATFORM.
 						platform = null;
@@ -217,6 +221,7 @@ namespace GoldBull.Berth.Images
 		}
 
 		/// <inheritdoc />
+		[System.Diagnostics.CodeAnalysis.SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The archive file name is in lower case.")]
 		public async Task<string> Tar(CancellationToken ct = default)
 		{
 			var dockerIgnoreFileName = _dockerignore.Exists ? _dockerignore.Name : ".dockerignore";
@@ -331,11 +336,11 @@ namespace GoldBull.Berth.Images
 		/// </summary>
 		/// <param name="path">Directory to Docker configuration files.</param>
 		/// <returns>Returns a list with all accepted Docker archive files.</returns>
-		private static IEnumerable<string> GetFiles(string path)
+		private static string[] GetFiles(string path)
 		{
 			return Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
 				.Select(Path.GetFullPath)
-				.Select(Unix.Instance.NormalizePath)
+				.Select(file => Unix.Instance.NormalizePath(file))
 				.ToArray();
 		}
 
@@ -366,7 +371,7 @@ namespace GoldBull.Berth.Images
 		/// <param name="line">The line from a Dockerfile <c>FROM</c> statement.</param>
 		/// <param name="variables">A dictionary containing variable names as keys and their replacement values as values.</param>
 		/// <returns>A new image string where placeholders are replaced with their corresponding values.</returns>
-		private static string ReplaceVariables(string line, IDictionary<string, string> variables)
+		private static string ReplaceVariables(string line, Dictionary<string, string> variables)
 		{
 			const string nameGroup = "name";
 
@@ -415,7 +420,7 @@ namespace GoldBull.Berth.Images
 		/// <exception cref="FormatException">
 		/// Thrown if a quoted value is missing a closing quote.
 		/// </exception>
-		private static IEnumerable<(string Name, string Value)> ParseFromArgs(string line)
+		private static IEnumerable<(string Name, string? Value)> ParseFromArgs(string line)
 		{
 			if (string.IsNullOrEmpty(line))
 			{
@@ -464,10 +469,10 @@ namespace GoldBull.Berth.Images
 		/// </summary>
 		/// <param name="arg">A single arg, optionally containing an equals sign and value.</param>
 		/// <returns>A tuple containing the flag name and its value, or <c>null</c> if no value is specified.</returns>
-		private static (string Name, string Value) ParseArg(string arg)
+		private static (string Name, string? Value) ParseArg(string arg)
 		{
 			var trimmed = arg.TrimStart('-');
-			var eqIndex = trimmed.IndexOf('=');
+			var eqIndex = trimmed.IndexOf('=', StringComparison.Ordinal);
 			if (eqIndex == -1)
 			{
 				return (trimmed, null);

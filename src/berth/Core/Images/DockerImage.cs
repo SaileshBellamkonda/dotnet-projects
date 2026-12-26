@@ -1,10 +1,13 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Images
 {
 	using System;
 	using System.Globalization;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="IImage" />
@@ -25,21 +28,22 @@ namespace GoldBull.Berth.Images
 		private readonly string _repository;
 
 		[CanBeNull]
-		private readonly string _registry;
+		private readonly string? _registry;
 
 		[CanBeNull]
-		private readonly string _tag;
+		private readonly string? _tag;
 
 		[CanBeNull]
-		private readonly string _digest;
+		private readonly string? _digest;
 
 		[CanBeNull]
-		private readonly string _platform;
+		private readonly string? _platform;
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="DockerImage" /> class.
 		/// </summary>
 		/// <param name="image">The image.</param>
+		[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public DockerImage(IImage image)
 			: this(image.Repository, image.Registry, image.Tag, image.Digest, image.Platform)
 		{
@@ -81,11 +85,11 @@ namespace GoldBull.Berth.Images
 		/// <example><c>fedora/httpd:version1.0</c> where <c>fedora/httpd</c> is the repository and <c>version1.0</c> the tag.</example>
 		public DockerImage(
 			string repository,
-			string registry = null,
-			string tag = null,
-			string digest = null,
-			string platform = null,
-			string hubImageNamePrefix = null)
+			string? registry = null,
+			string? tag = null,
+			string? digest = null,
+			string? platform = null,
+			string? hubImageNamePrefix = null)
 			: this(
 				TrimOrDefault(repository),
 				TrimOrDefault(registry),
@@ -97,14 +101,14 @@ namespace GoldBull.Berth.Images
 		}
 
 		private DockerImage(
-			string repository,
-			string registry,
-			string tag,
-			string digest,
-			string platform,
+			string? repository,
+			string? registry,
+			string? tag,
+			string? digest,
+			string? platform,
 			string[] substitutions)
 		{
-			_ = Guard.Argument(repository, nameof(repository))
+			_ = Guard.Argument(repository!, nameof(repository))
 				.NotNull()
 				.NotEmpty()
 				.NotUppercase();
@@ -121,11 +125,11 @@ namespace GoldBull.Berth.Images
 					_registry = substitutions[0];
 					break;
 				case 1:
-					_repository = repository;
+					_repository = repository!; // The guard above rejects a missing repository.
 					_registry = substitutions[0];
 					break;
 				default:
-					_repository = repository;
+					_repository = repository!; // The guard above rejects a missing repository.
 					_registry = registry;
 					break;
 			}
@@ -139,16 +143,16 @@ namespace GoldBull.Berth.Images
 		public string Repository => _repository;
 
 		/// <inheritdoc />
-		public string Registry => _registry;
+		public string? Registry => _registry;
 
 		/// <inheritdoc />
-		public string Tag => _tag;
+		public string? Tag => _tag;
 
 		/// <inheritdoc />
-		public string Digest => _digest;
+		public string? Digest => _digest;
 
 		/// <inheritdoc />
-		public string Platform => _platform;
+		public string? Platform => _platform;
 
 		/// <inheritdoc />
 		public string FullName
@@ -163,7 +167,7 @@ namespace GoldBull.Berth.Images
 		}
 
 		/// <inheritdoc />
-		public string GetHostname()
+		public string? GetHostname()
 		{
 			return Registry;
 		}
@@ -171,16 +175,18 @@ namespace GoldBull.Berth.Images
 		/// <inheritdoc />
 		public bool MatchLatestOrNightly()
 		{
-			return MatchVersion((string tag) => LatestTag.Equals(tag) || NightlyTag.Equals(tag));
+			return MatchVersion((string? tag) => LatestTag.Equals(tag, StringComparison.Ordinal) || NightlyTag.Equals(tag, StringComparison.Ordinal));
 		}
 
 		/// <inheritdoc />
-		public bool MatchVersion(Predicate<string> predicate)
+		[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
+		public bool MatchVersion(Predicate<string?> predicate)
 		{
 			return predicate(Tag);
 		}
 
 		/// <inheritdoc />
+		[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public bool MatchVersion(Predicate<Version> predicate)
 		{
 			if (Tag == null)
@@ -201,10 +207,11 @@ namespace GoldBull.Berth.Images
 			}
 
 			// If the Regex matches and Version.TryParse(string?, out Version?) fails then it means it is a major version only (i.e. without any dot separator)
-			return predicate(new Version(int.Parse(versionMatch.Groups[1].Value, NumberStyles.None), 0));
+			return predicate(new Version(int.Parse(versionMatch.Groups[1].Value, NumberStyles.None, CultureInfo.CurrentCulture), 0));
 		}
 
-		private static string TrimOrDefault(string value, string defaultValue = null)
+		[return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(defaultValue))]
+		private static string? TrimOrDefault(string? value, string? defaultValue = null)
 		{
 			return string.IsNullOrEmpty(value) ? defaultValue : value.Trim(TrimChars);
 		}

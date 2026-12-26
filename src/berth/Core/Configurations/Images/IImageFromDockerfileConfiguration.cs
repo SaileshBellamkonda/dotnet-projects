@@ -57,7 +57,10 @@ namespace GoldBull.Berth.Configurations
 		/// <summary>
 		/// Gets the image build policy.
 		/// </summary>
-		Func<ImageInspectResponse, bool> ImageBuildPolicy { get; }
+		/// <remarks>
+		/// The policy gets null if the engine does not have the image.
+		/// </remarks>
+		Func<ImageInspectResponse?, bool> ImageBuildPolicy { get; }
 
 		/// <summary>
 		/// Gets a list of build arguments.

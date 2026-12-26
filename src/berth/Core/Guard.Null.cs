@@ -1,9 +1,12 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Globalization;
 
 	/// <summary>
@@ -19,8 +22,8 @@ namespace GoldBull.Berth
 		/// <typeparam name="TType">The type.</typeparam>
 		/// <returns>An instance of the <see cref="ArgumentInfo{TType}" /> struct.</returns>
 		/// <exception cref="ArgumentException">Thrown when the condition is not met.</exception>
-		public static ref readonly ArgumentInfo<TType> Null<TType>(in this ArgumentInfo<TType> argument, string exceptionMessage = null)
-			where TType : class
+		public static ref readonly ArgumentInfo<TType> Null<TType>(in this ArgumentInfo<TType> argument, string? exceptionMessage = null)
+			where TType : class?
 		{
 			if (!argument.HasValue())
 			{
@@ -39,8 +42,8 @@ namespace GoldBull.Berth
 		/// <typeparam name="TType">The type.</typeparam>
 		/// <returns>An instance of the <see cref="ArgumentInfo{TType}" /> struct.</returns>
 		/// <exception cref="ArgumentException">Thrown when the condition is not met.</exception>
-		public static ref readonly ArgumentInfo<TType> NotNull<TType>(in this ArgumentInfo<TType> argument, string exceptionMessage = null)
-			where TType : class
+		public static ref readonly ArgumentInfo<TType> NotNull<TType>(in this ArgumentInfo<TType> argument, string? exceptionMessage = null)
+			where TType : class?
 		{
 			if (argument.HasValue())
 			{
@@ -60,6 +63,7 @@ namespace GoldBull.Berth
 		/// <typeparam name="TType">The type.</typeparam>
 		/// <returns>An instance of the <see cref="ArgumentInfo{TType}" /> struct.</returns>
 		/// <exception cref="ArgumentException">Thrown when the condition is not met.</exception>
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public static ArgumentInfo<TType> ThrowIf<TType>(in this ArgumentInfo<TType> argument, Func<ArgumentInfo<TType>, bool> condition, Func<ArgumentInfo<TType>, Exception> ifClause)
 		{
 			return condition(argument) ? throw ifClause(argument) : argument;

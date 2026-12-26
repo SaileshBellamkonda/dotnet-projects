@@ -1,9 +1,12 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Clients
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Threading;
 	using System.Threading.Tasks;
 
@@ -114,6 +117,7 @@ namespace GoldBull.Berth.Clients
 		/// </summary>
 		/// <param name="attempt">The attempt that just failed.</param>
 		/// <returns>The delay before the next attempt.</returns>
+		[SuppressMessage("Security", "CA5394:Do not use insecure randomness", Justification = "The value only spreads retries apart.")]
 		protected virtual TimeSpan GetDelay(int attempt)
 		{
 			var backoff = Interval.TotalMilliseconds * Math.Pow(2, attempt - 1);
