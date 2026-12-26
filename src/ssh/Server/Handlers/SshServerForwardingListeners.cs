@@ -94,7 +94,7 @@ internal sealed class SshServerForwardingListeners(SshServerConnection server) :
 		SshForwardingEndpoint requested = protocol.DecodeBinding(data.Span);
 
 		// No name of the client is looked up where nothing could allow what it asks.
-		if (!SshKeyRestrictions.PermitsListenOn(server.User.KeyOptions, requested.Port) || !server.Settings.MayAllowForwarding)
+		if (!SshKeyRestrictions.PermitsListenOn(server.User.KeyOptions, requested.Address, requested.Port) || !server.Settings.MayAllowForwarding)
 		{
 			await SshServerForwardingChannel.DeniedAsync(server, "listen", requested, cancellationToken).ConfigureAwait(false);
 

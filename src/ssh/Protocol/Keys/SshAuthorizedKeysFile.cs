@@ -57,7 +57,7 @@ public sealed class SshAuthorizedKeysFile : ISshAuthorizedKeyStore
 		ArgumentNullException.ThrowIfNull(options.TimeProvider, nameof(options));
 		_types = [.. options.KeyTypes];
 		_time = options.TimeProvider;
-		_file = new SshStoreFile<Stored>(path, FORMAT, (element, _) => Read(element, _types), options);
+		_file = Open(path, _types, options);
 	}
 
 	/// <inheritdoc />
@@ -74,8 +74,7 @@ public sealed class SshAuthorizedKeysFile : ISshAuthorizedKeyStore
 		return
 		[
 			.. entries
-				.Where(stored => stored.Entry.User == userName && stored.Entry.Key.Options.All(Enforceable)
-					&& (stored.Entry.Key.Expires is not DateTimeOffset expires || expires > now))
+				.Where(stored => stored.Entry.User == userName && IsInForce(stored.Entry.Key, now))
 				.Select(static stored => stored.Entry.Key),
 		];
 	}
@@ -87,7 +86,7 @@ public sealed class SshAuthorizedKeysFile : ISshAuthorizedKeyStore
 	/// <exception cref="SshKeyException">Thrown when the file does not follow its format.</exception>
 	public async ValueTask AddAsync(string userName, SshAuthorizedKey key, CancellationToken cancellationToken = default)
 	{
-		ReadOnlyMemory<byte> line = Write(userName, key);
+		ReadOnlyMemory<byte> line = Write(userName, key, _types);
 
 		await _file.UpdateAsync(
 			entries =>
@@ -110,6 +109,14 @@ public sealed class SshAuthorizedKeysFile : ISshAuthorizedKeyStore
 			entries => entries.RemoveAll(stored => stored.Entry.User == userName && stored.Entry.Key.Key.Blob.Span.SequenceEqual(publicKey.Blob.Span)) > 0,
 			cancellationToken).ConfigureAwait(false);
 	}
+
+	/// <summary>Gets a file of this format, for a store that reads and writes it itself.</summary>
+	internal static SshStoreFile<Stored> Open(string path, IReadOnlyList<ISshKeyType> types, SshKeyStoreOptions options) =>
+		new(path, FORMAT, (element, _) => Read(element, types), options);
+
+	/// <summary>Says whether a lookup may return an entry: all its restrictions are enforced and it has not expired.</summary>
+	internal static bool IsInForce(SshAuthorizedKey key, DateTimeOffset now) =>
+		key.Options.All(Enforceable) && (key.Expires is not DateTimeOffset expires || expires > now);
 
 	private static bool Enforceable(SshAuthorizedKeyOption option) => !option.IsCritical || _attributes.Contains(option.Name);
 
@@ -149,7 +156,9 @@ public sealed class SshAuthorizedKeysFile : ISshAuthorizedKeyStore
 			: new SshAuthorizedKeyOption(name, SshStoreMembers.Text(members, "value"), SshStoreMembers.Required(members, "critical").GetBoolean());
 	}
 
-	private ReadOnlyMemory<byte> Write(string userName, SshAuthorizedKey key)
+	/// <summary>Makes the line of an entry.</summary>
+	/// <exception cref="ArgumentException">Thrown when the entry is not one this format takes.</exception>
+	internal static ReadOnlyMemory<byte> Write(string userName, SshAuthorizedKey key, IReadOnlyList<ISshKeyType> types)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(userName);
 		ArgumentNullException.ThrowIfNull(key);
@@ -159,7 +168,7 @@ public sealed class SshAuthorizedKeysFile : ISshAuthorizedKeyStore
 			throw new ArgumentException("The key blob does not start with the name of its key type.", nameof(key));
 		}
 
-		if (!SshStoreMembers.IsValid(key.Key, _types))
+		if (!SshStoreMembers.IsValid(key.Key, types))
 		{
 			throw new ArgumentException("The key is damaged or not acceptable for its key type.", nameof(key));
 		}
@@ -202,5 +211,6 @@ public sealed class SshAuthorizedKeysFile : ISshAuthorizedKeyStore
 		});
 	}
 
-	private sealed record Stored(string User, SshAuthorizedKey Key);
+	/// <summary>One line of the file.</summary>
+	internal sealed record Stored(string User, SshAuthorizedKey Key);
 }

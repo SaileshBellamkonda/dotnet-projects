@@ -21,7 +21,7 @@ namespace GoldBull.Ssh.Server.Authentication;
 public static class SshRestrictionNames
 {
 	/// <summary>No pseudo-terminal: <c>pty-req</c> is refused.</summary>
-	public const string NO_TERMINAL = $"pty@{SshPrivateNames.DOMAIN}";
+	public const string NO_TERMINAL = SshAuthorizedKeyOption.NO_TERMINAL;
 
 	/// <summary>
 	/// The command of <c>command-override</c> also runs in place of every subsystem. Without this option a forced command

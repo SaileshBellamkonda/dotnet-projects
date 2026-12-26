@@ -3,6 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
+
+using GoldBull.Ssh.Models;
+
 namespace GoldBull.Ssh.Keys;
 
 /// <summary>
@@ -18,4 +22,21 @@ namespace GoldBull.Ssh.Keys;
 /// Specification: RFC 4819 section 4.1.
 /// </para>
 /// </remarks>
-public readonly record struct SshAuthorizedKeyOption(string Name, string Value, bool IsCritical);
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+public readonly record struct SshAuthorizedKeyOption(string Name, string Value, bool IsCritical)
+{
+	/// <summary>The private attribute that refuses a pseudo-terminal, whatever its value is.</summary>
+	public const string NO_TERMINAL = $"pty@{SshPrivateNames.DOMAIN}";
+
+	/// <summary>
+	/// The private attribute that lists, separated by commas, the only host and port pairs a forwarding may connect to,
+	/// each as <c>host:port</c>, an IPv6 address in square brackets.
+	/// </summary>
+	public const string PERMIT_OPEN = $"permit-open@{SshPrivateNames.DOMAIN}";
+
+	/// <summary>
+	/// The private attribute that lists, separated by commas, the only places the server may listen on for the client,
+	/// each as <c>host:port</c> or as <c>port</c> for any address.
+	/// </summary>
+	public const string PERMIT_LISTEN = $"permit-listen@{SshPrivateNames.DOMAIN}";
+}
