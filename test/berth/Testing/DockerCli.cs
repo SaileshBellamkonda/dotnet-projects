@@ -58,8 +58,8 @@ public static class DockerCli
 
 	public static bool PlatformIsEnabled(DockerPlatform platform)
 	{
-		// wslc and wsl run Linux containers only, whatever engine the docker command of the host reaches.
-		if (RuntimeUnderTest.IsWslc || RuntimeUnderTest.IsWsl)
+		// wslc, wsl and nerdctl run Linux containers only, whatever engine the docker command of the host reaches.
+		if (RuntimeUnderTest.IsWslc || RuntimeUnderTest.IsWsl || RuntimeUnderTest.IsNerdctl)
 		{
 			return DockerPlatform.Linux.Equals(platform);
 		}
@@ -87,6 +87,11 @@ public static class DockerCli
 		if (RuntimeUnderTest.IsWsl)
 		{
 			return ("wsl.exe", ["--distribution", WslDistributionName, "--user", "root", "--exec", "/usr/bin/docker", .. arguments]);
+		}
+
+		if (RuntimeUnderTest.IsNerdctl)
+		{
+			return ("nerdctl", arguments);
 		}
 
 		return (RuntimeUnderTest.IsWslc ? "wslc" : "docker", arguments);

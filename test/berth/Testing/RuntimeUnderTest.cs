@@ -22,4 +22,9 @@ public static class RuntimeUnderTest
 	/// Gets a value indicating whether the runtime is <c>wsl</c>.
 	/// </summary>
 	public static bool IsWsl => "wsl".Equals(Name, StringComparison.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// Gets a value indicating whether the runtime is <c>nerdctl</c>.
+	/// </summary>
+	public static bool IsNerdctl => "nerdctl".Equals(Name, StringComparison.OrdinalIgnoreCase);
 }

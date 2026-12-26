@@ -26,6 +26,8 @@ namespace GoldBull.Berth.Tests.Unit
 
 		public TestcontainersNetworkTest(NetworkFixture networkFixture)
 		{
+			RuntimeSkips.IfNoNetworkAliases();
+
 			var containerBuilder = new ContainerBuilder(CommonImages.Alpine)
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithNetwork(networkFixture.Network.Name);

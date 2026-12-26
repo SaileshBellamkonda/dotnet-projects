@@ -88,3 +88,50 @@ GoldBull.Berth.Tests.WindowsContainerTest+UntilExternalTcpPortIsAvailable.Contai
 GoldBull.Berth.Tests.Unit.ComposeBuilderTest.ThrowsArgumentExceptionWhenComposeFilePathContainsEveryPathSeparator | wsl | Windows: a path cannot contain the path separator characters.
 GoldBull.Berth.Tests.Runtimes.Docker.DockerContainerCommandsTest.CopiedArchiveIsPrivate | wsl | Windows has no Unix file modes.
 GoldBull.Berth.Tests.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsArePrivate | wsl | Windows has no Unix file modes.
+
+# Skipped on the nerdctl runtime.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.AppliesImageBuildParametersToBuildCommand | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.AppliesLabelsAndBuildArgumentsToImage | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.BuildsForExpectedPlatform | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.BuildsFromContextDirectory | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.BuildsHeredocDockerfile | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.BuildsImageWhenImageBuildParameterCollectionsAreReset | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.BuildsUpToExpectedTarget | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.LogsRedactedBuildCommandAndBuildOutputAtDebugLevel | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.MountsBuildSecret | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.MountsBuildSecretFromFile | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.RemovesDockerCliContainerWhenCleanUpIsDisabled | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.ThrowsWhenBuildFails | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerExampleTest.EstablishesConnectionToExposedService | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerExampleTest.ReadsLogsOfNonExposedService | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.StartsWhenServiceRanToCompletion | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.ThrowsWhenMultipleServicesExitedUnsuccessfully | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.ThrowsWhenServiceExitedUnsuccessfully | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerFileCopyInclusionTest.CopiesIncludedFilesOnly | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerOptionTest.AddsOptionsToComposeUpAndDownCommand | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerPathSeparatorTest.StartsWhenComposeFilePathContainsPathSeparator | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerPullTest.StartsWhenImageCannotBePulled | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerRelativeBindMountTest.ResolvesRelativeBindMountToTestHostPath | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.EstablishesConnectionToEachServiceInstance(instance: 1) | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.EstablishesConnectionToEachServiceInstance(instance: 2) | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.ResolvesEachServiceInstanceIndividually | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.ResolvesServiceNameToFirstInstance | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerServiceNameWithInstanceSuffixTest.ResolvesServiceNameThatEndsWithInstanceNumber | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerServiceNotFoundTest.ThrowsWhenWaitStrategyReferencesUnknownService | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerTest.EstablishesConnectionToExposedService | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerTest.ReturnsServiceContainer | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerWaitingForTest.WaitsForServiceWithoutExposedPort | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.DefaultResourceReaperTest.ClosedConnectionTerminatesResourceReaperConnection | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper(resourceReaperEnabled: False) | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper(resourceReaperEnabled: True) | nerdctl | The resource reaper is turned off, because it mounts the engine socket.
+GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException | nerdctl | The resource reaper is turned off, because it mounts the engine socket.
+GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException | nerdctl | The resource reaper is turned off, because it mounts the engine socket.
+GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException | nerdctl | The resource reaper is turned off, because it mounts the engine socket.
+GoldBull.Berth.Tests.Unit.TestcontainersNetworkTest.PingContainer | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.SocatContainerTest.RequestTargetContainer(containerPort: 8080) | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.SocatContainerTest.RequestTargetContainer(containerPort: 8081) | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.NetworkConnectTest.ConnectsRunningContainerToExistingNetworks | nerdctl | nerdctl cannot connect a running container to a network.
+GoldBull.Berth.Tests.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | nerdctl | nerdctl runs no Windows containers.
+GoldBull.Berth.Tests.WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning | nerdctl | nerdctl runs no Windows containers.
+GoldBull.Berth.Tests.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | nerdctl | nerdctl runs no Windows containers.
+GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.FileInputRunDoesNotWaitForAProcessLeftBehind | nerdctl | Only Windows runs a command with its input from a file.

@@ -1,6 +1,6 @@
 # Berth tests on a push to a branch on which build-and-publish.yml does not run. On main, the release branches and pull
 # requests, the test-berth job of build-and-publish.yml runs the tests of the docker job and the same skip check; the jobs
-# of the Windows runtimes (wslc, wsl, windows) run here only.
+# of the other runtimes (nerdctl, wslc, wsl, windows) run here only.
 name: Berth
 
 on:
@@ -79,6 +79,94 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-berth-docker
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # nerdctl drives the containerd that the runner's Docker installs, with the programs of the nerdctl-full bundle. The
+  # bundle is pinned and checked by its SHA-256; nerdctl is Apache-2.0, and nothing of the bundle is redistributed.
+  nerdctl:
+    name: Berth (nerdctl, Ubuntu)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      BERTH_RUNTIME: nerdctl
+      NERDCTL_VERSION: '2.4.5'
+      NERDCTL_SHA256: b1469806059d46646877fe02981a943d41a35c99cf87d1fc18966ac893bcf9b1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Install nerdctl
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/nerdctl-full.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/containerd/nerdctl/releases/download/v$NERDCTL_VERSION/nerdctl-full-$NERDCTL_VERSION-linux-amd64.tar.gz"
+          echo "$NERDCTL_SHA256  $archive" | sha256sum --check
+          sudo tar -C /usr/local -xzf "$archive"
+          # The containerd of the runner keeps running; the builds need the BuildKit of the bundle beside it.
+          sudo systemctl daemon-reload
+          sudo systemctl start buildkit
+          timeout 30 bash -c 'until sudo buildctl debug workers; do sleep 1; done'
+          sudo nerdctl version
+          sudo nerdctl run --rm alpine:3.20.0 echo ready
+
+      # nerdctl has no engine socket, which the resource reaper mounts. A wait that never succeeds has to fail its test while
+      # the job still runs; the default is one hour.
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'ryuk.disabled=true', 'wait.strategy.timeout=00:05:00'
+
+      - name: Build
+        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      - name: Watch for a hung test run
+        shell: bash
+        run: |
+          nohup bash -c 'sleep 720; ps -eo pid,ppid,lstart,args | grep -E "nerdctl|buildctl|Berth.Tests" > "$RUNNER_TEMP/hung-processes.txt"' > /dev/null 2>&1 &
+
+      # nerdctl reaches the containerd of the host as root only, so the tests run as root and not through the test action.
+      # Wrapping nerdctl in sudo instead would leave commands that the library cannot kill. The tests of the Docker category
+      # drive Docker, which the docker job covers.
+      - name: Test Berth
+        timeout-minutes: 18
+        shell: bash
+        run: |
+          sudo --preserve-env env "PATH=$PATH" "HOME=$HOME" dotnet test --project test/berth/Core/Berth.Tests.csproj -c Release --no-build \
+            --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --timeout 15m --output Detailed \
+            --report-xunit-trx --report-xunit-trx-filename berth-nerdctl.trx --results-directory "$GITHUB_WORKSPACE/artifacts/test-results"
+
+      - name: Show the processes of a hung test run
+        if: always()
+        shell: bash
+        run: cat "$RUNNER_TEMP/hung-processes.txt" 2> /dev/null || echo 'The tests ended before the watcher looked.'
+
+      # Only shows the state of the engine, so it never fails the job.
+      - name: Show the engine
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          sudo nerdctl ps --all --no-trunc || true
+          sudo nerdctl network ls || true
+          sudo journalctl --no-pager --lines 50 --unit containerd --unit buildkit || true
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime nerdctl
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-nerdctl
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore

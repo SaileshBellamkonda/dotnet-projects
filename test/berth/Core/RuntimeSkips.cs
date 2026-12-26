@@ -9,7 +9,13 @@ namespace GoldBull.Berth.Tests;
 internal static class RuntimeSkips
 {
 	public static void IfNoEngineSocket()
-		=> Assert.SkipWhen(RuntimeUnderTest.IsWslc, "wslc cannot mount the engine socket, which this test needs.");
+		=> Assert.SkipWhen(RuntimeUnderTest.IsWslc || RuntimeUnderTest.IsNerdctl, "The runtime has no engine socket to mount, which this test needs.");
+
+	public static void IfNoNetworkAliases()
+		=> Assert.SkipWhen(RuntimeUnderTest.IsNerdctl, "nerdctl has no network aliases, which this test needs.");
+
+	public static void IfNoNetworkConnect()
+		=> Assert.SkipWhen(RuntimeUnderTest.IsNerdctl, "nerdctl cannot connect a running container to a network.");
 
 	public static void IfNoExtraHosts()
 		=> Assert.SkipWhen(RuntimeUnderTest.IsWslc, "wslc cannot add an extra host, which port forwarding needs.");
