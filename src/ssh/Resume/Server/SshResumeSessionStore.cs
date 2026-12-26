@@ -141,20 +141,6 @@ internal sealed class SshResumeSessionStore(SshResumeServerOptions options, Time
 			throw decision == SshSessionAttachDecision.Unavailable ? TryLater() : Prohibited();
 		}
 
-		SshAuditEvent attached = new()
-		{
-			Type = SshAuditEventTypes.SESSION_ATTACHED,
-			Time = time.GetUtcNow(),
-			Outcome = SshAuditOutcome.Success,
-			Properties = new Dictionary<string, string>(StringComparer.Ordinal) { ["previousConnectionId"] = seen.Request.ConnectionId },
-		};
-
-		// An attach that cannot be written does not happen.
-		if (!await request.Audit.RecordAsync(attached, cancellationToken).ConfigureAwait(false))
-		{
-			throw TryLater();
-		}
-
 		if (session.Switch(request, open) is not { } switched)
 		{
 			throw await GuessedAsync(request, cancellationToken).ConfigureAwait(false);
@@ -168,17 +154,17 @@ internal sealed class SshResumeSessionStore(SshResumeServerOptions options, Time
 			throw Failure(SshChannelOpenFailureReason.ConnectFailed, "Data that was not received can no longer be sent.");
 		}
 
-		// The session still looked connected: the old connection is treated as lost, without a word to it.
-		if (switched.Previous.Request.Connection is ISshDroppableConnection { IsEnded: false } previous)
-		{
-			await previous.DropAsync().ConfigureAwait(false);
-		}
-
 		ISshChannel channel;
 		bool accepted = false;
 
 		try
 		{
+			// The session still looked connected: the old connection is treated as lost, without a word to it.
+			if (switched.Previous.Request.Connection is ISshDroppableConnection { IsEnded: false } previous)
+			{
+				await previous.DropAsync().ConfigureAwait(false);
+			}
+
 			IReadOnlyList<ISshChannelRequestHandler> handlers = request.Attach(session.Hosted);
 			ArrayBufferWriter<byte> confirmation = new();
 			new SshDataWriter(confirmation).WriteUInt64(switched.Read);
@@ -200,6 +186,49 @@ internal sealed class SshResumeSessionStore(SshResumeServerOptions options, Time
 			}
 		}
 
+		if (!await WriteAttachedAsync(session, switched.Next, seen.Request.ConnectionId, cancellationToken).ConfigureAwait(false))
+		{
+			return;
+		}
+
 		await session.ServeAsync(switched.Next, channel, open.ClientRead).ConfigureAwait(false);
+	}
+
+	// Written once the attach has happened. One that cannot be written does not stand: the connection is dropped before
+	// anything of the session goes over it, and the session is held again.
+	private async ValueTask<bool> WriteAttachedAsync(
+		SshResumeServerSession session,
+		SshResumeAttachment attachment,
+		string previousConnectionId,
+		CancellationToken cancellationToken)
+	{
+		ISshServerSessionOpenRequest request = attachment.Request;
+		SshAuditEvent attached = new()
+		{
+			Type = SshAuditEventTypes.SESSION_ATTACHED,
+			Time = time.GetUtcNow(),
+			Outcome = SshAuditOutcome.Success,
+			Properties = new Dictionary<string, string>(StringComparer.Ordinal) { ["previousConnectionId"] = previousConnectionId },
+		};
+		bool written = false;
+
+		try
+		{
+			written = await request.Audit.RecordAsync(attached, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			if (!written)
+			{
+				if (request.Connection is ISshDroppableConnection { IsEnded: false } connection)
+				{
+					await connection.DropAsync().ConfigureAwait(false);
+				}
+
+				await session.AcceptFailedAsync(attachment).ConfigureAwait(false);
+			}
+		}
+
+		return written;
 	}
 }

@@ -2160,6 +2160,17 @@ jobs:
           filter: --filter-not-trait Category=Pending
           name: ssh-resume
 
+      # The same tests with the network side of each connection in a process of its own; Linux only.
+      - name: Ssh.Resume.Tests (separated)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        env:
+          GOLDBULL_SSH_TEST_AUTHORITY: Remote
+        with:
+          project: test/ssh/Resume/Ssh.Resume.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-resume-separated
+
       - name: Ssh.Automation.Tests
         if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test

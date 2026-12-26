@@ -28,8 +28,6 @@ internal static class Separation
 	{
 		["NamesOfTheFeature_HaveThePrivateForm"] =
 			"The test looks at the extensions a program's connection was sent, which the monitor's connection does not carry.",
-		["Forwarding_EndsWithTheConnectionAndTheShellGoesOn"] =
-			"The network process of the test takes no forwarded channel: it has a stand-in where the server registered forwarding.",
 		["Secrets_AreLongDifferentAndNeverInTheClear"] =
 			"The monitor limits how fast one connection opens sessions, and the test opens a thousand at once.",
 	};
@@ -67,6 +65,8 @@ internal static class Separation
 
 		return
 		[
+			// These servers always forward TCP, which the manifest does not name.
+			"--forwarding",
 			.. served.Except(own, StringComparer.Ordinal).Select(static line => "--with=" + line),
 			.. own.Except(served, StringComparer.Ordinal).Select(static line => "--without=" + line),
 		];

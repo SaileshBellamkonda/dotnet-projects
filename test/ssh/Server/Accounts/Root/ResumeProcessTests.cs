@@ -18,6 +18,7 @@ namespace GoldBull.Ssh.Server.Accounts.Root;
 /// needs it.
 /// </summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
+[Collection(nameof(KeyHomes))]
 [SupportedOSPlatform("linux")]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class ResumeProcessTests

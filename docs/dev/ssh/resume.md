@@ -138,7 +138,9 @@ All of these have to hold:
    that runs.
 5. Where the policy holds any of this for approval, an approver gives a new one. An approval is for one request of one
    session, so none that was given earlier counts.
-6. The attach is written to the audit trail.
+6. The attach is written to the audit trail, once the server has accepted the channel. Where that fails, the server
+   drops the new connection before any data of the session goes over it, and holds the session again. The secret has
+   then been replaced by the next one of that attach.
 
 The server checks the secret and the authentication first, so that nobody else can cause an approval to be asked. It
 checks the session and the secret again when it switches, and the switch is atomic. An approval that is pending is
@@ -153,7 +155,8 @@ An attach is refused as follows.
 | Unknown, used or expired secret, another user, another authentication, malformed data | prohibited | Yes | Stays |
 | The policy refuses | prohibited | No | Ends |
 | An approval is not given | prohibited | No | Stays |
-| The policy cannot answer, or the attach cannot be audited | try later | No | Stays |
+| The policy cannot answer | try later | No | Stays |
+| The attach cannot be audited | the new connection is dropped | No | Stays |
 | A count that the server cannot serve | connect failed | No | Ends; no data is sent |
 | The right secret while no program runs yet, or from the connection that has the session | try later | No | Stays |
 

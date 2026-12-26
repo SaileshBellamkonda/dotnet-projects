@@ -241,7 +241,7 @@ channel, the network is a transport double the test can cut and time is controll
 - Clause: OPS-60 (GoldBull design); GoldBull design
 - Preconditions: A resumable session, with an audit sink that can be made to fail.
 - Input: Hold, attach, refuse and expire a session; then make the attach event and the held event fail.
-- Expected: Each step is written. An attach that cannot be written is refused and the session stays held; a session whose
+- Expected: Each step is written. An attach that cannot be written drops the new connection and the session is held again; a session whose
   hold cannot be written ends.
 
 ## TC-RESUME-034 A login that names no credential

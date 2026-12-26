@@ -208,19 +208,30 @@ public sealed partial class ResumeTests
 
 	[Fact]
 	[Trait("Case", "TC-RESUME-033")]
-	public async Task AttachThatCannotBeWritten_IsRefusedAndTheSessionStays()
+	public async Task AttachThatCannotBeWritten_IsDroppedAndTheSessionStays()
 	{
 		ResumeServer server = await StartServerAsync();
 		byte[] secret = await HoldAsync(server);
 		server.Fails = static item => item.Type == SshAuditEventTypes.SESSION_ATTACHED;
 		ISshConnection connection = await ConnectRawAsync();
 
-		SshChannelOpenException refused = await RefusedAsync(connection, secret);
+		byte[] next = RandomNumberGenerator.GetBytes(32);
 
-		Assert.Equal(SshChannelOpenFailureReason.ResourceShortage, refused.FailureReason);
+		// The confirmation may arrive before the connection is dropped, or be lost with it.
+		try
+		{
+			await OpenRawAsync(connection, AttachData([secret], next));
+		}
+		catch (SshException)
+		{
+			// Lost with it.
+		}
+
+		await connection.Closed.WaitAsync(Token);
 		await server.UntilHeldAsync(1, Token);
 		server.Fails = null;
-		await AttachRawAsync(connection, secret);
+		// As the client does, which was not told which of the two is current.
+		await OpenRawAsync(await ConnectRawAsync(), AttachData([secret, next], RandomNumberGenerator.GetBytes(32)));
 	}
 
 	[Fact]
