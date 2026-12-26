@@ -16,6 +16,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\workflow\Store\InMemory\Workflow.Store.InMemory.csproj" />
 		<ProjectReference Include="..\..\..\src\opsrotaplus\Workflow\OpsRotaPlus.Workflow.csproj" />
 	</ItemGroup>
 </Project>
