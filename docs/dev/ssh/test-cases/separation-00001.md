@@ -78,3 +78,45 @@ The start of the network process of a connection and its first messages are Gold
 - Preconditions: A started separated server, before the monitor can serve a connection.
 - Input: Serve a carrier.
 - Expected: Refused as service not available; no connection is listed.
+
+## TC-SEPARATION-012 Spent send window
+
+- Clause: GoldBull design
+- Preconditions: A send window of which everything is taken.
+- Input: Ask for more, then grant; or close the stream.
+- Expected: The sender waits for credit and takes at most what was granted; a closed stream fails it.
+
+## TC-SEPARATION-013 Credit never sent
+
+- Clause: GoldBull design
+- Preconditions: A send window with two bytes on their way.
+- Input: Grant three bytes, then none, then two.
+- Expected: Only the last is taken.
+
+## TC-SEPARATION-014 Data beyond the window
+
+- Clause: GoldBull design
+- Preconditions: A full receive window, and one whose data has ended.
+- Input: One more byte to each.
+- Expected: Refused.
+
+## TC-SEPARATION-015 Credit after reading
+
+- Clause: GoldBull design
+- Preconditions: A receive window holding less than its size, then ended.
+- Input: Read it in two parts.
+- Expected: Credit is given once half of the window is read, and the end follows the data.
+
+## TC-SEPARATION-016 Replies out of order
+
+- Clause: GoldBull design
+- Preconditions: Two requests sent over the channel.
+- Input: Replies in the other order and a message nothing asked for.
+- Expected: Each request gets its reply, and the other message goes to the handler.
+
+## TC-SEPARATION-017 Monitor gone
+
+- Clause: GoldBull design
+- Preconditions: A request that waits for its reply.
+- Input: Close the monitor's end.
+- Expected: The request and any later one fail.
