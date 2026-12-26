@@ -338,6 +338,7 @@ jobs:
           )
           berth_relational_projects=(
             test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj
+            test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj
             test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj
           )
           nettiller_projects=(
@@ -1470,6 +1471,17 @@ jobs:
         with:
           project: test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj
           name: berth-mariadb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'relational' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.MsSql.Tests
+        if: ${{ !cancelled() && matrix.leg == 'relational' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj
+          name: berth-mssql
 
       - name: Check the skipped tests
         shell: pwsh

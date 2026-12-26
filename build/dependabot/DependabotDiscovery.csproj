@@ -85,6 +85,8 @@
 		<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
 		<PackageReference Include="Plivo" />
 		<PackageReference Include="ReflectionMagic" />
+		<PackageReference Include="Microsoft.Data.SqlClient" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" />
 		<PackageReference Include="MySqlConnector" />
 		<PackageReference Include="Dapper" />
 		<PackageReference Include="Refit.HttpClientFactory" />

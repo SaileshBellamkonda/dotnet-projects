@@ -1450,6 +1450,15 @@ The tests of the Berth MySql and MariaDb modules use the NuGet package MySqlConn
 (https://github.com/mysql-net/MySqlConnector), licensed under the MIT License, which its NuGet package declares. It is a
 NuGet dependency of a test project, and none of its files is part of a package of this repository.
 
+## Microsoft.Data.SqlClient (repository only, not packaged)
+
+The tests of the Berth MsSql module use the NuGet package Microsoft.Data.SqlClient
+(https://github.com/dotnet/SqlClient), licensed under the MIT License. It depends on
+Microsoft.Data.SqlClient.SNI.runtime, a native library under the Microsoft Software License Terms in the LICENSE.txt of
+that package, which are not an open source license. Its other dependencies are Microsoft packages under the MIT License.
+These packages are dependencies of a test project only: no package of this repository references or contains them, and
+whoever restores or runs the tests accepts those terms.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
