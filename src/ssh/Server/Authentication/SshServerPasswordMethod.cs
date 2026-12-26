@@ -66,7 +66,7 @@ internal sealed class SshServerPasswordMethod(ISshPasswordVerifier verifier, ISs
 
 			if (password is null || (password.Length == 0 && !await AllowsEmptyAsync(context, cancellationToken).ConfigureAwait(false)))
 			{
-				return new SshServerAuthenticationResult();
+				return Refused("The password is empty or cannot be used.");
 			}
 
 			SshPasswordAttempt attempt = new() { UserName = context.UserName, Password = password, RemoteEndPoint = context.RemoteEndPoint };
@@ -103,6 +103,7 @@ internal sealed class SshServerPasswordMethod(ISshPasswordVerifier verifier, ISs
 				SshPasswordStatus.Accepted => new SshServerAuthenticationResult { Decision = SshServerAuthenticationDecision.Accepted },
 				SshPasswordStatus.ChangeRequired when mayChange => await AskForChangeAsync(
 					context, verification.Prompt ?? "The password has to be changed.", cancellationToken).ConfigureAwait(false),
+				_ when verification.Reason is { } reason => Refused(reason),
 				_ => new SshServerAuthenticationResult(),
 			};
 		}
@@ -119,6 +120,9 @@ internal sealed class SshServerPasswordMethod(ISshPasswordVerifier verifier, ISs
 			Array.Clear(wanted ?? []);
 		}
 	}
+
+	private static SshServerAuthenticationResult Refused(string reason) =>
+		new() { AuditProperties = new Dictionary<string, string>(StringComparer.Ordinal) { [SshServerAuthentication.REASON] = reason } };
 
 	private static async ValueTask<SshServerAuthenticationResult> AskForChangeAsync(
 		ISshServerAuthenticationContext context,

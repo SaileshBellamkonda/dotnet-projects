@@ -155,3 +155,17 @@ Clause ids are requirements and gaps of [the authentication requirements](../spe
 - Preconditions: A server with `password` removed.
 - Input: A password request.
 - Expected: FAILURE; `password` is not in the list.
+
+## TC-AUTHPW-026 Reason of a rejected password
+
+- Clause: OPS-2 (NISTIR 7966 section 5.1.2)
+- Preconditions: An audit sink and a verifier that says why it rejects.
+- Input: A rejected password.
+- Expected: The event carries the reason and not the password.
+
+## TC-AUTHPW-027 Verifier that fails
+
+- Clause: OPS-2 (NISTIR 7966 section 5.1.2)
+- Preconditions: An audit sink and a verifier that fails.
+- Input: A password.
+- Expected: FAILURE, and the event says that the attempt could not be checked.

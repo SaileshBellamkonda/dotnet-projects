@@ -25,4 +25,8 @@ public sealed class SshPasswordVerification
 	/// <summary>Gets what the client is told when a new password is asked for.</summary>
 	/// <value>Text for people, or <see langword="null"/> for the built-in text.</value>
 	public string? Prompt { get; init; }
+
+	/// <summary>Gets why the password was rejected, for the audit trail.</summary>
+	/// <value>A stable text without anything secret, or <see langword="null"/>. The client is never told it.</value>
+	public string? Reason { get; init; }
 }

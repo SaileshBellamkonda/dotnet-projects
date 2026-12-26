@@ -492,13 +492,17 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		}
 		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
 		{
+			result = new SshServerAuthenticationResult();
+
 			// Neither a request the client gave up nor one it broke the rules of is a failure of the method.
 			if (!abandoned.IsCancellationRequested && context.Violation is null)
 			{
 				Failed("authentication method", exception);
+				result = new SshServerAuthenticationResult
+				{
+					AuditProperties = new Dictionary<string, string>(StringComparer.Ordinal) { [REASON] = "The attempt could not be checked." },
+				};
 			}
-
-			result = new SshServerAuthenticationResult();
 		}
 		finally
 		{

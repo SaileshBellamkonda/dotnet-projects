@@ -142,7 +142,7 @@ internal sealed partial class SshServerAuthentication
 
 		if (!authorized || refusal is not null)
 		{
-			await RecordRefusedAsync(run, userName, refusal, cancellationToken).ConfigureAwait(false);
+			await RecordRefusedAsync(run, user, refusal, cancellationToken).ConfigureAwait(false);
 
 			// The answer is that of any failed request. For keyboard-interactive the failure delay passes here too, as the
 			// method does for a wrong answer; with accounts the rejection below is also held to its minimum time.
@@ -159,7 +159,7 @@ internal sealed partial class SshServerAuthentication
 		}
 
 		// Before the client learns of it, so that no login goes unrecorded.
-		await RecordPassedAsync(run, request, userName, result, action: null, cancellationToken).ConfigureAwait(false);
+		await RecordPassedAsync(run, request, userName, result, action: null, cancellationToken, user).ConfigureAwait(false);
 		await RecordAsync(run, request, SshServerAuthenticationDecision.Accepted, cancellationToken).ConfigureAwait(false);
 		run.Accepted?.Invoke(user);
 		await run.Conversation.SendAsync(SshAuthenticationMessages.Success(), cancellationToken).ConfigureAwait(false);

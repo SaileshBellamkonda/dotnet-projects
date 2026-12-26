@@ -21,6 +21,10 @@ chage --expiredate 1 goldbull-stale
 passwd --lock goldbull-locked >/dev/null
 passwd --delete goldbull-empty >/dev/null
 
+# A way for a user to run a program as user 0, as sudo does.
+cp /usr/bin/setpriv /usr/local/bin/goldbull-as-root
+chmod 4755 /usr/local/bin/goldbull-as-root
+
 # The service of the server: the system's own stacks, the file that stops logins and a record of each session.
 cat > /usr/local/bin/goldbull-pam-record <<'RECORD'
 #!/bin/sh

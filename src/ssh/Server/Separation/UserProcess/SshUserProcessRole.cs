@@ -32,7 +32,7 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 	public bool MayGainPrivileges => true;
 
 	// Ending the programs takes what their handler gives them.
-	public TimeSpan TimeToClose => TimeSpan.FromSeconds(20);
+	public TimeSpan TimeToClose => TimeSpan.FromSeconds(15);
 
 	public async Task RunAsync(Stream channel, CancellationToken cancellationToken = default)
 	{

@@ -37,7 +37,10 @@ internal sealed partial class SshLinuxPamHelper(ISshHelperProcessLauncher launch
 	// What the modules of a session may take to close it.
 	public static readonly TimeSpan CloseTime = TimeSpan.FromSeconds(30);
 
-	public TimeSpan TimeToClose => CloseTime;
+	// From the end of its channel: first the process of the account is ended, then the session is closed.
+	public static readonly TimeSpan LongestRun = SshLinuxUserProcess.LongestEnd + CloseTime;
+
+	public TimeSpan TimeToClose => LongestRun;
 
 	// Programs of the session of a user may raise their rights, as sudo does.
 	public bool MayGainPrivileges => true;
@@ -176,7 +179,7 @@ internal sealed partial class SshLinuxPamHelper(ISshHelperProcessLauncher launch
 		// An account that would be refused later is refused now, so that no partial success says the password is right.
 		result = session.CheckAccount();
 
-		return result != 0 ? Refused(result) : same;
+		return result != 0 ? new(SshPamMessages.Outcome.AccountRefused, result) : same;
 	}
 
 	private static SshPamMessages.Reply Admit(SshLinuxPamSession session, string userId)

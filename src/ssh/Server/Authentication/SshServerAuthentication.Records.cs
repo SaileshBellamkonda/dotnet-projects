@@ -21,6 +21,11 @@ internal sealed partial class SshServerAuthentication
 	private const int AUDIT_VALUE_LENGTH = 512;
 	private const string CUT_MARK = "...";
 
+	// The names of the properties that the server itself puts on its events.
+	internal const string REASON = "reason";
+	private const string USER_ID = "uid";
+	private const string LOGIN_TYPE = "login-type";
+
 	/// <summary>Asks the guard before an attempt, and holds the attempt back as long as it says.</summary>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The guard is a plug-in, and no answer means no.")]
 	private async Task GuardAsync(Run run, SshAuthenticationRequest request, CancellationToken cancellationToken)
@@ -84,9 +89,14 @@ internal sealed partial class SshServerAuthentication
 		if (outcome == SshServerAuthenticationDecision.Rejected && request.MethodName != NONE && run.Audit is { } audit)
 		{
 			// Nothing is refused for want of this event: the request fails as it is.
-			_ = await audit
-				.RecordAsync(Attempted(request, SshAuditOutcome.Failure, request.UserName, result), cancellationToken)
-				.ConfigureAwait(false);
+			SshAuditEvent failed = Attempted(request, SshAuditOutcome.Failure, request.UserName, result);
+
+			if (!failed.Properties.ContainsKey(REASON) && NameRefusal(run) is { } reason)
+			{
+				failed = With(failed, (REASON, reason));
+			}
+
+			_ = await audit.RecordAsync(failed, cancellationToken).ConfigureAwait(false);
 		}
 
 		// A request for the list of methods tries no credential.
@@ -106,6 +116,35 @@ internal sealed partial class SshServerAuthentication
 		}
 	}
 
+	// What refuses a name whatever it offers.
+	private string? NameRefusal(Run run)
+	{
+		if (settings.Accounts is not null && run.LookedUp && run.Account is null)
+		{
+			return "There is no account of the name.";
+		}
+
+		return run.Refused is true ? "The name is that of an administrator, which does not log in." : null;
+	}
+
+	// What the server says replaces what a method said under the same name.
+	private static SshAuditEvent With(SshAuditEvent auditEvent, params ReadOnlySpan<(string Name, string Value)> properties)
+	{
+		Dictionary<string, string> all = new(auditEvent.Properties, StringComparer.Ordinal);
+
+		foreach ((string name, string value) in properties)
+		{
+			all[name] = value;
+		}
+
+		return auditEvent with { Properties = all };
+	}
+
+	// Of the session of an account: whose it is, and whether PAM took a password or only checked the account.
+	private static SshAuditEvent OfAccount(SshAuditEvent auditEvent, SshAuthenticatedUser? user) => user?.Account is { } account
+		? With(auditEvent, (USER_ID, account.Id), (LOGIN_TYPE, user.Methods.Contains("password") ? "password" : "account-only"))
+		: auditEvent;
+
 	// A credential that passed is recorded before the client learns of it; where that cannot be done, it does not.
 	private static async ValueTask RecordPassedAsync(
 		Run run,
@@ -113,25 +152,30 @@ internal sealed partial class SshServerAuthentication
 		string userName,
 		SshServerAuthenticationResult? result,
 		string? action,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken,
+		SshAuthenticatedUser? session = null)
 	{
 		if (run.Audit is { } audit
-			&& !await audit.RecordAsync(Attempted(request, SshAuditOutcome.Success, userName, result) with { Action = action }, cancellationToken)
+			&& !await audit.RecordAsync(
+					OfAccount(Attempted(request, SshAuditOutcome.Success, userName, result) with { Action = action }, session),
+					cancellationToken)
 				.ConfigureAwait(false))
 		{
 			throw new SshDisconnectedException("The login could not be recorded.") { DisconnectReason = SshDisconnectReason.ByApplication };
 		}
 	}
 
-	private static async ValueTask RecordRefusedAsync(Run run, string userName, string? reason, CancellationToken cancellationToken)
+	private static async ValueTask RecordRefusedAsync(Run run, SshAuthenticatedUser user, string? reason, CancellationToken cancellationToken)
 	{
 		if (run.Audit is { } audit)
 		{
-			SshAuditEvent refused = Event(SshAuditEventTypes.POLICY_DECISION, SshAuditOutcome.Denied, userName, method: null) with { Action = "login" };
+			SshAuditEvent refused = OfAccount(
+				Event(SshAuditEventTypes.POLICY_DECISION, SshAuditOutcome.Denied, user.UserName, method: null) with { Action = "login" },
+				user);
 
 			if (reason is not null)
 			{
-				refused = refused with { Properties = new Dictionary<string, string>(StringComparer.Ordinal) { ["reason"] = reason } };
+				refused = With(refused, (REASON, reason));
 			}
 
 			_ = await audit.RecordAsync(refused, cancellationToken).ConfigureAwait(false);

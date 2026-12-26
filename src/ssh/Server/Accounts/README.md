@@ -23,6 +23,9 @@ handler (`UseTerminalHandler`) both for the server and in the callback given to 
 A subsystem, channel or request handler or forwarding that does not work through the session of the user stops the
 start.
 
+The end of a connection ends the programs of its account. A program that runs as another real user, such as a daemon
+that was started through sudo, can outlive it, and stopping such a program is up to whoever allowed it to start.
+
 ## Documentation
 
 [SSH guide](https://saileshbellamkonda.github.io/dotnet-projects/ssh/index.html)

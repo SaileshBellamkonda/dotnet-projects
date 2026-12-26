@@ -124,6 +124,9 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		[.. Events.Where(static one => one.Type == SshAuditEventTypes.POLICY_DECISION && one.Properties.ContainsKey("reason"))
 			.Select(static one => one.Properties["reason"])];
 
+	/// <summary>Gets the audit trail so far.</summary>
+	public IReadOnlyList<SshAuditEvent> Trail() => [.. Events];
+
 	public ValueTask<bool> RecordAsync(SshAuditEvent auditEvent, CancellationToken cancellationToken = default)
 	{
 		Events.Enqueue(auditEvent);

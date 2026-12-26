@@ -14,6 +14,7 @@
 
 	For each test project:
 	- Projects in its Probe/ folder are programs the tests start: each is published native into probe-aot and for the runtime into probe-jit, beside the tests.
+	- Programs outside that folder that its tests start are named in its aot-probes.txt, one project a line: each is published native into probe-aot.
 	- A container-setup.sh in its folder runs as root before the tests (accounts, PAM service files).
 	- The tests run with --filter-trait Category=Root --fail-skips on --minimum-expected-tests 1.
 
@@ -102,6 +103,11 @@ for project; do
 		dotnet publish "$probe" -c ReleaseLocal -f net10.0 -r "$rid" -o "$out/probe-aot" -tl:off -v quiet -p:EnableSourceControlManagerQueries=false -p:EnableSourceLink=false
 		dotnet publish "$probe" -c ReleaseLocal -f net10.0 -p:PublishAot=false -o "$out/probe-jit" -tl:off -v quiet -p:EnableSourceControlManagerQueries=false -p:EnableSourceLink=false
 	done
+	if [ -f "$directory/aot-probes.txt" ]; then
+		for probe in $(sed 's/\r$//; /^#/d' "$directory/aot-probes.txt"); do
+			dotnet publish "$probe" -c ReleaseLocal -f net10.0 -r "$rid" -o "$out/probe-aot" -tl:off -v quiet -p:EnableSourceControlManagerQueries=false -p:EnableSourceLink=false
+		done
+	fi
 	# The tests start programs as other accounts.
 	chmod -R a+rX /out
 	if [ -f "$directory/container-setup.sh" ]; then
