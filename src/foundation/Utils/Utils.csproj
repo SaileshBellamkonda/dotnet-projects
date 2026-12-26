@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<Description>General-purpose utilities including email address extraction and validation and a pluggable, timezone-aware date/time conversion and formatting abstraction with dependency-injection registration.</Description>
+		<Description>General-purpose utilities including email address extraction and validation and a pluggable, timezone-aware date/time conversion and formatting abstraction with dependency-injection registration, confined file paths, Standard Webhooks signatures and a process runner with time and output limits.</Description>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<!-- The source generated LibraryImport stubs need it. -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
 	<ItemGroup>
