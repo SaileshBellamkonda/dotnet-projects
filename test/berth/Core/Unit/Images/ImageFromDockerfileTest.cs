@@ -1,11 +1,14 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
 	using System.Collections.Generic;
 	using System.Collections.ObjectModel;
+	using System.Diagnostics.CodeAnalysis;
 	using System.IO;
 	using System.Text;
 	using System.Threading.Tasks;
@@ -22,6 +25,7 @@ namespace GoldBull.Berth.Tests.Unit
 
 	using Xunit;
 
+	[SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "The tests hold the type that the code under test declares.")]
 	public sealed class ImageFromDockerfileTest : IDisposable
 	{
 		private readonly IList<string> _dockerfileArchiveFilePaths = new List<string>();
@@ -309,9 +313,9 @@ namespace GoldBull.Berth.Tests.Unit
 
 			// Then
 			// BuildKit logs the instructions of a stage, not its FROM line, so each stage has one instruction.
-			Assert.Contains(logger.Logs, line => line.Contains("COPY Dockerfile /base"));
-			Assert.Contains(logger.Logs, line => line.Contains("COPY Dockerfile /build"));
-			Assert.DoesNotContain(logger.Logs, line => line.Contains("COPY Dockerfile /final"));
+			Assert.Contains(logger.Logs, line => line.Contains("COPY Dockerfile /base", StringComparison.Ordinal));
+			Assert.Contains(logger.Logs, line => line.Contains("COPY Dockerfile /build", StringComparison.Ordinal));
+			Assert.DoesNotContain(logger.Logs, line => line.Contains("COPY Dockerfile /final", StringComparison.Ordinal));
 		}
 
 		[Fact(SkipType = typeof(RuntimeUnderTest), SkipWhen = nameof(RuntimeUnderTest.IsWslc), Skip = "wslc builds for the platform of its host only.")]
@@ -357,10 +361,10 @@ namespace GoldBull.Berth.Tests.Unit
 				.ConfigureAwait(true);
 
 			// Then
-			Assert.StartsWith("Docker image ", exception.Message);
-			Assert.Contains(" has not been created.", exception.Message);
+			Assert.StartsWith("Docker image ", exception.Message, StringComparison.CurrentCulture);
+			Assert.Contains(" has not been created.", exception.Message, StringComparison.CurrentCulture);
 			// The docker command builds with BuildKit, which words the failed step differently than the classic builder.
-			Assert.EndsWith("command-that-does-not-exist\" did not complete successfully: exit code: 127", exception.Message);
+			Assert.EndsWith("command-that-does-not-exist\" did not complete successfully: exit code: 127", exception.Message, StringComparison.CurrentCulture);
 		}
 
 		private sealed class TestLogger : ILogger
@@ -368,14 +372,14 @@ namespace GoldBull.Berth.Tests.Unit
 			public IList<string> Logs { get; }
 				= new List<string>();
 
-			public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+			public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
 				=> Logs.Add(formatter(state, exception));
 
 			public bool IsEnabled(LogLevel logLevel)
 				=> true;
 
 			public IDisposable BeginScope<TState>(TState state) where TState : notnull
-				=> null;
+				=> null!;
 		}
 	}
 }

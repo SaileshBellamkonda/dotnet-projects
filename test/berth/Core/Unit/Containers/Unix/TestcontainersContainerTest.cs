@@ -1,9 +1,12 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests.Unit
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Globalization;
 	using System.IO;
 	using System.Net;
@@ -19,6 +22,9 @@ namespace GoldBull.Berth.Tests.Unit
 
 	using Xunit;
 
+	[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+	[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
+	[SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
 	public static class TestcontainersContainerTest
 	{
 		public sealed class WithConfiguration
@@ -26,9 +32,9 @@ namespace GoldBull.Berth.Tests.Unit
 			[Theory]
 			[InlineData(null)]
 			[InlineData("")]
-			public void ShouldThrowArgumentExceptionWhenContainerBuilderHasNoImage(string image)
+			public void ShouldThrowArgumentExceptionWhenContainerBuilderHasNoImage(string? image)
 			{
-				Assert.Throws<ArgumentException>(() => _ = new ContainerBuilder(image));
+				Assert.Throws<ArgumentException>(() => _ = new ContainerBuilder(image!));
 			}
 
 			[Fact]
@@ -63,7 +69,7 @@ namespace GoldBull.Berth.Tests.Unit
 					.ConfigureAwait(true);
 
 				// Then
-				Assert.EndsWith(name, container.Name);
+				Assert.EndsWith(name, container.Name, StringComparison.CurrentCulture);
 			}
 
 			[Fact]
@@ -161,7 +167,7 @@ namespace GoldBull.Berth.Tests.Unit
 
 				using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 				socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-				var hostPort = ((IPEndPoint)socket.LocalEndPoint).Port;
+				var hostPort = ((IPEndPoint)socket.LocalEndPoint!).Port;
 
 				// Windows does not let an engine publish a port that a socket of this process still holds.
 				if (OperatingSystem.IsWindows())
@@ -195,10 +201,10 @@ namespace GoldBull.Berth.Tests.Unit
 
 				// Bind two TCP sockets at the same time to get two distinct host ports.
 				using var tcpSocket = BindPortFreeForTcpAndUdp();
-				var tcpHostPort = ((IPEndPoint)tcpSocket.LocalEndPoint).Port;
+				var tcpHostPort = ((IPEndPoint)tcpSocket.LocalEndPoint!).Port;
 
 				using var udpSocket = BindPortFreeForTcpAndUdp();
-				var udpHostPort = ((IPEndPoint)udpSocket.LocalEndPoint).Port;
+				var udpHostPort = ((IPEndPoint)udpSocket.LocalEndPoint!).Port;
 
 				// Windows does not let an engine publish a port that a socket of this process still holds.
 				if (OperatingSystem.IsWindows())
@@ -236,7 +242,7 @@ namespace GoldBull.Berth.Tests.Unit
 					try
 					{
 						using var udpSocket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-						udpSocket.Bind(tcpSocket.LocalEndPoint);
+						udpSocket.Bind(tcpSocket.LocalEndPoint!);
 						return tcpSocket;
 					}
 					catch (SocketException) when (attempt < 1000)
@@ -552,7 +558,7 @@ namespace GoldBull.Berth.Tests.Unit
 					.ConfigureAwait(true);
 
 				// Then
-				Assert.Contains("PING google.com", execResult.Stdout);
+				Assert.Contains("PING google.com", execResult.Stdout, StringComparison.CurrentCulture);
 			}
 
 			[Fact]
@@ -571,7 +577,7 @@ namespace GoldBull.Berth.Tests.Unit
 					.ConfigureAwait(true);
 
 				// Then
-				Assert.Contains("ping: bad address 'google.invalid'", execResult.Stderr);
+				Assert.Contains("ping: bad address 'google.invalid'", execResult.Stderr, StringComparison.CurrentCulture);
 			}
 
 			[Fact]
@@ -666,7 +672,7 @@ namespace GoldBull.Berth.Tests.Unit
 					.ConfigureAwait(true);
 
 				// Then
-				Assert.EndsWith(name, container.Name);
+				Assert.EndsWith(name, container.Name, StringComparison.CurrentCulture);
 			}
 
 			[Fact]

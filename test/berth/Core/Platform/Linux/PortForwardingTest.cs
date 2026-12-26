@@ -1,8 +1,18 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests;
 
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xUnit and the code under test pass the arguments.")]
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
+[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "The test calls the synchronous member on purpose.")]
+[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The asynchronous test lifetime releases the resource.")]
 public abstract class PortForwardingTest : IAsyncLifetime
 {
 	private readonly IContainer _container;

@@ -2,7 +2,11 @@
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
 // The compose files are indented with tabs here, as this repository requires; YAML takes spaces, so each is replaced before writing.
+#nullable enable
+
 namespace GoldBull.Berth.Tests;
+
+using System;
 
 public sealed class ComposeContainerExampleTest : IAsyncLifetime
 {
@@ -32,7 +36,7 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 				{WorkerServiceName}:
 					image: "{CommonImages.Alpine.FullName}"
 					command: ["/bin/sh", "-c", "echo Ready; sleep infinity"]
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		var webServiceIsReady = Wait.ForUnixContainer()
 			.UntilHttpRequestIsSucceeded(request => request.ForPath("/").ForPort(WebServicePort));
@@ -71,7 +75,7 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 		using var httpClient = new HttpClient();
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, serviceHost, servicePort).Uri;
 
-		using var httpResponse = await httpClient.GetAsync("/", TestContext.Current.CancellationToken)
+		using var httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 		// # --8<-- [end:ConnectToExposedService]
 
@@ -88,6 +92,6 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 			.ConfigureAwait(true);
 		// # --8<-- [end:GetServiceContainer]
 
-		Assert.Contains("Ready", stdout);
+		Assert.Contains("Ready", stdout, StringComparison.CurrentCulture);
 	}
 }

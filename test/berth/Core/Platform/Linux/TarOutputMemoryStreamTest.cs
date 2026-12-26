@@ -1,8 +1,17 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests;
 
+using System.Diagnostics.CodeAnalysis;
+
+[SuppressMessage("Design", "CA1034:Nested types should not be visible", Justification = "Nested classes group the tests of one subject.")]
+[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "xUnit and the code under test pass the arguments.")]
+[SuppressMessage("Globalization", "CA1305:Specify IFormatProvider", Justification = "The values are integers and enumerations, which no culture changes.")]
+[SuppressMessage("Globalization", "CA1310:Specify StringComparison for correctness", Justification = "The assertion keeps the comparison of the copied test.")]
+[SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 public abstract class TarOutputMemoryStreamTest : IDisposable
 {
 	private const string TargetDirectoryPath = "/tmp";
@@ -15,7 +24,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 
 	protected TarOutputMemoryStreamTest()
 	{
-		_ = Directory.CreateDirectory(_testFile.Directory.FullName);
+		_ = Directory.CreateDirectory(_testFile.Directory!.FullName);
 
 		using var fileStream = _testFile.Open(FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
 		fileStream.WriteByte(13);
@@ -37,7 +46,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 		if (disposing)
 		{
 			_tarOutputMemoryStream.Dispose();
-			_testFile.Directory.Delete(true);
+			_testFile.Directory!.Delete(true);
 		}
 
 		_disposed = true;
@@ -184,7 +193,9 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			targetFilePaths.Add(string.Join("/", targetDirectoryPath11, _testFile.Name));
 			targetFilePaths.Add(string.Join("/", targetDirectoryPath12, _testFile.Name));
 
+#pragma warning disable CS0618 // The test covers the obsolete member.
 			await using var container = new ContainerBuilder(CommonImages.Alpine)
+#pragma warning restore CS0618
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithResourceMapping(this)
 				.WithResourceMapping(_testFile, new FileInfo(targetFilePath1))
@@ -198,12 +209,12 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 				.WithResourceMapping(_testFile.FullName, targetDirectoryPath1)
 				.WithResourceMapping(_testFile, targetDirectoryPath2)
 				.WithResourceMapping(_testFile, new DirectoryInfo(targetDirectoryPath3))
-				.WithResourceMapping(_testFile.Directory, targetDirectoryPath4)
-				.WithResourceMapping(_testFile.Directory, new DirectoryInfo(targetDirectoryPath5))
+				.WithResourceMapping(_testFile.Directory!, targetDirectoryPath4)
+				.WithResourceMapping(_testFile.Directory!, new DirectoryInfo(targetDirectoryPath5))
 				.WithResourceMapping(new Uri(_testFileUri), new DirectoryInfo(targetDirectoryPath6))
 				.WithResourceMapping(new Uri(_testFileUri), targetDirectoryPath7.AsDirectory())
 				.WithResourceMapping(_testFile.FullName.AsFile(), targetDirectoryPath8.AsDirectory())
-				.WithResourceMapping(_testFile.Directory.FullName.AsDirectory(), targetDirectoryPath9.AsDirectory())
+				.WithResourceMapping(_testFile.Directory!.FullName.AsDirectory(), targetDirectoryPath9.AsDirectory())
 				.WithResourceMapping(new Uri(_testFileUri), targetDirectoryPath12)
 				.Build();
 
@@ -265,7 +276,9 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 			targetFilePaths.Add(targetFilePath1);
 			targetFilePaths.Add(targetFilePath2);
 
+#pragma warning disable CS0618 // The test covers the obsolete member.
 			await using var container = new ContainerBuilder(CommonImages.Alpine)
+#pragma warning restore CS0618
 				.WithEntrypoint(CommonCommands.SleepInfinity)
 				.WithResourceMapping(resourceContent, targetFilePath1, uid, gid, mode)
 				.Build();
@@ -332,7 +345,7 @@ public abstract class TarOutputMemoryStreamTest : IDisposable
 	{
 		public async ValueTask InitializeAsync()
 		{
-			await _tarOutputMemoryStream.AddAsync(_testFile.Directory, true, 0, 0, Unix.FileMode644)
+			await _tarOutputMemoryStream.AddAsync(_testFile.Directory!, true, 0, 0, Unix.FileMode644)
 				.ConfigureAwait(false);
 		}
 

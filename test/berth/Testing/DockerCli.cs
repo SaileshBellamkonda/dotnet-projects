@@ -1,8 +1,15 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Testing;
 
+using System;
+using System.Diagnostics.CodeAnalysis;
+
+[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The expected value is in lower case.")]
+[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The copied helper leaves the process to the finalizer.")]
 [PublicAPI]
 public static class DockerCli
 {
@@ -70,7 +77,7 @@ public static class DockerCli
 	{
 		var commandResult = new Command("docker", "context", "inspect", "--format {{.Endpoints.docker.Host}}", context).Execute();
 		commandResult.ThrowIfExecutionFailed();
-		return new Uri(commandResult.Stdout.Replace("npipe:////./", "npipe://./"));
+		return new Uri(commandResult.Stdout.Replace("npipe:////./", "npipe://./", StringComparison.Ordinal));
 	}
 
 	[PublicAPI]

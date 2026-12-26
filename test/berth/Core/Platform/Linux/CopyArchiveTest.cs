@@ -29,7 +29,7 @@ public sealed class CopyArchiveTest : IAsyncLifetime
 	public static TheoryData<string> Kinds => new("plain", "latin", "japanese", "long");
 
 	public async ValueTask InitializeAsync()
-		=> await _container.StartAsync(TestContext.Current.CancellationToken);
+		=> await _container.StartAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
 
 	public ValueTask DisposeAsync() => _container.DisposeAsync();
 
@@ -39,7 +39,9 @@ public sealed class CopyArchiveTest : IAsyncLifetime
 	{
 		string name = NameOf(kind);
 
+#pragma warning disable CS0618 // The test covers the obsolete member.
 		await using IContainer container = new ContainerBuilder(CommonImages.Alpine)
+#pragma warning restore CS0618
 			.WithEntrypoint(CommonCommands.SleepInfinity)
 			.WithResourceMapping(_content, "/before/" + name, Owner, Owner, Unix.FileMode755)
 			.Build();
@@ -103,7 +105,8 @@ public sealed class CopyArchiveTest : IAsyncLifetime
 	{
 		using MemoryStream archive = new();
 
-		await using (TarWriter writer = new(archive, TarEntryFormat.Pax, leaveOpen: true))
+		TarWriter writer = new(archive, TarEntryFormat.Pax, leaveOpen: true);
+		await using (writer.ConfigureAwait(true))
 		{
 			await writer.WriteEntryAsync(new PaxTarEntry(TarEntryType.SymbolicLink, "tmp/link") { LinkName = "target" }, TestContext.Current.CancellationToken);
 		}
@@ -140,7 +143,7 @@ public sealed class CopyArchiveTest : IAsyncLifetime
 	{
 		ExecResult result = await container.ExecAsync(
 			["sh", "-c", $"find {folder} -type f -exec stat -c '%u:%g %a %n' {{}} + && find {folder} -type f -exec sha256sum {{}} +"],
-			TestContext.Current.CancellationToken);
+			TestContext.Current.CancellationToken).ConfigureAwait(true);
 
 		string hash = Convert.ToHexStringLower(SHA256.HashData(_content));
 		IEnumerable<string> expected = names.SelectMany(name => new[] { $"{Owner}:{Owner} 755 {folder}/{name}", $"{hash}  {folder}/{name}" });

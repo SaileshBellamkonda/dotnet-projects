@@ -1,8 +1,12 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests;
 
+using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -10,6 +14,8 @@ using GoldBull.Berth.Images;
 
 using Microsoft.Extensions.Logging;
 
+[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The expected value is in lower case.")]
+[SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
 public sealed class BuildKitImageFromDockerfileTest
 {
 	public BuildKitImageFromDockerfileTest()
@@ -56,10 +62,10 @@ public sealed class BuildKitImageFromDockerfileTest
 
 		// Then
 		Assert.Equal(0L, readEntrypointResult.ExitCode);
-		Assert.StartsWith("#!/bin/sh", readEntrypointResult.Stdout);
-		Assert.Contains("echo \"Hello, BuildKit!\"", readEntrypointResult.Stdout);
+		Assert.StartsWith("#!/bin/sh", readEntrypointResult.Stdout, StringComparison.CurrentCulture);
+		Assert.Contains("echo \"Hello, BuildKit!\"", readEntrypointResult.Stdout, StringComparison.CurrentCulture);
 		Assert.Equal(0L, runEntrypointResult.ExitCode);
-		Assert.Contains("Hello, BuildKit!", runEntrypointResult.Stdout);
+		Assert.Contains("Hello, BuildKit!", runEntrypointResult.Stdout, StringComparison.CurrentCulture);
 	}
 
 	[Fact]
@@ -198,7 +204,7 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Equal(buildArgumentValue, imageInspectResponse.Config.Labels["org.testcontainers.magic-number"]);
+		Assert.Equal(buildArgumentValue, imageInspectResponse.Config!.Labels!["org.testcontainers.magic-number"]);
 		Assert.Equal(bool.TrueString.ToLowerInvariant(), imageInspectResponse.Config.Labels["org.testcontainers.buildkit"]);
 		Assert.Contains(ResourceReaper.ResourceReaperSessionLabel, imageInspectResponse.Config.Labels.Keys);
 	}
@@ -241,12 +247,12 @@ public sealed class BuildKitImageFromDockerfileTest
 		var buildCommand = logRecords.Single(logRecord => logRecord.Message.StartsWith("Build Docker image ", StringComparison.Ordinal)).Message;
 
 		// Then
-		Assert.Contains("--no-cache", buildCommand);
-		Assert.Contains("--pull", buildCommand);
-		Assert.Contains("--network none", buildCommand);
-		Assert.Contains("--shm-size 67108864", buildCommand);
-		Assert.Contains("--add-host testcontainers.local:127.0.0.1", buildCommand);
-		Assert.Contains("--cache-from type=local,src=/tmp/testcontainers/cache", buildCommand);
+		Assert.Contains("--no-cache", buildCommand, StringComparison.CurrentCulture);
+		Assert.Contains("--pull", buildCommand, StringComparison.CurrentCulture);
+		Assert.Contains("--network none", buildCommand, StringComparison.CurrentCulture);
+		Assert.Contains("--shm-size 67108864", buildCommand, StringComparison.CurrentCulture);
+		Assert.Contains("--add-host testcontainers.local:127.0.0.1", buildCommand, StringComparison.CurrentCulture);
+		Assert.Contains("--cache-from type=local,src=/tmp/testcontainers/cache", buildCommand, StringComparison.CurrentCulture);
 		Assert.Contains(logRecords, logRecord => logRecord.Level == LogLevel.Warning && logRecord.Message.Contains(nameof(ImageBuildParameters.Squash), StringComparison.Ordinal));
 	}
 
@@ -267,7 +273,7 @@ public sealed class BuildKitImageFromDockerfileTest
 				// A parameter modifier can reset a collection of the image build
 				// parameters. The Docker CLI command does not enumerate it then.
 				parameters.BuildArgs = null;
-				parameters.Labels = null;
+				parameters.Labels = null!;
 			})
 			.Build();
 
@@ -324,9 +330,9 @@ public sealed class BuildKitImageFromDockerfileTest
 		// The image history reports the instruction that mounts the build secret. Its
 		// hash confirms that the assertion below inspects the instructions, and does
 		// not pass because the image history is empty.
-		Assert.Contains(secretValueHash, imageHistoryResponse);
-		Assert.DoesNotContain(secretValue, imageHistoryResponse);
-		Assert.DoesNotContain(secretValue, JsonSerializer.Serialize(imageInspectResponse));
+		Assert.Contains(secretValueHash, imageHistoryResponse, StringComparison.CurrentCulture);
+		Assert.DoesNotContain(secretValue, imageHistoryResponse, StringComparison.CurrentCulture);
+		Assert.DoesNotContain(secretValue, JsonSerializer.Serialize(imageInspectResponse), StringComparison.CurrentCulture);
 	}
 
 	[Fact]
@@ -482,16 +488,16 @@ public sealed class BuildKitImageFromDockerfileTest
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.StartsWith("Docker image ", exception.Message);
-		Assert.Contains(" has not been created.", exception.Message);
-		Assert.Contains("command-that-does-not-exist", exception.Message);
+		Assert.StartsWith("Docker image ", exception.Message, StringComparison.CurrentCulture);
+		Assert.Contains(" has not been created.", exception.Message, StringComparison.CurrentCulture);
+		Assert.Contains("command-that-does-not-exist", exception.Message, StringComparison.CurrentCulture);
 	}
 
 	private static string CreateDockerfileDirectory(string dockerfile)
 	{
 		var dockerfileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 		// Raw string literals keep the CRLF line ends of this file, which a here-document does not accept.
-		File.WriteAllText(Path.Combine(dockerfileDirectoryPath, "Dockerfile"), dockerfile.Replace("\r\n", "\n"));
+		File.WriteAllText(Path.Combine(dockerfileDirectoryPath, "Dockerfile"), dockerfile.Replace("\r\n", "\n", StringComparison.Ordinal));
 		return dockerfileDirectoryPath;
 	}
 
@@ -500,7 +506,9 @@ public sealed class BuildKitImageFromDockerfileTest
 		// The images that the tests build either exit immediately or do not have an
 		// entrypoint at all. Keep the container running, so that the tests can inspect
 		// the image content.
+#pragma warning disable CS0618 // The test covers the obsolete member.
 		return new ContainerBuilder()
+#pragma warning restore CS0618
 			.WithImage(image)
 			.WithEntrypoint("/bin/sh", "-c")
 			.WithCommand("trap 'exit 0' TERM; sleep infinity & wait $!")

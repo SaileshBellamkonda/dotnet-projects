@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Tests
 {
 	using System;
@@ -23,7 +25,7 @@ namespace GoldBull.Berth.Tests
 			var resourceReaper = await ResourceReaper.GetAndStartDefaultAsync(null, ConsoleLogger.Instance, ct: TestContext.Current.CancellationToken)
 				.ConfigureAwait(false);
 
-			await resourceReaper.DisposeAsync()
+			await resourceReaper!.DisposeAsync()
 				.ConfigureAwait(false);
 		}
 
@@ -96,7 +98,7 @@ namespace GoldBull.Berth.Tests
 			{
 				ResourceReaper.StateChanged -= stateChanged;
 
-				await resourceReaper.DisposeAsync()
+				await resourceReaper!.DisposeAsync()
 					.ConfigureAwait(true);
 			}
 		}

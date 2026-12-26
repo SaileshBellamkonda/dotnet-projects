@@ -334,7 +334,7 @@ public sealed class CliRunnerTest : IDisposable
 		{
 			try
 			{
-				string text = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+				string text = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken).ConfigureAwait(true);
 
 				if (text.EndsWith('\n'))
 				{
@@ -347,7 +347,7 @@ public sealed class CliRunnerTest : IDisposable
 			}
 
 			Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30), "The child did not write its identifier.");
-			await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
+			await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken).ConfigureAwait(true);
 		}
 	}
 

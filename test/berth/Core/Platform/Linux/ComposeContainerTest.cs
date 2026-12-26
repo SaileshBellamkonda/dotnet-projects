@@ -2,7 +2,12 @@
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
 // The compose files are indented with tabs here, as this repository requires; YAML takes spaces, so each is replaced before writing.
+#nullable enable
+
 namespace GoldBull.Berth.Tests;
+
+using System;
+using System.Diagnostics.CodeAnalysis;
 
 public sealed class ComposeContainerTest : IAsyncLifetime
 {
@@ -28,7 +33,7 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 					image: "{CommonImages.Nginx.FullName}"
 					ports:
 						- "{ServicePort}"
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
 			.WithComposeFile(composeFilePath)
@@ -57,7 +62,7 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _composeContainer.GetServiceHost(ServiceName, ServicePort), _composeContainer.GetServicePort(ServiceName, ServicePort)).Uri;
 
 		// When
-		using var httpResponse = await httpClient.GetAsync("/", TestContext.Current.CancellationToken)
+		using var httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -101,7 +106,7 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 			services:
 				{ServiceName}:
 					image: "{CommonImages.Nginx.FullName}"
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		var composeBuilder = new ComposeBuilder(CommonImages.DockerCli)
 			.WithComposeFile(composeFilePath)
@@ -169,7 +174,7 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 		httpClient.BaseAddress = new UriBuilder(Uri.UriSchemeHttp, _composeContainer.GetServiceInstanceHost(ServiceName, instance, ServicePort), _composeContainer.GetServiceInstancePort(ServiceName, instance, ServicePort)).Uri;
 
 		// When
-		using var httpResponse = await httpClient.GetAsync("/", TestContext.Current.CancellationToken)
+		using var httpResponse = await httpClient.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
 		// Then
@@ -199,7 +204,7 @@ public sealed class ComposeContainerServiceNameWithInstanceSuffixTest : IAsyncLi
 				{ServiceName}:
 					image: "{CommonImages.Alpine.FullName}"
 					command: ["/bin/sh", "-c", "echo Ready; sleep infinity"]
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
 			.WithComposeFile(composeFilePath)
@@ -233,6 +238,7 @@ public sealed class ComposeContainerServiceNameWithInstanceSuffixTest : IAsyncLi
 	}
 }
 
+[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "The test calls the synchronous member on purpose.")]
 public sealed class ComposeContainerServiceNotFoundTest
 {
 	public ComposeContainerServiceNotFoundTest()
@@ -253,7 +259,7 @@ public sealed class ComposeContainerServiceNotFoundTest
 				app:
 					image: "{CommonImages.Alpine.FullName}"
 					command: ["/bin/sh", "-c", "sleep infinity"]
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		await using var composeContainer = new ComposeBuilder(CommonImages.DockerCli)
 			.WithComposeFile(composeFilePath)
@@ -265,7 +271,7 @@ public sealed class ComposeContainerServiceNotFoundTest
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Contains("'aap-1'", exception.Message);
+		Assert.Contains("'aap-1'", exception.Message, StringComparison.CurrentCulture);
 	}
 }
 
@@ -288,7 +294,7 @@ public sealed class ComposeContainerWaitingForTest : IAsyncLifetime
 				app:
 					image: "{CommonImages.Alpine.FullName}"
 					command: ["/bin/sh", "-c", "sleep 1; echo Ready; sleep infinity"]
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
 			.WithComposeFile(composeFilePath)
@@ -319,7 +325,7 @@ public sealed class ComposeContainerWaitingForTest : IAsyncLifetime
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Contains("Ready", stdout);
+		Assert.Contains("Ready", stdout, StringComparison.CurrentCulture);
 		Assert.Throws<ComposeServiceNotExposedException>(() => _composeContainer.GetServicePort("app", 80));
 	}
 }
@@ -351,7 +357,7 @@ public sealed class ComposeContainerExitedServiceTest
 					depends_on:
 						migration:
 							condition: service_completed_successfully
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		return new ComposeBuilder(CommonImages.DockerCli)
 			.WithComposeFile(composeFilePath)
@@ -382,7 +388,7 @@ public sealed class ComposeContainerExitedServiceTest
 							condition: service_completed_successfully
 						seeding:
 							condition: service_completed_successfully
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		return new ComposeBuilder(CommonImages.DockerCli)
 			.WithComposeFile(composeFilePath)
@@ -415,8 +421,8 @@ public sealed class ComposeContainerExitedServiceTest
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Contains("'migration-1'", exception.Message);
-		Assert.Contains("exited with code 1", exception.Message);
+		Assert.Contains("'migration-1'", exception.Message, StringComparison.CurrentCulture);
+		Assert.Contains("exited with code 1", exception.Message, StringComparison.CurrentCulture);
 	}
 
 	[Fact]
@@ -430,13 +436,14 @@ public sealed class ComposeContainerExitedServiceTest
 			.ConfigureAwait(true);
 
 		// Then
-		Assert.Contains("'migration-1'", exception.Message);
-		Assert.Contains("'seeding-1'", exception.Message);
-		Assert.Contains("exited with code 1", exception.Message);
-		Assert.Contains("exited with code 2", exception.Message);
+		Assert.Contains("'migration-1'", exception.Message, StringComparison.CurrentCulture);
+		Assert.Contains("'seeding-1'", exception.Message, StringComparison.CurrentCulture);
+		Assert.Contains("exited with code 1", exception.Message, StringComparison.CurrentCulture);
+		Assert.Contains("exited with code 2", exception.Message, StringComparison.CurrentCulture);
 	}
 }
 
+[SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
 public sealed class ComposeContainerFileCopyInclusionTest : IAsyncLifetime
 {
 	private readonly ComposeContainer _composeContainer;
@@ -454,7 +461,7 @@ public sealed class ComposeContainerFileCopyInclusionTest : IAsyncLifetime
 				migration:
 					image: "{CommonImages.Alpine.FullName}"
 					command: ["/bin/sh", "-c", "exit 0"]
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		_ = Directory.CreateDirectory(Path.Combine(composeFileDirectoryPath, "included"));
 		File.WriteAllText(Path.Combine(composeFileDirectoryPath, "included", "included-nested.txt"), string.Empty);
@@ -528,7 +535,7 @@ public sealed class ComposeContainerRelativeBindMountTest : IAsyncLifetime
 					volumes:
 						- "./data:/data"
 					command: ["/bin/sh", "-c", "sleep infinity"]
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
 			.WithComposeFile(composeFilePath)
@@ -586,7 +593,7 @@ public sealed class ComposeContainerPathSeparatorTest : IAsyncLifetime
 				{ServiceName}:
 					image: "{CommonImages.Alpine.FullName}"
 					command: ["/bin/sh", "-c", "sleep infinity"]
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
 			.WithComposeFile(composeFilePath)
@@ -644,7 +651,7 @@ public sealed class ComposeContainerPullTest : IAsyncLifetime
 			services:
 				app:
 					build: "."
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
 			.WithComposeFile(composeFilePath)
@@ -671,7 +678,7 @@ public sealed class ComposeContainerPullTest : IAsyncLifetime
 		var logRecords = _fakeLogger.Collector.GetSnapshot();
 
 		// When
-		var pullImageFailed = logRecords.Any(logRecord => logRecord.Message.Contains("Cannot pull Compose service image"));
+		var pullImageFailed = logRecords.Any(logRecord => logRecord.Message.Contains("Cannot pull Compose service image", StringComparison.Ordinal));
 
 		// Then
 		Assert.True(pullImageFailed, "Expected a warning about the image that cannot be pulled.");
@@ -709,7 +716,7 @@ public sealed class ComposeContainerOptionTest : IAsyncLifetime
 				app:
 					image: "{_image}"
 					build: "."
-			""".Replace("\t", "  "));
+			""".Replace("\t", "  ", StringComparison.Ordinal));
 
 		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
 			.WithComposeFile(composeFilePath)
