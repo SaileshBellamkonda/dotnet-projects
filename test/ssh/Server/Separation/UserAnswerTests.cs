@@ -25,6 +25,21 @@ public sealed class UserAnswerTests
 		Assert.Equal(taken, SshUserPrograms.IsAsAsked(new(asked, askedPort), new(answered, answeredPort)));
 
 	[Theory]
+	[Trait("Case", "TC-ACCOUNTS-148")]
+	[InlineData("", "/usr/bin/xauth")]
+	[InlineData("/opt/x/xauth", "/opt/x/xauth")]
+	[InlineData("xauth", null)]
+	[InlineData("bin/xauth", null)]
+	[InlineData("/nowhere/xauth", null)]
+	public void Xauth_IsTakenFromAFullPathOnly(string configured, string? taken)
+	{
+		Assert.SkipUnless(OperatingSystem.IsLinux(), "The account process is a Linux one.");
+
+		// Also there under a name without a path, which must not be taken.
+		Assert.Equal(taken, SshUserAuthorityFile.Locate(configured, static path => path != "/nowhere/xauth"));
+	}
+
+	[Theory]
 	[Trait("Case", "TC-ACCOUNTS-145")]
 	[InlineData("", 0, true)]
 	[InlineData("127.0.0.1", 40000, true)]

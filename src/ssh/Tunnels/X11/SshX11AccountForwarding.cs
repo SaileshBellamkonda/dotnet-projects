@@ -20,7 +20,7 @@ namespace GoldBull.Ssh.Tunnels.X11;
 /// </para>
 /// <para>Specification: RFC 4254 section 6.3; X Window System Protocol, "Connection Setup".</para>
 /// </remarks>
-internal sealed class SshX11AccountForwarding(TimeProvider time) : ISshAccountForwarding
+internal sealed class SshX11AccountForwarding(TimeProvider time, SshX11ForwardingOptions options) : ISshAccountForwarding
 {
 	public string RequestName => SshX11Names.REQUEST;
 
@@ -46,6 +46,7 @@ internal sealed class SshX11AccountForwarding(TimeProvider time) : ISshAccountFo
 			{
 				Protocol = asked.Protocol,
 				Cookie = asked.Cookie,
+				Program = options.XauthPath,
 				// X libraries look for a display of the loopback address under the local transport too: xauth(1).
 				Names = static binding =>
 				[

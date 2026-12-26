@@ -32,10 +32,12 @@ judged; register them both for the server and in the callback given to `SshServe
 refuses what the account may not do, such as a port below 1024. A forwarding connector or listener factory without
 `ISshUserScoped` stops the start.
 
-X11 forwarding needs the program `xauth` on the server. The process of the account writes the cookie of the client's
+X11 forwarding needs the program `xauth` on the server, at `/usr/bin`, `/bin` or `/usr/X11R6/bin`, or where the X11
+setting `XauthPath` says; no search path is used. The process of the account writes the cookie of the client's
 request into an authority file of the session, in a folder only the account can read, and the programs get `DISPLAY` and
 `XAUTHORITY`; both end with the session. Without `xauth` the request is refused. A connection to the display is taken only
-once it presented the cookie.
+once it presented the cookie. A process of an account that is killed leaves the folder of its authority file behind in the
+temporary folder; only that account can read it.
 
 The end of a connection ends the programs of its account. A program that runs as another real user, such as a daemon
 that was started through sudo, can outlive it, and stopping such a program is up to whoever allowed it to start.

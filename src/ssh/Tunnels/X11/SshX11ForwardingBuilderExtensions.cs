@@ -79,7 +79,9 @@ public static class SshX11ForwardingBuilderExtensions
 		// For a server with operating system accounts, which makes the endpoint itself.
 		_ = scope.Services.AddKeyedSingleton<ISshAccountForwarding>(
 			builderName,
-			static (provider, _) => new SshX11AccountForwarding(provider.GetService<TimeProvider>() ?? TimeProvider.System));
+			(provider, _) => new SshX11AccountForwarding(
+				provider.GetService<TimeProvider>() ?? TimeProvider.System,
+				provider.GetRequiredService<IOptionsMonitor<SshX11ForwardingOptions>>().Get(optionsName)));
 		scope.ConfigureChannels(channels => channels.AddChannelRequestHandler(
 			owner,
 			SshChannelTypes.SESSION,

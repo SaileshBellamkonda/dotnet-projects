@@ -224,3 +224,13 @@ in [the first accounts file](accounts-00001.md).
 
 - Clause: GoldBull design
 - Expected: The request is refused and the trail records that nothing was listened on.
+
+## TC-ACCOUNTS-147 Silent connections to a display
+
+- Clause: GoldBull design
+- Expected: A connection with the cookie is admitted while silent ones fill the checks; the oldest of them is closed.
+
+## TC-ACCOUNTS-148 Program that writes the authority file
+
+- Clause: GoldBull design
+- Expected: It is run from a full path only, a system location without a setting.
