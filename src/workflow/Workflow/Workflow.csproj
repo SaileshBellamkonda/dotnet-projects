@@ -46,6 +46,8 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Tests$(AssemblyNameSuffix)" />
+		<!-- The test environment drives the hosted services and reads pending event names. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Testing$(AssemblyNameSuffix)" />
 	</ItemGroup>
 
 	<ItemGroup Label="System Usings">
