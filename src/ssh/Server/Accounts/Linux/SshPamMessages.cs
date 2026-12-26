@@ -55,6 +55,9 @@ internal static class SshPamMessages
 
 		/// <summary>There is no service file, so the library would take another service.</summary>
 		NoService = 3,
+
+		/// <summary>The password is right, and the account may not log in.</summary>
+		AccountRefused = 4,
 	}
 
 	internal readonly record struct Request(Kind Kind, string Service, string UserName, string UserId, string RemoteHost, Memory<byte> Password);
@@ -154,7 +157,7 @@ internal static class SshPamMessages
 		await channel.ReadExactlyAsync(message, cancellationToken).ConfigureAwait(false);
 		int outcome = BinaryPrimitives.ReadInt32LittleEndian(message);
 
-		return outcome is >= (int)Outcome.Allowed and <= (int)Outcome.NoService
+		return outcome is >= (int)Outcome.Allowed and <= (int)Outcome.AccountRefused
 			? new Reply((Outcome)outcome, BinaryPrimitives.ReadInt32LittleEndian(message.AsSpan(sizeof(int))))
 			: throw Malformed();
 	}

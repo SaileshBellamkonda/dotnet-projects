@@ -175,6 +175,32 @@ public sealed class PamHelperTests
 		Assert.Contains("close_session " + PamSessions.USER, PamSessions.Lines());
 	}
 
+	/// <summary>TC-ACCOUNTS-109: a login counts against the limit of its account until its session is closed.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-109")]
+	public async Task PamHelper_LoginStillEnding_Counts()
+	{
+		KeyHomes.SkipUnlessContainer();
+		PamSessions.Clear();
+		await using Services services = new(static options => options.MaximumConnectionsPerAccount = 1);
+		SshAuthenticatedUser user = await services.UserAsync(PamSessions.USER);
+		ISshAccountLogin first = services.BeginLogin();
+		Assert.Null(await first.FindRefusalAsync(user, TestContext.Current.CancellationToken));
+		using IDisposable slow = PamSessions.Slow(PamSessions.SLOW_CLOSE);
+
+		Task ending = first.DisposeAsync().AsTask();
+		await using ISshAccountLogin second = services.BeginLogin();
+		Assert.Equal(
+			"The account is logged in as often as it may be.",
+			await second.FindRefusalAsync(user, TestContext.Current.CancellationToken));
+
+		await ending;
+		await using ISshAccountLogin third = services.BeginLogin();
+		Assert.Null(await third.FindRefusalAsync(user, TestContext.Current.CancellationToken));
+	}
+
 	/// <summary>TC-ACCOUNTS-057: a login that is given up while the session opens still closes it.</summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]

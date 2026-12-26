@@ -257,6 +257,40 @@ public sealed partial class LifecycleTests
 		Assert.Contains("The account is logged in as often as it may be.", server.Refusals());
 	}
 
+	/// <summary>TC-ACCOUNTS-108: after a killed process, a program that another real user runs is left.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-108")]
+	public async Task Lifecycle_ProgramOfAnotherUser_IsLeft()
+	{
+		KeyHomes.SkipUnlessContainer();
+		await using LoginServer server = await UserSessions.StartAsync();
+		ISshConnection connection = await UserSessions.LoginAsync(server);
+		PamSessions.Clear();
+		// The first becomes user 0 as a program run through sudo does.
+		(ISshRemoteProgram program, int[] ids) = await StartAsync(
+			connection,
+			"/usr/local/bin/goldbull-as-root --reuid=0 sleep 300 >/dev/null 2>&1 & root=$!; sleep 300 >/dev/null 2>&1 & "
+				+ "echo $root $!; sleep 2; kill -9 $PPID; sleep 300");
+
+		try
+		{
+			await using (program)
+			{
+				await connection.Closed.WaitAsync(TimeSpan.FromSeconds(60), Token);
+				// The session closes after what was left behind is ended.
+				await ClosedSessionAsync();
+				await GoneAsync([ids[1]]);
+				Assert.Contains("\nUid:\t0\t", await File.ReadAllTextAsync($"/proc/{ids[0]}/status", Token), StringComparison.Ordinal);
+			}
+		}
+		finally
+		{
+			KeyHomes.Run("kill", "-9", ids[0].ToString(CultureInfo.InvariantCulture));
+		}
+	}
+
 	// Starts a command whose first line is process ids.
 	private static async Task<(ISshRemoteProgram Program, int[] Ids)> StartAsync(ISshConnection connection, string command)
 	{

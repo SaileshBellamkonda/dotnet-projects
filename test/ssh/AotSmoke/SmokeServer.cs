@@ -242,7 +242,7 @@ internal sealed class SmokeServer : IAsyncDisposable, ISshCommandHandler, ISshPa
 		}
 	}
 
-	private sealed class Listener : ISshServerListenerFactory
+	internal sealed class Listener : ISshServerListenerFactory
 	{
 		private readonly TaskCompletionSource _listening = new(TaskCreationOptions.RunContinuationsAsynchronously);
 

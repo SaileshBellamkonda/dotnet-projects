@@ -21,7 +21,8 @@ namespace GoldBull.Ssh.Server.Accounts.Linux;
 /// <para>
 /// The helper takes over the processes that lose their parent below it (prctl(2), PR_SET_CHILD_SUBREAPER) and reaps the
 /// ones that end. When the process of the account did not end by itself in good order, killed or stopped, the programs it
-/// could not end are killed here, so that nothing of the connection is left. What a handler left running on purpose is left.
+/// could not end are killed here: those whose real user is the account. One that runs as another real user, such as a
+/// daemon that was started through sudo, is left to run, as is what a handler left running on purpose.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
@@ -35,11 +36,18 @@ internal static partial class SshLinuxUserProcess
 
 	private static readonly TimeSpan ReapPause = TimeSpan.FromSeconds(2);
 
-	// What the process has to end its programs once its channel closed; less than this helper has.
-	private static readonly TimeSpan EndTime = TimeSpan.FromSeconds(20);
-
 	// Both sides read without waiting for anything, so one that takes no bytes for this long is stopped or hostile.
-	private static readonly TimeSpan WriteTime = TimeSpan.FromSeconds(20);
+	private static readonly TimeSpan WriteTime = TimeSpan.FromSeconds(10);
+
+	// What the process has to end its programs once its channel closed, and then to end once it is killed.
+	private static readonly TimeSpan EndTime = TimeSpan.FromSeconds(15);
+	private static readonly TimeSpan KillTime = TimeSpan.FromSeconds(2);
+
+	// For what the process left behind.
+	private static readonly TimeSpan OrphanTime = TimeSpan.FromSeconds(3);
+
+	/// <summary>The longest that ending takes, which the time the helper is given includes.</summary>
+	public static readonly TimeSpan LongestEnd = WriteTime + EndTime + KillTime + OrphanTime;
 
 	/// <summary>Starts the process, answers the server and carries the channel until either end is gone.</summary>
 	/// <param name="launcher">What starts the process.</param>
@@ -51,6 +59,7 @@ internal static partial class SshLinuxUserProcess
 	{
 		ISshHelperProcess process;
 		HashSet<int> own;
+		uint user;
 
 		try
 		{
@@ -62,7 +71,7 @@ internal static partial class SshLinuxUserProcess
 			// Those a module started are its own to look after.
 			own = [.. Children(Environment.ProcessId)];
 
-			uint user = uint.Parse(session.UserId!, NumberStyles.None, CultureInfo.InvariantCulture);
+			user = uint.Parse(session.UserId!, NumberStyles.None, CultureInfo.InvariantCulture);
 			process = launcher
 				.StartAsync(SshAccountProcess.ROLE, new SshHelperIdentity(user, Groups(session.Group)), serverName: null)
 				.AsTask()
@@ -91,13 +100,13 @@ internal static partial class SshLinuxUserProcess
 			if (!process.Exited.Wait(EndTime))
 			{
 				process.Kill();
-				_ = process.Exited.Wait(EndTime / 4);
+				_ = process.Exited.Wait(KillTime);
 			}
 
 			// Only a process that returned from its work ended its programs; one that was killed did not.
 			if (process.Exited is not Task<int> { IsCompletedSuccessfully: true, Result: 0 })
 			{
-				EndOrphans(own);
+				EndOrphans(own, user);
 			}
 		}
 	}
@@ -143,28 +152,54 @@ internal static partial class SshLinuxUserProcess
 		}
 	}
 
-	// Until nothing is left: a program may start another while it is being looked for. Each that loses its parent comes
-	// to this process, so that the next look finds it.
-	private static void EndOrphans(HashSet<int> own)
+	// Until nothing of the account is left: a program may start another while it is being looked for. Each that loses its
+	// parent comes to this process, so that the next look finds it. What runs as another real user, as a service that was
+	// started through sudo does, is left to run.
+	private static void EndOrphans(HashSet<int> own, uint account)
 	{
 		long started = TimeProvider.System.GetTimestamp();
 
-		while (TimeProvider.System.GetElapsedTime(started) < EndTime)
+		while (TimeProvider.System.GetElapsedTime(started) < OrphanTime)
 		{
-			int[] left = [.. Children(Environment.ProcessId).Where(child => !own.Contains(child))];
+			bool found = false;
 
-			if (left.Length == 0)
+			foreach (int child in Children(Environment.ProcessId).Where(child => !own.Contains(child)))
+			{
+				// A child of this process that is not reaped keeps its identifier, so it is still the one looked at.
+				if (IsRunBy(child, account))
+				{
+					found = true;
+					_ = Kill(child, SIGKILL);
+				}
+
+				_ = WaitProcess(child, out _, WNOHANG);
+			}
+
+			if (!found)
 			{
 				return;
 			}
 
-			foreach (int child in left)
-			{
-				_ = Kill(child, SIGKILL);
-				_ = WaitProcess(child, out _, WNOHANG);
-			}
-
 			Thread.Sleep(10);
+		}
+	}
+
+	// The real user id is the first of the Uid line of proc_pid_status(5). The name above it is escaped there, so that no
+	// process writes a line of its own.
+	private static bool IsRunBy(int process, uint account)
+	{
+		try
+		{
+			string? line = File.ReadLines(string.Create(CultureInfo.InvariantCulture, $"/proc/{process}/status"))
+				.FirstOrDefault(static line => line.StartsWith("Uid:", StringComparison.Ordinal));
+
+			return line is not null
+				&& uint.TryParse(line.Split('\t')[1], NumberStyles.None, CultureInfo.InvariantCulture, out uint real)
+				&& real == account;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return false;
 		}
 	}
 

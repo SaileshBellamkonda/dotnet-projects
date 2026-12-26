@@ -1,7 +1,8 @@
 # Test cases: operating system accounts
 
 Logins of operating system accounts and the reading of their login keys, which is GoldBull design. The cases that need
-root run in a container, through the script for the root tests.
+root run in a container, through the script for the root tests. The cases from 103 on are in
+[the second accounts file](accounts-00002.md).
 
 ## TC-ACCOUNTS-001 Server with accounts is separated
 
@@ -457,28 +458,3 @@ root run in a container, through the script for the root tests.
 
 - Clause: GoldBull design
 - Expected: A server with accounts does not start when its network process registers something that does not work through the session of the user.
-
-## TC-ACCOUNTS-103 Killed process of an account
-
-- Clause: GoldBull design
-- Expected: Its programs are ended and reaped.
-
-## TC-ACCOUNTS-104 Closed connection
-
-- Clause: GoldBull design
-- Expected: No process of the connection is left and the PAM session is closed.
-
-## TC-ACCOUNTS-105 Killed PAM helper
-
-- Clause: GoldBull design
-- Expected: The connection ends and its processes with it.
-
-## TC-ACCOUNTS-106 Killed network process
-
-- Clause: GoldBull design
-- Expected: The connection ends, its processes with it and the PAM session is closed.
-
-## TC-ACCOUNTS-107 Connections of one account
-
-- Clause: GoldBull design
-- Expected: A login beyond the limit of the account is refused with its own reason, and the place is given back at the end.

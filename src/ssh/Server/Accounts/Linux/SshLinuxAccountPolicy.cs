@@ -51,6 +51,8 @@ internal sealed class SshLinuxAccountPolicy(
 	private sealed class Login(SshLinuxAccountPolicy policy) : ISshAccountLogin
 	{
 		private const string PASSWORD = "password";
+		private const string NO_ACCOUNT = "There is no account of the name.";
+		private const string PRIVILEGED = "An account with user id 0 logs in only when it is named, by a key or Kerberos.";
 
 		// One exchange with the helper at a time.
 		private readonly SemaphoreSlim _turn = new(1, 1);
@@ -103,7 +105,7 @@ internal sealed class SshLinuxAccountPolicy(
 
 				if (!SshLinuxAccountProvider.IsAccountName(name))
 				{
-					return new SshPasswordVerification();
+					return new SshPasswordVerification { Reason = "The name cannot be that of an account." };
 				}
 
 				// Without one, as when nobody prepared, the check takes its place here.
@@ -113,10 +115,15 @@ internal sealed class SshLinuxAccountPolicy(
 				SshPamMessages.Reply reply = await AskAsync(
 					SshPamMessages.Kind.Authenticate, name, account?.Id ?? "", attempt.RemoteEndPoint, attempt.Password, cancellationToken)
 					.ConfigureAwait(false);
-				bool accepted = reply.Outcome == SshPamMessages.Outcome.Allowed && account is not null
-					&& policy._rules.AllowsLogin(account, [PASSWORD]);
+				string? refusal = account is null ? NO_ACCOUNT
+					: !policy._rules.AllowsLogin(account, [PASSWORD]) ? PRIVILEGED
+					: Refusal(reply, "password");
 
-				return new SshPasswordVerification { Status = accepted ? SshPasswordStatus.Accepted : SshPasswordStatus.Rejected };
+				return new SshPasswordVerification
+				{
+					Status = refusal is null ? SshPasswordStatus.Accepted : SshPasswordStatus.Rejected,
+					Reason = refusal,
+				};
 			}
 			finally
 			{
@@ -138,12 +145,12 @@ internal sealed class SshLinuxAccountPolicy(
 
 			if (user.Account is not { } account)
 			{
-				return "There is no account of the name.";
+				return NO_ACCOUNT;
 			}
 
 			if (!policy._rules.AllowsLogin(account, user.Methods))
 			{
-				return "An account with user id 0 logs in only when it is named, by a key or Kerberos.";
+				return PRIVILEGED;
 			}
 
 			// Taken before PAM opens anything, and given back when the login is disposed of or not admitted.
@@ -170,14 +177,18 @@ internal sealed class SshLinuxAccountPolicy(
 				Uncount();
 			}
 
-			return reply.Outcome switch
-			{
-				SshPamMessages.Outcome.Allowed => null,
-				SshPamMessages.Outcome.NoService => "The PAM service file of the server is missing.",
-				SshPamMessages.Outcome.OtherUser => "PAM ended with another user than the account.",
-				_ => string.Create(CultureInfo.InvariantCulture, $"PAM refused the account with result {reply.Code}."),
-			};
+			return Refusal(reply, "account");
 		}
+
+		// PAM tells a wrong password and a locked one by the same result (pam_authenticate(3)).
+		private static string? Refusal(SshPamMessages.Reply reply, string refused) => reply.Outcome switch
+		{
+			SshPamMessages.Outcome.Allowed => null,
+			SshPamMessages.Outcome.NoService => "The PAM service file of the server is missing.",
+			SshPamMessages.Outcome.OtherUser => "PAM ended with another user than the account.",
+			SshPamMessages.Outcome.AccountRefused => Refusal(reply with { Outcome = SshPamMessages.Outcome.Refused }, "account"),
+			_ => string.Create(CultureInfo.InvariantCulture, $"PAM refused the {refused} with result {reply.Code}."),
+		};
 
 		public async ValueTask<SshAccountProcess> StartProcessAsync(SshAuthenticatedUser user, CancellationToken cancellationToken = default)
 		{
@@ -242,7 +253,7 @@ internal sealed class SshLinuxAccountPolicy(
 				// Waited for, those told to go before too, so that the session is closed when this returns.
 				try
 				{
-					await _ended.WaitAsync(SshLinuxPamHelper.CloseTime + TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+					await _ended.WaitAsync(SshLinuxPamHelper.LongestRun + TimeSpan.FromSeconds(10)).ConfigureAwait(false);
 				}
 				catch (TimeoutException)
 				{
@@ -330,7 +341,12 @@ internal sealed class SshLinuxAccountPolicy(
 		{
 			if (Interlocked.Exchange(ref _counted, null) is { } account)
 			{
-				policy.GiveBack(account);
+				// Given back when the processes of the login are gone, however long after nobody waits for them any more.
+				_ = _ended.ContinueWith(
+					_ => policy.GiveBack(account),
+					CancellationToken.None,
+					TaskContinuationOptions.ExecuteSynchronously,
+					TaskScheduler.Default);
 			}
 		}
 

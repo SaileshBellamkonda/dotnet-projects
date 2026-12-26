@@ -30,6 +30,16 @@ public sealed class CarryTests
 		Assert.True(stopped.Written);
 	}
 
+	/// <summary>TC-ACCOUNTS-110: the helper is given the time that ending the process and closing the session take.</summary>
+	[Fact]
+	[Trait("Case", "TC-ACCOUNTS-110")]
+	public void Carry_TimeToEnd_HoldsEveryStep()
+	{
+		Assert.SkipUnless(OperatingSystem.IsLinux(), "Needs Linux.");
+
+		Assert.True(new SshLinuxPamHelper(null!).TimeToClose >= SshLinuxUserProcess.LongestEnd + SshLinuxPamHelper.CloseTime);
+	}
+
 	// Gives so many bytes and then nothing, and takes nothing that is written.
 	private sealed class Side(int sends) : MemoryStream
 	{
