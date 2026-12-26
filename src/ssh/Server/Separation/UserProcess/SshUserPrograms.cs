@@ -36,6 +36,9 @@ internal sealed class SshUserPrograms(
 	// How long the process has to say that a program is gone, longer than ending its processes takes.
 	private static readonly TimeSpan CloseTime = TimeSpan.FromSeconds(15);
 
+	// How long the process of the account has to start, and to say that it started a program.
+	private static readonly TimeSpan StartTime = TimeSpan.FromSeconds(30);
+
 	private readonly SemaphoreSlim _starting = new(1, 1);
 	private readonly ConcurrentDictionary<uint, Program> _programs = new();
 	private SshUserLink? _link;
@@ -98,7 +101,7 @@ internal sealed class SshUserPrograms(
 				SshUserLink.Write(writer, [.. session.Environment]);
 			}).ConfigureAwait(false);
 
-			(bool ran, bool echoReported) = await program.Started.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+			(bool ran, bool echoReported) = await StartedAsync(link, program, cancellationToken).ConfigureAwait(false);
 
 			if (!ran)
 			{
@@ -125,6 +128,21 @@ internal sealed class SshUserPrograms(
 		}
 	}
 
+	// A process that does not answer, such as one that was stopped, is given up with its connection.
+	private static async Task<(bool Ran, bool EchoReported)> StartedAsync(SshUserLink link, Program program, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await program.Started.Task.WaitAsync(StartTime, cancellationToken).ConfigureAwait(false);
+		}
+		catch (TimeoutException exception)
+		{
+			await link.BreakAsync().ConfigureAwait(false);
+
+			throw new IOException("The process of the account does not answer.", exception);
+		}
+	}
+
 	private static void Write(BinaryWriter writer, SshTerminalSize size)
 	{
 		writer.Write(size.Columns);
@@ -133,6 +151,7 @@ internal sealed class SshUserPrograms(
 		writer.Write(size.PixelHeight);
 	}
 
+	[SuppressMessage("Reliability", "CA2025:Ensure tasks using 'IDisposable' instances complete before the instances are disposed", Justification = "The link lives as long as what reads it; disposing of it leaves it usable to close.")]
 	private async ValueTask<SshUserLink> ConnectAsync(CancellationToken cancellationToken)
 	{
 		await _starting.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -154,7 +173,8 @@ internal sealed class SshUserPrograms(
 			try
 			{
 				// Not cancelled with the channel that asked: the process serves every session of the connection.
-				SshAccountProcess process = await login.StartProcessAsync(user, CancellationToken.None).ConfigureAwait(false);
+				using CancellationTokenSource bound = new(StartTime);
+				SshAccountProcess process = await login.StartProcessAsync(user, bound.Token).ConfigureAwait(false);
 #pragma warning disable CA2000 // The link holds nothing but a semaphore; the channel is the login's.
 				SshUserLink link = new(process.Channel);
 #pragma warning restore CA2000
@@ -188,7 +208,8 @@ internal sealed class SshUserPrograms(
 
 				return link;
 			}
-			catch (Exception exception) when (exception is IOException or NotSupportedException or ObjectDisposedException)
+			catch (Exception exception) when (exception is IOException or NotSupportedException or ObjectDisposedException
+				or OperationCanceledException)
 			{
 				// A login starts its process once; there is no second try and nothing else that may run the program.
 				_over = true;
@@ -377,7 +398,7 @@ internal sealed class SshUserPrograms(
 
 			if (Completion is not null)
 			{
-				await ((Task)Completion).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+				await ((Task)Completion).WaitAsync(CloseTime).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 			}
 
 			_ = owner._programs.TryRemove(id, out _);

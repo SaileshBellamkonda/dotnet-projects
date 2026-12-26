@@ -24,6 +24,10 @@ public interface ISshHelperProcess : IAsyncDisposable
 	/// <value>Completes when the process is gone, whether or not anybody disposed of it.</value>
 	Task Exited { get; }
 
+	/// <summary>Gets the process identifier.</summary>
+	/// <value>0 when it is not known; meaningful only while <see cref="Exited"/> has not completed.</value>
+	int ProcessId => 0;
+
 	/// <summary>Ends the process at once.</summary>
 	void Kill();
 }

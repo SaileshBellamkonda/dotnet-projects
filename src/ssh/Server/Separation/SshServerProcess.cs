@@ -11,6 +11,7 @@ using System.Runtime.Versioning;
 using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Separation.Launch;
+using GoldBull.Ssh.Server.Separation.UserProcess;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -164,18 +165,24 @@ public static class SshServerProcess
 					return true;
 				}
 
+				// The registrations of this process are its own: the monitor's check does not see them.
+				if (arguments.Mode is SshNetworkArguments.CHECK_ACCOUNTS or SshNetworkArguments.SERVE_ACCOUNTS)
+				{
+					SshAccountWork.Require(provider, arguments.ServerName);
+				}
+
 				IReadOnlyList<string> manifest = SshServerManifest.Of(provider, arguments.ServerName);
 
 				if (await SshServerHandshake.OfferAsync(channel, manifest, bound.Token).ConfigureAwait(false) is null)
 				{
 					Environment.ExitCode = REFUSED;
 				}
-				else if (arguments.Mode == SshNetworkArguments.SERVE)
+				else if (arguments.Mode is SshNetworkArguments.SERVE or SshNetworkArguments.SERVE_ACCOUNTS)
 				{
 					await SshNetworkServe.RunAsync(channel, provider, arguments.ServerName, cancellationToken).ConfigureAwait(false);
 				}
 			}
-			catch (Exception exception) when (exception is IOException or SshException)
+			catch (Exception exception) when (exception is IOException or SshException or InvalidOperationException)
 			{
 				Environment.ExitCode = REFUSED;
 			}

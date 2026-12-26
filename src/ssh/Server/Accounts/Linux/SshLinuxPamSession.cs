@@ -14,7 +14,7 @@ namespace GoldBull.Ssh.Server.Accounts.Linux;
 /// <remarks>
 /// <para>
 /// The functions are those of pam(3), pam_start(3), pam_authenticate(3), pam_acct_mgmt(3), pam_setcred(3),
-/// pam_open_session(3), pam_get_item(3), pam_set_item(3), pam_getenvlist(3) and initgroups(3); the constants and structures are those of
+/// pam_open_session(3), pam_get_item(3), pam_set_item(3), pam_getenvlist(3), initgroups(3) and umask(2); the constants and structures are those of
 /// security/_pam_types.h, and the conversation is that of pam_conv(3). A handle is used by one thread at a time.
 /// </para>
 /// <para>
@@ -43,6 +43,9 @@ internal sealed unsafe partial class SshLinuxPamSession : IDisposable
 	private const int ERROR_MSG = 3;
 	private const int TEXT_INFO = 4;
 	private const int MOST_MESSAGES = 32;
+
+	// 022 in octal (umask(2)).
+	private const uint MASK = 0x12;
 
 	private readonly Secret* _secret;
 	private nint _handle;
@@ -155,6 +158,9 @@ internal sealed unsafe partial class SshLinuxPamSession : IDisposable
 	/// <returns>The PAM result; a session is open only for 0.</returns>
 	public int Open(uint group, string userId)
 	{
+		// What the session starts with, whatever the server runs with; a module such as pam_umask may still change it.
+		_ = SetMask(MASK);
+
 		if (InitializeGroups(UserName, group) != 0)
 		{
 			return _status = SYSTEM_ERR;
@@ -342,6 +348,10 @@ internal sealed unsafe partial class SshLinuxPamSession : IDisposable
 	[LibraryImport(LIBRARY, EntryPoint = "pam_getenvlist")]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
 	private static partial nint* PamEnvironment(nint handle);
+
+	[LibraryImport("libc", EntryPoint = "umask")]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+	private static partial uint SetMask(uint mask);
 
 	[LibraryImport("libc", EntryPoint = "initgroups", StringMarshalling = StringMarshalling.Utf8)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]

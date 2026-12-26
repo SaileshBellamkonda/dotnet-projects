@@ -22,6 +22,7 @@ internal static class SshNetworkCheck
 	/// <param name="name">The name of the server, or <see langword="null"/> for the unnamed one.</param>
 	/// <param name="account">The account the process takes, or <see langword="null"/> for none.</param>
 	/// <param name="timeout">How long the process has to say hello.</param>
+	/// <param name="accounts">Whether the server has operating system accounts, which the process then holds itself to.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that represents the operation.</returns>
 	/// <exception cref="InvalidOperationException">Thrown when the process does not start, does not answer in time or differs.</exception>
@@ -31,6 +32,7 @@ internal static class SshNetworkCheck
 		string? name,
 		SshLinuxAccount? account,
 		TimeSpan timeout,
+		bool accounts = false,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(command);
@@ -40,7 +42,8 @@ internal static class SshNetworkCheck
 		try
 		{
 			process = await SshNetworkLauncher
-				.StartAsync(command.Path, SshNetworkArguments.Compose(command, SshNetworkArguments.CHECK, name, account))
+				.StartAsync(command.Path, SshNetworkArguments.Compose(
+					command, accounts ? SshNetworkArguments.CHECK_ACCOUNTS : SshNetworkArguments.CHECK, name, account))
 				.ConfigureAwait(false);
 		}
 		catch (IOException exception)

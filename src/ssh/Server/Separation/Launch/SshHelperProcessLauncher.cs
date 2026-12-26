@@ -74,6 +74,8 @@ internal sealed class SshHelperProcessLauncher(IServiceProvider services) : ISsh
 
 		public Task Exited => process.Exited;
 
+		public int ProcessId => process.Id;
+
 		public void Kill() => process.Kill();
 
 		// Not awaited: a process that waits for a hung file system is not reaped, and holds nobody up for that.

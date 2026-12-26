@@ -82,7 +82,11 @@ internal sealed partial class SshServerConnection
 				: SshCarrierRelay.Start(carrier);
 			SshNetworkCommand command = separation.Command ?? SshNetworkCommand.Current();
 			IReadOnlyList<string> arguments =
-				SshNetworkArguments.Compose(command, SshNetworkArguments.SERVE, _settings.ServerName, SshLinuxAccount.Of(separation));
+				SshNetworkArguments.Compose(
+					command,
+					_settings.RunsAsAccount ? SshNetworkArguments.SERVE_ACCOUNTS : SshNetworkArguments.SERVE,
+					_settings.ServerName,
+					SshLinuxAccount.Of(separation));
 			SshNetworkProcess process = await (relay is null
 				? SshNetworkLauncher.StartAsync(command.Path, arguments, ((SshTcpServerListener.SshTcpCarrier)carrier).Socket)
 				: SshNetworkLauncher.StartWithDescriptorAsync(command.Path, arguments, relay.Descriptor)).ConfigureAwait(false);

@@ -46,7 +46,8 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		Action<SshOperatingSystemAccountOptions>? configure,
 		bool administrators,
 		ISshAccountPolicy? policy,
-		Action<ISshServerBuilder>? more)
+		Action<ISshServerBuilder>? more,
+		string[] childOptions)
 	{
 		ServiceCollection services = new();
 		services.AddSingleton<ISshAuditRecorder>(this);
@@ -65,7 +66,7 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		_ = services.Configure<SshServerOptions>(options => options.AllowAdministratorLogin = administrators);
 		string host = Path.Combine(AppContext.BaseDirectory, "GoldBull.Ssh.SeparationHost");
 		_ = services.Configure<SshServerSeparationOptions>(options =>
-			options.Command = new SshNetworkCommand(host, []) { Suffix = ["--accounts"] });
+			options.Command = new SshNetworkCommand(host, []) { Suffix = ["--accounts", .. childOptions] });
 		_server = services.BuildServiceProvider();
 	}
 
@@ -78,9 +79,10 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		Action<SshOperatingSystemAccountOptions>? configure = null,
 		bool administrators = false,
 		ISshAccountPolicy? policy = null,
-		Action<ISshServerBuilder>? more = null)
+		Action<ISshServerBuilder>? more = null,
+		string[]? childOptions = null)
 	{
-		LoginServer server = new(configure, administrators, policy, more);
+		LoginServer server = new(configure, administrators, policy, more, childOptions ?? []);
 
 		foreach (IHostedService service in server._server.GetServices<IHostedService>())
 		{
