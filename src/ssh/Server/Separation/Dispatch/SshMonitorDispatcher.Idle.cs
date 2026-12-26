@@ -94,9 +94,23 @@ internal sealed partial class SshMonitorDispatcher
 				}
 			}
 
-			foreach (Held held in idle)
+			// Each call closes its stream before it waits to send, so one that cannot be sent holds up no other.
+			Task told = Task.WhenAll(idle.Select(static held => held.Channel.ExpireAsync().AsTask()));
+
+			try
 			{
-				await held.Channel.ExpireAsync().ConfigureAwait(false);
+				await told.WaitAsync(FarewellTime, _time, _endingToken).ConfigureAwait(false);
+			}
+			catch (OperationCanceledException)
+			{
+				return;
+			}
+			catch (TimeoutException)
+			{
+				// A process that does not read is one the client can no longer be served through.
+				await DisconnectAsync(SshDisconnectReason.ByApplication, "The network process does not read.").ConfigureAwait(false);
+
+				return;
 			}
 
 			if (connection is TimeSpan ofConnection && !_runsUnseen)

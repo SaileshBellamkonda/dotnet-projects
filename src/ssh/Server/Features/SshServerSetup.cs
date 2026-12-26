@@ -83,10 +83,10 @@ internal sealed class SshServerSetup
 	/// <summary>Gets the number of items of a seam, without making any of them.</summary>
 	public int Count(string? name, string seam) => _items.Count(item => item.Name == name && item.Seam == seam);
 
-	/// <summary>Gets the items of one contract on a seam, in the order they were registered, each with its key.</summary>
 	/// <summary>Gets whether any server of the container has an item on a seam, without making one.</summary>
 	public bool HasAny(string seam) => _items.Exists(item => item.Seam == seam);
 
+	/// <summary>Gets the items of one contract on a seam, in the order they were registered, each with its key.</summary>
 	public IReadOnlyList<(string Key, T Item)> Items<T>(IServiceProvider provider, string? name, string seam)
 		where T : class =>
 		[

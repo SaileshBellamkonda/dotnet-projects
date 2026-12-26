@@ -56,6 +56,8 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 	private InMemoryCarrier _network = null!;
 	private InMemoryCarrier _monitor = null!;
 	private SshMonitorDispatcher _dispatcher = null!;
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "A view of the carrier, which the test disposes.")]
+	private StallingStream _toNetwork = null!;
 	private Task _serving = Task.CompletedTask;
 	private uint _correlation;
 	private int _killed;
@@ -100,10 +102,11 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 		};
 		_authority = await new SshInProcessAuthorityFactory().CreateAsync(host, null, static () => ValueTask.CompletedTask, Token);
 		(_network, _monitor) = InMemoryCarrier.CreatePair();
+		_toNetwork = new StallingStream(_monitor.Stream);
 		SshMonitorStateMachine states = new(TimeProvider.System);
 		SshMonitorGate gate = new(states, audit: null, guard: null, remoteEndPoint: null, () => Interlocked.Increment(ref _killed));
 		_dispatcher = new SshMonitorDispatcher(
-			_monitor.Stream, states, gate, _authority, "SSH-2.0-server"u8.ToArray(), TimeSpan.FromSeconds(30), _time, host);
+			_toNetwork, states, gate, _authority, "SSH-2.0-server"u8.ToArray(), TimeSpan.FromSeconds(30), _time, host);
 		_serving = ServeAsync(gate);
 	}
 
@@ -373,6 +376,40 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 		Assert.Equal(SshDisconnectReason.HostNotAllowedToConnect, _dispatcher.EndedBy);
 	}
 
+	// A process that stops reading must not keep what expired with what could not be told to it.
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-050")]
+	public async Task IdleStreams_OfAProcessThatStopsReading_AreEndedWithTheConnection()
+	{
+		await LoginAsync();
+		uint session = (await AskAsync<SshMonitorOpened>(new SshMonitorOpenSession())).Id;
+		_ = await AskAsync<SshMonitorDone>(new SshMonitorSessionRequest
+		{
+			SessionId = session,
+			RequestName = SshSessionRequestNames.EXEC,
+			WantReply = true,
+			Data = SshSessionRequests.Command(TestCommands.WAIT).Data.ToArray(),
+		});
+		await ListenAsync();
+		Target target = new(ignoresCancellation: false);
+		_forwarding.Offer(target);
+		_ = Assert.IsType<SshMonitorIncoming>(await ReadAsync());
+
+		_toNetwork.Stall();
+		_time.Advance(TimeSpan.FromMinutes(1));
+
+		// The wait for the send is armed beside the test, so the clock moves until the monitor has given up.
+		while (!_serving.IsCompleted)
+		{
+			_time.Advance(TimeSpan.FromSeconds(10));
+			await Task.Delay(TimeSpan.FromMilliseconds(50), Token);
+		}
+
+		await target.Disposed.WaitAsync(Token);
+		await _commands.Started.Single().Disposed.WaitAsync(Token);
+		Assert.Equal(SshDisconnectReason.ByApplication, _dispatcher.Reason);
+	}
+
 	private async Task ListenAsync() =>
 		_ = await AskAsync<SshMonitorListening>(new SshMonitorListen { ProtocolName = QUEUED, Address = "127.0.0.1", Port = 8022 });
 
@@ -555,6 +592,53 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 		public override void Flush()
 		{
 		}
+
+		public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+		public override void SetLength(long value) => throw new NotSupportedException();
+	}
+
+	// The monitor's end of the channel, whose writes can be made to wait as for a process that does not read.
+	private sealed class StallingStream(Stream inner) : Stream
+	{
+		private volatile bool _stalled;
+
+		public override bool CanRead => true;
+
+		public override bool CanWrite => true;
+
+		public override bool CanSeek => false;
+
+		public override long Length => throw new NotSupportedException();
+
+		public override long Position
+		{
+			get => throw new NotSupportedException();
+			set => throw new NotSupportedException();
+		}
+
+		public void Stall() => _stalled = true;
+
+		public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+			inner.ReadAsync(buffer, cancellationToken);
+
+		public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+		public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+		{
+			if (_stalled)
+			{
+				await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+			}
+
+			await inner.WriteAsync(buffer, cancellationToken);
+		}
+
+		public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+		public override Task FlushAsync(CancellationToken cancellationToken) => inner.FlushAsync(cancellationToken);
+
+		public override void Flush() => inner.Flush();
 
 		public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
 
