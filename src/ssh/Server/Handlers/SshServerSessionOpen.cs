@@ -6,6 +6,7 @@
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation.Remote;
 
 namespace GoldBull.Ssh.Server.Handlers;
 
@@ -79,6 +80,21 @@ internal sealed class SshServerSessionOpen(SshServerConnection server, ISshChann
 	public async ValueTask<ISshChannel> AcceptAsync(SshChannelOptions? options = null, CancellationToken cancellationToken = default)
 	{
 		if (_allowed is null && !await server.AllowsAsync(Open(), cancellationToken).ConfigureAwait(false))
+		{
+			throw Refused();
+		}
+
+		// A handler of a session of its own is registered under its name, which the monitor judges.
+		if (server.Authority is SshRemoteAuthority remote && !await remote.AuthorizeAsync(
+			new SshAuthorizationRequest
+			{
+				Kind = SshAuthorizationKind.ChannelOpen,
+				User = server.User,
+				ChannelType = ChannelType,
+				Data = Data,
+			},
+			channel: null,
+			cancellationToken).ConfigureAwait(false))
 		{
 			throw Refused();
 		}

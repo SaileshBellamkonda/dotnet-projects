@@ -73,6 +73,14 @@ internal static class SshServerHandshake
 			cancellationToken).ConfigureAwait(false);
 	}
 
+	/// <summary>The side of the monitor: sends what the network process needs to know of the connection.</summary>
+	/// <param name="channel">The channel of the network process, which was welcomed.</param>
+	/// <param name="settings">What is sent.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task"/> that represents the operation.</returns>
+	public static Task SettleAsync(Stream channel, SshMonitorSettings settings, CancellationToken cancellationToken = default) =>
+		WriteAsync(channel, settings, cancellationToken);
+
 	private static string? Refusal(SshMonitorHello hello, IReadOnlyList<string> manifest)
 	{
 		if (hello.ProtocolVersion != VERSION)

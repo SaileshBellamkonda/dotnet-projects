@@ -10,8 +10,9 @@ namespace GoldBull.Ssh.Server.Separation;
 /// <summary>Whether a server runs the network side of each connection in a process of its own.</summary>
 /// <remarks>
 /// <para>
-/// Internal while the monitor cannot serve a connection: a server with it on starts only when a network process fits, and
-/// refuses every connection rather than serving it in its own process.
+/// Internal while separation is incomplete: the network process runs under the account of the server, a connection handed
+/// to the server by a caller is not served, and sessions that outlive their connection, SFTP's and the publickey
+/// subsystem's operations in the monitor, agent and X11 forwarding are not there.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>

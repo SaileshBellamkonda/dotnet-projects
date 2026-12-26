@@ -90,6 +90,10 @@ public static class SshServerProcess
 				{
 					Environment.ExitCode = REFUSED;
 				}
+				else if (arguments.Mode == SshNetworkArguments.SERVE)
+				{
+					await SshNetworkServe.RunAsync(channel, provider, arguments.ServerName, cancellationToken).ConfigureAwait(false);
+				}
 			}
 			catch (Exception exception) when (exception is IOException or SshException)
 			{

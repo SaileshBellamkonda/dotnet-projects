@@ -193,6 +193,7 @@ internal static class MonitorSamples
 			SshMonitorMessageType.Attached => new SshMonitorAttached { SessionId = 3, Accepted = 4 },
 			SshMonitorMessageType.KeyEntry => new SshMonitorKeyEntry { KeyBlob = [1], Options = [new SshMonitorKeyOption { Name = "o" }] },
 			SshMonitorMessageType.HostKeyProofReply => new SshMonitorHostKeyProofReply { Proofs = [[1]] },
+			SshMonitorMessageType.Settings => new SshMonitorSettings { ConnectionId = "1", HostKeys = [[1]], RunsShell = true },
 			SshMonitorMessageType.Data => new SshMonitorData { StreamId = 5, Kind = SshMonitorDataKind.Error, Data = [1] },
 			SshMonitorMessageType.Credit => new SshMonitorCredit { StreamId = 5, Bytes = 6 },
 			SshMonitorMessageType.Close => new SshMonitorClose { StreamId = 5, Mode = SshMonitorCloseMode.CompleteWrites },

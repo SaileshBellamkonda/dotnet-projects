@@ -49,7 +49,16 @@ internal static class SshNetworkLauncher
 	/// <param name="client">The accepted socket, or <see langword="null"/> for none. The caller keeps its own copy.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the process and the channel to it.</returns>
 	/// <exception cref="IOException">Thrown when the program cannot be started.</exception>
-	public static Task<SshNetworkProcess> StartAsync(string path, IReadOnlyList<string> arguments, Socket? client = null)
+	public static Task<SshNetworkProcess> StartAsync(string path, IReadOnlyList<string> arguments, Socket? client = null) =>
+		StartWithDescriptorAsync(path, arguments, client?.SafeHandle);
+
+	/// <summary>Starts a program whose client descriptor is not a <see cref="Socket"/>.</summary>
+	/// <param name="path">The full path of the executable.</param>
+	/// <param name="arguments">Its arguments, without the name of the program.</param>
+	/// <param name="client">The descriptor of the client, or <see langword="null"/> for none. The caller keeps its own.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the process and the channel to it.</returns>
+	/// <exception cref="IOException">Thrown when the program cannot be started.</exception>
+	public static Task<SshNetworkProcess> StartWithDescriptorAsync(string path, IReadOnlyList<string> arguments, SafeHandle? client)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(path);
 		ArgumentNullException.ThrowIfNull(arguments);
@@ -121,7 +130,7 @@ internal static class SshNetworkLauncher
 		return work;
 	}
 
-	private static SshNetworkProcess Start(string path, IReadOnlyList<string> arguments, Socket? client)
+	private static SshNetworkProcess Start(string path, IReadOnlyList<string> arguments, SafeHandle? client)
 	{
 		Span<int> ends = stackalloc int[2];
 
@@ -136,7 +145,7 @@ internal static class SshNetworkLauncher
 		try
 		{
 			channel = Wrap(ends[0]);
-			SshNetworkProcess process = new(Spawn(path, arguments, theirs, client?.SafeHandle), channel);
+			SshNetworkProcess process = new(Spawn(path, arguments, theirs, client), channel);
 			channel = null;
 
 			return process;

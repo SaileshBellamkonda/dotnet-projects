@@ -159,11 +159,11 @@ public sealed class ManifestTests
 		Assert.Contains("subsystem separation-extra", refused.Message, StringComparison.Ordinal);
 	}
 
-	/// <summary>TC-SEPARATION-011: a separated server starts and does not serve a connection in its own process.</summary>
+	/// <summary>TC-SEPARATION-011: a separated server serves no connection that a caller hands it.</summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
 	[Trait("Case", "TC-SEPARATION-011")]
-	public async Task Start_Separated_RefusesEveryConnection()
+	public async Task Serve_Separated_IsNotSupported()
 	{
 		if (!OperatingSystem.IsLinux())
 		{
@@ -176,10 +176,9 @@ public sealed class ManifestTests
 		(InMemoryCarrier client, InMemoryCarrier given) = InMemoryCarrier.CreatePair();
 		await using (client)
 		{
-			SshDisconnectedException refused = await Assert.ThrowsAsync<SshDisconnectedException>(
+			await Assert.ThrowsAsync<NotSupportedException>(
 				() => host.CarrierServer.ServeAsync(given, TestContext.Current.CancellationToken).AsTask());
 
-			Assert.Equal(SshDisconnectReason.ServiceNotAvailable, refused.DisconnectReason);
 			Assert.Empty(host.Connections.List());
 		}
 	}

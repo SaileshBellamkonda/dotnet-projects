@@ -7,6 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation.Remote;
 
 namespace GoldBull.Ssh.Server.Handlers;
 
@@ -79,6 +80,11 @@ internal sealed partial class SshServerSessionRun
 	/// <summary>Waits for the program or the end of the channel, and sees the program to its end.</summary>
 	public async Task RunAsync(ISshChannel channel, CancellationToken cancellationToken)
 	{
+		if (Current() is (var server, var session) && server.Authority is SshRemoteAuthority remote)
+		{
+			remote.Bind(channel, session);
+		}
+
 		_ = await Task.WhenAny(_decided.Task, channel.Closed).ConfigureAwait(false);
 		bool started;
 

@@ -43,7 +43,12 @@ internal sealed partial class SshMonitorDispatcher
 
 		try
 		{
-			_ = await _authority.AuthenticateAsync(new Conversation(this), user => _user = user, cancellationToken).ConfigureAwait(false);
+			_ = await _authority.AuthenticateAsync(new Conversation(this), user =>
+				{
+					_user = user;
+					LoggedIn?.Invoke(user);
+				},
+				cancellationToken).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{

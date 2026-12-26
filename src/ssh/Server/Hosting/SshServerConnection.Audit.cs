@@ -10,6 +10,7 @@ using GoldBull.Ssh.Protocol.Transport;
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Policy;
+using GoldBull.Ssh.Server.Separation.Remote;
 
 namespace GoldBull.Ssh.Server.Hosting;
 
@@ -31,14 +32,24 @@ internal sealed partial class SshServerConnection
 	/// allowed leaves no event of its own. What cannot be recorded is not allowed.
 	/// </summary>
 	public ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, CancellationToken cancellationToken) =>
-		AllowsAsync(request, Approvals, cancellationToken);
+		AllowsAsync(request, channel: null, Approvals, cancellationToken);
 
 	/// <summary>Does the same for a request of a channel, which is not left held for a channel that has closed.</summary>
 	public ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, ISshChannel channel, CancellationToken cancellationToken) =>
-		AllowsAsync(request, Approvals.While(channel.Closed), cancellationToken);
+		AllowsAsync(request, channel, Approvals.While(channel.Closed), cancellationToken);
 
-	private async ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, ISshApprover approver, CancellationToken cancellationToken)
+	private async ValueTask<bool> AllowsAsync(
+		SshAuthorizationRequest request,
+		ISshChannel? channel,
+		ISshApprover approver,
+		CancellationToken cancellationToken)
 	{
+		// In a network process the monitor judges, records and denies; a session of the server it judges as it opens it.
+		if (_authority is SshRemoteAuthority remote)
+		{
+			return IsSessionOfTheServer(request) || await remote.AuthorizeAsync(request, channel, cancellationToken).ConfigureAwait(false);
+		}
+
 		bool allowed = await _settings.Authorization.AllowsAsync(request, approver, cancellationToken).ConfigureAwait(false);
 
 		if (!allowed)
@@ -50,6 +61,10 @@ internal sealed partial class SshServerConnection
 
 		return HasEventOfItsOwn(request) || await Audit.AllowedAsync(request, cancellationToken).ConfigureAwait(false);
 	}
+
+	private bool IsSessionOfTheServer(SshAuthorizationRequest request) =>
+		request.Kind == SshAuthorizationKind.ChannelOpen && request.ChannelType == SshChannelTypes.SESSION
+		&& !_settings.ChannelHandlers.Any(static handler => handler.ChannelType == SshChannelTypes.SESSION);
 
 	// An accepted channel, a command, a shell and a subsystem are recorded as such where they start.
 	private static bool HasEventOfItsOwn(SshAuthorizationRequest request) => request.Kind switch

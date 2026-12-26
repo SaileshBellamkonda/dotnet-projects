@@ -92,7 +92,7 @@ internal sealed class SshTcpServerListener : ISshServerListener
 		}
 	}
 
-	private sealed class SshTcpCarrier : ISshCarrier
+	internal sealed class SshTcpCarrier : ISshCarrier
 	{
 		private readonly Socket _socket;
 		private readonly NetworkStream _stream;
@@ -117,6 +117,9 @@ internal sealed class SshTcpServerListener : ISshServerListener
 		}
 
 		public Stream Stream => _stream;
+
+		/// <summary>Gets the accepted socket, which a separated server hands to its network process.</summary>
+		public Socket Socket => _socket;
 
 		public EndPoint? RemoteEndPoint { get; }
 

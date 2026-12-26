@@ -59,6 +59,7 @@ internal enum SshMonitorMessageType : byte
 	Attached = 80,
 	KeyEntry = 81,
 	HostKeyProofReply = 82,
+	Settings = 83,
 
 	Data = 112,
 	Credit = 113,

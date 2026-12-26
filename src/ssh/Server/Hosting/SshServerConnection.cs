@@ -73,7 +73,7 @@ internal sealed partial class SshServerConnection
 		Approvals = settings.ApprovalsFor(Audit);
 	}
 
-	public string Id { get; } = Guid.NewGuid().ToString("N");
+	public string Id { get; init; } = Guid.NewGuid().ToString("N");
 
 	/// <summary>Gets the sessions of the server that can outlive their connection.</summary>
 	public required SshServerDetachedSessions Detached { get; init; }
@@ -183,6 +183,18 @@ internal sealed partial class SshServerConnection
 
 	/// <summary>Gets what decides and owns what the client asks for. It is there once a user is.</summary>
 	public ISshServerAuthority Authority => _authority ?? throw new InvalidOperationException("Nobody has authenticated.");
+
+	/// <summary>Gets why the connection ended, as far as anybody said.</summary>
+	public SshDisconnectReason? EndedBy
+	{
+		get
+		{
+			lock (_gate)
+			{
+				return _disconnect?.Reason ?? _connection?.Disconnection?.Reason;
+			}
+		}
+	}
 
 	/// <summary>Gets a task that completes when the connection and what ran on it are gone.</summary>
 	public Task Completed => _completed.Task;
@@ -319,6 +331,14 @@ internal sealed partial class SshServerConnection
 			lock (_gate)
 			{
 				_authority = authority;
+			}
+
+			if (_settings.Separation is { } separation)
+			{
+				// The network process serves it; the carrier is closed with the rest at the end.
+				endedBy = await ServeSeparatedAsync(carrier, authority, separation, slot, accepting).ConfigureAwait(false);
+
+				return;
 			}
 
 			// The transport owns the carrier from this call on, also when the call fails.

@@ -19,12 +19,12 @@ internal sealed partial class SshServerSessionRun
 		SshServerSettings settings = _server.Settings;
 		List<ISshChannelRequestHandler> handlers = [];
 
-		if (settings.Commands is not null)
+		if (settings.RunsCommands)
 		{
 			handlers.Add(new Starting(this, Passing(SshSessionRequestNames.EXEC)));
 		}
 
-		if (settings.Shell is not null)
+		if (settings.RunsShell)
 		{
 			handlers.Add(new Starting(this, Passing(SshSessionRequestNames.SHELL)));
 		}

@@ -29,7 +29,7 @@ namespace GoldBull.Ssh.Server.Hosting;
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
-internal sealed class SshServerSettings
+internal sealed record SshServerSettings
 {
 	private const string PUBLIC_KEY = "publickey";
 	private const string PASSWORD = "password";
@@ -113,6 +113,21 @@ internal sealed class SshServerSettings
 
 	public ISshShellHandler? Shell { get; init; }
 
+	/// <summary>Gets whether a session can be asked for a command, which a network process is told and does not run.</summary>
+	public bool RunsCommands { get; init; }
+
+	/// <summary>Gets whether a session can be asked for a shell.</summary>
+	public bool RunsShell { get; init; }
+
+	/// <summary>Gets the banner a client is sent before authentication; empty for none.</summary>
+	public string Banner { get; init; } = "";
+
+	/// <summary>Gets the name of the server, or <see langword="null"/> for the unnamed one.</summary>
+	public string? ServerName { get; init; }
+
+	/// <summary>Gets the names a network process has to serve; empty where the server is not separated.</summary>
+	public IReadOnlyList<string> Manifest { get; init; } = [];
+
 	public required IReadOnlyList<ISshChannelHandler> ChannelHandlers { get; init; }
 
 	public required IReadOnlyList<ISshChannelRequestHandler> ChannelRequestHandlers { get; init; }
@@ -180,8 +195,16 @@ internal sealed class SshServerSettings
 		SshCommandRedaction redaction = new(setup.Selected<ISshCommandRedactor>(provider, name, SshServerPolicyFeatureSeams.COMMAND_REDACTOR), logger);
 		ISshPublicKeyVerifier? keys = PublicKeys(provider, setup, name, time);
 
+		ISshCommandHandler? commands = setup.Selected<ISshCommandHandler>(provider, name, SshServerHandlerFeatureSeams.COMMAND_HANDLER);
+		ISshShellHandler? shell = setup.Selected<ISshShellHandler>(provider, name, SshServerHandlerFeatureSeams.SHELL_HANDLER);
+
 		return new SshServerSettings
 		{
+			Banner = options.Banner ?? "",
+			RunsCommands = commands is not null,
+			RunsShell = shell is not null,
+			ServerName = name,
+			Manifest = separation.Enabled ? SshServerManifest.Of(provider, name) : [],
 			Redaction = redaction,
 			Separation = separation.Enabled ? separation : null,
 			Registry = registry,
@@ -228,8 +251,8 @@ internal sealed class SshServerSettings
 				limits.HandshakeTimeout,
 				time,
 				logger),
-			Commands = setup.Selected<ISshCommandHandler>(provider, name, SshServerHandlerFeatureSeams.COMMAND_HANDLER),
-			Shell = setup.Selected<ISshShellHandler>(provider, name, SshServerHandlerFeatureSeams.SHELL_HANDLER),
+			Commands = commands,
+			Shell = shell,
 			ChannelHandlers = [.. Serving<ISshChannelHandler>(provider, name)],
 			ChannelRequestHandlers = [.. Serving<ISshChannelRequestHandler>(provider, name)],
 			GlobalRequestHandlers = [.. Serving<ISshGlobalRequestHandler>(provider, name)],

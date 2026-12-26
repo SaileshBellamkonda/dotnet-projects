@@ -26,7 +26,14 @@ namespace GoldBull.Ssh.Server.Separation.Remote;
 /// What takes the messages nothing asked for, and owns them. It is called where the channel is read, so it does not wait
 /// for anything that needs another message.
 /// </param>
-internal sealed class SshMonitorLink(Stream channel, Func<SshMonitorMessage, CancellationToken, ValueTask> unsolicited) : IDisposable
+/// <param name="replied">
+/// What sees each reply before whoever asked does, also where the channel is read, so that what a reply names is known
+/// before anything for it arrives.
+/// </param>
+internal sealed class SshMonitorLink(
+	Stream channel,
+	Func<SshMonitorMessage, CancellationToken, ValueTask> unsolicited,
+	Action<SshMonitorMessage>? replied = null) : IDisposable
 {
 	private readonly SemaphoreSlim _writing = new(1, 1);
 	private readonly ConcurrentDictionary<uint, SshMonitorExchange> _exchanges = new();
@@ -50,6 +57,7 @@ internal sealed class SshMonitorLink(Stream channel, Func<SshMonitorMessage, Can
 				}
 				else if (_exchanges.TryGetValue(message.Correlation, out SshMonitorExchange? exchange))
 				{
+					replied?.Invoke(message);
 					await exchange.DeliverAsync(message, cancellationToken).ConfigureAwait(false);
 				}
 				else
@@ -126,6 +134,9 @@ internal sealed class SshMonitorLink(Stream channel, Func<SshMonitorMessage, Can
 
 		return WriteAsync(message, cancellationToken);
 	}
+
+	/// <summary>Takes no further request and fails what waits for a reply, as the monitor gave the connection up.</summary>
+	public void Abort() => End();
 
 	/// <summary>Fails what waits for a reply. The reading ends when the channel is closed.</summary>
 	public void Dispose()
