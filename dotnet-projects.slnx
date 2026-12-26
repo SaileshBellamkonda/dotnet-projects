@@ -23,6 +23,7 @@
     <Project Path="src/berth/Modules/MariaDb/Berth.Modules.MariaDb.csproj" />
     <Project Path="src/berth/Modules/MsSql/Berth.Modules.MsSql.csproj" />
     <Project Path="src/berth/Modules/MySql/Berth.Modules.MySql.csproj" />
+    <Project Path="src/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.csproj" />
     <Project Path="src/berth/Modules/Oracle/Berth.Modules.Oracle.csproj" />
     <Project Path="src/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.csproj" />
     <Project Path="src/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.csproj" />
@@ -251,6 +252,7 @@
     <Project Path="test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj" />
     <Project Path="test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj" />
     <Project Path="test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj" />
+    <Project Path="test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj" />
     <Project Path="test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj" />
     <Project Path="test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj" />
     <Project Path="test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj" />

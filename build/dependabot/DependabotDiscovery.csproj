@@ -87,6 +87,7 @@
 		<PackageReference Include="ReflectionMagic" />
 		<PackageReference Include="Oracle.ManagedDataAccess.Core" />
 		<PackageReference Include="ClickHouse.Client" />
+		<PackageReference Include="OpenSearch.Client" />
 		<PackageReference Include="Elastic.Clients.Elasticsearch" />
 		<PackageReference Include="net-questdb-client" />
 		<PackageReference Include="FirebirdSql.Data.FirebirdClient" />

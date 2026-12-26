@@ -1490,6 +1490,12 @@ The tests of the Berth Elasticsearch module use the NuGet package Elastic.Client
 Elastic.Transport and Elastic.Esql, all under the Apache License 2.0. These packages are dependencies of a test project
 only: no package of this repository references or contains them.
 
+## OpenSearch.Client (repository only, not packaged)
+
+The tests of the Berth OpenSearch module use the NuGet package OpenSearch.Client, which depends on OpenSearch.Net, both
+under the Apache License 2.0. These packages are dependencies of a test project only: no package of this repository
+references or contains them.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

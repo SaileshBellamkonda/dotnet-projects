@@ -351,6 +351,7 @@ jobs:
             test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj
           )
           berth_search_projects=(
+            test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj
             test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj
           )
           nettiller_projects=(
@@ -1572,6 +1573,17 @@ jobs:
         with:
           project: test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj
           name: berth-elasticsearch
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'search' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.OpenSearch.Tests
+        if: ${{ !cancelled() && matrix.leg == 'search' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj
+          name: berth-opensearch
 
       - name: Check the skipped tests
         shell: pwsh
