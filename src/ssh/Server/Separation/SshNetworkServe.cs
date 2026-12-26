@@ -6,7 +6,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
-using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
 using GoldBull.Ssh.Server.Authority;
@@ -42,13 +41,8 @@ internal static class SshNetworkServe
 			throw new SshException("The monitor did not say what to serve.") { DisconnectReason = SshDisconnectReason.ProtocolError };
 		}
 
-		if (SshSeparationNative.Control(SshNetworkLauncher.CLIENT, SshSeparationNative.F_SETFD, SshSeparationNative.FD_CLOEXEC) != 0)
-		{
-			throw new IOException("No client socket was given.", Marshal.GetLastPInvokeError());
-		}
-
 		SshNetworkCarrier carrier = new(
-			new Socket(new SafeSocketHandle(SshNetworkLauncher.CLIENT, ownsHandle: true)),
+			SshInheritedSocket.Open(SshNetworkLauncher.CLIENT),
 			EndPoint(told.RemoteAddress, told.RemotePort),
 			EndPoint(told.LocalAddress, told.LocalPort));
 		SshRemoteAuthority authority = new(channel, told);

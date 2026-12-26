@@ -4,7 +4,6 @@
 // ----------------------------------------------------------------------------------
 
 using System.Net.Sockets;
-using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
 using GoldBull.Ssh.Server.Features;
@@ -21,6 +20,10 @@ namespace GoldBull.Ssh.Server.Separation;
 /// arguments to <see cref="TryRunChildAsync"/> and to return when it answers <see langword="true"/>: such a process must
 /// not read the server's configuration, its keys or its secrets.
 /// </para>
+/// <para>
+/// Call it on the main thread, before anything is awaited: the signal that ends the process with its server belongs to
+/// the thread that asks for it (prctl(2)).
+/// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
 public static class SshServerProcess
@@ -28,6 +31,9 @@ public static class SshServerProcess
 	// The exit codes of a network process that could not do its work.
 	private const int NOT_STARTED_BY_SERVER = 2;
 	private const int REFUSED = 3;
+
+	/// <summary>The exit code of a network process that could not take or prove the identity it was given.</summary>
+	internal const int IDENTITY_REFUSED = 4;
 
 	// The monitor answers at once; a process it has forgotten does not stay.
 	private static readonly TimeSpan HandshakeTime = TimeSpan.FromSeconds(30);
@@ -46,7 +52,8 @@ public static class SshServerProcess
 	/// <exception cref="ArgumentException">Thrown when the arguments are those of a network process but not complete.</exception>
 	/// <exception cref="PlatformNotSupportedException">Thrown when a network process is asked for on a system other than Linux.</exception>
 	/// <remarks>
-	/// The process does not drop the identity of the server, so it separates the address spaces but not the privileges.
+	/// Before it reads anything, the process takes the identity of the service account of the server and proves that in
+	/// each of its threads; when it cannot, it ends.
 	/// </remarks>
 	public static Task<bool> TryRunChildAsync(string[] args, Func<IServiceProvider> network, CancellationToken cancellationToken = default)
 	{
@@ -66,19 +73,28 @@ public static class SshServerProcess
 	[SupportedOSPlatform("linux")]
 	private static async Task<bool> RunAsync(SshNetworkArguments arguments, Func<IServiceProvider> network, CancellationToken cancellationToken)
 	{
+		// Before the descriptors are touched. A change of identity clears the signal asked for below.
+		if (arguments.Account is { } account && !SshLinuxIdentity.TryTake(account))
+		{
+			Environment.ExitCode = IDENTITY_REFUSED;
+
+			return true;
+		}
+
+		// Disposed with the process; nothing is read from it before the checks below.
+		using Socket? owned = Channel();
+
 		// Asked first, then looked at: a parent that ended before the signal was asked for is seen by the second call.
 		if (SshSeparationNative.ProcessControl(SshSeparationNative.PR_SET_PDEATHSIG, SshSeparationNative.SIGKILL, 0, 0, 0) != 0
 			|| SshSeparationNative.ParentProcess() != arguments.Parent
-			|| SshSeparationNative.Control(SshNetworkLauncher.CHANNEL, SshSeparationNative.F_SETFD, SshSeparationNative.FD_CLOEXEC) != 0)
+			|| owned is null)
 		{
 			Environment.ExitCode = NOT_STARTED_BY_SERVER;
 
 			return true;
 		}
 
-		using SafeSocketHandle handle = new(SshNetworkLauncher.CHANNEL, ownsHandle: true);
-		using Socket socket = new(handle);
-		NetworkStream channel = new(socket, ownsSocket: false);
+		NetworkStream channel = new(owned, ownsSocket: false);
 		await using (channel.ConfigureAwait(false))
 		{
 			IServiceProvider provider = network();
@@ -117,6 +133,19 @@ public static class SshServerProcess
 		}
 
 		return true;
+	}
+
+	[SupportedOSPlatform("linux")]
+	private static Socket? Channel()
+	{
+		try
+		{
+			return SshInheritedSocket.Open(SshNetworkLauncher.CHANNEL);
+		}
+		catch (IOException)
+		{
+			return null;
+		}
 	}
 
 	private static async ValueTask DisposeAsync(IServiceProvider provider)

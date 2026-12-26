@@ -139,7 +139,7 @@ public sealed class LaunchTests
 		Assert.Throws<ArgumentException>(static () => SshNetworkArguments.Parse([SshNetworkArguments.MARKER, "1", "other", ""]));
 
 		SshNetworkArguments? read = SshNetworkArguments.Parse(
-			SshNetworkArguments.Compose(new SshNetworkCommand("program", []), SshNetworkArguments.CHECK, "second"));
+			SshNetworkArguments.Compose(new SshNetworkCommand("program", []), SshNetworkArguments.CHECK, "second", account: null));
 
 		Assert.Equal(new SshNetworkArguments(Environment.ProcessId, SshNetworkArguments.CHECK, "second"), read);
 

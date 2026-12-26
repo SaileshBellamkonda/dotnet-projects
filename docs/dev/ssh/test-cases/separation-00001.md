@@ -1,6 +1,6 @@
 # Test cases: network process
 
-The start of the network process of a connection and its first messages are GoldBull design. The cases that start a process run on Linux only. A network process does not yet drop the identity of the server.
+The start of the network process of a connection and its first messages are GoldBull design. The cases that start a process run on Linux only. A network process takes the identity of the service account of the server; the cases of that need root and run in a container, and the other cases keep the identity of the test process.
 
 ## TC-SEPARATION-001 Fixed descriptors
 

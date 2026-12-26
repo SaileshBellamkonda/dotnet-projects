@@ -13,6 +13,7 @@ using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Handlers;
 using GoldBull.Ssh.Server.Separation;
+using GoldBull.Ssh.Server.Separation.Launch;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -64,6 +65,11 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 		}
 
 		Require(IsTime(separation.StartTimeout), nameof(SshServerSeparationOptions) + "." + nameof(separation.StartTimeout), failures);
+
+		if (OperatingSystem.IsLinux() && !separation.KeepsIdentity)
+		{
+			failures.AddRange(SshLinuxPreconditions.Check(separation));
+		}
 	}
 
 	// A method that proves the server itself needs no key (RFC 4462 section 5). The transport checks the same again.

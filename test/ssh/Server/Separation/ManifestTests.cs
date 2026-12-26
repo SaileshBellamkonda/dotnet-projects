@@ -46,7 +46,7 @@ public sealed class ManifestTests
 
 		await using ServiceProvider monitor = Monitor(subsystem: null);
 
-		await SshNetworkCheck.RunAsync(Command(), monitor, name: null, Wait, TestContext.Current.CancellationToken);
+		await SshNetworkCheck.RunAsync(Command(), monitor, name: null, account: null, Wait, TestContext.Current.CancellationToken);
 	}
 
 	/// <summary>TC-SEPARATION-006: a name only the network process has stops the start and is named.</summary>
@@ -206,17 +206,18 @@ public sealed class ManifestTests
 		builder => builder.Services.Configure<SshServerSeparationOptions>(options =>
 		{
 			options.Enabled = true;
+			options.KeepsIdentity = true;
 			options.Command = command;
 		});
 
 	[SupportedOSPlatform("linux")]
 	private static Task<InvalidOperationException> RefusedAsync(SshNetworkCommand command, IServiceProvider monitor) =>
 		Assert.ThrowsAsync<InvalidOperationException>(
-			() => SshNetworkCheck.RunAsync(command, monitor, name: null, Wait, TestContext.Current.CancellationToken));
+			() => SshNetworkCheck.RunAsync(command, monitor, name: null, account: null, Wait, TestContext.Current.CancellationToken));
 
 	[SupportedOSPlatform("linux")]
 	private static Task<SshNetworkProcess> StartAsync(SshNetworkCommand command) =>
-		SshNetworkLauncher.StartAsync(command.Path, SshNetworkArguments.Compose(command, SshNetworkArguments.CHECK, serverName: null));
+		SshNetworkLauncher.StartAsync(command.Path, SshNetworkArguments.Compose(command, SshNetworkArguments.CHECK, serverName: null, account: null));
 
 	private static SshNetworkCommand Command(params string[] suffix) =>
 		new(Path.Combine(AppContext.BaseDirectory, HOST), []) { Suffix = suffix };

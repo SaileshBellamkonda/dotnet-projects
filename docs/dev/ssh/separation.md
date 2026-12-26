@@ -1,10 +1,9 @@
 # Network process of the server
 
 `Ssh.Server` can run the network side of each connection in a process of its own. That process reads what the client
-sends; the server's process, the monitor, decides. The mode is internal and unfinished: an application cannot turn it on,
-and **it does not yet separate privileges**, because the network process runs under the same account as the server.
-It contains a crash or a fault of the protocol code to one connection, and nothing more may be expected of it. It runs on
-Linux only. Without it everything runs in the server's process.
+sends; the server's process, the monitor, decides. The mode is internal and unfinished: an application cannot turn it on.
+The network process runs under an unprivileged service account, but **the commands of users still run in the server's
+process, as the server**. It runs on Linux only. Without it everything runs in the server's process.
 
 ## The two processes
 
@@ -25,6 +24,19 @@ reports about events is recorded with the property `reported`, as are its words 
 At the start the server runs the program once. It does not start when the two processes differ in version, or in the names
 of their algorithms, subsystems or channel types.
 
+## Identity
+
+The server runs as root. Before it reads anything, a network process takes the service account, `goldbull-ssh` unless
+configured, and proves that in each of its threads; when it cannot, it ends. It can gain no new privileges.
+
+The server does not start unless the account is unprivileged, is not `nobody`, has a group of its own and is in no other,
+the PAM service file of the server is in `/etc/pam.d`, and root alone can change the program, the application folder, the
+.NET runtime, that file and the named host key files. The PAM service name is the one `pam_start` has to be given.
+
+**All network processes share one user id.** A network process cannot read the memory or descriptors of another, which
+are not dumpable, but it **can signal it, and so end it**: kill(2) asks for no more than the same user. A process that a
+client has taken over can therefore end the other connections of the server.
+
 ## Failure and limits
 
 | What happens | What the monitor does |
@@ -37,7 +49,8 @@ A connection is never served in the server's process instead. There is no limit 
 
 ## What is missing
 
-- The network process has no account or restriction of its own.
+- Programs of users do not yet run as the user. The network process has an account of its own, but no `chroot`, seccomp
+  filter or network namespace.
 - A carrier that a caller hands to the server is refused.
 - SFTP, the publickey subsystem, agent and X11 forwarding and session resume are not served.
 - A session is not resumed, and the server's process sends the client no global request of its own.
@@ -48,4 +61,5 @@ The tests of `Ssh.Server.Tests` run over this mode when `GOLDBULL_SSH_TEST_AUTHO
 `RemoteExclusions.cs` names the ones that do not, each with why. The other test projects run in one process only.
 
 The options are `SshServerSeparationOptions`. The cases are in
-[the network process cases](test-cases/separation-00001.md).
+[the network process cases](test-cases/separation-00001.md) and
+[the identity cases](test-cases/separation-00002.md).

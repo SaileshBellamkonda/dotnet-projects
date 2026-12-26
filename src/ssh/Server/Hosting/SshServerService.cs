@@ -311,7 +311,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		}
 
 		await SshNetworkCheck
-			.RunAsync(separation.Command ?? SshNetworkCommand.Current(), provider, name, separation.StartTimeout, cancellationToken)
+			.RunAsync(separation.Command ?? SshNetworkCommand.Current(), provider, name, SshLinuxAccount.Of(separation), separation.StartTimeout, cancellationToken)
 			.ConfigureAwait(false);
 	}
 

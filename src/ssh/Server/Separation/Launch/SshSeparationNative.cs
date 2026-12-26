@@ -33,6 +33,7 @@ internal static partial class SshSeparationNative
 	public const int SIGKILL = 9;
 	public const int WNOHANG = 1;
 	public const int PR_SET_PDEATHSIG = 1;
+	public const int PR_SET_NO_NEW_PRIVS = 38;
 	public const short POSIX_SPAWN_SETSIGDEF = 0x04;
 	public const short POSIX_SPAWN_SETSIGMASK = 0x08;
 	public const short POSIX_SPAWN_SETSID = 0x80;
