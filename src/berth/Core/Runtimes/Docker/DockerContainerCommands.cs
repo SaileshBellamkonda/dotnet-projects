@@ -95,7 +95,9 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 		// The start and the container share the error stream; its end is kept for the message of a failed start.
 		TailStream error = new(standardError);
 
+#pragma warning disable CA2025 // The copy task, awaited or returned below, disposes both once the command has ended.
 		Task<int> attached = _runner.RunAsync(new CliCommand(Executable, ["start", "--attach", id]), standardOutput, error, client.Token);
+#pragma warning restore CA2025
 
 		try
 		{
@@ -111,10 +113,8 @@ internal sealed class DockerContainerCommands : IRuntimeContainerOperations
 			await client.CancelAsync()
 				.ConfigureAwait(false);
 
-			await ((Task)attached).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-			client.Dispose();
-			await error.DisposeAsync()
-				.ConfigureAwait(false);
+			await CopyAsync(attached, client, error)
+				.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
 			throw;
 		}
