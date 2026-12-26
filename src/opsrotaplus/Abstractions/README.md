@@ -10,6 +10,8 @@ It holds, in the namespace `GoldBull.OpsRotaPlus`:
 - `IOpsRotaPlusDataOperations`: users, groups, memberships, rosters, escalation matrices and automation rules.
 - One interface per notification channel, named `IOpsRotaPlus<Channel>NotificationService`, where the channel is
   `Email`, `Sms`, `PhoneCall`, `Push`, `Slack`, `Teams` or `Webhook`.
+- `Alert` and its related records, `IOpsRotaPlusAlertStore`, `IOpsRotaPlusAlertService`,
+  `IOpsRotaPlusContactResolver` and `IOpsRotaPlusMessageComposer`: alerts and their escalation.
 
 ## Install
 

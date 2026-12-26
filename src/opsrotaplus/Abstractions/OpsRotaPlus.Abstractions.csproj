@@ -2,6 +2,6 @@
 <!-- The OpsRotaPlus contracts project. Every setting it needs is inherited from Directory.Build.props. -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<Description>Defines the on-call rota domain model (users, groups, shift rosters, automation rules, escalation matrices) and the data-operations and per-channel notification service contracts (email, SMS, phone call, push, Slack, Teams, webhook) that implementations satisfy.</Description>
+		<Description>Defines the on-call rota domain model (users, groups, shift rosters, automation rules, escalation matrices, alerts) and the data-operations, alert, contact, message and per-channel notification service contracts (email, SMS, phone call, push, Slack, Teams, webhook) that implementations satisfy.</Description>
 	</PropertyGroup>
 </Project>
