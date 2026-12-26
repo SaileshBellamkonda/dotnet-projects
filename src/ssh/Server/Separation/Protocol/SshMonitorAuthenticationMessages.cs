@@ -95,10 +95,10 @@ internal sealed class SshMonitorAuthPassword : SshMonitorMessage
 
 	public byte[] Password { get; set; } = [];
 
-	/// <summary>Gets or sets the new password; empty when none is asked for.</summary>
 	/// <summary>Gets or sets whether the client asks to change its password; a new one may be empty.</summary>
 	public bool Change { get; set; }
 
+	/// <summary>Gets or sets the new password of a change.</summary>
 	public byte[] NewPassword { get; set; } = [];
 
 	public override void Serialize(SshMonitorWire wire)

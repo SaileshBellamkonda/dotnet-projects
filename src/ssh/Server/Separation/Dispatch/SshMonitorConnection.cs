@@ -1,0 +1,70 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Collections.Frozen;
+
+namespace GoldBull.Ssh.Server.Separation.Dispatch;
+
+/// <summary>
+/// The connection of the client as the monitor knows it, which the policies are given. The protocol runs in the network
+/// process, so it opens no channel and sends no request.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The monitor does not see the extensions of the client, so there are none.
+/// </para>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
+/// <param name="userName">Gets the name of the logged in user.</param>
+/// <param name="sessionId">Gets the session identifier of the monitor's own key exchange.</param>
+/// <param name="algorithms">Gets the algorithms of the latest key exchange.</param>
+/// <param name="disconnect">Tells the network process to end the connection.</param>
+/// <param name="closed">Completes when the connection has ended.</param>
+internal sealed class SshMonitorConnection(
+	Func<string?> userName,
+	Func<ReadOnlyMemory<byte>> sessionId,
+	Func<SshNegotiatedAlgorithms> algorithms,
+	Func<SshDisconnectReason, string, ValueTask> disconnect,
+	Task closed) : ISshConnection
+{
+	/// <inheritdoc/>
+	public bool IsServer => true;
+
+	/// <inheritdoc/>
+	public string? UserName => userName();
+
+	/// <inheritdoc/>
+	public ReadOnlyMemory<byte> SessionId => sessionId();
+
+	/// <inheritdoc/>
+	public SshNegotiatedAlgorithms Algorithms => algorithms();
+
+	/// <inheritdoc/>
+	public IReadOnlyDictionary<string, ReadOnlyMemory<byte>> PeerExtensions => FrozenDictionary<string, ReadOnlyMemory<byte>>.Empty;
+
+	/// <inheritdoc/>
+	public Task Closed => closed;
+
+	/// <inheritdoc/>
+	public ValueTask<ISshChannel> OpenChannelAsync(string channelType, SshChannelOptions? options = null, CancellationToken cancellationToken = default) =>
+		throw new NotSupportedException("The monitor opens no channel.");
+
+	/// <inheritdoc/>
+	public ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default) =>
+		throw new NotSupportedException("The monitor sends no request.");
+
+	/// <inheritdoc/>
+	public ValueTask RequestKeyExchangeAsync(CancellationToken cancellationToken = default) =>
+		throw new NotSupportedException("The monitor asks for no key exchange.");
+
+	/// <inheritdoc/>
+	public ValueTask DisconnectAsync(SshDisconnectReason reason = SshDisconnectReason.ByApplication, string? description = null, CancellationToken cancellationToken = default) =>
+		disconnect(reason, description ?? "");
+
+	/// <inheritdoc/>
+	public ValueTask DisposeAsync() => DisconnectAsync();
+}

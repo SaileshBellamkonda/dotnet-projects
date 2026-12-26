@@ -204,3 +204,73 @@ The start of the network process of a connection and its first messages are Gold
 - Preconditions: A method that asks twenty long prompts.
 - Input: A keyboard-interactive request and its answers.
 - Expected: Every prompt arrives and the answers log in.
+
+## TC-SEPARATION-030 Session in the monitor
+
+- Clause: GoldBull design
+- Preconditions: A logged in connection with a command handler.
+- Input: A session and an exec request.
+- Expected: The output, the exit status and the close arrive; the client's close ends the session.
+
+## TC-SEPARATION-031 Stream never issued
+
+- Clause: GoldBull design
+- Preconditions: A logged in connection.
+- Input: Data for an identifier the monitor never issued.
+- Expected: The network process is ended.
+
+## TC-SEPARATION-032 Data beyond the window
+
+- Clause: GoldBull design
+- Preconditions: A session without a program.
+- Input: More data than the window.
+- Expected: The network process is ended.
+
+## TC-SEPARATION-033 Channel a policy denies
+
+- Clause: GoldBull design
+- Preconditions: A policy that denies session channels.
+- Input: A request to open a session.
+- Expected: It is refused and the connection goes on.
+
+## TC-SEPARATION-034 Forwarding the server does not serve
+
+- Clause: GoldBull design
+- Preconditions: No protocol of the requested name.
+- Input: A connect and a listen request.
+- Expected: Both are refused.
+
+## TC-SEPARATION-035 Authorization for the network process
+
+- Clause: GoldBull design
+- Preconditions: A registered channel request handler and a policy.
+- Input: Requests to authorize registered and unregistered names.
+- Expected: Only what is registered and allowed is allowed.
+
+## TC-SEPARATION-036 Many small data messages
+
+- Clause: GoldBull design
+- Preconditions: A receive window.
+- Input: Thousands of messages of one byte.
+- Expected: They are held together and read together.
+
+## TC-SEPARATION-037 Accepted connections over the limit
+
+- Clause: GoldBull design
+- Preconditions: A listener and a limit of one forwarded channel.
+- Input: Three connections; the channel of the first is closed before its pump ends.
+- Expected: The second is closed at once; the third is carried once the first pump ends.
+
+## TC-SEPARATION-038 Accepted connections at the end
+
+- Clause: GoldBull design
+- Preconditions: A carried connection whose target does not end.
+- Input: The network process goes.
+- Expected: The monitor returns only once the connection is done.
+
+## TC-SEPARATION-039 Own session handler under a limiting key
+
+- Clause: GoldBull design
+- Preconditions: A session handler under a channel type of its own.
+- Input: A request to authorize it, under a plain login and under a key that limits sessions.
+- Expected: Allowed for the plain login, refused for the limiting key.

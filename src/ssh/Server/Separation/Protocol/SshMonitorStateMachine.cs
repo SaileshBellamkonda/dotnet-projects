@@ -99,6 +99,7 @@ internal sealed class SshMonitorStateMachine(TimeProvider time)
 		}
 	}
 
+	/// <summary>Gives the connection up from the monitor's side; what arrives from then on is dropped, not judged.</summary>
 	public void Abandon()
 	{
 		lock (_gate)
@@ -278,7 +279,8 @@ internal sealed class SshMonitorStateMachine(TimeProvider time)
 				or SshMonitorMessageType.AgentForward or SshMonitorMessageType.X11Forward or SshMonitorMessageType.Data
 				or SshMonitorMessageType.Credit or SshMonitorMessageType.ResumableOpen or SshMonitorMessageType.Attach
 				or SshMonitorMessageType.TransportLost or SshMonitorMessageType.KeyList or SshMonitorMessageType.KeyAdd
-				or SshMonitorMessageType.KeyRemove or SshMonitorMessageType.HostKeyProof => after,
+				or SshMonitorMessageType.KeyRemove or SshMonitorMessageType.HostKeyProof
+					or SshMonitorMessageType.Authorize => after,
 			// Streams exist only after a login, so only then is there one to close.
 			SshMonitorMessageType.Close => after || (_loggedIn && _state == SshMonitorState.Closing),
 			SshMonitorMessageType.Report => _greeted,

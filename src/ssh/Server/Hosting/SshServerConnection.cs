@@ -172,6 +172,15 @@ internal sealed partial class SshServerConnection
 	/// <summary>Gets the user. It is set before the connection protocol starts.</summary>
 	public SshAuthenticatedUser User => _authority?.User ?? throw new InvalidOperationException("Nobody has authenticated.");
 
+	/// <summary>Takes what decides for the connection where the connection protocol does not run here.</summary>
+	public void Hold(ISshServerAuthority authority)
+	{
+		lock (_gate)
+		{
+			_authority = authority;
+		}
+	}
+
 	/// <summary>Gets what decides and owns what the client asks for. It is there once a user is.</summary>
 	public ISshServerAuthority Authority => _authority ?? throw new InvalidOperationException("Nobody has authenticated.");
 

@@ -242,6 +242,42 @@ internal sealed class SshMonitorReport : SshMonitorMessage
 	}
 }
 
+/// <summary>What a handler or a subsystem of the network process is about to do.</summary>
+internal enum SshMonitorAuthorizeKind : byte
+{
+	ChannelOpen = 1,
+	ChannelRequest = 2,
+	GlobalRequest = 3,
+	Subsystem = 4,
+}
+
+/// <summary>Asks the policies about what the client asked of a handler or a subsystem in the network process.</summary>
+/// <remarks>It carries what the client sent; the user, the connection and the target are the monitor's to find.</remarks>
+internal sealed class SshMonitorAuthorize : SshMonitorMessage
+{
+	public override SshMonitorMessageType Type => SshMonitorMessageType.Authorize;
+
+	public SshMonitorAuthorizeKind Kind { get; set; } = SshMonitorAuthorizeKind.ChannelOpen;
+
+	/// <summary>Gets or sets the session a request is of, or zero.</summary>
+	public uint SessionId { get; set; }
+
+	public string ChannelType { get; set; } = "";
+
+	public string RequestName { get; set; } = "";
+
+	public byte[] Data { get; set; } = [];
+
+	public override void Serialize(SshMonitorWire wire)
+	{
+		Kind = wire.Choice(Kind);
+		SessionId = wire.UInt32(SessionId);
+		ChannelType = wire.Text(ChannelType, SshMonitorMaximum.NAME);
+		RequestName = wire.Text(RequestName, SshMonitorMaximum.NAME);
+		Data = wire.Bytes(Data, SshMonitorMaximum.REQUEST_DATA);
+	}
+}
+
 /// <summary>Ends the connection.</summary>
 internal sealed class SshMonitorDisconnect : SshMonitorMessage
 {

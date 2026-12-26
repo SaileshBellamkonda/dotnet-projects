@@ -55,7 +55,7 @@ internal static class SshMonitorReplies
 			SshMonitorMessageType.KeyList => reply is SshMonitorMessageType.KeyEntry or SshMonitorMessageType.Done,
 			SshMonitorMessageType.HostKeyProof => reply == SshMonitorMessageType.HostKeyProofReply,
 			SshMonitorMessageType.CancelListen or SshMonitorMessageType.SessionRequest or SshMonitorMessageType.TransportLost
-				or SshMonitorMessageType.KeyAdd or SshMonitorMessageType.KeyRemove => reply == SshMonitorMessageType.Done,
+				or SshMonitorMessageType.KeyAdd or SshMonitorMessageType.KeyRemove or SshMonitorMessageType.Authorize => reply == SshMonitorMessageType.Done,
 			_ => false,
 		};
 }

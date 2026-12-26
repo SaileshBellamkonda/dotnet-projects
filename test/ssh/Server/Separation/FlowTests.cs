@@ -107,4 +107,28 @@ public sealed class FlowTests : IDisposable
 		Assert.Equal(5U, later);
 		Assert.Equal(0, end);
 	}
+
+	// Each message of a byte would cost an array of its own if it were kept as it came.
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-036")]
+	public async Task ReceiveWindow_ManySmallMessages_AreHeldTogether()
+	{
+		using SshMonitorReceiveWindow window = new(64 * 1024);
+		byte[] last = [2];
+
+		for (int sent = 0; sent < 20_000; sent++)
+		{
+			Assert.True(window.Add([1]));
+		}
+
+		Assert.True(window.Add(last));
+		window.Complete();
+		byte[] buffer = new byte[30_000];
+
+		int read = await window.ReadAsync(buffer, Token);
+
+		Assert.Equal(20_001, read);
+		Assert.Equal(2, buffer[20_000]);
+		Assert.Equal([0], last);
+	}
 }

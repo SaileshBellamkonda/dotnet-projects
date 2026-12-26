@@ -74,7 +74,7 @@ internal sealed class SshMonitorRates(TimeProvider time)
 			or SshMonitorMessageType.AuthGss or SshMonitorMessageType.AuthCustom => Kind.Authentication,
 		SshMonitorMessageType.OpenSession or SshMonitorMessageType.OpenConnect or SshMonitorMessageType.Listen
 			or SshMonitorMessageType.CancelListen or SshMonitorMessageType.AgentForward
-			or SshMonitorMessageType.X11Forward => Kind.Open,
+			or SshMonitorMessageType.X11Forward or SshMonitorMessageType.Authorize => Kind.Open,
 		SshMonitorMessageType.SessionRequest => Kind.Request,
 		SshMonitorMessageType.Sftp => Kind.Files,
 		SshMonitorMessageType.Data or SshMonitorMessageType.Credit or SshMonitorMessageType.Close => Kind.Stream,

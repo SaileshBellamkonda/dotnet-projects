@@ -438,7 +438,7 @@ public sealed class DispatcherTests : IAsyncDisposable
 	}
 
 	// One message each way and no cryptography but the signature of the host key.
-	private sealed class PlainExchange(ISshHash hash) : ISshKeyExchangeAlgorithm
+	internal sealed class PlainExchange(ISshHash hash) : ISshKeyExchangeAlgorithm
 	{
 		public string Name => EXCHANGE;
 
