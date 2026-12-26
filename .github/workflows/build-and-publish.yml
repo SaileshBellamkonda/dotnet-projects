@@ -357,6 +357,7 @@ jobs:
             test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj
           )
           berth_search2_projects=(
+            test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj
             test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj
           )
           nettiller_projects=(
@@ -1626,6 +1627,17 @@ jobs:
         with:
           project: test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj
           name: berth-chroma
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'search-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Milvus.Tests
+        if: ${{ !cancelled() && matrix.leg == 'search-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj
+          name: berth-milvus
 
       - name: Check the skipped tests
         shell: pwsh

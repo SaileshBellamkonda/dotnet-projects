@@ -1508,6 +1508,14 @@ The tests of the Berth Chroma module use the NuGet package ChromaDotNet.Client, 
 Microsoft packages under the MIT License. These packages are dependencies of a test project only: no package of this
 repository references or contains ChromaDotNet.Client.
 
+## Milvus.Client (repository only, not packaged)
+
+The tests of the Berth Milvus module use the NuGet package Milvus.Client, under the Apache License 2.0. The package
+metadata names no license; the license is that of the LICENSE file in milvus-io/milvus-sdk-csharp at commit
+2ccee694092952ca86c2648e9653863951ea8dc5, which the metadata records. It depends on the gRPC packages for .NET, under
+the Apache License 2.0, on Google.Protobuf, under the BSD 3-Clause License, and on Microsoft packages under the MIT
+License. In these tests it is a dependency of a test project only.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
