@@ -271,6 +271,24 @@ public sealed class LoginStateTests
 		Assert.Contains("close_session " + PamSessions.STOPPED, PamSessions.Lines());
 	}
 
+	/// <summary>TC-ACCOUNTS-074: what a check waits for before it runs does not take up the time of its refusal.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-074")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The double holds nothing.")]
+	public async Task LoginState_CheckThatWaits_HoldsTheRefusalFromItsStart()
+	{
+		KeyHomes.SkipUnlessContainer();
+		TimeSpan wait = TimeSpan.FromSeconds(3);
+		await using LoginServer server = await LoginServer.StartAsync(policy: new WaitingChecks(wait, DefaultMinimum));
+		Stopwatch waited = Stopwatch.StartNew();
+
+		await Assert.ThrowsAnyAsync<SshException>(() => server.PasswordAsync(PamSessions.USER, PamSessions.PASSWORD));
+
+		AssertHeld(waited, wait + DefaultMinimum);
+	}
+
 	// A little less, as a timer and a stopwatch are not one clock.
 	private static void AssertHeld(Stopwatch waited, TimeSpan minimum) =>
 		Assert.True(waited.Elapsed >= minimum - TimeSpan.FromMilliseconds(100), $"Answered after {waited.Elapsed}.");
@@ -284,6 +302,30 @@ public sealed class LoginStateTests
 		_ = KeyHomes.Write(user, ".ssh/authorized_keys", $"{KeyHomes.TYPE} {Convert.ToBase64String(key.PublicKey.Blob.Span)}\n");
 
 		return key;
+	}
+
+	// Checks that wait before they run and refuse every password at once.
+	private sealed class WaitingChecks(TimeSpan wait, TimeSpan minimum) : ISshAccountPolicy, ISshAccountLogin
+	{
+		public TimeSpan MinimumRefusalTime => minimum;
+
+		public ISshAccountLogin BeginLogin() => this;
+
+		public async ValueTask PrepareAsync(EndPoint? client, CancellationToken cancellationToken = default) =>
+			await Task.Delay(wait, cancellationToken);
+
+		public ValueTask<SshPasswordVerification> VerifyAsync(SshPasswordAttempt attempt, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(new SshPasswordVerification());
+
+		public ValueTask<SshPasswordVerification> ChangeAsync(
+			SshPasswordAttempt attempt,
+			ReadOnlyMemory<char> newPassword,
+			CancellationToken cancellationToken = default) => ValueTask.FromResult(new SshPasswordVerification());
+
+		public ValueTask<string?> FindRefusalAsync(SshAuthenticatedUser user, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<string?>(null);
+
+		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 	}
 
 	private sealed class PasswordThenKey : ISshAuthenticationPolicy

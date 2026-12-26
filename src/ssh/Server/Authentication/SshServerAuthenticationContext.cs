@@ -33,8 +33,9 @@ internal sealed class SshServerAuthenticationContext(
 	private readonly Dictionary<byte, int> _received = [];
 	private volatile bool _closed;
 
-	/// <summary>Gets what is told of each message of the client that the method reads.</summary>
-	public Action? Received { get; init; }
+	/// <summary>Gets what makes the time of a refusal count from now.</summary>
+	/// <remarks>Done at each message of the client that the method reads, and when a check starts.</remarks>
+	public Action? CountFromNow { get; init; }
 
 	/// <inheritdoc />
 	public string UserName => request.UserName ?? string.Empty;

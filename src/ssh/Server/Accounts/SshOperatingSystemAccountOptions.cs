@@ -55,9 +55,14 @@ public sealed class SshOperatingSystemAccountOptions
 		set => field = value > ShortestRefusal ? value : ShortestRefusal;
 	} = ShortestRefusal;
 
-	/// <summary>Gets or sets how many PAM helper processes exist at once for connections that have not logged in.</summary>
+	/// <summary>Gets or sets how many PAM helper processes check a password at once.</summary>
 	/// <value>
-	/// 20 by default, fewer than the connections that may be unauthenticated. A password attempt beyond them waits.
+	/// 20 by default, fewer than the connections that may be unauthenticated. A password attempt beyond them waits, in the
+	/// order of arrival.
 	/// </value>
 	public int MaximumPamHelpers { get; set; } = 20;
+
+	/// <summary>Gets or sets how many of those check for one client address at once.</summary>
+	/// <value>4 by default, so that one address cannot take them all. An IPv6 client counts by its first 64 bits.</value>
+	public int MaximumPamHelpersPerSource { get; set; } = 4;
 }

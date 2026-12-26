@@ -286,7 +286,7 @@ root run in a container, through the script for the root tests.
 ## TC-ACCOUNTS-057 Login given up while the session opens
 
 - Clause: GoldBull design
-- Expected: The session is closed.
+- Expected: The session is closed, and disposing of the login returns after that.
 
 ## TC-ACCOUNTS-058 Server killed
 
@@ -318,12 +318,27 @@ root run in a container, through the script for the root tests.
 - Clause: GoldBull design
 - Expected: A server that stops returns when the sessions of its connections are closed.
 
-## TC-ACCOUNTS-072 Helpers before a login
+## TC-ACCOUNTS-072 Password checks at once
 
 - Clause: GoldBull design
-- Expected: Only so many helpers exist for connections that have not logged in; a password attempt beyond them waits.
+- Expected: Only so many passwords are checked at once; a place is held while a check runs and no longer.
 
 ## TC-ACCOUNTS-073 Setting of the minimum time
 
 - Clause: GoldBull design
 - Expected: The minimum time of a refusal can be raised and not lowered.
+
+## TC-ACCOUNTS-074 Check that waits
+
+- Clause: GoldBull design
+- Expected: What a password check waits for before it runs does not take up the time of its refusal.
+
+## TC-ACCOUNTS-075 Share of one address
+
+- Clause: GoldBull design
+- Expected: One client address holds no more than its share of the password checks, and others pass it while it waits.
+
+## TC-ACCOUNTS-076 Order of the waiting
+
+- Clause: GoldBull design
+- Expected: Who waits for a password check is served in the order of arrival.

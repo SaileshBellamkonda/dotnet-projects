@@ -72,7 +72,8 @@ internal sealed class SshServerPasswordMethod(ISshPasswordVerifier verifier, ISs
 			SshPasswordAttempt attempt = new() { UserName = context.UserName, Password = password, RemoteEndPoint = context.RemoteEndPoint };
 			SshPasswordVerification verification;
 			// The passwords of operating system accounts are the system's to check.
-			ISshPasswordVerifier check = (context as SshServerAuthenticationContext)?.AccountLogin ?? verifier;
+			SshServerAuthenticationContext? server = context as SshServerAuthenticationContext;
+			ISshPasswordVerifier check = server?.AccountLogin ?? verifier;
 
 			if (fields.NewPassword is ReadOnlyMemory<char> next)
 			{
@@ -87,6 +88,13 @@ internal sealed class SshServerPasswordMethod(ISshPasswordVerifier verifier, ISs
 			}
 			else
 			{
+				if (server?.AccountLogin is { } login)
+				{
+					// What the check waits for first is no part of the time a refusal takes.
+					await login.PrepareAsync(context.RemoteEndPoint, cancellationToken).ConfigureAwait(false);
+					server.CountFromNow?.Invoke();
+				}
+
 				verification = await check.VerifyAsync(attempt, cancellationToken).ConfigureAwait(false);
 			}
 
