@@ -334,6 +334,7 @@ jobs:
           berth_databases_projects=(
             test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
             test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
+            test/berth/XunitV3/Berth.XunitV3.Tests.csproj
           )
           nettiller_projects=(
             test/nettiller/Acme/NetTiller.Acme.Tests.csproj
@@ -1428,6 +1429,17 @@ jobs:
         with:
           project: test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
           name: berth-redis
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        run: docker image prune --all --force
+
+      - name: Berth.XunitV3.Tests
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/XunitV3/Berth.XunitV3.Tests.csproj
+          name: berth-xunitv3
 
       - name: Check the skipped tests
         shell: pwsh

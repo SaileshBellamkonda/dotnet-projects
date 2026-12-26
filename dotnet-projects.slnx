@@ -242,6 +242,7 @@
     <Project Path="test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj" />
     <Project Path="test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj" />
     <Project Path="test/berth/Testing/Berth.Testing.csproj" />
+    <Project Path="test/berth/XunitV3/Berth.XunitV3.Tests.csproj" />
   </Folder>
   <Folder Name="/test/dtfx/">
     <Project Path="test/dtfx/Core/DTFx.Core.Tests.csproj" />

@@ -1438,6 +1438,12 @@ The tests of the Berth Redis module use the NuGet package StackExchange.Redis
 packages. All are licensed under the MIT License, which their NuGet packages declare. They are NuGet dependencies of a
 test project, and none of their files is part of a package of this repository.
 
+## Dapper (repository only, not packaged)
+
+The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed
+under the Apache License, Version 2.0, which its NuGet package declares. It is a NuGet dependency of a test project, and
+none of its files is part of a package of this repository.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

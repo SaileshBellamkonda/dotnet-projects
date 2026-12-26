@@ -145,6 +145,7 @@
       "test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj",
       "test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj",
       "test/berth/Testing/Berth.Testing.csproj",
+      "test/berth/XunitV3/Berth.XunitV3.Tests.csproj",
       "test/dtfx/Core/DTFx.Core.Tests.csproj",
       "test/dtfx/Activities/Data/DTFx.Activities.Data.Tests.csproj",
       "test/dtfx/Activities/Http/DTFx.Activities.Http.Tests.csproj",
