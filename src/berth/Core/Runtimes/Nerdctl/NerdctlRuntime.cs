@@ -49,7 +49,8 @@ internal sealed class NerdctlRuntime : IContainerRuntime
 			| RuntimeCapabilities.ExtraHosts
 			| RuntimeCapabilities.CgroupNamespace
 			| RuntimeCapabilities.MacAddress
-			| RuntimeCapabilities.Platform;
+			| RuntimeCapabilities.Platform
+			| RuntimeCapabilities.NetworksAtCreationOnly;
 
 	/// <inheritdoc />
 	public Uri? EngineEndpoint => null;

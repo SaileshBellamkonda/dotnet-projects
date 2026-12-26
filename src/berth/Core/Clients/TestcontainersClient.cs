@@ -49,6 +49,8 @@ namespace GoldBull.Berth.Clients
 
 		private readonly ILogger _logger;
 
+		private readonly IContainerRuntime _runtime;
+
 		/// <summary>
 		/// Initializes a new instance of the <see cref="TestcontainersClient" /> class.
 		/// </summary>
@@ -56,6 +58,7 @@ namespace GoldBull.Berth.Clients
 		/// <param name="logger">The logger.</param>
 		public TestcontainersClient(IContainerRuntime runtime, ILogger logger)
 			: this(
+				runtime,
 				new DockerContainerOperations(runtime, logger),
 				new DockerImageOperations(runtime, logger),
 				new DockerNetworkOperations(runtime, logger),
@@ -67,6 +70,7 @@ namespace GoldBull.Berth.Clients
 		}
 
 		private TestcontainersClient(
+			IContainerRuntime runtime,
 			IDockerContainerOperations containerOperations,
 			IDockerImageOperations imageOperations,
 			IDockerNetworkOperations networkOperations,
@@ -78,6 +82,7 @@ namespace GoldBull.Berth.Clients
 			_registryAuthenticationProvider = registryAuthenticationProvider;
 			_buildKitImageOperations = new BuildKitImageOperations(imageOperations, logger);
 			_logger = logger;
+			_runtime = runtime;
 			Container = containerOperations;
 			Image = imageOperations;
 			Network = networkOperations;
@@ -359,7 +364,9 @@ namespace GoldBull.Berth.Clients
 			var id = await Container.RunAsync(configuration, ct)
 				.ConfigureAwait(false);
 
-			if (configuration.Networks.Any() && PortForwardingContainer.Instance != null && TestcontainersStates.Running.Equals(PortForwardingContainer.Instance.State))
+			// A runtime that cannot connect later has been given the network when the container was created.
+			if (!_runtime.Capabilities.HasFlag(RuntimeCapabilities.NetworksAtCreationOnly)
+					&& configuration.Networks.Any() && PortForwardingContainer.Instance != null && TestcontainersStates.Running.Equals(PortForwardingContainer.Instance.State))
 			{
 				await Network.ConnectAsync("bridge", id, ct)
 					.ConfigureAwait(false);

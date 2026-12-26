@@ -9,7 +9,9 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
+using GoldBull.Berth.Clients;
 using GoldBull.Berth.Runtimes.Cli;
+using GoldBull.Berth.Runtimes.Docker;
 using GoldBull.Berth.Runtimes.Nerdctl;
 
 using Xunit;
@@ -84,6 +86,29 @@ public sealed class NerdctlRuntimeTest
 		await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(() => Runtime().Networks.ConnectAsync("net", "id", TestContext.Current.CancellationToken));
 
 		Assert.Empty(_nerdctl.Commands);
+	}
+
+	/// <summary>
+	/// While host ports are forwarded, a container on its own networks gets the default network at its creation, since it
+	/// cannot be connected later. Another runtime connects it afterwards and leaves the creation as it is.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task ForwardingNetworkIsGivenAtCreation()
+	{
+		NerdctlRuntime runtime = Runtime();
+		Models.CreateContainerParameters parameters = Create(("net", new Models.EndpointSettings()));
+		Models.CreateContainerParameters others = Create(("net", new Models.EndpointSettings()));
+		Models.CreateContainerParameters alone = Create();
+
+		DockerContainerOperations.AddForwardingNetwork(parameters, runtime, isPortForwardingRunning: true);
+		DockerContainerOperations.AddForwardingNetwork(others, new DockerRuntime(_nerdctl), isPortForwardingRunning: true);
+		DockerContainerOperations.AddForwardingNetwork(alone, runtime, isPortForwardingRunning: true);
+		_ = await runtime.Containers.CreateAsync(parameters, TestContext.Current.CancellationToken);
+
+		Assert.Equal(["create", "--pull", "never", "--network", "net", "--network", "bridge", "alpine"], Assert.Single(_nerdctl.Commands).Arguments);
+		Assert.Equal(["net"], others.NetworkingConfig!.EndpointsConfig!.Keys);
+		Assert.Empty(alone.NetworkingConfig!.EndpointsConfig!);
 	}
 
 	/// <summary>
