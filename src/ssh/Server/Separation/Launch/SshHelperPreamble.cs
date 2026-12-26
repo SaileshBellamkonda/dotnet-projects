@@ -48,11 +48,12 @@ internal static class SshHelperPreamble
 	}
 
 	/// <summary>Reads the identity, or <see langword="null"/> to keep that of the server.</summary>
+	/// <remarks>Synchronous: the process reads it on its main thread, before anything is awaited.</remarks>
 	/// <exception cref="IOException">Thrown when the message is cut short or not as written.</exception>
-	public static async Task<SshHelperIdentity?> ReadAsync(Stream channel, CancellationToken cancellationToken)
+	public static SshHelperIdentity? Read(Stream channel)
 	{
 		byte[] head = new byte[sizeof(int)];
-		await channel.ReadExactlyAsync(head, cancellationToken).ConfigureAwait(false);
+		channel.ReadExactly(head);
 		int count = BinaryPrimitives.ReadInt32LittleEndian(head);
 
 		if (count is < 0 or > MOST_GROUPS)
@@ -66,7 +67,7 @@ internal static class SshHelperPreamble
 		}
 
 		byte[] ids = new byte[(count + 1) * sizeof(int)];
-		await channel.ReadExactlyAsync(ids, cancellationToken).ConfigureAwait(false);
+		channel.ReadExactly(ids);
 		uint[] groups = new uint[count];
 
 		for (int i = 0; i < count; i++)

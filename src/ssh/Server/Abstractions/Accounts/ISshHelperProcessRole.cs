@@ -18,6 +18,13 @@ public interface ISshHelperProcessRole
 	/// <value>Constant; it is passed on the command line of the process.</value>
 	string Name { get; }
 
+	/// <summary>Gets whether programs that the process starts may gain privileges.</summary>
+	/// <value>
+	/// <see langword="false"/> by default: the process gives that up (PR_SET_NO_NEW_PRIVS, prctl(2)). A role that opens
+	/// the session of a user, whose programs may run others such as <c>sudo</c>, keeps it.
+	/// </value>
+	bool MayGainPrivileges => false;
+
 	/// <summary>Does the work of the process.</summary>
 	/// <param name="channel">The channel to the server.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>

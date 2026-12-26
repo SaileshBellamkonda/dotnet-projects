@@ -40,6 +40,8 @@ internal sealed class ReaderDoubles : ISshAccountProvider, ISshHelperProcessLaun
 			: new SshAccount { Name = userName, Id = id, HomeDirectory = "/srv/" + userName, Shell = "/bin/sh", Groups = [new(id, userName)] });
 	}
 
+	public string FindPamService(string? serverName) => "goldbull-ssh";
+
 	public ValueTask<ISshHelperProcess> StartAsync(
 		string role,
 		SshHelperIdentity? identity,

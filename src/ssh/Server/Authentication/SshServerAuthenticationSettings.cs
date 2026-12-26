@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Server.Accounts;
+
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -22,6 +24,14 @@ internal sealed class SshServerAuthenticationSettings
 
 	/// <summary>Gets the verifier of public keys, which a method that is not <c>publickey</c> can ask too.</summary>
 	public ISshPublicKeyVerifier? PublicKeys { get; init; }
+
+	/// <summary>Gets what resolves names to operating system accounts.</summary>
+	/// <value><see langword="null"/> for a server whose users are not accounts of the system.</value>
+	public ISshAccountProvider? Accounts { get; init; }
+
+	/// <summary>Gets what holds logins to the rules of the system.</summary>
+	/// <value>With <see cref="Accounts"/>, nobody logs in without it.</value>
+	public ISshAccountPolicy? AccountPolicy { get; init; }
 
 	/// <summary>Gets what counts attempts across connections.</summary>
 	/// <value><see langword="null"/> for no guard.</value>

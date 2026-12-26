@@ -6,6 +6,7 @@
 using System.Runtime.InteropServices;
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Accounts;
 
 namespace GoldBull.Ssh.Server.Authentication;
 
@@ -70,6 +71,8 @@ internal sealed class SshServerPasswordMethod(ISshPasswordVerifier verifier, ISs
 
 			SshPasswordAttempt attempt = new() { UserName = context.UserName, Password = password, RemoteEndPoint = context.RemoteEndPoint };
 			SshPasswordVerification verification;
+			// The passwords of operating system accounts are the system's to check.
+			ISshPasswordVerifier check = (context as SshServerAuthenticationContext)?.AccountLogin ?? verifier;
 
 			if (fields.NewPassword is ReadOnlyMemory<char> next)
 			{
@@ -80,11 +83,11 @@ internal sealed class SshServerPasswordMethod(ISshPasswordVerifier verifier, ISs
 					return await AskForChangeAsync(context, "The new password cannot be used.", cancellationToken).ConfigureAwait(false);
 				}
 
-				verification = await verifier.ChangeAsync(attempt, wanted, cancellationToken).ConfigureAwait(false);
+				verification = await check.ChangeAsync(attempt, wanted, cancellationToken).ConfigureAwait(false);
 			}
 			else
 			{
-				verification = await verifier.VerifyAsync(attempt, cancellationToken).ConfigureAwait(false);
+				verification = await check.VerifyAsync(attempt, cancellationToken).ConfigureAwait(false);
 			}
 
 			return verification.Status switch

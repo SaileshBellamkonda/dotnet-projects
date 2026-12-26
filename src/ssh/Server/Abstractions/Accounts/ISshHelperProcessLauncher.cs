@@ -29,4 +29,9 @@ public interface ISshHelperProcessLauncher
 		SshHelperIdentity? identity,
 		string? serverName,
 		CancellationToken cancellationToken = default);
+
+	/// <summary>Gets the name of the PAM service of a server.</summary>
+	/// <param name="serverName">The name of the server, or <see langword="null"/> for the unnamed one.</param>
+	/// <returns>The name that the start of a separated server checks the service file of (pam.conf(5)).</returns>
+	string FindPamService(string? serverName);
 }

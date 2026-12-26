@@ -6,6 +6,7 @@
 using System.Net;
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authority;
 
 namespace GoldBull.Ssh.Server.Authentication;
@@ -52,6 +53,9 @@ internal sealed class SshServerAuthenticationContext(
 
 	/// <inheritdoc />
 	public EndPoint? RemoteEndPoint => binding.ReportedRemoteEndPoint;
+
+	/// <summary>Gets the login of the connection to an account.</summary>
+	public ISshAccountLogin? AccountLogin => binding.AccountLogin;
 
 	/// <summary>Gets how the client broke the protocol while the method was reading.</summary>
 	public SshException? Violation { get; private set; }

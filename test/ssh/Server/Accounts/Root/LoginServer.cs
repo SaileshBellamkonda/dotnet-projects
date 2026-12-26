@@ -1,0 +1,219 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
+using System.Net;
+using System.Runtime.Versioning;
+using System.Security.Cryptography;
+using System.Threading.Channels;
+
+using GoldBull.Ssh.Audit;
+using GoldBull.Ssh.Client.Authentication;
+using GoldBull.Ssh.Client.Features;
+using GoldBull.Ssh.Keys;
+using GoldBull.Ssh.Protocol.Keys;
+using GoldBull.Ssh.Server.Authentication;
+using GoldBull.Ssh.Server.Authorization;
+using GoldBull.Ssh.Server.Features;
+using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation;
+using GoldBull.Ssh.Server.Separation.Launch;
+using GoldBull.Ssh.TestKit.InMemory;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+
+namespace GoldBull.Ssh.Server.Accounts.Root;
+
+/// <summary>
+/// A running server with operating system accounts and clients that log in to it. The check that keeps such a server from
+/// starting is taken out: the tests here log in and run no program.
+/// </summary>
+/// <remarks>Specification: none (GoldBull design).</remarks>
+[SupportedOSPlatform("linux")]
+internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, IAsyncDisposable
+{
+	private const string OWNER = "test";
+
+	private readonly InMemoryListener _listener = new();
+	private readonly SshEcdsaPrivateKey _hostKey = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
+	private readonly ServiceProvider _server;
+	private readonly ConcurrentQueue<IAsyncDisposable> _opened = new();
+
+	private LoginServer(Action<SshOperatingSystemAccountOptions>? configure, bool administrators, ISshAccountPolicy? policy)
+	{
+		ServiceCollection services = new();
+		services.AddSingleton<ISshAuditRecorder>(this);
+
+		if (policy is not null)
+		{
+			services.AddSingleton(policy);
+		}
+
+		ISshServerBuilder builder = services.AddSshServer();
+		_ = builder.UseOperatingSystemAccounts(OWNER, configure);
+		builder.UseListener(OWNER, _listener);
+		builder.AddHostKey(OWNER, "test", _hostKey);
+		builder.AddAuthorizationPolicy(OWNER, "test", this);
+		_ = services.Configure<SshServerOptions>(options => options.AllowAdministratorLogin = administrators);
+		string host = Path.Combine(AppContext.BaseDirectory, "GoldBull.Ssh.SeparationHost");
+		_ = services.Configure<SshServerSeparationOptions>(options =>
+			options.Command = new SshNetworkCommand(host, []) { Suffix = ["--accounts"] });
+		services.RemoveAll<IValidateOptions<SshServerOptions>>();
+		_server = services.BuildServiceProvider();
+	}
+
+	/// <summary>Gets the users whose login was asked about, as the server decides about them.</summary>
+	public ConcurrentQueue<SshAuthenticatedUser> Users { get; } = new();
+
+	private ConcurrentQueue<SshAuditEvent> Events { get; } = new();
+
+	public static async Task<LoginServer> StartAsync(
+		Action<SshOperatingSystemAccountOptions>? configure = null,
+		bool administrators = false,
+		ISshAccountPolicy? policy = null)
+	{
+		LoginServer server = new(configure, administrators, policy);
+
+		foreach (IHostedService service in server._server.GetServices<IHostedService>())
+		{
+			await service.StartAsync(TestContext.Current.CancellationToken);
+		}
+
+		return server;
+	}
+
+	public Task<IAsyncDisposable> PasswordAsync(string user, string password) =>
+		ConnectAsync(user, new SshPasswordAuthenticationMethod(new Password(password)));
+
+	public Task<IAsyncDisposable> KeyAsync(string user, SshEcdsaPrivateKey key) =>
+		ConnectAsync(user, new SshPublicKeyAuthenticationMethod(key));
+
+	/// <summary>Gets the reasons the audit trail gives for logins that were refused after a credential passed.</summary>
+	public IReadOnlyList<string> Refusals() =>
+		[.. Events.Where(static one => one.Type == SshAuditEventTypes.POLICY_DECISION && one.Properties.ContainsKey("reason"))
+			.Select(static one => one.Properties["reason"])];
+
+	public ValueTask<bool> RecordAsync(SshAuditEvent auditEvent, CancellationToken cancellationToken = default)
+	{
+		Events.Enqueue(auditEvent);
+
+		return new ValueTask<bool>(true);
+	}
+
+	public ValueTask<SshAuthorizationDecision> AuthorizeAsync(SshAuthorizationRequest request, CancellationToken cancellationToken = default)
+	{
+		Users.Enqueue(request.User);
+
+		return ValueTask.FromResult(SshAuthorizationDecision.Allow);
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		while (_opened.TryDequeue(out IAsyncDisposable? one))
+		{
+			await one.DisposeAsync();
+		}
+
+		foreach (IHostedService service in _server.GetServices<IHostedService>())
+		{
+			await service.StopAsync(new CancellationToken(canceled: true));
+		}
+
+		await _server.DisposeAsync();
+		await _listener.DisposeAsync();
+		_hostKey.Dispose();
+	}
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Both are disposed with the connection or the server.")]
+	private async Task<IAsyncDisposable> ConnectAsync(string user, ISshClientAuthenticationMethod method)
+	{
+		ServiceCollection services = new();
+		ISshClientBuilder client = services.AddSshClient();
+		client.ConfigureTransport(transport => transport.UseCarrierConnector(OWNER, _listener));
+		client.ConfigureAuthentication(authentication => authentication.UseKnownHostStore(
+			OWNER,
+			new Trusted(new SshKnownHost { HostName = "server.example", Port = 22, Kind = SshKnownHostKind.Trusted, Key = _hostKey.PublicKey })));
+		ServiceProvider provider = services.BuildServiceProvider();
+		_opened.Enqueue(provider);
+		ISshConnection connection = await provider.GetRequiredService<ISshClient>().ConnectAsync(
+			new SshConnectionIdentity
+			{
+				HostName = "server.example",
+				Port = 22,
+				UserName = user,
+				Credentials = new SshCredentialSet { Methods = [method] },
+			},
+			TestContext.Current.CancellationToken);
+
+		return connection;
+	}
+
+	private sealed class Password(string value) : ISshPasswordProvider
+	{
+		public ValueTask<char[]?> GetPasswordAsync(SshPasswordRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<char[]?>(value.ToCharArray());
+
+		public ValueTask<char[]?> GetNewPasswordAsync(SshPasswordRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<char[]?>(null);
+	}
+
+	private sealed class Trusted(SshKnownHost entry) : ISshKnownHostStore
+	{
+		public ValueTask<IReadOnlyList<SshKnownHost>> FindAsync(string hostName, int port, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<IReadOnlyList<SshKnownHost>>([entry]);
+
+		public ValueTask AddAsync(SshKnownHost added, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+		public ValueTask<bool> RemoveAsync(SshKnownHost removed, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+		public ValueTask<bool> ReplaceAsync(SshKnownHost current, SshKnownHost replacement, CancellationToken cancellationToken = default) =>
+			throw new NotSupportedException();
+	}
+
+	private sealed class InMemoryListener : ISshServerListener, ISshServerListenerFactory, ISshCarrierConnector
+	{
+		private readonly Channel<InMemoryCarrier> _queue = System.Threading.Channels.Channel.CreateUnbounded<InMemoryCarrier>();
+
+		public EndPoint? LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 22);
+
+		public ValueTask<ISshServerListener> ListenAsync(CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<ISshServerListener>(this);
+
+		public async ValueTask<ISshCarrier> AcceptAsync(CancellationToken cancellationToken = default)
+		{
+			try
+			{
+				return await _queue.Reader.ReadAsync(cancellationToken);
+			}
+			catch (ChannelClosedException)
+			{
+				throw new ObjectDisposedException(nameof(InMemoryListener));
+			}
+		}
+
+		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server owns its end and the client the other.")]
+		public ValueTask<ISshCarrier> ConnectAsync(EndPoint target, CancellationToken cancellationToken = default)
+		{
+			(InMemoryCarrier client, InMemoryCarrier server) = InMemoryCarrier.CreatePair(
+				clientEndPoint: new IPEndPoint(IPAddress.Parse("192.0.2.7"), 50000),
+				serverEndPoint: LocalEndPoint);
+
+			return _queue.Writer.TryWrite(server)
+				? ValueTask.FromResult<ISshCarrier>(client)
+				: throw new IOException("Connection refused.");
+		}
+
+		public ValueTask DisposeAsync()
+		{
+			_ = _queue.Writer.TryComplete();
+
+			return ValueTask.CompletedTask;
+		}
+	}
+}

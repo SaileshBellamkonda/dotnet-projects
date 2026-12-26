@@ -5,6 +5,7 @@
 
 using GoldBull.Ssh.Features;
 using GoldBull.Ssh.Protocol.Transport;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
@@ -224,6 +225,8 @@ internal sealed record SshServerSettings
 			Authentication = new SshServerAuthentication(new SshServerAuthenticationSettings
 			{
 				Methods = Methods(provider, setup, name, registry, keys, time, logger),
+				Accounts = Registered<ISshAccountProvider>(provider, name).LastOrDefault(),
+				AccountPolicy = Registered<ISshAccountPolicy>(provider, name).LastOrDefault(),
 				PublicKeys = keys,
 				Policy = setup.Selected<ISshAuthenticationPolicy>(provider, name, SshServerFeatureSeams.AUTHENTICATION_POLICY),
 				Guard = guard,
@@ -392,6 +395,12 @@ internal sealed record SshServerSettings
 		if (keys is not null && InForce(PUBLIC_KEY))
 		{
 			methods.Add(new SshServerPublicKeyMethod(registry, keys));
+		}
+
+		// The system checks the passwords of its accounts, without a verifier.
+		if (passwords is null && Registered<ISshAccountProvider>(provider, name).Any())
+		{
+			passwords = new SshNoPasswords();
 		}
 
 		if (passwords is not null && InForce(PASSWORD))

@@ -29,7 +29,8 @@ public static class SshServerAccountsBuilderExtensions
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
 	/// <remarks>
-	/// A program of such a server calls this both for the server and for the services of its network processes. The server
+	/// Passwords are checked by PAM, whatever password verifier is registered, and every login is admitted by PAM's account
+	/// check and session, with the service of the separated server. A program of such a server calls this both for the server and for the services of its network processes. The server
 	/// does not start yet: programs cannot be run as the user, and it never runs them as itself instead.
 	/// </remarks>
 	public static ISshServerBuilder UseOperatingSystemAccounts(
@@ -72,11 +73,21 @@ public static class SshServerAccountsBuilderExtensions
 			{
 				services.TryAddKeyedSingleton<ISshAccountProvider>(name, (provider, _) => Provider(provider, optionsName));
 			}
+
+			if (name is null)
+			{
+				services.TryAddSingleton<ISshAccountPolicy>(provider => Policy(provider, name));
+			}
+			else
+			{
+				services.TryAddKeyedSingleton<ISshAccountPolicy>(name, (provider, _) => Policy(provider, name));
+			}
 		}
 
 		if (OperatingSystem.IsLinux())
 		{
 			services.TryAddEnumerable(ServiceDescriptor.Singleton<ISshHelperProcessRole, SshLinuxKeyReader>());
+			services.TryAddEnumerable(ServiceDescriptor.Singleton<ISshHelperProcessRole, SshLinuxPamHelper>());
 		}
 
 		return builder;
@@ -91,6 +102,15 @@ public static class SshServerAccountsBuilderExtensions
 				name,
 				provider.GetSshAuditRecorder(name),
 				provider.GetService<TimeProvider>() ?? TimeProvider.System)
+			: throw new PlatformNotSupportedException("Operating system accounts are served on Linux only.");
+
+	private static SshLinuxAccountPolicy Policy(IServiceProvider provider, string? name) =>
+		OperatingSystem.IsLinux()
+			? new SshLinuxAccountPolicy(
+				name is null ? provider.GetRequiredService<ISshAccountProvider>() : provider.GetRequiredKeyedService<ISshAccountProvider>(name),
+				provider.GetRequiredService<ISshHelperProcessLauncher>(),
+				provider.GetRequiredService<IOptionsMonitor<SshOperatingSystemAccountOptions>>().Get(name ?? Options.DefaultName),
+				name)
 			: throw new PlatformNotSupportedException("Operating system accounts are served on Linux only.");
 
 	private static SshLinuxAccountProvider Provider(IServiceProvider provider, string optionsName) =>

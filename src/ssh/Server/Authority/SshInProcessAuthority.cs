@@ -7,6 +7,7 @@ using System.Net;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Transport;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Hosting;
@@ -35,6 +36,7 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 	private readonly IReadOnlyList<ISshSigner> _hostKeys;
 
 	private IDisposable? _keyExchangeState;
+	private ISshAccountLogin? _accountLogin;
 	private SshAuthorityState _state;
 	private SshAuthenticatedUser? _user;
 	private bool _authenticating;
@@ -184,6 +186,8 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 	{
 		ArgumentNullException.ThrowIfNull(conversation);
 
+		ISshAccountLogin? login;
+
 		lock (_gate)
 		{
 			if (_state != SshAuthorityState.BeforeLogin || _authenticating || _exchange.SessionId.IsEmpty)
@@ -192,6 +196,8 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 			}
 
 			_authenticating = true;
+			// Made under the gate, so that a connection that closes finds it to dispose of.
+			login = _accountLogin = _authentication.BeginAccountLogin();
 		}
 
 		SshAuthenticationBinding binding = new(
@@ -199,7 +205,8 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 			_registry,
 			() => _exchange.Protection,
 			_exchange.SessionId,
-			_keyExchangeState);
+			_keyExchangeState,
+			login);
 
 		return _authentication.RunAsync(
 			conversation,
@@ -239,17 +246,24 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 	public void Dispose()
 	{
 		IDisposable? state;
+		ISshAccountLogin? login;
 
 		lock (_gate)
 		{
 			_state = SshAuthorityState.Closing;
 			state = _keyExchangeState;
 			_keyExchangeState = null;
+			login = _accountLogin;
+			_accountLogin = null;
 		}
 
 		state?.Dispose();
+		Release(login);
 		_streams.Shut();
 	}
+
+	// Not awaited: closing the session of the system can take long, and a connection ends without it.
+	private static void Release(ISshAccountLogin? login) => _ = login?.DisposeAsync().AsTask();
 
 	private static InvalidOperationException Closing() => new("The connection is closing.");
 }
