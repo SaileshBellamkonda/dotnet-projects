@@ -1,0 +1,32 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+	<para>The builder applies the following default configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Port: <c>10000</c> (see <see cref="F:GoldBull.Berth.Modules.Azurite.AzuriteBuilder.BlobPort" />)</description>
+	  </item>
+	  <item>
+		<description>Port: <c>10001</c> (see <see cref="F:GoldBull.Berth.Modules.Azurite.AzuriteBuilder.QueuePort" />)</description>
+	  </item>
+	  <item>
+		<description>Port: <c>10002</c> (see <see cref="F:GoldBull.Berth.Modules.Azurite.AzuriteBuilder.TablePort" />)</description>
+	  </item>
+	  <item>
+		<description>Entrypoint: <c>azurite</c></description>
+	  </item>
+	  <item>
+		<description>Command: <c>--blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0</c></description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until a message matching <c>Blob service is successfully listening</c> is logged.</description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until a message matching <c>Queue service is successfully listening</c> is logged.</description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until a message matching <c>Table service is successfully listening</c> is logged.</description>
+	  </item>
+	</list>
+	</member>
+</doc>

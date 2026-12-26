@@ -49,7 +49,10 @@
 	</PropertyGroup>
 
 	<ItemGroup Label="Runtime Dependencies">
+		<PackageVersion Include="Azure.Data.Tables" Version="12.11.0" />
 		<PackageVersion Include="Azure.Identity" Version="1.21.0" />
+		<PackageVersion Include="Azure.Storage.Blobs" Version="12.29.1" />
+		<PackageVersion Include="Azure.Storage.Queues" Version="12.27.1" />
 		<PackageVersion Include="Castle.Core" Version="5.2.1" />
 		<!--
 			Ui.Shell.Server refreshes the signed-in user's access token with it (Apache-2.0, as are its dependencies

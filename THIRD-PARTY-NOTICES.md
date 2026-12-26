@@ -1530,6 +1530,12 @@ The tests of the Berth Ollama module use the NuGet package OllamaSharp, under th
 Andreas Wäscher. It depends on Microsoft.Extensions.AI.Abstractions, under the MIT License. These packages are
 dependencies of a test project only: no package of this repository references or contains OllamaSharp.
 
+## Azure client libraries (repository only, not packaged)
+
+The tests of the Berth Azurite module use the NuGet packages Azure.Data.Tables, Azure.Storage.Blobs and
+Azure.Storage.Queues, under the MIT License. Their dependencies are Microsoft packages under the MIT License. These
+packages are dependencies of a test project only: no package of this repository references or contains them.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

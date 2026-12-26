@@ -86,6 +86,9 @@
 		<PackageReference Include="Plivo" />
 		<PackageReference Include="ReflectionMagic" />
 		<PackageReference Include="Oracle.ManagedDataAccess.Core" />
+		<PackageReference Include="Azure.Data.Tables" />
+		<PackageReference Include="Azure.Storage.Blobs" />
+		<PackageReference Include="Azure.Storage.Queues" />
 		<PackageReference Include="ChromaDotNet.Client" />
 		<PackageReference Include="ClickHouse.Client" />
 		<PackageReference Include="OpenSearch.Client" />

@@ -28,6 +28,7 @@
     <Project Path="src/berth/Modules/Ollama/Berth.Modules.Ollama.csproj" />
     <Project Path="src/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.csproj" />
     <Project Path="src/berth/Modules/Oracle/Berth.Modules.Oracle.csproj" />
+    <Project Path="src/berth/Modules/Azurite/Berth.Modules.Azurite.csproj" />
     <Project Path="src/berth/Modules/Chroma/Berth.Modules.Chroma.csproj" />
     <Project Path="src/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.csproj" />
     <Project Path="src/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.csproj" />
@@ -264,6 +265,7 @@
     <Project Path="test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj" />
     <Project Path="test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj" />
     <Project Path="test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj" />
+    <Project Path="test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj" />
     <Project Path="test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj" />
     <Project Path="test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj" />
     <Project Path="test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj" />
