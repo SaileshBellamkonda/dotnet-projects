@@ -265,6 +265,7 @@ A host that already registers a `TimeProvider` for its own code now drives the e
 - A clock with an offset skews due times against the database clock, which the PostgreSQL store claims work by.
 
 In either case, register `TimeProvider.System` for the host that runs the engine, or remove the registration.
+A test of your workflows needs no clock of its own: [the test environment](testing.md#skip-time) brings one.
 
 ## 6. The PostgreSQL provider
 

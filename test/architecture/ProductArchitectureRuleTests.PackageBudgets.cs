@@ -206,4 +206,33 @@ public partial class ProductArchitectureRuleTests
 		Assert.NotEmpty(ruleIds);
 		Assert.True(undocumented.Count == 0, ViolationMessage.Describe("GBLOG diagnostics missing from docs/guide/logging.md", undocumented));
 	}
+
+	/// <summary>
+	/// Verifies that every <c>GBWF</c> diagnostic of the workflow analyzer (the rows of its <c>AnalyzerReleases</c> tables) has a row
+	/// in the table of <c>docs/guide/workflow/analyzers.md</c>, so a rule cannot ship without saying what to use instead.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void WorkflowAnalyzerDiagnostics_ShouldAllHaveARow()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		string analyzerDirectory = Path.Combine(graph.RepositoryRoot, "src", "workflow", "Analyzers");
+		string page = Path.Combine(graph.RepositoryRoot, "docs", "guide", "workflow", "analyzers.md");
+		string[] documentation = File.Exists(page) ? File.ReadAllLines(page) : [];
+		List<string> ruleIds =
+		[
+			.. Directory.EnumerateFiles(analyzerDirectory, "AnalyzerReleases.*.md", SearchOption.TopDirectoryOnly)
+				.SelectMany(File.ReadLines)
+				.Where(static line => line.StartsWith("GBWF", StringComparison.Ordinal))
+				.Select(static line => line[..line.IndexOf(' ', StringComparison.Ordinal)]),
+		];
+
+		// Act
+		List<string> undocumented = [.. ruleIds.Where(id => !documentation.Any(line => line.StartsWith($"| {id} |", StringComparison.Ordinal)))];
+
+		// Assert
+		Assert.NotEmpty(ruleIds);
+		Assert.True(undocumented.Count == 0, ViolationMessage.Describe("GBWF diagnostics without a row in docs/guide/workflow/analyzers.md", undocumented));
+	}
 }

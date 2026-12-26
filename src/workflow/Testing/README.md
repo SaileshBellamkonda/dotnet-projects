@@ -51,3 +51,8 @@ new WorkflowReplayer(builder => builder.AddAnnotatedWorkflowsFrom(typeof(OrderWo
 
 `Save` writes such a file. A history holds the inputs and results of your workflows. `Save` masks properties named like
 secrets, which helps but does not guarantee that none is left, so check a file before you share or commit it.
+
+## Limits
+
+Fakes do not repeat a step, and replay does not detect a changed step input. The full guide, with time skipping and what
+these tests do not prove: [Testing workflows](https://saileshbellamkonda.github.io/dotnet-projects/workflow/testing.html).

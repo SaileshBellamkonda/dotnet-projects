@@ -16,6 +16,10 @@
   href: webhooks.md
 - name: Schedules
   href: schedules.md
+- name: Testing
+  href: testing.md
+- name: Analyzers
+  href: analyzers.md
 - name: Step libraries
   href: step-libraries.md
 - name: Connections

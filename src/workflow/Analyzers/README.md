@@ -41,3 +41,6 @@ A seeded `new Random(seed)` is reported too: it repeats its sequence only while 
 the history does not record the values.
 
 GBWF007 judges the types it lists, not every way to reach outside.
+
+The guide page, with how to suppress a finding:
+[Workflow analyzer](https://saileshbellamkonda.github.io/dotnet-projects/workflow/analyzers.html).
