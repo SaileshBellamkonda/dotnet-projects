@@ -232,6 +232,45 @@ public sealed class StartupPreconditionTests : IDisposable
 		Assert.Equal($"The host key file '{folder}' is not a regular file.", Assert.Single(SshLinuxPreconditions.Check(options)));
 	}
 
+	/// <summary>TC-SEPARATION-080: the runtime folder the process is told of has to be there and protected.</summary>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-SEPARATION-080")]
+	public void StartupPrecondition_RuntimeFolder_HasToBeProtected()
+	{
+		RootSupport.SkipUnlessRoot();
+		SshServerSeparationOptions options = Options();
+		_ = Make("runtime/inside", READ_BY_ALL);
+		string runtime = Path.Combine(_folder, "runtime");
+		Assert.Empty(SshLinuxPreconditions.Check(options, runtime));
+
+		// One that is not there, in a folder where anybody could make it, and a file in the place of the folder.
+		string absent = Path.Combine("/tmp", "goldbull-ssh-" + Guid.NewGuid().ToString("N"));
+		Assert.Contains("is missing", Assert.Single(SshLinuxPreconditions.Check(options, absent)), StringComparison.Ordinal);
+		Assert.Contains("is not protected", Assert.Single(SshLinuxPreconditions.Check(options, Path.Combine(runtime, "inside"))), StringComparison.Ordinal);
+
+		File.SetUnixFileMode(runtime, READ_BY_ALL | UnixFileMode.OtherWrite);
+		Assert.Contains($"'{runtime}' is not protected", Assert.Single(SshLinuxPreconditions.Check(options, runtime)), StringComparison.Ordinal);
+	}
+
+	/// <summary>TC-SEPARATION-081: the application folder of a linked program is where the link leads.</summary>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-SEPARATION-081")]
+	public void StartupPrecondition_LinkedProgram_ChecksTheFolderOfItsTarget()
+	{
+		RootSupport.SkipUnlessRoot();
+		string program = Make("installed/program", READ_BY_ALL);
+		string library = Make("installed/library.dll", READ_BY_ALL | UnixFileMode.OtherWrite);
+		_ = Make("bin/other", READ_BY_ALL);
+		string link = Path.Combine(_folder, "bin", "program");
+		_ = File.CreateSymbolicLink(link, program);
+		SshServerSeparationOptions options = Options();
+		options.Command = new SshNetworkCommand(link, []);
+
+		Assert.StartsWith($"The file of the application '{library}'", Assert.Single(SshLinuxPreconditions.Check(options)), StringComparison.Ordinal);
+	}
+
 	/// <summary>TC-SEPARATION-073: a failed precondition stops the start of the server.</summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]

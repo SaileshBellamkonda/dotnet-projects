@@ -52,7 +52,15 @@ internal static partial class SshLinuxPreconditions
 	/// <param name="separation">The settings of the server.</param>
 	/// <param name="mostFiles">How many files of the application and the runtime are looked at before the check gives up.</param>
 	/// <returns>One message for each precondition that does not hold; empty when all do.</returns>
-	public static IReadOnlyList<string> Check(SshServerSeparationOptions separation, int mostFiles = MOST_FILES)
+	public static IReadOnlyList<string> Check(SshServerSeparationOptions separation, int mostFiles = MOST_FILES) =>
+		Check(separation, SshNetworkLauncher.RuntimeRoot(), mostFiles);
+
+	/// <summary>Looks at every precondition, with the runtime folder a network process is told of given.</summary>
+	/// <param name="separation">The settings of the server.</param>
+	/// <param name="runtimeRoot">What the process gets as <c>DOTNET_ROOT</c>, or <see langword="null"/> for nothing.</param>
+	/// <param name="mostFiles">How many files are looked at before the check gives up.</param>
+	/// <returns>One message for each precondition that does not hold; empty when all do.</returns>
+	public static IReadOnlyList<string> Check(SshServerSeparationOptions separation, string? runtimeRoot, int mostFiles = MOST_FILES)
 	{
 		ArgumentNullException.ThrowIfNull(separation);
 		List<string> failures = [];
@@ -64,7 +72,14 @@ internal static partial class SshLinuxPreconditions
 
 		CheckAccount(separation, failures);
 		CheckPam(separation.PamService, failures);
-		CheckProgram(separation, mostFiles, failures);
+
+		// Also one that is not there: whoever can make it later chooses what the network process runs.
+		if (runtimeRoot is not null)
+		{
+			CheckFolder("folder of the runtime", runtimeRoot, failures);
+		}
+
+		CheckProgram(separation, runtimeRoot, mostFiles, failures);
 
 		foreach (string key in separation.HostKeyFiles)
 		{
@@ -107,7 +122,7 @@ internal static partial class SshLinuxPreconditions
 
 	// The program and each file its command line names before the arguments of the role (the assembly of "dotnet
 	// app.dll"), then everything beside them and the runtime.
-	private static void CheckProgram(SshServerSeparationOptions separation, int mostFiles, List<string> failures)
+	private static void CheckProgram(SshServerSeparationOptions separation, string? runtimeRoot, int mostFiles, List<string> failures)
 	{
 		SshNetworkCommand command;
 
@@ -133,19 +148,20 @@ internal static partial class SshLinuxPreconditions
 		// The folders of a program that already failed would only repeat it.
 		if (failures.Count == before)
 		{
-			CheckTrees(named, mostFiles, failures);
+			// Where the links lead: the runtime takes the folders of the files themselves.
+			CheckTrees([.. named.Select(static file => Look(file)?.Target ?? file)], runtimeRoot, mostFiles, failures);
 		}
 	}
 
 	// The application folder is that of the program, or of the assembly when the program is dotnet. The runtime is what
 	// this process runs on, what the network process is told to use and what lies beside dotnet.
-	private static void CheckTrees(string[] named, int mostFiles, List<string> failures)
+	private static void CheckTrees(string[] named, string? runtimeRoot, int mostFiles, List<string> failures)
 	{
 		bool shared = Path.GetFileName(named[0]) == "dotnet";
 		List<(string What, string Folder)> trees = [.. named.Skip(shared ? 1 : 0).Select(static file => ("file of the application", Path.GetDirectoryName(file)!))];
 		trees.Add(("file of the runtime", RuntimeEnvironment.GetRuntimeDirectory()));
 
-		foreach (string? root in new[] { SshNetworkLauncher.RuntimeRoot(), shared ? Path.GetDirectoryName(named[0]) : null })
+		foreach (string? root in new[] { runtimeRoot, shared ? Path.GetDirectoryName(named[0]) : null })
 		{
 			if (root is not null)
 			{
@@ -241,6 +257,22 @@ internal static partial class SshLinuxPreconditions
 			failures.Add(string.Create(CultureInfo.InvariantCulture, $"The {what} '{path}' is not a regular file."));
 		}
 		else if (file.Owner != 0 || (file.Mode & forbidden) != 0)
+		{
+			failures.Add(NotProtected(what, path));
+		}
+	}
+
+	private static void CheckFolder(string what, string path, List<string> failures)
+	{
+		if (!Path.IsPathFullyQualified(path) || Look(path) is not { } folder)
+		{
+			failures.Add(Missing(what, path));
+		}
+		else if (folder.Loose is { } loose)
+		{
+			failures.Add(LooseFolder(loose, what));
+		}
+		else if (folder.Type != S_IFDIR || folder.Owner != 0 || (folder.Mode & WRITABLE) != 0)
 		{
 			failures.Add(NotProtected(what, path));
 		}

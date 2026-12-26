@@ -114,3 +114,17 @@ cases that need root run in a container, through the script for the root tests.
 - Preconditions: A folder named as host key file.
 - Input: Check the preconditions.
 - Expected: It is refused.
+
+## TC-SEPARATION-080 Runtime folder
+
+- Clause: GoldBull design
+- Preconditions: A runtime folder that is missing, a file or writable by others.
+- Input: Check the preconditions.
+- Expected: The start is refused.
+
+## TC-SEPARATION-081 Linked program
+
+- Clause: GoldBull design
+- Preconditions: A link to a program beside which a file can be changed by others.
+- Input: Check the preconditions.
+- Expected: That file is named.
