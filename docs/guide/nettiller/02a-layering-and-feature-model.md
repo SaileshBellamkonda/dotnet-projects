@@ -373,9 +373,9 @@ telemetry operation: lower case, `/` as `.`) give the derived names, and
 records a registration of a `ContributionKind` (`Step`, `Workflow`, `Activity`, `Orchestration`).
 
 - A name is `<Pack>/<Segment>[/...]`, segments of ASCII letters and digits that start with a letter, at most 128
-  characters, led by the pack. The first segment is not (ignoring case) one of the nine reserved words `NetTiller`, `ITSM`,
-  `ServiceNow`, `Workflow`, `Orchestration`, `Database`, `Email`, `DTFx` and `Connections`; no later segment is
-  `NetTiller`. `Ssh` and `Sftp` are not reserved, although first-party step names start with them. A version is `V` and a whole number without a
+  characters, led by the pack. The first segment is not (ignoring case) one of the ten reserved words `NetTiller`, `ITSM`,
+  `ServiceNow`, `Workflow`, `Orchestration`, `Database`, `Email`, `DTFx`, `Connections` and `Http`, so a pack of another
+  party cannot be named after one of them; no later segment is `NetTiller`. `Ssh` and `Sftp` are not reserved, although first-party step names start with them. A version is `V` and a whole number without a
   leading zero. A credential domain key is `null`, or not blank, without `/` and not a reserved word.
 - Per service collection, a pack has one owner, and two different names of steps or activities may not derive the same
   operation. Per scope (the object the caller passes), a kind, name and version is contributed once.
