@@ -68,4 +68,24 @@ public static class WorkflowConstants
 	public const string WORKFLOW_ENTITY_CALL_VERSION = "V1";
 
 	#endregion
+
+	#region Event Relay Workflow Constants
+
+	/// <summary>
+	/// Gets the name of the built-in workflow that sends one event to a workflow instance.
+	/// </summary>
+	/// <value>
+	/// The constant string value "Workflow/EventRelay".
+	/// </value>
+	/// <remarks>
+	/// Registered by <c>AddEventRelayWorkflow</c>. Reserved: its input chooses the instance that receives the event, so it
+	/// is for trusted host code only, and nothing else may be registered under this name.
+	/// </remarks>
+	public const string WORKFLOW_EVENT_RELAY_NAME = "Workflow/EventRelay";
+
+	/// <summary>Gets the version of the built-in event relay workflow.</summary>
+	/// <value>The constant string value "V1".</value>
+	public const string WORKFLOW_EVENT_RELAY_VERSION = "V1";
+
+	#endregion
 }
