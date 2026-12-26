@@ -6,7 +6,10 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Runtime.Versioning;
+using System.Security.Cryptography;
 
 using GoldBull.Ssh.Agent;
 using GoldBull.Ssh.Client.Sessions;
@@ -71,44 +74,67 @@ public sealed class AgentX11Tests
 				File.GetUnixFileMode(Path.GetDirectoryName(path)!));
 			Assert.Equal(0, await ConnectAsAsync(PamSessions.USER, path));
 			Assert.Equal(13, await ConnectAsAsync(OTHER, path));
+			Assert.Contains(
+				server.Trail(),
+				one => one.Type == SshAuditEventTypes.FORWARDING && one.Outcome == SshAuditOutcome.Success && one.Target == path);
 		}
 
 		await session.DisposeAsync();
 		await WaitForAsync(() => Task.FromResult(!Directory.Exists(Path.GetDirectoryName(path))));
 	}
 
-	/// <summary>TC-ACCOUNTS-136: the X11 display listens as the account and ends with its session.</summary>
+	/// <summary>
+	/// TC-ACCOUNTS-136: the X11 display listens as the account, a program reaches the client's display with the cookie in
+	/// its authority file, and both end with the session.
+	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
 	[Trait("Category", "Root")]
 	[Trait("Case", "TC-ACCOUNTS-136")]
-	public async Task AgentX11_Display_IsTheAccounts()
+	public async Task AgentX11_Display_IsTheAccountsAndTakesItsCookie()
 	{
 		KeyHomes.SkipUnlessContainer();
 		CancellationToken token = TestContext.Current.CancellationToken;
 		await using LoginServer server = await StartAsync(allowed: true);
 		ISshConnection connection = await UserSessions.LoginAsync(server);
 		ISshChannel session = await connection.OpenChannelAsync("session", cancellationToken: token);
+		RecordingDisplay real = new();
 
-		Assert.True(await session.RequestX11ForwardingAsync(new NoDisplay(), cancellationToken: token));
+		Assert.True(await session.RequestX11ForwardingAsync(real, cancellationToken: token));
 		int port;
+		string file;
 
 		await using (ISshRemoteProgram program = await new SshSessionClient().StartCommandAsync(
 			session,
-			"echo \"$DISPLAY\"; cat >/dev/null",
+			"echo \"$DISPLAY\"; echo \"$XAUTHORITY\"; xauth list | awk '{ print $3 }' | head -n 1; cat >/dev/null",
 			request: null,
 			token))
 		{
 			using StreamReader output = new(program.Channel.Stream, leaveOpen: true);
-			string display = (await output.ReadLineAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(60), token))!;
+			string display = await LineAsync(output);
 			Assert.StartsWith("127.0.0.1:", display, StringComparison.Ordinal);
 			port = 6000 + int.Parse(display.Split(':', '.')[4], CultureInfo.InvariantCulture);
+			file = await LineAsync(output);
+			byte[] cookie = Convert.FromHexString(await LineAsync(output));
 
 			Assert.Equal(await UserIdAsync(), await ListenerOwnerAsync(port));
+			Assert.Equal(PamSessions.USER, await SftpSessions.OwnerAsync(file));
+			Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(file));
+
+			// Another user of the machine reaches the port, and without the cookie nothing comes of it.
+			Assert.Equal(0, await ReadAfterSetupAsync(port, new byte[cookie.Length]));
+			Assert.Equal(0, real.Connections);
+			using TcpClient drawing = new();
+			await drawing.ConnectAsync(IPAddress.Loopback, port, token);
+			await drawing.GetStream().WriteAsync(Setup(cookie), token);
+
+			// The client's display gets the setup with its own cookie in place of the one of the request.
+			byte[] received = await real.Received.WaitAsync(TimeSpan.FromSeconds(60), token);
+			Assert.Equal(Setup(real.Cookie.ToArray()), received);
 		}
 
 		await session.DisposeAsync();
-		await WaitForAsync(async () => await ListenerOwnerAsync(port) is null);
+		await WaitForAsync(async () => await ListenerOwnerAsync(port) is null && !File.Exists(file) && !Directory.Exists(Path.GetDirectoryName(file)));
 	}
 
 	/// <summary>TC-ACCOUNTS-137: the monitor refuses an endpoint that no forwarding policy grants.</summary>
@@ -128,13 +154,33 @@ public sealed class AgentX11Tests
 		Assert.False(await session.RequestX11ForwardingAsync(new NoDisplay(), cancellationToken: token));
 	}
 
-	private static Task<LoginServer> StartAsync(bool allowed) => LoginServer.StartAsync(
+	/// <summary>TC-ACCOUNTS-146: a socket elsewhere than the server's settings say is refused, and the trail says so.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-146")]
+	public async Task AgentX11_SocketElsewhere_IsRefusedAndRecorded()
+	{
+		KeyHomes.SkipUnlessContainer();
+		CancellationToken token = TestContext.Current.CancellationToken;
+		// The process of the account has the default folder, which the server is not told of.
+		await using LoginServer server = await StartAsync(allowed: true, agentDirectory: "/var/tmp");
+		ISshConnection connection = await UserSessions.LoginAsync(server);
+		await using ISshChannel session = await connection.OpenChannelAsync("session", cancellationToken: token);
+
+		Assert.False(await session.RequestAgentForwardingAsync(new NoIdentities(), token));
+		Assert.Contains(
+			server.Trail(),
+			static one => one.Type == SshAuditEventTypes.FORWARDING && one.Outcome == SshAuditOutcome.Failure && one.Action == "listen");
+	}
+
+	private static Task<LoginServer> StartAsync(bool allowed, string? agentDirectory = null) => LoginServer.StartAsync(
 		more: builder =>
 		{
 			builder.UseTerminalHandler("test");
 			builder.ConfigureForwarding(forwarding =>
 			{
-				_ = forwarding.AddAgentForwarding("test");
+				_ = forwarding.AddAgentForwarding("test", options => options.Directory = agentDirectory);
 				_ = forwarding.AddX11Forwarding("test");
 
 				if (allowed)
@@ -149,6 +195,35 @@ public sealed class AgentX11Tests
 			_ = forwarding.AddAgentForwarding("test");
 			_ = forwarding.AddX11Forwarding("test");
 		}));
+
+	private static async Task<string> LineAsync(StreamReader output) =>
+		(await output.ReadLineAsync(TestContext.Current.CancellationToken).AsTask()
+			.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken))!;
+
+	// The setup of a client of the X protocol, X Window System Protocol, "Connection Setup".
+	private static byte[] Setup(byte[] cookie)
+	{
+		ReadOnlySpan<byte> name = "MIT-MAGIC-COOKIE-1"u8;
+		byte[] setup = new byte[12 + 20 + 16];
+		setup[0] = 0x6C;
+		setup[2] = 11;
+		setup[6] = (byte)name.Length;
+		setup[8] = (byte)cookie.Length;
+		name.CopyTo(setup.AsSpan(12));
+		cookie.CopyTo(setup.AsSpan(32));
+
+		return setup;
+	}
+
+	private static async Task<int> ReadAfterSetupAsync(int port, byte[] cookie)
+	{
+		CancellationToken token = TestContext.Current.CancellationToken;
+		using TcpClient client = new();
+		await client.ConnectAsync(IPAddress.Loopback, port, token);
+		await client.GetStream().WriteAsync(Setup(cookie), token);
+
+		return await client.GetStream().ReadAsync(new byte[1], token).AsTask().WaitAsync(TimeSpan.FromSeconds(30), token);
+	}
 
 	private static async Task<int> ConnectAsAsync(string user, string path)
 	{
@@ -237,5 +312,42 @@ public sealed class AgentX11Tests
 
 		public ValueTask<ISshDuplex> ConnectAsync(CancellationToken cancellationToken = default) =>
 			throw new IOException("There is no display.");
+	}
+
+	// The display of the client, which keeps the setup it is sent.
+	private sealed class RecordingDisplay : ISshX11Display
+	{
+		private readonly TaskCompletionSource<byte[]> _received = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		private int _connections;
+
+		public string AuthenticationProtocol => "MIT-MAGIC-COOKIE-1";
+
+		public ReadOnlyMemory<byte> Cookie { get; } = RandomNumberGenerator.GetBytes(16);
+
+		public int Screen => 0;
+
+		public int Connections => Volatile.Read(ref _connections);
+
+		public Task<byte[]> Received => _received.Task;
+
+		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller disposes of its end.")]
+		public ValueTask<ISshDuplex> ConnectAsync(CancellationToken cancellationToken = default)
+		{
+			_ = Interlocked.Increment(ref _connections);
+			(InMemoryCarrier near, InMemoryCarrier far) = InMemoryCarrier.CreatePair();
+			_ = KeepAsync(far);
+
+			return ValueTask.FromResult<ISshDuplex>(near);
+		}
+
+		private async Task KeepAsync(InMemoryCarrier display)
+		{
+			byte[] setup = new byte[48];
+
+			if (await display.Stream.ReadAtLeastAsync(setup, setup.Length, throwOnEndOfStream: false) == setup.Length)
+			{
+				_ = _received.TrySetResult(setup);
+			}
+		}
 	}
 }

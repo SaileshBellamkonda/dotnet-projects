@@ -30,8 +30,12 @@ of the host, since the built-in one counts a whole folder.
 TCP, agent and X11 forwarding have their sockets in the process of the account, on exactly what the server's policies
 judged; register them both for the server and in the callback given to `SshServerProcess.TryRunChildAsync`. So the system
 refuses what the account may not do, such as a port below 1024. A forwarding connector or listener factory without
-`ISshUserScoped` stops the start. An X11 program gets `DISPLAY` but not the cookie of the client, which the host has to put
-into the account's authority file.
+`ISshUserScoped` stops the start.
+
+X11 forwarding needs the program `xauth` on the server. The process of the account writes the cookie of the client's
+request into an authority file of the session, in a folder only the account can read, and the programs get `DISPLAY` and
+`XAUTHORITY`; both end with the session. Without `xauth` the request is refused. A connection to the display is taken only
+once it presented the cookie.
 
 The end of a connection ends the programs of its account. A program that runs as another real user, such as a daemon
 that was started through sudo, can outlive it, and stopping such a program is up to whoever allowed it to start.

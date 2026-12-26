@@ -77,7 +77,9 @@ public static class SshX11ForwardingBuilderExtensions
 		// The verb that adds a source is one of the server library, which a client does not have: the service is enough.
 		scope.Services.TryAddEnumerable(ServiceDescriptor.KeyedSingleton<ISshSessionEnvironmentSource, SshX11EnvironmentSource>(builderName));
 		// For a server with operating system accounts, which makes the endpoint itself.
-		_ = scope.Services.AddKeyedSingleton<ISshAccountForwarding, SshX11AccountForwarding>(builderName);
+		_ = scope.Services.AddKeyedSingleton<ISshAccountForwarding>(
+			builderName,
+			static (provider, _) => new SshX11AccountForwarding(provider.GetService<TimeProvider>() ?? TimeProvider.System));
 		scope.ConfigureChannels(channels => channels.AddChannelRequestHandler(
 			owner,
 			SshChannelTypes.SESSION,

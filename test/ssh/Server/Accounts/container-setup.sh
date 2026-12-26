@@ -25,6 +25,10 @@ passwd --delete goldbull-empty >/dev/null
 cp /usr/bin/setpriv /usr/local/bin/goldbull-as-root
 chmod 4755 /usr/local/bin/goldbull-as-root
 
+# X forwarding writes the authority files with xauth(1).
+apt-get update -qq >/dev/null
+apt-get install -y -qq xauth >/dev/null
+
 # The service of the server: the system's own stacks, the file that stops logins and a record of each session.
 cat > /usr/local/bin/goldbull-pam-record <<'RECORD'
 #!/bin/sh

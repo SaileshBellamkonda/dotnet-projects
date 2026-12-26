@@ -173,7 +173,7 @@ in [the first accounts file](accounts-00001.md).
 ## TC-ACCOUNTS-136 X11 display
 
 - Clause: RFC 4254 section 6.3
-- Expected: The display listens as the account and is closed with the session.
+- Expected: The display listens as the account; a program with the cookie of its authority file reaches the display of the client, one without does not; the listener and the file are gone with the session.
 
 ## TC-ACCOUNTS-137 Endpoint without a grant
 
@@ -194,3 +194,33 @@ in [the first accounts file](accounts-00001.md).
 
 - Clause: GoldBull design
 - Expected: More data than the window, credit that was not used and a frame of another kind are violations.
+
+## TC-ACCOUNTS-141 Answer for a display
+
+- Clause: RFC 4254 section 6.3
+- Expected: Anything but the loopback address and a display port is refused.
+
+## TC-ACCOUNTS-142 Connection to a display without the cookie
+
+- Clause: RFC 4254 section 6.3
+- Expected: It is closed and takes no place; the one connection asked for closes the listener.
+
+## TC-ACCOUNTS-143 Answer for an agent socket
+
+- Clause: RFC 9987 section 6
+- Expected: A path that is not that of an agent socket is refused.
+
+## TC-ACCOUNTS-144 Answer for a listener
+
+- Clause: GoldBull design
+- Expected: Another address or port than asked is refused.
+
+## TC-ACCOUNTS-145 Answer for an originator
+
+- Clause: GoldBull design
+- Expected: What is no address and port is refused.
+
+## TC-ACCOUNTS-146 Agent socket elsewhere than configured
+
+- Clause: GoldBull design
+- Expected: The request is refused and the trail records that nothing was listened on.
