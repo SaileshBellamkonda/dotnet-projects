@@ -7,6 +7,7 @@ using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
+using GoldBull.Ssh.Audit;
 using GoldBull.Ssh.Protocol.Packets;
 
 using Microsoft.Extensions.Logging;
@@ -28,7 +29,8 @@ internal sealed partial class SshPublicKeyServerSession(
 	ISshAuthorizedKeyStore keys,
 	ISshRegistry registry,
 	SshPublicKeyGates gates,
-	ILogger? logger)
+	ILogger? logger,
+	ISshAuditRecorder? audit = null)
 {
 	private const int LOWEST_VERSION = 2;
 	private const int MAXIMUM_NAMESPACE_LENGTH = 300;
@@ -95,7 +97,7 @@ internal sealed partial class SshPublicKeyServerSession(
 		SshPublicKeyPackets.WriteAsync(stream, SshPublicKeyPackets.Status(status, status.ToString()), cancellationToken);
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A store that fails fails the request, not the subsystem.")]
-	private async Task<SshPublicKeyStatus> AnswerAsync(byte[] packet, List<ArrayBufferWriter<byte>> answer, CancellationToken cancellationToken)
+	private async Task<SshPublicKeyStatus> DispatchAsync(byte[] packet, List<ArrayBufferWriter<byte>> answer, CancellationToken cancellationToken)
 	{
 		SshPublicKeyRequest request;
 
@@ -109,6 +111,7 @@ internal sealed partial class SshPublicKeyServerSession(
 		}
 
 		bool extended = _version >= 3;
+		Describe(request);
 
 		try
 		{

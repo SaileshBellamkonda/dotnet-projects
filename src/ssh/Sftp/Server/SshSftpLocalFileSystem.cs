@@ -12,7 +12,7 @@ namespace GoldBull.Ssh.Sftp.Server;
 // Specification: draft-ietf-secsh-filexfer-02 sections 6 and 9; draft-ietf-secsh-filexfer-13 sections 5.4 and 8. The
 // folder of the disk is "/". Every member takes resolved paths only and checks that it was given one.
 internal sealed partial class SshSftpLocalFileSystem(ISshSftpDisk disk, SshSftpLockTable locks, string user)
-	: ISshSftpFileSystem, ISshSftpDeclaredSupport
+	: ISshSftpFileSystem, ISshSftpDeclaredSupport, ISshSftpPassedFolders
 {
 	private const string ROOT = "/";
 

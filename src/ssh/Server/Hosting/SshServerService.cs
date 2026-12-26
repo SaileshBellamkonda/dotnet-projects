@@ -109,12 +109,18 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			_ = configuration.GetRequiredService<IOptionsMonitor<SshServerStartupOptions>>().Get(name ?? Options.DefaultName);
 			Run? run = _run;
 
-			if (run is { Draining: true } or { Stopping.IsCancellationRequested: true } || (run is null && _stopped))
+			// The start reads the host's setup, so a configuration accepted before it would be lost.
+			if (run is null && !_stopped)
+			{
+				throw new InvalidOperationException("The server has not started.");
+			}
+
+			if (run is null or { Draining: true } or { Stopping.IsCancellationRequested: true })
 			{
 				throw new InvalidOperationException("The server drains or stops.");
 			}
 
-			SshServerSettings settings = SshServerSettings.Resolve(configuration, name, run?.Current.Settings.BuiltInGuard);
+			SshServerSettings settings = SshServerSettings.Resolve(configuration, name, run.Current.Settings.BuiltInGuard);
 			settings.TransportOptions(await settings.GetHostKeysAsync(cancellationToken).ConfigureAwait(false)).Validate();
 			prepared = true;
 
@@ -526,21 +532,21 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		public bool Replaced { get; set; }
 	}
 
-	private sealed class Prepared(Run? run, Configuration configuration) : ISshPreparedConfiguration
+	private sealed class Prepared(Run run, Configuration configuration) : ISshPreparedConfiguration
 	{
 		private int _taken;
 
 		public bool Apply()
 		{
 			ObjectDisposedException.ThrowIf(Interlocked.Exchange(ref _taken, 1) != 0, this);
-			bool used = run?.TryReplace(configuration) == true;
+			bool used = run.TryReplace(configuration);
 
 			if (!used)
 			{
 				_ = CloseConfigurationAsync(configuration.Owned!).AsTask();
 			}
 
-			return used || run is null;
+			return used;
 		}
 
 		public ValueTask DisposeAsync() =>
