@@ -159,11 +159,15 @@ public sealed class ClientContractParityTests
 	/// Whether a published route falls within <see cref="IWorkflowApiClient"/>'s documented remit — the control
 	/// plane — rather than the store plane's internal <c>IWorkflowStoreApiClient</c>, the admin plane, which
 	/// <see cref="IWorkflowAdminApiClient"/> covers, the approval routes, which
-	/// <see cref="IWorkflowApprovalApiClient"/> covers, or the schedule routes, which
-	/// <see cref="IWorkflowScheduleApiClient"/> covers.
+	/// <see cref="IWorkflowApprovalApiClient"/> covers, the schedule routes, which
+	/// <see cref="IWorkflowScheduleApiClient"/> covers, or the webhook route, which no client calls.
 	/// </summary>
 	private static bool IsControlPlaneRoute(string route)
-		=> !route.Contains("/store/", StringComparison.Ordinal) && !IsAdminPlaneRoute(route) && !IsApprovalRoute(route) && !IsScheduleRoute(route);
+		=> !route.Contains("/store/", StringComparison.Ordinal) && !IsAdminPlaneRoute(route) && !IsApprovalRoute(route) && !IsScheduleRoute(route) && !IsWebhookRoute(route);
+
+	/// <summary>Whether a published route receives webhooks, which outside senders call and no client of this API does.</summary>
+	private static bool IsWebhookRoute(string route)
+		=> route.Contains("/{taskHub}/webhooks", StringComparison.Ordinal);
 
 	/// <summary>Whether a published route belongs to the admin plane.</summary>
 	private static bool IsAdminPlaneRoute(string route)

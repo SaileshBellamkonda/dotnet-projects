@@ -88,7 +88,8 @@ internal sealed class RetryHandler : DelegatingHandler
 		bool all = mode != ConnectionRetryMode.Never && safe;
 		bool rate = mode != ConnectionRetryMode.Never && (safe || mode == ConnectionRetryMode.RateLimitOnly);
 
-		// A body is sent again only from memory, and one that is too large for that is sent once
+		// A body is sent again only from memory. One whose length says it is too large for that is sent once. One without a length is read to learn it,
+		// cannot be sent after that, and is refused when it is too large
 		if (rate && _resilience.MaxRetries > 0 && request.Content is { } content)
 		{
 			if (content.Headers.ContentLength > MAX_BODY_BYTES)

@@ -3,7 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Connections;
+
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
 
 namespace GoldBull.Workflow.Api;
 
@@ -52,7 +55,8 @@ public static class WorkflowApiServiceCollectionExtensions
 	/// <exception cref="InvalidOperationException">
 	/// A task hub is named <c>hubs</c>, <see cref="WorkflowApiCorsOptions.AllowedOrigins"/> contains <c>*</c>,
 	/// <see cref="WorkflowApiOptions.EventHeartbeatInterval"/> is not above zero and at most 60 seconds, or the
-	/// authentication settings are invalid.
+	/// authentication settings are invalid, or a webhook of <see cref="WorkflowApiOptions.Webhooks"/> is invalid. A webhook whose
+	/// scheme is unknown, or a host with webhooks and no connection services, fails at start instead.
 	/// </exception>
 	public static IServiceCollection AddWorkflowApi(
 		this IServiceCollection services,
@@ -76,8 +80,20 @@ public static class WorkflowApiServiceCollectionExtensions
 				+ $"but is {options.EventHeartbeatInterval.ToString("c", CultureInfo.InvariantCulture)}: the events streams must carry something well within the time after which a forwarder cuts a quiet connection.");
 		}
 
+		WebhookOptionsValidator.Validate(options);
+
 		services.AddSingleton(options);
 		services.AddSingleton<WorkflowApiPlanes>();
+		services.TryAddSingleton(static provider => new WebhookHooks(
+			provider.GetRequiredService<WorkflowApiOptions>(),
+			provider.GetServices<IWorkflowWebhookSignatureScheme>(),
+			provider.GetService<IConnectionSecrets>()));
+
+		if (options.Webhooks.Count > 0)
+		{
+			services.TryAddSingleton<IValidateOptions<WebhookStartOptions>, WebhookStartCheck>();
+			services.AddOptions<WebhookStartOptions>().ValidateOnStart();
+		}
 
 		// The routes below read their route values from the raw request target: the router leaves an encoded slash encoded,
 		// which makes an id "a/b" and the literal id "a%2Fb" indistinguishable. See RawRouteValuesPolicy.

@@ -5,6 +5,7 @@
 
 using System.Text.Json;
 
+using GoldBull.Workflow.Api.Endpoints;
 using GoldBull.Workflow.Api.Security;
 using GoldBull.Workflow.Schedules;
 
@@ -253,7 +254,9 @@ public sealed partial class EndpointPolicyCoverageTests
 		using WorkflowApiFactory factory = new(UnsecuredSettingsWithEveryPlane());
 
 		List<RouteEndpoint> enforcing = [.. ApiEndpoints(factory)
-			.Where(static endpoint => endpoint.Metadata.GetMetadata<WorkflowNameTreatmentMetadata>()?.Treatment == WorkflowNameTreatment.EnforcedByHandler)];
+			// A webhook has no caller with names: its configuration names the only workflow it can reach.
+			.Where(static endpoint => endpoint.Metadata.GetMetadata<WorkflowNameTreatmentMetadata>()?.Treatment == WorkflowNameTreatment.EnforcedByHandler
+				&& endpoint.Metadata.GetMetadata<WebhookEndpointMarker>() is null)];
 		List<string> names = [.. enforcing.Select(static endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName ?? $"(unnamed) {endpoint.RoutePattern.RawText}")];
 		string[] rowNames = [.. _rows.Select(static row => row.Name)];
 

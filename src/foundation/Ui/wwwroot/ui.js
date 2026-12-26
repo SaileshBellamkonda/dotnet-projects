@@ -74,12 +74,23 @@ export function readStorage(key) {
 	}
 }
 
-// Keeps a value in local storage, unless the browser blocks it or its quota is used up.
+// Keeps a value in local storage and answers whether it did: the browser may block it, or its quota may be used up.
 export function writeStorage(key, value) {
 	try {
 		window.localStorage.setItem(key, value);
+		return true;
 	} catch {
-		return null;
+		return false;
+	}
+}
+
+// Whether local storage can be read. A full one can; a blocked one throws.
+export function isStorageAvailable() {
+	try {
+		window.localStorage.getItem("ui.pref.");
+		return true;
+	} catch {
+		return false;
 	}
 }
 

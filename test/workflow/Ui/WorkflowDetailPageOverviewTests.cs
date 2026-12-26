@@ -125,6 +125,14 @@ public sealed class WorkflowDetailPageOverviewTests : WorkflowUiTestContext
 		IRenderedComponent<WorkflowDetailPage> cut = RenderPage();
 
 		Assert.Equal(RunGraphFixtures.Sequential.Count, cut.FindAll("[data-testid=wf-history] tbody tr").Count);
+
+		// The kit's record table stacks into cards on a phone: it names its role and labels each cell with its column.
+		AngleSharp.Dom.IElement table = cut.Find("[data-testid=wf-history] [data-testid=record-table]");
+		Assert.Equal("table", table.GetAttribute("role"));
+		Assert.Equal("History events", table.GetAttribute("aria-label"));
+		Assert.Equal(
+			["#", "Event", "Event id", "Timestamp"],
+			cut.Find("[data-testid=wf-history] tbody tr").QuerySelectorAll("td").Select(static cell => cell.GetAttribute("data-label")));
 	}
 
 	[Fact]

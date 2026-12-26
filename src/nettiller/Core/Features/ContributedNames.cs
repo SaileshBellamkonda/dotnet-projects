@@ -58,6 +58,7 @@ public static class ContributedNames
 		"Email",
 		"DTFx",
 		"Connections",
+		"Http",
 		"OpsRotaPlus",
 	];
 

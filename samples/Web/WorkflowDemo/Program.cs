@@ -131,8 +131,14 @@ internal sealed class Program
 				EnableAdmin = true,
 				EnableApprovals = true,
 				EnableSchedules = true,
+				Webhooks = DemoWebhooks.Create(),
 			},
 			builder.Environment);
+		#endregion
+
+		#region workflow-webhooks
+		// Reads the webhook's secret, a value for development in appsettings.json.
+		builder.Services.AddConnectionSecrets();
 		#endregion
 
 		#region workflow-observability
@@ -195,6 +201,10 @@ internal sealed class Program
 
 		#region workflow-schedules
 		app.MapWorkflowScheduleApi();
+		#endregion
+
+		#region workflow-webhooks
+		app.MapWorkflowWebhookApi();
 		#endregion
 
 		#region workflow-health

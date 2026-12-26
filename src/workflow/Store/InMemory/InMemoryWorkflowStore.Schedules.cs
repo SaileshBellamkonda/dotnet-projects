@@ -205,8 +205,8 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowScheduleStore
 			&& (query.AllowedNamePatterns is not { } patterns || WorkflowNamePatterns.IsAllowed(patterns, definition.WorkflowName));
 
 	/// <summary>Tells whether a filter pattern matches all of a value, as <c>LIKE</c> does in the PostgreSQL store.</summary>
-	// A filter matches the reserved entity call name too, which the rules for allowed names leave out. The literal
-	// character put before both changes no match and keeps those rules from seeing that name.
+	// A filter matches the reserved names too, which the rules for allowed names leave out. The literal character put
+	// before both changes no match and keeps those rules from seeing such a name.
 	private static bool MatchesGlob(string pattern, string value)
 		=> WorkflowNamePatterns.IsAllowed([string.Concat("x", pattern)], string.Concat("x", value));
 }

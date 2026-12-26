@@ -106,3 +106,42 @@ internal sealed class FakeUiPreferenceStore : IUiPreferenceStore
 
 	private static string NameOf<T>(UiPreferenceKey<T> key) => $"{key.Namespace}.{key.Name}";
 }
+
+/// <summary>
+/// A store that also tells whether it keeps what it is given, as the default store of the kit does. It takes nothing,
+/// the way full storage does, and can say that its storage is blocked.
+/// </summary>
+internal sealed class RefusingUiPreferenceStore : IUiPreferenceStore, IUiPreferencePersistence
+{
+	private readonly FakeUiPreferenceStore _values = new();
+
+	/// <inheritdoc/>
+	public event EventHandler<UiPreferenceChangedEventArgs>? Changed
+	{
+		add => _values.Changed += value;
+		remove => _values.Changed -= value;
+	}
+
+	/// <summary>Gets or sets whether the storage can be reached.</summary>
+	public bool Available { get; set; } = true;
+
+	/// <inheritdoc/>
+	public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult(Available);
+
+	/// <inheritdoc/>
+	public async ValueTask<bool> TrySetAsync<T>(UiPreferenceKey<T> key, T value, CancellationToken cancellationToken = default)
+	{
+		await SetAsync(key, value, cancellationToken).ConfigureAwait(false);
+
+		return false;
+	}
+
+	/// <inheritdoc/>
+	public ValueTask<T?> GetAsync<T>(UiPreferenceKey<T> key, CancellationToken cancellationToken = default) => _values.GetAsync(key, cancellationToken);
+
+	/// <inheritdoc/>
+	public ValueTask SetAsync<T>(UiPreferenceKey<T> key, T value, CancellationToken cancellationToken = default) => _values.SetAsync(key, value, cancellationToken);
+
+	/// <inheritdoc/>
+	public ValueTask RemoveAsync<T>(UiPreferenceKey<T> key, CancellationToken cancellationToken = default) => _values.RemoveAsync(key, cancellationToken);
+}

@@ -575,6 +575,7 @@
     <Project Path="test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj" />
     <Project Path="test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj" />
   </Folder>
   <Folder Name="/test/workflow/Store/">
     <Project Path="test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj" />

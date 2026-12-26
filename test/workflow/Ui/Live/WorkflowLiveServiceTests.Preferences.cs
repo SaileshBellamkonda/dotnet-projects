@@ -89,6 +89,19 @@ public sealed partial class WorkflowLiveServiceTests
 		Assert.Empty(JSInterop.Invocations[WorkflowLiveChoiceStorage.REMOVE_FUNCTION]);
 	}
 
+	// The store does not throw for full storage; it tells through its facet that nothing was kept.
+	[Fact]
+	public async Task AnOldValueAStoreSaysItDidNotKeep_StaysWhereItIs()
+	{
+		JSInterop.Setup<string?>(WorkflowLiveChoiceStorage.READ_FUNCTION, WorkflowLiveChoiceStorage.LEGACY_KEY).SetResult("10s");
+		await using WorkflowLiveService service = Create(preferences: new RefusingUiPreferenceStore());
+
+		await service.InitializeAsync(Xunit.TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.Equal(WorkflowLiveChoice.Every(TimeSpan.FromSeconds(10)), service.State.Choice);
+		Assert.Empty(JSInterop.Invocations[WorkflowLiveChoiceStorage.REMOVE_FUNCTION]);
+	}
+
 	[Fact]
 	public async Task AStorageThatIsBlocked_LeavesLiveAndTheChoiceStillApplies()
 	{

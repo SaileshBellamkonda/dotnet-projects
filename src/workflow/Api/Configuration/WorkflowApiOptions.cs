@@ -45,6 +45,10 @@ public sealed class WorkflowApiOptions
 	/// </remarks>
 	public IReadOnlyDictionary<string, TaskHubOptions> TaskHubs { get; set; } = new Dictionary<string, TaskHubOptions>(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>Gets the webhooks the API receives, keyed by the name that appears in the <c>webhooks/{hook}</c> route segment.</summary>
+	/// <remarks>Empty by default. A host that maps them calls <c>MapWorkflowWebhookApi</c> and registers the connection services, which read the secrets.</remarks>
+	public IReadOnlyDictionary<string, WorkflowWebhookOptions> Webhooks { get; set; } = new Dictionary<string, WorkflowWebhookOptions>(StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>Gets how callers authenticate.</summary>
 	public WorkflowApiAuthenticationOptions Authentication { get; set; } = new();
 

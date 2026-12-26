@@ -45,13 +45,17 @@ public sealed class OpenApiContractSnapshotTests
 	/// <returns>One line per operation, sorted so an unrelated reordering cannot produce a diff.</returns>
 	private static async Task<string> DescribeContractAsync()
 	{
-		// Store, admin, approvals and schedules enabled, not just the control plane: the golden pins the whole published
+		// Store, admin, approvals, schedules and a webhook enabled, not just the control plane: the golden pins the whole published
 		// contract, and those routes are part of it once a host opts in.
 		Dictionary<string, string?> settings = WorkflowApiFactory.UnsecuredSettings();
 		settings["WorkflowApi:EnableStore"] = "true";
 		settings["WorkflowApi:EnableAdmin"] = "true";
 		settings["WorkflowApi:EnableApprovals"] = "true";
 		settings["WorkflowApi:EnableSchedules"] = "true";
+		settings["WorkflowApi:Webhooks:ci:TaskHub"] = "default";
+		settings["WorkflowApi:Webhooks:ci:Scheme"] = "GitHub";
+		settings["WorkflowApi:Webhooks:ci:Secret"] = "secret:env:UNUSED_HOOK_SECRET";
+		settings["WorkflowApi:Webhooks:ci:WorkflowName"] = "Order";
 
 		using WorkflowApiFactory factory = new(settings);
 		using HttpClient client = factory.CreateClient();

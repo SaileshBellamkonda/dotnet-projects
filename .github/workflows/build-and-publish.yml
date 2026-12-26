@@ -832,6 +832,7 @@ jobs:
             test/opsrotaplus/Notifications/Testing/OpsRotaPlus.Notifications.Testing.csproj
             test/servicenow/Testing/ServiceNow.Testing.csproj
             test/ssh/TestKit/Ssh.TestKit.csproj
+            test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj
           )
           standalone=test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj
           nettiller_workflow=test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj

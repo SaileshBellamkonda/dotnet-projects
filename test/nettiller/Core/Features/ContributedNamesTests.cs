@@ -219,6 +219,8 @@ public sealed partial class ContributedNamesTests
 	[InlineData("dtfx")]
 	[InlineData("Connections")]
 	[InlineData("CONNECTIONS")]
+	[InlineData("Http")]
+	[InlineData("HTTP")]
 	[InlineData("OpsRotaPlus")]
 	[InlineData("opsrotaplus")]
 	public void Validate_WithAReservedPack_FindsTheReservedProblemOnly(string pack)
