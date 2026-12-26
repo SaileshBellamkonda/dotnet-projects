@@ -19,6 +19,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | Page | What it covers |
 |---|---|
 | [Workflow](guide/workflow/index.md) | Engine, storage, REST API and client, schedules, step libraries, HTTP requests, the demo |
+| [Workflow webhooks](guide/workflow/webhooks.md) | Verified deliveries that start a workflow or raise an event |
 | [DTFx](guide/dtfx/index.md) | The Durable Task Framework stack: when to use it, authoring activities and orchestrations |
 | [NetTiller](guide/nettiller/index.md) | Network-device automation: core engine, drivers, transports, workflow steps, third-party packages |
 | [NetTiller on Durable Task](guide/nettiller/durable-task/activities.md) | Activities, governance and telemetry, orchestrations |
