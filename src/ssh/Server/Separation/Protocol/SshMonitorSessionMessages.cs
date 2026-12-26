@@ -15,15 +15,9 @@ internal sealed class SshMonitorResumableOpen : SshMonitorMessage
 {
 	public override SshMonitorMessageType Type => SshMonitorMessageType.ResumableOpen;
 
-	public uint SessionId { get; set; }
-
 	public uint ReplaySize { get; set; }
 
-	public override void Serialize(SshMonitorWire wire)
-	{
-		SessionId = wire.UInt32(SessionId);
-		ReplaySize = wire.UInt32(ReplaySize);
-	}
+	public override void Serialize(SshMonitorWire wire) => ReplaySize = wire.UInt32(ReplaySize);
 }
 
 /// <summary>A session that can be held.</summary>
@@ -31,10 +25,17 @@ internal sealed class SshMonitorResumable : SshMonitorMessage
 {
 	public override SshMonitorMessageType Type => SshMonitorMessageType.Resumable;
 
+	/// <summary>Gets or sets the stream the monitor issued for the session.</summary>
+	public uint SessionId { get; set; }
+
 	/// <summary>Gets or sets the secret; empty when the session cannot be resumed.</summary>
 	public byte[] Secret { get; set; } = [];
 
-	public override void Serialize(SshMonitorWire wire) => Secret = wire.Bytes(Secret, SshMonitorMaximum.SECRET);
+	public override void Serialize(SshMonitorWire wire)
+	{
+		SessionId = wire.UInt32(SessionId);
+		Secret = wire.Bytes(Secret, SshMonitorMaximum.SECRET);
+	}
 
 	public override void Erase() => CryptographicOperations.ZeroMemory(Secret);
 }
@@ -84,10 +85,14 @@ internal sealed class SshMonitorAttached : SshMonitorMessage
 	/// <summary>Gets or sets how many bytes of the client the monitor took.</summary>
 	public ulong Accepted { get; set; }
 
+	/// <summary>Gets or sets the replay size of the session, which is the window of its channel.</summary>
+	public uint ReplaySize { get; set; }
+
 	public override void Serialize(SshMonitorWire wire)
 	{
 		SessionId = wire.UInt32(SessionId);
 		Accepted = wire.UInt64(Accepted);
+		ReplaySize = wire.UInt32(ReplaySize);
 	}
 }
 
@@ -306,6 +311,8 @@ internal enum SshMonitorRefusal : byte
 	Denied = 1,
 	Failed = 2,
 	Unsupported = 3,
+	Shortage = 4,
+	Unreachable = 5,
 }
 
 /// <summary>The request was refused; this is no violation of the protocol.</summary>

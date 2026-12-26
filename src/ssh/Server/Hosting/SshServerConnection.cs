@@ -91,7 +91,7 @@ internal sealed partial class SshServerConnection
 			lock (_gate)
 			{
 				return _disconnect is null && !_draining
-					&& _connection?.Disconnection is { SentByPeer: false, Reason: SshDisconnectReason.ConnectionLost };
+					&& (_networkLost || _connection?.Disconnection is { SentByPeer: false, Reason: SshDisconnectReason.ConnectionLost });
 			}
 		}
 	}
@@ -103,7 +103,7 @@ internal sealed partial class SshServerConnection
 		{
 			lock (_gate)
 			{
-				return _connection is ISshDroppableConnection { IsEnded: true };
+				return _networkEnded || _connection is ISshDroppableConnection { IsEnded: true };
 			}
 		}
 	}
@@ -641,29 +641,18 @@ internal sealed partial class SshServerConnection
 			SshServerLog.LeftBehind(_settings.Logger, Id);
 		}
 
-		// Last, as it closes the streams that are still open: what was relayed has drained by now.
-		// Waited for, so that a server that stops leaves no session of an account open behind it.
-		if (_userPrograms is { } programs)
+		lock (_gate)
 		{
-			// Its channel ends with the login, which is no loss of the process.
-			await programs.DisposeAsync().ConfigureAwait(false);
+			// The process of the account, its login and its session stay while a session that can be resumed needs them.
+			_leftToSessions = _keeping > 0 && _userPrograms is not null;
+
+			if (_leftToSessions)
+			{
+				return;
+			}
 		}
 
-		if (_authority is ISshAuthorityRelease released)
-		{
-			try
-			{
-				await released.ReleaseAsync().ConfigureAwait(false);
-			}
-			catch (Exception exception)
-			{
-				SshServerLog.Failed(_settings.Logger, SshServerTelemetry.ErrorType(exception), Id);
-			}
-		}
-		else
-		{
-			_authority?.Dispose();
-		}
+		await ReleaseAccountAsync().ConfigureAwait(false);
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Teardown goes on whatever one part of it does.")]

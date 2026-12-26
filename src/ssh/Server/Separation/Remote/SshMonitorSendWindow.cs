@@ -66,6 +66,36 @@ internal sealed class SshMonitorSendWindow(int size)
 		}
 	}
 
+	/// <summary>Waits until the other end has given back the credit for all that was sent.</summary>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask"/> that completes once nothing is on its way.</returns>
+	/// <exception cref="IOException">Thrown when the stream is closed first.</exception>
+	public async ValueTask WaitAllGrantedAsync(CancellationToken cancellationToken = default)
+	{
+		while (true)
+		{
+			Task changed;
+
+			lock (_gate)
+			{
+				if (_left == _size)
+				{
+					return;
+				}
+
+				if (_closed)
+				{
+					throw new IOException("The stream is closed.");
+				}
+
+				_changed ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+				changed = _changed.Task;
+			}
+
+			await changed.WaitAsync(cancellationToken).ConfigureAwait(false);
+		}
+	}
+
 	/// <summary>Takes back credit the other end gave.</summary>
 	/// <param name="bytes">The bytes the other end has dealt with.</param>
 	/// <returns><see langword="false"/> when it gives more than was sent, or nothing.</returns>

@@ -15,6 +15,7 @@ using GoldBull.Ssh.Client.Authentication;
 using GoldBull.Ssh.Client.Features;
 using GoldBull.Ssh.Keys;
 using GoldBull.Ssh.Protocol.Keys;
+using GoldBull.Ssh.Resume;
 using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Features;
@@ -112,6 +113,19 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 	public bool PartiallyPassed(string user) =>
 		Events.Any(one => one.Type == SshAuditEventTypes.AUTHENTICATION && one.Action == "partial" && one.UserName == user);
 
+	/// <summary>Logs an account in with a client that resumes, and starts a shell that can be resumed.</summary>
+	public async Task<ISshResumableSession> ResumableShellAsync(string user, string password)
+	{
+		ServiceProvider provider = ClientProvider(static client => client.AddSessionResume(OWNER));
+
+		return await provider.GetRequiredService<ISshResumableClient>().StartShellAsync(
+			Identity(user, new SshPasswordAuthenticationMethod(new Password(password))),
+			cancellationToken: TestContext.Current.CancellationToken);
+	}
+
+	/// <summary>Cuts every connection, as a lost network does.</summary>
+	public void Cut() => _listener.Cut();
+
 	/// <summary>Stops the server as a host does, which closes the connections it has.</summary>
 	public async Task StopAsync()
 	{
@@ -162,8 +176,17 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		_hostKey.Dispose();
 	}
 
-	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Both are disposed with the connection or the server.")]
 	private async Task<IAsyncDisposable> ConnectAsync(string user, ISshClientAuthenticationMethod method)
+	{
+		ServiceProvider provider = ClientProvider(_client);
+		ISshConnection connection = await provider.GetRequiredService<ISshClient>()
+			.ConnectAsync(Identity(user, method), TestContext.Current.CancellationToken);
+
+		return connection;
+	}
+
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Both are disposed with the server.")]
+	private ServiceProvider ClientProvider(Action<ISshClientBuilder>? more)
 	{
 		ServiceCollection services = new();
 		ISshClientBuilder client = services.AddSshClient();
@@ -171,21 +194,20 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		client.ConfigureAuthentication(authentication => authentication.UseKnownHostStore(
 			OWNER,
 			new Trusted(new SshKnownHost { HostName = "server.example", Port = 22, Kind = SshKnownHostKind.Trusted, Key = _hostKey.PublicKey })));
-		_client?.Invoke(client);
+		more?.Invoke(client);
 		ServiceProvider provider = services.BuildServiceProvider();
 		_opened.Enqueue(provider);
-		ISshConnection connection = await provider.GetRequiredService<ISshClient>().ConnectAsync(
-			new SshConnectionIdentity
-			{
-				HostName = "server.example",
-				Port = 22,
-				UserName = user,
-				Credentials = new SshCredentialSet { Methods = [method] },
-			},
-			TestContext.Current.CancellationToken);
 
-		return connection;
+		return provider;
 	}
+
+	private static SshConnectionIdentity Identity(string user, ISshClientAuthenticationMethod method) => new()
+	{
+		HostName = "server.example",
+		Port = 22,
+		UserName = user,
+		Credentials = new SshCredentialSet { Methods = [method] },
+	};
 
 	private sealed class NoAnswers : ISshPromptHandler
 	{
@@ -218,6 +240,15 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 	private sealed class InMemoryListener : ISshServerListener, ISshServerListenerFactory, ISshCarrierConnector
 	{
 		private readonly Channel<InMemoryCarrier> _queue = System.Threading.Channels.Channel.CreateUnbounded<InMemoryCarrier>();
+		private readonly ConcurrentQueue<InMemoryCarrier> _clients = new();
+
+		public void Cut()
+		{
+			foreach (InMemoryCarrier client in _clients)
+			{
+				client.Abort();
+			}
+		}
 
 		public EndPoint? LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 22);
 
@@ -242,6 +273,8 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 			(InMemoryCarrier client, InMemoryCarrier server) = InMemoryCarrier.CreatePair(
 				clientEndPoint: new IPEndPoint(IPAddress.Parse("192.0.2.7"), 50000),
 				serverEndPoint: LocalEndPoint);
+
+			_clients.Enqueue(client);
 
 			return _queue.Writer.TryWrite(server)
 				? ValueTask.FromResult<ISshCarrier>(client)

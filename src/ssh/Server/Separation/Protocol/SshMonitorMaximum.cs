@@ -40,6 +40,9 @@ internal static class SshMonitorMaximum
 	public const int WINDOW = 2 * DATA;
 	public const int SECRET = 32;
 
+	/// <summary>The bytes of a session that can be resumed that are on their way to the other process at once.</summary>
+	public const int ACKNOWLEDGED = 16 * 1024;
+
 	// One round of prompts or of answers: the largest packet of the default limits, so that what one process sends a
 	// client passes here too.
 	public const int ROUND = 256 * 1024;

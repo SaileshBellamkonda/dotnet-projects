@@ -6,6 +6,8 @@
 using GoldBull.Ssh.Channels;
 using GoldBull.Ssh.Features;
 using GoldBull.Ssh.Protocol.Features;
+using GoldBull.Ssh.Resume;
+using GoldBull.Ssh.Resume.Server;
 using GoldBull.Ssh.Server.Features;
 
 /// <summary>
@@ -43,6 +45,10 @@ internal static class SeparationHostMirror
 					break;
 				case "global":
 					builder.ConfigureChannels(channels => channels.AddGlobalRequestHandler(OWNER, new Granted("", name)));
+					break;
+				case "channel" when name == SshResumeNames.EXTENSION:
+					// The codec and what it announces; the monitor keeps the sessions.
+					_ = builder.AddSessionResumeServer(OWNER);
 					break;
 				case "channel":
 					builder.ConfigureChannels(channels => channels.AddChannelHandler(OWNER, new Closed(name)));

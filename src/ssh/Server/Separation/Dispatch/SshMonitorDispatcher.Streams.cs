@@ -29,7 +29,7 @@ internal sealed partial class SshMonitorDispatcher
 
 	// Null once the table is full or the connection ends.
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Whoever opens the stream disposes its channel.")]
-	private Held? AddStream(string channelType, SshAuthorityProgramId? program)
+	private Held? AddStream(string channelType, SshAuthorityProgramId? program, bool acknowledged = false)
 	{
 		lock (_streamGate)
 		{
@@ -40,7 +40,7 @@ internal sealed partial class SshMonitorDispatcher
 
 			// Never reused, so that a message for a stream that is gone is told from one for a stream that never was.
 			_streamsIssued = checked(_streamsIssued + 1);
-			Held held = new(new SshMonitorChannel(_streamsIssued, channelType, _connection, SendOfStreamAsync), program);
+			Held held = new(new SshMonitorChannel(_streamsIssued, channelType, _connection, SendOfStreamAsync, acknowledged), program);
 			Active(held);
 			_streams.Add(_streamsIssued, held);
 
@@ -164,7 +164,7 @@ internal sealed partial class SshMonitorDispatcher
 
 		foreach (Held held in open)
 		{
-			held.Channel.CloseByPeer();
+			held.Channel.Abandon();
 		}
 	}
 
@@ -259,6 +259,9 @@ internal sealed partial class SshMonitorDispatcher
 
 		/// <summary>Gets the session of the authority, or <see langword="null"/> for a forwarded connection.</summary>
 		public SshAuthorityProgramId? Program => program;
+
+		/// <summary>Gets or sets what takes the requests of a session that can be resumed, which has no program of its own here.</summary>
+		public IReadOnlyList<ISshChannelRequestHandler>? Handlers { get; set; }
 
 		/// <summary>Gets or sets the stream of the authority behind a connection that was asked for.</summary>
 		public SshAuthorityStreamId Stream { get; set; }

@@ -34,7 +34,7 @@ internal sealed partial class SshMonitorDispatcher
 				return await GoneAsync(issued, request.Type).ConfigureAwait(false);
 			}
 
-			if (held?.Program is null)
+			if (held is null || (held.Program is null && held.Handlers is null))
 			{
 				await RefuseAsync(request.Correlation, SshMonitorRefusal.Denied, cancellationToken).ConfigureAwait(false);
 

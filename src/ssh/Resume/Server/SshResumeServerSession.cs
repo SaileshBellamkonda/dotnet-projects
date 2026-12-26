@@ -140,7 +140,7 @@ internal sealed class SshResumeServerSession : ISshServerDetachableSession
 	});
 
 	/// <summary>Tells whether an attach offers the secret and authenticated as the session was started.</summary>
-	public bool Matches(SshAuthenticatedUser user, SshResumeOpen open)
+	public bool Matches(SshAuthenticatedUser user, SshResumeOffer open)
 	{
 		lock (_gate)
 		{
@@ -297,7 +297,7 @@ internal sealed class SshResumeServerSession : ISshServerDetachableSession
 	/// </returns>
 	public (SshResumeAttachment Previous, SshResumeAttachment Next, ulong Read, bool Served)? Switch(
 		ISshServerSessionOpenRequest request,
-		SshResumeOpen open)
+		SshResumeOffer open)
 	{
 		lock (_gate)
 		{

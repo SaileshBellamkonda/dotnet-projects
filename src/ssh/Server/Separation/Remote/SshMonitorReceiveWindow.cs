@@ -18,7 +18,8 @@ namespace GoldBull.Ssh.Server.Separation.Remote;
 /// </para>
 /// </remarks>
 /// <param name="size">The bytes that may be on their way, which both ends agree on.</param>
-internal sealed class SshMonitorReceiveWindow(int size) : IDisposable
+/// <param name="eachRead">Whether credit goes back after every read, not only once half the window was read.</param>
+internal sealed class SshMonitorReceiveWindow(int size, bool eachRead = false) : IDisposable
 {
 	private const int BLOCK = 16 * 1024;
 
@@ -31,6 +32,7 @@ internal sealed class SshMonitorReceiveWindow(int size) : IDisposable
 	private int _outstanding;
 
 	// Of those, the bytes that were read.
+	private bool _broken;
 	private int _read;
 	private bool _completed;
 	private bool _disposed;
@@ -74,6 +76,17 @@ internal sealed class SshMonitorReceiveWindow(int size) : IDisposable
 		}
 	}
 
+	/// <summary>Ends the data without an end of file: what was not read is gone, and a read after it fails.</summary>
+	public void Break()
+	{
+		lock (_gate)
+		{
+			_broken = true;
+		}
+
+		Complete();
+	}
+
 	/// <summary>Records that no more data comes; what is held can still be read.</summary>
 	public void Complete()
 	{
@@ -113,6 +126,11 @@ internal sealed class SshMonitorReceiveWindow(int size) : IDisposable
 					return Take(buffer.Span);
 				}
 
+				if (_broken)
+				{
+					throw new IOException("The connection of the stream is gone.");
+				}
+
 				if (_completed)
 				{
 					return 0;
@@ -132,7 +150,7 @@ internal sealed class SshMonitorReceiveWindow(int size) : IDisposable
 	{
 		lock (_gate)
 		{
-			if (_read < Math.Max(1, size / 2))
+			if (_read < (eachRead ? 1 : Math.Max(1, size / 2)))
 			{
 				return 0;
 			}

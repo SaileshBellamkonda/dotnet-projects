@@ -27,7 +27,8 @@ internal sealed class SshMonitorChannel : ISshChannel
 {
 	private readonly Func<SshMonitorMessage, ValueTask> _send;
 	private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
-	private readonly SshMonitorReceiveWindow _input = new(SshMonitorMaximum.WINDOW);
+	private readonly SshMonitorReceiveWindow _input;
+	private readonly bool _acknowledged;
 	private readonly SshMonitorSendWindow _output = new(SshMonitorMaximum.WINDOW);
 	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "A view of the channel, which holds nothing.")]
 	private readonly DataStream _stream;
@@ -41,8 +42,13 @@ internal sealed class SshMonitorChannel : ISshChannel
 	/// <param name="channelType">The type of the client's channel.</param>
 	/// <param name="connection">The connection as the monitor knows it.</param>
 	/// <param name="send">What sends a message to the network process; it throws once the connection ends.</param>
-	public SshMonitorChannel(uint id, string channelType, ISshConnection connection, Func<SshMonitorMessage, ValueTask> send)
+	/// <param name="acknowledged">
+	/// Whether a write waits until the network process has passed the bytes on, so that what counts as sent has been.
+	/// </param>
+	public SshMonitorChannel(uint id, string channelType, ISshConnection connection, Func<SshMonitorMessage, ValueTask> send, bool acknowledged = false)
 	{
+		_acknowledged = acknowledged;
+		_input = new(SshMonitorMaximum.WINDOW, acknowledged);
 		Id = id;
 		ChannelType = channelType;
 		Connection = connection;
@@ -74,8 +80,21 @@ internal sealed class SshMonitorChannel : ISshChannel
 		dataType == SshExtendedDataTypes.STANDARD_ERROR ? _error : Stream.Null;
 
 	/// <inheritdoc/>
-	/// <remarks>The network process sends no request for the monitor, so this reports a failure.</remarks>
-	public ValueTask<bool> SendRequestAsync(SshRequest request, CancellationToken cancellationToken = default) => ValueTask.FromResult(false);
+	/// <remarks>
+	/// Only how a program ended is told the network process, which sends it on; it sends no other request for the monitor.
+	/// </remarks>
+	public async ValueTask<bool> SendRequestAsync(SshRequest request, CancellationToken cancellationToken = default)
+	{
+		if (request.Name is not (SshSessionRequestNames.EXIT_STATUS or SshSessionRequestNames.EXIT_SIGNAL) || _closed.Task.IsCompleted)
+		{
+			return false;
+		}
+
+		SshSessionExit ended = SshSessionRequests.ParseExit(request);
+		await TrySendAsync(SshMonitorDispatcher.Exit(Id, ended)).ConfigureAwait(false);
+
+		return true;
+	}
 
 	/// <summary>Takes data of the client, which the channel owns from now on.</summary>
 	/// <returns><see langword="false"/> when it is more than the window has room for, or follows the end of the data.</returns>
@@ -87,6 +106,20 @@ internal sealed class SshMonitorChannel : ISshChannel
 
 	/// <summary>Records that the client sends no more.</summary>
 	public void CompleteInput() => _input.Complete();
+
+	/// <summary>Records that the network process serves the connection no longer.</summary>
+	/// <remarks>
+	/// A stream whose session can outlive the connection gets no end of file from that: the client has not ended its input.
+	/// </remarks>
+	public void Abandon()
+	{
+		if (_acknowledged)
+		{
+			_input.Break();
+		}
+
+		CloseByPeer();
+	}
 
 	/// <summary>Records that the client's channel is gone; what arrived can still be read.</summary>
 	public void CloseByPeer()
@@ -170,7 +203,8 @@ internal sealed class SshMonitorChannel : ISshChannel
 		while (!data.IsEmpty)
 		{
 			// The token stops the wait for credit only: a message is never cut short.
-			int taken = await _output.TakeAsync(data.Length, cancellationToken).ConfigureAwait(false);
+			int wanted = _acknowledged ? Math.Min(data.Length, SshMonitorMaximum.ACKNOWLEDGED) : data.Length;
+			int taken = await _output.TakeAsync(wanted, cancellationToken).ConfigureAwait(false);
 
 			try
 			{
@@ -179,6 +213,11 @@ internal sealed class SshMonitorChannel : ISshChannel
 			catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
 			{
 				throw new IOException("The stream is closed.", exception);
+			}
+
+			if (_acknowledged)
+			{
+				await _output.WaitAllGrantedAsync(cancellationToken).ConfigureAwait(false);
 			}
 
 			data = data[taken..];

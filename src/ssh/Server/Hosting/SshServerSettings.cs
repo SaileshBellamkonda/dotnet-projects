@@ -170,6 +170,9 @@ internal sealed record SshServerSettings
 	/// <summary>Gets what serves the files of operating system accounts, or <see langword="null"/> when nothing does.</summary>
 	public ISshAccountService? AccountFiles { get; init; }
 
+	/// <summary>Gets what keeps the sessions that can be resumed, or <see langword="null"/> when nothing does.</summary>
+	public ISshServerResumeStore? ResumeStore { get; init; }
+
 	/// <summary>Gets the session requests that make an endpoint for the programs of an account.</summary>
 	public required IReadOnlyList<ISshAccountForwarding> AccountForwardings { get; init; }
 
@@ -219,6 +222,7 @@ internal sealed record SshServerSettings
 			Separation = separation.Enabled ? separation : null,
 			RunsAsAccount = Registered<ISshAccountProvider>(provider, name).Any(),
 			AccountFiles = provider.GetKeyedService<ISshAccountService>(name),
+			ResumeStore = name is null ? provider.GetService<ISshServerResumeStore>() : provider.GetKeyedService<ISshServerResumeStore>(name),
 			AccountForwardings = [.. Serving<ISshAccountForwarding>(provider, name)],
 			Registry = registry,
 			Limits = limits,

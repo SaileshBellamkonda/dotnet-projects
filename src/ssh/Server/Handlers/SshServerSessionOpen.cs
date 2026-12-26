@@ -37,6 +37,9 @@ internal sealed class SshServerSessionOpen(SshServerConnection server, ISshChann
 
 	public bool IsTransportLost => server.IsTransportLost;
 
+	public ISshServerResumeStore? ResumeStore =>
+		server.Authority is SshRemoteAuthority remote ? new SshRemoteResumeStore(remote, server, request) : null;
+
 	public ValueTask RecordFailedAttemptAsync(CancellationToken cancellationToken = default) =>
 		server.RecordFailedAttemptAsync("session-attach", cancellationToken);
 
@@ -141,6 +144,7 @@ internal sealed class SshServerSessionOpen(SshServerConnection server, ISshChann
 		private readonly SshServerConnection _origin;
 		private readonly ISshChannel _channel;
 		private readonly IAsyncDisposable _configuration;
+		private readonly IAsyncDisposable _account;
 
 		public Hosted(SshServerConnection origin, ISshChannel channel)
 		{
@@ -151,6 +155,9 @@ internal sealed class SshServerSessionOpen(SshServerConnection server, ISshChann
 
 			// The handlers, the recorder and the audit of the session stay what they were until it is over.
 			_configuration = origin.Retain();
+
+			// With accounts, the program runs in the process of this login, which therefore stays with it.
+			_account = origin.KeepAccount();
 		}
 
 		public SshServerSessionRun Run { get; }
@@ -170,6 +177,7 @@ internal sealed class SshServerSessionOpen(SshServerConnection server, ISshChann
 			}
 			finally
 			{
+				await _account.DisposeAsync().ConfigureAwait(false);
 				await _configuration.DisposeAsync().ConfigureAwait(false);
 			}
 		}

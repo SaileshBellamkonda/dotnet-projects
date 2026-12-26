@@ -45,6 +45,10 @@ public interface ISshServerSessionOpenRequest : ISshChannelOpenRequest
 	/// </value>
 	bool IsTransportLost { get; }
 
+	/// <summary>Gets the keeper of the sessions that can outlive their connection, where it is not the handler's own.</summary>
+	/// <value><see langword="null"/> where the handler keeps them itself.</value>
+	ISshServerResumeStore? ResumeStore { get; }
+
 	/// <summary>Counts a failed attempt against the client, as a failed authentication counts.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask"/> that completes when the attempt is counted.</returns>

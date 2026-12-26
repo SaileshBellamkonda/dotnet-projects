@@ -77,6 +77,11 @@ internal static class SshNetworkServe
 			_ = slots.TryTake(remoteEndPoint: null, out SshUnauthenticatedSlots.Slot? slot);
 			await connection.RunAsync(carrier, slot!).ConfigureAwait(false);
 
+			if (connection.IsTransportLost)
+			{
+				await authority.ReportLossAsync(cancellationToken).AsTask().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			}
+
 			await authority.LeaveAsync(connection.EndedBy, cancellationToken).AsTask().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 			await reading.CancelAsync().ConfigureAwait(false);
 			await link.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);

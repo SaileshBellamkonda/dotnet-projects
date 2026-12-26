@@ -22,7 +22,8 @@ namespace GoldBull.Ssh.Server.Separation.Remote;
 /// </remarks>
 /// <param name="id">The identifier the monitor issued.</param>
 /// <param name="post">What sends a message to the monitor.</param>
-internal sealed class SshRemoteStream(uint id, Func<SshMonitorMessage, CancellationToken, ValueTask> post)
+/// <param name="acknowledged">Whether a write waits for the other end, and credit is given only for what was passed on.</param>
+internal sealed class SshRemoteStream(uint id, Func<SshMonitorMessage, CancellationToken, ValueTask> post, bool acknowledged = false)
 {
 	private readonly Channel<(SshMonitorDataKind Kind, byte[] Data)> _received = Channel.CreateUnbounded<(SshMonitorDataKind, byte[])>();
 	private readonly SshMonitorSendWindow _output = new(SshMonitorMaximum.WINDOW);
@@ -31,9 +32,13 @@ internal sealed class SshRemoteStream(uint id, Func<SshMonitorMessage, Cancellat
 	private int _consumed;
 	private int _completed;
 	private int _closed;
+	private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 	/// <summary>Gets the identifier the monitor issued.</summary>
 	public uint Id => id;
+
+	/// <summary>Gets a task that completes once the monitor sends no more and takes no more.</summary>
+	public Task Ended => _ended.Task;
 
 	/// <summary>Takes data of the monitor.</summary>
 	/// <param name="data">The message, whose bytes this owns from here on.</param>
@@ -55,6 +60,7 @@ internal sealed class SshRemoteStream(uint id, Func<SshMonitorMessage, Cancellat
 	/// <summary>Ends both directions, as the monitor said the stream is gone.</summary>
 	public void EndByMonitor()
 	{
+		_ = _ended.TrySetResult();
 		CompleteInput();
 		_output.Close();
 	}
@@ -86,7 +92,7 @@ internal sealed class SshRemoteStream(uint id, Func<SshMonitorMessage, Cancellat
 		_offset += count;
 		_consumed += count;
 
-		if (_consumed >= SshMonitorMaximum.WINDOW / 2 && Volatile.Read(ref _closed) == 0)
+		if (!acknowledged && _consumed >= SshMonitorMaximum.WINDOW / 2 && Volatile.Read(ref _closed) == 0)
 		{
 			uint credit = (uint)_consumed;
 			_consumed = 0;
@@ -95,6 +101,13 @@ internal sealed class SshRemoteStream(uint id, Func<SshMonitorMessage, Cancellat
 
 		return (count, kind);
 	}
+
+	/// <summary>Tells the monitor that bytes it sent were passed on, for a stream that is acknowledged.</summary>
+	/// <param name="count">How many.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask"/> that completes once the message is sent.</returns>
+	public ValueTask AcknowledgeAsync(int count, CancellationToken cancellationToken = default) =>
+		Volatile.Read(ref _closed) != 0 ? ValueTask.CompletedTask : post(new SshMonitorCredit { StreamId = id, Bytes = (uint)count }, cancellationToken);
 
 	/// <summary>Sends data of the client as far as the credit goes, waiting for more.</summary>
 	/// <param name="data">The data.</param>
@@ -115,6 +128,11 @@ internal sealed class SshRemoteStream(uint id, Func<SshMonitorMessage, Cancellat
 			finally
 			{
 				message.Erase();
+			}
+
+			if (acknowledged)
+			{
+				await _output.WaitAllGrantedAsync(cancellationToken).ConfigureAwait(false);
 			}
 
 			data = data[taken..];

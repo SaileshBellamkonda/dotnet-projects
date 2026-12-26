@@ -88,7 +88,7 @@ internal static class SshMonitorCatalog
 		[SshMonitorMessageType.SessionExit] = Reply(FIXED + SshMonitorMaximum.NAME + SshMonitorMaximum.TEXT, static () => new SshMonitorSessionExit()),
 		[SshMonitorMessageType.SftpResult] = Reply(LENGTH + SshAccountServiceLimits.MAXIMUM_REPLY, static () => new SshMonitorSftpResult()),
 		[SshMonitorMessageType.Endpoint] = Reply(LENGTH + SshMonitorMaximum.PATH, static () => new SshMonitorEndpoint()),
-		[SshMonitorMessageType.Resumable] = Reply(LENGTH + SshMonitorMaximum.SECRET, static () => new SshMonitorResumable()),
+		[SshMonitorMessageType.Resumable] = Reply(FIXED + LENGTH + SshMonitorMaximum.SECRET, static () => new SshMonitorResumable()),
 		[SshMonitorMessageType.Attached] = Reply(FIXED, static () => new SshMonitorAttached()),
 		[SshMonitorMessageType.KeyEntry] = Reply(KEY + KEY_OPTIONS, static () => new SshMonitorKeyEntry()),
 		[SshMonitorMessageType.HostKeyProofReply] = Reply(LENGTH + SshMonitorMaximum.HOST_KEYS * (LENGTH + SshMonitorMaximum.SIGNATURE), static () => new SshMonitorHostKeyProofReply()),

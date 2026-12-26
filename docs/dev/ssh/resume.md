@@ -267,6 +267,15 @@ Nothing that resume adds. No state is made or looked up before authentication, a
 open, which comes after it. The connection limits before authentication stay as they are. Only an authenticated user
 creates held sessions, within the limits above, or presents a secret at all.
 
+## A server with a network process of its own
+
+Where a server runs the network side of each connection in a separate process, that process only reads the channel open
+and carries the bytes of the channel. The privileged process keeps the secrets, the logins, the counts and the replay,
+judges every attach by its own record of both logins, and holds a session only when the network process says that its
+transport was lost. It takes the next bytes of a session only once it has passed the last on, so the sizes above hold
+there too. A program runs on in the process of the account that started it, which stays while a held session needs it.
+Sessions that a handler of a consumer hosts itself are not kept there.
+
 ## Audit
 
 The server writes an event when a session is held (`session-held`), attached (`session-attached`, with the old and the
@@ -285,6 +294,7 @@ other extension can use:
 | `ISshDroppableConnection` | Whether a connection has ended or has flow control, what ended it, and dropping it without a disconnect message |
 | `ISshServerSessionChannelHandler`, `ISshServerSessionOpenRequest`, `ISshServerHostedSession` | Running a session over a channel of the handler, moving it to another connection under its policy, audit and recorder, the authenticated user, whether the transport was lost, and counting a failed attempt |
 | `ISshServerDetachableSessions`, `ISshServerDetachableSession` | Listing and ending held sessions with the connections of the server |
+| `ISshServerResumeStore`, `ISshServerSessionOpenRequest.ResumeStore` | Reading a channel open in one process and keeping the sessions in another |
 | `ISshServerKeySource`, `SshConnectionIdentity.ExpectedHostKey` | The host key that the key exchange of a connection proved, and requiring one |
 
 The client drops, without a disconnect message, a connection whose peer stops answering its keepalives. A server sends

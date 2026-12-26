@@ -78,7 +78,7 @@ internal sealed partial class SshMonitorDispatcher
 			return true;
 		}
 
-		if (held.Program is not { } program || held.Asking)
+		if ((held.Program is null && held.Handlers is null) || held.Asking)
 		{
 			// A forwarded connection takes no request, and the requests of one session come one at a time.
 			await _gate.ViolateAsync(SshMonitorViolation.OutOfState, request.Type).ConfigureAwait(false);
@@ -90,7 +90,10 @@ internal sealed partial class SshMonitorDispatcher
 		held.Asking = true;
 		SshRequest asked = new(request.RequestName, request.Data, request.WantReply);
 
-		if (!await AnswerBesideAsync(request.Correlation, () => AskSessionAsync(held, program, asked, cancellationToken), cancellationToken)
+		if (!await AnswerBesideAsync(
+			request.Correlation,
+			() => held.Program is { } program ? AskSessionAsync(held, program, asked, cancellationToken) : AskHandlerAsync(held, asked, cancellationToken),
+			cancellationToken)
 			.ConfigureAwait(false))
 		{
 			held.Asking = false;
@@ -175,7 +178,7 @@ internal sealed partial class SshMonitorDispatcher
 		}
 	}
 
-	private static SshMonitorSessionExit Exit(uint id, SshSessionExit ended) => new()
+	internal static SshMonitorSessionExit Exit(uint id, SshSessionExit ended) => new()
 	{
 		SessionId = id,
 		HasExitStatus = ended.ExitStatus.HasValue,

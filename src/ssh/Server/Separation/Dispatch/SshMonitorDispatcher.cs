@@ -58,6 +58,7 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 	private readonly List<Task> _work = [];
 	private int _operations;
 	private SshDisconnectReason? _reason;
+	private volatile bool _networkGone;
 
 	/// <summary>Initializes a new instance of the <see cref="SshMonitorDispatcher"/> class.</summary>
 	/// <param name="channel">The channel of the network process, which the caller owns.</param>
@@ -101,11 +102,16 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 			() => _authority.SessionId,
 			() => (_authority as SshInProcessAuthority)?.Algorithms ?? throw new InvalidOperationException("No algorithms are agreed."),
 			DisconnectAsync,
-			_closed.Task);
+			_closed.Task,
+			() => _networkGone,
+			DropAsync);
 	}
 
 	/// <summary>Gets or sets what is told of the login, once, before the network process learns of it.</summary>
 	public Action<SshAuthenticatedUser>? LoggedIn { get; set; }
+
+	/// <summary>Gets or sets what ends the network process at once.</summary>
+	public Action? Kill { get; set; }
 
 	/// <summary>Gets why the network process said the connection ended.</summary>
 	/// <value><see langword="null"/> when it did not say, or named a reason that is not one to end a connection with.</value>
@@ -158,6 +164,9 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 		}
 		finally
 		{
+			// Before the channels close, so that a session knows whether its connection was lost.
+			_networkGone = true;
+			_host?.NetworkEnded(keepLoss: Reason is null || Left);
 			_states.Close();
 			_authority.Close();
 			await _ending.CancelAsync().ConfigureAwait(false);
@@ -258,6 +267,16 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 					return await AuthorizeAsync(authorize, cancellationToken).ConfigureAwait(false);
 				case SshMonitorSftp operation:
 					await FilesAsync(operation, cancellationToken).ConfigureAwait(false);
+					return true;
+				case SshMonitorResumableOpen resumable:
+					await OpenResumableAsync(resumable, cancellationToken).ConfigureAwait(false);
+					return true;
+				case SshMonitorAttach attach:
+					await AttachAsync(attach, cancellationToken).ConfigureAwait(false);
+					return true;
+				case SshMonitorTransportLost:
+					_host?.NetworkLost();
+					await SendAsync(new SshMonitorDone { Correlation = request.Correlation }, cancellationToken).ConfigureAwait(false);
 					return true;
 				case SshMonitorReport report:
 					await ReportAsync(report, cancellationToken).ConfigureAwait(false);

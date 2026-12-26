@@ -137,15 +137,7 @@ internal sealed partial class SshRemoteAuthority
 
 		session.Ended = true;
 
-		return await ended.Task.ConfigureAwait(false) is { } exit
-			? new SshSessionExit
-			{
-				ExitStatus = exit.HasExitStatus ? exit.ExitStatus : null,
-				SignalName = exit.SignalName.Length > 0 ? exit.SignalName : null,
-				CoreDumped = exit.CoreDumped,
-				ErrorMessage = exit.ErrorMessage,
-			}
-			: null;
+		return await ended.Task.ConfigureAwait(false) is { } exit ? Ended(exit) : null;
 	}
 
 	/// <inheritdoc />

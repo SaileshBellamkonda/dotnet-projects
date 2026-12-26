@@ -26,6 +26,15 @@ internal sealed partial class SshRemoteAuthority
 			case SshMonitorOpened opened:
 				_streams[opened.Id] = Stream(opened.Id);
 				break;
+			// Before anything of the session is read, so that nothing of it is lost.
+			case SshMonitorResumable resumable:
+				_streams[resumable.SessionId] = Stream(resumable.SessionId, acknowledged: true);
+				_ = _exits.GetOrAdd(resumable.SessionId, static _ => Exit());
+				break;
+			case SshMonitorAttached attached:
+				_streams[attached.SessionId] = Stream(attached.SessionId, acknowledged: true);
+				_ = _exits.GetOrAdd(attached.SessionId, static _ => Exit());
+				break;
 			case SshMonitorListening listening:
 				_listeners[listening.ListenerId] = Channel.CreateUnbounded<SshMonitorIncoming>();
 				break;
@@ -34,7 +43,7 @@ internal sealed partial class SshRemoteAuthority
 		}
 	}
 
-	private SshRemoteStream Stream(uint id) => new(id, _link.PostAsync);
+	private SshRemoteStream Stream(uint id, bool acknowledged = false) => new(id, _link.PostAsync, acknowledged);
 
 	private ValueTask TakeAsync(SshMonitorMessage message, CancellationToken cancellationToken)
 	{

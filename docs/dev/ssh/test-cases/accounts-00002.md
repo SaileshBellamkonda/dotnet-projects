@@ -234,3 +234,17 @@ in [the first accounts file](accounts-00001.md).
 
 - Clause: GoldBull design
 - Expected: It is run from a full path only, a system location without a setting.
+
+## TC-ACCOUNTS-149 A held shell is attached again with its state
+
+- Clause: OPS-60 (GoldBull design)
+- Preconditions: A server with system accounts and session resume, and a resumable shell of an account.
+- Input: The connection is cut while the shell writes, and the client resumes.
+- Expected: The same shell answers with what it held, and every line arrives once.
+
+## TC-ACCOUNTS-150 The process of the account ends with the held time
+
+- Clause: OPS-60 (GoldBull design)
+- Preconditions: A server with system accounts and session resume, and a resumable shell of an account.
+- Input: The connection is cut and the client does not resume.
+- Expected: The process of the account runs while the session is held and ends after it.

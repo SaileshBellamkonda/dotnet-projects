@@ -24,13 +24,29 @@ namespace GoldBull.Ssh.Server.Separation.Dispatch;
 /// <param name="algorithms">Gets the algorithms of the latest key exchange.</param>
 /// <param name="disconnect">Tells the network process to end the connection.</param>
 /// <param name="closed">Completes when the connection has ended.</param>
+/// <param name="gone">Tells whether the network process serves the connection no longer.</param>
+/// <param name="drop">Gives the connection up without a word to the client.</param>
 internal sealed class SshMonitorConnection(
 	Func<string?> userName,
 	Func<ReadOnlyMemory<byte>> sessionId,
 	Func<SshNegotiatedAlgorithms> algorithms,
 	Func<SshDisconnectReason, string, ValueTask> disconnect,
-	Task closed) : ISshConnection
+	Task closed,
+	Func<bool> gone,
+	Func<ValueTask> drop) : ISshDroppableConnection
 {
+	/// <inheritdoc/>
+	public bool IsEnded => gone();
+
+	/// <inheritdoc/>
+	public SshDisconnect? Disconnection => null;
+
+	/// <summary>Gets whether the connection has flow control, which the channel to the network process always has.</summary>
+	public bool IsFlowControlled => true;
+
+	/// <inheritdoc/>
+	public ValueTask DropAsync() => drop();
+
 	/// <inheritdoc/>
 	public bool IsServer => true;
 

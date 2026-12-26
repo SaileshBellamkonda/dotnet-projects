@@ -16,7 +16,8 @@ internal static class RemoteExclusions
 {
 	// What a separated server does not have yet.
 	private const string GIVEN_CARRIER = "Not supported when separated: a carrier that a caller hands to the server is refused.";
-	private const string RESUME = "Not supported when separated: a session is not resumed.";
+	private const string HOSTED =
+		"Not supported when separated: a handler of a consumer that hosts sessions itself runs in the network process, and the monitor keeps only the sessions of the resume package.";
 	private const string SERVER_REQUEST = "Not supported when separated: the server's process sends the client no global request of its own.";
 	private const string PASSWORD_LENGTH = "Not supported when separated: the monitor takes a password of at most 4096 bytes.";
 	private const string TELEMETRY =
@@ -36,7 +37,7 @@ internal static class RemoteExclusions
 		[Name<CarrierServerTests>("ClientThatLeavesWithoutAuthenticating_FailsTheCall")] = GIVEN_CARRIER,
 		[Name<CarrierServerTests>("CancelBeforeAuthentication_EndsTheConnection")] = GIVEN_CARRIER,
 		[Name<CarrierServerTests>("CarrierBeyondTheUnauthenticatedLimit_IsRefused")] = GIVEN_CARRIER,
-		[Name<AuthorityLimitTests>("Attach_OfADroppedConnectionsSession_MovesItOnce")] = RESUME,
+		[Name<AuthorityLimitTests>("Attach_OfADroppedConnectionsSession_MovesItOnce")] = HOSTED,
 		[Name<HandlerRoleTests>("ServerTheJumpHostConnectsTo_ReachesNoHandlerOfItsServer")] = SERVER_REQUEST,
 		[Name<PasswordServerTests>("Password_VeryLong_IsCheckedAndADeclaredLengthBeyondThePacketDisconnects")] = PASSWORD_LENGTH,
 		[Name<TelemetryContentTests>("Session_IsMeasuredAndTracedStepByStep")] = TELEMETRY,

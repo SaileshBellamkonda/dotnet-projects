@@ -195,6 +195,7 @@ internal sealed partial class SshServerConnection
 			_settings.TimeProvider,
 			this)
 		{
+			Kill = process.Kill,
 			LoggedIn = user =>
 			{
 				slot.Dispose();
