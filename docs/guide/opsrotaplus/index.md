@@ -122,11 +122,12 @@ GoldBull products), an `AssignmentGroup` is a queue that has a rota. A shift doe
 any group.
 
 `Metadata`, `Conditions` and `ToolConfig` are `JsonNode` values stored as `jsonb`. The packages do not evaluate
-`Conditions`, wait for `DelaySeconds` or move `LastRrIndex`: they are data for your own process.
+`Conditions` or wait for `DelaySeconds`: they are data for your own process. The alert store moves `LastRrIndex` when it
+takes the next person on call.
 
 An escalation matrix entry:
 
-- names exactly one target: a user or a group;
+- names exactly one target: a user, a group or, with `TargetOnCall`, the person on call of the assignment group;
 - with `Action` `Notify` needs a `NotificationType` (`Email`, `Sms`, `PhoneCall`, `PushNotification`, `Webhook`, `Slack`
   or `MicrosoftTeams`), and a group target is then a `Group`;
 - with `Action` `Reassign` needs a group target, which is then an `AssignmentGroup`;
@@ -164,8 +165,8 @@ refused.
   now and before the date given. A `DateTime` of local kind is converted to UTC, and one of unspecified kind is taken as
   UTC.
 - Deleting a user removes the group memberships but not the shifts or escalation entries that name the user. Deleting a
-  group leaves the escalation entries that target it. An assignment group cannot be deleted while a shift or an
-  escalation entry refers to it. Deactivate instead of deleting to keep history consistent.
+  group leaves the escalation entries that target it. An assignment group cannot be deleted while a shift, an
+  escalation entry, an alert or an SLA target refers to it. Deactivate instead of deleting to keep history consistent.
 - Database errors, such as a broken rule above, surface as Npgsql exceptions.
 - `GetActiveAutomationRulesCachedAsync` caches the active rules for 30 minutes in the store instance. A rule created,
   updated, deactivated or deleted through the same instance clears the cache. Changes made by another process are seen
@@ -285,6 +286,13 @@ The store needs PostgreSQL 16 or later and the `core` scripts, then the `opsrota
 `GoldBull.OpsRotaPlus.PostgreSQL` package carries. [Database setup](../database-setup.md) describes how to run them, the
 [grants the application role needs](../database-setup.md#routine-privileges) and the
 [data source](../database-setup.md#opsrotaplus-data-source).
+
+`AddOpsRotaPlusPostgreSQL` also registers `IOpsRotaPlusAlertStore` for alerts and `IOpsRotaPlusSlaStore` for SLA targets.
+
+**Upgrading.** Run
+[`opsrotaplus/00002-alerts.pgsql`](../database-setup.md#opsrotaplus-script-00002-alerts-and-sla-targets) before or with
+the package upgrade, then grant again: the store does not start on the older schema. During a rolling upgrade, an older
+process reads an on-call level as having no target.
 
 ## Limits
 

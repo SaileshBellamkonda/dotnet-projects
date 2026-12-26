@@ -90,8 +90,8 @@ core                 0          1
 connections          0          1
 logging              0          1
 nettiller            0          2
-opsrotaplus          0          1
-workflow             0          4
+opsrotaplus          0          2
+workflow             0          9
 ```
 
 and `plan` prints:
@@ -103,6 +103,7 @@ logging/00001-baseline.pgsql
 nettiller/00001-baseline.pgsql
 nettiller/00002-config-archive.pgsql
 opsrotaplus/00001-baseline.pgsql
+opsrotaplus/00002-alerts.pgsql
 workflow/00001-baseline.pgsql
 workflow/00002-signals-after-commit.pgsql
 workflow/00003-workflow-name-filters.pgsql
@@ -306,6 +307,7 @@ psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/0
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00002-config-archive.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00002-alerts.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00002-signals-after-commit.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00003-workflow-name-filters.pgsql
@@ -472,6 +474,21 @@ script 00008; it needs only `core` at version 1. It replaces `fn_name_allowed` w
 stay. A name restriction now never allows `Workflow/EventRelay`, the built-in workflow whose input chooses the instance
 that receives an event, as it never allows `Workflow/EntityCall`. Without a restriction nothing changes.
 
+### OpsRotaPlus script 00002: alerts and SLA targets
+
+`opsrotaplus/00002-alerts.pgsql` takes the opsrotaplus schema to version 2 and requires version 1; it needs only `core`
+at version 1. Run it before or with the package upgrade: a store of this version refuses to start on version 1
+([Startup check](#startup-check)).
+
+The script adds the tables `alerts`, `alert_events`, `notifications`, `alert_automations` and `sla_targets`, the routines
+`fn_on_call_candidates`, `fn_take_on_call_turn` and `sp_assign_alert`, and the column
+`escalation_matrix.target_on_call`, with which a level pages the person on call. Existing escalation entries keep their
+target and are not on call. [Grant again](#routine-privileges) after it: the new tables and `sp_assign_alert` have no
+earlier grant.
+
+A store of an older version keeps working on the upgraded schema. During a rolling upgrade, such a process reads an
+on-call level as having no target.
+
 ## Startup check
 
 Each PostgreSQL store in this table checks the version of its schema when the host starts, before any hosted service
@@ -490,6 +507,9 @@ that function does not exist, which counts as version 0, or when the version is 
 ```text
 The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 9. Run the scripts ...
 ```
+
+The rota store requires `opsrotaplus` version 2
+([alerts script](#opsrotaplus-script-00002-alerts-and-sla-targets)).
 
 A workflow schema at version 1 to 8 is refused the same way, with that version in the message: the store needs the
 [signals script](#workflow-script-00002-signals-after-commit), the
@@ -645,10 +665,17 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON core.users, core.groups TO app_role;
 GRANT SELECT, INSERT, DELETE ON core.group_members TO app_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.assignment_groups, opsrotaplus.shift_roster,
     opsrotaplus.escalation_matrix, opsrotaplus.automation_rules TO app_role;
+GRANT SELECT, INSERT, UPDATE ON opsrotaplus.alerts, opsrotaplus.notifications TO app_role;
+GRANT SELECT, INSERT ON opsrotaplus.alert_automations TO app_role;
+GRANT INSERT ON opsrotaplus.alert_events TO app_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.sla_targets TO app_role;
+GRANT EXECUTE ON PROCEDURE opsrotaplus.sp_assign_alert(UUID, UUID, INTEGER, UUID) TO app_role;
 ```
 
 The trigger that checks the target of an escalation runs as the writing role, which is why `SELECT` on `core.groups` and
 `opsrotaplus.assignment_groups` is part of this set even for a role that only writes escalation matrices.
+
+The store only adds to `alert_events`; give `SELECT` on it to whoever reads the history.
 
 A role that uses the OAuth2 token store needs these grants and no right on its table:
 
