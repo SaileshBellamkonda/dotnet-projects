@@ -51,6 +51,21 @@ internal sealed class SshNetworkProcess : IAsyncDisposable
 	/// </value>
 	public Task<int> Exited { get; }
 
+	/// <summary>Says whether the process ended because it could not take the identity it was given.</summary>
+	/// <param name="wait">How long to wait for its end.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns <see langword="true"/> when that is why it ended.</returns>
+	public async Task<bool> RefusedIdentityAsync(TimeSpan wait)
+	{
+		try
+		{
+			return await Exited.WaitAsync(wait).ConfigureAwait(false) == SshServerProcess.IDENTITY_REFUSED;
+		}
+		catch (TimeoutException)
+		{
+			return false;
+		}
+	}
+
 	/// <summary>Ends the process and its group at once.</summary>
 	public void Kill()
 	{

@@ -20,6 +20,7 @@ internal static class SshNetworkCheck
 	/// <param name="command">The program.</param>
 	/// <param name="provider">The services of the monitor.</param>
 	/// <param name="name">The name of the server, or <see langword="null"/> for the unnamed one.</param>
+	/// <param name="account">The account the process takes, or <see langword="null"/> for none.</param>
 	/// <param name="timeout">How long the process has to say hello.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that represents the operation.</returns>
@@ -28,6 +29,7 @@ internal static class SshNetworkCheck
 		SshNetworkCommand command,
 		IServiceProvider provider,
 		string? name,
+		SshLinuxAccount? account,
 		TimeSpan timeout,
 		CancellationToken cancellationToken = default)
 	{
@@ -38,7 +40,7 @@ internal static class SshNetworkCheck
 		try
 		{
 			process = await SshNetworkLauncher
-				.StartAsync(command.Path, SshNetworkArguments.Compose(command, SshNetworkArguments.CHECK, name))
+				.StartAsync(command.Path, SshNetworkArguments.Compose(command, SshNetworkArguments.CHECK, name, account))
 				.ConfigureAwait(false);
 		}
 		catch (IOException exception)
@@ -63,6 +65,19 @@ internal static class SshNetworkCheck
 				process.Kill();
 
 				throw new InvalidOperationException("The network process did not say hello in time.", exception);
+			}
+			catch (InvalidOperationException) when (account is not null)
+			{
+				// The process ends before it says anything when it cannot take the account.
+				bool refused = await process.RefusedIdentityAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+				process.Kill();
+
+				if (refused)
+				{
+					throw new InvalidOperationException(new SshNetworkIdentityException().Message);
+				}
+
+				throw;
 			}
 			catch (InvalidOperationException)
 			{

@@ -179,6 +179,7 @@ public sealed class ChildFailureTests : IDisposable
 			_ = builder.Services.Configure<SshServerSeparationOptions>(options =>
 			{
 				options.Enabled = true;
+				options.KeepsIdentity = true;
 				options.Command = new SshNetworkCommand(Link, []) { Suffix = [_marker] };
 				configure?.Invoke(options);
 			});

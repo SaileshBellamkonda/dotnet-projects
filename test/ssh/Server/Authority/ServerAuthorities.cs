@@ -59,7 +59,8 @@ internal static class ServerAuthorities
 
 	private static void Separate(IServiceCollection services)
 	{
-		services.Configure<SshServerSeparationOptions>(static options => options.Enabled = true);
+		// The tests run without root, so a network process keeps the identity of the test process.
+		services.Configure<SshServerSeparationOptions>(static options => (options.Enabled, options.KeepsIdentity) = (true, true));
 
 		// Last, so that a test which names a program of its own keeps it.
 		services.AddOptions<SshServerSeparationOptions>().PostConfigure<IServiceProvider>(static (options, provider) =>

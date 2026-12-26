@@ -81,7 +81,8 @@ internal sealed partial class SshServerConnection
 				? null
 				: SshCarrierRelay.Start(carrier);
 			SshNetworkCommand command = separation.Command ?? SshNetworkCommand.Current();
-			IReadOnlyList<string> arguments = SshNetworkArguments.Compose(command, SshNetworkArguments.SERVE, _settings.ServerName);
+			IReadOnlyList<string> arguments =
+				SshNetworkArguments.Compose(command, SshNetworkArguments.SERVE, _settings.ServerName, SshLinuxAccount.Of(separation));
 			SshNetworkProcess process = await (relay is null
 				? SshNetworkLauncher.StartAsync(command.Path, arguments, ((SshTcpServerListener.SshTcpCarrier)carrier).Socket)
 				: SshNetworkLauncher.StartWithDescriptorAsync(command.Path, arguments, relay.Descriptor)).ConfigureAwait(false);
@@ -163,8 +164,20 @@ internal sealed partial class SshServerConnection
 		using (CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(_abort.Token))
 		{
 			bound.CancelAfter(startTimeout);
-			await SshServerHandshake.AcceptAsync(gate, process.Channel, _settings.Manifest, identification, bound.Token)
-				.ConfigureAwait(false);
+			try
+			{
+				await SshServerHandshake.AcceptAsync(gate, process.Channel, _settings.Manifest, identification, bound.Token)
+					.ConfigureAwait(false);
+			}
+			catch (InvalidOperationException exception)
+			{
+				if (await process.RefusedIdentityAsync(Grace).ConfigureAwait(false))
+				{
+					throw new SshNetworkIdentityException("The network process could not take the identity of the service account.", exception);
+				}
+
+				throw;
+			}
 			await SshServerHandshake.SettleAsync(process.Channel, Told(authority), bound.Token).ConfigureAwait(false);
 		}
 

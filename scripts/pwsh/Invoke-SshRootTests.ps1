@@ -99,7 +99,8 @@ done
 exit $failed
 '@ -replace "`r", ''
 
-$arguments = @('run', '--rm', '--name', "ssh-trial-root-$([guid]::NewGuid().ToString('N').Substring(0, 8))", '--volume', "${root}:/src:ro")
+# SYS_PTRACE: the tests look at the descriptors of processes that are not dumpable.
+$arguments = @('run', '--rm', '--cap-add', 'SYS_PTRACE', '--name', "ssh-trial-root-$([guid]::NewGuid().ToString('N').Substring(0, 8))", '--volume', "${root}:/src:ro")
 
 if ($env:DOTNET_PROCESSOR_COUNT) {
 	$arguments += @('--env', "DOTNET_PROCESSOR_COUNT=$env:DOTNET_PROCESSOR_COUNT")

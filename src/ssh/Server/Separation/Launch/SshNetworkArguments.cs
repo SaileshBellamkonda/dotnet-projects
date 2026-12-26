@@ -10,16 +10,20 @@ namespace GoldBull.Ssh.Server.Separation.Launch;
 /// <summary>The command line that makes this program a network process.</summary>
 /// <remarks>
 /// <para>
-/// The arguments are the marker, the identifier of the parent process, the mode and the name of the server, which is
-/// empty for the unnamed one. They hold no secret: any user can read a command line.
+/// The arguments are the marker, the identifier of the parent process, the mode, the identity to take and the name of
+/// the server, which is empty for the unnamed one. They hold no secret: any user can read a command line.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
 /// <param name="Parent">The process that started this one.</param>
 /// <param name="Mode">What the process is for.</param>
 /// <param name="ServerName">The name of the server, or <see langword="null"/>.</param>
-internal sealed record SshNetworkArguments(int Parent, string Mode, string? ServerName)
+/// <param name="Account">The account to take, or <see langword="null"/> to keep the identity of the parent.</param>
+internal sealed record SshNetworkArguments(int Parent, string Mode, string? ServerName, SshLinuxAccount? Account = null)
 {
+	/// <summary>Stands for no change of identity.</summary>
+	public const string KEEP = "keep";
+
 	public const string MARKER = "--goldbull-ssh-network";
 
 	/// <summary>Only the hello, with no client.</summary>
@@ -28,8 +32,16 @@ internal sealed record SshNetworkArguments(int Parent, string Mode, string? Serv
 	/// <summary>The mode of a process that serves one connection, whose socket it was given.</summary>
 	public const string SERVE = "serve";
 
-	public static IReadOnlyList<string> Compose(SshNetworkCommand command, string mode, string? serverName) =>
-		[.. command.Prefix, MARKER, Environment.ProcessId.ToString(CultureInfo.InvariantCulture), mode, serverName ?? "", .. command.Suffix];
+	public static IReadOnlyList<string> Compose(SshNetworkCommand command, string mode, string? serverName, SshLinuxAccount? account) =>
+	[
+		.. command.Prefix,
+		MARKER,
+		Environment.ProcessId.ToString(CultureInfo.InvariantCulture),
+		mode,
+		account?.ToString() ?? KEEP,
+		serverName ?? "",
+		.. command.Suffix,
+	];
 
 	/// <summary>Reads the arguments of a program.</summary>
 	/// <param name="args">What <c>Main</c> was given.</param>
@@ -42,10 +54,19 @@ internal sealed record SshNetworkArguments(int Parent, string Mode, string? Serv
 			return null;
 		}
 
-		return args is [_, var parent, var mode, var name, ..]
+		if (args is [_, var parent, var mode, var identity, var name, ..]
 			&& int.TryParse(parent, NumberStyles.None, CultureInfo.InvariantCulture, out int process)
-			&& mode is CHECK or SERVE
-				? new SshNetworkArguments(process, mode, name.Length == 0 ? null : name)
-				: throw new ArgumentException("The arguments of a network process are not complete.", nameof(args));
+			&& mode is CHECK or SERVE)
+		{
+			SshLinuxAccount? account = identity == KEEP ? null : SshLinuxAccount.Parse(identity);
+
+			// Anything else than the word or an unprivileged account never means that the identity stays.
+			if (account is not null || identity == KEEP)
+			{
+				return new SshNetworkArguments(process, mode, name.Length == 0 ? null : name, account);
+			}
+		}
+
+		throw new ArgumentException("The arguments of a network process are not complete.", nameof(args));
 	}
 }

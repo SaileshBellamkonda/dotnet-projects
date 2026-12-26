@@ -104,6 +104,7 @@ public sealed class ServeTests
 	private static void Separate(ISshServerBuilder builder) => builder.Services.Configure<SshServerSeparationOptions>(options =>
 	{
 		options.Enabled = true;
+		options.KeepsIdentity = true;
 		options.Command = new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, HOST), []);
 	});
 

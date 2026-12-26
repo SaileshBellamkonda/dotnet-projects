@@ -27,6 +27,10 @@ namespace GoldBull.Ssh.Server.Separation.Launch;
 /// All processes are started by one thread that lives as long as this process. A process that asks for a signal when its
 /// parent dies gets it when the thread that started it ends (prctl(2), PR_SET_PDEATHSIG), and a pool thread may end.
 /// </para>
+/// <para>
+/// That thread gives up gaining privileges (PR_SET_NO_NEW_PRIVS), which every process it starts has in all its threads.
+/// It therefore starts network processes only: a program of a user that it started could not raise its rights.
+/// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
 [SupportedOSPlatform("linux")]
@@ -98,8 +102,9 @@ internal static class SshNetworkLauncher
 		return environment;
 	}
 
-	// Where an executable that does not carry its runtime finds it: the folder above shared/<framework>/<version>.
-	private static string? RuntimeRoot()
+	/// <summary>Gets where a network process that does not carry its runtime is told to find it.</summary>
+	/// <returns>The folder above <c>shared/&lt;framework&gt;/&lt;version&gt;</c>, or <see langword="null"/> when nothing is said.</returns>
+	internal static string? RuntimeRoot()
 	{
 		if (Environment.GetEnvironmentVariable("DOTNET_ROOT") is { Length: > 0 } configured)
 		{
@@ -132,6 +137,12 @@ internal static class SshNetworkLauncher
 
 	private static SshNetworkProcess Start(string path, IReadOnlyList<string> arguments, SafeHandle? client)
 	{
+		// Of the calling thread, which is the launcher's, and inherited across fork and execve (prctl(2)).
+		if (SshSeparationNative.ProcessControl(SshSeparationNative.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0)
+		{
+			throw Failed("give up new privileges", Marshal.GetLastPInvokeError());
+		}
+
 		Span<int> ends = stackalloc int[2];
 
 		if (SshSeparationNative.SocketPair(SshSeparationNative.AF_UNIX, SshSeparationNative.SOCK_STREAM | SshSeparationNative.SOCK_CLOEXEC, 0, ends) != 0)
