@@ -332,6 +332,7 @@ jobs:
             test/berth/Core/Berth.Tests.csproj
           )
           berth_databases_projects=(
+            test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj
             test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj
             test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
             test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
@@ -1476,6 +1477,17 @@ jobs:
         with:
           project: test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj
           name: berth-firebirdsql
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.CockroachDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj
+          name: berth-cockroachdb
 
       - name: Berth.Modules.MySql.Tests
         if: ${{ matrix.leg == 'relational' }}
