@@ -1473,6 +1473,12 @@ The tests of the Berth Firebird module use the NuGet package FirebirdSql.Data.Fi
 Developer's Public License Version 1.0 in the license.txt of the package, a copyleft license that is not permissive. It
 is a dependency of a test project only: no package of this repository references or contains it.
 
+## ClickHouse.Client (repository only, not packaged)
+
+The tests of the Berth ClickHouse module use the NuGet package ClickHouse.Client, under the MIT License. It depends on
+NodaTime, under the Apache License 2.0, and on Microsoft packages under the MIT License. These packages are dependencies
+of a test project only: no package of this repository references or contains them.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

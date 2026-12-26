@@ -1,0 +1,50 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+	<para>The builder applies the following default configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Port: <c>8123</c> (see <see cref="F:GoldBull.Berth.Modules.ClickHouse.ClickHouseBuilder.HttpPort" />)</description>
+	  </item>
+	  <item>
+		<description>Port: <c>9000</c> (see <see cref="F:GoldBull.Berth.Modules.ClickHouse.ClickHouseBuilder.NativePort" />)</description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>CLICKHOUSE_DB=default</c> (see <see cref="M:GoldBull.Berth.Modules.ClickHouse.ClickHouseBuilder.WithDatabase(System.String)" />)</description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>CLICKHOUSE_USER=clickhouse</c> (see <see cref="M:GoldBull.Berth.Modules.ClickHouse.ClickHouseBuilder.WithUsername(System.String)" />)</description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>CLICKHOUSE_PASSWORD=clickhouse</c> (see <see cref="M:GoldBull.Berth.Modules.ClickHouse.ClickHouseBuilder.WithPassword(System.String)" />)</description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until the HTTP request <c>GET /</c> to port <c>8123</c> is completed successfully.</description>
+	  </item>
+	</list>
+	</member>
+	<member name="WithDatabase(System.String)">
+	<para>The method applies the following configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Environment variable: <c>CLICKHOUSE_DB=</c><paramref name="database" /></description>
+	  </item>
+	</list>
+	</member>
+	<member name="WithUsername(System.String)">
+	<para>The method applies the following configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Environment variable: <c>CLICKHOUSE_USER=</c><paramref name="username" /></description>
+	  </item>
+	</list>
+	</member>
+	<member name="WithPassword(System.String)">
+	<para>The method applies the following configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Environment variable: <c>CLICKHOUSE_PASSWORD=</c><paramref name="password" /></description>
+	  </item>
+	</list>
+	</member>
+</doc>
