@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Buffers;
+using System.Text.Json;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
@@ -13,6 +14,54 @@ namespace GoldBull.Workflow.Api.Webhooks;
 /// <summary>What the signed schemes share: reading one header, judging a time and comparing an HMAC in fixed time.</summary>
 internal static class WebhookSignatures
 {
+	/// <summary>
+	/// The fewest bytes of an HMAC key: above the 112 bits that NIST SP 800-131A asks for at least, and below the secrets
+	/// that Slack, Stripe and Standard Webhooks senders hand out.
+	/// </summary>
+	private const int MIN_KEY_BYTES = 16;
+
+	/// <summary>Checks whether a secret used as its UTF-8 text is long enough for a key.</summary>
+	/// <param name="secret">The secret.</param>
+	/// <returns><see langword="true"/> from 16 bytes on.</returns>
+	public static bool IsLongEnough(string secret) => Encoding.UTF8.GetByteCount(secret) >= MIN_KEY_BYTES;
+
+	/// <summary>Checks whether a base64 key, with or without the <c>whsec_</c> prefix, is long enough.</summary>
+	/// <param name="secret">The secret.</param>
+	/// <returns><see langword="true"/> when it decodes to 16 bytes or more.</returns>
+	public static bool IsLongEnoughInBase64(string secret)
+	{
+		string encoded = secret.StartsWith("whsec_", StringComparison.Ordinal) ? secret["whsec_".Length..] : secret;
+		return Convert.TryFromBase64String(encoded, new byte[encoded.Length], out int length) && length >= MIN_KEY_BYTES;
+	}
+
+	/// <summary>
+	/// Names a delivery by the identifier inside its signed body, so that a retry signed at another time is the same delivery.
+	/// </summary>
+	/// <param name="body">The verified body.</param>
+	/// <param name="member">The member of the body that holds the identifier.</param>
+	/// <returns>The identifier under its name, or the body where there is none.</returns>
+	public static ReadOnlyMemory<byte> IdentifyByMember(ReadOnlyMemory<byte> body, string member)
+	{
+		try
+		{
+			using JsonDocument document = JsonDocument.Parse(body);
+			if (document.RootElement.ValueKind == JsonValueKind.Object
+				&& document.RootElement.TryGetProperty(member, out JsonElement value)
+				&& value.ValueKind == JsonValueKind.String
+				&& value.GetString() is { Length: > 0 } identifier)
+			{
+				// No JSON text starts like this, so an identifier never reads as a body.
+				return Encoding.UTF8.GetBytes($"{member}:{identifier}");
+			}
+		}
+		catch (Exception exception) when (exception is JsonException or InvalidOperationException)
+		{
+			// Not JSON, or an identifier that is no text: the receiver refuses such a body after this.
+		}
+
+		return body;
+	}
+
 	/// <summary>Reads a header that must be sent exactly once, with a value.</summary>
 	/// <param name="headers">The headers.</param>
 	/// <param name="name">The header name.</param>
@@ -54,7 +103,7 @@ internal static class WebhookSignatures
 	}
 
 	/// <summary>Checks whether one of the signatures of a delivery is the HMAC of the content under one of the secrets.</summary>
-	/// <param name="secrets">The secrets, each used as its UTF-8 text.</param>
+	/// <param name="secrets">The secrets, each used as its UTF-8 text; one under 16 bytes matches nothing.</param>
 	/// <param name="content">The signed content.</param>
 	/// <param name="signatures">The candidate signatures, without any prefix.</param>
 	/// <param name="algorithm">The hash function.</param>
@@ -71,9 +120,8 @@ internal static class WebhookSignatures
 		bool matched = false;
 		foreach (string secret in secrets)
 		{
-			if (secret.Length == 0)
+			if (!IsLongEnough(secret))
 			{
-				// Anyone can sign with an empty key.
 				continue;
 			}
 

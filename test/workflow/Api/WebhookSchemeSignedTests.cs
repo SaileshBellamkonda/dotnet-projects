@@ -21,8 +21,8 @@ public sealed class WebhookSchemeSignedTests
 {
 	private const string SECRET = "current-secret-of-the-sender";
 	private const string PREVIOUS = "previous-secret-of-the-sender";
-	private const string STANDARD_SECRET = "whsec_Y3VycmVudC1rZXk=";
-	private const string STANDARD_PREVIOUS = "whsec_cHJldmlvdXMta2V5";
+	private const string STANDARD_SECRET = "whsec_Y3VycmVudC1zdGFuZGFyZC1rZXk=";
+	private const string STANDARD_PREVIOUS = "whsec_cHJldmlvdXMtc3RhbmRhcmQta2V5";
 	private const string BODY = """{"id":"7","type":"ping"}""";
 	private const long NOW = 1_700_000_000;
 
@@ -41,7 +41,6 @@ public sealed class WebhookSchemeSignedTests
 		WorkflowWebhookVerification verification = sender.Verify(BODY, sender.Sign(sender.Secret, BODY, NOW));
 
 		Assert.True(verification.IsVerified);
-		Assert.EndsWith(BODY, Encoding.UTF8.GetString(verification.SignedContent.Span), StringComparison.Ordinal);
 	}
 
 	[Theory]
@@ -58,7 +57,7 @@ public sealed class WebhookSchemeSignedTests
 	public void Delivery_SignedWithAnotherSecret_IsRefused(string scheme)
 	{
 		Sender sender = Sender.For(scheme);
-		string stranger = scheme == "StandardWebhooks" ? "whsec_c29tZW9uZS1lbHNl" : "someone-else";
+		string stranger = scheme == "StandardWebhooks" ? "whsec_c29tZW9uZS1lbHNlcy1zdGFuZGFyZC1rZXk=" : "someone-else-entirely-here";
 
 		Assert.False(sender.Verify(BODY, sender.Sign(stranger, BODY, NOW)).IsVerified);
 	}
@@ -194,6 +193,97 @@ public sealed class WebhookSchemeSignedTests
 		Assert.False(sender.Verify(BODY, sender.Sign(sender.Secret, BODY, NOW), "not base64!").IsVerified);
 	}
 
+	/// <summary>
+	/// A key under 16 bytes can be guessed from one signed delivery, so it verifies nothing, also for the sender who holds it. 16
+	/// bytes is above the 112 bits NIST SP 800-131A asks of an HMAC key.
+	/// </summary>
+	/// <param name="scheme">The scheme.</param>
+	[Theory]
+	[MemberData(nameof(Schemes))]
+	public void Delivery_SignedWithASecretUnder16Bytes_IsRefused(string scheme)
+	{
+		Sender sender = Sender.For(scheme);
+		bool standard = scheme == "StandardWebhooks";
+		string fifteen = standard ? "whsec_" + Convert.ToBase64String(new byte[15]) : "fifteen-bytes-k";
+		string sixteen = standard ? "whsec_" + Convert.ToBase64String(new byte[16]) : "sixteen-bytes-ke";
+
+		Assert.False(sender.Verify(BODY, sender.Sign(fifteen, BODY, NOW), fifteen).IsVerified);
+		Assert.True(sender.Verify(BODY, sender.Sign(sixteen, BODY, NOW), sixteen).IsVerified);
+	}
+
+	/// <summary>What can be told from the headers: all a scheme needs is there, well formed and fresh. No secret is read for it.</summary>
+	/// <param name="scheme">The scheme.</param>
+	[Theory]
+	[MemberData(nameof(Schemes))]
+	public void Headers_AreJudgedWithoutBodyOrSecrets(string scheme)
+	{
+		Sender sender = Sender.For(scheme);
+
+		Assert.True(sender.CheckHeaders(sender.Sign(sender.Secret, BODY, NOW)));
+		foreach (string header in sender.Sign(sender.Secret, BODY, NOW).Keys)
+		{
+			HeaderDictionary headers = sender.Sign(sender.Secret, BODY, NOW);
+			_ = headers.Remove(header);
+
+			Assert.False(sender.CheckHeaders(headers), header);
+		}
+	}
+
+	[Theory]
+	[MemberData(nameof(TimedSchemes))]
+	public void Headers_WithAStaleTime_AreRefused(string scheme)
+	{
+		Sender sender = Sender.For(scheme);
+
+		Assert.False(sender.CheckHeaders(sender.Sign(sender.Secret, BODY, NOW - 301)));
+		Assert.False(sender.CheckHeaders(sender.Sign(sender.Secret, BODY, NOW + 301)));
+	}
+
+	/// <summary>
+	/// These senders sign a retry with the time of the retry. It is one delivery all the same: Standard Webhooks repeats
+	/// <c>webhook-id</c>, and Stripe and Slack repeat the event identifier inside the body.
+	/// </summary>
+	/// <param name="scheme">The scheme.</param>
+	/// <param name="body">A body of the sender.</param>
+	[Theory]
+	[InlineData("Slack", """{"type":"event_callback","event_id":"Ev1"}""")]
+	[InlineData("Slack", """{"type":"block_actions"}""")]
+	[InlineData("Stripe", """{"id":"evt_1","type":"invoice.paid"}""")]
+	[InlineData("Stripe", "not json")]
+	[InlineData("StandardWebhooks", """{"type":"user.created"}""")]
+	public void Retry_SignedAtALaterTime_IsTheSameDelivery(string scheme, string body)
+	{
+		Sender sender = Sender.For(scheme);
+
+		Assert.Equal(sender.Identity(body, NOW), sender.Identity(body, NOW + 30));
+	}
+
+	/// <summary>The identifier in the body names the event, so another body without one, or another identifier, is another delivery.</summary>
+	/// <param name="scheme">The scheme.</param>
+	/// <param name="member">The member that holds the identifier.</param>
+	[Theory]
+	[InlineData("Slack", "event_id")]
+	[InlineData("Stripe", "id")]
+	public void EventIdentifier_NamesTheDelivery(string scheme, string member)
+	{
+		Sender sender = Sender.For(scheme);
+		string first = $$"""{"{{member}}":"e1","pending":1}""";
+
+		Assert.Equal(sender.Identity(first, NOW), sender.Identity($$"""{"{{member}}":"e1","pending":0}""", NOW));
+		Assert.NotEqual(sender.Identity(first, NOW), sender.Identity($$"""{"{{member}}":"e2","pending":1}""", NOW));
+		Assert.NotEqual(sender.Identity("""{"pending":1}""", NOW), sender.Identity("""{"pending":0}""", NOW));
+		Assert.NotEqual(sender.Identity($$"""{"{{member}}":""}""", NOW), sender.Identity($$"""{"{{member}}":"","pending":0}""", NOW));
+	}
+
+	/// <summary>A signature over a time in one header names nothing else than time and body, so a new time is a new delivery.</summary>
+	[Fact]
+	public void TimedHmacHeader_SignedAtALaterTime_IsAnotherDelivery()
+	{
+		Sender sender = Sender.For("HmacHeaderTimed");
+
+		Assert.NotEqual(sender.Identity(BODY, NOW), sender.Identity(BODY, NOW + 30));
+	}
+
 	private sealed record Sender(IWorkflowWebhookSignatureScheme Scheme, WorkflowWebhookOptions Hook, string Secret, string Previous, Func<string, string, long, HeaderDictionary> Sign)
 	{
 		public static Sender For(string scheme)
@@ -229,15 +319,27 @@ public sealed class WebhookSchemeSignedTests
 		}
 
 		public WorkflowWebhookVerification Verify(string body, HeaderDictionary headers, string? secret = null)
-			=> Scheme.Verify(new WorkflowWebhookRequest
-			{
-				Headers = headers,
-				Url = new Uri("https://hooks.example.test/v1/api/default/webhooks/test"),
-				Body = Encoding.UTF8.GetBytes(body),
-				Secrets = secret is null ? [Secret, Previous] : [secret],
-				ReceivedAt = DateTimeOffset.FromUnixTimeSeconds(NOW),
-				Hook = Hook,
-			});
+			=> Scheme.Verify(Request(headers, Encoding.UTF8.GetBytes(body), secret is null ? [Secret, Previous] : [secret]));
+
+		public bool CheckHeaders(HeaderDictionary headers) => Scheme.CheckHeaders(Request(headers, [], []));
+
+		/// <summary>What names a delivery of the body signed at a time, as text.</summary>
+		public string Identity(string body, long time)
+		{
+			WorkflowWebhookVerification verification = Verify(body, Sign(Secret, body, time));
+			Assert.True(verification.IsVerified);
+			return Encoding.UTF8.GetString(verification.DeliveryIdentity.Span);
+		}
+
+		private WorkflowWebhookRequest Request(HeaderDictionary headers, byte[] body, string[] secrets) => new()
+		{
+			Headers = headers,
+			Url = new Uri("https://hooks.example.test/v1/api/default/webhooks/test"),
+			Body = body,
+			Secrets = secrets,
+			ReceivedAt = DateTimeOffset.FromUnixTimeSeconds(NOW),
+			Hook = Hook,
+		};
 
 		private static Sender Plain(IWorkflowWebhookSignatureScheme scheme, WorkflowWebhookOptions hook, Func<string, string, long, HeaderDictionary> sign)
 			=> new(scheme, hook, SECRET, PREVIOUS, sign);

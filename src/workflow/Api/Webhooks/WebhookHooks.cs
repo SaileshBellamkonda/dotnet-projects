@@ -24,13 +24,19 @@ internal sealed record WebhookHook(string Name, WorkflowWebhookOptions Options, 
 	/// <summary>Gets the parsed instance id expression, or <see langword="null"/>.</summary>
 	public JmesPathExpression? InstanceId { get; } = Parse(Options.InstanceIdExpression);
 
+	/// <summary>Judges the headers of a delivery before its secrets are read and its body arrives.</summary>
+	/// <param name="request">The delivery, with no body and no secrets yet.</param>
+	/// <returns><see langword="false"/> when the delivery cannot verify.</returns>
+	public bool CheckHeaders(WorkflowWebhookRequest request) => AllowsTransport(request) && Scheme.CheckHeaders(request);
+
 	/// <summary>Verifies a delivery with the scheme of the hook, refusing a token sent over plain HTTP unless the hook allows it.</summary>
 	/// <param name="request">The delivery.</param>
 	/// <returns>The verdict.</returns>
 	public WorkflowWebhookVerification Verify(WorkflowWebhookRequest request)
-		=> Scheme.VerifiesHeadersOnly && !Options.AllowInsecureTransport && !string.Equals(request.Url.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)
-			? WorkflowWebhookVerification.Refused
-			: Scheme.Verify(request);
+		=> AllowsTransport(request) ? Scheme.Verify(request) : WorkflowWebhookVerification.Refused;
+
+	private bool AllowsTransport(WorkflowWebhookRequest request)
+		=> !Scheme.VerifiesHeadersOnly || Options.AllowInsecureTransport || string.Equals(request.Url.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal);
 
 	private static JmesPathExpression? Parse(string? expression) => expression is null ? null : JmesPathExpression.Parse(expression);
 }

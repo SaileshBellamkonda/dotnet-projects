@@ -35,6 +35,13 @@ public interface IWorkflowWebhookSignatureScheme
 	/// </value>
 	bool VerifiesHeadersOnly => false;
 
+	/// <summary>Judges from the headers alone whether a delivery can verify, before its secrets are read and its body arrives.</summary>
+	/// <param name="request">The delivery, with no body and no secrets yet.</param>
+	/// <returns><see langword="false"/> when a header the scheme needs is missing, misshapen or outside the tolerance.</returns>
+	/// <remarks>Only <see cref="Verify"/> accepts a delivery. The default accepts every set of headers.</remarks>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <see langword="null"/>.</exception>
+	bool CheckHeaders(WorkflowWebhookRequest request) => true;
+
 	/// <summary>Verifies one delivery.</summary>
 	/// <param name="request">The delivery and the secrets of the hook.</param>
 	/// <returns>The verdict, with the content the signature covers.</returns>

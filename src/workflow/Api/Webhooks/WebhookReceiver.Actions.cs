@@ -227,7 +227,7 @@ internal sealed partial class WebhookReceiver
 		return (existing, highest + 1);
 	}
 
-	/// <summary>Names a delivery by its hook and signed content, and by the time window when the hook has one.</summary>
+	/// <summary>Names a delivery by its hook and identity, and by the time window when the hook has one.</summary>
 	private static string DeliveryKey(WebhookHook hook, Delivery delivery)
 	{
 		using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -239,7 +239,7 @@ internal sealed partial class WebhookReceiver
 			hash.AppendData(Encoding.UTF8.GetBytes((delivery.ReceivedAt.UtcTicks / window.Ticks).ToString(CultureInfo.InvariantCulture) + "\n"));
 		}
 
-		hash.AppendData(delivery.SignedContent.Span);
+		hash.AppendData(delivery.Identity.Span);
 		return Convert.ToHexStringLower(hash.GetHashAndReset());
 	}
 

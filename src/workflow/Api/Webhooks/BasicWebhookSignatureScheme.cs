@@ -6,7 +6,7 @@
 namespace GoldBull.Workflow.Api.Webhooks;
 
 /// <summary>A user name and a token as <c>Authorization: Basic</c>, for a sender that cannot sign.</summary>
-internal sealed class BasicWebhookSignatureScheme : IWorkflowWebhookSignatureScheme
+internal sealed class BasicWebhookSignatureScheme : IWorkflowWebhookSignatureScheme, IWebhookSecretRule
 {
 	/// <summary>The value of <c>Scheme</c> that selects this scheme.</summary>
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores",
@@ -21,6 +21,20 @@ internal sealed class BasicWebhookSignatureScheme : IWorkflowWebhookSignatureSch
 
 	/// <inheritdoc />
 	public bool VerifiesHeadersOnly => true;
+
+	/// <inheritdoc />
+	public string Requirement => WebhookTokens.REQUIREMENT;
+
+	/// <inheritdoc />
+	public bool Accepts(string secret) => WebhookTokens.IsLongEnough(secret);
+
+	/// <inheritdoc />
+	public bool CheckHeaders(WorkflowWebhookRequest request)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		return WebhookTokens.TryGetAuthorization(request.Headers, "Basic", out _);
+	}
 
 	/// <inheritdoc />
 	public WorkflowWebhookVerification Verify(WorkflowWebhookRequest request)

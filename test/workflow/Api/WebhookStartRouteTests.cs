@@ -145,9 +145,12 @@ public sealed class WebhookStartRouteTests
 		Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
 	}
 
-	/// <summary>Failures of an address are counted per hook: the next request of that hook waits, another hook does not.</summary>
+	/// <summary>
+	/// Failures of an address are counted per hook: further refused deliveries of that hook answer 429, another hook does not. A
+	/// delivery that verifies is served all the same, so bad requests from a shared address cannot shut out the real sender.
+	/// </summary>
 	[Fact]
-	public async Task Failures_ThrottleTheHookOfTheAddress()
+	public async Task Failures_ThrottleOnlyRefusedDeliveriesOfTheHookAndAddress()
 	{
 		using WebhookTestHost host = new(
 			GitHub(("cd:Scheme", "GitHub")),
@@ -159,16 +162,18 @@ public sealed class WebhookStartRouteTests
 			Assert.Equal(HttpStatusCode.Unauthorized, failed.StatusCode);
 		}
 
-		using HttpResponseMessage blocked = await host.SendGitHubAsync("CI", BODY);
-		using HttpResponseMessage other = await host.SendGitHubAsync("cd", BODY);
+		using HttpResponseMessage blocked = await host.SendAsync("CI", new StringContent(BODY, Encoding.UTF8, "application/json"));
+		using HttpResponseMessage valid = await host.SendGitHubAsync("ci", BODY);
+		using HttpResponseMessage other = await host.SendAsync("cd", new StringContent(BODY, Encoding.UTF8, "application/json"));
 
 		Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
 		Assert.NotNull(blocked.Headers.RetryAfter);
-		Assert.Equal(HttpStatusCode.Accepted, other.StatusCode);
+		Assert.Equal(HttpStatusCode.Accepted, valid.StatusCode);
+		Assert.Equal(HttpStatusCode.Unauthorized, other.StatusCode);
 
 		host.Time.Advance(TimeSpan.FromMinutes(2));
-		using HttpResponseMessage later = await host.SendGitHubAsync("ci", BODY);
-		Assert.Equal(HttpStatusCode.Accepted, later.StatusCode);
+		using HttpResponseMessage later = await host.SendAsync("ci", new StringContent(BODY, Encoding.UTF8, "application/json"));
+		Assert.Equal(HttpStatusCode.Unauthorized, later.StatusCode);
 	}
 
 	/// <summary>A token is checked before the body is read, so a wrong one is refused also for a body over the limit.</summary>

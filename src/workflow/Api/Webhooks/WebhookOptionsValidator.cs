@@ -20,6 +20,12 @@ internal static class WebhookOptionsValidator
 	/// <summary>The header that no hook may copy, whatever its scheme.</summary>
 	private static readonly string[] s_credentialHeaders = ["Authorization", "Proxy-Authorization", "Cookie"];
 
+	/// <summary>
+	/// The widest tolerance. A signed time only has to cover the difference of the clocks and the way to the receiver, and a
+	/// captured delivery can be sent again for as long as it.
+	/// </summary>
+	private static readonly TimeSpan s_maxTolerance = TimeSpan.FromHours(1);
+
 	/// <summary>Validates every configured hook.</summary>
 	/// <param name="options">The API options.</param>
 	/// <exception cref="InvalidOperationException">A hook is invalid.</exception>
@@ -103,7 +109,7 @@ internal static class WebhookOptionsValidator
 
 	private static void ValidateLimits(string section, WorkflowWebhookOptions hook)
 	{
-		Require(hook.Tolerance > TimeSpan.Zero, section, "Tolerance must be above zero.");
+		Require(hook.Tolerance > TimeSpan.Zero && hook.Tolerance <= s_maxTolerance, section, "Tolerance must be above zero and at most one hour.");
 		Require(
 			hook.MaxBodyBytes is > 0 and <= WorkflowWebhookOptions.HARD_MAX_BODY_BYTES,
 			section,

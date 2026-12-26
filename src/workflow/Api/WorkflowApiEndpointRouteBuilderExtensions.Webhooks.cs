@@ -28,10 +28,10 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 	/// <para>
 	/// The route asks for no credential of this API, also under a fallback policy: the signature or token of the sender is
 	/// checked by the receiver, and <see cref="WorkflowApiAuthenticationOptions.DisableAuthorization"/> does not switch that
-	/// check off. Failed deliveries are counted per client address and hook under
-	/// <see cref="WorkflowApiAuthenticationOptions.ApiKeyFailureThrottle"/>. Behind a reverse proxy that address is the proxy's,
-	/// so configure forwarded headers there, or every sender shares one counter. Each hook needs the store and client of its
-	/// task hub, as the control routes do.
+	/// check off. Refused deliveries are counted per client address and hook under
+	/// <see cref="WorkflowApiAuthenticationOptions.ApiKeyFailureThrottle"/>; past the limit they answer 429, while a delivery that
+	/// verifies is still served. The bodies of signed deliveries that are not verified yet share 64 MiB and have 30 seconds to
+	/// arrive. Each hook needs the store and client of its task hub, as the control routes do.
 	/// </para>
 	/// </remarks>
 	public static WebApplication MapWorkflowWebhookApi(this WebApplication app)
@@ -45,6 +45,7 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 			app.Services.GetRequiredService<WebhookHooks>(),
 			apiOptions,
 			app.Services.GetService<TimeProvider>() ?? TimeProvider.System,
+			app.Services.GetService<WebhookReadLimits>() ?? WebhookReadLimits.Default,
 			app.Services.GetRequiredService<ILogger<WebhookReceiver>>());
 
 		RouteGroupBuilder webhooks = app

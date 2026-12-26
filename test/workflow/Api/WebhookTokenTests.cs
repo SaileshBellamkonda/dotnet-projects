@@ -70,6 +70,37 @@ public sealed class WebhookTokenTests
 		Assert.True(Verify(scheme, Authorization(scheme, TOKEN), url: "http://hooks.example.test/x", allowInsecure: true).IsVerified);
 	}
 
+	/// <summary>Before anything is read, the headers have to be of the kind of the scheme and sent over a transport the hook allows.</summary>
+	/// <param name="scheme">The scheme.</param>
+	[Theory]
+	[MemberData(nameof(Schemes))]
+	public void Headers_OfAnotherKindOrTransport_AreRefused(string scheme)
+	{
+		Assert.True(Check(scheme, Authorization(scheme, TOKEN)));
+		Assert.False(Check(scheme, null));
+		Assert.False(Check(scheme, "Digest " + TOKEN));
+		Assert.False(Check(scheme, Authorization(scheme, TOKEN), url: "http://hooks.example.test/x"));
+
+		static bool Check(string scheme, string? authorization, string url = "https://hooks.example.test/x")
+		{
+			WebhookHook hook = Hook(scheme);
+			HeaderDictionary headers = [];
+			if (authorization is not null)
+			{
+				headers["Authorization"] = authorization;
+			}
+
+			return hook.CheckHeaders(new WorkflowWebhookRequest
+			{
+				Headers = headers,
+				Url = new Uri(url),
+				Secrets = [],
+				ReceivedAt = DateTimeOffset.FromUnixTimeSeconds(1_700_000_000),
+				Hook = hook.Options,
+			});
+		}
+	}
+
 	[Fact]
 	public void Basic_WithAnotherUserName_IsRefused()
 		=> Assert.False(Verify("Basic", "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("other:" + TOKEN))).IsVerified);

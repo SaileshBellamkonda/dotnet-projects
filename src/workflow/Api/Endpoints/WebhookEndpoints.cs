@@ -30,6 +30,7 @@ internal static class WebhookEndpoints
 			[
 				StatusCodes.Status401Unauthorized,
 				StatusCodes.Status404NotFound,
+				StatusCodes.Status408RequestTimeout,
 				StatusCodes.Status413PayloadTooLarge,
 				StatusCodes.Status415UnsupportedMediaType,
 				StatusCodes.Status422UnprocessableEntity,

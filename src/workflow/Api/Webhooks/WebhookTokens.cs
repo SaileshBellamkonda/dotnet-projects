@@ -12,8 +12,18 @@ namespace GoldBull.Workflow.Api.Webhooks;
 /// <summary>What the token schemes share: reading the authorization header and comparing tokens in fixed time.</summary>
 internal static class WebhookTokens
 {
+	/// <summary>What an accepted token is, for the log.</summary>
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores",
+		Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
+	internal const string REQUIREMENT = "a token of at least 32 characters";
+
 	/// <summary>The fewest characters a token may have.</summary>
 	private const int MIN_TOKEN_LENGTH = 32;
+
+	/// <summary>Checks whether a token is long enough to be used.</summary>
+	/// <param name="token">The token.</param>
+	/// <returns><see langword="true"/> from 32 characters on.</returns>
+	public static bool IsLongEnough(string token) => token.Length >= MIN_TOKEN_LENGTH;
 
 	/// <summary>Reads the parameter of an <c>Authorization</c> header of one kind, sent exactly once.</summary>
 	/// <param name="headers">The headers.</param>
@@ -40,7 +50,7 @@ internal static class WebhookTokens
 		bool matched = false;
 		foreach (string secret in secrets)
 		{
-			matched |= CryptographicOperations.FixedTimeEquals(presented, Hash(secret)) & secret.Length >= MIN_TOKEN_LENGTH;
+			matched |= CryptographicOperations.FixedTimeEquals(presented, Hash(secret)) & IsLongEnough(secret);
 		}
 
 		return matched;

@@ -38,7 +38,7 @@ public sealed class WebhookSchemeConfigurationTests
 	[
 		"unknown task hub", "no scheme", "literal secret", "literal previous secret", "secret without reference", "no workflow", "event relay", "entity call",
 		"start with instance id", "start with event name", "raise without instance id", "raise without event name", "bad filter",
-		"bad input", "no tolerance", "no body", "body above the hard limit", "no attempts", "too many attempts", "zero window",
+		"bad input", "no tolerance", "tolerance above an hour", "no body", "body above the hard limit", "no attempts", "too many attempts", "zero window",
 		"basic without user", "basic user with a colon", "hmac without settings", "hmac without header", "hmac without body",
 		"hmac with two bodies", "hmac with unknown placeholder", "hmac signs no timestamp header", "hmac timestamp without header",
 		"authorization header", "proxy authorization header", "cookie header", "signature header of hmac",
@@ -76,6 +76,7 @@ public sealed class WebhookSchemeConfigurationTests
 			case "bad filter": hook.Filter = "Body."; break;
 			case "bad input": hook.Input = "["; break;
 			case "no tolerance": hook.Tolerance = TimeSpan.Zero; break;
+			case "tolerance above an hour": hook.Tolerance = new TimeSpan(1, 0, 1); break;
 			case "no body": hook.MaxBodyBytes = 0; break;
 			case "body above the hard limit": hook.MaxBodyBytes = WorkflowWebhookOptions.HARD_MAX_BODY_BYTES + 1; break;
 			case "no attempts": hook.MaxStartAttempts = 0; break;
@@ -120,6 +121,7 @@ public sealed class WebhookSchemeConfigurationTests
 		WebhookOptionsValidator.Validate(Options("ci", Valid()));
 
 		WorkflowWebhookOptions raise = Valid();
+		raise.Tolerance = TimeSpan.FromHours(1);
 		raise.Action = WorkflowWebhookAction.RaiseEvent;
 		raise.EventName = "go";
 		raise.InstanceIdExpression = "Body.id";

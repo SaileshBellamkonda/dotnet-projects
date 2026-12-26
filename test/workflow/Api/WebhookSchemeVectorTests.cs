@@ -29,7 +29,7 @@ public sealed class WebhookSchemeVectorTests
 		AssertVerified(new GitHubWebhookSignatureScheme(), request, "Hello, World!");
 	}
 
-	/// <summary>The example of Slack's page about verifying requests: the signed content is <c>v0:{timestamp}:{body}</c>.</summary>
+	/// <summary>The example of Slack's page about verifying requests, which signs <c>v0:{timestamp}:{body}</c>.</summary>
 	[Fact]
 	public void Slack_PublishedVector_IsVerified()
 	{
@@ -43,7 +43,7 @@ public sealed class WebhookSchemeVectorTests
 			("X-Slack-Request-Timestamp", "1531420618"),
 			("X-Slack-Signature", "v0=a2114d57b48eac39b9ad189dd8316235a7b4a8d21a10bd27519666489c69b503"));
 
-		AssertVerified(new SlackWebhookSignatureScheme(), request, "v0:1531420618:" + BODY);
+		AssertVerified(new SlackWebhookSignatureScheme(), request, BODY);
 	}
 
 	/// <summary>
@@ -60,7 +60,7 @@ public sealed class WebhookSchemeVectorTests
 			1_700_000_000,
 			("Stripe-Signature", "t=1700000000,v1=1fa069bafb0fb0ec61ca8e80964ba68904130b9623f205d87d85ad75d5de7d02"));
 
-		AssertVerified(new StripeWebhookSignatureScheme(), request, "1700000000." + BODY);
+		AssertVerified(new StripeWebhookSignatureScheme(), request, "id:evt_test");
 	}
 
 	/// <summary>The example of the Standard Webhooks reference libraries: secret, identifier, timestamp, body and signature.</summary>
@@ -76,7 +76,7 @@ public sealed class WebhookSchemeVectorTests
 			("webhook-timestamp", "1614265330"),
 			("webhook-signature", "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="));
 
-		AssertVerified(new StandardWebhooksSignatureScheme(), request, "msg_p5jXN8AQM9LWM0D4loKWxJek.1614265330." + BODY);
+		AssertVerified(new StandardWebhooksSignatureScheme(), request, "msg_p5jXN8AQM9LWM0D4loKWxJek." + BODY);
 	}
 
 	private static WorkflowWebhookRequest Request(string secret, string body, params (string Name, string Value)[] headers)
@@ -101,11 +101,11 @@ public sealed class WebhookSchemeVectorTests
 		};
 	}
 
-	private static void AssertVerified(IWorkflowWebhookSignatureScheme scheme, WorkflowWebhookRequest request, string signedContent)
+	private static void AssertVerified(IWorkflowWebhookSignatureScheme scheme, WorkflowWebhookRequest request, string identity)
 	{
 		WorkflowWebhookVerification verification = scheme.Verify(request);
 
 		Assert.True(verification.IsVerified);
-		Assert.Equal(signedContent, Encoding.UTF8.GetString(verification.SignedContent.Span));
+		Assert.Equal(identity, Encoding.UTF8.GetString(verification.DeliveryIdentity.Span));
 	}
 }

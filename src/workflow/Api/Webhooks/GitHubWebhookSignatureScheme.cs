@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Http;
 namespace GoldBull.Workflow.Api.Webhooks;
 
 /// <summary>The <c>X-Hub-Signature-256</c> signature of GitHub: <c>sha256=</c> and the HMAC-SHA256 of the body.</summary>
-internal sealed class GitHubWebhookSignatureScheme : IWorkflowWebhookSignatureScheme
+internal sealed class GitHubWebhookSignatureScheme : IWorkflowWebhookSignatureScheme, IWebhookSecretRule
 {
 	/// <summary>The value of <c>Scheme</c> that selects this scheme.</summary>
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores",
@@ -26,17 +26,28 @@ internal sealed class GitHubWebhookSignatureScheme : IWorkflowWebhookSignatureSc
 		=> WebhookSignatures.TryGetSingle(headers, "X-GitHub-Event", out string? eventType) ? eventType : null;
 
 	/// <inheritdoc />
+	public bool CheckHeaders(WorkflowWebhookRequest request)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		return TryReadSignature(request, out _);
+	}
+
+	/// <inheritdoc />
 	public WorkflowWebhookVerification Verify(WorkflowWebhookRequest request)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		if (!WebhookSignatures.TryGetSingle(request.Headers, "X-Hub-Signature-256", out string? header) || !header.StartsWith("sha256=", StringComparison.Ordinal))
-		{
-			return WorkflowWebhookVerification.Refused;
-		}
-
-		return WebhookSignatures.Matches(request.Secrets, request.Body.Span, [header["sha256=".Length..]])
+		return TryReadSignature(request, out string? signature) && WebhookSignatures.Matches(request.Secrets, request.Body.Span, [signature])
 			? WorkflowWebhookVerification.Verified(request.Body)
 			: WorkflowWebhookVerification.Refused;
+	}
+
+	private static bool TryReadSignature(WorkflowWebhookRequest request, [NotNullWhen(true)] out string? signature)
+	{
+		signature = WebhookSignatures.TryGetSingle(request.Headers, "X-Hub-Signature-256", out string? header) && header.StartsWith("sha256=", StringComparison.Ordinal)
+			? header["sha256=".Length..]
+			: null;
+		return signature is not null;
 	}
 }

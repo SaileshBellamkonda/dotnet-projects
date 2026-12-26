@@ -6,7 +6,7 @@
 namespace GoldBull.Workflow.Api.Webhooks;
 
 /// <summary>A token in <c>Authorization: Bearer</c>, for a sender that cannot sign.</summary>
-internal sealed class BearerWebhookSignatureScheme : IWorkflowWebhookSignatureScheme
+internal sealed class BearerWebhookSignatureScheme : IWorkflowWebhookSignatureScheme, IWebhookSecretRule
 {
 	/// <summary>The value of <c>Scheme</c> that selects this scheme.</summary>
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores",
@@ -21,6 +21,20 @@ internal sealed class BearerWebhookSignatureScheme : IWorkflowWebhookSignatureSc
 
 	/// <inheritdoc />
 	public bool VerifiesHeadersOnly => true;
+
+	/// <inheritdoc />
+	public string Requirement => WebhookTokens.REQUIREMENT;
+
+	/// <inheritdoc />
+	public bool Accepts(string secret) => WebhookTokens.IsLongEnough(secret);
+
+	/// <inheritdoc />
+	public bool CheckHeaders(WorkflowWebhookRequest request)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		return WebhookTokens.TryGetAuthorization(request.Headers, "Bearer", out _);
+	}
 
 	/// <inheritdoc />
 	public WorkflowWebhookVerification Verify(WorkflowWebhookRequest request)

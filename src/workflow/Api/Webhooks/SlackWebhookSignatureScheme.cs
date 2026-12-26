@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Http;
 namespace GoldBull.Workflow.Api.Webhooks;
 
 /// <summary>The <c>v0</c> signature of Slack over the request timestamp and the body.</summary>
-internal sealed class SlackWebhookSignatureScheme : IWorkflowWebhookSignatureScheme
+internal sealed class SlackWebhookSignatureScheme : IWorkflowWebhookSignatureScheme, IWebhookSecretRule
 {
 	/// <summary>The value of <c>Scheme</c> that selects this scheme.</summary>
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores",
@@ -27,21 +27,42 @@ internal sealed class SlackWebhookSignatureScheme : IWorkflowWebhookSignatureSch
 		=> WebhookSignatures.ReadType(body) is "event_callback" ? WebhookSignatures.ReadType(body!["event"]) : WebhookSignatures.ReadType(body);
 
 	/// <inheritdoc />
+	public bool CheckHeaders(WorkflowWebhookRequest request)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		return TryReadHeaders(request, out _, out _);
+	}
+
+	/// <inheritdoc />
+	/// <remarks>A retry is signed with its own time, so the delivery is named by the <c>event_id</c> of the body.</remarks>
 	public WorkflowWebhookVerification Verify(WorkflowWebhookRequest request)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		if (!WebhookSignatures.TryGetSingle(request.Headers, "X-Slack-Request-Timestamp", out string? timestamp)
-			|| !WebhookSignatures.IsFresh(timestamp, request)
-			|| !WebhookSignatures.TryGetSingle(request.Headers, "X-Slack-Signature", out string? header)
-			|| !header.StartsWith("v0=", StringComparison.Ordinal))
+		if (!TryReadHeaders(request, out string? timestamp, out string? signature))
 		{
 			return WorkflowWebhookVerification.Refused;
 		}
 
 		byte[] content = WebhookSignatures.Compose($"v0:{timestamp}:", request.Body);
-		return WebhookSignatures.Matches(request.Secrets, content, [header["v0=".Length..]])
-			? WorkflowWebhookVerification.Verified(content)
+		return WebhookSignatures.Matches(request.Secrets, content, [signature])
+			? WorkflowWebhookVerification.Verified(WebhookSignatures.IdentifyByMember(request.Body, "event_id"))
 			: WorkflowWebhookVerification.Refused;
+	}
+
+	private static bool TryReadHeaders(WorkflowWebhookRequest request, [NotNullWhen(true)] out string? timestamp, [NotNullWhen(true)] out string? signature)
+	{
+		signature = null;
+		if (!WebhookSignatures.TryGetSingle(request.Headers, "X-Slack-Request-Timestamp", out timestamp)
+			|| !WebhookSignatures.IsFresh(timestamp, request)
+			|| !WebhookSignatures.TryGetSingle(request.Headers, "X-Slack-Signature", out string? header)
+			|| !header.StartsWith("v0=", StringComparison.Ordinal))
+		{
+			return false;
+		}
+
+		signature = header["v0=".Length..];
+		return true;
 	}
 }

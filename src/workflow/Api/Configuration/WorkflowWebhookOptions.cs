@@ -34,7 +34,10 @@ public sealed class WorkflowWebhookOptions
 	public string Scheme { get; set; } = string.Empty;
 
 	/// <summary>Gets or sets the reference to the secret of the sender.</summary>
-	/// <value>A <c>secret:</c> reference such as <c>secret:env:GITHUB_HOOK</c>; a literal value is refused. Required.</value>
+	/// <value>
+	/// A <c>secret:</c> reference such as <c>secret:env:GITHUB_HOOK</c>; a literal value is refused. Required. A built-in signed
+	/// scheme ignores a key under 16 bytes, and a token scheme a token under 32 characters.
+	/// </value>
 	public string Secret { get; set; } = string.Empty;
 
 	/// <summary>Gets or sets the reference to the secret being rotated out, which is accepted as well.</summary>
@@ -68,7 +71,7 @@ public sealed class WorkflowWebhookOptions
 	public string? Input { get; set; }
 
 	/// <summary>Gets or sets how far the timestamp of a signed delivery may be from the clock of the server, either way.</summary>
-	/// <value>Defaults to five minutes.</value>
+	/// <value>Defaults to five minutes; at most one hour.</value>
 	public TimeSpan Tolerance { get; set; } = TimeSpan.FromMinutes(5);
 
 	/// <summary>Gets or sets the largest body the hook accepts, in bytes.</summary>
