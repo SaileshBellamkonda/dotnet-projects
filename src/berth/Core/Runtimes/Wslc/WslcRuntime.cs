@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 using GoldBull.Berth.Runtimes.Cli;
 
@@ -55,6 +57,10 @@ internal sealed class WslcRuntime : IContainerRuntime
 
 	/// <inheritdoc />
 	public IRuntimeSystemOperations System { get; }
+
+	/// <inheritdoc />
+	/// <remarks>The version of <c>wslc</c> is that of the client, so the containers are listed, which needs a session.</remarks>
+	public Task ProbeAsync(CancellationToken cancellationToken = default) => Containers.ListAsync(null, cancellationToken);
 
 	/// <inheritdoc />
 	public IReadOnlyList<SettingRejection> GetRejectedSettings(Models.CreateContainerParameters parameters)
