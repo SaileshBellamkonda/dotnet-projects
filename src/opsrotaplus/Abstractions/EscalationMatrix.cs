@@ -109,6 +109,7 @@ public sealed record EscalationMatrix
 	/// </summary>
 	/// <remarks>
 	/// Used for directing notifications to specific users as part of escalation workflows.
+	/// A level has exactly one target: a user, a group or <see cref="TargetOnCall"/>.
 	/// </remarks>
 	/// <value>
 	/// The <see cref="Guid"/> of the user to notify, or <see langword="null"/> if not applicable.
@@ -125,6 +126,7 @@ public sealed record EscalationMatrix
 	/// </summary>
 	/// <remarks>
 	/// Used for reassigning tasks or responsibilities to specific groups as part of escalation workflows.
+	/// A level has exactly one target: a user, a group or <see cref="TargetOnCall"/>.
 	/// </remarks>
 	/// <value>
 	/// The <see cref="Guid"/> of the group to reassign to, or <see langword="null"/> if not applicable.
@@ -135,6 +137,18 @@ public sealed record EscalationMatrix
 	/// </code>
 	/// </example>
 	public Guid? TargetGroupId { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether the level pages the person on call of its assignment group.
+	/// </summary>
+	/// <value>
+	/// <see langword="true"/> when the level has no user or group target and pages whoever is on call when it is due;
+	/// otherwise, <see langword="false"/>. The default is <see langword="false"/>.
+	/// </value>
+	/// <remarks>
+	/// Only a level with <see cref="EscalationAction.Notify"/> can be on call.
+	/// </remarks>
+	public bool TargetOnCall { get; init; }
 
 	/// <summary>
 	/// Gets the type of notification to be sent.

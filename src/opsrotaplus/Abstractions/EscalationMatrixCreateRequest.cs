@@ -101,6 +101,7 @@ public sealed record EscalationMatrixCreateRequest
 	/// </value>
 	/// <remarks>
 	/// Optional. Used for directing notifications to specific users.
+	/// Leave it <see langword="null"/> when <see cref="TargetOnCall"/> is set: a level has exactly one target.
 	/// </remarks>
 	public Guid? TargetUserId { get; init; }
 
@@ -112,8 +113,21 @@ public sealed record EscalationMatrixCreateRequest
 	/// </value>
 	/// <remarks>
 	/// Optional. Used for reassigning tasks to specific groups.
+	/// Leave it <see langword="null"/> when <see cref="TargetOnCall"/> is set: a level has exactly one target.
 	/// </remarks>
 	public Guid? TargetGroupId { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether the level pages the person on call of its assignment group.
+	/// </summary>
+	/// <value>
+	/// <see langword="true"/> for an on-call level; otherwise, <see langword="false"/>. The default is <see langword="false"/>.
+	/// </value>
+	/// <remarks>
+	/// An on-call level names no <see cref="TargetUserId"/> or <see cref="TargetGroupId"/>; creating one with either throws an
+	/// <see cref="ArgumentException"/>. Only <see cref="EscalationAction.Notify"/> can be on call.
+	/// </remarks>
+	public bool TargetOnCall { get; init; }
 
 	/// <summary>
 	/// Gets the notification type to be sent during escalation.

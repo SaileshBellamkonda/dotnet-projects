@@ -36,13 +36,14 @@ internal sealed partial class OpsRotaPlusDataOperations
 	public async Task<Guid> CreateEscalationMatrixAsync(EscalationMatrixCreateRequest escalationMatrix, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(escalationMatrix);
+		ThrowIfOnCallWithATarget(escalationMatrix.TargetOnCall, escalationMatrix.TargetUserId, escalationMatrix.TargetGroupId, nameof(escalationMatrix));
 
 		return await InsertAsync(
 			"""
 			INSERT INTO
-				OPSROTAPLUS.ESCALATION_MATRIX (ASSIGNMENT_GROUP_ID, LEVEL, DELAY_SECONDS, ACTION, TARGET_USER_ID, TARGET_GROUP_ID, NOTIFICATION_TYPE, CONDITIONS, IS_ACTIVE)
+				OPSROTAPLUS.ESCALATION_MATRIX (ASSIGNMENT_GROUP_ID, LEVEL, DELAY_SECONDS, ACTION, TARGET_USER_ID, TARGET_GROUP_ID, NOTIFICATION_TYPE, CONDITIONS, IS_ACTIVE, TARGET_ON_CALL)
 			VALUES
-				(@ASSIGNMENT_GROUP_ID, @LEVEL, @DELAY_SECONDS, @ACTION, @TARGET_USER_ID, @TARGET_GROUP_ID, @NOTIFICATION_TYPE, @CONDITIONS, @IS_ACTIVE)
+				(@ASSIGNMENT_GROUP_ID, @LEVEL, @DELAY_SECONDS, @ACTION, @TARGET_USER_ID, @TARGET_GROUP_ID, @NOTIFICATION_TYPE, @CONDITIONS, @IS_ACTIVE, @TARGET_ON_CALL)
 			RETURNING
 				ID
 			""",
@@ -59,6 +60,7 @@ internal sealed partial class OpsRotaPlusDataOperations
 #pragma warning restore RCS1084 // Use coalesce expression instead of conditional expression
 				parameters.AddWithValue("@CONDITIONS", NpgsqlDbType.Jsonb, escalationMatrix.Conditions);
 				parameters.AddWithValue("@IS_ACTIVE", escalationMatrix.IsActive);
+				parameters.AddWithValue("@TARGET_ON_CALL", escalationMatrix.TargetOnCall);
 			},
 			"Failed to retrieve the new escalation matrix ID after insertion.",
 			"Failed to create escalation matrix",
@@ -96,6 +98,7 @@ internal sealed partial class OpsRotaPlusDataOperations
 		ThrowIfSetAndCleared(escalationMatrix.TargetUserId is not null, escalationMatrix.ClearTargetUserId, nameof(escalationMatrix.TargetUserId), nameof(escalationMatrix));
 		ThrowIfSetAndCleared(escalationMatrix.TargetGroupId is not null, escalationMatrix.ClearTargetGroupId, nameof(escalationMatrix.TargetGroupId), nameof(escalationMatrix));
 		ThrowIfSetAndCleared(escalationMatrix.NotificationType is not null, escalationMatrix.ClearNotificationType, nameof(escalationMatrix.NotificationType), nameof(escalationMatrix));
+		ThrowIfOnCallWithATarget(escalationMatrix.TargetOnCall == true, escalationMatrix.TargetUserId, escalationMatrix.TargetGroupId, nameof(escalationMatrix));
 
 		// Update command to modify escalation matrix details based on escalation matrix ID and only update provided fields, ignoring nulls
 		return await ExecuteChangeAsync(
@@ -111,7 +114,8 @@ internal sealed partial class OpsRotaPlusDataOperations
 				TARGET_GROUP_ID = CASE WHEN @CLEAR_TARGET_GROUP_ID THEN NULL ELSE COALESCE(@TARGET_GROUP_ID, TARGET_GROUP_ID) END,
 				NOTIFICATION_TYPE = CASE WHEN @CLEAR_NOTIFICATION_TYPE THEN NULL ELSE COALESCE(@NOTIFICATION_TYPE, NOTIFICATION_TYPE) END,
 				CONDITIONS = COALESCE(@CONDITIONS, CONDITIONS),
-				IS_ACTIVE = COALESCE(@IS_ACTIVE, IS_ACTIVE)
+				IS_ACTIVE = COALESCE(@IS_ACTIVE, IS_ACTIVE),
+				TARGET_ON_CALL = COALESCE(@TARGET_ON_CALL, CASE WHEN @TARGET_USER_ID IS NOT NULL OR @TARGET_GROUP_ID IS NOT NULL THEN FALSE ELSE TARGET_ON_CALL END)
 			WHERE
 				ID = @ID
 			""",
@@ -132,6 +136,7 @@ internal sealed partial class OpsRotaPlusDataOperations
 				parameters.AddWithValue("@IS_ACTIVE", escalationMatrix.IsActive.HasValue ? escalationMatrix.IsActive.Value : DBNull.Value);
 #pragma warning restore RCS1084 // Use coalesce expression instead of conditional expression
 				parameters.AddWithValue("@CONDITIONS", NpgsqlDbType.Jsonb, escalationMatrix.Conditions ?? (object)DBNull.Value);
+				parameters.AddWithValue("@TARGET_ON_CALL", NpgsqlDbType.Boolean, escalationMatrix.TargetOnCall is bool onCall ? onCall : DBNull.Value);
 			},
 			$"Failed to update escalation matrix: {escalationMatrix.Id}",
 			cancellationToken).ConfigureAwait(false);
@@ -255,7 +260,7 @@ internal sealed partial class OpsRotaPlusDataOperations
 	/// <remarks>
 	/// The labels are the lowercase snake_case spellings of the members (see the opsrotaplus schema scripts).
 	/// </remarks>
-	private static string ToPostgresLabel(NotificationType notificationType) => notificationType switch
+	internal static string ToPostgresLabel(NotificationType notificationType) => notificationType switch
 	{
 		NotificationType.Email => "email",
 		NotificationType.Sms => "sms",
@@ -271,7 +276,7 @@ internal sealed partial class OpsRotaPlusDataOperations
 	/// <param name="label">The stored label.</param>
 	/// <returns>The <see cref="NotificationType"/> member the label names.</returns>
 	/// <exception cref="InvalidDataException">Thrown when <paramref name="label"/> names no member.</exception>
-	private static NotificationType ParseNotificationType(string label) => label switch
+	internal static NotificationType ParseNotificationType(string label) => label switch
 	{
 		"email" => NotificationType.Email,
 		"sms" => NotificationType.Sms,
@@ -282,6 +287,15 @@ internal sealed partial class OpsRotaPlusDataOperations
 		"microsoft_teams" => NotificationType.MicrosoftTeams,
 		_ => throw new InvalidDataException($"Column opsrotaplus.escalation_matrix.notification_type holds the unrecognized label '{label}'."),
 	};
+
+
+	private static void ThrowIfOnCallWithATarget(bool onCall, Guid? targetUserId, Guid? targetGroupId, string paramName)
+	{
+		if (onCall && (targetUserId is not null || targetGroupId is not null))
+		{
+			throw new ArgumentException("An on-call level has no target user or target group.", paramName);
+		}
+	}
 
 	#endregion EscalationMatrix
 }

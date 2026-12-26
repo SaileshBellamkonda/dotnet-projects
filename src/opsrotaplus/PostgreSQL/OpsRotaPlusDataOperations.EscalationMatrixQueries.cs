@@ -52,7 +52,8 @@ internal sealed partial class OpsRotaPlusDataOperations
 				CONDITIONS,
 				IS_ACTIVE,
 				CREATED_AT,
-				UPDATED_AT
+				UPDATED_AT,
+				TARGET_ON_CALL
 			FROM
 				OPSROTAPLUS.ESCALATION_MATRIX
 			WHERE
@@ -100,7 +101,8 @@ internal sealed partial class OpsRotaPlusDataOperations
 				CONDITIONS,
 				IS_ACTIVE,
 				CREATED_AT,
-				UPDATED_AT
+				UPDATED_AT,
+				TARGET_ON_CALL
 			FROM
 				OPSROTAPLUS.ESCALATION_MATRIX
 			WHERE
@@ -158,7 +160,8 @@ internal sealed partial class OpsRotaPlusDataOperations
 				CONDITIONS,
 				IS_ACTIVE,
 				CREATED_AT,
-				UPDATED_AT
+				UPDATED_AT,
+				TARGET_ON_CALL
 			FROM
 				OPSROTAPLUS.ESCALATION_MATRIX
 			WHERE
@@ -217,7 +220,8 @@ internal sealed partial class OpsRotaPlusDataOperations
 				CONDITIONS,
 				IS_ACTIVE,
 				CREATED_AT,
-				UPDATED_AT
+				UPDATED_AT,
+				TARGET_ON_CALL
 			FROM
 				OPSROTAPLUS.ESCALATION_MATRIX
 			WHERE
@@ -279,7 +283,8 @@ internal sealed partial class OpsRotaPlusDataOperations
 				CONDITIONS,
 				IS_ACTIVE,
 				CREATED_AT,
-				UPDATED_AT
+				UPDATED_AT,
+				TARGET_ON_CALL
 			FROM
 				OPSROTAPLUS.ESCALATION_MATRIX
 			WHERE

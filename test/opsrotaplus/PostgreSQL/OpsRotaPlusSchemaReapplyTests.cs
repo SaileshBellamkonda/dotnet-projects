@@ -31,6 +31,10 @@ public sealed class OpsRotaPlusSchemaReapplyTests(OpsRotaPlusPostgreSqlContainer
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 		string[] before = await ReadShapeAsync(cancellationToken).ConfigureAwait(true);
 		Assert.NotEmpty(before);
+		// The alert objects are part of what is compared.
+		Assert.Contains("relation r opsrotaplus.alerts", before);
+		Assert.Contains("relation r opsrotaplus.sla_targets", before);
+		Assert.Contains("column opsrotaplus.escalation_matrix.target_on_call boolean NO", before);
 
 		foreach (string schema in new[] { "core", "opsrotaplus" })
 		{

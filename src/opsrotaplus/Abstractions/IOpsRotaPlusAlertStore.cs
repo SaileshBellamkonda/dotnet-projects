@@ -130,15 +130,17 @@ public interface IOpsRotaPlusAlertStore
 	/// </summary>
 	/// <param name="alertId">The <see cref="Alert.Id"/>.</param>
 	/// <param name="assignmentGroupId">The <see cref="AssignmentGroup.Id"/>.</param>
+	/// <param name="runNumber">The run of the caller.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="Task{TResult}"/> that returns the <see cref="User.Id"/> assigned, or <see langword="null"/> when the alert is unknown or resolved or nobody is on shift.</returns>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the <see cref="User.Id"/> assigned, or <see langword="null"/> when the alert is unknown or resolved or holds another run number or nobody is on shift.</returns>
 	/// <remarks>
 	/// The candidates are the active users on shift now at the highest priority tier of the group. An assignee who is
 	/// still a candidate is kept, so a repeated call answers the same person. Otherwise the next candidate in turn is
 	/// taken and the turn of the group moves on. Concurrent calls for different alerts get different people while there
-	/// are at least as many candidates as calls. When nobody is on shift the assignee does not change.
+	/// are at least as many candidates as calls. When nobody is on shift the assignee does not change. The run number is
+	/// checked in the same atomic step, so a superseded run cannot set the assignee of the run that replaced it.
 	/// </remarks>
-	Task<Guid?> AssignOnCallAsync(Guid alertId, Guid assignmentGroupId, CancellationToken cancellationToken = default);
+	Task<Guid?> AssignOnCallAsync(Guid alertId, Guid assignmentGroupId, int runNumber, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Takes the next person on call of a group in turn, without an alert.
@@ -243,9 +245,10 @@ public interface IOpsRotaPlusAlertStore
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the rules this run has to run, in the order given and each once.</returns>
 	/// <remarks>
-	/// A rule that nobody claimed is recorded with <paramref name="runNumber"/> and answered. A rule already recorded
-	/// with the same run number is answered again, so a retry gets the same rules. A rule recorded with another run number
-	/// is left out, also after a reassignment. Of concurrent claims by different runs only one gets a rule.
+	/// A rule that nobody claimed is recorded with <paramref name="runNumber"/> and answered, but only while the alert
+	/// holds that run number; a superseded run, or a run of an unknown alert, records nothing. A rule already recorded
+	/// with the same run number is answered again, so a retry gets the same rules, also when the run was superseded after
+	/// it claimed them. A rule recorded with another run number is left out, also after a reassignment.
 	/// </remarks>
 	Task<IReadOnlyList<Guid>> ClaimAutomationRulesAsync(Guid alertId, int runNumber, IReadOnlyList<Guid> ruleIds, CancellationToken cancellationToken = default);
 

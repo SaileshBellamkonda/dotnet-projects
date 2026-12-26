@@ -115,6 +115,7 @@ public sealed record EscalationMatrixUpdateRequest
 	/// </value>
 	/// <remarks>
 	/// Optional. Used for directing notifications to specific users.
+	/// A value here makes the level no longer on call, see <see cref="TargetOnCall"/>.
 	/// </remarks>
 	public Guid? TargetUserId { get; init; }
 
@@ -139,6 +140,7 @@ public sealed record EscalationMatrixUpdateRequest
 	/// </value>
 	/// <remarks>
 	/// Optional. Used for reassigning tasks to specific groups.
+	/// A value here makes the level no longer on call, see <see cref="TargetOnCall"/>.
 	/// </remarks>
 	public Guid? TargetGroupId { get; init; }
 
@@ -153,6 +155,19 @@ public sealed record EscalationMatrixUpdateRequest
 	/// with both the flag and a value in <see cref="TargetGroupId"/> throws an <see cref="ArgumentException"/>.
 	/// </remarks>
 	public bool ClearTargetGroupId { get; init; }
+
+	/// <summary>
+	/// Gets whether the level is to page the person on call of its assignment group.
+	/// </summary>
+	/// <value>
+	/// <see langword="true"/> or <see langword="false"/> to set the flag, or <see langword="null"/> to leave it. The default is <see langword="null"/>.
+	/// </value>
+	/// <remarks>
+	/// Setting <see cref="TargetUserId"/> or <see cref="TargetGroupId"/> while this is <see langword="null"/> clears the flag.
+	/// <see langword="true"/> together with either target id throws an <see cref="ArgumentException"/>. To put a level that has a
+	/// target on call, set <see cref="ClearTargetUserId"/> or <see cref="ClearTargetGroupId"/> in the same update.
+	/// </remarks>
+	public bool? TargetOnCall { get; init; }
 
 	/// <summary>
 	/// Gets the notification type to be sent during escalation.
