@@ -16,9 +16,13 @@ namespace GoldBull.Ssh.Server.Accounts.Linux;
 /// <remarks>
 /// <para>
 /// Each connection has one PAM helper process at most, started at a password or at the login. One that did not get through
-/// is ended at once; one that did lives until the login is disposed of, and its session with it. The helpers that
-/// passwords keep before a login are bounded in number for the server. A helper that may hold a session is not killed: its
-/// channel is closed, and it closes the session and ends.
+/// is ended at once; one that did lives until the login is disposed of, and its session with it. A helper that may hold a
+/// session is not killed: its channel is closed, and it closes the session and ends.
+/// </para>
+/// <para>
+/// The password checks that run at once are bounded for the server and for each client address
+/// (<see cref="SshPamHelperSlots"/>). A place is held while a check runs and no longer: a helper whose password passed is
+/// kept, since the session needs what the modules keep in it, and is bounded by the limits of the connections only.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
@@ -33,8 +37,7 @@ internal sealed class SshLinuxAccountPolicy(
 	// Only for the rule of user id 0.
 	private readonly SshLinuxAccountProvider _rules = new(options);
 
-	// Held by a helper that a password started, until its connection logs in or the helper ends.
-	private readonly SemaphoreSlim _beforeLogin = new(Math.Max(1, options.MaximumPamHelpers));
+	private readonly SshPamHelperSlots _checks = new(options.MaximumPamHelpers, options.MaximumPamHelpersPerSource);
 
 	public TimeSpan MinimumRefusalTime => options.MinimumRefusalTime;
 
@@ -49,28 +52,67 @@ internal sealed class SshLinuxAccountPolicy(
 		// One exchange with the helper at a time.
 		private readonly SemaphoreSlim _turn = new(1, 1);
 		private ISshHelperProcess? _helper;
-		private bool _counted;
+		// Gives back the place of the check that is about to run or runs.
+		private Action? _leave;
 		private bool _disposed;
+
+		// Ends of the helpers that were told to go.
+		private Task _ended = Task.CompletedTask;
+
+		public async ValueTask PrepareAsync(EndPoint? client, CancellationToken cancellationToken = default)
+		{
+			await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+			try
+			{
+				ObjectDisposedException.ThrowIf(_disposed, this);
+				_leave ??= await policy._checks.EnterAsync(client, cancellationToken).ConfigureAwait(false);
+				// Root: PAM needs it, and so does the session it opens.
+				_helper ??= await policy.StartAsync(cancellationToken).ConfigureAwait(false);
+			}
+			catch
+			{
+				Leave();
+
+				throw;
+			}
+			finally
+			{
+				_ = _turn.Release();
+			}
+		}
 
 		public async ValueTask<SshPasswordVerification> VerifyAsync(SshPasswordAttempt attempt, CancellationToken cancellationToken = default)
 		{
 			ArgumentNullException.ThrowIfNull(attempt);
-			SshAccount? account = await policy.FindAccountAsync(attempt.UserName, cancellationToken).ConfigureAwait(false);
-			string name = account?.Name ?? attempt.UserName;
 
-			if (!SshLinuxAccountProvider.IsAccountName(name))
+			try
 			{
-				return new SshPasswordVerification();
+				SshAccount? account = await policy.FindAccountAsync(attempt.UserName, cancellationToken).ConfigureAwait(false);
+				string name = account?.Name ?? attempt.UserName;
+
+				if (!SshLinuxAccountProvider.IsAccountName(name))
+				{
+					return new SshPasswordVerification();
+				}
+
+				// Without one, as when nobody prepared, the check takes its place here.
+				await PrepareAsync(attempt.RemoteEndPoint, cancellationToken).ConfigureAwait(false);
+
+				// PAM is asked for every name, so that a name without an account and one of user id 0 take as long.
+				SshPamMessages.Reply reply = await AskAsync(
+					SshPamMessages.Kind.Authenticate, name, account?.Id ?? "", attempt.RemoteEndPoint, attempt.Password, cancellationToken)
+					.ConfigureAwait(false);
+				bool accepted = reply.Outcome == SshPamMessages.Outcome.Allowed && account is not null
+					&& policy._rules.AllowsLogin(account, [PASSWORD]);
+
+				return new SshPasswordVerification { Status = accepted ? SshPasswordStatus.Accepted : SshPasswordStatus.Rejected };
 			}
-
-			// PAM is asked for every name, so that a name without an account and one of user id 0 take as long.
-			SshPamMessages.Reply reply = await AskAsync(
-				SshPamMessages.Kind.Authenticate, name, account?.Id ?? "", attempt.RemoteEndPoint, attempt.Password, cancellationToken)
-				.ConfigureAwait(false);
-			bool accepted = reply.Outcome == SshPamMessages.Outcome.Allowed && account is not null
-				&& policy._rules.AllowsLogin(account, [PASSWORD]);
-
-			return new SshPasswordVerification { Status = accepted ? SshPasswordStatus.Accepted : SshPasswordStatus.Rejected };
+			finally
+			{
+				// A place that was taken for a check that did not run is given back too.
+				await AbandonAsync(CancellationToken.None).ConfigureAwait(false);
+			}
 		}
 
 		// A password is not changed through this server yet.
@@ -114,17 +156,17 @@ internal sealed class SshLinuxAccountPolicy(
 			try
 			{
 				_disposed = true;
-				// Waited for, so that the session is closed when this returns.
-				if (await EndAsync(kill: false).ConfigureAwait(false) is { } ended)
+				await EndAsync(kill: false).ConfigureAwait(false);
+				Leave();
+
+				// Waited for, those told to go before too, so that the session is closed when this returns.
+				try
 				{
-					try
-					{
-						await ended.WaitAsync(SshLinuxPamHelper.CloseTime + TimeSpan.FromSeconds(10)).ConfigureAwait(false);
-					}
-					catch (TimeoutException)
-					{
-						// Its process cannot be ended; nothing waits for it longer.
-					}
+					await _ended.WaitAsync(SshLinuxPamHelper.CloseTime + TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+				}
+				catch (TimeoutException)
+				{
+					// A process cannot be ended; nothing waits for it longer.
 				}
 			}
 			finally
@@ -146,27 +188,8 @@ internal sealed class SshLinuxAccountPolicy(
 			try
 			{
 				ObjectDisposedException.ThrowIf(_disposed, this);
-				if (_helper is null)
-				{
-					if (kind == SshPamMessages.Kind.Authenticate)
-					{
-						await policy._beforeLogin.WaitAsync(cancellationToken).ConfigureAwait(false);
-						_counted = true;
-					}
-
-					try
-					{
-						// Root: PAM needs it, and so does the session it opens.
-						_helper = await policy.StartAsync(cancellationToken).ConfigureAwait(false);
-					}
-					catch
-					{
-						Uncount();
-
-						throw;
-					}
-				}
-
+				// Root: PAM needs it, and so does the session it opens.
+				_helper ??= await policy.StartAsync(cancellationToken).ConfigureAwait(false);
 				bool answered = false;
 
 				try
@@ -180,12 +203,7 @@ internal sealed class SshLinuxAccountPolicy(
 					if (reply.Outcome != SshPamMessages.Outcome.Allowed)
 					{
 						// It holds no session; the next attempt has a new one.
-						_ = await EndAsync(kill: false).ConfigureAwait(false);
-					}
-					else if (kind == SshPamMessages.Kind.Admit)
-					{
-						// Its connection is logged in.
-						Uncount();
+						await EndAsync(kill: false).ConfigureAwait(false);
 					}
 
 					return reply;
@@ -196,9 +214,25 @@ internal sealed class SshLinuxAccountPolicy(
 					// session, which it closes when its channel ends.
 					if (!answered)
 					{
-						_ = await EndAsync(kill: kind == SshPamMessages.Kind.Authenticate).ConfigureAwait(false);
+						await EndAsync(kill: kind == SshPamMessages.Kind.Authenticate).ConfigureAwait(false);
 					}
 				}
+			}
+			finally
+			{
+				Leave();
+				_ = _turn.Release();
+			}
+		}
+
+		// A check that does not run after all holds nothing.
+		private async ValueTask AbandonAsync(CancellationToken cancellationToken)
+		{
+			await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+			try
+			{
+				Leave();
 			}
 			finally
 			{
@@ -206,24 +240,23 @@ internal sealed class SshLinuxAccountPolicy(
 			}
 		}
 
-		private void Uncount()
+		private void Leave()
 		{
-			if (_counted)
-			{
-				_counted = false;
-				_ = policy._beforeLogin.Release();
-			}
+			Action? leave = _leave;
+			_leave = null;
+			leave?.Invoke();
 		}
 
-		// Gives the end of the process, when there was one.
-		private async ValueTask<Task?> EndAsync(bool kill)
+		private async ValueTask EndAsync(bool kill)
 		{
 			if (_helper is not { } helper)
 			{
-				return null;
+				return;
 			}
 
 			_helper = null;
+			// Kept until it has exited, so that disposing waits for it whoever told it to go.
+			_ended = Task.WhenAll(_ended, helper.Exited);
 
 			if (kill)
 			{
@@ -231,9 +264,6 @@ internal sealed class SshLinuxAccountPolicy(
 			}
 
 			await helper.DisposeAsync().ConfigureAwait(false);
-			Uncount();
-
-			return helper.Exited;
 		}
 	}
 

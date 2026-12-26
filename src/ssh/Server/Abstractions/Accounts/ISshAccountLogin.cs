@@ -19,6 +19,16 @@ namespace GoldBull.Ssh.Server.Accounts;
 /// </remarks>
 public interface ISshAccountLogin : ISshPasswordVerifier, IAsyncDisposable
 {
+	/// <summary>Waits for what a check of a password needs, such as a free place, before the check.</summary>
+	/// <param name="client">The address of the client, or <see langword="null"/> when there is none.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask"/> that completes when the check can run at once.</returns>
+	/// <remarks>
+	/// The minimum time of a refusal is counted from its completion, so that a wait does not take it up. Nothing waits by
+	/// default.
+	/// </remarks>
+	ValueTask PrepareAsync(EndPoint? client, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+
 	/// <summary>Admits a user whose credentials passed, or looks for a reason to refuse.</summary>
 	/// <param name="user">The user, whose <see cref="SshAuthenticatedUser.Account"/> is set.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>

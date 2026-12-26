@@ -482,7 +482,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		SshServerAuthenticationContext context = new(
 			run.Conversation, run.Binding, method.Messages, request, settings.PublicKeys, abandoned)
 		{
-			Received = () => run.Heard = settings.TimeProvider.GetTimestamp(),
+			CountFromNow = () => run.Heard = settings.TimeProvider.GetTimestamp(),
 		};
 		SshServerAuthenticationResult result;
 
