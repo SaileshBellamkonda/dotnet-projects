@@ -41,6 +41,7 @@ public sealed class LoginStateTests : IDisposable
 
 	// Neither a list of methods nor a query of a key that would be accepted proves anything.
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-019")]
 	public async Task RequestsWithoutProof_LogNobodyIn()
 	{
 		await using AuthorityHarness harness = await StartAsync();
@@ -53,6 +54,7 @@ public sealed class LoginStateTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-020")]
 	public async Task SkippedRequiredMethod_LogsNobodyIn()
 	{
 		await using AuthorityHarness harness = await StartAsync(Requirements.Sequence("publickey", "password"));
@@ -68,6 +70,7 @@ public sealed class LoginStateTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-021")]
 	public async Task LoginThatAuditCannotRecord_IsRefused()
 	{
 		await using AuthorityHarness harness = await StartAsync(audit: new RefusingAudit());
@@ -83,6 +86,7 @@ public sealed class LoginStateTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-022")]
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]
 	public async Task Authenticate_BeforeTheKeyExchange_IsOutOfState()
 	{
@@ -90,13 +94,15 @@ public sealed class LoginStateTests : IDisposable
 		using SshEcdsaPrivateKey hostKey = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 		using SshInProcessAuthority authority = new(
 			new SshServerAuthentication(new SshServerAuthenticationSettings { Methods = [] }),
-			new SshServerTransportOptions { Registry = connected.Conversation.Registry, HostKeys = [hostKey] },
+			new SshServerTransportOptions { Registry = connected.Registry, HostKeys = [hostKey] },
+			reportedRemoteEndPoint: null,
 			audit: null);
 
 		await Assert.ThrowsAsync<InvalidOperationException>(() => authority.AuthenticateAsync(connected.Conversation, loggedIn: null, Token));
 	}
 
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-022")]
 	public async Task Authenticate_ASecondTime_IsOutOfState()
 	{
 		await using AuthorityHarness harness = await StartAsync();
@@ -107,6 +113,7 @@ public sealed class LoginStateTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-023")]
 	public async Task ClosingConnection_TakesNoLogin()
 	{
 		await using AuthorityHarness harness = await StartAsync();

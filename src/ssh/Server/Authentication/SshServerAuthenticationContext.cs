@@ -23,8 +23,7 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// </remarks>
 internal sealed class SshServerAuthenticationContext(
 	ISshAuthorityConversation conversation,
-	ReadOnlyMemory<byte> sessionId,
-	IDisposable? keyExchangeState,
+	SshAuthenticationBinding binding,
 	IReadOnlyList<SshMessageDeclaration> declared,
 	SshAuthenticationRequest request,
 	ISshPublicKeyVerifier? keys,
@@ -40,19 +39,19 @@ internal sealed class SshServerAuthenticationContext(
 	public string ServiceName => request.ServiceName;
 
 	/// <inheritdoc />
-	public ReadOnlyMemory<byte> SessionId => sessionId;
+	public ReadOnlyMemory<byte> SessionId => binding.SessionId;
 
 	/// <inheritdoc />
-	public SshTransportProtections Protection => conversation.Protection;
+	public SshTransportProtections Protection => binding.Protection();
 
 	/// <inheritdoc />
-	public IDisposable? KeyExchangeState => keyExchangeState;
+	public IDisposable? KeyExchangeState => binding.KeyExchangeState;
 
 	/// <inheritdoc />
 	public ReadOnlyMemory<byte> RequestFields => request.MethodFields;
 
 	/// <inheritdoc />
-	public EndPoint? RemoteEndPoint => conversation.RemoteEndPoint;
+	public EndPoint? RemoteEndPoint => binding.ReportedRemoteEndPoint;
 
 	/// <summary>Gets how the client broke the protocol while the method was reading.</summary>
 	public SshException? Violation { get; private set; }

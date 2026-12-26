@@ -31,6 +31,7 @@ public sealed class SshServerKeyExchangeAuthority : ISshServerKeyExchangeAuthori
 
 	// Fixed by the first exchange for the whole connection.
 	private bool _strict;
+	private int _running;
 
 	/// <summary>Initializes a new instance of the <see cref="SshServerKeyExchangeAuthority"/> class.</summary>
 	/// <param name="options">
@@ -60,6 +61,15 @@ public sealed class SshServerKeyExchangeAuthority : ISshServerKeyExchangeAuthori
 	/// <inheritdoc />
 	public ReadOnlyMemory<byte> SessionId { get; private set; }
 
+	/// <summary>Gets what this instance negotiated in the latest exchange it completed.</summary>
+	/// <value><see langword="null"/> before the first one has completed.</value>
+	public SshNegotiatedAlgorithms? Algorithms { get; private set; }
+
+	/// <summary>Gets what <see cref="Algorithms"/> protect in both directions.</summary>
+	/// <value>Never server authentication, which only a client establishes.</value>
+	public SshTransportProtections Protection =>
+		Algorithms is { } agreed ? SshNegotiatedProtection.Of(_options.Registry, agreed) : SshTransportProtections.None;
+
 	/// <inheritdoc />
 	public ReadOnlyMemory<byte> CreateKexInit()
 	{
@@ -77,6 +87,26 @@ public sealed class SshServerKeyExchangeAuthority : ISshServerKeyExchangeAuthori
 		ArgumentNullException.ThrowIfNull(request);
 		ArgumentNullException.ThrowIfNull(channel);
 
+		if (Interlocked.CompareExchange(ref _running, 1, 0) != 0)
+		{
+			throw new InvalidOperationException("Another exchange is running.");
+		}
+
+		try
+		{
+			return await ExchangeAsync(request, channel, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			Volatile.Write(ref _running, 0);
+		}
+	}
+
+	private async ValueTask<SshKeyExchangeResult> ExchangeAsync(
+		SshServerKeyExchangeRequest request,
+		ISshKeyExchangeChannel channel,
+		CancellationToken cancellationToken)
+	{
 		// Taken, so that no KEXINIT of this side serves two exchanges.
 		byte[] serverInit = Interlocked.Exchange(ref _kexInit, null)
 			?? throw new InvalidOperationException("No KEXINIT of this side waits for an exchange.");
@@ -113,6 +143,8 @@ public sealed class SshServerKeyExchangeAuthority : ISshServerKeyExchangeAuthori
 		{
 			SessionId = result.ExchangeHash.ToArray();
 		}
+
+		Algorithms = algorithms;
 
 		return result;
 	}

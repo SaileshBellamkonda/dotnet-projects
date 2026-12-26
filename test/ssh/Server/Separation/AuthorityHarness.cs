@@ -38,7 +38,13 @@ internal sealed class AuthorityHarness : IAsyncDisposable
 
 	public ClientPeer Client => _client!;
 
-	public SshTransportConversation Conversation => new(_server!, Doubles.AuthenticationSession.Source);
+	public SshTransportConversation Conversation => new(_server!);
+
+	public ISshRegistry Registry => _server!.Registry;
+
+	public SshTransport Server => _server!;
+
+	public SshPublicKey HostKey => _hostKey.PublicKey;
 
 	/// <summary>Gets the authentication the authority runs; only after <see cref="Authenticate"/>.</summary>
 	public Task<SshAuthenticatedUser> Login { get; private set; } = null!;
@@ -54,6 +60,7 @@ internal sealed class AuthorityHarness : IAsyncDisposable
 		harness.Authority = new SshInProcessAuthority(
 			new SshServerAuthentication(settings(registry)),
 			new SshServerTransportOptions { Registry = registry, HostKeys = [harness._hostKey] },
+			Doubles.AuthenticationSession.Source,
 			audit);
 		(InMemoryCarrier near, InMemoryCarrier far) = InMemoryCarrier.CreatePair();
 		Task serving = harness.AcceptAsync(far, registry, cancellationToken);

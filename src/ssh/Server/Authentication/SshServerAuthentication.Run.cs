@@ -17,8 +17,7 @@ internal sealed partial class SshServerAuthentication
 	/// <remarks>Specification: RFC 4252 section 5.</remarks>
 	private sealed class Run(
 		ISshAuthorityConversation conversation,
-		ReadOnlyMemory<byte> sessionId,
-		IDisposable? keyExchangeState,
+		SshAuthenticationBinding binding,
 		Action<SshAuthenticatedUser>? accepted,
 		ISshAuditRecorder? audit)
 	{
@@ -27,11 +26,9 @@ internal sealed partial class SshServerAuthentication
 
 		public ISshAuthorityConversation Conversation => conversation;
 
-		public ReadOnlyMemory<byte> SessionId => sessionId;
+		public SshAuthenticationBinding Binding => binding;
 
-		public IDisposable? KeyExchangeState => keyExchangeState;
-
-		public EndPoint? RemoteEndPoint => conversation.RemoteEndPoint;
+		public EndPoint? RemoteEndPoint => binding.ReportedRemoteEndPoint;
 
 		public Action<SshAuthenticatedUser>? Accepted => accepted;
 

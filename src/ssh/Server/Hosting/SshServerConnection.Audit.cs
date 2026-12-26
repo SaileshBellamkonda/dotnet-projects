@@ -69,20 +69,13 @@ internal sealed partial class SshServerConnection
 		DisconnectReason = reason,
 	};
 
-	// Host keys that cannot be used are a failed key exchange.
-	private async ValueTask<ISshServerAuthority> CreateAuthorityAsync()
-	{
-		try
-		{
-			return await SshInProcessAuthority.CreateAsync(_settings, Audit, _abort.Token).ConfigureAwait(false);
-		}
-		catch (ArgumentException)
-		{
-			await RecordExchangeFailedAsync(reason: null).ConfigureAwait(false);
-
-			throw;
-		}
-	}
+	// Host keys that cannot be used are a failed key exchange; a provider that fails to give them is not one.
+	private ValueTask<SshInProcessAuthority> CreateAuthorityAsync() => SshInProcessAuthority.CreateAsync(
+		_settings,
+		RemoteEndPoint,
+		Audit,
+		() => RecordExchangeFailedAsync(reason: null),
+		_abort.Token);
 
 	private async ValueTask<SshTransport> ExchangeKeysAsync(ISshCarrier carrier, ISshServerAuthority authority)
 	{

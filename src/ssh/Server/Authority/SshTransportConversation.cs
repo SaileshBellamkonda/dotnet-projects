@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Net;
-
 using GoldBull.Ssh.Protocol.Transport;
 
 namespace GoldBull.Ssh.Server.Authority;
@@ -15,17 +13,8 @@ namespace GoldBull.Ssh.Server.Authority;
 /// Specification: RFC 4252 sections 4 to 6.
 /// </para>
 /// </remarks>
-internal sealed class SshTransportConversation(SshTransport transport, EndPoint? remoteEndPoint) : ISshAuthorityConversation
+internal sealed class SshTransportConversation(SshTransport transport) : ISshAuthorityConversation
 {
-	/// <inheritdoc />
-	public EndPoint? RemoteEndPoint => remoteEndPoint;
-
-	/// <inheritdoc />
-	public SshTransportProtections Protection => transport.Protection;
-
-	/// <inheritdoc />
-	public ISshRegistry Registry => transport.Registry;
-
 	/// <inheritdoc />
 	public Task Closed => transport.Closed;
 

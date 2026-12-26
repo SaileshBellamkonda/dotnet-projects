@@ -21,6 +21,7 @@ public sealed class ServerKeyExchangeAuthorityTests
 	// The host key is the authority's: the transport is given none, and still completes the first exchange and a later
 	// one, where the session identifier stays the hash of the first (RFC 4253 section 7.2).
 	[Fact]
+	[Trait("Case", "TC-KEX-042")]
 	public async Task Handshake_AndRekey_RunThroughTheAuthority()
 	{
 		RecordingAuthority authority = new(new SshServerKeyExchangeAuthority(PeerSession.ServerOptions()));
@@ -49,6 +50,7 @@ public sealed class ServerKeyExchangeAuthorityTests
 
 	// An exchange is only run against a KEXINIT the authority itself built, and each one once.
 	[Fact]
+	[Trait("Case", "TC-KEX-043")]
 	public async Task Run_WithoutOwnKexInit_IsRefused()
 	{
 		SshServerKeyExchangeAuthority authority = new(PeerSession.ServerOptions());
