@@ -60,6 +60,8 @@ namespace GoldBull.Berth.Tests.Unit
 		[Fact]
 		public async Task SucceedsWhenPortIsMappedButNotListening()
 		{
+			RuntimeSkips.IfNoUserlandProxy();
+
 			// Given
 			var waitStrategy = new UntilExternalTcpPortIsAvailable(MappedPort);
 

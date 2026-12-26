@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using GoldBull.Berth.Clients;
+using GoldBull.Berth.Containers;
 using GoldBull.Berth.Runtimes.Cli;
 using GoldBull.Berth.Runtimes.Docker;
 using GoldBull.Berth.Runtimes.Nerdctl;
@@ -222,6 +223,91 @@ public sealed class NerdctlRuntimeTest
 		Assert.False(Runtime().Capabilities.HasFlag(RuntimeCapabilities.EngineSocket));
 	}
 
+	/// <summary>
+	/// The line nerdctl adds to the error output of a failed command is taken off again.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task ExecKeepsTheErrorOutputOfTheCommand()
+	{
+		_nerdctl.ExitCode = 255;
+		_nerdctl.Output = string.Empty;
+		NerdctlRuntime runtime = Runtime();
+
+		_nerdctl.Error = "err\ntime=\"2026-01-01T00:00:00Z\" level=fatal msg=\"exec failed with exit code 255\"\n";
+		Assert.Equal("err\n", (await runtime.Containers.ExecAsync("id", ["x"], TestContext.Current.CancellationToken)).Stderr);
+
+		_nerdctl.Error = "time=\"2026-01-01T00:00:00Z\" level=fatal msg=\"exec failed with exit code 255\"\n";
+		Assert.Equal(255, (await runtime.Containers.ExecAsync("id", ["x"], TestContext.Current.CancellationToken)).ExitCode);
+	}
+
+	/// <summary>
+	/// A missing file of a copy is reported as not found.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task MissingFileOfACopyIsNotFound()
+	{
+		_nerdctl.ExitCode = 1;
+		_nerdctl.Error = "time=\"2026-01-01T00:00:00Z\" level=fatal msg=\"unable to copy: source does not exist\"";
+
+		Models.DockerApiException exception = await Assert.ThrowsAsync<Models.DockerApiException>(() => Runtime().Containers.CopyFromAsync("id", "/no such", TestContext.Current.CancellationToken));
+
+		Assert.Equal(global::System.Net.HttpStatusCode.NotFound, exception.StatusCode);
+	}
+
+	/// <summary>
+	/// A stopped container that removes itself is removed, which nerdctl leaves undone.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task StopRemovesAContainerWithAutoRemove()
+	{
+		NerdctlRuntime runtime = Runtime();
+
+		_nerdctl.Output = "false\n";
+		await runtime.Containers.StopAsync("kept", TestContext.Current.CancellationToken);
+		_nerdctl.Output = "true\n";
+		await runtime.Containers.StopAsync("gone", TestContext.Current.CancellationToken);
+
+		Assert.Equal(["stop", "container", "stop", "container", "rm"], _nerdctl.Commands.Select(static command => command.Arguments[0]));
+	}
+
+	/// <summary>
+	/// Lines of the logs before a time with a fraction are left out, although nerdctl applies whole seconds only.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task LogTimesKeepTheirFractions()
+	{
+		_nerdctl.Output = "1970-01-01T00:00:10.2Z old\n1970-01-01T00:00:10.8Z new\n";
+		using MemoryStream output = new();
+		ContainerLogsRequest request = new() { Since = DateTimeOffset.UnixEpoch.AddSeconds(10.5) };
+
+		await Runtime().Containers.ReadLogsAsync("id", request, output, Stream.Null, TestContext.Current.CancellationToken);
+
+		Assert.Equal("new\n", Encoding.UTF8.GetString(output.ToArray()));
+		Assert.Equal(["logs", "--timestamps", "--since", "10", "id"], Assert.Single(_nerdctl.Commands).Arguments);
+	}
+
+	/// <summary>
+	/// Two copies for one container do not run at the same time.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task CopiesIntoOneContainerTakeTurns()
+	{
+		NerdctlRuntime runtime = Runtime();
+		using MemoryStream first = new();
+		using MemoryStream second = new();
+
+		await Task.WhenAll(
+			runtime.Containers.CopyToAsync("id", "/a", first, TestContext.Current.CancellationToken),
+			runtime.Containers.CopyToAsync("id", "/b", second, TestContext.Current.CancellationToken));
+
+		Assert.Equal(1, _nerdctl.MostAtOnce);
+	}
+
 	private static Models.CreateContainerParameters Create(params (string Network, Models.EndpointSettings Endpoint)[] networks)
 		=> new()
 		{
@@ -244,9 +330,23 @@ public sealed class NerdctlRuntimeTest
 
 		public string Error { get; set; } = string.Empty;
 
+		private int _running;
+
+		public int MostAtOnce { get; private set; }
+
 		public async Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
 		{
 			Commands.Add(command);
+
+			if (command.Arguments[0] == "cp")
+			{
+				MostAtOnce = Math.Max(MostAtOnce, Interlocked.Increment(ref _running));
+
+				await Task.Delay(50, cancellationToken)
+					.ConfigureAwait(false);
+
+				_ = Interlocked.Decrement(ref _running);
+			}
 
 			if (command.Arguments[0] == "build")
 			{

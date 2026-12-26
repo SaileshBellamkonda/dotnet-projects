@@ -1,8 +1,10 @@
 #nullable enable
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Formats.Tar;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -23,6 +25,11 @@ namespace GoldBull.Berth.Runtimes.Nerdctl;
 /// <c>--load</c>, lists networks without <c>--no-trunc</c>, takes no options inside <c>--network</c> and has no
 /// <c>network connect</c>.
 /// </para>
+/// <para>
+/// It does not remove a container made with <c>create --rm</c>, so a stop removes it. Copies into or out of one
+/// container run one after another, since it mounts the file system of a stopped container for each. Log times with
+/// fractions are applied here.
+/// </para>
 /// <para>Some of its messages are reworded so that the library classifies them as it does those of Docker.</para>
 /// </remarks>
 /// <param name="runner">Starts <c>nerdctl</c>.</param>
@@ -34,6 +41,8 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 	public const string Executable = "nerdctl";
 
 	private static readonly string[] Switches = ["--rm", "--privileged", "--no-healthcheck"];
+
+	private readonly ConcurrentDictionary<string, SemaphoreSlim> _copies = new(StringComparer.Ordinal);
 
 	/// <inheritdoc />
 	public async Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
@@ -67,11 +76,20 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 			case ["create", ..]:
 				SplitNetworkOptions(arguments);
 				break;
+			case ["cp", var source, var target]:
+				return await CopyAsync(command, source == "-" ? target : source, standardOutput, standardError, cancellationToken)
+					.ConfigureAwait(false);
+			case ["stop", var id]:
+				return await StopAsync(command, id, standardOutput, standardError, cancellationToken)
+					.ConfigureAwait(false);
+			case ["logs", ..] when NerdctlLogWindow.Prepare(arguments) is { } window:
+				return await FilterAsync(command with { Arguments = arguments }, standardOutput, standardError, window.Filter, window.Filter, cancellationToken)
+					.ConfigureAwait(false);
 		}
 
 		command = command with { Arguments = arguments };
 
-		if (arguments is not (["network" or "volume" or "exec", ..]))
+		if (arguments is not (["network" or "volume" or "exec", ..] or ["image", "inspect", ..]))
 		{
 			return await runner.RunAsync(command, standardOutput, standardError, cancellationToken)
 				.ConfigureAwait(false);
@@ -83,7 +101,7 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 			.ConfigureAwait(false);
 
 		string text = Encoding.UTF8.GetString(error.ToArray());
-		byte[] written = Encoding.UTF8.GetBytes(exitCode == 0 ? text : Reword(arguments[0], text));
+		byte[] written = Encoding.UTF8.GetBytes(exitCode == 0 ? text : Reword(arguments[0], exitCode, text));
 
 		await standardError.WriteAsync(written, cancellationToken)
 			.ConfigureAwait(false);
@@ -94,10 +112,25 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 	private static RuntimeSettingNotSupportedException Rejected(string setting)
 		=> new(NerdctlRuntime.RuntimeName, new SettingRejection(setting, SupportedByAnotherRuntime: true));
 
-	private static string Reword(string group, string error)
+	private static string Reword(string group, int exitCode, string error)
 	{
+		if (group == "image")
+		{
+			return error.StartsWith("panic:", StringComparison.Ordinal)
+				? "Error: nerdctl crashed while inspecting the image, as it does for an image without layers.\n"
+				: error;
+		}
+
 		if (group == "exec")
 		{
+			// nerdctl adds a line of its own to the output of a command that ran and failed.
+			Match ran = ExecFailed().Match(error);
+
+			if (ran.Success && ran.Groups["code"].Value == exitCode.ToString(CultureInfo.InvariantCulture))
+			{
+				return error[..ran.Index];
+			}
+
 			// A refusal of nerdctl itself is its only line; anything else is the output of the command that ran.
 			Match refusal = Fatal().Match(error.Trim());
 			return refusal.Success ? $"Error response from daemon: {refusal.Groups["message"].Value}" : error;
@@ -107,6 +140,84 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 		string[] names = [.. missing.Matches(error).Select(static match => match.Groups["name"].Value)];
 
 		return names.Length == 0 ? error : string.Concat(names.Select(name => $"Error: no such {kind}: {name}\n"));
+	}
+
+	private async Task<int> CopyAsync(CliCommand command, string containerPath, Stream standardOutput, Stream standardError, CancellationToken cancellationToken)
+	{
+		string id = containerPath.Split(':')[0];
+		SemaphoreSlim turn = _copies.GetOrAdd(id, static _ => new SemaphoreSlim(1, 1));
+
+		await turn.WaitAsync(cancellationToken)
+			.ConfigureAwait(false);
+
+		try
+		{
+			using MemoryStream error = new();
+
+			int exitCode = await runner.RunAsync(command, standardOutput, error, cancellationToken)
+				.ConfigureAwait(false);
+
+			string text = Encoding.UTF8.GetString(error.ToArray());
+
+			if (exitCode != 0 && text.Contains("unable to copy: source does not exist", StringComparison.Ordinal))
+			{
+				text = $"Error response from daemon: Could not find the file requested in container {id}\n";
+			}
+
+			await standardError.WriteAsync(Encoding.UTF8.GetBytes(text), cancellationToken)
+				.ConfigureAwait(false);
+
+			return exitCode;
+		}
+		finally
+		{
+			_ = turn.Release();
+		}
+	}
+
+	private async Task<int> StopAsync(CliCommand command, string id, Stream standardOutput, Stream standardError, CancellationToken cancellationToken)
+	{
+		int exitCode = await runner.RunAsync(command, standardOutput, standardError, cancellationToken)
+			.ConfigureAwait(false);
+
+		if (exitCode != 0)
+		{
+			return exitCode;
+		}
+
+		CliResult autoRemove = await runner.CaptureAsync(command with { Arguments = ["container", "inspect", "--format", "{{.HostConfig.AutoRemove}}", id] }, cancellationToken)
+			.ConfigureAwait(false);
+
+		if (autoRemove.ExitCode == 0 && autoRemove.OutputText.Trim() == "true")
+		{
+			return await runner.RunAsync(command with { Arguments = ["rm", "--force", "--volumes", id] }, Stream.Null, standardError, cancellationToken)
+				.ConfigureAwait(false);
+		}
+
+		return exitCode;
+	}
+
+	private async Task<int> FilterAsync(
+		CliCommand command,
+		Stream standardOutput,
+		Stream standardError,
+		Func<ReadOnlyMemory<byte>, ReadOnlyMemory<byte>?> outputFilter,
+		Func<ReadOnlyMemory<byte>, ReadOnlyMemory<byte>?> errorFilter,
+		CancellationToken cancellationToken)
+	{
+		using NerdctlLineStream output = new(standardOutput, outputFilter);
+		using NerdctlLineStream error = new(standardError, errorFilter);
+
+		int exitCode = await runner.RunAsync(command, output, error, cancellationToken)
+			.ConfigureAwait(false);
+
+		await output.CompleteAsync(cancellationToken)
+			.ConfigureAwait(false);
+
+		await error.CompleteAsync(cancellationToken)
+			.ConfigureAwait(false);
+
+		return exitCode;
 	}
 
 	// The docker commands give the options of an endpoint inside --network; nerdctl has flags of its own for two of them.
@@ -176,7 +287,14 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 				arguments[file + 1] = Path.GetFullPath(Path.Combine(context.FullName, arguments[file + 1]));
 			}
 
-			return await runner.RunAsync(command with { Arguments = arguments, StandardInput = null }, standardOutput, standardError, cancellationToken)
+			// After the error of the builder nerdctl adds a line of its own, which would end the message of the failure.
+			return await FilterAsync(
+					command with { Arguments = arguments, StandardInput = null },
+					standardOutput,
+					standardError,
+					static line => line,
+					static line => line.Span.IndexOf("level=fatal msg=\"no image was built\""u8) < 0 ? line : null,
+					cancellationToken)
 				.ConfigureAwait(false);
 		}
 		finally
@@ -184,6 +302,9 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 			context.Delete(recursive: true);
 		}
 	}
+
+	[GeneratedRegex("""time="[^"\n]*" level=fatal msg="exec failed with exit code (?<code>\d+)"\s*\z""")]
+	private static partial Regex ExecFailed();
 
 	[GeneratedRegex("""\Atime="[^"]*" level=fatal msg="(?<message>.*)"\z""")]
 	private static partial Regex Fatal();

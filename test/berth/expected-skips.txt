@@ -135,3 +135,6 @@ GoldBull.Berth.Tests.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRun
 GoldBull.Berth.Tests.WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning | nerdctl | nerdctl runs no Windows containers.
 GoldBull.Berth.Tests.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | nerdctl | nerdctl runs no Windows containers.
 GoldBull.Berth.Tests.Runtimes.Cli.CliRunnerTest.FileInputRunDoesNotWaitForAProcessLeftBehind | nerdctl | Only Windows runs a command with its input from a file.
+GoldBull.Berth.Tests.Unit.WaitUntilExternalTcpPortIsAvailable.SucceedsWhenPortIsMappedButNotListening | nerdctl | A port is published without a proxy, so a port nothing listens on refuses the connection.
+GoldBull.Berth.Tests.Unit.TestcontainerNetworkBuilderTest.CreateNetworkAssignsOptions | nerdctl | The inspection of a network names no options.
+GoldBull.Berth.Tests.Unit.ImageFromDockerfileTest.BuildsDockerScratchImage | nerdctl | nerdctl 2.4.5 crashes when it inspects an image without layers.

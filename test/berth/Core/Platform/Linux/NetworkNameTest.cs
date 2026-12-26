@@ -32,6 +32,9 @@ public sealed class NetworkNameTest
 
 		ExecResult result = await source.ExecAsync(["ping", "-c", "1", name], TestContext.Current.CancellationToken);
 
-		Assert.Equal(0, result.ExitCode);
+		ExecResult hosts = await source.ExecAsync(["cat", "/etc/hosts"], TestContext.Current.CancellationToken);
+
+		// The output tells a name that does not resolve from a host that does not answer.
+		Assert.True(result.ExitCode == 0, $"ping {name}: {result.Stdout}{result.Stderr}\n/etc/hosts of the caller:\n{hosts.Stdout}");
 	}
 }
