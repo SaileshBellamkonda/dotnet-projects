@@ -235,6 +235,11 @@ jobs:
           wsl --list --verbose
           foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
             wsl --distribution $name --user root --exec /usr/bin/tail -n 100 /var/log/dockerd.log
+            # What one call through wsl.exe costs; each docker command of the runtime is at least one.
+            foreach ($program in @(@('/bin/true'), @('/usr/bin/docker', 'version'))) {
+              $times = 1..5 | ForEach-Object { (Measure-Command { wsl --distribution $name --user root --exec @program | Out-Null }).TotalMilliseconds }
+              "$($program -join ' '): $(($times | ForEach-Object { [int]$_ }) -join ', ') ms"
+            }
           }
           exit 0
 

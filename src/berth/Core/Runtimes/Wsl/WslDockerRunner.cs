@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using GoldBull.Berth.Runtimes.Cli;
+using GoldBull.Berth.Runtimes.Docker;
 
 namespace GoldBull.Berth.Runtimes.Wsl;
 
@@ -53,12 +54,15 @@ internal sealed class WslDockerRunner(ICliRunner runner, WslDistribution distrib
 		// Replaces what the user forwards to their distributions: a forwarded DOCKER_HOST would leave this one.
 		environment["WSLENV"] = string.Join(':', variables.Keys.Select(static name => name + "/u"));
 
-		int exitCode = await runner.RunAsync(inside with { Environment = environment, StandardInput = command.StandardInput }, standardOutput, standardError, cancellationToken)
+		using TailStream error = new(standardError);
+
+		int exitCode = await runner.RunAsync(inside with { Environment = environment, StandardInput = command.StandardInput }, standardOutput, error, cancellationToken)
 			.ConfigureAwait(false);
 
-		if (exitCode != 0)
+		// Commands fail in ordinary use, such as the checks of a wait strategy, and looking again costs several commands.
+		// So only a failure of wsl.exe itself, or a message of the client that names the socket, makes the next command look.
+		if (exitCode == -1 || (exitCode != 0 && error.Tail.Span.IndexOf("/var/run/docker.sock"u8) >= 0))
 		{
-			// The failure may be that of the daemon, so the next command looks again.
 			distribution.Invalidate();
 		}
 

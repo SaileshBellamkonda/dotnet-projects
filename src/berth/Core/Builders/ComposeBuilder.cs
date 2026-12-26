@@ -391,7 +391,9 @@ namespace GoldBull.Berth.Builders
 
 			var composeFiles = GetComposeFilePaths();
 
-			var containerComposeFilePaths = composeFiles.Select(GetContainerPath).ToArray();
+			var runtime = RuntimeProvider.Get(DockerResourceConfiguration.Runtime);
+
+			var containerComposeFilePaths = composeFiles.Select(filePath => GetEnginePath(filePath, runtime)).ToArray();
 
 			// Docker Compose splits COMPOSE_FILE on the path separator. Use a path
 			// separator that none of the Docker Compose file paths contains, otherwise
@@ -403,7 +405,7 @@ namespace GoldBull.Berth.Builders
 
 			// Docker Compose resolves relative references, such as bind mount sources,
 			// against the directory of the first Docker Compose file.
-			var projectDirectoryPath = GetContainerPath(Path.GetDirectoryName(composeFiles[0])!);
+			var projectDirectoryPath = GetEnginePath(Path.GetDirectoryName(composeFiles[0])!, runtime);
 
 			var fileCopyInclusions = GetFileCopyInclusionPaths();
 
@@ -420,9 +422,9 @@ namespace GoldBull.Berth.Builders
 				.WithEnvironment("COMPOSE_PATH_SEPARATOR", pathSeparator)
 				.WithEnvironment("COMPOSE_FILE", composeFile)
 				.WithWorkingDirectory(projectDirectoryPath)
-				.WithMount(new UnixSocketMount(RuntimeProvider.Get(DockerResourceConfiguration.Runtime).EngineEndpoint));
+				.WithMount(new UnixSocketMount(runtime.EngineEndpoint));
 
-			composeBuilder = resourcePaths.Select(GetResourceMapping)
+			composeBuilder = resourcePaths.Select(path => GetResourceMapping(path, runtime))
 				.Aggregate(composeBuilder, (builder, resourceMapping) => builder.WithResourceMapping(resourceMapping));
 
 			return new ComposeContainer(composeBuilder.DockerResourceConfiguration);
@@ -537,6 +539,16 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <summary>
+		/// Gets the path of a host file inside the Docker Compose container, which is the one the engine of the runtime
+		/// reaches the file by: Docker Compose hands relative bind mount sources to that engine.
+		/// </summary>
+		/// <param name="path">The path on the host.</param>
+		/// <param name="runtime">The runtime whose engine runs the services.</param>
+		/// <returns>The path inside the container.</returns>
+		internal static string GetEnginePath(string path, IContainerRuntime runtime)
+			=> GetContainerPath(runtime.ToRuntimePath(path));
+
+		/// <summary>
 		/// Gets the path inside the container that corresponds to a path on the test
 		/// host.
 		/// </summary>
@@ -587,16 +599,17 @@ namespace GoldBull.Berth.Builders
 		/// A directory is copied into the container directory that corresponds to it, a
 		/// file into the container directory that corresponds to its parent directory.
 		/// Both keep the path they have on the test host (see
-		/// <see cref="GetContainerPath" />).
+		/// <see cref="GetEnginePath" />).
 		/// </remarks>
 		/// <param name="path">The absolute file or directory path on the test host.</param>
+		/// <param name="runtime">The runtime whose engine runs the services.</param>
 		/// <returns>The resource mapping that copies the file or directory into the container.</returns>
-		private static IResourceMapping GetResourceMapping(string path)
+		private static FileResourceMapping GetResourceMapping(string path, IContainerRuntime runtime)
 		{
 			// Despite its name, FileResourceMapping works for directories too, the copy
 			// logic picks the strategy based on the source path at copy time.
 			var targetDirectoryPath = Directory.Exists(path) ? path : Path.GetDirectoryName(path)!;
-			return new FileResourceMapping(path, GetContainerPath(targetDirectoryPath), 0, 0, Unix.FileMode644);
+			return new FileResourceMapping(path, GetEnginePath(targetDirectoryPath, runtime), 0, 0, Unix.FileMode644);
 		}
 
 		/// <summary>

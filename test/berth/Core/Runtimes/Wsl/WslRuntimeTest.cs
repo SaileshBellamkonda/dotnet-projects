@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
+using GoldBull.Berth.Builders;
 using GoldBull.Berth.Runtimes.Cli;
 using GoldBull.Berth.Runtimes.Wsl;
 
@@ -56,6 +57,13 @@ public sealed class WslRuntimeTest : IDisposable
 	[InlineData("C:file")]
 	public void OtherPathsAreRejected(string hostPath)
 		=> Assert.Throws<RuntimeSettingNotSupportedException>(() => Runtime().ToRuntimePath(hostPath));
+
+	/// <summary>
+	/// Docker Compose resolves relative bind sources against its own paths, so they have to be those of the engine.
+	/// </summary>
+	[Fact]
+	public void ComposeSeesFilesWhereTheEngineSeesThem()
+		=> Assert.Equal("/mnt/d/work/app", ComposeBuilder.GetEnginePath(@"D:\work\app", Runtime()));
 
 	/// <summary>
 	/// The engine is reached over its socket only.
@@ -118,7 +126,24 @@ public sealed class WslRuntimeTest : IDisposable
 	}
 
 	/// <summary>
-	/// Docker is asked for again only after a command failed.
+	/// A command that fails in ordinary use does not make the next one look for Docker again.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task OrdinaryFailureDoesNotCheckTheEngineAgain()
+	{
+		WslRuntime runtime = Runtime();
+		_wsl.ClientExitCode = 1;
+		_wsl.ClientError = "Error response from daemon: No such volume: a";
+
+		await Assert.ThrowsAnyAsync<Exception>(() => runtime.Volumes.DeleteAsync("a", TestContext.Current.CancellationToken));
+		await Assert.ThrowsAnyAsync<Exception>(() => runtime.Volumes.DeleteAsync("a", TestContext.Current.CancellationToken));
+
+		Assert.Equal(1, _wsl.Checks);
+	}
+
+	/// <summary>
+	/// Docker is asked for again only after a command could not reach it.
 	/// </summary>
 	/// <returns>A task that represents the asynchronous test.</returns>
 	[Fact]
@@ -131,6 +156,7 @@ public sealed class WslRuntimeTest : IDisposable
 		Assert.Equal(1, _wsl.Checks);
 
 		_wsl.ClientExitCode = 1;
+		_wsl.ClientError = "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?";
 		await Assert.ThrowsAnyAsync<Exception>(() => runtime.Volumes.DeleteAsync("c", TestContext.Current.CancellationToken));
 		_wsl.ClientExitCode = 0;
 		await runtime.Volumes.DeleteAsync("d", TestContext.Current.CancellationToken);
@@ -160,6 +186,8 @@ public sealed class WslRuntimeTest : IDisposable
 
 		public int ClientExitCode { get; set; }
 
+		public string ClientError { get; set; } = string.Empty;
+
 		public async Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
 		{
 			string line = string.Join(' ', command.Arguments);
@@ -183,6 +211,13 @@ public sealed class WslRuntimeTest : IDisposable
 			{
 				Client.Add(command);
 				exitCode = ClientExitCode;
+
+				if (exitCode != 0)
+				{
+					await standardError.WriteAsync(Encoding.UTF8.GetBytes(ClientError), cancellationToken)
+						.ConfigureAwait(false);
+				}
+
 				output = "0123456789abcdef\n";
 			}
 

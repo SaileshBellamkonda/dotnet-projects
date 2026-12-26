@@ -103,6 +103,12 @@ internal sealed class WslDistribution
 			using IDisposable held = await WslFileLock.AcquireAsync(Path.Combine(_options.Folder, Name + ".lock"), limit.Token)
 				.ConfigureAwait(false);
 
+			// Another command of this process may have looked while this one waited for the lock.
+			if (_ready && _keepAlive is { IsCompleted: false })
+			{
+				return;
+			}
+
 			await ProvisionAsync(limit.Token)
 				.ConfigureAwait(false);
 
