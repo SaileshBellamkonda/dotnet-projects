@@ -11,6 +11,7 @@ using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Handlers;
+using GoldBull.Ssh.Server.Separation;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -147,6 +148,9 @@ internal sealed class SshServerSettings
 
 	public required SshServerSessionOptions SessionOptions { get; init; }
 
+	/// <summary>Gets how the server is separated, or <see langword="null"/> when everything runs in its process.</summary>
+	public SshServerSeparationOptions? Separation { get; init; }
+
 	public static SshServerSettings Resolve(IServiceProvider provider, string? name, SshAttemptGuard? kept = null)
 	{
 		string optionsName = name ?? Options.DefaultName;
@@ -159,6 +163,7 @@ internal sealed class SshServerSettings
 			[.. setup.Items<ISshAuthorizationPolicy>(provider, name, SshServerFeatureSeams.AUTHORIZATION_POLICY).Select(static item => item.Item)],
 			logger);
 		SshServerListenOptions listen = provider.GetRequiredService<IOptionsMonitor<SshServerListenOptions>>().Get(optionsName);
+		SshServerSeparationOptions separation = provider.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>().Get(optionsName);
 		SshServerDefenceOptions defence = provider.GetRequiredService<IOptionsMonitor<SshServerDefenceOptions>>().Get(optionsName);
 
 		// One for the attempts and for the connections, so that a locked source is refused at the accept.
@@ -178,6 +183,7 @@ internal sealed class SshServerSettings
 		return new SshServerSettings
 		{
 			Redaction = redaction,
+			Separation = separation.Enabled ? separation : null,
 			Registry = registry,
 			Limits = limits,
 			TimeProvider = time,

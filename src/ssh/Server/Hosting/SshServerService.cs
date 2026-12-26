@@ -10,6 +10,8 @@ using System.Net;
 using GoldBull.Ssh.Protocol.Packets;
 using GoldBull.Ssh.Protocol.Transport;
 using GoldBull.Ssh.Server.Defence;
+using GoldBull.Ssh.Server.Separation;
+using GoldBull.Ssh.Server.Separation.Launch;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -66,6 +68,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 
 		// What would refuse every connection fails the start.
 		settings.TransportOptions(await settings.GetHostKeysAsync(cancellationToken).ConfigureAwait(false)).Validate();
+		await CheckNetworkProcessAsync(services, settings, cancellationToken).ConfigureAwait(false);
 
 		ISshServerListener listener = await settings.Listener.ListenAsync(cancellationToken).ConfigureAwait(false);
 		Run run = new(settings, listener);
@@ -122,6 +125,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 
 			SshServerSettings settings = SshServerSettings.Resolve(configuration, name, run.Current.Settings.BuiltInGuard);
 			settings.TransportOptions(await settings.GetHostKeysAsync(cancellationToken).ConfigureAwait(false)).Validate();
+			await CheckNetworkProcessAsync(configuration, settings, cancellationToken).ConfigureAwait(false);
 			prepared = true;
 
 			return new Prepared(run, new Configuration(settings, configuration));
@@ -272,6 +276,24 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		}
 	}
 
+	// The network process is started once, so that one that does not fit stops the start and not every connection.
+	private async Task CheckNetworkProcessAsync(IServiceProvider provider, SshServerSettings settings, CancellationToken cancellationToken)
+	{
+		if (settings.Separation is not { } separation)
+		{
+			return;
+		}
+
+		if (!OperatingSystem.IsLinux())
+		{
+			throw new PlatformNotSupportedException("A separated server runs on Linux only.");
+		}
+
+		await SshNetworkCheck
+			.RunAsync(separation.Command ?? SshNetworkCommand.Current(), provider, name, separation.StartTimeout, cancellationToken)
+			.ConfigureAwait(false);
+	}
+
 	// Gives the connection, or why it was refused; neither when the server is stopping. Nothing here waits for the peer:
 	// the connection runs on its own task. Where a layer names another client than the one that connected, the lists and
 	// the share of the source are asked once that layer is up.
@@ -291,6 +313,15 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		Configuration configuration = run.Use();
 		SshServerSettings settings = configuration.Settings;
 		EndPoint? remoteEndPoint = SshSourceAddress.Unmapped(carrier.RemoteEndPoint);
+
+		// The monitor cannot serve a connection through a network process yet, and never serves it in this process instead.
+		if (settings.Separation is not null)
+		{
+			Drop(run, carrier, remoteEndPoint, SshDisconnectReason.ServiceNotAvailable);
+			_ = run.ReleaseAsync(configuration).AsTask();
+
+			return (null, SshDisconnectReason.ServiceNotAvailable);
+		}
 		bool layered = settings.CarrierLayers.Count > 0;
 
 		// Before the counters, so that a source that is denied takes no room from others.

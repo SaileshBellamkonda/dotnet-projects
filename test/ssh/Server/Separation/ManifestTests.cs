@@ -10,6 +10,7 @@ using System.Runtime.Versioning;
 using GoldBull.Ssh.Channels;
 using GoldBull.Ssh.Features;
 using GoldBull.Ssh.Protocol.Features;
+using GoldBull.Ssh.Server.Doubles;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Separation.Launch;
 using GoldBull.Ssh.Server.Separation.Protocol;
@@ -137,6 +138,58 @@ public sealed class ManifestTests
 		Assert.IsType<SshMonitorHello>(hello);
 		Assert.Empty(Directory.GetFiles("/tmp", $"dotnet-diagnostic-{process.Id}-*"));
 	}
+
+	/// <summary>TC-SEPARATION-010: a separated server whose network process differs does not start.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-010")]
+	public async Task Start_ProcessThatDiffers_FailsNamingTheDifference()
+	{
+		if (!OperatingSystem.IsLinux())
+		{
+			Assert.Skip("Linux only.");
+			return;
+		}
+
+		await using ServerHost host = new(Separated(Command(EXTRA_SUBSYSTEM)));
+
+		InvalidOperationException refused = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => host.StartServicesAsync(TestContext.Current.CancellationToken));
+
+		Assert.Contains("subsystem separation-extra", refused.Message, StringComparison.Ordinal);
+	}
+
+	/// <summary>TC-SEPARATION-011: a separated server starts and does not serve a connection in its own process.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-011")]
+	public async Task Start_Separated_RefusesEveryConnection()
+	{
+		if (!OperatingSystem.IsLinux())
+		{
+			Assert.Skip("Linux only.");
+			return;
+		}
+
+		await using ServerHost host = new(Separated(Command()));
+		await host.StartServicesAsync(TestContext.Current.CancellationToken);
+		(InMemoryCarrier client, InMemoryCarrier given) = InMemoryCarrier.CreatePair();
+		await using (client)
+		{
+			SshDisconnectedException refused = await Assert.ThrowsAsync<SshDisconnectedException>(
+				() => host.CarrierServer.ServeAsync(given, TestContext.Current.CancellationToken).AsTask());
+
+			Assert.Equal(SshDisconnectReason.ServiceNotAvailable, refused.DisconnectReason);
+			Assert.Empty(host.Connections.List());
+		}
+	}
+
+	private static Action<ISshServerBuilder> Separated(SshNetworkCommand command) =>
+		builder => builder.Services.Configure<SshServerSeparationOptions>(options =>
+		{
+			options.Enabled = true;
+			options.Command = command;
+		});
 
 	[SupportedOSPlatform("linux")]
 	private static Task<InvalidOperationException> RefusedAsync(SshNetworkCommand command, IServiceProvider monitor) =>
