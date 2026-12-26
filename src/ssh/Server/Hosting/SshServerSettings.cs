@@ -164,6 +164,9 @@ internal sealed record SshServerSettings
 
 	public required SshServerSessionOptions SessionOptions { get; init; }
 
+	/// <summary>Gets whether the server has operating system accounts, whose programs run only as the account.</summary>
+	public bool RunsAsAccount { get; init; }
+
 	/// <summary>Gets how the server is separated, or <see langword="null"/> when everything runs in its process.</summary>
 	public SshServerSeparationOptions? Separation { get; init; }
 
@@ -208,6 +211,7 @@ internal sealed record SshServerSettings
 			Manifest = separation.Enabled ? SshServerManifest.Of(provider, name) : [],
 			Redaction = redaction,
 			Separation = separation.Enabled ? separation : null,
+			RunsAsAccount = Registered<ISshAccountProvider>(provider, name).Any(),
 			Registry = registry,
 			Limits = limits,
 			TimeProvider = time,

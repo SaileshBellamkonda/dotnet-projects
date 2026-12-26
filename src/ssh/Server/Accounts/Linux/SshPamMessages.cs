@@ -33,6 +33,12 @@ internal static class SshPamMessages
 
 		/// <summary>Check the account and open its session.</summary>
 		Admit = 2,
+
+		/// <summary>
+		/// Start the process of the admitted account. After the answer and its variables, the channel carries only what the
+		/// server and that process tell each other.
+		/// </summary>
+		Run = 3,
 	}
 
 	/// <summary>What the helper found.</summary>
@@ -129,7 +135,7 @@ internal static class SshPamMessages
 		string remoteHost = Encoding.UTF8.GetString(Field(buffer, ref at).Span);
 		Memory<byte> password = Field(buffer, ref at);
 
-		return at == length && (Kind)buffer[0] is Kind.Authenticate or Kind.Admit
+		return at == length && (Kind)buffer[0] is Kind.Authenticate or Kind.Admit or Kind.Run
 			? new Request((Kind)buffer[0], service, userName, userId, remoteHost, password)
 			: throw Malformed();
 	}
@@ -151,6 +157,65 @@ internal static class SshPamMessages
 		return outcome is >= (int)Outcome.Allowed and <= (int)Outcome.NoService
 			? new Reply((Outcome)outcome, BinaryPrimitives.ReadInt32LittleEndian(message.AsSpan(sizeof(int))))
 			: throw Malformed();
+	}
+
+	/// <summary>Writes the variables of the session: their length, then each name and value.</summary>
+	public static void WriteVariables(Stream channel, IReadOnlyDictionary<string, string> variables)
+	{
+		int length = sizeof(int) + variables.Sum(static one =>
+			(2 * sizeof(int)) + Encoding.UTF8.GetByteCount(one.Key) + Encoding.UTF8.GetByteCount(one.Value));
+
+		// More than a session has any use for is left out whole.
+		if (length > LARGEST)
+		{
+			variables = new Dictionary<string, string>(StringComparer.Ordinal);
+			length = sizeof(int);
+		}
+
+		byte[] message = new byte[sizeof(int) + length];
+		BinaryPrimitives.WriteInt32LittleEndian(message, length);
+		BinaryPrimitives.WriteInt32LittleEndian(message.AsSpan(sizeof(int)), variables.Count);
+		int at = 2 * sizeof(int);
+
+		foreach ((string name, string value) in variables)
+		{
+			at = Write(message, at, name);
+			at = Write(message, at, value);
+		}
+
+		channel.Write(message);
+	}
+
+	public static async Task<IReadOnlyDictionary<string, string>> ReadVariablesAsync(Stream channel, CancellationToken cancellationToken)
+	{
+		byte[] head = new byte[sizeof(int)];
+		await channel.ReadExactlyAsync(head, cancellationToken).ConfigureAwait(false);
+		int length = BinaryPrimitives.ReadInt32LittleEndian(head);
+
+		if (length is < sizeof(int) or > LARGEST)
+		{
+			throw Malformed();
+		}
+
+		byte[] message = new byte[length];
+		await channel.ReadExactlyAsync(message, cancellationToken).ConfigureAwait(false);
+		int count = BinaryPrimitives.ReadInt32LittleEndian(message);
+
+		if (count < 0 || count > (length - sizeof(int)) / (2 * sizeof(int)))
+		{
+			throw Malformed();
+		}
+
+		Dictionary<string, string> variables = new(StringComparer.Ordinal);
+		int at = sizeof(int);
+
+		for (int i = 0; i < count; i++)
+		{
+			string name = Encoding.UTF8.GetString(Field(message, ref at).Span);
+			variables[name] = Encoding.UTF8.GetString(Field(message, ref at).Span);
+		}
+
+		return variables;
 	}
 
 	private static int Write(byte[] message, int at, ReadOnlySpan<char> value)

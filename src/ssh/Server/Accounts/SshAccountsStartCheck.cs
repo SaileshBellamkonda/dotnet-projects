@@ -10,8 +10,8 @@ using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Server.Accounts;
 
-/// <summary>Keeps a server with operating system accounts from starting while it would run work as itself.</summary>
-/// <remarks>It also says when the service account cannot be used. Specification: none (GoldBull design).</remarks>
+/// <summary>Keeps a server with operating system accounts from starting when its service account cannot be used.</summary>
+/// <remarks>Unknown names are looked up as that account. Specification: none (GoldBull design).</remarks>
 internal sealed class SshAccountsStartCheck(string optionsName, IOptionsMonitor<SshOperatingSystemAccountOptions> accounts)
 	: IValidateOptions<SshServerOptions>
 {
@@ -22,7 +22,7 @@ internal sealed class SshAccountsStartCheck(string optionsName, IOptionsMonitor<
 			return ValidateOptionsResult.Skip;
 		}
 
-		List<string> failures = ["A server with operating system accounts cannot start yet: it cannot run programs as the user."];
+		List<string> failures = [];
 
 		if (OperatingSystem.IsLinux())
 		{
@@ -34,6 +34,6 @@ internal sealed class SshAccountsStartCheck(string optionsName, IOptionsMonitor<
 			}
 		}
 
-		return ValidateOptionsResult.Fail(failures);
+		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 	}
 }

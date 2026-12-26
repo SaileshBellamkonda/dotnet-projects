@@ -7,6 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -18,19 +19,18 @@ namespace GoldBull.Ssh.Server.Accounts;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class AccountsBuilderTests
 {
-	/// <summary>TC-ACCOUNTS-001: a server with operating system accounts does not start while it would run work as itself.</summary>
+	/// <summary>TC-ACCOUNTS-001: a server with operating system accounts is separated, also when it is told otherwise.</summary>
 	[Fact]
 	[Trait("Case", "TC-ACCOUNTS-001")]
-	public void UseOperatingSystemAccounts_Server_DoesNotStart()
+	public void UseOperatingSystemAccounts_Server_IsSeparated()
 	{
 		ServiceCollection services = new();
 		_ = services.AddSshServer().UseOperatingSystemAccounts("test");
+		_ = services.Configure<SshServerSeparationOptions>(options => options.Enabled = false);
 		using ServiceProvider provider = services.BuildServiceProvider();
 
-		OptionsValidationException refused = Assert.Throws<OptionsValidationException>(
-			() => provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(Options.DefaultName));
-
-		Assert.Contains(refused.Failures, failure => failure.Contains("cannot run programs as the user", StringComparison.Ordinal));
+		// Run as the server, a program of a user would have the server's identity; separation is what gives the account's.
+		Assert.True(provider.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>().Get(Options.DefaultName).Enabled);
 	}
 
 	/// <summary>TC-ACCOUNTS-002: the settings given to the verb are the ones of that server.</summary>
@@ -63,9 +63,10 @@ public sealed class AccountsBuilderTests
 		_ = services.AddSshServer().UseOperatingSystemAccounts("test", options => options.ServiceAccount = account);
 		using ServiceProvider provider = services.BuildServiceProvider();
 
-		OptionsValidationException refused = Assert.Throws<OptionsValidationException>(
-			() => provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(Options.DefaultName));
+		Exception? refused = Record.Exception(() => provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(Options.DefaultName));
 
-		Assert.Equal(named, refused.Failures.Any(failure => failure.Contains("service account", StringComparison.Ordinal)));
+		Assert.Equal(named, refused is OptionsValidationException { Failures: var failures }
+			&& failures.Any(static failure => failure.Contains("service account", StringComparison.Ordinal)));
+		Assert.Equal(named, refused is not null);
 	}
 }

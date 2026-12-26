@@ -30,8 +30,13 @@ public static class SshServerAccountsBuilderExtensions
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
 	/// <remarks>
 	/// Passwords are checked by PAM, whatever password verifier is registered, and every login is admitted by PAM's account
-	/// check and session, with the service of the separated server. A program of such a server calls this both for the server and for the services of its network processes. The server
-	/// does not start yet: programs cannot be run as the user, and it never runs them as itself instead.
+	/// check and session, with the service of the separated server. A program of such a server calls this both for the server and for the services of its network processes.
+	/// <para>
+	/// The server is separated, whatever its settings say, and needs root. Shells and commands run in a process of the
+	/// logged-in account, with the handlers the services of that process hold: the program registers them in the callback
+	/// it gives <c>SshServerProcess.TryRunChildAsync</c>. They never run in the server's process. A subsystem, channel or
+	/// request handler or forwarding that does not work through the session of the user stops the start.
+	/// </para>
 	/// </remarks>
 	public static ISshServerBuilder UseOperatingSystemAccounts(
 		this ISshServerBuilder builder,

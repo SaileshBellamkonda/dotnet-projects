@@ -10,7 +10,9 @@ using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Handlers;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation;
 using GoldBull.Ssh.Server.Separation.Launch;
+using GoldBull.Ssh.Server.Separation.UserProcess;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -79,6 +81,12 @@ public static class SshServerServiceCollectionExtensions
 		}
 
 		services.TryAddSingleton<ISshHelperProcessLauncher>(provider => new SshHelperProcessLauncher(provider));
+		// The process of a logged-in account, which a server with operating system accounts has its programs run in.
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<ISshHelperProcessRole, SshUserProcessRole>(
+			static provider => new SshUserProcessRole(provider)));
+		// Such a server is separated, whatever else is said.
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<SshServerSeparationOptions>, SshAccountSeparation>(
+			static provider => new SshAccountSeparation(provider)));
 
 		// One service for a name, however it is asked for.
 		ServiceKey key = new(name);

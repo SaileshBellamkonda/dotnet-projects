@@ -22,7 +22,7 @@ namespace GoldBull.Ssh.Server.Accounts.Linux;
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
 [SupportedOSPlatform("linux")]
-internal sealed partial class SshLinuxPamHelper : ISshHelperProcessRole
+internal sealed partial class SshLinuxPamHelper(ISshHelperProcessLauncher launcher) : ISshHelperProcessRole
 {
 	public const string ROLE = "pam";
 
@@ -71,7 +71,7 @@ internal sealed partial class SshLinuxPamHelper : ISshHelperProcessRole
 		return done.Task.WaitAsync(cancellationToken);
 	}
 
-	private static void Serve(Stream channel)
+	private void Serve(Stream channel)
 	{
 		SshLinuxPamSession? session = null;
 
@@ -88,7 +88,18 @@ internal sealed partial class SshLinuxPamHelper : ISshHelperProcessRole
 						return;
 					}
 
-					SshPamMessages.WriteReply(channel, Handle(request, ref session));
+					if (request.Kind != SshPamMessages.Kind.Run)
+					{
+						SshPamMessages.WriteReply(channel, Handle(request, ref session));
+
+						continue;
+					}
+
+					// The rest of the channel belongs to the process of the account, whose end ends this one. The session
+					// is closed on this thread afterwards.
+					Run(channel, request, session);
+
+					return;
 				}
 				finally
 				{
@@ -100,6 +111,20 @@ internal sealed partial class SshLinuxPamHelper : ISshHelperProcessRole
 		{
 			session?.Dispose();
 		}
+	}
+
+	// Only the account this helper admitted and opened the session of gets a process, with the identity this helper took
+	// for it: nothing the server says chooses it.
+	private void Run(Stream channel, SshPamMessages.Request request, SshLinuxPamSession? session)
+	{
+		if (session is not { Opened: true } || session.UserName != request.UserName || session.UserId != request.UserId)
+		{
+			SshPamMessages.WriteReply(channel, new(SshPamMessages.Outcome.OtherUser, 0));
+
+			return;
+		}
+
+		SshLinuxUserProcess.Run(launcher, channel, session);
 	}
 
 	private static SshPamMessages.Reply Handle(SshPamMessages.Request request, ref SshLinuxPamSession? session)
@@ -181,7 +206,9 @@ internal sealed partial class SshLinuxPamHelper : ISshHelperProcessRole
 			return new(SshPamMessages.Outcome.OtherUser, 0);
 		}
 
-		result = session.Open(uint.Parse(account.Groups[0].Id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture));
+		result = session.Open(
+			uint.Parse(account.Groups[0].Id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture),
+			account.Id);
 
 		return result != 0 ? Refused(result) : new(SshPamMessages.Outcome.Allowed, 0);
 	}

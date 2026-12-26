@@ -1,7 +1,7 @@
 #!/bin/sh
 # Accounts and PAM service files of the tests that need root. Runs as root in the throwaway test container, never on a host.
 set -eu
-useradd --system --no-create-home --shell /usr/sbin/nologin goldbull-ssh
+id goldbull-ssh >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin goldbull-ssh
 useradd --system --no-create-home --shell /usr/sbin/nologin --gid 0 goldbull-rootgroup
 useradd --system --no-create-home --shell /usr/sbin/nologin --gid shadow goldbull-borrowed
 useradd --system --no-create-home --shell /usr/sbin/nologin goldbull-shared
