@@ -363,7 +363,11 @@ five methods:
   `AddEntityCallWorkflow()` on the worker. Requires **both** `workflow.entities.signal` and
   `workflow.workflows.create`. The workflow's name is reserved: `POST /workflows` refuses it (`400`) and restart
   refuses an instance of it (`409`), since either would choose the entity and operation without the signal policy.
-  Rewind and rerun repeat a call already made and stay under `workflow.workflows.control`.
+  Rewind and rerun repeat a call already made and stay under `workflow.workflows.control`. The name of the event
+  relay, `Workflow/EventRelay`, is reserved too: `POST /workflows` refuses it (`400`), and restart and rerun refuse an
+  instance of it (`409`). Raise the event on the target instance instead. Rewind of a relay stays allowed under
+  `workflow.workflows.control`: it does not send a recorded event again, but a relay that failed before it sent its
+  event sends it then, without `workflow.workflows.raiseEvent`.
 
 **Workers and definitions** (`MapRegistryReads`):
 - `GET /workers`: every worker of the hub, stale ones included, as `{workerId, heartbeatInterval, registeredAt,
@@ -483,7 +487,8 @@ Restriction works on names inside the task hubs the caller can already reach, so
   Everything else is literal, `%`, `_` and `\` included. A pattern has to match the whole name, case-sensitive and
   ordinal.
 - A list that contains `*` is unrestricted. An empty list, or a name that matches no pattern, sees nothing.
-- The reserved name `Workflow/EntityCall` is never visible to a restricted caller, whatever the patterns say.
+- The reserved names `Workflow/EntityCall` and `Workflow/EventRelay` are never visible to a restricted caller, whatever
+  the patterns say.
 - An entity id `@name@key` is judged on the entity name and on the name of the execution, and both must match.
 
 ### What a restricted caller gets

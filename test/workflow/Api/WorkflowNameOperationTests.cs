@@ -244,7 +244,7 @@ public sealed partial class WorkflowNameOperationTests
 	[Theory]
 	[InlineData("preview")]
 	[InlineData("rerun")]
-	public async Task Rerun_UnrestrictedCaller_IsServedAsBefore_WithNoRead(string kind)
+	public async Task Rerun_UnrestrictedCaller_IsServed_AfterOneReadOfTheNamedExecution(string kind)
 	{
 		FakeWorkflowStore store = new() { Snapshot = Existing("Secret", WorkflowStatus.Completed) };
 		FakeWorkflowClient client = new() { SupportsRerun = true };
@@ -254,7 +254,9 @@ public sealed partial class WorkflowNameOperationTests
 
 		Assert.Single(client.Calls);
 		Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
-		Assert.Equal(0, store.StateReads);
+
+		// The one read that shows the execution is not the event relay, which no caller may run again.
+		Assert.Equal(1, store.StateReads);
 	}
 
 	private static Task<HttpResponseMessage> Restart(WorkflowNameTestHost host, string instanceId)

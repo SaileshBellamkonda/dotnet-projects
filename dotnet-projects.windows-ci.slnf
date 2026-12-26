@@ -364,6 +364,7 @@
       "test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj",
       "test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj",
       "test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj",
+      "test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj",
       "test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj",
       "test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj",
       "test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj",

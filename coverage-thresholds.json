@@ -22,8 +22,10 @@
     "GoldBull.OpsRotaPlus.PostgreSQL",
     "GoldBull.ServiceNow.Testing",
     "GoldBull.Ui.TestIdentityProvider",
+    "GoldBull.Utils",
     "GoldBull.Web.WorkflowApi",
     "GoldBull.Workflow.Api.Tests",
+    "GoldBull.Workflow.Steps.Testing",
     "GoldBull.Workflow.Store.ConformanceKit",
     "GoldBull.Workflow.Store.PostgreSQL",
     "GoldBull.Workflow.Store.PostgreSQL.Tests",
@@ -1705,6 +1707,10 @@
         "Security": {
           "line": 96.7,
           "branch": 91.2
+        },
+        "Webhooks": {
+          "line": 96.4,
+          "branch": 93.1
         }
       }
     },

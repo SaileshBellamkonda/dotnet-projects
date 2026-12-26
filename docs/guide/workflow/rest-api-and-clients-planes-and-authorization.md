@@ -231,6 +231,12 @@ although the other due times were started. The creator and the last editor are t
 of its own. The routes need a keyed `IWorkflowScheduleClient` per hub, which `AddWorkflowClient` registers, and honour
 the same opt-in CORS policy as the control plane.
 
+### Webhook route (opt-in)
+
+Mapped by `MapWorkflowWebhookApi`: `POST {prefix}/{taskHub}/webhooks/{hook}`, for the hooks of `WorkflowApi:Webhooks`.
+The route asks for no credential of this API, also under a fallback policy. The receiver verifies the sender's signature
+or token itself, and disabling authorization does not switch that check off. See [Workflow webhooks](webhooks.md).
+
 ## 3. Authorization model
 
 Authorization is **fine-grained per operation**, not a coarse role model:
@@ -242,7 +248,8 @@ per route group above. Each requires a scope claim of the same name. Control-pla
 operation. The store and admin planes each have a single policy, because their caller is a worker's or provisioner's
 credential and not a varying human or service scope. `EndpointPolicyCoverageTests` enumerates
 every mapped endpoint and asserts it carries a policy, since the cost of fine-grained policies is that a new
-endpoint which forgets one would otherwise ship unprotected silently.
+endpoint which forgets one would otherwise ship unprotected silently. The webhook route is the exception it accepts:
+it carries no policy, because its receiver verifies the sender.
 
 Two server-side authentication handlers are implemented, selected per request by a policy scheme
 (`WorkflowApiSecurityExtensions.AddWorkflowApiSecurity`,

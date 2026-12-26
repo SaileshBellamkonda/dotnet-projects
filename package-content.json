@@ -148,7 +148,8 @@
 				"database/postgresql/workflow/00005-schedules.pgsql",
 				"database/postgresql/workflow/00006-schedule-revision-fences.pgsql",
 				"database/postgresql/workflow/00007-schedule-revision-floors.pgsql",
-				"database/postgresql/workflow/00008-entity-cleanup-every-run.pgsql"
+				"database/postgresql/workflow/00008-entity-cleanup-every-run.pgsql",
+				"database/postgresql/workflow/00009-event-relay-name.pgsql"
 			]
 		}
 	}

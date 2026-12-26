@@ -6,49 +6,49 @@
 namespace GoldBull.Workflow.Steps.Ssh.Internal;
 
 /// <summary>
-/// Tests <see cref="SftpLocalPathPolicy.ResolveAllowedLocalPath"/> against a real temporary directory tree —
-/// pure filesystem logic that needs no live SSH connection.
+/// Tests <see cref="SftpSteps.ResolveLocalPath"/> against a real temporary directory tree. It is pure file system logic
+/// that needs no SSH connection.
 /// </summary>
-public sealed class SftpLocalPathPolicyTests : IDisposable
+public sealed class SftpLocalPathTests : IDisposable
 {
 	private readonly string _root = Directory.CreateTempSubdirectory("sftp-policy-root-").FullName;
 	private readonly string _outsideRoot = Directory.CreateTempSubdirectory("sftp-policy-outside-").FullName;
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public void ResolveAllowedLocalPath_NoRoots_RejectsEveryPath()
+	public void ResolveLocalPath_NoRoots_RejectsEveryPath()
 	{
 		string path = Path.Combine(_root, "file.txt");
 
 		StepFailureException exception = Assert.Throws<StepFailureException>(
-			() => SftpLocalPathPolicy.ResolveAllowedLocalPath(path, []));
+			() => Resolve(path, []));
 
 		Assert.Contains("AllowedLocalRoots", exception.Message, StringComparison.Ordinal);
 	}
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public void ResolveAllowedLocalPath_InsideRoot_ReturnsCanonicalPath()
+	public void ResolveLocalPath_InsideRoot_ReturnsCanonicalPath()
 	{
 		string path = Path.Combine(_root, "sub", "file.txt");
 
-		string resolved = SftpLocalPathPolicy.ResolveAllowedLocalPath(path, [_root]);
+		string resolved = Resolve(path, [_root]);
 
 		Assert.Equal(Path.GetFullPath(path), resolved);
 	}
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public void ResolveAllowedLocalPath_DotDotEscape_IsRejected()
+	public void ResolveLocalPath_DotDotEscape_IsRejected()
 	{
 		string path = Path.Combine(_root, "..", Path.GetFileName(_outsideRoot), "file.txt");
 
-		Assert.Throws<StepFailureException>(() => SftpLocalPathPolicy.ResolveAllowedLocalPath(path, [_root]));
+		Assert.Throws<StepFailureException>(() => Resolve(path, [_root]));
 	}
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public void ResolveAllowedLocalPath_SiblingSharingRootPrefix_IsRejected()
+	public void ResolveLocalPath_SiblingSharingRootPrefix_IsRejected()
 	{
 		// A sibling directory whose name merely starts with the root's name must not pass a naive StartsWith check.
 		string sibling = _root + "-sibling";
@@ -57,7 +57,7 @@ public sealed class SftpLocalPathPolicyTests : IDisposable
 		{
 			string path = Path.Combine(sibling, "file.txt");
 
-			Assert.Throws<StepFailureException>(() => SftpLocalPathPolicy.ResolveAllowedLocalPath(path, [_root]));
+			Assert.Throws<StepFailureException>(() => Resolve(path, [_root]));
 		}
 		finally
 		{
@@ -67,14 +67,14 @@ public sealed class SftpLocalPathPolicyTests : IDisposable
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public void ResolveAllowedLocalPath_RelativePath_IsRejected()
+	public void ResolveLocalPath_RelativePath_IsRejected()
 	{
-		Assert.Throws<StepFailureException>(() => SftpLocalPathPolicy.ResolveAllowedLocalPath("relative/file.txt", [_root]));
+		Assert.Throws<StepFailureException>(() => Resolve("relative/file.txt", [_root]));
 	}
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public void ResolveAllowedLocalPath_FileSymlinkOutOfRoot_IsRejected()
+	public void ResolveLocalPath_FileSymlinkOutOfRoot_IsRejected()
 	{
 		string targetFile = Path.Combine(_outsideRoot, "secret.txt");
 		File.WriteAllText(targetFile, "secret");
@@ -86,12 +86,12 @@ public sealed class SftpLocalPathPolicyTests : IDisposable
 			return;
 		}
 
-		Assert.Throws<StepFailureException>(() => SftpLocalPathPolicy.ResolveAllowedLocalPath(linkPath, [_root]));
+		Assert.Throws<StepFailureException>(() => Resolve(linkPath, [_root]));
 	}
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public void ResolveAllowedLocalPath_DirectorySymlinkOutOfRoot_IsRejected()
+	public void ResolveLocalPath_DirectorySymlinkOutOfRoot_IsRejected()
 	{
 		string targetDir = Path.Combine(_outsideRoot, "target-dir");
 		Directory.CreateDirectory(targetDir);
@@ -106,12 +106,12 @@ public sealed class SftpLocalPathPolicyTests : IDisposable
 
 		string pathThroughLink = Path.Combine(linkDir, "file.txt");
 
-		Assert.Throws<StepFailureException>(() => SftpLocalPathPolicy.ResolveAllowedLocalPath(pathThroughLink, [_root]));
+		Assert.Throws<StepFailureException>(() => Resolve(pathThroughLink, [_root]));
 	}
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public void ResolveAllowedLocalPath_SymlinkWithinRoot_IsAllowed()
+	public void ResolveLocalPath_SymlinkWithinRoot_IsAllowed()
 	{
 		string targetDir = Path.Combine(_root, "real");
 		Directory.CreateDirectory(targetDir);
@@ -126,9 +126,19 @@ public sealed class SftpLocalPathPolicyTests : IDisposable
 
 		string pathThroughLink = Path.Combine(linkDir, "file.txt");
 
-		string resolved = SftpLocalPathPolicy.ResolveAllowedLocalPath(pathThroughLink, [_root]);
+		string resolved = Resolve(pathThroughLink, [_root]);
 
 		Assert.Equal(Path.GetFullPath(Path.Combine(targetDir, "file.txt")), resolved);
+	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void ResolveLocalPath_BlankRootBesideAUsableOne_IsIgnored()
+	{
+		string path = Path.Combine(_root, "file.txt");
+
+		Assert.Equal(path, Resolve(path, [_root, " "]));
+		Assert.Throws<StepFailureException>(() => Resolve(path, [string.Empty]));
 	}
 
 	/// <inheritdoc/>
@@ -138,6 +148,9 @@ public sealed class SftpLocalPathPolicyTests : IDisposable
 		TryDeleteRecursively(_outsideRoot);
 		GC.SuppressFinalize(this);
 	}
+
+	private static string Resolve(string localPath, IList<string> allowedRoots)
+		=> SftpSteps.ResolveLocalPath(localPath, allowedRoots, ConfinedPathIntent.Read);
 
 	private static void TryDeleteRecursively(string path)
 	{

@@ -21,7 +21,7 @@ namespace GoldBull.Architecture;
 /// name that cannot be resolved, or whose constant has two different values, is a finding and never a skip.
 /// </para>
 /// <para>
-/// The core table holds eight words. Two more that first-party work uses, <c>Ssh</c> and <c>Sftp</c>, are not in it because the vocabulary rule of the core forbids them as words in the core sources; this file holds them instead, outside that scan,
+/// The core table holds ten words. Two more that first-party work uses, <c>Ssh</c> and <c>Sftp</c>, are not in it because the vocabulary rule of the core forbids them as words in the core sources; this file holds them instead, outside that scan,
 /// and a first-party name under one of them is accepted only when it is listed, by kind and exact name. The list also holds the bare names that no pack leads (the HTTP steps and activities, the clean-up workflow and orchestration). The list must
 /// shrink: an entry that no source declares any more is a finding, and so is an entry that a reserved word already covers.
 /// </para>
@@ -48,7 +48,7 @@ public partial class ReservedNameDriftTests
 	private static readonly FrozenSet<string> _kinds = FrozenSet.Create(StringComparer.Ordinal, "Step", "Activity", "Workflow", "Orchestration");
 
 	// The reserved first segments that the table of the core holds, compared without regard to case as the core does.
-	private static readonly string[] _coreWords = ["NetTiller", "ITSM", "ServiceNow", "Workflow", "Orchestration", "Database", "Email", "DTFx", "Connections"];
+	private static readonly string[] _coreWords = ["NetTiller", "ITSM", "ServiceNow", "Workflow", "Orchestration", "Database", "Email", "DTFx", "Connections", "Http"];
 
 	// The reserved first segments that the core cannot hold: its vocabulary rule forbids Ssh and Sftp as words, and holding RestConf or ManagementCompliance would make the own registration of that first-party pack, which goes through the
 	// contributed-step helpers, fail the name policy for third parties (a name that starts with a reserved word is refused).
@@ -225,7 +225,7 @@ public partial class ReservedNameDriftTests
 	}
 
 	/// <summary>
-	/// Verifies that the table of reserved first segments in the source of the core holds exactly the eight words that this file holds as fixed literals, so a word added to or dropped from the table fails here until this file changes with it.
+	/// Verifies that the table of reserved first segments in the source of the core holds exactly the ten words that this file holds as fixed literals, so a word added to or dropped from the table fails here until this file changes with it.
 	/// </summary>
 	[Fact]
 	public void CoreReservedTable_ShouldHoldExactlyTheWordsThisTestHolds()

@@ -196,7 +196,7 @@ internal sealed class SftpSteps : ISftpSteps
 		// reaching the remote host.
 		if (hasLocalPath)
 		{
-			request = request with { LocalPath = SftpLocalPathPolicy.ResolveAllowedLocalPath(request.LocalPath!, _sshOptions.AllowedLocalRoots) };
+			request = request with { LocalPath = ResolveLocalPath(request.LocalPath!, _sshOptions.AllowedLocalRoots, ConfinedPathIntent.Read) };
 		}
 
 		return ExecuteAsync(
@@ -316,7 +316,7 @@ internal sealed class SftpSteps : ISftpSteps
 		// reaching the remote host.
 		if (hasLocalPath)
 		{
-			request = request with { LocalPath = SftpLocalPathPolicy.ResolveAllowedLocalPath(request.LocalPath!, _sshOptions.AllowedLocalRoots) };
+			request = request with { LocalPath = ResolveLocalPath(request.LocalPath!, _sshOptions.AllowedLocalRoots, ConfinedPathIntent.Write) };
 		}
 
 		return ExecuteAsync(
@@ -330,10 +330,11 @@ internal sealed class SftpSteps : ISftpSteps
 		long startTimestamp = Stopwatch.GetTimestamp();
 		// Written to a temporary file next to the target and moved over it only on success, so a failed transfer
 		// never destroys an existing file.
-		long byteCount = await SftpLocalFileWriter.WriteAsync(
+		long byteCount = await AtomicFileWriter.WriteAsync(
 			request.LocalPath!,
 			request.Overwrite,
-			target => client.DownloadFileAsync(request.RemotePath, target, cancellationToken)).ConfigureAwait(false);
+			(target, token) => client.DownloadFileAsync(request.RemotePath, target, token),
+			cancellationToken).ConfigureAwait(false);
 
 		string? sha256 = null;
 		if (request.ComputeSha256)
@@ -365,13 +366,14 @@ internal sealed class SftpSteps : ISftpSteps
 			throw InlineDownloadTooLarge(request.RemotePath, $"is {attributes.Size} bytes, which exceeds");
 		}
 
-		// That size can be stale by the time the file is read (a file still being written), so the buffer enforces the limit too.
-		using CappedMemoryStream buffer = new(_sshOptions.MaxInlineTransferBytes);
+		// That size can be stale by the time the file is read (a file still being written), so the target enforces the limit too.
+		using MemoryStream buffer = new();
+		using CappedStream target = new(buffer, _sshOptions.MaxInlineTransferBytes, leaveOpen: true);
 		try
 		{
-			await client.DownloadFileAsync(request.RemotePath, buffer, cancellationToken).ConfigureAwait(false);
+			await client.DownloadFileAsync(request.RemotePath, target, cancellationToken).ConfigureAwait(false);
 		}
-		catch (IOException) when (buffer.LimitExceeded)
+		catch (IOException) when (target.LimitExceeded)
 		{
 			throw InlineDownloadTooLarge(request.RemotePath, "exceeds");
 		}
@@ -387,6 +389,26 @@ internal sealed class SftpSteps : ISftpSteps
 			sha256,
 			ContentBase64: Convert.ToBase64String(content),
 			Duration: Stopwatch.GetElapsedTime(startTimestamp, Stopwatch.GetTimestamp()));
+	}
+
+	/// <summary>Confines a <c>LocalPath</c> to the allowed roots, before any connection is opened.</summary>
+	/// <param name="localPath">The path of the request, which can come from a workflow start payload.</param>
+	/// <param name="allowedRoots"><see cref="SshOptions.AllowedLocalRoots"/>.</param>
+	/// <param name="intent">Whether the transfer reads or writes the file.</param>
+	/// <returns>The canonical path, with links followed, that the transfer may open.</returns>
+	/// <exception cref="StepFailureException">Thrown when the path is not allowed.</exception>
+	internal static string ResolveLocalPath(string localPath, IList<string> allowedRoots, ConfinedPathIntent intent)
+	{
+		// A blank entry names no directory, so it allows nothing.
+		ConfinedPathResolver resolver = new(allowedRoots.Where(static root => !string.IsNullOrWhiteSpace(root)));
+		try
+		{
+			return resolver.Resolve(localPath, intent);
+		}
+		catch (ConfinedPathException refusal)
+		{
+			throw new StepFailureException(SshFailureMessages.LocalPathRejected(localPath, refusal), failureDetails: null);
+		}
 	}
 
 	/// <summary>Builds the failure of an inline download whose file is larger than <see cref="SshOptions.MaxInlineTransferBytes"/>.</summary>

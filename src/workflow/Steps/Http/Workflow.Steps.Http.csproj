@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<Description>Provides JSON HTTP GET, POST, PUT, PATCH, and DELETE calls with JMESPath response extraction as workflow steps.</Description>
+		<Description>Calls HTTP APIs from workflows, through named connections or as JSON calls with JMESPath response extraction.</Description>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -12,6 +12,8 @@
 		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\..\..\foundation\Json\Json.csproj" />
 		<ProjectReference Include="..\..\..\foundation\Http\Http.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Utils\Utils.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

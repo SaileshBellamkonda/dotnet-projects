@@ -77,6 +77,7 @@ POST   /v1/api/{taskHub}/store/send-messages/rerun -> SendRerunMessages [204,400
 POST   /v1/api/{taskHub}/store/workers/heartbeat -> HeartbeatWorker [200,400,401,403,404,501]
 POST   /v1/api/{taskHub}/store/workers/register -> RegisterWorker [204,400,401,403,404,501]
 POST   /v1/api/{taskHub}/store/workers/remove -> RemoveWorker [204,400,401,403,404,501]
+POST   /v1/api/{taskHub}/webhooks/{hook} -> ReceiveWebhook [200,202,401,404,408,413,415,422,429,501,503]
 POST   /v1/api/{taskHub}/workflows -> StartWorkflow [201,400,401,403,404,409]
 POST   /v1/api/{taskHub}/workflows/purge -> PurgeWorkflows [200,400,401,403,404]
 POST   /v1/api/{taskHub}/workflows/resume -> ResumeWorkflows [200,400,401,403,404]
