@@ -1533,8 +1533,9 @@ dependencies of a test project only: no package of this repository references or
 ## Azure client libraries (repository only, not packaged)
 
 The tests of the Berth Azurite module use the NuGet packages Azure.Data.Tables, Azure.Storage.Blobs and
-Azure.Storage.Queues, under the MIT License. Their dependencies are Microsoft packages under the MIT License. These
-packages are dependencies of a test project only: no package of this repository references or contains them.
+Azure.Storage.Queues, and those of the Lowkey Vault module Azure.Identity, Azure.Security.KeyVault.Certificates and
+Azure.Security.KeyVault.Secrets, all under the MIT License. Their dependencies are Microsoft packages under the MIT
+License. In these tests they are dependencies of a test project only.
 
 ## Microsoft.Azure.Cosmos (repository only, not packaged)
 

@@ -366,6 +366,7 @@ jobs:
             test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj
           )
           berth_cloud_projects=(
+            test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
             test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
             test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj
           )
@@ -1710,6 +1711,17 @@ jobs:
         with:
           project: test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
           name: berth-cosmosdb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.LowkeyVault.Tests
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
+          name: berth-lowkeyvault
 
       - name: Check the skipped tests
         shell: pwsh

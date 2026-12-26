@@ -51,6 +51,8 @@
 	<ItemGroup Label="Runtime Dependencies">
 		<PackageVersion Include="Azure.Data.Tables" Version="12.11.0" />
 		<PackageVersion Include="Azure.Identity" Version="1.21.0" />
+		<PackageVersion Include="Azure.Security.KeyVault.Certificates" Version="4.9.0" />
+		<PackageVersion Include="Azure.Security.KeyVault.Secrets" Version="4.11.0" />
 		<PackageVersion Include="Azure.Storage.Blobs" Version="12.29.1" />
 		<PackageVersion Include="Azure.Storage.Queues" Version="12.27.1" />
 		<PackageVersion Include="Castle.Core" Version="5.2.1" />
