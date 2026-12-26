@@ -6,6 +6,7 @@
 using System.Net;
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Authority;
 
 namespace GoldBull.Ssh.Server.Authentication;
 
@@ -21,10 +22,11 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// </para>
 /// </remarks>
 internal sealed class SshServerAuthenticationContext(
-	SshTransport transport,
+	ISshAuthorityConversation conversation,
+	ReadOnlyMemory<byte> sessionId,
+	IDisposable? keyExchangeState,
 	IReadOnlyList<SshMessageDeclaration> declared,
 	SshAuthenticationRequest request,
-	EndPoint? remoteEndPoint,
 	ISshPublicKeyVerifier? keys,
 	CancellationTokenSource abandoned) : ISshServerAuthenticationContext
 {
@@ -38,19 +40,19 @@ internal sealed class SshServerAuthenticationContext(
 	public string ServiceName => request.ServiceName;
 
 	/// <inheritdoc />
-	public ReadOnlyMemory<byte> SessionId => transport.SessionId;
+	public ReadOnlyMemory<byte> SessionId => sessionId;
 
 	/// <inheritdoc />
-	public SshTransportProtections Protection => transport.Protection;
+	public SshTransportProtections Protection => conversation.Protection;
 
 	/// <inheritdoc />
-	public IDisposable? KeyExchangeState => transport.KeyExchangeState;
+	public IDisposable? KeyExchangeState => keyExchangeState;
 
 	/// <inheritdoc />
 	public ReadOnlyMemory<byte> RequestFields => request.MethodFields;
 
 	/// <inheritdoc />
-	public EndPoint? RemoteEndPoint => remoteEndPoint;
+	public EndPoint? RemoteEndPoint => conversation.RemoteEndPoint;
 
 	/// <summary>Gets how the client broke the protocol while the method was reading.</summary>
 	public SshException? Violation { get; private set; }
@@ -71,14 +73,14 @@ internal sealed class SshServerAuthenticationContext(
 			throw new ArgumentException($"The method does not declare message {message.Number} for the server.", nameof(message));
 		}
 
-		return transport.SendAsync(message, cancellationToken);
+		return conversation.SendAsync(message, cancellationToken);
 	}
 
 	/// <inheritdoc />
 	public async ValueTask<SshMessage> ReceiveAsync(CancellationToken cancellationToken = default)
 	{
 		ThrowIfOver();
-		SshMessage message = await transport.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+		SshMessage message = await conversation.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 
 		if (message.Number == SshMessageNumbers.USERAUTH_REQUEST)
 		{

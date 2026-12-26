@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Defence;
 
@@ -14,14 +15,23 @@ internal sealed partial class SshServerAuthentication
 {
 	/// <summary>What one connection has come to.</summary>
 	/// <remarks>Specification: RFC 4252 section 5.</remarks>
-	private sealed class Run(SshTransport transport, EndPoint? remoteEndPoint, Action<SshAuthenticatedUser>? accepted, ISshAuditRecorder? audit)
+	private sealed class Run(
+		ISshAuthorityConversation conversation,
+		ReadOnlyMemory<byte> sessionId,
+		IDisposable? keyExchangeState,
+		Action<SshAuthenticatedUser>? accepted,
+		ISshAuditRecorder? audit)
 	{
 		private string? _userName;
 		private string? _serviceName;
 
-		public SshTransport Transport => transport;
+		public ISshAuthorityConversation Conversation => conversation;
 
-		public EndPoint? RemoteEndPoint => remoteEndPoint;
+		public ReadOnlyMemory<byte> SessionId => sessionId;
+
+		public IDisposable? KeyExchangeState => keyExchangeState;
+
+		public EndPoint? RemoteEndPoint => conversation.RemoteEndPoint;
 
 		public Action<SshAuthenticatedUser>? Accepted => accepted;
 
@@ -77,7 +87,7 @@ internal sealed partial class SshServerAuthentication
 
 		public SshAuthenticationAttempt Attempt(SshAuthenticationRequest request) => new()
 		{
-			RemoteEndPoint = remoteEndPoint,
+			RemoteEndPoint = RemoteEndPoint,
 			UserName = request.UserName,
 			Method = request.MethodName,
 			IsQuery = IsQuery(request),

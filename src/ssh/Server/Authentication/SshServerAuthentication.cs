@@ -9,6 +9,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -72,7 +73,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	/// <param name="audit">What takes the audit events of the connection, or <see langword="null"/> for none.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the user that logged in.</returns>
-	public async Task<SshAuthenticatedUser> RunAsync(
+	public Task<SshAuthenticatedUser> RunAsync(
 		SshTransport transport,
 		EndPoint? remoteEndPoint,
 		Action<SshAuthenticatedUser>? accepted,
@@ -80,24 +81,53 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(transport);
+
+		return RunAsync(
+			new SshTransportConversation(transport, remoteEndPoint),
+			transport.SessionId,
+			transport.KeyExchangeState,
+			accepted,
+			audit,
+			cancellationToken);
+	}
+
+	/// <summary>Does the same for an authority, which holds the session identifier and the key exchange state itself.</summary>
+	/// <param name="conversation">What the protocol side reads and writes.</param>
+	/// <param name="sessionId">The session identifier of the key exchange the caller ran.</param>
+	/// <param name="keyExchangeState">What the first key exchange kept for a method, or <see langword="null"/>.</param>
+	/// <param name="accepted">What to tell, which has to return at once.</param>
+	/// <param name="audit">What takes the audit events of the connection, or <see langword="null"/> for none.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the user that logged in.</returns>
+	public async Task<SshAuthenticatedUser> RunAsync(
+		ISshAuthorityConversation conversation,
+		ReadOnlyMemory<byte> sessionId,
+		IDisposable? keyExchangeState,
+		Action<SshAuthenticatedUser>? accepted,
+		ISshAuditRecorder? audit,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(conversation);
 		// Gap AUT-G16.
 		using CancellationTokenSource timeout = new(settings.Limits.AuthenticationTimeout, settings.TimeProvider);
 		using CancellationTokenSource ending = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
 
 		try
 		{
-			return await AuthenticateAsync(new Run(transport, remoteEndPoint, accepted, audit), ending.Token).ConfigureAwait(false);
+			Run run = new(conversation, sessionId, keyExchangeState, accepted, audit);
+
+			return await AuthenticateAsync(run, ending.Token).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
 		{
-			await transport.DisconnectAsync(SshDisconnectReason.ByApplication, "Authentication took too long.", CancellationToken.None)
+			await conversation.DisconnectAsync(SshDisconnectReason.ByApplication, "Authentication took too long.", CancellationToken.None)
 				.ConfigureAwait(false);
 
 			throw new SshDisconnectedException("The client did not authenticate in time.") { DisconnectReason = SshDisconnectReason.ByApplication };
 		}
-		catch (SshException exception) when (exception.DisconnectReason is SshDisconnectReason reason && !transport.Closed.IsCompleted)
+		catch (SshException exception) when (exception.DisconnectReason is SshDisconnectReason reason && !conversation.Closed.IsCompleted)
 		{
-			await transport.DisconnectAsync(reason, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+			await conversation.DisconnectAsync(reason, cancellationToken: CancellationToken.None).ConfigureAwait(false);
 
 			throw;
 		}
@@ -118,7 +148,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 
 		try
 		{
-			await Task.WhenAny(task, run.Transport.Closed).WaitAsync(cancellationToken).ConfigureAwait(false);
+			await Task.WhenAny(task, run.Conversation.Closed).WaitAsync(cancellationToken).ConfigureAwait(false);
 
 			return task.IsCompleted
 				? await task.ConfigureAwait(false)
@@ -171,7 +201,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 
 	private async Task<SshAuthenticatedUser> AuthenticateAsync(Run run, CancellationToken cancellationToken)
 	{
-		if (await run.Transport.AcceptServiceAsync(cancellationToken).ConfigureAwait(false) != AUTHENTICATION_SERVICE)
+		if (await run.Conversation.AcceptServiceAsync(cancellationToken).ConfigureAwait(false) != AUTHENTICATION_SERVICE)
 		{
 			throw new SshDisconnectedException("Only the authentication service can start before authentication.")
 			{
@@ -181,14 +211,14 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 
 		if (settings.Options.Banner is { Length: > 0 } banner)
 		{
-			await run.Transport.SendAsync(SshAuthenticationMessages.Banner(banner), cancellationToken).ConfigureAwait(false);
+			await run.Conversation.SendAsync(SshAuthenticationMessages.Banner(banner), cancellationToken).ConfigureAwait(false);
 		}
 
 		try
 		{
 			while (true)
 			{
-				SshMessage message = run.Next ?? await run.Transport.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+				SshMessage message = run.Next ?? await run.Conversation.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 				run.Next = null;
 
 				// Numbers from 60 belong to a running method, and from 80 to the time after authentication.
@@ -311,10 +341,10 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	}
 
 	private static bool Protects(Run run, ISshServerAuthenticationMethod method) =>
-		(run.Transport.Protection & method.RequiredProtection) == method.RequiredProtection && Allows(run, method.Name)
-		&& method.IsAvailable(run.Transport.KeyExchangeState);
+		(run.Conversation.Protection & method.RequiredProtection) == method.RequiredProtection && Allows(run, method.Name)
+		&& method.IsAvailable(run.KeyExchangeState);
 
-	private static bool Allows(Run run, string method) => run.Transport.Registry.Restriction?.AllowsAuthenticationMethod(method) ?? true;
+	private static bool Allows(Run run, string method) => run.Conversation.Registry.Restriction?.AllowsAuthenticationMethod(method) ?? true;
 
 	/// <summary>Gets the methods that can go on: the next one of each sequence that the server has and may run here.</summary>
 	private List<string> Offered(Run run, SshAuthenticationRequirement requirement)
@@ -389,7 +419,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	{
 		using CancellationTokenSource abandoned = new();
 		SshServerAuthenticationContext context = new(
-			run.Transport, method.Messages, request, run.RemoteEndPoint, settings.PublicKeys, abandoned);
+			run.Conversation, run.SessionId, run.KeyExchangeState, method.Messages, request, settings.PublicKeys, abandoned);
 		SshServerAuthenticationResult result;
 
 		try
