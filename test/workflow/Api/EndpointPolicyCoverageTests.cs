@@ -41,8 +41,12 @@ public sealed partial class EndpointPolicyCoverageTests
 
 		Assert.NotEmpty(endpoints);
 
+		// A webhook route has no policy: its handler verifies the sender's signature or token, which the marker states.
+		Assert.Contains(endpoints, static endpoint => endpoint.Metadata.GetMetadata<WebhookEndpointMarker>() is not null);
+
 		List<string> unprotected = [.. endpoints
-			.Where(endpoint => !endpoint.Metadata.OfType<IAuthorizeData>().Any(data => !string.IsNullOrEmpty(data.Policy)))
+			.Where(endpoint => endpoint.Metadata.GetMetadata<WebhookEndpointMarker>() is null
+				&& !endpoint.Metadata.OfType<IAuthorizeData>().Any(data => !string.IsNullOrEmpty(data.Policy)))
 			.Select(Describe)];
 
 		Assert.True(unprotected.Count == 0, $"Endpoints carrying no authorization policy:{Environment.NewLine}  {string.Join($"{Environment.NewLine}  ", unprotected)}");
@@ -144,7 +148,7 @@ public sealed partial class EndpointPolicyCoverageTests
 
 	private static string Describe(RouteEndpoint endpoint) => $"{endpoint.DisplayName} [{endpoint.RoutePattern.RawText}]";
 
-	/// <summary>Unsecured settings with the store, admin, approval and schedule routes also mapped, so both gates above sweep them too.</summary>
+	/// <summary>Unsecured settings with the store, admin, approval, schedule and webhook routes also mapped, so both gates above sweep them too.</summary>
 	private static Dictionary<string, string?> UnsecuredSettingsWithEveryPlane()
 	{
 		Dictionary<string, string?> settings = WorkflowApiFactory.UnsecuredSettings();
@@ -152,6 +156,10 @@ public sealed partial class EndpointPolicyCoverageTests
 		settings["WorkflowApi:EnableAdmin"] = "true";
 		settings["WorkflowApi:EnableApprovals"] = "true";
 		settings["WorkflowApi:EnableSchedules"] = "true";
+		settings["WorkflowApi:Webhooks:ci:TaskHub"] = "default";
+		settings["WorkflowApi:Webhooks:ci:Scheme"] = "GitHub";
+		settings["WorkflowApi:Webhooks:ci:Secret"] = "secret:env:UNUSED_HOOK_SECRET";
+		settings["WorkflowApi:Webhooks:ci:WorkflowName"] = "Order";
 		return settings;
 	}
 }

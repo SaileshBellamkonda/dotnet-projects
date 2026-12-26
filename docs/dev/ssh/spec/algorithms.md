@@ -42,7 +42,8 @@ AES counter mode is built on the .NET AES block cipher. It is a mode of operatio
 exists, but it takes a 96-bit nonce and authenticates in one fixed layout, so it cannot produce the SSH construction.
 
 Status values: **modern** is offered by default; **legacy** is off by default and ships in a separate
-legacy package that a consumer adds; **experimental** comes from an Internet-Draft, is marked experimental and is off
+legacy package that a consumer adds; **optional** is off by default, ships outside the legacy package and is used only
+once a consumer registers it; **experimental** comes from an Internet-Draft, is marked experimental and is off
 by default; **forbidden** is never offered; **not offered** has no implementation of ours. The two `@openssh.com` GCM
 names are modern by decision, although only an expired draft names them.
 
@@ -53,7 +54,7 @@ names are modern by decision, although only an expired draft names them.
 | `mlkem768nistp256-sha256` | modern | not listed (RFC 10042: SHOULD) | RFC 10042 section 2.3.1 |
 | `mlkem1024nistp384-sha384` | modern | not listed (RFC 10042: SHOULD) | RFC 10042 section 2.3.2 |
 | `ecdh-sha2-nistp256`, `-nistp384`, `-nistp521` | modern | SHOULD | RFC 5656 section 6.3 |
-| `rsa2048-sha256` | legacy | MAY | RFC 4432 section 6 |
+| `rsa2048-sha256` | optional | MAY | RFC 4432 section 6 |
 | `rsa1024-sha1` | forbidden | MUST NOT | RFC 4432 section 5, RFC 9142 sections 3.3 and 4 |
 | `ecdh-sha2-<OID>`, other curves | not offered | MAY | RFC 5656 section 6.3 |
 | `ecmqv-sha2` | not offered | MAY | RFC 5656 section 6.4 |
@@ -124,7 +125,7 @@ SSH_MSG_KEX_HYBRID_REPLY (31) with `string K_S`, `string S_REPLY` = ML-KEM ciphe
 
 ## RSA key exchange
 
-Legacy. It gives no forward secrecy (RFC 9142 section 5). The server sends first: SSH_MSG_KEXRSA_PUBKEY (30) with
+Optional. It gives no forward secrecy (RFC 9142 section 5). The server sends first: SSH_MSG_KEXRSA_PUBKEY (30) with
 `string K_S`, `string K_T`; the client answers SSH_MSG_KEXRSA_SECRET (31) with `string` encrypted secret; the server
 ends with SSH_MSG_KEXRSA_DONE (32) with `string signature`.
 

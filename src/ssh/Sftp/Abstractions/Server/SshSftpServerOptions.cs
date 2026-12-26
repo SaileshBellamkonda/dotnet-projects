@@ -76,11 +76,18 @@ public sealed class SshSftpServerOptions
 	public long BandwidthBurstBytes { get; set; }
 
 	/// <summary>Gets or sets the most bytes the files of one user hold.</summary>
-	/// <value><see langword="null"/>, the default, for no quota. A write that would pass it writes nothing.</value>
+	/// <value>
+	/// <see langword="null"/>, the default, for no quota. A write that would pass it writes nothing. What counts is all
+	/// that the folder served to the user holds, so users who share a folder each have everything in it counted against
+	/// them; give each user a folder of their own for a quota of their own.
+	/// </value>
 	public long? MaximumBytesPerUser { get; set; }
 
 	/// <summary>Gets or sets the most entries of one user: files, links and folders.</summary>
-	/// <value><see langword="null"/>, the default, for no quota.</value>
+	/// <value>
+	/// <see langword="null"/>, the default, for no quota. It counts as <see cref="MaximumBytesPerUser"/> does: everything
+	/// in the folder served to the user, whoever made it.
+	/// </value>
 	public long? MaximumFilesPerUser { get; set; }
 
 	/// <summary>Gets or sets a value that indicates whether temporary folders are removed when the connection closes.</summary>

@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Text.Json;
+
 using GoldBull.Workflow.Steps.Http.Internal;
 
 namespace GoldBull.Workflow.Steps.Http;
@@ -157,6 +158,35 @@ public static class WorkflowStepsHttpWorkerBuilderExtensions
 
 		// Register all steps annotated in IJsonHttpSteps interface for automatic discovery
 		return builder.AddAnnotatedStepsFromInterface<IJsonHttpSteps>(serviceKey);
+	}
+
+	/// <summary>Registers the <see cref="IHttpSteps"/> steps, which call HTTP APIs through named connections.</summary>
+	/// <param name="builder">The <see cref="IWorkflowWorkerBuilder"/> to add the steps to.</param>
+	/// <param name="serviceKey">The key the steps and their <see cref="HttpStepOptions"/> are registered under; the step name is <c>{serviceKey}/Http/Send</c>.</param>
+	/// <returns>The builder.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="serviceKey"/> is <see langword="null"/> or whitespace.</exception>
+	/// <remarks>The host needs the connection services of <c>AddConnections</c>, and fails to start without them.</remarks>
+	public static IWorkflowWorkerBuilder AddHttpSteps(this IWorkflowWorkerBuilder builder, string serviceKey)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentException.ThrowIfNullOrWhiteSpace(serviceKey);
+
+		_ = builder.Services.AddOptions<HttpStepOptions>(serviceKey)
+			.Validate(static options => options.MaxInlineBytes > 0, "HttpStepOptions.MaxInlineBytes must be greater than zero.")
+			.Validate<IServiceProviderIsService>(
+				static (_, services) => services.IsService(typeof(IConnectionHttpClientProvider)),
+				"AddHttpSteps needs the connection services: call AddConnections.")
+			.ValidateOnStart();
+		builder.Services.TryAddKeyedTransient<IHttpSteps>(serviceKey, (provider, _) => new HttpSteps(
+			provider.GetRequiredService<IConnectionSource>(),
+			provider.GetRequiredService<IConnectionHttpClientProvider>(),
+			provider.GetRequiredService<IConnectionRedactor>(),
+			provider.GetRequiredService<IOptionsMonitor<HttpStepOptions>>().Get(serviceKey),
+			provider.GetService<ILogger<HttpSteps>>(),
+			provider.GetService<IMeterFactory>()));
+
+		return builder.AddAnnotatedStepsFromInterface<IHttpSteps>(serviceKey);
 	}
 
 	/// <summary>

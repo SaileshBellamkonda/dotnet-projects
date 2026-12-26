@@ -172,6 +172,8 @@ public sealed partial class CallHomeTests
 		await using SshCallHomeCaller caller = new(CallerOptions(), Serve(new ServedConnection(answers: true)), network);
 		await caller.StartAsync(Token);
 
+		// The clock stands until the first call is noted, so that its time is the one its limit started at.
+		await AdvanceUntilAsync(() => !network.Calls.IsEmpty, TimeSpan.Zero);
 		await AdvanceUntilAsync(() => network.Calls.Count >= 2, TimeSpan.FromSeconds(1));
 
 		DateTimeOffset[] calls = [.. network.Calls.Take(2)];

@@ -1,6 +1,6 @@
 # Test cases: public key subsystem
 
-Clause ids are requirements of [the key requirements](../spec/keys.md) (KEY). Unless a case says otherwise, the client
+Clause ids are requirements of [the key requirements](../spec/keys.md) (KEY), and OPS ids are those of [the operations requirements](../spec/operations.md). Unless a case says otherwise, the client
 has authenticated as `alice`, the server offers the `publickey` subsystem with an in-memory store and both sides have
 exchanged `version`. Status names and numbers are those of the status code paragraph of the key requirements.
 
@@ -266,3 +266,46 @@ exchanged `version`. Status names and numbers are those of the status code parag
 - Expected: The public key takes the place of the password and the second factor stays; an account that admits nobody
   stays closed; a user without a key gets the wrapped requirement.
 
+## TC-PKSUB-037 Changes are audited
+
+- Clause: OPS-1, OPS-2, OPS-3
+- Preconditions: An audit recorder on the server.
+- Input: `add`, `list` and `remove` of one key.
+- Expected: Two `authorized-key` events with outcome success, the user, the connection and the SHA-256 fingerprint;
+  `list` gives none.
+
+## TC-PKSUB-038 Refused and failed changes are audited
+
+- Clause: OPS-1
+- Preconditions: At most 2 keys per user; `alice` has one preset by an administrator and one of their own.
+- Input: `remove` of the preset key and of an unknown one; `add` of a third key and of one already there.
+- Expected: Events with outcome denied or failure that name the status.
+
+## TC-PKSUB-039 Malformed change is audited
+
+- Clause: OPS-1
+- Preconditions: A raw client.
+- Input: An `add` that ends after the algorithm name.
+- Expected: GENERAL_FAILURE and a failure event without a fingerprint.
+
+## TC-PKSUB-040 Store failure after the record
+
+- Clause: OPS-1
+- Preconditions: A store that cannot write.
+- Input: `add`.
+- Expected: GENERAL_FAILURE; a success event for the attempt, then a failure event.
+
+## TC-PKSUB-041 Change that cannot be recorded
+
+- Clause: OPS-7
+- Preconditions: A recorder that does not take `authorized-key` events; `alice` has a key.
+- Input: `add` of another key and `remove` of the stored one.
+- Expected: GENERAL_FAILURE for both; the store is unchanged.
+
+## TC-PKSUB-042 Certificate changes are audited
+
+- Clause: OPS-1, OPS-2
+- Preconditions: Version 3, a certificate store and an access policy.
+- Input: `add-certificate`, `remove-certificate` twice, and `add-certificate` in a namespace that may not be created.
+- Expected: Events with the namespace as target and the fingerprint of the certificate: success, success, failure,
+  denied.

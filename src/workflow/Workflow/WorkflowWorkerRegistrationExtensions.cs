@@ -281,4 +281,25 @@ public static class WorkflowWorkerRegistrationExtensions
 	/// </remarks>
 	public static IWorkflowWorkerBuilder AddEntityCallWorkflow(this IWorkflowWorkerBuilder builder)
 		=> builder.AddAnnotatedWorkflowsFrom(typeof(EntityCallWorkflow));
+
+	/// <summary>
+	/// Registers the built-in workflow that sends one event to a workflow instance, for host code that can start an
+	/// instance and cannot raise the event itself.
+	/// </summary>
+	/// <param name="builder">The workflow worker builder to configure.</param>
+	/// <returns>The <paramref name="builder"/> instance for method chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// <para>
+	/// Its name is <see cref="WorkflowConstants.WORKFLOW_EVENT_RELAY_NAME"/> and its input an
+	/// <see cref="EventRelayWorkflowInput"/>. The input names the target, so start it hidden, and only from trusted host
+	/// code that chose the target. <see cref="EventRelay.IsServedAsync"/> tells whether a worker can run it.
+	/// </para>
+	/// <para>
+	/// Upgrade the API hosts of the task hub before a worker registers it: an API host that does not know the name lets
+	/// a caller who may start any workflow choose the target.
+	/// </para>
+	/// </remarks>
+	public static IWorkflowWorkerBuilder AddEventRelayWorkflow(this IWorkflowWorkerBuilder builder)
+		=> builder.AddAnnotatedWorkflowsFrom(typeof(EventRelayWorkflow));
 }

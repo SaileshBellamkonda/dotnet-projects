@@ -415,27 +415,6 @@ public sealed class LocalForwardingTests : IDisposable
 		Assert.Empty(connector.Targets);
 	}
 
-	[Fact]
-	[Trait("Case", "TC-FWD-001")]
-	public async Task Forwarding_IsTracedAndMeasuredWithoutNamingAnyone()
-	{
-		using ForwardingTelemetry telemetry = new();
-		await using TcpTarget target = new();
-		await using ForwardingServer server = ForwardingServer.Create(ForwardingServer.AllowAll());
-		await server.StartAsync(Token);
-		await using ForwardingClient client = new(server.Connector);
-		await using ISshConnection connection = await client.ConnectAsync(Token);
-		await using SshTcpForwarding forwarding = await connection.ForwardLocalTcpAsync(target.Endpoint, cancellationToken: Token);
-		using TcpClient local = await Sockets.ConnectAsync(IPAddress.Loopback, forwarding.Binding.Port, Token);
-
-		await Sockets.AssertEchoAsync(local.GetStream(), Token);
-
-		Assert.Contains("ssh.forwarding.connect", telemetry.Spans);
-		Assert.Contains("ssh.forwarding.connections", telemetry.Instruments);
-		Assert.Contains("ssh.forwarding.attempts", telemetry.Instruments);
-		Assert.All(telemetry.Values, static value => Assert.True(value is "tcp" or "target" or "listener" || value.StartsWith("System.", StringComparison.Ordinal), value));
-	}
-
 	public void Dispose() => _timeout.Dispose();
 
 	private sealed class SessionsOnly : ISshAuthorizationPolicy

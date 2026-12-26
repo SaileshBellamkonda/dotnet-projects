@@ -41,6 +41,9 @@ public static class SshAuditEventTypes
 	/// <summary>An operation on a file was carried out or refused.</summary>
 	public const string FILE_OPERATION = "file-operation";
 
+	/// <summary>A user added or removed a key or certificate of their own, or the change was refused or failed.</summary>
+	public const string AUTHORIZED_KEY = "authorized-key";
+
 	/// <summary>A policy decided on a request.</summary>
 	public const string POLICY_DECISION = "policy-decision";
 

@@ -9,9 +9,6 @@ namespace GoldBull.Workflow.Engine;
 
 public sealed partial class WorkflowClient : IWorkflowScheduleClient
 {
-	// Neither may be scheduled: a workflow of either name acts on another instance, past the restrictions on workflow names.
-	private const string EVENT_RELAY_NAME = "Workflow/EventRelay";
-
 	/// <inheritdoc/>
 	public async Task<WorkflowSchedule> CreateScheduleAsync(WorkflowScheduleDefinition definition, string? actor = null, CancellationToken cancellationToken = default)
 	{
@@ -189,7 +186,9 @@ public sealed partial class WorkflowClient : IWorkflowScheduleClient
 	private static void ValidateSchedule(WorkflowScheduleDefinition definition)
 	{
 		WorkflowScheduleValidator.Validate(definition);
-		if (definition.WorkflowName is WORKFLOW_ENTITY_CALL_NAME or EVENT_RELAY_NAME)
+
+		// Neither may be scheduled: a workflow of either name acts on another instance, past the restrictions on workflow names.
+		if (definition.WorkflowName is WORKFLOW_ENTITY_CALL_NAME or WORKFLOW_EVENT_RELAY_NAME)
 		{
 			throw new ArgumentException($"The workflow '{definition.WorkflowName}' cannot be scheduled.", nameof(definition));
 		}

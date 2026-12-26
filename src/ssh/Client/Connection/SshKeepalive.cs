@@ -22,9 +22,7 @@ namespace GoldBull.Ssh.Client.Connection;
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "It releases its timer when the connection ends.")]
 internal sealed class SshKeepalive
 {
-	// The domain is a placeholder until the project chooses the domain of its private names, which happens before the
-	// first release.
-	private const string NAME = "keepalive@placeholder.invalid";
+	private const string NAME = $"keepalive@{SshPrivateNames.DOMAIN}";
 
 	private readonly ISshConnection _connection;
 	private readonly SshActivityCarrier _activity;

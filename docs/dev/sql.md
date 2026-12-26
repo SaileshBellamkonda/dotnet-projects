@@ -407,7 +407,7 @@ No built-in script declares a break today.
 - The matcher functions of script 00003 (`fn_name_pattern_to_like`, `fn_name_allowed`, `fn_execution_allowed`,
   `fn_api_key_names_valid`) are pure invoker helpers with no `search_path` of their own, so the planner can inline them.
   Every other routine of the script is `SECURITY DEFINER`, owned by `goldbull_owner`, with `EXECUTE` revoked from
-  `PUBLIC`.
+  `PUBLIC`. Script 00009 replaces `fn_name_allowed`, which stays such a helper.
 - `workflow.sp_revoke_api_key` is kept from the application role: it belongs to the
   [key admin role](../guide/database-setup.md#workflow-api-key-admin-role).
 - A routine that receives a secret as a parameter exposes it to statement and parameter logging, so none receives an

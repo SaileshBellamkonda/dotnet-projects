@@ -67,12 +67,13 @@ public interface ISshServerAdministration
 	/// The configuration is what <see cref="SshServerAdministrationOptions.Reconfigure"/> sets up. It is checked as a
 	/// whole before any of it is used, and connections that exist keep theirs, also at a later key exchange. Its limits
 	/// on new connections and on attempts apply at once, and the built-in guard keeps what it counted. State that a
-	/// plug-in holds starts anew where the plug-in is made anew. While the server accepts no connections, the
-	/// configuration is only checked.
+	/// plug-in holds starts anew where the plug-in is made anew. A server that was never started refuses a reload, as its
+	/// start reads the configuration of its host.
 	/// </remarks>
 	/// <exception cref="SshAdministrationDeniedException">Thrown when the action is not allowed.</exception>
 	/// <exception cref="SshServerReloadException">
-	/// Thrown when the new configuration is invalid or none can be read; the old one stays in force.
+	/// Thrown when the new configuration is invalid or none can be read, or the server has not started, drains or has
+	/// stopped; the old one stays in force.
 	/// </exception>
 	ValueTask ReloadAsync(SshAdminPrincipal principal, CancellationToken cancellationToken = default);
 

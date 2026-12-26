@@ -68,6 +68,12 @@ public sealed class Program
 
 		IHealthChecksBuilder healthChecks = builder.Services.AddHealthChecks();
 
+		// A webhook reads its secrets by reference, for example secret:env:GITHUB_HOOK.
+		if (apiOptions.Webhooks.Count > 0)
+		{
+			builder.Services.AddConnectionSecrets();
+		}
+
 		// One keyed PostgreSQL store per configured task hub. The {taskHub} route segment selects among them, so
 		// multi-tenancy costs a keyed registration rather than any new machinery -- AddPostgreSqlWorkflowStore already
 		// offers the seam. Provider selection belongs here, in the host, and not in Workflow.Api: a library cannot
@@ -142,6 +148,12 @@ public sealed class Program
 		if (apiOptions.EnableSchedules)
 		{
 			app.MapWorkflowScheduleApi();
+		}
+
+		// Opt-in too: the webhook route exists only where a hook is configured (WorkflowApi:Webhooks).
+		if (apiOptions.Webhooks.Count > 0)
+		{
+			app.MapWorkflowWebhookApi();
 		}
 
 		app.MapHealthChecks("/health");
