@@ -58,6 +58,6 @@ internal sealed class OpsRotaPlusContactResolver(IOpsRotaPlusDataOperations data
 	private static string? NotBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
 	// The rule of ConnectionDefinition.Name, which is not public. It also keeps a URL from being taken for a name.
-	private static bool IsConnectionName(string name)
+	internal static bool IsConnectionName(string name)
 		=> name.Length <= MAX_CONNECTION_NAME_LENGTH && name.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
 }

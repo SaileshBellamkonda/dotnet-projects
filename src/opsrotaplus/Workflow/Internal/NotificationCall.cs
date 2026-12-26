@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Connections;
+
 namespace GoldBull.OpsRotaPlus.Workflow.Internal;
 
 /// <summary>
@@ -40,9 +42,14 @@ internal static class NotificationCall
 		catch (Exception exception)
 #pragma warning restore CA1031
 		{
-			string status = exception is HttpRequestException { StatusCode: { } code }
-				? $"status {(int)code}"
-				: exception.GetType().Name;
+			// A connection failure names its reason, which holds no address.
+			string status = exception switch
+			{
+				HttpRequestException { StatusCode: { } code } => $"status {(int)code}",
+				ConnectionException { StatusCode: { } code } refusal => $"{refusal.Reason}, status {code}",
+				ConnectionException refusal => refusal.Reason.ToString(),
+				_ => exception.GetType().Name,
+			};
 
 			throw new NotificationFailedException($"The {callee} failed ({status}) for {subject}.");
 		}

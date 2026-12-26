@@ -81,7 +81,7 @@ public interface IOpsRotaPlusTeamsNotificationSteps
 	/// </returns>
 	/// <remarks>
 	/// <para>
-	/// A name that is no configured channel key answers <see langword="false"/> and nothing is sent.
+	/// A name that is no configured channel key fails the step and nothing is sent.
 	/// </para>
 	/// <para>
 	/// The text is recorded in workflow history. E-mail addresses and phone numbers are masked only when the value is
