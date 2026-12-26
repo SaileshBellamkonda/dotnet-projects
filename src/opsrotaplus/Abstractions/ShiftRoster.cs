@@ -65,7 +65,7 @@ public sealed record ShiftRoster
 	/// Gets the priority level of the shift assignment.
 	/// </summary>
 	/// <value>
-	/// An <see cref="int"/> representing the priority level. Lower values indicate higher priority.
+	/// An <see cref="int"/> representing the priority level. Higher values are preferred.
 	/// </value>
 	/// <remarks>
 	/// Used for conflict resolution and assignment ordering when multiple users are available for the same shift.
