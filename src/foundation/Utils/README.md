@@ -37,8 +37,8 @@ overloads of `Format` take an optional format string, which is applied with the 
 
 - `ConfinedPathResolver` turns a path into its canonical form and refuses it unless it lies below a configured root, also
   after every link on the way is followed. Read-only roots admit a read and refuse a write. With no root, every path is
-  refused. Pass `followLastSegment: false` to delete a link and not its target. A refusal is a `ConfinedPathException`
-  with a reason.
+  refused. To delete a link and not its target, pass the write intent and `followLastSegment: false`. A refusal is a
+  `ConfinedPathException` with a reason.
 - `CappedStream` lets at most a given number of bytes be read from or written to another stream, and throws an
   `IOException` past that.
 - `AtomicFileWriter` writes to a temporary file and moves it into place, so a failed write leaves the old file as it was.
@@ -81,6 +81,8 @@ the raw body. It does not look at the age of the message, so compare the timesta
 - With `StopGracePeriod`, the program is first asked to stop (`SIGINT` on Unix, Ctrl+Break on Windows) and killed only
   when the period ends. `Stop` in the result says which of the two it was. Children that a stopped program leaves behind
   are killed on Linux only.
+- A process that stays behind and keeps an output pipe open only marks the result as `Truncated`. On Windows it also
+  keeps the pipe and one thread-pool thread of your process in use until it closes the pipe.
 
 ```csharp
 using GoldBull.Utils.Processes;
