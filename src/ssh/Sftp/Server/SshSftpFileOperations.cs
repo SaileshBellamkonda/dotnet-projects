@@ -28,19 +28,28 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// What carries out an operation that asks not to follow a last link, or <see langword="null"/> where
 /// <paramref name="files"/> follows none.
 /// </param>
+/// <param name="quota">In the monitor, the quota that is asked for room before a copy, or <see langword="null"/>.</param>
+/// <param name="resolving">
+/// In the monitor, what resolves the paths of two open files to compare them, or <see langword="null"/> where
+/// <paramref name="files"/> does.
+/// </param>
 [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "A semaphore holds no handle unless its wait handle is asked for.")]
 internal sealed class SshSftpFileOperations(
 	ISshSftpFileSystem files,
 	int maximumHandles,
 	ISshSftpBandwidthSession? bandwidth,
 	ILogger logger,
-	ISshSftpFileSystem? unfollowing = null) : ISshAccountServiceSession
+	ISshSftpFileSystem? unfollowing = null,
+	SshSftpQuotaFileSystem? quota = null,
+	ISshSftpFileSystem? resolving = null) : ISshAccountServiceSession
 {
 	// Well below what one reply holds, so that names of the longest length fit.
 	private const int BATCH = SshAccountServiceLimits.MAXIMUM_REPLY / 4;
 
 	private readonly SemaphoreSlim _turn = new(1, 1);
 	private readonly Dictionary<uint, object> _handles = [];
+	// Of the open files, as they were asked for.
+	private readonly Dictionary<uint, string> _paths = [];
 	private uint _issued;
 	private bool _disposed;
 
@@ -174,7 +183,10 @@ internal sealed class SshSftpFileOperations(
 					},
 					cancellationToken).ConfigureAwait(false);
 
-				return new SshSftpAccountReply { Handle = Keep(file) };
+				uint opened = Keep(file);
+				_paths.Add(opened, asked.Path);
+
+				return new SshSftpAccountReply { Handle = opened };
 			case SshSftpAccountOperation.ReadFile:
 				byte[] buffer = new byte[asked.Length];
 				int read = await OpenFile(asked.Handle).ReadAsync(asked.Offset, buffer, cancellationToken).ConfigureAwait(false);
@@ -216,6 +228,7 @@ internal sealed class SshSftpFileOperations(
 					throw SshSftpDiskFailure.Of(SshSftpStatusCode.InvalidHandle);
 				}
 
+				_ = _paths.Remove(asked.Handle);
 				await ((IAsyncDisposable)closed).DisposeAsync().ConfigureAwait(false);
 
 				return new SshSftpAccountReply();
@@ -270,9 +283,36 @@ internal sealed class SshSftpFileOperations(
 				BinaryPrimitives.WriteInt64BigEndian(data.AsSpan(16), size);
 
 				return new SshSftpAccountReply { Data = data };
+			case SshSftpAccountOperation.DemandRoom:
+				if (quota is not null)
+				{
+					await quota.DemandRoomAsync(OpenFile(asked.Handle), asked.Length, cancellationToken).ConfigureAwait(false);
+				}
+
+				return new SshSftpAccountReply();
+			case SshSftpAccountOperation.SameFile:
+				bool same = await IsSameAsync(asked.Handle, checked((uint)asked.Offset), cancellationToken).ConfigureAwait(false);
+
+				return new SshSftpAccountReply { Data = new byte[] { same ? (byte)1 : (byte)0 } };
 			default:
 				throw SshSftpDiskFailure.Of(SshSftpStatusCode.OperationUnsupported);
 		}
+	}
+
+	// Resolved without asking the rules: both files were opened, and only whether they are one is said. A path that can no
+	// longer be resolved is an error, which refuses the copy.
+	private async ValueTask<bool> IsSameAsync(uint first, uint second, CancellationToken cancellationToken)
+	{
+		if (!_paths.TryGetValue(first, out string? one) || !_paths.TryGetValue(second, out string? other))
+		{
+			throw SshSftpDiskFailure.Of(SshSftpStatusCode.InvalidHandle);
+		}
+
+		ISshSftpFileSystem resolver = resolving ?? files;
+
+		return one == other
+			|| await resolver.ResolvePathAsync(one, followFinalLink: true, cancellationToken).ConfigureAwait(false)
+				== await resolver.ResolvePathAsync(other, followFinalLink: true, cancellationToken).ConfigureAwait(false);
 	}
 
 	// The disk says which folders a ".." backed out of, which the rules are asked about, also of a path that cannot be

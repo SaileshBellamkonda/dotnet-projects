@@ -68,6 +68,33 @@ internal enum SshUserFrame : byte
 
 	/// <summary>From the process: what a file operation gave, under the number of its request.</summary>
 	FilesResult = 19,
+
+	/// <summary>To the process: connect. The number of the frames of a socket is that of the socket, not of a program.</summary>
+	Connect = 20,
+
+	/// <summary>To the process: listen.</summary>
+	Listen = 21,
+
+	/// <summary>To the process: accept one connection of a listener.</summary>
+	Accept = 22,
+
+	/// <summary>To the process: close a listener.</summary>
+	Unlisten = 23,
+
+	/// <summary>From the process: whether a connect, a listen or an accept gave something, and its address.</summary>
+	Opened = 24,
+
+	/// <summary>Either way: bytes of a connection.</summary>
+	StreamData = 25,
+
+	/// <summary>Either way: the sender writes no more.</summary>
+	StreamEnd = 26,
+
+	/// <summary>Either way: one more block of data may be sent for a connection.</summary>
+	StreamCredit = 27,
+
+	/// <summary>To the process: close a connection.</summary>
+	StreamClose = 28,
 }
 
 /// <summary>The frames on the channel between the server and the process of an account.</summary>

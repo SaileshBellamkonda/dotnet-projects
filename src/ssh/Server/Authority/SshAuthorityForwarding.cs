@@ -42,6 +42,12 @@ internal static class SshAuthorityForwarding
 			server.Settings.Forwardings.First(forwarding => forwarding.Protocol.DirectChannelType == channelType);
 		SshForwardingEndpoint target = open.Target;
 
+		// With accounts the process of the account connects, on what is judged here, or nothing does.
+		if (server.Settings.RunsAsAccount)
+		{
+			connector = server.UserPrograms?.Connector(protocol.Name) ?? throw Prohibited();
+		}
+
 		if (string.IsNullOrEmpty(target.Address)
 			|| !SshKeyRestrictions.PermitsForwardTo(server.User.KeyOptions, target.Address, target.Port)
 			|| !server.Settings.MayAllowForwarding)

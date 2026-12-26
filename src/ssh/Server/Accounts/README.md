@@ -1,7 +1,7 @@
 # GoldBull.Ssh.Server.Accounts
 
 Operating system accounts for an SSH server: names resolved by the system, login keys read as the user from the home
-folder, and shells, commands and SFTP run as the logged-in account. Linux only for now; forwarding is not there yet.
+folder, and shells, commands, SFTP and forwarding run as the logged-in account. Linux only for now.
 
 ## Install
 
@@ -26,6 +26,12 @@ SFTP (`AddSftpServer`, also registered in the callback given to `SshServerProces
 system as the account sees it, starting in the home folder. The path policies, approval, quota, bandwidth limits and
 audit of the server apply. A file system provider of the host stops the start, and so does a quota without a quota ledger
 of the host, since the built-in one counts a whole folder.
+
+TCP, agent and X11 forwarding have their sockets in the process of the account, on exactly what the server's policies
+judged; register them both for the server and in the callback given to `SshServerProcess.TryRunChildAsync`. So the system
+refuses what the account may not do, such as a port below 1024. A forwarding connector or listener factory without
+`ISshUserScoped` stops the start. An X11 program gets `DISPLAY` but not the cookie of the client, which the host has to put
+into the account's authority file.
 
 The end of a connection ends the programs of its account. A program that runs as another real user, such as a daemon
 that was started through sudo, can outlive it, and stopping such a program is up to whoever allowed it to start.

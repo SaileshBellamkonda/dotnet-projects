@@ -156,7 +156,13 @@ internal sealed class SshSftpAccountFileService(IServiceProvider services, strin
 					.Resolve(service.Services, service.Name, limits.DisabledExtensions);
 				SshSftpServerSession enforcing = new(counted, access, extensions, limits, _bandwidth, logger);
 				_operations = new SshSftpFileOperations(
-					enforcing.Enforced(), limits.MaximumOpenHandles, _bandwidth, logger, enforcing.Enforced(follows: false));
+					enforcing.Enforced(),
+					limits.MaximumOpenHandles,
+					_bandwidth,
+					logger,
+					enforcing.Enforced(follows: false),
+					counted as SshSftpQuotaFileSystem,
+					files);
 
 				return _operations;
 			}

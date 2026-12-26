@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Server.Accounts;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -74,6 +76,8 @@ public static class SshX11ForwardingBuilderExtensions
 
 		// The verb that adds a source is one of the server library, which a client does not have: the service is enough.
 		scope.Services.TryAddEnumerable(ServiceDescriptor.KeyedSingleton<ISshSessionEnvironmentSource, SshX11EnvironmentSource>(builderName));
+		// For a server with operating system accounts, which makes the endpoint itself.
+		_ = scope.Services.AddKeyedSingleton<ISshAccountForwarding, SshX11AccountForwarding>(builderName);
 		scope.ConfigureChannels(channels => channels.AddChannelRequestHandler(
 			owner,
 			SshChannelTypes.SESSION,

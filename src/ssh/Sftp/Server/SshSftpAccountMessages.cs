@@ -42,6 +42,12 @@ internal enum SshSftpAccountOperation : byte
 
 	/// <summary>Where a file lies, which the monitor asks the process of the account for its locks; never a client.</summary>
 	IdentifyFile = 23,
+
+	// Asked of the monitor only: whether the quota has room for a content of a length in an open file.
+	DemandRoom = 24,
+
+	// Asked of the monitor only: whether two open files, the second named by the offset, are one.
+	SameFile = 25,
 }
 
 /// <summary>A directory entry, or what a reply says of one path.</summary>

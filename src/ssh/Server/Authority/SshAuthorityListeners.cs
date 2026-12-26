@@ -69,6 +69,17 @@ internal sealed class SshAuthorityListeners(SshServerConnection server, SshAutho
 	{
 		ISshForwardingListenerFactory factory = server.Settings.ForwardingListeners.First(listener => listener.Protocol.Name == protocolName).Factory;
 
+		// With accounts the process of the account listens, on what is judged here, or nothing does.
+		if (server.Settings.RunsAsAccount)
+		{
+			if (server.UserPrograms is not { } programs)
+			{
+				return null;
+			}
+
+			factory = programs.ListenerFactory(protocolName);
+		}
+
 		// No name of the client is looked up where nothing could allow what it asks.
 		if (!SshKeyRestrictions.PermitsListenOn(server.User.KeyOptions, requested.Address, requested.Port) || !server.Settings.MayAllowForwarding)
 		{
@@ -132,6 +143,71 @@ internal sealed class SshAuthorityListeners(SshServerConnection server, SshAutho
 		}
 
 		// The connection ended meanwhile.
+		if (!kept)
+		{
+			await CloseAsync(entry).ConfigureAwait(false);
+
+			return null;
+		}
+
+		return new SshAuthorityListener(entry.Id, protocolName, entry.Binding);
+	}
+
+	// An endpoint of a session: the server names the place, so no key option or lookup applies, and the forwarding policies
+	// decide as they do for the handler of the feature.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The entry owns the listener and disposes of it.")]
+	public async ValueTask<SshAuthorityListener?> ListenForAccountAsync(
+		ISshConnection connection,
+		string protocolName,
+		SshForwardingEndpoint binding,
+		bool single,
+		CancellationToken cancellationToken)
+	{
+		SshForwardingContext context = new()
+		{
+			Connection = connection,
+			Operation = SshForwardingOperation.Listen,
+			ProtocolName = protocolName,
+			Endpoint = binding,
+		};
+
+		if (server.UserPrograms is not { } programs
+			|| !await SshAuthorityForwarding.AllowsAsync(server, context, cancellationToken).ConfigureAwait(false)
+			|| !Reserve(protocolName, binding))
+		{
+			return null;
+		}
+
+		Entry? entry = null;
+		bool kept = false;
+
+		try
+		{
+			if (!await SshAuthorityForwarding.RecordAsync(server, SshAuditOutcome.Success, "listen", binding, cancellationToken)
+				.ConfigureAwait(false))
+			{
+				return null;
+			}
+
+			ISshForwardingListener listener = await programs.ListenerFactory(protocolName)
+				.ListenAsync(binding, cancellationToken)
+				.ConfigureAwait(false);
+			entry = new Entry(protocolName, listener.Binding, single ? new SingleListener(listener) : listener);
+		}
+		catch (Exception failure) when (failure is IOException)
+		{
+			SshServerLog.ListeningFailed(server.Settings.Logger, server.Id, SshServerTelemetry.ErrorType(failure));
+		}
+		finally
+		{
+			kept = Keep(entry);
+		}
+
+		if (entry is null)
+		{
+			return null;
+		}
+
 		if (!kept)
 		{
 			await CloseAsync(entry).ConfigureAwait(false);
@@ -322,6 +398,26 @@ internal sealed class SshAuthorityListeners(SshServerConnection server, SshAutho
 		{
 			await streams.ReleaseAsync(stream).ConfigureAwait(false);
 		}
+	}
+
+	// Takes one connection; the next accept waits until the listener is cancelled.
+	private sealed class SingleListener(ISshForwardingListener inner) : ISshForwardingListener
+	{
+		private int _taken;
+
+		public SshForwardingEndpoint Binding => inner.Binding;
+
+		public async ValueTask<ISshForwardedConnection> AcceptAsync(CancellationToken cancellationToken = default)
+		{
+			if (Interlocked.Exchange(ref _taken, 1) != 0)
+			{
+				await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+			}
+
+			return await inner.AcceptAsync(cancellationToken).ConfigureAwait(false);
+		}
+
+		public ValueTask DisposeAsync() => inner.DisposeAsync();
 	}
 
 	private sealed class Entry(string protocolName, SshForwardingEndpoint binding, ISshForwardingListener listener)

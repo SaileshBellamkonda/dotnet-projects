@@ -19,7 +19,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace GoldBull.Ssh.Server.Separation.UserProcess;
 
-/// <summary>The work of the process of a logged-in account: it runs the registered shell and command handlers.</summary>
+/// <summary>
+/// The work of the process of a logged-in account: it runs the registered shell and command handlers, carries out its
+/// file operations, and connects and listens for its forwarding.
+/// </summary>
 /// <remarks>
 /// <para>
 /// The process has taken the account's identity before the role runs, and the role ends at once when its effective user
@@ -68,6 +71,7 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 		// One after the other, beside the loop, so that a slow disk holds up no program.
 		Channel<(uint Id, byte[] Data)> operations = Channel.CreateUnbounded<(uint Id, byte[] Data)>();
 		Task carrying = CarryFilesAsync(link, files, operations.Reader, cancellationToken);
+		SshUserForwarding forwarding = new(services, name, link);
 
 		try
 		{
@@ -90,6 +94,10 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 				{
 					_ = operations.Writer.TryWrite((id, data));
 				}
+				else if (forwarding.Take(kind, id, data))
+				{
+					continue;
+				}
 				else if (programs.TryGetValue(id, out SshUserProgram? program))
 				{
 					program.Receive(kind, data);
@@ -109,6 +117,7 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 		finally
 		{
 			// The server is gone or done: nothing of the account is left running.
+			await forwarding.DisposeAsync().ConfigureAwait(false);
 			_ = operations.Writer.TryComplete();
 			await carrying.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 

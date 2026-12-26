@@ -6,12 +6,15 @@
 // A server program in both modes. Started as a network process it does that work; started with "monitor" it ends with
 // exit code 0. Specification: none (GoldBull design).
 
+using GoldBull.Ssh.Agent;
 using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Separation;
 using GoldBull.Ssh.Server.Terminal;
 using GoldBull.Ssh.Sftp.Server;
+using GoldBull.Ssh.Tunnels.Tcp;
+using GoldBull.Ssh.Tunnels.X11;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -54,6 +57,12 @@ internal static class SeparationHostServices
 	/// <summary>A test starts the program with this to have it serve SFTP.</summary>
 	public const string SFTP = "--sftp";
 
+	/// <summary>A test starts the program with this to have it forward TCP.</summary>
+	public const string FORWARDING = "--forwarding";
+
+	/// <summary>A test starts the program with this to have it forward agents and X11.</summary>
+	public const string ENDPOINTS = "--endpoints";
+
 	public static IServiceProvider Build(string[] args)
 	{
 		if (args.Contains(UNPRIVILEGED) && Environment.IsPrivilegedProcess)
@@ -87,6 +96,20 @@ internal static class SeparationHostServices
 		if (args.Contains(SFTP) || args.Contains("helper:user"))
 		{
 			builder.ConfigureChannels(channels => channels.AddSftpServer("test", static options => options.Enabled = true));
+		}
+
+		if (args.Contains(FORWARDING) || args.Contains("helper:user"))
+		{
+			builder.ConfigureForwarding(forwarding => forwarding.AddTcpForwarding("test"));
+		}
+
+		if (args.Contains(ENDPOINTS) || args.Contains("helper:user"))
+		{
+			builder.ConfigureForwarding(forwarding =>
+			{
+				_ = forwarding.AddAgentForwarding("test");
+				_ = forwarding.AddX11Forwarding("test");
+			});
 		}
 
 		// Registered here only, under the name of one the server of a test has, as a program may do by mistake.

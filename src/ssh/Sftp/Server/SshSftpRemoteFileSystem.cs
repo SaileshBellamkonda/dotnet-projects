@@ -95,6 +95,32 @@ internal sealed class SshSftpRemoteFileSystem : ISshSftpFileSystem, ISshSftpDesc
 			: throw SshSftpDiskFailure.Of(SshSftpStatusCode.Failure);
 	}
 
+	/// <summary>Refuses a content that the monitor's quota has no room for, before any of it is written.</summary>
+	public async ValueTask DemandRoomAsync(ISshSftpFile target, long size, CancellationToken cancellationToken)
+	{
+		if (target is File file)
+		{
+			_ = await AskAsync(
+				new SshSftpAccountRequest { Operation = SshSftpAccountOperation.DemandRoom, Handle = file.Number, Length = size },
+				cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	/// <summary>Asks the monitor whether two open files are one; one that is not from here is taken to be.</summary>
+	public async ValueTask<bool> IsSameFileAsync(ISshSftpFile first, ISshSftpFile second, CancellationToken cancellationToken)
+	{
+		if (first is not File one || second is not File other)
+		{
+			return true;
+		}
+
+		SshSftpAccountReply result = await AskAsync(
+			new SshSftpAccountRequest { Operation = SshSftpAccountOperation.SameFile, Handle = one.Number, Offset = other.Number },
+			cancellationToken).ConfigureAwait(false);
+
+		return result.Data.Span is not [0];
+	}
+
 	public async ValueTask<SshSftpEntry> DescribeAsync(string path, bool followFinalLink, CancellationToken cancellationToken)
 	{
 		SshSftpAccountReply result = await AskAsync(
@@ -226,6 +252,9 @@ internal sealed class SshSftpRemoteFileSystem : ISshSftpFileSystem, ISshSftpDesc
 		// place would never be released.
 		private (ulong Volume, ulong File)? _place;
 		private bool _closed;
+
+		/// <summary>Gets the number the other side knows the file by.</summary>
+		public uint Number => handle;
 
 		public async ValueTask<int> ReadAsync(long offset, Memory<byte> buffer, CancellationToken cancellationToken = default)
 		{

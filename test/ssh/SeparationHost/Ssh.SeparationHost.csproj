@@ -16,6 +16,9 @@
 		<ProjectReference Include="..\..\..\src\ssh\Server\Accounts\Ssh.Server.Accounts.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Server\Terminal\Ssh.Server.Terminal.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Sftp\Server\Ssh.Sftp.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Tunnels\Tcp\Ssh.Tunnels.Tcp.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Agent\Ssh.Agent.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Tunnels\X11\Ssh.Tunnels.X11.csproj" />
 		<!-- For the algorithms some server tests register: the network process of such a server has them too. -->
 		<ProjectReference Include="..\TestKit\Ssh.TestKit.csproj" />
 	</ItemGroup>

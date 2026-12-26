@@ -121,7 +121,8 @@ exit $failed
 '@ -replace "`r", ''
 
 # SYS_PTRACE: the tests look at the descriptors of processes that are not dumpable.
-$arguments = @('run', '--rm', '--cap-add', 'SYS_PTRACE', '--name', "ssh-trial-root-$([guid]::NewGuid().ToString('N').Substring(0, 8))", '--volume', "${root}:/src:ro")
+# The sysctl: a container takes every port for unprivileged, where a system keeps those below 1024 for root.
+$arguments = @('run', '--rm', '--cap-add', 'SYS_PTRACE', '--sysctl', 'net.ipv4.ip_unprivileged_port_start=1024', '--name', "ssh-trial-root-$([guid]::NewGuid().ToString('N').Substring(0, 8))", '--volume', "${root}:/src:ro")
 
 if ($env:DOTNET_PROCESSOR_COUNT) {
 	$arguments += @('--env', "DOTNET_PROCESSOR_COUNT=$env:DOTNET_PROCESSOR_COUNT")

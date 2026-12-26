@@ -188,6 +188,10 @@ internal sealed partial class SshSftpServerSession
 				{
 					await counted.DemandRoomAsync(target, (long)Math.Min(wanted, long.MaxValue), cancellationToken).ConfigureAwait(false);
 				}
+				else if (Forwarding is { } monitor && found.Size is ulong size)
+				{
+					await monitor.DemandRoomAsync(target, (long)Math.Min(size, long.MaxValue), cancellationToken).ConfigureAwait(false);
+				}
 
 				byte[] chunk = new byte[CHUNK];
 				long end = (long)Math.Min(found.Size ?? long.MaxValue, long.MaxValue);
@@ -247,7 +251,7 @@ internal sealed partial class SshSftpServerSession
 		bool endless = size is null && (length == 0 || destination.Appends);
 
 		if (readAt > long.MaxValue || writeAt > long.MaxValue
-			|| (count > 0 && (overlaps || endless) && await IsSameFileAsync(source.Path, destination.Path, cancellationToken).ConfigureAwait(false)))
+			|| (count > 0 && (overlaps || endless) && await IsSameFileAsync(source, destination, cancellationToken).ConfigureAwait(false)))
 		{
 			throw Invalid(SshSftpStatusCode.InvalidParameter);
 		}
@@ -280,24 +284,10 @@ internal sealed partial class SshSftpServerSession
 		return Status(message.RequestId, SshSftpStatusCode.Ok);
 	}
 
-	// Where the paths are forwarded, a handle keeps its path as asked, so both are resolved to be compared.
-	private async ValueTask<bool> IsSameFileAsync(string first, string second, CancellationToken cancellationToken)
-	{
-		if (first == second || Forwarding is not { } other)
-		{
-			return first == second;
-		}
-
-		try
-		{
-			return await other.ResolvePathAsync(first, followFinalLink: true, cancellationToken).ConfigureAwait(false)
-				== await other.ResolvePathAsync(second, followFinalLink: true, cancellationToken).ConfigureAwait(false);
-		}
-		catch (SshSftpException)
-		{
-			return false;
-		}
-	}
+	// Where the paths are forwarded, a handle keeps its path as asked, so the monitor, which resolves both, is asked.
+	private async ValueTask<bool> IsSameFileAsync(SshSftpServerFileHandle first, SshSftpServerFileHandle second, CancellationToken cancellationToken) =>
+		first.Path == second.Path
+			|| (Forwarding is { } monitor && await monitor.IsSameFileAsync(first.File, second.File, cancellationToken).ConfigureAwait(false));
 
 	private static (byte[] From, ulong Offset, ulong Length, byte[] To, ulong Target) ReadCopyData(ReadOnlyMemory<byte> data)
 	{

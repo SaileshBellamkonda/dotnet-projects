@@ -7,6 +7,8 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 
+using GoldBull.Ssh.Server.Accounts;
+
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -30,7 +32,7 @@ internal sealed class SshX11ChannelHandler(
 	IOptionsMonitor<SshLimits> limits,
 	string limitsName,
 	TimeProvider time,
-	ILogger? logger) : ISshChannelHandler
+	ILogger? logger) : ISshChannelHandler, ISshUserScoped
 {
 	// How long a program may stay silent once the display has closed its side.
 	private static readonly TimeSpan Linger = TimeSpan.FromSeconds(5);
