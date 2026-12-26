@@ -8,12 +8,11 @@ page. The requirements are in [the operations requirements](spec/operations.md) 
 
 ## Subprotocol
 
-The subprotocol is `ssh.placeholder.invalid` (`SshWebSocketCarrier.SUB_PROTOCOL`). A client asks for it and refuses a
+The subprotocol is `ssh.gold-bull.in` (`SshWebSocketCarrier.SUB_PROTOCOL`). A client asks for it and refuses a
 server that does not choose it. A server accepts an upgrade only when the client asks for it, and the carrier refuses a
 socket that does not speak it.
 
-**The domain in the name is a placeholder**, as in the names of our private extensions: the project has not chosen its
-domain, so the name ends in `.invalid` (RFC 2606). It changes before the first release, and nothing may depend on it.
+The domain, `gold-bull.in`, is the one the project uses for its private names.
 
 ## Messages
 

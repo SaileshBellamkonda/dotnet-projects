@@ -38,7 +38,7 @@ public sealed partial class CallHomeTests
 
 		Assert.Equal("device-1", accepted.Server.HostName);
 		Assert.False(accepted.Connection.IsServer);
-		SshRequestReply reply = await accepted.Connection.SendGlobalRequestAsync(new SshRequest("unknown@placeholder.invalid", default, WantReply: true), Token);
+		SshRequestReply reply = await accepted.Connection.SendGlobalRequestAsync(new SshRequest($"unknown@{SshPrivateNames.DOMAIN}", default, WantReply: true), Token);
 		Assert.False(reply.Succeeded);
 		await caller.StopAsync(Token);
 		await accepted.Connection.Closed.WaitAsync(Token);

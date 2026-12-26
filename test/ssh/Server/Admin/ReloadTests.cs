@@ -139,6 +139,24 @@ public sealed class ReloadTests : AdminTestBase
 		}
 	}
 
+	// The start reads the host's own setup, so a configuration accepted before it would be silently lost.
+	[Fact]
+	[Trait("Case", "TC-ADMIN-029")]
+	public async Task Reload_BeforeTheFirstStart_Fails()
+	{
+		await using AdminHost host = AdminHost.Create(new AdminSettings());
+		host.Next = new ServerConfiguration { HostKey = host.NewHostKey };
+
+		SshServerReloadException failure = await Assert.ThrowsAsync<SshServerReloadException>(async () => await host.Administration.ReloadAsync(Ops, Token));
+
+		Assert.Contains("has not started", failure.Message, StringComparison.Ordinal);
+		SshAuditEvent reloaded = Assert.Single(await host.Audit.WaitForAsync(1, Token));
+		Assert.Equal(SshAuditOutcome.Failure, reloaded.Outcome);
+		await host.StartServicesAsync(Token);
+		ISshConnection connection = await host.ConnectAsync("alice", Token);
+		Assert.True(await AdminHost.ExecAsync(connection, Token));
+	}
+
 	// A reload must not give a locked out source a fresh start.
 	[Fact]
 	[Trait("Case", "TC-ADMIN-025")]

@@ -145,6 +145,29 @@ public static class SshSftpServerBuilderExtensions
 		return scope.UseSftpFileSystem(owner, new SshSftpLocalFileSystemProvider(rootDirectory));
 	}
 
+	/// <summary>Uses <see cref="SshSftpLocalFileSystemProvider"/> with a folder for each user.</summary>
+	/// <param name="scope">The scope.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="rootDirectoryOfUser">
+	/// Gives the folder of a user name, as a full path to a folder that exists. It is asked for each session. A user name
+	/// can hold path separators and <c>..</c>, so it must not be put into a path unchecked.
+	/// </param>
+	/// <returns><paramref name="scope"/>.</returns>
+	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/>, or the owner is blank.</exception>
+	/// <remarks>
+	/// <para>
+	/// A quota counts the whole folder a user is served, so it counts what one user holds only when no other user is served
+	/// that folder or one inside it.
+	/// </para>
+	/// </remarks>
+	public static ISshChannelsBuilder UseSftpLocalFileSystem(this ISshChannelsBuilder scope, string owner, Func<string, string> rootDirectoryOfUser)
+	{
+		ArgumentNullException.ThrowIfNull(scope);
+		ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+
+		return scope.UseSftpFileSystem(owner, new SshSftpLocalFileSystemProvider(rootDirectoryOfUser));
+	}
+
 	/// <summary>Adds an extension under the name it announces.</summary>
 	/// <param name="scope">The scope.</param>
 	/// <param name="owner">The package that adds it.</param>

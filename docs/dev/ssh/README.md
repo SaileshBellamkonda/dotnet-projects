@@ -2,9 +2,8 @@
 
 The `ssh` product (`src/ssh/`, tests in `test/ssh/`, namespace `GoldBull.Ssh`) is a set of SSH-2 client and server
 libraries written from published specifications. The client, the server, SFTP, forwarding, the carriers, audit and the
-operations features are implemented, and every library is packable. It is not yet released, and some tests keep the
-trait `Category=Pending`. The Windows code runs in the `windows-x64` job of CI. The
-[usage guide](../../guide/ssh/index.md) says how to use the libraries and what their limits are.
+operations features are implemented, and every library is packable. It is not yet released. The Windows code runs in the
+`windows-x64` job of CI. The [usage guide](../../guide/ssh/index.md) says how to use the libraries and what their limits are.
 
 | Project | Holds | References |
 |---|---|---|
@@ -148,6 +147,14 @@ its interface headers are allowed sources. A file that holds a value of that int
 
 One exception, for test code only: a test project that runs another implementation's programs as a peer may read their
 manual pages for the options and configuration it needs to run them. Nothing learned there is used in code under `src/`.
+
+A second exception, for the project owner's decisions on defaults: what a peer's published manual pages and release notes
+say it does by default may be compared with what these libraries do. No source code is read and no text is copied; the
+behaviour that results is designed and tested from the specifications.
+
+A third exception, for one file format: the line format of the `authorized_keys` text file, which no specification defines,
+is taken from the published `sshd` manual page, so that users' existing key files can be read. The code that reads it
+names the page.
 
 Allowed sources:
 

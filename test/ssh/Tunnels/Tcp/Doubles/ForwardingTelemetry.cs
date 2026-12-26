@@ -11,7 +11,7 @@ using System.Diagnostics.Metrics;
 
 namespace GoldBull.Ssh.Tunnels.Tcp.Doubles;
 
-/// <summary>Records the spans and measurements of TCP forwarding while it lasts, those of other tests included.</summary>
+/// <summary>Records the spans and measurements of TCP forwarding while it lasts, whichever forwarding makes them.</summary>
 internal sealed class ForwardingTelemetry : IDisposable
 {
 	private const string NAME = "GoldBull.Ssh.Tunnels.Tcp";

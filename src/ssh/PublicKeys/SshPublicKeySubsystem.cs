@@ -48,7 +48,8 @@ internal sealed class SshPublicKeySubsystem(IServiceProvider services, string? b
 			keys,
 			builderName is null ? services.GetRequiredService<ISshRegistry>() : services.GetRequiredKeyedService<ISshRegistry>(builderName),
 			gates,
-			services.GetService<ILoggerFactory>()?.CreateLogger("GoldBull.Ssh.PublicKeys"));
+			services.GetService<ILoggerFactory>()?.CreateLogger("GoldBull.Ssh.PublicKeys"),
+			server.Audit);
 		ISshChannel channel = await request.AcceptAsync(cancellationToken).ConfigureAwait(false);
 
 		await using (channel.ConfigureAwait(false))
