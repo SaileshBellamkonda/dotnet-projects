@@ -347,6 +347,7 @@ jobs:
             test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj
           )
           berth_analytics_projects=(
+            test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj
             test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj
           )
           nettiller_projects=(
@@ -1542,6 +1543,17 @@ jobs:
         with:
           project: test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj
           name: berth-clickhouse
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'analytics' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.QuestDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'analytics' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj
+          name: berth-questdb
 
       - name: Check the skipped tests
         shell: pwsh
