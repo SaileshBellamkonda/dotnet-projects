@@ -30,11 +30,12 @@ internal static class SshNetworkServe
 	/// <param name="channel">The channel to the monitor, which welcomed this process.</param>
 	/// <param name="provider">The services of this process.</param>
 	/// <param name="serverName">The name of the server, or <see langword="null"/> for the unnamed one.</param>
+	/// <param name="accounts">Whether the server has operating system accounts.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that completes when the connection is over.</returns>
 	/// <exception cref="SshException">Thrown when the monitor does not send what the connection needs.</exception>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The carrier owns the socket, and the connection the carrier.")]
-	public static async Task RunAsync(Stream channel, IServiceProvider provider, string? serverName, CancellationToken cancellationToken = default)
+	public static async Task RunAsync(Stream channel, IServiceProvider provider, string? serverName, bool accounts, CancellationToken cancellationToken = default)
 	{
 		if (await SshMonitorCodec.ReadAsync(channel, SshMonitorSender.Monitor, cancellationToken).ConfigureAwait(false) is not SshMonitorSettings told)
 		{
@@ -50,7 +51,8 @@ internal static class SshNetworkServe
 		try
 		{
 			using CancellationTokenSource reading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-			SshServerSettings settings = Settings(provider, serverName, told, authority);
+			// What the server runs as is the monitor's to say, whatever this process registered.
+			SshServerSettings settings = Settings(provider, serverName, told, authority) with { RunsAsAccount = accounts };
 			SshServerConnection connection = new(
 				settings,
 				carrier.RemoteEndPoint,

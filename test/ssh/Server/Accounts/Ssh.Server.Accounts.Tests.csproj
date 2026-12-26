@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
+		<!-- SFTP is experimental. -->
+		<NoWarn>$(NoWarn);GBSSH001</NoWarn>
 		<!-- The source generator of LibraryImport needs it for umask. -->
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
@@ -15,6 +17,8 @@
 		<ProjectReference Include="..\..\..\..\src\ssh\Server\Ssh.Server.csproj" />
 		<ProjectReference Include="..\..\..\..\src\ssh\Server\Accounts\Ssh.Server.Accounts.csproj" />
 		<ProjectReference Include="..\..\..\..\src\ssh\Server\Terminal\Ssh.Server.Terminal.csproj" />
+		<ProjectReference Include="..\..\..\..\src\ssh\Sftp\Client\Ssh.Sftp.Client.csproj" />
+		<ProjectReference Include="..\..\..\..\src\ssh\Sftp\Server\Ssh.Sftp.Server.csproj" />
 		<ProjectReference Include="..\..\TestKit\Ssh.TestKit.csproj" />
 		<ProjectReference Include="..\..\SeparationHost\Ssh.SeparationHost.csproj" />
 	</ItemGroup>

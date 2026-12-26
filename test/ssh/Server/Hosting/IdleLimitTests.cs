@@ -124,6 +124,7 @@ public sealed class IdleLimitTests : IDisposable
 			if (activity == "client data")
 			{
 				await channel.Stream.WriteAsync("x"u8.ToArray(), Token);
+				await program.Session.Channel.Stream.ReadExactlyAsync(new byte[1], Token);
 			}
 			else if (activity == "program output")
 			{
@@ -132,10 +133,12 @@ public sealed class IdleLimitTests : IDisposable
 			}
 			else
 			{
-				await channel.SendRequestAsync(SshSessionRequests.WindowChange(new SshTerminalSize(80, 24)), Token);
+				await channel.SendRequestAsync(SshSessionRequests.Signal("USR1"), Token);
+				await Waiting.UntilAsync(() => program.Signals > i, Token);
 			}
 
-			// What was sent is handled before the reply to this arrives.
+			// A separated server takes what was sent to its monitor on its own time, so each case waits above for the
+			// program to have it: the clock must not move past the limit before the server saw the activity.
 			await RoundTripAsync(client);
 		}
 

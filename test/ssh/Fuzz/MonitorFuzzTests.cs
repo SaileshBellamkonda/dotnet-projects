@@ -108,19 +108,7 @@ public sealed class MonitorFuzzTests
 		Frame(new SshMonitorAuthPassword { Password = [1, 2, 3] }),
 		Frame(new SshMonitorOpenSession()),
 		Frame(new SshMonitorSessionRequest { SessionId = 1, RequestName = "exec", WantReply = true, Data = [0, 0, 0, 1, 65] }),
-		Frame(new SshMonitorSftp
-		{
-			Operation = SshMonitorSftpOperation.OpenFile,
-			Path = "/a",
-			Attributes = new SshMonitorAttributes
-			{
-				Fields = SshMonitorAttributeFields.Size | SshMonitorAttributeFields.Owner,
-				Size = 1,
-				Owner = "o",
-				Extended = [new SshMonitorExtendedAttribute { Name = "a@b", Value = [1] }],
-			},
-		}),
-		Frame(new SshMonitorSftp { Operation = SshMonitorSftpOperation.ReadFile, Handle = 1, Offset = 2, Length = 3 }),
+		Frame(new SshMonitorSftp { Operation = [1, 2, 3] }),
 		Frame(new SshMonitorAttach { Secrets = [new byte[32]], ClientRead = 1 }),
 		Frame(new SshMonitorKeyAdd { KeyBlob = [1], Options = [new SshMonitorKeyOption { Name = "o", Value = [1], Critical = true }] }),
 		Frame(new SshMonitorHostKeyProof { Form = 1, Keys = [[1]] }),
@@ -134,6 +122,6 @@ public sealed class MonitorFuzzTests
 		Frame(new SshMonitorKexDone { SharedSecret = [1], ExchangeHash = [2], HostKeyBlob = [3], HostKeySignature = [4] }),
 		Frame(new SshMonitorAuthResult { Outcome = SshMonitorAuthOutcome.PartialSuccess, Methods = ["publickey", "password"] }),
 		Frame(new SshMonitorAuthPrompt { Name = "n", Prompts = [new SshMonitorPrompt { Text = "p", Echo = true }] }),
-		Frame(new SshMonitorSftpResult { Entries = [new SshMonitorEntry { Name = "f" }], Space = new SshMonitorSpace { Known = 1 } }),
+		Frame(new SshMonitorSftpResult { Result = [1] }),
 	];
 }

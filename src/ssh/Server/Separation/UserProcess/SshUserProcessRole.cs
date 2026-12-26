@@ -7,11 +7,15 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Threading.Channels;
 
 using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Handlers;
+
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GoldBull.Ssh.Server.Separation.UserProcess;
 
@@ -34,6 +38,7 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 	// Ending the programs takes what their handler gives them.
 	public TimeSpan TimeToClose => TimeSpan.FromSeconds(15);
 
+	[SuppressMessage("Reliability", "CA2025:Ensure tasks using IDisposable instances complete before the instances are disposed", Justification = "The carrying of file operations is awaited before the link is disposed of.")]
 	public async Task RunAsync(Stream channel, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(channel);
@@ -59,6 +64,10 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 		ISshShellHandler? shell = setup.Selected<ISshShellHandler>(services, name, SshServerHandlerFeatureSeams.SHELL_HANDLER);
 		Replace(SshUserEnvironment.Compose(account, login, new Dictionary<string, string>(StringComparer.Ordinal)));
 		ConcurrentDictionary<uint, SshUserProgram> programs = new();
+		ISshAccountServiceSession? files = services.GetKeyedService<ISshAccountService>(name)?.OpenForAccount(user);
+		// One after the other, beside the loop, so that a slow disk holds up no program.
+		Channel<(uint Id, byte[] Data)> operations = Channel.CreateUnbounded<(uint Id, byte[] Data)>();
+		Task carrying = CarryFilesAsync(link, files, operations.Reader, cancellationToken);
 
 		try
 		{
@@ -76,6 +85,10 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 					}
 
 					program.Start(commands, shell, cancellationToken);
+				}
+				else if (kind == SshUserFrame.Files)
+				{
+					_ = operations.Writer.TryWrite((id, data));
 				}
 				else if (programs.TryGetValue(id, out SshUserProgram? program))
 				{
@@ -96,7 +109,32 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 		finally
 		{
 			// The server is gone or done: nothing of the account is left running.
+			_ = operations.Writer.TryComplete();
+			await carrying.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+			if (files is not null)
+			{
+				await files.DisposeAsync().ConfigureAwait(false);
+			}
+
 			await Task.WhenAll(programs.Values.Select(static program => program.EndAsync())).ConfigureAwait(false);
+		}
+	}
+
+	private static async Task CarryFilesAsync(
+		SshUserLink link,
+		ISshAccountServiceSession? files,
+		ChannelReader<(uint Id, byte[] Data)> operations,
+		CancellationToken cancellationToken)
+	{
+		await foreach ((uint id, byte[] data) in operations.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+		{
+			// Without a file service here, which the host's registration decides, an empty reply says so.
+			ReadOnlyMemory<byte> result = files is null
+				? ReadOnlyMemory<byte>.Empty
+				: await files.HandleAsync(data, cancellationToken).ConfigureAwait(false);
+			CryptographicOperations.ZeroMemory(data);
+			await link.SendDataAsync(SshUserFrame.FilesResult, id, result.Span).ConfigureAwait(false);
 		}
 	}
 

@@ -167,6 +167,9 @@ internal sealed record SshServerSettings
 	/// <summary>Gets whether the server has operating system accounts, whose programs run only as the account.</summary>
 	public bool RunsAsAccount { get; init; }
 
+	/// <summary>Gets what serves the files of operating system accounts, or <see langword="null"/> when nothing does.</summary>
+	public ISshAccountService? AccountFiles { get; init; }
+
 	/// <summary>Gets how the server is separated, or <see langword="null"/> when everything runs in its process.</summary>
 	public SshServerSeparationOptions? Separation { get; init; }
 
@@ -212,6 +215,7 @@ internal sealed record SshServerSettings
 			Redaction = redaction,
 			Separation = separation.Enabled ? separation : null,
 			RunsAsAccount = Registered<ISshAccountProvider>(provider, name).Any(),
+			AccountFiles = provider.GetKeyedService<ISshAccountService>(name),
 			Registry = registry,
 			Limits = limits,
 			TimeProvider = time,

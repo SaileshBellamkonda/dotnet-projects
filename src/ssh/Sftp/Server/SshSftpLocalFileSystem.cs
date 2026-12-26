@@ -12,7 +12,7 @@ namespace GoldBull.Ssh.Sftp.Server;
 // Specification: draft-ietf-secsh-filexfer-02 sections 6 and 9; draft-ietf-secsh-filexfer-13 sections 5.4 and 8. The
 // folder of the disk is "/". Every member takes resolved paths only and checks that it was given one.
 internal sealed partial class SshSftpLocalFileSystem(ISshSftpDisk disk, SshSftpLockTable locks, string user)
-	: ISshSftpFileSystem, ISshSftpDeclaredSupport, ISshSftpPassedFolders
+	: ISshSftpFileSystem, ISshSftpDeclaredSupport, ISshSftpPassedFolders, ISshSftpDescribing
 {
 	private const string ROOT = "/";
 
@@ -33,12 +33,44 @@ internal sealed partial class SshSftpLocalFileSystem(ISshSftpDisk disk, SshSftpL
 		1,
 		ADVISORY_LOCKS);
 
-	public string HomeDirectory => ROOT;
+	/// <summary>Gets the start folder: the home of an account, or the root of a folder that is served.</summary>
+	public string HomeDirectory { get; private set; } = ROOT;
 
-	public string TemporaryDirectory => ROOT;
+	public string TemporaryDirectory => HomeDirectory;
 
 	public ValueTask<string?> FindHomeDirectoryAsync(string userName, CancellationToken cancellationToken = default) =>
-		ValueTask.FromResult<string?>(ROOT);
+		ValueTask.FromResult<string?>(HomeDirectory);
+
+	/// <summary>Starts relative paths in a folder, where it is there and can be reached; otherwise they stay at the root.</summary>
+	/// <param name="folder">A full path, or <see langword="null"/>.</param>
+	public void StartIn(string? folder)
+	{
+		if (folder is not ['/', ..])
+		{
+			return;
+		}
+
+		try
+		{
+			string resolved = Walk(new Stack<string>(Split(folder).Reverse()), followFinalLink: true, passed: null, CancellationToken.None);
+
+			if (disk.Find(Names(resolved))?.Attributes.Type == SshSftpFileType.Directory)
+			{
+				HomeDirectory = resolved;
+			}
+		}
+		catch (Exception exception) when (exception is SshSftpException or IOException or UnauthorizedAccessException)
+		{
+			// As a shell starts at the root when the home cannot be entered.
+		}
+	}
+
+	public async ValueTask<SshSftpEntry> DescribeAsync(string path, bool followFinalLink, CancellationToken cancellationToken)
+	{
+		string resolved = followFinalLink ? await ResolvePathAsync(path, followFinalLink: true, cancellationToken).ConfigureAwait(false) : path;
+
+		return new SshSftpEntry(resolved, await GetAttributesAsync(resolved, cancellationToken).ConfigureAwait(false));
+	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller disposes the file, which owns the handle.")]
 	public ValueTask<ISshSftpFile> OpenFileAsync(string path, SshSftpOpenRequest request, CancellationToken cancellationToken = default)

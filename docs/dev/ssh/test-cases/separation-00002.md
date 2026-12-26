@@ -128,3 +128,10 @@ cases that need root run in a container, through the script for the root tests.
 - Preconditions: A link to a program beside which a file can be changed by others.
 - Input: Check the preconditions.
 - Expected: That file is named.
+
+## TC-SEPARATION-082 Files without an allowed subsystem
+
+- Clause: GoldBull design
+- Preconditions: A logged-in connection that was allowed no file subsystem.
+- Input: Ask for a file operation.
+- Expected: It is refused.

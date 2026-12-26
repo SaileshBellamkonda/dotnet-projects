@@ -7,7 +7,9 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol.Connection;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation.Remote;
 
 namespace GoldBull.Ssh.Server.Authorization;
 
@@ -302,8 +304,15 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 	private sealed class Started(
 		ISshSubsystemRequest request,
 		SshServerConnection server,
-		SshServerOperation starting) : ISshServerSubsystemRequest
+		SshServerOperation starting) : ISshServerSubsystemRequest, ISshAccountServiceRequest
 	{
+		public bool ServesAccount => server.RunsAsAccount;
+
+		public ValueTask<ReadOnlyMemory<byte>?> AskAsync(ReadOnlyMemory<byte> operation, CancellationToken cancellationToken = default) =>
+			server.Authority is SshRemoteAuthority monitor
+				? monitor.AskFilesAsync(operation, cancellationToken)
+				: ValueTask.FromResult<ReadOnlyMemory<byte>?>(null);
+
 		public ISshConnection Connection => request.Connection;
 
 		public SshAuthenticatedUser User => server.User;

@@ -27,7 +27,7 @@ namespace GoldBull.Ssh.Server.Separation.UserProcess;
 /// <para>Specification: RFC 4254 sections 6.5, 6.7, 6.9 and 6.10.</para>
 /// </remarks>
 [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "A semaphore holds no handle unless its wait handle is asked for; the channel is the login's.")]
-internal sealed class SshUserPrograms(
+internal sealed partial class SshUserPrograms(
 	ISshAccountLogin login,
 	SshAuthenticatedUser user,
 	string? serverName,
@@ -232,6 +232,13 @@ internal sealed class SshUserPrograms(
 			{
 				(SshUserFrame kind, uint id, byte[] fields) = frame;
 
+				if (kind == SshUserFrame.FilesResult)
+				{
+					TakeFiles(id, fields);
+
+					continue;
+				}
+
 				if (id == 0 || id > Volatile.Read(ref _issued))
 				{
 					throw SshUserLink.Malformed();
@@ -257,6 +264,8 @@ internal sealed class SshUserPrograms(
 		{
 			program.Fail();
 		}
+
+		FailFiles();
 
 		// A process of the account that is gone ends the connection; it is not started again.
 		if (!closed)

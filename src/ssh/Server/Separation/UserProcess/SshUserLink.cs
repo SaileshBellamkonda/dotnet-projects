@@ -62,6 +62,12 @@ internal enum SshUserFrame : byte
 
 	/// <summary>From the process: the program is gone.</summary>
 	Closed = 17,
+
+	/// <summary>To the process: a file operation; the number of the frame is that of the request, not of a program.</summary>
+	Files = 18,
+
+	/// <summary>From the process: what a file operation gave, under the number of its request.</summary>
+	FilesResult = 19,
 }
 
 /// <summary>The frames on the channel between the server and the process of an account.</summary>

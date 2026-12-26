@@ -5,6 +5,8 @@
 
 using System.Collections.Frozen;
 
+using GoldBull.Ssh.Server.Accounts;
+
 namespace GoldBull.Ssh.Server.Separation.Protocol;
 
 /// <summary>Who may send a message.</summary>
@@ -29,10 +31,6 @@ internal static class SshMonitorCatalog
 	// The length before a string or a list, and room for the small fixed fields of a message.
 	private const int LENGTH = sizeof(uint);
 	private const int FIXED = 64;
-
-	private const int ATTRIBUTES = FIXED * 2 + (LENGTH + SshMonitorMaximum.USER) * 2 + LENGTH + SshMonitorMaximum.HOST
-		+ LENGTH + SshMonitorMaximum.PATH + LENGTH + SshMonitorMaximum.ACCESS_LIST
-		+ LENGTH + SshMonitorMaximum.EXTENDED * (LENGTH + SshMonitorMaximum.HOST + LENGTH + SshMonitorMaximum.EXTENDED_VALUE);
 
 	private const int KEY = LENGTH + SshMonitorMaximum.KEY_BLOB;
 
@@ -61,7 +59,7 @@ internal static class SshMonitorCatalog
 		[SshMonitorMessageType.Listen] = Request(FIXED + SshMonitorMaximum.NAME + SshMonitorMaximum.PATH, static () => new SshMonitorListen()),
 		[SshMonitorMessageType.CancelListen] = Request(FIXED + SshMonitorMaximum.NAME + SshMonitorMaximum.PATH, static () => new SshMonitorCancelListen()),
 		[SshMonitorMessageType.SessionRequest] = Request(FIXED + SshMonitorMaximum.NAME + SshMonitorMaximum.REQUEST_DATA, static () => new SshMonitorSessionRequest()),
-		[SshMonitorMessageType.Sftp] = Request(FIXED + Math.Max(SshMonitorMaximum.DATA, ATTRIBUTES + LENGTH + SshMonitorMaximum.PATH), static () => new SshMonitorSftp()),
+		[SshMonitorMessageType.Sftp] = Request(LENGTH + SshAccountServiceLimits.MAXIMUM_REQUEST, static () => new SshMonitorSftp()),
 		[SshMonitorMessageType.AgentForward] = Request(FIXED, static () => new SshMonitorAgentForward()),
 		[SshMonitorMessageType.X11Forward] = Request(FIXED + SshMonitorMaximum.NAME + SshMonitorMaximum.COOKIE, static () => new SshMonitorX11Forward()),
 		[SshMonitorMessageType.ResumableOpen] = Request(FIXED, static () => new SshMonitorResumableOpen()),
@@ -88,7 +86,7 @@ internal static class SshMonitorCatalog
 		[SshMonitorMessageType.Listening] = Reply(FIXED + SshMonitorMaximum.PATH, static () => new SshMonitorListening()),
 		[SshMonitorMessageType.Incoming] = Reply(FIXED + SshMonitorMaximum.PATH + SshMonitorMaximum.HOST, static () => new SshMonitorIncoming()),
 		[SshMonitorMessageType.SessionExit] = Reply(FIXED + SshMonitorMaximum.NAME + SshMonitorMaximum.TEXT, static () => new SshMonitorSessionExit()),
-		[SshMonitorMessageType.SftpResult] = Reply(FIXED * 2 + SshMonitorMaximum.TEXT + SshMonitorMaximum.DATA + SshMonitorMaximum.DIRECTORY_BATCH, static () => new SshMonitorSftpResult()),
+		[SshMonitorMessageType.SftpResult] = Reply(LENGTH + SshAccountServiceLimits.MAXIMUM_REPLY, static () => new SshMonitorSftpResult()),
 		[SshMonitorMessageType.Endpoint] = Reply(LENGTH + SshMonitorMaximum.PATH, static () => new SshMonitorEndpoint()),
 		[SshMonitorMessageType.Resumable] = Reply(LENGTH + SshMonitorMaximum.SECRET, static () => new SshMonitorResumable()),
 		[SshMonitorMessageType.Attached] = Reply(FIXED, static () => new SshMonitorAttached()),
