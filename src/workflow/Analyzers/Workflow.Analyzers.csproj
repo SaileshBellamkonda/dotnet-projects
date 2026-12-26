@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Analyzers
+	Roslyn analyzer that reports workflow code which is not deterministic. It is opt-in: GoldBull.Workflow does not depend on
+	it, so no consumer build changes until a project references it.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<AdditionalTargetFrameworks>netstandard2.0</AdditionalTargetFrameworks>
+		<DisableDefaultTargetFrameworks>true</DisableDefaultTargetFrameworks>
+		<EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+		<IsRoslynComponent>true</IsRoslynComponent>
+		<!-- Not AOT compatible: a Roslyn component runs inside the compiler, never in a published application. -->
+		<IsAotCompatible>false</IsAotCompatible>
+		<Description>Roslyn analyzer for GoldBull.Workflow: reports code in workflows that gives a different result on replay, such as reading the clock, scheduling work outside the workflow or touching files and the network.</Description>
+	</PropertyGroup>
+
+	<!--
+		Shipped as an analyzer package: the assembly goes to analyzers/dotnet/cs (not lib/), the package is a development dependency (a
+		consumer references it with PrivateAssets=all, so it never flows to the consumer's own consumers), and it declares no dependency.
+	-->
+	<PropertyGroup>
+		<IncludeBuildOutput>false</IncludeBuildOutput>
+		<DevelopmentDependency>true</DevelopmentDependency>
+		<SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+		<EnablePackageValidation>false</EnablePackageValidation>
+		<TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackAnalyzerAssembly</TargetsForTfmSpecificContentInPackage>
+	</PropertyGroup>
+
+	<Target Name="PackAnalyzerAssembly">
+		<ItemGroup>
+			<!-- The PDB is packed here too: the extensions NuGet takes from the build output apply to lib/ only. -->
+			<TfmSpecificPackageFile Include="$(TargetPath);$(TargetDir)$(TargetName).pdb" PackagePath="analyzers/dotnet/cs" />
+		</ItemGroup>
+	</Target>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Analyzers.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<!-- Release tracking for the GBWF diagnostics (RS2008). -->
+	<ItemGroup>
+		<AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+		<AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.CodeAnalysis" />
+		<Using Include="Microsoft.CodeAnalysis.Diagnostics" />
+		<Using Include="Microsoft.CodeAnalysis.Operations" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+	</ItemGroup>
+</Project>

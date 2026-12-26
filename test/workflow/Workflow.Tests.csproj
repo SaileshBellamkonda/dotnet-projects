@@ -23,14 +23,20 @@
 	</ItemGroup>
 
 	<!--
-		Api/, Store/, Steps/, Testing/ and Ui/ are separate projects nested under this one now that test/ mirrors src/'s
+		Analyzers/, Api/, Store/, Steps/, Testing/ and Ui/ are separate projects nested under this one now that test/ mirrors src/'s
 		product-first layout, so each must be removed from every default item glob. Without this, this assembly
 		would compile their sources into itself as well, and its xUnit theories would run twice under two
-		identities. Their tests belong to Workflow.Api.Tests, Workflow.Store.PostgreSQL.Tests and
+		identities. Their tests belong to Workflow.Analyzers.Tests, Workflow.Api.Tests, Workflow.Store.PostgreSQL.Tests and
 		Workflow.Store.Http.Tests, Workflow.Steps.{Data,Http,Mail,Ssh}.Tests, Workflow.Testing.Tests, and
 		Workflow.Ui.Tests and Workflow.Ui.Approvals.Tests respectively.
 	-->
 	<ItemGroup>
+		<Compile Remove="Analyzers\**\*" />
+		<Content Remove="Analyzers\**\*" />
+		<EmbeddedResource Remove="Analyzers\**\*" />
+		<None Remove="Analyzers\**\*" />
+		<Resource Remove="Analyzers\**\*" />
+
 		<Compile Remove="Api\**\*" />
 		<Content Remove="Api\**\*" />
 		<EmbeddedResource Remove="Api\**\*" />
