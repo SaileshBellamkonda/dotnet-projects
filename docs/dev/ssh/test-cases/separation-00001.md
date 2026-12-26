@@ -64,3 +64,17 @@ The start of the network process of a connection and its first messages are Gold
 - Preconditions: A running network process.
 - Input: Look for the diagnostic socket of the runtime.
 - Expected: There is none.
+
+## TC-SEPARATION-010 Start of a separated server that differs
+
+- Clause: GoldBull design
+- Preconditions: A separated server whose network process has one more subsystem.
+- Input: Start the server.
+- Expected: The start fails, naming the subsystem.
+
+## TC-SEPARATION-011 No connection in the server's process
+
+- Clause: GoldBull design
+- Preconditions: A started separated server, before the monitor can serve a connection.
+- Input: Serve a carrier.
+- Expected: Refused as service not available; no connection is listed.

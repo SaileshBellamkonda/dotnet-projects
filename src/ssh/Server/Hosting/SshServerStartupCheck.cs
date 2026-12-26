@@ -12,6 +12,7 @@ using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Handlers;
+using GoldBull.Ssh.Server.Separation;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -41,11 +42,28 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 			provider.GetRequiredService<IOptionsMonitor<SshServerOptions>>().Get(optionsName),
 			failures);
 		CheckMethods(server, failures);
+		CheckSeparation(provider.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>().Get(optionsName), failures);
 		CheckHandlerNames(server, failures);
 
 		CheckHostKeys(server, failures);
 
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
+	}
+
+	// Never served in the server's process instead: a server that cannot be separated does not start.
+	private static void CheckSeparation(SshServerSeparationOptions separation, List<string> failures)
+	{
+		if (!separation.Enabled)
+		{
+			return;
+		}
+
+		if (!OperatingSystem.IsLinux())
+		{
+			failures.Add("A separated server runs on Linux only.");
+		}
+
+		Require(IsTime(separation.StartTimeout), nameof(SshServerSeparationOptions) + "." + nameof(separation.StartTimeout), failures);
 	}
 
 	// A method that proves the server itself needs no key (RFC 4462 section 5). The transport checks the same again.
