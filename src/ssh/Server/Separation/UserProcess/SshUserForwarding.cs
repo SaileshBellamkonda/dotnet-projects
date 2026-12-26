@@ -59,6 +59,20 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 				Track(AcceptAsync(id, Add(id), from));
 
 				return true;
+			case SshUserFrame.Authority:
+				(uint of, string authorization, string hex, string[] displays) = SshUserLink.Parse(fields, ReadAuthority);
+
+				if (!_listeners.TryGetValue(of, out Listener? display) || display.Authority is not null)
+				{
+					Track(AnswerAsync(id, done: false, endpoint: null));
+
+					return true;
+				}
+
+				display.Authority = AuthorizeAsync(id, authorization, hex, displays);
+				Track(display.Authority);
+
+				return true;
 			case SshUserFrame.Unlisten:
 				if (_listeners.TryGetValue(id, out Listener? gone))
 				{
@@ -78,7 +92,7 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 				if (_sockets.TryGetValue(id, out Socket? closed))
 				{
 					closed.End.CompleteReads();
-					closed.Stopped.CancelAfter(DrainTime);
+					closed.StopAfter(DrainTime);
 				}
 
 				return true;
@@ -227,6 +241,35 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 		await CancelAsync(listener.Stopped).ConfigureAwait(false);
 		_ = _listeners.TryRemove(id, out _);
 		await DisposeQuietlyAsync(listening).ConfigureAwait(false);
+
+		if (listener.Authority is { } written)
+		{
+			await SshUserAuthorityFile.RemoveAsync(written).ConfigureAwait(false);
+		}
+	}
+
+	private static (uint Listener, string Protocol, string Cookie, string[] Names) ReadAuthority(BinaryReader reader)
+	{
+		uint listener = reader.ReadUInt32();
+		string protocol = reader.ReadString();
+		string cookie = reader.ReadString();
+		string[] names = new string[SshUserLink.Count(reader)];
+
+		for (int i = 0; i < names.Length; i++)
+		{
+			names[i] = reader.ReadString();
+		}
+
+		return (listener, protocol, cookie, names);
+	}
+
+	private async Task<string?> AuthorizeAsync(uint id, string protocol, string cookie, string[] names)
+	{
+		await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+		string? path = await SshUserAuthorityFile.WriteAsync(protocol, cookie, names, _closing.Token).ConfigureAwait(false);
+		await AnswerAsync(id, path is not null, path is null ? null : new SshForwardingEndpoint(path, 0)).ConfigureAwait(false);
+
+		return path;
 	}
 
 	private async Task AcceptAsync(uint id, Socket socket, uint from)
@@ -275,7 +318,7 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 
 			_ = _sockets.TryRemove(id, out _);
 			await socket.End.DisposeAsync().ConfigureAwait(false);
-			socket.Stopped.Dispose();
+			socket.Dispose();
 		}
 	}
 
@@ -306,7 +349,36 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 		}
 	}
 
-	private sealed record Socket(SshUserStreamEnd End, CancellationTokenSource Stopped);
+	// The read loop may close it while its end disposes of it, so both go through one lock.
+	private sealed class Socket(SshUserStreamEnd end, CancellationTokenSource stopped)
+	{
+		private readonly Lock _gate = new();
+		private bool _disposed;
+
+		public SshUserStreamEnd End => end;
+
+		public CancellationTokenSource Stopped => stopped;
+
+		public void StopAfter(TimeSpan time)
+		{
+			lock (_gate)
+			{
+				if (!_disposed)
+				{
+					stopped.CancelAfter(time);
+				}
+			}
+		}
+
+		public void Dispose()
+		{
+			lock (_gate)
+			{
+				_disposed = true;
+				stopped.Dispose();
+			}
+		}
+	}
 
 	[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The source has no timer and no wait handle.")]
 	private sealed class Listener
@@ -314,5 +386,8 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 		public CancellationTokenSource Stopped { get; } = new();
 
 		public TaskCompletionSource<ISshForwardingListener?> Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		/// <summary>Gets or sets the writing of the authority file, which gives its path.</summary>
+		public Task<string?>? Authority { get; set; }
 	}
 }

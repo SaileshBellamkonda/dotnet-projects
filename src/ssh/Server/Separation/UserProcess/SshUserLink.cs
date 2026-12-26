@@ -95,6 +95,9 @@ internal enum SshUserFrame : byte
 
 	/// <summary>To the process: close a connection.</summary>
 	StreamClose = 28,
+
+	/// <summary>To the process: write the X authority file of a listener; answered with <see cref="Opened"/>.</summary>
+	Authority = 29,
 }
 
 /// <summary>The frames on the channel between the server and the process of an account.</summary>

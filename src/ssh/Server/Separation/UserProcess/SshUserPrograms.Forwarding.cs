@@ -5,6 +5,9 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
+
+using GoldBull.Ssh.Server.Accounts;
 
 namespace GoldBull.Ssh.Server.Separation.UserProcess;
 
@@ -26,7 +29,62 @@ internal sealed partial class SshUserPrograms
 
 	/// <summary>Gets a listener factory that has the process of the account listen.</summary>
 	/// <param name="protocolName">The name of the forwarding protocol, whose registered factory the process uses.</param>
-	public ISshForwardingListenerFactory ListenerFactory(string protocolName) => new AccountListenerFactory(this, protocolName);
+	/// <param name="isAnswer">
+	/// What says whether the binding the process answers with can be that of the one asked;
+	/// <see langword="null"/> for <see cref="IsAsAsked"/>.
+	/// </param>
+	public ISshForwardingListenerFactory ListenerFactory(string protocolName, Func<SshForwardingEndpoint, bool>? isAnswer = null) =>
+		new AccountListenerFactory(this, protocolName, isAnswer);
+
+	/// <summary>Says whether a listener on a port was made where it was asked: the process of the account is not trusted.</summary>
+	public static bool IsAsAsked(SshForwardingEndpoint asked, SshForwardingEndpoint answered) =>
+		answered.Address == asked.Address
+			&& (asked.Port == 0 ? answered.Port is > 0 and <= ushort.MaxValue : answered.Port == asked.Port);
+
+	/// <summary>Says whether an originator the process names is nothing, or an address and a port.</summary>
+	public static bool IsOriginator(string address, int port) =>
+		port is >= 0 and <= ushort.MaxValue && (address.Length == 0 || (address.Length <= 64 && IPAddress.TryParse(address, out _)));
+
+	/// <summary>Has the process of the account write the X authority file of a listener.</summary>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the path of the file, or <see langword="null"/>.</returns>
+	public async Task<string?> WriteAuthorityAsync(
+		ISshForwardingListener listener,
+		SshAccountDisplayAuthority authority,
+		CancellationToken cancellationToken)
+	{
+		if (listener is not AccountListener account)
+		{
+			return null;
+		}
+
+		SshUserLink link = await ConnectAsync(cancellationToken).ConfigureAwait(false);
+		uint id = Interlocked.Increment(ref _socketIds);
+		IReadOnlyList<string> names = authority.Names(listener.Binding);
+		using CancellationTokenSource bound = new(ListenTime);
+		using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(bound.Token, cancellationToken);
+		(bool done, string path, _) = await OpenSocketAsync(
+			link,
+			SshUserFrame.Authority,
+			id,
+			writer =>
+			{
+				writer.Write(account.Id);
+				writer.Write(authority.Protocol);
+				writer.Write(Convert.ToHexStringLower(authority.Cookie.Span));
+				writer.Write(names.Count);
+
+				foreach (string name in names)
+				{
+					writer.Write(name);
+				}
+			},
+			either.Token).ConfigureAwait(false);
+
+		// It goes into the variables of the programs.
+		return done && path.Length <= 1024 && !path.Any(char.IsControl) && Path.IsPathFullyQualified(path) && Path.GetFullPath(path) == path
+			? path
+			: null;
+	}
 
 	// Whether the frame is of a socket. One of an identifier that was never issued ends the process.
 	private bool TakeSocket(SshUserFrame kind, uint id, byte[] fields)
@@ -175,7 +233,8 @@ internal sealed partial class SshUserPrograms
 		public ValueTask DisposeAsync() => owner.CloseSocketAsync(link, SshUserFrame.StreamClose, id);
 	}
 
-	private sealed class AccountListenerFactory(SshUserPrograms owner, string protocolName) : ISshForwardingListenerFactory
+	private sealed class AccountListenerFactory(SshUserPrograms owner, string protocolName, Func<SshForwardingEndpoint, bool>? isAnswer)
+		: ISshForwardingListenerFactory
 	{
 		public string ProtocolName => protocolName;
 
@@ -201,10 +260,11 @@ internal sealed partial class SshUserPrograms
 						writer.Write(binding.Port);
 					},
 					either.Token).ConfigureAwait(false);
-				listening = done;
+				SshForwardingEndpoint answered = new(address, port);
+				listening = done && (isAnswer?.Invoke(answered) ?? IsAsAsked(binding, answered));
 
-				return done
-					? new AccountListener(owner, link, id, new SshForwardingEndpoint(address, port))
+				return listening
+					? new AccountListener(owner, link, id, answered)
 					: throw new IOException("The process of the account does not listen there.");
 			}
 			finally
@@ -220,6 +280,8 @@ internal sealed partial class SshUserPrograms
 	private sealed class AccountListener(SshUserPrograms owner, SshUserLink link, uint id, SshForwardingEndpoint binding) : ISshForwardingListener
 	{
 		private int _closed;
+
+		public uint Id => id;
 
 		public SshForwardingEndpoint Binding => binding;
 
@@ -241,6 +303,7 @@ internal sealed partial class SshUserPrograms
 					accepted,
 					writer => writer.Write(id),
 					cancellationToken).ConfigureAwait(false);
+				open = open && IsOriginator(address, port);
 
 				return open
 					? new AccountConnection(

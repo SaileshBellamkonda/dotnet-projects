@@ -25,6 +25,7 @@ internal sealed class SshAgentAccountForwarding(string requestName, string chann
 			Binding = new SshForwardingEndpoint(string.Empty, 0),
 			ChannelType = channelType,
 			MaximumChannels = options.MaximumChannels,
+			IsAnswer = binding => binding.Port == 0 && IsSocketPath(binding.Address, options.Directory),
 			Variables = static binding => new Dictionary<string, string>(StringComparer.Ordinal)
 			{
 				[SshAgentEnvironmentSource.VARIABLE] = binding.Address,
@@ -33,5 +34,23 @@ internal sealed class SshAgentAccountForwarding(string requestName, string chann
 		};
 
 		return true;
+	}
+
+	// The path of SshUnixAgentListener: a folder with a random name, below the configured one when there is one, and the
+	// socket in it. It reaches the variables of the programs and the audit trail.
+	private static bool IsSocketPath(string path, string? parent)
+	{
+		string? folder = Path.GetDirectoryName(path);
+
+		return path.Length <= 1024
+			&& !path.Any(char.IsControl)
+			&& folder is not null
+			&& Path.IsPathFullyQualified(path)
+			&& Path.GetFullPath(path) == path
+			&& Path.GetFileName(path) == "agent.sock"
+			&& Path.GetFileName(folder) is { Length: 32 } name
+			&& name.StartsWith("sshagent", StringComparison.Ordinal)
+			&& name.Skip(8).All(char.IsAsciiHexDigitLower)
+			&& (parent is null || Path.GetDirectoryName(folder) == Path.TrimEndingDirectorySeparator(Path.GetFullPath(parent)));
 	}
 }

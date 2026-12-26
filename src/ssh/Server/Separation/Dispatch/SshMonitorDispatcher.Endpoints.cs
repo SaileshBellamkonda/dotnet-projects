@@ -27,21 +27,32 @@ internal sealed partial class SshMonitorDispatcher
 		ReadOnlyMemory<byte> data,
 		CancellationToken cancellationToken)
 	{
-		if (_authority is not SshInProcessAuthority authority || !forwarding.TryRead(data, out SshAccountForwardingRequest? asked)
+		if (_authority is not SshInProcessAuthority authority
+			|| !forwarding.TryRead(data, out SshAccountForwardingRequest? asked)
 			|| !_endpoints.TryAdd((session.Id, forwarding.ProtocolName), true))
 		{
 			return (Refused(SshMonitorRefusal.Denied), null);
 		}
 
 		_listened = true;
-		SshAuthorityListener? listener = await authority
-			.ListenForAccountAsync(_connection, forwarding.ProtocolName, asked.Binding, asked.SingleConnection, cancellationToken)
-			.ConfigureAwait(false);
+		(SshAuthorityListener Listener, string? AuthorityPath)? made = null;
 
-		if (listener is null)
+		try
 		{
-			_ = _endpoints.TryRemove((session.Id, forwarding.ProtocolName), out _);
+			made = await authority
+				.ListenForAccountAsync(_connection, forwarding.ProtocolName, asked, cancellationToken)
+				.ConfigureAwait(false);
+		}
+		finally
+		{
+			if (made is null)
+			{
+				_ = _endpoints.TryRemove((session.Id, forwarding.ProtocolName), out _);
+			}
+		}
 
+		if (made is not var (listener, authorityPath))
+		{
 			return (Refused(SshMonitorRefusal.Denied), null);
 		}
 
@@ -53,6 +64,12 @@ internal sealed partial class SshMonitorDispatcher
 		foreach ((string name, string value) in asked.Variables(listener.Binding))
 		{
 			variables[name] = value;
+		}
+
+		// The file of this session's display, which the programs' libraries are told of by XAUTHORITY.
+		if (authorityPath is not null)
+		{
+			variables["XAUTHORITY"] = authorityPath;
 		}
 
 		host.SessionVariables.AddOrUpdate(session.Closed, variables);

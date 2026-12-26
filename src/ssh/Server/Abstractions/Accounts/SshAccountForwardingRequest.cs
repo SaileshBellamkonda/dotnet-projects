@@ -17,9 +17,23 @@ public sealed record SshAccountForwardingRequest
 	/// <value>The channel type.</value>
 	public required string ChannelType { get; init; }
 
-	/// <summary>Gets a value that says whether the endpoint takes one connection only.</summary>
-	/// <value><see langword="true"/> for one connection.</value>
-	public bool SingleConnection { get; init; }
+	/// <summary>
+	/// Gets what says whether the endpoint the process of the account answers with is one such a request can have. That
+	/// process is not trusted, so anything else is refused.
+	/// </summary>
+	/// <value>A function of the answered binding.</value>
+	public required Func<SshForwardingEndpoint, bool> IsAnswer { get; init; }
+
+	/// <summary>Gets what the programs need in their X authority file to reach a display.</summary>
+	/// <value>The entry, or <see langword="null"/> for an endpoint that is not a display.</value>
+	public SshAccountDisplayAuthority? Authority { get; init; }
+
+	/// <summary>
+	/// Gets what stands between the listener of the endpoint and the client: it sees each connection in the server's
+	/// process before the client is told of it.
+	/// </summary>
+	/// <value>A function that wraps the listener, or <see langword="null"/> to take every connection.</value>
+	public Func<ISshForwardingListener, ISshForwardingListener>? Admit { get; init; }
 
 	/// <summary>Gets the most connections of the endpoint that are carried at once.</summary>
 	/// <value>A count; the limit of the server on forwarding channels holds as well.</value>

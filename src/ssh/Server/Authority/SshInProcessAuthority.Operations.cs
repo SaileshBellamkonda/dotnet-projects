@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Handlers;
 using GoldBull.Ssh.Server.Hosting;
 
@@ -212,15 +213,14 @@ internal sealed partial class SshInProcessAuthority
 			: ValueTask.FromResult<SshAuthorityListener?>(null);
 
 	/// <summary>Has the process of the account listen for an endpoint of a session.</summary>
-	public ValueTask<SshAuthorityListener?> ListenForAccountAsync(
+	public ValueTask<(SshAuthorityListener Listener, string? AuthorityPath)?> ListenForAccountAsync(
 		ISshConnection connection,
 		string protocolName,
-		SshForwardingEndpoint binding,
-		bool single,
+		SshAccountForwardingRequest asked,
 		CancellationToken cancellationToken) =>
 		State == SshAuthorityState.LoggedIn
-			? ListenersOfTheConnection().ListenForAccountAsync(connection, protocolName, binding, single, cancellationToken)
-			: ValueTask.FromResult<SshAuthorityListener?>(null);
+			? ListenersOfTheConnection().ListenForAccountAsync(connection, protocolName, asked, cancellationToken)
+			: ValueTask.FromResult<(SshAuthorityListener, string?)?>(null);
 
 	/// <inheritdoc />
 	public void StartAccepting(
