@@ -25,7 +25,7 @@ public sealed class StepContractSchemaTests
 	{
 		Dictionary<string, WorkflowStepDescriptor> steps = await PublishStepsAsync();
 
-		Assert.Equal(18, steps.Count);
+		Assert.Equal(31, steps.Count);
 		Assert.All(steps.Values, step =>
 		{
 			Assert.True(step.ConnectionsMarked, step.Name);
