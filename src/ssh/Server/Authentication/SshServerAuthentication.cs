@@ -83,26 +83,28 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		ArgumentNullException.ThrowIfNull(transport);
 
 		return RunAsync(
-			new SshTransportConversation(transport, remoteEndPoint),
-			transport.SessionId,
-			transport.KeyExchangeState,
+			new SshTransportConversation(transport),
+			new SshAuthenticationBinding(
+				remoteEndPoint,
+				transport.Registry,
+				() => transport.Protection,
+				transport.SessionId,
+				transport.KeyExchangeState),
 			accepted,
 			audit,
 			cancellationToken);
 	}
 
-	/// <summary>Does the same for an authority, which holds the session identifier and the key exchange state itself.</summary>
+	/// <summary>Does the same for an authority, which decides itself what the authentication is bound to.</summary>
 	/// <param name="conversation">What the protocol side reads and writes.</param>
-	/// <param name="sessionId">The session identifier of the key exchange the caller ran.</param>
-	/// <param name="keyExchangeState">What the first key exchange kept for a method, or <see langword="null"/>.</param>
+	/// <param name="binding">The session identifier, the address and what else of the connection counts.</param>
 	/// <param name="accepted">What to tell, which has to return at once.</param>
 	/// <param name="audit">What takes the audit events of the connection, or <see langword="null"/> for none.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the user that logged in.</returns>
 	public async Task<SshAuthenticatedUser> RunAsync(
 		ISshAuthorityConversation conversation,
-		ReadOnlyMemory<byte> sessionId,
-		IDisposable? keyExchangeState,
+		SshAuthenticationBinding binding,
 		Action<SshAuthenticatedUser>? accepted,
 		ISshAuditRecorder? audit,
 		CancellationToken cancellationToken = default)
@@ -114,7 +116,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 
 		try
 		{
-			Run run = new(conversation, sessionId, keyExchangeState, accepted, audit);
+			Run run = new(conversation, binding, accepted, audit);
 
 			return await AuthenticateAsync(run, ending.Token).ConfigureAwait(false);
 		}
@@ -341,10 +343,10 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	}
 
 	private static bool Protects(Run run, ISshServerAuthenticationMethod method) =>
-		(run.Conversation.Protection & method.RequiredProtection) == method.RequiredProtection && Allows(run, method.Name)
-		&& method.IsAvailable(run.KeyExchangeState);
+		(run.Binding.Protection() & method.RequiredProtection) == method.RequiredProtection && Allows(run, method.Name)
+		&& method.IsAvailable(run.Binding.KeyExchangeState);
 
-	private static bool Allows(Run run, string method) => run.Conversation.Registry.Restriction?.AllowsAuthenticationMethod(method) ?? true;
+	private static bool Allows(Run run, string method) => run.Binding.Registry.Restriction?.AllowsAuthenticationMethod(method) ?? true;
 
 	/// <summary>Gets the methods that can go on: the next one of each sequence that the server has and may run here.</summary>
 	private List<string> Offered(Run run, SshAuthenticationRequirement requirement)
@@ -419,7 +421,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	{
 		using CancellationTokenSource abandoned = new();
 		SshServerAuthenticationContext context = new(
-			run.Conversation, run.SessionId, run.KeyExchangeState, method.Messages, request, settings.PublicKeys, abandoned);
+			run.Conversation, run.Binding, method.Messages, request, settings.PublicKeys, abandoned);
 		SshServerAuthenticationResult result;
 
 		try

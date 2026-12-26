@@ -21,7 +21,8 @@ internal sealed class SshServerHooks(IEnumerable<ISshServerConnectionHook> hooks
 		new(name is null ? provider.GetServices<ISshServerConnectionHook>() : provider.GetKeyedServices<ISshServerConnectionHook>(name));
 
 	public SshServerHookSessions Attach(
-		IReadOnlyList<ISshSigner> hostKeys,
+		IReadOnlyList<SshPublicKey> hostKeys,
+		ISshHostKeyProver prover,
 		SshConnectionOptions options,
 		Func<ISshGlobalRequestHandler, ISshGlobalRequestHandler> wrap,
 		ILogger? logger)
@@ -31,7 +32,7 @@ internal sealed class SshServerHooks(IEnumerable<ISshServerConnectionHook> hooks
 			return SshServerHookSessions.None;
 		}
 
-		SshServerConnectionSetup setup = new() { HostKeys = hostKeys };
+		SshServerConnectionSetup setup = new() { HostKeys = hostKeys, Prover = prover };
 
 		return SshServerHookSessions.Attach(
 			_hooks.Select<ISshServerConnectionHook, Func<ISshConnectionHookSession?>>(hook => () => hook.Attach(setup)),

@@ -41,6 +41,7 @@ public sealed class ForgedProofTests : IDisposable
 
 	// The control: the same key, signed for this connection, logs in.
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-010")]
 	public async Task SignatureForThisConnection_LogsIn()
 	{
 		await using AuthorityHarness harness = await StartAsync();
@@ -52,6 +53,7 @@ public sealed class ForgedProofTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-011")]
 	public async Task SignatureMadeForAnotherConnection_IsRefused()
 	{
 		await using AuthorityHarness other = await StartAsync();
@@ -64,6 +66,7 @@ public sealed class ForgedProofTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-012")]
 	public async Task SignatureForAnotherUser_IsRefused()
 	{
 		await using AuthorityHarness harness = await StartAsync();
@@ -75,6 +78,7 @@ public sealed class ForgedProofTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-012")]
 	public async Task SignatureForAnotherService_IsRefused()
 	{
 		await using AuthorityHarness harness = await StartAsync();
@@ -86,6 +90,7 @@ public sealed class ForgedProofTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("Case", "TC-SRVAUTH-013")]
 	public async Task HostBasedSignatureMadeForAnotherConnection_IsRefused()
 	{
 		await using AuthorityHarness other = await StartAsync();

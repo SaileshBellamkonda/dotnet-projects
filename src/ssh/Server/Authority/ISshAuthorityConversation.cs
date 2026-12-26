@@ -3,14 +3,13 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Net;
-
 namespace GoldBull.Ssh.Server.Authority;
 
 /// <summary>What the protocol side of a connection reads and writes for its authority during authentication.</summary>
 /// <remarks>
 /// <para>
-/// It carries no session identifier and no key exchange state: the authority has its own, from the key exchange it ran.
+/// It carries messages only. The session identifier, the key exchange state, what the keys protect, the algorithms in
+/// force and the client's address are the authority's own, so the protocol side cannot choose them.
 /// </para>
 /// <para>
 /// Specification: RFC 4252 sections 4 to 6; RFC 4253 section 10.
@@ -18,18 +17,6 @@ namespace GoldBull.Ssh.Server.Authority;
 /// </remarks>
 internal interface ISshAuthorityConversation
 {
-	/// <summary>Gets the address of the client as the protocol side reports it.</summary>
-	/// <value><see langword="null"/> when the carrier has none.</value>
-	EndPoint? RemoteEndPoint { get; }
-
-	/// <summary>Gets what the keys in use protect.</summary>
-	/// <value>It can change with a later key exchange.</value>
-	SshTransportProtections Protection { get; }
-
-	/// <summary>Gets the algorithms and restrictions of the connection.</summary>
-	/// <value>Those of the server the connection belongs to.</value>
-	ISshRegistry Registry { get; }
-
 	/// <summary>Gets a task that completes when the connection has ended.</summary>
 	/// <value>It never faults.</value>
 	Task Closed { get; }

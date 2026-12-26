@@ -123,7 +123,7 @@ public sealed partial class SshTransport
 		}
 
 		Algorithms = algorithms;
-		Protection = Protected(algorithms) | (trusted ? SshTransportProtections.ServerAuthentication : SshTransportProtections.None);
+		Protection = SshNegotiatedProtection.Of(_options.Registry, algorithms) | (trusted ? SshTransportProtections.ServerAuthentication : SshTransportProtections.None);
 		_strictFirstExchange = false;
 
 		// RFC 8308 section 2.4: the peer's extension information can only be the packet right after this.
@@ -436,34 +436,5 @@ public sealed partial class SshTransport
 				ResumeSending();
 			},
 			Discard);
-	}
-
-	/// <summary>Says what the negotiated algorithms protect in both directions.</summary>
-	private SshTransportProtections Protected(SshNegotiatedAlgorithms algorithms)
-	{
-		const string NONE = "none";
-		SshTransportProtections protections = SshTransportProtections.None;
-
-		if (algorithms.CipherClientToServer != NONE && algorithms.CipherServerToClient != NONE)
-		{
-			protections |= SshTransportProtections.Confidentiality;
-		}
-
-		if (Authenticates(algorithms.CipherClientToServer, algorithms.MacClientToServer)
-			&& Authenticates(algorithms.CipherServerToClient, algorithms.MacServerToClient))
-		{
-			protections |= SshTransportProtections.Integrity;
-		}
-
-		return protections;
-
-		bool Authenticates(string cipherName, string? macName)
-		{
-			ISshCipherAlgorithm cipher = Find(_options.Registry.Ciphers, cipherName);
-
-			return cipher.MacMode == SshCipherMacMode.Separate
-				? macName != NONE && Find(_options.Registry.Macs, macName!).TagLength > 0
-				: cipher.TagLength > 0;
-		}
 	}
 }

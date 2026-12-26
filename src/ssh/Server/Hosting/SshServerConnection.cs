@@ -311,7 +311,7 @@ internal sealed partial class SshServerConnection
 			// Before the connection starts, whose own work is no part of the accept.
 			accepting.Succeed();
 			SshServerLog.Authenticated(_settings.Logger, _settings.Redactors, Id, ForLog(user.UserName), string.Join(',', user.Methods));
-			SshConnection connection = Start(transport, user, authority.HostKeyProofSigners);
+			SshConnection connection = Start(transport, user, authority);
 			_ = _ready?.TrySetResult(connection);
 			await connection.Closed.ConfigureAwait(false);
 		}
@@ -347,7 +347,6 @@ internal sealed partial class SshServerConnection
 		finally
 		{
 			Unready(cause: null);
-			_authority?.Close();
 			await EndAsync(unused).ConfigureAwait(false);
 			Output.End();
 
@@ -465,7 +464,7 @@ internal sealed partial class SshServerConnection
 			// Before the client can act on its success: the list names its user by then, and its place among the
 			// unauthenticated is free for its next connection.
 			SshAuthenticatedUser user = await authority.AuthenticateAsync(
-				new SshTransportConversation(transport, RemoteEndPoint),
+				new SshTransportConversation(transport),
 				_ => slot.Dispose(),
 				_abort.Token).ConfigureAwait(false);
 			_ = span?.SetTag("ssh.auth.method", string.Join(',', user.Methods));
@@ -491,7 +490,7 @@ internal sealed partial class SshServerConnection
 		}
 	}
 
-	private SshConnection Start(SshTransport transport, SshAuthenticatedUser user, IReadOnlyList<ISshSigner> hostKeys)
+	private SshConnection Start(SshTransport transport, SshAuthenticatedUser user, ISshServerAuthority authority)
 	{
 		SshServerForwardingListeners listeners = new(this);
 		_listeners = listeners;
@@ -512,7 +511,7 @@ internal sealed partial class SshServerConnection
 			]),
 		};
 		SshServerHookSessions hooks = _settings.Hooks.Attach(
-			hostKeys, options, handler => new SshAuthorizedGlobalRequestHandler(this, handler), _settings.Logger);
+			authority.HostPublicKeys, authority, options, handler => new SshAuthorizedGlobalRequestHandler(this, handler), _settings.Logger);
 		SshConnection connection = SshConnection.Start(transport, options);
 
 		(SshDisconnectReason Reason, string? Description)? asked;

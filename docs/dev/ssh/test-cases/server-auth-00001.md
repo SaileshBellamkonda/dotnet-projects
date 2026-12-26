@@ -64,3 +64,115 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 - Preconditions: A policy double.
 - Input: Requests after multi-method authentication.
 - Expected: It receives the authenticated user, the methods used, the key fingerprint and the source address.
+
+## TC-SRVAUTH-010 Proof for this connection
+
+- Clause: OPS-102 (RFC 4252 section 7)
+- Preconditions: The server authority of one connection with a client peer.
+- Input: A publickey signature over the session identifier of the connection.
+- Expected: Logged in.
+
+## TC-SRVAUTH-011 Proof replayed from another connection
+
+- Clause: OPS-100 (RFC 4253 section 7.2); OPS-102 (RFC 4252 section 7)
+- Preconditions: The server authority of one connection with a client peer.
+- Input: A publickey signature made for another connection.
+- Expected: FAILURE; nobody is logged in.
+
+## TC-SRVAUTH-012 Proof for another user or service
+
+- Clause: OPS-102 (RFC 4252 section 7)
+- Preconditions: The server authority of one connection with a client peer.
+- Input: A publickey signature made for another user name or service name.
+- Expected: FAILURE; nobody is logged in.
+
+## TC-SRVAUTH-013 Host-based proof replayed
+
+- Clause: OPS-102 (RFC 4252 section 9)
+- Preconditions: The server authority of one connection with a client peer.
+- Input: A hostbased signature made for another connection.
+- Expected: FAILURE; nobody is logged in.
+
+## TC-SRVAUTH-014 Overlapping key exchange
+
+- Clause: OPS-99; GoldBull design
+- Preconditions: A key exchange method that has not returned.
+- Input: A second exchange.
+- Expected: Refused; the method runs once.
+
+## TC-SRVAUTH-015 Key exchange while closing
+
+- Clause: GoldBull design
+- Preconditions: A closing authority.
+- Input: A key exchange.
+- Expected: Refused; no method runs.
+
+## TC-SRVAUTH-016 State that arrives too late
+
+- Clause: GoldBull design
+- Preconditions: A method that keeps a state and has not returned.
+- Input: The authority is disposed and the method then returns.
+- Expected: The exchange is refused and the state disposed.
+
+## TC-SRVAUTH-017 Later key exchange
+
+- Clause: OPS-100 (RFC 4253 section 7.2)
+- Preconditions: A completed first exchange.
+- Input: A second exchange.
+- Expected: The session identifier does not change.
+
+## TC-SRVAUTH-018 Host key provider that fails
+
+- Clause: GoldBull design
+- Preconditions: A provider that throws ArgumentException for a connection.
+- Input: A connection.
+- Expected: No key exchange event is audited.
+
+## TC-SRVAUTH-019 No proof, no login
+
+- Clause: OPS-104 (RFC 4252 section 5.1)
+- Preconditions: The server authority of one connection with a client peer.
+- Input: A none request and a publickey query.
+- Expected: Nobody is logged in.
+
+## TC-SRVAUTH-020 Required method skipped
+
+- Clause: OPS-104 (RFC 4252 section 5.1)
+- Preconditions: A policy that requires publickey then password.
+- Input: Password first, then both in order.
+- Expected: Logged in only after both.
+
+## TC-SRVAUTH-021 Login that cannot be audited
+
+- Clause: OPS-104; GoldBull design
+- Preconditions: An audit recorder that takes nothing.
+- Input: A valid password.
+- Expected: The connection ends; nobody is logged in.
+
+## TC-SRVAUTH-022 Authentication out of state
+
+- Clause: OPS-106 (RFC 4252 section 5.3)
+- Preconditions: The server authority of one connection with a client peer.
+- Input: Authentication before the first key exchange, or a second time.
+- Expected: Refused.
+
+## TC-SRVAUTH-023 Login while closing
+
+- Clause: OPS-106; GoldBull design
+- Preconditions: A closing authority.
+- Input: A valid password.
+- Expected: The connection ends; nobody is logged in.
+
+## TC-SRVAUTH-024 Conversation carries messages only
+
+- Clause: OPS-103; GoldBull design
+- Preconditions: The contract of the protocol side.
+- Input: Its members.
+- Expected: No address, protection, registry or session identifier.
+
+## TC-SRVAUTH-025 What a method is told
+
+- Clause: OPS-103; OPS-110
+- Preconditions: The server authority of one connection with a client peer.
+- Input: A method that notes the address and protection.
+- Expected: Those the authority holds.

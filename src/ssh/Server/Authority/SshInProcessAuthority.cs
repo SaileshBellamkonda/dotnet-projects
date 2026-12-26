@@ -3,10 +3,15 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Net;
+using System.Security.Cryptography;
+
 using GoldBull.Ssh.Protocol.Transport;
 using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Hosting;
+
+#pragma warning disable GBSSH007 // The proof of host keys serves the experimental rotation hook.
 
 namespace GoldBull.Ssh.Server.Authority;
 
@@ -19,12 +24,14 @@ namespace GoldBull.Ssh.Server.Authority;
 /// Specification: RFC 4252 sections 4 to 9; RFC 4253 sections 7 and 8.
 /// </para>
 /// </remarks>
-internal sealed class SshInProcessAuthority : ISshServerAuthority
+internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 {
 	private readonly Lock _gate = new();
 	private readonly SshServerAuthentication _authentication;
 	private readonly SshServerKeyExchangeAuthority _exchange;
 	private readonly ISshAuditRecorder? _audit;
+	private readonly ISshRegistry _registry;
+	private readonly IReadOnlyList<ISshSigner> _hostKeys;
 
 	private IDisposable? _keyExchangeState;
 	private SshAuthorityState _state;
@@ -34,40 +41,65 @@ internal sealed class SshInProcessAuthority : ISshServerAuthority
 	/// <summary>Initializes a new instance of the <see cref="SshInProcessAuthority"/> class.</summary>
 	/// <param name="authentication">What judges the requests of the client.</param>
 	/// <param name="keys">The host keys and what the KEXINIT offers.</param>
+	/// <param name="reportedRemoteEndPoint">The client's address, or <see langword="null"/> when there is none.</param>
 	/// <param name="audit">What takes the audit events of the connection, or <see langword="null"/> for none.</param>
 	/// <exception cref="ArgumentException">Thrown when the options cannot be used.</exception>
-	public SshInProcessAuthority(SshServerAuthentication authentication, SshServerTransportOptions keys, ISshAuditRecorder? audit)
+	public SshInProcessAuthority(
+		SshServerAuthentication authentication,
+		SshServerTransportOptions keys,
+		EndPoint? reportedRemoteEndPoint,
+		ISshAuditRecorder? audit)
 	{
 		ArgumentNullException.ThrowIfNull(authentication);
 		ArgumentNullException.ThrowIfNull(keys);
 		_authentication = authentication;
 		_exchange = new SshServerKeyExchangeAuthority(keys);
-		HostKeyProofSigners = keys.HostKeys;
+		_hostKeys = keys.HostKeys;
+		_registry = keys.Registry;
+		HostPublicKeys = [.. keys.HostKeys.Select(static signer => signer.PublicKey)];
+		ReportedRemoteEndPoint = reportedRemoteEndPoint;
 		_audit = audit;
 	}
 
 	/// <summary>Makes the authority of one connection of a server, with the host keys it has now.</summary>
 	/// <param name="settings">What the server runs with.</param>
+	/// <param name="reportedRemoteEndPoint">The client's address, or <see langword="null"/> when there is none.</param>
 	/// <param name="audit">What takes the audit events of the connection, or <see langword="null"/> for none.</param>
+	/// <param name="unusableKeys">What to do when the host keys that were given cannot be used.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the authority.</returns>
 	/// <exception cref="ArgumentException">Thrown when the host keys cannot be used.</exception>
 	public static async ValueTask<SshInProcessAuthority> CreateAsync(
 		SshServerSettings settings,
+		EndPoint? reportedRemoteEndPoint,
 		ISshAuditRecorder? audit,
+		Func<ValueTask> unusableKeys,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(settings);
+		ArgumentNullException.ThrowIfNull(unusableKeys);
 		IReadOnlyList<ISshSigner> hostKeys = await settings.GetHostKeysAsync(cancellationToken).ConfigureAwait(false);
 
-		return new SshInProcessAuthority(settings.Authentication, settings.TransportOptions(hostKeys), audit);
+		try
+		{
+			return new SshInProcessAuthority(settings.Authentication, settings.TransportOptions(hostKeys), reportedRemoteEndPoint, audit);
+		}
+		catch (ArgumentException)
+		{
+			await unusableKeys().ConfigureAwait(false);
+
+			throw;
+		}
 	}
 
 	/// <inheritdoc />
 	public ReadOnlyMemory<byte> SessionId => _exchange.SessionId;
 
 	/// <inheritdoc />
-	public IReadOnlyList<ISshSigner> HostKeyProofSigners { get; }
+	public IReadOnlyList<SshPublicKey> HostPublicKeys { get; }
+
+	/// <inheritdoc />
+	public EndPoint? ReportedRemoteEndPoint { get; }
 
 	/// <inheritdoc />
 	public SshAuthorityState State
@@ -102,15 +134,33 @@ internal sealed class SshInProcessAuthority : ISshServerAuthority
 		ISshKeyExchangeChannel channel,
 		CancellationToken cancellationToken = default)
 	{
+		if (State == SshAuthorityState.Closing)
+		{
+			throw Closing();
+		}
+
+		// The one below refuses a run while another one runs, so this is the first only for the run that is.
 		bool first = _exchange.SessionId.IsEmpty;
 		SshKeyExchangeResult result = await _exchange.RunAsync(request, channel, cancellationToken).ConfigureAwait(false);
 
-		if (!first || result.KeyExchangeState is null)
+		lock (_gate)
 		{
-			return result;
-		}
+			// Nobody would take or dispose what arrives for a connection that is closing.
+			if (_state == SshAuthorityState.Closing)
+			{
+				CryptographicOperations.ZeroMemory(result.SharedSecret.Span);
+				result.KeyExchangeState?.Dispose();
 
-		_keyExchangeState = result.KeyExchangeState;
+				throw Closing();
+			}
+
+			if (!first || result.KeyExchangeState is null)
+			{
+				return result;
+			}
+
+			_keyExchangeState = result.KeyExchangeState;
+		}
 
 		return new SshKeyExchangeResult
 		{
@@ -139,10 +189,16 @@ internal sealed class SshInProcessAuthority : ISshServerAuthority
 			_authenticating = true;
 		}
 
+		SshAuthenticationBinding binding = new(
+			ReportedRemoteEndPoint,
+			_registry,
+			() => _exchange.Protection,
+			_exchange.SessionId,
+			_keyExchangeState);
+
 		return _authentication.RunAsync(
 			conversation,
-			_exchange.SessionId,
-			_keyExchangeState,
+			binding,
 			user =>
 			{
 				lock (_gate)
@@ -175,7 +231,17 @@ internal sealed class SshInProcessAuthority : ISshServerAuthority
 	/// <inheritdoc />
 	public void Dispose()
 	{
-		Close();
-		Interlocked.Exchange(ref _keyExchangeState, null)?.Dispose();
+		IDisposable? state;
+
+		lock (_gate)
+		{
+			_state = SshAuthorityState.Closing;
+			state = _keyExchangeState;
+			_keyExchangeState = null;
+		}
+
+		state?.Dispose();
 	}
+
+	private static InvalidOperationException Closing() => new("The connection is closing.");
 }
