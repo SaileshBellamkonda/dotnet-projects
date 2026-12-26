@@ -43,12 +43,15 @@ internal static partial class WorkflowEndpoints
 				return ExpectedExecutionIdRequired();
 			}
 
-			switch (await CheckRerunAsync(context, taskHub, instanceId, expectedExecutionId, cancellationToken).ConfigureAwait(false))
+			(bool hidden, ProblemHttpResult? notAllowed) = await CheckRerunAsync(context, taskHub, instanceId, expectedExecutionId, cancellationToken).ConfigureAwait(false);
+			if (hidden)
 			{
-				case RerunCheck.Hidden:
-					return TypedResults.NotFound();
-				case RerunCheck.Unavailable:
-					return NameFilteringUnavailable();
+				return TypedResults.NotFound();
+			}
+
+			if (notAllowed is not null)
+			{
+				return notAllowed;
 			}
 
 			WorkflowRerunPlan plan;
@@ -98,12 +101,15 @@ internal static partial class WorkflowEndpoints
 				return ExpectedExecutionIdRequired();
 			}
 
-			switch (await CheckRerunAsync(context, taskHub, instanceId, request.ExpectedExecutionId, cancellationToken).ConfigureAwait(false))
+			(bool hidden, ProblemHttpResult? notAllowed) = await CheckRerunAsync(context, taskHub, instanceId, request.ExpectedExecutionId, cancellationToken).ConfigureAwait(false);
+			if (hidden)
 			{
-				case RerunCheck.Hidden:
-					return TypedResults.NotFound();
-				case RerunCheck.Unavailable:
-					return NameFilteringUnavailable();
+				return TypedResults.NotFound();
+			}
+
+			if (notAllowed is not null)
+			{
+				return notAllowed;
 			}
 
 			try
@@ -137,53 +143,61 @@ internal static partial class WorkflowEndpoints
 		.RequireAuthorization(WorkflowApiPolicies.WORKFLOWS_CONTROL);
 	}
 
-	/// <summary>What the name check decided for a run again or its preview.</summary>
-	private enum RerunCheck
-	{
-		/// <summary>The caller may go on.</summary>
-		Proceed,
-
-		/// <summary>The instance or the execution is not one the caller may see, or the instance is not there.</summary>
-		Hidden,
-
-		/// <summary>The hub cannot say what the instance is called, so a restricted caller cannot be served.</summary>
-		Unavailable,
-	}
-
-	/// <summary>Decides whether a restricted caller may run an execution of an instance again, or read its preview.</summary>
-	/// <returns>A task completing with what to do.</returns>
+	/// <summary>Decides whether a caller may run an execution of an instance again, or read its preview.</summary>
+	/// <returns>
+	/// A task completing with whether the route answers as for a missing instance, and otherwise with the refusal it gives,
+	/// or <see langword="null"/> when the caller may go on.
+	/// </returns>
 	/// <remarks>
-	/// The instance and the execution the route names must both be allowed: an older execution may carry another name
-	/// than the current one when the id was reused. An execution that is not there is left to the client, which refuses
-	/// it as it does for any caller; a hidden or missing instance is the plain 404 the client gives for one that is not
-	/// there. A run again keeps the instance and its name: the request carries no name.
+	/// The event relay is refused to every caller, so the name of the execution the route names is read for every caller. A
+	/// hub whose store holds no state cannot tell that name, and an unrestricted caller's request then goes to the client.
+	/// <para>
+	/// For a restricted caller the instance and that execution must both be allowed: an older execution may carry another
+	/// name than the current one when the id was reused. An execution that is not there is left to the client, which
+	/// refuses it as it does for any caller; a hidden or missing instance is the plain 404 the client gives for one that is
+	/// not there. A run again keeps the instance and its name: the request carries no name.
+	/// </para>
 	/// </remarks>
-	private static async Task<RerunCheck> CheckRerunAsync(
+	private static async Task<(bool Hidden, ProblemHttpResult? Refusal)> CheckRerunAsync(
 		HttpContext context,
 		string taskHub,
 		string instanceId,
 		string expectedExecutionId,
 		CancellationToken cancellationToken)
 	{
-		if (await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false) is not { } patterns)
-		{
-			return RerunCheck.Proceed;
-		}
-
+		IReadOnlyList<string>? patterns = await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
 		if (context.ResolveState(taskHub) is not { } state)
 		{
-			return RerunCheck.Unavailable;
+			return (false, patterns is null ? null : NameFilteringUnavailable());
 		}
 
-		if (!await IsExecutionVisibleAsync(state, patterns, instanceId, executionId: null, cancellationToken).ConfigureAwait(false))
+		try
 		{
-			return RerunCheck.Hidden;
-		}
+			if (patterns is not null
+				&& !await IsExecutionVisibleAsync(state, patterns, instanceId, executionId: null, cancellationToken).ConfigureAwait(false))
+			{
+				return (true, null);
+			}
 
-		WorkflowSnapshot? named = await state.GetWorkflowStateAsync(instanceId, expectedExecutionId, cancellationToken).ConfigureAwait(false);
-		return named is not null && !WorkflowNamePatterns.IsExecutionAllowed(patterns, named.Name, named.Instance.InstanceId)
-			? RerunCheck.Hidden
-			: RerunCheck.Proceed;
+			WorkflowSnapshot? named = await state.GetWorkflowStateAsync(instanceId, expectedExecutionId, cancellationToken).ConfigureAwait(false);
+			if (named is null)
+			{
+				return (false, null);
+			}
+
+			if (patterns is not null && !WorkflowNamePatterns.IsExecutionAllowed(patterns, named.Name, named.Instance.InstanceId))
+			{
+				return (true, null);
+			}
+
+			return (false, IsEventRelayName(named.Name)
+				? TypedResults.Problem($"Instance '{instanceId}' relayed an event; raise the event on the instance instead.", statusCode: StatusCodes.Status409Conflict)
+				: null);
+		}
+		catch (WorkflowStoreConfigurationException exception)
+		{
+			return (false, RerunStoreUnavailable(context, exception, instanceId));
+		}
 	}
 
 	private static ProblemHttpResult ExpectedExecutionIdRequired()
