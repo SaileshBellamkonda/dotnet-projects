@@ -32,6 +32,24 @@ internal sealed partial class SshRemoteAuthority
 	{
 		ArgumentNullException.ThrowIfNull(conversation);
 
+		try
+		{
+			return await RequestsAsync(conversation, loggedIn, cancellationToken).ConfigureAwait(false);
+		}
+		catch (SshException exception) when (exception.DisconnectReason is SshDisconnectReason reason && !conversation.Closed.IsCompleted)
+		{
+			// The client is told why, as in one process.
+			await conversation.DisconnectAsync(reason, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+
+			throw;
+		}
+	}
+
+	private async Task<SshAuthenticatedUser> RequestsAsync(
+		ISshAuthorityConversation conversation,
+		Action<SshAuthenticatedUser>? loggedIn,
+		CancellationToken cancellationToken)
+	{
 		if (await conversation.AcceptServiceAsync(cancellationToken).ConfigureAwait(false) != AUTHENTICATION_SERVICE)
 		{
 			throw new SshDisconnectedException("Only the authentication service can start before authentication.")
@@ -45,7 +63,7 @@ internal sealed partial class SshRemoteAuthority
 			await conversation.SendAsync(SshAuthenticationMessages.Banner(_settings.Banner), cancellationToken).ConfigureAwait(false);
 		}
 
-		(string User, string Service)? named = null;
+		(string User, string Service, bool Unreadable)? named = null;
 		SshAuthenticationRequest? request = null;
 		List<string> passed = [];
 
@@ -57,16 +75,16 @@ internal sealed partial class SshRemoteAuthority
 			if (message.Number == SshMessageNumbers.USERAUTH_REQUEST)
 			{
 				request = SshAuthenticationMessages.ParseRequest(message);
-				(string, string) names = (request.UserName ?? "", request.ServiceName);
+				(string, string, bool) names = (request.UserName ?? "", request.ServiceName, request.UserName is null);
 
 				if (named != names)
 				{
-					_ = await AskAsync(new SshMonitorAuthBegin { UserName = names.Item1, ServiceName = names.Item2 }, cancellationToken)
-						.ConfigureAwait(false);
+					SshMonitorAuthBegin begin = new() { UserName = names.Item1, ServiceName = names.Item2, UnreadableName = names.Item3 };
+					_ = await AskAsync(begin, cancellationToken).ConfigureAwait(false);
 					named = names;
 				}
 
-				asked = Typed(request);
+				asked = AsTyped(request);
 			}
 			else
 			{
@@ -77,7 +95,7 @@ internal sealed partial class SshRemoteAuthority
 
 			try
 			{
-				if (await AnswerAsync(conversation, asked, request!, passed, cancellationToken).ConfigureAwait(false) is { } user)
+				if (await AnsweredAsync(conversation, asked, request!, passed, cancellationToken).ConfigureAwait(false) is { } user)
 				{
 					User = user;
 					_state = SshAuthorityState.LoggedIn;
@@ -92,6 +110,39 @@ internal sealed partial class SshRemoteAuthority
 				Zero(message.Body);
 				asked.Erase();
 			}
+		}
+	}
+
+	// A client that leaves ends the wait for the monitor, which then stops what it verifies.
+	private async Task<SshAuthenticatedUser?> AnsweredAsync(
+		ISshAuthorityConversation conversation,
+		SshMonitorMessage asked,
+		SshAuthenticationRequest request,
+		List<string> passed,
+		CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource gone = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		Task<SshAuthenticatedUser?> answering = AnswerAsync(conversation, asked, request, passed, gone.Token).AsTask();
+
+		if (await Task.WhenAny(answering, conversation.Closed).ConfigureAwait(false) != answering)
+		{
+			await gone.CancelAsync().ConfigureAwait(false);
+		}
+
+		return await answering.ConfigureAwait(false);
+	}
+
+	// Fields that cannot be read go as they are: the authority judges them, as it does in one process, where a method that
+	// is not offered is refused without reading them.
+	private static SshMonitorMessage AsTyped(SshAuthenticationRequest request)
+	{
+		try
+		{
+			return Typed(request);
+		}
+		catch (SshException)
+		{
+			return new SshMonitorAuthCustom { Method = request.MethodName, Fields = request.MethodFields.ToArray() };
 		}
 	}
 

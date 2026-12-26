@@ -40,7 +40,12 @@ A connection is never served in the server's process instead. There is no limit 
 - The network process has no account or restriction of its own.
 - A carrier that a caller hands to the server is refused.
 - SFTP, the publickey subsystem, agent and X11 forwarding and session resume are not served.
-- The test suites of the server run against the in-process mode only.
+- A session is not resumed, and the server's process sends the client no global request of its own.
+- A password of more than 4096 bytes ends the connection.
+- What the network process measures and traces is not brought to the server's process, which traces no authentication.
+
+The tests of `Ssh.Server.Tests` run over this mode when `GOLDBULL_SSH_TEST_AUTHORITY` is `Remote`;
+`RemoteExclusions.cs` names the ones that do not, each with why. The other test projects run in one process only.
 
 The options are `SshServerSeparationOptions`. The cases are in
 [the network process cases](test-cases/separation-00001.md).

@@ -20,10 +20,14 @@ internal sealed class SshMonitorAuthBegin : SshMonitorMessage
 
 	public string ServiceName { get; set; } = "";
 
+	// The client's name is not UTF-8; the request is refused without a lookup.
+	public bool UnreadableName { get; set; }
+
 	public override void Serialize(SshMonitorWire wire)
 	{
 		UserName = wire.Text(UserName, SshMonitorMaximum.USER);
 		ServiceName = wire.Name(ServiceName);
+		UnreadableName = wire.Boolean(UnreadableName);
 	}
 }
 

@@ -12,6 +12,9 @@ namespace GoldBull.Ssh.Server.Separation.Dispatch;
 // Specification: none (GoldBull design).
 internal sealed partial class SshMonitorDispatcher
 {
+	// What a channel that was just closed is given to go out before the connection ends for the same silence.
+	private static readonly TimeSpan CloseTime = TimeSpan.FromSeconds(1);
+
 	// A timer takes no more.
 	private static readonly TimeSpan LongestTimer = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
 
@@ -117,14 +120,15 @@ internal sealed partial class SshMonitorDispatcher
 			{
 				TimeSpan left = ofConnection - _time.GetElapsedTime(Interlocked.Read(ref _lastActive));
 
-				if (left <= TimeSpan.Zero)
+				// As in one process: a channel just closed is given a moment to go out before the connection ends.
+				if (left <= TimeSpan.Zero && idle.Count == 0)
 				{
 					await DisconnectAsync(SshDisconnectReason.ByApplication, "The connection was idle.").ConfigureAwait(false);
 
 					return;
 				}
 
-				next = Earlier(next, left);
+				next = Earlier(next, left > TimeSpan.Zero ? left : CloseTime);
 			}
 			else if (connection is TimeSpan unseen)
 			{

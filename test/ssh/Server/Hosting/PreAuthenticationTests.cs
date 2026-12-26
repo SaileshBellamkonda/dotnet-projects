@@ -220,6 +220,19 @@ public sealed class PreAuthenticationTests : IDisposable
 		await using ClientPeer next = await ClientPeer.LoginAsync(host.Listener.Connect(From("192.0.2.30")), Token);
 	}
 
+	// On the real clock, which also a network process has.
+	[Fact]
+	[Trait("Case", "TC-SERVER-021")]
+	public async Task Handshake_ThatStallsOnARealClock_IsToldWhy()
+	{
+		await using ServerHost host = await ServerHost.StartAsync(Token, builder =>
+			builder.ConfigureTransport(transport => transport.UpdateLimits(ServerHost.OWNER, limits => limits.HandshakeTimeout = TimeSpan.FromSeconds(3))));
+		await using InMemoryCarrier stalled = host.Listener.Connect();
+		await stalled.Stream.WriteAsync("SSH-2.0-slow\r\n"u8.ToArray(), Token);
+
+		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, Refusal.ReasonIn(await Waiting.UntilDroppedAsync(stalled, Token)));
+	}
+
 	private static IPEndPoint From(string address) => new(IPAddress.Parse(address), 50000);
 
 	// IPv4 networks written in their IPv4-mapped form, to be read as the IPv4 networks they are.
