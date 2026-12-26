@@ -24,6 +24,13 @@ internal sealed partial class EscalationRun
 
 	private static readonly StepRetryPolicy _sendRetry = new(TimeSpan.FromSeconds(2), 3) { BackoffCoefficient = 2 };
 
+	// The last page of an alert: about eight minutes of waits, so that an outage does not lose it.
+	private static readonly StepRetryPolicy _fallbackRetry = new(TimeSpan.FromSeconds(5), 12)
+	{
+		BackoffCoefficient = 2,
+		MaxRetryInterval = TimeSpan.FromMinutes(1),
+	};
+
 	// Bounded, because the history of events is not worth holding up a page for.
 	private static readonly StepRetryPolicy _recordRetry = new(TimeSpan.FromSeconds(1), 3) { BackoffCoefficient = 2 };
 
@@ -32,10 +39,16 @@ internal sealed partial class EscalationRun
 	private readonly ILogger _logger;
 	private readonly IOpsRotaPlusEscalationSteps _steps;
 	private readonly IOpsRotaPlusEscalationSteps _sends;
+	private readonly IOpsRotaPlusEscalationSteps _fallbacks;
 	private readonly IOpsRotaPlusEscalationSteps _records;
+
+	// The groups whose levels the run has used, so that handing over cannot go in a circle.
+	private readonly HashSet<Guid> _visited = [];
 
 	// One receive is outstanding at a time, and it is renewed only after it completed.
 	private Task<AlertActionV1>? _action;
+	private Guid _group;
+	private int _plan;
 	private int _level;
 	private int _repeat;
 	private int _notified;
@@ -49,9 +62,12 @@ internal sealed partial class EscalationRun
 	{
 		_context = context;
 		_input = input;
+		_group = input.AssignmentGroupId;
+		_plan = input.PlanNumber;
 		_logger = logger;
 		_steps = context.CreateClient<IOpsRotaPlusEscalationSteps>(new StepCallOptions { Retry = _stateRetry });
 		_sends = context.CreateClient<IOpsRotaPlusEscalationSteps>(new StepCallOptions { Retry = _sendRetry, AttemptTimeout = sendTimeout });
+		_fallbacks = context.CreateClient<IOpsRotaPlusEscalationSteps>(new StepCallOptions { Retry = _fallbackRetry, AttemptTimeout = sendTimeout });
 		_records = context.CreateClient<IOpsRotaPlusEscalationSteps>(new StepCallOptions { Retry = _recordRetry });
 	}
 
@@ -64,19 +80,49 @@ internal sealed partial class EscalationRun
 			return Result(over);
 		}
 
-		_ = await _steps.AssignOnCallAsync(new AssignOnCallRequestV1(_input.AlertId, _input.RunNumber, _input.AssignmentGroupId)).ConfigureAwait(true);
 		_action = ReceiveAction();
-		IReadOnlyList<EscalationLevelV1> levels = await _steps
-			.PlanLevelsAsync(new PlanLevelsRequestV1(_input.AlertId, _input.RunNumber, _input.AssignmentGroupId))
-			.ConfigureAwait(true);
 
-		if (levels.Count == 0)
+		while (true)
 		{
-			await RecordAsync(AlertEventKind.NoPolicy, null).ConfigureAwait(true);
-		}
+			_ = _visited.Add(_group);
+			_ = await _steps.AssignOnCallAsync(new AssignOnCallRequestV1(_input.AlertId, _input.RunNumber, _group)).ConfigureAwait(true);
+			IReadOnlyList<EscalationLevelV1> levels = await _steps
+				.PlanLevelsAsync(new PlanLevelsRequestV1(_input.AlertId, _input.RunNumber, _group))
+				.ConfigureAwait(true);
 
-		EscalationOutcomeV1 outcome = await PageLevelsAsync(levels).ConfigureAwait(true)
-			?? await CloseAsync(levels.Count == 0).ConfigureAwait(true);
+			if (levels.Count == 0)
+			{
+				await RecordAsync(AlertEventKind.NoPolicy, null).ConfigureAwait(true);
+				return await FinishAsync(noPolicy: true).ConfigureAwait(true);
+			}
+
+			Pass pass = await PageLevelsAsync(levels).ConfigureAwait(true);
+
+			if (pass.Ended is { } ended)
+			{
+				return Result(ended);
+			}
+
+			if (pass.MoveTo is not { } target)
+			{
+				return await FinishAsync(noPolicy: false).ConfigureAwait(true);
+			}
+
+			// A new plan number, so that somebody who is in both groups is paged by each.
+			_group = target;
+			_plan++;
+		}
+	}
+
+	// The delivery checks that are still due are made after the fallback page, which they must not hold back.
+	private async Task<EscalationResultV1> FinishAsync(bool noPolicy)
+	{
+		EscalationOutcomeV1 outcome = await CloseAsync(noPolicy).ConfigureAwait(true);
+
+		if (outcome is EscalationOutcomeV1.Unacknowledged or EscalationOutcomeV1.NoPolicy)
+		{
+			await Task.WhenAll(_checks).ConfigureAwait(true);
+		}
 
 		return Result(outcome);
 	}
@@ -98,34 +144,49 @@ internal sealed partial class EscalationRun
 	private async Task<EscalationOutcomeV1?> ReadEndAsync()
 		=> End(await _steps.OpenAlertAsync(new OpenAlertRequestV1(_input.AlertId, _input.RunNumber)).ConfigureAwait(true));
 
-	private async Task<EscalationOutcomeV1?> PageLevelsAsync(IReadOnlyList<EscalationLevelV1> levels)
+	private async Task<Pass> PageLevelsAsync(IReadOnlyList<EscalationLevelV1> levels)
 	{
-		if (levels.Count == 0)
-		{
-			return null;
-		}
-
 		for (int repeat = 0; repeat <= _input.Repeats; repeat++)
 		{
 			foreach (EscalationLevelV1 level in levels)
 			{
 				if (await WaitAsync(level.DelaySeconds).ConfigureAwait(true) is { } ended)
 				{
-					return ended;
+					return new Pass(ended, null);
 				}
 
 				_level = level.Level;
 				_repeat = repeat;
 
+				if (level is { Action: EscalationAction.Reassign, TargetGroupId: { } target })
+				{
+					return await HandOverAsync(level.Level, target).ConfigureAwait(true);
+				}
+
 				if (await NotifyLevelAsync(level).ConfigureAwait(true) is { } closed)
 				{
-					return closed;
+					return new Pass(closed, null);
 				}
 			}
 		}
 
 		// The last level is given its delay to be acknowledged in as well.
-		return await WaitAsync(levels[^1].DelaySeconds).ConfigureAwait(true);
+		return new Pass(await WaitAsync(levels[^1].DelaySeconds).ConfigureAwait(true), null);
+	}
+
+	// A refused handover ends the levels, and the run goes to the fallback group.
+	private async Task<Pass> HandOverAsync(int level, Guid target)
+	{
+		string detail = string.Create(CultureInfo.InvariantCulture, $"Level {level}, group {target}");
+
+		if (_visited.Contains(target) || _visited.Count > _input.MaxReassignments)
+		{
+			await RecordAsync(AlertEventKind.ReassignmentStopped, detail).ConfigureAwait(true);
+			return new Pass(null, null);
+		}
+
+		await RecordAsync(AlertEventKind.Reassigned, detail).ConfigureAwait(true);
+		return new Pass(null, target);
 	}
 
 	// Waits for a level delay. An event makes the run read the alert, which ends the wait when the alert is closed.
@@ -175,6 +236,7 @@ internal sealed partial class EscalationRun
 			.ConfigureAwait(true);
 		int sent = results.Count(result => result?.Outcome is AlertNotificationOutcome.Sent or AlertNotificationOutcome.Duplicate);
 		_notified += sent;
+		StartDeliveryChecks(level.Level, channel, recipients.UserIds, results);
 
 		if (sent > 0)
 		{
@@ -207,7 +269,7 @@ internal sealed partial class EscalationRun
 		try
 		{
 			return await _sends
-				.NotifyRecipientAsync(new NotifyRecipientRequestV1(_input.AlertId, _input.RunNumber, _input.PlanNumber, _repeat, level, userId, channel, null))
+				.NotifyRecipientAsync(new NotifyRecipientRequestV1(_input.AlertId, _input.RunNumber, _plan, _repeat, level, userId, channel, null))
 				.ConfigureAwait(true);
 		}
 		catch (StepFailedException failure)
@@ -230,7 +292,7 @@ internal sealed partial class EscalationRun
 
 		try
 		{
-			_ = await _sends.NotifyFallbackAsync(new NotifyFallbackRequestV1(_input.AlertId, _input.RunNumber, _input.PlanNumber)).ConfigureAwait(true);
+			_ = await _fallbacks.NotifyFallbackAsync(new NotifyFallbackRequestV1(_input.AlertId, _input.RunNumber, _plan)).ConfigureAwait(true);
 		}
 		catch (StepFailedException failure)
 		{
@@ -252,6 +314,9 @@ internal sealed partial class EscalationRun
 			LogRecordFailed(failure, _input.AlertId, kind);
 		}
 	}
+
+	// How the levels of one group ended: the run is over, or hands over to another group, or neither when they are used up.
+	private readonly record struct Pass(EscalationOutcomeV1? Ended, Guid? MoveTo);
 
 	[LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "The page of alert {AlertId} to user {UserId} on {Channel} failed on every attempt.")]
 	private partial void LogPageFailed(Exception failure, Guid alertId, Guid userId, NotificationType channel);

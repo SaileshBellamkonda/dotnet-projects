@@ -27,6 +27,7 @@ internal sealed class EscalationWorkflow(IOptions<OpsRotaPlusStepsOptions> optio
 {
 	/// <inheritdoc/>
 	protected override Task<EscalationResultV1> ExecuteAsync(WorkflowRunContext context, EscalationInputV1 input)
-		// The time limit of a send is not part of what history records, so a changed option does not break a replay.
+		// The only option read here. A time limit is not part of what history records, so changing it does not break a replay;
+		// what shapes the history comes in the input.
 		=> new EscalationRun(context, input, options.Value.SendTimeout, context.CreateReplaySafeLogger(logger)).RunAsync();
 }

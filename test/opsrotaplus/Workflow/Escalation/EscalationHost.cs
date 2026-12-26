@@ -39,7 +39,12 @@ internal sealed class EscalationHost : IAsyncDisposable
 
 	private WorkflowClient Client => _provider.GetRequiredService<WorkflowClient>();
 
-	public static async Task<EscalationHost> StartAsync(FakeEscalationSteps steps, TimeSpan? sendTimeout = null)
+	public static async Task<EscalationHost> StartAsync(
+		FakeEscalationSteps steps,
+		TimeSpan? sendTimeout = null,
+		int repeats = 0,
+		int maxReassignments = 5,
+		TimeSpan deliveryCheckAfter = default)
 	{
 		CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 		limit.CancelAfter(TimeSpan.FromSeconds(60));
@@ -63,7 +68,7 @@ internal sealed class EscalationHost : IAsyncDisposable
 		SetTimeProvider(worker, clock);
 		await worker.StartAsync(limit.Token).ConfigureAwait(false);
 
-		EscalationInputV1 input = new(FakeEscalationSteps.AlertId, RunNumber, 1, FakeEscalationSteps.GroupId, 0, EscalationModeV1.Escalate);
+		EscalationInputV1 input = new(FakeEscalationSteps.AlertId, RunNumber, 1, FakeEscalationSteps.GroupId, repeats, EscalationModeV1.Escalate, maxReassignments, deliveryCheckAfter);
 		WorkflowInstanceId started = await host.Client.StartWorkflowAsync(InstanceId, EscalationNames.WORKFLOW, EscalationNames.VERSION, input, limit.Token)
 			.ConfigureAwait(false);
 		host._executionId = started.ExecutionId!;

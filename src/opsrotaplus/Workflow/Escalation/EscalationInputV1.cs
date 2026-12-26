@@ -14,4 +14,6 @@ namespace GoldBull.OpsRotaPlus.Workflow.Escalation;
 /// <param name="AssignmentGroupId">The assignment group whose levels are used.</param>
 /// <param name="Repeats">How many times the levels are gone through again after the first pass.</param>
 /// <param name="Mode">What the run does.</param>
-internal sealed record EscalationInputV1(Guid AlertId, int RunNumber, int PlanNumber, Guid AssignmentGroupId, int Repeats, EscalationModeV1 Mode) : BaseInput;
+/// <param name="MaxReassignments">How often the run may move on to another group.</param>
+/// <param name="DeliveryCheckAfter">How long after a text message or call its delivery is checked; zero or less checks nothing.</param>
+internal sealed record EscalationInputV1(Guid AlertId, int RunNumber, int PlanNumber, Guid AssignmentGroupId, int Repeats, EscalationModeV1 Mode, int MaxReassignments, TimeSpan DeliveryCheckAfter) : BaseInput;
