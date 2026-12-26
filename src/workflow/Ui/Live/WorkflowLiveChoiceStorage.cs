@@ -91,6 +91,11 @@ internal static class WorkflowLiveChoiceStorage
 
 		try
 		{
+			if (store is IUiPreferencePersistence persistence)
+			{
+				return await persistence.TrySetAsync(Preference, choice.Key, cancellationToken).ConfigureAwait(false);
+			}
+
 			await store.SetAsync(Preference, choice.Key, cancellationToken).ConfigureAwait(false);
 			return true;
 		}
