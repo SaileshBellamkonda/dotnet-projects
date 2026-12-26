@@ -385,6 +385,22 @@ public sealed class StateMachineTests
 		_ = Assert.Single(recorder.Attempts);
 	}
 
+	[Fact]
+	[Trait("Case", "TC-MONITOR-028")]
+	public async Task ChannelFailureAfterADisconnect_IsNotCountedAgainstTheClient()
+	{
+		Recorder recorder = new();
+		SshMonitorStateMachine states = In('L');
+		Assert.Equal(SshMonitorViolation.None, states.Admit(MonitorSamples.Of(SshMonitorMessageType.Disconnect)));
+		SshMonitorGate gate = new(states, recorder, recorder, remoteEndPoint: null, static () => { });
+		using FailingStream channel = new();
+
+		Assert.Null(await gate.ReceiveAsync(channel, TestContext.Current.CancellationToken));
+
+		_ = Assert.Single(recorder.Events);
+		Assert.Empty(recorder.Attempts);
+	}
+
 	// A process that cannot be ended is still audited and counted, and nothing more of it is handed on.
 	[Fact]
 	[Trait("Case", "TC-MONITOR-029")]

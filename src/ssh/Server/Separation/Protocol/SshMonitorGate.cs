@@ -102,6 +102,8 @@ internal sealed class SshMonitorGate(
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Each step is taken whatever the one before it throws.")]
 	public async ValueTask ViolateAsync(SshMonitorViolation violation, SshMonitorMessageType? type)
 	{
+		// A channel that fails after the process said it disconnects is how that process ends, and no attempt of a client.
+		bool ending = violation == SshMonitorViolation.ChannelFailed && states.State == SshMonitorState.Closing;
 		states.End();
 
 		if (Interlocked.Exchange(ref _violated, 1) != 0)
@@ -152,7 +154,7 @@ internal sealed class SshMonitorGate(
 
 		try
 		{
-			if (guard is not null)
+			if (guard is not null && !ending)
 			{
 				await guard.RecordAsync(
 					new SshAuthenticationAttempt { RemoteEndPoint = remoteEndPoint, Method = METHOD },
