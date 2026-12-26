@@ -97,6 +97,7 @@
 		<PackageReference Include="AWSSDK.S3" />
 		<PackageReference Include="AWSSDK.SimpleNotificationService" />
 		<PackageReference Include="AWSSDK.SQS" />
+		<PackageReference Include="Azure.Messaging.EventHubs" />
 		<PackageReference Include="ClickHouse.Client" />
 		<PackageReference Include="Microsoft.Azure.Cosmos" />
 		<PackageReference Include="Microsoft.Azure.Kusto.Data" />

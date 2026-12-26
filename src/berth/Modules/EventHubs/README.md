@@ -1,0 +1,28 @@
+# GoldBull.Berth.Modules.EventHubs
+
+A throwaway Azure Event Hubs emulator for tests. The package is built on `GoldBull.Berth` and is based on a modified
+copy of the EventHubs module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
+
+**Licence:** the emulator image is Microsoft software under the Microsoft Software License Terms, not open source, for
+development and test only:
+[license terms](https://github.com/Azure/azure-event-hubs-emulator-installer/blob/main/EMULATOR_EULA.md). **You accept
+them with `WithAcceptLicenseAgreement(true)`**; without it `Build` throws. The terms say that the software may interact
+with Microsoft products that collect data and send it to Microsoft.
+
+```csharp
+EventHubsServiceConfiguration configuration = EventHubsServiceConfiguration.Create()
+    .WithEntity("eh-1", 2, "cg-1");
+
+EventHubsContainer eventHubs = new EventHubsBuilder("mcr.microsoft.com/azure-messaging/eventhubs-emulator:latest")
+    .WithAcceptLicenseAgreement(true)
+    .WithConfigurationBuilder(configuration)
+    .Build();
+
+await eventHubs.StartAsync(cancellationToken);
+
+string connectionString = eventHubs.GetConnectionString();
+```
+
+The emulator needs Azurite. Unless you pass your own with `WithAzuriteContainer`, `Build` also creates a network and an
+Azurite container (`mcr.microsoft.com/azure-storage/azurite:3.28.0`). A container engine with the `docker` command line
+has to be installed.
