@@ -526,8 +526,9 @@ jobs:
     name: .NET build (ubuntu-x64)
     needs: [validate-format, release-version]
     runs-on: ubuntu-24.04
-    # The build, then the archives, which upload-build compresses at a level that adds a few minutes, then the two publishes.
-    timeout-minutes: 30
+    # The build, then the archives, which upload-build compresses at a level that adds a few minutes, then the two publishes,
+    # then the SSH tests that need root.
+    timeout-minutes: 40
     env:
       MajorVersion: ${{ needs.release-version.outputs.major }}
       MinorVersion: ${{ needs.release-version.outputs.minor }}
@@ -950,6 +951,13 @@ jobs:
           path: artifacts/workflow-trim
           retention-days: 1
           if-no-files-found: error
+
+      # The SSH tests that need root (Category=Root), in a throwaway container of the runner's Docker engine, which builds
+      # them itself. A skipped test fails the step. Last, when the archives that took the disk are gone.
+      - name: SSH root tests
+        timeout-minutes: 10
+        shell: pwsh
+        run: ./scripts/pwsh/Invoke-SshRootTests.ps1
 
   # One test job per product: a project belongs to the job of the product whose code it tests, which its folder tells
   # (docs/dev/ci.md#which-job-runs-which-project). Hermetic and Docker tests of a product share its job, one step per trait

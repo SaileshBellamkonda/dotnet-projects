@@ -393,6 +393,21 @@ start many file watchers. On a Linux host where `fs.inotify.max_user_instances` 
 to start with "The configured user limit (128) on the number of inotify instances has been reached". Set
 `DOTNET_USE_POLLING_FILE_WATCHER=1` in the environment for those runs, or raise the limit of the host; the tests set neither.
 
+### Tests that need root
+
+SSH tests that change accounts or read other processes carry `[Trait("Category", "Root")]`. Without root they skip, so an
+ordinary `dotnet test` does not run them. Run them with the script, which needs a Docker engine and network access:
+
+```bash
+./scripts/pwsh/Invoke-SshRootTests.ps1                              # every project under test/ssh that has such a test
+./scripts/pwsh/Invoke-SshRootTests.ps1 -Filter "*IdentityDrop*"     # one test class
+```
+
+It copies the repository into a `mcr.microsoft.com/dotnet/sdk` container, publishes the test projects there and runs them
+as root with `--fail-skips on`, so a skip is a failure. A `container-setup.sh` beside a test project prepares accounts and
+files in the container. Nothing changes on the host. `DOCKER` names the docker command when it is not on the path. CI runs
+the script as the last step of the `build` job ([CI pipeline](ci.md#ci-pipeline)).
+
 ### ContainerLab tiers
 
 `test/foundation/ContainerLab` (`ContainerLab.Tests`) has its own Docker-backed tier (`[Trait("Category", "Docker")]`,
