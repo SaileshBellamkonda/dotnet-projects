@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using GoldBull.Berth.Runtimes.Docker;
+using GoldBull.Berth.Runtimes.Windows;
 using GoldBull.Berth.Runtimes.Wsl;
 using GoldBull.Berth.Runtimes.Wslc;
 
@@ -42,7 +43,8 @@ internal sealed class RuntimeRegistry
 	public static RuntimeRegistry Default { get; } = new(
 		(DockerRuntime.RuntimeName, static runner => DockerEngineEnvironment.CreateRuntime(runner)),
 		(WslcRuntime.RuntimeName, static runner => new WslcRuntime(runner)),
-		(WslRuntime.RuntimeName, static runner => new WslRuntime(runner)));
+		(WslRuntime.RuntimeName, static runner => new WslRuntime(runner)),
+		(WindowsRuntime.RuntimeName, static runner => new WindowsRuntime(runner)));
 
 	/// <summary>
 	/// Returns a value indicating whether a runtime is registered.
