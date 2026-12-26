@@ -89,6 +89,7 @@ internal sealed class CleanupWorkflowV2 : WorkflowBase<CleanupWorkflowV2Input, E
 	/// </para>
 	/// </remarks>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Workflow must catch all exceptions to ensure durable workflow reliability.")]
+	[SuppressMessage("GoldBull.Workflow", "GBWF008:Static state used in workflow code", Justification = "The static instrument set only records metrics. The workflow reads nothing from it, so a replay cannot take another path.")]
 	protected override async Task<EmptyResult> ExecuteAsync(WorkflowRunContext context, CleanupWorkflowV2Input input)
 	{
 		// Create maintenance-steps client for invoking purge operations
