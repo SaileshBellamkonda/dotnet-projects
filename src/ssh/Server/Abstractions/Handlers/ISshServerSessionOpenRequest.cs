@@ -78,8 +78,9 @@ public interface ISshServerSessionOpenRequest : ISshChannelOpenRequest
 	/// <param name="session">The session an attach was allowed for.</param>
 	/// <returns>The handlers of the channel that is accepted next, which take no request that starts a program.</returns>
 	/// <exception cref="InvalidOperationException">
-	/// Thrown when no attach of the session was allowed, or the user of this connection did not authenticate as the one
-	/// that started it.
+	/// Thrown when no attach of the session was allowed, when the user of this connection did not authenticate as the one
+	/// that started it, or while the connection that holds the session is still up: a connection takes over a session only
+	/// once the one before it has ended.
 	/// </exception>
 	IReadOnlyList<ISshChannelRequestHandler> Attach(ISshServerHostedSession session);
 }
