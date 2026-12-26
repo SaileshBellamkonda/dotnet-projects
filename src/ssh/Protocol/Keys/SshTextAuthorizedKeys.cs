@@ -114,7 +114,8 @@ public static class SshTextAuthorizedKeys
 
 		_ = TryTakeField(ref rest, out string body);
 
-		if (ReadKey(type, body, options) is not SshPublicKey key)
+		// The decoder of base64 passes over tabs and line ends, which would make one field of what the format keeps apart.
+		if (body.AsSpan().ContainsAny('\t', '\r') || ReadKey(type, body, options) is not SshPublicKey key)
 		{
 			reason = $"The line holds no acceptable '{type}' key.";
 
@@ -139,10 +140,10 @@ public static class SshTextAuthorizedKeys
 		{
 			if (!TryTakeField(ref rest, out string field))
 			{
-				return Encoding.UTF8.GetString(line).Split([' ', '\t', '\r', '"', ',']).Any(part => IsKey(part, blob));
+				return Encoding.UTF8.GetString(line).Split(' ').Any(part => Matches(part, blob));
 			}
 
-			if (field.Split('\t', '\r').Any(part => IsKey(part, blob)))
+			if (Matches(field, blob))
 			{
 				return true;
 			}
@@ -150,6 +151,13 @@ public static class SshTextAuthorizedKeys
 
 		return false;
 	}
+
+	// The whole field, as a decoder that passes over tabs and line ends reads it, and each part of it that another reader
+	// could take for a field of its own.
+	private static bool Matches(string field, byte[] blob) =>
+		IsKey(field, blob)
+		|| field.Split('\t').Any(part => IsKey(part, blob))
+		|| field.Split('\t', '\r', '"', ',').Any(part => IsKey(part, blob));
 
 	private static bool IsKey(string field, byte[] blob)
 	{

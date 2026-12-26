@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol.Doubles;
@@ -128,5 +129,74 @@ public sealed class SshHomeAuthorizedKeysStoreTests : IDisposable
 		SshKeyException failure = await Assert.ThrowsAsync<SshKeyException>(() => _home.Store().FindAsync("ada", Token).AsTask());
 
 		Assert.Equal(SshKeyFailure.UnsafePermissions, failure.Failure);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUTHKEYS-009")]
+	public async Task FileOverTheLimitOfAHomeFile_GivesNoKey_WhateverTheOptionsAllow()
+	{
+		await _home.WriteTextAsync(new string('#', SshHomeAuthorizedKeysStore.MAXIMUM_FILE_SIZE + 1), Token);
+
+		SshKeyException failure = await Assert.ThrowsAsync<SshKeyException>(() => _home.Store().FindAsync("ada", Token).AsTask());
+
+		Assert.Equal(SshKeyFailure.LimitExceeded, failure.Failure);
+	}
+
+	// A named pipe that nobody writes to would hold an open for ever.
+	[Theory]
+	[InlineData("read")]
+	[InlineData("write")]
+	[InlineData("lock")]
+	[Trait("Case", "TC-AUTHKEYS-009")]
+	public async Task NamedPipeInTheWayOfAFile_IsRefused_WithoutWaiting(string use)
+	{
+		Assert.SkipUnless(OperatingSystem.IsLinux(), "Named pipes of Linux.");
+		string path = Path.Combine(_home.Folder, "keys");
+		using (Process maker = Process.Start("mkfifo", [use == "lock" ? path + ".lock" : path]))
+		{
+			await maker.WaitForExitAsync(Token);
+			Assert.Equal(0, maker.ExitCode);
+		}
+
+		SshKeyFileAccess files = new();
+		Task asked = Task.Run(
+			async () =>
+			{
+				switch (use)
+				{
+					case "read":
+						_ = await files.OpenReadAsync(path, Token);
+
+						break;
+					case "write":
+						await files.ReplaceAsync(path, "x"u8.ToArray(), Token);
+
+						break;
+					default:
+						_ = await files.LockAsync(path, Token);
+
+						break;
+				}
+			},
+			Token);
+
+		SshKeyException failure = await Assert.ThrowsAsync<SshKeyException>(() => asked.WaitAsync(TimeSpan.FromSeconds(10), Token));
+
+		Assert.Equal(SshKeyFailure.UnsafePermissions, failure.Failure);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUTHKEYS-009")]
+	public async Task LockFileThatIsADanglingLink_IsRefused_AndItsTargetIsNotMade()
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Links of Unix.");
+		string path = Path.Combine(_home.Folder, "keys");
+		string target = Path.Combine(_home.Folder, "elsewhere");
+		_ = System.IO.File.CreateSymbolicLink(path + ".lock", target);
+
+		SshKeyException failure = await Assert.ThrowsAsync<SshKeyException>(async () => await new SshKeyFileAccess().LockAsync(path, Token));
+
+		Assert.Equal(SshKeyFailure.UnsafePermissions, failure.Failure);
+		Assert.False(System.IO.File.Exists(target));
 	}
 }

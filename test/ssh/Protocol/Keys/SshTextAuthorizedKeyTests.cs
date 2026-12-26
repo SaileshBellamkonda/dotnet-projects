@@ -71,6 +71,16 @@ public sealed class SshTextAuthorizedKeyTests
 		Assert.NotNull(reason);
 	}
 
+	[Theory]
+	[InlineData('\t')]
+	[InlineData('\r')]
+	[Trait("Case", "TC-AUTHKEYS-002")]
+	public void BodyWithATabOrACarriageReturnInIt_IsRejected(char inside)
+	{
+		Assert.Null(Parse(_text.Insert(_text.Length - 8, inside.ToString()), out string? reason));
+		Assert.NotNull(reason);
+	}
+
 	[Fact]
 	[Trait("Case", "TC-AUTHKEYS-002")]
 	public void KeyTypeThatDoesNotMatchTheBody_IsRejected()

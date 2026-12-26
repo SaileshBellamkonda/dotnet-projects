@@ -79,6 +79,24 @@ public sealed class SshHomeAuthorizedKeysWriteTests : IDisposable
 		Assert.False(await store.RemoveAsync("ada", gone, Token));
 	}
 
+	// The decoder of base64 passes over these, so a line that another reader takes for the key must go with it.
+	[Theory]
+	[InlineData("\t", " ")]
+	[InlineData("\r", " ")]
+	[InlineData("\r", "\t")]
+	[Trait("Case", "TC-AUTHKEYS-011")]
+	public async Task Remove_TakesALineWithATabOrACarriageReturnInTheKey(string inside, string separator)
+	{
+		SshPublicKey key = KeyFixtures.PublicKey();
+		string line = KeyHome.Text(key);
+		line = line.Insert(line.Length - 8, inside).Replace(" ", separator, StringComparison.Ordinal);
+		await _home.WriteTextAsync($"{line}\n# kept\n", Token);
+
+		Assert.True(await _home.Store().RemoveAsync("ada", key, Token));
+
+		Assert.Equal("# kept\n", await System.IO.File.ReadAllTextAsync(_home.TextPath, Token));
+	}
+
 	[Fact]
 	[Trait("Case", "TC-AUTHKEYS-011")]
 	public async Task Remove_OfAKeyThatIsNowhere_MakesNothing()
