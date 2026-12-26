@@ -8,18 +8,19 @@
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
-	<!-- Abstractions/, Admin/, Policy/ and Terminal/ are projects of their own inside this folder. -->
+	<!-- Abstractions/, Accounts/, Admin/, Policy/ and Terminal/ are projects of their own inside this folder. -->
 	<ItemGroup>
-		<Compile Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
-		<Content Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
-		<EmbeddedResource Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
-		<None Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
-		<Resource Remove="Abstractions\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<Compile Remove="Abstractions\**\*;Accounts\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<Content Remove="Abstractions\**\*;Accounts\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*;Accounts\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<None Remove="Abstractions\**\*;Accounts\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<Resource Remove="Abstractions\**\*;Accounts\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Server.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Fuzz.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Server.Accounts.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Server.Accounts;
+
 namespace GoldBull.Ssh.Server.Authorization;
 
 /// <summary>
@@ -36,6 +38,10 @@ public sealed class SshAuthenticatedUser
 	/// critical attribute that is not one of them is refused.
 	/// </value>
 	public IReadOnlyList<SshAuthorizedKeyOption> KeyOptions { get; init; } = [];
+
+	/// <summary>Gets the operating system account of the user.</summary>
+	/// <value><see langword="null"/> for a server that does not use operating system accounts.</value>
+	public SshAccount? Account { get; init; }
 
 	/// <summary>Gets the address of the client.</summary>
 	/// <value><see langword="null"/> when the carrier has none.</value>

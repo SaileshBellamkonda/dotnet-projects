@@ -32,6 +32,9 @@ internal sealed record SshNetworkArguments(int Parent, string Mode, string? Serv
 	/// <summary>The mode of a process that serves one connection, whose socket it was given.</summary>
 	public const string SERVE = "serve";
 
+	/// <summary>Begins the mode of a process that runs a helper role, whose name follows.</summary>
+	public const string HELPER = "helper:";
+
 	public static IReadOnlyList<string> Compose(SshNetworkCommand command, string mode, string? serverName, SshLinuxAccount? account) =>
 	[
 		.. command.Prefix,
@@ -56,7 +59,7 @@ internal sealed record SshNetworkArguments(int Parent, string Mode, string? Serv
 
 		if (args is [_, var parent, var mode, var identity, var name, ..]
 			&& int.TryParse(parent, NumberStyles.None, CultureInfo.InvariantCulture, out int process)
-			&& mode is CHECK or SERVE)
+			&& (mode is CHECK or SERVE || (mode.StartsWith(HELPER, StringComparison.Ordinal) && mode.Length > HELPER.Length)))
 		{
 			SshLinuxAccount? account = identity == KEEP ? null : SshLinuxAccount.Parse(identity);
 

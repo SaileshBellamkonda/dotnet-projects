@@ -377,6 +377,14 @@ jobs:
           filter: --filter-not-trait Category=Pending
           name: ssh-server-policy-windows
 
+      - name: Ssh.Server.Accounts.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Server/Accounts/Ssh.Server.Accounts.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-server-accounts-windows
+
       - name: Ssh.Server.Admin.Tests (Windows)
         if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
         uses: ./.github/actions/dotnet-test
@@ -712,6 +720,7 @@ jobs:
             test/ssh/Audit/Syslog/Ssh.Audit.Syslog.Tests.csproj
             test/ssh/Recording/Ssh.Recording.Tests.csproj
             test/ssh/Server/Policy/Ssh.Server.Policy.Tests.csproj
+            test/ssh/Server/Accounts/Ssh.Server.Accounts.Tests.csproj
             test/ssh/Server/Admin/Ssh.Server.Admin.Tests.csproj
             test/ssh/Server/Terminal/Ssh.Server.Terminal.Tests.csproj
             test/ssh/Broker/Ssh.Broker.Tests.csproj
@@ -2046,6 +2055,14 @@ jobs:
           project: test/ssh/Server/Policy/Ssh.Server.Policy.Tests.csproj
           filter: --filter-not-trait Category=Pending
           name: ssh-server-policy
+
+      - name: Ssh.Server.Accounts.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/ssh/Server/Accounts/Ssh.Server.Accounts.Tests.csproj
+          filter: --filter-not-trait Category=Pending
+          name: ssh-server-accounts
 
       - name: Ssh.Server.Admin.Tests
         if: ${{ !cancelled() }}

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Operating system accounts for an SSH server: names resolved by the system and login keys read as the user from the home folder.</Description>
+		<!-- The generated code of the native calls needs it. -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ssh.Server.Accounts.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
+		<ProjectReference Include="..\Abstractions\Ssh.Server.Abstractions.csproj" />
+		<ProjectReference Include="..\Ssh.Server.csproj" />
+	</ItemGroup>
+</Project>

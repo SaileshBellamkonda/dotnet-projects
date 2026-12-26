@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
-	<!-- Admin/, Policy/, Terminal/ are projects of their own inside this folder. -->
+	<!-- Accounts/, Admin/, Policy/, Terminal/ are projects of their own inside this folder. -->
 	<ItemGroup>
-		<Compile Remove="Admin\**\*;Policy\**\*;Terminal\**\*" />
-		<Content Remove="Admin\**\*;Policy\**\*;Terminal\**\*" />
-		<EmbeddedResource Remove="Admin\**\*;Policy\**\*;Terminal\**\*" />
-		<None Remove="Admin\**\*;Policy\**\*;Terminal\**\*" />
-		<Resource Remove="Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<Compile Remove="Accounts\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<Content Remove="Accounts\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<EmbeddedResource Remove="Accounts\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<None Remove="Accounts\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
+		<Resource Remove="Accounts\**\*;Admin\**\*;Policy\**\*;Terminal\**\*" />
 	</ItemGroup>
 
 	<ItemGroup>

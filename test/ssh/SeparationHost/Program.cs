@@ -6,6 +6,7 @@
 // A server program in both modes. Started as a network process it does that work; started with "monitor" it ends with
 // exit code 0. Specification: none (GoldBull design).
 
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Separation;
 
@@ -29,8 +30,19 @@ internal static class SeparationHostServices
 	/// <summary>A test starts the program with this to register a host key, which is never made.</summary>
 	public const string HOST_KEY = "--host-key";
 
+	/// <summary>A test starts the program with this for a server with operating system accounts.</summary>
+	public const string ACCOUNTS = "--accounts";
+
+	/// <summary>A test starts the program with this to have it make no services as root.</summary>
+	public const string UNPRIVILEGED = "--unprivileged";
+
 	public static IServiceProvider Build(string[] args)
 	{
+		if (args.Contains(UNPRIVILEGED) && Environment.IsPrivilegedProcess)
+		{
+			throw new InvalidOperationException("The services were to be made without root.");
+		}
+
 		ServiceCollection services = new();
 		ISshServerBuilder builder = services.AddSshServer();
 		SeparationHostMirror.Apply(builder, args);
@@ -38,6 +50,11 @@ internal static class SeparationHostServices
 		if (args.Contains(EXTRA_SUBSYSTEM))
 		{
 			SeparationHostDifference.Apply(builder);
+		}
+
+		if (args.Contains(ACCOUNTS))
+		{
+			builder.UseOperatingSystemAccounts("test");
 		}
 
 		if (args.Contains(HOST_KEY))
