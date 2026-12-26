@@ -483,6 +483,7 @@
   </Folder>
   <Folder Name="/test/samples/Web/">
     <Project Path="test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj" />
+    <Project Path="test/samples/Web/WorkflowWorker/Web.WorkflowWorker.Tests.csproj" />
   </Folder>
   <Folder Name="/test/sap/">
     <Project Path="test/sap/GuiScripting/Sap.GuiScripting.Tests.csproj" />

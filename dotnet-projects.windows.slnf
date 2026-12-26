@@ -312,6 +312,7 @@
       "test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj",
       "test/samples/Ui/ShellApp/Ui.ShellApp.Selenium.Tests.csproj",
       "test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj",
+      "test/samples/Web/WorkflowWorker/Web.WorkflowWorker.Tests.csproj",
       "test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj",
       "test/servicenow/DTFx/ServiceNow.DTFx.Tests.csproj",
       "test/servicenow/Testing/ServiceNow.Testing.csproj",

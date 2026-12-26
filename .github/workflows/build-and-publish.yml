@@ -645,6 +645,7 @@ jobs:
             test/samples/Agents/General/Agent.General.Tests.csproj
             test/samples/Agents/Test/Agent.Test.Tests.csproj
             test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj
+            test/samples/Web/WorkflowWorker/Web.WorkflowWorker.Tests.csproj
             test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj
             test/workflow/Api/Workflow.Api.Tests.csproj
             test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
@@ -1411,6 +1412,13 @@ jobs:
           project: test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj
           filter: --filter-trait Category=Docker
           name: web-workflowdemo-docker
+
+      - name: Web.WorkflowWorker.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/samples/Web/WorkflowWorker/Web.WorkflowWorker.Tests.csproj
+          name: web-workflowworker
 
       - name: Upload test results
         if: ${{ always() }}
