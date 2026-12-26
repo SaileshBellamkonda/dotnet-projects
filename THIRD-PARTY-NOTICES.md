@@ -1484,6 +1484,12 @@ of a test project only: no package of this repository references or contains the
 The tests of the Berth QuestDB module use the NuGet package net-questdb-client, under the Apache License 2.0. It is a
 dependency of a test project only: no package of this repository references or contains it.
 
+## Elastic.Clients.Elasticsearch (repository only, not packaged)
+
+The tests of the Berth Elasticsearch module use the NuGet package Elastic.Clients.Elasticsearch, which depends on
+Elastic.Transport and Elastic.Esql, all under the Apache License 2.0. These packages are dependencies of a test project
+only: no package of this repository references or contains them.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
