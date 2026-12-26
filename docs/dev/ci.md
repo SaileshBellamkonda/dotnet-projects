@@ -216,14 +216,19 @@ numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
 
 #### Berth tests and expected skips
 
-`test/berth/Core` starts containers and runs in two places, on the same Ubuntu runner and Docker engine:
+`test/berth/Core` starts containers. On a Docker engine it runs in two places, on the same Ubuntu runner:
 
 - `test-berth` of `build-and-publish.yml`, on `main`, the release branches and pull requests. `pack` needs it.
-- `.github/workflows/berth.yml`, on a push to a `feature/**` or `track/worktree/**` branch that touches Berth, and by
-  hand. It builds the test project itself. It also takes the lines of tests that are always skipped on that runner out
-  of a copy of the list and expects the check to fail.
+- The `docker` job of `.github/workflows/berth.yml`, on a push to a `feature/**` or `track/worktree/**` branch that
+  touches Berth, and by hand. It builds the test project itself. It also takes the lines of tests that are always
+  skipped on that runner out of a copy of the list and expects the check to fail.
 
-Both run `scripts/pwsh/Test-ExpectedSkips.ps1` after the tests. It fails on a skipped test that
+The `wslc` job of `berth.yml` runs the same project on `windows-2025` with `BERTH_RUNTIME=wslc` and the resource reaper
+off. It leaves out the `Category=Docker` tests, which drive a Docker engine themselves, and tests that need something
+`wslc` lacks skip. Its test step has a 12-minute limit, and a later step shows the command lines of the processes a
+hung run left.
+
+Every job runs `scripts/pwsh/Test-ExpectedSkips.ps1` after the tests. It fails on a skipped test that
 `test/berth/expected-skips.txt` does not name for the runtime of the run, one `test name | runtime | reason` line per
 test. Add the line, with the host condition as the reason, in the change that adds the skip.
 `ExpectedSkipListRuleTests` fails on a malformed or repeated line and on a test that no longer exists.
