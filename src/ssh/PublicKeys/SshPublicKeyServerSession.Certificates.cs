@@ -82,6 +82,12 @@ internal sealed partial class SshPublicKeyServerSession
 			Namespace = certificateNamespace,
 			Attributes = attributes,
 		};
+
+		if (!await TryRecordChangeAsync(cancellationToken).ConfigureAwait(false))
+		{
+			return SshPublicKeyStatus.GeneralFailure;
+		}
+
 		await certificates.AddAsync(userName, added, cancellationToken).ConfigureAwait(false);
 
 		return SshPublicKeyStatus.Success;
@@ -109,7 +115,17 @@ internal sealed partial class SshPublicKeyServerSession
 		IReadOnlyList<SshPublicKeyCertificate> held = await certificates.FindAsync(userName, cancellationToken).ConfigureAwait(false);
 		SshPublicKeyCertificate? stored = held.FirstOrDefault(certificate => IsSame(certificate, request, certificateNamespace));
 
-		return stored is not null && await certificates.RemoveAsync(userName, stored, cancellationToken).ConfigureAwait(false)
+		if (stored is null)
+		{
+			return SshPublicKeyStatus.CertificateNotFound;
+		}
+
+		if (!await TryRecordChangeAsync(cancellationToken).ConfigureAwait(false))
+		{
+			return SshPublicKeyStatus.GeneralFailure;
+		}
+
+		return await certificates.RemoveAsync(userName, stored, cancellationToken).ConfigureAwait(false)
 			? SshPublicKeyStatus.Success
 			: SshPublicKeyStatus.CertificateNotFound;
 	}

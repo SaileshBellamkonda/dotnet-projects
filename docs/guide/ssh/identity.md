@@ -42,4 +42,5 @@ with `SshUnixAgentConnector` over a Unix socket, which on Linux has to be served
 ## GSS-API and the publickey subsystem
 
 `Ssh.Authentication.Gssapi` adds GSS-API authentication and key exchange. `Ssh.PublicKeys` adds the publickey subsystem,
-which lets a user manage their authorized keys over a connection; `SshPublicKeyClient` is its client.
+which lets a user manage their authorized keys over a connection; `SshPublicKeyClient` is its client. Additions and removals, and those refused, are
+[audited](audit.md#changes-of-authorized-keys).

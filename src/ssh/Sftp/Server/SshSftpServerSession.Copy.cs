@@ -93,7 +93,7 @@ internal sealed partial class SshSftpServerSession
 
 	// Only SHA-2 is offered; MD5, SHA-1 and CRC32 are for an extension of a consumer. The first name of the client's list
 	// that is one of these is used. The hashes of all blocks go in one reply, so their number is bounded.
-	private static async ValueTask<SshSftpMessage> HashAsync(uint id, ISshSftpFile file, HashOrder order, CancellationToken cancellationToken)
+	private async ValueTask<SshSftpMessage> HashAsync(uint id, ISshSftpFile file, HashOrder order, CancellationToken cancellationToken)
 	{
 		// Gap SFT-G10.
 		string name = order.Algorithms.Split(',').FirstOrDefault(static wanted => wanted is "sha256" or "sha384" or "sha512")
@@ -140,6 +140,7 @@ internal sealed partial class SshSftpServerSession
 				break;
 			}
 
+			await bandwidth.WaitAsync(read, cancellationToken).ConfigureAwait(false);
 			hash.AppendData(chunk, 0, read);
 			offset += read;
 			left -= (ulong)read;
@@ -201,6 +202,9 @@ internal sealed partial class SshSftpServerSession
 						break;
 					}
 
+					// Once for what is read and once for what is written, as a copy with reads and writes counts.
+					await bandwidth.WaitAsync(read, cancellationToken).ConfigureAwait(false);
+					await bandwidth.WaitAsync(read, cancellationToken).ConfigureAwait(false);
 					await target.WriteAsync(copied, chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
 					copied += read;
 				}
@@ -265,6 +269,9 @@ internal sealed partial class SshSftpServerSession
 				break;
 			}
 
+			// Once for what is read and once for what is written.
+			await bandwidth.WaitAsync(read, cancellationToken).ConfigureAwait(false);
+			await bandwidth.WaitAsync(read, cancellationToken).ConfigureAwait(false);
 			await WriteToAsync(destination, (long)(writeAt + copied), chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
 			copied += (ulong)read;
 		}

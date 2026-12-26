@@ -32,23 +32,78 @@ internal sealed partial class SshSftpServerSession
 		CancellationToken cancellationToken)
 	{
 		string resolved;
+		SortedSet<string> passed = new(StringComparer.Ordinal);
 
 		try
 		{
-			resolved = await files.ResolvePathAsync(asked, followFinalLink, cancellationToken).ConfigureAwait(false);
+			resolved = await NotingPassedAsync(asked, followFinalLink, passed, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (IsRefusal(exception))
 		{
 			// Denied if the policies deny it; otherwise what the file system said stands.
 			string judged = await FollowedAsync(asked, followFinalLink, cancellationToken).ConfigureAwait(false);
+			await DemandPassedAsync(passed, reached: null, cancellationToken).ConfigureAwait(false);
 			await DemandAllAsync(judged, uses, cancellationToken).ConfigureAwait(false);
 
 			throw;
 		}
 
+		await DemandPassedAsync(passed, resolved, cancellationToken).ConfigureAwait(false);
 		await DemandAllAsync(resolved, uses, cancellationToken).ConfigureAwait(false);
 
 		return resolved;
+	}
+
+	// Resolves, and notes the folders a ".." can back out of. A file system of a consumer says only where a path ends, so
+	// for one they are those of the path as written, up to its last "..".
+	private async ValueTask<string> NotingPassedAsync(string asked, bool followFinalLink, SortedSet<string> passed, CancellationToken cancellationToken)
+	{
+		if ((files is SshSftpQuotaFileSystem counted ? counted.Inner : files) is ISshSftpPassedFolders telling)
+		{
+			return await telling.ResolvePathAsync(asked, followFinalLink, passed, cancellationToken).ConfigureAwait(false);
+		}
+
+		string[] names = [.. asked.Split('/', StringSplitOptions.RemoveEmptyEntries).Where(static name => name != ".")];
+		string reached = "/";
+
+		for (int index = 0, last = Array.LastIndexOf(names, ".."); index < last; index++)
+		{
+			if (names[index] == "..")
+			{
+				reached = reached[..Math.Max(reached.LastIndexOf('/'), 1)];
+
+				continue;
+			}
+
+			string next = $"{reached.TrimEnd('/')}/{names[index]}";
+
+			try
+			{
+				reached = await files.ResolvePathAsync(next, followFinalLink: true, cancellationToken).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (IsRefusal(exception))
+			{
+				reached = next;
+			}
+			_ = passed.Add(reached);
+		}
+
+		return await files.ResolvePathAsync(asked, followFinalLink, cancellationToken).ConfigureAwait(false);
+	}
+
+	// Backing out of a folder needs leave to look into it: without that, a path through a denied folder would tell what is
+	// there. A folder above where the path ends is judged with the path. In ordinal order a folder comes before what is in it.
+	private async ValueTask DemandPassedAsync(IEnumerable<string> passed, string? reached, CancellationToken cancellationToken)
+	{
+		foreach (string folder in passed)
+		{
+			if (folder == "/" || (reached is not null && (reached == folder || reached.StartsWith($"{folder}/", StringComparison.Ordinal))))
+			{
+				continue;
+			}
+
+			await access.DemandAsync(folder, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	// The path as far as it can be followed, and the rest as it is written.

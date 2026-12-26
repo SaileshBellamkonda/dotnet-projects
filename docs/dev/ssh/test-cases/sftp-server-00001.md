@@ -319,3 +319,34 @@ Clause ids are requirements and gaps of [the SFTP requirements](../spec/sftp.md)
 - Preconditions: A negotiated subsystem.
 - Input: The input ends inside the length of a packet; a packet of length 0.
 - Expected: The channel closes without an `exit-status`.
+
+## TC-SFTPSRV-046 Through a denied folder and back
+
+- Clause: GoldBull design
+- Preconditions: The built-in backend and a policy that denies the folder `secret` and all below it.
+- Input: Paths, and links a client made, that go into `secret` and back out with `..`, through names that are there and
+  names that are not; a `..` after a link that leads out of `secret`.
+- Expected: Status PERMISSION_DENIED for each request. A path that backs out of allowed folders only is served, and the
+  policy is asked for leave to read the attributes of each folder that is backed out of, not of the folders above where
+  the path ends.
+
+## TC-SFTPSRV-047 Through a denied folder of a consumer backend
+
+- Clause: GoldBull design
+- Preconditions: A consumer in-memory backend and a policy that denies the folder `secret`.
+- Input: OPEN of paths that go into an allowed folder, and into `secret`, and back out with `..`.
+- Expected: The first opens; the others answer PERMISSION_DENIED.
+
+## TC-SFTPSRV-048 Copies and checksums are limited
+
+- Clause: SFT-70 (GoldBull design)
+- Preconditions: A session limit of 1 MiB per second, a controlled clock and a file of 2 MiB.
+- Input: `check-file-name`, `check-file-handle`, `copy-file` and `copy-data` of the whole file.
+- Expected: A checksum is answered after 2 seconds and a copy, whose reads and writes both count, after 4; not earlier.
+
+## TC-SFTPSRV-049 A folder for each user
+
+- Clause: SFT-69 (GoldBull design); GoldBull design
+- Preconditions: The built-in backend added with a folder for each user, and a quota for each user.
+- Input: Two users each fill their quota.
+- Expected: Each file is in the folder of its user and neither upload counts against the other.

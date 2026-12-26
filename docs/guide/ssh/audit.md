@@ -22,6 +22,18 @@ keys are in use until it does. A client records its first key exchange only.
 A server lets nobody log in until an authorization policy allows it, so register one too, for example with
 `AddAccessPolicy`. Every refused login is audited.
 
+## Changes of authorized keys
+
+With the [publickey subsystem](identity.md#gss-api-and-the-publickey-subsystem) a user adds and removes their own keys
+and certificates. Each such request gives an event of type `authorized-key`: the action is `add`, `remove`,
+`add-certificate` or `remove-certificate`, with the SHA-256 fingerprint of the key or certificate and the namespace as
+target when the request names one. The key itself, its comment and its other attributes are not recorded.
+
+A change is recorded before it is made, and is not made when the event cannot be taken. A request that is refused by a
+policy or a limit has the outcome denied, one that fails for another reason the outcome failure; both name the status of
+the protocol in the property `status`. When the store fails after the change was recorded, a failure follows the
+success.
+
 ## Keep secrets out of stored commands
 
 A server, a client and the broker record command lines. A server stores the line of an `exec` request in audit events, and so in syslog, in the header of a session

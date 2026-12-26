@@ -45,7 +45,7 @@ public sealed partial class DispatchTests
 			Assert.Equal(expected, policy.Asked);
 		}
 
-		await AsksAsync(() => client.OpenFileAsync("d/../a", FXF_READ, Token), "Read /a");
+		await AsksAsync(() => client.OpenFileAsync("d/../a", FXF_READ, Token), "ReadAttributes /d", "Read /a");
 		await AsksAsync(() => client.OpenFileAsync("a", FXF_WRITE, Token), "Write /a");
 		await AsksAsync(() => client.OpenFileAsync("a", 0, Token), "ReadAttributes /a");
 		await AsksAsync(() => client.OpenFileAsync("b", FXF_WRITE | FXF_CREAT, Token), "Write /b", "Create /b");
@@ -57,7 +57,7 @@ public sealed partial class DispatchTests
 		await AsksAsync(() => client.RequestAsync(MKDIR, Token, fields => fields.WriteString("e").WriteUInt32(0)), "Create /e");
 		await AsksAsync(() => client.PathAsync(RMDIR, "e", Token), "Delete /e");
 		await AsksAsync(() => client.PathAsync(OPENDIR, "d", Token), "List /d");
-		await AsksAsync(() => client.PathAsync(REALPATH, "d/..", Token), "ReadAttributes /");
+		await AsksAsync(() => client.PathAsync(REALPATH, "d/..", Token), "ReadAttributes /d", "ReadAttributes /");
 		await AsksAsync(() => client.PathAsync(READLINK, "a", Token), "Read /a");
 		await AsksAsync(() => client.RequestAsync(SYMLINK, Token, fields => fields.WriteString("l").WriteString("a")), "Create /l");
 		await AsksAsync(() => client.RequestAsync(RENAME, Token, fields => fields.WriteString("a").WriteString("f")), "Delete /a", "Create /f");
