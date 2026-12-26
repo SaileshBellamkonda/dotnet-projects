@@ -6,6 +6,7 @@
 namespace GoldBull.Berth.Tests
 {
 	using System;
+	using System.Threading;
 	using System.Threading.Tasks;
 
 	using GoldBull.Berth.Builders;
@@ -27,6 +28,17 @@ namespace GoldBull.Berth.Tests
 
 			await resourceReaper!.DisposeAsync()
 				.ConfigureAwait(false);
+
+			// Disposing stops the container and the engine removes it later; the next reaper takes the same name.
+			var name = "testcontainers-ryuk-" + ResourceReaper.DefaultSessionId.ToString("D");
+
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+
+			while (DockerCli.ResourceExists(DockerCli.DockerResource.Container, name))
+			{
+				await Task.Delay(TimeSpan.FromMilliseconds(100), timeout.Token)
+					.ConfigureAwait(false);
+			}
 		}
 
 		public ValueTask DisposeAsync()
