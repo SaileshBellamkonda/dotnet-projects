@@ -62,7 +62,7 @@ public interface IOpsRotaPlusCoreSteps
 	/// <summary>
 	/// Asynchronously retrieves the first or next applicable active OpsRotaPlus automation rule for a given ticket.
 	/// </summary>
-	/// <param name="ticketData">A <see cref="JsonNode"/> representing the ticket details, including all relevant fields for rule evaluation. This must conform to the expected schema for automation rules in the OpsRotaPlus domain.</param>
+	/// <param name="ticketData">The ticket the rules are judged against. It is recorded in workflow history, so it must hold no contact detail or URL; see the remarks.</param>
 	/// <param name="lastProcessedRuleOrder">An optional <see cref="int"/> indicating the last processed rule order. If provided, the search for applicable rules will begin from the next rule order after this value.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the applicable active automation rule identifier as a <see cref="Guid"/>, or <see langword="null"/> if no matching rule is found.</returns>
@@ -86,6 +86,11 @@ public interface IOpsRotaPlusCoreSteps
 	///   <item>Input validation is enforced for all parameters.</item>
 	/// </list>
 	/// </para>
+	/// <para>
+	/// The step looks up the active automation rules in the store. E-mail addresses and phone numbers in <paramref name="ticketData"/> are
+	/// masked only when it is passed as <see cref="MaskedJson"/>, which a <see cref="System.Text.Json.Nodes.JsonNode"/> converts to, so a
+	/// condition that compares an address does not match. A step called by name with plain JSON records it as given.
+	/// </para>
 	/// </remarks>
 	/// <example>
 	/// <code>
@@ -93,7 +98,9 @@ public interface IOpsRotaPlusCoreSteps
 	/// if (ruleId != null) { /* process rule */ }
 	/// </code>
 	/// </example>
-	Task<Guid?> GetApplicableAutomationRuleAsync(JsonNode ticketData, int? lastProcessedRuleOrder = null, CancellationToken cancellationToken = default);
+	[Step(Name = "OpsRotaPlus/GetApplicableAutomationRule", Version = "V1", Label = "Find an automation rule",
+		Description = "Finds the automation rule that applies to a ticket.", ConnectionsMarked = true)]
+	Task<Guid?> GetApplicableAutomationRuleAsync(MaskedJson ticketData, int? lastProcessedRuleOrder = null, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Asynchronously determines the next available resource in a specified assignment group and time window, excluding specified resources.
@@ -130,13 +137,15 @@ public interface IOpsRotaPlusCoreSteps
 	/// if (resourceId != null) { /* assign resource */ }
 	/// </code>
 	/// </example>
+	[Step(Name = "OpsRotaPlus/GetNextAvailableResource", Version = "V1", Label = "Find the next available person",
+		Description = "Finds who in an assignment group is available for a time window.", ConnectionsMarked = true)]
 	Task<Guid?> GetNextAvailableResourceAsync(Guid assignmentGroupId, DateTimeOffset startTime, DateTimeOffset endTime, IEnumerable<Guid>? excludeResourceIds = null, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Asynchronously resolves the applicable active OpsRotaPlus escalation matrix identifier for a given assignment group and ticket context.
 	/// </summary>
 	/// <param name="assignmentGroupId">A <see cref="Guid"/> representing the unique identifier of the assignment group. Must correspond to a valid group in the OpsRotaPlus system.</param>
-	/// <param name="ticketData">A <see cref="JsonNode"/> containing the ticket details, including all fields relevant for escalation matrix evaluation. Must conform to the expected schema for escalation policies.</param>
+	/// <param name="ticketData">The ticket the matrix entries are judged against. It is recorded in workflow history, so it must hold no contact detail or URL; see the remarks.</param>
 	/// <param name="lastProcessedLevel">An optional <see cref="int"/> indicating the last processed escalation level. If provided, the search for applicable escalation matrix entries will begin from the next level after this value.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the identifier of the applicable active escalation matrix entry as a <see cref="Guid"/>, or <see langword="null"/> if no matching entry is found.</returns>
@@ -159,6 +168,11 @@ public interface IOpsRotaPlusCoreSteps
 	///   <item>Input validation is enforced for all parameters.</item>
 	/// </list>
 	/// </para>
+	/// <para>
+	/// The step looks up the active escalation matrix entries of the group in the store. E-mail addresses and phone numbers in <paramref name="ticketData"/> are
+	/// masked only when it is passed as <see cref="MaskedJson"/>, which a <see cref="System.Text.Json.Nodes.JsonNode"/> converts to, so a
+	/// condition that compares an address does not match. A step called by name with plain JSON records it as given.
+	/// </para>
 	/// </remarks>
 	/// <example>
 	/// <code>
@@ -166,5 +180,7 @@ public interface IOpsRotaPlusCoreSteps
 	/// if (escalationId != null) { /* escalate incident */ }
 	/// </code>
 	/// </example>
-	Task<Guid?> GetApplicableEscalationMatrixIdAsync(Guid assignmentGroupId, JsonNode ticketData, int? lastProcessedLevel = null, CancellationToken cancellationToken = default);
+	[Step(Name = "OpsRotaPlus/GetApplicableEscalationMatrixId", Version = "V1", Label = "Find an escalation level",
+		Description = "Finds the escalation level of a group that applies to a ticket.", ConnectionsMarked = true)]
+	Task<Guid?> GetApplicableEscalationMatrixIdAsync(Guid assignmentGroupId, MaskedJson ticketData, int? lastProcessedLevel = null, CancellationToken cancellationToken = default);
 }

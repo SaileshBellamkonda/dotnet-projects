@@ -8,11 +8,18 @@ In the namespace `GoldBull.OpsRotaPlus.Workflow`:
 
 - `IOpsRotaPlusCoreSteps`: rule, resource and escalation matrix selection.
 - `IOpsRotaPlusEmailNotificationSteps`, `IOpsRotaPlusSmsNotificationSteps`, `IOpsRotaPlusPhoneCallNotificationSteps`,
-  `IOpsRotaPlusPushNotificationSteps`, `IOpsRotaPlusSlackNotificationSteps`, `IOpsRotaPlusTeamsNotificationSteps`.
+  `IOpsRotaPlusPushNotificationSteps`, `IOpsRotaPlusSlackNotificationSteps`, `IOpsRotaPlusTeamsNotificationSteps`,
+  `IOpsRotaPlusWebhookNotificationSteps`.
 - `IOpsRotaPlusSmsStatusSteps`: the SMS status lookup, apart from the send steps, because not every SMS vendor can report
   a status.
 
-The interfaces are plain C# and carry no workflow engine attributes.
+Every method is a `V1` step of the Workflow engine, named `OpsRotaPlus/` and the method name without `Async`, so
+this package depends on `GoldBull.Workflow`.
+
+A send step never takes an address, phone number or URL. It takes a user id, a group id, a target name or a connection
+name and looks the rest up itself. Slack and Teams have one step for a user, one for a group and one for a named target.
+A webhook step posts through a workflow connection of type `opsrotaplus-webhook`. A `false` or `null` answer means that
+nothing was sent. Host text is recorded in workflow history, so keep contact details and URLs out of it.
 
 `MaskedText` and `MaskedJson` hold host-written text and JSON with e-mail addresses and phone numbers replaced by
 `[email]` and `[phone]`. A `string` or a `JsonNode` converts to them implicitly, so the value is masked before it is
@@ -36,10 +43,12 @@ public sealed class SmsSteps(
     IOpsRotaPlusSmsStatusService smsStatus)
     : IOpsRotaPlusSmsNotificationSteps, IOpsRotaPlusSmsStatusSteps
 {
-    public async Task<string?> SendSmsAsync(Guid userId, string message, CancellationToken cancellationToken = default)
+    public async Task<string?> SendSmsAsync(Guid userId, MaskedText message, CancellationToken cancellationToken = default)
     {
         User? user = await data.GetUserByIdAsync(userId, cancellationToken);
-        return user?.Phone is { } phone ? await sms.SendSmsAsync(phone, message, cancellationToken) : null;
+        return user is { IsActive: true, Phone: { } phone }
+            ? await sms.SendSmsAsync(phone, message.Value, cancellationToken)
+            : null;
     }
 
     public Task<SmsStatus> GetSmsStatusAsync(string smsId, CancellationToken cancellationToken = default)

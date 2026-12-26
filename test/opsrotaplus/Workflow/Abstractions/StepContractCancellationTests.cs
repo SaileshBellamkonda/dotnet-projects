@@ -13,7 +13,7 @@ namespace GoldBull.OpsRotaPlus.Workflow;
 	Justification = "xUnit test class; must be public for test discovery.")]
 public sealed class StepContractCancellationTests
 {
-	private const int EXPECTED_STEP_INTERFACE_COUNT = 8;
+	private const int EXPECTED_STEP_INTERFACE_COUNT = 9;
 
 	private static Type[] GetStepInterfaces() => typeof(IOpsRotaPlusCoreSteps).Assembly
 		.GetExportedTypes()
@@ -22,7 +22,7 @@ public sealed class StepContractCancellationTests
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public void TheAbstractionsAssembly_ExposesTheEightStepInterfaces()
+	public void TheAbstractionsAssembly_ExposesTheNineStepInterfaces()
 	{
 		Type[] stepInterfaces = GetStepInterfaces();
 

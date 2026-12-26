@@ -5,58 +5,87 @@
 
 namespace GoldBull.OpsRotaPlus.Workflow;
 
-/// <summary>
-/// Defines a contract for durable steps that send Slack notifications as part of the OpsRotaPlus workflow system.
-/// </summary>
+/// <summary>Defines the steps that send a Slack message to a user, a group or a named target.</summary>
 /// <remarks>
 /// <para>
-/// This interface specifies methods for reliable, asynchronous delivery of messages to Slack channels or users, supporting automated workflows and incident management in OpsRotaPlus.
-/// </para>
-/// <para>
-/// <list type="bullet">
-///   <item>Supports integration with the Slack Web API for message delivery.</item>
-///   <item>Enables notification of on-call engineers, escalation of incidents, and broadcasting of operational events.</item>
-///   <item>Designed for use in workflows, integrating with assignment, escalation, and automation rules.</item>
-/// </list>
-/// </para>
-/// <para>
-/// Security and compliance:
-/// <list type="bullet">
-///   <item>Messages must be sanitized to prevent injection attacks and data leakage.</item>
-///   <item>API tokens and secrets must be securely managed and never exposed in logs or error messages.</item>
-///   <item>Audit logs should capture notification attempts, recipients, and outcomes for traceability.</item>
-/// </list>
-/// </para>
-/// <para>
-/// Usage scenarios:
-/// <list type="bullet">
-///   <item>Notifying on-call staff of incidents or escalations.</item>
-///   <item>Broadcasting schedule changes or shift handovers.</item>
-///   <item>Sending automated reminders or acknowledgments for operational tasks.</item>
-/// </list>
-/// </para>
-/// <para>
-/// Implementation notes:
-/// <list type="bullet">
-///   <item>Implementations must handle Slack API rate limits, retries, and transient failures gracefully.</item>
-///   <item>All methods must be idempotent to support step replay semantics.</item>
-///   <item>Consider batching or deduplicating notifications to reduce noise.</item>
-/// </list>
+/// There is one step for each kind of target. None of them takes a channel: each looks it up itself.
 /// </para>
 /// </remarks>
 public interface IOpsRotaPlusSlackNotificationSteps
 {
 	/// <summary>
-	/// Sends a message asynchronously to a Slack channel.
+	/// Sends a message to the channel named by the <c>slackChannelId</c> metadata of a user.
 	/// </summary>
-	/// <param name="channelId">The Slack channel ID as a string.</param>
-	/// <param name="message">The message content to send as a string.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="Task{TResult}"/> that returns <c>true</c> if the message was sent successfully; otherwise, <c>false</c>.</returns>
+	/// <param name="userId">The user to write to.</param>
+	/// <param name="message">The text of the message.</param>
+	/// <param name="cancellationToken">
+	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete.
+	/// </param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns <see langword="true"/> if the message was sent; <see langword="false"/>
+	/// means it was not sent.
+	/// </returns>
 	/// <remarks>
-	/// Implementations should handle Slack API integration, error reporting, rate limiting, and ensure compliance with Slack's platform requirements.
-	/// The method is asynchronous and returns a boolean indicating success or failure.
-	/// Delivery guarantees and error handling should be documented by the implementation.
+	/// <para>
+	/// An unknown or inactive user, or a user without that metadata, answers <see langword="false"/> and nothing is sent.
+	/// </para>
+	/// <para>
+	/// The text is recorded in workflow history. E-mail addresses and phone numbers are masked only when the value is
+	/// passed as <see cref="MaskedText"/>, which a <see langword="string"/> converts to; a step called by name with plain
+	/// JSON records it as given. It must therefore hold no contact detail or URL.
+	/// </para>
 	/// </remarks>
-	Task<bool> SendSlackMessageAsync(string channelId, string message, CancellationToken cancellationToken = default);
+	[Step(Name = "OpsRotaPlus/SendSlackMessageToUser", Version = "V1", Label = "Send a Slack message to a user",
+		Description = "Sends a Slack message to the channel of a user.", ConnectionsMarked = true)]
+	Task<bool> SendSlackMessageToUserAsync(Guid userId, MaskedText message, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Sends a message to the channel named by the <c>slackChannelId</c> metadata of a group (a team).
+	/// </summary>
+	/// <param name="groupId">The group to write to.</param>
+	/// <param name="message">The text of the message.</param>
+	/// <param name="cancellationToken">
+	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete.
+	/// </param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns <see langword="true"/> if the message was sent; <see langword="false"/>
+	/// means it was not sent.
+	/// </returns>
+	/// <remarks>
+	/// <para>
+	/// An unknown or inactive group, or a group without that metadata, answers <see langword="false"/> and nothing is sent.
+	/// </para>
+	/// <para>
+	/// The text is recorded in workflow history. E-mail addresses and phone numbers are masked only when the value is
+	/// passed as <see cref="MaskedText"/>, which a <see langword="string"/> converts to; a step called by name with plain
+	/// JSON records it as given. It must therefore hold no contact detail or URL.
+	/// </para>
+	/// </remarks>
+	[Step(Name = "OpsRotaPlus/SendSlackMessageToGroup", Version = "V1", Label = "Send a Slack message to a group",
+		Description = "Sends a Slack message to the channel of a group.", ConnectionsMarked = true)]
+	Task<bool> SendSlackMessageToGroupAsync(Guid groupId, MaskedText message, CancellationToken cancellationToken = default);
+
+	/// <summary>Sends a message to the Slack channel the host configured under a name.</summary>
+	/// <param name="targetName">The configured name of the target.</param>
+	/// <param name="message">The text of the message.</param>
+	/// <param name="cancellationToken">
+	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete.
+	/// </param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns <see langword="true"/> if the message was sent; <see langword="false"/>
+	/// means it was not sent.
+	/// </returns>
+	/// <remarks>
+	/// <para>
+	/// A name the host did not configure answers <see langword="false"/> and nothing is sent.
+	/// </para>
+	/// <para>
+	/// The text is recorded in workflow history. E-mail addresses and phone numbers are masked only when the value is
+	/// passed as <see cref="MaskedText"/>, which a <see langword="string"/> converts to; a step called by name with plain
+	/// JSON records it as given. It must therefore hold no contact detail or URL.
+	/// </para>
+	/// </remarks>
+	[Step(Name = "OpsRotaPlus/SendSlackMessageToTarget", Version = "V1", Label = "Send a Slack message to a named target",
+		Description = "Sends a Slack message to a target the host configured by name.", ConnectionsMarked = true)]
+	Task<bool> SendSlackMessageToTargetAsync(string targetName, MaskedText message, CancellationToken cancellationToken = default);
 }

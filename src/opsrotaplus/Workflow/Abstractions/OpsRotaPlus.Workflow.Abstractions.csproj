@@ -6,7 +6,7 @@
 		for its own code.
 	-->
 	<PropertyGroup>
-		<Description>Step contracts of the on-call rota product for the Workflow engine: automation-rule evaluation, resource assignment, escalation-matrix resolution and the notification channels (email, SMS, phone call, push, Slack, Teams).</Description>
+		<Description>Step contracts of the on-call rota product for the Workflow engine: automation-rule evaluation, resource assignment, escalation-matrix resolution and the notification channels (email, SMS, phone call, push, Slack, Teams, webhook).</Description>
 		<IsAotCompatible>false</IsAotCompatible>
 		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
 		<EnableAotAnalyzer>true</EnableAotAnalyzer>

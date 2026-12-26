@@ -6,96 +6,90 @@
 namespace GoldBull.OpsRotaPlus.Workflow;
 
 /// <summary>
-/// Provides a contract for durable steps that send Microsoft Teams notifications within the OpsRotaPlus workflow system.
+/// Defines the steps that send a Microsoft Teams message to a user, a group or a named target.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Designed for use in workflows, this interface enables automated escalation, alerting, and status updates to on-call teams and stakeholders via Microsoft Teams.
-/// </para>
-/// <para>
-/// Key features:
-/// <list type="bullet">
-///   <item>Asynchronous, reliable delivery to Teams channels or group chats.</item>
-///   <item>Integration with Microsoft Graph API or Teams Webhook endpoints.</item>
-///   <item>Error handling, retry logic, and rate limiting per Teams platform requirements.</item>
-///   <item>Audit logging and traceability for notification events.</item>
-///   <item>Extensibility for custom formatting, attachments, and adaptive cards.</item>
-/// </list>
-/// </para>
-/// <para>
-/// Usage scenarios:
-/// <list type="number">
-///   <item>Escalation notifications to on-call engineers during incidents.</item>
-///   <item>Automated status updates for maintenance or deployments.</item>
-///   <item>Broadcasting alerts to assignment groups based on automation rules.</item>
-/// </list>
-/// </para>
-/// <para>
-/// Security and integration notes:
-/// <list type="bullet">
-///   <item>Implementations must securely store Teams API credentials or webhook secrets.</item>
-///   <item>All message content should be validated and sanitized to prevent injection attacks.</item>
-///   <item>Audit logs must not expose sensitive content or credentials.</item>
-/// </list>
+/// There is one step for each kind of target. None of them takes a channel: each looks it up itself.
 /// </para>
 /// </remarks>
-/// <example>
-/// <code>
-/// // steps is the IOpsRotaPlusTeamsNotificationSteps implementation the host that runs the step provides.
-/// bool sent = await steps.SendTeamsMessageAsync(
-///     &quot;19:abc123@thread.tacv2&quot;, &quot;Escalation triggered for incident #42.&quot;, cancellationToken);
-/// </code>
-/// </example>
-/// <seealso cref="SendTeamsMessageAsync"/>
-/// <seealso href="https://learn.microsoft.com/en-us/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook">Microsoft Teams Webhooks</seealso>
 public interface IOpsRotaPlusTeamsNotificationSteps
 {
 	/// <summary>
-	/// Sends a message asynchronously to a Microsoft Teams channel or group chat as part of an OpsRotaPlus workflow.
+	/// Sends a message to the channel named by the <c>teamsChannelKey</c> metadata of a user.
 	/// </summary>
-	/// <param name="teamsChannelId">The unique identifier for the target Teams channel or group chat (e.g., channel thread ID or chat ID).</param>
-	/// <param name="message">The message content to send. Supports plain text, markdown, or adaptive card JSON depending on implementation.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <param name="userId">The user to write to.</param>
+	/// <param name="message">The text of the message.</param>
+	/// <param name="cancellationToken">
+	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete.
+	/// </param>
 	/// <returns>
-	/// A <see cref="Task{TResult}"/> that returns <see langword="true"/> if the message was sent successfully; otherwise, <see langword="false"/>.
+	/// A <see cref="Task{TResult}"/> that returns <see langword="true"/> if the message was sent; <see langword="false"/>
+	/// means it was not sent.
 	/// </returns>
 	/// <remarks>
 	/// <para>
-	/// Intended for use in workflows to automate notifications, escalations, and status updates to Microsoft Teams.
+	/// An unknown or inactive user, or a user without that metadata, answers <see langword="false"/> and nothing is sent.
 	/// </para>
 	/// <para>
-	/// <list type="bullet">
-	///   <item>Integrates with Microsoft Graph API or Teams Webhook endpoints.</item>
-	///   <item>Implements retry logic, error handling, and rate limiting as required by Teams platform policies.</item>
-	///   <item>Supports extensibility for custom message formatting, attachments, and adaptive cards.</item>
-	///   <item>Enables audit logging and traceability for notification events.</item>
-	/// </list>
-	/// </para>
-	/// <para>
-	/// Usage notes:
-	/// <list type="number">
-	///   <item>Escalation notifications to on-call engineers during incidents.</item>
-	///   <item>Automated status updates for maintenance or deployments.</item>
-	///   <item>Broadcasting alerts to assignment groups based on automation rules.</item>
-	/// </list>
-	/// </para>
-	/// <para>
-	/// Security considerations:
-	/// <list type="bullet">
-	///   <item>Implementations must securely store Teams API credentials or webhook secrets.</item>
-	///   <item>All message content should be validated and sanitized to prevent injection attacks.</item>
-	///   <item>Audit logs must not expose sensitive content or credentials.</item>
-	/// </list>
+	/// The text is recorded in workflow history. E-mail addresses and phone numbers are masked only when the value is
+	/// passed as <see cref="MaskedText"/>, which a <see langword="string"/> converts to; a step called by name with plain
+	/// JSON records it as given. It must therefore hold no contact detail or URL.
 	/// </para>
 	/// </remarks>
-	/// <example>
-	/// <code>
-	/// // steps is the IOpsRotaPlusTeamsNotificationSteps implementation the host that runs the step provides.
-	/// bool sent = await steps.SendTeamsMessageAsync(
-	///     &quot;19:abc123@thread.tacv2&quot;, &quot;Escalation triggered for incident #42.&quot;, cancellationToken);
-	/// </code>
-	/// </example>
-	/// <seealso cref="IOpsRotaPlusTeamsNotificationSteps"/>
-	/// <seealso href="https://learn.microsoft.com/en-us/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook">Microsoft Teams Webhooks</seealso>
-	Task<bool> SendTeamsMessageAsync(string teamsChannelId, string message, CancellationToken cancellationToken = default);
+	[Step(Name = "OpsRotaPlus/SendTeamsMessageToUser", Version = "V1", Label = "Send a Teams message to a user",
+		Description = "Sends a Teams message to the channel of a user.", ConnectionsMarked = true)]
+	Task<bool> SendTeamsMessageToUserAsync(Guid userId, MaskedText message, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Sends a message to the channel named by the <c>teamsChannelKey</c> metadata of a group (a team).
+	/// </summary>
+	/// <param name="groupId">The group to write to.</param>
+	/// <param name="message">The text of the message.</param>
+	/// <param name="cancellationToken">
+	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete.
+	/// </param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns <see langword="true"/> if the message was sent; <see langword="false"/>
+	/// means it was not sent.
+	/// </returns>
+	/// <remarks>
+	/// <para>
+	/// An unknown or inactive group, or a group without that metadata, answers <see langword="false"/> and nothing is sent.
+	/// </para>
+	/// <para>
+	/// The text is recorded in workflow history. E-mail addresses and phone numbers are masked only when the value is
+	/// passed as <see cref="MaskedText"/>, which a <see langword="string"/> converts to; a step called by name with plain
+	/// JSON records it as given. It must therefore hold no contact detail or URL.
+	/// </para>
+	/// </remarks>
+	[Step(Name = "OpsRotaPlus/SendTeamsMessageToGroup", Version = "V1", Label = "Send a Teams message to a group",
+		Description = "Sends a Teams message to the channel of a group.", ConnectionsMarked = true)]
+	Task<bool> SendTeamsMessageToGroupAsync(Guid groupId, MaskedText message, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Sends a message to the Teams channel configured under a channel key of the Teams notification service.
+	/// </summary>
+	/// <param name="targetName">The configured name of the target.</param>
+	/// <param name="message">The text of the message.</param>
+	/// <param name="cancellationToken">
+	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete.
+	/// </param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns <see langword="true"/> if the message was sent; <see langword="false"/>
+	/// means it was not sent.
+	/// </returns>
+	/// <remarks>
+	/// <para>
+	/// A name that is no configured channel key answers <see langword="false"/> and nothing is sent.
+	/// </para>
+	/// <para>
+	/// The text is recorded in workflow history. E-mail addresses and phone numbers are masked only when the value is
+	/// passed as <see cref="MaskedText"/>, which a <see langword="string"/> converts to; a step called by name with plain
+	/// JSON records it as given. It must therefore hold no contact detail or URL.
+	/// </para>
+	/// </remarks>
+	[Step(Name = "OpsRotaPlus/SendTeamsMessageToTarget", Version = "V1", Label = "Send a Teams message to a named target",
+		Description = "Sends a Teams message to a target the host configured by name.", ConnectionsMarked = true)]
+	Task<bool> SendTeamsMessageToTargetAsync(string targetName, MaskedText message, CancellationToken cancellationToken = default);
 }
