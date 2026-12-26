@@ -34,6 +34,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\workflow\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
+		<ProjectReference Include="..\..\foundation\Json\Json.csproj" />
 		<ProjectReference Include="Abstractions\OpsRotaPlus.Workflow.Abstractions.csproj" />
 	</ItemGroup>
 
