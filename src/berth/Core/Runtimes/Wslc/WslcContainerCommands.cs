@@ -88,7 +88,9 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 		// The start and the container share the error stream; its end is kept for the message of a failed start.
 		TailStream error = new(standardError);
 
+#pragma warning disable CA2025 // The copy task, awaited or returned below, disposes both once the command has ended.
 		Task<int> attached = runner.RunAsync(new CliCommand(Executable, ["start", "--attach", id]), standardOutput, error, client.Token);
+#pragma warning restore CA2025
 		_attached[id] = attached;
 
 		try
@@ -107,10 +109,8 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 			await client.CancelAsync()
 				.ConfigureAwait(false);
 
-			await ((Task)attached).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-			client.Dispose();
-			await error.DisposeAsync()
-				.ConfigureAwait(false);
+			await CopyAsync(attached, client, error)
+				.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
 			throw;
 		}
