@@ -28,7 +28,7 @@ namespace GoldBull.Berth.Runtimes.Nerdctl;
 /// <para>
 /// It does not remove a container made with <c>create --rm</c>, so a stop removes it. Copies into or out of one
 /// container run one after another, since it mounts the file system of a stopped container for each. Log times with
-/// fractions are applied here.
+/// fractions are applied here, and the timestamps it puts inside a line written in pieces are taken out.
 /// </para>
 /// <para>Some of its messages are reworded so that the library classifies them as it does those of Docker.</para>
 /// </remarks>
@@ -101,7 +101,18 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 			.ConfigureAwait(false);
 
 		string text = Encoding.UTF8.GetString(error.ToArray());
-		byte[] written = Encoding.UTF8.GetBytes(exitCode == 0 ? text : Reword(arguments[0], exitCode, text));
+		// nerdctl exits with 1 for every command of exec that failed and names its exit code in a line of its own.
+		if (arguments[0] == "exec" && exitCode != 0 && ExecFailed().Match(text) is { Success: true } failed)
+		{
+			exitCode = int.Parse(failed.Groups["code"].Value, CultureInfo.InvariantCulture);
+			text = text[..failed.Index];
+		}
+		else if (exitCode != 0)
+		{
+			text = Reword(arguments[0], text);
+		}
+
+		byte[] written = Encoding.UTF8.GetBytes(text);
 
 		await standardError.WriteAsync(written, cancellationToken)
 			.ConfigureAwait(false);
@@ -112,7 +123,7 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 	private static RuntimeSettingNotSupportedException Rejected(string setting)
 		=> new(NerdctlRuntime.RuntimeName, new SettingRejection(setting, SupportedByAnotherRuntime: true));
 
-	private static string Reword(string group, int exitCode, string error)
+	private static string Reword(string group, string error)
 	{
 		if (group == "image")
 		{
@@ -123,14 +134,6 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 
 		if (group == "exec")
 		{
-			// nerdctl adds a line of its own to the output of a command that ran and failed.
-			Match ran = ExecFailed().Match(error);
-
-			if (ran.Success && ran.Groups["code"].Value == exitCode.ToString(CultureInfo.InvariantCulture))
-			{
-				return error[..ran.Index];
-			}
-
 			// A refusal of nerdctl itself is its only line; anything else is the output of the command that ran.
 			Match refusal = Fatal().Match(error.Trim());
 			return refusal.Success ? $"Error response from daemon: {refusal.Groups["message"].Value}" : error;

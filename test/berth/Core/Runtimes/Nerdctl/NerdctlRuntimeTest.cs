@@ -230,7 +230,8 @@ public sealed class NerdctlRuntimeTest
 	[Fact]
 	public async Task ExecKeepsTheErrorOutputOfTheCommand()
 	{
-		_nerdctl.ExitCode = 255;
+		// nerdctl itself exits with 1 whatever the command in the container exited with.
+		_nerdctl.ExitCode = 1;
 		_nerdctl.Output = string.Empty;
 		NerdctlRuntime runtime = Runtime();
 
@@ -288,6 +289,22 @@ public sealed class NerdctlRuntimeTest
 
 		Assert.Equal("new\n", Encoding.UTF8.GetString(output.ToArray()));
 		Assert.Equal(["logs", "--timestamps", "--since", "10", "id"], Assert.Single(_nerdctl.Commands).Arguments);
+	}
+
+	/// <summary>
+	/// A line the container wrote in pieces has one timestamp, and a time the container wrote itself stays.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task TimestampsInsideALineAreTakenOut()
+	{
+		_nerdctl.Output = "1970-01-01T00:00:10.2Z Authorization: Basic 1970-01-01T00:00:10.3Z dXNlcg== at 1970-01-01T00:00:09Z \n";
+		using MemoryStream output = new();
+		ContainerLogsRequest request = new() { Timestamps = true };
+
+		await Runtime().Containers.ReadLogsAsync("id", request, output, Stream.Null, TestContext.Current.CancellationToken);
+
+		Assert.Equal("1970-01-01T00:00:10.2Z Authorization: Basic dXNlcg== at 1970-01-01T00:00:09Z \n", Encoding.UTF8.GetString(output.ToArray()));
 	}
 
 	/// <summary>
