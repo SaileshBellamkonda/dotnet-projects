@@ -347,6 +347,7 @@ jobs:
             test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj
           )
           berth_analytics_projects=(
+            test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj
             test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj
             test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj
           )
@@ -1581,6 +1582,17 @@ jobs:
         with:
           project: test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj
           name: berth-questdb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'analytics' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.InfluxDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'analytics' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj
+          name: berth-influxdb
 
       - name: Berth.Modules.Elasticsearch.Tests
         if: ${{ matrix.leg == 'search' }}

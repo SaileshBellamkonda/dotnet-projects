@@ -1516,6 +1516,14 @@ metadata names no license; the license is that of the LICENSE file in milvus-io/
 the Apache License 2.0, on Google.Protobuf, under the BSD 3-Clause License, and on Microsoft packages under the MIT
 License. In these tests it is a dependency of a test project only.
 
+## InfluxDB.Client (repository only, not packaged)
+
+The tests of the Berth InfluxDB module use the NuGet packages InfluxDB.Client and InfluxDB.Client.Core, under the MIT
+License. They depend on CsvHelper (Microsoft Public License or Apache License 2.0), NodaTime,
+NodaTime.Serialization.JsonNet and RestSharp (Apache License 2.0), Microsoft.Net.Http.Headers (Apache License 2.0), and
+JsonSubTypes, Newtonsoft.Json, System.Reactive and other Microsoft packages (MIT License). These packages are
+dependencies of a test project only: no package of this repository references or contains InfluxDB.Client.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

@@ -154,6 +154,7 @@
 	<ItemGroup Label="Dev Dependencies">
 		<PackageVersion Include="Grpc.Tools" Version="2.86.0" />
 		<!-- Compile-time annotations of the code copied into Berth, never a dependency of its package (MIT). -->
+		<PackageVersion Include="InfluxDB.Client" Version="5.1.0" />
 		<PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
 		<!--
 			CodeTools is a Roslyn source generator and loads into whatever compiler runs the build. A generator compiled

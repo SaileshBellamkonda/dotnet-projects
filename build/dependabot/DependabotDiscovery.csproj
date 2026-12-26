@@ -89,6 +89,7 @@
 		<PackageReference Include="ChromaDotNet.Client" />
 		<PackageReference Include="ClickHouse.Client" />
 		<PackageReference Include="OpenSearch.Client" />
+		<PackageReference Include="InfluxDB.Client" />
 		<PackageReference Include="Qdrant.Client" />
 		<PackageReference Include="Milvus.Client" />
 		<PackageReference Include="Elastic.Clients.Elasticsearch" />

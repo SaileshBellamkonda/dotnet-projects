@@ -1,0 +1,16 @@
+# GoldBull.Berth.Modules.InfluxDb
+
+A throwaway InfluxDB 2 database for tests. The package is built on `GoldBull.Berth` and is based on a modified copy of the
+InfluxDB module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
+
+```csharp
+InfluxDbContainer influxDb = new InfluxDbBuilder("influxdb:2.7.12").WithAdminToken("test-token").Build();
+
+await influxDb.StartAsync(cancellationToken);
+
+string address = influxDb.GetAddress();
+```
+
+The server is set up with the user, password, organization and bucket of the `InfluxDbBuilder.Default*` constants until
+the builder sets others. The module is made for InfluxDB 2 images. A container engine with the `docker` command line has
+to be installed.
