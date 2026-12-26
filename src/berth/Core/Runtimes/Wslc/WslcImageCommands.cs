@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using GoldBull.Berth.Clients;
 using GoldBull.Berth.Runtimes.Cli;
 using GoldBull.Berth.Runtimes.Docker;
+using GoldBull.Berth.Runtimes.Selection;
 
 namespace GoldBull.Berth.Runtimes.Wslc;
 
@@ -25,7 +26,7 @@ namespace GoldBull.Berth.Runtimes.Wslc;
 /// </remarks>
 /// <param name="runtime">The runtime, which translates paths.</param>
 /// <param name="runner">The runner that starts the commands.</param>
-internal sealed class WslcImageCommands(IContainerRuntime runtime, ICliRunner runner) : IRuntimeImageOperations
+internal sealed class WslcImageCommands(IContainerRuntime runtime, ICliRunner runner) : IRuntimeImageOperations, IImageSaver
 {
 	private const string Executable = WslcCli.Executable;
 
@@ -175,4 +176,8 @@ internal sealed class WslcImageCommands(IContainerRuntime runtime, ICliRunner ru
 			throw CliError.ToException(CliResource.Image, new CliResult(exitCode, default, error.ToArray()));
 		}
 	}
+
+	/// <inheritdoc />
+	public Task SaveAsync(string reference, string filePath, CancellationToken cancellationToken = default)
+		=> WslcCli.RunAsync(runner, ["save", "--output", filePath, reference], CliResource.Image, cancellationToken);
 }

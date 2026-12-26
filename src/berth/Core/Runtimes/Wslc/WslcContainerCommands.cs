@@ -320,7 +320,7 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 
 	// Which builder setting moves a container to wsl is for the builder to name.
 	private static NotSupportedException PauseNotSupported()
-		=> new($"The '{WslcRuntime.RuntimeName}' runtime cannot pause a container. Declare on the builder that the container needs pause, so that it is created on the 'wsl' runtime.");
+		=> new($"The '{WslcRuntime.RuntimeName}' runtime cannot pause a container. Declare it on the builder with WithPauseSupport(), so that the container is created on the 'wsl' runtime.");
 
 	private Task<CliResult> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
 		=> WslcCli.RunAsync(runner, arguments, CliResource.Container, cancellationToken);

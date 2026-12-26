@@ -12,13 +12,14 @@ using System.Threading.Tasks;
 
 using GoldBull.Berth.Clients;
 using GoldBull.Berth.Runtimes.Cli;
+using GoldBull.Berth.Runtimes.Selection;
 
 namespace GoldBull.Berth.Runtimes.Docker;
 
 /// <summary>
 /// The image operations of the <c>docker</c> command.
 /// </summary>
-internal sealed class DockerImageCommands : IRuntimeImageOperations
+internal sealed class DockerImageCommands : IRuntimeImageOperations, IImageLoader
 {
 	private static readonly string[] Inspect = ["image", "inspect", "--format", "{{json .}}"];
 
@@ -228,5 +229,17 @@ internal sealed class DockerImageCommands : IRuntimeImageOperations
 			.ConfigureAwait(false);
 
 		result.EnsureSuccess(CliResource.Image);
+	}
+
+	/// <inheritdoc />
+	public async Task LoadAsync(string filePath, CancellationToken cancellationToken = default)
+	{
+		// On standard input, so that a client inside a WSL distribution needs no path of the host.
+		using FileStream input = File.OpenRead(filePath);
+
+		CliResult result = await _runner.CaptureAsync(new CliCommand(DockerCli.Executable, ["image", "load"]) { StandardInput = input }, cancellationToken)
+			.ConfigureAwait(false);
+
+		_ = result.EnsureSuccess(CliResource.Image);
 	}
 }

@@ -58,6 +58,10 @@ namespace GoldBull.Berth.Containers
 		}
 
 		/// <inheritdoc />
+		/// <remarks>Docker Compose made the container, so there is no engine to choose.</remarks>
+		private protected override Task RouteAsync(CancellationToken ct) => Task.CompletedTask;
+
+		/// <inheritdoc />
 		public override ushort GetMappedPublicPort(string containerPort)
 		{
 			// The container port may include the protocol (e.g. 80/tcp). The ambassador

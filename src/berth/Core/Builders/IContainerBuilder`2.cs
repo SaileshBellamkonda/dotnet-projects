@@ -743,6 +743,14 @@ namespace GoldBull.Berth.Builders
 		TBuilderEntity WithPrivileged(bool privileged);
 
 		/// <summary>
+		/// Declares that the container is paused, so that it is created on an engine that can pause it.
+		/// </summary>
+		/// <remarks>Matters on the <c>wslc</c> runtime, which cannot pause: the container is created on <c>wsl</c>.</remarks>
+		/// <returns>A configured instance of <typeparamref name="TBuilderEntity" />.</returns>
+		[PublicAPI]
+		TBuilderEntity WithPauseSupport();
+
+		/// <summary>
 		/// Sets the output consumer to capture the container's stdout and stderr messages.
 		/// </summary>
 		/// <param name="outputConsumer">The output consumer.</param>

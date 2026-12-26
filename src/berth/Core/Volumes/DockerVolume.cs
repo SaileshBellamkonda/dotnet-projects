@@ -6,7 +6,9 @@
 namespace GoldBull.Berth.Volumes
 {
 	using System;
+	using System.Collections.Generic;
 	using System.Linq;
+	using System.Net;
 	using System.Threading;
 	using System.Threading.Tasks;
 
@@ -14,14 +16,21 @@ namespace GoldBull.Berth.Volumes
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+	using GoldBull.Berth.Runtimes.Selection;
 
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="IVolume" />
 	[PublicAPI]
-	internal sealed class DockerVolume : Resource, IVolume
+	internal sealed class DockerVolume : Resource, IVolume, IEngineLocalResource
 	{
 		private readonly TestcontainersClient _client;
+
+		private readonly string _runtimeName;
+
+		private readonly Dictionary<string, IContainerRuntime> _mirrors = new(StringComparer.Ordinal);
+
+		private readonly EngineClaim _claim = new();
 
 		private readonly IVolumeConfiguration _configuration;
 
@@ -33,7 +42,9 @@ namespace GoldBull.Berth.Volumes
 		/// <param name="configuration">The volume configuration.</param>
 		public DockerVolume(IVolumeConfiguration configuration)
 		{
-			_client = new TestcontainersClient(RuntimeProvider.Get(configuration.Runtime), configuration.Logger);
+			var runtime = RuntimeProvider.Get(configuration.Runtime);
+			_runtimeName = runtime.Name;
+			_client = new TestcontainersClient(runtime, configuration.Logger);
 			_configuration = configuration;
 		}
 
@@ -65,6 +76,34 @@ namespace GoldBull.Berth.Volumes
 
 			await UnsafeDeleteAsync(ct)
 				.ConfigureAwait(false);
+		}
+
+		/// <inheritdoc />
+		/// <remarks>The volume of the same name is made on the engine of the container, unless that engine has one.</remarks>
+		public async Task ClaimAsync(IContainerRuntime runtime, CancellationToken cancellationToken = default)
+		{
+			using var disposable = await AcquireLockAsync(cancellationToken)
+				.ConfigureAwait(false);
+
+			_claim.Claim(Name, runtime.Name);
+
+			if (runtime.Name == _runtimeName || _mirrors.ContainsKey(runtime.Name))
+			{
+				return;
+			}
+
+			try
+			{
+				_ = await runtime.Volumes.InspectAsync(Name, cancellationToken)
+					.ConfigureAwait(false);
+			}
+			catch (DockerApiException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+			{
+				_ = await new TestcontainersClient(runtime, _configuration.Logger).Volume.CreateAsync(_configuration, cancellationToken)
+					.ConfigureAwait(false);
+
+				_mirrors.Add(runtime.Name, runtime);
+			}
 		}
 
 		/// <inheritdoc />
@@ -150,6 +189,23 @@ namespace GoldBull.Berth.Volumes
 			{
 				return;
 			}
+
+			foreach (var runtime in _mirrors.Values)
+			{
+				try
+				{
+					await runtime.Volumes.DeleteAsync(Name, CancellationToken.None)
+						.ConfigureAwait(false);
+				}
+				catch (DockerApiException)
+				{
+					// Ignore exception for resources that do not exist anymore.
+				}
+			}
+
+			_mirrors.Clear();
+
+			_claim.Release();
 
 			try
 			{

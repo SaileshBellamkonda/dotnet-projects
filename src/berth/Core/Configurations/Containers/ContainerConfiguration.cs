@@ -53,6 +53,7 @@ namespace GoldBull.Berth.Configurations
 		/// <param name="connectionStringProviderFactory">The connection string provider factory.</param>
 		/// <param name="autoRemove">A value indicating whether Docker removes the container after it exits or not.</param>
 		/// <param name="privileged">A value indicating whether the privileged flag is set or not.</param>
+		/// <param name="pauseSupport">A value indicating whether the container has to support pause.</param>
 		public ContainerConfiguration(
 			IImage? image = null,
 			Func<ImageInspectResponse?, bool>? imagePullPolicy = null,
@@ -76,10 +77,12 @@ namespace GoldBull.Berth.Configurations
 			Func<IContainer, IContainerConfiguration, CancellationToken, Task>? startupCallback = null,
 			Func<IContainer, IContainerConfiguration, IConnectionStringProvider>? connectionStringProviderFactory = null,
 			bool? autoRemove = null,
-			bool? privileged = null)
+			bool? privileged = null,
+			bool? pauseSupport = null)
 		{
 			AutoRemove = autoRemove;
 			Privileged = privileged;
+			PauseSupport = pauseSupport;
 			Image = image!;
 			ImagePullPolicy = imagePullPolicy!;
 			Name = name;
@@ -153,6 +156,7 @@ namespace GoldBull.Berth.Configurations
 			ConnectionStringProviderFactory = BuildConfiguration.Combine(oldValue.ConnectionStringProviderFactory, newValue.ConnectionStringProviderFactory);
 			AutoRemove = (oldValue.AutoRemove.HasValue && oldValue.AutoRemove.Value) || (newValue.AutoRemove.HasValue && newValue.AutoRemove.Value);
 			Privileged = (oldValue.Privileged.HasValue && oldValue.Privileged.Value) || (newValue.Privileged.HasValue && newValue.Privileged.Value);
+			PauseSupport = (oldValue.PauseSupport.HasValue && oldValue.PauseSupport.Value) || (newValue.PauseSupport.HasValue && newValue.PauseSupport.Value);
 		}
 
 		/// <inheritdoc />
@@ -162,6 +166,10 @@ namespace GoldBull.Berth.Configurations
 		/// <inheritdoc />
 		[JsonIgnore]
 		public bool? Privileged { get; }
+
+		/// <inheritdoc />
+		[JsonIgnore]
+		public bool? PauseSupport { get; }
 
 		/// <inheritdoc />
 		public IImage Image { get; } = null!;

@@ -13,6 +13,7 @@ namespace GoldBull.Berth.Images
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+	using GoldBull.Berth.Runtimes.Selection;
 
 	using JetBrains.Annotations;
 
@@ -162,6 +163,8 @@ namespace GoldBull.Berth.Images
 
 			_ = await _client.BuildAsync(_configuration, ct)
 				.ConfigureAwait(false);
+
+			RuntimeRouting.Built(_configuration.Image.FullName, RuntimeProvider.Get(_configuration.Runtime));
 
 			_image = await _client.Image.ByIdAsync(_configuration.Image.FullName, ct)
 				.ConfigureAwait(false);
