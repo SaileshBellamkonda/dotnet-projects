@@ -14,6 +14,10 @@ In the namespace `GoldBull.OpsRotaPlus.Workflow`:
 
 The interfaces are plain C# and carry no workflow engine attributes.
 
+`MaskedText` and `MaskedJson` hold host-written text and JSON with e-mail addresses and phone numbers replaced by
+`[email]` and `[phone]`. A `string` or a `JsonNode` converts to them implicitly, so the value is masked before it is
+recorded in workflow history. Their documentation lists what is not masked, which includes names and URLs.
+
 ## Install
 
 ```bash
