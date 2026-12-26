@@ -3,58 +3,76 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-namespace GoldBull.Ssh.Server.Doubles;
+namespace GoldBull.Ssh.TestKit.Algorithms;
 
 /// <summary>
 /// The cipher and MAC <c>none</c> of a test: packets travel as they are, without a tag. Both ends of a test add them to
 /// make a transport that does not protect.
 /// </summary>
-internal sealed class PlainCipher(string name = PlainCipher.NAME) : ISshCipherAlgorithm
+/// <param name="name">The name the cipher has.</param>
+public sealed class UnprotectedCipher(string name = UnprotectedCipher.NONE) : ISshCipherAlgorithm
 {
-	public const string NAME = "none";
+	/// <summary>The name of the cipher and of the MAC.</summary>
+	public const string NONE = "none";
+	private const string OWNER = "tests";
 
+	/// <inheritdoc />
 	public string Name => name;
 
+	/// <inheritdoc />
 	public int KeyLength => 24;
 
+	/// <inheritdoc />
 	public int IvLength => 12;
 
+	/// <inheritdoc />
 	public int BlockSize => 8;
 
+	/// <inheritdoc />
 	public SshCipherMacMode MacMode => SshCipherMacMode.Separate;
 
+	/// <inheritdoc />
 	public int TagLength => 0;
 
+	/// <inheritdoc />
 	public SshPacketLengthEncoding LengthEncoding => SshPacketLengthEncoding.Clear;
 
+	/// <inheritdoc />
 	public bool AlignsLengthField => true;
 
+	/// <inheritdoc />
 	public bool ExposesNextIv => false;
 
+	/// <inheritdoc />
 	public bool RequiresStrictKeyExchange => false;
 
 	/// <summary>Adds the cipher <c>none</c> and puts it first.</summary>
+	/// <param name="algorithms">The algorithms of one end.</param>
 	public static void WithoutConfidentiality(ISshAlgorithmsBuilder algorithms) => algorithms
-		.AddCipher(ServerHost.OWNER, new PlainCipher())
-		.UpdateAlgorithmOrder(ServerHost.OWNER, SshAlgorithmCategory.Cipher, static names => [.. names.OrderByDescending(static name => name == NAME)]);
+		.AddCipher(OWNER, new UnprotectedCipher())
+		.UpdateAlgorithmOrder(OWNER, SshAlgorithmCategory.Cipher, static names => [.. names.OrderByDescending(static name => name == NONE)]);
 
 	/// <summary>Puts a CTR cipher first, with the MAC <c>none</c>: encrypted, but a change is not detected.</summary>
+	/// <param name="algorithms">The algorithms of one end.</param>
 	public static void WithoutIntegrity(ISshAlgorithmsBuilder algorithms) => algorithms
-		.AddMac(ServerHost.OWNER, new NoneMac())
-		.UpdateAlgorithmOrder(ServerHost.OWNER, SshAlgorithmCategory.Cipher, static names => [.. names.OrderByDescending(static name => name == "aes256-ctr")])
-		.UpdateAlgorithmOrder(ServerHost.OWNER, SshAlgorithmCategory.Mac, static names => [.. names.OrderByDescending(static name => name == NAME)]);
+		.AddMac(OWNER, new NoneMac())
+		.UpdateAlgorithmOrder(OWNER, SshAlgorithmCategory.Cipher, static names => [.. names.OrderByDescending(static name => name == "aes256-ctr")])
+		.UpdateAlgorithmOrder(OWNER, SshAlgorithmCategory.Mac, static names => [.. names.OrderByDescending(static name => name == NONE)]);
 
 	/// <summary>
 	/// As <see cref="WithoutIntegrity"/>, with a cipher that only counts as encryption, for where no CTR cipher exists.
 	/// </summary>
+	/// <param name="algorithms">The algorithms of one end.</param>
 	public static void EncryptedWithoutIntegrity(ISshAlgorithmsBuilder algorithms) => algorithms
-		.AddCipher(ServerHost.OWNER, new PlainCipher("clear@example.com"))
-		.AddMac(ServerHost.OWNER, new NoneMac())
-		.UpdateAlgorithmOrder(ServerHost.OWNER, SshAlgorithmCategory.Cipher, static names => [.. names.OrderByDescending(static name => name == "clear@example.com")])
-		.UpdateAlgorithmOrder(ServerHost.OWNER, SshAlgorithmCategory.Mac, static names => [.. names.OrderByDescending(static name => name == NAME)]);
+		.AddCipher(OWNER, new UnprotectedCipher("clear@example.com"))
+		.AddMac(OWNER, new NoneMac())
+		.UpdateAlgorithmOrder(OWNER, SshAlgorithmCategory.Cipher, static names => [.. names.OrderByDescending(static name => name == "clear@example.com")])
+		.UpdateAlgorithmOrder(OWNER, SshAlgorithmCategory.Mac, static names => [.. names.OrderByDescending(static name => name == NONE)]);
 
+	/// <inheritdoc />
 	public ISshPacketEncryptor CreateEncryptor(ReadOnlySpan<byte> key, ReadOnlySpan<byte> iv) => new Transform();
 
+	/// <inheritdoc />
 	public ISshPacketDecryptor CreateDecryptor(ReadOnlySpan<byte> key, ReadOnlySpan<byte> iv) => new Transform();
 
 	private sealed class Transform : ISshPacketEncryptor, ISshPacketDecryptor
@@ -75,7 +93,7 @@ internal sealed class PlainCipher(string name = PlainCipher.NAME) : ISshCipherAl
 
 	private sealed class NoneMac : ISshMacAlgorithm
 	{
-		public string Name => NAME;
+		public string Name => NONE;
 
 		public int KeyLength => 0;
 

@@ -123,7 +123,7 @@ public sealed class PasswordMethodTests : IDisposable
 	public async Task Password_WithoutConfidentiality_IsNeitherListedNorChecked()
 	{
 		await using AuthenticationSession session = await StartAsync(
-			algorithms: static ssh => ssh.ConfigureAlgorithms(PlainCipher.WithoutConfidentiality));
+			algorithms: static ssh => ssh.ConfigureAlgorithms(UnprotectedCipher.WithoutConfidentiality));
 
 		SshAuthenticationFailure failure = Replies.Failure(await session.Client.PasswordAsync(USER, PASSWORD, Token));
 
@@ -136,7 +136,7 @@ public sealed class PasswordMethodTests : IDisposable
 	public async Task PasswordChange_WithoutIntegrity_IsRefused()
 	{
 		await using AuthenticationSession session = await StartAsync(
-			algorithms: static ssh => ssh.ConfigureAlgorithms(PlainCipher.EncryptedWithoutIntegrity));
+			algorithms: static ssh => ssh.ConfigureAlgorithms(UnprotectedCipher.EncryptedWithoutIntegrity));
 
 		Assert.Equal(SshTransportProtections.Confidentiality, session.Server.Protection & ~SshTransportProtections.ServerAuthentication);
 		Replies.Failure(await ChangeAsync(session, PASSWORD, NEXT));

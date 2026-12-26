@@ -32,11 +32,13 @@ internal sealed partial class SshMonitorDispatcher
 	// The name and service of the request that runs, which only AuthBegin sets.
 	private string _userName = "";
 	private string _serviceName = "";
+	private bool _unreadableName;
 
 	private async ValueTask BeginAuthenticationAsync(SshMonitorAuthBegin begin, CancellationToken cancellationToken)
 	{
 		_userName = begin.UserName;
 		_serviceName = begin.ServiceName;
+		_unreadableName = begin.UnreadableName;
 		await SendAsync(new SshMonitorDone { Correlation = begin.Correlation }, cancellationToken).ConfigureAwait(false);
 	}
 
@@ -108,11 +110,26 @@ internal sealed partial class SshMonitorDispatcher
 	// The fields are copied into the message, which the authentication erases.
 	private SshMessage Request(string method, byte[] fields)
 	{
-		SshMessage message = SshAuthenticationMessages.Request(
-			new SshAuthenticationRequest { UserName = _userName, ServiceName = _serviceName, MethodName = method, MethodFields = fields });
+		SshMessage message = _unreadableName
+			? Unreadable(method, fields)
+			: SshAuthenticationMessages.Request(
+				new SshAuthenticationRequest { UserName = _userName, ServiceName = _serviceName, MethodName = method, MethodFields = fields });
 		CryptographicOperations.ZeroMemory(fields);
 
 		return message;
+	}
+
+	// A request whose name is not UTF-8 either, so that the authority refuses it as it does in one process.
+	private SshMessage Unreadable(string method, byte[] fields)
+	{
+		ArrayBufferWriter<byte> body = new(64 + _serviceName.Length + method.Length + fields.Length);
+		SshDataWriter writer = new(body);
+		writer.WriteString([0xff]);
+		writer.WriteString(_serviceName);
+		writer.WriteString(method);
+		body.Write(fields);
+
+		return new SshMessage(SshMessageNumbers.USERAUTH_REQUEST, body.WrittenMemory);
 	}
 
 	// Written into arrays of exactly their size, so that no copy of a password is left behind by a buffer that grew.

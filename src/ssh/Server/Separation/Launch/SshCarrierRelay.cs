@@ -77,11 +77,20 @@ internal sealed class SshCarrierRelay : IAsyncDisposable
 		try
 		{
 			await carrier.Stream.CopyToAsync(_near, cancellationToken).ConfigureAwait(false);
-			_near.Socket.Shutdown(SocketShutdown.Send);
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
-			// The network process reads the end of its socket when the relay is disposed.
+			// A carrier that broke ends the direction as one that ended does.
+		}
+
+		// The network process would otherwise wait for a client that is gone, and the relay for that process.
+		try
+		{
+			_near.Socket.Shutdown(SocketShutdown.Send);
+		}
+		catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
+		{
+			// The process is gone already.
 		}
 	}
 

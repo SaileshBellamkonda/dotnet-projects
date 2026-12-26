@@ -33,6 +33,7 @@ internal static class SeparationHostServices
 	{
 		ServiceCollection services = new();
 		ISshServerBuilder builder = services.AddSshServer();
+		SeparationHostMirror.Apply(builder, args);
 
 		if (args.Contains(EXTRA_SUBSYSTEM))
 		{

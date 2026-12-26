@@ -203,7 +203,7 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 			return;
 		}
 
-		await DisconnectAsync(SshDisconnectReason.ByApplication, "The key exchange took too long.").ConfigureAwait(false);
+		await DisconnectAsync(SshDisconnectReason.KeyExchangeFailed, "The key exchange took too long.").ConfigureAwait(false);
 	}
 
 	/// <summary>Runs one admitted request; <see langword="false"/> when nothing more is read.</summary>

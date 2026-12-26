@@ -31,6 +31,16 @@ internal sealed partial class SshServerConnection
 	/// <summary>Gets the count of the network processes that run for the server of this connection.</summary>
 	public SshNetworkProcessLimit NetworkProcesses { get; init; } = new();
 
+	// The network process has the same handshake limit and tells the client why it ends; the monitor ends one that does not.
+	private static TimeSpan WithGrace(TimeSpan limit)
+	{
+		// A timer takes no more.
+		TimeSpan longest = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
+		TimeSpan grace = TimeSpan.FromSeconds(5);
+
+		return limit < longest - grace ? limit + grace : longest;
+	}
+
 	/// <summary>Gets the identification string of the server, which a network process sends as it is.</summary>
 	private static byte[] ServerIdentification()
 	{
@@ -164,7 +174,7 @@ internal sealed partial class SshServerConnection
 			gate,
 			authority,
 			identification,
-			_settings.Limits.HandshakeTimeout,
+			WithGrace(_settings.Limits.HandshakeTimeout),
 			_settings.TimeProvider,
 			this)
 		{

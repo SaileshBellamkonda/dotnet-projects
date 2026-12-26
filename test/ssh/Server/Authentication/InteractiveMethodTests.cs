@@ -211,7 +211,7 @@ public sealed class InteractiveMethodTests : IDisposable
 		int asked = 0;
 		Prompter prompter = new((_, _) => ValueTask.FromResult(Interlocked.Increment(ref asked) > 0));
 		await using AuthenticationSession session = await StartAsync(
-			prompter, algorithms: static ssh => ssh.ConfigureAlgorithms(PlainCipher.WithoutConfidentiality));
+			prompter, algorithms: static ssh => ssh.ConfigureAlgorithms(UnprotectedCipher.WithoutConfidentiality));
 
 		SshAuthenticationFailure failure = Replies.Failure(await session.Client.AuthenticateAsync(USER, METHOD, Requests.Interactive(), Token));
 
