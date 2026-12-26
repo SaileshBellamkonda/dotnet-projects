@@ -5,7 +5,7 @@
 
 namespace GoldBull.Architecture;
 
-/// <summary>Proves that every project of the workflow product with workflow code references the analyzer, and that the rule sees what it must.</summary>
+/// <summary>Proves that every project under <c>src/</c> with workflow code references the analyzer, and that the rule sees what it must.</summary>
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal", Justification = "xUnit test class; must be public for test discovery.")]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class WorkflowAnalyzerReferenceRuleTests
@@ -28,10 +28,10 @@ public sealed class WorkflowAnalyzerReferenceRuleTests
 	private const string EXEMPT_FOLDER = "src/workflow/Testing/";
 
 	[Fact]
-	public void WorkflowProjectsWithWorkflowCode_ReferenceTheAnalyzer()
+	public void ProjectsWithWorkflowCode_ReferenceTheAnalyzer()
 	{
 		string root = ProjectReferenceGraph.Instance.RepositoryRoot;
-		List<string> files = [.. RepositoryFiles.Enumerate(root, "src/workflow").Where(static path => !path.StartsWith(EXEMPT_FOLDER, StringComparison.Ordinal))];
+		List<string> files = [.. RepositoryFiles.Enumerate(root, "src").Where(static path => !path.StartsWith(EXEMPT_FOLDER, StringComparison.Ordinal))];
 
 		IReadOnlyList<string> findings = WorkflowAnalyzerReferenceRules.Unchecked(
 			files.Where(static path => path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)).Select(path => (path, File.ReadAllText(Path.Combine(root, path)))),

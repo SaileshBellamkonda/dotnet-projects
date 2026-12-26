@@ -58,12 +58,7 @@ internal static class WorkflowAnalyzerReferenceRules
 			.Descendants("ProjectReference")
 			.Any(static reference =>
 				(reference.Attribute("Include")?.Value.Replace('\\', '/').EndsWith("/" + ANALYZER_PROJECT, StringComparison.Ordinal) ?? false)
-				&& Has(reference, "OutputItemType", "Analyzer")
-				&& Has(reference, "ReferenceOutputAssembly", "false")
-				&& Has(reference, "PrivateAssets", "all"));
-
-	private static bool Has(XElement reference, string name, string value)
-		=> string.Equals(reference.Attribute(name)?.Value ?? reference.Element(name)?.Value, value, StringComparison.OrdinalIgnoreCase);
+				&& ProjectReferenceGraph.IsAnalyzerReference(reference));
 
 	private static bool HasWorkflowCode(string text)
 	{

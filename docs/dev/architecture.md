@@ -263,6 +263,12 @@ rule):
 - The sanction covers that engine project and what the engine itself reaches. A direct edge to another project of an
   engine, such as `Workflow.Abstractions`, is still refused.
 - A project of any other product with such a name is judged like any other project.
+- A project that may reference `Workflow` by the first rule may also run `Workflow.Analyzers`, and only as an analyzer:
+  `OutputItemType="Analyzer"`, `ReferenceOutputAssembly="false"` and `PrivateAssets="all"`
+  (`ProductArchitectureRuleTests.IsSanctionedAnalyzer`). Such a reference is no dependency: the package budgets do not count
+  it and the published package does not name it. The same reference without that form is refused, and so is the analyzer in
+  a Durable Task layer. Every project under `src/` with workflow code takes it, the testing package excepted
+  (`WorkflowAnalyzerReferenceRuleTests`).
 
 The layers of a new pack (`NetTiller.<Pack>.Workflow.*`, `NetTiller.<Pack>.DTFx.*`) are therefore covered without editing
 the rule. The edges exist because each product's workflow-step contracts and implementations need the workflow engine's
@@ -382,7 +388,7 @@ the outer project, in `src/` and in `test/`.
 | `NetTiller.Management.Compliance` | `NetTiller.Core` and `NetTiller.Management.Archive` | none |
 | `NetTiller.Management.Compliance.Baselines` | `NetTiller.Management.Compliance` only | none |
 | `NetTiller.Management.Compliance.Workflow.Abstractions` | `NetTiller.Workflow.Abstractions` | none |
-| `NetTiller.Management.Compliance.Workflow` | its own Abstractions and `Workflow` | none |
+| `NetTiller.Management.Compliance.Workflow` | its own Abstractions and `Workflow`; the analyzer-only reference to `Workflow.Analyzers` is not counted | none |
 | `NetTiller.Management.Compliance.Workflow.Steps` | the two projects above, `NetTiller.Management.Compliance`, `NetTiller.Core`, `NetTiller.Workflow.Steps`, `NetTiller.Workflow.Abstractions` and `Workflow` | none |
 | `NetTiller.Management.Compliance.DTFx.Abstractions` | `DTFx.Core` and `NetTiller.DTFx.Abstractions` | none |
 | `NetTiller.Management.Compliance.DTFx` | its own Abstractions and `DTFx.Core` | none |
@@ -507,6 +513,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `SealedClassRuleTests` | Every public class under `src/` is sealed, abstract, static, a record, an exception or listed with a reason in `SealedClassRules.Allowances`, and every listed class is still open. Partial classes of the Blazor component folders are not judged. |
 | `SshProductRuleTests` | [The `ssh` product rules](#the-ssh-product): references, contract projects, and no SSH or third-party cryptography library. |
 | `SshCitationRuleTests`, `SshNameRuleTests`, `SshExperimentalRuleTests`, `SshSourceRuleTests`, `SshProvenanceRuleTests`, `SshTestCaseRuleTests` | Source, naming, marking and test-case rules of the `ssh` product ([what each checks](ssh/README.md#architecture-checks)). |
+| `WorkflowAnalyzerReferenceRuleTests` | Every project under `src/` with workflow code (a `WorkflowRunContext` parameter, or a class based on `WorkflowBase` or `WorkflowDefinition`) references `Workflow.Analyzers` as a private analyzer. The workflow testing package is exempt. |
 | `TelemetryCardinalityRuleTests` | A separate, unrelated rule guarding metric-tag cardinality. Not part of the product/tier model. |
 
 The complete list of what the standalone rules pin is in
