@@ -236,6 +236,8 @@ internal static partial class CommittedReferenceRules
 			[CommittedReferenceRule.IgnoredLocalPath, CommittedReferenceRule.OutOfRepoPath, CommittedReferenceRule.DanglingLayoutPath],
 			DOCUMENTS_THE_RULE_REASON),
 		new("test/architecture/CommittedReferenceRule*.cs", [.. Enum.GetValues<CommittedReferenceRule>()], ALL_RULES_EXEMPT_OWN_SOURCES_REASON),
+		new("src/berth/Modules/FirebirdSql/FirebirdSqlBuilder.cs", [CommittedReferenceRule.OutOfRepoPath], "It names a file path inside the container."),
+		new("src/berth/Modules/FirebirdSql/FirebirdSqlBuilder.Generated.xml", [CommittedReferenceRule.OutOfRepoPath], "It names a file path inside the container."),
 		new("test/architecture/ThirdPartyNoticeRuleTests.cs", [CommittedReferenceRule.DanglingDocPath], SYNTHETIC_DOC_PATHS_REASON),
 		new(
 			"test/nettiller/**/*Captures.cs",

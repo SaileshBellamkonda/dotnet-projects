@@ -1,0 +1,71 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+#nullable enable
+
+namespace GoldBull.Berth.Modules.FirebirdSql;
+
+/// <inheritdoc cref="DockerContainer" />
+[PublicAPI]
+public sealed class FirebirdSqlContainer : DockerContainer, IDatabaseContainer
+{
+	private readonly FirebirdSqlConfiguration _configuration;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="FirebirdSqlContainer" /> class.
+	/// </summary>
+	/// <param name="configuration">The container configuration.</param>
+	public FirebirdSqlContainer(FirebirdSqlConfiguration configuration)
+		: base(configuration)
+	{
+		_configuration = configuration;
+	}
+
+	/// <summary>
+	/// Gets the FirebirdSql connection string.
+	/// </summary>
+	/// <returns>The FirebirdSql connection string.</returns>
+	public string GetConnectionString()
+	{
+		var properties = new Dictionary<string, string>();
+		properties.Add("DataSource", Hostname);
+		properties.Add("Port", GetMappedPublicPort(FirebirdSqlBuilder.FirebirdSqlPort).ToString(CultureInfo.InvariantCulture));
+		properties.Add("Database", _configuration.Database);
+		properties.Add("User", _configuration.Username);
+		properties.Add("Password", _configuration.Password);
+		return string.Join(";", properties.Select(property => string.Join("=", property.Key, property.Value)));
+	}
+
+	/// <summary>
+	/// Executes the SQL script in the FirebirdSql container.
+	/// </summary>
+	/// <remarks>
+	/// The script content is encoded using <see cref="Encoding.Default" />.
+	/// </remarks>
+	/// <param name="scriptContent">The content of the SQL script to execute.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the SQL script has been executed.</returns>
+	public Task<ExecResult> ExecScriptAsync(string scriptContent, CancellationToken ct = default)
+	{
+		return ExecScriptAsync(scriptContent, Encoding.Default, ct);
+	}
+
+	/// <summary>
+	/// Executes the SQL script in the FirebirdSql container.
+	/// </summary>
+	/// <param name="scriptContent">The content of the SQL script to execute.</param>
+	/// <param name="encoding">The encoding used to write the script content to the container.</param>
+	/// <param name="ct">Cancellation token.</param>
+	/// <returns>Task that completes when the SQL script has been executed.</returns>
+	[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A guard would change the exception type of the copied code.")]
+	public async Task<ExecResult> ExecScriptAsync(string scriptContent, Encoding encoding, CancellationToken ct = default)
+	{
+		var scriptFilePath = string.Join("/", string.Empty, "tmp", Guid.NewGuid().ToString("D"), Path.GetRandomFileName());
+
+		await CopyAsync(encoding.GetBytes(scriptContent), scriptFilePath, fileMode: Unix.FileMode644, ct: ct)
+			.ConfigureAwait(false);
+
+		return await ExecAsync(new[] { "/usr/local/firebird/bin/isql", "-i", scriptFilePath, "-user", _configuration.Username, "-pass", _configuration.Password, _configuration.Database }, ct)
+			.ConfigureAwait(false);
+	}
+}

@@ -332,6 +332,7 @@ jobs:
             test/berth/Core/Berth.Tests.csproj
           )
           berth_databases_projects=(
+            test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj
             test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
             test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
             test/berth/XunitV3/Berth.XunitV3.Tests.csproj
@@ -1464,6 +1465,17 @@ jobs:
         with:
           project: test/berth/XunitV3/Berth.XunitV3.Tests.csproj
           name: berth-xunitv3
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.FirebirdSql.Tests
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj
+          name: berth-firebirdsql
 
       - name: Berth.Modules.MySql.Tests
         if: ${{ matrix.leg == 'relational' }}

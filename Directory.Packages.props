@@ -201,6 +201,8 @@
 		<PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="$(NuGet_Microsoft_Extensions_Resilience_Version)" />
 		<PackageVersion Include="Moq" Version="4.20.72" />
 		<PackageVersion Include="ReflectionMagic" Version="5.0.1" />
+		<!-- Initial Developer's Public License, restricted: test projects only. -->
+		<PackageVersion Include="FirebirdSql.Data.FirebirdClient" Version="10.3.4" />
 		<!-- Oracle Free Distribution, Hosting, and Use Terms, not an open source licence: test projects only. -->
 		<PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.26.300" />
 		<!-- MIT, but it brings a native part under a proprietary licence: test projects only. -->
