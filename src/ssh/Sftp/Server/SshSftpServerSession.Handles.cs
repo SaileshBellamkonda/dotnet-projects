@@ -254,7 +254,7 @@ internal sealed partial class SshSftpServerSession
 		await access.DemandAsync(handle.Path, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
 		SshSftpAttributes attributes = handle is SshSftpServerFileHandle file
 			? await file.File.GetAttributesAsync(cancellationToken).ConfigureAwait(false)
-			: await files.GetAttributesAsync(handle.Path, cancellationToken).ConfigureAwait(false);
+			: (await DescribeAtAsync(handle.Path, followFinalLink: true, cancellationToken).ConfigureAwait(false)).Attributes;
 
 		return new SshSftpAttributesMessage(message.RequestId, attributes);
 	}

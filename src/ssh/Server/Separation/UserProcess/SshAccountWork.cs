@@ -6,6 +6,8 @@
 using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Hosting;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace GoldBull.Ssh.Server.Separation.UserProcess;
 
 /// <summary>What a server with operating system accounts may register.</summary>
@@ -34,6 +36,11 @@ internal static class SshAccountWork
 			.. SshServerSettings.Serving<ISshForwardingConnector>(provider, serverName),
 			.. SshServerSettings.Serving<ISshForwardingListenerFactory>(provider, serverName),
 		];
+
+		if (provider.GetKeyedService<ISshAccountService>(serverName)?.FindProblem(provider) is { } problem)
+		{
+			throw new InvalidOperationException(problem);
+		}
 
 		if (work.FirstOrDefault(static item => item is not ISshUserScoped) is { } other)
 		{

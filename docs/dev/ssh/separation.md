@@ -52,7 +52,10 @@ A connection is never served in the server's process instead. There is no limit 
 - Programs of users do not yet run as the user. The network process has an account of its own, but no `chroot`, seccomp
   filter or network namespace.
 - A carrier that a caller hands to the server is refused.
-- SFTP, the publickey subsystem, agent and X11 forwarding and session resume are not served.
+- The publickey subsystem, agent and X11 forwarding and session resume are not served.
+- SFTP is made for operating system accounts: the network process parses the protocol, the server's process applies the
+  path policies, approval, quota, bandwidth, locks and audit to each file operation, and the process of the account
+  carries it out. A file operation is taken only from a connection that was allowed the subsystem.
 - A session is not resumed, and the server's process sends the client no global request of its own.
 - A password of more than 4096 bytes ends the connection.
 - What the network process measures and traces is not brought to the server's process, which traces no authentication.

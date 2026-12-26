@@ -64,3 +64,83 @@ in [the first accounts file](accounts-00001.md).
 
 - Clause: GoldBull design
 - Expected: After a killed process of an account, a chain of hundreds of processes started by one another is ended.
+
+## TC-ACCOUNTS-115 Owner of what SFTP makes
+
+- Clause: GoldBull design
+- Expected: Files and folders made over SFTP belong to the account, and what the account may not read or write is refused.
+
+## TC-ACCOUNTS-116 SFTP path operations
+
+- Clause: GoldBull design
+- Expected: Each operation on a path is carried out through the monitor and the process of the account.
+
+## TC-ACCOUNTS-117 SFTP handle operations
+
+- Clause: GoldBull design
+- Expected: An open file is read and written in pieces larger than one message, described, resized and locked.
+
+## TC-ACCOUNTS-118 File system provider with accounts
+
+- Clause: GoldBull design
+- Expected: A server with accounts and a file system provider for SFTP does not start.
+
+## TC-ACCOUNTS-119 Denied path over SFTP
+
+- Clause: GoldBull design
+- Expected: A denied path is denied by every way to it, by the monitor alone, which records the refusal and the operations.
+
+## TC-ACCOUNTS-120 Held path over SFTP
+
+- Clause: GoldBull design
+- Expected: The approver of the server is asked once for a held use and a refusal denies it.
+
+## TC-ACCOUNTS-121 Quota of an account
+
+- Clause: GoldBull design
+- Expected: The quota is counted and refused in the monitor.
+
+## TC-ACCOUNTS-122 Quota without a ledger
+
+- Clause: GoldBull design
+- Expected: A quota the built-in ledger would count stops the start of a server with accounts.
+
+## TC-ACCOUNTS-123 Lock across connections
+
+- Clause: GoldBull design
+- Expected: A byte range lock of one connection refuses another and ends with its handle.
+
+## TC-ACCOUNTS-124 SFTP start folder
+
+- Clause: GoldBull design
+- Expected: A relative path starts in the home folder and the whole tree is above it.
+
+## TC-ACCOUNTS-125 Missing home over SFTP
+
+- Clause: GoldBull design
+- Expected: The start folder is the root.
+
+## TC-ACCOUNTS-126 SFTP switched off
+
+- Clause: GoldBull design
+- Expected: An operation of a network process is refused where the server does not serve SFTP.
+
+## TC-ACCOUNTS-127 Folders of an unresolved path
+
+- Clause: GoldBull design
+- Expected: A path that cannot be resolved is judged with the folders it backed out of; more than a reply holds is a denial.
+
+## TC-ACCOUNTS-128 Lock of a moving file
+
+- Clause: GoldBull design
+- Expected: An account process that names another place for each lock leaves no lock behind.
+
+## TC-ACCOUNTS-129 No following where forwarded
+
+- Clause: GoldBull design
+- Expected: An operation that must not follow a last link is carried out by what follows none.
+
+## TC-ACCOUNTS-130 Home folder over SFTP
+
+- Clause: GoldBull design
+- Expected: The home directory request is judged and recorded by the monitor.

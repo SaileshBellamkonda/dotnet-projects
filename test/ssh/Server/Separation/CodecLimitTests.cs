@@ -147,8 +147,7 @@ public sealed class CodecLimitTests
 		// A boolean of 2.
 		AssertRefused(SshMonitorMessageType.SessionRequest, [.. Number(1), .. Block((byte)'r'), 2, .. Block()]);
 
-		// A choice without a name: the operation, the GSS step and the report type.
-		AssertRefused(SshMonitorMessageType.Sftp, [99]);
+		// A choice without a name: the GSS step and the report type.
 		AssertRefused(SshMonitorMessageType.AuthGss, [0, .. Block()]);
 		AssertRefused(SshMonitorMessageType.Report, [7, 0, .. Number(0)]);
 
@@ -157,12 +156,6 @@ public sealed class CodecLimitTests
 		AssertRefused(SshMonitorMessageType.AuthBegin, [.. Block((byte)'a', 0), .. Block((byte)'s')]);
 		AssertRefused(SshMonitorMessageType.AuthBegin, [.. Block((byte)'a'), .. Block((byte)' ')]);
 		AssertRefused(SshMonitorMessageType.AuthBegin, [.. Block((byte)'a'), .. Block()]);
-
-		// A negative offset.
-		AssertRefused(SshMonitorMessageType.Sftp, [4, .. Number(1), .. Number(0x8000_0000), .. Number(0), .. Number(0), .. Number(1)]);
-
-		// An attribute bit without a meaning.
-		AssertRefused(SshMonitorMessageType.Sftp, [7, .. Number(1), .. Number(1u << 19), .. Number(0)]);
 
 		// Empty stream data, a control character among the names of a hello and an attach without a secret.
 		AssertRefused(SshMonitorMessageType.Data, [.. Number(1), 1, .. Block()]);

@@ -1,8 +1,7 @@
 # GoldBull.Ssh.Server.Accounts
 
 Operating system accounts for an SSH server: names resolved by the system, login keys read as the user from the home
-folder, and shells and commands run as the logged-in account. Linux only for now; file transfer and forwarding are not
-there yet.
+folder, and shells, commands and SFTP run as the logged-in account. Linux only for now; forwarding is not there yet.
 
 ## Install
 
@@ -22,6 +21,11 @@ Such a server is separated and runs as root. Shells and commands run in a proces
 handler (`UseTerminalHandler`) both for the server and in the callback given to `SshServerProcess.TryRunChildAsync`.
 A subsystem, channel or request handler or forwarding that does not work through the session of the user stops the
 start.
+
+SFTP (`AddSftpServer`, also registered in the callback given to `SshServerProcess.TryRunChildAsync`) shows the whole file
+system as the account sees it, starting in the home folder. The path policies, approval, quota, bandwidth limits and
+audit of the server apply. A file system provider of the host stops the start, and so does a quota without a quota ledger
+of the host, since the built-in one counts a whole folder.
 
 The end of a connection ends the programs of its account. A program that runs as another real user, such as a daemon
 that was started through sudo, can outlive it, and stopping such a program is up to whoever allowed it to start.

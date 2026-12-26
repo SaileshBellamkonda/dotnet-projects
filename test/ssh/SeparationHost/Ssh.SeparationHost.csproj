@@ -2,6 +2,8 @@
 <!-- Ssh.SeparationHost: a server program in either mode, which the separation tests start as a network process. Not a test project. -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
+		<!-- SFTP is experimental. -->
+		<NoWarn>$(NoWarn);GBSSH001</NoWarn>
 		<OutputType>Exe</OutputType>
 	</PropertyGroup>
 
@@ -13,6 +15,7 @@
 		<ProjectReference Include="..\..\..\src\ssh\Server\Ssh.Server.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Server\Accounts\Ssh.Server.Accounts.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Server\Terminal\Ssh.Server.Terminal.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Sftp\Server\Ssh.Sftp.Server.csproj" />
 		<!-- For the algorithms some server tests register: the network process of such a server has them too. -->
 		<ProjectReference Include="..\TestKit\Ssh.TestKit.csproj" />
 	</ItemGroup>

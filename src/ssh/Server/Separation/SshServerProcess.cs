@@ -179,7 +179,8 @@ public static class SshServerProcess
 				}
 				else if (arguments.Mode is SshNetworkArguments.SERVE or SshNetworkArguments.SERVE_ACCOUNTS)
 				{
-					await SshNetworkServe.RunAsync(channel, provider, arguments.ServerName, cancellationToken).ConfigureAwait(false);
+					await SshNetworkServe.RunAsync(
+						channel, provider, arguments.ServerName, arguments.Mode == SshNetworkArguments.SERVE_ACCOUNTS, cancellationToken).ConfigureAwait(false);
 				}
 			}
 			catch (Exception exception) when (exception is IOException or SshException or InvalidOperationException)

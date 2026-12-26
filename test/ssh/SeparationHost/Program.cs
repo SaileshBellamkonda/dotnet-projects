@@ -11,6 +11,7 @@ using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Separation;
 using GoldBull.Ssh.Server.Terminal;
+using GoldBull.Ssh.Sftp.Server;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -50,6 +51,9 @@ internal static class SeparationHostServices
 	/// <summary>A test starts the program with this to register a user-scoped subsystem "own".</summary>
 	public const string SCOPED_SUBSYSTEM = "--scoped-subsystem";
 
+	/// <summary>A test starts the program with this to have it serve SFTP.</summary>
+	public const string SFTP = "--sftp";
+
 	public static IServiceProvider Build(string[] args)
 	{
 		if (args.Contains(UNPRIVILEGED) && Environment.IsPrivilegedProcess)
@@ -76,6 +80,13 @@ internal static class SeparationHostServices
 		if (args.Contains("helper:user"))
 		{
 			builder.UseTerminalHandler("test");
+		}
+
+		// The network process parses the protocol; it has no path policy and no file system.
+		// The process of an account is started by the PAM helper, without the options of the test.
+		if (args.Contains(SFTP) || args.Contains("helper:user"))
+		{
+			builder.ConfigureChannels(channels => channels.AddSftpServer("test", static options => options.Enabled = true));
 		}
 
 		// Registered here only, under the name of one the server of a test has, as a program may do by mistake.

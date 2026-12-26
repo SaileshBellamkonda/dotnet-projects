@@ -31,6 +31,12 @@ internal sealed partial class SshSftpServerSession
 		IReadOnlyList<SshPathOperation> uses,
 		CancellationToken cancellationToken)
 	{
+		// The other process resolves the path where it is asked to do something with it.
+		if (Forwarding is not null)
+		{
+			return asked;
+		}
+
 		string resolved;
 		SortedSet<string> passed = new(StringComparer.Ordinal);
 
@@ -172,8 +178,16 @@ internal sealed partial class SshSftpServerSession
 		bool follow = message.Type == SshSftpPacketTypes.STAT;
 		string path = await ResolveForAsync(message.Path, follow, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
 
-		return new SshSftpAttributesMessage(message.RequestId, await files.GetAttributesAsync(path, cancellationToken).ConfigureAwait(false));
+		return new SshSftpAttributesMessage(message.RequestId, (await DescribeAtAsync(path, follow, cancellationToken).ConfigureAwait(false)).Attributes);
 	}
+
+	// What is at a path that was resolved; where the path is forwarded, the other process follows a last link or not.
+	private async ValueTask<SshSftpEntry> DescribeAtAsync(string path, bool followFinalLink, CancellationToken cancellationToken) =>
+		Forwarding is { } other
+			? await other.DescribeAsync(path, followFinalLink, cancellationToken).ConfigureAwait(false)
+			: new SshSftpEntry(path, await files.GetAttributesAsync(path, cancellationToken).ConfigureAwait(false));
+
+	private SshSftpRemoteFileSystem? Forwarding => files is SshSftpRemoteFileSystem { Forwards: true } other ? other : null;
 
 	private async ValueTask<SshSftpMessage> ChangeAsync(SshSftpPathAttributesMessage message, CancellationToken cancellationToken)
 	{
@@ -244,7 +258,9 @@ internal sealed partial class SshSftpServerSession
 			STAT_IF => await DescribedIfThereAsync(asked, cancellationToken).ConfigureAwait(false),
 			STAT_ALWAYS => await DescribedAsync(asked, cancellationToken).ConfigureAwait(false),
 			_ => new SshSftpEntry(
-				await ResolveForAsync(asked, followFinalLink: true, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false),
+				Forwarding is { } other
+					? await other.ResolvePathAsync(access.Absolute(asked), followFinalLink: true, cancellationToken).ConfigureAwait(false)
+					: await ResolveForAsync(asked, followFinalLink: true, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false),
 				new SshSftpAttributes()),
 		};
 
@@ -259,7 +275,7 @@ internal sealed partial class SshSftpServerSession
 	{
 		string path = await ResolveForAsync(asked, followFinalLink: true, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
 
-		return new SshSftpEntry(path, await files.GetAttributesAsync(path, cancellationToken).ConfigureAwait(false));
+		return await DescribeAtAsync(path, followFinalLink: true, cancellationToken).ConfigureAwait(false);
 	}
 
 	// What is missing, hidden or denied does not fail the request, and nothing about it is told.

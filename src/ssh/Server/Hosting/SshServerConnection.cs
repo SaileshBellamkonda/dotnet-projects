@@ -162,6 +162,9 @@ internal sealed partial class SshServerConnection
 	/// <summary>Gets what decides about the requests of this connection that a policy holds.</summary>
 	public SshServerApprovals Approvals { get; }
 
+	/// <summary>Gets whether the server has operating system accounts.</summary>
+	public bool RunsAsAccount => _settings.RunsAsAccount;
+
 	/// <summary>Gets the name of the user, once there is one.</summary>
 	public string? UserName => _authority?.User?.UserName;
 

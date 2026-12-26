@@ -102,6 +102,12 @@ internal sealed partial class SshSftpServerSession
 
 		await access.DemandAsync(files.HomeDirectory, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
 
+		// Where the rules are elsewhere, they are asked and record it by resolving the folder.
+		if (Forwarding is { } other)
+		{
+			_ = await other.ResolvePathAsync(files.HomeDirectory, followFinalLink: true, cancellationToken).ConfigureAwait(false);
+		}
+
 		return Name(message.RequestId, files.HomeDirectory);
 	}
 
@@ -168,7 +174,7 @@ internal sealed partial class SshSftpServerSession
 	{
 		await access.DemandAsync(folder, SshPathOperation.List, cancellationToken).ConfigureAwait(false);
 		List<SshSftpEntry> entries = [];
-		ISshSftpDirectory listing = await files.OpenDirectoryAsync(folder, cancellationToken).ConfigureAwait(false);
+		ISshSftpDirectory listing = await Unfollowing.OpenDirectoryAsync(folder, cancellationToken).ConfigureAwait(false);
 
 		await using (listing.ConfigureAwait(false))
 		{

@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Separation.Protocol;
 
@@ -12,6 +13,16 @@ namespace GoldBull.Ssh.Server.Separation.Remote;
 // Specification: RFC 4254 sections 4, 5.1, 5.4 and 6.5.
 internal sealed partial class SshRemoteAuthority
 {
+	/// <summary>Asks the monitor for a file operation of the account.</summary>
+	/// <param name="operation">The operation.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the outcome, or <see langword="null"/> when it was refused.</returns>
+	public async ValueTask<ReadOnlyMemory<byte>?> AskFilesAsync(ReadOnlyMemory<byte> operation, CancellationToken cancellationToken = default) =>
+		operation.Length <= SshAccountServiceLimits.MAXIMUM_REQUEST
+			&& await AskAsync(new SshMonitorSftp { Operation = operation.ToArray() }, cancellationToken).ConfigureAwait(false) is SshMonitorSftpResult reply
+				? reply.Result
+				: null;
+
 	/// <summary>Asks the monitor whether something of a registered handler or subsystem is allowed.</summary>
 	/// <param name="request">What is asked, of which the monitor takes no identity and no target.</param>
 	/// <param name="channel">The channel of a channel request, or <see langword="null"/>.</param>

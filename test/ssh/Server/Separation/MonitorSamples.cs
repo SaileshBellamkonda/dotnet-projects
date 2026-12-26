@@ -42,31 +42,6 @@ internal static class MonitorSamples
 		return frame;
 	}
 
-	public static SshMonitorAttributes Attributes() => new()
-	{
-		Fields = (SshMonitorAttributeFields)((1u << 19) - 1),
-		FileType = 1,
-		Size = 2,
-		AllocationSize = 3,
-		UserId = 4,
-		GroupId = 5,
-		Owner = "owner",
-		Group = "group",
-		Permissions = 6,
-		AccessTime = 7,
-		CreateTime = 8,
-		ModifyTime = 9,
-		ChangeTime = 10,
-		AttributeBits = 11,
-		ValidAttributeBits = 12,
-		TextHint = 13,
-		MimeType = "text/plain",
-		LinkCount = 14,
-		UntranslatedName = [1],
-		AccessList = [2],
-		Extended = [new SshMonitorExtendedAttribute { Name = "a@b", Value = [3] }],
-	};
-
 	public static SshMonitorMessage Of(SshMonitorMessageType type)
 	{
 		SshMonitorMessage message = type switch
@@ -103,7 +78,7 @@ internal static class MonitorSamples
 			SshMonitorMessageType.Listen => new SshMonitorListen { ProtocolName = "tcpip-forward", Address = "localhost", Port = 80 },
 			SshMonitorMessageType.CancelListen => new SshMonitorCancelListen { ProtocolName = "tcpip-forward", Address = "localhost", Port = 80 },
 			SshMonitorMessageType.SessionRequest => new SshMonitorSessionRequest { SessionId = 3, RequestName = "exec", WantReply = true, Data = [1] },
-			SshMonitorMessageType.Sftp => new SshMonitorSftp { Operation = SshMonitorSftpOperation.Rename, Path = "/a", TargetPath = "/b", Flags = 1 },
+			SshMonitorMessageType.Sftp => new SshMonitorSftp { Operation = [1, 2] },
 			SshMonitorMessageType.AgentForward => new SshMonitorAgentForward { SessionId = 3 },
 			SshMonitorMessageType.X11Forward => new SshMonitorX11Forward
 			{
@@ -179,15 +154,7 @@ internal static class MonitorSamples
 				CoreDumped = true,
 				ErrorMessage = "e",
 			},
-			SshMonitorMessageType.SftpResult => new SshMonitorSftpResult
-			{
-				Status = 1,
-				Message = "m",
-				Handle = 2,
-				Data = [3],
-				Entries = [new SshMonitorEntry { Name = "f", LongName = "-rw f", Attributes = Attributes() }],
-				Space = new SshMonitorSpace { Known = 31, BytesOnDevice = 1, BytesPerAllocationUnit = 2 },
-			},
+			SshMonitorMessageType.SftpResult => new SshMonitorSftpResult { Result = [3] },
 			SshMonitorMessageType.Endpoint => new SshMonitorEndpoint { Name = "/tmp/agent" },
 			SshMonitorMessageType.Resumable => new SshMonitorResumable { Secret = Fill(32) },
 			SshMonitorMessageType.Attached => new SshMonitorAttached { SessionId = 3, Accepted = 4 },

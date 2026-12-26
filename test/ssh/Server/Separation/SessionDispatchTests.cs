@@ -216,6 +216,18 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 	}
 
 	[Fact]
+	[Trait("Case", "TC-SEPARATION-082")]
+	public async Task Files_WithoutAnAllowedSubsystem_AreRefused()
+	{
+		await LoginAsync();
+
+		SshMonitorRefused refused = await AskAsync<SshMonitorRefused>(new SshMonitorSftp());
+
+		Assert.Equal(SshMonitorRefusal.Denied, refused.Reason);
+		Assert.Equal(0, Volatile.Read(ref _killed));
+	}
+
+	[Fact]
 	[Trait("Case", "TC-SEPARATION-035")]
 	public async Task Authorization_IsOfRegisteredNamesAndByThePolicies()
 	{

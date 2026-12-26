@@ -32,6 +32,7 @@ internal sealed class TestCommands : ISshCommandHandler
 	internal sealed class Program : ISshSessionProgram
 	{
 		private readonly TaskCompletionSource _disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		private int _signals;
 
 		public Program(ISshServerSession session, string command)
 		{
@@ -49,9 +50,16 @@ internal sealed class TestCommands : ISshCommandHandler
 		/// <summary>Gets a task that completes when the server has disposed the program.</summary>
 		public Task Disposed => _disposed.Task;
 
+		public int Signals => Volatile.Read(ref _signals);
+
 		public ValueTask ResizeAsync(SshTerminalSize size, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
 
-		public ValueTask SignalAsync(string signalName, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+		public ValueTask SignalAsync(string signalName, CancellationToken cancellationToken = default)
+		{
+			_ = Interlocked.Increment(ref _signals);
+
+			return ValueTask.CompletedTask;
+		}
 
 		public ValueTask<bool> BreakAsync(TimeSpan length, CancellationToken cancellationToken = default) => ValueTask.FromResult(false);
 

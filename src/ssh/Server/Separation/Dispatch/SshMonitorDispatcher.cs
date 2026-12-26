@@ -176,6 +176,7 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 			// After the exchange, which is what starts it.
 			await _authentication.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 			await expiry.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			await EndFilesAsync().ConfigureAwait(false);
 
 			EraseWaiting();
 		}
@@ -255,6 +256,9 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 					return true;
 				case SshMonitorAuthorize authorize:
 					return await AuthorizeAsync(authorize, cancellationToken).ConfigureAwait(false);
+				case SshMonitorSftp operation:
+					await FilesAsync(operation, cancellationToken).ConfigureAwait(false);
+					return true;
 				case SshMonitorReport report:
 					await ReportAsync(report, cancellationToken).ConfigureAwait(false);
 					return true;

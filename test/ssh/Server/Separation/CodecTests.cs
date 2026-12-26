@@ -5,6 +5,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Separation.Protocol;
 
 namespace GoldBull.Ssh.Server.Separation;
@@ -36,9 +37,7 @@ public sealed class CodecTests
 		["method fields"] = (n => new SshMonitorAuthCustom { Method = "m", Fields = MonitorSamples.Fill(n) }, SshMonitorMaximum.FIELDS),
 		["connect host"] = (n => new SshMonitorOpenConnect { ChannelType = "c", Host = new string('a', n) }, SshMonitorMaximum.PATH),
 		["request data"] = (n => new SshMonitorSessionRequest { RequestName = "r", Data = MonitorSamples.Fill(n) }, SshMonitorMaximum.REQUEST_DATA),
-		["path"] = (n => new SshMonitorSftp { Operation = SshMonitorSftpOperation.RemoveFile, Path = new string('a', n) }, SshMonitorMaximum.PATH),
-		["written data"] = (n => new SshMonitorSftp { Operation = SshMonitorSftpOperation.WriteFile, Data = MonitorSamples.Fill(n) }, SshMonitorMaximum.DATA),
-		["read length"] = (n => new SshMonitorSftp { Operation = SshMonitorSftpOperation.ReadFile, Length = n }, SshMonitorMaximum.DATA),
+		["file operation"] = (n => new SshMonitorSftp { Operation = MonitorSamples.Fill(n) }, SshAccountServiceLimits.MAXIMUM_REQUEST),
 		["stream data"] = (n => new SshMonitorData { Data = MonitorSamples.Fill(n) }, SshMonitorMaximum.DATA),
 		["cookie"] = (n => new SshMonitorX11Forward { AuthenticationProtocol = "p", Cookie = new string('a', n) }, SshMonitorMaximum.COOKIE),
 		["secrets"] = (n => new SshMonitorAttach { Secrets = [.. Enumerable.Repeat(MonitorSamples.Fill(32), n)] }, SshMonitorMaximum.CANDIDATES),
@@ -48,14 +47,12 @@ public sealed class CodecTests
 		["report fields"] = (n => new SshMonitorReport { Fields = [.. Enumerable.Range(0, n).Select(static i => new SshMonitorField { Name = $"f{i}" })] }, SshMonitorMaximum.REPORT_FIELDS),
 		["report value"] = (n => new SshMonitorReport { Fields = [new SshMonitorField { Name = "f", Value = new string('a', n) }] }, SshMonitorMaximum.REPORT_VALUE),
 		["description"] = (n => new SshMonitorDisconnect { Description = new string('a', n) }, SshMonitorMaximum.TEXT),
-		["directory entries"] = (n => new SshMonitorSftpResult { Entries = [.. Enumerable.Range(0, n).Select(static _ => new SshMonitorEntry())] }, SshMonitorMaximum.ENTRIES),
+		["file result"] = (n => new SshMonitorSftpResult { Result = MonitorSamples.Fill(n) }, SshAccountServiceLimits.MAXIMUM_REPLY),
 		["methods"] = (n => new SshMonitorAuthResult { Methods = [.. Enumerable.Repeat("m", n)] }, SshMonitorMaximum.METHODS),
 		["prompts"] = (n => new SshMonitorAuthPrompt { Prompts = [.. Enumerable.Range(0, n).Select(static _ => new SshMonitorPrompt())] }, SshMonitorMaximum.PROMPTS),
 	};
 
 	public static TheoryData<byte> Types => [.. Enum.GetValues<SshMonitorMessageType>().Select(static type => (byte)type)];
-
-	public static TheoryData<byte> Operations => [.. Enum.GetValues<SshMonitorSftpOperation>().Select(static operation => (byte)operation)];
 
 	public static TheoryData<string> Fields => [.. s_fields.Keys];
 
@@ -73,20 +70,6 @@ public sealed class CodecTests
 		Assert.IsType(message.GetType(), read);
 		Assert.Equivalent(message, read, strict: true);
 		Assert.Equal(frame, MonitorSamples.Encode(read));
-	}
-
-	// Each file operation has its own layout.
-	[Theory]
-	[MemberData(nameof(Operations))]
-	[Trait("Case", "TC-MONITOR-002")]
-	public void FileOperation_ReadBack_EqualsWhatWasWritten(byte operation)
-	{
-		SshMonitorSftp message = new() { Operation = (SshMonitorSftpOperation)operation };
-		byte[] empty = MonitorSamples.Encode(message);
-
-		byte[] again = MonitorSamples.Encode(MonitorSamples.Decode(empty));
-
-		Assert.Equal(empty, again);
 	}
 
 	// A field at its maximum passes both ways; one more is not written.

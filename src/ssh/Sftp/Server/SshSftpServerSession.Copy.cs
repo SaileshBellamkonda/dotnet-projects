@@ -61,7 +61,7 @@ internal sealed partial class SshSftpServerSession
 	private async ValueTask<(ISshSftpFile File, SshSftpAttributes Found)> OpenContentAsync(string asked, CancellationToken cancellationToken)
 	{
 		string path = await ResolveForAsync(asked, followFinalLink: true, SshPathOperation.Read, cancellationToken).ConfigureAwait(false);
-		SshSftpAttributes found = await files.GetAttributesAsync(path, cancellationToken).ConfigureAwait(false);
+		SshSftpAttributes found = (await DescribeAtAsync(path, followFinalLink: true, cancellationToken).ConfigureAwait(false)).Attributes;
 		DemandContent(found.Type);
 		SshSftpOpenRequest reading = new() { Disposition = SshSftpOpenDisposition.OpenExisting, Access = SshSftpAccessModes.Read };
 		(_, ISshSftpFile file) = await OpenCheckedAsync(path, reading, cancellationToken).ConfigureAwait(false);
@@ -246,7 +246,8 @@ internal sealed partial class SshSftpServerSession
 		bool overlaps = !destination.Appends && readAt < (UInt128)writeAt + count && writeAt < (UInt128)readAt + count;
 		bool endless = size is null && (length == 0 || destination.Appends);
 
-		if (readAt > long.MaxValue || writeAt > long.MaxValue || (count > 0 && source.Path == destination.Path && (overlaps || endless)))
+		if (readAt > long.MaxValue || writeAt > long.MaxValue
+			|| (count > 0 && (overlaps || endless) && await IsSameFileAsync(source.Path, destination.Path, cancellationToken).ConfigureAwait(false)))
 		{
 			throw Invalid(SshSftpStatusCode.InvalidParameter);
 		}
@@ -277,6 +278,25 @@ internal sealed partial class SshSftpServerSession
 		}
 
 		return Status(message.RequestId, SshSftpStatusCode.Ok);
+	}
+
+	// Where the paths are forwarded, a handle keeps its path as asked, so both are resolved to be compared.
+	private async ValueTask<bool> IsSameFileAsync(string first, string second, CancellationToken cancellationToken)
+	{
+		if (first == second || Forwarding is not { } other)
+		{
+			return first == second;
+		}
+
+		try
+		{
+			return await other.ResolvePathAsync(first, followFinalLink: true, cancellationToken).ConfigureAwait(false)
+				== await other.ResolvePathAsync(second, followFinalLink: true, cancellationToken).ConfigureAwait(false);
+		}
+		catch (SshSftpException)
+		{
+			return false;
+		}
 	}
 
 	private static (byte[] From, ulong Offset, ulong Length, byte[] To, ulong Target) ReadCopyData(ReadOnlyMemory<byte> data)
