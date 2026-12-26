@@ -49,6 +49,7 @@
 	</PropertyGroup>
 
 	<ItemGroup Label="Runtime Dependencies">
+		<PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.0.103.3" />
 		<PackageVersion Include="Azure.Data.Tables" Version="12.11.0" />
 		<PackageVersion Include="Azure.Identity" Version="1.21.0" />
 		<PackageVersion Include="Azure.Security.KeyVault.Certificates" Version="4.9.0" />

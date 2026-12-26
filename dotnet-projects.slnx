@@ -35,6 +35,7 @@
     <Project Path="src/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.csproj" />
     <Project Path="src/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.csproj" />
     <Project Path="src/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.csproj" />
+    <Project Path="src/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.csproj" />
     <Project Path="src/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.csproj" />
     <Project Path="src/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.csproj" />
     <Project Path="src/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.csproj" />
@@ -275,6 +276,7 @@
     <Project Path="test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj" />
     <Project Path="test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj" />
     <Project Path="test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj" />
+    <Project Path="test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj" />
     <Project Path="test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj" />
     <Project Path="test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj" />
     <Project Path="test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj" />
