@@ -1556,7 +1556,7 @@ runs the tests accepts those terms.
 
 ## AWS SDK for .NET (repository only, not packaged)
 
-The tests of the Berth DynamoDb and LocalStack modules use the NuGet packages AWSSDK.CloudWatchLogs, AWSSDK.DynamoDBv2,
+The tests of the Berth DynamoDb, Floci and LocalStack modules use the NuGet packages AWSSDK.CloudWatchLogs, AWSSDK.DynamoDBv2,
 AWSSDK.S3, AWSSDK.SimpleNotificationService and AWSSDK.SQS with their dependency AWSSDK.Core, the AWS SDK for .NET of
 Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. They are
 dependencies of test projects only, and none of their files is copied into a package of this repository.

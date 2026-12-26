@@ -1,0 +1,20 @@
+# GoldBull.Berth.Modules.Floci
+
+A throwaway Floci container, a local emulator of AWS services, for tests. The package is built on `GoldBull.Berth` and
+is based on a modified copy of the Floci module of
+[Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
+
+```csharp
+FlociContainer floci = new FlociBuilder("floci/floci:1.5.13").Build();
+
+await floci.StartAsync(cancellationToken);
+
+string serviceUrl = floci.GetConnectionString();
+```
+
+`GetConnectionString` returns the service URL for the AWS SDK. `FlociBuilder.AccessKey`, `FlociBuilder.SecretKey` and
+`FlociBuilder.Region` hold values for a client. A container engine with the `docker` command line has to be installed.
+
+**Licence:** the image is not covered by the licence of this package. The Floci source of version 1.5.13 is published
+under the MIT License; the image is built on a Red Hat Universal Base Image and holds further software under its own
+licences.

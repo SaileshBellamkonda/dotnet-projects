@@ -20,6 +20,7 @@
   </Folder>
   <Folder Name="/src/berth/">
     <Project Path="src/berth/Core/Berth.csproj" />
+    <Project Path="src/berth/Modules/Floci/Berth.Modules.Floci.csproj" />
     <Project Path="src/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.csproj" />
     <Project Path="src/berth/Modules/Kusto/Berth.Modules.Kusto.csproj" />
     <Project Path="src/berth/Modules/LocalStack/Berth.Modules.LocalStack.csproj" />
@@ -262,6 +263,7 @@
   </Folder>
   <Folder Name="/test/berth/">
     <Project Path="test/berth/Core/Berth.Tests.csproj" />
+    <Project Path="test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj" />
     <Project Path="test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj" />
     <Project Path="test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj" />
     <Project Path="test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj" />
