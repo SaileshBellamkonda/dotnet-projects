@@ -645,6 +645,7 @@ jobs:
             test/samples/Agents/General/Agent.General.Tests.csproj
             test/samples/Agents/Test/Agent.Test.Tests.csproj
             test/samples/Web/WorkflowDemo/Web.WorkflowDemo.Tests.csproj
+            test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj
             test/workflow/Api/Workflow.Api.Tests.csproj
             test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
             test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
@@ -1363,6 +1364,14 @@ jobs:
         with:
           project: test/workflow/Testing/Workflow.Testing.Tests.csproj
           name: workflow-testing
+
+      - name: Workflow.Analyzers.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj
+          name: workflow-analyzers
+          coverage: true
 
       - name: Workflow.Api.Tests
         if: ${{ !cancelled() }}

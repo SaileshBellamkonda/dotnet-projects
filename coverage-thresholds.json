@@ -1674,6 +1674,20 @@
         }
       }
     },
+    "GoldBull.Workflow.Analyzers": {
+      "root": "src/workflow/Analyzers",
+      "feeds": [
+        "workflow-analyzers"
+      ],
+      "line": 0.0,
+      "branch": 0.0,
+      "folders": {
+        "(root)": {
+          "line": 0.0,
+          "branch": 0.0
+        }
+      }
+    },
     "GoldBull.Workflow.Api": {
       "root": "src/workflow/Api",
       "feeds": [
