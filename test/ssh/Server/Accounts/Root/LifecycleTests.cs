@@ -291,6 +291,43 @@ public sealed partial class LifecycleTests
 		}
 	}
 
+	/// <summary>TC-ACCOUNTS-114: after a killed process, a long chain of processes started by one another is ended.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-114")]
+	public async Task Lifecycle_LongChainOfProcesses_IsEnded()
+	{
+		const string MARK = "goldbull-chain";
+		KeyHomes.SkipUnlessContainer();
+		await using LoginServer server = await UserSessions.StartAsync();
+		ISshConnection connection = await UserSessions.LoginAsync(server);
+		PamSessions.Clear();
+		// Each shell of the chain waits for the next; the last one kills the process of the account.
+		(ISshRemoteProgram program, _) = await StartAsync(
+			connection,
+			"sh -c 'n() { if [ $1 -gt 0 ]; then (n $(($1-1)) $2); :; else echo $$; sleep 1; kill -9 $2; exec sleep 300; fi; }; n 600 $1' "
+				+ MARK + " $PPID");
+
+		await using (program)
+		{
+			await connection.Closed.WaitAsync(TimeSpan.FromSeconds(60), Token);
+			await ClosedSessionAsync();
+			List<string> left = [];
+
+			foreach (string path in Directory.GetDirectories("/proc"))
+			{
+				if (int.TryParse(Path.GetFileName(path), NumberStyles.None, CultureInfo.InvariantCulture, out _)
+					&& await CommandLineAsync(path) is { } line && line.Contains(MARK, StringComparison.Ordinal))
+				{
+					left.Add(path);
+				}
+			}
+
+			Assert.Empty(left);
+		}
+	}
+
 	// Starts a command whose first line is process ids.
 	private static async Task<(ISshRemoteProgram Program, int[] Ids)> StartAsync(ISshConnection connection, string command)
 	{

@@ -46,6 +46,9 @@ internal sealed partial class SshServerAuthentication
 		/// <summary>Gets or sets whether the user is kept out as an administrator; <see langword="null"/> until asked.</summary>
 		public bool? Refused { get; set; }
 
+		// Set when it is refused only because it could not be judged.
+		public bool RefusalUnchecked { get; set; }
+
 		/// <summary>Gets or sets when the client last said something for the request that runs.</summary>
 		public long Heard { get; set; }
 
@@ -54,6 +57,9 @@ internal sealed partial class SshServerAuthentication
 
 		/// <summary>Gets or sets whether the account of the name was looked up.</summary>
 		public bool LookedUp { get; set; }
+
+		// Set when the lookup did not answer, which is not the same as no account.
+		public bool LookupFailed { get; set; }
 
 		public List<string> History { get; } = [];
 
@@ -85,9 +91,11 @@ internal sealed partial class SshServerAuthentication
 		{
 			Requirement = null;
 			Refused = null;
+			RefusalUnchecked = false;
 			Named = null;
 			Account = null;
 			LookedUp = false;
+			LookupFailed = false;
 			History.Clear();
 			Fingerprints.Clear();
 			Options.Clear();

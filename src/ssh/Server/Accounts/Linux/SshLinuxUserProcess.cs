@@ -69,7 +69,7 @@ internal static partial class SshLinuxUserProcess
 			}
 
 			// Those a module started are its own to look after.
-			own = [.. Children(Environment.ProcessId)];
+			own = [.. Processes()[Environment.ProcessId]];
 
 			user = uint.Parse(session.UserId!, NumberStyles.None, CultureInfo.InvariantCulture);
 			process = launcher
@@ -143,7 +143,7 @@ internal static partial class SshLinuxUserProcess
 	// What lost its parent and ended since, but not the process of the account, which its starter reaps.
 	private static void Reap(HashSet<int> own, int user)
 	{
-		foreach (int child in Children(Environment.ProcessId))
+		foreach (int child in Processes()[Environment.ProcessId])
 		{
 			if (child != user && !own.Contains(child))
 			{
@@ -152,35 +152,48 @@ internal static partial class SshLinuxUserProcess
 		}
 	}
 
-	// Until nothing of the account is left: a program may start another while it is being looked for. Each that loses its
-	// parent comes to this process, so that the next look finds it. What runs as another real user, as a service that was
-	// started through sudo does, is left to run.
+	// Until nothing of the account is left: a program may start another while it is being looked for. Only a child of this
+	// process is signalled, which keeps its identifier until this process reaps it. Once one has ended, its children are
+	// children of this process (prctl(2)), so one look at the processes walks down a whole chain. What runs as another
+	// real user, as a service that was started through sudo does, is left to run, and so is what is below it.
 	private static void EndOrphans(HashSet<int> own, uint account)
 	{
 		long started = TimeProvider.System.GetTimestamp();
+		bool found = true;
 
-		while (TimeProvider.System.GetElapsedTime(started) < OrphanTime)
+		while (found && TimeProvider.System.GetElapsedTime(started) < OrphanTime)
 		{
-			bool found = false;
+			found = false;
+			ILookup<int, int> tree = Processes();
+			Queue<int> next = new(tree[Environment.ProcessId].Where(child => !own.Contains(child)));
 
-			foreach (int child in Children(Environment.ProcessId).Where(child => !own.Contains(child)))
+			while (next.TryDequeue(out int process) && TimeProvider.System.GetElapsedTime(started) < OrphanTime)
 			{
-				// A child of this process that is not reaped keeps its identifier, so it is still the one looked at.
-				if (IsRunBy(child, account))
+				if (Parent(process) != Environment.ProcessId)
 				{
-					found = true;
-					_ = Kill(child, SIGKILL);
+					continue;
 				}
 
-				_ = WaitProcess(child, out _, WNOHANG);
-			}
+				if (!IsRunBy(process, account))
+				{
+					_ = WaitProcess(process, out _, WNOHANG);
+					continue;
+				}
 
-			if (!found)
-			{
-				return;
-			}
+				found = true;
+				_ = Kill(process, SIGKILL);
+				SpinWait pause = new();
 
-			Thread.Sleep(10);
+				while (WaitProcess(process, out _, WNOHANG) == 0 && TimeProvider.System.GetElapsedTime(started) < OrphanTime)
+				{
+					pause.SpinOnce();
+				}
+
+				foreach (int child in tree[process])
+				{
+					next.Enqueue(child);
+				}
+			}
 		}
 	}
 
@@ -203,35 +216,38 @@ internal static partial class SshLinuxUserProcess
 		}
 	}
 
-	// From the stat files of proc(5): after the name, which may hold anything, the state and the parent.
-	private static List<int> Children(int parent)
+	// The children of each process, as they are now.
+	private static ILookup<int, int> Processes()
 	{
-		List<int> children = [];
+		List<(int Parent, int Process)> all = [];
 
 		foreach (string path in Directory.EnumerateDirectories("/proc"))
 		{
-			if (!int.TryParse(Path.GetFileName(path.AsSpan()), NumberStyles.None, CultureInfo.InvariantCulture, out int process))
+			if (int.TryParse(Path.GetFileName(path.AsSpan()), NumberStyles.None, CultureInfo.InvariantCulture, out int process)
+				&& Parent(process) is { } parent)
 			{
-				continue;
-			}
-
-			try
-			{
-				string line = File.ReadAllText(Path.Combine(path, "stat"));
-				string[] fields = line[(line.LastIndexOf(')') + 2)..].Split(' ', 3);
-
-				if (int.Parse(fields[1], CultureInfo.InvariantCulture) == parent)
-				{
-					children.Add(process);
-				}
-			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-			{
-				// It ended while we looked.
+				all.Add((parent, process));
 			}
 		}
 
-		return children;
+		return all.ToLookup(static one => one.Parent, static one => one.Process);
+	}
+
+	// From the stat file of proc(5): after the name, which may hold anything, the state and the parent. Without one the
+	// process ended.
+	private static int? Parent(int process)
+	{
+		try
+		{
+			string line = File.ReadAllText(string.Create(CultureInfo.InvariantCulture, $"/proc/{process}/stat"));
+			string[] fields = line[(line.LastIndexOf(')') + 2)..].Split(' ', 3);
+
+			return int.Parse(fields[1], CultureInfo.InvariantCulture);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return null;
+		}
 	}
 
 	private static uint[] Groups(uint primary)

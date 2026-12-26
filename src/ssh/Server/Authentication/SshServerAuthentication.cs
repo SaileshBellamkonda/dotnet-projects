@@ -280,7 +280,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		// get the name as it was sent, which a signature covers.
 		if (!run.LookedUp)
 		{
-			run.Account = await FindAccountAsync(run, request.UserName, cancellationToken).ConfigureAwait(false);
+			(run.Account, run.LookupFailed) = await FindAccountAsync(run, request.UserName, cancellationToken).ConfigureAwait(false);
 			run.LookedUp = true;
 		}
 
@@ -289,7 +289,14 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 			.ConfigureAwait(false);
 
 		// Looked up for every name before its first method, whatever the client then sends.
-		bool refused = run.Refused ??= await IsRefusedAsync(run, name, cancellationToken).ConfigureAwait(false);
+		if (run.Refused is null)
+		{
+			bool? administrator = await IsRefusedAsync(run, name, cancellationToken).ConfigureAwait(false);
+			run.Refused = administrator ?? true;
+			run.RefusalUnchecked = administrator is null;
+		}
+
+		bool refused = run.Refused.Value;
 
 		// After a partial success "none" would skip the rest of a sequence.
 		bool admitsNone = request.MethodName == NONE && requirement.AllowsNone && run.History.Count == 0 && Allows(run, NONE);
@@ -407,22 +414,22 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 
 	/// <summary>Resolves a name of a server with operating system accounts; a failure finds no account.</summary>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A name that cannot be looked up has no account.")]
-	private async Task<SshAccount?> FindAccountAsync(Run run, string userName, CancellationToken cancellationToken)
+	private async Task<(SshAccount? Account, bool Failed)> FindAccountAsync(Run run, string userName, CancellationToken cancellationToken)
 	{
 		if (settings.Accounts is not ISshAccountProvider accounts)
 		{
-			return null;
+			return (null, false);
 		}
 
 		try
 		{
-			return await BoundedAsync(run, token => accounts.FindAsync(userName, token), cancellationToken).ConfigureAwait(false);
+			return (await BoundedAsync(run, token => accounts.FindAsync(userName, token), cancellationToken).ConfigureAwait(false), false);
 		}
 		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
 		{
 			Failed("account provider", exception);
 
-			return null;
+			return (null, true);
 		}
 	}
 
@@ -447,9 +454,12 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		}
 	}
 
-	/// <summary>Says whether the settings keep a name from logging in as that of an administrator.</summary>
+	/// <summary>
+	/// Says whether the settings keep a name from logging in as that of an administrator, or <see langword="null"/> when
+	/// that cannot be judged, which keeps it out too.
+	/// </summary>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A name that cannot be judged is refused.")]
-	private async Task<bool> IsRefusedAsync(Run run, string userName, CancellationToken cancellationToken)
+	private async Task<bool?> IsRefusedAsync(Run run, string userName, CancellationToken cancellationToken)
 	{
 		if (settings.Options.AllowAdministratorLogin)
 		{
@@ -466,7 +476,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		{
 			Failed("administrator check", exception);
 
-			return true;
+			return null;
 		}
 	}
 

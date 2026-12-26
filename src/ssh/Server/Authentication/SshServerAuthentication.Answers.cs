@@ -89,9 +89,9 @@ internal sealed partial class SshServerAuthentication
 	// What a name that a method gave has to pass, or nothing when it may not log in.
 	private async Task<SshAuthenticationRequirement?> OwnRequirementAsync(Run run, string userName, CancellationToken cancellationToken)
 	{
-		string name = (await FindAccountAsync(run, userName, cancellationToken).ConfigureAwait(false))?.Name ?? userName;
+		string name = (await FindAccountAsync(run, userName, cancellationToken).ConfigureAwait(false)).Account?.Name ?? userName;
 
-		return await IsRefusedAsync(run, name, cancellationToken).ConfigureAwait(false)
+		return await IsRefusedAsync(run, name, cancellationToken).ConfigureAwait(false) != false
 			? null
 			: await RequirementAsync(run, name, cancellationToken).ConfigureAwait(false);
 	}
@@ -106,7 +106,7 @@ internal sealed partial class SshServerAuthentication
 		SshServerAuthenticationResult? result,
 		CancellationToken cancellationToken)
 	{
-		SshAccount? account = await FindAccountAsync(run, userName, cancellationToken).ConfigureAwait(false);
+		(SshAccount? account, bool lookupFailed) = await FindAccountAsync(run, userName, cancellationToken).ConfigureAwait(false);
 		// The login carries the spelling of the system, not the client's.
 		userName = account?.Name ?? userName;
 		SshAuthenticatedUser user = new()
@@ -118,7 +118,7 @@ internal sealed partial class SshServerAuthentication
 			KeyOptions = [.. run.Options],
 			RemoteEndPoint = run.RemoteEndPoint,
 		};
-		string? refusal = settings.Accounts is not null && account is null ? "There is no account of the name." : null;
+		string? refusal = settings.Accounts is not null && account is null ? NoAccount(lookupFailed) : null;
 		bool authorized = refusal is null;
 
 		if (authorized && settings.AuthorizeLogin is { } authorize)
