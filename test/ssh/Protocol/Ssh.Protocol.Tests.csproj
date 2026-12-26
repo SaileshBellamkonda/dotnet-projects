@@ -8,4 +8,8 @@
 		<ProjectReference Include="..\..\..\src\ssh\Protocol\Ssh.Protocol.csproj" />
 		<ProjectReference Include="..\TestKit\Ssh.TestKit.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="Vectors\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
 </Project>

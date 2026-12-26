@@ -67,6 +67,13 @@ src/foundation/Ui/Shell/wwwroot/fonts/**/OFL.txt -text
 src/foundation/Ui/wwwroot/vendor/** -text
 
 ###############################################################################
+# Published test vectors of third parties: kept byte-identical to upstream, and to
+# the hashes in the SOURCE.md beside them.
+###############################################################################
+test/ssh/Protocol/Vectors/**/*.json -text
+test/ssh/Protocol/Vectors/**/LICENSE -text
+
+###############################################################################
 # diff behavior for common document formats
 # 
 # Convert binary document formats to text before diffing them. This feature
