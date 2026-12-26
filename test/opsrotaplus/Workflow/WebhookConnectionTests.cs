@@ -192,7 +192,7 @@ public sealed class WebhookConnectionTests : IDisposable
 			=> Task.FromResult(Name);
 	}
 
-	private sealed class FakeConnections : HttpMessageHandler, IConnectionSource, IConnectionHttpClientProvider
+	internal sealed class FakeConnections : HttpMessageHandler, IConnectionSource, IConnectionHttpClientProvider
 	{
 		public bool Known { get; set; } = true;
 

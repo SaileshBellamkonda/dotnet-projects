@@ -1,0 +1,163 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Collections.Concurrent;
+
+using GoldBull.Workflow;
+
+namespace GoldBull.OpsRotaPlus.Workflow.Escalation;
+
+/// <summary>
+/// Stands in for the store and the channels of the escalation steps. It answers as the contract says: a page is refused
+/// once the alert is closed, and closing marks only an open alert as unacknowledged.
+/// </summary>
+internal sealed class FakeEscalationSteps : IOpsRotaPlusEscalationSteps
+{
+	private volatile int _status = (int)AlertStatus.Open;
+
+	public static Guid AlertId { get; } = Guid.Parse("00000000-0000-0000-0000-0000000000f1");
+
+	public static Guid GroupId { get; } = Guid.Parse("00000000-0000-0000-0000-0000000000a0");
+
+	/// <summary>Gets or sets what the store holds, which a test changes the way the alert service would.</summary>
+	public AlertStatus Status
+	{
+		get => (AlertStatus)_status;
+		set => _status = (int)value;
+	}
+
+	/// <summary>Gets the levels of the policy, each with the users it notifies.</summary>
+	public List<(EscalationLevelV1 Level, Guid[] UserIds)> Policy { get; } = [];
+
+	/// <summary>Gets how often each named step still fails before it answers, as with a store that is down.</summary>
+	public ConcurrentDictionary<string, int> Failures { get; } = [];
+
+	/// <summary>Gets or sets the user whose page never ends until the attempt is cancelled.</summary>
+	public Guid? HangsFor { get; set; }
+
+	/// <summary>Gets or sets the user whose page fails every time.</summary>
+	public Guid? RefusedFor { get; set; }
+
+	/// <summary>Gets the users of every page that was tried, failed ones included.</summary>
+	public ConcurrentQueue<Guid> Attempts { get; } = [];
+
+	/// <summary>Gets the events that were recorded.</summary>
+	public ConcurrentQueue<RecordAlertEventRequestV1> Events { get; } = [];
+
+	/// <summary>Gets the pages that were sent, in order.</summary>
+	public ConcurrentQueue<NotifyRecipientRequestV1> Pages { get; } = [];
+
+	/// <summary>Gets the fallback pages that were asked for.</summary>
+	public ConcurrentQueue<NotifyFallbackRequestV1> FallbackPages { get; } = [];
+
+	/// <summary>Gets the run number of every call that writes or sends.</summary>
+	public ConcurrentQueue<int> RunNumbers { get; } = [];
+
+	/// <summary>Adds a level that pages users by e-mail.</summary>
+	/// <param name="level">The level number.</param>
+	/// <param name="delay">How long the level is waited for.</param>
+	/// <param name="userIds">The users the level pages; none for a level with nobody on shift.</param>
+	public void AddLevel(int level, TimeSpan delay, params Guid[] userIds)
+		=> Policy.Add((new EscalationLevelV1(Guid.NewGuid(), level, (int)delay.TotalSeconds, EscalationAction.Notify, null, null, true, NotificationType.Email), userIds));
+
+	public Task<AlertStateV1> OpenAlertAsync(OpenAlertRequestV1 request, CancellationToken cancellationToken = default)
+		=> Task.FromResult(State(request.RunNumber));
+
+	public Task<Guid?> AssignOnCallAsync(AssignOnCallRequestV1 request, CancellationToken cancellationToken = default)
+	{
+		RunNumbers.Enqueue(request.RunNumber);
+		return Task.FromResult<Guid?>(null);
+	}
+
+	public Task<IReadOnlyList<EscalationLevelV1>> PlanLevelsAsync(PlanLevelsRequestV1 request, CancellationToken cancellationToken = default)
+	{
+		FailWhileDown(nameof(PlanLevelsAsync));
+		return Task.FromResult<IReadOnlyList<EscalationLevelV1>>([.. Policy.Select(entry => entry.Level)]);
+	}
+
+	public Task<ResolveRecipientsResultV1> ResolveRecipientsAsync(ResolveRecipientsRequestV1 request, CancellationToken cancellationToken = default)
+	{
+		RunNumbers.Enqueue(request.RunNumber);
+		return Task.FromResult(new ResolveRecipientsResultV1([.. Policy.Where(entry => entry.Level.MatrixId == request.MatrixId).SelectMany(entry => entry.UserIds)], false));
+	}
+
+	public async Task<NotifyRecipientResultV1> NotifyRecipientAsync(NotifyRecipientRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	{
+		RunNumbers.Enqueue(request.RunNumber);
+		Attempts.Enqueue(request.UserId);
+
+		if (request.UserId == HangsFor)
+		{
+			await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+		}
+
+		if (request.UserId == RefusedFor)
+		{
+			throw new InvalidOperationException("The provider did not accept the send.");
+		}
+
+		if (Status != AlertStatus.Open)
+		{
+			return new NotifyRecipientResultV1(AlertNotificationOutcome.AlertClosed, null);
+		}
+
+		Pages.Enqueue(request);
+		return new NotifyRecipientResultV1(AlertNotificationOutcome.Sent, null);
+	}
+
+	public Task<NotifyFallbackResultV1> NotifyFallbackAsync(NotifyFallbackRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	{
+		RunNumbers.Enqueue(request.RunNumber);
+		FallbackPages.Enqueue(request);
+		return Task.FromResult(new NotifyFallbackResultV1(1));
+	}
+
+	public Task<DeliveryOutcomeV1> CheckDeliveryAsync(CheckDeliveryRequestV1 request, CancellationToken cancellationToken = default)
+		=> Task.FromResult(DeliveryOutcomeV1.Unknown);
+
+	public Task<AlertStateV1> CloseEscalationAsync(CloseEscalationRequestV1 request, CancellationToken cancellationToken = default)
+	{
+		FailWhileDown(nameof(CloseEscalationAsync));
+		RunNumbers.Enqueue(request.RunNumber);
+		Interlocked.CompareExchange(ref _status, (int)AlertStatus.Unacknowledged, (int)AlertStatus.Open);
+		return Task.FromResult(State(request.RunNumber));
+	}
+
+	public Task<IReadOnlyList<AutomationMatchV1>> MatchAutomationRulesAsync(MatchAutomationRulesRequestV1 request, CancellationToken cancellationToken = default)
+		=> Task.FromResult<IReadOnlyList<AutomationMatchV1>>([]);
+
+	public Task<DeadlineDecisionV1> EvaluateDeadlineAsync(EvaluateDeadlineRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+		=> Task.FromResult(new DeadlineDecisionV1(DeadlineActionV1.Stop, null, null));
+
+	public Task<RemindAcknowledgerResultV1> RemindAcknowledgerAsync(RemindAcknowledgerRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+		=> Task.FromResult(new RemindAcknowledgerResultV1(0, false));
+
+	public Task<bool> ReopenForDeadlineAsync(ReopenForDeadlineRequestV1 request, CancellationToken cancellationToken = default)
+		=> Task.FromResult(false);
+
+	public Task<bool> RecordAlertEventAsync(RecordAlertEventRequestV1 request, CancellationToken cancellationToken = default)
+	{
+		FailWhileDown(nameof(RecordAlertEventAsync));
+		RunNumbers.Enqueue(request.RunNumber);
+		Events.Enqueue(request);
+		return Task.FromResult(true);
+	}
+
+	private void FailWhileDown(string step)
+	{
+		if (Failures.TryGetValue(step, out int left) && left > 0)
+		{
+			Failures[step] = left - 1;
+			throw new TimeoutException("The store is down.");
+		}
+	}
+
+	// Every test runs one escalation run, so the alert always holds the number that asks.
+	private AlertStateV1 State(int runNumber)
+	{
+		RunNumbers.Enqueue(runNumber);
+		return new AlertStateV1(Status, GroupId, null, false);
+	}
+}
