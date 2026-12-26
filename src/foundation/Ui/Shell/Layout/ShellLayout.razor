@@ -1,14 +1,17 @@
 @inherits LayoutComponentBase
-@implements IDisposable
+@implements IAsyncDisposable
 @inject IOptions<UiShellOptions> Options
 @inject NavigationManager Navigation
 @inject IResponsiveService Viewport
+@inject IJSRuntime Runtime
 @inject IEnumerable<UiModule> Modules
 
 @*
 	The frame of every page: the providers of Lumeo's overlays and toasts, a skip link, the top bar with the command
 	palette and the appearance and user menus, the side navigation of the registered modules and the slots a host fills.
 	The navigation is a drawer over the page on narrow screens, which are those below Lumeo's mobile breakpoint of 768px.
+	While it covers the page, the shell's script keeps the focus in it, closes it on Escape and gives the focus back to its
+	button.
 	The header items of the modules stand before the command palette. The not-found and error pages are rendered without a
 	circuit, so there the navigation, its button, the header items, the command palette and the appearance menu would do
 	nothing: they are left out, and a drawer that nothing can close does not cover the page
@@ -88,8 +91,13 @@
 
 @code {
 	private const string MAIN_ID = "ui-main";
+	private const string SCRIPT_PATH = "./_content/GoldBull.Ui.Shell/shell.js";
 
 	private ElementReference _main;
+	private IJSObjectReference? _module;
+	private IJSObjectReference? _hold;
+	private DotNetObjectReference<ShellLayout>? _self;
+	private bool _holding;
 	private bool _navigationOpen = true;
 	private bool _viewportKnown;
 	private bool? _narrow;
@@ -149,6 +157,18 @@
 		</div>
 	};
 
+	// A drawer that covers the page takes the keyboard.
+	private bool Covering => _viewportKnown && _narrow == true && _navigationOpen && !WithoutCircuit;
+
+	/// <summary>Closes the navigation. The browser calls it for Escape while the drawer covers the page.</summary>
+	/// <returns>A task that completes once the navigation is closed.</returns>
+	[JSInvokable]
+	public Task CloseNavigationAsync() => InvokeAsync(() =>
+	{
+		_navigationOpen = false;
+		StateHasChanged();
+	});
+
 	/// <inheritdoc/>
 	protected override void OnInitialized()
 	{
@@ -159,11 +179,16 @@
 	/// <inheritdoc/>
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
-		if (!firstRender)
+		if (firstRender)
 		{
-			return;
+			await FindWidthAsync().ConfigureAwait(true);
 		}
 
+		await HoldDrawerAsync().ConfigureAwait(true);
+	}
+
+	private async Task FindWidthAsync()
+	{
 		try
 		{
 			await Viewport.EnsureInitialisedAsync().ConfigureAwait(true);
@@ -191,8 +216,82 @@
 		}
 	}
 
-	/// <summary>Stops following the address and the width of the screen.</summary>
-	public void Dispose()
+	// Renders while the script is on its way change what is wanted, so it is asked again after every step.
+	private async Task HoldDrawerAsync()
+	{
+		if (_holding)
+		{
+			return;
+		}
+
+		_holding = true;
+
+		try
+		{
+			while (!_disposed && Covering != (_hold is not null))
+			{
+				if (_hold is not null)
+				{
+					IJSObjectReference hold = _hold;
+					_hold = null;
+					await ReleaseAsync(hold).ConfigureAwait(true);
+					continue;
+				}
+
+				_module ??= await Runtime.InvokeAsync<IJSObjectReference>("import", SCRIPT_PATH).ConfigureAwait(true);
+				_self ??= DotNetObjectReference.Create(this);
+				_hold = _module is null ? null : await _module.InvokeAsync<IJSObjectReference?>("holdDrawer", _self).ConfigureAwait(true);
+
+				if (_hold is null)
+				{
+					break;
+				}
+			}
+
+			// Disposal left what was on its way to this call, so it is released here.
+			if (_disposed)
+			{
+				await ReleaseScriptAsync().ConfigureAwait(true);
+			}
+		}
+		catch (JSException)
+		{
+			// Without the script the drawer is closed by its button or a click beside it.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the page with it.
+		}
+		finally
+		{
+			_holding = false;
+		}
+	}
+
+	private async Task ReleaseScriptAsync()
+	{
+		if (_hold is not null)
+		{
+			await ReleaseAsync(_hold).ConfigureAwait(true);
+			_hold = null;
+		}
+
+		if (_module is not null)
+		{
+			await _module.DisposeAsync().ConfigureAwait(true);
+			_module = null;
+		}
+	}
+
+	private static async Task ReleaseAsync(IJSObjectReference hold)
+	{
+		await hold.InvokeVoidAsync("dispose").ConfigureAwait(true);
+		await hold.DisposeAsync().ConfigureAwait(true);
+	}
+
+	/// <summary>Stops following the address and the width of the screen, and releases the drawer.</summary>
+	/// <returns>A task that completes once the browser has been told to stop listening.</returns>
+	public async ValueTask DisposeAsync()
 	{
 		if (_disposed)
 		{
@@ -202,6 +301,25 @@
 		_disposed = true;
 		Navigation.LocationChanged -= OnLocationChanged;
 		Viewport.ViewportChanged -= OnViewportChanged;
+
+		try
+		{
+			// A hold that is on its way is released by the call that asked for it.
+			if (!_holding)
+			{
+				await ReleaseScriptAsync().ConfigureAwait(true);
+			}
+		}
+		catch (JSException)
+		{
+			// Nothing left to stop.
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the listeners with it.
+		}
+
+		_self?.Dispose();
 	}
 
 	private void ToggleNavigation() => _navigationOpen = !_navigationOpen;

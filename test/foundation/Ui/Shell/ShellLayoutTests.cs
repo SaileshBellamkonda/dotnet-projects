@@ -260,6 +260,24 @@ public sealed class ShellLayoutTests : ShellTestContext
 		AssertNavigation(layout, open: true);
 	}
 
+	// The script holds the keyboard only for a drawer that covers the page. What it does with it needs a browser.
+	[Fact]
+	public async Task TheScript_HoldsTheDrawer_OnlyWhileItCoversThePage()
+	{
+		SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+		IRenderedComponent<ShellLayout> layout = RenderLayout();
+		await ResizeAsync(layout, 1200).ConfigureAwait(true);
+		Assert.Empty(Script.Invocations["holdDrawer"]);
+
+		await ResizeAsync(layout, 400).ConfigureAwait(true);
+		await layout.Find("[data-testid=nav-toggle]").ClickAsync(new()).ConfigureAwait(true);
+		await layout.WaitForAssertionAsync(() => Assert.Single(Script.Invocations["holdDrawer"])).ConfigureAwait(true);
+
+		// What the script calls for Escape.
+		await layout.InvokeAsync(layout.Instance.CloseNavigationAsync).ConfigureAwait(true);
+		await layout.WaitForAssertionAsync(() => AssertNavigation(layout, open: false)).ConfigureAwait(true);
+	}
+
 	// The sidebar of Lumeo would take Ctrl+B, which a text field uses.
 	[Fact]
 	public void TheLayout_TakesNoShortcutForTheNavigation()
