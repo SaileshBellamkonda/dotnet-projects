@@ -45,4 +45,74 @@ public sealed class SftpStepsLocalPathTests
 
 		Assert.Contains("AllowedLocalRoots", exception.Message, StringComparison.Ordinal);
 	}
+
+	/// <summary>
+	/// Verifies the whole text of each refusal, which is kept in workflow history and may be matched by callers, for an
+	/// upload and a download. A link is followed in both, so one that leads out of the roots is refused.
+	/// </summary>
+	/// <param name="upload">Whether the request is an upload.</param>
+	/// <param name="fault">What is wrong with the path.</param>
+	/// <param name="reason">The text after the path.</param>
+	[Theory]
+	[InlineData(true, "no roots", "no SshOptions.AllowedLocalRoots are configured, so every LocalPath is rejected")]
+	[InlineData(false, "no roots", "no SshOptions.AllowedLocalRoots are configured, so every LocalPath is rejected")]
+	[InlineData(true, "relative", "it is not an absolute path")]
+	[InlineData(false, "relative", "it is not an absolute path")]
+	[InlineData(true, "outside", "it does not resolve inside any configured SshOptions.AllowedLocalRoots")]
+	[InlineData(false, "outside", "it does not resolve inside any configured SshOptions.AllowedLocalRoots")]
+	[InlineData(true, "link out", "it does not resolve inside any configured SshOptions.AllowedLocalRoots")]
+	[InlineData(false, "link out", "it does not resolve inside any configured SshOptions.AllowedLocalRoots")]
+	[InlineData(true, "link loop", "it resolves through too many nested symlinks")]
+	[InlineData(false, "link loop", "it resolves through too many nested symlinks")]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task SftpV1Async_RefusedLocalPath_SaysWhy(bool upload, string fault, string reason)
+	{
+		DirectoryInfo directory = Directory.CreateTempSubdirectory("sftp-steps-path-");
+		try
+		{
+			string root = directory.CreateSubdirectory("root").FullName;
+			SshOptions options = new();
+			if (fault != "no roots")
+			{
+				options.AllowedLocalRoots.Add(root);
+			}
+
+			string localPath = fault switch
+			{
+				"relative" => "relative/file.txt",
+				"outside" => Path.Combine(directory.FullName, "file.txt"),
+				"link out" => Link(Path.Combine(root, "link"), Path.Combine(directory.FullName, "target")),
+				"link loop" => Link(Path.Combine(root, "loop"), Path.Combine(root, "loop")),
+				_ => Path.Combine(root, "file.txt"),
+			};
+			SftpSteps steps = new(options, logger: null, meterFactory: null);
+			CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+			StepFailureException exception = await Assert
+				.ThrowsAsync<StepFailureException>(() => upload
+					? steps.UploadV1Async(new SftpUploadRequestV1("remote/path.txt", LocalPath: localPath), cancellationToken)
+					: steps.DownloadV1Async(new SftpDownloadRequestV1("remote/path.txt", LocalPath: localPath), cancellationToken))
+				.ConfigureAwait(true);
+
+			Assert.Equal($"LocalPath '{localPath}' is not allowed: {reason}.", exception.Message);
+		}
+		finally
+		{
+			directory.Delete(recursive: true);
+		}
+	}
+
+	private static string Link(string link, string target)
+	{
+		try
+		{
+			File.CreateSymbolicLink(link, target);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			Assert.Skip("This environment does not permit creating symbolic links.");
+		}
+
+		return link;
+	}
 }
