@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Text.Json;
+
 using GoldBull.Workflow.Steps.Http.Internal;
 
 namespace GoldBull.Workflow.Steps.Http;
