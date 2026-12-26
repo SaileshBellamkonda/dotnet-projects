@@ -289,6 +289,13 @@ public sealed class EntityDetailPageTests : WorkflowUiTestContext
 		Assert.Contains("entity-backlog:default:counter:a", ApiClient.Calls);
 		Assert.Contains("add", cut.Markup, StringComparison.Ordinal);
 		Assert.Contains("@caller@1", cut.Markup, StringComparison.Ordinal);
+
+		// The kit's record table stacks into cards on a phone: each cell is labelled with the title of its column.
+		IElement table = cut.Find("[data-testid=record-table]");
+		Assert.Equal("Pending operations", table.GetAttribute("aria-label"));
+		Assert.Equal(
+			["Operation", "Enqueued at", "Sender"],
+			cut.FindAll("[data-testid=record-row] td").Select(static cell => cell.GetAttribute("data-label")));
 	}
 
 	[Fact]

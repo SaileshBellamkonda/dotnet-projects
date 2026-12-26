@@ -34,6 +34,7 @@ The host registers it with `AddUiModule(module)` from `GoldBull.Ui`.
 - `IUiPermissionProvider`: which entries a user may see. It hides links only; pages and APIs must check permissions
   themselves.
 - `IUiPreferenceStore`, `UiPreferenceKey<T>`, `IUiRequestPreferences`: per-user preferences.
+- `IUiPreferencePersistence`: what a store may also tell, namely whether a value was kept.
 - `IUiSignInActions`, `IUiNavLinkResolver`, `IUiDocumentIcon`, `LocalReturnUrl`.
 
 ## What you also need

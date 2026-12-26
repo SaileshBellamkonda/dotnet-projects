@@ -89,7 +89,7 @@ The run section shows one execution in tabs, with a panel for the selected step 
 | Graph (`graph`, the default) | a flow chart of what ran |
 | Overview (`overview`) | workflow, version, execution id, scheduled start, completion, parent, tags, custom status, child workflows and, where the API does not report pending waits, pending timers |
 | Timeline (`timeline`) | when each step started and how long it took |
-| History (`history`) | the recorded events as a table, 100 rows at a time: the text alternative to both drawings |
+| History (`history`) | the recorded events as a table, 100 rows at a time, shown as cards on a screen narrower than 600 px: the text alternative to both drawings |
 | Waiting for (`pending`) | the events the current execution can take and its pending timers; where the API reports `workflow.pending` |
 | Logs (`logs`) | what the execution logged ([Logs](#logs)) |
 
@@ -133,7 +133,7 @@ is registered by `AddWorkflowUi` and can be replaced by registering another befo
 
 - **The choice** is a control of the toolbar next to **Refresh**: Live (only where the stream is offered), 1 s, 2 s, 5 s,
   10 s, 30 s and Off. It is remembered in the user's [preferences](shell-sign-in-modules-and-theming.md#user-preferences) (one value for every hub:
-  one word and nothing personal; a choice an earlier version kept in `localStorage` is carried over once) and applies to
+  one word and nothing personal; a choice an earlier version kept in `localStorage` is carried over once, and its old key stays until the store has kept it) and applies to
   every screen. Where the stream is not offered, Live reads at the default interval,
   and that interval is what the control shows. The chip is a `status` region whose name says the mode in full, such as
   "Live updates: Polling every 2 seconds".

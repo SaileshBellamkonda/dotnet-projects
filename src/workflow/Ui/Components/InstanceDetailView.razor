@@ -342,28 +342,12 @@ else
 		else
 		{
 			@* A table wider than the screen scrolls, so the region that scrolls takes the focus for the keyboard. *@
-			<div class="wf-table-scroll" role="region" aria-label="History events" tabindex="0">
-				<Table Dense="true" data-testid="wf-history">
-					<TableHeader>
-						<TableRow>
-							<TableHead scope="col">#</TableHead>
-							<TableHead scope="col">Event</TableHead>
-							<TableHead scope="col">Event id</TableHead>
-							<TableHead scope="col">Timestamp</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						@foreach (WorkflowHistoryEventResponse row in _history.Take(_historyRows))
-						{
-							<TableRow @key="row.SequenceNumber">
-								<TableCell>@row.SequenceNumber</TableCell>
-								<TableCell>@row.EventType</TableCell>
-								<TableCell>@row.EventId</TableCell>
-								<TableCell><LocalTime Value="@row.Timestamp" /></TableCell>
-							</TableRow>
-						}
-					</TableBody>
-				</Table>
+			<div class="wf-table-scroll" role="region" aria-label="History events" tabindex="0" data-testid="wf-history">
+				<RecordTable TItem="WorkflowHistoryEventResponse"
+				             Items="@([.. _history.Take(_historyRows)])"
+				             Columns="HistoryColumns()"
+				             ItemKey="@(row => row.SequenceNumber)"
+				             Caption="History events" />
 			</div>
 
 			@if (_history.Count > _historyRows)
@@ -375,6 +359,14 @@ else
 			}
 		}
 	};
+
+	private static List<RecordColumn<WorkflowHistoryEventResponse>> HistoryColumns() =>
+	[
+		new("#") { Text = static row => row.SequenceNumber.ToString(CultureInfo.InvariantCulture) },
+		new("Event") { Text = static row => row.EventType },
+		new("Event id") { Text = static row => string.Create(CultureInfo.InvariantCulture, $"{row.EventId}") },
+		new("Timestamp") { Template = static row => RenderInstant(row.Timestamp) },
+	];
 
 	// What the instance's record says about the execution, and what its history says it still has to do with others. No
 	// input and no output: those are shown for a selected node.

@@ -306,6 +306,44 @@ public sealed class SavedFilterTests : WorkflowUiTestContext
 		Assert.Equal("Broken", cut.Find(".wf-saved-apply").TextContent);
 	}
 
+	// Full storage: the store reads, and tells that it did not keep what it was given.
+	[Fact]
+	public void AWriteAStoreSaysItDidNotKeep_IsTold()
+	{
+		Services.AddScoped<IUiPreferenceStore>(static _ => new RefusingUiPreferenceStore());
+		Navigation.NavigateTo("?status=failed");
+		IRenderedComponent<WorkflowListPage> cut = Render<WorkflowListPage>();
+
+		Save(cut, "Broken");
+
+		cut.WaitForAssertion(() => Assert.Contains("The browser did not keep the change.", cut.Markup, StringComparison.Ordinal));
+		Assert.Equal("Broken", cut.Find(".wf-saved-apply").TextContent);
+	}
+
+	[Fact]
+	public void FiltersKeptBeforeThatAStoreSaysItDidNotKeep_AreShownAndStayWhereTheyAre()
+	{
+		Services.AddScoped<IUiPreferenceStore>(static _ => new RefusingUiPreferenceStore());
+		JSInterop.Setup<string?>(READ, static _ => true).SetResult(TWO_FILTERS);
+
+		IRenderedComponent<WorkflowListPage> cut = Render<WorkflowListPage>();
+
+		cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".wf-saved-apply").Count));
+		Assert.Empty(JSInterop.Invocations[REMOVE]);
+	}
+
+	// Blocked storage: nothing can be saved, so the page says so in place of the filters.
+	[Fact]
+	public void AStoreThatSaysItsStorageCannotBeReached_IsTold()
+	{
+		Services.AddScoped<IUiPreferenceStore>(static _ => new RefusingUiPreferenceStore { Available = false });
+
+		IRenderedComponent<WorkflowListPage> cut = Render<WorkflowListPage>();
+
+		cut.WaitForAssertion(() => Assert.Contains("Saved filters are not available in this browser.", cut.Markup, StringComparison.Ordinal));
+		Assert.DoesNotContain(cut.FindAll("button"), static button => button.TextContent.Contains("Save filter", StringComparison.Ordinal));
+	}
+
 	[Theory]
 	[InlineData("save", "Save filter")]
 	[InlineData("cancel", "Save filter")]

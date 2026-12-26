@@ -87,25 +87,12 @@ else
 				else if (_backlog is not null)
 				{
 					<div class="wf-follow">
-						<Table Dense="true">
-							<TableHeader>
-								<TableRow>
-									<TableHead>Operation</TableHead>
-									<TableHead>Enqueued at</TableHead>
-									<TableHead>Sender</TableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								@foreach (EntityBacklogMessageResponse message in _backlog)
-								{
-									<TableRow>
-										<TableCell>@OperationNameOf(message)</TableCell>
-										<TableCell><LocalTime Value="@message.AvailableAt" /></TableCell>
-										<TableCell>@SenderOf(message)</TableCell>
-									</TableRow>
-								}
-							</TableBody>
-						</Table>
+						<RecordTable TItem="EntityBacklogMessageResponse"
+						             Items="_backlog"
+						             Columns="BacklogColumns()"
+						             ItemKey="@(message => message.MessageId)"
+						             Caption="Pending operations"
+						             EmptyMessage="No operation is waiting." />
 					</div>
 				}
 			</CardContent>
@@ -277,6 +264,13 @@ else
 	{
 		<LocalTime Value="@instant" />
 	};
+
+	private static List<RecordColumn<EntityBacklogMessageResponse>> BacklogColumns() =>
+	[
+		new("Operation") { Text = OperationNameOf },
+		new("Enqueued at") { Template = message => RenderInstant(message.AvailableAt) },
+		new("Sender") { Text = SenderOf },
+	];
 
 	// A failed lookup is not kept, so trying again asks the API again.
 	private async Task CheckPermissionsAsync()
