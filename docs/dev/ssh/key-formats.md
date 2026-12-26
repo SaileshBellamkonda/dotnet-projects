@@ -1,7 +1,8 @@
 # Known-hosts and authorized-keys file formats
 
-The file formats of the built-in key stores. They are our own design: the files of other products are not read, and
-their formats are not used as a model. The requirements are KEY-62, KEY-64 and KEY-65 of
+The file formats of the built-in key stores. The JSON formats are our own design: the files of other products are not
+used as a model. The one file of another format that is read is the [text `authorized_keys` file](#text-authorized-keys)
+of a home folder. The requirements are KEY-62, KEY-64 and KEY-65 of
 [the key requirements](spec/keys.md), and the cases are in [the key cases](test-cases/keys-00001.md). Private keys and
 public key files have standard formats (PKCS#8 and RFC 4716) and are not covered here.
 
@@ -76,6 +77,60 @@ An option is a restriction, so a lookup never returns a key without one of its r
 option whose name is not an attribute of RFC 4819 section 4.1 is left out of the lookup: the store cannot tell that it
 would be enforced. The entry stays in the file, and adding one is refused. A server that enforces attributes of its own
 needs a store of its own.
+
+## Home folder keys
+
+`SshHomeAuthorizedKeysStore` reads two files below a user's home folder. The caller says where that folder is.
+
+| File | Format | Changed by the store |
+|---|---|---|
+| `.goldbull-ssh/authorized_keys.json` | [Authorized keys](#authorized-keys) | add, change, remove |
+| `.ssh/authorized_keys` | [Text authorized keys](#text-authorized-keys) | remove only |
+
+- A lookup returns the keys of both files. For a key that is in both, the JSON entry alone counts, with its restrictions
+  and expiry. An entry that has expired, or that the lookup leaves out, does not fall back to the text line.
+- Either file may be absent. A file that is there and cannot be used (too large, refused, or JSON that does not parse)
+  fails the lookup, so that no key of either file is used.
+- `authorized_keys2` is not read.
+- A removal takes every line that holds the key out of the text file, whatever its options are, and leaves every other
+  byte as it was. The text file is written first, so that a removal that stops part way never leaves the key with fewer
+  restrictions.
+- The files are reached through `ISshKeyFileAccess`. The built-in `SshKeyFileAccess` refuses a symbolic link and, on
+  Unix, a file that its group or others can write. It does not check the owner of a file or the folders above it; a
+  server that reads the files of its users supplies an access of its own.
+- Other programs do not take the lock of the store, so a change that such a program makes to the text file while the
+  store removes a key can be lost.
+
+## Text authorized keys
+
+The line format has no specification. It is taken from the published
+[sshd manual page](https://manpages.debian.org/bookworm/openssh-server/sshd.8.en.html), section
+"AUTHORIZED_KEYS FILE FORMAT", and from no other source.
+
+A line holds optional options, the key type, the key in base64 and an optional comment, separated by spaces. Empty lines
+and lines that start with `#` are skipped. A line has at most 8192 bytes. A key of a type that is not in `KeyTypes` skips
+the line. Options are separated by commas; a value is in double quotes, where `\"` stands for a quote. Names are read
+whatever their case.
+
+An option that is unknown, unsupported or not well formed rejects the whole line, and so does a repeated option other
+than the two permit options.
+
+| Option | Treatment |
+|---|---|
+| `command="..."` | The command runs in place of what the client asks for, and subsystems, SFTP included, are refused. The program gets what the client asked to run in `SSH_ORIGINAL_COMMAND` |
+| `from="..."` | Literal addresses and `address/length` only. A host name, a wildcard or a negation rejects the line |
+| `expiry-time="..."` | `YYYYMMDD`, `YYYYMMDDHHMM` or `YYYYMMDDHHMMSS`, in UTC with `Z`, else in the local time zone |
+| `no-pty`, `no-agent-forwarding`, `no-port-forwarding`, `no-X11-forwarding` | The matching restriction |
+| `restrict` | All four restrictions above |
+| `pty`, `agent-forwarding`, `port-forwarding`, `X11-forwarding` | Lift what `restrict` set; an explicit `no-` option wins |
+| `permitopen="host:port"` | A forwarding connects to the listed pairs only. Exact hosts and ports; an IPv6 address is in square brackets |
+| `permitlisten="[host:]port"` | The server listens on the listed places only. Without a host, on any address |
+| `no-user-rc`, `user-rc` | Accepted, without effect: the server runs no such file |
+| `environment=`, `cert-authority`, `principals=`, `tunnel=`, `no-touch-required`, `verify-required` | Not supported: the line is rejected |
+
+A comment that is not empty becomes the `comment` attribute. The pairs of the permit options become the private
+attributes `permit-open@gold-bull.in` and `permit-listen@gold-bull.in`, which the server applies and a consumer's own
+handler of a forwarding is refused by. The JSON store does not take them.
 
 ## Writing
 
