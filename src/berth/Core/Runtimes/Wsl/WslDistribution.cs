@@ -18,7 +18,7 @@ namespace GoldBull.Berth.Runtimes.Wsl;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The distribution is a pinned Alpine root file system. Docker comes from the package repository of Alpine, where <c>apk</c>
+/// The distribution is a pinned Alpine root file system. Docker and its build plugin come from the package repository of Alpine, where <c>apk</c>
 /// checks the signatures of the packages; its version is the one the release of Alpine currently serves.
 /// </para>
 /// <para>
@@ -48,7 +48,10 @@ internal sealed class WslDistribution
 	private readonly WslArtifactStore _artifacts;
 
 	// The command this process holds open, which keeps the distribution from stopping when it is idle.
-	private Task<int>? _keepAlive;
+	private volatile Task<int>? _keepAlive;
+
+	// Set once Docker has answered, so that not every command asks again.
+	private volatile bool _ready;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="WslDistribution" /> class.
@@ -73,6 +76,11 @@ internal sealed class WslDistribution
 	public string Name => _options.Name;
 
 	/// <summary>
+	/// Makes the next <see cref="EnsureStartedAsync" /> look again whether Docker answers.
+	/// </summary>
+	public void Invalidate() => _ready = false;
+
+	/// <summary>
 	/// Makes the distribution if it does not exist yet and starts Docker in it if it does not answer.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
@@ -81,6 +89,11 @@ internal sealed class WslDistribution
 	/// <exception cref="TimeoutException">Thrown when the whole takes longer than the time limit.</exception>
 	public async Task EnsureStartedAsync(CancellationToken cancellationToken = default)
 	{
+		if (_ready && _keepAlive is { IsCompleted: false })
+		{
+			return;
+		}
+
 		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		limit.CancelAfter(_options.Timeout);
 
@@ -95,6 +108,8 @@ internal sealed class WslDistribution
 
 			await StartDaemonAsync(limit.Token)
 				.ConfigureAwait(false);
+
+			_ready = true;
 		}
 		catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested && limit.IsCancellationRequested)
 		{
@@ -135,7 +150,7 @@ internal sealed class WslDistribution
 
 		if (!await HasAsync("dockerd", cancellationToken).ConfigureAwait(false))
 		{
-			_ = await WslCli.RunAsync(_runner, WslCli.Exec(Name, "/sbin/apk", "add", "--no-cache", "docker"), "install Docker", cancellationToken)
+			_ = await WslCli.RunAsync(_runner, WslCli.Exec(Name, "/sbin/apk", "add", "--no-cache", "docker", "docker-cli-buildx"), "install Docker", cancellationToken)
 				.ConfigureAwait(false);
 		}
 

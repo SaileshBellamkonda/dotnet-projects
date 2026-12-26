@@ -4,15 +4,22 @@ using System;
 using System.Collections.Generic;
 
 using GoldBull.Berth.Runtimes.Cli;
+using GoldBull.Berth.Runtimes.Docker;
 
 namespace GoldBull.Berth.Runtimes.Wsl;
 
 /// <summary>
-/// Drives Docker in a WSL2 distribution that the library makes.
+/// Drives Docker in a WSL2 distribution that the library makes, with the commands of the docker runtime.
 /// </summary>
 /// <remarks>
-/// The distribution can be made and started. The engine operations are missing so far and throw a
-/// <see cref="NotSupportedException" />.
+/// <para>
+/// The client runs inside the distribution and talks to the daemon over its Unix socket; no TCP socket of the engine is
+/// opened. The distribution is made and started by the first command.
+/// </para>
+/// <para>
+/// Files of the host, such as env files, build secrets and bind mounts, are reached under <c>/mnt</c>, so they have to be
+/// on a drive. A path that starts with a slash is one of the distribution.
+/// </para>
 /// </remarks>
 internal sealed class WslRuntime : IContainerRuntime
 {
@@ -21,60 +28,95 @@ internal sealed class WslRuntime : IContainerRuntime
 	/// </summary>
 	public const string RuntimeName = "wsl";
 
+	private const string Endpoint = "unix:///var/run/docker.sock";
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="WslRuntime" /> class.
 	/// </summary>
 	/// <param name="runner">The runner that starts the commands.</param>
 	public WslRuntime(ICliRunner runner)
+		: this(runner, new WslDistribution(runner, WslDistributionOptions.CreateDefault()))
 	{
-		ArgumentNullException.ThrowIfNull(runner);
-
-		Distribution = new WslDistribution(runner, WslDistributionOptions.CreateDefault());
 	}
 
 	/// <summary>
-	/// Gets the distribution the engine runs in.
+	/// Initializes a new instance of the <see cref="WslRuntime" /> class with a distribution of its own.
 	/// </summary>
-	/// <value>The distribution.</value>
-	public WslDistribution Distribution { get; }
+	/// <param name="runner">The runner that starts the commands.</param>
+	/// <param name="distribution">The distribution the engine runs in.</param>
+	public WslRuntime(ICliRunner runner, WslDistribution distribution)
+	{
+		ArgumentNullException.ThrowIfNull(runner);
+		ArgumentNullException.ThrowIfNull(distribution);
+
+		WslDockerRunner docker = new(runner, distribution);
+
+		Containers = new DockerContainerCommands(this, docker);
+
+		// The variables of the host name engines of the host, so only the socket of the distribution is told.
+		Images = new DockerImageCommands(this, docker, static name => name == "DOCKER_HOST" ? Endpoint : null);
+		Networks = new DockerNetworkCommands(docker);
+		Volumes = new DockerVolumeCommands(docker);
+		System = new DockerSystemCommands(docker);
+	}
 
 	/// <inheritdoc />
 	public string Name => RuntimeName;
 
 	/// <inheritdoc />
-	public RuntimeCapabilities Capabilities => RuntimeCapabilities.None;
+	public RuntimeCapabilities Capabilities
+		=> RuntimeCapabilities.Pause
+			| RuntimeCapabilities.Privileged
+			| RuntimeCapabilities.ExtraHosts
+			| RuntimeCapabilities.CgroupNamespace
+			| RuntimeCapabilities.MacAddress
+			| RuntimeCapabilities.Platform
+			| RuntimeCapabilities.EngineSocket;
 
 	/// <inheritdoc />
-	public Uri? EngineEndpoint => null;
+	public Uri? EngineEndpoint { get; } = new(Endpoint);
 
 	/// <inheritdoc />
-	public IRuntimeContainerOperations Containers => throw NotAvailable("Container");
+	public IRuntimeContainerOperations Containers { get; }
 
 	/// <inheritdoc />
-	public IRuntimeImageOperations Images => throw NotAvailable("Image");
+	public IRuntimeImageOperations Images { get; }
 
 	/// <inheritdoc />
-	public IRuntimeNetworkOperations Networks => throw NotAvailable("Network");
+	public IRuntimeNetworkOperations Networks { get; }
 
 	/// <inheritdoc />
-	public IRuntimeVolumeOperations Volumes => throw NotAvailable("Volume");
+	public IRuntimeVolumeOperations Volumes { get; }
 
 	/// <inheritdoc />
-	public IRuntimeSystemOperations System => throw NotAvailable("System");
+	public IRuntimeSystemOperations System { get; }
 
 	/// <inheritdoc />
 	public IReadOnlyList<SettingRejection> GetRejectedSettings(Models.CreateContainerParameters parameters)
-		=> throw NotAvailable("Container");
+		=> DockerCreateArguments.GetRejectedSettings(parameters);
 
 	/// <inheritdoc />
-	public string GetPublishedPortHost(Models.ContainerInspectResponse? container) => throw NotAvailable("Container");
+	/// <remarks>WSL forwards the loopback address of the host to the distribution.</remarks>
+	public string GetPublishedPortHost(Models.ContainerInspectResponse? container) => "127.0.0.1";
 
 	/// <inheritdoc />
-	public string ToRuntimePath(string hostPath) => throw NotAvailable("Container");
+	public string ToRuntimePath(string hostPath)
+	{
+		ArgumentException.ThrowIfNullOrEmpty(hostPath);
+
+		if (hostPath[0] == '/')
+		{
+			return hostPath;
+		}
+
+		if (hostPath.Length >= 3 && char.IsAsciiLetter(hostPath[0]) && hostPath[1] == ':' && hostPath[2] is '\\' or '/')
+		{
+			return $"/mnt/{char.ToLowerInvariant(hostPath[0])}/{hostPath[3..].Replace('\\', '/')}";
+		}
+
+		throw new RuntimeSettingNotSupportedException(RuntimeName, new SettingRejection($"Path[{hostPath}]", SupportedByAnotherRuntime: true));
+	}
 
 	/// <inheritdoc />
-	public string ToBindSource(string source) => throw NotAvailable("Container");
-
-	private static NotSupportedException NotAvailable(string kind)
-		=> new($"{kind} operations are not available on the {RuntimeName} runtime yet.");
+	public string ToBindSource(string source) => ToRuntimePath(source);
 }

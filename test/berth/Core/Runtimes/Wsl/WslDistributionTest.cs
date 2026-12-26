@@ -54,7 +54,7 @@ public sealed class WslDistributionTest : IDisposable
 				"--list --quiet",
 				import,
 				path + " which dockerd",
-				"/sbin/apk add --no-cache docker",
+				"/sbin/apk add --no-cache docker docker-cli-buildx",
 				"/bin/touch /etc/berth-ready",
 				path + " docker version",
 				"/bin/sh -c export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; exec dockerd >>/var/log/dockerd.log 2>&1",
