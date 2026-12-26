@@ -1524,6 +1524,12 @@ NodaTime.Serialization.JsonNet and RestSharp (Apache License 2.0), Microsoft.Net
 JsonSubTypes, Newtonsoft.Json, System.Reactive and other Microsoft packages (MIT License). These packages are
 dependencies of a test project only: no package of this repository references or contains InfluxDB.Client.
 
+## OllamaSharp (repository only, not packaged)
+
+The tests of the Berth Ollama module use the NuGet package OllamaSharp, under the MIT License, Copyright (c) 2024
+Andreas Wäscher. It depends on Microsoft.Extensions.AI.Abstractions, under the MIT License. These packages are
+dependencies of a test project only: no package of this repository references or contains OllamaSharp.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

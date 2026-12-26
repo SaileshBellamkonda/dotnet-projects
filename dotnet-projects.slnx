@@ -25,6 +25,7 @@
     <Project Path="src/berth/Modules/Milvus/Berth.Modules.Milvus.csproj" />
     <Project Path="src/berth/Modules/MsSql/Berth.Modules.MsSql.csproj" />
     <Project Path="src/berth/Modules/MySql/Berth.Modules.MySql.csproj" />
+    <Project Path="src/berth/Modules/Ollama/Berth.Modules.Ollama.csproj" />
     <Project Path="src/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.csproj" />
     <Project Path="src/berth/Modules/Oracle/Berth.Modules.Oracle.csproj" />
     <Project Path="src/berth/Modules/Chroma/Berth.Modules.Chroma.csproj" />
@@ -260,6 +261,7 @@
     <Project Path="test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj" />
     <Project Path="test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj" />
     <Project Path="test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj" />
+    <Project Path="test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj" />
     <Project Path="test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj" />
     <Project Path="test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj" />
     <Project Path="test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj" />
