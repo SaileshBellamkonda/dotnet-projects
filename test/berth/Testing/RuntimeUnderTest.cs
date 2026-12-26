@@ -17,4 +17,9 @@ public static class RuntimeUnderTest
 	/// Gets a value indicating whether the runtime is <c>wslc</c>.
 	/// </summary>
 	public static bool IsWslc => "wslc".Equals(Name, StringComparison.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// Gets a value indicating whether the runtime is <c>wsl</c>.
+	/// </summary>
+	public static bool IsWsl => "wsl".Equals(Name, StringComparison.OrdinalIgnoreCase);
 }

@@ -65,6 +65,13 @@ public sealed class WslRuntimeTest : IDisposable
 		=> Assert.Equal("unix:///var/run/docker.sock", Runtime().EngineEndpoint?.ToString());
 
 	/// <summary>
+	/// The test helpers ask the engine of the distribution by its name, which is the one the library gives it.
+	/// </summary>
+	[Fact]
+	public void TestHelpersNameTheDistributionOfTheLibrary()
+		=> Assert.Equal(DockerCli.WslDistributionName, WslDistributionOptions.CreateDefault().Name);
+
+	/// <summary>
 	/// A command of the docker runtime follows <c>--exec</c> argument by argument, without a shell.
 	/// </summary>
 	/// <returns>A task that represents the asynchronous test.</returns>

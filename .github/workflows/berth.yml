@@ -1,6 +1,6 @@
 # Berth tests on a push to a branch on which build-and-publish.yml does not run. On main, the release branches and pull
-# requests, the test-berth job of build-and-publish.yml runs the tests of the docker job and the same skip check; the wslc
-# job runs here only.
+# requests, the test-berth job of build-and-publish.yml runs the tests of the docker job and the same skip check; the jobs
+# of the Windows runtimes (wslc, wsl, windows) run here only.
 name: Berth
 
 on:
@@ -127,7 +127,7 @@ jobs:
           $script = Join-Path $env:RUNNER_TEMP 'watch.ps1'
           Set-Content -Path $script -Value @'
           Start-Sleep -Seconds 480
-          Get-CimInstance Win32_Process -Filter "Name='wslc.exe' ORName='GoldBull.Berth.Tests.exe'" |
+          Get-CimInstance Win32_Process -Filter "Name='wslc.exe' OR Name='GoldBull.Berth.Tests.exe'" |
             ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) started=$($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" } |
             Set-Content -Path (Join-Path $env:RUNNER_TEMP 'hung-processes.txt')
           '@
@@ -159,6 +159,178 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-berth-wslc
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The library makes the distribution on its first use, so the job prepares none.
+  wsl:
+    name: Berth (wsl, Windows)
+    runs-on: windows-2025
+    # As the wslc job: a hosted Windows job that starts WSL2 can freeze its VM.
+    timeout-minutes: 30
+    env:
+      BERTH_RUNTIME: wsl
+      WSL_UTF8: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Require WSL
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --version
+
+      # A wait that never succeeds has to fail its test while the job still runs; the default is one hour.
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build
+        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      # A hung command names neither itself nor its test. A process that outlives the step writes down the command lines
+      # while they still run.
+      - name: Watch for a hung test run
+        shell: pwsh
+        run: |
+          $script = Join-Path $env:RUNNER_TEMP 'watch.ps1'
+          Set-Content -Path $script -Value @'
+          Start-Sleep -Seconds 720
+          Get-CimInstance Win32_Process -Filter "Name='wsl.exe' OR Name='GoldBull.Berth.Tests.exe'" |
+            ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) started=$($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" } |
+            Set-Content -Path (Join-Path $env:RUNNER_TEMP 'hung-processes.txt')
+          '@
+          Start-Process -FilePath pwsh -ArgumentList '-NoProfile', '-NonInteractive', '-File', "`"$script`"" -WindowStyle Hidden
+
+      # The tests of the Docker category drive the Docker engine of the host, and this runner's engine runs Windows
+      # containers.
+      - name: Test Berth
+        timeout-minutes: 18
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-wsl
+          filter: --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --timeout 15m --output Detailed
+
+      - name: Show the processes of a hung test run
+        if: always()
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'hung-processes.txt'
+          if (Test-Path $log) { Get-Content -Path $log } else { 'The tests ended before the watcher looked.' }
+
+      # Only shows what the library made, so it never fails the job.
+      - name: Show the distribution and the log of its Docker
+        if: always()
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          wsl --list --verbose
+          foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
+            wsl --distribution $name --user root --exec /usr/bin/tail -n 100 /var/log/dockerd.log
+          }
+          exit 0
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime wsl
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-wsl
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The engine of the runner runs Windows containers, so only the tests that use a Windows image run here.
+  windows:
+    name: Berth (windows, Windows)
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      BERTH_RUNTIME: windows
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Require a Docker engine for Windows containers
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          docker version
+          docker images
+          $system = docker version --format '{{.Server.Os}}'
+          if ($system -ne 'windows') {
+            Write-Host "::error::The engine of the runner serves '$system' containers."
+            exit 1
+          }
+
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build
+        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      - name: Watch for a hung test run
+        shell: pwsh
+        run: |
+          $script = Join-Path $env:RUNNER_TEMP 'watch.ps1'
+          Set-Content -Path $script -Value @'
+          Start-Sleep -Seconds 540
+          Get-CimInstance Win32_Process -Filter "Name='docker.exe' OR Name='GoldBull.Berth.Tests.exe'" |
+            ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) started=$($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" } |
+            Set-Content -Path (Join-Path $env:RUNNER_TEMP 'hung-processes.txt')
+          '@
+          Start-Process -FilePath pwsh -ArgumentList '-NoProfile', '-NonInteractive', '-File', "`"$script`"" -WindowStyle Hidden
+
+      # A run that selects no test fails.
+      - name: Test Berth
+        timeout-minutes: 15
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-windows
+          filter: --filter-trait DockerPlatform=Windows --long-running 120 --xunit-diagnostics on --timeout 10m --output Detailed
+
+      - name: Show the processes of a hung test run
+        if: always()
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'hung-processes.txt'
+          if (Test-Path $log) { Get-Content -Path $log } else { 'The tests ended before the watcher looked.' }
+
+      - name: Show the containers left on the engine
+        if: always()
+        timeout-minutes: 2
+        shell: pwsh
+        run: docker ps --all --no-trunc
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime windows
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-windows
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore

@@ -13,6 +13,11 @@ using System.Diagnostics.CodeAnalysis;
 [PublicAPI]
 public static class DockerCli
 {
+	/// <summary>
+	/// The distribution that the <c>wsl</c> runtime makes; a test holds it to the library.
+	/// </summary>
+	public const string WslDistributionName = "berth-alpine-3.22.8";
+
 	[PublicAPI]
 	public enum DockerPlatform
 	{
@@ -53,8 +58,8 @@ public static class DockerCli
 
 	public static bool PlatformIsEnabled(DockerPlatform platform)
 	{
-		// wslc runs Linux containers only, whatever engine the docker command of the host reaches.
-		if (RuntimeUnderTest.IsWslc)
+		// wslc and wsl run Linux containers only, whatever engine the docker command of the host reaches.
+		if (RuntimeUnderTest.IsWslc || RuntimeUnderTest.IsWsl)
 		{
 			return DockerPlatform.Linux.Equals(platform);
 		}
@@ -68,9 +73,23 @@ public static class DockerCli
 	/// </summary>
 	public static bool ResourceExists(DockerResource resource, string id)
 	{
-		var executable = RuntimeUnderTest.IsWslc ? "wslc" : "docker";
-		var commandResult = new Command(executable, "inspect", "--type " + resource.ToString().ToLowerInvariant(), id).Execute();
+		var (executable, arguments) = CommandOfRuntime("inspect", "--type " + resource.ToString().ToLowerInvariant(), id);
+		var commandResult = new Command(executable, arguments).Execute();
 		return 0.Equals(commandResult.ExitCode);
+	}
+
+	/// <summary>
+	/// Gets the command that reaches the engine of the runtime of the run: the engine of <c>wsl</c> is not the one the
+	/// <c>docker</c> command of the host reaches.
+	/// </summary>
+	public static (string Executable, string[] Arguments) CommandOfRuntime(params string[] arguments)
+	{
+		if (RuntimeUnderTest.IsWsl)
+		{
+			return ("wsl.exe", ["--distribution", WslDistributionName, "--user", "root", "--exec", "/usr/bin/docker", .. arguments]);
+		}
+
+		return (RuntimeUnderTest.IsWslc ? "wslc" : "docker", arguments);
 	}
 
 	public static Uri GetCurrentEndpoint(string context = "")

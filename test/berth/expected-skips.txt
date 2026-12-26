@@ -80,3 +80,11 @@ GoldBull.Berth.Tests.WindowsContainerTest+UntilInternalTcpPortIsAvailable.Contai
 GoldBull.Berth.Tests.Unit.ComposeBuilderTest.ThrowsArgumentExceptionWhenComposeFilePathContainsEveryPathSeparator | wslc | Windows: a path cannot contain the path separator characters.
 GoldBull.Berth.Tests.Runtimes.Docker.DockerContainerCommandsTest.CopiedArchiveIsPrivate | wslc | Windows has no Unix file modes.
 GoldBull.Berth.Tests.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsArePrivate | wslc | Windows has no Unix file modes.
+
+# Skipped on the wsl runtime (a Windows host).
+GoldBull.Berth.Tests.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | wsl | wsl runs no Windows containers.
+GoldBull.Berth.Tests.WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning | wsl | wsl runs no Windows containers.
+GoldBull.Berth.Tests.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | wsl | wsl runs no Windows containers.
+GoldBull.Berth.Tests.Unit.ComposeBuilderTest.ThrowsArgumentExceptionWhenComposeFilePathContainsEveryPathSeparator | wsl | Windows: a path cannot contain the path separator characters.
+GoldBull.Berth.Tests.Runtimes.Docker.DockerContainerCommandsTest.CopiedArchiveIsPrivate | wsl | Windows has no Unix file modes.
+GoldBull.Berth.Tests.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsArePrivate | wsl | Windows has no Unix file modes.
