@@ -43,7 +43,7 @@ internal static class SshMonitorCatalog
 
 	private static readonly FrozenDictionary<SshMonitorMessageType, SshMonitorKind> s_kinds = new Dictionary<SshMonitorMessageType, SshMonitorKind>
 	{
-		[SshMonitorMessageType.Hello] = Request(FIXED + SshMonitorMaximum.TEXT + SshMonitorMaximum.DIGEST, static () => new SshMonitorHello()),
+		[SshMonitorMessageType.Hello] = Request(FIXED + SshMonitorMaximum.TEXT + SshMonitorMaximum.MANIFEST, static () => new SshMonitorHello()),
 		[SshMonitorMessageType.KexInit] = Request(0, static () => new SshMonitorKexInit()),
 		[SshMonitorMessageType.KexStart] = Request(FIXED + SshMonitorMaximum.IDENTIFICATION + SshMonitorMaximum.KEX, static () => new SshMonitorKexStart()),
 		[SshMonitorMessageType.KexMessage] = Request(LENGTH + SshMonitorMaximum.KEX, static () => new SshMonitorKexMessage()),

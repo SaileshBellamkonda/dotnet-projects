@@ -1,0 +1,41 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+// A server program in both modes. Started as a network process it does that work; started with "monitor" it ends with
+// exit code 0. Specification: none (GoldBull design).
+
+using GoldBull.Ssh.Server.Features;
+using GoldBull.Ssh.Server.Separation;
+
+using Microsoft.Extensions.DependencyInjection;
+
+// The first line of Main, as a server program has to have it.
+if (await SshServerProcess.TryRunChildAsync(args, () => SeparationHostServices.Build(args)).ConfigureAwait(false))
+{
+	return Environment.ExitCode;
+}
+
+// The exit code alone says which mode this was.
+return args is ["monitor"] ? 0 : 1;
+
+/// <summary>The services of the server that this program is.</summary>
+internal static class SeparationHostServices
+{
+	/// <summary>A test starts the program with this to make its names differ from those of the monitor.</summary>
+	public const string EXTRA_SUBSYSTEM = "--extra-subsystem";
+
+	public static IServiceProvider Build(string[] args)
+	{
+		ServiceCollection services = new();
+		ISshServerBuilder builder = services.AddSshServer();
+
+		if (args.Contains(EXTRA_SUBSYSTEM))
+		{
+			SeparationHostDifference.Apply(builder);
+		}
+
+		return services.BuildServiceProvider();
+	}
+}

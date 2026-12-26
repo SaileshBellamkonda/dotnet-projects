@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers;
 using System.Security.Cryptography;
 
 namespace GoldBull.Ssh.Server.Separation.Protocol;
@@ -13,19 +14,31 @@ namespace GoldBull.Ssh.Server.Separation.Protocol;
 /// <remarks>Specification: none (GoldBull design).</remarks>
 internal sealed class SshMonitorHello : SshMonitorMessage
 {
+	// Printable US-ASCII, the space between a kind and a name, and the line feed between two names.
+	private static readonly SearchValues<byte> NameBytes =
+		SearchValues.Create([(byte)'\n', .. Enumerable.Range(' ', '~' - ' ' + 1).Select(static value => (byte)value)]);
+
 	public override SshMonitorMessageType Type => SshMonitorMessageType.Hello;
 
 	public uint ProtocolVersion { get; set; }
 
 	public string Build { get; set; } = "";
 
-	public byte[] ManifestHash { get; set; } = new byte[SshMonitorMaximum.DIGEST];
+	/// <summary>Gets or sets the names the process serves.</summary>
+	/// <value>One name a line in UTF-8, each behind the kind it is of, so that a difference can be named.</value>
+	public byte[] Manifest { get; set; } = [];
 
 	public override void Serialize(SshMonitorWire wire)
 	{
 		ProtocolVersion = wire.UInt32(ProtocolVersion);
 		Build = wire.Text(Build, SshMonitorMaximum.TEXT);
-		ManifestHash = wire.Bytes(ManifestHash, SshMonitorMaximum.DIGEST, SshMonitorMaximum.DIGEST);
+		Manifest = wire.Bytes(Manifest, SshMonitorMaximum.MANIFEST);
+
+		// Names are printable US-ASCII (RFC 4250 section 4.6.1), and they reach an exception message and a log.
+		if (Manifest.AsSpan().IndexOfAnyExcept(NameBytes) >= 0)
+		{
+			throw SshMonitorWire.Malformed("The names hold a byte that no name may have.");
+		}
 	}
 }
 

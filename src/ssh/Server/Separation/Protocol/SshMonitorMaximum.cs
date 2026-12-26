@@ -34,7 +34,7 @@ internal static class SshMonitorMaximum
 	public const int DATA = 256 * 1024;
 	public const int KEX = 256 * 1024;
 	public const int REQUEST_DATA = 128 * 1024;
-	public const int DIGEST = 32;
+	public const int MANIFEST = 32 * 1024;
 	public const int SECRET = 32;
 
 	public const int METHODS = 32;

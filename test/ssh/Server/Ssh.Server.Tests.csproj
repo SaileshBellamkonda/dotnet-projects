@@ -18,5 +18,6 @@
 		<ProjectReference Include="..\..\..\src\ssh\Client\Ssh.Client.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Server\Ssh.Server.csproj" />
 		<ProjectReference Include="..\TestKit\Ssh.TestKit.csproj" />
+		<ProjectReference Include="..\SeparationHost\Ssh.SeparationHost.csproj" />
 	</ItemGroup>
 </Project>

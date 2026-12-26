@@ -71,7 +71,7 @@ internal static class MonitorSamples
 	{
 		SshMonitorMessage message = type switch
 		{
-			SshMonitorMessageType.Hello => new SshMonitorHello { ProtocolVersion = 1, Build = "1.0", ManifestHash = Fill(32) },
+			SshMonitorMessageType.Hello => new SshMonitorHello { ProtocolVersion = 1, Build = "1.0", Manifest = Fill(32, (byte)'a') },
 			SshMonitorMessageType.KexInit => new SshMonitorKexInit(),
 			SshMonitorMessageType.KexStart => new SshMonitorKexStart { ClientIdentification = [1], ClientInit = [2] },
 			SshMonitorMessageType.KexMessage => new SshMonitorKexMessage { Payload = [1, 2] },
