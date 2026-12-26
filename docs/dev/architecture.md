@@ -255,10 +255,10 @@ edges allowed are the edges of an **engine layer** into its engine, decided by t
 project (`ProductArchitectureRuleTests.SanctionedEngineTarget`, consulted by both the direct-edge rule and the transitive
 rule):
 
-- A project of the `nettiller` or `servicenow` product whose name has a `Workflow` segment and which sits below a
-  `Workflow` folder may reference `Workflow`.
-- A project of those products whose name has a `DTFx` segment and which sits below a `DTFx` folder may reference
-  `DTFx.Core`.
+- A project of the `nettiller`, `servicenow` or `opsrotaplus` product whose name has a `Workflow` segment and which sits
+  below a `Workflow` folder may reference `Workflow`.
+- A project of the `nettiller` or `servicenow` product whose name has a `DTFx` segment and which sits below a `DTFx`
+  folder may reference `DTFx.Core`. `opsrotaplus` has no edge to the Durable Task engine.
 - Both the name segment and the folder are needed. A project that qualifies for both engines reaches neither.
 - The sanction covers that engine project and what the engine itself reaches. A direct edge to another project of an
   engine, such as `Workflow.Abstractions`, is still refused.
@@ -529,7 +529,7 @@ the failure names every offending edge.
 
 **Not allowed: a product reaching into another product directly**
 ```csharp
-// WRONG — only an engine layer of the nettiller or servicenow product may reach an engine
+// WRONG — only an engine layer of a sanctioned product may reach an engine
 using GoldBull.Workflow;
 ```
 

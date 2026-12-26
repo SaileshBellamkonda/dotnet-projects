@@ -20,18 +20,19 @@ namespace GoldBull.Architecture;
 /// Package-weight budget                                   see the dedicated Fact methods below
 /// </code>
 /// <para>
-/// A handful of cross-product edges exist in the current tree, all permanent and sanctioned by the target
-/// architecture rather than accidents to fix: the engine-facing layers of the ServiceNow and NetTiller products
-/// (their workflow-step contracts, workflows and step implementations) each need the workflow engine's
+/// A handful of cross-product edges are permanent and sanctioned by the target
+/// architecture rather than accidents to fix: the engine-facing layers of the ServiceNow, NetTiller and OpsRotaPlus
+/// products (their workflow-step contracts, workflows and step implementations) each need the workflow engine's
 /// <c>[Step]</c>/<c>[Workflow]</c> attributes, <c>StepResponse&lt;T&gt;</c>, <c>WorkflowRunContext</c>, and
 /// worker-builder types, and their Durable Task layers likewise need the Durable Task base library
 /// (<c>DTFx.Core</c>) for the activity and orchestration base classes. All point the same way — into an engine
 /// product — because the product-specific knowledge belongs to each product while the step/workflow/activity
 /// machinery belongs to the engine. The sanction is a predicate on the project, not a list of project names
-/// (<c>SanctionedEngineTarget</c>): a project of the nettiller or servicenow product whose name has a
-/// <c>Workflow</c> segment and which sits below a <c>Workflow</c> folder may reference <c>Workflow</c>, and one with a
-/// <c>DTFx</c> segment below a <c>DTFx</c> folder may reference <c>DTFx.Core</c>, so a new pack's engine layers are
-/// covered without a list edit. Both the direct-edge rule and the transitive rule consult it.
+/// (<c>SanctionedEngineTarget</c>): a project of the nettiller, servicenow or opsrotaplus product whose name has a
+/// <c>Workflow</c> segment and which sits below a <c>Workflow</c> folder may reference <c>Workflow</c>, and one of the
+/// nettiller or servicenow product with a <c>DTFx</c> segment below a <c>DTFx</c> folder may reference <c>DTFx.Core</c>,
+/// so a new pack's engine layers are covered without a list edit. Both the direct-edge rule and the transitive rule
+/// consult it.
 /// </para>
 /// <para>
 /// The product-boundary rules are deliberately product-scoped rather than tier-scoped: a Contract-tier project
@@ -48,6 +49,11 @@ public partial class ProductArchitectureRuleTests
 	/// a name (the workflow engine's own projects, a log management or rota project that happens to be called <c>Workflow</c>) is judged like any other project.
 	/// </summary>
 	private static readonly ImmutableArray<string> _engineLayerProducts = ["nettiller", "servicenow"];
+
+	/// <summary>
+	/// The products whose layers may reference the workflow engine only: a project with a <c>Workflow</c> name segment below a <c>Workflow</c> folder. They have no sanctioned edge to <c>DTFx.Core</c>.
+	/// </summary>
+	private static readonly ImmutableArray<string> _workflowOnlyEngineProducts = ["opsrotaplus"];
 
 	/// <summary>
 	/// The references that a library which claims AOT compatibility may have to a project that does not, each with the reason. No entry is needed today.
@@ -175,7 +181,7 @@ public partial class ProductArchitectureRuleTests
 		// Arrange
 		ProjectReferenceGraph dirty = SyntheticGraph(
 			SyntheticIn("logmgmt", "Workflow", "LogMgmt.Workflow", "Workflow"),
-			SyntheticIn("opsrotaplus", "Workflow", "OpsRotaPlus.Workflow", "Workflow"),
+			SyntheticIn("opsrotaplus", "DTFx", "OpsRotaPlus.DTFx", "DTFx.Core"),
 			SyntheticIn("nettiller", "Governance/Workflow/Steps", "NetTiller.Governance.Workflow.Steps", "Workflow.Abstractions"),
 			SyntheticIn("nettiller", "Governance/DTFx/Activities", "NetTiller.Governance.DTFx.Activities", "Workflow"),
 			SyntheticIn("nettiller", "Odd", "NetTiller.Odd.Workflow", "Workflow"),
@@ -201,6 +207,8 @@ public partial class ProductArchitectureRuleTests
 			SyntheticIn("nettiller", "Core", "NetTiller.Core"),
 			SyntheticIn("servicenow", "Workflow", "ServiceNow.Workflow", "Workflow"),
 			SyntheticIn("servicenow", "DTFx/Abstractions", "ServiceNow.DTFx.Abstractions", "DTFx.Core"),
+			SyntheticIn("opsrotaplus", "Workflow", "OpsRotaPlus.Workflow", "Workflow", "OpsRotaPlus.Workflow.Abstractions"),
+			SyntheticIn("opsrotaplus", "Workflow/Abstractions", "OpsRotaPlus.Workflow.Abstractions", "Workflow"),
 			SyntheticIn("apps", "Cli", "Apps.Cli", "Workflow", "DTFx.Core", "Workflow.Abstractions", "NetTiller.Core") with { Tier = ProjectTier.App },
 			SyntheticIn("foundation", "Utils", "Utils"),
 			SyntheticIn("workflow", "Workflow", "Workflow", "Workflow.Abstractions"),
@@ -229,7 +237,7 @@ public partial class ProductArchitectureRuleTests
 				"NetTiller.Odd7.DTFx (nettiller) -> DTFx.Core (dtfx) in src/nettiller/Odd7/DTFxLike/NetTiller.Odd7.DTFx.csproj",
 				"NetTiller.Odd8.Workflow (nettiller) -> Workflow (workflow) in src/nettiller/Odd8/workflow/NetTiller.Odd8.Workflow.csproj",
 				"NetTiller.Odd9.workflow (nettiller) -> Workflow (workflow) in src/nettiller/Odd9/Workflow/NetTiller.Odd9.workflow.csproj",
-				"OpsRotaPlus.Workflow (opsrotaplus) -> Workflow (workflow) in src/opsrotaplus/Workflow/OpsRotaPlus.Workflow.csproj",
+				"OpsRotaPlus.DTFx (opsrotaplus) -> DTFx.Core (dtfx) in src/opsrotaplus/DTFx/OpsRotaPlus.DTFx.csproj",
 			],
 			violations);
 		Assert.Empty(accepted);
@@ -281,20 +289,18 @@ public partial class ProductArchitectureRuleTests
 				"NetTiller.Governance.DTFx.Activities (nettiller) reaches Workflow.Abstractions (workflow)",
 				"NetTiller.Governance.Workflow.Steps (nettiller) reaches LogMgmt.Abstractions (logmgmt)",
 				"OpsRotaPlus.Workflow (opsrotaplus) reaches LogMgmt.Abstractions (logmgmt)",
-				"OpsRotaPlus.Workflow (opsrotaplus) reaches Workflow (workflow)",
-				"OpsRotaPlus.Workflow (opsrotaplus) reaches Workflow.Abstractions (workflow)",
 			],
 			violations);
 		Assert.Empty(accepted);
 	}
 
 	/// <summary>
-	/// Verifies that the rule by name reproduces what the rule by list allowed: the ten engine-facing layers of the two products that offer them are each sanctioned for their own engine, the layers of the workflow
-	/// product and of the products that offer no engine layer are sanctioned for nothing, and the real engine-facing projects of the tree have the folder and the name the rule looks at.
+	/// Verifies that the twelve engine-facing layers of the tree are each sanctioned for their own engine (ten of the NetTiller and ServiceNow products, two of OpsRotaPlus for the workflow engine), that the layers of the workflow
+	/// product and of the products that offer no engine layer are sanctioned for nothing, and that the real engine-facing projects of the tree have the folder and the name the rule looks at.
 	/// </summary>
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public void EngineTarget_ShouldReproduceTheTenSanctionedLayersAndNothingElse()
+	public void EngineTarget_ShouldSanctionTheTwelveEngineLayersAndNothingElse()
 	{
 		// Arrange
 		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
@@ -310,8 +316,10 @@ public partial class ProductArchitectureRuleTests
 			("NetTiller.DTFx.Abstractions", "DTFx.Core"),
 			("NetTiller.DTFx", "DTFx.Core"),
 			("NetTiller.DTFx.Activities", "DTFx.Core"),
+			("OpsRotaPlus.Workflow.Abstractions", "Workflow"),
+			("OpsRotaPlus.Workflow", "Workflow"),
 		];
-		string[] sanctionedForNothing = ["Workflow", "Workflow.Steps.Data", "DTFx.Core", "DTFx.Activities.Ssh", "OpsRotaPlus.Workflow", "OpsRotaPlus.Workflow.Abstractions", "NetTiller.Core", "Apps.Workflow.Server"];
+		string[] sanctionedForNothing = ["Workflow", "Workflow.Steps.Data", "DTFx.Core", "DTFx.Activities.Ssh", "OpsRotaPlus.Abstractions", "NetTiller.Core", "Apps.Workflow.Server"];
 
 		// Act
 		List<string> wrong =
@@ -325,7 +333,7 @@ public partial class ProductArchitectureRuleTests
 		];
 
 		// Assert
-		Assert.True(wrong.Count == 0, ViolationMessage.Describe("Engine-facing projects that the cross-product rule treats differently from the list it replaced", wrong));
+		Assert.True(wrong.Count == 0, ViolationMessage.Describe("Engine-facing projects that the cross-product rule treats differently than expected", wrong));
 	}
 
 	/// <summary>
@@ -333,12 +341,19 @@ public partial class ProductArchitectureRuleTests
 	/// </summary>
 	/// <param name="project">The project.</param>
 	/// <returns>
-	/// <c>Workflow</c> for a project of an engine-layer product whose name has a <c>Workflow</c> segment and which sits below a <c>Workflow</c> folder, <c>DTFx.Core</c> likewise for the <c>DTFx</c> segment and folder, and
-	/// <see langword="null"/> for every other project, including one that has both segments (the two engines are alternatives).
+	/// <c>Workflow</c> for a project of an engine-layer or workflow-only product whose name has a <c>Workflow</c> segment and which sits below a <c>Workflow</c> folder, <c>DTFx.Core</c> for a project of an engine-layer
+	/// product with the <c>DTFx</c> segment and folder, and <see langword="null"/> for every other project, including one that has both segments (the two engines are alternatives).
 	/// </returns>
 	private static string? SanctionedEngineTarget(ProjectNode project)
 	{
-		if (project.Product is not { } product || !_engineLayerProducts.Contains(product, StringComparer.Ordinal))
+		if (project.Product is not { } product)
+		{
+			return null;
+		}
+
+		bool offersBoth = _engineLayerProducts.Contains(product, StringComparer.Ordinal);
+
+		if (!offersBoth && !_workflowOnlyEngineProducts.Contains(product, StringComparer.Ordinal))
 		{
 			return null;
 		}
@@ -347,6 +362,11 @@ public partial class ProductArchitectureRuleTests
 		bool workflow = IsWorkflowFamily(project.Name) && folders.Contains("Workflow", StringComparer.Ordinal);
 		bool dtfx = IsDTFxFamily(project.Name) && folders.Contains("DTFx", StringComparer.Ordinal);
 
-		return workflow == dtfx ? null : workflow ? "Workflow" : "DTFx.Core";
+		if (workflow == dtfx)
+		{
+			return null;
+		}
+
+		return workflow ? "Workflow" : offersBoth ? "DTFx.Core" : null;
 	}
 }
