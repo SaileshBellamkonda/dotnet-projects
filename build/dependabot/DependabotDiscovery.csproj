@@ -105,6 +105,7 @@
 		<PackageReference Include="Sinch" />
 		<PackageReference Include="Spectre.Console.Cli" />
 		<PackageReference Include="SSH.NET" />
+		<PackageReference Include="StackExchange.Redis" />
 		<PackageReference Include="System.Configuration.ConfigurationManager" />
 		<PackageReference Include="System.Runtime.Caching" />
 		<PackageReference Include="Telnyx.net" />

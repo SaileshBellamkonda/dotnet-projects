@@ -1431,6 +1431,13 @@ The tests of the Berth library use the NuGet packages Moq (https://github.com/de
 dependencies of test projects, and none of their files is part of a package of this repository. The license texts are
 in the upstream projects.
 
+## StackExchange.Redis (repository only, not packaged)
+
+The tests of the Berth Redis module use the NuGet package StackExchange.Redis
+(https://github.com/StackExchange/StackExchange.Redis), which depends on RESPite of the same project and on Microsoft
+packages. All are licensed under the MIT License, which their NuGet packages declare. They are NuGet dependencies of a
+test project, and none of their files is part of a package of this repository.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

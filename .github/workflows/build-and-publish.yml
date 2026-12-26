@@ -333,6 +333,7 @@ jobs:
           )
           berth_databases_projects=(
             test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
+            test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
           )
           nettiller_projects=(
             test/nettiller/Acme/NetTiller.Acme.Tests.csproj
@@ -1415,6 +1416,18 @@ jobs:
         with:
           project: test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
           name: berth-postgresql
+
+      # The images of one module would otherwise stay on the runner's disk for the rest of the leg.
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Redis.Tests
+        if: ${{ !cancelled() && matrix.leg == 'databases' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
+          name: berth-redis
 
       - name: Check the skipped tests
         shell: pwsh
