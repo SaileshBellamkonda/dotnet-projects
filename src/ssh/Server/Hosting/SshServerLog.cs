@@ -79,4 +79,10 @@ internal static partial class SshServerLog
 
 	[LocalizedLoggerMessage(18220, LogLevel.Warning, "A connection hook failed and takes no part in this connection. Error: {ErrorType}.")]
 	public static partial void HookFailed(ILogger? logger, string errorType);
+
+	[LocalizedLoggerMessage(18221, LogLevel.Warning, "The network process of connection {ConnectionId} ended without being told to. Exit code: {ExitCode}.")]
+	public static partial void NetworkProcessEnded(ILogger? logger, string connectionId, int? exitCode);
+
+	[LocalizedLoggerMessage(18222, LogLevel.Warning, "No network process was started for connection {ConnectionId}: {Limit} are running.")]
+	public static partial void NetworkProcessLimitReached(ILogger? logger, string connectionId, int limit);
 }

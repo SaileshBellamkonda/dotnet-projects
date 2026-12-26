@@ -124,6 +124,7 @@ checks. [Key store formats](dev/ssh/key-formats.md) defines the known-hosts and 
 [TLS carrier](dev/ssh/tls-carrier.md) and [WebSocket carrier](dev/ssh/websocket-carrier.md) describe how SSH runs inside
 TLS and inside a WebSocket, [PROXY protocol](dev/ssh/proxy-protocol.md) how a server behind a relay learns the client's
 address, and [call home](dev/ssh/call-home.md) how a server opens the connection to its client.
+[The network process of the server](dev/ssh/separation.md) is an unfinished, internal mode of the server.
 [Session recording](dev/ssh/recording-format.md) says what a server records and how the files are laid out.
 
 ### SSH specification digest
@@ -185,7 +186,7 @@ The numbered cases the SSH tests are written from.
 | [Server authentication](dev/ssh/test-cases/server-auth-00001.md) | Handler outcomes and authorization |
 | [Server handlers](dev/ssh/test-cases/server-handlers-00001.md) | Requests, handler faults, subsystems |
 | [Monitor protocol](dev/ssh/test-cases/monitor-00001.md) | Codec, limits, states and rates |
-| [Network process](dev/ssh/test-cases/separation-00001.md) | Start, descriptors, hello and names |
+| [Network process](dev/ssh/test-cases/separation-00001.md) | Start, protocol, sessions, failure and limits |
 | [Server telemetry](dev/ssh/test-cases/server-telemetry-00001.md) | Activities, metrics, redaction |
 | [Terminal handlers](dev/ssh/test-cases/terminal-00001.md) | Linux and Windows terminal handlers |
 | [Extension model](dev/ssh/test-cases/extensions-00001.md) | Verbs, start-up check, consumer algorithms |

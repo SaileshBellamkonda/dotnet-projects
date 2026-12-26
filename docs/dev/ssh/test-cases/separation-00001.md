@@ -351,3 +351,94 @@ The start of the network process of a connection and its first messages are Gold
 - Preconditions: A session with a program, a forwarded connection and their idle limits.
 - Input: The process stops reading and the limits pass.
 - Expected: The program and the connection to the target end, and the monitor ends the connection.
+
+## TC-SEPARATION-051 Killed network process
+
+- Clause: GoldBull design
+- Preconditions: Two connections to a separated server, one running a command.
+- Input: Kill the network process of the first.
+- Expected: The first connection and its program end, the second goes on, and the end is audited with the exit code.
+
+## TC-SEPARATION-052 Client that leaves
+
+- Clause: GoldBull design
+- Preconditions: A connection to a separated server.
+- Input: The client disconnects.
+- Expected: No abnormal end is audited.
+
+## TC-SEPARATION-053 Network process that cannot start
+
+- Clause: GoldBull design
+- Preconditions: A server whose program is gone after the start.
+- Input: Connect, then put the program back and connect.
+- Expected: The first connection is closed and audited, the second is served.
+
+## TC-SEPARATION-054 Network process that says nothing
+
+- Clause: GoldBull design
+- Preconditions: A program that never says hello, and a start limit.
+- Input: Connect.
+- Expected: The connection is closed and audited.
+
+## TC-SEPARATION-055 Network processes over the limit
+
+- Clause: GoldBull design
+- Preconditions: A limit of one network process.
+- Input: Connect twice, then again after the first has left.
+- Expected: The second is closed without a process and audited; the third is served.
+
+## TC-SEPARATION-056 Signature of another session
+
+- Clause: GoldBull design
+- Preconditions: A login that needs a public key and a password.
+- Input: A signature over another session identifier, then a session.
+- Expected: The attempt fails, the session ends the connection with an audit record, and nobody is logged in.
+
+## TC-SEPARATION-057 Login without proof
+
+- Clause: GoldBull design
+- Preconditions: The same login.
+- Input: A query of a key, then a session.
+- Expected: The connection ends with an audit record.
+
+## TC-SEPARATION-058 Skipped method
+
+- Clause: GoldBull design
+- Preconditions: The same login.
+- Input: A password, then a public key, then a session.
+- Expected: The order is not met, the connection ends with an audit record.
+
+## TC-SEPARATION-059 Request out of state
+
+- Clause: GoldBull design
+- Preconditions: No key exchange.
+- Input: An authentication.
+- Expected: The connection ends with an audit record.
+
+## TC-SEPARATION-060 Oversized request
+
+- Clause: GoldBull design
+- Preconditions: A key exchange.
+- Input: A header that names a body longer than its type may be.
+- Expected: The connection ends with an audit record.
+
+## TC-SEPARATION-061 Stream never issued
+
+- Clause: GoldBull design
+- Preconditions: A login.
+- Input: Data for a stream the monitor never issued.
+- Expected: The connection ends with an audit record.
+
+## TC-SEPARATION-062 Another user after login
+
+- Clause: GoldBull design
+- Preconditions: A login.
+- Input: An authentication for another user.
+- Expected: The connection ends with an audit record and the other user appears in none.
+
+## TC-SEPARATION-063 Report of the network process
+
+- Clause: GoldBull design
+- Preconditions: A login and an audit sink.
+- Input: A report with a field of the name of the monitor's mark.
+- Expected: It is recorded as reported and the mark stays.

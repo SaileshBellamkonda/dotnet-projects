@@ -3,7 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net;
 using System.Runtime.Versioning;
 using System.Text;
@@ -22,6 +24,13 @@ namespace GoldBull.Ssh.Server.Hosting;
 // Specification: none (GoldBull design).
 internal sealed partial class SshServerConnection
 {
+	// The record of a network process that did not do its work; the channel to it says nothing about why.
+	private const string PROCESS_ENDED = "network-process-ended";
+	private const string PROCESS_FAILED = "network-process-failed";
+
+	/// <summary>Gets the count of the network processes that run for the server of this connection.</summary>
+	public SshNetworkProcessLimit NetworkProcesses { get; init; } = new();
+
 	/// <summary>Gets the identification string of the server, which a network process sends as it is.</summary>
 	private static byte[] ServerIdentification()
 	{
@@ -43,13 +52,24 @@ internal sealed partial class SshServerConnection
 			throw new PlatformNotSupportedException("A separated server runs on Linux only.");
 		}
 
+		// Over the limit the connection is closed: it is never served in this process instead.
+		if (!NetworkProcesses.TryTake(separation.MaximumProcesses))
+		{
+			SshServerLog.NetworkProcessLimitReached(_settings.Logger, Id, separation.MaximumProcesses);
+			SshServerTelemetry.CountRefused(SshDisconnectReason.TooManyConnections);
+			accepting.Refuse(SshDisconnectReason.TooManyConnections);
+
+			return (SshDisconnectReason.TooManyConnections, false);
+		}
+
 		// The accepted socket is handed over; anything else, and what has layers on it, is relayed.
-		SshCarrierRelay? relay = carrier is SshTcpServerListener.SshTcpCarrier && _settings.CarrierLayers.Count == 0
-			? null
-			: SshCarrierRelay.Start(carrier);
+		SshCarrierRelay? relay = null;
 
 		try
 		{
+			relay = carrier is SshTcpServerListener.SshTcpCarrier && _settings.CarrierLayers.Count == 0
+				? null
+				: SshCarrierRelay.Start(carrier);
 			SshNetworkCommand command = separation.Command ?? SshNetworkCommand.Current();
 			IReadOnlyList<string> arguments = SshNetworkArguments.Compose(command, SshNetworkArguments.SERVE, _settings.ServerName);
 			SshNetworkProcess process = await (relay is null
@@ -61,13 +81,60 @@ internal sealed partial class SshServerConnection
 				return await MonitorAsync(process, authority, separation.StartTimeout, slot, accepting).ConfigureAwait(false);
 			}
 		}
+		catch (Exception exception) when (!_abort.IsCancellationRequested)
+		{
+			await RecordProcessAsync(PROCESS_FAILED, "error", SshServerTelemetry.ErrorType(exception)).ConfigureAwait(false);
+
+			throw;
+		}
 		finally
 		{
 			if (relay is not null)
 			{
 				await relay.DisposeAsync().ConfigureAwait(false);
 			}
+
+			// After the process is reaped, so that the count never says fewer than run.
+			NetworkProcesses.Give();
 		}
+	}
+
+	// A sink that fails or hangs holds the end of the connection only so long.
+	private async Task RecordProcessAsync(string action, string name, string? value)
+	{
+		Task recording = Audit.RecordAsync(
+			new SshAuditEvent
+			{
+				Type = SshAuditEventTypes.CONNECTION,
+				Time = default,
+				Outcome = SshAuditOutcome.Failure,
+				Action = action,
+				Properties = value is null
+					? ReadOnlyDictionary<string, string>.Empty
+					: new Dictionary<string, string>(StringComparer.Ordinal) { [name] = value },
+			},
+			CancellationToken.None).AsTask();
+		await recording.WaitAsync(Grace, _settings.TimeProvider).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+	}
+
+	// A process says that it leaves; one that only stops talking has crashed or was killed.
+	[SupportedOSPlatform("linux")]
+	private async Task RecordAbnormalEndAsync(SshNetworkProcess process)
+	{
+		int? exitCode = null;
+
+		try
+		{
+			// The channel ends a moment before the process does.
+			exitCode = await process.Exited.WaitAsync(Grace).ConfigureAwait(false);
+		}
+		catch (TimeoutException)
+		{
+			// It closed the channel and runs on; disposing it kills it.
+		}
+
+		SshServerLog.NetworkProcessEnded(_settings.Logger, Id, exitCode);
+		await RecordProcessAsync(PROCESS_ENDED, "exit", exitCode?.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
 	}
 
 	[SupportedOSPlatform("linux")]
@@ -113,6 +180,11 @@ internal sealed partial class SshServerConnection
 		using (_abort.Token.Register(() => _ = StopAsync(dispatcher)))
 		{
 			await dispatcher.RunAsync(CancellationToken.None).ConfigureAwait(false);
+		}
+
+		if (!dispatcher.Left && dispatcher.Reason is null && !_abort.IsCancellationRequested)
+		{
+			await RecordAbnormalEndAsync(process).ConfigureAwait(false);
 		}
 
 		return dispatcher.Reason is SshDisconnectReason own ? (own, false) : (dispatcher.EndedBy, dispatcher.EndedBy is not null);
