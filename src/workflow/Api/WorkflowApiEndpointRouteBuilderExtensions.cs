@@ -18,7 +18,7 @@ namespace GoldBull.Workflow.Api;
 /// <summary>
 /// Maps the workflow REST API's middleware and endpoints.
 /// </summary>
-public static class WorkflowApiEndpointRouteBuilderExtensions
+public static partial class WorkflowApiEndpointRouteBuilderExtensions
 {
 	/// <summary>The problem type of a <c>404</c> for a write that found its hub deleted.</summary>
 	private const string HUB_NOT_FOUND_PROBLEM_TYPE = "urn:goldbull:workflow:hub-not-found";
