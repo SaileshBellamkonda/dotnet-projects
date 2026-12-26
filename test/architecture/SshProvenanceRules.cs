@@ -22,12 +22,23 @@ namespace GoldBull.Architecture;
 /// The names that the product-name scan already bans in <c>src/</c> and <c>test/</c> are not repeated here.
 /// </para>
 /// <para>
+/// The line format of the text <c>authorized_keys</c> file has no specification, so the file that reads it cites the
+/// published manual page, whose address holds a name. That address, in that file only, is accepted.
+/// </para>
+/// <para>
 /// A consumer can plug <c>BouncyCastle.Cryptography</c> into the libraries, so samples, tests, Markdown and XML
 /// documentation lines may name <c>BouncyCastle</c>. Code and ordinary comments elsewhere may not.
 /// </para>
 /// </remarks>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Constants of this repository are upper case.")]
 internal static partial class SshProvenanceRules
 {
+	/// <summary>The file that may cite <see cref="KEY_LINE_PAGE"/>.</summary>
+	public const string KEY_LINE_READER = "src/ssh/Protocol/Keys/SshTextAuthorizedKeys.cs";
+
+	/// <summary>The manual page the line format of the text key file is taken from.</summary>
+	public const string KEY_LINE_PAGE = "https://manpages.debian.org/bookworm/openssh-server/sshd.8.en.html";
+
 	/// <summary>The folders of the SSH projects, their tests and their samples.</summary>
 	public static readonly ImmutableArray<string> ScannedFolders =
 		[SshRepositoryFiles.SOURCE_FOLDER, SshRepositoryFiles.TEST_FOLDER, "src/apps/Cli/Ssh", "test/apps/Cli/Ssh", "samples/Ssh"];
@@ -56,7 +67,9 @@ internal static partial class SshProvenanceRules
 		{
 			number++;
 
-			if (ImplementationPattern().Match(line) is { Success: true } name)
+			string named = path == KEY_LINE_READER ? line.Replace(KEY_LINE_PAGE, string.Empty, StringComparison.Ordinal) : line;
+
+			if (ImplementationPattern().Match(named) is { Success: true } name)
 			{
 				violations.Add(new SourceViolation(path, number, "implementation", $"'{name.Value}' names another implementation"));
 			}
