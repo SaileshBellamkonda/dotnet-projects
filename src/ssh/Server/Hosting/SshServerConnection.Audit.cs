@@ -7,6 +7,7 @@
 
 using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Protocol.Transport;
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Policy;
 
@@ -68,11 +69,26 @@ internal sealed partial class SshServerConnection
 		DisconnectReason = reason,
 	};
 
-	private async ValueTask<SshTransport> ExchangeKeysAsync(ISshCarrier carrier, IReadOnlyList<ISshSigner> hostKeys)
+	// Host keys that cannot be used are a failed key exchange.
+	private async ValueTask<ISshServerAuthority> CreateAuthorityAsync()
 	{
 		try
 		{
-			return await SshTransport.AcceptAsync(carrier, AuditedOptions(hostKeys), _abort.Token).ConfigureAwait(false);
+			return await SshInProcessAuthority.CreateAsync(_settings, Audit, _abort.Token).ConfigureAwait(false);
+		}
+		catch (ArgumentException)
+		{
+			await RecordExchangeFailedAsync(reason: null).ConfigureAwait(false);
+
+			throw;
+		}
+	}
+
+	private async ValueTask<SshTransport> ExchangeKeysAsync(ISshCarrier carrier, ISshServerAuthority authority)
+	{
+		try
+		{
+			return await SshTransport.AcceptAsync(carrier, AuditedOptions(authority), _abort.Token).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
@@ -82,24 +98,28 @@ internal sealed partial class SshServerConnection
 				await RecordFailedAttemptAsync(IDENTIFICATION, _abort.Token).ConfigureAwait(false);
 			}
 
-			_ = await Audit.RecordAsync(
-				new SshAuditEvent
-				{
-					Type = SshAuditEventTypes.KEY_EXCHANGE,
-					Time = default,
-					Outcome = SshAuditOutcome.Failure,
-					DisconnectReason = (exception as SshException)?.DisconnectReason,
-				},
-				CancellationToken.None).ConfigureAwait(false);
+			await RecordExchangeFailedAsync((exception as SshException)?.DisconnectReason).ConfigureAwait(false);
 
 			throw;
 		}
 	}
 
+	private async ValueTask RecordExchangeFailedAsync(SshDisconnectReason? reason) => _ = await Audit.RecordAsync(
+		new SshAuditEvent
+		{
+			Type = SshAuditEventTypes.KEY_EXCHANGE,
+			Time = default,
+			Outcome = SshAuditOutcome.Failure,
+			DisconnectReason = reason,
+		},
+		CancellationToken.None).ConfigureAwait(false);
+
 	// The options of the transport, told to record each key exchange after the first, which ExchangedAsync records.
-	private SshServerTransportOptions AuditedOptions(IReadOnlyList<ISshSigner> hostKeys)
+	private SshServerTransportOptions AuditedOptions(ISshServerAuthority authority)
 	{
-		SshServerTransportOptions options = _settings.TransportOptions(hostKeys);
+		// The transport gets no host key: the authority holds them.
+		SshServerTransportOptions options = _settings.TransportOptions([]);
+		options.KeyExchangeAuthority = authority;
 		Action<SshNegotiatedAlgorithms>? count = options.KeyExchangeListener;
 		bool first = true;
 		options.KeyExchangeListener = algorithms =>

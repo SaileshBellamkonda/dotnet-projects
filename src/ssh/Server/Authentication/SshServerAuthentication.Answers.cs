@@ -78,7 +78,7 @@ internal sealed partial class SshServerAuthentication
 
 		await RecordPassedAsync(run, request, userName, result, "partial", cancellationToken).ConfigureAwait(false);
 		await RecordAsync(run, request, SshServerAuthenticationDecision.Accepted, cancellationToken).ConfigureAwait(false);
-		await run.Transport.SendAsync(SshAuthenticationMessages.Failure(Offered(run, requirement), partialSuccess: true), cancellationToken)
+		await run.Conversation.SendAsync(SshAuthenticationMessages.Failure(Offered(run, requirement), partialSuccess: true), cancellationToken)
 			.ConfigureAwait(false);
 
 		return null;
@@ -138,7 +138,7 @@ internal sealed partial class SshServerAuthentication
 		await RecordPassedAsync(run, request, userName, result, action: null, cancellationToken).ConfigureAwait(false);
 		await RecordAsync(run, request, SshServerAuthenticationDecision.Accepted, cancellationToken).ConfigureAwait(false);
 		run.Accepted?.Invoke(user);
-		await run.Transport.SendAsync(SshAuthenticationMessages.Success(), cancellationToken).ConfigureAwait(false);
+		await run.Conversation.SendAsync(SshAuthenticationMessages.Success(), cancellationToken).ConfigureAwait(false);
 		await RecordKeyUsesAsync(run, userName, cancellationToken).ConfigureAwait(false);
 
 		return user;
@@ -177,7 +177,7 @@ internal sealed partial class SshServerAuthentication
 		SshServerAuthenticationResult? result = null)
 	{
 		await RecordAsync(run, request, SshServerAuthenticationDecision.Rejected, cancellationToken, result).ConfigureAwait(false);
-		await run.Transport.SendAsync(SshAuthenticationMessages.Failure(offered, partialSuccess: false), cancellationToken).ConfigureAwait(false);
+		await run.Conversation.SendAsync(SshAuthenticationMessages.Failure(offered, partialSuccess: false), cancellationToken).ConfigureAwait(false);
 
 		Count(run);
 

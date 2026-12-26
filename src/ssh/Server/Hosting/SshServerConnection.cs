@@ -9,6 +9,7 @@ using System.Net;
 
 using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Protocol.Transport;
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Handlers;
 
@@ -51,7 +52,9 @@ internal sealed partial class SshServerConnection
 	private SshTransport? _transport;
 	private SshConnection? _connection;
 	private SshServerForwardingListeners? _listeners;
-	private SshAuthenticatedUser? _user;
+
+	// What holds the host keys and the login record.
+	private ISshServerAuthority? _authority;
 	private (SshDisconnectReason Reason, string? Description)? _disconnect;
 
 	// Only for a carrier that was handed in: somebody waits for it to authenticate.
@@ -130,7 +133,7 @@ internal sealed partial class SshServerConnection
 		lock (_gate)
 		{
 			_draining = true;
-			early = _user is null;
+			early = _authority?.User is null;
 		}
 
 		if (early)
@@ -146,7 +149,7 @@ internal sealed partial class SshServerConnection
 	public SshServerApprovals Approvals { get; }
 
 	/// <summary>Gets the name of the user, once there is one.</summary>
-	public string? UserName => _user?.UserName;
+	public string? UserName => _authority?.User?.UserName;
 
 	/// <summary>Gets what the programs of the connection write through.</summary>
 	public SshServerOutput Output { get; }
@@ -155,7 +158,7 @@ internal sealed partial class SshServerConnection
 	public SshServerWork Work { get; }
 
 	/// <summary>Gets the user. It is set before the connection protocol starts.</summary>
-	public SshAuthenticatedUser User => _user ?? throw new InvalidOperationException("Nobody has authenticated.");
+	public SshAuthenticatedUser User => _authority?.User ?? throw new InvalidOperationException("Nobody has authenticated.");
 
 	/// <summary>Gets a task that completes when the connection and what ran on it are gone.</summary>
 	public Task Completed => _completed.Task;
@@ -172,7 +175,7 @@ internal sealed partial class SshServerConnection
 				ConnectionId = Id,
 				Started = Started,
 				RemoteEndPoint = RemoteEndPoint,
-				User = _user,
+				User = _authority?.User,
 				Channels = [.. _channels],
 			};
 		}
@@ -287,23 +290,28 @@ internal sealed partial class SshServerConnection
 				return;
 			}
 
-			IReadOnlyList<ISshSigner> hostKeys = await _settings.GetHostKeysAsync(_abort.Token).ConfigureAwait(false);
+			ISshServerAuthority authority = await CreateAuthorityAsync().ConfigureAwait(false);
+
+			lock (_gate)
+			{
+				_authority = authority;
+			}
 
 			// The transport owns the carrier from this call on, also when the call fails.
 			unused = null;
-			SshTransport transport = await ExchangeKeysAsync(carrier, hostKeys).ConfigureAwait(false);
+			SshTransport transport = await ExchangeKeysAsync(carrier, authority).ConfigureAwait(false);
 
 			if (!Keep(transport) || !await ExchangedAsync(transport).ConfigureAwait(false))
 			{
 				return;
 			}
 
-			SshAuthenticatedUser user = await AuthenticateAsync(transport, slot).ConfigureAwait(false);
+			SshAuthenticatedUser user = await AuthenticateAsync(transport, authority, slot).ConfigureAwait(false);
 
 			// Before the connection starts, whose own work is no part of the accept.
 			accepting.Succeed();
 			SshServerLog.Authenticated(_settings.Logger, _settings.Redactors, Id, ForLog(user.UserName), string.Join(',', user.Methods));
-			SshConnection connection = Start(transport, user, hostKeys);
+			SshConnection connection = Start(transport, user, authority.HostKeyProofSigners);
 			_ = _ready?.TrySetResult(connection);
 			await connection.Closed.ConfigureAwait(false);
 		}
@@ -339,6 +347,7 @@ internal sealed partial class SshServerConnection
 		finally
 		{
 			Unready(cause: null);
+			_authority?.Close();
 			await EndAsync(unused).ConfigureAwait(false);
 			Output.End();
 
@@ -444,7 +453,10 @@ internal sealed partial class SshServerConnection
 	private static string ForLog(string userName) =>
 		SshPeerText.ForLog(userName.Length <= LOGGED_NAME_LENGTH ? userName : string.Concat(userName.AsSpan(0, LOGGED_NAME_LENGTH), "..."));
 
-	private async Task<SshAuthenticatedUser> AuthenticateAsync(SshTransport transport, SshUnauthenticatedSlots.Slot slot)
+	private async Task<SshAuthenticatedUser> AuthenticateAsync(
+		SshTransport transport,
+		ISshServerAuthority authority,
+		SshUnauthenticatedSlots.Slot slot)
 	{
 		using Activity? span = SshServerTelemetry.StartAuthentication();
 
@@ -452,19 +464,9 @@ internal sealed partial class SshServerConnection
 		{
 			// Before the client can act on its success: the list names its user by then, and its place among the
 			// unauthenticated is free for its next connection.
-			SshAuthenticatedUser user = await _settings.Authentication.RunAsync(
-				transport,
-				RemoteEndPoint,
-				accepted =>
-				{
-					lock (_gate)
-					{
-						_user = accepted;
-					}
-
-					slot.Dispose();
-				},
-				Audit,
+			SshAuthenticatedUser user = await authority.AuthenticateAsync(
+				new SshTransportConversation(transport, RemoteEndPoint),
+				_ => slot.Dispose(),
 				_abort.Token).ConfigureAwait(false);
 			_ = span?.SetTag("ssh.auth.method", string.Join(',', user.Methods));
 
@@ -540,6 +542,7 @@ internal sealed partial class SshServerConnection
 		await EndPartAsync(_connection).ConfigureAwait(false);
 		await EndPartAsync(_listeners).ConfigureAwait(false);
 		await EndPartAsync(_transport).ConfigureAwait(false);
+		_authority?.Dispose();
 
 		try
 		{
