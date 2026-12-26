@@ -202,6 +202,7 @@
 		<!-- The next three are test-only packages of Berth.Tests (MIT, BSD-3-Clause and Apache-2.0). -->
 		<PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="$(NuGet_Microsoft_Extensions_Resilience_Version)" />
 		<PackageVersion Include="Moq" Version="4.20.72" />
+		<PackageVersion Include="Qdrant.Client" Version="1.19.0" />
 		<PackageVersion Include="ReflectionMagic" Version="5.0.1" />
 		<!-- Initial Developer's Public License, restricted: test projects only. -->
 		<PackageVersion Include="FirebirdSql.Data.FirebirdClient" Version="10.3.4" />
