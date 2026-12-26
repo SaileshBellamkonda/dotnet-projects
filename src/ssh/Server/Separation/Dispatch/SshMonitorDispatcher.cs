@@ -8,6 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol;
 using GoldBull.Ssh.Server.Authority;
+using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Separation.Protocol;
 
 namespace GoldBull.Ssh.Server.Separation.Dispatch;
@@ -100,6 +101,19 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 			DisconnectAsync,
 			_closed.Task);
 	}
+
+	/// <summary>Gets or sets what is told of the login, once, before the network process learns of it.</summary>
+	public Action<SshAuthenticatedUser>? LoggedIn { get; set; }
+
+	/// <summary>Gets why the network process said the connection ended.</summary>
+	/// <value><see langword="null"/> when it did not say, or named a reason that is not one to end a connection with.</value>
+	public SshDisconnectReason? EndedBy { get; private set; }
+
+	/// <summary>Has the network process disconnect the client and reads nothing more; also before <see cref="RunAsync"/>.</summary>
+	/// <param name="reason">Why.</param>
+	/// <param name="description">What the client is told.</param>
+	/// <returns>A <see cref="ValueTask"/> that completes once the process was told.</returns>
+	public ValueTask StopAsync(SshDisconnectReason reason, string? description) => DisconnectAsync(reason, description ?? "");
 
 	/// <summary>Serves the connection until the process leaves, breaks the protocol or is told to disconnect.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
@@ -201,7 +215,9 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 					return await TakeAuthenticationAsync(request).ConfigureAwait(false);
 				case SshMonitorHostKeyProof proof:
 					return await StartProofAsync(proof, cancellationToken).ConfigureAwait(false);
-				case SshMonitorDisconnect:
+				case SshMonitorDisconnect left:
+					EndedBy = Enum.IsDefined((SshDisconnectReason)left.Reason) ? (SshDisconnectReason)left.Reason : null;
+
 					return false;
 				case SshMonitorOpenSession open:
 					await OpenSessionAsync(open, cancellationToken).ConfigureAwait(false);

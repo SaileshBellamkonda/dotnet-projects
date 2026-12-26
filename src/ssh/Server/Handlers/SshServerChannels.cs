@@ -5,6 +5,7 @@
 
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation.Remote;
 
 namespace GoldBull.Ssh.Server.Handlers;
 
@@ -44,6 +45,12 @@ internal sealed class SshServerSessionChannel(SshServerConnection server) : ISsh
 
 	public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default)
 	{
+		// In a network process the monitor opens the session, or refuses the channel.
+		if (server.Authority is SshRemoteAuthority remote)
+		{
+			await remote.PrepareSessionAsync(cancellationToken).ConfigureAwait(false);
+		}
+
 		SshServerSessionRun run = new(server);
 		ISshChannel channel;
 

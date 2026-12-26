@@ -25,6 +25,9 @@ internal sealed record SshNetworkArguments(int Parent, string Mode, string? Serv
 	/// <summary>Only the hello, with no client.</summary>
 	public const string CHECK = "check";
 
+	/// <summary>The mode of a process that serves one connection, whose socket it was given.</summary>
+	public const string SERVE = "serve";
+
 	public static IReadOnlyList<string> Compose(SshNetworkCommand command, string mode, string? serverName) =>
 		[.. command.Prefix, MARKER, Environment.ProcessId.ToString(CultureInfo.InvariantCulture), mode, serverName ?? "", .. command.Suffix];
 
@@ -41,7 +44,7 @@ internal sealed record SshNetworkArguments(int Parent, string Mode, string? Serv
 
 		return args is [_, var parent, var mode, var name, ..]
 			&& int.TryParse(parent, NumberStyles.None, CultureInfo.InvariantCulture, out int process)
-			&& mode is CHECK
+			&& mode is CHECK or SERVE
 				? new SshNetworkArguments(process, mode, name.Length == 0 ? null : name)
 				: throw new ArgumentException("The arguments of a network process are not complete.", nameof(args));
 	}

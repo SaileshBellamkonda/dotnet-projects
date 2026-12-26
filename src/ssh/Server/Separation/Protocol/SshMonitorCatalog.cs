@@ -75,6 +75,7 @@ internal static class SshMonitorCatalog
 		[SshMonitorMessageType.Authorize] = Request(FIXED + SshMonitorMaximum.NAME * 2 + SshMonitorMaximum.REQUEST_DATA, static () => new SshMonitorAuthorize()),
 
 		[SshMonitorMessageType.Welcome] = Reply(LENGTH + SshMonitorMaximum.IDENTIFICATION, static () => new SshMonitorWelcome()),
+		[SshMonitorMessageType.Settings] = Reply(FIXED * 8 + SshMonitorMaximum.ROUND + SshMonitorMaximum.HOST * 2 + SshMonitorMaximum.HOST_KEYS * KEY, static () => new SshMonitorSettings()),
 		[SshMonitorMessageType.Done] = Reply(0, static () => new SshMonitorDone()),
 		[SshMonitorMessageType.Refused] = Reply(FIXED + SshMonitorMaximum.TEXT, static () => new SshMonitorRefused()),
 		[SshMonitorMessageType.KexInitReply] = Reply(LENGTH + SshMonitorMaximum.KEX, static () => new SshMonitorKexInitReply()),

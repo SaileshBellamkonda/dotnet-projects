@@ -72,12 +72,12 @@ The start of the network process of a connection and its first messages are Gold
 - Input: Start the server.
 - Expected: The start fails, naming the subsystem.
 
-## TC-SEPARATION-011 No connection in the server's process
+## TC-SEPARATION-011 No connection for a caller
 
 - Clause: GoldBull design
-- Preconditions: A started separated server, before the monitor can serve a connection.
-- Input: Serve a carrier.
-- Expected: Refused as service not available; no connection is listed.
+- Preconditions: A started separated server.
+- Input: Serve a carrier handed to the server.
+- Expected: Not supported; no connection is listed.
 
 ## TC-SEPARATION-012 Spent send window
 
@@ -274,3 +274,17 @@ The start of the network process of a connection and its first messages are Gold
 - Preconditions: A session handler under a channel type of its own.
 - Input: A request to authorize it, under a plain login and under a key that limits sessions.
 - Expected: Allowed for the plain login, refused for the limiting key.
+
+## TC-SEPARATION-040 Command over a relayed carrier
+
+- Clause: GoldBull design
+- Preconditions: A started separated server whose listener accepts carriers that are no sockets.
+- Input: A public key login and a command.
+- Expected: The login succeeds and the command's output reaches the client.
+
+## TC-SEPARATION-041 Command over an accepted socket
+
+- Clause: GoldBull design
+- Preconditions: A started separated server that listens on a loopback port.
+- Input: A public key login and a command.
+- Expected: The login succeeds and the command's output reaches the client.

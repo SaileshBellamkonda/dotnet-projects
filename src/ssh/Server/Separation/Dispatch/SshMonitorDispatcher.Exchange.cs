@@ -10,6 +10,7 @@ using System.Threading.Channels;
 using GoldBull.Ssh.Algorithms;
 using GoldBull.Ssh.Channels;
 using GoldBull.Ssh.Protocol;
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Separation.Protocol;
 
 #pragma warning disable GBSSH007 // The proof of host keys serves the experimental rotation hook.
@@ -89,6 +90,14 @@ internal sealed partial class SshMonitorDispatcher
 			// Kept by the authority for the first exchange; nothing here uses a later one.
 			result.KeyExchangeState?.Dispose();
 
+			// The connection does not go on where the exchange cannot be recorded. The monitor records it, not the process.
+			if (!await RecordExchangeAsync(SshAuditOutcome.Success, reason: null, cancellationToken).ConfigureAwait(false))
+			{
+				await DisconnectAsync(SshDisconnectReason.ByApplication, "The key exchange could not be recorded.").ConfigureAwait(false);
+
+				return;
+			}
+
 			// Before the process learns of it, so that its next request is in order.
 			_states.CompleteKeyExchange();
 
@@ -107,9 +116,22 @@ internal sealed partial class SshMonitorDispatcher
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
 			SshDisconnectReason reason = (exception as SshException)?.DisconnectReason ?? SshDisconnectReason.KeyExchangeFailed;
+			_ = await RecordExchangeAsync(SshAuditOutcome.Failure, reason, CancellationToken.None).ConfigureAwait(false);
 			await DisconnectAsync(reason, "The key exchange failed.").ConfigureAwait(false);
 		}
 	}
+
+	private async ValueTask<bool> RecordExchangeAsync(SshAuditOutcome outcome, SshDisconnectReason? reason, CancellationToken cancellationToken) =>
+		_host is null || await _host.Audit.RecordAsync(
+			new SshAuditEvent
+			{
+				Type = SshAuditEventTypes.KEY_EXCHANGE,
+				Time = default,
+				Outcome = outcome,
+				Algorithms = outcome == SshAuditOutcome.Success ? (_authority as SshInProcessAuthority)?.Algorithms : null,
+				DisconnectReason = reason,
+			},
+			cancellationToken).ConfigureAwait(false);
 
 	private async ValueTask<bool> StartProofAsync(SshMonitorHostKeyProof proof, CancellationToken cancellationToken)
 	{

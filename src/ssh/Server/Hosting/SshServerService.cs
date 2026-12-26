@@ -169,6 +169,14 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			throw new InvalidOperationException("The server is not running.");
 		}
 
+		// The connection protocol of a separated server runs in another process, so there is no connection to give.
+		if (run.Current.Settings.Separation is not null)
+		{
+			await carrier.DisposeAsync().ConfigureAwait(false);
+
+			throw new NotSupportedException("A separated server serves only what its listener accepts.");
+		}
+
 		(SshServerConnection? connection, SshDisconnectReason? refusal) = Admit(run, carrier, served: true);
 
 		if (connection is null)
@@ -289,6 +297,14 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			throw new PlatformNotSupportedException("A separated server runs on Linux only.");
 		}
 
+		// The monitor signs the identification of the library; an extension that changes it cannot be served.
+#pragma warning disable GBSSH010 // The draft hook is only looked for.
+		if (settings.Extensions.OfType<ISshIdentificationExtension>().Any())
+#pragma warning restore GBSSH010
+		{
+			throw new InvalidOperationException("A separated server takes no extension of the identification.");
+		}
+
 		await SshNetworkCheck
 			.RunAsync(separation.Command ?? SshNetworkCommand.Current(), provider, name, separation.StartTimeout, cancellationToken)
 			.ConfigureAwait(false);
@@ -314,14 +330,6 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		SshServerSettings settings = configuration.Settings;
 		EndPoint? remoteEndPoint = SshSourceAddress.Unmapped(carrier.RemoteEndPoint);
 
-		// The monitor cannot serve a connection through a network process yet, and never serves it in this process instead.
-		if (settings.Separation is not null)
-		{
-			Drop(run, carrier, remoteEndPoint, SshDisconnectReason.ServiceNotAvailable);
-			_ = run.ReleaseAsync(configuration).AsTask();
-
-			return (null, SshDisconnectReason.ServiceNotAvailable);
-		}
 		bool layered = settings.CarrierLayers.Count > 0;
 
 		// Before the counters, so that a source that is denied takes no room from others.

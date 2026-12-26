@@ -1,0 +1,116 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Collections.Concurrent;
+using System.Threading.Channels;
+
+using GoldBull.Ssh.Server.Separation.Protocol;
+
+namespace GoldBull.Ssh.Server.Separation.Remote;
+
+// What the monitor sends of its own accord, and the streams and listeners that are known by what it said. Both are taken
+// where the channel is read, so that nothing for one arrives before it is known.
+// Specification: none (GoldBull design).
+internal sealed partial class SshRemoteAuthority
+{
+	private readonly ConcurrentDictionary<uint, SshRemoteStream> _streams = new();
+	private readonly ConcurrentDictionary<uint, Channel<SshMonitorIncoming>> _listeners = new();
+	private readonly ConcurrentDictionary<uint, TaskCompletionSource<SshMonitorSessionExit?>> _exits = new();
+
+	private void Register(SshMonitorMessage reply)
+	{
+		switch (reply)
+		{
+			case SshMonitorOpened opened:
+				_streams[opened.Id] = Stream(opened.Id);
+				break;
+			case SshMonitorListening listening:
+				_listeners[listening.ListenerId] = Channel.CreateUnbounded<SshMonitorIncoming>();
+				break;
+			default:
+				break;
+		}
+	}
+
+	private SshRemoteStream Stream(uint id) => new(id, _link.PostAsync);
+
+	private ValueTask TakeAsync(SshMonitorMessage message, CancellationToken cancellationToken)
+	{
+		switch (message)
+		{
+			case SshMonitorData data when _streams.TryGetValue(data.StreamId, out SshRemoteStream? stream):
+				stream.Deliver(data);
+				break;
+			case SshMonitorCredit credit when _streams.TryGetValue(credit.StreamId, out SshRemoteStream? stream):
+				stream.Grant(credit.Bytes);
+				break;
+			case SshMonitorClose close when _streams.TryGetValue(close.StreamId, out SshRemoteStream? stream):
+				if (close.Mode == SshMonitorCloseMode.CompleteWrites)
+				{
+					stream.CompleteInput();
+				}
+				else
+				{
+					stream.EndByMonitor();
+					Exited(close.StreamId, exit: null);
+				}
+
+				break;
+			case SshMonitorSessionExit exit:
+				Exited(exit.SessionId, exit);
+				break;
+			case SshMonitorIncoming incoming:
+				_streams[incoming.StreamId] = Stream(incoming.StreamId);
+
+				if (!_listeners.TryGetValue(incoming.ListenerId, out Channel<SshMonitorIncoming>? listener)
+					|| !listener.Writer.TryWrite(incoming))
+				{
+					// Not waited for here, where the channel is read.
+					_ = CloseStreamAsync(incoming.StreamId).AsTask();
+				}
+
+				break;
+			case SshMonitorDisconnect disconnect:
+				_told = ((SshDisconnectReason)disconnect.Reason, disconnect.Description);
+				Disconnected?.Invoke((SshDisconnectReason)disconnect.Reason, disconnect.Description);
+				_link.Abort();
+				break;
+			default:
+				// For a stream that is gone.
+				message.Erase();
+				break;
+		}
+
+		return ValueTask.CompletedTask;
+	}
+
+	private void Exited(uint id, SshMonitorSessionExit? exit)
+	{
+		if (_exits.TryGetValue(id, out TaskCompletionSource<SshMonitorSessionExit?>? waiting))
+		{
+			_ = waiting.TrySetResult(exit);
+		}
+	}
+
+	private ValueTask CloseStreamAsync(uint id) => _streams.TryRemove(id, out SshRemoteStream? stream) ? stream.CloseAsync() : ValueTask.CompletedTask;
+
+	private void EndStreams()
+	{
+		foreach (SshRemoteStream stream in _streams.Values)
+		{
+			stream.EndByMonitor();
+		}
+
+		foreach (TaskCompletionSource<SshMonitorSessionExit?> exit in _exits.Values)
+		{
+			_ = exit.TrySetResult(null);
+		}
+
+		foreach (Channel<SshMonitorIncoming> listener in _listeners.Values)
+		{
+			_ = listener.Writer.TryComplete();
+		}
+	}
+}
