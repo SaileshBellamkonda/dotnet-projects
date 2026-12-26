@@ -13,8 +13,9 @@ The formats and the rules are described in [the key file formats](../key-formats
 
 - Clause: GoldBull design
 - Input: A key type the library does not have, a damaged body, a type that does not match the body, a line of 8192 and
-  of 8193 bytes.
-- Expected: An unsupported type skips the line; a damaged or mismatched key and a line over the limit are rejected.
+  of 8193 bytes, and a key with a tab or a carriage return inside it.
+- Expected: An unsupported type skips the line; a damaged or mismatched key, a key with such a character and a line
+  over the limit are rejected.
 
 ## TC-AUTHKEYS-003 Each supported option
 
@@ -58,8 +59,8 @@ The formats and the rules are described in [the key file formats](../key-formats
 ## TC-AUTHKEYS-009 A file that cannot be used
 
 - Clause: GoldBull design
-- Input: A missing file; a file that is too large, that others can write, that is a symbolic link, or a JSON file that
-  does not parse; a file named `authorized_keys2`.
+- Input: A missing file; a file that is too large, that others can write, that is a symbolic link or a named pipe, or
+  a JSON file that does not parse; a lock file that is a link or a named pipe; a file named `authorized_keys2`.
 - Expected: A missing file is empty. Any other fault fails the lookup with a reason and no key of either file.
   `authorized_keys2` is not read.
 
@@ -72,7 +73,8 @@ The formats and the rules are described in [the key file formats](../key-formats
 ## TC-AUTHKEYS-011 Removing a key
 
 - Clause: GoldBull design
-- Input: A key held by both files, on several lines, among comments, other keys and rejected lines.
+- Input: A key held by both files, on several lines, among comments, other keys and rejected lines, one with a tab or
+  a carriage return inside the key.
 - Expected: The key is in neither file, and every other byte of the text file is as before.
 
 ## TC-AUTHKEYS-012 A change that fails part way

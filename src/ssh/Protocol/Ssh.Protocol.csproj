@@ -3,6 +3,8 @@
 	<PropertyGroup>
 		<Description>The SSH-2 transport, message codecs, connection protocol and key files that the client and the server run.</Description>
 		<UseLogging>true</UseLogging>
+		<!-- The source generator of LibraryImport needs it (SYSLIB1062). -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
 	<ItemGroup>

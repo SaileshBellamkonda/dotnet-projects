@@ -32,6 +32,12 @@ public sealed class SshHomeAuthorizedKeysStore : ISshAuthorizedKeyStore
 	/// <summary>The path of the text file below a home folder.</summary>
 	public const string TEXT_FILE = ".ssh/authorized_keys";
 
+	/// <summary>
+	/// The most bytes either file has. A user writes these files and every login attempt reads them, so the limit is
+	/// below that of a store an administrator keeps; <see cref="SshKeyStoreOptions.MaximumFileSize"/> can lower it.
+	/// </summary>
+	public const int MAXIMUM_FILE_SIZE = 1024 * 1024;
+
 	private readonly Func<string, string?> _homeDirectory;
 	private readonly ISshKeyFileAccess _files;
 	private readonly IReadOnlyList<ISshKeyType> _types;
@@ -56,7 +62,7 @@ public sealed class SshHomeAuthorizedKeysStore : ISshAuthorizedKeyStore
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaximumFileSize, nameof(options));
 		_homeDirectory = homeDirectory;
 		_types = [.. options.KeyTypes];
-		_maximum = options.MaximumFileSize;
+		_maximum = Math.Min(options.MaximumFileSize, MAXIMUM_FILE_SIZE);
 		_time = options.TimeProvider;
 		_options = new SshKeyStoreOptions
 		{
@@ -89,11 +95,13 @@ public sealed class SshHomeAuthorizedKeysStore : ISshAuthorizedKeyStore
 		DateTimeOffset now = _time.GetUtcNow();
 		List<SshAuthorizedKey> found = [.. own.Where(key => SshAuthorizedKeysFile.IsInForce(key, now))];
 
-		foreach (Range range in Lines(text.Span))
+		HashSet<string> overridden = new(own.Select(static key => Convert.ToBase64String(key.Key.Blob.Span)), StringComparer.Ordinal);
+
+		foreach (Range range in Lines(text))
 		{
 			if (SshTextAuthorizedKeys.ParseLine(text.Span[range], out _, _options) is SshAuthorizedKey key
 				&& (key.Expires is not DateTimeOffset expires || expires > now)
-				&& !own.Exists(one => one.Key.Blob.Span.SequenceEqual(key.Key.Blob.Span)))
+				&& !overridden.Contains(Convert.ToBase64String(key.Key.Blob.Span)))
 			{
 				found.Add(key);
 			}
@@ -194,7 +202,7 @@ public sealed class SshHomeAuthorizedKeysStore : ISshAuthorizedKeyStore
 		ReadOnlyMemory<byte> text = await ReadAsync(textPath, cancellationToken).ConfigureAwait(false) ?? default;
 		ArrayBufferWriter<byte> rest = new();
 
-		foreach (Range range in Lines(text.Span))
+		foreach (Range range in Lines(text))
 		{
 			ReadOnlySpan<byte> line = text.Span[range];
 
@@ -222,19 +230,17 @@ public sealed class SshHomeAuthorizedKeysStore : ISshAuthorizedKeyStore
 	}
 
 	// The lines of a text, each with its line end, so that they join to the whole again.
-	private static List<Range> Lines(ReadOnlySpan<byte> text)
+	private static IEnumerable<Range> Lines(ReadOnlyMemory<byte> text)
 	{
-		List<Range> lines = [];
-
 		for (int start = 0; start < text.Length;)
 		{
-			int end = text[start..].IndexOf((byte)'\n');
+			int end = text.Span[start..].IndexOf((byte)'\n');
 			int next = end < 0 ? text.Length : start + end + 1;
-			lines.Add(start..next);
+
+			yield return start..next;
+
 			start = next;
 		}
-
-		return lines;
 	}
 
 	private (string Keys, string Text)? Paths(string userName) =>

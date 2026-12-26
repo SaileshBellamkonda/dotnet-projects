@@ -89,14 +89,17 @@ needs a store of its own.
 
 - A lookup returns the keys of both files. For a key that is in both, the JSON entry alone counts, with its restrictions
   and expiry. An entry that has expired, or that the lookup leaves out, does not fall back to the text line.
+- Either file has at most 1 MiB; `MaximumFileSize` of the options can lower that limit and not raise it.
 - Either file may be absent. A file that is there and cannot be used (too large, refused, or JSON that does not parse)
   fails the lookup, so that no key of either file is used.
 - `authorized_keys2` is not read.
 - A removal takes every line that holds the key out of the text file, whatever its options are, and leaves every other
   byte as it was. The text file is written first, so that a removal that stops part way never leaves the key with fewer
   restrictions.
-- The files are reached through `ISshKeyFileAccess`. The built-in `SshKeyFileAccess` refuses a symbolic link and, on
-  Unix, a file that its group or others can write. It does not check the owner of a file or the folders above it; a
+- The files are reached through `ISshKeyFileAccess`. The built-in `SshKeyFileAccess` refuses a file or lock file that is
+  a symbolic link and, on Unix, one that its group or others can write. On Linux it also refuses, without waiting,
+  anything that is not a regular file. On Windows and on another Unix a link that is put in place between the look and
+  the open is followed. It does not check the owner of a file or the folders above it, links among them included; a
   server that reads the files of its users supplies an access of its own.
 - Other programs do not take the lock of the store, so a change that such a program makes to the text file while the
   store removes a key can be lost.
