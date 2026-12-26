@@ -379,9 +379,19 @@ internal static partial class CiTimeoutRules
 				trimmed = trimmed[2..].TrimStart();
 			}
 
-			if (current.Matrix.Count > 0 && EntryKey().Match(trimmed) is { Success: true } key)
+			if (current.Matrix.Count == 0)
 			{
-				current.Matrix[^1][key.Groups["key"].Value] = key.Groups["value"].Value;
+				continue;
+			}
+
+			// An entry is one key per line, or all of them in braces on the line of the list item.
+			string[] pairs = trimmed.StartsWith('{') && trimmed.EndsWith('}') ? trimmed[1..^1].Split(',', StringSplitOptions.TrimEntries) : [trimmed];
+			foreach (string pair in pairs)
+			{
+				if (EntryKey().Match(pair) is { Success: true } key)
+				{
+					current.Matrix[^1][key.Groups["key"].Value] = key.Groups["value"].Value;
+				}
 			}
 		}
 

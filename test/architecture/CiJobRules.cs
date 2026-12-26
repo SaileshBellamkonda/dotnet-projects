@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Text.RegularExpressions;
+
 namespace GoldBull.Architecture;
 
 /// <summary>
@@ -24,7 +26,8 @@ namespace GoldBull.Architecture;
 /// differently on Windows: <c>WinNative.Tests</c> without a filter, and the path guard classes of <c>NetTiller.Core.Tests</c>.
 /// For a project of the Linux solution filter such a step comes on top of the step in the job of the product and does not
 /// replace it; a test project that only the Windows CI solution filter holds has no other job (<see cref="FindWindowsOnlyViolations"/>).
-/// The rule does not read the <c>if:</c> of a step, so it does not tell on which leg of the matrix a step runs.
+/// The step rules do not read the <c>if:</c> of a step, so they do not tell on which leg of the matrix a step runs;
+/// <see cref="FindUnknownLegViolations"/> checks that a compared value names a leg.
 /// </para>
 /// </remarks>
 internal static class CiJobRules
@@ -34,6 +37,11 @@ internal static class CiJobRules
 	private const string WASM_BROWSER_JOB = "test-browser-wasm";
 
 	private const string OTHER_PLATFORMS_JOB = "build-other-os";
+
+	private static readonly Regex _matrixComparison = new(
+		@"matrix\.(?<key>[A-Za-z0-9_-]+)\s*[!=]=\s*'(?<value>[^']*)'",
+		RegexOptions.CultureInvariant,
+		TimeSpan.FromSeconds(5));
 
 	// The exact filter of each, empty for none. The test action splits it at white space and keeps quotes as part of a value.
 	private static readonly (string Project, string Filter)[] _windowsSteps =
@@ -164,6 +172,48 @@ internal static class CiJobRules
 				.Where(project => !run.Contains(project) && !_windowsProjectsNotRun.Contains(project, StringComparer.Ordinal))
 				.Select(static project => $"{project}: only the Windows CI solution filter holds it and no step of {OTHER_PLATFORMS_JOB} runs it."),
 		];
+	}
+
+	/// <summary>
+	/// Judges the comparisons of a workflow with a value of the matrix: each compared value belongs to an entry of the matrix of
+	/// its job, because a misspelled one leaves its step unrun while the other rules still count it.
+	/// </summary>
+	/// <param name="workflow">The text of the workflow file.</param>
+	/// <returns>One message per comparison with a value that no entry of the matrix has; empty when there is none.</returns>
+	public static List<string> FindUnknownLegViolations(string workflow)
+	{
+		ArgumentNullException.ThrowIfNull(workflow);
+
+		Dictionary<string, WorkflowJob> jobs = CiTimeoutRules.ReadJobs(workflow);
+		List<string> violations = [];
+		string? job = null;
+		foreach (string raw in workflow.Split('\n'))
+		{
+			string line = raw.TrimEnd('\r');
+			if (line.TrimStart().StartsWith('#'))
+			{
+				continue;
+			}
+
+			if (line.Length > 3 && line.StartsWith("  ", StringComparison.Ordinal) && line[2] != ' ' && line.EndsWith(':'))
+			{
+				job = line[2..^1];
+				continue;
+			}
+
+			foreach (Match comparison in _matrixComparison.Matches(line))
+			{
+				string key = comparison.Groups["key"].Value;
+				string value = comparison.Groups["value"].Value;
+				if (job is null || !jobs.TryGetValue(job, out WorkflowJob? current)
+					|| !current.Matrix.Any(entry => string.Equals(entry.GetValueOrDefault(key)?.Trim('\'', '"'), value, StringComparison.Ordinal)))
+				{
+					violations.Add($"{job}: compares matrix.{key} with '{value}', which no entry of the matrix of the job has.");
+				}
+			}
+		}
+
+		return violations;
 	}
 
 	private static bool IsWindowsStep(WorkflowTestStep step)

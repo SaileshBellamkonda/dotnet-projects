@@ -51,6 +51,52 @@ public class CiJobTests
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("test projects outside the job of their product", violations));
 	}
 
+	/// <summary>Verifies that every value of the matrix that the real workflow compares with names a leg of the job.</summary>
+	[Fact]
+	public void MatrixComparisons_OfTheRealWorkflow_NameALegOfTheirJob()
+	{
+		// Arrange
+		string workflow = ReadWorkflow();
+
+		// Act
+		List<string> violations = CiJobRules.FindUnknownLegViolations(workflow);
+
+		// Assert
+		Assert.Contains("matrix.leg == 'databases'", workflow, StringComparison.Ordinal);
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("comparisons with a leg that no matrix has", violations));
+	}
+
+	/// <summary>Verifies that a misspelled leg is reported, and a leg of the matrix is not.</summary>
+	[Fact]
+	public void Rules_ReportAComparisonWithALegThatTheMatrixLacks()
+	{
+		// Arrange
+		string workflow = string.Join(
+			'\n',
+			"jobs:",
+			"  test-sample:",
+			"    strategy:",
+			"      matrix:",
+			"        include:",
+			"          - leg: core",
+			"          - leg: databases",
+			"          - { leg: search, timeout: 30 }",
+			"    steps:",
+			"      - name: Known",
+			"        if: ${{ matrix.leg == 'core' }}",
+			"      - name: Known in braces",
+			"        if: ${{ matrix.leg == 'search' }}",
+			"      - name: Unknown",
+			"        if: ${{ !cancelled() && matrix.leg == 'database' }}");
+
+		// Act
+		List<string> violations = CiJobRules.FindUnknownLegViolations(workflow);
+
+		// Assert
+		string violation = Assert.Single(violations);
+		Assert.StartsWith("test-sample: compares matrix.leg with 'database'", violation, StringComparison.Ordinal);
+	}
+
 	/// <summary>Verifies that the real workflow runs the test projects that only the Windows CI solution filter holds.</summary>
 	[Fact]
 	public void TestJobs_OfTheRealWorkflow_RunTheProjectsOfTheWindowsFilterAlone()
