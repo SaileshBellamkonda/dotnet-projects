@@ -96,10 +96,14 @@ internal sealed class SshMonitorAuthPassword : SshMonitorMessage
 	public byte[] Password { get; set; } = [];
 
 	/// <summary>Gets or sets the new password; empty when none is asked for.</summary>
+	/// <summary>Gets or sets whether the client asks to change its password; a new one may be empty.</summary>
+	public bool Change { get; set; }
+
 	public byte[] NewPassword { get; set; } = [];
 
 	public override void Serialize(SshMonitorWire wire)
 	{
+		Change = wire.Boolean(Change);
 		Password = wire.Bytes(Password, SshMonitorMaximum.PASSWORD);
 		NewPassword = wire.Bytes(NewPassword, SshMonitorMaximum.PASSWORD);
 	}
@@ -135,7 +139,7 @@ internal sealed class SshMonitorAuthInteractiveAnswer : SshMonitorMessage
 	public byte[][] Answers { get; set; } = [];
 
 	public override void Serialize(SshMonitorWire wire) =>
-		Answers = wire.Blobs(Answers, SshMonitorMaximum.PROMPTS, SshMonitorMaximum.PASSWORD);
+		Answers = wire.Blobs(Answers, SshMonitorMaximum.PROMPTS, SshMonitorMaximum.ROUND);
 
 	public override void Erase()
 	{
@@ -224,7 +228,7 @@ internal sealed class SshMonitorAuthResult : SshMonitorMessage
 		Outcome = wire.Choice(Outcome);
 		Methods = wire.Names(Methods, SshMonitorMaximum.METHODS);
 		UserName = wire.Text(UserName, SshMonitorMaximum.USER);
-		Prompt = wire.Text(Prompt, SshMonitorMaximum.TEXT);
+		Prompt = wire.Text(Prompt, SshMonitorMaximum.ROUND);
 	}
 }
 
@@ -237,7 +241,7 @@ internal sealed class SshMonitorPrompt : SshMonitorPart
 
 	public override void Serialize(SshMonitorWire wire)
 	{
-		Text = wire.Text(Text, SshMonitorMaximum.TEXT);
+		Text = wire.Text(Text, SshMonitorMaximum.ROUND);
 		Echo = wire.Boolean(Echo);
 	}
 }
@@ -255,8 +259,8 @@ internal sealed class SshMonitorAuthPrompt : SshMonitorMessage
 
 	public override void Serialize(SshMonitorWire wire)
 	{
-		Name = wire.Text(Name, SshMonitorMaximum.TEXT);
-		Instruction = wire.Text(Instruction, SshMonitorMaximum.TEXT);
+		Name = wire.Text(Name, SshMonitorMaximum.ROUND);
+		Instruction = wire.Text(Instruction, SshMonitorMaximum.ROUND);
 		Prompts = wire.Parts(Prompts, SshMonitorMaximum.PROMPTS);
 	}
 }

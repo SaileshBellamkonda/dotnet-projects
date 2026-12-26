@@ -1,0 +1,259 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
+
+using GoldBull.Ssh.Protocol;
+using GoldBull.Ssh.Server.Authority;
+using GoldBull.Ssh.Server.Separation.Protocol;
+
+namespace GoldBull.Ssh.Server.Separation.Dispatch;
+
+/// <summary>
+/// The monitor's side of one connection after the hello: it takes each request of the network process through the gate
+/// and runs it on the authority.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The network process is taken to be hostile. Nothing it says decides anything: the monitor holds the session
+/// identifier, the server's identification, the offer of algorithms and the policies, and verifies every proof itself.
+/// </para>
+/// <para>
+/// The read loop starts what takes long and does not wait for it: the key exchange and the authentication run beside it,
+/// each with one request outstanding, and other slow operations are bounded in number.
+/// </para>
+/// <para>
+/// Specification: none (GoldBull design).
+/// </para>
+/// </remarks>
+internal sealed partial class SshMonitorDispatcher : IDisposable
+{
+	// The slow operations that may run beside the key exchange and the authentication.
+	private const int MAXIMUM_OPERATIONS = 8;
+
+	// How long the last message may take a process that does not read.
+	private static readonly TimeSpan FarewellTime = TimeSpan.FromSeconds(10);
+
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The caller owns it.")]
+	private readonly Stream _channel;
+	private readonly SshMonitorStateMachine _states;
+	private readonly SshMonitorGate _gate;
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The caller owns it.")]
+	private readonly ISshServerAuthority _authority;
+	private readonly ReadOnlyMemory<byte> _identification;
+	private readonly SemaphoreSlim _writing = new(1, 1);
+	private readonly CancellationTokenSource _ending = new();
+	private readonly CancellationTokenSource _exchanged = new();
+	private readonly TimeSpan _handshakeTimeout;
+	private readonly TimeProvider _time;
+	private readonly List<Task> _work = [];
+	private int _operations;
+
+	/// <summary>Initializes a new instance of the <see cref="SshMonitorDispatcher"/> class.</summary>
+	/// <param name="channel">The channel of the network process, which the caller owns.</param>
+	/// <param name="states">The states of the connection, the hello taken.</param>
+	/// <param name="gate">The gate over <paramref name="states"/>.</param>
+	/// <param name="authority">What decides, which the caller owns.</param>
+	/// <param name="identification">The identification string of the server, without the line end.</param>
+	/// <param name="handshakeTimeout">How long the first key exchange may take, from the start of <see cref="RunAsync"/>.</param>
+	/// <param name="time">The clock of that limit.</param>
+	public SshMonitorDispatcher(
+		Stream channel,
+		SshMonitorStateMachine states,
+		SshMonitorGate gate,
+		ISshServerAuthority authority,
+		ReadOnlyMemory<byte> identification,
+		TimeSpan handshakeTimeout,
+		TimeProvider time)
+	{
+		ArgumentNullException.ThrowIfNull(channel);
+		ArgumentNullException.ThrowIfNull(states);
+		ArgumentNullException.ThrowIfNull(gate);
+		ArgumentNullException.ThrowIfNull(authority);
+		ArgumentNullException.ThrowIfNull(time);
+		_handshakeTimeout = handshakeTimeout;
+		_time = time;
+		_channel = channel;
+		_states = states;
+		_gate = gate;
+		_authority = authority;
+		_identification = identification;
+	}
+
+	/// <summary>Serves the connection until the process leaves, breaks the protocol or is told to disconnect.</summary>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task"/> that represents the operation. It may be called once.</returns>
+	/// <remarks>The authority is closed when it returns.</remarks>
+	public async Task RunAsync(CancellationToken cancellationToken = default)
+	{
+		using CancellationTokenRegistration stop = cancellationToken.Register(_ending.Cancel);
+		CancellationToken ending = _ending.Token;
+		Task expiry = ExpireAsync(ending);
+
+		try
+		{
+			while (await _gate.ReceiveAsync(_channel, ending).ConfigureAwait(false) is { } request)
+			{
+				if (!await DispatchAsync(request, ending).ConfigureAwait(false))
+				{
+					break;
+				}
+			}
+		}
+		catch (OperationCanceledException) when (ending.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+		{
+			// The monitor closed the connection itself, and reads no more.
+		}
+		catch (IOException)
+		{
+			// The process is gone.
+		}
+		finally
+		{
+			_states.Close();
+			_authority.Close();
+			await _ending.CancelAsync().ConfigureAwait(false);
+			EndConversation();
+			await Task.WhenAll(_work).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			// After the exchange, which is what starts it.
+			await _authentication.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			await expiry.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			EraseWaiting();
+		}
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		_ending.Dispose();
+		_exchanged.Dispose();
+		_writing.Dispose();
+	}
+
+	// The authentication has a limit of its own, which starts with the end of the first exchange.
+	private async Task ExpireAsync(CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _exchanged.Token);
+
+		try
+		{
+			await Task.Delay(_handshakeTimeout, _time, either.Token).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException)
+		{
+			return;
+		}
+
+		await DisconnectAsync(SshDisconnectReason.ByApplication, "The key exchange took too long.").ConfigureAwait(false);
+	}
+
+	/// <summary>Runs one admitted request; <see langword="false"/> when nothing more is read.</summary>
+	private async ValueTask<bool> DispatchAsync(SshMonitorMessage request, CancellationToken cancellationToken)
+	{
+		try
+		{
+			switch (request)
+			{
+				case SshMonitorKexInit:
+					await OfferAsync(request.Correlation, cancellationToken).ConfigureAwait(false);
+					return true;
+				case SshMonitorKexStart start:
+					return await StartExchangeAsync(start, cancellationToken).ConfigureAwait(false);
+				case SshMonitorKexMessage message:
+					return await ContinueExchangeAsync(message).ConfigureAwait(false);
+				case SshMonitorAuthBegin begin:
+					await BeginAuthenticationAsync(begin, cancellationToken).ConfigureAwait(false);
+					return true;
+				case SshMonitorAuthKeyQuery or SshMonitorAuthPublicKey or SshMonitorAuthHostBased or SshMonitorAuthPassword
+					or SshMonitorAuthInteractive or SshMonitorAuthInteractiveAnswer or SshMonitorAuthGss or SshMonitorAuthCustom:
+					return await TakeAuthenticationAsync(request).ConfigureAwait(false);
+				case SshMonitorHostKeyProof proof:
+					return await StartProofAsync(proof, cancellationToken).ConfigureAwait(false);
+				case SshMonitorDisconnect:
+					return false;
+				case SshMonitorData or SshMonitorCredit or SshMonitorClose:
+					// No stream was opened, so there is none to name.
+					await _gate.ViolateAsync(SshMonitorViolation.OutOfState, request.Type).ConfigureAwait(false);
+					return false;
+				case SshMonitorReport:
+					return true;
+				default:
+					await RefuseAsync(request.Correlation, SshMonitorRefusal.Unsupported, cancellationToken).ConfigureAwait(false);
+					return true;
+			}
+		}
+		finally
+		{
+			// What holds a secret was copied by whatever took it.
+			request.Erase();
+		}
+	}
+
+	private ValueTask RefuseAsync(uint correlation, SshMonitorRefusal reason, CancellationToken cancellationToken) =>
+		SendAsync(new SshMonitorRefused { Correlation = correlation, Reason = reason }, cancellationToken);
+
+	private void Track(Task work)
+	{
+		_ = _work.RemoveAll(static task => task.IsCompleted);
+		_work.Add(work);
+	}
+
+	/// <summary>Tells the process to disconnect the client and reads nothing more.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The connection ends whether or not the process takes the message.")]
+	private async ValueTask DisconnectAsync(SshDisconnectReason reason, string description)
+	{
+		// Before the message goes out: a request that crosses it is dropped, not judged.
+		_states.Abandon();
+		_authority.Close();
+
+		try
+		{
+			using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(_ending.Token);
+			bound.CancelAfter(FarewellTime);
+			await SendAsync(
+				new SshMonitorDisconnect
+				{
+					Reason = (uint)reason,
+					Description = description.Length > SshMonitorMaximum.TEXT / 4 ? description[..(SshMonitorMaximum.TEXT / 4)] : description,
+				},
+				bound.Token).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			// The process is gone or does not read.
+		}
+
+		await _ending.CancelAsync().ConfigureAwait(false);
+	}
+
+	private async ValueTask SendAsync(SshMonitorMessage message, CancellationToken cancellationToken)
+	{
+		ArrayBufferWriter<byte> frame = new();
+
+		try
+		{
+			SshMonitorCodec.Write(message, frame);
+			await _writing.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+			try
+			{
+				// Cancelled only when the connection ends, after which half a message spoils nothing.
+				await _channel.WriteAsync(frame.WrittenMemory, cancellationToken).ConfigureAwait(false);
+				await _channel.FlushAsync(cancellationToken).ConfigureAwait(false);
+			}
+			finally
+			{
+				_ = _writing.Release();
+			}
+		}
+		finally
+		{
+			// A frame may hold a secret.
+			frame.Clear();
+			message.Erase();
+		}
+	}
+}

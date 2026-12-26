@@ -57,51 +57,60 @@ internal sealed class SshMonitorGate(
 			return null;
 		}
 
-		SshMonitorMessage? message;
-
-		try
+		while (true)
 		{
-			message = await SshMonitorCodec.ReadAsync(channel, SshMonitorSender.NetworkProcess, cancellationToken).ConfigureAwait(false);
+			SshMonitorMessage? message;
+
+			try
+			{
+				message = await SshMonitorCodec.ReadAsync(channel, SshMonitorSender.NetworkProcess, cancellationToken).ConfigureAwait(false);
+			}
+			catch (SshException)
+			{
+				await ViolateAsync(SshMonitorViolation.Malformed, type: null).ConfigureAwait(false);
+
+				return null;
+			}
+			catch (Exception exception) when (exception is not OutOfMemoryException
+				&& !(exception is OperationCanceledException && cancellationToken.IsCancellationRequested))
+			{
+				await ViolateAsync(SshMonitorViolation.ChannelFailed, type: null).ConfigureAwait(false);
+
+				return null;
+			}
+
+			if (message is null)
+			{
+				return null;
+			}
+
+			SshMonitorViolation violation = states.Admit(message);
+
+			if (violation == SshMonitorViolation.None)
+			{
+				return message;
+			}
+
+			message.Erase();
+
+			if (violation != SshMonitorViolation.Abandoned)
+			{
+				await ViolateAsync(violation, message.Type).ConfigureAwait(false);
+
+				return null;
+			}
 		}
-		catch (SshException)
-		{
-			await ViolateAsync(SshMonitorViolation.Malformed, type: null).ConfigureAwait(false);
-
-			return null;
-		}
-		catch (Exception exception) when (exception is not OutOfMemoryException
-			&& !(exception is OperationCanceledException && cancellationToken.IsCancellationRequested))
-		{
-			await ViolateAsync(SshMonitorViolation.ChannelFailed, type: null).ConfigureAwait(false);
-
-			return null;
-		}
-
-		if (message is null)
-		{
-			return null;
-		}
-
-		SshMonitorViolation violation = states.Admit(message);
-
-		if (violation == SshMonitorViolation.None)
-		{
-			return message;
-		}
-
-		message.Erase();
-		await ViolateAsync(violation, message.Type).ConfigureAwait(false);
-
-		return null;
 	}
 
-	/// <summary>Ends the connection for a violation, also one found where a request is carried out.</summary>
-	/// <param name="violation">What was wrong.</param>
-	/// <param name="type">The type of the request, when it could be read.</param>
-	/// <returns>A <see cref="ValueTask"/> that represents the operation.</returns>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Each step is taken whatever the one before it throws.")]
 	public async ValueTask ViolateAsync(SshMonitorViolation violation, SshMonitorMessageType? type)
 	{
+		// A process that was not told yet that the connection is over does nothing wrong.
+		if (states.IsAbandoned)
+		{
+			return;
+		}
+
 		// A channel that fails after the process said it disconnects is how that process ends, and no attempt of a client.
 		bool ending = violation == SshMonitorViolation.ChannelFailed && states.State == SshMonitorState.Closing;
 		states.End();
