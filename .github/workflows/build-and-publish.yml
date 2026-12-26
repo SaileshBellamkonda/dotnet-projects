@@ -681,6 +681,7 @@ jobs:
             test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj
             test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
             test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj
+            test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj
             test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj
           )
           logmgmt_projects=(
@@ -1624,6 +1625,14 @@ jobs:
         with:
           project: test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
           name: opsrotaplus-notifications-webhook
+          coverage: true
+
+      - name: OpsRotaPlus.Workflow.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj
+          name: opsrotaplus-workflow
           coverage: true
 
       - name: OpsRotaPlus.Workflow.Abstractions.Tests

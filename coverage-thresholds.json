@@ -20,6 +20,7 @@
     "GoldBull.OpsRotaPlus.Abstractions",
     "GoldBull.OpsRotaPlus.Notifications.Testing",
     "GoldBull.OpsRotaPlus.PostgreSQL",
+    "GoldBull.OpsRotaPlus.Workflow.Abstractions",
     "GoldBull.ServiceNow.Testing",
     "GoldBull.Ui.TestIdentityProvider",
     "GoldBull.Web.WorkflowApi",
@@ -1357,6 +1358,15 @@
           "branch": 89.0
         }
       }
+    },
+    "GoldBull.OpsRotaPlus.Workflow": {
+      "root": "src/opsrotaplus/Workflow",
+      "feeds": [
+        "opsrotaplus-workflow"
+      ],
+      "line": 0.0,
+      "branch": null,
+      "folders": {}
     },
     "GoldBull.PostgreSQL": {
       "root": "src/foundation/PostgreSQL",

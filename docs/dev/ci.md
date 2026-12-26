@@ -437,13 +437,15 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
   `GoldBull.Connections.PostgreSQL`, the last fed by its hermetic and its Docker leg;
 - the database deployment tool `GoldBull.Apps.Cli.Database` and the converter app `GoldBull.Apps.Cli.TextExtract`.
 
+`GoldBull.OpsRotaPlus.Workflow` has a leg and an entry whose minimums are not set yet.
+
 These are not gated:
 
 | Not gated | Reason |
 |---|---|
 | `Workflow.Store.PostgreSQL`, `OpsRotaPlus.PostgreSQL`, `LogMgmt.PostgreSQL`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive.PostgreSQL` | their tests need a database, in the Docker tier |
 | `OpsRotaPlus.Abstractions` | only interfaces and data types |
-| `OpsRotaPlus.Workflow`, `OpsRotaPlus.Workflow.Abstractions` | no leg collects their coverage |
+| `OpsRotaPlus.Workflow.Abstractions` | the step contracts, not measured yet |
 | `Apps.Workflow.Server`, `Apps.Workflow.Wasm`, the samples | apps and demos, not libraries |
 | the test libraries and `Workflow.Store.ConformanceKit` | they serve tests |
 | `Apps.Cli.MemoryCleaner` | no leg collects its coverage |
@@ -544,6 +546,7 @@ do not add a Docker-backed figure to the gate.
 | `opsrotaplus-notifications-twilio` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Twilio.Tests` | the whole project |
 | `opsrotaplus-notifications-vonage` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Vonage.Tests` | the whole project |
 | `opsrotaplus-notifications-webhook` | `test-opsrotaplus` | `OpsRotaPlus.Notifications.Webhook.Tests` | the whole project |
+| `opsrotaplus-workflow` | `test-opsrotaplus` | `OpsRotaPlus.Workflow.Tests` | the whole project |
 | `logmgmt-grpc` | `test-logmgmt` | `LogMgmt.Grpc.Tests` | the whole project |
 | `logmgmt-serilog` | `test-logmgmt` | `LogMgmt.Serilog.Tests` | the whole project |
 | `servicenow-api-client` | `test-servicenow` | `ServiceNow.Api.Client.Tests` | the whole project |
@@ -700,6 +703,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg opsrotaplus-notifications-twilio test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj
   leg opsrotaplus-notifications-vonage test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj
   leg opsrotaplus-notifications-webhook test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj
+  leg opsrotaplus-workflow test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj
   leg logmgmt-grpc test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj
   leg logmgmt-serilog test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj
   leg servicenow-api-client test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj

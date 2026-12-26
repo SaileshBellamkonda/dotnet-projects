@@ -1,13 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		IsAotCompatible: the project builds on the Workflow engine, whose step clients are DispatchProxy types and whose step
+		and workflow scanning reflects. The package therefore does not claim it; the trim and AOT analyzers stay on for its
+		own code.
+	-->
 	<PropertyGroup>
-		<Description>Workflow-step implementation project for the on-call rota product, kept empty today to settle the Contract/Library package pair ahead of the first step implementation.</Description>
+		<Description>Implements the on-call rota workflow steps of the OpsRotaPlus.Workflow.Abstractions contracts on the Workflow engine.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
 	</PropertyGroup>
 	<!--
-		The OpsRotaPlus workflow-step implementations. Deliberately empty: the contracts live in the Abstractions/
-		child project and no implementation has been written yet. The project exists so the Contract/Library pair
-		and its package ID are settled before publishing, mirroring the Workflow.Abstractions/Workflow pair in the
-		workflow product.
+		The OpsRotaPlus workflow-step implementations. They live in opsrotaplus/ rather than workflow/ because the on-call
+		rota knowledge belongs to that product; the engine reference is the engine edge, a cross-product edge that
+		ProductArchitectureRuleTests.SanctionedEngineTarget sanctions. Connections.Abstractions holds the named-connection
+		contracts, as in Workflow.Steps.Http.
 	-->
 	<!--
 		Abstractions/ is a separate project nested inside this one's own directory, so it must be removed from
@@ -24,6 +32,12 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
 		<ProjectReference Include="Abstractions\OpsRotaPlus.Workflow.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.Workflow.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>
 </Project>

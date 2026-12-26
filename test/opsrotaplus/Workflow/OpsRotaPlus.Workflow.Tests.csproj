@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.Workflow.Tests
+	Tests of the OpsRotaPlus workflow-step implementations.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- RootNamespace is derived via MSBuildProjectNameForNamespace - see test/opsrotaplus/Workflow/Directory.Build.props. -->
+
+	<!-- Abstractions/ holds a separate test project; remove it from every default item glob. -->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*" />
+		<Content Remove="Abstractions\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*" />
+		<None Remove="Abstractions\**\*" />
+		<Resource Remove="Abstractions\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\opsrotaplus\Workflow\OpsRotaPlus.Workflow.csproj" />
+	</ItemGroup>
+</Project>

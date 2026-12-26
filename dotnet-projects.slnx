@@ -464,6 +464,7 @@
     <Project Path="test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj" />
   </Folder>
   <Folder Name="/test/opsrotaplus/Workflow/">
+    <Project Path="test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj" />
     <Project Path="test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj" />
   </Folder>
   <Folder Name="/test/samples/" />
