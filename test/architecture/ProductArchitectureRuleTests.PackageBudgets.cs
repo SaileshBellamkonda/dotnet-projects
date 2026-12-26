@@ -114,6 +114,31 @@ public partial class ProductArchitectureRuleTests
 	}
 
 	/// <summary>
+	/// Verifies that the workflow test package declares no <c>PackageReference</c>, so it brings no test framework and no
+	/// third-party package into a test project, and references only the engine, its contracts and the in-memory store.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void WorkflowTesting_ShouldReferenceOnlyTheEngineItsContractsAndTheInMemoryStore()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		string[] allowed = ["Workflow", "Workflow.Abstractions", "Workflow.Store.InMemory"];
+
+		// Act
+		ProjectNode? testing = graph.Find("Workflow.Testing");
+		List<string> violations = testing is null
+			? ["Workflow.Testing: not found in the graph"]
+			: [
+				.. ReadPackageReferences(graph, testing).Select(static package => $"Workflow.Testing -> {package} (PackageReference)"),
+				.. testing.References.Where(edge => !allowed.Contains(edge.Name, StringComparer.Ordinal)).Select(static edge => $"Workflow.Testing -> {edge.Name} (ProjectReference)"),
+			];
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("Workflow.Testing breaking its package-weight budget", violations));
+	}
+
+	/// <summary>
 	/// Verifies that the logging and compliance foundation libraries each declare exactly one <c>PackageReference</c> (the
 	/// matching <c>Microsoft.Extensions</c> abstractions package) and no <c>ProjectReference</c>, so the runtime support of the
 	/// log-message generator and the redaction taxonomy stay cheap for any project to take.
