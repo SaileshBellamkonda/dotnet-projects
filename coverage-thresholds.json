@@ -27,6 +27,7 @@
     "GoldBull.Workflow.Store.ConformanceKit",
     "GoldBull.Workflow.Store.PostgreSQL",
     "GoldBull.Workflow.Store.PostgreSQL.Tests",
+    "GoldBull.Workflow.Testing",
     "GoldBull.Workflow.Ui.Tests"
   ],
   "packages": {

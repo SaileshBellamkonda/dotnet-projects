@@ -654,6 +654,7 @@ jobs:
             test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
             test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj
             test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj
+            test/workflow/Testing/Workflow.Testing.Tests.csproj
             test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
             test/workflow/Ui/Workflow.Ui.Tests.csproj
             test/workflow/Workflow.Tests.csproj
@@ -1355,6 +1356,13 @@ jobs:
           project: test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj
           name: workflow-store-inmemory
           coverage: true
+
+      - name: Workflow.Testing.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Testing/Workflow.Testing.Tests.csproj
+          name: workflow-testing
 
       - name: Workflow.Api.Tests
         if: ${{ !cancelled() }}
