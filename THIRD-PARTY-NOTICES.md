@@ -1530,6 +1530,37 @@ The tests of the Berth Ollama module use the NuGet package OllamaSharp, under th
 Andreas Wäscher. It depends on Microsoft.Extensions.AI.Abstractions, under the MIT License. These packages are
 dependencies of a test project only: no package of this repository references or contains OllamaSharp.
 
+## Azure client libraries (repository only, not packaged)
+
+The tests of the Berth Azurite module use the NuGet packages Azure.Data.Tables, Azure.Storage.Blobs and
+Azure.Storage.Queues, and those of the Lowkey Vault module Azure.Identity, Azure.Security.KeyVault.Certificates and
+Azure.Security.KeyVault.Secrets, all under the MIT License. Their dependencies are Microsoft packages under the MIT
+License. In these tests they are dependencies of a test project only.
+
+## Microsoft.Azure.Cosmos (repository only, not packaged)
+
+The tests of the Berth Cosmos DB module use the NuGet package Microsoft.Azure.Cosmos, under the MIT License, with its
+own ThirdPartyNotice.txt. It contains native Windows libraries, among them the Microsoft Visual C++ runtime, which is
+under Microsoft's license terms and is not open source. Its dependencies are Microsoft packages and Newtonsoft.Json under
+the MIT License. These packages are dependencies of a test project only: no package of this repository references or
+contains Microsoft.Azure.Cosmos.
+
+## Microsoft.Azure.Kusto.Data (repository only, not packaged)
+
+The tests of the Berth Kusto module use the NuGet package Microsoft.Azure.Kusto.Data with
+Microsoft.Azure.Kusto.Cloud.Platform and Microsoft.Azure.Kusto.Cloud.Platform.Msal, under the Microsoft Software License
+Terms for the Azure Data Explorer SDK in the EULA-agreement.txt of the packages, which are not an open source license.
+Their other dependencies are Microsoft packages and Newtonsoft.Json, which declare the MIT License. These packages are
+dependencies of a test project only: no package of this repository references or contains them, and whoever restores or
+runs the tests accepts those terms.
+
+## AWS SDK for .NET (repository only, not packaged)
+
+The tests of the Berth DynamoDb, Floci and LocalStack modules use the NuGet packages AWSSDK.CloudWatchLogs, AWSSDK.DynamoDBv2,
+AWSSDK.S3, AWSSDK.SimpleNotificationService and AWSSDK.SQS with their dependency AWSSDK.Core, the AWS SDK for .NET of
+Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. They are
+dependencies of test projects only, and none of their files is copied into a package of this repository.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

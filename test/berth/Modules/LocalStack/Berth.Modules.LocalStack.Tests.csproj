@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="AWSSDK.CloudWatchLogs" />
+		<PackageReference Include="AWSSDK.DynamoDBv2" />
+		<PackageReference Include="AWSSDK.S3" />
+		<PackageReference Include="AWSSDK.SimpleNotificationService" />
+		<PackageReference Include="AWSSDK.SQS" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../../../src/berth/Modules/LocalStack/Berth.Modules.LocalStack.csproj" />
+		<ProjectReference Include="../../Testing/Berth.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

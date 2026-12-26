@@ -1,0 +1,14 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+	<para>The builder applies the following default configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Port: <c>4566</c> (see <see cref="F:GoldBull.Berth.Modules.LocalStack.LocalStackBuilder.LocalStackPort" />)</description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until the HTTP request <c>GET /_localstack/health</c> to port <c>4566</c> is completed successfully.</description>
+	  </item>
+	</list>
+	</member>
+</doc>

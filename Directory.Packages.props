@@ -49,7 +49,17 @@
 	</PropertyGroup>
 
 	<ItemGroup Label="Runtime Dependencies">
+		<PackageVersion Include="AWSSDK.CloudWatchLogs" Version="4.0.103.2" />
+		<PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.0.103.3" />
+		<PackageVersion Include="AWSSDK.S3" Version="4.0.102.2" />
+		<PackageVersion Include="AWSSDK.SimpleNotificationService" Version="4.0.100.9" />
+		<PackageVersion Include="AWSSDK.SQS" Version="4.0.100.9" />
+		<PackageVersion Include="Azure.Data.Tables" Version="12.11.0" />
 		<PackageVersion Include="Azure.Identity" Version="1.21.0" />
+		<PackageVersion Include="Azure.Security.KeyVault.Certificates" Version="4.9.0" />
+		<PackageVersion Include="Azure.Security.KeyVault.Secrets" Version="4.11.0" />
+		<PackageVersion Include="Azure.Storage.Blobs" Version="12.29.1" />
+		<PackageVersion Include="Azure.Storage.Queues" Version="12.27.1" />
 		<PackageVersion Include="Castle.Core" Version="5.2.1" />
 		<!--
 			Ui.Shell.Server refreshes the signed-in user's access token with it (Apache-2.0, as are its dependencies
@@ -87,7 +97,10 @@
 		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
 		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
 		<PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.Azure.Cosmos" Version="3.62.1" />
 		<PackageVersion Include="Microsoft.Azure.DurableTask.Core" Version="[$(NuGet_Microsoft_Azure_DurableTask_Core_Version),3.8.0)" />
+		<!-- Microsoft Software License Terms, restricted: test projects only. -->
+		<PackageVersion Include="Microsoft.Azure.Kusto.Data" Version="14.2.1" />
 		<PackageVersion Include="Microsoft.Azure.NotificationHubs" Version="4.2.0" />
 		<PackageVersion Include="Microsoft.Data.Sqlite" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="$(NuGet_Microsoft_Extensions_Compliance_Version)" />

@@ -365,6 +365,17 @@ jobs:
           berth_ai_projects=(
             test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj
           )
+          berth_cloud_projects=(
+            test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
+            test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
+            test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
+            test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj
+          )
+          berth_cloud2_projects=(
+            test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
+            test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
+            test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
+          )
           nettiller_projects=(
             test/nettiller/Acme/NetTiller.Acme.Tests.csproj
             test/nettiller/ContainerLab/NetTiller.ContainerLab.Tests.csproj
@@ -459,7 +470,7 @@ jobs:
 
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
-          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${berth_databases_projects[@]}" "${berth_relational_projects[@]}" "${berth_oracle_projects[@]}" "${berth_analytics_projects[@]}" "${berth_search_projects[@]}" "${berth_search2_projects[@]}" "${berth_ai_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
+          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${berth_databases_projects[@]}" "${berth_relational_projects[@]}" "${berth_oracle_projects[@]}" "${berth_analytics_projects[@]}" "${berth_search_projects[@]}" "${berth_search2_projects[@]}" "${berth_ai_projects[@]}" "${berth_cloud_projects[@]}" "${berth_cloud2_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
           actual=$(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
             echo "::error::The test projects of dotnet-projects.linux.slnf and of the 'List the projects of each build archive' step differ."
@@ -487,6 +498,8 @@ jobs:
           list build-berth-search "${berth_search_projects[@]}" "${test_libraries[@]}"
           list build-berth-search-2 "${berth_search2_projects[@]}" "${test_libraries[@]}"
           list build-berth-ai "${berth_ai_projects[@]}" "${test_libraries[@]}"
+          list build-berth-cloud "${berth_cloud_projects[@]}" "${test_libraries[@]}"
+          list build-berth-cloud-2 "${berth_cloud2_projects[@]}" "${test_libraries[@]}"
           list build-nettiller "${nettiller_projects[@]}" "${test_libraries[@]}"
           list build-browser "${browser_projects[@]}" "${test_libraries[@]}" "${browser_hosts[@]}" "${asset_hosts[@]}"
           list build-nettiller-standalone "$standalone" "${test_libraries[@]}"
@@ -572,6 +585,16 @@ jobs:
         uses: ./.github/actions/upload-build
         with:
           name: build-berth-ai
+
+      - name: Upload build output (Berth cloud module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-cloud
+
+      - name: Upload build output (Berth second cloud module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-cloud-2
 
       - name: Upload build output (NetTiller test projects)
         uses: ./.github/actions/upload-build
@@ -1463,6 +1486,10 @@ jobs:
             timeout: 30
           - leg: ai
             timeout: 30
+          - leg: cloud
+            timeout: 30
+          - leg: cloud-2
+            timeout: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1680,6 +1707,75 @@ jobs:
         with:
           project: test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj
           name: berth-ollama
+
+      - name: Berth.Modules.Azurite.Tests
+        if: ${{ matrix.leg == 'cloud' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj
+          name: berth-azurite
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.CosmosDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
+          name: berth-cosmosdb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.LowkeyVault.Tests
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
+          name: berth-lowkeyvault
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Floci.Tests
+        if: ${{ !cancelled() && matrix.leg == 'cloud' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
+          name: berth-floci
+
+      - name: Berth.Modules.Kusto.Tests
+        if: ${{ matrix.leg == 'cloud-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
+          name: berth-kusto
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'cloud-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.DynamoDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'cloud-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
+          name: berth-dynamodb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'cloud-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.LocalStack.Tests
+        if: ${{ !cancelled() && matrix.leg == 'cloud-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
+          name: berth-localstack
 
       - name: Check the skipped tests
         shell: pwsh
