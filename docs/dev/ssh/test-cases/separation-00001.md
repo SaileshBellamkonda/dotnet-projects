@@ -344,3 +344,10 @@ The start of the network process of a connection and its first messages are Gold
 - Preconditions: A login.
 - Input: The process says it disconnects, with a reason.
 - Expected: The reason is reported only; the monitor has none of its own.
+
+## TC-SEPARATION-050 Idle streams of a process that does not read
+
+- Clause: GoldBull design
+- Preconditions: A session with a program, a forwarded connection and their idle limits.
+- Input: The process stops reading and the limits pass.
+- Expected: The program and the connection to the target end, and the monitor ends the connection.
