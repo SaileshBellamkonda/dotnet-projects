@@ -601,7 +601,22 @@ internal sealed partial class SshServerConnection
 		}
 
 		// Last, as it closes the streams that are still open: what was relayed has drained by now.
-		_authority?.Dispose();
+		// Waited for, so that a server that stops leaves no session of an account open behind it.
+		if (_authority is ISshAuthorityRelease released)
+		{
+			try
+			{
+				await released.ReleaseAsync().ConfigureAwait(false);
+			}
+			catch (Exception exception)
+			{
+				SshServerLog.Failed(_settings.Logger, SshServerTelemetry.ErrorType(exception), Id);
+			}
+		}
+		else
+		{
+			_authority?.Dispose();
+		}
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Teardown goes on whatever one part of it does.")]

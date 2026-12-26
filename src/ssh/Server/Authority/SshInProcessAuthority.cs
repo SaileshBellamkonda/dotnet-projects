@@ -25,7 +25,7 @@ namespace GoldBull.Ssh.Server.Authority;
 /// Specification: RFC 4252 sections 4 to 9; RFC 4253 sections 7 and 8.
 /// </para>
 /// </remarks>
-internal sealed partial class SshInProcessAuthority : ISshServerAuthority
+internal sealed partial class SshInProcessAuthority : ISshServerAuthority, ISshAuthorityRelease
 {
 	private readonly Lock _gate = new();
 	private readonly SshServerAuthentication _authentication;
@@ -243,7 +243,14 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 	}
 
 	/// <inheritdoc />
-	public void Dispose()
+	public void Dispose() => _ = Shut()?.DisposeAsync().AsTask();
+
+	/// <summary>Disposes of the authority and waits until the session of the account is closed.</summary>
+	/// <returns>A <see cref="ValueTask"/> that represents the operation.</returns>
+	public ValueTask ReleaseAsync() => Shut()?.DisposeAsync() ?? ValueTask.CompletedTask;
+
+	// Everything but the login, which closes the session of the system and can take long.
+	private ISshAccountLogin? Shut()
 	{
 		IDisposable? state;
 		ISshAccountLogin? login;
@@ -258,12 +265,10 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 		}
 
 		state?.Dispose();
-		Release(login);
 		_streams.Shut();
-	}
 
-	// Not awaited: closing the session of the system can take long, and a connection ends without it.
-	private static void Release(ISshAccountLogin? login) => _ = login?.DisposeAsync().AsTask();
+		return login;
+	}
 
 	private static InvalidOperationException Closing() => new("The connection is closing.");
 }

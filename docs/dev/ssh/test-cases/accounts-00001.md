@@ -277,3 +277,53 @@ root run in a container, through the script for the root tests.
 
 - Clause: GoldBull design
 - Expected: A login whose account checks fail is refused.
+
+## TC-ACCOUNTS-056 Slow close of a session
+
+- Clause: GoldBull design
+- Expected: Disposing of a login returns when the session is closed, however slow its modules are.
+
+## TC-ACCOUNTS-057 Login given up while the session opens
+
+- Clause: GoldBull design
+- Expected: The session is closed.
+
+## TC-ACCOUNTS-058 Server killed
+
+- Clause: GoldBull design
+- Expected: The session of a connection is closed when the server is killed.
+
+## TC-ACCOUNTS-059 Helper after a wrong password
+
+- Clause: GoldBull design
+- Expected: A helper that a password did not get through with is ended.
+
+## TC-ACCOUNTS-068 Time of a refused password
+
+- Clause: GoldBull design
+- Expected: Whatever refuses a password, the refusal comes no sooner than the minimum time.
+
+## TC-ACCOUNTS-069 Time of a partial success
+
+- Clause: GoldBull design
+- Expected: A partial success comes no sooner than the minimum time, and an account that is refused gets none.
+
+## TC-ACCOUNTS-070 Time of a refused keyboard-interactive login
+
+- Clause: GoldBull design
+- Expected: It comes no sooner than the minimum time.
+
+## TC-ACCOUNTS-071 Server stop
+
+- Clause: GoldBull design
+- Expected: A server that stops returns when the sessions of its connections are closed.
+
+## TC-ACCOUNTS-072 Helpers before a login
+
+- Clause: GoldBull design
+- Expected: Only so many helpers exist for connections that have not logged in; a password attempt beyond them waits.
+
+## TC-ACCOUNTS-073 Setting of the minimum time
+
+- Clause: GoldBull design
+- Expected: The minimum time of a refusal can be raised and not lowered.

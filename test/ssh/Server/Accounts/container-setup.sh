@@ -8,7 +8,7 @@ useradd --create-home --shell /bin/sh goldbull-bob
 useradd --create-home --shell /bin/sh --non-unique --uid 0 --gid 0 goldbull-toor
 
 # The accounts of the login tests. The password is a test value, repeated in the tests.
-for user in goldbull-pam goldbull-expired goldbull-stale goldbull-locked goldbull-empty goldbull-closed; do
+for user in goldbull-pam goldbull-expired goldbull-stale goldbull-locked goldbull-empty goldbull-closed goldbull-late goldbull-killed goldbull-stopped; do
 	useradd --create-home --shell /bin/sh "$user"
 	echo "$user:Correct-horse-1" | chpasswd
 done
@@ -22,6 +22,9 @@ passwd --delete goldbull-empty >/dev/null
 # The service of the server: the system's own stacks, the file that stops logins and a record of each session.
 cat > /usr/local/bin/goldbull-pam-record <<'RECORD'
 #!/bin/sh
+# The tests make a module slow by these files.
+[ "$PAM_TYPE" = open_session ] && [ -f /tmp/goldbull-slow-open ] && sleep 4
+[ "$PAM_TYPE" = close_session ] && [ -f /tmp/goldbull-slow-close ] && sleep 8
 echo "$PAM_TYPE $PAM_USER" >> /var/log/goldbull-pam.log
 RECORD
 chmod 755 /usr/local/bin/goldbull-pam-record

@@ -46,6 +46,9 @@ internal sealed partial class SshServerAuthentication
 		/// <summary>Gets or sets whether the user is kept out as an administrator; <see langword="null"/> until asked.</summary>
 		public bool? Refused { get; set; }
 
+		/// <summary>Gets or sets when the client last said something for the request that runs.</summary>
+		public long Heard { get; set; }
+
 		/// <summary>Gets or sets the account of the name, once it was looked up.</summary>
 		public SshAccount? Account { get; set; }
 

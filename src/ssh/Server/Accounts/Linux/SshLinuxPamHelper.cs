@@ -13,8 +13,8 @@ namespace GoldBull.Ssh.Server.Accounts.Linux;
 /// <summary>The work of a PAM helper process, which runs as root for one connection.</summary>
 /// <remarks>
 /// <para>
-/// It checks passwords, checks the account before a login and opens its session, which it closes when the server closes
-/// the channel. All calls of the library are made on one thread, which is its own: modules tie attributes to the thread
+/// It checks passwords, for an account that may log in, checks the account before a login and opens its session, which
+/// it closes when the channel ends, also because the server died. All calls of the library are made on one thread, which is its own: modules tie attributes to the thread
 /// that calls them. It refuses when <c>/etc/pam.d</c> has no file of the service, since the library would then take the
 /// service <c>other</c> (pam.conf(5)). The user the modules end with has to be the account that was resolved, by user
 /// id. It is not dumpable (prctl(2)), so that no core file holds a password.
@@ -33,6 +33,11 @@ internal sealed partial class SshLinuxPamHelper : ISshHelperProcessRole
 	private const int PR_SET_DUMPABLE = 4;
 
 	public string Name => ROLE;
+
+	// What the modules of a session may take to close it.
+	public static readonly TimeSpan CloseTime = TimeSpan.FromSeconds(30);
+
+	public TimeSpan TimeToClose => CloseTime;
 
 	// Programs of the session of a user may raise their rights, as sudo does.
 	public bool MayGainPrivileges => true;
@@ -131,7 +136,22 @@ internal sealed partial class SshLinuxPamHelper : ISshHelperProcessRole
 	{
 		int result = session.Authenticate(request.Password.Span);
 
-		return result != 0 ? Refused(result) : SameUser(session, request.UserId);
+		if (result != 0)
+		{
+			return Refused(result);
+		}
+
+		SshPamMessages.Reply same = SameUser(session, request.UserId);
+
+		if (same.Outcome != SshPamMessages.Outcome.Allowed)
+		{
+			return same;
+		}
+
+		// An account that would be refused later is refused now, so that no partial success says the password is right.
+		result = session.CheckAccount();
+
+		return result != 0 ? Refused(result) : same;
 	}
 
 	private static SshPamMessages.Reply Admit(SshLinuxPamSession session, string userId)

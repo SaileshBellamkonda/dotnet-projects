@@ -265,6 +265,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	private async Task<SshAuthenticatedUser?> HandleAsync(Run run, SshAuthenticationRequest request, CancellationToken cancellationToken)
 	{
 		run.Name(request);
+		run.Heard = settings.TimeProvider.GetTimestamp();
 
 		// Such a request is refused without a lookup.
 		if (request.UserName is null || request.ServiceName != CONNECTION_SERVICE)
@@ -317,6 +318,8 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 			return null;
 		}
 
+		// After the guard, so that what it holds back does not count towards the time of a refusal.
+		run.Heard = settings.TimeProvider.GetTimestamp();
 		SshServerAuthenticationResult? result = await RunMethodAsync(run, method, request, cancellationToken).ConfigureAwait(false);
 
 		if (result is null)
@@ -477,7 +480,10 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	{
 		using CancellationTokenSource abandoned = new();
 		SshServerAuthenticationContext context = new(
-			run.Conversation, run.Binding, method.Messages, request, settings.PublicKeys, abandoned);
+			run.Conversation, run.Binding, method.Messages, request, settings.PublicKeys, abandoned)
+		{
+			Received = () => run.Heard = settings.TimeProvider.GetTimestamp(),
+		};
 		SshServerAuthenticationResult result;
 
 		try

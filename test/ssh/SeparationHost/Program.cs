@@ -7,6 +7,7 @@
 // exit code 0. Specification: none (GoldBull design).
 
 using GoldBull.Ssh.Server.Accounts;
+using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Separation;
 
@@ -16,6 +17,12 @@ using Microsoft.Extensions.DependencyInjection;
 if (await SshServerProcess.TryRunChildAsync(args, () => SeparationHostServices.Build(args)).ConfigureAwait(false))
 {
 	return Environment.ExitCode;
+}
+
+// A server that logs one account in and holds its session until it is killed.
+if (args is ["session", var account])
+{
+	await SeparationHostSession.HoldAsync(account).ConfigureAwait(false);
 }
 
 // The exit code alone says which mode this was.
@@ -52,7 +59,8 @@ internal static class SeparationHostServices
 			SeparationHostDifference.Apply(builder);
 		}
 
-		if (args.Contains(ACCOUNTS))
+		// The server that holds a session starts its helper without the option.
+		if (args.Contains(ACCOUNTS) || args.Contains("helper:pam"))
 		{
 			builder.UseOperatingSystemAccounts("test");
 		}
@@ -63,5 +71,29 @@ internal static class SeparationHostServices
 		}
 
 		return services.BuildServiceProvider();
+	}
+}
+
+/// <summary>A server with operating system accounts, as far as the login of one account goes.</summary>
+internal static class SeparationHostSession
+{
+	public static async Task HoldAsync(string userName)
+	{
+		ServiceCollection services = new();
+		services.AddSshServer().UseOperatingSystemAccounts("test");
+		ServiceProvider provider = services.BuildServiceProvider();
+		await using (provider.ConfigureAwait(false))
+		{
+			SshAccount found = (await provider.GetRequiredService<ISshAccountProvider>().FindAsync(userName).ConfigureAwait(false))!;
+			ISshAccountLogin login = provider.GetRequiredService<ISshAccountPolicy>().BeginLogin();
+			await using (login.ConfigureAwait(false))
+			{
+				string? refusal = await login
+					.FindRefusalAsync(new SshAuthenticatedUser { UserName = found.Name, Account = found, Methods = ["publickey"] })
+					.ConfigureAwait(false);
+				Console.WriteLine(refusal ?? "open");
+				await Task.Delay(Timeout.Infinite).ConfigureAwait(false);
+			}
+		}
 	}
 }

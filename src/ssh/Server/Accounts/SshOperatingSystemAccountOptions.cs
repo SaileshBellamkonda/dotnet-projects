@@ -9,6 +9,8 @@ namespace GoldBull.Ssh.Server.Accounts;
 /// <remarks>Specification: none (GoldBull design).</remarks>
 public sealed class SshOperatingSystemAccountOptions
 {
+	private static readonly TimeSpan ShortestRefusal = TimeSpan.FromSeconds(4);
+
 	/// <summary>Gets the accounts with the user id 0 that may log in.</summary>
 	/// <value>
 	/// Empty by default, so that none does. A name is compared as the system writes it. Such an account logs in by a key or
@@ -40,4 +42,22 @@ public sealed class SshOperatingSystemAccountOptions
 	/// 16 by default. Each holds a thread of the server until the name service answers, whether or not anybody still waits.
 	/// </value>
 	public int MaximumAccountLookups { get; set; } = 16;
+
+	/// <summary>Gets or sets how soon at the earliest a password or keyboard-interactive attempt is refused.</summary>
+	/// <value>
+	/// 4 seconds by default and at least: a shorter time is raised to it. PAM holds a failed authentication back by up to
+	/// half as much again as its modules ask for (pam_fail_delay(3)), 3 seconds for the 2 of pam_unix(8). Raise this when
+	/// the service of the server asks for more.
+	/// </value>
+	public TimeSpan MinimumRefusalTime
+	{
+		get;
+		set => field = value > ShortestRefusal ? value : ShortestRefusal;
+	} = ShortestRefusal;
+
+	/// <summary>Gets or sets how many PAM helper processes exist at once for connections that have not logged in.</summary>
+	/// <value>
+	/// 20 by default, fewer than the connections that may be unauthenticated. A password attempt beyond them waits.
+	/// </value>
+	public int MaximumPamHelpers { get; set; } = 20;
 }

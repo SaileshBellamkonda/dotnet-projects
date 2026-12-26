@@ -155,6 +155,146 @@ public sealed class PamHelperTests
 		Assert.Equal("0", NoNewPrivileges(SshLinuxPamHelper.ROLE));
 	}
 
+	/// <summary>TC-ACCOUNTS-056: disposing of a login returns when the session is closed, however slow its modules are.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-056")]
+	public async Task PamHelper_SlowClose_IsWaitedFor()
+	{
+		KeyHomes.SkipUnlessContainer();
+		PamSessions.Clear();
+		await using Services services = new();
+		ISshAccountLogin login = services.BeginLogin();
+		Assert.Null(await login.FindRefusalAsync(await services.UserAsync(PamSessions.USER), TestContext.Current.CancellationToken));
+		// Longer than a helper without a session is given to end.
+		using IDisposable slow = PamSessions.Slow(PamSessions.SLOW_CLOSE);
+
+		await login.DisposeAsync();
+
+		Assert.Contains("close_session " + PamSessions.USER, PamSessions.Lines());
+	}
+
+	/// <summary>TC-ACCOUNTS-057: a login that is given up while the session opens still closes it.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-057")]
+	public async Task PamHelper_GivenUpWhileOpening_ClosesTheSession()
+	{
+		KeyHomes.SkipUnlessContainer();
+		PamSessions.Clear();
+		await using Services services = new();
+		await using ISshAccountLogin login = services.BeginLogin();
+		SshAuthenticatedUser user = await services.UserAsync(PamSessions.GIVEN_UP);
+		using IDisposable slow = PamSessions.Slow(PamSessions.SLOW_OPEN);
+		using CancellationTokenSource givenUp = new(TimeSpan.FromSeconds(2));
+
+		_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await login.FindRefusalAsync(user, givenUp.Token));
+
+		await PamSessions.WaitForAsync("close_session " + PamSessions.GIVEN_UP);
+	}
+
+	/// <summary>TC-ACCOUNTS-058: the session is closed when the server is killed.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-058")]
+	public async Task PamHelper_ServerKilled_ClosesTheSession()
+	{
+		KeyHomes.SkipUnlessContainer();
+		PamSessions.Clear();
+		string host = Path.Combine(AppContext.BaseDirectory, "GoldBull.Ssh.SeparationHost");
+		using Process server = Process.Start(new ProcessStartInfo(host, ["session", PamSessions.KILLED]) { RedirectStandardOutput = true })!;
+		Assert.Equal("open", await server.StandardOutput.ReadLineAsync(TestContext.Current.CancellationToken));
+
+		server.Kill();
+
+		await PamSessions.WaitForAsync("close_session " + PamSessions.KILLED);
+		await WaitForNoHelperAsync();
+	}
+
+	/// <summary>TC-ACCOUNTS-059: a helper that a password did not get through with is ended.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-059")]
+	public async Task PamHelper_WrongPassword_LeavesNoProcess()
+	{
+		KeyHomes.SkipUnlessContainer();
+		await using Services services = new();
+		await using ISshAccountLogin login = services.BeginLogin();
+
+		Assert.Equal(SshPasswordStatus.Rejected, await VerifyAsync(login, PamSessions.USER, "wrong-password"));
+
+		await WaitForNoHelperAsync();
+	}
+
+	/// <summary>TC-ACCOUNTS-072: only so many helpers exist for connections that have not logged in.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-072")]
+	public async Task PamHelper_BeforeLogin_AreBounded()
+	{
+		KeyHomes.SkipUnlessContainer();
+		await using Services services = new(options => options.MaximumPamHelpers = 1);
+		ISshAccountLogin first = services.BeginLogin();
+		await using ISshAccountLogin second = services.BeginLogin();
+
+		// A failure holds no place; a password that passed holds one until the connection logs in or ends.
+		Assert.Equal(SshPasswordStatus.Rejected, await VerifyAsync(second, PamSessions.USER, "wrong-password"));
+		Assert.Equal(SshPasswordStatus.Accepted, await VerifyAsync(first, PamSessions.USER, PamSessions.PASSWORD));
+		using (CancellationTokenSource waiting = new(TimeSpan.FromSeconds(1)))
+		{
+			_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await second.VerifyAsync(
+				new SshPasswordAttempt { UserName = PamSessions.USER, Password = PamSessions.PASSWORD.ToCharArray() }, waiting.Token));
+		}
+
+		// A login that needs no password takes no place.
+		await using ISshAccountLogin byKey = services.BeginLogin();
+		Assert.Null(await byKey.FindRefusalAsync(await services.UserAsync(KeyHomes.BOB), TestContext.Current.CancellationToken));
+
+		await first.DisposeAsync();
+
+		Assert.Equal(SshPasswordStatus.Accepted, await VerifyAsync(second, PamSessions.USER, PamSessions.PASSWORD));
+	}
+
+	private static async Task WaitForNoHelperAsync()
+	{
+		Stopwatch waited = Stopwatch.StartNew();
+
+		while (Helpers("helper:" + SshLinuxPamHelper.ROLE).Any() && waited.Elapsed < TimeSpan.FromSeconds(20))
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
+		}
+
+		Assert.Empty(Helpers("helper:" + SshLinuxPamHelper.ROLE));
+	}
+
+	// The processes of the role, whoever started them, by their command line (proc(5)).
+	private static IEnumerable<string> Helpers(string mode)
+	{
+		foreach (string folder in Directory.GetDirectories("/proc").Where(static one => int.TryParse(Path.GetFileName(one), out _)))
+		{
+			bool found = false;
+
+			try
+			{
+				found = File.ReadAllText(Path.Combine(folder, "cmdline")).Split('\0').Contains(mode, StringComparer.Ordinal);
+			}
+			catch (IOException)
+			{
+				// It ended meanwhile.
+			}
+
+			if (found)
+			{
+				yield return folder;
+			}
+		}
+	}
+
 	private static async Task<SshPasswordStatus> VerifyAsync(ISshAccountLogin login, string user, string password) =>
 		(await login.VerifyAsync(
 			new SshPasswordAttempt { UserName = user, Password = password.ToCharArray() },

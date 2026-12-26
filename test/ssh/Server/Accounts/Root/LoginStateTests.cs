@@ -3,12 +3,16 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Keys;
+using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Authorization;
+using GoldBull.Ssh.Server.Features;
 
 namespace GoldBull.Ssh.Server.Accounts.Root;
 
@@ -21,6 +25,8 @@ public sealed class LoginStateTests
 {
 	// pam_nologin(8).
 	private const string NOLOGIN = "/etc/nologin";
+
+	private static readonly TimeSpan DefaultMinimum = TimeSpan.FromSeconds(4);
 
 	/// <summary>TC-ACCOUNTS-060: a password login carries the account, and its session ends with the connection.</summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
@@ -174,6 +180,101 @@ public sealed class LoginStateTests
 		Assert.Contains("The account could not be checked.", server.Refusals());
 	}
 
+	/// <summary>TC-ACCOUNTS-068: whatever refuses a password, the refusal comes no sooner than the minimum time.</summary>
+	/// <param name="user">The account.</param>
+	/// <param name="password">The password offered.</param>
+	/// <param name="denied">Whether the authorization policy refuses the login.</param>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Theory]
+	[InlineData(PamSessions.USER, "wrong-password", false)]
+	[InlineData(PamSessions.USER, PamSessions.PASSWORD, true)]
+	[InlineData(PamSessions.EXPIRED_PASSWORD, PamSessions.PASSWORD, false)]
+	[InlineData(PamSessions.EXPIRED_ACCOUNT, PamSessions.PASSWORD, false)]
+	[InlineData(KeyHomes.TOOR, PamSessions.PASSWORD, false)]
+	[InlineData("goldbull-nobody-here", PamSessions.PASSWORD, false)]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-068")]
+	public async Task LoginState_RefusedPassword_TakesTheMinimumTime(string user, string password, bool denied)
+	{
+		KeyHomes.SkipUnlessContainer();
+		// Longer than the default, so that a setting that is not used shows.
+		TimeSpan minimum = TimeSpan.FromSeconds(5);
+		await using LoginServer server = await LoginServer.StartAsync(
+			options =>
+			{
+				options.MinimumRefusalTime = minimum;
+				options.PrivilegedAccounts.Add(KeyHomes.TOOR);
+			},
+			administrators: true);
+		server.Refusing = denied;
+		Stopwatch waited = Stopwatch.StartNew();
+
+		await Assert.ThrowsAnyAsync<SshException>(() => server.PasswordAsync(user, password));
+
+		AssertHeld(waited, minimum);
+	}
+
+	/// <summary>TC-ACCOUNTS-069: a partial success comes no sooner either, and an account that is refused gets none.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-069")]
+	public async Task LoginState_PartialSuccess_IsHeldAndNotGivenToARefusedAccount()
+	{
+		KeyHomes.SkipUnlessContainer();
+		await using LoginServer server = await LoginServer.StartAsync(
+			more: static builder => builder.UseAuthenticationPolicy("test", new PasswordThenKey()));
+		Stopwatch waited = Stopwatch.StartNew();
+
+		await Assert.ThrowsAnyAsync<SshException>(() => server.PasswordAsync(PamSessions.USER, PamSessions.PASSWORD));
+
+		AssertHeld(waited, DefaultMinimum);
+		Assert.True(server.PartiallyPassed(PamSessions.USER));
+
+		await Assert.ThrowsAnyAsync<SshException>(() => server.PasswordAsync(PamSessions.EXPIRED_ACCOUNT, PamSessions.PASSWORD));
+
+		Assert.False(server.PartiallyPassed(PamSessions.EXPIRED_ACCOUNT));
+	}
+
+	/// <summary>TC-ACCOUNTS-070: a refusal of a keyboard-interactive login takes the minimum time too.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-070")]
+	public async Task LoginState_RefusedInteractive_TakesTheMinimumTime()
+	{
+		KeyHomes.SkipUnlessContainer();
+		await using LoginServer server = await LoginServer.StartAsync(
+			more: static builder => builder.UseInteractiveAuthenticator("test", new PassesAll()));
+		Stopwatch waited = Stopwatch.StartNew();
+
+		await Assert.ThrowsAnyAsync<SshException>(() => server.InteractiveAsync(PamSessions.EXPIRED_ACCOUNT));
+
+		AssertHeld(waited, DefaultMinimum);
+	}
+
+	/// <summary>TC-ACCOUNTS-071: a server that stops returns when the sessions of its connections are closed.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-071")]
+	public async Task LoginState_ServerStop_WaitsForTheSessionsToClose()
+	{
+		KeyHomes.SkipUnlessContainer();
+		PamSessions.Clear();
+		await using LoginServer server = await LoginServer.StartAsync();
+		_ = await server.PasswordAsync(PamSessions.STOPPED, PamSessions.PASSWORD);
+		using IDisposable slow = PamSessions.Slow(PamSessions.SLOW_CLOSE);
+
+		await server.StopAsync();
+
+		Assert.Contains("close_session " + PamSessions.STOPPED, PamSessions.Lines());
+	}
+
+	// A little less, as a timer and a stopwatch are not one clock.
+	private static void AssertHeld(Stopwatch waited, TimeSpan minimum) =>
+		Assert.True(waited.Elapsed >= minimum - TimeSpan.FromMilliseconds(100), $"Answered after {waited.Elapsed}.");
+
 	// Writes a key of the account into its text file.
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The key owns the key it is given.")]
 	private static SshEcdsaPrivateKey Authorize(string user)
@@ -185,16 +286,33 @@ public sealed class LoginStateTests
 		return key;
 	}
 
+	private sealed class PasswordThenKey : ISshAuthenticationPolicy
+	{
+		public ValueTask<SshAuthenticationRequirement> GetRequirementAsync(
+			string userName,
+			EndPoint? remoteEndPoint,
+			CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(new SshAuthenticationRequirement { Sequences = [["password", "publickey"]] });
+	}
+
+	private sealed class PassesAll : ISshInteractiveAuthenticator
+	{
+		public ValueTask<bool> AuthenticateAsync(ISshInteractiveConversation conversation, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(true);
+	}
+
 	private sealed class FailingChecks : ISshAccountPolicy, ISshAccountLogin
 	{
+		public TimeSpan MinimumRefusalTime => TimeSpan.Zero;
+
 		public ISshAccountLogin BeginLogin() => this;
 
-		public ValueTask<Authentication.SshPasswordVerification> VerifyAsync(
-			Authentication.SshPasswordAttempt attempt,
+		public ValueTask<SshPasswordVerification> VerifyAsync(
+			SshPasswordAttempt attempt,
 			CancellationToken cancellationToken = default) => throw new IOException("No check.");
 
-		public ValueTask<Authentication.SshPasswordVerification> ChangeAsync(
-			Authentication.SshPasswordAttempt attempt,
+		public ValueTask<SshPasswordVerification> ChangeAsync(
+			SshPasswordAttempt attempt,
 			ReadOnlyMemory<char> newPassword,
 			CancellationToken cancellationToken = default) => throw new IOException("No check.");
 

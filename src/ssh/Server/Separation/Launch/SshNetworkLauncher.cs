@@ -55,27 +55,31 @@ internal static class SshNetworkLauncher
 	/// <param name="arguments">Its arguments, without the name of the program.</param>
 	/// <param name="client">The accepted socket, or <see langword="null"/> for none. The caller keeps its own copy.</param>
 	/// <param name="mayGainPrivileges">Whether the programs of the process may raise their rights.</param>
+	/// <param name="timeToClose">How long it has to end after its channel ended, when more than the usual.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the process and the channel to it.</returns>
 	/// <exception cref="IOException">Thrown when the program cannot be started.</exception>
 	public static Task<SshNetworkProcess> StartAsync(
 		string path,
 		IReadOnlyList<string> arguments,
 		Socket? client = null,
-		bool mayGainPrivileges = false) =>
-		StartWithDescriptorAsync(path, arguments, client?.SafeHandle, mayGainPrivileges);
+		bool mayGainPrivileges = false,
+		TimeSpan timeToClose = default) =>
+		StartWithDescriptorAsync(path, arguments, client?.SafeHandle, mayGainPrivileges, timeToClose);
 
 	/// <summary>Starts a program whose client descriptor is not a <see cref="Socket"/>.</summary>
 	/// <param name="path">The full path of the executable.</param>
 	/// <param name="arguments">Its arguments, without the name of the program.</param>
 	/// <param name="client">The descriptor of the client, or <see langword="null"/> for none. The caller keeps its own.</param>
 	/// <param name="mayGainPrivileges">Whether the programs of the process may raise their rights.</param>
+	/// <param name="timeToClose">How long it has to end after its channel ended, when more than the usual.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the process and the channel to it.</returns>
 	/// <exception cref="IOException">Thrown when the program cannot be started.</exception>
 	public static Task<SshNetworkProcess> StartWithDescriptorAsync(
 		string path,
 		IReadOnlyList<string> arguments,
 		SafeHandle? client,
-		bool mayGainPrivileges = false)
+		bool mayGainPrivileges = false,
+		TimeSpan timeToClose = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(path);
 		ArgumentNullException.ThrowIfNull(arguments);
@@ -84,7 +88,7 @@ internal static class SshNetworkLauncher
 		{
 			try
 			{
-				started.SetResult(Start(path, arguments, client, restrict: !mayGainPrivileges));
+				started.SetResult(Start(path, arguments, client, restrict: !mayGainPrivileges, timeToClose));
 			}
 			catch (Exception exception) when (exception is IOException or SocketException or ObjectDisposedException)
 			{
@@ -148,7 +152,12 @@ internal static class SshNetworkLauncher
 		return work;
 	}
 
-	private static SshNetworkProcess Start(string path, IReadOnlyList<string> arguments, SafeHandle? client, bool restrict)
+	private static SshNetworkProcess Start(
+		string path,
+		IReadOnlyList<string> arguments,
+		SafeHandle? client,
+		bool restrict,
+		TimeSpan timeToClose)
 	{
 		// Of the calling thread, which is the restricted one, and inherited across fork and execve (prctl(2)).
 		if (restrict && SshSeparationNative.ProcessControl(SshSeparationNative.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0)
@@ -169,7 +178,7 @@ internal static class SshNetworkLauncher
 		try
 		{
 			channel = Wrap(ends[0]);
-			SshNetworkProcess process = new(Spawn(path, arguments, theirs, client), channel);
+			SshNetworkProcess process = new(Spawn(path, arguments, theirs, client), channel, timeToClose);
 			channel = null;
 
 			return process;
