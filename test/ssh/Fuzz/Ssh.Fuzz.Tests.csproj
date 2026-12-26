@@ -25,6 +25,7 @@
 		<ProjectReference Include="..\..\..\src\ssh\PublicKeys\Ssh.PublicKeys.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Resume\Ssh.Resume.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Resume\Server\Ssh.Resume.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Server\Ssh.Server.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Sftp\Protocol\Ssh.Sftp.Protocol.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Signatures\Ssh.Signatures.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Tunnels\HttpConnect\Ssh.Tunnels.HttpConnect.csproj" />

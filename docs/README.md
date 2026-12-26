@@ -184,6 +184,7 @@ The numbered cases the SSH tests are written from.
 | [Server](dev/ssh/test-cases/server-00001.md) | Listening, connections, limits, hosting |
 | [Server authentication](dev/ssh/test-cases/server-auth-00001.md) | Handler outcomes and authorization |
 | [Server handlers](dev/ssh/test-cases/server-handlers-00001.md) | Requests, handler faults, subsystems |
+| [Monitor protocol](dev/ssh/test-cases/monitor-00001.md) | Codec, limits, states and rates |
 | [Server telemetry](dev/ssh/test-cases/server-telemetry-00001.md) | Activities, metrics, redaction |
 | [Terminal handlers](dev/ssh/test-cases/terminal-00001.md) | Linux and Windows terminal handlers |
 | [Extension model](dev/ssh/test-cases/extensions-00001.md) | Verbs, start-up check, consumer algorithms |
