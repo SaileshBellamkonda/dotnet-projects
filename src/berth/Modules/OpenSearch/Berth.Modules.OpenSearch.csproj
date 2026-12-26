@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<Description>A throwaway MySQL container for tests, built on GoldBull.Berth and a modified copy of the OpenSearch module of Testcontainers for .NET.</Description>
+		<Description>A throwaway OpenSearch container for tests, built on GoldBull.Berth and a modified copy of the OpenSearch module of Testcontainers for .NET.</Description>
 	</PropertyGroup>
 
 	<ItemGroup>
