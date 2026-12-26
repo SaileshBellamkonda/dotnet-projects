@@ -12,6 +12,8 @@ It holds, in the namespace `GoldBull.OpsRotaPlus`:
   `Email`, `Sms`, `PhoneCall`, `Push`, `Slack`, `Teams` or `Webhook`.
 - `Alert` and its related records, `IOpsRotaPlusAlertStore`, `IOpsRotaPlusAlertService`,
   `IOpsRotaPlusContactResolver` and `IOpsRotaPlusMessageComposer`: alerts and their escalation.
+- `SlaTarget`, `IOpsRotaPlusSlaStore` and `IOpsRotaPlusAlertDeadlineSource`: deadlines of alerts, from your ticket
+  system or from a table per assignment group and severity.
 
 ## Install
 

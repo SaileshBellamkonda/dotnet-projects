@@ -68,4 +68,16 @@ public sealed record Alert
 	/// <summary>Gets who resolved the alert.</summary>
 	/// <value>The actor, or <see langword="null"/> while it is unresolved.</value>
 	public AlertActor? ResolvedBy { get; init; }
+
+	/// <summary>Gets the deadline of the alert.</summary>
+	/// <value>The deadline state; all empty until it was first worked out.</value>
+	public AlertDeadline Deadline { get; init; } = new();
+
+	/// <summary>Gets the deadline that the warning was last sent for.</summary>
+	/// <value>The deadline in UTC, or <see langword="null"/>.</value>
+	public DateTime? DeadlineWarnedFor { get; init; }
+
+	/// <summary>Gets the deadline that last started the escalation again.</summary>
+	/// <value>The deadline in UTC, or <see langword="null"/>.</value>
+	public DateTime? DeadlineBreachedFor { get; init; }
 }

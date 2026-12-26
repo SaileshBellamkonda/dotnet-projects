@@ -155,6 +155,52 @@ public interface IOpsRotaPlusAlertStore
 	Task<Guid?> GetNextOnCallAsync(Guid assignmentGroupId, DateTime at, IReadOnlyCollection<Guid>? excludedUserIds = null, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Stores the deadline state of an alert.
+	/// </summary>
+	/// <param name="alertId">The <see cref="Alert.Id"/>.</param>
+	/// <param name="runNumber">The run of the caller.</param>
+	/// <param name="deadline">The whole state, which replaces the stored one.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns <see langword="true"/> when it was stored, or <see langword="false"/> when the alert is unknown or resolved or holds another run number.</returns>
+	/// <remarks>
+	/// Storing the same state again changes nothing. The marks <see cref="Alert.DeadlineWarnedFor"/> and
+	/// <see cref="Alert.DeadlineBreachedFor"/> and the status stay.
+	/// </remarks>
+	Task<bool> SaveDeadlineAsync(Guid alertId, int runNumber, AlertDeadline deadline, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Marks the deadline warning as sent.
+	/// </summary>
+	/// <param name="alertId">The <see cref="Alert.Id"/>.</param>
+	/// <param name="runNumber">The run of the caller.</param>
+	/// <param name="deadline">The deadline that the mark is for.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns <see langword="true"/> when the alert holds the mark, or <see langword="false"/> when it is unknown or resolved or holds another run number.</returns>
+	/// <remarks>
+	/// Call this after the warning was sent. A second call changes nothing. The mark is one value: a later deadline
+	/// replaces it, so a changed deadline is warned about again. Times are kept and compared to the microsecond.
+	/// </remarks>
+	Task<bool> MarkDeadlineWarnedAsync(Guid alertId, int runNumber, DateTime deadline, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Returns an acknowledged alert whose deadline passed to open, so that it is escalated again.
+	/// </summary>
+	/// <param name="alertId">The <see cref="Alert.Id"/>.</param>
+	/// <param name="runNumber">The run of the caller.</param>
+	/// <param name="deadline">The deadline that the mark is for.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns <see langword="true"/> when the alert is open and marked for this deadline, or <see langword="false"/> otherwise.</returns>
+	/// <remarks>
+	/// In one compare and set, an <see cref="AlertStatus.Acknowledged"/> alert with this run number whose
+	/// <see cref="Alert.DeadlineBreachedFor"/> differs from <paramref name="deadline"/> becomes
+	/// <see cref="AlertStatus.Open"/>, loses its acknowledgement and gets the mark. The run number and assignee stay.
+	/// A repeated call answers <see langword="true"/> while the alert is still open. Once it was acknowledged again the
+	/// call answers <see langword="false"/> and changes nothing, so one deadline value reopens an alert once. No member
+	/// removes the mark. Times are kept and compared to the microsecond.
+	/// </remarks>
+	Task<bool> ReopenForDeadlineAsync(Guid alertId, int runNumber, DateTime deadline, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Claims a notification before it is sent.
 	/// </summary>
 	/// <param name="key">The notification.</param>
