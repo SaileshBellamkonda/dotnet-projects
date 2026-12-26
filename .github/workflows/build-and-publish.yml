@@ -371,6 +371,7 @@ jobs:
             test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj
           )
           berth_cloud2_projects=(
+            test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
             test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
             test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
           )
@@ -1752,6 +1753,17 @@ jobs:
         with:
           project: test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
           name: berth-dynamodb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'cloud-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.LocalStack.Tests
+        if: ${{ !cancelled() && matrix.leg == 'cloud-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
+          name: berth-localstack
 
       - name: Check the skipped tests
         shell: pwsh

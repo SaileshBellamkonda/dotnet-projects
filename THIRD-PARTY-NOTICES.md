@@ -1554,12 +1554,12 @@ Their other dependencies are Microsoft packages and Newtonsoft.Json, which decla
 dependencies of a test project only: no package of this repository references or contains them, and whoever restores or
 runs the tests accepts those terms.
 
-## AWSSDK.DynamoDBv2 (repository only, not packaged)
+## AWS SDK for .NET (repository only, not packaged)
 
-The tests of the Berth DynamoDb module use the NuGet package AWSSDK.DynamoDBv2 with its dependency AWSSDK.Core, the AWS
-SDK for .NET of Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under
-Scripts. They are dependencies of a test project only, and none of their files is copied into a package of this
-repository.
+The tests of the Berth DynamoDb and LocalStack modules use the NuGet packages AWSSDK.CloudWatchLogs, AWSSDK.DynamoDBv2,
+AWSSDK.S3, AWSSDK.SimpleNotificationService and AWSSDK.SQS with their dependency AWSSDK.Core, the AWS SDK for .NET of
+Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. They are
+dependencies of test projects only, and none of their files is copied into a package of this repository.
 
 ## Lumeo (repository only, not packaged)
 
