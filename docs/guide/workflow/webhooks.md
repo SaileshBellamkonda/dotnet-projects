@@ -49,7 +49,7 @@ start when a hook is invalid, when it names an unknown scheme, or when it has no
 | `WorkflowVersion` | the version to start | the unversioned registration |
 | `EventName`, `InstanceIdExpression` | the event and its target, for `RaiseEvent` only | required there |
 | `Filter`, `Input` | JMESPath expressions over the delivery | none |
-| `Tolerance` | how far a signed timestamp may be from the server clock, either way | 5 minutes |
+| `Tolerance` | how far a signed timestamp may be from the server clock, either way | 5 minutes, at most 1 hour |
 | `MaxBodyBytes` | the largest body | 1 MiB, at most 4 MiB |
 | `MaxStartAttempts` | attempts for a delivery whose instances failed, 1 to 10 | 3 |
 | `DeduplicationWindow` | the window after which the same content counts again | none |
@@ -79,18 +79,23 @@ pending.
 The secret of `StandardWebhooks` is base64, with or without the `whsec_` prefix. The other schemes use the secret text
 as the key.
 
+A signed scheme ignores a key under 16 bytes (for `StandardWebhooks`, 16 bytes once decoded), since anyone who holds one
+signed delivery can try keys against it. A token scheme ignores a token under 32 characters. A delivery that only an
+ignored secret would verify answers `401`, and the log names the hook once. Use long random values.
+
 `HmacHeader` takes `Header`, `Algorithm` (`Sha256`, `Sha384`, `Sha512`), `Encoding` (`Hex`, `Base64`), `Prefix`,
 `TimestampHeader` and `SignedContent`. `SignedContent` is literal text, `{timestamp}` and exactly one `{body}`, and
 defaults to `{body}`. With `{timestamp}` the `TimestampHeader` is required and holds Unix seconds within `Tolerance`. A
 timestamp header that is not part of the signed content is refused, since it would protect nothing.
 
 A host can add its own scheme by registering an `IWorkflowWebhookSignatureScheme` service. Its `SecretHeaders` are
-never copied into a delivery.
+never copied into a delivery. `CheckHeaders` refuses a delivery before its secrets are read and its body arrives, and
+`Verify` names it by what a retry of the sender repeats. Such a scheme judges its own secrets.
 
 > [!WARNING]
 > `Bearer` and `Basic` are weaker than the signed schemes. A token says nothing about the body and there is no replay
 > check, so anyone who holds a leaked token can send anything. Use them only for senders that cannot sign, with a token
-> of at least 32 characters that no other hook uses. A shorter token is never accepted. They need HTTPS unless
+> of at least 32 characters that no other hook uses. They need HTTPS unless
 > `AllowInsecureTransport` is set. Behind a proxy that ends TLS, configure forwarded headers so the API sees the
 > original scheme.
 
@@ -143,6 +148,9 @@ hook to match:
 Use the timestamp header name you gave Grafana. Without one, Grafana signs the body only: leave out `TimestampHeader`
 and `SignedContent`.
 
+With a timestamp, a notification that Grafana sends again is signed with a new time and counts as a new delivery. Without
+one, it counts once, and nothing limits how old a captured delivery may be.
+
 ### Slack
 
 Use the `Slack` scheme with the app's signing secret. The receiver answers the `url_verification` challenge after it has
@@ -165,18 +173,29 @@ hosts before a worker serves the relay: an older host would let a caller start i
 
 ## One delivery, once
 
-The delivery key is the SHA-256 of the hook name and the signed content (the body for token schemes), never of an
-unsigned header. The instance id is `webhook-{hook}-{key}-{n}`, with a `.` of the hook name written as `:`.
+The delivery key is the SHA-256 of the hook name and of what names the delivery among the parts the sender signed, never
+of an unsigned header. The instance id is `webhook-{hook}-{key}-{n}`, with a `.` of the hook name written as `:`.
+
+| Scheme | What names a delivery |
+|---|---|
+| `GitHub`, `Bearer`, `Basic`, `HmacHeader` without a timestamp | the body |
+| `StandardWebhooks` | `webhook-id` and the body |
+| `Stripe` | the `id` of the body, else the body |
+| `Slack` | the `event_id` of the body, else the body |
+| `HmacHeader` with a timestamp | the signed content, so the timestamp and the body |
+
+Stripe, Slack and Standard Webhooks senders sign a retry with the time of the retry, and it still counts once. A sender
+behind a timestamped `HmacHeader` that does the same gets a new key each time, because its signature holds no identifier:
+de-duplicate in the workflow by your own key.
 
 - A repeated delivery whose instance is retained and not `Failed` answers `200` and does nothing.
 - After a `Failed` instance, a redelivery starts attempt `n + 1`, up to `MaxStartAttempts`, then `422`.
 - The receiver restarts nothing by itself: recovery needs a redelivery.
-- With `DeduplicationWindow` the key also holds the receive time rounded down to that window, so the same content counts
-  again in a later window. A redelivery that crosses the edge of a window starts a second run.
-- A sender that signs a new timestamp on each attempt, such as Stripe, gets a new key each time. De-duplicate in the
-  workflow by your own key, such as the event id.
-- A purged instance no longer counts. For schemes without a signed time (`GitHub`, `HmacHeader` without a timestamp,
-  `Bearer`, `Basic`), keep finished instances for as long as a captured delivery could be sent again.
+- With `DeduplicationWindow` the key also holds the receive time rounded down to that window, so the same delivery counts
+  again in a later window. A retry that crosses the edge of a window starts a second run.
+- A purged instance no longer counts. Keep finished instances for as long as the sender retries, and, for schemes without
+  a signed time (`GitHub`, `HmacHeader` without a timestamp, `Bearer`, `Basic`), for as long as a captured delivery could
+  be sent again.
 
 Delivery is at least once: keep steps idempotent.
 
@@ -188,17 +207,30 @@ Delivery is at least once: keep steps idempotent.
 | `200` | a repeated or filtered delivery |
 | `401` | missing or wrong signature or token, too old, unknown hook or another task hub |
 | `404` | the target of a `RaiseEvent` delivery is not an instance of the workflow |
+| `408` | the body of a signed delivery did not arrive within 30 seconds |
 | `413` | the body is larger than `MaxBodyBytes` |
 | `415` | the body is not JSON, or is nested more than 60 levels deep |
 | `422` | every attempt of this delivery failed |
-| `429` | too many refused deliveries from this address for this hook |
+| `429` | a refused delivery, after too many from this address for this hook |
 | `501` | the hub's store cannot read instances, which `RaiseEvent` needs |
-| `503` | no worker runs the event relay |
+| `503` | no worker runs the event relay, or too much unverified body data is arriving |
 
 A secret that cannot be read, or an expression that fails on a delivery, answers `500`.
 
-The `401` answers are counted per client address and hook, under `WorkflowApi:Authentication:ApiKeyFailureThrottle` (10
-per minute by default). Behind a proxy all senders share the proxy's address unless forwarded headers are configured.
+### Refused and unverified deliveries
+
+A delivery whose headers cannot verify (missing, misshapen or outside `Tolerance`) is refused before a secret is read or
+its body arrives. The bodies of signed deliveries that are not verified yet share 64 MiB; a delivery that does not fit
+answers `503` with `Retry-After`. Many large bodies sent on purpose can use that up for a while, so keep the route behind
+the request limits of your proxy too.
+
+Refused deliveries are counted per client address and hook, under `WorkflowApi:Authentication:ApiKeyFailureThrottle` (10
+per minute by default). Past the limit they answer `429` instead of `401`. A delivery that verifies is served all the
+same, so bad requests from a shared address cannot shut out the real sender. The throttle therefore does not slow down
+guessing: that is what the minimum lengths of secrets and tokens are for.
+
+A hook name is not a secret. `408`, `413`, `500` and `503` can answer only for a configured hook, so a caller who sends
+headers of the right shape can tell that a name exists.
 
 ## Reading the result
 
