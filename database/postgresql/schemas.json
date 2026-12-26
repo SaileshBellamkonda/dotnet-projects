@@ -12,5 +12,6 @@
 	"workflow/00005": { "requires": ["core/00001"] },
 	"workflow/00006": { "requires": ["core/00001"] },
 	"workflow/00007": { "requires": ["core/00001"] },
-	"workflow/00008": { "requires": ["core/00001"] }
+	"workflow/00008": { "requires": ["core/00001"] },
+	"workflow/00009": { "requires": ["core/00001"] }
 }

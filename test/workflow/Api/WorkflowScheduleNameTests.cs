@@ -252,7 +252,7 @@ public sealed class WorkflowScheduleNameTests
 	[Theory]
 	[InlineData("*", "Workflow/EntityCall", HttpStatusCode.BadRequest)]
 	[InlineData("*", "Workflow/EventRelay", HttpStatusCode.BadRequest)]
-	[InlineData("Workflow/*", "Workflow/EventRelay", HttpStatusCode.BadRequest)]
+	[InlineData("Workflow/*", "Workflow/EventRelay", HttpStatusCode.Forbidden)]
 	[InlineData("Workflow/*", "Workflow/EntityCall", HttpStatusCode.Forbidden)]
 	public async Task NoScheduleMayNameAWorkflowThatActsOnAnotherInstance(string pattern, string workflowName, HttpStatusCode expected)
 	{
