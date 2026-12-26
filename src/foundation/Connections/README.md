@@ -59,7 +59,8 @@ client, so do not change its headers.
 The client keeps to the base path and the `Limits` of the connection, follows no redirect, keeps no cookie, blocks internal
 addresses unless `Network:AllowPrivate` or `Network:AllowLoopback` is true, and fails a response larger than
 `MaxResponseBytes` (1 MiB by default). The authentication kind of `Auth:Kind` is applied to each request; a request body
-of more than 4 MiB is refused then. It sends asynchronously only.
+of more than 4 MiB is refused then. A request that may be repeated keeps its body in memory: one of more than 4 MiB is
+sent once, or refused when its length is not known in advance. It sends asynchronously only.
 
 A proxy is named in `Network:Proxy` and needs `Network:ProxyEnforcesAddressPolicy` true. A bad limit or such a proxy
 stops the host at start.
