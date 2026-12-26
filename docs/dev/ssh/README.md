@@ -144,6 +144,8 @@ is built on a third-party library, and decompiled binaries. No cryptography impl
 
 For calling the operating system, and for nothing else, the manual pages of the operating system (Linux man-pages) and
 its interface headers are allowed sources. A file that holds a value of that interface names the page or the header.
+The manual pages of PAM and of the `passwd` command count among them, for operating system accounts: they are used for
+calling the operating system and for nothing else.
 
 One exception, for test code only: a test project that runs another implementation's programs as a peer may read their
 manual pages for the options and configuration it needs to run them. Nothing learned there is used in code under `src/`.
