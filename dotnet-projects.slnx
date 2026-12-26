@@ -37,6 +37,7 @@
     <Project Path="src/berth/Modules/Redis/Berth.Modules.Redis.csproj" />
     <Project Path="src/berth/Xunit/Berth.Xunit.csproj" />
     <Project Path="src/berth/Modules/Typesense/Berth.Modules.Typesense.csproj" />
+    <Project Path="src/berth/Modules/Weaviate/Berth.Modules.Weaviate.csproj" />
     <Project Path="src/berth/XunitV3/Berth.XunitV3.csproj" />
   </Folder>
   <Folder Name="/src/foundation/">
@@ -270,6 +271,7 @@
     <Project Path="test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj" />
     <Project Path="test/berth/Testing/Berth.Testing.csproj" />
     <Project Path="test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj" />
+    <Project Path="test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj" />
     <Project Path="test/berth/XunitV3/Berth.XunitV3.Tests.csproj" />
   </Folder>
   <Folder Name="/test/dtfx/">
