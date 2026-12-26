@@ -6,6 +6,8 @@
 using System.Net;
 using System.Net.Sockets;
 
+using GoldBull.Ssh.Server.Accounts;
+
 namespace GoldBull.Ssh.Tunnels.Tcp;
 
 /// <summary>
@@ -21,7 +23,7 @@ namespace GoldBull.Ssh.Tunnels.Tcp;
 /// Specification: RFC 4254 section 7.1.
 /// </para>
 /// </remarks>
-public sealed class SshTcpForwardingListenerFactory : ISshForwardingListenerFactory
+public sealed class SshTcpForwardingListenerFactory : ISshForwardingListenerFactory, ISshUserScoped
 {
 	// A free port of one address family can be taken in another.
 	private const int PORT_ATTEMPTS = 16;

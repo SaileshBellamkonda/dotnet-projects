@@ -174,6 +174,9 @@ internal sealed partial class SshServerConnection
 	/// <summary>Gets what of a consumer is running for the connection.</summary>
 	public SshServerWork Work { get; }
 
+	/// <summary>Gets what the programs of a session with an endpoint of its own get, by the end of the session.</summary>
+	public ConditionalWeakTable<Task, IReadOnlyDictionary<string, string>> SessionVariables { get; } = [];
+
 	/// <summary>Gets the user. It is set before the connection protocol starts.</summary>
 	public SshAuthenticatedUser User => _authority?.User ?? throw new InvalidOperationException("Nobody has authenticated.");
 
@@ -568,6 +571,14 @@ internal sealed partial class SshServerConnection
 		}
 	}
 
+	// With accounts the endpoint of a session is made by the process of the account, so the handler of the feature, which
+	// would make it here, is not run.
+	private SshServerAccountForwarding? AccountForwarding(ISshChannelRequestHandler handler) =>
+		_settings.RunsAsAccount && handler.ChannelType == SshChannelTypes.SESSION
+			&& _settings.AccountForwardings.FirstOrDefault(item => item.RequestName == handler.RequestName) is { } forwarding
+				? new SshServerAccountForwarding(this, forwarding)
+				: null;
+
 	private SshConnection Start(SshTransport transport, SshAuthenticatedUser user, ISshServerAuthority authority)
 	{
 		SshServerForwardingListeners listeners = new(this);
@@ -581,7 +592,8 @@ internal sealed partial class SshServerConnection
 			Subsystems = [.. _settings.Subsystems.Select(subsystem => new SshAuthorizedSubsystem(this, subsystem))],
 			ChannelRequestHandlers =
 			[
-				.. _settings.ChannelRequestHandlers.Select(handler => new SshAuthorizedRequestHandler(this, handler)),
+				.. _settings.ChannelRequestHandlers.Select(handler => (ISshChannelRequestHandler?)AccountForwarding(handler)
+					?? new SshAuthorizedRequestHandler(this, handler)),
 			],
 			GlobalRequestHandlers = listeners.Handlers(
 			[

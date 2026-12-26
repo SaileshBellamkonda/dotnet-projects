@@ -144,3 +144,53 @@ in [the first accounts file](accounts-00001.md).
 
 - Clause: GoldBull design
 - Expected: The home directory request is judged and recorded by the monitor.
+
+## TC-ACCOUNTS-131 Forwarded connect
+
+- Clause: RFC 4254 section 7.2
+- Expected: The socket to the target belongs to the account and carries both directions.
+
+## TC-ACCOUNTS-132 Forwarded listener
+
+- Clause: RFC 4254 section 7.1
+- Expected: The listener belongs to the account and is gone when the forwarding is cancelled.
+
+## TC-ACCOUNTS-133 Privileged port
+
+- Clause: GoldBull design
+- Expected: A port below 1024 that the rules allow is refused by the system to the account.
+
+## TC-ACCOUNTS-134 Unscoped connector
+
+- Clause: GoldBull design
+- Expected: A connector that would work as the server stops the start.
+
+## TC-ACCOUNTS-135 Agent socket
+
+- Clause: RFC 9987 section 7
+- Expected: The socket and its folder belong to the account, another user cannot connect, and they are gone with the session.
+
+## TC-ACCOUNTS-136 X11 display
+
+- Clause: RFC 4254 section 6.3
+- Expected: The display listens as the account and is closed with the session.
+
+## TC-ACCOUNTS-137 Endpoint without a grant
+
+- Clause: GoldBull design
+- Expected: Agent and X11 forwarding that no policy grants are refused.
+
+## TC-ACCOUNTS-138 Copy over the quota
+
+- Clause: GoldBull design
+- Expected: A copy that the quota has no room for is refused before the target changes.
+
+## TC-ACCOUNTS-139 Copy between one file
+
+- Clause: GoldBull design
+- Expected: The monitor compares two open files by where their paths lead, asking no rule.
+
+## TC-ACCOUNTS-140 Frames of a forwarded connection
+
+- Clause: GoldBull design
+- Expected: More data than the window, credit that was not used and a frame of another kind are violations.

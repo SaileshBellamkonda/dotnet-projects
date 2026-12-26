@@ -5,6 +5,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 
+using GoldBull.Ssh.Server.Accounts;
+
 namespace GoldBull.Ssh.Agent;
 
 /// <summary>
@@ -18,7 +20,7 @@ namespace GoldBull.Ssh.Agent;
 /// Specification: RFC 9987 sections 7 and 10.
 /// </para>
 /// </remarks>
-public sealed class SshAgentListenerFactory : ISshForwardingListenerFactory
+public sealed class SshAgentListenerFactory : ISshForwardingListenerFactory, ISshUserScoped
 {
 	/// <summary>The protocol name under which the factory is registered and policies are asked.</summary>
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]

@@ -124,6 +124,38 @@ public sealed class AccountServiceTests
 		Assert.Equal("exact", await OnlyEntryAsync(files.Unfollowing()));
 	}
 
+	// What resolves the two paths decides, without any rule being asked.
+	[Fact]
+	[Trait("Case", "TC-ACCOUNTS-139")]
+	public async Task SameFile_IsSaidByWhatResolves()
+	{
+		Assert.SkipUnless(OperatingSystem.IsLinux(), "The account process is a Linux one.");
+		using Folder folder = new();
+		await File.WriteAllTextAsync(Path.Combine(folder.Root, "a"), "", Token);
+		await File.WriteAllTextAsync(Path.Combine(folder.Root, "b"), "", Token);
+		await using SshSftpFileOperations account = Account(folder);
+		await using SshSftpFileOperations plain = new(await ForwardAsync(account, locks: null), 8, bandwidth: null, NullLogger.Instance);
+		await using SshSftpFileOperations linking = new(
+			await ForwardAsync(account, locks: null),
+			8,
+			bandwidth: null,
+			NullLogger.Instance,
+			resolving: await ForwardAsync(new FakeAccount(static () => 1), locks: null));
+
+		Assert.False(await SameAsync(plain));
+		Assert.True(await SameAsync(linking));
+
+		static async Task<bool> SameAsync(SshSftpFileOperations monitor)
+		{
+			SshSftpRemoteFileSystem files = await ForwardAsync(monitor, locks: null);
+			SshSftpOpenRequest reading = new() { Access = SshSftpAccessModes.Read, Disposition = SshSftpOpenDisposition.OpenExisting };
+			await using ISshSftpFile first = await files.OpenFileAsync("/a", reading, Token);
+			await using ISshSftpFile second = await files.OpenFileAsync("/b", reading, Token);
+
+			return await files.IsSameFileAsync(first, second, Token);
+		}
+	}
+
 	private static async Task<string> OnlyEntryAsync(SshSftpRemoteFileSystem files)
 	{
 		await using ISshSftpDirectory folder = await files.OpenDirectoryAsync("/", Token);
@@ -161,6 +193,10 @@ public sealed class AccountServiceTests
 					Entries = [new SshSftpAccountEntry("/"), new SshSftpAccountEntry("/")],
 					Data = SshSftpAccountCoding.Support(new SshSftpSupport(0, 0, SshSftpOpenOptions.None, 0, 0)),
 				};
+			}
+			else if (asked.Operation == SshSftpAccountOperation.ResolvePath)
+			{
+				reply = reply with { Entries = [new SshSftpAccountEntry("/one")] };
 			}
 			else if (asked.Operation == SshSftpAccountOperation.IdentifyFile)
 			{

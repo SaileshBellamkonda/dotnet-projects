@@ -49,10 +49,14 @@ A connection is never served in the server's process instead. There is no limit 
 
 ## What is missing
 
-- Programs of users do not yet run as the user. The network process has an account of its own, but no `chroot`, seccomp
+- Without operating system accounts, programs of users do not run as the user. The network process has an account of its own, but no `chroot`, seccomp
   filter or network namespace.
 - A carrier that a caller hands to the server is refused.
-- The publickey subsystem, agent and X11 forwarding and session resume are not served.
+- The publickey subsystem and session resume are not served.
+- Agent and X11 forwarding are made for operating system accounts only.
+- With operating system accounts, the process of the account connects and listens for TCP, agent and X11 forwarding. The
+  server's process judges each target and endpoint with its policies and tells the process that and nothing else; the
+  network process only carries the bytes to the client's channels.
 - SFTP is made for operating system accounts: the network process parses the protocol, the server's process applies the
   path policies, approval, quota, bandwidth, locks and audit to each file operation, and the process of the account
   carries it out. A file operation is taken only from a connection that was allowed the subsystem.

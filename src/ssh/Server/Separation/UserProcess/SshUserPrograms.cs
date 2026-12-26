@@ -239,6 +239,11 @@ internal sealed partial class SshUserPrograms(
 					continue;
 				}
 
+				if (TakeSocket(kind, id, fields))
+				{
+					continue;
+				}
+
 				if (id == 0 || id > Volatile.Read(ref _issued))
 				{
 					throw SshUserLink.Malformed();
@@ -266,6 +271,7 @@ internal sealed partial class SshUserPrograms(
 		}
 
 		FailFiles();
+		FailSockets();
 
 		// A process of the account that is gone ends the connection; it is not started again.
 		if (!closed)

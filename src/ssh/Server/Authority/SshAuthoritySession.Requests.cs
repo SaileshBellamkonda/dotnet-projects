@@ -260,6 +260,14 @@ internal sealed partial class SshAuthoritySession
 			}
 		}
 
+		if (_host.SessionVariables.TryGetValue(session.Channel.Closed, out IReadOnlyDictionary<string, string>? endpoints))
+		{
+			foreach ((string name, string value) in endpoints)
+			{
+				session.Variables[name] = value;
+			}
+		}
+
 		ISshSessionProgram program = await start(session, cancellationToken).ConfigureAwait(false);
 		bool kept;
 

@@ -7,6 +7,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 
+using GoldBull.Ssh.Server.Accounts;
+
 namespace GoldBull.Ssh.Tunnels.X11;
 
 /// <summary>
@@ -22,7 +24,7 @@ namespace GoldBull.Ssh.Tunnels.X11;
 /// Specification: RFC 4254 section 6.3.
 /// </para>
 /// </remarks>
-public sealed class SshX11ListenerFactory : ISshForwardingListenerFactory
+public sealed class SshX11ListenerFactory : ISshForwardingListenerFactory, ISshUserScoped
 {
 	/// <summary>The protocol name under which the listener factory is registered and policies are asked.</summary>
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]

@@ -48,6 +48,8 @@ internal static class SshMonitorReplies
 					or SshMonitorMessageType.AuthContinue or SshMonitorMessageType.Done,
 			SshMonitorMessageType.OpenSession or SshMonitorMessageType.OpenConnect => reply == SshMonitorMessageType.Opened,
 			SshMonitorMessageType.Listen => reply == SshMonitorMessageType.Listening,
+			// A request that makes an endpoint for a session is answered with the listener.
+			SshMonitorMessageType.Authorize => reply is SshMonitorMessageType.Done or SshMonitorMessageType.Listening,
 			SshMonitorMessageType.Sftp => reply == SshMonitorMessageType.SftpResult,
 			SshMonitorMessageType.AgentForward or SshMonitorMessageType.X11Forward => reply == SshMonitorMessageType.Endpoint,
 			SshMonitorMessageType.ResumableOpen => reply == SshMonitorMessageType.Resumable,
@@ -55,7 +57,7 @@ internal static class SshMonitorReplies
 			SshMonitorMessageType.KeyList => reply is SshMonitorMessageType.KeyEntry or SshMonitorMessageType.Done,
 			SshMonitorMessageType.HostKeyProof => reply == SshMonitorMessageType.HostKeyProofReply,
 			SshMonitorMessageType.CancelListen or SshMonitorMessageType.SessionRequest or SshMonitorMessageType.TransportLost
-				or SshMonitorMessageType.KeyAdd or SshMonitorMessageType.KeyRemove or SshMonitorMessageType.Authorize => reply == SshMonitorMessageType.Done,
+				or SshMonitorMessageType.KeyAdd or SshMonitorMessageType.KeyRemove => reply == SshMonitorMessageType.Done,
 			_ => false,
 		};
 }

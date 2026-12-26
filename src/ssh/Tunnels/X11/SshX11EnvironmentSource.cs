@@ -17,7 +17,7 @@ namespace GoldBull.Ssh.Tunnels.X11;
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container makes it.")]
 internal sealed class SshX11EnvironmentSource : ISshSessionEnvironmentSource
 {
-	private const string VARIABLE = "DISPLAY";
+	internal const string VARIABLE = "DISPLAY";
 
 	public ValueTask<IReadOnlyDictionary<string, string>> GetVariablesAsync(ISshServerSession session, CancellationToken cancellationToken = default) =>
 		ValueTask.FromResult<IReadOnlyDictionary<string, string>>(

@@ -5,6 +5,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 
+using GoldBull.Ssh.Server.Accounts;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -30,7 +32,7 @@ internal sealed class SshAgentRequestHandler(
 	string channelType,
 	IServiceProvider provider,
 	string? builderName,
-	string optionsName) : ISshChannelRequestHandler
+	string optionsName) : ISshChannelRequestHandler, ISshUserScoped
 {
 	public string ChannelType => SshAgentForwardingNames.SESSION;
 

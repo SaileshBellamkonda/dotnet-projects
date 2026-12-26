@@ -7,6 +7,8 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 
+using GoldBull.Ssh.Server.Accounts;
+
 namespace GoldBull.Ssh.Tunnels.Tcp;
 
 /// <summary>
@@ -22,7 +24,7 @@ namespace GoldBull.Ssh.Tunnels.Tcp;
 /// Specification: RFC 4254 section 7.2.
 /// </para>
 /// </remarks>
-public sealed class SshTcpForwardingConnector(ILogger<SshTcpForwardingConnector>? logger = null) : ISshForwardingConnector
+public sealed class SshTcpForwardingConnector(ILogger<SshTcpForwardingConnector>? logger = null) : ISshForwardingConnector, ISshUserScoped
 {
 	/// <inheritdoc/>
 	public string ProtocolName => SshTcpForwardingProtocol.PROTOCOL_NAME;

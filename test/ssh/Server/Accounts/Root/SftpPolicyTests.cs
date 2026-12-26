@@ -117,6 +117,31 @@ public sealed class SftpPolicyTests
 		Assert.NotEmpty(ledger.Users);
 	}
 
+	/// <summary>TC-ACCOUNTS-138: a copy the quota has no room for leaves what was at its target.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ACCOUNTS-138")]
+	public async Task SftpPolicy_CopyOverQuota_KeepsTheTarget()
+	{
+		KeyHomes.SkipUnlessContainer();
+		CancellationToken token = TestContext.Current.CancellationToken;
+		string source = $"{HOME}/copy-{Guid.NewGuid():N}";
+		string target = $"{HOME}/copy-{Guid.NewGuid():N}";
+		Ledger ledger = new();
+		await using LoginServer server = await SftpSessions.StartAsync(
+			more: builder => builder.ConfigureChannels(channels => channels.UseSftpQuotaLedger("test", ledger)),
+			configure: static options => options.MaximumBytesPerUser = 900_000);
+		await using ISshSftpClient client = await SftpSessions.OpenAsync(server);
+		await SftpSessions.WriteAsync(client, source, new string('a', 600_000));
+		await SftpSessions.WriteAsync(client, target, "zz");
+
+		Assert.Equal(SshSftpStatusCode.QuotaExceeded, await SftpSessions.StatusAsync(async () => await client.CopyFileAsync(source, target, overwrite: true, token)));
+		Assert.Equal("zz", await SftpSessions.ReadAsync(client, target));
+		File.Delete(source);
+		File.Delete(target);
+	}
+
 	/// <summary>TC-ACCOUNTS-122: a quota the built-in ledger would count stops the start.</summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]

@@ -211,6 +211,17 @@ internal sealed partial class SshInProcessAuthority
 			? ListenersOfTheConnection().ListenAsync(connection, protocolName, requested, cancellationToken)
 			: ValueTask.FromResult<SshAuthorityListener?>(null);
 
+	/// <summary>Has the process of the account listen for an endpoint of a session.</summary>
+	public ValueTask<SshAuthorityListener?> ListenForAccountAsync(
+		ISshConnection connection,
+		string protocolName,
+		SshForwardingEndpoint binding,
+		bool single,
+		CancellationToken cancellationToken) =>
+		State == SshAuthorityState.LoggedIn
+			? ListenersOfTheConnection().ListenForAccountAsync(connection, protocolName, binding, single, cancellationToken)
+			: ValueTask.FromResult<SshAuthorityListener?>(null);
+
 	/// <inheritdoc />
 	public void StartAccepting(
 		SshAuthorityListener listener,

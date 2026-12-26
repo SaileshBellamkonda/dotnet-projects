@@ -53,6 +53,12 @@ internal sealed partial class SshMonitorDispatcher
 					return (Refused(SshMonitorRefusal.Denied), null);
 				}
 
+				if (session is not null && request.Kind == SshMonitorAuthorizeKind.ChannelRequest && host.Settings.RunsAsAccount
+					&& host.Settings.AccountForwardings.FirstOrDefault(item => item.RequestName == request.RequestName) is { } forwarding)
+				{
+					return await ForwardSessionAsync(host, session, forwarding, request.Data, cancellationToken).ConfigureAwait(false);
+				}
+
 				// What was allowed runs in the network process, where the monitor sees none of its traffic.
 				_runsUnseen |= request.Kind != SshMonitorAuthorizeKind.GlobalRequest;
 

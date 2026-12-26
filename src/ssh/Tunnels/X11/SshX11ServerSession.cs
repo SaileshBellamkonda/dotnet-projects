@@ -51,15 +51,15 @@ internal sealed class SshX11ServerSession
 	public static SshX11ForwardedDisplay? DisplayOf(ISshChannel channel) =>
 		Sessions.TryGetValue(channel.Closed, out SshX11ServerSession? session) ? Volatile.Read(ref session._display) : null;
 
+	// A listener on a TCP port is named by its display number; one without a port gives the name as its address.
+	public static string DisplayName(SshForwardingEndpoint binding, uint screen) => binding.Port >= SshX11Names.FIRST_PORT
+		? $"{binding.Address}:{(binding.Port - SshX11Names.FIRST_PORT).ToString(CultureInfo.InvariantCulture)}.{screen.ToString(CultureInfo.InvariantCulture)}"
+		: binding.Address;
+
 	public void Start(ISshForwardingListener listener, SshX11RequestHandler.Asked asked, TimeProvider time, ILogger? logger)
 	{
 		SshForwardingEndpoint binding = listener.Binding;
-		string screen = asked.Screen.ToString(CultureInfo.InvariantCulture);
-
-		// A listener on a TCP port is named by its display number; one without a port gives the name as its address.
-		string name = binding.Port >= SshX11Names.FIRST_PORT
-			? $"{binding.Address}:{(binding.Port - SshX11Names.FIRST_PORT).ToString(CultureInfo.InvariantCulture)}.{screen}"
-			: binding.Address;
+		string name = DisplayName(binding, asked.Screen);
 		Volatile.Write(ref _display, new SshX11ForwardedDisplay
 		{
 			Name = name,
@@ -181,7 +181,7 @@ internal sealed class SshX11ServerSession
 	}
 
 	// RFC 4254 section 6.3.2: the address and the port of who connected.
-	private static void WriteOriginator(IBufferWriter<byte> data, SshForwardingEndpoint? originator)
+	public static void WriteOriginator(IBufferWriter<byte> data, SshForwardingEndpoint? originator)
 	{
 		SshDataWriter writer = new(data);
 		writer.WriteString(originator?.Address ?? string.Empty);

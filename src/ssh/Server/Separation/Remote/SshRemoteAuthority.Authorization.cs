@@ -4,6 +4,8 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ssh.Server.Accounts;
+using GoldBull.Ssh.Server.Accounts;
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Separation.Protocol;
 
@@ -68,5 +70,31 @@ internal sealed partial class SshRemoteAuthority
 
 		return asked.Data.Length <= SshMonitorMaximum.REQUEST_DATA
 			&& await AskAsync(asked, cancellationToken).ConfigureAwait(false) is SshMonitorDone;
+	}
+
+	/// <summary>Has the monitor judge a request that makes an endpoint for a session, and make it.</summary>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the listener, or <see langword="null"/> when refused.</returns>
+	public async ValueTask<SshAuthorityListener?> ForwardSessionAsync(
+		ISshChannel session,
+		ISshAccountForwarding forwarding,
+		ReadOnlyMemory<byte> data,
+		CancellationToken cancellationToken)
+	{
+		SshMonitorAuthorize asked = new()
+		{
+			Kind = SshMonitorAuthorizeKind.ChannelRequest,
+			ChannelType = SshChannelTypes.SESSION,
+			RequestName = forwarding.RequestName,
+			Data = data.ToArray(),
+			SessionId = await _channels.GetOrAdd(session, static _ => Binding()).Task.WaitAsync(cancellationToken).ConfigureAwait(false),
+		};
+
+		return asked.Data.Length <= SshMonitorMaximum.REQUEST_DATA
+			&& await AskAsync(asked, cancellationToken).ConfigureAwait(false) is SshMonitorListening listening
+				? new SshAuthorityListener(
+					listening.ListenerId,
+					forwarding.ProtocolName,
+					new SshForwardingEndpoint(listening.Address, listening.Port))
+				: null;
 	}
 }
