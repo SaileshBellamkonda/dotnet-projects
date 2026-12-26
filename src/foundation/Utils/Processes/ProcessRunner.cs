@@ -20,6 +20,12 @@ namespace GoldBull.Utils.Processes;
 /// ended already, is not found. After a gentle stop the program alone was asked: what it leaves running gets the rest of
 /// the grace period and is then killed on Linux, and is left alone on other systems, which do not tell what it left.
 /// </para>
+/// <para>
+/// A process that the runner does not end and that keeps a pipe of the program open delays a run by a short time only, and
+/// the output is then marked as truncated. On Unix nothing of the pipe stays behind. On Windows a pending read or write of
+/// a pipe cannot be canceled: the pipe and one thread of the thread pool stay in use until that process closes it, so a
+/// program that regularly leaves such a process behind uses up both.
+/// </para>
 /// </remarks>
 [UnsupportedOSPlatform("browser")]
 public static class ProcessRunner
@@ -79,7 +85,7 @@ public static class ProcessRunner
 		ProcessStop ending = ProcessStop.None;
 		TimeSpan duration;
 		// Disposing a process leaves the streams that were used to their user, so each task closes its own.
-		Task feeding = FeedAsync(process.StandardInput.BaseStream, input, abandon.Token);
+		Task feeding = ProcessPipe.FeedAsync(process.StandardInput.BaseStream, input, abandon.Token);
 		Action kill = () => KillTree(process);
 		Task reading = Task.WhenAll(
 			output.ReadToEndAsync(process.StandardOutput.BaseStream, kill, abandon.Token),
@@ -208,29 +214,6 @@ public static class ProcessRunner
 		return extension.Equals(".bat", StringComparison.OrdinalIgnoreCase)
 			|| extension.Equals(".cmd", StringComparison.OrdinalIgnoreCase)
 			|| (OperatingSystem.IsWindows() && name.Contains(':', StringComparison.Ordinal));
-	}
-
-	private static async Task FeedAsync(Stream standardInput, byte[]? input, CancellationToken abandon)
-	{
-		try
-		{
-			await using (standardInput.ConfigureAwait(false))
-			{
-				if (input is not null)
-				{
-					await standardInput.WriteAsync(input, abandon).AsTask().WaitAsync(abandon).ConfigureAwait(false);
-					await standardInput.FlushAsync(abandon).ConfigureAwait(false);
-				}
-			}
-		}
-		catch (IOException)
-		{
-			// The program ended, or closed its input, without reading all of it.
-		}
-		catch (OperationCanceledException) when (abandon.IsCancellationRequested)
-		{
-			// A child still holds the input and does not read it.
-		}
 	}
 
 	private static async Task<ProcessStop> StopAsync(Process process, TimeSpan gracePeriod)

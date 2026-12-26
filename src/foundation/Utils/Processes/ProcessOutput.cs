@@ -19,7 +19,7 @@ internal abstract class ProcessOutput
 	/// <value>The text, or an empty string when the output is not kept as text.</value>
 	public virtual string Text => string.Empty;
 
-	/// <summary>Reads the pipe until it ends or is given up. The rest past the limit is read and dropped.</summary>
+	/// <summary>Reads the pipe until it ends, fails or is given up. The rest past the limit is read and dropped.</summary>
 	/// <param name="source">The pipe, which is disposed.</param>
 	/// <param name="stopProgram">Called when the output cannot be stored, so that the program is not left blocked.</param>
 	/// <param name="abandon">Canceled to give the pipe up.</param>
@@ -27,25 +27,45 @@ internal abstract class ProcessOutput
 	public async Task ReadToEndAsync(Stream source, Action stopProgram, CancellationToken abandon)
 	{
 		byte[] buffer = new byte[BUFFER_SIZE];
-		await using (source.ConfigureAwait(false))
+		Task<int>? reading = null;
+		try
 		{
-			try
+			while (true)
 			{
+				// A read from a pipe on Windows does not observe the token, so the wait has to.
+				reading = source.ReadAsync(buffer, abandon).AsTask();
 				int count;
-				while ((count = await ReadAsync(source, buffer, abandon).ConfigureAwait(false)) > 0)
+				try
 				{
-					await StoreAsync(buffer.AsMemory(0, count), abandon).ConfigureAwait(false);
+					count = await reading.WaitAsync(abandon).ConfigureAwait(false);
 				}
+				catch (IOException)
+				{
+					// The pipe failed, so nothing says that the program wrote no more.
+					Truncated = true;
+					break;
+				}
+
+				if (count == 0)
+				{
+					break;
+				}
+
+				await StoreAsync(buffer.AsMemory(0, count), abandon).ConfigureAwait(false);
 			}
-			catch (OperationCanceledException) when (abandon.IsCancellationRequested)
-			{
-				Truncated = true;
-			}
-			catch
-			{
-				stopProgram();
-				throw;
-			}
+		}
+		catch (OperationCanceledException) when (abandon.IsCancellationRequested)
+		{
+			Truncated = true;
+		}
+		catch
+		{
+			stopProgram();
+			throw;
+		}
+		finally
+		{
+			await ProcessPipe.CloseAsync(source, reading).ConfigureAwait(false);
 		}
 
 		Complete();
@@ -60,28 +80,5 @@ internal abstract class ProcessOutput
 	/// <summary>Stores what is left once no more bytes come.</summary>
 	protected virtual void Complete()
 	{
-	}
-
-	private static async Task<int> ReadAsync(Stream source, byte[] buffer, CancellationToken abandon)
-	{
-		// A read from a pipe on Windows does not observe the token, so the wait has to.
-		Task<int> read = source.ReadAsync(buffer, abandon).AsTask();
-		try
-		{
-			return await read.WaitAsync(abandon).ConfigureAwait(false);
-		}
-		catch (IOException)
-		{
-			return 0;
-		}
-		catch (OperationCanceledException)
-		{
-			_ = read.ContinueWith(
-				static task => _ = task.Exception,
-				CancellationToken.None,
-				TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
-				TaskScheduler.Default);
-			throw;
-		}
 	}
 }

@@ -188,6 +188,30 @@ public sealed class ProcessRunnerStopTests : IDisposable
 		await AssertEndedAsync(processes).ConfigureAwait(true);
 	}
 
+	/// <summary>
+	/// Verifies that the longest timeout and grace period a request may have work. Both become the delay of a token source,
+	/// the grace period only after the program was asked to stop.
+	/// </summary>
+	[Fact]
+	public async Task RunAsync_LongestTimeoutAndGrace_EndAProgramThatIsCanceled()
+	{
+		SkipOnWindows();
+		string processes = Path.Combine(_scripts.Directory, "pids");
+		TimeSpan longest = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
+
+		// The script ends its child when asked to stop, or the runner would wait for the child as long as the grace period.
+		await CancelOnceReadyAsync(
+			_scripts.Script(
+				"""sleep 120 & child=$!; trap 'kill $child; exit 0' INT; echo "$$ $child" > "$1.tmp"; mv "$1.tmp" "$1"; wait""",
+				string.Empty,
+				[processes],
+				timeout: longest,
+				stopGracePeriod: longest),
+			processes).ConfigureAwait(true);
+
+		await AssertEndedAsync(processes).ConfigureAwait(true);
+	}
+
 	/// <summary>Verifies that with a grace period, too, no program or child is left, however the platform ends them.</summary>
 	[Fact]
 	public async Task RunAsync_TimeoutWithAGracePeriod_EndsTheTree()
