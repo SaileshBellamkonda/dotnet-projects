@@ -69,6 +69,7 @@ internal sealed partial class SshUserPrograms
 			writer =>
 			{
 				writer.Write(account.Id);
+				writer.Write(authority.Program ?? "");
 				writer.Write(authority.Protocol);
 				writer.Write(Convert.ToHexStringLower(authority.Cookie.Span));
 				writer.Write(names.Count);

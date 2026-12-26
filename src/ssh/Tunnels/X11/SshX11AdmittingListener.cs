@@ -14,12 +14,13 @@ namespace GoldBull.Ssh.Tunnels.X11;
 /// <remarks>
 /// <para>
 /// Each connection is checked on its own, so that a silent one holds up no other; a bounded number is checked at once,
-/// each for a bounded time. What was read to check is read again from the connection that is given. With one connection
+/// each for a bounded time, and a new one beyond that number ends the check of the oldest, so that connections which say
+/// nothing cannot keep others out. What was read to check is read again from the connection that is given. With one connection
 /// asked for, the listener is closed once a connection with the cookie arrived.
 /// </para>
 /// <para>Specification: RFC 4254 section 6.3; X Window System Protocol, "Connection Setup".</para>
 /// </remarks>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "A semaphore holds no handle unless its wait handle is asked for; a check that runs late still releases it.")]
+[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The source has no timer and no wait handle and a late check may still use its token; the stream belongs to the connection, which is disposed of.")]
 internal sealed class SshX11AdmittingListener(
 	ISshForwardingListener inner,
 	string protocol,
@@ -32,7 +33,8 @@ internal sealed class SshX11AdmittingListener(
 	private static readonly TimeSpan CheckTime = TimeSpan.FromSeconds(10);
 
 	private readonly Channel<ISshForwardedConnection> _admitted = Channel.CreateBounded<ISshForwardedConnection>(CHECKED_AT_ONCE);
-	private readonly SemaphoreSlim _checking = new(CHECKED_AT_ONCE, CHECKED_AT_ONCE);
+	// What ends each running check, the oldest first.
+	private readonly LinkedList<CancellationTokenSource> _checking = new();
 	private readonly CancellationTokenSource _stop = new();
 	private Task? _pump;
 	private int _served;
@@ -80,8 +82,8 @@ internal sealed class SshX11AdmittingListener(
 		{
 			while (!cancellationToken.IsCancellationRequested && Volatile.Read(ref _served) == 0)
 			{
-				await _checking.WaitAsync(cancellationToken).ConfigureAwait(false);
-				_ = CheckAsync(await inner.AcceptAsync(cancellationToken).ConfigureAwait(false), cancellationToken);
+				ISshForwardedConnection program = await inner.AcceptAsync(cancellationToken).ConfigureAwait(false);
+				_ = CheckAsync(program, cancellationToken);
 			}
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
@@ -99,13 +101,40 @@ internal sealed class SshX11AdmittingListener(
 	private async Task CheckAsync(ISshForwardedConnection program, CancellationToken cancellationToken)
 	{
 		bool given = false;
+		using CancellationTokenSource late = new(CheckTime, time);
+		using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(late.Token, cancellationToken);
+		LinkedListNode<CancellationTokenSource> running = new(either);
+		CancellationTokenSource? oldest = null;
+
+		// Before anything is awaited, so that the order is that of arrival.
+		lock (_checking)
+		{
+			_checking.AddLast(running);
+
+			if (_checking.Count > CHECKED_AT_ONCE)
+			{
+				oldest = _checking.First!.Value;
+				_checking.RemoveFirst();
+			}
+		}
 
 		try
 		{
-			using CancellationTokenSource late = new(CheckTime, time);
-			using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(late.Token, cancellationToken);
+			// Under no lock: what ends with it runs here. One that ended meanwhile is disposed of.
+			if (oldest is not null)
+			{
+				try
+				{
+					await oldest.CancelAsync().ConfigureAwait(false);
+				}
+				catch (ObjectDisposedException)
+				{
+				}
+			}
 
-			if (await SshX11Setup.ReadAsync(program.Stream, either.Token).ConfigureAwait(false) is not { } setup)
+			SshX11Setup? read = await SshX11Setup.ReadAsync(program.Stream, either.Token).ConfigureAwait(false);
+
+			if (read is not { } setup)
 			{
 				return;
 			}
@@ -138,7 +167,13 @@ internal sealed class SshX11AdmittingListener(
 				await program.DisposeAsync().ConfigureAwait(false);
 			}
 
-			_ = _checking.Release();
+			lock (_checking)
+			{
+				if (running.List is not null)
+				{
+					_checking.Remove(running);
+				}
+			}
 		}
 	}
 

@@ -68,6 +68,24 @@ public sealed class X11AccountForwardingTests
 		await silent.DisposeAsync();
 	}
 
+	[Fact]
+	[Trait("Case", "TC-ACCOUNTS-147")]
+	public async Task SilentConnections_DoNotKeepAProgramOut()
+	{
+		// The time of a check never runs out here.
+		SshAccountForwardingRequest asked = await ReadAsync(single: false, new StoppedTime());
+		Waiting listener = new();
+		await using ISshForwardingListener admitting = asked.Admit!(listener);
+		Task<ISshForwardedConnection> accepted = admitting.AcceptAsync(Token).AsTask();
+		InMemoryCarrier[] silent = [.. Enumerable.Range(0, 16).Select(_ => listener.Connect())];
+		InMemoryCarrier right = listener.Connect();
+		await right.Stream.WriteAsync(Setup(Cookie), Token);
+
+		await using ISshForwardedConnection program = await accepted.WaitAsync(TimeSpan.FromSeconds(30), Token);
+		// The oldest of the silent ones made room.
+		Assert.Equal(0, await silent[0].Stream.ReadAsync(new byte[1], Token).AsTask().WaitAsync(TimeSpan.FromSeconds(30), Token));
+	}
+
 	private static byte[] Setup(byte[] cookie)
 	{
 		ReadOnlySpan<byte> name = "MIT-MAGIC-COOKIE-1"u8;
@@ -82,9 +100,15 @@ public sealed class X11AccountForwardingTests
 		return setup;
 	}
 
-	private static async Task<SshAccountForwardingRequest> ReadAsync(bool single)
+	private static async Task<SshAccountForwardingRequest> ReadAsync(bool single, TimeProvider? time = null)
 	{
 		ServiceCollection services = new();
+
+		if (time is not null)
+		{
+			_ = services.AddSingleton(time);
+		}
+
 		services.AddSshServer().ConfigureForwarding(static forwarding => forwarding.AddX11Forwarding("test"));
 		await using ServiceProvider provider = services.BuildServiceProvider();
 		ISshAccountForwarding forwarding = Assert.Single(provider.GetServices<ISshAccountForwarding>());
@@ -98,6 +122,22 @@ public sealed class X11AccountForwardingTests
 		Assert.True(forwarding.TryRead(data.WrittenSpan.ToArray(), out SshAccountForwardingRequest? asked));
 
 		return asked!;
+	}
+
+	private sealed class StoppedTime : TimeProvider
+	{
+		public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) => new Never();
+
+		private sealed class Never : ITimer
+		{
+			public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+
+			public void Dispose()
+			{
+			}
+
+			public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+		}
 	}
 
 	private sealed class Waiting : ISshForwardingListener

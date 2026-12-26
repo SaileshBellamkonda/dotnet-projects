@@ -20,6 +20,10 @@ public sealed record SshAccountDisplayAuthority
 	/// <value>The bytes of the cookie.</value>
 	public required ReadOnlyMemory<byte> Cookie { get; init; }
 
+	/// <summary>Gets the program that writes the file.</summary>
+	/// <value>A full path, or <see langword="null"/> for <c>xauth</c> at a system location.</value>
+	public string? Program { get; init; }
+
 	/// <summary>Gets what gives the display names of the entry, from the binding that was listened on.</summary>
 	/// <value>A function of the binding.</value>
 	public required Func<SshForwardingEndpoint, IReadOnlyList<string>> Names { get; init; }

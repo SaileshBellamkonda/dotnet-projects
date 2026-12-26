@@ -60,7 +60,7 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 
 				return true;
 			case SshUserFrame.Authority:
-				(uint of, string authorization, string hex, string[] displays) = SshUserLink.Parse(fields, ReadAuthority);
+				(uint of, string program, string authorization, string hex, string[] displays) = SshUserLink.Parse(fields, ReadAuthority);
 
 				if (!_listeners.TryGetValue(of, out Listener? display) || display.Authority is not null)
 				{
@@ -69,7 +69,7 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 					return true;
 				}
 
-				display.Authority = AuthorizeAsync(id, authorization, hex, displays);
+				display.Authority = AuthorizeAsync(id, program, authorization, hex, displays);
 				Track(display.Authority);
 
 				return true;
@@ -248,9 +248,10 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 		}
 	}
 
-	private static (uint Listener, string Protocol, string Cookie, string[] Names) ReadAuthority(BinaryReader reader)
+	private static (uint Listener, string Program, string Protocol, string Cookie, string[] Names) ReadAuthority(BinaryReader reader)
 	{
 		uint listener = reader.ReadUInt32();
+		string program = reader.ReadString();
 		string protocol = reader.ReadString();
 		string cookie = reader.ReadString();
 		string[] names = new string[SshUserLink.Count(reader)];
@@ -260,13 +261,13 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 			names[i] = reader.ReadString();
 		}
 
-		return (listener, protocol, cookie, names);
+		return (listener, program, protocol, cookie, names);
 	}
 
-	private async Task<string?> AuthorizeAsync(uint id, string protocol, string cookie, string[] names)
+	private async Task<string?> AuthorizeAsync(uint id, string program, string protocol, string cookie, string[] names)
 	{
 		await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
-		string? path = await SshUserAuthorityFile.WriteAsync(protocol, cookie, names, _closing.Token).ConfigureAwait(false);
+		string? path = await SshUserAuthorityFile.WriteAsync(program, protocol, cookie, names, _closing.Token).ConfigureAwait(false);
 		await AnswerAsync(id, path is not null, path is null ? null : new SshForwardingEndpoint(path, 0)).ConfigureAwait(false);
 
 		return path;
