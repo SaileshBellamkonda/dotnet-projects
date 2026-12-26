@@ -1459,6 +1459,14 @@ that package, which are not an open source license. Its other dependencies are M
 These packages are dependencies of a test project only: no package of this repository references or contains them, and
 whoever restores or runs the tests accepts those terms.
 
+## Oracle.ManagedDataAccess.Core (repository only, not packaged)
+
+The tests of the Berth Oracle module use the NuGet package Oracle.ManagedDataAccess.Core, under the Oracle Free
+Distribution, Hosting, and Use Terms and Conditions in the LICENSE.txt of the package, which are not an open source
+license. Its other dependencies are Microsoft packages under the MIT License. These packages are dependencies of a test
+project only: no package of this repository references or contains them, and whoever restores or runs the tests accepts
+those terms.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

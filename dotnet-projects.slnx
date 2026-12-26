@@ -23,6 +23,7 @@
     <Project Path="src/berth/Modules/MariaDb/Berth.Modules.MariaDb.csproj" />
     <Project Path="src/berth/Modules/MsSql/Berth.Modules.MsSql.csproj" />
     <Project Path="src/berth/Modules/MySql/Berth.Modules.MySql.csproj" />
+    <Project Path="src/berth/Modules/Oracle/Berth.Modules.Oracle.csproj" />
     <Project Path="src/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.csproj" />
     <Project Path="src/berth/Modules/Redis/Berth.Modules.Redis.csproj" />
     <Project Path="src/berth/Xunit/Berth.Xunit.csproj" />
@@ -245,6 +246,7 @@
     <Project Path="test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj" />
     <Project Path="test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj" />
     <Project Path="test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj" />
+    <Project Path="test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj" />
     <Project Path="test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj" />
     <Project Path="test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj" />
     <Project Path="test/berth/Testing/Berth.Testing.csproj" />
