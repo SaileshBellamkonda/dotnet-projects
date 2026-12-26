@@ -70,10 +70,9 @@ internal sealed partial class SshServerConnection
 	};
 
 	// Host keys that cannot be used are a failed key exchange; a provider that fails to give them is not one.
-	private ValueTask<SshInProcessAuthority> CreateAuthorityAsync() => SshInProcessAuthority.CreateAsync(
-		_settings,
+	private ValueTask<ISshServerAuthority> CreateAuthorityAsync() => _settings.Authorities.CreateAsync(
+		this,
 		RemoteEndPoint,
-		Audit,
 		() => RecordExchangeFailedAsync(reason: null),
 		_abort.Token);
 

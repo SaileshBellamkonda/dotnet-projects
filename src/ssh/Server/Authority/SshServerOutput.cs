@@ -9,7 +9,7 @@ using GoldBull.Ssh.Server.Hosting;
 
 using Microsoft.Extensions.Logging;
 
-namespace GoldBull.Ssh.Server.Handlers;
+namespace GoldBull.Ssh.Server.Authority;
 
 /// <summary>
 /// The output of one connection: the session channels that run a program and whoever observes what they write.

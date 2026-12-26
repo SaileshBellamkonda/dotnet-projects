@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Hosting;
 
@@ -51,37 +52,8 @@ internal sealed class SshServerSessionOpen(SshServerConnection server, ISshChann
 		Hosted hosted = session as Hosted ?? throw new ArgumentException("The server did not make the session.", nameof(session));
 		_allowed = null;
 
-		if (server.Draining)
-		{
-			return SshSessionAttachDecision.Unavailable;
-		}
-
-		// Only the user that started the session, authenticated as then, may take it over.
-		if (!SameLogin(server.User, hosted.User))
-		{
-			return SshSessionAttachDecision.Refused;
-		}
-
-		// Nothing that does not run yet is attached to.
-		if (hosted.Run.StartedWith is not SshRequest started)
-		{
-			return SshSessionAttachDecision.Unavailable;
-		}
-
-		SshSessionAttachDecision decision = await JudgeAsync(Open(), forced: false, cancellationToken).ConfigureAwait(false);
-
-		if (decision == SshSessionAttachDecision.Allowed)
-		{
-			decision = await JudgeAsync(Asking(started), forced: false, cancellationToken).ConfigureAwait(false);
-		}
-
-		// As at the start: the policies are asked about what runs, besides what was asked.
-		if (decision == SshSessionAttachDecision.Allowed
-			&& started.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL
-			&& SshKeyRestrictions.ForcedCommand(server.User.KeyOptions) is string command)
-		{
-			decision = await JudgeAsync(Asking(SshSessionRequests.Command(command)), forced: true, cancellationToken).ConfigureAwait(false);
-		}
+		SshSessionAttachDecision decision = await hosted.Run.AuthorizeAttachAsync(server, request.Connection, cancellationToken)
+			.ConfigureAwait(false);
 
 		if (decision == SshSessionAttachDecision.Allowed)
 		{
@@ -93,7 +65,7 @@ internal sealed class SshServerSessionOpen(SshServerConnection server, ISshChann
 
 	public IReadOnlyList<ISshChannelRequestHandler> Attach(ISshServerHostedSession session)
 	{
-		if (_allowed is not { } hosted || !ReferenceEquals(hosted, session) || !SameLogin(server.User, hosted.User))
+		if (_allowed is not { } hosted || !ReferenceEquals(hosted, session) || !SshAuthoritySession.SameLogin(server.User, hosted.User))
 		{
 			throw new InvalidOperationException("No attach of the session was allowed.");
 		}
@@ -134,13 +106,6 @@ internal sealed class SshServerSessionOpen(SshServerConnection server, ISshChann
 			cancellationToken).ConfigureAwait(false);
 	}
 
-	// The same login in all that the policies and the key restrictions judge it by.
-	private static bool SameLogin(SshAuthenticatedUser one, SshAuthenticatedUser other) =>
-		string.Equals(one.UserName, other.UserName, StringComparison.Ordinal)
-		&& one.Methods.SequenceEqual(other.Methods, StringComparer.Ordinal)
-		&& one.KeyFingerprints.SequenceEqual(other.KeyFingerprints, StringComparer.Ordinal)
-		&& one.KeyOptions.SequenceEqual(other.KeyOptions);
-
 	private static SshChannelOpenException Refused() => new("Authorization refused the channel.")
 	{
 		FailureReason = SshChannelOpenFailureReason.AdministrativelyProhibited,
@@ -154,32 +119,6 @@ internal sealed class SshServerSessionOpen(SshServerConnection server, ISshChann
 		ChannelType = SshChannelTypes.SESSION,
 		Data = ReadOnlyMemory<byte>.Empty,
 	};
-
-	private SshAuthorizationRequest Asking(SshRequest asked) => new()
-	{
-		Kind = SshAuthorizationKind.ChannelRequest,
-		User = server.User,
-		Connection = request.Connection,
-		ChannelType = SshChannelTypes.SESSION,
-		RequestName = asked.Name,
-		Target = SshAuthorizationTarget.Of(SshChannelTypes.SESSION, asked),
-		Data = asked.Data,
-	};
-
-	// An approval that waits is given up when the attaching connection ends.
-	private async ValueTask<SshSessionAttachDecision> JudgeAsync(SshAuthorizationRequest asked, bool forced, CancellationToken cancellationToken)
-	{
-		SshSessionAttachDecision decision = await server.Settings.Authorization
-			.JudgeAsync(asked, server.Approvals.While(request.Connection.Closed), forced, cancellationToken)
-			.ConfigureAwait(false);
-
-		if (decision is SshSessionAttachDecision.Refused or SshSessionAttachDecision.NotApproved)
-		{
-			_ = await server.Audit.DeniedAsync(asked, cancellationToken).ConfigureAwait(false);
-		}
-
-		return decision;
-	}
 
 	private sealed class Hosted : ISshServerHostedSession
 	{

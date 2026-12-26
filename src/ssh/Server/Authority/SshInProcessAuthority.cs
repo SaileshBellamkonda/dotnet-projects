@@ -139,8 +139,6 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 			throw Closing();
 		}
 
-		// The one below refuses a run while another one runs, so this is the first only for the run that is.
-		bool first = _exchange.SessionId.IsEmpty;
 		SshKeyExchangeResult result = await _exchange.RunAsync(request, channel, cancellationToken).ConfigureAwait(false);
 
 		lock (_gate)
@@ -154,7 +152,8 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority
 				throw Closing();
 			}
 
-			if (!first || result.KeyExchangeState is null)
+			// Told from the result of this run: the session identifier is the hash of the first exchange and of no other.
+			if (!result.ExchangeHash.Span.SequenceEqual(_exchange.SessionId.Span) || result.KeyExchangeState is null)
 			{
 				return result;
 			}

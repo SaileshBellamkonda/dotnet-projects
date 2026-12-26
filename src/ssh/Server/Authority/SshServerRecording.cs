@@ -10,7 +10,7 @@ using GoldBull.Ssh.Server.Hosting;
 
 using Microsoft.Extensions.Logging;
 
-namespace GoldBull.Ssh.Server.Handlers;
+namespace GoldBull.Ssh.Server.Authority;
 
 /// <summary>
 /// The recording of one session channel. Data is recorded before it goes on, and a session whose data cannot be recorded

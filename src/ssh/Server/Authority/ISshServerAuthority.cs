@@ -26,7 +26,13 @@ namespace GoldBull.Ssh.Server.Authority;
 /// Specification: RFC 4252 sections 5 and 7; RFC 4253 sections 7 and 8.
 /// </para>
 /// </remarks>
-internal interface ISshServerAuthority : ISshServerKeyExchangeAuthority, ISshHostKeyProver, IDisposable
+internal interface ISshServerAuthority :
+	ISshServerKeyExchangeAuthority,
+	ISshHostKeyProver,
+	ISshServerProgramAuthority,
+	ISshServerForwardingAuthority,
+	ISshServerStreamAuthority,
+	IDisposable
 {
 	/// <summary>Gets where the connection stands.</summary>
 	/// <value>Read from the authority, which alone changes it.</value>
