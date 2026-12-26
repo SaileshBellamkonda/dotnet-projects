@@ -53,6 +53,20 @@ public sealed class HttpStepsRedactionTests
 		AssertNotLogged(TOKEN);
 	}
 
+	// A service can echo a secret that looks like a number or a Boolean without quotes, which is no string value of the JSON.
+	[Theory]
+	[InlineData("918273645546", "{\"n\":918273645546,\"m\":[1918273645546.5,7]}", "{\"n\":\"[redacted]\",\"m\":[\"1[redacted].5\",7]}")]
+	[InlineData("true", "{\"a\":true,\"b\":false}", "{\"a\":\"[redacted]\",\"b\":false}")]
+	public async Task ASecretSentBackAsANumberOrABoolean_IsRedacted(string token, string body, string expected)
+	{
+		using HttpStepsServer server = new(HttpStepsServer.Response("200 OK", "application/json", body));
+		await using ServiceProvider services = Host(server.Address, token);
+
+		HttpResultV1 result = await SendAsync(services, failOnError: false).ConfigureAwait(true);
+
+		Assert.Equal(expected, result.Json!.ToJsonString());
+	}
+
 	[Fact]
 	public async Task AnErrorAnswerThatFailsTheStep_LeavesNoSecretInTheFailure()
 	{

@@ -97,7 +97,10 @@ internal static class HttpResultReader
 			case JsonValueKind.Null:
 				return null;
 			default:
-				return JsonValue.Create(element.Clone());
+				// A service can echo a secret without quotes: a number or a Boolean that holds one becomes redacted text.
+				string written = element.GetRawText();
+				string redacted = redaction.Redact(written);
+				return string.Equals(redacted, written, StringComparison.Ordinal) ? JsonValue.Create(element.Clone()) : JsonValue.Create(redacted);
 		}
 	}
 
