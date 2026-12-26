@@ -353,11 +353,10 @@ line.
 
 **`LocalPath` is confined to `SshOptions.AllowedLocalRoots` by default.** Both requests' `LocalPath` is step
 input, which can originate from a workflow start payload. Unrestricted, it would let a caller read or write any
-file the worker process can reach. `SftpLocalPathPolicy`
-(`src/workflow/Steps/Ssh/Internal/SftpLocalPathPolicy.cs`) resolves and validates `LocalPath` against
-`AllowedLocalRoots` *before* `UploadV1Async`/`DownloadV1Async` open any connection: it requires an absolute path
-that resolves inside one of the configured roots, and walks every path segment below the matched root resolving
-(and re-validating) any symlink it finds, up to 40 hops. `AllowedLocalRoots` is empty by default, which rejects
+file the worker process can reach. `LocalPath` is resolved and checked against
+`AllowedLocalRoots` *before* `UploadV1Async`/`DownloadV1Async` open any connection, by the `ConfinedPathResolver` of
+`GoldBull.Utils`: it requires an absolute path that resolves inside one of the configured roots, and walks every path
+segment below the root resolving (and re-validating) any symlink it finds, up to 40 hops. `AllowedLocalRoots` is empty by default, which rejects
 every `LocalPath`: a deployment that uses `LocalPath` at all must configure at least one directory. This is not a
 defense against every attacker with filesystem access: a symlink created after the check but before the transfer
 opens the file (a check-then-open race), or a hard link already present inside an allowed root, are both outside
