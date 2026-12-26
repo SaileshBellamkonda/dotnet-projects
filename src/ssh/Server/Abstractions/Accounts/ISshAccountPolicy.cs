@@ -10,19 +10,14 @@ namespace GoldBull.Ssh.Server.Accounts;
 /// <summary>Says whether an account that proved who it is may log in.</summary>
 /// <remarks>
 /// <para>
-/// It is asked before a login is reported as successful. A failure of it refuses the login. An implementation is safe to
-/// call from several threads at once.
+/// It gives each connection an <see cref="ISshAccountLogin"/>, which checks its passwords and is asked before a login is
+/// reported as successful. An implementation is safe to call from several threads at once.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
 public interface ISshAccountPolicy
 {
-	/// <summary>Looks for a reason to refuse a login.</summary>
-	/// <param name="user">The user, whose <see cref="SshAuthenticatedUser.Account"/> is set.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>
-	/// A <see cref="ValueTask{TResult}"/> that returns <see langword="null"/> to allow the login, or else a reason that
-	/// does not change from login to login and holds no secret, for the audit trail.
-	/// </returns>
-	ValueTask<string?> FindRefusalAsync(SshAuthenticatedUser user, CancellationToken cancellationToken = default);
+	/// <summary>Begins the login of one connection.</summary>
+	/// <returns>The login, which the connection disposes of when it ends.</returns>
+	ISshAccountLogin BeginLogin();
 }

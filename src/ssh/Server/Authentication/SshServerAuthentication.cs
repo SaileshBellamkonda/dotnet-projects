@@ -9,6 +9,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 
@@ -50,6 +51,10 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 
 	// Answers other than to a public key query, such as asking for another password.
 	private const int MAXIMUM_OTHER_ANSWERS = 10;
+
+	/// <summary>Begins the login of one connection to an account.</summary>
+	/// <returns>The login, which the caller disposes of, or <see langword="null"/> for a server without accounts.</returns>
+	public ISshAccountLogin? BeginAccountLogin() => settings.Accounts is null ? null : settings.AccountPolicy?.BeginLogin();
 
 	/// <summary>Accepts the service request of the client and authenticates it.</summary>
 	/// <param name="transport">The server side of a connection that nothing has been read from yet.</param>
@@ -270,11 +275,20 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 			return null;
 		}
 
-		SshAuthenticationRequirement requirement = run.Requirement ??= await RequirementAsync(run, request.UserName, cancellationToken)
+		// What the server decides about the name, it decides about the account, however the client spells it. The methods
+		// get the name as it was sent, which a signature covers.
+		if (!run.LookedUp)
+		{
+			run.Account = await FindAccountAsync(run, request.UserName, cancellationToken).ConfigureAwait(false);
+			run.LookedUp = true;
+		}
+
+		string name = run.Account?.Name ?? request.UserName;
+		SshAuthenticationRequirement requirement = run.Requirement ??= await RequirementAsync(run, name, cancellationToken)
 			.ConfigureAwait(false);
 
 		// Looked up for every name before its first method, whatever the client then sends.
-		bool refused = run.Refused ??= await IsRefusedAsync(run, request.UserName, cancellationToken).ConfigureAwait(false);
+		bool refused = run.Refused ??= await IsRefusedAsync(run, name, cancellationToken).ConfigureAwait(false);
 
 		// After a partial success "none" would skip the rest of a sequence.
 		bool admitsNone = request.MethodName == NONE && requirement.AllowsNone && run.History.Count == 0 && Allows(run, NONE);
@@ -385,6 +399,48 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 			Failed("authentication policy", exception);
 
 			return new SshAuthenticationRequirement();
+		}
+	}
+
+	/// <summary>Resolves a name of a server with operating system accounts; a failure finds no account.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A name that cannot be looked up has no account.")]
+	private async Task<SshAccount?> FindAccountAsync(Run run, string userName, CancellationToken cancellationToken)
+	{
+		if (settings.Accounts is not ISshAccountProvider accounts)
+		{
+			return null;
+		}
+
+		try
+		{
+			return await BoundedAsync(run, token => accounts.FindAsync(userName, token), cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+		{
+			Failed("account provider", exception);
+
+			return null;
+		}
+	}
+
+	/// <summary>Asks the account checks about a login; the reason to refuse it, or <see langword="null"/>.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The checks are a plug-in, and no answer means no.")]
+	private async Task<string?> FindAccountRefusalAsync(Run run, SshAuthenticatedUser user, CancellationToken cancellationToken)
+	{
+		if (run.Binding.AccountLogin is not ISshAccountLogin login)
+		{
+			return "The account checks are not available.";
+		}
+
+		try
+		{
+			return await BoundedAsync(run, token => login.FindRefusalAsync(user, token), cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+		{
+			Failed("account checks", exception);
+
+			return "The account could not be checked.";
 		}
 	}
 

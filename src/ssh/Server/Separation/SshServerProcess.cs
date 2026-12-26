@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using System.Net.Sockets;
 using System.Runtime.Versioning;
 
@@ -73,30 +74,33 @@ public static class SshServerProcess
 			: throw new PlatformNotSupportedException("A separated server runs on Linux only.");
 	}
 
+	// Everything up to the first await runs on the caller's thread, the main one, which the signal belongs to (prctl(2)).
 	[SupportedOSPlatform("linux")]
-	private static async Task<bool> RunAsync(SshNetworkArguments arguments, Func<IServiceProvider> network, CancellationToken cancellationToken)
+	[SuppressMessage("Reliability", "CA2025:Ensure tasks using 'IDisposable' instances complete before the instances are disposed", Justification = "The serving takes the socket over and disposes of it itself.")]
+	private static Task<bool> RunAsync(SshNetworkArguments arguments, Func<IServiceProvider> network, CancellationToken cancellationToken)
 	{
 		// Before the descriptors are touched. A change of identity clears the signal asked for below.
 		if (arguments.Account is { } account && !SshLinuxIdentity.TryTake(account))
 		{
 			Environment.ExitCode = IDENTITY_REFUSED;
 
-			return true;
+			return Task.FromResult(true);
 		}
 
-		// Disposed with the process; nothing is read from it before the checks below.
-		using Socket? owned = Channel();
+		// Handed to the serving below, which disposes of it; nothing is read from it before the checks.
+		Socket? owned = Channel();
 
 		// Before anything of the application is made. The change clears the signal asked for below.
 		if (owned is not null && arguments.Mode.StartsWith(SshNetworkArguments.HELPER, StringComparison.Ordinal))
 		{
-			int refusal = await TakeHelperIdentityAsync(owned, cancellationToken).ConfigureAwait(false);
+			int refusal = TakeHelperIdentity(owned);
 
 			if (refusal != 0)
 			{
+				owned.Dispose();
 				Environment.ExitCode = refusal;
 
-				return true;
+				return Task.FromResult(true);
 			}
 		}
 
@@ -105,11 +109,23 @@ public static class SshServerProcess
 			|| SshSeparationNative.ParentProcess() != arguments.Parent
 			|| owned is null)
 		{
+			owned?.Dispose();
 			Environment.ExitCode = NOT_STARTED_BY_SERVER;
 
-			return true;
+			return Task.FromResult(true);
 		}
 
+		return ServeAsync(owned, arguments, network, cancellationToken);
+	}
+
+	[SupportedOSPlatform("linux")]
+	private static async Task<bool> ServeAsync(
+		Socket socket,
+		SshNetworkArguments arguments,
+		Func<IServiceProvider> network,
+		CancellationToken cancellationToken)
+	{
+		using Socket owned = socket;
 		NetworkStream channel = new(owned, ownsSocket: false);
 		await using (channel.ConfigureAwait(false))
 		{
@@ -160,24 +176,21 @@ public static class SshServerProcess
 
 	// Gives 0 when the process has the identity it was told to take, and otherwise the code to exit with.
 	[SupportedOSPlatform("linux")]
-	private static async Task<int> TakeHelperIdentityAsync(Socket socket, CancellationToken cancellationToken)
+	private static int TakeHelperIdentity(Socket socket)
 	{
-		using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-		bound.CancelAfter(HandshakeTime);
-		NetworkStream channel = new(socket, ownsSocket: false);
-
-		await using (channel.ConfigureAwait(false))
+		try
 		{
-			try
-			{
-				SshHelperIdentity? identity = await SshHelperPreamble.ReadAsync(channel, bound.Token).ConfigureAwait(false);
+			// The server writes the identity at once; a process it has forgotten does not stay.
+			socket.ReceiveTimeout = (int)HandshakeTime.TotalMilliseconds;
+			using NetworkStream channel = new(socket, ownsSocket: false);
+			SshHelperIdentity? identity = SshHelperPreamble.Read(channel);
+			socket.ReceiveTimeout = 0;
 
-				return identity is null || SshLinuxUserIdentity.TryTake(identity.User, identity.Groups) ? 0 : IDENTITY_REFUSED;
-			}
-			catch (Exception exception) when (exception is IOException or OperationCanceledException)
-			{
-				return REFUSED;
-			}
+			return identity is null || SshLinuxUserIdentity.TryTake(identity.User, identity.Groups) ? 0 : IDENTITY_REFUSED;
+		}
+		catch (Exception exception) when (exception is IOException or SocketException)
+		{
+			return REFUSED;
 		}
 	}
 

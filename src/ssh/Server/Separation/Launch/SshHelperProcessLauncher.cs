@@ -15,8 +15,8 @@ namespace GoldBull.Ssh.Server.Separation.Launch;
 /// <summary>Starts helper processes with the launcher of the network processes.</summary>
 /// <remarks>
 /// <para>
-/// The launcher gives up gaining privileges (PR_SET_NO_NEW_PRIVS, prctl(2)) for every process it starts. A role that
-/// runs programs for a user can therefore not be started by it.
+/// The launcher gives up gaining privileges (PR_SET_NO_NEW_PRIVS, prctl(2)) for every process it starts, except for one
+/// of a role that says its programs may gain them (<see cref="ISshHelperProcessRole.MayGainPrivileges"/>).
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
@@ -39,8 +39,12 @@ internal sealed class SshHelperProcessLauncher(IServiceProvider services) : ISsh
 		SshNetworkCommand command = services.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>()
 			.Get(serverName ?? Options.DefaultName)
 			.Command ?? SshNetworkCommand.Current();
+		bool mayGainPrivileges = services.GetServices<ISshHelperProcessRole>().Any(candidate => candidate.Name == role && candidate.MayGainPrivileges);
 		SshNetworkProcess process = await SshNetworkLauncher
-			.StartAsync(command.Path, SshNetworkArguments.Compose(command, SshNetworkArguments.HELPER + role, serverName, account: null))
+			.StartAsync(
+				command.Path,
+				SshNetworkArguments.Compose(command, SshNetworkArguments.HELPER + role, serverName, account: null),
+				mayGainPrivileges: mayGainPrivileges)
 			.ConfigureAwait(false);
 
 		try
@@ -57,6 +61,9 @@ internal sealed class SshHelperProcessLauncher(IServiceProvider services) : ISsh
 
 		return new Helper(process);
 	}
+
+	public string FindPamService(string? serverName) =>
+		services.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>().Get(serverName ?? Options.DefaultName).PamService;
 
 	[SupportedOSPlatform("linux")]
 	private sealed class Helper(SshNetworkProcess process) : ISshHelperProcess

@@ -1,0 +1,30 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.Ssh.Server.Authentication;
+using GoldBull.Ssh.Server.Authorization;
+
+namespace GoldBull.Ssh.Server.Accounts;
+
+/// <summary>The login of one connection to an operating system account, from its first request to its end.</summary>
+/// <remarks>
+/// <para>
+/// The <c>password</c> method of such a server checks a password here, whatever verifier is registered. Every login is
+/// admitted here, by any method, before the client is told of its success. A failure of either call refuses. What an
+/// admitted login opened, such as a session of the system, is closed when it is disposed of.
+/// </para>
+/// <para>Specification: none (GoldBull design).</para>
+/// </remarks>
+public interface ISshAccountLogin : ISshPasswordVerifier, IAsyncDisposable
+{
+	/// <summary>Admits a user whose credentials passed, or looks for a reason to refuse.</summary>
+	/// <param name="user">The user, whose <see cref="SshAuthenticatedUser.Account"/> is set.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>
+	/// A <see cref="ValueTask{TResult}"/> that returns <see langword="null"/> to allow the login, or else a reason that
+	/// does not change from login to login and holds no secret, for the audit trail.
+	/// </returns>
+	ValueTask<string?> FindRefusalAsync(SshAuthenticatedUser user, CancellationToken cancellationToken = default);
+}

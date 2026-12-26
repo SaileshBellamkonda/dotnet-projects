@@ -207,3 +207,73 @@ root run in a container, through the script for the root tests.
 
 - Clause: GoldBull design
 - Expected: The services of the application are made in a reader after it took the account.
+
+## TC-ACCOUNTS-050 Password at the helper
+
+- Clause: GoldBull design
+- Expected: The right password of an account is taken and a wrong one is not.
+
+## TC-ACCOUNTS-051 Password that cannot log in
+
+- Clause: GoldBull design
+- Expected: A name without an account, a locked or empty password and the password of an account with user id 0 are not taken.
+
+## TC-ACCOUNTS-052 Session of an admitted account
+
+- Clause: GoldBull design
+- Expected: The session of an admitted account is open until the login of the connection is disposed of.
+
+## TC-ACCOUNTS-053 Another user at the end of PAM
+
+- Clause: GoldBull design
+- Expected: PAM ending with another user id than the account refuses.
+
+## TC-ACCOUNTS-054 No service file
+
+- Clause: GoldBull design
+- Expected: Without the PAM service file of the server nothing passes, since the library would take another service.
+
+## TC-ACCOUNTS-055 Privileges of the helper
+
+- Clause: GoldBull design
+- Expected: The PAM helper may gain privileges; a key reader may not.
+
+## TC-ACCOUNTS-060 Password login
+
+- Clause: GoldBull design
+- Expected: A password login carries the account, and its session ends with the connection.
+
+## TC-ACCOUNTS-061 Locked password with a key
+
+- Clause: GoldBull design
+- Expected: A locked password stops the password and not a key.
+
+## TC-ACCOUNTS-062 Expired, by a key
+
+- Clause: GoldBull design
+- Expected: An expired password or account refuses a key login, with the reason in the audit trail.
+
+## TC-ACCOUNTS-063 Expired, by the password
+
+- Clause: GoldBull design
+- Expected: An expired password or account refuses the right password.
+
+## TC-ACCOUNTS-064 File that stops logins
+
+- Clause: GoldBull design
+- Expected: `/etc/nologin` refuses logins when the service file names its module.
+
+## TC-ACCOUNTS-065 Shell that lets nobody in
+
+- Clause: GoldBull design
+- Expected: An account with such a shell logs in, for SFTP and forwarding.
+
+## TC-ACCOUNTS-066 Named account with user id 0, over the wire
+
+- Clause: GoldBull design
+- Expected: It logs in by a key and not by its password.
+
+## TC-ACCOUNTS-067 Failing account checks
+
+- Clause: GoldBull design
+- Expected: A login whose account checks fail is refused.

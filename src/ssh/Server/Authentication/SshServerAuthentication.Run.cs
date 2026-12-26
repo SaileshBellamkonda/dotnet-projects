@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Defence;
@@ -45,6 +46,12 @@ internal sealed partial class SshServerAuthentication
 		/// <summary>Gets or sets whether the user is kept out as an administrator; <see langword="null"/> until asked.</summary>
 		public bool? Refused { get; set; }
 
+		/// <summary>Gets or sets the account of the name, once it was looked up.</summary>
+		public SshAccount? Account { get; set; }
+
+		/// <summary>Gets or sets whether the account of the name was looked up.</summary>
+		public bool LookedUp { get; set; }
+
 		public List<string> History { get; } = [];
 
 		public HashSet<string> Fingerprints { get; } = new(StringComparer.Ordinal);
@@ -76,6 +83,8 @@ internal sealed partial class SshServerAuthentication
 			Requirement = null;
 			Refused = null;
 			Named = null;
+			Account = null;
+			LookedUp = false;
 			History.Clear();
 			Fingerprints.Clear();
 			Options.Clear();
@@ -85,7 +94,8 @@ internal sealed partial class SshServerAuthentication
 		public SshAuthenticationAttempt Attempt(SshAuthenticationRequest request) => new()
 		{
 			RemoteEndPoint = RemoteEndPoint,
-			UserName = request.UserName,
+			// The spelling of the system, so that another one does not count apart.
+			UserName = Account?.Name ?? request.UserName,
 			Method = request.MethodName,
 			IsQuery = IsQuery(request),
 		};

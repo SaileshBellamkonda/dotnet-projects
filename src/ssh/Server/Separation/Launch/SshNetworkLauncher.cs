@@ -24,12 +24,13 @@ namespace GoldBull.Ssh.Server.Separation.Launch;
 /// spawn.h, closes every higher one in the new process. Its environment is built from nothing: diagnostics off, and what the runtime needs to start.
 /// </para>
 /// <para>
-/// All processes are started by one thread that lives as long as this process. A process that asks for a signal when its
+/// All processes are started by two threads that live as long as this process. A process that asks for a signal when its
 /// parent dies gets it when the thread that started it ends (prctl(2), PR_SET_PDEATHSIG), and a pool thread may end.
 /// </para>
 /// <para>
-/// That thread gives up gaining privileges (PR_SET_NO_NEW_PRIVS), which every process it starts has in all its threads.
-/// It therefore starts network processes only: a program of a user that it started could not raise its rights.
+/// One of the two gives up gaining privileges (PR_SET_NO_NEW_PRIVS), which every process it starts has in all its
+/// threads: a program of a user that such a process started could not raise its rights. The other keeps them and starts
+/// the processes that open sessions of users. Both exist before either gives anything up, so that neither inherits it.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
@@ -45,33 +46,45 @@ internal static class SshNetworkLauncher
 	// Above every target, so that placing one descriptor cannot overwrite the source of a later one.
 	private const int FIRST_COPY = 10;
 
-	private static readonly Lazy<BlockingCollection<Action>> Spawner = new(StartSpawner);
+	// The first gives up new privileges, the second keeps them.
+	private static readonly Lazy<(BlockingCollection<Action> Restricted, BlockingCollection<Action> Keeping)> Spawners =
+		new(static () => (StartSpawner(), StartSpawner()));
 
 	/// <summary>Starts a program.</summary>
 	/// <param name="path">The full path of the executable.</param>
 	/// <param name="arguments">Its arguments, without the name of the program.</param>
 	/// <param name="client">The accepted socket, or <see langword="null"/> for none. The caller keeps its own copy.</param>
+	/// <param name="mayGainPrivileges">Whether the programs of the process may raise their rights.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the process and the channel to it.</returns>
 	/// <exception cref="IOException">Thrown when the program cannot be started.</exception>
-	public static Task<SshNetworkProcess> StartAsync(string path, IReadOnlyList<string> arguments, Socket? client = null) =>
-		StartWithDescriptorAsync(path, arguments, client?.SafeHandle);
+	public static Task<SshNetworkProcess> StartAsync(
+		string path,
+		IReadOnlyList<string> arguments,
+		Socket? client = null,
+		bool mayGainPrivileges = false) =>
+		StartWithDescriptorAsync(path, arguments, client?.SafeHandle, mayGainPrivileges);
 
 	/// <summary>Starts a program whose client descriptor is not a <see cref="Socket"/>.</summary>
 	/// <param name="path">The full path of the executable.</param>
 	/// <param name="arguments">Its arguments, without the name of the program.</param>
 	/// <param name="client">The descriptor of the client, or <see langword="null"/> for none. The caller keeps its own.</param>
+	/// <param name="mayGainPrivileges">Whether the programs of the process may raise their rights.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the process and the channel to it.</returns>
 	/// <exception cref="IOException">Thrown when the program cannot be started.</exception>
-	public static Task<SshNetworkProcess> StartWithDescriptorAsync(string path, IReadOnlyList<string> arguments, SafeHandle? client)
+	public static Task<SshNetworkProcess> StartWithDescriptorAsync(
+		string path,
+		IReadOnlyList<string> arguments,
+		SafeHandle? client,
+		bool mayGainPrivileges = false)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(path);
 		ArgumentNullException.ThrowIfNull(arguments);
 		TaskCompletionSource<SshNetworkProcess> started = new(TaskCreationOptions.RunContinuationsAsynchronously);
-		Spawner.Value.Add(() =>
+		(mayGainPrivileges ? Spawners.Value.Keeping : Spawners.Value.Restricted).Add(() =>
 		{
 			try
 			{
-				started.SetResult(Start(path, arguments, client));
+				started.SetResult(Start(path, arguments, client, restrict: !mayGainPrivileges));
 			}
 			catch (Exception exception) when (exception is IOException or SocketException or ObjectDisposedException)
 			{
@@ -135,10 +148,10 @@ internal static class SshNetworkLauncher
 		return work;
 	}
 
-	private static SshNetworkProcess Start(string path, IReadOnlyList<string> arguments, SafeHandle? client)
+	private static SshNetworkProcess Start(string path, IReadOnlyList<string> arguments, SafeHandle? client, bool restrict)
 	{
-		// Of the calling thread, which is the launcher's, and inherited across fork and execve (prctl(2)).
-		if (SshSeparationNative.ProcessControl(SshSeparationNative.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0)
+		// Of the calling thread, which is the restricted one, and inherited across fork and execve (prctl(2)).
+		if (restrict && SshSeparationNative.ProcessControl(SshSeparationNative.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0)
 		{
 			throw Failed("give up new privileges", Marshal.GetLastPInvokeError());
 		}

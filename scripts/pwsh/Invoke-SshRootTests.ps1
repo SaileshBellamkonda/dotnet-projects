@@ -56,7 +56,7 @@ if (-not $Project) {
 		} | ForEach-Object { [IO.Path]::GetRelativePath($root, $_.FullName).Replace('\', '/') }
 	)
 
-	# A filtered run leaves out the projects that name no such class: each project that runs has to run a test. A folder
+	# A filtered run leaves out the projects that name no such class with a root test: each project that runs has to run a test. A folder
 	# with a project of its own belongs to that project alone.
 	if ($Filter) {
 		$Project = @($Project | Where-Object {
@@ -65,7 +65,8 @@ if (-not $Project) {
 					Where-Object { $_ -ne $directory + [IO.Path]::DirectorySeparatorChar })
 			Get-ChildItem $directory -Recurse -Filter '*.cs' | Where-Object {
 				$file = $_.FullName
-				$_.BaseName -like $Filter -and -not ($nested | Where-Object { $file.StartsWith($_) })
+				$_.BaseName -like $Filter -and -not ($nested | Where-Object { $file.StartsWith($_) }) -and
+					(Select-String -Path $file -SimpleMatch 'Trait("Category", "Root")' -Quiet)
 			}
 		})
 	}

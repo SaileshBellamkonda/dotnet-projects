@@ -123,13 +123,18 @@ internal sealed partial class SshServerAuthentication
 		}
 	}
 
-	private static async ValueTask RecordRefusedAsync(Run run, string userName, CancellationToken cancellationToken)
+	private static async ValueTask RecordRefusedAsync(Run run, string userName, string? reason, CancellationToken cancellationToken)
 	{
 		if (run.Audit is { } audit)
 		{
-			_ = await audit
-				.RecordAsync(Event(SshAuditEventTypes.POLICY_DECISION, SshAuditOutcome.Denied, userName, method: null) with { Action = "login" }, cancellationToken)
-				.ConfigureAwait(false);
+			SshAuditEvent refused = Event(SshAuditEventTypes.POLICY_DECISION, SshAuditOutcome.Denied, userName, method: null) with { Action = "login" };
+
+			if (reason is not null)
+			{
+				refused = refused with { Properties = new Dictionary<string, string>(StringComparer.Ordinal) { ["reason"] = reason } };
+			}
+
+			_ = await audit.RecordAsync(refused, cancellationToken).ConfigureAwait(false);
 		}
 	}
 

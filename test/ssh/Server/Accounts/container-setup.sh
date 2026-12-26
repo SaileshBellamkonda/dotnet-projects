@@ -6,3 +6,29 @@ useradd --system --no-create-home --shell /usr/sbin/nologin goldbull-reader
 useradd --create-home --shell /bin/sh --groups goldbull-keys goldbull-alice
 useradd --create-home --shell /bin/sh goldbull-bob
 useradd --create-home --shell /bin/sh --non-unique --uid 0 --gid 0 goldbull-toor
+
+# The accounts of the login tests. The password is a test value, repeated in the tests.
+for user in goldbull-pam goldbull-expired goldbull-stale goldbull-locked goldbull-empty goldbull-closed; do
+	useradd --create-home --shell /bin/sh "$user"
+	echo "$user:Correct-horse-1" | chpasswd
+done
+echo 'goldbull-toor:Correct-horse-1' | chpasswd
+usermod --shell /usr/sbin/nologin goldbull-closed
+chage --lastday 0 goldbull-expired
+chage --expiredate 1 goldbull-stale
+passwd --lock goldbull-locked >/dev/null
+passwd --delete goldbull-empty >/dev/null
+
+# The service of the server: the system's own stacks, the file that stops logins and a record of each session.
+cat > /usr/local/bin/goldbull-pam-record <<'RECORD'
+#!/bin/sh
+echo "$PAM_TYPE $PAM_USER" >> /var/log/goldbull-pam.log
+RECORD
+chmod 755 /usr/local/bin/goldbull-pam-record
+cat > /etc/pam.d/goldbull-ssh <<'SERVICE'
+@include common-auth
+account required pam_nologin.so
+@include common-account
+session required pam_exec.so /usr/local/bin/goldbull-pam-record
+@include common-session
+SERVICE

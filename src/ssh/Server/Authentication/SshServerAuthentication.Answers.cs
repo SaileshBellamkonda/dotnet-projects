@@ -6,6 +6,7 @@
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authorization;
 
 namespace GoldBull.Ssh.Server.Authentication;
@@ -42,9 +43,8 @@ internal sealed partial class SshServerAuthentication
 		if (userName != request.UserName)
 		{
 			SshAuthenticationRequirement? own = (run.Named is null || run.Named == userName)
-				&& !await IsRefusedAsync(run, userName, cancellationToken).ConfigureAwait(false)
-					? await RequirementAsync(run, userName, cancellationToken).ConfigureAwait(false)
-					: null;
+				? await OwnRequirementAsync(run, userName, cancellationToken).ConfigureAwait(false)
+				: null;
 
 			if (own is null || !own.Sequences.Any(sequence => Passed(sequence, run.History) is int passed
 				&& passed < sequence.Count && sequence[passed] == request.MethodName))
@@ -84,7 +84,17 @@ internal sealed partial class SshServerAuthentication
 		return null;
 	}
 
-	/// <summary>Sends the success, unless the login is not authorized.</summary>
+	// What a name that a method gave has to pass, or nothing when it may not log in.
+	private async Task<SshAuthenticationRequirement?> OwnRequirementAsync(Run run, string userName, CancellationToken cancellationToken)
+	{
+		string name = (await FindAccountAsync(run, userName, cancellationToken).ConfigureAwait(false))?.Name ?? userName;
+
+		return await IsRefusedAsync(run, name, cancellationToken).ConfigureAwait(false)
+			? null
+			: await RequirementAsync(run, name, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>Sends the success, unless the login is not authorized or the account is refused.</summary>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The authorization is a plug-in, and no answer means no.")]
 	private async Task<SshAuthenticatedUser?> CompleteAsync(
 		Run run,
@@ -94,17 +104,22 @@ internal sealed partial class SshServerAuthentication
 		SshServerAuthenticationResult? result,
 		CancellationToken cancellationToken)
 	{
+		SshAccount? account = await FindAccountAsync(run, userName, cancellationToken).ConfigureAwait(false);
+		// The login carries the spelling of the system, not the client's.
+		userName = account?.Name ?? userName;
 		SshAuthenticatedUser user = new()
 		{
 			UserName = userName,
+			Account = account,
 			Methods = [.. run.History],
 			KeyFingerprints = [.. run.Fingerprints],
 			KeyOptions = [.. run.Options],
 			RemoteEndPoint = run.RemoteEndPoint,
 		};
-		bool authorized = true;
+		string? refusal = settings.Accounts is not null && account is null ? "There is no account of the name." : null;
+		bool authorized = refusal is null;
 
-		if (settings.AuthorizeLogin is { } authorize)
+		if (authorized && settings.AuthorizeLogin is { } authorize)
 		{
 			try
 			{
@@ -117,9 +132,15 @@ internal sealed partial class SshServerAuthentication
 			}
 		}
 
-		if (!authorized)
+		// Last, since it opens the session of the account.
+		if (authorized && settings.Accounts is not null)
 		{
-			await RecordRefusedAsync(run, userName, cancellationToken).ConfigureAwait(false);
+			refusal = await FindAccountRefusalAsync(run, user, cancellationToken).ConfigureAwait(false);
+		}
+
+		if (!authorized || refusal is not null)
+		{
+			await RecordRefusedAsync(run, userName, refusal, cancellationToken).ConfigureAwait(false);
 
 			// The answer is that of any failed request, and as late, so that it does not say the credential was right.
 			run.Reset();

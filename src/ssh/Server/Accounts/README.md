@@ -13,7 +13,9 @@ dotnet add package GoldBull.Ssh.Server.Accounts
 
 ## Use
 
-`UseOperatingSystemAccounts` makes a server take its users from the operating system.
+`UseOperatingSystemAccounts` makes a server take its users from the operating system. PAM checks their passwords and
+accounts with the service `goldbull-ssh`, whose file in `/etc/pam.d` has to exist. PAM is the library `libpam.so.0` of
+the system; it is not distributed with this package.
 
 ## Documentation
 

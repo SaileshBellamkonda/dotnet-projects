@@ -5,6 +5,8 @@
 
 using System.Net;
 
+using GoldBull.Ssh.Server.Accounts;
+
 namespace GoldBull.Ssh.Server.Authentication;
 
 /// <summary>What an authentication is bound to; whoever runs it decides these, never the peer or its protocol side.</summary>
@@ -14,9 +16,11 @@ namespace GoldBull.Ssh.Server.Authentication;
 /// <param name="Protection">What the keys in use protect now.</param>
 /// <param name="SessionId">The session identifier.</param>
 /// <param name="KeyExchangeState">What the first key exchange kept for a method.</param>
+/// <param name="AccountLogin">The login of the connection to an account, for a server with operating system accounts.</param>
 internal sealed record SshAuthenticationBinding(
 	EndPoint? ReportedRemoteEndPoint,
 	ISshRegistry Registry,
 	Func<SshTransportProtections> Protection,
 	ReadOnlyMemory<byte> SessionId,
-	IDisposable? KeyExchangeState);
+	IDisposable? KeyExchangeState,
+	ISshAccountLogin? AccountLogin = null);
