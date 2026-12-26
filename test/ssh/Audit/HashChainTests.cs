@@ -287,6 +287,10 @@ public sealed partial class HashChainTests : IDisposable
 			Assert.True(await trail.RecordAsync(Event(number), Token));
 		}
 
+		// The loss is reported in an event of its own, once the sink takes the third one.
+		IReadOnlyList<SshAuditEvent> kept = await sink.Kept.WaitAsync(static events => events.Count == 3, Token);
+		Assert.Equal(SshAuditEventTypes.EVENTS_LOST, kept[2].Type);
+		Assert.Equal("1", kept[2].Properties["count"]);
 		SshAuditChainHead head = Assert.IsType<SshAuditChainHead>(trail.Head);
 		await trail.DisposeAsync();
 
@@ -298,7 +302,7 @@ public sealed partial class HashChainTests : IDisposable
 		SshAuditRecord next = sink.Kept.Records[1];
 		SshAuditChainHead link = new() { Sequence = next.Event.Sequence - 1, Digest = next.Chain.PreviousDigest };
 		Assert.Equal(
-			new SshAuditVerification { Fault = SshAuditChainFault.None, LastIntactSequence = 3 },
+			new SshAuditVerification { Fault = SshAuditChainFault.None, LastIntactSequence = 4 },
 			SshAuditChainVerifier.Verify([.. sink.Kept.Records.Skip(1)], head, link));
 	}
 
