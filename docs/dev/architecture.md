@@ -316,6 +316,12 @@ The `ssh` product has stricter rules than the others (`SshProductRuleTests`):
 - No project under `src/ssh/` takes a third-party cryptography package, `BouncyCastle.Cryptography` included, and no
   source there uses its namespace. The algorithms come from .NET; samples and tests may use one.
 
+Inside `Ssh.Server` a connection is split into a protocol side and an authority (`Authority/`, internal types). The
+protocol side reads the network bytes. The authority holds the host keys, the session identifier, the login record and
+the running programs and forwarding sockets, names them by identifiers it issues, and applies the policies. It is written
+to take nothing on trust from the protocol side, so that the protocol side can run as an unprivileged process; both run in
+one process until then.
+
 Why, and what else is checked for this product: [the SSH libraries](ssh/README.md).
 
 ### Blazor UI Layering
