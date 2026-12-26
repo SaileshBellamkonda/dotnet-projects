@@ -65,16 +65,26 @@ public sealed partial class SshTransport
 		ISshPublicKeyAlgorithm? hostKey = algorithms.HostKey == SshNegotiator.NULL_HOST_KEY
 			? null
 			: Find(_options.Registry.PublicKeyAlgorithms, algorithms.HostKey);
-		SshExchangeContext context = CreateContext(method, algorithms.HostKey);
-		context.ClientInit = clientInit;
-		context.ServerInit = serverInit;
-
 		if (first)
 		{
 			NoteExtensionIndicator(client, server);
 		}
 
-		SshKeyExchangeResult result = await RunAgreedMethodAsync(method, context, negotiated.IsGuessRight).ConfigureAwait(false);
+		SshKeyExchangeResult result;
+
+		if (IsServer)
+		{
+			// The authority builds its context from what it holds and what the client sent.
+			result = await RunServerExchangeAsync(clientInit).ConfigureAwait(false);
+		}
+		else
+		{
+			SshExchangeContext context = CreateContext(method, algorithms.HostKey);
+			context.ClientInit = clientInit;
+			context.ServerInit = serverInit;
+			result = await RunAgreedMethodAsync(method, context, negotiated.IsGuessRight).ConfigureAwait(false);
+		}
+
 		bool kept = false;
 
 		bool trusted = false;
@@ -126,63 +136,20 @@ public sealed partial class SshTransport
 		_options.Registry.Restriction is { AllowsCipherChange: false }
 		&& (next.CipherClientToServer != Algorithms!.CipherClientToServer || next.CipherServerToClient != Algorithms.CipherServerToClient);
 
-	private SshExchangeContext CreateContext(ISshKeyExchangeAlgorithm method, string hostKeyAlgorithm)
+	// The context of a client run. A server runs its method inside its authority.
+	private SshExchangeContext CreateContext(ISshKeyExchangeAlgorithm method, string hostKeyAlgorithm) => new(this, isServer: false, method)
 	{
-		ISshSigner? signer = hostKeyAlgorithm == SshNegotiator.NULL_HOST_KEY
-			? null
-			: (_options as SshServerTransportOptions)?.HostKeys.First(candidate => ((SshServerTransportOptions)_options).Signs(candidate, hostKeyAlgorithm));
+		HostKeyAlgorithm = hostKeyAlgorithm,
+		Random = _random,
+		HostName = (_options as SshClientTransportOptions)?.HostName ?? string.Empty,
+		ClientIdentification = _ownLine,
+		ServerIdentification = _peerLine,
+	};
 
-		return new SshExchangeContext(this, method)
-		{
-			HostKeyAlgorithm = hostKeyAlgorithm,
-			Random = _random,
-			HostName = (_options as SshClientTransportOptions)?.HostName ?? string.Empty,
-			Signer = signer,
-			HostKeyBlob = signer?.PublicKey.Blob ?? default,
-			ClientIdentification = IsServer ? _peerLine : _ownLine,
-			ServerIdentification = IsServer ? _ownLine : _peerLine,
-		};
-	}
+	/// <summary>Builds what this side offers, where it is the client.</summary>
+	private SshKeyExchangeInit Offer() => SshKexInitOffer.Create(_options, _random, first: SessionId.IsEmpty);
 
-	/// <summary>Builds what this side offers.</summary>
-	private SshKeyExchangeInit Offer()
-	{
-		ISshRegistry registry = _options.Registry;
-		SshKeyExchangeInit all = SshKeyExchangeInit.Create(registry, _random);
-
-		// The markers count only in the first KEXINIT.
-		IReadOnlyList<string> markers = SessionId.IsEmpty && OffersStrictKeyExchange ? SshStrictKeyExchange.Markers(IsServer) : [];
-
-		IReadOnlyList<string> indicators = SessionId.IsEmpty && _options.ExtensionNegotiation ? [SshExtensionInfo.Indicator(IsServer)] : [];
-
-		return all with
-		{
-			ServerHostKeyAlgorithms = HostKeyOffer(all.ServerHostKeyAlgorithms),
-			KeyExchangeAlgorithms = [.. all.KeyExchangeAlgorithms, .. PreferenceIndicator(), .. indicators, .. markers],
-		};
-	}
-
-	// RFC 4462 section 5: a client lists "null" last and only while a method can run with it; a server lists it only when
-	// it has no host key, and then alone.
-	private List<string> HostKeyOffer(IReadOnlyList<string> registered)
-	{
-		SshServerTransportOptions? server = _options as SshServerTransportOptions;
-		List<string> offer =
-		[
-			.. registered.Where(name => name != SshNegotiator.NULL_HOST_KEY
-				&& (server is null || server.HostKeys.Any(signer => server.Signs(signer, name)))),
-		];
-
-		// Gap AUT-G22.
-		if (server is not { HostKeys.Count: > 0 } && _options.Registry.KeyExchanges.Any(SshNegotiator.RunsWithoutHostKey))
-		{
-			offer.Add(SshNegotiator.NULL_HOST_KEY);
-		}
-
-		return offer;
-	}
-
-	private static T Find<T>(ISshRegistryList<T> list, string name)
+	internal static T Find<T>(ISshRegistryList<T> list, string name)
 		where T : class =>
 		list.TryGet(name, out T? item)
 			? item
@@ -192,21 +159,49 @@ public sealed partial class SshTransport
 	{
 		try
 		{
-			return IsServer
-				? await method.RunServerAsync(context, _lifetime.Token).ConfigureAwait(false)
-				: await method.RunClientAsync(context, _lifetime.Token).ConfigureAwait(false);
+			return await method.RunClientAsync(context, _lifetime.Token).ConfigureAwait(false);
 		}
-		catch (Exception exception) when (!_lifetime.IsCancellationRequested && exception is not SshException { DisconnectReason: not null })
+		catch (Exception exception) when (IsMethodFailure(exception))
 		{
-			// A method or a signer is a plug-in: whatever it throws without a reason is a failed exchange.
-			// Gap TRN-G40.
-			throw new SshDisconnectedException("The key exchange method failed.", exception)
-			{
-				DisconnectReason = SshDisconnectReason.KeyExchangeFailed,
-				Disconnect = new SshDisconnect { Reason = SshDisconnectReason.KeyExchangeFailed, SentByPeer = false },
-			};
+			throw MethodFailed(exception);
 		}
 	}
+
+	private async ValueTask<SshKeyExchangeResult> RunServerExchangeAsync(ReadOnlyMemory<byte> clientInit)
+	{
+		SshServerKeyExchangeRequest request = new()
+		{
+			ClientIdentification = _peerLine,
+			ServerIdentification = _ownLine,
+			ClientInit = clientInit,
+		};
+
+		try
+		{
+			return await _authority!.RunAsync(request, this, _lifetime.Token).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (IsMethodFailure(exception))
+		{
+			throw MethodFailed(exception);
+		}
+	}
+
+	private bool IsMethodFailure(Exception exception) =>
+		!_lifetime.IsCancellationRequested && exception is not SshException { DisconnectReason: not null };
+
+	// A method or a signer is a plug-in: whatever it throws without a reason is a failed exchange.
+	// Gap TRN-G40.
+	private static SshDisconnectedException MethodFailed(Exception exception) => new("The key exchange method failed.", exception)
+	{
+		DisconnectReason = SshDisconnectReason.KeyExchangeFailed,
+		Disconnect = new SshDisconnect { Reason = SshDisconnectReason.KeyExchangeFailed, SentByPeer = false },
+	};
+
+	ValueTask ISshKeyExchangeChannel.SendAsync(ReadOnlyMemory<byte> payload, CancellationToken cancellationToken) =>
+		SendExchangeAsync(payload.ToArray());
+
+	async ValueTask<ReadOnlyMemory<byte>> ISshKeyExchangeChannel.ReceiveAsync(CancellationToken cancellationToken) =>
+		(await ReadExchangeMessageAsync().ConfigureAwait(false)).Payload;
 
 	private static SshException ExchangeFailed(string message, Exception? cause = null) =>
 		new(message, cause) { DisconnectReason = SshDisconnectReason.KeyExchangeFailed };

@@ -11,7 +11,8 @@ namespace GoldBull.Ssh.Protocol.Transport;
 /// <remarks>Specification: RFC 4253 sections 7 and 8.</remarks>
 internal sealed class SshExchangeContext : ISshClientKeyExchangeContext, ISshServerKeyExchangeContext
 {
-	private readonly SshTransport _transport;
+	private readonly ISshKeyExchangeChannel _channel;
+	private readonly bool _isServer;
 	private readonly ISshKeyExchangeAlgorithm _method;
 	private readonly Dictionary<byte, int> _received = [];
 	private readonly TaskCompletionSource _waiting = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -19,9 +20,10 @@ internal sealed class SshExchangeContext : ISshClientKeyExchangeContext, ISshSer
 	// Set while the run is a guess: what it sends is held, and it receives nothing until the guess is judged.
 	private TaskCompletionSource? _guess;
 
-	public SshExchangeContext(SshTransport transport, ISshKeyExchangeAlgorithm method)
+	public SshExchangeContext(ISshKeyExchangeChannel channel, bool isServer, ISshKeyExchangeAlgorithm method)
 	{
-		_transport = transport;
+		_channel = channel;
+		_isServer = isServer;
 		_method = method;
 	}
 
@@ -57,7 +59,7 @@ internal sealed class SshExchangeContext : ISshClientKeyExchangeContext, ISshSer
 
 	public ValueTask SendAsync(SshMessage message, CancellationToken cancellationToken = default)
 	{
-		if (Declaration(message.Number, sentByServer: _transport.IsServer) is null)
+		if (Declaration(message.Number, sentByServer: _isServer) is null)
 		{
 			throw new ArgumentException("The method did not declare this message for this side.", nameof(message));
 		}
@@ -73,7 +75,7 @@ internal sealed class SshExchangeContext : ISshClientKeyExchangeContext, ISshSer
 			return ValueTask.CompletedTask;
 		}
 
-		return _transport.SendExchangeAsync(payload);
+		return _channel.SendAsync(payload, cancellationToken);
 	}
 
 	public async ValueTask<SshMessage> ReceiveAsync(CancellationToken cancellationToken = default)
@@ -86,11 +88,11 @@ internal sealed class SshExchangeContext : ISshClientKeyExchangeContext, ISshSer
 			await _guess.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
 		}
 
-		ReadOnlyMemory<byte> payload = (await _transport.ReadExchangeMessageAsync().ConfigureAwait(false)).Payload;
+		ReadOnlyMemory<byte> payload = await _channel.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 		byte number = payload.Span[0];
 		_received.TryGetValue(number, out int count);
 
-		if (Declaration(number, sentByServer: !_transport.IsServer) is not SshMessageDeclaration declared || count >= declared.MaximumCount)
+		if (Declaration(number, sentByServer: !_isServer) is not SshMessageDeclaration declared || count >= declared.MaximumCount)
 		{
 			throw SshTransport.Violation($"Message {number} is not expected in this key exchange.");
 		}

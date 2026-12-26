@@ -21,6 +21,13 @@ public sealed class SshServerTransportOptions : SshTransportOptions
 	/// </value>
 	public required IReadOnlyList<ISshSigner> HostKeys { get; set; }
 
+	/// <summary>Gets or sets what holds the host keys and runs the server side of each key exchange.</summary>
+	/// <value>
+	/// <see langword="null"/>, the default, for one made from these options. One instance serves one connection; with one
+	/// set, <see cref="HostKeys"/> is not used and can be empty.
+	/// </value>
+	public ISshServerKeyExchangeAuthority? KeyExchangeAuthority { get; set; }
+
 	/// <summary>Gets or sets the services the server provides.</summary>
 	/// <value><c>ssh-userauth</c> by default.</value>
 	public IReadOnlyList<string> Services { get; set; } = ["ssh-userauth"];
@@ -44,19 +51,22 @@ public sealed class SshServerTransportOptions : SshTransportOptions
 	private protected override void ValidateRole()
 	{
 		if (HostKeys is null || Services is null || PreIdentificationLines is null
-			|| (HostKeys.Count == 0 && !Registry.KeyExchanges.Any(SshNegotiator.RunsWithoutHostKey)))
+			|| (KeyExchangeAuthority is null && HostKeys.Count == 0 && !Registry.KeyExchanges.Any(SshNegotiator.RunsWithoutHostKey)))
 		{
 			throw new ArgumentException("A server needs at least one host key, its services and its lines.");
 		}
 
-		if (HostKeys.Count > 0 && !HostKeys.Any(signer => signer.Algorithms.Any(name => Registry.PublicKeyAlgorithms.TryGet(name, out _) && Signs(signer, name))))
+		if (KeyExchangeAuthority is null && HostKeys.Count > 0 && !HostKeys.Any(signer => signer.Algorithms.Any(name => Registry.PublicKeyAlgorithms.TryGet(name, out _) && Signs(signer, name))))
 		{
 			throw new ArgumentException("No host key has an algorithm that the registry holds.");
 		}
 
-		foreach (SshRsaKeyExchange method in Registry.KeyExchanges.OfType<SshRsaKeyExchange>())
+		if (KeyExchangeAuthority is null)
 		{
-			method.CheckTransientKeys(HostKeys);
+			foreach (SshRsaKeyExchange method in Registry.KeyExchanges.OfType<SshRsaKeyExchange>())
+			{
+				method.CheckTransientKeys(HostKeys);
+			}
 		}
 
 		foreach (string line in PreIdentificationLines)
