@@ -43,7 +43,7 @@ internal static class SshAuthorityForwarding
 		SshForwardingEndpoint target = open.Target;
 
 		if (string.IsNullOrEmpty(target.Address)
-			|| !SshKeyRestrictions.PermitsForwardTo(server.User.KeyOptions, target.Address)
+			|| !SshKeyRestrictions.PermitsForwardTo(server.User.KeyOptions, target.Address, target.Port)
 			|| !server.Settings.MayAllowForwarding)
 		{
 			await DeniedAsync(server, "connect", target, cancellationToken).ConfigureAwait(false);
