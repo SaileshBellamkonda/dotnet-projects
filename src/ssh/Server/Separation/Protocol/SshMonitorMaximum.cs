@@ -37,8 +37,12 @@ internal static class SshMonitorMaximum
 	public const int MANIFEST = 32 * 1024;
 	public const int SECRET = 32;
 
+	// One round of prompts or of answers: the largest packet of the default limits, so that what one process sends a
+	// client passes here too.
+	public const int ROUND = 256 * 1024;
+
 	public const int METHODS = 32;
-	public const int PROMPTS = 16;
+	public const int PROMPTS = ROUND / 8;
 	public const int CANDIDATES = 16;
 	public const int HOST_KEYS = 32;
 	public const int KEY_OPTIONS = 32;

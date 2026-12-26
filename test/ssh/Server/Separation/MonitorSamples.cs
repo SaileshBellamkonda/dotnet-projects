@@ -86,7 +86,7 @@ internal static class MonitorSamples
 				ClientUser = "ben",
 				Signature = [2],
 			},
-			SshMonitorMessageType.AuthPassword => new SshMonitorAuthPassword { Password = [1], NewPassword = [2] },
+			SshMonitorMessageType.AuthPassword => new SshMonitorAuthPassword { Password = [1], Change = true, NewPassword = [2] },
 			SshMonitorMessageType.AuthInteractive => new SshMonitorAuthInteractive { Language = "en", Submethods = "pam" },
 			SshMonitorMessageType.AuthInteractiveAnswer => new SshMonitorAuthInteractiveAnswer { Answers = [[1], []] },
 			SshMonitorMessageType.AuthGss => new SshMonitorAuthGss { Step = SshMonitorGssStep.Token, Data = [1] },

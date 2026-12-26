@@ -120,3 +120,87 @@ The start of the network process of a connection and its first messages are Gold
 - Preconditions: A request that waits for its reply.
 - Input: Close the monitor's end.
 - Expected: The request and any later one fail.
+
+## TC-SEPARATION-018 Last reply of a request
+
+- Clause: GoldBull design
+- Preconditions: A reply of each kind.
+- Input: Each reply type.
+- Expected: KexSend, AuthContinue and KeyEntry are followed by more; any other ends the request.
+
+## TC-SEPARATION-019 Login through the monitor
+
+- Clause: GoldBull design
+- Preconditions: A monitor that ran the key exchange.
+- Input: A publickey signature over its session identifier, then a host key proof.
+- Expected: Success for the user, and a proof.
+
+## TC-SEPARATION-020 Replayed signature
+
+- Clause: GoldBull design
+- Preconditions: A monitor that ran the key exchange.
+- Input: A publickey signature over another session identifier.
+- Expected: Failure; nobody is logged in.
+
+## TC-SEPARATION-021 Login without proof
+
+- Clause: GoldBull design
+- Preconditions: A publickey query that was accepted.
+- Input: A request that only a logged in connection may make.
+- Expected: The network process is ended and nothing is answered.
+
+## TC-SEPARATION-022 Request before the key exchange
+
+- Clause: GoldBull design
+- Preconditions: A monitor that took the hello.
+- Input: An authentication, session or exchange request.
+- Expected: The network process is ended.
+
+## TC-SEPARATION-023 Password, prompts and host-based
+
+- Clause: GoldBull design
+- Preconditions: A monitor that ran the key exchange.
+- Input: Passwords, a prompt answer, and a host-based signature over another session.
+- Expected: Only the right password and answer log in.
+
+## TC-SEPARATION-024 Method continuation
+
+- Clause: GoldBull design
+- Preconditions: A method that waits for a message.
+- Input: Its message, or one numbered as an authentication request.
+- Expected: The message logs in; the request number ends the connection.
+
+## TC-SEPARATION-025 Exchange message sent twice
+
+- Clause: GoldBull design
+- Preconditions: An exchange that waits for the client.
+- Input: Two exchange messages at once.
+- Expected: The network process is ended.
+
+## TC-SEPARATION-026 Limit of the first key exchange
+
+- Clause: GoldBull design
+- Preconditions: A monitor that took the hello.
+- Input: No finished exchange within the handshake limit, and a finished one.
+- Expected: The unfinished one is disconnected; the finished one goes on past the limit.
+
+## TC-SEPARATION-027 Request after the monitor closed
+
+- Clause: GoldBull design
+- Preconditions: A monitor that gave the connection up.
+- Input: A request that was on its way.
+- Expected: It is dropped: no kill, record or counted attempt.
+
+## TC-SEPARATION-028 Change to an empty password
+
+- Clause: GoldBull design
+- Preconditions: A password login in the monitor.
+- Input: The right password, a change and an empty new one.
+- Expected: A new password is asked for; nobody is logged in.
+
+## TC-SEPARATION-029 Large round of prompts
+
+- Clause: GoldBull design
+- Preconditions: A method that asks twenty long prompts.
+- Input: A keyboard-interactive request and its answers.
+- Expected: Every prompt arrives and the answers log in.

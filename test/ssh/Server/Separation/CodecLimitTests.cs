@@ -192,7 +192,7 @@ public sealed class CodecLimitTests
 	public void RefusedBody_ErasesTheSecretsItRead()
 	{
 		SshMonitorAuthPassword message = new();
-		byte[] body = [.. Block(1, 2, 3), .. Block(4), 0];
+		byte[] body = [1, .. Block(1, 2, 3), .. Block(4), 0];
 
 		_ = Assert.Throws<SshException>(() => SshMonitorCodec.ReadBody(message, body));
 

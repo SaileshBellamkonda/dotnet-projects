@@ -22,6 +22,9 @@ internal enum SshMonitorViolation
 	OutOfState,
 	OverRate,
 	ChannelFailed,
+
+	// Not a violation: what arrives after the monitor gave the connection up is dropped.
+	Abandoned,
 }
 
 /// <summary>Judges every request of the network process of one connection by the state and the rate of its kind.</summary>
@@ -50,6 +53,7 @@ internal sealed class SshMonitorStateMachine(TimeProvider time)
 	private bool _greeted;
 	private bool _loggedIn;
 	private bool _ended;
+	private bool _abandoned;
 
 	// Where the outstanding authentication request is.
 	private enum Authentication
@@ -83,6 +87,27 @@ internal sealed class SshMonitorStateMachine(TimeProvider time)
 		}
 	}
 
+	/// <summary>Gets whether the monitor gave the connection up; what arrives then was sent without knowing it.</summary>
+	public bool IsAbandoned
+	{
+		get
+		{
+			lock (_gate)
+			{
+				return _abandoned;
+			}
+		}
+	}
+
+	public void Abandon()
+	{
+		lock (_gate)
+		{
+			_abandoned = true;
+			_state = SshMonitorState.Closing;
+		}
+	}
+
 	/// <summary>Judges one request and takes what it changes.</summary>
 	/// <param name="request">The request.</param>
 	/// <returns><see cref="SshMonitorViolation.None"/> when the request is taken.</returns>
@@ -93,6 +118,11 @@ internal sealed class SshMonitorStateMachine(TimeProvider time)
 
 		lock (_gate)
 		{
+			if (_abandoned)
+			{
+				return SshMonitorViolation.Abandoned;
+			}
+
 			SshMonitorViolation violation = _ended || !InState(request) ? SshMonitorViolation.OutOfState
 				: !_rates.TryTake(type) ? SshMonitorViolation.OverRate
 				: SshMonitorViolation.None;
