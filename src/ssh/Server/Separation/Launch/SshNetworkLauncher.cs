@@ -20,8 +20,8 @@ namespace GoldBull.Ssh.Server.Separation.Launch;
 /// The new process has <c>/dev/null</c> as its standard streams, one end of a socket pair as descriptor
 /// <see cref="CHANNEL"/>, the client's socket, when there is one, as descriptor <see cref="CLIENT"/>, and no further
 /// descriptor, however the descriptors of this process are flagged: after the fixed ones are placed, the file action
-/// <c>posix_spawn_file_actions_addclosefrom_np</c>, which the C library adds to those of posix_spawn(3), closes every
-/// higher one in the new process. Its environment is built from nothing: diagnostics off, and what the runtime needs to start.
+/// <c>posix_spawn_file_actions_addclosefrom_np</c>, which the C library adds to those of posix_spawn(3) and declares in
+/// spawn.h, closes every higher one in the new process. Its environment is built from nothing: diagnostics off, and what the runtime needs to start.
 /// </para>
 /// <para>
 /// All processes are started by one thread that lives as long as this process. A process that asks for a signal when its
