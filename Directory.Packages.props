@@ -201,6 +201,8 @@
 		<PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="$(NuGet_Microsoft_Extensions_Resilience_Version)" />
 		<PackageVersion Include="Moq" Version="4.20.72" />
 		<PackageVersion Include="ReflectionMagic" Version="5.0.1" />
+		<!-- The client of the Berth MySql module tests; no package of this repository depends on it (MIT). -->
+		<PackageVersion Include="MySqlConnector" Version="2.6.2" />
 		<!-- Queries of the Berth.XunitV3 tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="Dapper" Version="2.1.79" />
 		<!-- The client of the Berth Redis module tests; no package of this repository depends on it (MIT). -->

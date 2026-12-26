@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>A throwaway MySQL container for tests, built on GoldBull.Berth and a modified copy of the MySql module of Testcontainers for .NET.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../Core/Berth.csproj" />
+	</ItemGroup>
+</Project>

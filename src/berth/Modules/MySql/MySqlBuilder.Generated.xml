@@ -1,0 +1,53 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+	<para>The builder applies the following default configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Port: <c>3306</c> (see <see cref="F:GoldBull.Berth.Modules.MySql.MySqlBuilder.MySqlPort" />)</description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>MYSQL_DATABASE=test</c> (see <see cref="M:GoldBull.Berth.Modules.MySql.MySqlBuilder.WithDatabase(System.String)" />)</description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>MYSQL_USER=mysql</c> (see <see cref="M:GoldBull.Berth.Modules.MySql.MySqlBuilder.WithUsername(System.String)" />)</description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>MYSQL_PASSWORD=mysql</c> (see <see cref="M:GoldBull.Berth.Modules.MySql.MySqlBuilder.WithPassword(System.String)" />)</description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>MYSQL_ROOT_PASSWORD=mysql</c> (see <see cref="M:GoldBull.Berth.Modules.MySql.MySqlBuilder.WithPassword(System.String)" />)</description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until the <c>mysql</c> client runs <c>SELECT 1;</c> successfully.</description>
+	  </item>
+	</list>
+	</member>
+	<member name="WithDatabase(System.String)">
+	<para>The method applies the following configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Environment variable: <c>MYSQL_DATABASE=</c><paramref name="database" /></description>
+	  </item>
+	</list>
+	</member>
+	<member name="WithUsername(System.String)">
+	<para>The method applies the following configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Environment variable: <c>MYSQL_USER=</c><paramref name="username" /></description>
+	  </item>
+	</list>
+	</member>
+	<member name="WithPassword(System.String)">
+	<para>The method applies the following configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Environment variable: <c>MYSQL_PASSWORD=</c><paramref name="password" /></description>
+	  </item>
+	  <item>
+		<description>Environment variable: <c>MYSQL_ROOT_PASSWORD=</c><paramref name="password" /></description>
+	  </item>
+	</list>
+	</member>
+</doc>
