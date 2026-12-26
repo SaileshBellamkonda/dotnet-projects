@@ -63,7 +63,7 @@ public interface IOpsRotaPlusCoreSteps
 	/// Asynchronously retrieves the first or next applicable active OpsRotaPlus automation rule for a given ticket.
 	/// </summary>
 	/// <param name="ticketData">The ticket the rules are judged against. It is recorded in workflow history, so it must hold no contact detail or URL; see the remarks.</param>
-	/// <param name="lastProcessedRuleOrder">An optional <see cref="int"/> indicating the last processed rule order. If provided, the search for applicable rules will begin from the next rule order after this value.</param>
+	/// <param name="lastProcessedRuleOrder">An optional <see cref="int"/> indicating the last processed rule order. If provided, the search for applicable rules will begin from the next rule order after this value, so rules that share the order of the last answer are skipped.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the applicable active automation rule identifier as a <see cref="Guid"/>, or <see langword="null"/> if no matching rule is found.</returns>
 	/// <remarks>
@@ -71,6 +71,8 @@ public interface IOpsRotaPlusCoreSteps
 	/// This method evaluates all active automation rules against the provided ticket data, checking each rule's conditions for applicability.
 	/// If <paramref name="lastProcessedRuleOrder"/> is specified, the evaluation starts from the next rule order after the given value.
 	/// The method returns the identifier of the first rule that matches all conditions, or <see langword="null"/> if none are found.
+	/// A rule with a null or empty condition matches. A rule whose condition cannot be evaluated, such as an object with two or more
+	/// operators, does not match.
 	/// </para>
 	/// <para>
 	/// <list type="bullet">
@@ -107,19 +109,19 @@ public interface IOpsRotaPlusCoreSteps
 	/// </summary>
 	/// <param name="assignmentGroupId">A <see cref="Guid"/> representing the unique identifier of the assignment group to search within. Must correspond to a valid group in the OpsRotaPlus system.</param>
 	/// <param name="startTime">A <see cref="DateTimeOffset"/> indicating the start of the required availability window (inclusive).</param>
-	/// <param name="endTime">A <see cref="DateTimeOffset"/> indicating the end of the required availability window (exclusive).</param>
+	/// <param name="endTime">A <see cref="DateTimeOffset"/> indicating the end of the required availability window. It is not used; see the remarks.</param>
 	/// <param name="excludeResourceIds">An optional <see cref="IEnumerable{Guid}"/> containing resource identifiers to exclude from the search. May be <see langword="null"/> or empty.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the identifier of the next available resource as a <see cref="Guid"/>, or <see langword="null"/> if no suitable resource is found.</returns>
 	/// <remarks>
 	/// <para>
-	/// This method searches for the next available resource in the specified assignment group who is available for the entire given time window.
+	/// This method searches for the next available resource in the specified assignment group who is on shift at <paramref name="startTime"/>. <paramref name="endTime"/> is not used, so the person is not promised to be on shift until then.
 	/// Resources listed in <paramref name="excludeResourceIds"/> are omitted from consideration. If no available resource is found, the method returns <see langword="null"/>.
 	/// </para>
 	/// <para>
 	/// <list type="bullet">
 	///   <item>Supports exclusion logic for resources already assigned or unavailable.</item>
-	///   <item>Handles overlapping schedules and time window constraints.</item>
+	///   <item>Takes the people on shift in turn, so a repeated call can answer another person.</item>
 	///   <item>Designed for use in automated assignment and escalation workflows.</item>
 	/// </list>
 	/// </para>
@@ -153,6 +155,8 @@ public interface IOpsRotaPlusCoreSteps
 	/// <para>
 	/// This method evaluates all active escalation matrix entries for the specified assignment group against the provided ticket data, checking each entry's conditions for applicability.
 	/// If <paramref name="lastProcessedLevel"/> is specified, the evaluation starts from the next escalation level after the given value. The method returns the identifier of the first entry that matches all conditions, or <see langword="null"/> if none are found.
+	/// An entry with a null or empty condition matches. An entry whose condition cannot be evaluated, such as an object with two or
+	/// more operators, also matches, so that somebody is still notified.
 	/// </para>
 	/// <para>
 	/// <list type="bullet">
