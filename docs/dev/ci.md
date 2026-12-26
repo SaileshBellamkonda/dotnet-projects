@@ -219,7 +219,7 @@ numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
 `test/berth/Core` starts containers. On a Docker engine it runs in two places, on the same Ubuntu runner:
 
 - `test-berth` of `build-and-publish.yml`, on `main`, the release branches and pull requests. `pack` needs it. It has
-  one leg per batch of modules (`core`, `databases`, `relational`, `oracle`, `analytics` and `search` so far), each with its own build archive `build-berth-<leg>`, time limit and test
+  one leg per batch of modules (`core`, `databases`, `relational`, `oracle`, `analytics`, `search` and `search-2` so far), each with its own build archive `build-berth-<leg>`, time limit and test
   steps.
 - The `docker` job of `.github/workflows/berth.yml`, on a push to a `feature/**` or `track/worktree/**` branch that
   touches Berth, and by hand. It builds the test project itself. It also takes the lines of tests that are always

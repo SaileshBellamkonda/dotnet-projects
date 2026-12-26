@@ -356,6 +356,9 @@ jobs:
             test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj
             test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj
           )
+          berth_search2_projects=(
+            test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj
+          )
           nettiller_projects=(
             test/nettiller/Acme/NetTiller.Acme.Tests.csproj
             test/nettiller/ContainerLab/NetTiller.ContainerLab.Tests.csproj
@@ -450,7 +453,7 @@ jobs:
 
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
-          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${berth_databases_projects[@]}" "${berth_relational_projects[@]}" "${berth_oracle_projects[@]}" "${berth_analytics_projects[@]}" "${berth_search_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
+          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${berth_databases_projects[@]}" "${berth_relational_projects[@]}" "${berth_oracle_projects[@]}" "${berth_analytics_projects[@]}" "${berth_search_projects[@]}" "${berth_search2_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
           actual=$(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
             echo "::error::The test projects of dotnet-projects.linux.slnf and of the 'List the projects of each build archive' step differ."
@@ -476,6 +479,7 @@ jobs:
           list build-berth-oracle "${berth_oracle_projects[@]}" "${test_libraries[@]}"
           list build-berth-analytics "${berth_analytics_projects[@]}" "${test_libraries[@]}"
           list build-berth-search "${berth_search_projects[@]}" "${test_libraries[@]}"
+          list build-berth-search-2 "${berth_search2_projects[@]}" "${test_libraries[@]}"
           list build-nettiller "${nettiller_projects[@]}" "${test_libraries[@]}"
           list build-browser "${browser_projects[@]}" "${test_libraries[@]}" "${browser_hosts[@]}" "${asset_hosts[@]}"
           list build-nettiller-standalone "$standalone" "${test_libraries[@]}"
@@ -551,6 +555,11 @@ jobs:
         uses: ./.github/actions/upload-build
         with:
           name: build-berth-search
+
+      - name: Upload build output (Berth second search module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-search-2
 
       - name: Upload build output (NetTiller test projects)
         uses: ./.github/actions/upload-build
@@ -1438,6 +1447,8 @@ jobs:
             timeout: 30
           - leg: search
             timeout: 30
+          - leg: search-2
+            timeout: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1608,6 +1619,13 @@ jobs:
         with:
           project: test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj
           name: berth-qdrant
+
+      - name: Berth.Modules.Chroma.Tests
+        if: ${{ matrix.leg == 'search-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj
+          name: berth-chroma
 
       - name: Check the skipped tests
         shell: pwsh

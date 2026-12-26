@@ -215,6 +215,7 @@
 		<!-- The client of the Berth MySql module tests; no package of this repository depends on it (MIT). -->
 		<PackageVersion Include="MySqlConnector" Version="2.6.2" />
 		<!-- Queries of the Berth.XunitV3 tests; no package of this repository depends on it (Apache-2.0). -->
+		<PackageVersion Include="ChromaDotNet.Client" Version="2.18.1" />
 		<PackageVersion Include="ClickHouse.Client" Version="7.14.0" />
 		<PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.5.0" />
 		<PackageVersion Include="Dapper" Version="2.1.79" />

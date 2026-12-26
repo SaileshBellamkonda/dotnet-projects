@@ -1502,6 +1502,12 @@ The tests of the Berth Qdrant module use the NuGet package Qdrant.Client, under 
 gRPC packages for .NET, under the Apache License 2.0, and on Google.Protobuf, under the BSD 3-Clause License. In these
 tests it is a dependency of a test project only.
 
+## ChromaDotNet.Client (repository only, not packaged)
+
+The tests of the Berth Chroma module use the NuGet package ChromaDotNet.Client, under the MIT License. It depends on
+Microsoft packages under the MIT License. These packages are dependencies of a test project only: no package of this
+repository references or contains ChromaDotNet.Client.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

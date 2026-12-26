@@ -86,6 +86,7 @@
 		<PackageReference Include="Plivo" />
 		<PackageReference Include="ReflectionMagic" />
 		<PackageReference Include="Oracle.ManagedDataAccess.Core" />
+		<PackageReference Include="ChromaDotNet.Client" />
 		<PackageReference Include="ClickHouse.Client" />
 		<PackageReference Include="OpenSearch.Client" />
 		<PackageReference Include="Qdrant.Client" />
