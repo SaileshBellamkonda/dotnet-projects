@@ -1536,6 +1536,14 @@ The tests of the Berth Azurite module use the NuGet packages Azure.Data.Tables, 
 Azure.Storage.Queues, under the MIT License. Their dependencies are Microsoft packages under the MIT License. These
 packages are dependencies of a test project only: no package of this repository references or contains them.
 
+## Microsoft.Azure.Cosmos (repository only, not packaged)
+
+The tests of the Berth Cosmos DB module use the NuGet package Microsoft.Azure.Cosmos, under the MIT License, with its
+own ThirdPartyNotice.txt. It contains native Windows libraries, among them the Microsoft Visual C++ runtime, which is
+under Microsoft's license terms and is not open source. Its dependencies are Microsoft packages and Newtonsoft.Json under
+the MIT License. These packages are dependencies of a test project only: no package of this repository references or
+contains Microsoft.Azure.Cosmos.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

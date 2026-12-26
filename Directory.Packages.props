@@ -90,6 +90,7 @@
 		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
 		<PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
 		<PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
+		<PackageVersion Include="Microsoft.Azure.Cosmos" Version="3.62.1" />
 		<PackageVersion Include="Microsoft.Azure.DurableTask.Core" Version="[$(NuGet_Microsoft_Azure_DurableTask_Core_Version),3.8.0)" />
 		<PackageVersion Include="Microsoft.Azure.NotificationHubs" Version="4.2.0" />
 		<PackageVersion Include="Microsoft.Data.Sqlite" Version="$(NuGet_Microsoft_Extensions_Version)" />
