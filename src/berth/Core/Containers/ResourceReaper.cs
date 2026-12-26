@@ -71,7 +71,7 @@ namespace GoldBull.Berth.Containers
 		{
 		}
 
-		private ResourceReaper(Guid sessionId, string runtime, IImage resourceReaperImage, IMount dockerSocket, ILogger logger, bool requiresPrivilegedMode)
+		private ResourceReaper(Guid sessionId, string? runtime, IImage resourceReaperImage, IMount dockerSocket, ILogger logger, bool requiresPrivilegedMode)
 		{
 			_resourceReaperContainer = new ContainerBuilder(resourceReaperImage)
 				.WithRuntime(RuntimeProvider.ResolveName(runtime))
@@ -130,7 +130,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="ct">The cancellation token to cancel the <see cref="ResourceReaper" /> initialization.</param>
 		/// <returns>Task that completes when the <see cref="ResourceReaper" /> has been started.</returns>
 		[PublicAPI]
-		public static async Task<ResourceReaper?> GetAndStartDefaultAsync(string runtime, ILogger logger, bool isWindowsEngineEnabled = false, CancellationToken ct = default)
+		public static async Task<ResourceReaper?> GetAndStartDefaultAsync(string? runtime, ILogger logger, bool isWindowsEngineEnabled = false, CancellationToken ct = default)
 		{
 			if (isWindowsEngineEnabled)
 			{
@@ -156,8 +156,7 @@ namespace GoldBull.Berth.Containers
 
 				var requiresPrivilegedMode = TestcontainersSettings.ResourceReaperPrivilegedModeEnabled;
 
-				// The mount accepts a null engine endpoint.
-				_defaultInstance = await GetAndStartNewAsync(DefaultSessionId, runtime, resourceReaperImage, new UnixSocketMount(RuntimeProvider.Get(runtime).EngineEndpoint!), logger, requiresPrivilegedMode, ct: ct)
+				_defaultInstance = await GetAndStartNewAsync(DefaultSessionId, runtime, resourceReaperImage, new UnixSocketMount(RuntimeProvider.Get(runtime).EngineEndpoint), logger, requiresPrivilegedMode, ct: ct)
 					.ConfigureAwait(false);
 
 				return _defaultInstance;
@@ -252,7 +251,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="initTimeout">The timeout to initialize the Ryuk connection (Default: <inheritdoc cref="ConnectionTimeoutInSeconds" />).</param>
 		/// <param name="ct">The cancellation token to cancel the <see cref="ResourceReaper" /> initialization.</param>
 		/// <returns>Task that completes when the <see cref="ResourceReaper" /> has been started.</returns>
-		private static Task<ResourceReaper> GetAndStartNewAsync(string runtime, IImage resourceReaperImage, IMount dockerSocket, ILogger logger, bool requiresPrivilegedMode = false, TimeSpan initTimeout = default, CancellationToken ct = default)
+		private static Task<ResourceReaper> GetAndStartNewAsync(string? runtime, IImage resourceReaperImage, IMount dockerSocket, ILogger logger, bool requiresPrivilegedMode = false, TimeSpan initTimeout = default, CancellationToken ct = default)
 		{
 			return GetAndStartNewAsync(Guid.NewGuid(), runtime, resourceReaperImage, dockerSocket, logger, requiresPrivilegedMode, initTimeout, ct);
 		}
@@ -269,7 +268,7 @@ namespace GoldBull.Berth.Containers
 		/// <param name="initTimeout">The timeout to initialize the Ryuk connection (Default: <inheritdoc cref="ConnectionTimeoutInSeconds" />).</param>
 		/// <param name="ct">The cancellation token to cancel the <see cref="ResourceReaper" /> initialization.</param>
 		/// <returns>Task that completes when the <see cref="ResourceReaper" /> has been started.</returns>
-		private static async Task<ResourceReaper> GetAndStartNewAsync(Guid sessionId, string runtime, IImage resourceReaperImage, IMount dockerSocket, ILogger logger, bool requiresPrivilegedMode = false, TimeSpan initTimeout = default, CancellationToken ct = default)
+		private static async Task<ResourceReaper> GetAndStartNewAsync(Guid sessionId, string? runtime, IImage resourceReaperImage, IMount dockerSocket, ILogger logger, bool requiresPrivilegedMode = false, TimeSpan initTimeout = default, CancellationToken ct = default)
 		{
 			var ryukInitializedTaskSource = new TaskCompletionSource<bool>();
 

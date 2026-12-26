@@ -1,8 +1,11 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
+	using System.Diagnostics.CodeAnalysis;
 	using System.IO;
 	using System.Threading;
 	using System.Threading.Tasks;
@@ -68,6 +71,7 @@ namespace GoldBull.Berth.Configurations
 		}
 
 		/// <inheritdoc />
+		[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "The file is read before the method returns, as upstream does.")]
 		public virtual Task<byte[]> GetAllBytesAsync(CancellationToken ct = default)
 		{
 			return Task.FromResult(File.ReadAllBytes(Source));

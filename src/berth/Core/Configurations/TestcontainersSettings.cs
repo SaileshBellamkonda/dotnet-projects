@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
@@ -33,7 +35,7 @@ namespace GoldBull.Berth.Configurations
 		/// Gets or sets the Docker host override value.
 		/// </summary>
 		[CanBeNull]
-		public static string DockerHostOverride { get; set; }
+		public static string? DockerHostOverride { get; set; }
 			= UsesTestcontainersHost
 				? null : EnvironmentConfiguration.Instance.GetDockerHostOverride() ?? PropertiesFileConfiguration.Instance.GetDockerHostOverride();
 
@@ -41,7 +43,7 @@ namespace GoldBull.Berth.Configurations
 		/// Gets or sets the Docker socket override value.
 		/// </summary>
 		[CanBeNull]
-		public static string DockerSocketOverride { get; set; }
+		public static string? DockerSocketOverride { get; set; }
 			= UsesTestcontainersHost
 				? null : EnvironmentConfiguration.Instance.GetDockerSocketOverride() ?? PropertiesFileConfiguration.Instance.GetDockerSocketOverride();
 
@@ -61,7 +63,7 @@ namespace GoldBull.Berth.Configurations
 		/// Gets or sets the <see cref="ResourceReaper" /> image.
 		/// </summary>
 		[CanBeNull]
-		public static IImage ResourceReaperImage { get; set; }
+		public static IImage? ResourceReaperImage { get; set; }
 			= EnvironmentConfiguration.Instance.GetRyukContainerImage() ?? PropertiesFileConfiguration.Instance.GetRyukContainerImage();
 
 		/// <summary>
@@ -71,7 +73,7 @@ namespace GoldBull.Berth.Configurations
 		/// Please verify that all required images exist in your registry.
 		/// </remarks>
 		[CanBeNull]
-		public static string HubImageNamePrefix { get; set; }
+		public static string? HubImageNamePrefix { get; set; }
 			= EnvironmentConfiguration.Instance.GetHubImageNamePrefix() ?? PropertiesFileConfiguration.Instance.GetHubImageNamePrefix();
 
 		/// <summary>
@@ -122,7 +124,7 @@ namespace GoldBull.Berth.Configurations
 		/// Return the original image (or <see langword="null" />) to leave it unchanged.
 		/// </remarks>
 		[CanBeNull]
-		public static Func<IImage, IImage> ImageNameSubstitution { get; set; }
+		public static Func<IImage, IImage>? ImageNameSubstitution { get; set; }
 
 		/// <summary>
 		/// Gets or sets the host operating system.
@@ -138,7 +140,8 @@ namespace GoldBull.Berth.Configurations
 		/// <inheritdoc cref="PortForwardingContainer.ExposeHostPortsAsync" />
 		public static async Task ExposeHostPortsAsync(IEnumerable<ushort> ports, CancellationToken ct = default)
 		{
-			await PortForwardingContainer.Instance.StartAsync(ct)
+			// Without a runtime there is no instance, and this throws as it did upstream.
+			await PortForwardingContainer.Instance!.StartAsync(ct)
 				.ConfigureAwait(false);
 
 			await PortForwardingContainer.Instance.ExposeHostPortsAsync(ports, ct)

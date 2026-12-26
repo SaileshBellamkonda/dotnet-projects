@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using JetBrains.Annotations;
@@ -8,6 +10,7 @@ namespace GoldBull.Berth.Configurations
 	/// <summary>
 	/// Docker mount type.
 	/// </summary>
+	[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1815:Override equals and operator equals on value types", Justification = "The struct only carries a value to the engine; equality would add public API.")]
 	[PublicAPI]
 	public readonly struct MountType
 	{

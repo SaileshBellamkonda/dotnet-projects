@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
@@ -18,7 +20,7 @@ namespace GoldBull.Berth.Configurations
 	{
 		private const string PortForwardingHostEntry = "host.testcontainers.internal:";
 
-		public override IEnumerable<string> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+		public override IEnumerable<string>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
 		{
 			return JsonSerializer.Deserialize<IEnumerable<string>>(ref reader);
 		}

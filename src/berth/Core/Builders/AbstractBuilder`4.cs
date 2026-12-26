@@ -70,7 +70,7 @@ namespace GoldBull.Berth.Builders
 		public TBuilderEntity WithReuse(Func<IResourceConfiguration<TCreateResourceEntity>, string>? reuseHashProvider)
 		{
 			var reuse = reuseHashProvider != null;
-			return Clone(new ResourceConfiguration<TCreateResourceEntity>(reuse: reuse, reuseHashProvider: reuseHashProvider!)).WithCleanUp(!reuse); // The constructor accepts null.
+			return Clone(new ResourceConfiguration<TCreateResourceEntity>(reuse: reuse, reuseHashProvider: reuseHashProvider)).WithCleanUp(!reuse);
 		}
 
 		/// <inheritdoc />

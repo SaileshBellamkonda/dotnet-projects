@@ -1,20 +1,27 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Collections.Generic;
 	using System.Text.Json.Serialization;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="IImageFromDockerfileConfiguration" />
 	[PublicAPI]
 	internal class ImageFromDockerfileConfiguration : ResourceConfiguration<ImageBuildParameters>, IImageFromDockerfileConfiguration
 	{
+		// A builder fills the members that are not nullable when it initializes, merges and validates the
+		// configuration. A bare instance holds null there and is only the input of a merge.
+
 		/// <summary>
 		/// Initializes a new instance of the <see cref="ImageFromDockerfileConfiguration" /> class.
 		/// </summary>
@@ -28,24 +35,24 @@ namespace GoldBull.Berth.Configurations
 		/// <param name="buildArguments">A list of build arguments.</param>
 		/// <param name="deleteIfExists">A value indicating whether Testcontainers removes an existing image or not.</param>
 		public ImageFromDockerfileConfiguration(
-			string contextDirectory = null,
-			string dockerfile = null,
-			string dockerfileDirectory = null,
-			string target = null,
-			string platform = null,
-			IImage image = null,
-			Func<ImageInspectResponse, bool> imageBuildPolicy = null,
-			IReadOnlyDictionary<string, string> buildArguments = null,
+			string? contextDirectory = null,
+			string? dockerfile = null,
+			string? dockerfileDirectory = null,
+			string? target = null,
+			string? platform = null,
+			IImage? image = null,
+			Func<ImageInspectResponse, bool>? imageBuildPolicy = null,
+			IReadOnlyDictionary<string, string>? buildArguments = null,
 			bool? deleteIfExists = null)
 		{
 			ContextDirectory = contextDirectory;
-			Dockerfile = dockerfile;
-			DockerfileDirectory = dockerfileDirectory;
+			Dockerfile = dockerfile!;
+			DockerfileDirectory = dockerfileDirectory!;
 			Target = target;
 			Platform = platform;
-			Image = image;
-			ImageBuildPolicy = imageBuildPolicy;
-			BuildArguments = buildArguments;
+			Image = image!;
+			ImageBuildPolicy = imageBuildPolicy!;
+			BuildArguments = buildArguments!;
 			DeleteIfExists = deleteIfExists;
 		}
 
@@ -92,34 +99,34 @@ namespace GoldBull.Berth.Configurations
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public string ContextDirectory { get; }
+		public string? ContextDirectory { get; }
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public string Dockerfile { get; }
+		public string Dockerfile { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public string DockerfileDirectory { get; }
+		public string DockerfileDirectory { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public string Target { get; }
+		public string? Target { get; }
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public string Platform { get; }
+		public string? Platform { get; }
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IImage Image { get; }
+		public IImage Image { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public Func<ImageInspectResponse, bool> ImageBuildPolicy { get; }
+		public Func<ImageInspectResponse, bool> ImageBuildPolicy { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IReadOnlyDictionary<string, string> BuildArguments { get; }
+		public IReadOnlyDictionary<string, string> BuildArguments { get; } = null!;
 	}
 }

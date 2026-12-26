@@ -1,54 +1,59 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Globalization;
 	using System.Text.Json;
+
 	using GoldBull.Berth.Images;
 
 	internal abstract class CustomConfiguration
 	{
-		private readonly IReadOnlyDictionary<string, string> _properties;
+		private readonly IReadOnlyDictionary<string, string?> _properties;
 
-		protected CustomConfiguration(IReadOnlyDictionary<string, string> properties)
+		protected CustomConfiguration(IReadOnlyDictionary<string, string?> properties)
 		{
 			_properties = properties;
 		}
 
-		protected virtual Version GetDockerApiVersion(string propertyName)
+		protected virtual Version? GetDockerApiVersion(string propertyName)
 		{
 			return _properties.TryGetValue(propertyName, out var propertyValue) && !string.IsNullOrEmpty(propertyValue) && Version.TryParse(propertyValue, out var dockerApiVersion) ? dockerApiVersion : null;
 		}
 
-		protected virtual string GetDockerConfig(string propertyName)
+		protected virtual string? GetDockerConfig(string propertyName)
 		{
 			return GetPropertyValue<string>(propertyName);
 		}
 
-		protected virtual Uri GetDockerHost(string propertyName)
+		protected virtual Uri? GetDockerHost(string propertyName)
 		{
 			return _properties.TryGetValue(propertyName, out var propertyValue) && !string.IsNullOrEmpty(propertyValue) && Uri.TryCreate(propertyValue, UriKind.RelativeOrAbsolute, out var dockerHost) ? dockerHost : null;
 		}
 
-		protected virtual string GetDockerContext(string propertyName)
+		protected virtual string? GetDockerContext(string propertyName)
 		{
 			return GetPropertyValue<string>(propertyName);
 		}
 
-		protected virtual string GetDockerHostOverride(string propertyName)
+		protected virtual string? GetDockerHostOverride(string propertyName)
 		{
 			return GetPropertyValue<string>(propertyName);
 		}
 
-		protected virtual string GetDockerSocketOverride(string propertyName)
+		protected virtual string? GetDockerSocketOverride(string propertyName)
 		{
 			return GetPropertyValue<string>(propertyName);
 		}
 
-		protected virtual JsonDocument GetDockerAuthConfig(string propertyName)
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A value that is not JSON configures no registry credentials.")]
+		protected virtual JsonDocument? GetDockerAuthConfig(string propertyName)
 		{
 			_ = _properties.TryGetValue(propertyName, out var propertyValue);
 
@@ -67,7 +72,7 @@ namespace GoldBull.Berth.Configurations
 			}
 		}
 
-		protected virtual string GetDockerCertPath(string propertyName)
+		protected virtual string? GetDockerCertPath(string propertyName)
 		{
 			return GetPropertyValue<string>(propertyName);
 		}
@@ -92,7 +97,7 @@ namespace GoldBull.Berth.Configurations
 			return GetPropertyValue<bool?>(propertyName);
 		}
 
-		protected virtual IImage GetRyukContainerImage(string propertyName)
+		protected virtual IImage? GetRyukContainerImage(string propertyName)
 		{
 			_ = _properties.TryGetValue(propertyName, out var propertyValue);
 
@@ -111,7 +116,7 @@ namespace GoldBull.Berth.Configurations
 			}
 		}
 
-		protected virtual string GetHubImageNamePrefix(string propertyName)
+		protected virtual string? GetHubImageNamePrefix(string propertyName)
 		{
 			return GetPropertyValue<string>(propertyName);
 		}
@@ -136,7 +141,7 @@ namespace GoldBull.Berth.Configurations
 			return GetPropertyValue<TimeSpan?>(propertyName);
 		}
 
-		private T GetPropertyValue<T>(string propertyName)
+		private T? GetPropertyValue<T>(string propertyName)
 		{
 			var type = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
 
@@ -146,25 +151,25 @@ namespace GoldBull.Berth.Configurations
 
 			if (typeof(TimeSpan) == type)
 			{
-				return (T)(object)(hasValue && TimeSpan.TryParse(propertyValue, CultureInfo.InvariantCulture, out var result) && result > TimeSpan.Zero ? result : null);
+				return (T?)(object?)(hasValue && TimeSpan.TryParse(propertyValue, CultureInfo.InvariantCulture, out var result) && result > TimeSpan.Zero ? result : null);
 			}
 
 			switch (Type.GetTypeCode(type))
 			{
 				case TypeCode.Boolean:
-				{
-					return (T)(object)(hasValue && bool.TryParse(propertyValue, out var result) ? result : isNullable ? null : "1".Equals(propertyValue, StringComparison.Ordinal));
-				}
+					{
+						return (T?)(object?)(hasValue && bool.TryParse(propertyValue, out var result) ? result : isNullable ? null : "1".Equals(propertyValue, StringComparison.Ordinal));
+					}
 
 				case TypeCode.UInt16:
-				{
-					return (T)(object)(hasValue && ushort.TryParse(propertyValue, out var result) ? result : isNullable ? null : 0);
-				}
+					{
+						return (T?)(object?)(hasValue && ushort.TryParse(propertyValue, out var result) ? result : isNullable ? null : 0);
+					}
 
 				case TypeCode.String:
-				{
-					return (T)(object)(string.IsNullOrEmpty(propertyValue) ? null : propertyValue);
-				}
+					{
+						return (T?)(object?)(string.IsNullOrEmpty(propertyValue) ? null : propertyValue);
+					}
 
 				default:
 					throw new ArgumentOutOfRangeException(typeof(T).Name);

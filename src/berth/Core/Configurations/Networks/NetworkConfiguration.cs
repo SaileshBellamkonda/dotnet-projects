@@ -1,18 +1,25 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System.Collections.Generic;
 	using System.Text.Json.Serialization;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Models;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="INetworkConfiguration" />
 	[PublicAPI]
 	internal sealed class NetworkConfiguration : ResourceConfiguration<NetworksCreateParameters>, INetworkConfiguration
 	{
+		// A builder fills the members that are not nullable when it initializes, merges and validates the
+		// configuration. A bare instance holds null there and is only the input of a merge.
+
 		/// <summary>
 		/// Initializes a new instance of the <see cref="NetworkConfiguration" /> class.
 		/// </summary>
@@ -20,13 +27,13 @@ namespace GoldBull.Berth.Configurations
 		/// <param name="driver">The driver.</param>
 		/// <param name="options">A dictionary of network options.</param>
 		public NetworkConfiguration(
-			string name = null,
+			string? name = null,
 			NetworkDriver driver = default,
-			IReadOnlyDictionary<string, string> options = null)
+			IReadOnlyDictionary<string, string>? options = null)
 		{
-			Name = name;
+			Name = name!;
 			Driver = driver;
-			Options = options;
+			Options = options!;
 		}
 
 		/// <summary>
@@ -61,7 +68,7 @@ namespace GoldBull.Berth.Configurations
 		}
 
 		/// <inheritdoc />
-		public string Name { get; }
+		public string Name { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
@@ -69,6 +76,6 @@ namespace GoldBull.Berth.Configurations
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IReadOnlyDictionary<string, string> Options { get; }
+		public IReadOnlyDictionary<string, string> Options { get; } = null!;
 	}
 }

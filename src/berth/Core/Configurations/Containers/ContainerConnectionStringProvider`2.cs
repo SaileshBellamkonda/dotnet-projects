@@ -1,9 +1,12 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using GoldBull.Berth.Containers;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -14,15 +17,16 @@ namespace GoldBull.Berth.Configurations
 		where TContainerEntity : IContainer
 		where TConfigurationEntity : IContainerConfiguration
 	{
+		// Configure sets both before the provider is used.
 		/// <summary>
 		/// Gets the configured container instance.
 		/// </summary>
-		protected TContainerEntity Container { get; private set; }
+		protected TContainerEntity Container { get; private set; } = default!;
 
 		/// <summary>
 		/// Gets the configured container configuration.
 		/// </summary>
-		protected TConfigurationEntity Configuration { get; private set; }
+		protected TConfigurationEntity Configuration { get; private set; } = default!;
 
 		/// <inheritdoc />
 		public virtual void Configure(TContainerEntity container, TConfigurationEntity configuration)

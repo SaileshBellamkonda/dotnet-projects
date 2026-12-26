@@ -1,20 +1,27 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Collections.Generic;
 	using System.Text.Json.Serialization;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="IBuildKitImageFromDockerfileConfiguration" />
 	[PublicAPI]
 	internal sealed class BuildKitImageFromDockerfileConfiguration : ImageFromDockerfileConfiguration, IBuildKitImageFromDockerfileConfiguration
 	{
+		// A builder fills the members that are not nullable when it initializes, merges and validates the
+		// configuration. A bare instance holds null there and is only the input of a merge.
+
 		/// <summary>
 		/// Initializes a new instance of the <see cref="BuildKitImageFromDockerfileConfiguration" /> class.
 		/// </summary>
@@ -31,17 +38,17 @@ namespace GoldBull.Berth.Configurations
 		/// <param name="buildArguments">A list of build arguments.</param>
 		/// <param name="deleteIfExists">A value indicating whether Testcontainers removes an existing image or not.</param>
 		public BuildKitImageFromDockerfileConfiguration(
-			IImage cliImage = null,
-			IReadOnlyDictionary<string, IResourceMapping> secrets = null,
-			IReadOnlyDictionary<string, IEnumerable<string>> ssh = null,
-			string contextDirectory = null,
-			string dockerfile = null,
-			string dockerfileDirectory = null,
-			string target = null,
-			string platform = null,
-			IImage image = null,
-			Func<ImageInspectResponse, bool> imageBuildPolicy = null,
-			IReadOnlyDictionary<string, string> buildArguments = null,
+			IImage? cliImage = null,
+			IReadOnlyDictionary<string, IResourceMapping>? secrets = null,
+			IReadOnlyDictionary<string, IEnumerable<string>>? ssh = null,
+			string? contextDirectory = null,
+			string? dockerfile = null,
+			string? dockerfileDirectory = null,
+			string? target = null,
+			string? platform = null,
+			IImage? image = null,
+			Func<ImageInspectResponse, bool>? imageBuildPolicy = null,
+			IReadOnlyDictionary<string, string>? buildArguments = null,
 			bool? deleteIfExists = null)
 			: base(
 				contextDirectory,
@@ -54,9 +61,9 @@ namespace GoldBull.Berth.Configurations
 				buildArguments,
 				deleteIfExists)
 		{
-			CliImage = cliImage;
-			Secrets = secrets;
-			Ssh = ssh;
+			CliImage = cliImage!;
+			Secrets = secrets!;
+			Ssh = ssh!;
 		}
 
 		/// <summary>
@@ -94,14 +101,14 @@ namespace GoldBull.Berth.Configurations
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IImage CliImage { get; }
+		public IImage CliImage { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IReadOnlyDictionary<string, IResourceMapping> Secrets { get; }
+		public IReadOnlyDictionary<string, IResourceMapping> Secrets { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IReadOnlyDictionary<string, IEnumerable<string>> Ssh { get; }
+		public IReadOnlyDictionary<string, IEnumerable<string>> Ssh { get; } = null!;
 	}
 }

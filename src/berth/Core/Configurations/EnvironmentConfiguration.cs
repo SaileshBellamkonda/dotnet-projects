@@ -1,11 +1,14 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Linq;
 	using System.Text.Json;
+
 	using GoldBull.Berth.Images;
 
 	/// <summary>
@@ -89,49 +92,49 @@ namespace GoldBull.Berth.Configurations
 			= new EnvironmentConfiguration();
 
 		/// <inheritdoc />
-		public Version GetDockerApiVersion()
+		public Version? GetDockerApiVersion()
 		{
 			return GetDockerApiVersion(DockerApiVersion);
 		}
 
 		/// <inheritdoc />
-		public string GetDockerConfig()
+		public string? GetDockerConfig()
 		{
 			return GetDockerConfig(DockerConfig);
 		}
 
 		/// <inheritdoc />
-		public Uri GetDockerHost()
+		public Uri? GetDockerHost()
 		{
 			return GetDockerHost(DockerHost);
 		}
 
 		/// <inheritdoc />
-		public string GetDockerContext()
+		public string? GetDockerContext()
 		{
 			return GetDockerContext(DockerContext);
 		}
 
 		/// <inheritdoc />
-		public string GetDockerHostOverride()
+		public string? GetDockerHostOverride()
 		{
 			return GetDockerHostOverride(DockerHostOverride);
 		}
 
 		/// <inheritdoc />
-		public string GetDockerSocketOverride()
+		public string? GetDockerSocketOverride()
 		{
 			return GetDockerSocketOverride(DockerSocketOverride);
 		}
 
 		/// <inheritdoc />
-		public JsonDocument GetDockerAuthConfig()
+		public JsonDocument? GetDockerAuthConfig()
 		{
 			return GetDockerAuthConfig(DockerAuthConfig);
 		}
 
 		/// <inheritdoc />
-		public string GetDockerCertPath()
+		public string? GetDockerCertPath()
 		{
 			return GetDockerCertPath(DockerCertPath);
 		}
@@ -161,13 +164,13 @@ namespace GoldBull.Berth.Configurations
 		}
 
 		/// <inheritdoc />
-		public IImage GetRyukContainerImage()
+		public IImage? GetRyukContainerImage()
 		{
 			return GetRyukContainerImage(RyukContainerImage);
 		}
 
 		/// <inheritdoc />
-		public string GetHubImageNamePrefix()
+		public string? GetHubImageNamePrefix()
 		{
 			return GetHubImageNamePrefix(HubImageNamePrefix);
 		}

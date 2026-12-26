@@ -1,6 +1,8 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
@@ -17,10 +19,10 @@ namespace GoldBull.Berth.Configurations
 		/// <param name="password">The password.</param>
 		/// <param name="identityToken">The identity token.</param>
 		public DockerRegistryAuthenticationConfiguration(
-			string registryEndpoint = null,
-			string username = null,
-			string password = null,
-			string identityToken = null)
+			string? registryEndpoint = null,
+			string? username = null,
+			string? password = null,
+			string? identityToken = null)
 		{
 			RegistryEndpoint = registryEndpoint;
 			Username = username;
@@ -34,7 +36,7 @@ namespace GoldBull.Berth.Configurations
 		/// <param name="registryEndpoint">The Docker registry endpoint.</param>
 		/// <param name="credential">The CredHelpers or CredsStore JSON response.</param>
 		public DockerRegistryAuthenticationConfiguration(
-			string registryEndpoint,
+			string? registryEndpoint,
 			JsonElement credential)
 		{
 			var username = credential.TryGetProperty(nameof(Username), out var usernameProperty) ? usernameProperty.GetString() : null;
@@ -58,15 +60,15 @@ namespace GoldBull.Berth.Configurations
 		}
 
 		/// <inheritdoc />
-		public string RegistryEndpoint { get; }
+		public string? RegistryEndpoint { get; }
 
 		/// <inheritdoc />
-		public string Username { get; }
+		public string? Username { get; }
 
 		/// <inheritdoc />
-		public string Password { get; }
+		public string? Password { get; }
 
 		/// <inheritdoc />
-		public string IdentityToken { get; }
+		public string? IdentityToken { get; }
 	}
 }

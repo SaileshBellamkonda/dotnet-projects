@@ -1,11 +1,15 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Text.Json;
+
 	using GoldBull.Berth.Images;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -19,7 +23,7 @@ namespace GoldBull.Berth.Configurations
 		/// <returns>The Docker API version custom configuration.</returns>
 		/// <remarks>https://dotnet.testcontainers.org/custom_configuration/.</remarks>
 		[CanBeNull]
-		Version GetDockerApiVersion();
+		Version? GetDockerApiVersion();
 
 		/// <summary>
 		/// Gets the Docker config custom configuration.
@@ -27,7 +31,7 @@ namespace GoldBull.Berth.Configurations
 		/// <returns>The Docker config custom configuration.</returns>
 		/// <remarks>https://dotnet.testcontainers.org/custom_configuration/.</remarks>
 		[CanBeNull]
-		string GetDockerConfig();
+		string? GetDockerConfig();
 
 		/// <summary>
 		/// Gets the Docker host custom configuration.
@@ -35,7 +39,7 @@ namespace GoldBull.Berth.Configurations
 		/// <returns>The Docker host custom configuration.</returns>
 		/// <remarks>https://dotnet.testcontainers.org/custom_configuration/.</remarks>
 		[CanBeNull]
-		Uri GetDockerHost();
+		Uri? GetDockerHost();
 
 		/// <summary>
 		/// Gets the Docker context custom configuration.
@@ -43,7 +47,7 @@ namespace GoldBull.Berth.Configurations
 		/// <returns>The Docker context custom configuration.</returns>
 		/// <remarks>https://dotnet.testcontainers.org/custom_configuration/.</remarks>
 		[CanBeNull]
-		string GetDockerContext();
+		string? GetDockerContext();
 
 		/// <summary>
 		/// Gets the Docker host override custom configuration.
@@ -51,7 +55,7 @@ namespace GoldBull.Berth.Configurations
 		/// <returns>The Docker host override custom configuration.</returns>
 		/// <remarks>https://dotnet.testcontainers.org/custom_configuration/.</remarks>
 		[CanBeNull]
-		string GetDockerHostOverride();
+		string? GetDockerHostOverride();
 
 		/// <summary>
 		/// Gets the Docker socket override custom configuration.
@@ -59,7 +63,7 @@ namespace GoldBull.Berth.Configurations
 		/// <returns>The Docker socket override custom configuration.</returns>
 		/// <remarks>https://dotnet.testcontainers.org/custom_configuration/.</remarks>
 		[CanBeNull]
-		string GetDockerSocketOverride();
+		string? GetDockerSocketOverride();
 
 		/// <summary>
 		/// Gets the Docker registry authentication custom configuration.
@@ -67,7 +71,7 @@ namespace GoldBull.Berth.Configurations
 		/// <returns>The Docker authentication custom configuration.</returns>
 		/// <remarks>https://dotnet.testcontainers.org/custom_configuration/.</remarks>
 		[CanBeNull]
-		JsonDocument GetDockerAuthConfig();
+		JsonDocument? GetDockerAuthConfig();
 
 		/// <summary>
 		/// Gets the Docker certificates path custom configuration.
@@ -75,7 +79,7 @@ namespace GoldBull.Berth.Configurations
 		/// <returns>The Docker certificates path custom configuration.</returns>
 		/// <remarks>https://dotnet.testcontainers.org/custom_configuration/.</remarks>
 		[CanBeNull]
-		string GetDockerCertPath();
+		string? GetDockerCertPath();
 
 		/// <summary>
 		/// Gets the Docker TLS custom configuration.
@@ -112,7 +116,7 @@ namespace GoldBull.Berth.Configurations
 		/// <returns>The Ryuk container image custom configuration.</returns>
 		/// <remarks>https://dotnet.testcontainers.org/custom_configuration/.</remarks>
 		[CanBeNull]
-		IImage GetRyukContainerImage();
+		IImage? GetRyukContainerImage();
 
 		/// <summary>
 		/// Gets the Docker Hub image name prefix custom configuration.
@@ -120,7 +124,7 @@ namespace GoldBull.Berth.Configurations
 		/// <returns>The Docker Hub image name prefix custom configuration.</returns>
 		/// <remarks>https://dotnet.testcontainers.org/custom_configuration/.</remarks>
 		[CanBeNull]
-		string GetHubImageNamePrefix();
+		string? GetHubImageNamePrefix();
 
 		/// <summary>
 		/// Gets the wait strategy retries custom configuration.

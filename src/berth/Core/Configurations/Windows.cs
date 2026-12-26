@@ -1,14 +1,19 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
+	using System.Diagnostics.CodeAnalysis;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
 	/// Windows operating system.
 	/// </summary>
+	[SuppressMessage("Naming", "CA1724:Type names should not match namespaces", Justification = "The name is part of the public API.")]
 	[PublicAPI]
 	public sealed class Windows : IOperatingSystem
 	{
@@ -31,7 +36,8 @@ namespace GoldBull.Berth.Configurations
 			= new Windows();
 
 		/// <inheritdoc />
-		public string NormalizePath(string path)
+		[return: NotNullIfNotNull(nameof(path))]
+		public string? NormalizePath(string? path)
 		{
 			return path?.Replace('/', '\\');
 		}

@@ -1,11 +1,14 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System.Collections;
 	using System.Collections.Generic;
 	using System.Collections.ObjectModel;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -18,6 +21,7 @@ namespace GoldBull.Berth.Configurations
 	/// <typeparam name="TValue">The type of values in the dictionary.</typeparam>
 	[PublicAPI]
 	public abstract class ComposableDictionary<TKey, TValue> : IReadOnlyDictionary<TKey, TValue>
+		where TKey : notnull
 	{
 		private readonly IReadOnlyDictionary<TKey, TValue> _dictionary;
 
@@ -25,7 +29,7 @@ namespace GoldBull.Berth.Configurations
 		/// Initializes a new instance of the <see cref="ComposableDictionary{TKey, TValue}" /> class.
 		/// </summary>
 		/// <param name="dictionary">The dictionary of items. If <c>null</c>, an empty dictionary is used.</param>
-		protected ComposableDictionary(IReadOnlyDictionary<TKey, TValue> dictionary)
+		protected ComposableDictionary(IReadOnlyDictionary<TKey, TValue>? dictionary)
 		{
 			_dictionary = dictionary ?? new ReadOnlyDictionary<TKey, TValue>(new Dictionary<TKey, TValue>());
 		}
@@ -58,7 +62,7 @@ namespace GoldBull.Berth.Configurations
 		public bool ContainsKey(TKey key) => _dictionary.ContainsKey(key);
 
 		/// <inheritdoc />
-		public bool TryGetValue(TKey key, out TValue value) => _dictionary.TryGetValue(key, out value);
+		public bool TryGetValue(TKey key, [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out TValue value) => _dictionary.TryGetValue(key, out value);
 
 		/// <inheritdoc />
 		public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator() => _dictionary.GetEnumerator();

@@ -1,17 +1,25 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Models;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="ContainerConfiguration" />
 	[PublicAPI]
 	public sealed class ComposeConfiguration : ContainerConfiguration
 	{
+		// A builder fills the members that are not nullable when it initializes, merges and validates the
+		// configuration. A bare instance holds null there and is only the input of a merge.
+
 		/// <summary>
 		/// Initializes a new instance of the <see cref="ComposeConfiguration" /> class.
 		/// </summary>
@@ -27,28 +35,28 @@ namespace GoldBull.Berth.Configurations
 		/// <param name="downOptions">A list of options that are added to the Docker Compose down command.</param>
 		/// <param name="pull">A value indicating whether the Docker Compose images are pulled before the services start or not.</param>
 		public ComposeConfiguration(
-			IEnumerable<string> composeFiles = null,
-			string projectName = null,
-			string projectNamePrefix = null,
-			IEnumerable<string> services = null,
-			IReadOnlyDictionary<string, ushort> scaledServices = null,
-			IEnumerable<ComposeExposedService> exposedServices = null,
-			IEnumerable<ComposeServiceReadiness> serviceReadiness = null,
-			IEnumerable<string> fileCopyInclusions = null,
-			IEnumerable<string> upOptions = null,
-			IEnumerable<string> downOptions = null,
+			IEnumerable<string>? composeFiles = null,
+			string? projectName = null,
+			string? projectNamePrefix = null,
+			IEnumerable<string>? services = null,
+			IReadOnlyDictionary<string, ushort>? scaledServices = null,
+			IEnumerable<ComposeExposedService>? exposedServices = null,
+			IEnumerable<ComposeServiceReadiness>? serviceReadiness = null,
+			IEnumerable<string>? fileCopyInclusions = null,
+			IEnumerable<string>? upOptions = null,
+			IEnumerable<string>? downOptions = null,
 			bool? pull = null)
 		{
-			ComposeFiles = composeFiles;
-			ProjectName = projectName;
+			ComposeFiles = composeFiles!;
+			ProjectName = projectName!;
 			ProjectNamePrefix = projectNamePrefix;
-			Services = services;
-			ScaledServices = scaledServices;
-			ExposedServices = exposedServices;
-			ServiceReadiness = serviceReadiness;
-			FileCopyInclusions = fileCopyInclusions;
-			UpOptions = upOptions;
-			DownOptions = downOptions;
+			Services = services!;
+			ScaledServices = scaledServices!;
+			ExposedServices = exposedServices!;
+			ServiceReadiness = serviceReadiness!;
+			FileCopyInclusions = fileCopyInclusions!;
+			UpOptions = upOptions!;
+			DownOptions = downOptions!;
 			Pull = pull;
 		}
 
@@ -87,6 +95,7 @@ namespace GoldBull.Berth.Configurations
 		/// </summary>
 		/// <param name="oldValue">The old Docker resource configuration.</param>
 		/// <param name="newValue">The new Docker resource configuration.</param>
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the builder calls this constructor, with its own configurations.")]
 		public ComposeConfiguration(ComposeConfiguration oldValue, ComposeConfiguration newValue)
 			: base(oldValue, newValue)
 		{
@@ -106,53 +115,53 @@ namespace GoldBull.Berth.Configurations
 		/// <summary>
 		/// Gets a list of Docker Compose files.
 		/// </summary>
-		public IEnumerable<string> ComposeFiles { get; }
+		public IEnumerable<string> ComposeFiles { get; } = null!;
 
 		/// <summary>
 		/// Gets the Docker Compose project name.
 		/// </summary>
-		public string ProjectName { get; }
+		public string ProjectName { get; } = null!;
 
 		/// <summary>
 		/// Gets the Docker Compose project name prefix.
 		/// </summary>
-		public string ProjectNamePrefix { get; }
+		public string? ProjectNamePrefix { get; }
 
 		/// <summary>
 		/// Gets a list of Docker Compose services to start.
 		/// </summary>
-		public IEnumerable<string> Services { get; }
+		public IEnumerable<string> Services { get; } = null!;
 
 		/// <summary>
 		/// Gets a dictionary of Docker Compose services and the number of containers they run.
 		/// </summary>
-		public IReadOnlyDictionary<string, ushort> ScaledServices { get; }
+		public IReadOnlyDictionary<string, ushort> ScaledServices { get; } = null!;
 
 		/// <summary>
 		/// Gets a list of exposed Docker Compose service ports.
 		/// </summary>
-		public IEnumerable<ComposeExposedService> ExposedServices { get; }
+		public IEnumerable<ComposeExposedService> ExposedServices { get; } = null!;
 
 		/// <summary>
 		/// Gets a list that indicates the readiness of the Docker Compose services.
 		/// </summary>
-		public IEnumerable<ComposeServiceReadiness> ServiceReadiness { get; }
+		public IEnumerable<ComposeServiceReadiness> ServiceReadiness { get; } = null!;
 
 		/// <summary>
 		/// Gets a list of files and directories to copy into the container, relative to
 		/// the directory of the first Docker Compose file.
 		/// </summary>
-		public IEnumerable<string> FileCopyInclusions { get; }
+		public IEnumerable<string> FileCopyInclusions { get; } = null!;
 
 		/// <summary>
 		/// Gets a list of options that are added to the Docker Compose up command.
 		/// </summary>
-		public IEnumerable<string> UpOptions { get; }
+		public IEnumerable<string> UpOptions { get; } = null!;
 
 		/// <summary>
 		/// Gets a list of options that are added to the Docker Compose down command.
 		/// </summary>
-		public IEnumerable<string> DownOptions { get; }
+		public IEnumerable<string> DownOptions { get; } = null!;
 
 		/// <summary>
 		/// Gets a value indicating whether the Docker Compose images are pulled before

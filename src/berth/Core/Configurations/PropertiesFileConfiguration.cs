@@ -1,12 +1,15 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.IO;
 	using System.Linq;
 	using System.Text.Json;
+
 	using GoldBull.Berth.Images;
 
 	/// <summary>
@@ -14,6 +17,8 @@ namespace GoldBull.Berth.Configurations
 	/// </summary>
 	internal class PropertiesFileConfiguration : CustomConfiguration, ICustomConfiguration
 	{
+		private static readonly char[] KeyValueSeparators = { '=', ':', ' ' };
+
 		static PropertiesFileConfiguration()
 		{
 		}
@@ -47,9 +52,9 @@ namespace GoldBull.Berth.Configurations
 				.Where(line => !string.IsNullOrEmpty(line))
 				.Where(line => !line.StartsWith('#'))
 				.Where(line => !line.StartsWith('!'))
-				.Select(line => line.Split(new[] { '=', ':', ' ' }, 2, StringSplitOptions.RemoveEmptyEntries))
+				.Select(line => line.Split(KeyValueSeparators, 2, StringSplitOptions.RemoveEmptyEntries))
 				.Where(property => 2.Equals(property.Length))
-				.ToDictionary(property => property[0], property => property[1]))
+				.ToDictionary(property => property[0], property => (string?)property[1]))
 		{
 		}
 
@@ -60,56 +65,56 @@ namespace GoldBull.Berth.Configurations
 			= new PropertiesFileConfiguration();
 
 		/// <inheritdoc />
-		public Version GetDockerApiVersion()
+		public Version? GetDockerApiVersion()
 		{
 			const string propertyName = "docker.api.version";
 			return GetDockerApiVersion(propertyName);
 		}
 
 		/// <inheritdoc />
-		public string GetDockerConfig()
+		public string? GetDockerConfig()
 		{
 			const string propertyName = "docker.config";
 			return GetDockerConfig(propertyName);
 		}
 
 		/// <inheritdoc />
-		public Uri GetDockerHost()
+		public Uri? GetDockerHost()
 		{
 			const string propertyName = "docker.host";
 			return GetDockerHost(propertyName);
 		}
 
 		/// <inheritdoc />
-		public string GetDockerContext()
+		public string? GetDockerContext()
 		{
 			const string propertyName = "docker.context";
 			return GetDockerContext(propertyName);
 		}
 
 		/// <inheritdoc />
-		public string GetDockerHostOverride()
+		public string? GetDockerHostOverride()
 		{
 			const string propertyName = "host.override";
 			return GetDockerHostOverride(propertyName);
 		}
 
 		/// <inheritdoc />
-		public string GetDockerSocketOverride()
+		public string? GetDockerSocketOverride()
 		{
 			const string propertyName = "docker.socket.override";
 			return GetDockerSocketOverride(propertyName);
 		}
 
 		/// <inheritdoc />
-		public JsonDocument GetDockerAuthConfig()
+		public JsonDocument? GetDockerAuthConfig()
 		{
 			const string propertyName = "docker.auth.config";
 			return GetDockerAuthConfig(propertyName);
 		}
 
 		/// <inheritdoc />
-		public string GetDockerCertPath()
+		public string? GetDockerCertPath()
 		{
 			const string propertyName = "docker.cert.path";
 			return GetDockerCertPath(propertyName);
@@ -144,14 +149,14 @@ namespace GoldBull.Berth.Configurations
 		}
 
 		/// <inheritdoc />
-		public IImage GetRyukContainerImage()
+		public IImage? GetRyukContainerImage()
 		{
 			const string propertyName = "ryuk.container.image";
 			return GetRyukContainerImage(propertyName);
 		}
 
 		/// <inheritdoc />
-		public string GetHubImageNamePrefix()
+		public string? GetHubImageNamePrefix()
 		{
 			const string propertyName = "hub.image.name.prefix";
 			return GetHubImageNamePrefix(propertyName);

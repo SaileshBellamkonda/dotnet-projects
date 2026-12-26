@@ -1,11 +1,14 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="IMount" />
@@ -17,7 +20,7 @@ namespace GoldBull.Berth.Configurations
 		/// Initializes a new instance of the <see cref="UnixSocketMount" /> struct.
 		/// </summary>
 		/// <param name="dockerEndpoint">The Docker endpoint.</param>
-		public UnixSocketMount([CanBeNull] Uri dockerEndpoint)
+		public UnixSocketMount([CanBeNull] Uri? dockerEndpoint)
 		{
 			// If the Docker endpoint is a Unix socket, extract the socket path from the
 			// URI; otherwise, fallback to the default Unix socket path.

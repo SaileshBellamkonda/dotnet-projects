@@ -1,11 +1,15 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Collections.Generic;
+
 	using JetBrains.Annotations;
+
 	using Microsoft.Extensions.Logging;
 
 	/// <summary>
@@ -23,7 +27,7 @@ namespace GoldBull.Berth.Configurations
 		/// <summary>
 		/// Gets the name of the container runtime, or <see langword="null" /> for the default runtime.
 		/// </summary>
-		string Runtime { get; }
+		string? Runtime { get; }
 
 		/// <summary>
 		/// Gets a list of labels.
@@ -43,7 +47,7 @@ namespace GoldBull.Berth.Configurations
 		/// <summary>
 		/// Gets a function to override the reuse hash calculation, or <c>null</c> to use the default SHA-1-based implementation.
 		/// </summary>
-		Func<IResourceConfiguration<TCreateResourceEntity>, string> ReuseHashProvider { get; }
+		Func<IResourceConfiguration<TCreateResourceEntity>, string>? ReuseHashProvider { get; }
 
 		/// <summary>
 		/// Gets the logger.

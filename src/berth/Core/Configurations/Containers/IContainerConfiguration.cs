@@ -1,16 +1,20 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Collections.Generic;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Networks;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -42,22 +46,22 @@ namespace GoldBull.Berth.Configurations
 		/// <summary>
 		/// Gets the name.
 		/// </summary>
-		string Name { get; }
+		string? Name { get; }
 
 		/// <summary>
 		/// Gets the hostname.
 		/// </summary>
-		string Hostname { get; }
+		string? Hostname { get; }
 
 		/// <summary>
 		/// Gets the MAC address.
 		/// </summary>
-		string MacAddress { get; }
+		string? MacAddress { get; }
 
 		/// <summary>
 		/// Gets the working directory.
 		/// </summary>
-		string WorkingDirectory { get; }
+		string? WorkingDirectory { get; }
 
 		/// <summary>
 		/// Gets the entrypoint.
@@ -132,6 +136,6 @@ namespace GoldBull.Berth.Configurations
 		/// <summary>
 		/// Gets the connection string provider factory.
 		/// </summary>
-		Func<IContainer, IContainerConfiguration, IConnectionStringProvider> ConnectionStringProviderFactory { get; }
+		Func<IContainer, IContainerConfiguration, IConnectionStringProvider>? ConnectionStringProviderFactory { get; }
 	}
 }

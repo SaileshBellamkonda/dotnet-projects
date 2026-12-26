@@ -26,11 +26,11 @@ internal sealed class TestcontainersHostConfiguration : PropertiesFileConfigurat
 	}
 
 	/// <inheritdoc/>
-	protected override Uri GetDockerHost(string propertyName) => base.GetDockerHost("tc.host");
+	protected override Uri? GetDockerHost(string propertyName) => base.GetDockerHost("tc.host");
 
 	/// <inheritdoc/>
-	protected override string GetDockerHostOverride(string propertyName) => null!; // A tc.host engine takes no override.
+	protected override string? GetDockerHostOverride(string propertyName) => null; // A tc.host engine takes no override.
 
 	/// <inheritdoc/>
-	protected override string GetDockerSocketOverride(string propertyName) => null!;
+	protected override string? GetDockerSocketOverride(string propertyName) => null;
 }

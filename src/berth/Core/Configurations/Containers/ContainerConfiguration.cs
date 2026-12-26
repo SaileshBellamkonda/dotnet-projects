@@ -1,24 +1,32 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Collections.Generic;
+	using System.Diagnostics.CodeAnalysis;
 	using System.Text.Json.Serialization;
 	using System.Threading;
 	using System.Threading.Tasks;
+
 	using GoldBull.Berth.Builders;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Networks;
+
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="IContainerConfiguration" />
 	[PublicAPI]
 	public class ContainerConfiguration : ResourceConfiguration<CreateContainerParameters>, IContainerConfiguration
 	{
+		// A builder fills the members that are not nullable when it initializes, merges and validates the
+		// configuration. A bare instance holds null there and is only the input of a merge.
+
 		/// <summary>
 		/// Initializes a new instance of the <see cref="ContainerConfiguration" /> class.
 		/// </summary>
@@ -46,52 +54,52 @@ namespace GoldBull.Berth.Configurations
 		/// <param name="autoRemove">A value indicating whether Docker removes the container after it exits or not.</param>
 		/// <param name="privileged">A value indicating whether the privileged flag is set or not.</param>
 		public ContainerConfiguration(
-			IImage image = null,
-			Func<ImageInspectResponse, bool> imagePullPolicy = null,
-			string name = null,
-			string hostname = null,
-			string macAddress = null,
-			string workingDirectory = null,
-			IEnumerable<string> entrypoint = null,
-			ComposableEnumerable<string> command = null,
-			IReadOnlyDictionary<string, string> environments = null,
-			IReadOnlyDictionary<string, string> exposedPorts = null,
-			IReadOnlyDictionary<string, string> portBindings = null,
-			IEnumerable<IResourceMapping> resourceMappings = null,
-			IEnumerable<IContainer> containers = null,
-			IEnumerable<IMount> mounts = null,
-			IEnumerable<INetwork> networks = null,
-			IEnumerable<string> networkAliases = null,
-			IEnumerable<string> extraHosts = null,
-			IOutputConsumer outputConsumer = null,
-			IEnumerable<WaitStrategy> waitStrategies = null,
-			Func<IContainer, IContainerConfiguration, CancellationToken, Task> startupCallback = null,
-			Func<IContainer, IContainerConfiguration, IConnectionStringProvider> connectionStringProviderFactory = null,
+			IImage? image = null,
+			Func<ImageInspectResponse, bool>? imagePullPolicy = null,
+			string? name = null,
+			string? hostname = null,
+			string? macAddress = null,
+			string? workingDirectory = null,
+			IEnumerable<string>? entrypoint = null,
+			ComposableEnumerable<string>? command = null,
+			IReadOnlyDictionary<string, string>? environments = null,
+			IReadOnlyDictionary<string, string>? exposedPorts = null,
+			IReadOnlyDictionary<string, string>? portBindings = null,
+			IEnumerable<IResourceMapping>? resourceMappings = null,
+			IEnumerable<IContainer>? containers = null,
+			IEnumerable<IMount>? mounts = null,
+			IEnumerable<INetwork>? networks = null,
+			IEnumerable<string>? networkAliases = null,
+			IEnumerable<string>? extraHosts = null,
+			IOutputConsumer? outputConsumer = null,
+			IEnumerable<WaitStrategy>? waitStrategies = null,
+			Func<IContainer, IContainerConfiguration, CancellationToken, Task>? startupCallback = null,
+			Func<IContainer, IContainerConfiguration, IConnectionStringProvider>? connectionStringProviderFactory = null,
 			bool? autoRemove = null,
 			bool? privileged = null)
 		{
 			AutoRemove = autoRemove;
 			Privileged = privileged;
-			Image = image;
-			ImagePullPolicy = imagePullPolicy;
+			Image = image!;
+			ImagePullPolicy = imagePullPolicy!;
 			Name = name;
 			Hostname = hostname;
 			MacAddress = macAddress;
 			WorkingDirectory = workingDirectory;
-			Entrypoint = entrypoint;
-			Command = command;
-			Environments = environments;
-			ExposedPorts = exposedPorts;
-			PortBindings = portBindings;
-			ResourceMappings = resourceMappings;
-			Containers = containers;
-			Mounts = mounts;
-			Networks = networks;
-			NetworkAliases = networkAliases;
-			ExtraHosts = extraHosts;
-			OutputConsumer = outputConsumer;
-			WaitStrategies = waitStrategies;
-			StartupCallback = startupCallback;
+			Entrypoint = entrypoint!;
+			Command = command!;
+			Environments = environments!;
+			ExposedPorts = exposedPorts!;
+			PortBindings = portBindings!;
+			ResourceMappings = resourceMappings!;
+			Containers = containers!;
+			Mounts = mounts!;
+			Networks = networks!;
+			NetworkAliases = networkAliases!;
+			ExtraHosts = extraHosts!;
+			OutputConsumer = outputConsumer!;
+			WaitStrategies = waitStrategies!;
+			StartupCallback = startupCallback!;
 			ConnectionStringProviderFactory = connectionStringProviderFactory;
 		}
 
@@ -118,6 +126,7 @@ namespace GoldBull.Berth.Configurations
 		/// </summary>
 		/// <param name="oldValue">The old Docker resource configuration.</param>
 		/// <param name="newValue">The new Docker resource configuration.</param>
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the builder calls this constructor, with its own configurations.")]
 		public ContainerConfiguration(IContainerConfiguration oldValue, IContainerConfiguration newValue)
 			: base(oldValue, newValue)
 		{
@@ -155,79 +164,79 @@ namespace GoldBull.Berth.Configurations
 		public bool? Privileged { get; }
 
 		/// <inheritdoc />
-		public IImage Image { get; }
+		public IImage Image { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public Func<ImageInspectResponse, bool> ImagePullPolicy { get; }
+		public Func<ImageInspectResponse, bool> ImagePullPolicy { get; } = null!;
 
 		/// <inheritdoc />
-		public string Name { get; }
-
-		/// <inheritdoc />
-		[JsonIgnore]
-		public string Hostname { get; }
+		public string? Name { get; }
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public string MacAddress { get; }
+		public string? Hostname { get; }
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public string WorkingDirectory { get; }
-
-		/// <inheritdoc />
-		public IEnumerable<string> Entrypoint { get; }
-
-		/// <inheritdoc />
-		public ComposableEnumerable<string> Command { get; }
-
-		/// <inheritdoc />
-		public IReadOnlyDictionary<string, string> Environments { get; }
-
-		/// <inheritdoc />
-		public IReadOnlyDictionary<string, string> ExposedPorts { get; }
-
-		/// <inheritdoc />
-		public IReadOnlyDictionary<string, string> PortBindings { get; }
+		public string? MacAddress { get; }
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IEnumerable<IResourceMapping> ResourceMappings { get; }
+		public string? WorkingDirectory { get; }
+
+		/// <inheritdoc />
+		public IEnumerable<string> Entrypoint { get; } = null!;
+
+		/// <inheritdoc />
+		public ComposableEnumerable<string> Command { get; } = null!;
+
+		/// <inheritdoc />
+		public IReadOnlyDictionary<string, string> Environments { get; } = null!;
+
+		/// <inheritdoc />
+		public IReadOnlyDictionary<string, string> ExposedPorts { get; } = null!;
+
+		/// <inheritdoc />
+		public IReadOnlyDictionary<string, string> PortBindings { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IEnumerable<IContainer> Containers { get; }
+		public IEnumerable<IResourceMapping> ResourceMappings { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IEnumerable<IMount> Mounts { get; }
+		public IEnumerable<IContainer> Containers { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IEnumerable<INetwork> Networks { get; }
+		public IEnumerable<IMount> Mounts { get; } = null!;
 
 		/// <inheritdoc />
-		public IEnumerable<string> NetworkAliases { get; }
+		[JsonIgnore]
+		public IEnumerable<INetwork> Networks { get; } = null!;
+
+		/// <inheritdoc />
+		public IEnumerable<string> NetworkAliases { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonConverter(typeof(JsonIgnoreRuntimeExtraHosts))]
-		public IEnumerable<string> ExtraHosts { get; }
+		public IEnumerable<string> ExtraHosts { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IOutputConsumer OutputConsumer { get; }
+		public IOutputConsumer OutputConsumer { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public IEnumerable<WaitStrategy> WaitStrategies { get; }
+		public IEnumerable<WaitStrategy> WaitStrategies { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public Func<IContainer, IContainerConfiguration, CancellationToken, Task> StartupCallback { get; }
+		public Func<IContainer, IContainerConfiguration, CancellationToken, Task> StartupCallback { get; } = null!;
 
 		/// <inheritdoc />
 		[JsonIgnore]
-		public Func<IContainer, IContainerConfiguration, IConnectionStringProvider> ConnectionStringProviderFactory { get; }
+		public Func<IContainer, IContainerConfiguration, IConnectionStringProvider>? ConnectionStringProviderFactory { get; }
 	}
 }

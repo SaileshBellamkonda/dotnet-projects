@@ -1,11 +1,14 @@
 // Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
 // Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
 
+#nullable enable
+
 namespace GoldBull.Berth.Configurations
 {
 	using System;
 	using System.Collections;
 	using System.Collections.Generic;
+
 	using JetBrains.Annotations;
 
 	/// <summary>
@@ -24,7 +27,7 @@ namespace GoldBull.Berth.Configurations
 		/// Initializes a new instance of the <see cref="ComposableEnumerable{T}" /> class.
 		/// </summary>
 		/// <param name="collection">The collection of items. If <c>null</c>, an empty collection is used.</param>
-		protected ComposableEnumerable(IEnumerable<T> collection)
+		protected ComposableEnumerable(IEnumerable<T>? collection)
 		{
 			_collection = collection ?? Array.Empty<T>();
 		}

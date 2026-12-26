@@ -420,8 +420,7 @@ namespace GoldBull.Berth.Builders
 				.WithEnvironment("COMPOSE_PATH_SEPARATOR", pathSeparator)
 				.WithEnvironment("COMPOSE_FILE", composeFile)
 				.WithWorkingDirectory(projectDirectoryPath)
-				// The mount accepts a null engine endpoint.
-				.WithMount(new UnixSocketMount(RuntimeProvider.Get(DockerResourceConfiguration.Runtime).EngineEndpoint!));
+				.WithMount(new UnixSocketMount(RuntimeProvider.Get(DockerResourceConfiguration.Runtime).EngineEndpoint));
 
 			composeBuilder = resourcePaths.Select(GetResourceMapping)
 				.Aggregate(composeBuilder, (builder, resourceMapping) => builder.WithResourceMapping(resourceMapping));
