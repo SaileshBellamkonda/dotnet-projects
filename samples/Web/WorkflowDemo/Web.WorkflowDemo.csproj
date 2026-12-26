@@ -24,6 +24,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- AddConnectionSecrets, which reads the secret of the demo's webhook. -->
+		<ProjectReference Include="..\..\..\src\foundation\Connections\Connections.csproj" />
 		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Ui.Shell.csproj" />
 		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Server\Ui.Shell.Server.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Api\Workflow.Api.csproj" />
