@@ -70,7 +70,7 @@ internal sealed class SshAuthorityListeners(SshServerConnection server, SshAutho
 		ISshForwardingListenerFactory factory = server.Settings.ForwardingListeners.First(listener => listener.Protocol.Name == protocolName).Factory;
 
 		// No name of the client is looked up where nothing could allow what it asks.
-		if (!SshKeyRestrictions.PermitsListenOn(server.User.KeyOptions, requested.Port) || !server.Settings.MayAllowForwarding)
+		if (!SshKeyRestrictions.PermitsListenOn(server.User.KeyOptions, requested.Address, requested.Port) || !server.Settings.MayAllowForwarding)
 		{
 			await SshAuthorityForwarding.DeniedAsync(server, "listen", requested, cancellationToken).ConfigureAwait(false);
 
