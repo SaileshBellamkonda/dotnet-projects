@@ -71,8 +71,13 @@ internal static class SshUserEnvironment
 		return variables;
 	}
 
-	// What the dynamic loader, the C library or a shell acts on before the program's own code runs.
+	// What the dynamic loader (ld.so(8)), the C library or a shell (bash(1), and the files zsh and fish read for any
+	// command) acts on before the program's own code runs.
 	private static bool Loads(string name) =>
-		name.StartsWith("LD_", StringComparison.Ordinal) || name.StartsWith("BASH_FUNC_", StringComparison.Ordinal)
-		|| name is "BASH_ENV" or "ENV" or "GCONV_PATH" or "GLIBC_TUNABLES" or "LOCPATH";
+		name.StartsWith("LD_", StringComparison.Ordinal) || name.StartsWith("BASH_", StringComparison.Ordinal)
+		|| name.StartsWith("MALLOC_", StringComparison.Ordinal) || name.StartsWith("XDG_CONFIG_", StringComparison.Ordinal)
+		|| name.StartsWith("XDG_DATA_", StringComparison.Ordinal)
+		|| name is "BASHOPTS" or "BASHPID" or "CDPATH" or "ENV" or "FPATH" or "GCONV_PATH" or "GLIBC_TUNABLES"
+			or "GLOBIGNORE" or "HOSTALIASES" or "IFS" or "LOCALDOMAIN" or "LOCPATH" or "NLSPATH" or "POSIXLY_CORRECT"
+			or "PROMPT_COMMAND" or "PS0" or "PS1" or "PS2" or "PS4" or "RES_OPTIONS" or "SHELLOPTS" or "ZDOTDIR";
 }

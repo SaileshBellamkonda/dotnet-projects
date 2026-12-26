@@ -83,7 +83,12 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 
 					if (kind == SshUserFrame.Close)
 					{
-						_ = programs.TryRemove(id, out _);
+						// Kept until it has ended, so that the end of the process waits for it too.
+						_ = program.EndAsync().ContinueWith(
+							_ => programs.TryRemove(id, out SshUserProgram? _),
+							CancellationToken.None,
+							TaskContinuationOptions.ExecuteSynchronously,
+							TaskScheduler.Default);
 					}
 				}
 			}

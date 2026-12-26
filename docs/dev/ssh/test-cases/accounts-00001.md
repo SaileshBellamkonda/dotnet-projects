@@ -422,3 +422,63 @@ root run in a container, through the script for the root tests.
 
 - Clause: GoldBull design
 - Expected: The terminal handler starts nothing for an account in a process that is not that of the account.
+
+## TC-ACCOUNTS-096 Separation turned off
+
+- Clause: GoldBull design
+- Expected: A server with accounts whose separation a later setting turns off does not start.
+
+## TC-ACCOUNTS-097 Stopped process of an account
+
+- Clause: GoldBull design
+- Expected: The server's writes end, the connection ends and none of its processes is left.
+
+## TC-ACCOUNTS-098 Helper with a side that takes no more
+
+- Clause: GoldBull design
+- Expected: The copying between the server and the process of the account ends.
+
+## TC-ACCOUNTS-099 Channel that takes no more
+
+- Clause: GoldBull design
+- Expected: A write ends after a bounded time with an error, and the channel is closed.
+
+## TC-ACCOUNTS-100 Variables that control a shell
+
+- Clause: GoldBull design
+- Expected: A session sets none of the variables a shell or the loader acts on before the program's own code.
+
+## TC-ACCOUNTS-101 File mode mask of a session
+
+- Clause: GoldBull design
+- Expected: A session starts with the mask 022, whatever the server runs with; a module of PAM may change it.
+
+## TC-ACCOUNTS-102 Registration in the network process
+
+- Clause: GoldBull design
+- Expected: A server with accounts does not start when its network process registers something that does not work through the session of the user.
+
+## TC-ACCOUNTS-103 Killed process of an account
+
+- Clause: GoldBull design
+- Expected: Its programs are ended and reaped.
+
+## TC-ACCOUNTS-104 Closed connection
+
+- Clause: GoldBull design
+- Expected: No process of the connection is left and the PAM session is closed.
+
+## TC-ACCOUNTS-105 Killed PAM helper
+
+- Clause: GoldBull design
+- Expected: The connection ends and its processes with it.
+
+## TC-ACCOUNTS-106 Killed network process
+
+- Clause: GoldBull design
+- Expected: The connection ends, its processes with it and the PAM session is closed.
+
+## TC-ACCOUNTS-107 Connections of one account
+
+- Clause: GoldBull design
+- Expected: A login beyond the limit of the account is refused with its own reason, and the place is given back at the end.

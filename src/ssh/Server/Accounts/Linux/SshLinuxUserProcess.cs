@@ -18,13 +18,28 @@ namespace GoldBull.Ssh.Server.Accounts.Linux;
 /// holds, those of initgroups(3) and of pam_setcred(3) (getgroups(2)), and proves both before it does anything. What it
 /// and the server tell each other is copied, not read.
 /// </para>
+/// <para>
+/// The helper takes over the processes that lose their parent below it (prctl(2), PR_SET_CHILD_SUBREAPER) and reaps the
+/// ones that end. When the process of the account did not end by itself in good order, killed or stopped, the programs it
+/// could not end are killed here, so that nothing of the connection is left. What a handler left running on purpose is left.
+/// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
 [SupportedOSPlatform("linux")]
 internal static partial class SshLinuxUserProcess
 {
+	// linux/prctl.h, bits/waitflags.h and asm-generic/signal.h.
+	private const int PR_SET_CHILD_SUBREAPER = 36;
+	private const int WNOHANG = 1;
+	private const int SIGKILL = 9;
+
+	private static readonly TimeSpan ReapPause = TimeSpan.FromSeconds(2);
+
 	// What the process has to end its programs once its channel closed; less than this helper has.
 	private static readonly TimeSpan EndTime = TimeSpan.FromSeconds(20);
+
+	// Both sides read without waiting for anything, so one that takes no bytes for this long is stopped or hostile.
+	private static readonly TimeSpan WriteTime = TimeSpan.FromSeconds(20);
 
 	/// <summary>Starts the process, answers the server and carries the channel until either end is gone.</summary>
 	/// <param name="launcher">What starts the process.</param>
@@ -35,9 +50,18 @@ internal static partial class SshLinuxUserProcess
 	public static void Run(ISshHelperProcessLauncher launcher, Stream server, SshLinuxPamSession session)
 	{
 		ISshHelperProcess process;
+		HashSet<int> own;
 
 		try
 		{
+			if (ProcessControl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) != 0)
+			{
+				throw new IOException("The PAM helper cannot take over processes that lose their parent.");
+			}
+
+			// Those a module started are its own to look after.
+			own = [.. Children(Environment.ProcessId)];
+
 			uint user = uint.Parse(session.UserId!, NumberStyles.None, CultureInfo.InvariantCulture);
 			process = launcher
 				.StartAsync(SshAccountProcess.ROLE, new SshHelperIdentity(user, Groups(session.Group)), serverName: null)
@@ -56,7 +80,8 @@ internal static partial class SshLinuxUserProcess
 		{
 			SshPamMessages.WriteReply(server, new(SshPamMessages.Outcome.Allowed, 0));
 			SshPamMessages.WriteVariables(server, session.Environment());
-			CarryAsync(server, process.Channel).GetAwaiter().GetResult();
+			using Timer reaper = new(_ => Reap(own, process.ProcessId), state: null, ReapPause, ReapPause);
+			CarryAsync(server, process.Channel, WriteTime).GetAwaiter().GetResult();
 		}
 		finally
 		{
@@ -68,18 +93,110 @@ internal static partial class SshLinuxUserProcess
 				process.Kill();
 				_ = process.Exited.Wait(EndTime / 4);
 			}
+
+			// Only a process that returned from its work ended its programs; one that was killed did not.
+			if (process.Exited is not Task<int> { IsCompletedSuccessfully: true, Result: 0 })
+			{
+				EndOrphans(own);
+			}
 		}
 	}
 
-	// Until the server or the process closes its end.
-	private static async Task CarryAsync(Stream server, Stream process)
+	/// <summary>Copies both ways until either side closes its end or takes no more.</summary>
+	/// <param name="server">The channel to the server.</param>
+	/// <param name="process">The channel to the process of the account.</param>
+	/// <param name="writeTime">How long a side has to take what is written to it.</param>
+	/// <returns>A <see cref="Task"/> that completes when nothing more is copied.</returns>
+	internal static async Task CarryAsync(Stream server, Stream process, TimeSpan writeTime)
 	{
 		using CancellationTokenSource stop = new();
-		Task down = server.CopyToAsync(process, stop.Token);
-		Task up = process.CopyToAsync(server, stop.Token);
+		Task down = CopyAsync(server, process, writeTime, stop.Token);
+		Task up = CopyAsync(process, server, writeTime, stop.Token);
 		_ = await Task.WhenAny(down, up).ConfigureAwait(false);
 		await stop.CancelAsync().ConfigureAwait(false);
 		await Task.WhenAll(down, up).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+	}
+
+	// A write that is not taken in time ends the carrying: a stopped process would otherwise hold its helper for ever.
+	private static async Task CopyAsync(Stream from, Stream to, TimeSpan writeTime, CancellationToken stop)
+	{
+		byte[] buffer = new byte[64 * 1024];
+		int read;
+
+		while ((read = await from.ReadAsync(buffer, stop).ConfigureAwait(false)) > 0)
+		{
+			using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(stop);
+			bound.CancelAfter(writeTime);
+			await to.WriteAsync(buffer.AsMemory(0, read), bound.Token).ConfigureAwait(false);
+		}
+	}
+
+	// What lost its parent and ended since, but not the process of the account, which its starter reaps.
+	private static void Reap(HashSet<int> own, int user)
+	{
+		foreach (int child in Children(Environment.ProcessId))
+		{
+			if (child != user && !own.Contains(child))
+			{
+				_ = WaitProcess(child, out _, WNOHANG);
+			}
+		}
+	}
+
+	// Until nothing is left: a program may start another while it is being looked for. Each that loses its parent comes
+	// to this process, so that the next look finds it.
+	private static void EndOrphans(HashSet<int> own)
+	{
+		long started = TimeProvider.System.GetTimestamp();
+
+		while (TimeProvider.System.GetElapsedTime(started) < EndTime)
+		{
+			int[] left = [.. Children(Environment.ProcessId).Where(child => !own.Contains(child))];
+
+			if (left.Length == 0)
+			{
+				return;
+			}
+
+			foreach (int child in left)
+			{
+				_ = Kill(child, SIGKILL);
+				_ = WaitProcess(child, out _, WNOHANG);
+			}
+
+			Thread.Sleep(10);
+		}
+	}
+
+	// From the stat files of proc(5): after the name, which may hold anything, the state and the parent.
+	private static List<int> Children(int parent)
+	{
+		List<int> children = [];
+
+		foreach (string path in Directory.EnumerateDirectories("/proc"))
+		{
+			if (!int.TryParse(Path.GetFileName(path.AsSpan()), NumberStyles.None, CultureInfo.InvariantCulture, out int process))
+			{
+				continue;
+			}
+
+			try
+			{
+				string line = File.ReadAllText(Path.Combine(path, "stat"));
+				string[] fields = line[(line.LastIndexOf(')') + 2)..].Split(' ', 3);
+
+				if (int.Parse(fields[1], CultureInfo.InvariantCulture) == parent)
+				{
+					children.Add(process);
+				}
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				// It ended while we looked.
+			}
+		}
+
+		return children;
 	}
 
 	private static uint[] Groups(uint primary)
@@ -94,6 +211,18 @@ internal static partial class SshLinuxUserProcess
 
 		return [primary, .. held.Where(group => group != primary).Distinct()];
 	}
+
+	[LibraryImport("libc", EntryPoint = "prctl")]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+	private static partial int ProcessControl(int option, nuint first, nuint second, nuint third, nuint fourth);
+
+	[LibraryImport("libc", EntryPoint = "waitpid")]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+	private static partial int WaitProcess(int process, out int status, int options);
+
+	[LibraryImport("libc", EntryPoint = "kill")]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+	private static partial int Kill(int process, int signal);
 
 	[LibraryImport("libc", EntryPoint = "getgroups", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]

@@ -44,6 +44,12 @@ internal static class SeparationHostServices
 	/// <summary>A test starts the program with this to have it make no services as root.</summary>
 	public const string UNPRIVILEGED = "--unprivileged";
 
+	/// <summary>A test starts the program with this to register a subsystem "own" that is not user-scoped.</summary>
+	public const string OWN_SUBSYSTEM = "--own-subsystem";
+
+	/// <summary>A test starts the program with this to register a user-scoped subsystem "own".</summary>
+	public const string SCOPED_SUBSYSTEM = "--scoped-subsystem";
+
 	public static IServiceProvider Build(string[] args)
 	{
 		if (args.Contains(UNPRIVILEGED) && Environment.IsPrivilegedProcess)
@@ -70,6 +76,13 @@ internal static class SeparationHostServices
 		if (args.Contains("helper:user"))
 		{
 			builder.UseTerminalHandler("test");
+		}
+
+		// Registered here only, under the name of one the server of a test has, as a program may do by mistake.
+		if (args.Contains(OWN_SUBSYSTEM) || args.Contains(SCOPED_SUBSYSTEM))
+		{
+			ISshSubsystem own = args.Contains(SCOPED_SUBSYSTEM) ? new ScopedSubsystem() : new OwnSubsystem();
+			builder.ConfigureChannels(channels => channels.AddSubsystem("test", own));
 		}
 
 		if (args.Contains(HOST_KEY))
@@ -103,4 +116,20 @@ internal static class SeparationHostSession
 			}
 		}
 	}
+}
+
+/// <summary>A subsystem named "own" that does not say it works as the user.</summary>
+internal sealed class OwnSubsystem : ISshSubsystem
+{
+	public string Name => "own";
+
+	public ValueTask RunAsync(ISshSubsystemRequest request, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+}
+
+/// <summary>The same one, user-scoped.</summary>
+internal sealed class ScopedSubsystem : ISshSubsystem, ISshUserScoped
+{
+	public string Name => "own";
+
+	public ValueTask RunAsync(ISshSubsystemRequest request, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
 }

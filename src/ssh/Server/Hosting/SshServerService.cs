@@ -9,10 +9,10 @@ using System.Net;
 
 using GoldBull.Ssh.Protocol.Packets;
 using GoldBull.Ssh.Protocol.Transport;
-using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Separation;
 using GoldBull.Ssh.Server.Separation.Launch;
+using GoldBull.Ssh.Server.Separation.UserProcess;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -288,6 +288,18 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	// The network process is started once, so that one that does not fit stops the start and not every connection.
 	private async Task CheckNetworkProcessAsync(IServiceProvider provider, SshServerSettings settings, CancellationToken cancellationToken)
 	{
+		if (settings.RunsAsAccount)
+		{
+			// Separation is what gives a program the account's identity: whatever turned it off, nothing is served.
+			if (settings.Separation is not { KeepsIdentity: false })
+			{
+				throw new InvalidOperationException(
+					"A server with operating system accounts has to be separated, and its network processes give up its identity.");
+			}
+
+			SshAccountWork.Require(provider, settings.ServerName);
+		}
+
 		if (settings.Separation is not { } separation)
 		{
 			return;
@@ -311,40 +323,10 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			throw new InvalidOperationException("A separated server takes no extension of the identification.");
 		}
 
-		if (settings.RunsAsAccount)
-		{
-			CheckAccountWork(settings, separation);
-		}
-
 		await SshNetworkCheck
-			.RunAsync(separation.Command ?? SshNetworkCommand.Current(), provider, name, SshLinuxAccount.Of(separation), separation.StartTimeout, cancellationToken)
+			.RunAsync(separation.Command ?? SshNetworkCommand.Current(), provider, name, SshLinuxAccount.Of(separation), separation.StartTimeout,
+				settings.RunsAsAccount, cancellationToken)
 			.ConfigureAwait(false);
-	}
-
-	// What does its own work on behalf of a client runs in the server's process or the network process, as the server or
-	// as the service account. With accounts only what does it through the session of the user is taken.
-	private static void CheckAccountWork(SshServerSettings settings, SshServerSeparationOptions separation)
-	{
-		if (separation.KeepsIdentity)
-		{
-			throw new InvalidOperationException("A server with operating system accounts gives up the identity of its network processes.");
-		}
-
-		IEnumerable<object> work =
-		[
-			.. settings.ChannelHandlers,
-			.. settings.ChannelRequestHandlers,
-			.. settings.GlobalRequestHandlers,
-			.. settings.Subsystems,
-			.. settings.Forwardings.Select(static forwarding => (object)forwarding.Connector),
-			.. settings.ForwardingListeners.Select(static listener => (object)listener.Factory),
-		];
-
-		if (work.FirstOrDefault(static item => item is not ISshUserScoped) is { } other)
-		{
-			throw new InvalidOperationException(
-				$"A server with operating system accounts cannot use {other.GetType().Name}: it would work as the server, not as the user.");
-		}
 	}
 
 	// Gives the connection, or why it was refused; neither when the server is stopping. Nothing here waits for the peer:

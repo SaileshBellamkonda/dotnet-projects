@@ -65,4 +65,11 @@ public sealed class SshOperatingSystemAccountOptions
 	/// <summary>Gets or sets how many of those check for one client address at once.</summary>
 	/// <value>4 by default, so that one address cannot take them all. An IPv6 client counts by its first 64 bits.</value>
 	public int MaximumPamHelpersPerSource { get; set; } = 4;
+
+	/// <summary>Gets or sets how many connections one account is logged in on at once.</summary>
+	/// <value>
+	/// 64 by default. Each has its processes, so that one account cannot take those of the server
+	/// (<c>MaximumProcesses</c> of its separation). A login beyond it is refused.
+	/// </value>
+	public int MaximumConnectionsPerAccount { get; set; } = 64;
 }

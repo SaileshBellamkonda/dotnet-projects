@@ -75,8 +75,11 @@ internal enum SshUserFrame : byte
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
-internal sealed class SshUserLink(Stream channel) : IDisposable
+internal sealed class SshUserLink(Stream channel, TimeSpan? writeTime = null) : IDisposable
 {
+	// Each side reads without waiting for anything, so one that takes no bytes for this long is stopped or hostile.
+	private static readonly TimeSpan WriteTime = TimeSpan.FromSeconds(30);
+
 	/// <summary>The most bytes of data in one frame.</summary>
 	public const int BLOCK = 32 * 1024;
 
@@ -88,6 +91,7 @@ internal sealed class SshUserLink(Stream channel) : IDisposable
 	private const int HEAD = sizeof(int) + 1 + sizeof(uint);
 
 	private readonly SemaphoreSlim _writing = new(1, 1);
+	private volatile bool _broken;
 
 	/// <summary>Sends a frame whose fields a writer fills.</summary>
 	/// <param name="kind">The kind.</param>
@@ -209,7 +213,18 @@ internal sealed class SshUserLink(Stream channel) : IDisposable
 
 	public static IOException Malformed() => new("A message to or from the process of an account is not as written.");
 
+	/// <summary>Closes the channel, at which whoever reads it, here and there, ends what it does.</summary>
+	/// <returns>A <see cref="ValueTask"/> that represents the operation.</returns>
+	public ValueTask BreakAsync()
+	{
+		_broken = true;
+
+		return channel.DisposeAsync();
+	}
+
 	public void Dispose() => _writing.Dispose();
+
+	private static IOException Stopped() => new("The other side of the channel to the process of an account takes no more.");
 
 	private async Task WriteAsync(byte[] message)
 	{
@@ -223,8 +238,24 @@ internal sealed class SshUserLink(Stream channel) : IDisposable
 
 		try
 		{
-			// Not cancelled: half a frame would end the channel for every program.
-			await channel.WriteAsync(message).ConfigureAwait(false);
+			if (_broken)
+			{
+				throw Stopped();
+			}
+
+			// Only this bound ends a write: half a frame ends the channel for every program.
+			using CancellationTokenSource bound = new(writeTime ?? WriteTime);
+
+			try
+			{
+				await channel.WriteAsync(message, bound.Token).ConfigureAwait(false);
+			}
+			catch (OperationCanceledException)
+			{
+				await BreakAsync().ConfigureAwait(false);
+
+				throw Stopped();
+			}
 		}
 		finally
 		{

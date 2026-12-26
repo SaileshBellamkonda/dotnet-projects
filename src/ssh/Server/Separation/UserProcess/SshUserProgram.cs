@@ -39,6 +39,7 @@ internal sealed class SshUserProgram : ISshServerSession, ISshChannel
 	private int _queued;
 	private ISshSessionProgram? _program;
 	private Task _run = Task.CompletedTask;
+	private Task? _ended;
 
 	private SshUserProgram(
 		SshUserLink link,
@@ -186,22 +187,25 @@ internal sealed class SshUserProgram : ISshServerSession, ISshChannel
 	}
 
 	/// <summary>Ends the program, once it has started or failed to.</summary>
-	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A handler that fails has its program ended.")]
-	public async Task EndAsync()
+	public Task EndAsync()
 	{
-		ISshSessionProgram? program;
-
 		lock (_gate)
 		{
-			if (_ending.IsCancellationRequested)
+			if (_ended is null)
 			{
-				return;
+				// Its callbacks run elsewhere.
+				_ = _ending.CancelAsync();
+				ISshSessionProgram? program = _program;
+				_ended = Task.Run(() => EndAsync(program));
 			}
 
-			// Its callbacks run elsewhere.
-			_ = _ending.CancelAsync();
-			program = _program;
+			return _ended;
 		}
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A handler that fails has its program ended.")]
+	private async Task EndAsync(ISshSessionProgram? program)
+	{
 
 		_ = _over.TrySetResult();
 		_ = _input.Writer.TryComplete();

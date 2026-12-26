@@ -39,6 +39,9 @@ internal sealed class SshLinuxAccountPolicy(
 
 	private readonly SshPamHelperSlots _checks = new(options.MaximumPamHelpers, options.MaximumPamHelpersPerSource);
 
+	// The logins of each account that hold a place, by its id.
+	private readonly Dictionary<string, int> _logins = new(StringComparer.Ordinal);
+
 	public TimeSpan MinimumRefusalTime => options.MinimumRefusalTime;
 
 	public ISshAccountLogin BeginLogin() => new Login(this);
@@ -62,6 +65,9 @@ internal sealed class SshLinuxAccountPolicy(
 		// The account that was admitted, while the helper holds its session; and whether the channel was given away.
 		private SshAccount? _admitted;
 		private bool _running;
+
+		// The account whose place this login holds.
+		private string? _counted;
 
 		public async ValueTask PrepareAsync(EndPoint? client, CancellationToken cancellationToken = default)
 		{
@@ -140,6 +146,17 @@ internal sealed class SshLinuxAccountPolicy(
 				return "An account with user id 0 logs in only when it is named, by a key or Kerberos.";
 			}
 
+			// Taken before PAM opens anything, and given back when the login is disposed of or not admitted.
+			if (_counted is null)
+			{
+				if (!policy.TryTake(account.Id))
+				{
+					return "The account is logged in as often as it may be.";
+				}
+
+				_counted = account.Id;
+			}
+
 			SshPamMessages.Reply reply = await AskAsync(
 				SshPamMessages.Kind.Admit, account.Name, account.Id, user.RemoteEndPoint, default, cancellationToken)
 				.ConfigureAwait(false);
@@ -147,6 +164,10 @@ internal sealed class SshLinuxAccountPolicy(
 			if (reply.Outcome == SshPamMessages.Outcome.Allowed)
 			{
 				_admitted = account;
+			}
+			else
+			{
+				Uncount();
 			}
 
 			return reply.Outcome switch
@@ -216,6 +237,7 @@ internal sealed class SshLinuxAccountPolicy(
 				_disposed = true;
 				await EndAsync(kill: false).ConfigureAwait(false);
 				Leave();
+				Uncount();
 
 				// Waited for, those told to go before too, so that the session is closed when this returns.
 				try
@@ -304,6 +326,14 @@ internal sealed class SshLinuxAccountPolicy(
 			}
 		}
 
+		private void Uncount()
+		{
+			if (Interlocked.Exchange(ref _counted, null) is { } account)
+			{
+				policy.GiveBack(account);
+			}
+		}
+
 		private void Leave()
 		{
 			Action? leave = _leave;
@@ -332,6 +362,38 @@ internal sealed class SshLinuxAccountPolicy(
 	}
 
 	private string Service => launcher.FindPamService(serverName);
+
+	private bool TryTake(string account)
+	{
+		lock (_logins)
+		{
+			int held = _logins.GetValueOrDefault(account);
+
+			if (held >= options.MaximumConnectionsPerAccount)
+			{
+				return false;
+			}
+
+			_logins[account] = held + 1;
+
+			return true;
+		}
+	}
+
+	private void GiveBack(string account)
+	{
+		lock (_logins)
+		{
+			if (_logins.GetValueOrDefault(account) > 1)
+			{
+				_logins[account]--;
+			}
+			else
+			{
+				_ = _logins.Remove(account);
+			}
+		}
+	}
 
 	private ValueTask<SshAccount?> FindAccountAsync(string userName, CancellationToken cancellationToken) =>
 		accounts.FindAsync(userName, cancellationToken);
