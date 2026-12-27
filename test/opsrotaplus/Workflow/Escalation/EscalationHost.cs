@@ -44,7 +44,8 @@ internal sealed class EscalationHost : IAsyncDisposable
 		TimeSpan? sendTimeout = null,
 		int repeats = 0,
 		int maxReassignments = 5,
-		TimeSpan deliveryCheckAfter = default)
+		TimeSpan deliveryCheckAfter = default,
+		bool watch = false)
 	{
 		CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 		limit.CancelAfter(TimeSpan.FromSeconds(60));
@@ -70,7 +71,7 @@ internal sealed class EscalationHost : IAsyncDisposable
 		SetTimeProvider(worker, clock);
 		await worker.StartAsync(limit.Token).ConfigureAwait(false);
 
-		EscalationInputV1 input = new(FakeEscalationSteps.AlertId, RunNumber, 1, FakeEscalationSteps.GroupId, repeats, EscalationModeV1.Escalate, maxReassignments, deliveryCheckAfter);
+		EscalationInputV1 input = new(FakeEscalationSteps.AlertId, RunNumber, 1, FakeEscalationSteps.GroupId, repeats, watch ? EscalationModeV1.Watch : EscalationModeV1.Escalate, maxReassignments, deliveryCheckAfter);
 		WorkflowInstanceId started = await host.Client.StartWorkflowAsync(InstanceId, EscalationNames.WORKFLOW, EscalationNames.VERSION, input, limit.Token)
 			.ConfigureAwait(false);
 		host._executionId = started.ExecutionId!;
@@ -132,6 +133,20 @@ internal sealed class EscalationHost : IAsyncDisposable
 	/// <param name="what">What is waited for, for the failure message.</param>
 	/// <returns>A task that completes when the condition holds.</returns>
 	public Task WaitForAsync(Func<bool> condition, string what) => WaitForAsync(() => Task.FromResult(condition()), what);
+
+	/// <summary>Gets the state of the latest execution of the run, which a run that continued as new has changed.</summary>
+	public Task<WorkflowSnapshot?> LatestAsync() => Client.GetStateAsync(InstanceId, executionId: null, _limit.Token);
+
+	/// <summary>Waits for the latest execution of the run to end.</summary>
+	/// <returns>A task that returns the result of the run.</returns>
+	public Task<EscalationResultV1> CompleteLatestAsync()
+	{
+		_executionId = null!;
+		return CompleteAsync();
+	}
+
+	/// <summary>Gets the execution the run started with.</summary>
+	public string FirstExecutionId => _executionId;
 
 	public Task RaiseAsync(AlertActionKindV1 kind)
 		=> Client.RaiseEventAsync(InstanceId, EscalationNames.ALERT_ACTION_EVENT, new AlertActionV1(kind), _limit.Token);

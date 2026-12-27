@@ -7,6 +7,10 @@ using System.Collections.Concurrent;
 
 using GoldBull.Workflow;
 
+using System.Text.Json.Nodes;
+
+using GoldBull.OpsRotaPlus.Workflow.Escalation.Deadlines;
+
 namespace GoldBull.OpsRotaPlus.Workflow.Escalation;
 
 /// <summary>
@@ -22,6 +26,30 @@ internal sealed class FakeEscalationSteps : IOpsRotaPlusEscalationSteps
 	public static Guid GroupId { get; } = Guid.Parse("00000000-0000-0000-0000-0000000000a0");
 
 	public static Guid OtherGroupId { get; } = Guid.Parse("00000000-0000-0000-0000-0000000000b0");
+
+	/// <summary>Gets or sets the minutes of the SLA target, counted from the first evaluation; <see langword="null"/> for none.</summary>
+	public int? DeadlineMinutes { get; set; }
+
+	/// <summary>Gets the evaluations of the deadline.</summary>
+	public ConcurrentQueue<EvaluateDeadlineRequestV1> Evaluations { get; } = [];
+
+	/// <summary>Gets the reminders that were sent.</summary>
+	public ConcurrentQueue<RemindAcknowledgerRequestV1> Reminders { get; } = [];
+
+	/// <summary>Gets how often a reminder was tried.</summary>
+	public int ReminderAttempts { get; private set; }
+
+	/// <summary>Gets the reopenings for a passed deadline.</summary>
+	public ConcurrentQueue<ReopenForDeadlineRequestV1> Reopenings { get; } = [];
+
+	/// <summary>Gets or sets the warned mark of the alert.</summary>
+	public DateTime? WarnedFor { get; set; }
+
+	/// <summary>Gets or sets the reopened mark of the alert.</summary>
+	public DateTime? BreachedFor { get; set; }
+
+	private DateTime? _openedAt;
+	private DateTime? _acknowledgedAt;
 
 	/// <summary>Gets the groups that have a channel of their own.</summary>
 	public HashSet<Guid> GroupsWithChannel { get; } = [];
@@ -220,14 +248,73 @@ internal sealed class FakeEscalationSteps : IOpsRotaPlusEscalationSteps
 		return Match is { } match ? match(request) : Task.FromResult<IReadOnlyList<AutomationMatchV1>>([.. Automations]);
 	}
 
+	/// <inheritdoc/>
 	public Task<DeadlineDecisionV1> EvaluateDeadlineAsync(EvaluateDeadlineRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> Task.FromResult(new DeadlineDecisionV1(DeadlineActionV1.Stop, null, null));
+	{
+		RunNumbers.Enqueue(request.RunNumber);
+		Evaluations.Enqueue(request);
 
+		if (SupersededAt == nameof(EvaluateDeadlineAsync))
+		{
+			return Task.FromResult(new DeadlineDecisionV1(DeadlineActionV1.Superseded, null, null));
+		}
+
+		// The real rules over a table deadline that counts from the first evaluation.
+		_openedAt ??= request.Now;
+		_acknowledgedAt ??= request.Now;
+		Alert alert = new()
+		{
+			Id = AlertId,
+			AssignmentGroupId = GroupId,
+			DedupKey = "disk-full",
+			Status = Status,
+			RunNumber = request.RunNumber,
+			Severity = AlertSeverity.High,
+			Data = new JsonObject(),
+			OpenedAt = _openedAt.Value,
+			AcknowledgedAt = _acknowledgedAt,
+			DeadlineWarnedFor = WarnedFor,
+			DeadlineBreachedFor = BreachedFor,
+		};
+		SlaTarget? target = DeadlineMinutes is { } minutes
+			? new SlaTarget
+			{
+				Id = Guid.Empty,
+				AssignmentGroupId = GroupId,
+				Severity = AlertSeverity.High,
+				ResolveMinutes = minutes,
+				IsActive = true,
+				CreatedAt = DateTime.UnixEpoch,
+				UpdatedAt = DateTime.UnixEpoch,
+			}
+			: null;
+
+		return Task.FromResult(DeadlineRules
+			.Evaluate(new DeadlineInputs(alert, new DeadlineSourceAnswer(DeadlineSourceState.NotAsked), target, new OpsRotaPlusStepsOptions(), request.Now))
+			.Decision);
+	}
+
+	/// <inheritdoc/>
 	public Task<RemindAcknowledgerResultV1> RemindAcknowledgerAsync(RemindAcknowledgerRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> Task.FromResult(new RemindAcknowledgerResultV1(0, false));
+	{
+		RunNumbers.Enqueue(request.RunNumber);
+		ReminderAttempts++;
+		FailWhileDown(nameof(RemindAcknowledgerAsync));
+		Reminders.Enqueue(request);
+		WarnedFor = request.Deadline;
+		return Task.FromResult(new RemindAcknowledgerResultV1(1, false));
+	}
 
+	/// <inheritdoc/>
 	public Task<bool> ReopenForDeadlineAsync(ReopenForDeadlineRequestV1 request, CancellationToken cancellationToken = default)
-		=> Task.FromResult(false);
+	{
+		RunNumbers.Enqueue(request.RunNumber);
+		Reopenings.Enqueue(request);
+		BreachedFor = request.Deadline;
+		_acknowledgedAt = null;
+		Status = AlertStatus.Open;
+		return Task.FromResult(true);
+	}
 
 	public Task<bool> RecordAlertEventAsync(RecordAlertEventRequestV1 request, CancellationToken cancellationToken = default)
 	{

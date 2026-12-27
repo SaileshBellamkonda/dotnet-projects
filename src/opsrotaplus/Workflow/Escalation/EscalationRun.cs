@@ -47,6 +47,7 @@ internal sealed partial class EscalationRun
 
 	// One receive is outstanding at a time, and it is renewed only after it completed.
 	private Task<AlertActionV1>? _action;
+	private Task _automations = Task.CompletedTask;
 	private Guid _group;
 	private int _plan;
 	private int _level;
@@ -71,11 +72,13 @@ internal sealed partial class EscalationRun
 		_records = context.CreateClient<IOpsRotaPlusEscalationSteps>(new StepCallOptions { Retry = _recordRetry });
 	}
 
-	/// <summary>Runs the escalation to its end.</summary>
+	/// <summary>Runs the escalation to its end, and watches the deadline of the alert once it is acknowledged.</summary>
 	/// <returns>A <see cref="Task{TResult}"/> that returns how the run ended.</returns>
 	public async Task<EscalationResultV1> RunAsync()
 	{
-		if (await ReadEndAsync().ConfigureAwait(true) is { } over)
+		EscalationOutcomeV1? outcome = await ReadEndAsync().ConfigureAwait(true);
+
+		if (outcome is { } over && over != EscalationOutcomeV1.Acknowledged)
 		{
 			return Result(over);
 		}
@@ -83,10 +86,32 @@ internal sealed partial class EscalationRun
 		_action = ReceiveAction();
 
 		// Started first and awaited last, so that the run records how they ended.
-		Task automations = RunAutomationsAsync();
-		EscalationResultV1 result = await EscalateAsync().ConfigureAwait(true);
-		await automations.ConfigureAwait(true);
+		_automations = outcome is null ? RunAutomationsAsync() : Task.CompletedTask;
+		EscalationResultV1 result;
 
+		while (true)
+		{
+			if (outcome is null)
+			{
+				result = await EscalateAsync().ConfigureAwait(true);
+
+				if (result.Outcome != EscalationOutcomeV1.Acknowledged)
+				{
+					break;
+				}
+			}
+
+			// Answers nothing when the alert was reopened, so that it is escalated again.
+			outcome = await WatchAsync().ConfigureAwait(true);
+
+			if (outcome is { } ended)
+			{
+				result = Result(ended);
+				break;
+			}
+		}
+
+		await _automations.ConfigureAwait(true);
 		return result;
 	}
 

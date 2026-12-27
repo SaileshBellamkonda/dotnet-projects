@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
+
 using GoldBull.OpsRotaPlus.Workflow.Escalation.Deadlines;
 using GoldBull.OpsRotaPlus.Workflow.Internal;
 using GoldBull.Workflow;
@@ -65,6 +67,83 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 		return evaluation.Decision;
 	}
 
+	/// <inheritdoc/>
+	/// <remarks>
+	/// Without a known active user, or when the acknowledger cannot be reached on any channel, the fallback group is
+	/// reminded. The deadline is marked only when every send worked and somebody was reached.
+	/// </remarks>
+	public async Task<RemindAcknowledgerResultV1> RemindAcknowledgerAsync(RemindAcknowledgerRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		Alert? alert = await CurrentAlertAsync(request.AlertId, request.RunNumber, cancellationToken).ConfigureAwait(false);
+
+		if (alert is null)
+		{
+			return new RemindAcknowledgerResultV1(0, true);
+		}
+
+		if (alert.Status != AlertStatus.Acknowledged || alert.DeadlineWarnedFor == request.Deadline)
+		{
+			return new RemindAcknowledgerResultV1(0, false);
+		}
+
+		NotificationOccurrence occurrence = new()
+		{
+			RunNumber = request.RunNumber,
+			PlanNumber = request.PlanNumber,
+			Repeat = 0,
+			Level = 0,
+			Purpose = AlertNotificationPurpose.Reminder,
+			Deadline = request.Deadline,
+		};
+		PageBatch pages = new(this, alert, context?.StepName);
+		await PageAcknowledgerAsync(pages, alert, occurrence, cancellationToken).ConfigureAwait(false);
+
+		if (pages.Notified == 0 && pages.Failures.IsEmpty && options.Value.FallbackGroupId is Guid groupId)
+		{
+			await PageFallbackGroupAsync(pages, alert.Id, groupId, occurrence, cancellationToken).ConfigureAwait(false);
+		}
+
+		if (pages.Failures.TryPeek(out NotificationFailedException? first))
+		{
+			throw new NotificationFailedException(string.Create(
+				CultureInfo.InvariantCulture,
+				$"{pages.Failures.Count} of {pages.Tried} deadline reminders failed. First: {first.Message}"));
+		}
+
+		if (pages.Notified > 0)
+		{
+			_ = await alerts.MarkDeadlineWarnedAsync(alert.Id, request.RunNumber, request.Deadline, cancellationToken).ConfigureAwait(false);
+		}
+
+		return new RemindAcknowledgerResultV1(pages.Notified, false);
+	}
+
+	/// <inheritdoc/>
+	public async Task<bool> ReopenForDeadlineAsync(ReopenForDeadlineRequestV1 request, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		// The store checks the run number and the status in the same atomic step.
+		return await alerts.ReopenForDeadlineAsync(request.AlertId, request.RunNumber, request.Deadline, cancellationToken).ConfigureAwait(false);
+	}
+
+	// The acknowledger, where they are a known active user, on the channels that reached them.
+	private async Task PageAcknowledgerAsync(PageBatch pages, Alert alert, NotificationOccurrence occurrence, CancellationToken cancellationToken)
+	{
+		if (await ActiveAcknowledgerAsync(alert, cancellationToken).ConfigureAwait(false) is not { } userId)
+		{
+			return;
+		}
+
+		IReadOnlyList<NotificationType> channels = await AcknowledgerChannelsAsync(alert, userId, cancellationToken).ConfigureAwait(false);
+		await pages.SendAsync(
+			channels.Select(channel => new AlertNotificationKey { AlertId = alert.Id, UserId = userId, Channel = channel, Occurrence = occurrence }),
+			withoutAddress: null,
+			cancellationToken).ConfigureAwait(false);
+	}
+
 	private async Task<DeadlineSourceAnswer> AskSourceAsync(Alert alert, CancellationToken cancellationToken)
 	{
 		if (deadlineSource is null || string.IsNullOrWhiteSpace(alert.TicketReference))
@@ -110,14 +189,7 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 
 		try
 		{
-			if (await ActiveAcknowledgerAsync(alert, limit.Token).ConfigureAwait(false) is { } userId)
-			{
-				IReadOnlyList<NotificationType> channels = await AcknowledgerChannelsAsync(alert, userId, limit.Token).ConfigureAwait(false);
-				await pages.SendAsync(
-					channels.Select(channel => new AlertNotificationKey { AlertId = alert.Id, UserId = userId, Channel = channel, Occurrence = occurrence }),
-					withoutAddress: null,
-					limit.Token).ConfigureAwait(false);
-			}
+			await PageAcknowledgerAsync(pages, alert, occurrence, limit.Token).ConfigureAwait(false);
 
 			if (options.Value.FallbackGroupId is Guid groupId)
 			{

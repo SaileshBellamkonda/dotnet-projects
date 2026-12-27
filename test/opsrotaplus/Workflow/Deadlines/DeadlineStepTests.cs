@@ -36,6 +36,8 @@ public sealed class DeadlineStepTests : IDisposable
 	private readonly List<AlertEvent> _events = [];
 	private readonly HashSet<AlertNotificationKey> _sent = [];
 	private readonly Lines _log = new();
+	private readonly List<DateTime> _warned = [];
+	private readonly List<(Guid, int, DateTime)> _reopened = [];
 	private readonly List<NotificationType> _reached = [NotificationType.Email];
 	private readonly OpsRotaPlusStepsOptions _options = new() { FallbackGroupId = FallbackId };
 	private ServiceProvider? _provider;
@@ -213,6 +215,94 @@ public sealed class DeadlineStepTests : IDisposable
 		Assert.Equal(2, _sent.Count);
 	}
 
+	// On the channels that reached the acknowledger, marked only after the send.
+	[Fact]
+	public async Task Remind_SendsOnTheChannelsThatReachedTheAcknowledgerThenMarks()
+	{
+		_reached.Add(NotificationType.Sms);
+		OpsRotaPlusEscalationSteps steps = Steps();
+
+		RemindAcknowledgerResultV1 result = await RemindAsync(steps);
+
+		Assert.Equal(new RemindAcknowledgerResultV1(2, false), result);
+		Assert.Equal([NotificationType.Email, NotificationType.Sms], _providers.Sent.Select(sent => sent.Channel).Order());
+		Assert.All(_providers.Sent, sent => Assert.Contains("deadline reminder", sent.Text, StringComparison.Ordinal));
+		Assert.All(_sent, key => Assert.Equal(
+			(AlertNotificationPurpose.Reminder, (DateTime?)Opened.AddMinutes(100), Acknowledger),
+			(key.Occurrence.Purpose, key.Occurrence.Deadline, key.UserId!.Value)));
+		Assert.Equal(Opened.AddMinutes(100), Assert.Single(_warned));
+	}
+
+	[Fact]
+	public async Task Remind_SendThatFails_ThrowsAndDoesNotMark()
+	{
+		_providers.Accepts = false;
+
+		await Assert.ThrowsAsync<NotificationFailedException>(() => RemindAsync(Steps()));
+
+		Assert.Empty(_warned);
+	}
+
+	[Theory]
+	[InlineData("inactive")]
+	[InlineData("unknown")]
+	public async Task Remind_WithoutAKnownActiveUser_GoesToTheFallbackGroup(string how)
+	{
+		_acknowledgerActive = how != "inactive";
+		_alert = how == "unknown" ? _alert with { AcknowledgedBy = new AlertActor { Name = "A caller" } } : _alert;
+
+		RemindAcknowledgerResultV1 result = await RemindAsync(Steps());
+
+		Assert.Equal(1, result.Notified);
+		Assert.Equal($"address-of-{Member:N}", Assert.Single(_providers.Sent).Address);
+		Assert.Single(_warned);
+	}
+
+	[Theory]
+	[InlineData(AlertStatus.Open)]
+	[InlineData(AlertStatus.Resolved)]
+	public async Task Remind_AlertNoLongerAcknowledged_SendsNothing(AlertStatus status)
+	{
+		_alert = _alert with { Status = status };
+
+		RemindAcknowledgerResultV1 result = await RemindAsync(Steps());
+
+		Assert.Equal(new RemindAcknowledgerResultV1(0, false), result);
+		Assert.Empty(_providers.Sent);
+		Assert.Empty(_warned);
+	}
+
+	[Fact]
+	public async Task Remind_WarnedAlready_SendsNothing()
+	{
+		_alert = _alert with { DeadlineWarnedFor = Opened.AddMinutes(100) };
+
+		await RemindAsync(Steps());
+
+		Assert.Empty(_providers.Sent);
+	}
+
+	[Fact]
+	public async Task Remind_AnotherRunNumber_IsSuperseded()
+	{
+		_alert = _alert with { RunNumber = RUN + 1 };
+
+		Assert.True((await RemindAsync(Steps())).Superseded);
+		Assert.Empty(_providers.Sent);
+	}
+
+	[Fact]
+	public async Task Reopen_AsksTheStoreForThisRunAndDeadline()
+	{
+		bool reopened = await Steps().ReopenForDeadlineAsync(new ReopenForDeadlineRequestV1(AlertId, RUN, Opened.AddMinutes(100)), Token);
+
+		Assert.True(reopened);
+		Assert.Equal((AlertId, RUN, Opened.AddMinutes(100)), Assert.Single(_reopened));
+	}
+
+	private static Task<RemindAcknowledgerResultV1> RemindAsync(OpsRotaPlusEscalationSteps steps)
+		=> steps.RemindAcknowledgerAsync(new RemindAcknowledgerRequestV1(AlertId, RUN, PLAN, Opened.AddMinutes(100)), null, Token);
+
 	private static Task<DeadlineDecisionV1> EvaluateAsync(OpsRotaPlusEscalationSteps steps, int minute)
 		=> steps.EvaluateDeadlineAsync(new EvaluateDeadlineRequestV1(AlertId, RUN, PLAN, Opened.AddMinutes(minute)), null, Token);
 
@@ -265,6 +355,16 @@ public sealed class DeadlineStepTests : IDisposable
 		{
 			_events.Add((AlertEvent)arguments[0]!);
 			return Task.CompletedTask;
+		},
+		["MarkDeadlineWarnedAsync"] = arguments =>
+		{
+			_warned.Add((DateTime)arguments[2]!);
+			return Task.FromResult(true);
+		},
+		["ReopenForDeadlineAsync"] = arguments =>
+		{
+			_reopened.Add(((Guid)arguments[0]!, (int)arguments[1]!, (DateTime)arguments[2]!));
+			return Task.FromResult(true);
 		},
 		["GetNotifiedChannelsAsync"] = _ => Task.FromResult<IReadOnlyList<NotificationType>>([.. _reached]),
 		["ClaimNotificationAsync"] = arguments => Task.FromResult(!_sent.Contains((AlertNotificationKey)arguments[0]!)),

@@ -80,7 +80,7 @@ internal sealed class PrivacyHost : IAsyncDisposable
 		ServiceCollection services = new();
 		services.AddSingleton<TimeProvider>(clock);
 		services.AddSingleton(AlertStore(alerts));
-		services.AddSingleton(SingleMethodProxy.Create<IOpsRotaPlusSlaStore>(string.Empty, static _ => null));
+		services.AddSingleton(SingleMethodProxy.Create<IOpsRotaPlusSlaStore>("FindActiveAsync", static _ => Task.FromResult<SlaTarget?>(null)));
 		services.AddSingleton(Data(rules));
 		services.AddSingleton<IOpsRotaPlusEmailNotificationService>(providers);
 		services.AddSingleton<IOpsRotaPlusSmsNotificationService>(providers);

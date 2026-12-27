@@ -57,7 +57,7 @@ internal sealed class AlertServiceHost : IAsyncDisposable
 		ServiceCollection services = new();
 		services.AddSingleton<TimeProvider>(clock);
 		services.AddSingleton(alerts.Store);
-		services.AddSingleton(SingleMethodProxy.Create<IOpsRotaPlusSlaStore>(string.Empty, static _ => null));
+		services.AddSingleton(SingleMethodProxy.Create<IOpsRotaPlusSlaStore>("FindActiveAsync", static _ => Task.FromResult<SlaTarget?>(null)));
 		services.AddSingleton(Data(withPolicy));
 		services.AddSingleton<IOpsRotaPlusEmailNotificationService>(providers);
 		services.AddInMemoryWorkflowStore(static options => options.HubName = "default");
