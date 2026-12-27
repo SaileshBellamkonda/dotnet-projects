@@ -70,6 +70,33 @@ public sealed class WebhookSendSigningTests
 		Assert.False(sent.Headers.ContainsKey("webhook-signature"));
 	}
 
+	// The Standard Webhooks specification names the event in the "type" member of the body, which the webhook receiver reads.
+	[Fact]
+	public async Task StandardWebhooks_NamesTheEventInTheSignedBody()
+	{
+		using WebhookStepsHost host = new();
+		WebhookSendRequestV1 request = WebhookStepsHost.Request() with { EventType = "order.created" };
+
+		_ = await host.SendAsync(request).ConfigureAwait(true);
+
+		SentWebhook sent = Assert.Single(host.Sent);
+		Assert.Equal("order.created", (string?)JsonNode.Parse(sent.Body)!["type"]);
+		Assert.Null(request.Body["type"]);
+		Assert.True(StandardWebhookSignature.Verify(
+			WebhookStepsHost.STANDARD_SECRET, request.MessageId, sent.Headers["webhook-timestamp"], sent.Body, sent.Headers["webhook-signature"]));
+	}
+
+	[Fact]
+	public async Task ABodyWithAnotherType_SendsNothing()
+	{
+		using WebhookStepsHost host = new();
+		WebhookSendRequestV1 request = WebhookStepsHost.Request() with { EventType = "order.created", Body = new JsonObject { ["type"] = "order.deleted" } };
+
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => host.SendAsync(request)).ConfigureAwait(true);
+
+		Assert.Empty(host.Sent);
+	}
+
 	[Fact]
 	public async Task None_SendsNoSignature_AndNeedsNoSecret()
 	{

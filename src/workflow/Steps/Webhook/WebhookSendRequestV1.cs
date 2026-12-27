@@ -17,7 +17,10 @@ namespace GoldBull.Workflow.Steps.Webhook;
 /// The identifier of the message, which stays the same when the send is repeated, such as one made with <c>context.NewGuid()</c>.
 /// With <see cref="WebhookSigning.StandardWebhooks"/> it holds no full stop.
 /// </param>
-/// <param name="EventType">The type of the event, or <see langword="null"/> for none.</param>
+/// <param name="EventType">
+/// The type of the event, or <see langword="null"/> for none. With <see cref="WebhookSigning.GitHub"/> it is sent as <c>X-GitHub-Event</c>,
+/// else as the <c>type</c> member of the body, which then has to be an object without another <c>type</c>.
+/// </param>
 /// <param name="Headers">Further request headers. A credential and a header of the signature are refused.</param>
 /// <param name="Signing">How the request is signed.</param>
 public sealed record WebhookSendRequestV1(

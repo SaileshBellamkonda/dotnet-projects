@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Steps.Webhook.Internal;
 
 namespace GoldBull.Workflow.Steps.Webhook;
@@ -34,7 +36,13 @@ public static class WorkflowStepsWebhookWorkerBuilderExtensions
 				"The Webhook steps need the connection services: call AddConnections.")
 			.ValidateOnStart();
 
-		builder.Services.TryAddKeyedTransient<IWebhookSteps>(key, static (_, _) => new WebhookSteps());
+		builder.Services.TryAddKeyedTransient<IWebhookSteps>(key, static (provider, _) => new WebhookSteps(
+			provider.GetRequiredService<IConnectionSource>(),
+			provider.GetRequiredService<IConnectionHttpClientProvider>(),
+			provider.GetRequiredService<IConnectionRedactor>(),
+			provider.GetRequiredService<IConnectionSecrets>(),
+			provider.GetService<ILogger<WebhookSteps>>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IWebhookSteps>(serviceKey);
 	}
