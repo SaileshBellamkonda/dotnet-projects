@@ -1,0 +1,179 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+using GoldBull.Berth.Models;
+using GoldBull.Berth.Networking;
+using GoldBull.Berth.Runtimes.Cli;
+
+using Xunit;
+
+namespace GoldBull.Berth.Tests.Networking;
+
+public sealed class NetworkBridgeTest : IAsyncLifetime
+{
+	private readonly FakeEngine _linux = new("wslc");
+
+	private readonly FakeEngine _windows = new("windows");
+
+	private readonly NetworkBridge _bridge;
+
+	public NetworkBridgeTest()
+	{
+		_bridge = new NetworkBridge("net", new Route(), new Dictionary<string, string> { { "session", "1" } });
+	}
+
+	public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+	public ValueTask DisposeAsync() => _bridge.DisposeAsync();
+
+	[Fact]
+	public async Task MembersOfOneEngineNeedNoStandIn()
+	{
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _linux, ["web"], Tcp(80)));
+
+		Assert.Empty(_linux.Existing);
+	}
+
+	[Fact]
+	public async Task EachServiceGetsAStandInOnTheOtherEngine()
+	{
+		await JoinAsync(Member("a", _linux, ["db", "postgres"], Tcp(5432), Tcp(9187)));
+		await JoinAsync(Member("b", _windows, ["web"], Tcp(80)));
+
+		CreateContainerParameters database = Assert.Single(_windows.Existing).Value;
+		Assert.Equal("stand-in-for-a-on-windows", database.Image);
+		(string network, EndpointSettings endpoint) = Assert.Single(database.NetworkingConfig!.EndpointsConfig!);
+		Assert.Equal("net", network);
+		Assert.Equal(["db", "postgres"], endpoint.Aliases);
+		Assert.Equal(["5432/tcp", "9187/tcp"], database.ExposedPorts!.Keys);
+		Assert.Equal("1", database.Labels["session"]);
+
+		CreateContainerParameters web = Assert.Single(_linux.Existing).Value;
+		Assert.Equal("stand-in-for-b-on-wslc", web.Image);
+		Assert.Equal(["web"], web.NetworkingConfig!.EndpointsConfig!["net"].Aliases);
+		Assert.Equal(["80/tcp"], web.ExposedPorts!.Keys);
+
+		Assert.Equal(_linux.Existing.Keys, _linux.Started);
+		Assert.Equal(_windows.Existing.Keys, _windows.Started);
+	}
+
+	[Fact]
+	public async Task ClientWithoutPortsGetsNoStandInButReachesTheServices()
+	{
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _windows, ["client"]));
+
+		_ = Assert.Single(_windows.Existing);
+		Assert.Empty(_linux.Existing);
+	}
+
+	[Fact]
+	public async Task ServiceHasOneStandInPerOtherEngine()
+	{
+		FakeEngine wsl = new("wsl");
+
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _windows, ["client"]));
+		await JoinAsync(Member("c", wsl, ["other"]));
+		await JoinAsync(Member("d", _windows, ["client-2"]));
+
+		_ = Assert.Single(_windows.Existing);
+		_ = Assert.Single(wsl.Existing);
+		Assert.Empty(_linux.Existing);
+	}
+
+	[Fact]
+	public async Task PortOtherThanTcpThrowsOnlyWhenItWouldBeForwarded()
+	{
+		await JoinAsync(Member("a", _linux, ["dns"], new ServicePort(53, "udp", 40053)));
+		await JoinAsync(Member("b", _linux, ["web"], Tcp(80)));
+
+		NotSupportedException joiningClient = await Assert.ThrowsAsync<NotSupportedException>(() => JoinAsync(Member("c", _windows, ["client"])));
+
+		Assert.Contains("53/udp", joiningClient.Message, StringComparison.Ordinal);
+		Assert.Contains("'dns'", joiningClient.Message, StringComparison.Ordinal);
+		Assert.Empty(_windows.Existing);
+		Assert.Empty(_linux.Existing);
+	}
+
+	[Fact]
+	public async Task RestartedServiceGetsANewStandIn()
+	{
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _windows, ["client"]));
+		string first = Assert.Single(_windows.Existing).Key;
+
+		await JoinAsync(Member("a", _linux, ["db"], new ServicePort(5432, "tcp", 50000)));
+
+		Assert.Equal([first], _windows.Removed);
+		Assert.NotEqual(first, Assert.Single(_windows.Existing).Key);
+	}
+
+	[Fact]
+	public async Task LeavingServiceTakesItsStandInAlong()
+	{
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _windows, ["client"]));
+
+		await _bridge.LeaveAsync("a", TestContext.Current.CancellationToken);
+
+		Assert.Empty(_windows.Existing);
+	}
+
+	[Fact]
+	public async Task EngineWithoutMembersLosesItsStandIns()
+	{
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _windows, ["client"]));
+
+		await _bridge.LeaveAsync("b", TestContext.Current.CancellationToken);
+
+		Assert.Empty(_windows.Existing);
+	}
+
+	[Fact]
+	public async Task DisposingRemovesEveryStandIn()
+	{
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _windows, ["web"], Tcp(80)));
+
+		await _bridge.DisposeAsync();
+
+		Assert.Empty(_linux.Existing);
+		Assert.Empty(_windows.Existing);
+	}
+
+	[Fact]
+	public async Task StandInThatDoesNotStartIsRemovedAndTriedAgain()
+	{
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		_windows.FailStart = true;
+
+		_ = await Assert.ThrowsAsync<InvalidOperationException>(() => JoinAsync(Member("b", _windows, ["client"])));
+
+		Assert.Empty(_windows.Existing);
+		_windows.FailStart = false;
+
+		await JoinAsync(Member("b", _windows, ["client"]));
+
+		_ = Assert.Single(_windows.Existing);
+	}
+
+	private static ServicePort Tcp(ushort port) => new(port, "tcp", (ushort)(port + 40000));
+
+	private static ServiceMember Member(string id, IContainerRuntime runtime, string[] names, params ServicePort[] ports) => new(id, runtime, names, [.. ports]);
+
+	private Task JoinAsync(ServiceMember member) => _bridge.JoinAsync(member, TestContext.Current.CancellationToken);
+
+	private sealed class Route : IStandInRoute
+	{
+		public Task<CreateContainerParameters> CreateStandInAsync(ServiceMember service, IContainerRuntime engine, CancellationToken cancellationToken = default)
+			=> Task.FromResult(new CreateContainerParameters { Image = $"stand-in-for-{service.Id}-on-{engine.Name}" });
+	}
+}

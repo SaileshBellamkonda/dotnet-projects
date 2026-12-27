@@ -1,0 +1,100 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
+using GoldBull.Berth.Models;
+using GoldBull.Berth.Runtimes.Cli;
+
+namespace GoldBull.Berth.Tests.Networking;
+
+/// <summary>
+/// An engine that only records the containers it is asked to create, start and remove.
+/// </summary>
+internal sealed class FakeEngine(string name) : IContainerRuntime, IRuntimeContainerOperations
+{
+	private int _next;
+
+	/// <summary>Gets the containers that exist, by id.</summary>
+	public Dictionary<string, CreateContainerParameters> Existing { get; } = new(StringComparer.Ordinal);
+
+	public List<string> Started { get; } = [];
+
+	public List<string> Removed { get; } = [];
+
+	public bool FailStart { get; set; }
+
+	public string Name => name;
+
+	public RuntimeCapabilities Capabilities => RuntimeCapabilities.None;
+
+	public Uri? EngineEndpoint => null;
+
+	public IRuntimeContainerOperations Containers => this;
+
+	public IRuntimeImageOperations Images => throw new NotSupportedException();
+
+	public IRuntimeNetworkOperations Networks => throw new NotSupportedException();
+
+	public IRuntimeVolumeOperations Volumes => throw new NotSupportedException();
+
+	public IRuntimeSystemOperations System => throw new NotSupportedException();
+
+	public IReadOnlyList<SettingRejection> GetRejectedSettings(CreateContainerParameters parameters) => throw new NotSupportedException();
+
+	public string GetPublishedPortHost(ContainerInspectResponse? container) => throw new NotSupportedException();
+
+	public string ToRuntimePath(string hostPath) => throw new NotSupportedException();
+
+	public string ToBindSource(string source) => throw new NotSupportedException();
+
+	public Task<string> CreateAsync(CreateContainerParameters parameters, CancellationToken cancellationToken = default)
+	{
+		string id = $"{name}-{++_next}";
+		Existing.Add(id, parameters);
+		return Task.FromResult(id);
+	}
+
+	public Task StartAsync(string id, CancellationToken cancellationToken = default)
+	{
+		if (FailStart)
+		{
+			throw new InvalidOperationException("The container does not start.");
+		}
+
+		Started.Add(id);
+		return Task.CompletedTask;
+	}
+
+	public Task RemoveAsync(string id, CancellationToken cancellationToken = default)
+	{
+		_ = Existing.Remove(id);
+		Removed.Add(id);
+		return Task.CompletedTask;
+	}
+
+	public Task<IReadOnlyList<ContainerListResponse>> ListAsync(FilterByProperty? filters, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task<ContainerInspectResponse> InspectAsync(string id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task<Task> StartAttachedAsync(string id, Stream standardOutput, Stream standardError, CancellationToken detachToken, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task StopAsync(string id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task PauseAsync(string id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task UnpauseAsync(string id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task<long> WaitAsync(string id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task<ExecResult> ExecAsync(string id, IReadOnlyList<string> command, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task ReadLogsAsync(string id, ContainerLogsRequest request, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task CopyToAsync(string id, string directory, Stream archive, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task<Stream> CopyFromAsync(string id, string path, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+}
