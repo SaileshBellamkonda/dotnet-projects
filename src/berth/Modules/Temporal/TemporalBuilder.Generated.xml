@@ -1,0 +1,26 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+	<para>The builder applies the following default configuration:</para>
+	<list type="bullet">
+	  <item>
+		<description>Port: <c>7233</c> (see <see cref="F:GoldBull.Berth.Modules.Temporal.TemporalBuilder.TemporalGrpcPort" />)</description>
+	  </item>
+	  <item>
+		<description>Port: <c>8233</c> (see <see cref="F:GoldBull.Berth.Modules.Temporal.TemporalBuilder.TemporalHttpPort" />)</description>
+	  </item>
+	  <item>
+		<description>Command: <c>server start-dev --ip 0.0.0.0</c></description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until the TCP port <c>7233</c> is available from the test host to the container.</description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until the TCP port <c>8233</c> is available from the test host to the container.</description>
+	  </item>
+	  <item>
+		<description>Wait strategy: Waits until the HTTP request <c>GET /api/v1/system-info</c> to port <c>8233</c> is completed successfully.</description>
+	  </item>
+	</list>
+	</member>
+</doc>
