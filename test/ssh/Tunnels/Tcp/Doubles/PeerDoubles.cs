@@ -68,12 +68,14 @@ internal sealed class RequestRecorder(string requestName, Func<SshRequest, Task<
 /// <summary>A jump host's <c>direct-tcpip</c>: carries the bytes to another server and keeps what it saw of them.</summary>
 internal sealed class RelayHandler(Func<string, ISshCarrierConnector> next) : ISshChannelHandler
 {
-	private readonly ConcurrentQueue<byte> _seen = new();
+	// One queue for each direction: the two pumps run at once, and one queue would interleave what each sent.
+	private readonly ConcurrentQueue<byte> _sent = new();
+	private readonly ConcurrentQueue<byte> _received = new();
 
 	public string ChannelType => "direct-tcpip";
 
-	/// <summary>Gets every byte that went through, in both directions.</summary>
-	public byte[] Seen => [.. _seen];
+	/// <summary>Gets every byte that went through: what was sent on to the next server, then what came back.</summary>
+	public byte[] Seen => [.. _sent, .. _received];
 
 	public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default)
 	{
@@ -83,10 +85,10 @@ internal sealed class RelayHandler(Func<string, ISshCarrierConnector> next) : IS
 
 		// The channel is closed when the handler completes, so it waits for both directions to end. When the connection
 		// ends, the link to the next server is dropped, as a jump host drops it.
-		await Task.WhenAll(PumpAsync(channel, carrier), PumpAsync(carrier, channel)).WaitAsync(cancellationToken);
+		await Task.WhenAll(PumpAsync(channel, carrier, _sent), PumpAsync(carrier, channel, _received)).WaitAsync(cancellationToken);
 	}
 
-	private async Task PumpAsync(ISshDuplex source, ISshDuplex destination)
+	private static async Task PumpAsync(ISshDuplex source, ISshDuplex destination, ConcurrentQueue<byte> seen)
 	{
 		byte[] buffer = new byte[4096];
 		int read;
@@ -95,7 +97,7 @@ internal sealed class RelayHandler(Func<string, ISshCarrierConnector> next) : IS
 		{
 			foreach (byte value in buffer.AsSpan(0, read))
 			{
-				_seen.Enqueue(value);
+				seen.Enqueue(value);
 			}
 
 			await destination.Stream.WriteAsync(buffer.AsMemory(0, read));
