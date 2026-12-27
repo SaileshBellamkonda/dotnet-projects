@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
+
 namespace GoldBull.Ssh.Server.Separation.Launch;
 
 /// <summary>A network process that was started, and the channel to it.</summary>
@@ -45,6 +47,24 @@ internal abstract class SshNetworkProcess : IAsyncDisposable
 		catch (TimeoutException)
 		{
 			return false;
+		}
+	}
+
+	/// <summary>Says how the process ended, for the message of a failed start.</summary>
+	/// <param name="wait">How long to wait for its end.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns a space and a sentence with the exit code, or nothing while it runs.</returns>
+	public async Task<string> EndingAsync(TimeSpan wait)
+	{
+		try
+		{
+			int code = await Exited.WaitAsync(wait).ConfigureAwait(false);
+
+			// Hexadecimal, as the status codes of Windows are written.
+			return string.Create(CultureInfo.InvariantCulture, $" The process ended with exit code {code} (0x{code:X8}).");
+		}
+		catch (TimeoutException)
+		{
+			return string.Empty;
 		}
 	}
 

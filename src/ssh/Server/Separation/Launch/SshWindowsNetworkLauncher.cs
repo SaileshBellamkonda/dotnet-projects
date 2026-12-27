@@ -68,6 +68,15 @@ internal static class SshWindowsNetworkLauncher
 		{
 			await SshWindowsHandover.WriteAsync(process.Channel, client, handle, process.Id, cancellationToken).ConfigureAwait(false);
 		}
+		catch (IOException exception)
+		{
+			// Asked before the kill, which would give its own exit code.
+			string ending = await process.EndingAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+			process.Kill();
+			await process.DisposeAsync().ConfigureAwait(false);
+
+			throw new IOException("The network process could not be given its client." + ending, exception);
+		}
 		catch
 		{
 			process.Kill();

@@ -9,6 +9,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Security.Principal;
 
 using GoldBull.Ssh.Server.Separation;
@@ -29,6 +30,7 @@ public sealed class LaunchTests
 	// Any access to another process or thread is refused when the right asked for is not granted at all.
 	private const uint THREAD_ALL_ACCESS = 0x1FFFFF;
 	private const uint HANDLE_FLAG_INHERIT = 0x1;
+	private const string HELLO = "said hello";
 
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -63,6 +65,40 @@ public sealed class LaunchTests
 				Assert.Equal(0, handle);
 			});
 		});
+	}
+
+	/// <summary>TC-WINDOWS-022: a restricted network process runs as far as its hello.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	/// <remarks>When it does not, the failure says how it and some variants of it ended, to tell what stops it.</remarks>
+	[Fact]
+	[Trait("Category", "WindowsSystem")]
+	[Trait("Case", "TC-WINDOWS-022")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "OutcomeAsync takes the job over and disposes it.")]
+	public async Task Launch_Restricted_SaysHello()
+	{
+		WindowsSupport.SkipUnlessSystem();
+		SshWindowsToken.EnablePrivileges("SeAssignPrimaryTokenPrivilege", "SeIncreaseQuotaPrivilege");
+		using SafeAccessTokenHandle token = SshWindowsToken.Create();
+
+		string asMade = await OutcomeAsync(token, SshWindowsProcessStart.CreateJob(), SshWindowsToken.SYSTEM_ONLY);
+
+		if (asMade == HELLO)
+		{
+			return;
+		}
+
+		using SafeAccessTokenHandle open = SshWindowsToken.Create();
+		GrantByDefault(open, "D:P(A;;GA;;;SY)(A;;GA;;;LS)");
+		string[] outcomes =
+		[
+			"as made: " + asMade,
+			"no process descriptor: " + await OutcomeAsync(token, SshWindowsProcessStart.CreateJob(), security: null),
+			"job without limits: " + await OutcomeAsync(token, SshWindowsSeparationNative.CreateJob(0, 0), SshWindowsToken.SYSTEM_ONLY),
+			"environment of the server: " + await OutcomeAsync(token, SshWindowsProcessStart.CreateJob(), SshWindowsToken.SYSTEM_ONLY, inherit: true),
+			"account in the default list: " + await OutcomeAsync(open, SshWindowsProcessStart.CreateJob(), SshWindowsToken.SYSTEM_ONLY),
+			"token of the server, not restricted: " + await OutcomeAsync(token: null, SshWindowsProcessStart.CreateJob(), security: null),
+		];
+		Assert.Fail(string.Join(Environment.NewLine, outcomes));
 	}
 
 	/// <summary>TC-WINDOWS-005: a network process ends when it is killed, and its job with it.</summary>
@@ -139,6 +175,93 @@ public sealed class LaunchTests
 		Assert.Equal(0u, flags & HANDLE_FLAG_INHERIT);
 		Assert.True(GetHandleInformation(server.SafePipeHandle, out flags));
 		Assert.Equal(0u, flags & HANDLE_FLAG_INHERIT);
+	}
+
+	// Starts the check of a network process by hand, so that each part of the start can be another one.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The process object owns the channel and the job; a failed start disposes them.")]
+	private static async Task<string> OutcomeAsync(SafeAccessTokenHandle? token, SafeFileHandle job, string? security, bool inherit = false)
+	{
+		(NamedPipeServerStream near, SafePipeHandle far) = await SshWindowsPipePair.CreateAsync(Token);
+		SshWindowsNetworkProcess process;
+
+		try
+		{
+			using (far)
+			{
+				(SafeProcessHandle handle, int id) = SshWindowsProcessStart.Start(
+					token,
+					WindowsSupport.Host,
+					SshNetworkArguments.Compose(
+						new SshNetworkCommand(WindowsSupport.Host, []), SshNetworkArguments.CHECK, serverName: null, account: null, restricted: token is not null),
+					channel => inherit ? EnvironmentWithServers(channel) : SshWindowsNetworkLauncher.EnvironmentOfChild(channel),
+					far,
+					job,
+					security);
+				process = new SshWindowsNetworkProcess(handle, id, job, near);
+			}
+		}
+		catch (IOException exception)
+		{
+			job.Dispose();
+			await near.DisposeAsync();
+
+			return exception.Message;
+		}
+
+		await using SshWindowsNetworkProcess started = process;
+
+		try
+		{
+			using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(Token);
+			bound.CancelAfter(TimeSpan.FromSeconds(30));
+			await SshWindowsHandover.WriteAsync(started.Channel, default, process: null!, started.Id, bound.Token);
+			await started.Channel.ReadExactlyAsync(new byte[1], bound.Token);
+
+			return HELLO;
+		}
+		catch (Exception exception) when (exception is IOException or OperationCanceledException)
+		{
+			return exception.GetType().Name + "." + await started.EndingAsync(TimeSpan.FromSeconds(5));
+		}
+		finally
+		{
+			started.Kill();
+		}
+	}
+
+	private static List<string> EnvironmentWithServers(nint channel)
+	{
+		List<string> variables = [.. SshWindowsNetworkLauncher.EnvironmentOfChild(channel)];
+		HashSet<string> names = new(variables.Select(static variable => variable.Split('=')[0]), StringComparer.OrdinalIgnoreCase);
+
+		foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
+		{
+			if (names.Add((string)entry.Key))
+			{
+				variables.Add($"{entry.Key}={entry.Value}");
+			}
+		}
+
+		return variables;
+	}
+
+	private static void GrantByDefault(SafeAccessTokenHandle token, string sddl)
+	{
+		RawAcl list = new RawSecurityDescriptor(sddl).DiscretionaryAcl!;
+		byte[] bytes = new byte[list.BinaryLength];
+		list.GetBinaryForm(bytes, 0);
+		nint memory = Marshal.AllocHGlobal(nint.Size + bytes.Length);
+
+		try
+		{
+			Marshal.Copy(bytes, 0, memory + nint.Size, bytes.Length);
+			Marshal.WriteIntPtr(memory, memory + nint.Size);
+			Assert.True(SshWindowsSeparationNative.SetTokenInformation(token, SshWindowsSeparationNative.TOKEN_DEFAULT_DACL_CLASS, memory, (uint)nint.Size));
+		}
+		finally
+		{
+			Marshal.FreeHGlobal(memory);
+		}
 	}
 
 	private static async Task<SshNetworkProcess> StartAsync(bool restricted) =>

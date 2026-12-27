@@ -28,8 +28,9 @@ namespace GoldBull.Ssh.Server.Separation.Launch;
 /// control</see>).
 /// </para>
 /// <para>
-/// All network processes are the same account, so what one of them creates, its threads too, admits only the system: the
-/// default list of the token grants SYSTEM and leaves the owner the right to read the list and nothing else
+/// All network processes are the same account, so what one of them creates, its threads too, admits neither the account
+/// nor the owner: the default list of the token grants SYSTEM and the logon session of this token, which the process
+/// needs to open what it made itself, and leaves the owner the right to read the list and nothing else
 /// (<see href="https://learn.microsoft.com/en-us/windows/win32/secauthz/well-known-sids">OWNER RIGHTS</see>).
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
@@ -199,10 +200,10 @@ internal static class SshWindowsToken
 		}
 	}
 
-	// The owner of what the process makes is its account, and the list is the one above.
+	// The owner of what the process makes is its account; the list admits the system and this logon alone.
 	private static void LimitDefaults(SafeAccessTokenHandle token)
 	{
-		RawAcl list = new RawSecurityDescriptor(SYSTEM_ONLY).DiscretionaryAcl!;
+		RawAcl list = new RawSecurityDescriptor(SYSTEM_ONLY + "(A;;GA;;;" + LogonSessionOf(token) + ")").DiscretionaryAcl!;
 		byte[] bytes = new byte[list.BinaryLength];
 		list.GetBinaryForm(bytes, 0);
 		SecurityIdentifier service = new(WellKnownSidType.LocalServiceSid, domainSid: null);
@@ -229,6 +230,37 @@ internal static class SshWindowsToken
 		if (!SshWindowsSeparationNative.SetTokenInformation(token, informationClass, information, (uint)length))
 		{
 			throw Failed("set up the token", Marshal.GetLastPInvokeError());
+		}
+	}
+
+	// The SID of the logon session, which each logon of a service account gets anew; no member of WindowsIdentity gives it.
+	private static string LogonSessionOf(SafeAccessTokenHandle token)
+	{
+		byte[] buffer = Read(token, SshWindowsSeparationNative.TOKEN_GROUPS_CLASS);
+		GCHandle pin = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+
+		try
+		{
+			// TOKEN_GROUPS: the count, then, aligned as a pointer is, pairs of the address of a SID and its attributes.
+			int size = Marshal.SizeOf<SshWindowsSeparationNative.SidAndAttributes>();
+			int count = buffer.Length < sizeof(uint) ? 0 : BinaryPrimitives.ReadInt32LittleEndian(buffer);
+
+			for (int i = 0; i < count; i++)
+			{
+				SshWindowsSeparationNative.SidAndAttributes group =
+					Marshal.PtrToStructure<SshWindowsSeparationNative.SidAndAttributes>(pin.AddrOfPinnedObject() + nint.Size + (i * size));
+
+				if ((group.Attributes & SshWindowsSeparationNative.SE_GROUP_LOGON_ID) == SshWindowsSeparationNative.SE_GROUP_LOGON_ID)
+				{
+					return new SecurityIdentifier(group.Sid).Value;
+				}
+			}
+
+			throw new IOException("The token of the service account has no logon session SID.");
+		}
+		finally
+		{
+			pin.Free();
 		}
 	}
 

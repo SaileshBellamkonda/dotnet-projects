@@ -118,25 +118,21 @@ internal static class SshNetworkCheck
 
 				throw new InvalidOperationException("The network process did not say hello in time.", exception);
 			}
-			catch (InvalidOperationException) when (takesIdentity)
+			catch (InvalidOperationException exception)
 			{
 				// The process ends before it says anything when it cannot take the account.
-				bool refused = await process.RefusedIdentityAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
-				process.Kill();
-
-				if (refused)
+				if (takesIdentity && await process.RefusedIdentityAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false))
 				{
+					process.Kill();
+
 					throw new InvalidOperationException(new SshNetworkIdentityException().Message);
 				}
 
-				throw;
-			}
-			catch (InvalidOperationException)
-			{
-				// What differs is known: the process has nothing left to do.
+				// One that says hello and differs waits for the answer, so only one that left is waited for.
+				string ending = await process.EndingAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
 				process.Kill();
 
-				throw;
+				throw new InvalidOperationException(exception.Message + ending, exception);
 			}
 		}
 	}

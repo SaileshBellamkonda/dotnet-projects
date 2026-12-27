@@ -150,3 +150,10 @@ over documented Windows functions (Microsoft Learn). The cases that need SYSTEM 
 - Preconditions: Windows.
 - Input: Make a pipe pair and read the flags of both ends.
 - Expected: Neither is inheritable.
+
+## TC-WINDOWS-022 Restricted process runs
+
+- Clause: GoldBull design
+- Preconditions: SYSTEM.
+- Input: Start a network process under its token, hand it nothing and read from it.
+- Expected: It says hello. A failure reports how variants of the start ended.

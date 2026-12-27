@@ -54,7 +54,8 @@ written to do.
 The server runs as SYSTEM. A network process is started with `CreateProcessAsUserW` under a token of
 `NT AUTHORITY\LocalService` that is restricted with `DISABLE_MAX_PRIVILEGE` and lowered to low integrity, with no
 restricting SID (a process does not start with one). Its process descriptor admits SYSTEM only, and the default list of
-its token gives everything it creates, its threads too, to SYSTEM only, so no other network process can open it. It is
+its token gives everything it creates, its threads too, to SYSTEM and to the logon session of that token only, not to
+the account all network processes share, so no other network process can open it. It is
 in a job of its own that ends it with the server, lets it start no other process and limits it to 1 GiB of committed
 memory. Where the server is not in a job itself, the job also restricts the user interface; a job with such limits cannot
 be nested, so a server that is in a job sets none. Extension points (hooks, layered service providers) are disabled for

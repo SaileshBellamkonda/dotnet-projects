@@ -38,11 +38,13 @@ internal static partial class SshWindowsSeparationNative
 	public const int SECURITY_IMPERSONATION = 2;
 	public const int TOKEN_PRIMARY = 1;
 	public const uint DISABLE_MAX_PRIVILEGE = 0x1;
+	public const int TOKEN_GROUPS_CLASS = 2;
 	public const int TOKEN_PRIVILEGES_CLASS = 3;
 	public const int TOKEN_OWNER_CLASS = 4;
 	public const int TOKEN_DEFAULT_DACL_CLASS = 6;
 	public const int TOKEN_INTEGRITY_LEVEL_CLASS = 25;
 	public const uint SE_GROUP_INTEGRITY = 0x20;
+	public const uint SE_GROUP_LOGON_ID = 0xC0000000;
 	public const uint SE_PRIVILEGE_ENABLED = 0x2;
 
 	public const uint DETACHED_PROCESS = 0x00000008;

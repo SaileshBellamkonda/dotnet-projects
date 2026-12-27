@@ -29,7 +29,8 @@ internal static class RootSupport
 	{
 		string folder = Path.Combine("/var/lib", "goldbull-ssh-tests-" + Guid.NewGuid().ToString("N"));
 
-		if (Environment.IsPrivilegedProcess)
+		// Test classes ask in a field initializer, so before their tests skip; an elevated Windows runner is privileged too.
+		if (OperatingSystem.IsLinux() && Environment.IsPrivilegedProcess)
 		{
 			_ = Directory.CreateDirectory(folder);
 			File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
