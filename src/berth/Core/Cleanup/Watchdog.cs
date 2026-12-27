@@ -15,6 +15,8 @@ namespace GoldBull.Berth.Cleanup;
 /// Starts the script process that waits for the end of the test process and removes what carries a label.
 /// </summary>
 /// <remarks>
+/// <c>wsl.exe</c> writes its errors to the standard output, so a script removes only what a list that succeeded names,
+/// and only lines shaped like an id or a name.
 /// The script is started by a launcher that ends at once, so that it is not in the process tree of the tests. The
 /// scripts are constants: names, labels and paths reach them as arguments or environment variables, never as text of the
 /// script.
@@ -28,10 +30,17 @@ internal static class Watchdog
 			case $(cat "/proc/$owner/status" 2>/dev/null) in *'State:	Z'*) break ;; esac
 			sleep 1
 		done
-		for id in $("$@" "$list" --all --quiet --no-trunc --filter "$filter"); do "$@" rm --force --volumes "$id"; done
-		for id in $("$@" network ls --quiet --filter "$filter"); do "$@" network rm "$id"; done
-		for id in $("$@" volume ls --quiet --filter "$filter"); do "$@" volume rm "$id"; done
-		for id in $("$@" image ls --quiet --filter "$filter"); do "$@" image rm --force "$id"; done
+		IFS='
+		'
+		shaped() {
+			for id in $1; do
+				case ${id#sha256:} in '' | [!A-Za-z0-9]* | *[!A-Za-z0-9_.-]*) ;; *) printf '%s\n' "$id" ;; esac
+			done
+		}
+		if ids=$("$@" "$list" --all --quiet --no-trunc --filter "$filter"); then for id in $(shaped "$ids"); do "$@" rm --force --volumes "$id"; done; fi
+		if ids=$("$@" network ls --quiet --filter "$filter"); then for id in $(shaped "$ids"); do "$@" network rm "$id"; done; fi
+		if ids=$("$@" volume ls --quiet --filter "$filter"); then for id in $(shaped "$ids"); do "$@" volume rm "$id"; done; fi
+		if ids=$("$@" image ls --quiet --filter "$filter"); then for id in $(shaped "$ids"); do "$@" image rm --force "$id"; done; fi
 		""";
 
 	private const string ShellLauncher = """
@@ -46,10 +55,17 @@ internal static class Watchdog
 		$prefix = @($engine | Select-Object -Skip 1)
 		$filter = "label=$($env:BERTH_FILTER)"
 		Wait-Process -Id ([int]$env:BERTH_OWNER)
-		foreach ($id in & $file @prefix $env:BERTH_LIST --all --quiet --no-trunc --filter $filter) { & $file @prefix rm --force --volumes $id }
-		foreach ($id in & $file @prefix network ls --quiet --filter $filter) { & $file @prefix network rm $id }
-		foreach ($id in & $file @prefix volume ls --quiet --filter $filter) { & $file @prefix volume rm $id }
-		foreach ($id in & $file @prefix image ls --quiet --filter $filter) { & $file @prefix image rm --force $id }
+		function Select-Shaped($lines) {
+			if ($LASTEXITCODE -eq 0) { $lines | Where-Object { $_ -cmatch '\A(sha256:)?[A-Za-z0-9][A-Za-z0-9_.-]*\z' } }
+		}
+		$ids = & $file @prefix $env:BERTH_LIST --all --quiet --no-trunc --filter $filter
+		foreach ($id in Select-Shaped $ids) { & $file @prefix rm --force --volumes $id }
+		$ids = & $file @prefix network ls --quiet --filter $filter
+		foreach ($id in Select-Shaped $ids) { & $file @prefix network rm $id }
+		$ids = & $file @prefix volume ls --quiet --filter $filter
+		foreach ($id in Select-Shaped $ids) { & $file @prefix volume rm $id }
+		$ids = & $file @prefix image ls --quiet --filter $filter
+		foreach ($id in Select-Shaped $ids) { & $file @prefix image rm --force $id }
 		""";
 
 	private const string PowerShellLauncher = """

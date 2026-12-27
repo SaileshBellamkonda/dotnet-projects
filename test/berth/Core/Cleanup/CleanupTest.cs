@@ -90,7 +90,8 @@ public sealed class CleanupTest
 	}
 
 	/// <summary>
-	/// The watchdog waits for its owner and then removes, by label, containers, networks, volumes and images.
+	/// The watchdog waits for its owner and then removes, by label, containers, networks, volumes and images: nothing of
+	/// a list that failed, and no line that is not shaped like an id or a name.
 	/// </summary>
 	/// <returns>A task that represents the asynchronous test.</returns>
 	[Fact]
@@ -105,12 +106,14 @@ public sealed class CleanupTest
 			string log = Path.Combine(folder.FullName, "log");
 			string program = Path.Combine(folder.FullName, isWindows ? "engine.ps1" : "engine.sh");
 
-			// Prints one id for each list, and writes down what it was asked.
+			// Writes down what it was asked. Lists an id beside lines that are none, and fails one list after printing a name.
 			await File.WriteAllTextAsync(
 				program,
 				isWindows
-					? "Add-Content -Path $env:FAKE_LOG -Value ($args -join ' ')\nif ($args -contains '--quiet') { 'x' }\n"
-					: "printf '%s\\n' \"$*\" >> \"$FAKE_LOG\"\ncase \"$*\" in *--quiet*) echo x ;; esac\n",
+					? "[IO.File]::AppendAllText($env:FAKE_LOG, ($args -join ' ') + \"`n\")\n"
+						+ "switch (\"$($args[0]) $($args[1])\") { 'ps --all' { 'x'; 'Error: cannot reach db'; '-f' } 'network ls' { 'partial'; exit 1 } 'volume ls' { 'v_1.a-b' } 'image ls' { 'sha256:0a1b' } }\n"
+					: "printf '%s\\n' \"$*\" >> \"$FAKE_LOG\"\n"
+						+ "case \"$1 $2\" in 'ps --all') printf '%s\\n' x 'Error: cannot reach db' -f ;; 'network ls') echo partial; exit 1 ;; 'volume ls') echo v_1.a-b ;; 'image ls') echo sha256:0a1b ;; esac\n",
 				token);
 
 			CleanupEngine engine = isWindows
@@ -142,27 +145,37 @@ public sealed class CleanupTest
 				"ps --all --quiet --no-trunc --filter label=a=b c",
 				"rm --force --volumes x",
 				"network ls --quiet --filter label=a=b c",
-				"network rm x",
 				"volume ls --quiet --filter label=a=b c",
-				"volume rm x",
+				"volume rm v_1.a-b",
 				"image ls --quiet --filter label=a=b c",
-				"image rm --force x",
+				"image rm --force sha256:0a1b",
 			];
 
 			using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
 			timeout.CancelAfter(TimeSpan.FromMinutes(1));
 
-			while (!File.Exists(log) || (await File.ReadAllLinesAsync(log, timeout.Token)).Length < expected.Length)
+			string written = string.Empty;
+
+			while (written.Count(static character => character == '\n') < expected.Length)
 			{
 				await Task.Delay(TimeSpan.FromMilliseconds(200), timeout.Token);
+				written = File.Exists(log) ? await ReadSharedAsync(log, timeout.Token) : string.Empty;
 			}
 
-			Assert.Equal(expected, await File.ReadAllLinesAsync(log, token));
+			Assert.Equal(expected, written.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 		}
 		finally
 		{
 			folder.Delete(recursive: true);
 		}
+	}
+
+	// The stand-in engine still appends: on Windows its append fails against a reader that does not share for writing.
+	private static async Task<string> ReadSharedAsync(string path, CancellationToken cancellationToken)
+	{
+		FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+		using StreamReader reader = new(stream);
+		return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
 	}
 
 	// Answers as wslc does for containers, and has no networks, volumes or images.
