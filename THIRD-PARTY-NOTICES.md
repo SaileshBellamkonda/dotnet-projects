@@ -1460,6 +1460,14 @@ the gRPC packages, under the Apache License, Version 2.0; on Google.Protobuf, Go
 the BSD 3-Clause License; and on Newtonsoft.Json, System.IO.Hashing and Microsoft packages, under the MIT License. They
 are NuGet dependencies of a test project, and none of their files is part of a package of this repository.
 
+## DataStax C# Driver for Apache Cassandra (repository only, not packaged)
+
+The tests of the Berth Cassandra module use the NuGet package CassandraCSharpDriver
+(https://github.com/datastax/csharp-driver), under the Apache License, Version 2.0. It depends on K4os.Compression.LZ4,
+Newtonsoft.Json and Microsoft packages, under the MIT License, and on Microsoft.Extensions.Logging 1.0.0, under the
+Microsoft .NET Library license terms that its NuGet package links. They are NuGet dependencies of a test project, and
+none of their files is part of a package of this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed

@@ -379,6 +379,7 @@ jobs:
           berth_document_projects=(
             test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj
             test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
+            test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj
             # Built only: no step runs these two, because of the licenses of their images (docs/dev/ci.md#berth-tests-and-expected-skips).
             test/berth/Modules/Couchbase/Berth.Modules.Couchbase.Tests.csproj
             test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj
@@ -1810,6 +1811,17 @@ jobs:
         with:
           project: test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
           name: berth-couchdb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Cassandra.Tests
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj
+          name: berth-cassandra
 
       - name: Check the skipped tests
         shell: pwsh
