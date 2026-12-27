@@ -28,6 +28,7 @@
     <Project Path="src/berth/Modules/MariaDb/Berth.Modules.MariaDb.csproj" />
     <Project Path="src/berth/Modules/Milvus/Berth.Modules.Milvus.csproj" />
     <Project Path="src/berth/Modules/MongoDb/Berth.Modules.MongoDb.csproj" />
+    <Project Path="src/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.csproj" />
     <Project Path="src/berth/Modules/MsSql/Berth.Modules.MsSql.csproj" />
     <Project Path="src/berth/Modules/MySql/Berth.Modules.MySql.csproj" />
     <Project Path="src/berth/Modules/Ollama/Berth.Modules.Ollama.csproj" />
@@ -272,6 +273,7 @@
     <Project Path="test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj" />
     <Project Path="test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj" />
     <Project Path="test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj" />
+    <Project Path="test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj" />
     <Project Path="test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj" />
     <Project Path="test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj" />
     <Project Path="test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj" />

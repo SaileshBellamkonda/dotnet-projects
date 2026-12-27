@@ -102,7 +102,7 @@ differ: the browser tests, and the integration hosts of NetTiller with their Con
 
 **A job that runs longer than 30 minutes is cancelled.** Work that does not fit with room to spare is split further, by
 folder (or, for one integration project, by tier), and the new job gets a row here. `CiJobTests` (`test/architecture`)
-fails when a step sits in another job than its folder's (the Windows steps of `build-other-os` excepted), when a test project of the Linux solution filter has no step, or when one that only the Windows CI filter holds has none in `build-other-os` (the tests of the two SAP GUI scripting packages excepted);
+fails when a step sits in another job than its folder's (the Windows steps of `build-other-os` excepted), when a test project of the Linux solution filter has no step, or when one that only the Windows CI filter holds has none in `build-other-os` (the tests of the two SAP GUI scripting packages excepted). The projects it may not run are listed in `CiJobRules` ([Berth tests](#berth-tests-and-expected-skips));
 `CiJobRules` there holds the folder-to-job map, so a new top-level folder under `test/` needs an entry.
 
 | Job | Test projects |
@@ -221,6 +221,9 @@ numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
 - `test-berth` of `build-and-publish.yml`, on `main`, the release branches and pull requests. `pack` needs it. It has
   one leg per batch of modules (`core`, `databases`, `relational`, `oracle`, `analytics`, `search`, `search-2`, `ai`, `cloud`, `cloud-2` and `document` so far), each with its own build archive `build-berth-<leg>`, time limit and test
   steps.
+  `test/berth/Modules/MongoDbAtlasLocal` is built with the `document` leg and never run: the search process of its image
+  is licensed only to holders of a bought MongoDB Atlas subscription. Its tests that start the image are explicit, so a
+  run of the solution does not start it either.
 - The `docker` job of `.github/workflows/berth.yml`, on a push to a `feature/**` or `track/worktree/**` branch that
   touches Berth, and by hand. It builds the test project itself. It also takes the lines of tests that are always
   skipped on that runner out of a copy of the list and expects the check to fail.
