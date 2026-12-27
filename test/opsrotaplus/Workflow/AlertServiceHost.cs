@@ -124,6 +124,16 @@ internal sealed class AlertServiceHost : IAsyncDisposable
 		return host;
 	}
 
+	/// <summary>Stops the worker, as when its process ends. <paramref name="whileStopping"/> runs before the stop is awaited.</summary>
+	public async Task StopWorkerAsync(Action? whileStopping = null)
+	{
+		Task stopped = _provider.GetRequiredService<WorkflowWorker>().StopAsync(forced: true, Token);
+		whileStopping?.Invoke();
+		await stopped.ConfigureAwait(false);
+	}
+
+	public Task StartWorkerAsync() => _provider.GetRequiredService<WorkflowWorker>().StartAsync(Token);
+
 	public static AlertOpenRequest Report(AlertSeverity? severity = null)
 		=> new() { AssignmentGroupId = GroupId, DedupKey = "disk-full", Data = new JsonObject { ["host"] = "db-1" }, Severity = severity };
 

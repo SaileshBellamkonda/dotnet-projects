@@ -90,6 +90,55 @@ public sealed class HistoryPrivacyTests
 		AssertReplays(last);
 	}
 
+	// Acknowledged, reminded, reopened at the deadline, acknowledged and resolved. The source answers in one case and only
+	// throws in the other, where every send fails too.
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task DeadlineWatch_RecordsNoSeededValue_AndReplays(bool fails)
+	{
+		SeededSource source = new(fails);
+		PrivacyHost host = await PrivacyHost.StartAsync(fails, [], resolveMinutes: 100, source);
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+		AlertOpenRequest report = new()
+		{
+			AssignmentGroupId = PrivacyHost.GroupId,
+			DedupKey = "disk-full",
+			Data = new JsonObject { ["contact"] = PrivacySeeds.EMAIL, ["details"] = PrivacySeeds.ALL },
+			TicketReference = PrivacySeeds.ALL,
+		};
+		Alert alert = (await host.Service.OpenAsync(report, host.Token)).Alert;
+		source.Opened = alert.OpenedAt;
+		string instance = EscalationNames.InstanceId(alert.Id, 1);
+		await host.ElapseUntilAsync(
+			async () => (await host.HistoryAsync(instance).ConfigureAwait(true)).Any(entry => entry.Contains("OpsRotaPlus/NotifyRecipient", StringComparison.Ordinal)),
+			"a page");
+
+		_ = await host.Service.AcknowledgeAsync(alert.Id, Actor, host.Token);
+		await host.ElapseUntilAsync(
+			() => Task.FromResult(host.Alerts.Events.Any(entry => entry.Kind == AlertEventKind.DeadlinePassed)),
+			"the deadline");
+		_ = await host.Service.AcknowledgeAsync(alert.Id, Actor, host.Token);
+		_ = await host.Service.RefreshDeadlineAsync(alert.Id, host.Token);
+		_ = await host.Service.ResolveAsync(alert.Id, Actor, host.Token);
+		IReadOnlyList<string> history = await host.CompleteAsync(instance);
+
+		AssertNoSeededValue(history);
+		AssertNoSeededValue([.. host.Alerts.Events.Select(entry => JsonSerializer.Serialize(entry))]);
+		AssertReplays(history);
+
+		// The search above means nothing unless the run did what it was set up to do.
+		foreach (string step in new[] { "OpsRotaPlus/EvaluateDeadline", "OpsRotaPlus/RemindAcknowledger", "OpsRotaPlus/ReopenForDeadline" })
+		{
+			Assert.Contains(history, entry => entry.Contains(step, StringComparison.Ordinal));
+		}
+
+		Assert.Contains(host.Alerts.Events, entry => fails
+			? entry is { Kind: AlertEventKind.NotificationFailed, Detail: "Deadline reminder" }
+			: entry.Kind == AlertEventKind.DeadlineReminder);
+		Assert.Contains(host.Alerts.Events, entry => entry.Kind == AlertEventKind.DeadlineChanged);
+	}
+
 	[Theory]
 	[InlineData(true)]
 	[InlineData(false)]
@@ -149,6 +198,17 @@ public sealed class HistoryPrivacyTests
 		IReadOnlyList<string> history = await host.CompleteAsync(EscalationNames.InstanceId(alert.Id, 1));
 
 		Assert.Contains(history, entry => entry.Contains(PrivacySeeds.EMAIL, StringComparison.Ordinal));
+	}
+
+	// A ticket system whose errors are as seeded as its ticket references.
+	private sealed class SeededSource(bool fails) : IOpsRotaPlusAlertDeadlineSource
+	{
+		public DateTime Opened { get; set; }
+
+		public Task<AlertTicketDeadline?> GetAsync(string ticketReference, CancellationToken cancellationToken = default)
+			=> fails
+				? throw PrivacySeeds.Failure()
+				: Task.FromResult<AlertTicketDeadline?>(new AlertTicketDeadline { ResolveBy = Opened.AddMinutes(100) });
 	}
 
 	private static void AssertNoSeededValue(IReadOnlyList<string> recorded)

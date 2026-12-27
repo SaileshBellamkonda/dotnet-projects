@@ -66,12 +66,16 @@ internal sealed class PrivacyHost : IAsyncDisposable
 
 	private WorkflowClient Client => _provider.GetRequiredService<WorkflowClient>();
 
-	public static async Task<PrivacyHost> StartAsync(bool providersFail, IReadOnlyList<AutomationRule> rules)
+	public static async Task<PrivacyHost> StartAsync(
+		bool providersFail,
+		IReadOnlyList<AutomationRule> rules,
+		int? resolveMinutes = null,
+		IOpsRotaPlusAlertDeadlineSource? source = null)
 	{
 		CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 		limit.CancelAfter(TimeSpan.FromSeconds(90));
 		OffsetTimeProvider clock = new();
-		FakeAlertStore alerts = new();
+		FakeAlertStore alerts = new() { Clock = clock };
 		FakeProviders providers = new() { CallStatus = PhoneCallStatus.Failed };
 
 		// A text message that was accepted is asked about later, and that call fails in both cases.
@@ -80,7 +84,12 @@ internal sealed class PrivacyHost : IAsyncDisposable
 		ServiceCollection services = new();
 		services.AddSingleton<TimeProvider>(clock);
 		services.AddSingleton(AlertStore(alerts));
-		services.AddSingleton(SingleMethodProxy.Create<IOpsRotaPlusSlaStore>("FindActiveAsync", static _ => Task.FromResult<SlaTarget?>(null)));
+		services.AddSingleton(new SlaTable { Minutes = resolveMinutes }.Store);
+
+		if (source is not null)
+		{
+			services.AddSingleton(source);
+		}
 		services.AddSingleton(Data(rules));
 		services.AddSingleton<IOpsRotaPlusEmailNotificationService>(providers);
 		services.AddSingleton<IOpsRotaPlusSmsNotificationService>(providers);

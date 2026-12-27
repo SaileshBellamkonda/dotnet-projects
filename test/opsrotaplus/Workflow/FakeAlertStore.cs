@@ -25,7 +25,7 @@ internal sealed class FakeAlertStore
 					? alert with { Status = AlertStatus.Acknowledged, AcknowledgedAt = Now(), AcknowledgedBy = (AlertActor)a[1]! }
 					: alert)),
 				["SaveDeadlineAsync"] = a => Task.FromResult(ChangeRun((Guid)a[0]!, (int)a[1]!, alert => alert with { Deadline = (AlertDeadline)a[2]! })),
-				["MarkDeadlineWarnedAsync"] = a => Task.FromResult(ChangeRun((Guid)a[0]!, (int)a[1]!, alert => alert with { DeadlineWarnedFor = (DateTime)a[2]! })),
+				["MarkDeadlineWarnedAsync"] = a => MarkWarnedAsync((Guid)a[0]!, (int)a[1]!, (DateTime)a[2]!),
 				["ReopenForDeadlineAsync"] = a => Task.FromResult(Reopen((Guid)a[0]!, (int)a[1]!, (DateTime)a[2]!)),
 				["GetNotifiedChannelsAsync"] = a => Task.FromResult(Reached((Guid)a[0]!, (Guid)a[1]!)),
 				["ResolveAsync"] = a => Task.FromResult(Change((Guid)a[0]!, alert => alert with { Status = AlertStatus.Resolved })),
@@ -48,6 +48,12 @@ internal sealed class FakeAlertStore
 			out _);
 
 	public IOpsRotaPlusAlertStore Store { get; }
+
+	/// <summary>Gets or sets what the next warned mark waits for; a fault of it loses the mark.</summary>
+	public TaskCompletionSource? MarkGate { get; set; }
+
+	/// <summary>Gets how many warned marks were asked for.</summary>
+	public int MarksAsked;
 
 	/// <summary>Gets or sets the clock of the alert times.</summary>
 	public TimeProvider Clock { get; set; } = TimeProvider.System;
@@ -107,6 +113,19 @@ internal sealed class FakeAlertStore
 	{
 		DateTime now = Clock.GetUtcNow().UtcDateTime;
 		return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
+	}
+
+	private async Task<bool> MarkWarnedAsync(Guid id, int runNumber, DateTime deadline)
+	{
+		Interlocked.Increment(ref MarksAsked);
+
+		if (MarkGate is { } gate)
+		{
+			MarkGate = null;
+			await gate.Task.ConfigureAwait(false);
+		}
+
+		return ChangeRun(id, runNumber, alert => alert with { DeadlineWarnedFor = deadline });
 	}
 
 	private bool ChangeRun(Guid id, int runNumber, Func<Alert, Alert> change)
