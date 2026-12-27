@@ -51,8 +51,14 @@ internal sealed class TransformStepsHost : IDisposable
 		string? destination = null)
 		=> Steps.FormatV1Async(new TransformFormatRequestV1(format, JsonNode.Parse(json)!, csv, xmlRootName, indented, destination), Token);
 
-	public Task<TransformFormatResultV1> ConvertAsync(TransformFormat from, TransformFormat to, string text, CsvOptionsV1? csv = null, string? destination = null)
-		=> Steps.ConvertV1Async(new TransformConvertRequestV1(from, to, new FileContentV1(text, null), csv, destination), Token);
+	public Task<TransformFormatResultV1> ConvertAsync(
+		TransformFormat from,
+		TransformFormat to,
+		string text,
+		CsvOptionsV1? csv = null,
+		string? destination = null,
+		string? xmlRootName = null)
+		=> Steps.ConvertV1Async(new TransformConvertRequestV1(from, to, new FileContentV1(text, null), csv, xmlRootName, destination), Token);
 
 	public Task<TransformMapResultV1> MapAsync(string json, string expression)
 		=> Steps.MapV1Async(new TransformMapRequestV1(JsonNode.Parse(json)!, expression), Token);

@@ -11,7 +11,7 @@ namespace GoldBull.Workflow.Steps.Transform;
 /// <param name="Csv">How to write CSV; the defaults when <see langword="null"/>. Other formats ignore it.</param>
 /// <param name="XmlRootName">
 /// The name of the root element that holds <paramref name="Value"/>. When <see langword="null"/>, <paramref name="Value"/> must be an object with one
-/// member, which becomes the root. Other formats ignore it.
+/// member, which becomes the root. An array below a named root gives one <c>item</c> element for each of its items. Other formats ignore it.
 /// </param>
 /// <param name="Indented">Whether XML and JSON are written with indentation.</param>
 /// <param name="DestinationPath">The file to write, replacing one that exists, or <see langword="null"/> to return the text.</param>

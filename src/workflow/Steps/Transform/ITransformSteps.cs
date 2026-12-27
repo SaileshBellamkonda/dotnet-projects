@@ -34,7 +34,8 @@ public interface ITransformSteps
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the text or the path of the written file.</returns>
 	/// <exception cref="StepFailureException">
-	/// A path is refused, the source cannot be read or is not valid for its format, its value cannot be written in the new format, or a limit is passed.
+	/// A path is refused, the source cannot be read or is not valid for its format, its value cannot be written in the new format, XML to be written as CSV
+	/// holds anything but one repeated element below its root, or a limit is passed.
 	/// </exception>
 	[Step(Name = "Transform/Convert", Version = "V1", Label = "Convert data",
 		Description = "Converts CSV, XML or JSON text or files into another of these formats.", ConnectionsMarked = true)]

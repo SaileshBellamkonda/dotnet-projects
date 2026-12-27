@@ -13,7 +13,10 @@ public sealed class TransformStepOptions
 	public IList<string> AllowedRoots { get; } = [];
 
 	/// <summary>Gets or sets the largest source that a step reads.</summary>
-	/// <value>UTF-8 bytes, 1,048,576 by default. A larger source fails the step.</value>
+	/// <value>
+	/// UTF-8 bytes, 1,048,576 by default. A larger source fails the step. So does a CSV table whose names and values come to more than eight times
+	/// this, as each row of a table with a header repeats the column names.
+	/// </value>
 	public int MaxInputBytes { get; set; } = 1_048_576;
 
 	/// <summary>Gets or sets the largest result that a step returns or writes.</summary>

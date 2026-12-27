@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Steps.Transform.Internal;
 
 namespace GoldBull.Workflow.Steps.Transform;
@@ -37,7 +39,9 @@ public static class WorkflowStepsTransformWorkerBuilderExtensions
 
 		builder.Services.TryAddKeyedTransient<ITransformSteps>(key, (provider, _) => new TransformSteps(
 			provider.GetRequiredService<IOptionsMonitor<TransformStepOptions>>().Get(optionsName),
-			provider.GetRequiredService<IJmesPathEngine>()));
+			provider.GetRequiredService<IJmesPathEngine>(),
+			provider.GetService<ILogger<TransformSteps>>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<ITransformSteps>(serviceKey);
 	}
