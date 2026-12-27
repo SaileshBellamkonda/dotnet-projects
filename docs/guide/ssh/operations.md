@@ -55,5 +55,5 @@ Resume is off by default, and both sides have to enable it: `AddSessionResume` o
 
 The broker is added with `AddSshBroker` and an `ISshBrokerTargetResolver`, and shares nothing until
 `SshBrokerOptions.Enabled` is set. Only processes of the broker's user can use it, over a Unix socket on Linux and a
-named pipe on Windows. The server's separated mode compiles on Windows but has not run yet. A pooled or shared
+named pipe on Windows. The server's separated mode has run on Windows in CI only, and an application cannot turn it on there. A pooled or shared
 connection [is not always what it looks like](client.md).

@@ -97,7 +97,7 @@ refused. Root and administrators cannot log in.
 - An `sftpRoot` holds the configuration, a host key or an authorized keys file: a user could then take the identity of
   the server or let in whom they like. Give SFTP a folder of its own.
 
-Stopping it waits 5 seconds for connections to end. The server's separated mode compiles on Windows but has not run yet.
+Stopping it waits 5 seconds for connections to end. The server's separated mode has run on Windows in CI only, and the CLI cannot turn it on there.
 
 ## Serve with operating system accounts
 

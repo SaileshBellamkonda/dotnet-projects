@@ -4,8 +4,8 @@
 sends; the server's process, the monitor, decides. An application cannot set the mode itself: a server with operating
 system accounts (`Ssh.Server.Accounts`, [usage](../../guide/ssh/accounts.md)) is always separated. The network process
 runs under an unprivileged service account. Without operating system accounts, which only tests run this mode without,
-**the commands of users run in the server's process, as the server**. It is written for Linux and Windows; **on
-Windows it compiles but has not run yet**. Operating system accounts are Linux only. Without separation everything
+**the commands of users run in the server's process, as the server**. It is written for Linux and Windows; on
+Windows CI has run it on Windows Server 2022, as the system account. Operating system accounts are Linux only. Without separation everything
 runs in the server's process.
 
 ## The two processes

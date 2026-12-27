@@ -54,7 +54,7 @@ The server refuses whatever nothing allows:
 
 `Ssh.Server.Terminal` holds the built-in handler. A process gets the variables named in `SshTerminalOptions` and those
 that authorization let the client set, and nothing else of the server's environment. The server's separated mode
-compiles on Windows but has not run yet.
+has run on Windows in CI only, and an application cannot turn it on there.
 
 SFTP is added with [its own verbs](sftp.md), and forwarding with [the forwarding verbs](tunnels.md). Policies,
 brute-force protection, administration and recording are in [SSH operations](operations.md).

@@ -50,8 +50,8 @@ A peer that offers only these needs a plug-in: see [Extending SSH](extensibility
 - Some features are our own designs and work only between GoldBull peers: see
   [SSH operations](operations.md#our-own-designs) and [SSH carriers](carriers.md).
 - CI has built and tested the terminal handler and the named pipes of the broker and the agent on Windows Server 2022.
-- ⚠️ The server's separated mode, in which the network side of a connection runs in a process of its own, compiles on
-  Windows but has not run yet. An application cannot turn it on there:
+- ⚠️ The server's separated mode, in which the network side of a connection runs in a process of its own, has run on
+  Windows Server 2022 in CI only. An application cannot turn it on there:
   [operating system accounts](accounts.md), which use it, are Linux only.
 - [X11 forwarding](tunnels.md#x11) has no peer check for TCP displays and writes no authority file.
 - The libraries were written from specifications, without the source or documentation of any SSH implementation. This

@@ -11,6 +11,9 @@
 	For a throwaway Windows machine, such as a CI runner: it registers a scheduled task that runs as SYSTEM, which needs an elevated shell. Do not run it on a machine
 	that matters.
 
+	Some tests make local accounts, with passwords made when they run, change the lockout policy, and remove the accounts afterwards. They do so only when GITHUB_ACTIONS
+	or CI is true, and fail otherwise.
+
 	Each test project is published self-contained into a new folder under -WorkFolder, whose list grants SYSTEM and the administrators everything and LocalService and
 	NetworkService reading only, which is what the server demands of its own files before it starts. The task runs the published tests with
 	--filter-trait Category=WindowsSystem --fail-skips on --minimum-expected-tests 1; its output is written to a log, which this script prints. The task and the
@@ -105,7 +108,10 @@ try {
 		if ($Filter) { $arguments += @('--filter-class', $Filter) }
 		$quoted = ($arguments | ForEach-Object { "'$($_.Replace("'", "''"))'" }) -join ' '
 		$wrapper = Join-Path $work "$name.ps1"
+		# The task does not have the environment of this shell. Tests that make local accounts run only where this says so, which is in CI.
+		$disposable = if ($env:GITHUB_ACTIONS -eq 'true') { '1' } else { '0' }
 		Set-Content -Path $wrapper -Value @(
+			"`$env:GOLDBULL_SSH_DISPOSABLE_MACHINE = '$disposable'"
 			"& '$($tests.FullName)' $quoted *> '$log'"
 			"Set-Content -Path '$marker' -Value `$LASTEXITCODE"
 		)
