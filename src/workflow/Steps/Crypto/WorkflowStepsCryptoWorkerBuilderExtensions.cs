@@ -48,7 +48,9 @@ public static class WorkflowStepsCryptoWorkerBuilderExtensions
 
 		builder.Services.TryAddKeyedTransient<ICryptoSteps>(key, (provider, _) => new CryptoSteps(
 			provider.GetRequiredService<IOptionsMonitor<CryptoStepOptions>>().Get(optionsName),
-			provider.GetRequiredService<IConnectionSecrets>()));
+			provider.GetRequiredService<IConnectionSecrets>(),
+			provider.GetService<ILogger<CryptoSteps>>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<ICryptoSteps>(serviceKey);
 	}
