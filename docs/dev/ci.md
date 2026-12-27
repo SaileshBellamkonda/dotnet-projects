@@ -533,6 +533,7 @@ do not add a Docker-backed figure to the gate.
 | `ui-shell-server` | `test-foundation` | `Ui.Shell.Server.Tests` | the whole project |
 | `workflow` | `test-workflow` | `Workflow.Tests` | the whole project |
 | `workflow-steps-connections` | `test-workflow` | `Workflow.Steps.Connections.Tests` | the whole project |
+| `workflow-steps-crypto` | `test-workflow` | `Workflow.Steps.Crypto.Tests` | the whole project |
 | `workflow-steps-data` | `test-workflow` | `Workflow.Steps.Data.Tests` | the whole project |
 | `workflow-steps-http` | `test-workflow` | `Workflow.Steps.Http.Tests` | the whole project |
 | `workflow-steps-mail` | `test-workflow` | `Workflow.Steps.Mail.Tests` | the whole project |
@@ -693,6 +694,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg ui-shell-server test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj
   leg workflow test/workflow/Workflow.Tests.csproj
   leg workflow-steps-connections test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
+  leg workflow-steps-crypto test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj
   leg workflow-steps-data test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
   leg workflow-steps-http test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
   leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj

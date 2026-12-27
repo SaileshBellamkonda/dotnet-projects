@@ -654,6 +654,7 @@ jobs:
             test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj
             test/workflow/Api/Workflow.Api.Tests.csproj
             test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
+            test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj
             test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
             test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
             test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
@@ -1302,6 +1303,14 @@ jobs:
         with:
           project: test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
           name: workflow-steps-connections
+          coverage: true
+
+      - name: Workflow.Steps.Crypto.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj
+          name: workflow-steps-crypto
           coverage: true
 
       - name: Workflow.Steps.Data.Tests

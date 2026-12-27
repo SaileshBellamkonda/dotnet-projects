@@ -1797,6 +1797,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Crypto": {
+      "root": "src/workflow/Steps/Crypto",
+      "feeds": [
+        "workflow-steps-crypto"
+      ],
+      "line": 0.0,
+      "branch": null,
+      "folders": {
+        "(root)": {
+          "line": 0.0,
+          "branch": null
+        },
+        "Internal": {
+          "line": 0.0,
+          "branch": null
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Data": {
       "root": "src/workflow/Steps/Data",
       "feeds": [
