@@ -221,6 +221,8 @@ numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
 - `test-berth` of `build-and-publish.yml`, on `main`, the release branches and pull requests. `pack` needs it. It has
   one leg per batch of modules (`core`, `databases`, `relational`, `oracle`, `analytics`, `search`, `search-2`, `ai`, `cloud`, `cloud-2`, `sidecar` and `tooling` so far), each with its own build archive `build-berth-<leg>`, time limit and test
   steps.
+  `test/berth/Modules/Seq` is built with the `tooling` leg and never run: running its image accepts the Seq agreement.
+  Its test that starts the image is explicit, so a run of the solution does not start it either.
 - The `docker` job of `.github/workflows/berth.yml`, on a push to a `feature/**` or `track/worktree/**` branch that
   touches Berth, and by hand. It builds the test project itself. It also takes the lines of tests that are always
   skipped on that runner out of a copy of the list and expects the check to fail.

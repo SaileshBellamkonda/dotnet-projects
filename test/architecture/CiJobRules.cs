@@ -58,10 +58,12 @@ internal static class CiJobRules
 	];
 
 	// Test projects that CI builds, as part of their archive, and that no step may run. mongot in the image of the Atlas
-	// Local module is licensed to holders of a bought MongoDB Atlas subscription only.
+	// Local module is licensed to holders of a bought MongoDB Atlas subscription only. Running the Seq image accepts its
+	// agreement, and its free tier may not be used on behalf of another person.
 	private static readonly string[] _projectsNeverRun =
 	[
 		"test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj",
+		"test/berth/Modules/Seq/Berth.Modules.Seq.Tests.csproj",
 	];
 
 	// Longest prefix first where one is below another.

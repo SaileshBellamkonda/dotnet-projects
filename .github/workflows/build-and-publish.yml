@@ -383,6 +383,8 @@ jobs:
             test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj
           )
           berth_tooling_projects=(
+            # Built only: running the Seq tests would accept its licence agreement.
+            test/berth/Modules/Seq/Berth.Modules.Seq.Tests.csproj
             test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj
             test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj
           )

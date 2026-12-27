@@ -1577,6 +1577,13 @@ which its NuGet package declares; the license text is the one given above under 
 selenium-manager program with its own notices in selenium-manager-THIRD-PARTY-NOTICES.txt, and a build copies it into
 the test output. It is a dependency of a test project only: no package of this repository references or contains it.
 
+## Seq.Api and Seq.Extensions.Logging (repository only, not packaged)
+
+The tests of the Berth Seq module use the NuGet packages Seq.Api and Seq.Extensions.Logging of Datalust, with Seq.Api's
+dependency Tavis.UriTemplates, under the Apache License, Version 2.0, which the packages declare; the license text is the
+one given above under Scripts. Their other dependencies are Microsoft packages and Newtonsoft.Json, which declare the MIT
+License. They are dependencies of a test project only: no package of this repository references or contains them.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
