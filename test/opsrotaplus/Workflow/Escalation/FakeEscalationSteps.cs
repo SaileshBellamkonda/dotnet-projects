@@ -29,6 +29,12 @@ internal sealed class FakeEscalationSteps : IOpsRotaPlusEscalationSteps
 	/// <summary>Gets or sets what every delivery check answers.</summary>
 	public DeliveryOutcomeV1 Delivery { get; set; } = DeliveryOutcomeV1.Delivered;
 
+	/// <summary>Gets the automations that the matching step answers.</summary>
+	public List<AutomationMatchV1> Automations { get; } = [];
+
+	/// <summary>Gets or sets a real matching step that answers in place of <see cref="Automations"/>.</summary>
+	public Func<MatchAutomationRulesRequestV1, Task<IReadOnlyList<AutomationMatchV1>>>? Match { get; set; }
+
 	/// <summary>Gets the delivery checks that were asked for.</summary>
 	public ConcurrentQueue<CheckDeliveryRequestV1> Checks { get; } = [];
 
@@ -174,7 +180,10 @@ internal sealed class FakeEscalationSteps : IOpsRotaPlusEscalationSteps
 	}
 
 	public Task<IReadOnlyList<AutomationMatchV1>> MatchAutomationRulesAsync(MatchAutomationRulesRequestV1 request, CancellationToken cancellationToken = default)
-		=> Task.FromResult<IReadOnlyList<AutomationMatchV1>>([]);
+	{
+		FailWhileDown(nameof(MatchAutomationRulesAsync));
+		return Match is { } match ? match(request) : Task.FromResult<IReadOnlyList<AutomationMatchV1>>([.. Automations]);
+	}
 
 	public Task<DeadlineDecisionV1> EvaluateDeadlineAsync(EvaluateDeadlineRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 		=> Task.FromResult(new DeadlineDecisionV1(DeadlineActionV1.Stop, null, null));

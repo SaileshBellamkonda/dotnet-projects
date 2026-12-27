@@ -57,7 +57,9 @@ internal sealed class EscalationHost : IAsyncDisposable
 		services.AddInMemoryWorkflowStore(static options => options.HubName = "default");
 		services.AddWorkflowWorker(static builder => builder
 			.AddAnnotatedStepsFromInterface<IOpsRotaPlusEscalationSteps>()
-			.AddAnnotatedWorkflowsFrom(typeof(EscalationWorkflow)));
+			.AddAnnotatedWorkflowsFrom(typeof(EscalationWorkflow))
+			.AddAnnotatedWorkflowsFrom(typeof(RepairWorkflow))
+			.AddAnnotatedWorkflowsFrom(typeof(BrokenRepairWorkflow)));
 		services.AddWorkflowClient();
 
 		EscalationHost host = new(services.BuildServiceProvider(), clock, limit);
@@ -110,6 +112,19 @@ internal sealed class EscalationHost : IAsyncDisposable
 		}
 
 		return await CompleteAsync().ConfigureAwait(false);
+	}
+
+	/// <summary>Gets what history recorded, for the run or for another instance of the host.</summary>
+	/// <param name="instanceId">The other instance, or <see langword="null"/> for the run.</param>
+	/// <returns>A task that returns the recorded events as JSON.</returns>
+	public async Task<IReadOnlyList<string>> HistoryAsync(string? instanceId = null)
+	{
+		WorkflowSnapshot? state = await Client.GetStateAsync(instanceId ?? InstanceId, executionId: null, _limit.Token).ConfigureAwait(false);
+		IReadOnlyList<WorkflowHistoryEnvelope> history = await _provider.GetRequiredService<IWorkflowStore>()
+			.GetHistoryEventsAsync(instanceId ?? InstanceId, state!.Instance.ExecutionId!, _limit.Token)
+			.ConfigureAwait(false);
+
+		return [.. history.Select(entry => entry.Payload)];
 	}
 
 	/// <summary>Waits until a condition on what the steps saw holds.</summary>

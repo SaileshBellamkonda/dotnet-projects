@@ -19,6 +19,12 @@ internal static class EscalationNames
 	/// <summary>The name of the event that tells a run that the alert changed.</summary>
 	public const string ALERT_ACTION_EVENT = "opsrotaplus-alert-action";
 
+	/// <summary>Gets the instance id of the workflow that a rule starts for an alert. A rule runs once for an alert.</summary>
+	/// <param name="alertId">The id of the alert.</param>
+	/// <param name="ruleId">The id of the automation rule.</param>
+	/// <returns>The instance id.</returns>
+	public static string AutomationInstanceId(Guid alertId, Guid ruleId) => $"opsrotaplus-automation-{alertId:N}-{ruleId:N}";
+
 	/// <summary>Gets the instance id of one escalation run of an alert.</summary>
 	/// <param name="alertId">The id of the alert.</param>
 	/// <param name="runNumber">The run number of the escalation.</param>

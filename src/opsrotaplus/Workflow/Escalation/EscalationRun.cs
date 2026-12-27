@@ -82,6 +82,17 @@ internal sealed partial class EscalationRun
 
 		_action = ReceiveAction();
 
+		// Started first and awaited last, so that the run records how they ended.
+		Task automations = RunAutomationsAsync();
+		EscalationResultV1 result = await EscalateAsync().ConfigureAwait(true);
+		await automations.ConfigureAwait(true);
+
+		return result;
+	}
+
+	// Goes through the levels of the group, and of each group it hands over to.
+	private async Task<EscalationResultV1> EscalateAsync()
+	{
 		while (true)
 		{
 			_ = _visited.Add(_group);
