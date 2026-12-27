@@ -1452,6 +1452,14 @@ The tests of the Berth CouchDb module use the NuGet package MyCouch (https://git
 depends on Ensure.That and Newtonsoft.Json. All are licensed under the MIT License, which their NuGet packages declare.
 They are NuGet dependencies of a test project, and none of their files is part of a package of this repository.
 
+## Couchbase .NET SDK (repository only, not packaged)
+
+The tests of the Berth Couchbase module use the NuGet package CouchbaseNetClient
+(https://github.com/couchbase/couchbase-net-client), under the Apache License, Version 2.0. It depends on DnsClient and
+the gRPC packages, under the Apache License, Version 2.0; on Google.Protobuf, Google.Api.CommonProtos and Snappier, under
+the BSD 3-Clause License; and on Newtonsoft.Json, System.IO.Hashing and Microsoft packages, under the MIT License. They
+are NuGet dependencies of a test project, and none of their files is part of a package of this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed

@@ -58,9 +58,11 @@ internal static class CiJobRules
 	];
 
 	// Test projects that CI builds, as part of their archive, and that no step may run. mongot in the image of the Atlas
-	// Local module is licensed to holders of a bought MongoDB Atlas subscription only.
+	// Local module is licensed to holders of a bought MongoDB Atlas subscription only, and running the Couchbase Server
+	// image accepts the license agreement of Couchbase.
 	private static readonly string[] _projectsNeverRun =
 	[
+		"test/berth/Modules/Couchbase/Berth.Modules.Couchbase.Tests.csproj",
 		"test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj",
 	];
 

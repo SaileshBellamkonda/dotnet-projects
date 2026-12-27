@@ -379,7 +379,8 @@ jobs:
           berth_document_projects=(
             test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj
             test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
-            # Built only: no step runs it, because of the license of its image (docs/dev/ci.md#berth-tests-and-expected-skips).
+            # Built only: no step runs these two, because of the licenses of their images (docs/dev/ci.md#berth-tests-and-expected-skips).
+            test/berth/Modules/Couchbase/Berth.Modules.Couchbase.Tests.csproj
             test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj
           )
           nettiller_projects=(
