@@ -136,6 +136,7 @@
 		<PackageVersion Include="Plivo" Version="5.53.0" />
 		<PackageVersion Include="Refit.HttpClientFactory" Version="$(NuGet_Refit_Version)" />
 		<PackageVersion Include="Refit.Reflection" Version="$(NuGet_Refit_Version)" />
+		<PackageVersion Include="Keycloak.Net.Core" Version="1.0.40" />
 		<PackageVersion Include="Seq.Api" Version="2026.1.0" />
 		<PackageVersion Include="Seq.Extensions.Logging" Version="9.0.0" />
 		<PackageVersion Include="Serilog" Version="4.4.2" />

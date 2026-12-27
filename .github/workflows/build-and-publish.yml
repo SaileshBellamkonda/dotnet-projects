@@ -383,6 +383,7 @@ jobs:
             test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj
           )
           berth_tooling_projects=(
+            test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj
             # Built only: running the Seq tests would accept its licence agreement.
             test/berth/Modules/Seq/Berth.Modules.Seq.Tests.csproj
             test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj
@@ -1862,6 +1863,17 @@ jobs:
         with:
           project: test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj
           name: berth-aspiredashboard
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Keycloak.Tests
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj
+          name: berth-keycloak
 
       - name: Check the skipped tests
         shell: pwsh

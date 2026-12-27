@@ -1584,6 +1584,12 @@ dependency Tavis.UriTemplates, under the Apache License, Version 2.0, which the 
 one given above under Scripts. Their other dependencies are Microsoft packages and Newtonsoft.Json, which declare the MIT
 License. They are dependencies of a test project only: no package of this repository references or contains them.
 
+## Keycloak.Net.Core (repository only, not packaged)
+
+The tests of the Berth Keycloak module use the NuGet package Keycloak.Net.Core with its dependencies Flurl and
+Flurl.Http, under the MIT License, which the packages declare; their other dependencies are Microsoft packages under the
+MIT License. They are dependencies of a test project only: no package of this repository references or contains them.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
