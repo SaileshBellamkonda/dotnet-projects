@@ -31,7 +31,14 @@ public sealed class ServerAccountsRootTests : IAsyncLifetime
 
 	private const string LISTENING = "listening on ";
 
+	private const string PASSPHRASE = "a passphrase of the host key";
+
 	private readonly TestFolder _folder = new();
+
+	// A server with accounts takes its host key only from a way that root alone can change, which the folder above is not.
+	private readonly string _keys = Path.Combine("/var/lib", "goldbull-cli-tests-" + Guid.NewGuid().ToString("N"));
+
+	private string HostKey => Path.Combine(_keys, "host_key");
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 	private Process? _server;
 	private ServiceProvider? _clients;
@@ -50,7 +57,7 @@ public sealed class ServerAccountsRootTests : IAsyncLifetime
 		}
 
 		_timeout.CancelAfter(TimeSpan.FromSeconds(90));
-		TestKeys.Write(_folder["host_key"]);
+		await WriteHostKeyAsync();
 		byte[] key = TestKeys.Write(_folder["user_key"]);
 
 		foreach (string user in (string[])[FORWARDER, SHELL])
@@ -61,7 +68,7 @@ public sealed class ServerAccountsRootTests : IAsyncLifetime
 		await File.WriteAllTextAsync(
 			_folder["server.json"],
 			$$"""
-			{ "accounts": "operatingSystem", "port": 0, "hostKeys": ["host_key"], "users": [
+			{ "accounts": "operatingSystem", "port": 0, "hostKeys": ["{{HostKey}}"], "users": [
 				{ "group": "goldbull-forwarders", "forwarding": true },
 				{ "name": "{{SHELL}}", "shell": true }
 			] }
@@ -88,6 +95,12 @@ public sealed class ServerAccountsRootTests : IAsyncLifetime
 		}
 
 		_folder.Dispose();
+
+		if (Directory.Exists(_keys))
+		{
+			Directory.Delete(_keys, recursive: true);
+		}
+
 		_timeout.Dispose();
 	}
 
@@ -137,6 +150,37 @@ public sealed class ServerAccountsRootTests : IAsyncLifetime
 		// What its rule does allow.
 		await using ISshChannel session = await connection.OpenChannelAsync("session", cancellationToken: Token);
 		Assert.True(await session.SendRequestAsync(new SshRequest("shell", ReadOnlyMemory<byte>.Empty, WantReply: true), Token));
+	}
+
+	// The start check looks at the file the command names, so its owner counts as much as its mode.
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-CLI-036")]
+	public async Task Accounts_HostKeyOfAnotherOwner_DoesNotStart()
+	{
+		Assert.SkipUnless(InContainer, "Needs root on Linux and the accounts of container-setup.sh.");
+		using (Process owner = Process.Start("chown", [SHELL, HostKey]))
+		{
+			await owner.WaitForExitAsync(Token);
+			Assert.Equal(0, owner.ExitCode);
+		}
+
+		using Process refused = StartTool();
+		Task<string> output = refused.StandardOutput.ReadToEndAsync(Token);
+		Task<string> errors = refused.StandardError.ReadToEndAsync(Token);
+
+		try
+		{
+			await refused.WaitForExitAsync(Token);
+		}
+		finally
+		{
+			refused.Kill(entireProcessTree: true);
+		}
+
+		Assert.Equal(2, refused.ExitCode);
+		Assert.Contains($"'{HostKey}' is not protected", await errors, StringComparison.Ordinal);
+		Assert.DoesNotContain(LISTENING, await output, StringComparison.Ordinal);
 	}
 
 	private static SshChannelOptions Direct(TcpListener target) => new()
@@ -208,11 +252,9 @@ public sealed class ServerAccountsRootTests : IAsyncLifetime
 	// The server is the tool as a program of its own, which starts its processes from itself.
 	private async Task StartServerAsync()
 	{
-		ProcessStartInfo start = new(Path.Combine(AppContext.BaseDirectory, "probe-aot", "GoldBull.Apps.Cli.Ssh"), ["serve", "--config", _folder["server.json"]])
-		{
-			RedirectStandardOutput = true,
-		};
-		_server = Process.Start(start)!;
+		_server = StartTool();
+		// Drained, so that a server that writes there cannot stall.
+		_ = _server.StandardError.ReadToEndAsync(CancellationToken.None);
 
 		while (await _server.StandardOutput.ReadLineAsync(Token) is { } line)
 		{
@@ -225,6 +267,40 @@ public sealed class ServerAccountsRootTests : IAsyncLifetime
 		}
 
 		Assert.Fail("The server did not listen.");
+	}
+
+	// The passphrase goes to the input, where the tool asks for it when that is not a terminal.
+	private Process StartTool()
+	{
+		ProcessStartInfo start = new(Path.Combine(AppContext.BaseDirectory, "probe-aot", "GoldBull.Apps.Cli.Ssh"), ["serve", "--config", _folder["server.json"]])
+		{
+			RedirectStandardInput = true,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+		};
+		Process tool = Process.Start(start)!;
+		tool.StandardInput.WriteLine(PASSPHRASE);
+		tool.StandardInput.Close();
+
+		return tool;
+	}
+
+	// Encrypted, so that the start also shows that the passphrase reaches the read the server does itself.
+	private async Task WriteHostKeyAsync()
+	{
+		if (!OperatingSystem.IsLinux())
+		{
+			return;
+		}
+
+		_ = Directory.CreateDirectory(_keys);
+		File.SetUnixFileMode(_keys, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		await File.WriteAllTextAsync(
+			HostKey,
+			key.ExportEncryptedPkcs8PrivateKeyPem(PASSPHRASE, new PbeParameters(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, 1000)),
+			Token);
+		File.SetUnixFileMode(HostKey, UnixFileMode.UserRead | UnixFileMode.UserWrite);
 	}
 
 	private sealed class Trusting : ISshHostKeyVerifier

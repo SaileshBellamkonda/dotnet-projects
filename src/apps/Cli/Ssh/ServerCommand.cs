@@ -32,6 +32,8 @@ internal static class ServerCommand
 		}
 
 		List<ISshPrivateKey> hostKeys = [];
+		// Kept with accounts, where the server reads the files again when it starts.
+		List<char[]> passphrases = [];
 
 		try
 		{
@@ -59,7 +61,7 @@ internal static class ServerCommand
 					throw new InvalidDataException(problem);
 				}
 
-				await ReadHostKeysAsync(configuration, hostKeys, terminal, cancellationToken).ConfigureAwait(false);
+				await ReadHostKeysAsync(configuration, hostKeys, passphrases, terminal, cancellationToken).ConfigureAwait(false);
 				await CheckKeyStoresAsync(configuration, cancellationToken).ConfigureAwait(false);
 			}
 			catch (InvalidDataException exception)
@@ -71,7 +73,7 @@ internal static class ServerCommand
 
 			try
 			{
-				return await ServeAsync(configuration, hostKeys, terminal, cancellationToken).ConfigureAwait(false);
+				return await ServeAsync(configuration, hostKeys, passphrases, terminal, cancellationToken).ConfigureAwait(false);
 			}
 			catch (Exception exception) when (configuration.UsesAccounts
 				&& exception is InvalidOperationException or OptionsValidationException or AggregateException)
@@ -85,12 +87,14 @@ internal static class ServerCommand
 		finally
 		{
 			hostKeys.ForEach(static key => key.Dispose());
+			passphrases.ForEach(static passphrase => Array.Clear(passphrase));
 		}
 	}
 
 	private static async Task ReadHostKeysAsync(
 		ServerConfiguration configuration,
 		List<ISshPrivateKey> hostKeys,
+		List<char[]> passphrases,
 		ICliTerminal terminal,
 		CancellationToken cancellationToken)
 	{
@@ -106,7 +110,10 @@ internal static class ServerCommand
 			{
 				try
 				{
-					hostKeys.Add(await IdentityFile.ReadAsync(path, registry, terminal, cancellationToken).ConfigureAwait(false));
+					(ISshPrivateKey key, char[] passphrase) =
+						await IdentityFile.ReadWithPassphraseAsync(path, registry, terminal, cancellationToken).ConfigureAwait(false);
+					hostKeys.Add(key);
+					passphrases.Add(passphrase);
 				}
 				catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SshException)
 				{
@@ -140,6 +147,7 @@ internal static class ServerCommand
 	private static async Task<int> ServeAsync(
 		ServerConfiguration configuration,
 		List<ISshPrivateKey> hostKeys,
+		List<char[]> passphrases,
 		ICliTerminal terminal,
 		CancellationToken cancellationToken)
 	{
@@ -147,7 +155,7 @@ internal static class ServerCommand
 
 		await using (listener.ConfigureAwait(false))
 		{
-			ServiceProvider provider = Services(configuration, hostKeys, listener).BuildServiceProvider();
+			ServiceProvider provider = Services(configuration, hostKeys, passphrases, listener).BuildServiceProvider();
 
 			await using (provider.ConfigureAwait(false))
 			{
@@ -219,7 +227,11 @@ internal static class ServerCommand
 		builder.ConfigureForwarding(static forwarding => forwarding.AddTcpForwarding(OWNER));
 	}
 
-	private static ServiceCollection Services(ServerConfiguration configuration, List<ISshPrivateKey> hostKeys, ServerListener listener)
+	private static ServiceCollection Services(
+		ServerConfiguration configuration,
+		List<ISshPrivateKey> hostKeys,
+		List<char[]> passphrases,
+		ServerListener listener)
 	{
 		ServerAccess access = new(configuration);
 		ServiceCollection services = new();
@@ -228,7 +240,15 @@ internal static class ServerCommand
 
 		for (int i = 0; i < hostKeys.Count; i++)
 		{
-			builder.AddHostKey(OWNER, $"host-key-{i}", hostKeys[i]);
+			// With accounts the server is given the file, so that its start check covers the owner and the folders.
+			if (configuration.UsesAccounts)
+			{
+				builder.AddHostKeyFile(OWNER, $"host-key-{i}", configuration.HostKeys[i], passphrases[i]);
+			}
+			else
+			{
+				builder.AddHostKey(OWNER, $"host-key-{i}", hostKeys[i]);
+			}
 		}
 
 		builder.AddAuthorizationPolicy(OWNER, OWNER, access);

@@ -79,7 +79,7 @@ internal static class SshWindowsPreconditions
 
 		CheckProgram(separation, runtimeRoot, mostFiles, failures);
 
-		foreach (string key in separation.HostKeyFiles)
+		foreach (string key in separation.HostKeyFiles.Concat(separation.AddedKeyFiles).Distinct(StringComparer.OrdinalIgnoreCase))
 		{
 			CheckKeyFile(key, failures);
 		}

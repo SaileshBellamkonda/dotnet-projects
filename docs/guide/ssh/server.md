@@ -28,6 +28,11 @@ services.AddSshServer()
 `ISshRegistry` of a container that called `AddSsh`. Without a `UpdateListenOptions` call the server listens on port 22
 of every address of the host.
 
+`AddHostKeyFile("my-app", "host", "/etc/my-app/host_key", passphrase)` adds a host key from a private key file in place
+of a signer you read yourself; the passphrase is left out for an unencrypted file. A server with
+[operating system accounts](accounts.md#files-that-root-alone-may-change) checks the owner, the rights and the folders
+of such a file before it starts.
+
 The server refuses whatever nothing allows:
 
 - A server lets nobody log in until an authorization policy allows it. Every registered policy is asked, and a denial

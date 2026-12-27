@@ -7,6 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.Versioning;
 
 using GoldBull.Ssh.Server.Doubles;
+using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Separation;
 using GoldBull.Ssh.Server.Separation.Launch;
 
@@ -144,6 +145,33 @@ public sealed class StartupPreconditionTests : IDisposable
 		Assert.StartsWith("The host key file", Assert.Single(SshLinuxPreconditions.Check(options)), StringComparison.Ordinal);
 		options.HostKeyFiles[0] = Path.Combine(_folder, "absent");
 		Assert.Contains("is missing", Assert.Single(SshLinuxPreconditions.Check(options)), StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// TC-SEPARATION-117: a host key file added through the builder is checked: one of another owner and one that others can
+	/// read are refused. sshd refuses the same of its host keys (sshd(8), FILES).
+	/// </summary>
+	/// <param name="owner">The account that owns the file.</param>
+	/// <param name="mode">The mode of the file.</param>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Theory]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-SEPARATION-117")]
+	[InlineData("goldbull-ssh", OWNER_ONLY)]
+	[InlineData("root", READ_BY_ALL)]
+	public async Task StartupPrecondition_AddedHostKeyFileNotProtected_IsRefused(string owner, UnixFileMode mode)
+	{
+		RootSupport.SkipUnlessRoot();
+		string key = Make("key", mode);
+		Assert.Equal(0, await RootSupport.RunAsync("chown", [owner, key], Token));
+		ServiceCollection services = new();
+		services.AddSshServer().AddHostKeyFile("precondition-tests", "key", key);
+		await using ServiceProvider provider = services.BuildServiceProvider();
+
+		SshServerSeparationOptions separation = provider.GetRequiredService<IOptions<SshServerSeparationOptions>>().Value;
+		separation.Command = Options().Command;
+
+		Assert.Contains($"'{key}' is not protected", Assert.Single(SshLinuxPreconditions.Check(separation)), StringComparison.Ordinal);
 	}
 
 	/// <summary>TC-SEPARATION-076: every file of the application folder counts, not the program alone.</summary>

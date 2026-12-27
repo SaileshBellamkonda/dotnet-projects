@@ -91,6 +91,7 @@ refused. Root and administrators cannot log in.
 - The process is root or elevated, a user has `shell` or `exec`, and `allowPrivilegedShell` is not set.
 - The configuration file, a host key or an authorized keys file cannot be read or used, or, on Unix, the configuration
   can be written by its group or others, or a host key can be read or written by them.
+- With `accounts`, a host key file or a folder on the way to it does not belong to root, or can be changed by others.
 - `listen`, `port` or `hostKeys` is invalid, a user has no name or one is given twice, a user has neither
   `authorizedKeys` nor `noAuthentication`, or a named file or folder does not exist.
 - An `sftpRoot` holds the configuration, a host key or an authorized keys file: a user could then take the identity of

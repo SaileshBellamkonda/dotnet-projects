@@ -38,10 +38,9 @@ the PAM service file of the server is in `/etc/pam.d`, and root alone can change
 
 The server is given signers, not files, so it checks the host key files it knows: those of keys added with
 `AddHostKeyFile`, which reads the key from the file (every one, also one that a later call or a removal left unused),
-and those named in `HostKeyFiles`. A key that the application reads
-itself and hands over as a signer, and whose file it does not name, is not checked; a key in a token or an agent has no
-file to check. `AddHostKeyFile` and `HostKeyFiles` are internal, so for an application with operating system accounts
-no host key file is checked.
+and those named in `HostKeyFiles`, which is internal. A key that the application reads itself and hands over as a signer
+is not checked; a key in a token or an agent has no file to check. The command line server adds its host keys with
+`AddHostKeyFile` when accounts are on.
 
 **All network processes share one user id.** A network process cannot read the memory or descriptors of another, which
 are not dumpable, but it **can signal it, and so end it**: kill(2) asks for no more than the same user. A process that a
@@ -68,14 +67,15 @@ relayed: the process gets, with `DuplicateHandle`, the client end of a pipe pair
 pipe leaves the server. A socket a listener of your own has used asynchronously cannot be handed over.
 
 The server does not start unless it runs as SYSTEM and only SYSTEM, the administrators and TrustedInstaller can change
-the program, the application folder and the .NET runtime, and only they can read the named host key files. The
+the program, the application folder and the .NET runtime, and only they can read the host key files it knows. The
 application folder also has to be readable by LocalService. The named service account is not used.
 
 **What a network process can read (accepted limit).** The token disables no group: the process has to read the program
 and the .NET runtime, which folders such as Program Files open to Users. A process a client has taken over can therefore
 read what LocalService and its groups, such as Users, Authenticated Users, Everyone and SERVICE, can read, the
-application folder included, such as settings, connection strings and key files that are not named in `HostKeyFiles`. It
-gets none of these from the server. Keep secrets out of the application folder, or deny LocalService reading them.
+application folder included, such as settings, connection strings and key files that the server does not check. It
+gets none of these from the server. Keep secrets out of the application folder, or deny LocalService reading them. The
+project owner has accepted this limit for now.
 
 **TLS does not end in the network process.** Under the restricted token a TLS server key cannot be loaded
 (`Access denied`), and the network process runs no carrier layer on any system. TLS ends in a front end, which holds the

@@ -61,7 +61,7 @@ Then register the server itself in the host:
 ```csharp
 ISshServerBuilder server = services.AddSshServer();
 AddAccounts(server);
-server.AddHostKey("my-app", "host", hostKey);
+server.AddHostKeyFile("my-app", "host", "/etc/my-app/host_key");
 server.AddAccessPolicy("my-app", "rules", options =>
 {
     foreach (SshSessionAccessKind kind in new[] { SshSessionAccessKind.Login, SshSessionAccessKind.Shell, SshSessionAccessKind.Command })
@@ -113,9 +113,12 @@ and of the .NET runtime, the PAM service file, and every folder on the way to th
 the program, the application folder and the runtime, since the processes above run it under their own identity. Publish
 the application into a folder of its own, outside any home folder.
 
+Add each host key with `AddHostKeyFile`, so that the start covers its file too: root has to own it, with no access for
+others (mode `0600`), in folders that only root can change. For an encrypted file, pass the passphrase and keep it
+unchanged until the server has started.
+
 > [!WARNING]
-> The server does not check your host key files: keys are handed to it in memory. Keep the files owned by root with mode
-> `0600`.
+> A key that you read yourself and add with `AddHostKey` is handed to the server in memory, so no file of it is checked.
 
 ## Login
 

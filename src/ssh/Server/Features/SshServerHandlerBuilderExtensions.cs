@@ -3,8 +3,16 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+using System.Text;
+
+using GoldBull.Ssh.Protocol.Keys;
 using GoldBull.Ssh.Server.Handlers;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Server.Features;
 
@@ -44,6 +52,55 @@ public static class SshServerHandlerBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 
 		return SshServerVerbs.AddFactory(builder, owner, SshServerHandlerFeatureSeams.HOST_KEY, name, factory);
+	}
+
+	/// <summary>Adds the host key of a private key file, and has a separated server check that file before it starts.</summary>
+	/// <param name="builder">The builder.</param>
+	/// <param name="owner">The package that adds it.</param>
+	/// <param name="name">The key it is added under.</param>
+	/// <param name="path">The private key file. A relative path is made full against the current folder of this call.</param>
+	/// <param name="passphrase">
+	/// The passphrase of an encrypted file. It is read when the key is made, so it has to stay unchanged until the server
+	/// has started.
+	/// </param>
+	/// <returns><paramref name="builder"/>.</returns>
+	/// <remarks>
+	/// <para>
+	/// The file is read when the server starts; a file that cannot be read then fails with an exception that names it.
+	/// </para>
+	/// <para>
+	/// A separated server, which one with operating system accounts is, does not start unless the file and the way to it
+	/// are protected: on Linux they belong to root and others have no access to the file, on Windows only SYSTEM, the
+	/// administrators and TrustedInstaller can read or change it. Every file named by this method is checked, also one that
+	/// a second call under the same name or <see cref="RemoveHostKey"/> left unused. A key added with
+	/// <see cref="AddHostKey(ISshServerBuilder, string, string, ISshSigner)"/> has no file the server knows of, so nothing
+	/// is checked for it. A server that is not separated does not check the file.
+	/// </para>
+	/// </remarks>
+	/// <exception cref="ArgumentException">
+	/// Thrown when an argument is <see langword="null"/>, or the owner or the path is blank.
+	/// </exception>
+	public static ISshServerBuilder AddHostKeyFile(
+		this ISshServerBuilder builder,
+		string owner,
+		string name,
+		string path,
+		ReadOnlyMemory<char> passphrase = default)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+		ArgumentException.ThrowIfNullOrWhiteSpace(path);
+		string full = Path.GetFullPath(path);
+		string? server = builder.Name;
+
+		_ = builder.AddHostKey(owner, name, provider => ReadHostKey(
+			full,
+			server is null ? provider.GetRequiredService<ISshRegistry>() : provider.GetRequiredKeyedService<ISshRegistry>(server),
+			passphrase.Span));
+		// Every path is kept: a second file under one name does not take the place of the first key, and which of the two is
+		// loaded is decided by the registration alone.
+		_ = builder.Services.Configure<SshServerSeparationOptions>(server ?? Options.DefaultName, options => options.AddedKeyFiles.Add(full));
+
+		return builder;
 	}
 
 	/// <summary>Removes a host key or a host key provider.</summary>
@@ -233,5 +290,34 @@ public static class SshServerHandlerBuilderExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 
 		return SshServerVerbs.Update(builder, owner, SshServerHandlerFeatureSeams.LISTEN_OPTIONS, update);
+	}
+
+	// The bytes and the text of the file are erased; the key holds what it needs.
+	private static ISshPrivateKey ReadHostKey(string path, ISshRegistry registry, ReadOnlySpan<char> passphrase)
+	{
+		byte[] content;
+
+		try
+		{
+			content = File.ReadAllBytes(path);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			throw new SshKeyException($"The host key file '{path}' cannot be read.", exception);
+		}
+
+		char[] text = new char[Encoding.UTF8.GetCharCount(content)];
+
+		try
+		{
+			_ = Encoding.UTF8.GetChars(content, text);
+
+			return SshPrivateKeyFile.Parse(text, registry, passphrase);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(content);
+			text.AsSpan().Clear();
+		}
 	}
 }

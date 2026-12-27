@@ -119,3 +119,10 @@ process and over two where the server's test authority says so.
 - Preconditions: Bytes in a buffer for a message body.
 - Input: Ask for more room than it has.
 - Expected: The old buffer holds nothing of them.
+
+## TC-SEPARATION-117 A host key file of the builder that is not protected
+
+- Clause: GoldBull design
+- Preconditions: Root; a host key added by a file that another account owns, or that others can read.
+- Input: Check the preconditions.
+- Expected: That file is named.
