@@ -2,7 +2,7 @@
 
 Small things many applications need: pulling valid email addresses out of free text, showing times in a chosen time
 zone, with a short zone name, through an injectable converter, handling files whose path or size comes from input,
-signing webhooks and running a program within limits.
+signing webhooks, reading and writing CSV within limits and running a program within limits.
 
 ## Install
 
@@ -67,6 +67,32 @@ A path check is not a sandbox: a link that another process creates between the c
 `GoldBull.Utils.Webhooks.StandardWebhookSignature` signs and verifies messages with the symmetric `v1` signature of the
 Standard Webhooks specification. `Verify` takes the `webhook-id`, `webhook-timestamp` and `webhook-signature` headers and
 the raw body. It does not look at the age of the message, so compare the timestamp with your clock as well.
+
+## CSV
+
+`GoldBull.Utils.Csv` holds `CsvReader` and `CsvWriter`, which work row by row on a `TextReader` and a `TextWriter` as
+RFC 4180 describes the format. Both take limits on the length of a field, the fields and length of a row, the number of
+rows and the length of the whole content, counted in characters, and throw a `CsvException` with a reason before passing
+one.
+
+- The reader also accepts a lone LF or CR as a line break, refuses a quotation mark inside an unquoted field, and can trim
+  spaces and tabs around a field. With `HasHeader` (the default), `ReadHeaderAsync` gives the column names and
+  `ReadRowAsync` only the rows after them.
+- The writer ends every row with CRLF and writes nothing of a row it refuses. With `EscapeFormulas` (the default), a field
+  that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets an apostrophe in front, so a spreadsheet does not
+  run it. Name the columns that hold numbers you formatted yourself as `verbatimColumns`, or `-5` is escaped too.
+
+```csharp
+using GoldBull.Utils.Csv;
+
+CsvReader reader = new(source, new CsvReaderOptions { Delimiter = ';', MaxRowCount = 10_000 });
+CsvWriter writer = new(target);
+
+while (await reader.ReadRowAsync(cancellationToken) is { } row)
+{
+    await writer.WriteRowAsync([.. row], cancellationToken);
+}
+```
 
 ## Running programs
 
