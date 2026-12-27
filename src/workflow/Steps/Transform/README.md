@@ -71,3 +71,7 @@ value as nothing. Write `{{ '{{' }}` for two braces in the output. A template ma
 | `Html` | HTML text and quoted attribute values. Not unquoted attributes, scripts or styles. |
 | `Json` | The inside of a JSON string; the template supplies the quotes. |
 | `Url` | One component of a URL. Dots are not encoded, so check a value that becomes a whole path segment. |
+
+## Guide
+
+[Transforming data in a workflow](https://saileshbellamkonda.github.io/dotnet-projects/workflow/transform.html)

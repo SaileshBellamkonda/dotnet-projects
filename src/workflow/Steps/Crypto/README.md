@@ -61,3 +61,7 @@ The key must fit the algorithm of the request:
 | `ES384` | ECDSA on P-384 | The two numbers side by side, 96 bytes (not DER) |
 
 Certificates are not read: give the public key itself.
+
+## Guide
+
+[Cryptography steps and signed webhooks](https://saileshbellamkonda.github.io/dotnet-projects/workflow/crypto-and-webhook-send.html)

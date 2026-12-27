@@ -28,5 +28,7 @@
   href: http.md
 - name: Data transforms
   href: transform.md
+- name: Cryptography and signed webhooks
+  href: crypto-and-webhook-send.md
 - name: Store and observability
   href: store-and-observability.md

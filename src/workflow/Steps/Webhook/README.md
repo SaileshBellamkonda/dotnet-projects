@@ -56,3 +56,7 @@ Headers that carry a credential or a signature, and `Content-*` headers, are ref
 - With `IdempotentReceiver` set to `true` the message id is the idempotency key of the request, and the connection may
   repeat the `POST` itself.
 - No secret is stored in history, logs or failures.
+
+## Guide
+
+[Cryptography steps and signed webhooks](https://saileshbellamkonda.github.io/dotnet-projects/workflow/crypto-and-webhook-send.html)

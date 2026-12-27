@@ -56,7 +56,7 @@ and invokes methods on the returned proxy exactly as if it held a real `IXSteps`
 `WorkflowRunContext.ScheduleStep<TResult>` invocation keyed off the method's `[Step]` name/version,
 with no hand-written step name strings or manual parameter serialization at the call site.
 
-There are nine implemented libraries: Data, Http, Mail, SSH, [Transform](transform.md) and [Connections](#10-connections) here,
+There are eleven implemented libraries: Data, Http, Mail, SSH, [Transform](transform.md), [Crypto and Webhook](crypto-and-webhook-send.md) and [Connections](#10-connections) here,
 [OpsRotaPlus's](#8-opsrotaplus-steps), ServiceNow's and NetTiller's. The Data steps and
 ServiceNow's Table and Import Set API steps return `StepResponse` / `StepResponse<T>`
 (`src/workflow/Workflow/StepResponse.cs`): a required `StepCode`, an optional `Error`, and (for the generic form) typed
@@ -475,7 +475,7 @@ Contributor material, moved to `docs/dev/workflow/step-libraries.md`.
 **`Workflow.Steps.Connections`** (`GoldBull.Workflow.Steps.Connections`) has one step, `Connections/Test`, and the
 workflow `Connections/TestWorkflow` that runs it. Register them with
 `AddConnectionSteps().AddConnectionTestWorkflow()` beside `AddConnections`. The names that begin with `Connections`
-are reserved. `Http/Send` also [reads a connection](http.md), and so do the OpsRotaPlus webhook steps; the other
+are reserved. `Http/Send` also [reads a connection](http.md), as does [`Webhook/Send`](crypto-and-webhook-send.md), and so do the OpsRotaPlus webhook steps; the other
 libraries on this page do not.
 [Workflow connections](connections.md) says how to declare, test and use one.
 
