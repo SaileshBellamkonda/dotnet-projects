@@ -28,7 +28,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [ContainerLab](guide/containerlab/index.md) | Multi-node network test labs with containerlab |
 | [ITSM ticket dedup](guide/itsm-ticket-dedup/index.md) | Comparison rules, resolution, the ServiceNow adapter |
 | [LogMgmt](guide/logmgmt/index.md) | gRPC log service, PostgreSQL store, Serilog sink |
-| [OpsRotaPlus](guide/opsrotaplus/index.md) | On-call rota store and notification vendor adapters |
+| [OpsRotaPlus](guide/opsrotaplus/index.md) | On-call rota store, notification vendor adapters and the escalation workflow |
 | [SSH](guide/ssh/index.md) | Overview of the SSH libraries, their pages and their limits |
 | [SFTP over SSH](guide/ssh/sftp.md) | The SFTP client and server, their experimental diagnostic id and path rules |
 
@@ -78,7 +78,7 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 |---|---|
 | [Workflow engine and storage](dev/workflow/engine-and-storage.md) | Dispatch, replay, entities, the PostgreSQL provider |
 | [Workflow REST API](dev/workflow/rest-api-and-clients.md) | The OpenAPI shape golden |
-| [Workflow step libraries](dev/workflow/step-libraries.md) | The OpsRotaPlus step contracts, adding a step library |
+| [Workflow step libraries](dev/workflow/step-libraries.md) | The OpsRotaPlus steps, adding a step library |
 | [DTFx internals](dev/dtfx/internals.md) | Isolation rule, engine constraints, testing orchestrations |
 
 ### NetTiller and ContainerLab internals

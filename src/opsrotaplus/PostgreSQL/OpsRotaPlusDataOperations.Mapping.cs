@@ -173,7 +173,8 @@ internal sealed partial class OpsRotaPlusDataOperations
 			Conditions = await ReadFieldAsync<JsonNode>(reader, 8, cancellationToken).ConfigureAwait(false),
 			IsActive = reader.GetBoolean(9),
 			CreatedAt = reader.GetDateTime(10),
-			UpdatedAt = reader.GetDateTime(11)
+			UpdatedAt = reader.GetDateTime(11),
+			TargetOnCall = reader.GetBoolean(12)
 		};
 	}
 

@@ -255,10 +255,10 @@ edges allowed are the edges of an **engine layer** into its engine, decided by t
 project (`ProductArchitectureRuleTests.SanctionedEngineTarget`, consulted by both the direct-edge rule and the transitive
 rule):
 
-- A project of the `nettiller` or `servicenow` product whose name has a `Workflow` segment and which sits below a
-  `Workflow` folder may reference `Workflow`.
-- A project of those products whose name has a `DTFx` segment and which sits below a `DTFx` folder may reference
-  `DTFx.Core`.
+- A project of the `nettiller`, `servicenow` or `opsrotaplus` product whose name has a `Workflow` segment and which sits
+  below a `Workflow` folder may reference `Workflow`.
+- A project of the `nettiller` or `servicenow` product whose name has a `DTFx` segment and which sits below a `DTFx`
+  folder may reference `DTFx.Core`. `opsrotaplus` has no edge to the Durable Task engine.
 - Both the name segment and the folder are needed. A project that qualifies for both engines reaches neither.
 - The sanction covers that engine project and what the engine itself reaches. A direct edge to another project of an
   engine, such as `Workflow.Abstractions`, is still refused.
@@ -504,7 +504,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `DefaultGroupRuleTests` | Each default group of the core records itself in the feature catalog; the one group that registers a service and records nothing is allowed by name. |
 | `CorePortRuleTests` | `NetTiller.Core` holds no default protocol port: no literal 22 or 23 is assigned to, returned as or compared with a name ending in `Port`. |
 | `CorePurityRuleTests` | `NetTiller.Core` names no vendor and no protocol in a declared identifier or string literal. The two exceptions stay for good: the files of the built-in redaction rules (`Configuration/BuiltInRedactionRules.cs`, `Configuration/ConfigRedactor.cs`), each with a recorded number of hits. The folders of the core, its four package references and its one `InternalsVisibleTo` grant are recorded sets. Every entry may only shrink: a new hit, folder, package or grant fails, and so does an entry that no longer applies. |
-| `ReservedNameDriftTests` | Every first-party step, activity, workflow and orchestration name under `src/` starts with one of the ten first segments that the core name policy reserves, or is listed by kind and exact name among 34 grandfathered names (those under `Ssh`, `Sftp` and `RestConf`, which the core cannot hold, and bare names that no pack leads). The test also compares the core's word table with its own copy. |
+| `ReservedNameDriftTests` | Every first-party step, activity, workflow and orchestration name under `src/` starts with one of the eleven first segments that the core name policy reserves, or is listed by kind and exact name among 34 grandfathered names (those under `Ssh`, `Sftp` and `RestConf`, which the core cannot hold, and bare names that no pack leads). The test also compares the core's word table with its own copy. |
 | `ProductNameScanTests` | No third-party product or library name appears in the code, comments, strings, data or file names under `src/` and `test/` outside the recorded allow-list. |
 | `CoverageGateConfigurationTests` | `coverage-thresholds.json`, the coverage gate script and the CI workflow stay consistent with one another and with the source tree. |
 | `LabBindMountScanTests` | No NetTiller source or test (`src/nettiller`, `test/nettiller`) adds a bind, volume or tmpfs mount to a lab (`ExtraBindMounts`, `BindMounts`, `WithBindMount`, `WithVolumeMount`, `WithMount`, `WithTmpfsMount`, `Binds`): live labs publish a Docker-assigned port and mount nothing. The `ContainerLab` library, which owns the mounts of its helper container, is out of scope. |
@@ -536,7 +536,7 @@ the failure names every offending edge.
 
 **Not allowed: a product reaching into another product directly**
 ```csharp
-// WRONG — only an engine layer of the nettiller or servicenow product may reach an engine
+// WRONG — only an engine layer of a sanctioned product may reach an engine
 using GoldBull.Workflow;
 ```
 

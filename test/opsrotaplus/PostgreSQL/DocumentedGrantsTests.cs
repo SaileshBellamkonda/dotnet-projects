@@ -33,6 +33,11 @@ public sealed class DocumentedGrantsTests(OpsRotaPlusPostgreSqlContainerFixture 
 		"GRANT SELECT, INSERT, UPDATE, DELETE ON core.users, core.groups TO app_role",
 		"GRANT SELECT, INSERT, DELETE ON core.group_members TO app_role",
 		"GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.assignment_groups, opsrotaplus.shift_roster, opsrotaplus.escalation_matrix, opsrotaplus.automation_rules TO app_role",
+		"GRANT SELECT, INSERT, UPDATE ON opsrotaplus.alerts, opsrotaplus.notifications TO app_role",
+		"GRANT SELECT, INSERT ON opsrotaplus.alert_automations TO app_role",
+		"GRANT INSERT ON opsrotaplus.alert_events TO app_role",
+		"GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.sla_targets TO app_role",
+		"GRANT EXECUTE ON PROCEDURE opsrotaplus.sp_assign_alert(UUID, UUID, INTEGER, UUID) TO app_role",
 	];
 
 	[Fact]
@@ -54,6 +59,8 @@ public sealed class DocumentedGrantsTests(OpsRotaPlusPostgreSqlContainerFixture 
 				await UseUsersAndGroupsAsync(store, cancellationToken).ConfigureAwait(true);
 				await UseRotaAsync(store, cancellationToken).ConfigureAwait(true);
 				await UseAutomationRulesAsync(store, cancellationToken).ConfigureAwait(true);
+				await UseAlertsAsync(store, provider.GetRequiredService<IOpsRotaPlusAlertStore>(), cancellationToken).ConfigureAwait(true);
+				await UseSlaTargetsAsync(store, provider.GetRequiredService<IOpsRotaPlusSlaStore>(), cancellationToken).ConfigureAwait(true);
 			}
 		}
 	}
@@ -180,6 +187,61 @@ public sealed class DocumentedGrantsTests(OpsRotaPlusPostgreSqlContainerFixture 
 		Assert.True(await store.UpdateAutomationRuleAsync(new AutomationRuleUpdateRequest { Id = ruleId, Description = "Grants" }, cancellationToken).ConfigureAwait(false));
 		_ = await store.DeactivateAutomationRuleAsync(ruleId, cancellationToken).ConfigureAwait(false);
 		Assert.True(await store.DeleteAutomationRuleAsync(ruleId, cancellationToken).ConfigureAwait(false));
+	}
+
+	// Every member of the alert store. The rows stay: the store deletes no alert, so the group stays too.
+	private static async Task UseAlertsAsync(IOpsRotaPlusDataOperations store, IOpsRotaPlusAlertStore alerts, CancellationToken cancellationToken)
+	{
+		string unique = $"grants-{Guid.NewGuid():N}";
+		Guid groupId = await store.CreateAssignmentGroupAsync(new AssignmentGroupCreateRequest { GroupId = unique, GroupName = unique }, cancellationToken).ConfigureAwait(false);
+		Guid userId = await store.CreateUserAsync(new UserCreateRequest { UserId = unique, Email = $"{unique}@example.test" }, cancellationToken).ConfigureAwait(false);
+		DateTime now = DateTime.UtcNow;
+		_ = await store.CreateShiftRosterAsync(
+			new ShiftRosterCreateRequest { AssignmentGroupId = groupId, UserId = userId, StartTime = now.AddHours(-1), EndTime = now.AddHours(1) },
+			cancellationToken).ConfigureAwait(false);
+
+		AlertOpenRequest request = new() { AssignmentGroupId = groupId, DedupKey = unique };
+		AlertOpenResult opened = await alerts.CreateOrGetAsync(request, AlertSeverity.Low, cancellationToken).ConfigureAwait(false);
+		Guid id = opened.Alert.Id;
+		_ = await alerts.CreateOrGetAsync(request with { Severity = AlertSeverity.Critical }, AlertSeverity.Low, cancellationToken).ConfigureAwait(false);
+		Assert.Equal(userId, await alerts.AssignOnCallAsync(id, groupId, 1, cancellationToken).ConfigureAwait(false));
+		Assert.Equal(userId, await alerts.GetNextOnCallAsync(groupId, now, cancellationToken: cancellationToken).ConfigureAwait(false));
+		Assert.True(await alerts.SetTicketReferenceAsync(id, "T-1", cancellationToken).ConfigureAwait(false));
+		Assert.True(await alerts.SaveDeadlineAsync(id, 1, new AlertDeadline { ResolveBy = now }, cancellationToken).ConfigureAwait(false));
+		Assert.True(await alerts.MarkDeadlineWarnedAsync(id, 1, now, cancellationToken).ConfigureAwait(false));
+		_ = await alerts.AcknowledgeAsync(id, new AlertActor { Name = "grants" }, cancellationToken).ConfigureAwait(false);
+		Assert.True(await alerts.ReopenForDeadlineAsync(id, 1, now, cancellationToken).ConfigureAwait(false));
+		_ = await alerts.MarkUnacknowledgedAsync(id, 1, cancellationToken).ConfigureAwait(false);
+		Assert.Equal(2, await alerts.StartNewRunAsync(id, 1, cancellationToken).ConfigureAwait(false));
+		Assert.Equal(3, await alerts.ReassignAsync(id, groupId, 2, cancellationToken).ConfigureAwait(false));
+
+		AlertNotificationKey key = new()
+		{
+			AlertId = id,
+			Occurrence = new NotificationOccurrence { RunNumber = 3, PlanNumber = 1, Repeat = 1, Level = 1, Purpose = AlertNotificationPurpose.Page },
+			UserId = userId,
+			Channel = NotificationType.Email
+		};
+		Assert.True(await alerts.ClaimNotificationAsync(key, cancellationToken).ConfigureAwait(false));
+		await alerts.CompleteNotificationAsync(key, cancellationToken).ConfigureAwait(false);
+		Assert.Single(await alerts.GetNotifiedChannelsAsync(id, userId, cancellationToken).ConfigureAwait(false));
+		Assert.Single(await alerts.ClaimAutomationRulesAsync(id, 3, [Guid.NewGuid()], cancellationToken).ConfigureAwait(false));
+		await alerts.AppendEventAsync(new AlertEvent { AlertId = id, RunNumber = 3, Kind = AlertEventKind.Notified }, cancellationToken).ConfigureAwait(false);
+		Assert.NotNull(await alerts.GetAsync(id, cancellationToken).ConfigureAwait(false));
+		_ = await alerts.ResolveAsync(id, new AlertActor { Name = "grants" }, cancellationToken).ConfigureAwait(false);
+	}
+
+	private static async Task UseSlaTargetsAsync(IOpsRotaPlusDataOperations store, IOpsRotaPlusSlaStore targets, CancellationToken cancellationToken)
+	{
+		string unique = $"grants-{Guid.NewGuid():N}";
+		Guid groupId = await store.CreateAssignmentGroupAsync(new AssignmentGroupCreateRequest { GroupId = unique, GroupName = unique }, cancellationToken).ConfigureAwait(false);
+
+		Guid id = await targets.CreateAsync(new SlaTargetCreateRequest { AssignmentGroupId = groupId, Severity = AlertSeverity.High, ResolveMinutes = 60 }, cancellationToken).ConfigureAwait(false);
+		Assert.NotNull(await targets.GetAsync(id, cancellationToken).ConfigureAwait(false));
+		Assert.NotNull(await targets.FindActiveAsync(groupId, AlertSeverity.High, cancellationToken).ConfigureAwait(false));
+		Assert.Single(await targets.ListAsync(groupId, cancellationToken).ConfigureAwait(false));
+		Assert.True(await targets.UpdateAsync(new SlaTargetUpdateRequest { Id = id, ResolveMinutes = 30 }, cancellationToken).ConfigureAwait(false));
+		Assert.True(await targets.DeleteAsync(id, cancellationToken).ConfigureAwait(false));
 	}
 
 	/// <summary>Creates a login of its own, applies the documented grants to it and connects as it.</summary>

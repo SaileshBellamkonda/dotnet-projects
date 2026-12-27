@@ -15,12 +15,12 @@ public static class OpsRotaPlusPostgreSQLServiceCollectionExtensions
 {
 	/// <summary>
 	/// Registers infrastructure services required for OpsRotaPlus PostgreSQL data operations.
-	/// Enables dependency injection of <see cref="IOpsRotaPlusDataOperations"/> using a keyed PostgreSQL data source.
+	/// Enables dependency injection of <see cref="IOpsRotaPlusDataOperations"/> and <see cref="IOpsRotaPlusAlertStore"/> and <see cref="IOpsRotaPlusSlaStore"/> using a keyed PostgreSQL data source.
 	/// </summary>
 	/// <param name="serviceDescriptors">The <see cref="IServiceCollection"/> to add the services to. Must not be null.</param>
 	/// <param name="serviceKey">
-	/// Optional service key for keyed service registration. When provided, <see cref="IOpsRotaPlusDataOperations"/> is
-	/// registered as a keyed singleton accessible by this key.
+	/// Optional service key for keyed service registration. When provided, <see cref="IOpsRotaPlusDataOperations"/>,
+	/// <see cref="IOpsRotaPlusAlertStore"/> and <see cref="IOpsRotaPlusSlaStore"/> are registered as keyed singletons accessible by this key.
 	/// </param>
 	/// <param name="npgsqlDataSourceServiceKey">
 	/// Optional service key for resolving a keyed <see cref="NpgsqlDataSource"/> from the DI container.
@@ -35,7 +35,7 @@ public static class OpsRotaPlusPostgreSQLServiceCollectionExtensions
 	/// The <see cref="IServiceCollection"/> for method chaining after registering OpsRotaPlus infrastructure services.
 	/// </returns>
 	/// <remarks>
-	/// This method registers <see cref="IOpsRotaPlusDataOperations"/> as a singleton, resolving dependencies from the DI container using the provided service key.
+	/// This method registers <see cref="IOpsRotaPlusDataOperations"/>, <see cref="IOpsRotaPlusAlertStore"/> and <see cref="IOpsRotaPlusSlaStore"/> as singletons, resolving dependencies from the DI container using the provided service key.
 	/// <para>
 	/// The <see cref="NpgsqlDataSource"/> the method resolves can be a plain one: the escalation action, notification type and automation
 	/// tool columns are text, read and written as the label strings, and the JSONB columns map to <see cref="JsonNode"/>, which Npgsql
@@ -77,6 +77,12 @@ public static class OpsRotaPlusPostgreSQLServiceCollectionExtensions
 			provider.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
 			provider.GetService<ILogger<OpsRotaPlusDataOperations>>(),
 			provider.GetRequiredService<IOptionsMonitor<OpsRotaPlusPostgreSqlOptions>>().Get(optionsName)));
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusAlertStore>(key, (provider, _) => new OpsRotaPlusAlertStore(
+			provider.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
+			provider.GetService<ILogger<OpsRotaPlusAlertStore>>()));
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusSlaStore>(key, (provider, _) => new OpsRotaPlusSlaStore(
+			provider.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
+			provider.GetService<ILogger<OpsRotaPlusSlaStore>>()));
 
 		SchemaVersionCheck.Register(serviceDescriptors, npgsqlDataSourceServiceKey);
 

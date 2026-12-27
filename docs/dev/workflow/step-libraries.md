@@ -1,44 +1,26 @@
 # Workflow step libraries — contributor notes
 
-## 8. OpsRotaPlus step contracts — no implementation yet
+## 8. OpsRotaPlus steps
 
 **`OpsRotaPlus.Workflow.Abstractions`** (`GoldBull.OpsRotaPlus.Workflow`, under `src/opsrotaplus/Workflow/Abstractions/`)
-defines eight interfaces for OpsRotaPlus on-call/escalation automation as workflow steps. Every asynchronous method of
-them takes a `CancellationToken cancellationToken = default` as its last parameter, which an implementation must observe
-(a reflection test in `OpsRotaPlus.Workflow.Abstractions.Tests` fails when a method lacks it):
+declares the step interfaces: `IOpsRotaPlusCoreSteps`, one notification interface for each of email, SMS, phone call,
+push, Slack, Teams and webhook, `IOpsRotaPlusSmsStatusSteps` (its own interface because not every SMS vendor can report a
+status) and `IOpsRotaPlusEscalationSteps`. Every method is a `V1` `[Step]` named `OpsRotaPlus/` and the method name
+without `Async`, and takes a `CancellationToken` as its last parameter, which an implementation must observe. The project
+references `Workflow` and `OpsRotaPlus.Abstractions`, an edge the architecture rules allow
+([the sanctioned cross-product exceptions](../architecture.md#the-sanctioned-cross-product-exceptions)).
 
-- `IOpsRotaPlusCoreSteps`: rule/resource/escalation-matrix resolution (`GetApplicableAutomationRuleAsync`,
-  `GetNextAvailableResourceAsync`, `GetApplicableEscalationMatrixIdAsync`).
-- `IOpsRotaPlusEmailNotificationSteps`, `IOpsRotaPlusPhoneCallNotificationSteps`,
-  `IOpsRotaPlusPushNotificationSteps`, `IOpsRotaPlusSlackNotificationSteps`, `IOpsRotaPlusSmsNotificationSteps`,
-  `IOpsRotaPlusTeamsNotificationSteps`: one method each to send a notification over that channel (plus the
-  `GetPhoneCallStatusAsync` status lookup on the phone steps, and `IOpsRotaPlusSmsStatusSteps` with `GetSmsStatusAsync`,
-  its own interface because not every SMS vendor can report a status). There is
-  no `IOpsRotaPlusWebhookNotificationSteps`, although there is a webhook notification service
-  (`IOpsRotaPlusWebhookNotificationService`, see below).
+**`OpsRotaPlus.Workflow`** (under `src/opsrotaplus/Workflow/`) implements them, and holds the escalation workflow and the
+alert service. `AddOpsRotaPlusSteps` registers the send and lookup steps, `AddOpsRotaPlusEscalationWorkflow` the
+escalation, `AddOpsRotaPlusAlertService` the service. Two conventions differ from the other libraries, both so that no
+contact detail reaches history:
 
-This project references `OpsRotaPlus.Abstractions` alone (for the `SmsStatus`/`PhoneCallStatus` enums two of the
-step signatures return) and not `Workflow`, the engine: none of these eight interfaces' methods carry a
-`[Step(Name = ..., Version = ...)]` attribute, use `StepResponse<T>`, or name any other engine type, so the project
-needs no reference to the workflow engine. That also means no `OpsRotaPlus` project
-has the engine edge: only a `nettiller` or `servicenow` project with a `Workflow` name segment below a `Workflow` folder
-does ([§7](../../guide/workflow/step-libraries.md#7-nettiller)).
+- a step takes ids and names, never an address, and host text is `MaskedText` or `MaskedJson`;
+- an exception of a provider, connection or contact resolver is replaced by a `NotificationFailedException`, not wrapped
+  in a `StepFailureException`.
 
-**`OpsRotaPlus.Workflow`** (`GoldBull.OpsRotaPlus.Workflow`, under `src/opsrotaplus/Workflow/`) is the sibling
-implementation project, and it is **deliberately empty**: no `.cs` files beyond the project file itself, which
-does nothing but reference the `Abstractions` sibling. It is kept as a real project rather than deferred so the
-contract/implementation pair and its package ID are settled ahead of publishing, mirroring the
-`Workflow.Abstractions`/`Workflow` pair in the workflow product itself. No other project in the solution implements
-any `IOpsRotaPlus*Steps` interface (confirmed by a repo-wide search for the interface names).
-
-Do not confuse either of these with the separate, already-implemented `OpsRotaPlus.Abstractions` family
-(`IOpsRotaPlusEmailNotificationService` and friends, under `src/opsrotaplus/Abstractions/`): that is OpsRotaPlus's
-own domain-service layer, with real `OpsRotaPlus.Notifications.Twilio`/`OpsRotaPlus.PostgreSQL` implementations; it
-is unrelated to these step-shaped contracts and is out of scope for this document.
-
-Even a future implementation could not be picked up by `AddAnnotatedStepsFromInterface<T>`
-without a `[Step]` attribute being added to these interfaces first: the contracts are the interface shape only,
-not yet the registration contract.
+The `OpsRotaPlus.Abstractions` services (`IOpsRotaPlusEmailNotificationService` and the others) are the domain layer
+that the steps call, and have no step shape.
 
 ## 9. Adding a new step library
 
@@ -67,9 +49,8 @@ edge back to the workflow engine.
    library under that product's own directory instead of `src/workflow/Steps/`, split into
    `{Product}.Workflow.Abstractions` (contracts) and `{Product}.Workflow` (implementation), mirroring
    `ServiceNow.Workflow.Abstractions`/`ServiceNow.Workflow` under `src/servicenow/Workflow/`. Reference `Workflow`
-   from whichever of the two projects actually names an engine type; `OpsRotaPlus.Workflow.Abstractions` ([§8](#8-opsrotaplus-step-contracts--no-implementation-yet))
-   is the counter-example: its interfaces don't carry `[Step]` or return `StepResponse<T>`, so it references only
-   its own product's `.Abstractions` project, not `Workflow`. When the product's workflow layer also has its own
+   from whichever of the two projects actually names an engine type, as `OpsRotaPlus.Workflow.Abstractions`
+   ([§8](#8-opsrotaplus-steps)) does for `[Step]`. When the product's workflow layer also has its own
    pre-built *workflows* built on top of the steps (not just the steps themselves), a third project can split
    further, as NetTiller's does (`NetTiller.Workflow` for the workflows, `NetTiller.Workflow.Steps` for the step
    library, both against `NetTiller.Workflow.Abstractions`, see [§7](../../guide/workflow/step-libraries.md#7-nettiller)); that split is a product-specific

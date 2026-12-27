@@ -5,6 +5,7 @@
 	"nettiller/00001": { "requires": ["core/00001"] },
 	"nettiller/00002": { "requires": ["core/00001"] },
 	"opsrotaplus/00001": { "requires": ["core/00001"] },
+	"opsrotaplus/00002": { "requires": ["core/00001"] },
 	"workflow/00001": { "requires": ["core/00001"] },
 	"workflow/00002": { "requires": ["core/00001"] },
 	"workflow/00003": { "requires": ["core/00001"] },

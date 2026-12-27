@@ -45,7 +45,8 @@
 			"project": "src/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.csproj",
 			"files": [
 				"database/postgresql/core/00001-baseline.pgsql",
-				"database/postgresql/opsrotaplus/00001-baseline.pgsql"
+				"database/postgresql/opsrotaplus/00001-baseline.pgsql",
+				"database/postgresql/opsrotaplus/00002-alerts.pgsql"
 			]
 		},
 		"GoldBull.Ui": {

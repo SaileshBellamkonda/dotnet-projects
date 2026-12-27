@@ -46,39 +46,33 @@ namespace GoldBull.OpsRotaPlus.Workflow;
 public interface IOpsRotaPlusPhoneCallNotificationSteps
 {
 	/// <summary>
-	/// Initiates an outbound phone call asynchronously to a specified user, delivering a custom message and returning a unique call identifier for tracking and status queries.
+	/// Calls the phone number stored for a user (<c>User.Phone</c>), reads out a message and returns the call id.
 	/// </summary>
-	/// <param name="userId">The <see cref="Guid"/> representing the unique identifier of the user to whom the phone call will be made. Must correspond to a valid, reachable user in the OpsRotaPlus system.</param>
-	/// <param name="message">The message content to be delivered during the call. Should be concise, actionable, and comply with telephony content and regulatory policies.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="Task{TResult}"/> that returns a globally unique call ID for status tracking, or <see langword="null"/> if the call failed or was cancelled.</returns>
+	/// <param name="userId">The user to call.</param>
+	/// <param name="message">The message to read out.</param>
+	/// <param name="cancellationToken">
+	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete.
+	/// </param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns the provider's call id, or <see langword="null"/>, which means the call
+	/// was not made.
+	/// </returns>
 	/// <remarks>
 	/// <para>
-	/// <b>Behavior:</b> This method is intended for use in automated notification workflows where voice calls are required for escalation, compliance, or critical event response. The returned call ID enables subsequent status queries and audit logging.
+	/// An unknown or inactive user, or a user without a phone number, answers <see langword="null"/> and no call is made.
 	/// </para>
 	/// <para>
-	/// <b>Implementation Requirements:</b>
-	/// <list type="bullet">
-	///   <item>The returned call ID must be globally unique, opaque, and suitable for querying call status via <see cref="GetPhoneCallStatusAsync"/>.</item>
-	///   <item>Implementations must ensure secure, reliable message delivery, handle telephony provider errors gracefully, and log all call attempts and outcomes for auditability.</item>
-	///   <item>Compliance with local and international telephony regulations (e.g., consent, opt-out, DNC lists) is mandatory.</item>
-	///   <item>All parameters and outcomes must be logged for compliance and troubleshooting.</item>
-	/// </list>
+	/// <see cref="GetPhoneCallStatusAsync"/> takes the returned id to look up the status of the call.
 	/// </para>
 	/// <para>
-	/// <b>Usage Example:</b>
-	/// <code>
-	/// var callId = await steps.MakePhoneCallAsync(userId, &quot;Critical alert: Please check your OpsRota dashboard.&quot;);
-	/// if (callId != null) {
-	///     // Track status or escalate
-	/// }
-	/// </code>
-	/// </para>
-	/// <para>
-	/// The returned call ID can be used to query the status of the call using <see cref="GetPhoneCallStatusAsync"/>.
+	/// The text is recorded in workflow history. E-mail addresses and phone numbers are masked only when the value is
+	/// passed as <see cref="MaskedText"/>, which a <see langword="string"/> converts to; a step called by name with plain
+	/// JSON records it as given. It must therefore hold no contact detail or URL.
 	/// </para>
 	/// </remarks>
-	Task<string?> MakePhoneCallAsync(Guid userId, string message, CancellationToken cancellationToken = default);
+	[Step(Name = "OpsRotaPlus/MakePhoneCall", Version = "V1", Label = "Make a phone call",
+		Description = "Calls the phone number of a user and reads out a message.", ConnectionsMarked = true)]
+	Task<string?> MakePhoneCallAsync(Guid userId, MaskedText message, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Retrieves the current status of a previously initiated phone call using its unique call identifier, enabling real-time tracking and workflow branching.
@@ -123,5 +117,7 @@ public interface IOpsRotaPlusPhoneCallNotificationSteps
 	/// </para>
 	/// </remarks>
 	/// <seealso cref="PhoneCallStatus"/>
+	[Step(Name = "OpsRotaPlus/GetPhoneCallStatus", Version = "V1", Label = "Get the status of a phone call",
+		Description = "Asks the telephony provider for the status of a call.", ConnectionsMarked = true)]
 	Task<PhoneCallStatus> GetPhoneCallStatusAsync(string callId, CancellationToken cancellationToken = default);
 }

@@ -65,7 +65,7 @@ gh run download <run-id> --repo <owner>/<repository> --name sbom
 | ITSM ticket dedup | `GoldBull.ServiceNow.Workflow`, `GoldBull.ServiceNow.DTFx` | [ITSM ticket dedup](itsm-ticket-dedup/index.md) |
 | Logging | `GoldBull.CodeTools` and `GoldBull.Logging.Abstractions` | [Logging](logging.md#outside-this-repository) |
 | LogMgmt | `GoldBull.LogMgmt.Grpc` (server), `GoldBull.LogMgmt.PostgreSQL` (store), `GoldBull.LogMgmt.Serilog` (sink); contracts in `GoldBull.LogMgmt.Abstractions` | [LogMgmt](logmgmt/index.md) |
-| OpsRotaPlus | `GoldBull.OpsRotaPlus.PostgreSQL` (store) and `GoldBull.OpsRotaPlus.Notifications.<Vendor>` (adapters); contracts in `GoldBull.OpsRotaPlus.Abstractions` | [OpsRotaPlus](opsrotaplus/index.md) |
+| OpsRotaPlus | `GoldBull.OpsRotaPlus.PostgreSQL` (store), `GoldBull.OpsRotaPlus.Notifications.<Vendor>` (adapters) and `GoldBull.OpsRotaPlus.Workflow` (escalation); contracts in `GoldBull.OpsRotaPlus.Abstractions` | [OpsRotaPlus](opsrotaplus/index.md) |
 | Compliance | `GoldBull.Compliance.Abstractions` | [Compliance](compliance/index.md) |
 | SAP GUI scripting | `GoldBull.Sap.GuiScripting`; for unit tests `GoldBull.Sap.GuiScripting.Testing` | Package read-mes (`src/sap/GuiScripting/README.md`, `src/sap/Testing/README.md`) |
 | SAP RFC and BAPIs (built from source) | `GoldBull.Sap.NCo` | [SAP RFC](sap/index.md) |
@@ -81,7 +81,7 @@ The database-backed packages need their schema scripts first: see [Database setu
 Every library package claims to be trimmable and AOT-compatible except these:
 
 - every `GoldBull.Workflow*` and `GoldBull.DTFx.*` package
-- the NetTiller and ServiceNow packages with `Workflow` or `DTFx` in their name
+- the NetTiller, OpsRotaPlus and ServiceNow packages with `Workflow` or `DTFx` in their name
 - `GoldBull.Cli`, `GoldBull.CodeTools`, `GoldBull.ContainerLab`, `GoldBull.NetTiller.ContainerLab`, `GoldBull.Json`,
   `GoldBull.Sap.GuiScripting`, `GoldBull.Sap.GuiScripting.Testing`, `GoldBull.Sap.NCo` and `GoldBull.Ui.Shell.Server`
 - the `GoldBull.OpsRotaPlus.Notifications` adapters `AzureNotificationHubs`, `Gmail`, `Plivo`, `Sinch`, `Telnyx`,

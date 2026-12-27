@@ -23,7 +23,7 @@ public interface IOpsRotaPlusSmsStatusSteps
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns an <see cref="SmsStatus"/> enum value indicating the current status of the SMS message.</returns>
 	/// <remarks>
-	/// Possible return values include:
+	/// The step looks the message up at the SMS provider by its id. Possible return values include:
 	/// <list type="bullet">
 	///   <item><see cref="SmsStatus.Sent"/>: The SMS has been successfully sent.</item>
 	///   <item><see cref="SmsStatus.Delivered"/>: The SMS has been delivered to the recipient.</item>
@@ -38,5 +38,7 @@ public interface IOpsRotaPlusSmsStatusSteps
 	/// Implementations must handle various states and ensure accurate status reporting.
 	/// </remarks>
 	/// <seealso cref="SmsStatus"/>
+	[Step(Name = "OpsRotaPlus/GetSmsStatus", Version = "V1", Label = "Get the status of an SMS",
+		Description = "Asks the SMS provider for the status of a message.", ConnectionsMarked = true)]
 	Task<SmsStatus> GetSmsStatusAsync(string smsId, CancellationToken cancellationToken = default);
 }

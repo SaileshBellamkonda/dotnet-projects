@@ -1361,6 +1361,42 @@
         }
       }
     },
+    "GoldBull.OpsRotaPlus.Workflow": {
+      "root": "src/opsrotaplus/Workflow",
+      "feeds": [
+        "opsrotaplus-workflow"
+      ],
+      "line": 96.7,
+      "branch": 94.9,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Escalation": {
+          "line": 96.9,
+          "branch": 94.8
+        },
+        "Internal": {
+          "line": 95.9,
+          "branch": 95.2
+        }
+      }
+    },
+    "GoldBull.OpsRotaPlus.Workflow.Abstractions": {
+      "root": "src/opsrotaplus/Workflow/Abstractions",
+      "feeds": [
+        "opsrotaplus-workflow"
+      ],
+      "line": 90.1,
+      "branch": 72.3,
+      "folders": {
+        "(root)": {
+          "line": 90.1,
+          "branch": 72.3
+        }
+      }
+    },
     "GoldBull.PostgreSQL": {
       "root": "src/foundation/PostgreSQL",
       "feeds": [

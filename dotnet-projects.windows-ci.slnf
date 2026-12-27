@@ -302,6 +302,7 @@
       "test/opsrotaplus/Notifications/Twilio/OpsRotaPlus.Notifications.Twilio.Tests.csproj",
       "test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj",
       "test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj",
+      "test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj",
       "test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj",
       "test/samples/Agents/General/Agent.General.Tests.csproj",
       "test/samples/Agents/Test/Agent.Test.Tests.csproj",
