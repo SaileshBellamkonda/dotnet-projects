@@ -18,12 +18,12 @@ process and over two where the server's test authority says so.
 - Input: The server's code sends a request of a name the client has no handler for.
 - Expected: The reply is a failure.
 
-## TC-SEPARATION-103 Order of requests
+## TC-SEPARATION-103 Request without a reply
 
 - Clause: RFC 4254 section 4
 - Preconditions: A logged-in client.
 - Input: A request without a reply and then one with a reply.
-- Expected: The client is given them in that order.
+- Expected: The client is given both, and the answer the server gets is that of the second.
 
 ## TC-SEPARATION-104 A request no packet carries
 

@@ -98,7 +98,7 @@ public sealed class LaunchTests
 			"account in the default list: " + await OutcomeAsync(open, SshWindowsProcessStart.CreateJob(), SshWindowsToken.SYSTEM_ONLY),
 			"token of the server, not restricted: " + await OutcomeAsync(token: null, SshWindowsProcessStart.CreateJob(), security: null),
 		];
-		Assert.Fail(string.Join(Environment.NewLine, outcomes));
+		Assert.Fail(string.Join(Environment.NewLine, [.. Started(), .. outcomes]));
 	}
 
 	/// <summary>TC-WINDOWS-005: a network process ends when it is killed, and its job with it.</summary>
@@ -178,6 +178,22 @@ public sealed class LaunchTests
 	}
 
 	// Starts the check of a network process by hand, so that each part of the start can be another one.
+	// What the variants start, and which of the files the .NET host reads for it are there.
+	private static IEnumerable<string> Started()
+	{
+		yield return "command line: " + SshWindowsProcessStart.CommandLine(
+			WindowsSupport.Host,
+			SshNetworkArguments.Compose(
+				new SshNetworkCommand(WindowsSupport.Host, []), SshNetworkArguments.CHECK, serverName: null, account: null, restricted: true));
+		yield return "working directory: " + Path.GetDirectoryName(WindowsSupport.Host);
+
+		foreach (string extension in (string[])[".exe", ".dll", ".deps.json", ".runtimeconfig.json"])
+		{
+			string file = Path.ChangeExtension(WindowsSupport.Host, extension);
+			yield return file + (File.Exists(file) ? " exists" : " is missing");
+		}
+	}
+
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The process object owns the channel and the job; a failed start disposes them.")]
 	private static async Task<string> OutcomeAsync(SafeAccessTokenHandle? token, SafeFileHandle job, string? security, bool inherit = false)
 	{

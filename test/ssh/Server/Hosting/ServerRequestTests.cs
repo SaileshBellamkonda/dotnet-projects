@@ -105,12 +105,20 @@ public sealed class ServerRequestTests : IAsyncLifetime
 
 	[Fact]
 	[Trait("Case", "TC-SEPARATION-103")]
-	public async Task Request_WithoutAReply_IsSentBeforeTheNext()
+	public async Task Request_WithoutAReply_OwesNoneToTheNext()
 	{
 		Assert.True((await Server.SendGlobalRequestAsync(new SshRequest(NAME, new byte[] { 1 }, WantReply: false), Token)).Succeeded);
-		_ = await Server.SendGlobalRequestAsync(new SshRequest(NAME, new byte[] { 2 }, WantReply: true), Token);
+		SshRequestReply reply = await Server.SendGlobalRequestAsync(new SshRequest(NAME, new byte[] { 2, 0 }, WantReply: true), Token);
 
-		Assert.Equal([1, 2], _echo.Received.Select(static data => (int)data[0]));
+		Assert.Equal<byte>([0, 2], reply.Data.ToArray());
+
+		// A client runs its handlers side by side: the first may still be at work, or have run after the second.
+		while (_echo.Received.Count < 2)
+		{
+			await Task.Delay(TimeSpan.FromMilliseconds(20), Token);
+		}
+
+		Assert.Equal([1, 2], _echo.Received.Select(static data => (int)data[0]).Order());
 	}
 
 	[Fact]

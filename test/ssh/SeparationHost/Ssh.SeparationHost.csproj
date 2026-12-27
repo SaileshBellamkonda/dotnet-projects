@@ -24,4 +24,12 @@
 		<!-- For the algorithms some server tests register: the network process of such a server has them too. -->
 		<ProjectReference Include="..\TestKit\Ssh.TestKit.csproj" />
 	</ItemGroup>
+
+	<!-- The publish of a referencing project leaves this file out (seen with SDK 10.0). Without it, a self-contained program
+	     started in its own folder takes itself for dotnet and exits with 0x8000809B. -->
+	<Target Name="AddBuildDepsFileToPublishItemsForReferencingProjects" DependsOnTargets="_ComputeUseBuildDependencyFile" BeforeTargets="GetCopyToPublishDirectoryItems">
+		<ItemGroup Condition=" '$(_UseBuildDependencyFile)' != 'true' ">
+			<AllPublishItemsFullPathWithTargetPath Include="$(ProjectDepsFilePath)" TargetPath="$(ProjectDepsFileName)" CopyToPublishDirectory="PreserveNewest" />
+		</ItemGroup>
+	</Target>
 </Project>
