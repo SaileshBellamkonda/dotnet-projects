@@ -479,7 +479,18 @@ public abstract partial class TerminalTests : IDisposable
 
 		while (!done(text.ToString()))
 		{
-			int read = await stream.ReadAsync(buffer, Token);
+			int read;
+
+			try
+			{
+				read = await stream.ReadAsync(buffer, Token);
+			}
+			catch (OperationCanceledException exception)
+			{
+				// What had arrived tells a program that never wrote from one that stopped part way.
+				throw new TimeoutException($"Time ran out waiting for the output, after: '{text}'", exception);
+			}
+
 			Assert.True(read > 0, $"The output ended after: {text}");
 			text.Append(Encoding.UTF8.GetString(buffer, 0, read));
 		}
