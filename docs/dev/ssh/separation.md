@@ -35,7 +35,8 @@ the PAM service file of the server is in `/etc/pam.d`, and root alone can change
 .NET runtime, that file and the host key files. The PAM service name is the one `pam_start` has to be given.
 
 The server is given signers, not files, so it checks the host key files it knows: those of keys added with
-`AddHostKeyFile`, which reads the key from the file, and those named in `HostKeyFiles`. A key that the application reads
+`AddHostKeyFile`, which reads the key from the file (every one, also one that a later call or a removal left unused),
+and those named in `HostKeyFiles`. A key that the application reads
 itself and hands over as a signer, and whose file it does not name, is not checked; a key in a token or an agent has no
 file to check. `AddHostKeyFile` is internal as long as the mode is.
 

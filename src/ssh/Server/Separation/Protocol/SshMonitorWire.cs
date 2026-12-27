@@ -27,13 +27,13 @@ internal sealed class SshMonitorWire
 {
 	private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-	private readonly ArrayBufferWriter<byte>? _output;
+	private readonly IBufferWriter<byte>? _output;
 	private readonly ReadOnlyMemory<byte> _input;
 	private int _position;
 
 	/// <summary>Initializes a new instance that writes.</summary>
 	/// <param name="output">Where the fields go.</param>
-	public SshMonitorWire(ArrayBufferWriter<byte> output) => _output = output;
+	public SshMonitorWire(IBufferWriter<byte> output) => _output = output;
 
 	/// <summary>Initializes a new instance that reads.</summary>
 	/// <param name="input">The body of one message.</param>

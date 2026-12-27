@@ -406,20 +406,24 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 		await _ending.CancelAsync().ConfigureAwait(false);
 	}
 
-	private async ValueTask SendAsync(SshMonitorMessage message, CancellationToken cancellationToken)
+	private ValueTask SendAsync(SshMonitorMessage message, CancellationToken cancellationToken) =>
+		SendAsync(message, cancellationToken, cancellationToken);
+
+	// The wait for the turn to write and the write itself may be ended by different things.
+	private async ValueTask SendAsync(SshMonitorMessage message, CancellationToken queued, CancellationToken writing)
 	{
 		ArrayBufferWriter<byte> frame = new();
 
 		try
 		{
 			SshMonitorCodec.Write(message, frame);
-			await _writing.WaitAsync(cancellationToken).ConfigureAwait(false);
+			await _writing.WaitAsync(queued).ConfigureAwait(false);
 
 			try
 			{
 				// Cancelled only when the connection ends, after which half a message spoils nothing.
-				await _channel.WriteAsync(frame.WrittenMemory, cancellationToken).ConfigureAwait(false);
-				await _channel.FlushAsync(cancellationToken).ConfigureAwait(false);
+				await _channel.WriteAsync(frame.WrittenMemory, writing).ConfigureAwait(false);
+				await _channel.FlushAsync(writing).ConfigureAwait(false);
 			}
 			finally
 			{

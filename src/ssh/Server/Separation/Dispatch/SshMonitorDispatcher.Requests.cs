@@ -22,7 +22,7 @@ internal sealed partial class SshMonitorDispatcher
 	private readonly ConcurrentDictionary<uint, TaskCompletionSource<(SshMonitorGlobalOutcome Outcome, SshRequestReply Reply)>> _asked = new();
 	private uint _request;
 
-	private async ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken)
+	internal async ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken)
 	{
 		// RFC 4251 section 6: printable US-ASCII, at most 64 characters.
 		if (request.Name is not { Length: > 0 and <= SshMonitorMaximum.NAME } || request.Name.AsSpan().ContainsAnyExceptInRange('!', '~')
@@ -43,19 +43,21 @@ internal sealed partial class SshMonitorDispatcher
 			throw new InvalidOperationException("No user is logged in.");
 		}
 
-		uint id;
 		TaskCompletionSource<(SshMonitorGlobalOutcome Outcome, SshRequestReply Reply)> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 		try
 		{
 			using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _endingToken);
 			await _asking.WaitAsync(either.Token).ConfigureAwait(false);
-			id = Interlocked.Increment(ref _request);
+			uint id = Interlocked.Increment(ref _request);
 			_asked[id] = answer;
-			// A message is not cut short when the caller gives up; the place is freed by the answer.
-			await SendAsync(
+			Task passing = PassOnAsync(
+				id,
 				new SshMonitorGlobalRequest { RequestId = id, Name = request.Name, WantReply = request.WantReply, Data = request.Data.ToArray() },
-				_endingToken).ConfigureAwait(false);
+				cancellationToken);
+			// A message that is being written is finished after the caller gave up, so the work is kept with the rest.
+			Track(passing);
+			await passing.WaitAsync(cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (exception is IOException or ObjectDisposedException
 			|| (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
@@ -77,6 +79,27 @@ internal sealed partial class SshMonitorDispatcher
 			SshMonitorGlobalOutcome.TooLarge => throw new ArgumentException("The data is larger than a packet can carry.", nameof(request)),
 			_ => throw Disconnected(),
 		};
+	}
+
+	// The caller's token ends the wait for the channel, not a write: half a message would spoil every one after it. A
+	// request that was never written is taken back, and its place with it.
+	private async Task PassOnAsync(uint id, SshMonitorGlobalRequest message, CancellationToken cancellationToken)
+	{
+		bool written = false;
+
+		try
+		{
+			using CancellationTokenSource queued = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _endingToken);
+			await SendAsync(message, queued.Token, _endingToken).ConfigureAwait(false);
+			written = true;
+		}
+		finally
+		{
+			if (!written && _asked.TryRemove(id, out _))
+			{
+				_ = _asking.Release();
+			}
+		}
 	}
 
 	private async ValueTask<bool> TakeGlobalReplyAsync(SshMonitorGlobalReply reply)

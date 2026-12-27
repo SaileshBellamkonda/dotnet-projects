@@ -81,7 +81,7 @@ internal static partial class SshLinuxPreconditions
 
 		CheckProgram(separation, runtimeRoot, mostFiles, failures);
 
-		foreach (string key in separation.HostKeyFiles.Concat(separation.KeyFilesByName.Values).Distinct(StringComparer.Ordinal))
+		foreach (string key in separation.HostKeyFiles.Concat(separation.AddedKeyFiles).Distinct(StringComparer.Ordinal))
 		{
 			CheckFile("host key file", key, OTHERS, failures);
 		}

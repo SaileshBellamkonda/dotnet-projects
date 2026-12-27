@@ -51,7 +51,9 @@ internal static class SshServerHostKeyFiles
 			full,
 			server is null ? provider.GetRequiredService<ISshRegistry>() : provider.GetRequiredKeyedService<ISshRegistry>(server),
 			passphrase.Span));
-		_ = builder.Services.Configure<SshServerSeparationOptions>(server ?? Options.DefaultName, options => options.KeyFilesByName[name] = full);
+		// Every path is kept: a second file under one name does not take the place of the first key, and which of the two is
+		// loaded is decided by the registration alone.
+		_ = builder.Services.Configure<SshServerSeparationOptions>(server ?? Options.DefaultName, options => options.AddedKeyFiles.Add(full));
 
 		return builder;
 	}

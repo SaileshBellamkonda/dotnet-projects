@@ -41,6 +41,7 @@ internal sealed class SshMonitorRates(TimeProvider time)
 		Proof,
 		Report,
 		Telemetry,
+		Answer,
 	}
 
 	/// <summary>Gets the limit of the kind a request is of.</summary>
@@ -76,7 +77,8 @@ internal sealed class SshMonitorRates(TimeProvider time)
 		SshMonitorMessageType.OpenSession or SshMonitorMessageType.OpenConnect or SshMonitorMessageType.Listen
 			or SshMonitorMessageType.CancelListen or SshMonitorMessageType.AgentForward
 			or SshMonitorMessageType.X11Forward or SshMonitorMessageType.Authorize or SshMonitorMessageType.ResumableOpen => Kind.Open,
-		SshMonitorMessageType.SessionRequest or SshMonitorMessageType.GlobalReply => Kind.Request,
+		SshMonitorMessageType.SessionRequest => Kind.Request,
+		SshMonitorMessageType.GlobalReply => Kind.Answer,
 		SshMonitorMessageType.Sftp => Kind.Files,
 		SshMonitorMessageType.Data or SshMonitorMessageType.Credit or SshMonitorMessageType.Close => Kind.Stream,
 		SshMonitorMessageType.Attach or SshMonitorMessageType.TransportLost => Kind.Session,
@@ -101,6 +103,8 @@ internal sealed class SshMonitorRates(TimeProvider time)
 		Kind.Proof => new(4, 0.1),
 		Kind.Report => new(128, 16),
 		Kind.Telemetry => new(4096, 1024),
+		// The monitor bounds these itself: one is taken only for a request that is open, however fast the server asks.
+		Kind.Answer => new(double.PositiveInfinity, 0),
 		_ => new(2, 0),
 	};
 }

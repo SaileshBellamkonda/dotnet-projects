@@ -46,8 +46,8 @@ internal sealed class SshServerSeparationOptions
 	/// </value>
 	public IList<string> HostKeyFiles { get; } = [];
 
-	/// <summary>Gets the files of the host keys that were added by file, by the name of the key.</summary>
-	internal IDictionary<string, string> KeyFilesByName { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+	/// <summary>Gets the files of every host key added by file, one that a later call or a removal left unused included.</summary>
+	internal ISet<string> AddedKeyFiles { get; } = new HashSet<string>(StringComparer.Ordinal);
 
 	/// <summary>Gets or sets whether a network process keeps the identity of the server, which then needs no root.</summary>
 	/// <value>

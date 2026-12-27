@@ -137,6 +137,17 @@ public sealed class ServerRequestTests : IAsyncLifetime
 		Assert.Equal(Enumerable.Range(0, 100), replies.Select(static reply => (int)reply.Data.Span[1]));
 	}
 
+	// More than any bucket of the monitor's rate limits holds, and faster than one would refill.
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-114")]
+	public async Task ManyRequestsOneAfterAnother_KeepTheConnection()
+	{
+		for (int number = 0; number < 3000; number++)
+		{
+			Assert.True((await Server.SendGlobalRequestAsync(new SshRequest(NAME, new byte[] { 1 }, WantReply: true), Token)).Succeeded);
+		}
+	}
+
 	[Fact]
 	[Trait("Case", "TC-SEPARATION-106")]
 	public async Task Request_AfterTheClientLeft_Fails()

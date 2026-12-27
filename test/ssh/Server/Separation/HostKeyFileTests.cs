@@ -45,7 +45,7 @@ public sealed class HostKeyFileTests : IDisposable
 		ISshSigner signer = Assert.Single(
 			provider.GetRequiredService<SshServerSetup>().Items<ISshSigner>(provider, "one", SshServerHandlerFeatureSeams.HOST_KEY)).Item;
 
-		Assert.Equal(KeyPath, Assert.Single(separation.KeyFilesByName.Values));
+		Assert.Equal(KeyPath, Assert.Single(separation.AddedKeyFiles));
 		Assert.Equal(blob, signer.PublicKey.Blob.ToArray());
 	}
 
@@ -81,6 +81,34 @@ public sealed class HostKeyFileTests : IDisposable
 		await using ServiceProvider provider = services.BuildServiceProvider();
 		SshServerSeparationOptions separation = provider.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>().Get("one");
 
+		Assert.Contains(SshLinuxPreconditions.Check(separation), failure => failure.Contains(KeyPath, StringComparison.Ordinal));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-113")]
+	public async Task SecondFileUnderOneName_LeavesTheFirstChecked()
+	{
+		if (!OperatingSystem.IsLinux())
+		{
+			Assert.Skip("A separated server runs on Linux only.");
+
+			return;
+		}
+
+		ServiceCollection services = new();
+		byte[] blob = Write(services, "");
+		File.SetUnixFileMode(KeyPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.OtherRead);
+		string other = Path.Combine(_folder, "other.pem");
+		ISshServerBuilder builder = services.AddSshServer("one");
+		builder.AddHostKeyFile(OWNER, "key", KeyPath);
+		builder.AddHostKeyFile(OWNER, "key", other);
+		await using ServiceProvider provider = services.BuildServiceProvider();
+		SshServerSeparationOptions separation = provider.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>().Get("one");
+
+		ISshSigner signer = Assert.Single(
+			provider.GetRequiredService<SshServerSetup>().Items<ISshSigner>(provider, "one", SshServerHandlerFeatureSeams.HOST_KEY)).Item;
+
+		Assert.Equal(blob, signer.PublicKey.Blob.ToArray());
 		Assert.Contains(SshLinuxPreconditions.Check(separation), failure => failure.Contains(KeyPath, StringComparison.Ordinal));
 	}
 

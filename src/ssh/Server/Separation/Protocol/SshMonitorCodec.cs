@@ -39,7 +39,7 @@ internal static class SshMonitorCodec
 		ArgumentNullException.ThrowIfNull(message);
 		ArgumentNullException.ThrowIfNull(output);
 		SshMonitorKind kind = SshMonitorCatalog.Find(message.Type)!;
-		ArrayBufferWriter<byte> body = new();
+		SshMonitorBodyWriter body = new();
 
 		try
 		{
