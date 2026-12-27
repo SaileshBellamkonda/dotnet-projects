@@ -55,12 +55,18 @@ internal static class PolicyRules
 		return rule;
 	}
 
+	/// <summary>
+	/// The time one match may run in a test of what the engine decides: the longest the options allow. The limit is elapsed time, which every match reads once however short its text is, so under the default a test on a busy
+	/// machine can be answered <c>policy.timeout</c> where it asks for the verdict of a rule.
+	/// </summary>
+	internal static readonly TimeSpan MATCH_TIMEOUT = TimeSpan.FromSeconds(5);
+
 	/// <summary>Creates the options with rules.</summary>
 	/// <param name="rules">The rules.</param>
-	/// <returns>The options, with the defaults of everything else.</returns>
+	/// <returns>The options, with <see cref="MATCH_TIMEOUT"/> and the defaults of everything else.</returns>
 	internal static PolicyEngineOptions Options(params IEnumerable<PolicyRule> rules)
 	{
-		PolicyEngineOptions options = new();
+		PolicyEngineOptions options = new() { MatchTimeout = MATCH_TIMEOUT };
 		options.Rules.AddRange(rules);
 		return options;
 	}
