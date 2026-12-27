@@ -5,8 +5,8 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<!-- GBNP0003: the tests use the experimental endpoint test kit. -->
-		<NoWarn>$(NoWarn);GBNP0003</NoWarn>
+		<!-- GBNP0003 and GBNP0005: the tests use the experimental endpoint test kit and in-memory channel pair. -->
+		<NoWarn>$(NoWarn);GBNP0003;GBNP0005</NoWarn>
 	</PropertyGroup>
 
 	<!-- Workflow\, DTFx\ and Live\ hold projects of their own, so no default item glob may pick up their files. -->

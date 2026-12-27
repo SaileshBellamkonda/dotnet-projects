@@ -8,8 +8,6 @@ using System.Diagnostics.Metrics;
 using GoldBull.NetTiller.Protocol.NetConf.Loopback;
 using GoldBull.NetTiller.TestKit.TestDoubles;
 
-#pragma warning disable GBNP0005 // the harness uses the experimental in-memory channel pair
-
 namespace GoldBull.NetTiller.Protocol.NetConf;
 
 /// <summary>
@@ -59,6 +57,12 @@ internal sealed class NetConfContractHarness : IEndpointContractHarness
 	public RecordingSinks Sinks { get; }
 
 	public LoopbackDeviceBase Device => _connector.Server;
+
+	/// <summary>Gets the device with its switches, such as <see cref="NetConfLoopbackServer.Inject"/> and <see cref="NetConfLoopbackServer.SetReply"/>.</summary>
+	internal NetConfLoopbackServer Server => _connector.Server;
+
+	/// <summary>Gets the clock of the device, which the test moves.</summary>
+	internal ManualTimeProvider Clock => _connector.Clock;
 
 	public NetTillerHealth Health { get; }
 
@@ -159,33 +163,46 @@ internal sealed class NetConfContractHarness : IEndpointContractHarness
 
 		private readonly List<InMemoryChannelPair> _pairs = [];
 
-		internal NetConfLoopbackServer Server { get; } = new();
+		private readonly List<Task> _serving = [];
+
+		internal LoopbackConnector() => Server = new(Clock);
+
+		internal ManualTimeProvider Clock { get; } = new();
+
+		internal NetConfLoopbackServer Server { get; }
 
 		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connector keeps each pair and disposes it.")]
 		public ValueTask<Stream> ConnectAsync(DeviceEndpointConnectContext context, CancellationToken cancellationToken = default)
 		{
-			InMemoryChannelPair pair = new(DeviceChannelKind.Service);
+			cancellationToken.ThrowIfCancellationRequested();
+			InMemoryChannelPair pair = new(DeviceChannelKind.Service, faults: Server.ChannelFaults);
 			lock (_gate)
 			{
 				_pairs.Add(pair);
+
+				// The session outlives the connect and its token.
+				_serving.Add(Server.ServeAsync(pair.ServerStream, CancellationToken.None));
 			}
 
-			_ = Server.ServeAsync(pair.ServerStream, cancellationToken);
 			return ValueTask.FromResult(pair.Channel.Stream);
 		}
 
 		public async ValueTask DisposeAsync()
 		{
 			InMemoryChannelPair[] pairs;
+			Task[] serving;
 			lock (_gate)
 			{
 				pairs = [.. _pairs];
+				serving = [.. _serving];
 			}
 
 			foreach (InMemoryChannelPair pair in pairs)
 			{
 				await pair.DisposeAsync().ConfigureAwait(false);
 			}
+
+			await Task.WhenAll(serving).ConfigureAwait(false);
 		}
 	}
 
