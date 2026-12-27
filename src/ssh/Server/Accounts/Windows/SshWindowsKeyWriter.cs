@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
@@ -11,6 +12,8 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 
 using GoldBull.Ssh.Keys;
+
+using Microsoft.Win32.SafeHandles;
 
 using static GoldBull.Ssh.Server.Accounts.Windows.SshWindowsAccountsNative;
 
@@ -23,8 +26,11 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 /// <see cref="SshWindowsKeyFileAccess"/> does, and held while a file in them is changed. A missing folder below the profile
 /// folder, and every new file, is made with a protected access list that admits the user and the system only. New content
 /// is written to a new file beside the target, flushed, and put in its place with MoveFileEx, so that a failure leaves the
-/// old file. Writers of one file wait for each other with a lock file beside it that is opened without sharing
-/// (<see href="https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw">MoveFileEx</see>).
+/// old file. Writers of one file wait for each other with a lock file beside it that is opened without sharing. The lock
+/// and the new file are opened with NtCreateFile and FILE_OPEN_REPARSE_POINT, so that a link there is opened as itself and
+/// refused; a new file is made only where nothing is
+/// (<see href="https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile">NtCreateFile</see>,
+/// <see href="https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw">MoveFileEx</see>).
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
@@ -34,8 +40,6 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 [SupportedOSPlatform("windows")]
 internal sealed class SshWindowsKeyWriter(SecurityIdentifier user, string profile, int maximum) : ISshKeyFileAccess
 {
-	private const int SHARING_VIOLATION_RESULT = unchecked((int)0x80070020);
-
 	// A reader of a login holds the file for a moment, which the replacement has to wait out.
 	private const int REPLACE_TRIES = 100;
 
@@ -61,26 +65,18 @@ internal sealed class SshWindowsKeyWriter(SecurityIdentifier user, string profil
 			while (true)
 			{
 				cancellationToken.ThrowIfCancellationRequested();
-				FileStream held;
+				FileStream? held = Create(gate, FILE_OPEN_IF);
 
-				try
-				{
-					held = Create(gate, FileMode.OpenOrCreate, FileShare.None);
-				}
-				catch (IOException exception) when (exception.HResult == SHARING_VIOLATION_RESULT)
+				if (held is null)
 				{
 					await Task.Delay(Retry, cancellationToken).ConfigureAwait(false);
 
 					continue;
 				}
-				catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-				{
-					throw new SshKeyException($"'{path}' cannot be locked: {exception.Message}", exception);
-				}
 
 				try
 				{
-					// A link would have been followed, which leaves the name the handle has.
+					// Refuses a link, a folder and what others may write.
 					_files.Verify(held.SafeFileHandle, gate);
 				}
 				catch
@@ -111,7 +107,7 @@ internal sealed class SshWindowsKeyWriter(SecurityIdentifier user, string profil
 
 			try
 			{
-				FileStream file = Create(temporary, FileMode.CreateNew, FileShare.None);
+				FileStream file = Create(temporary, FILE_CREATE) ?? throw new IOException($"'{temporary}' is held by another.");
 
 				await using (file.ConfigureAwait(false))
 				{
@@ -196,7 +192,9 @@ internal sealed class SshWindowsKeyWriter(SecurityIdentifier user, string profil
 		}
 	}
 
-	private FileStream Create(string path, FileMode mode, FileShare share)
+	// Opens a file without sharing, making it where nothing is; null while another holds it. A link is not followed.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The stream owns the handle; every other way out disposes it.")]
+	private unsafe FileStream? Create(string path, uint disposition)
 	{
 		FileSecurity security = new();
 		security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
@@ -207,11 +205,61 @@ internal sealed class SshWindowsKeyWriter(SecurityIdentifier user, string profil
 			security.AddAccessRule(new FileSystemAccessRule(admitted, FileSystemRights.FullControl, AccessControlType.Allow));
 		}
 
-		// The security applies to a file that is made, not to one that is there.
-		return new FileInfo(path).Create(
-			mode,
-			FileSystemRights.ReadData | FileSystemRights.Write | FileSystemRights.ReadAttributes | FileSystemRights.ReadPermissions,
-			share, bufferSize: 4096, FileOptions.None, security);
+		// The path as the object manager names it.
+		string name = @"\??\" + path;
+		byte[] descriptor = security.GetSecurityDescriptorBinaryForm();
+		SafeFileHandle handle;
+		int status;
+
+		fixed (char* text = name)
+		fixed (byte* list = descriptor)
+		{
+			CountedString counted = new()
+			{
+				Length = (ushort)(name.Length * sizeof(char)),
+				MaximumLength = (ushort)(name.Length * sizeof(char)),
+				Buffer = (nint)text,
+			};
+			ObjectAttributes attributes = new()
+			{
+				Length = sizeof(ObjectAttributes),
+				ObjectName = (nint)(&counted),
+				Attributes = OBJ_CASE_INSENSITIVE,
+				// Applies to a file that is made, not to one that is there.
+				SecurityDescriptor = (nint)list,
+			};
+			status = CreateFile(
+				out handle,
+				SYNCHRONIZE | GENERIC_READ | GENERIC_WRITE,
+				in attributes,
+				out _,
+				allocationSize: 0,
+				FILE_ATTRIBUTE_NORMAL,
+				share: 0,
+				disposition,
+				FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE | FILE_COMPLETE_IF_OPLOCKED | FILE_OPEN_REPARSE_POINT,
+				extendedAttributes: 0,
+				extendedAttributesLength: 0);
+		}
+
+		if (status == STATUS_SHARING_VIOLATION)
+		{
+			handle.Dispose();
+
+			return null;
+		}
+
+		if (status < 0 || status == STATUS_OPLOCK_BREAK_IN_PROGRESS)
+		{
+			handle.Dispose();
+
+			throw new SshKeyException(string.Create(CultureInfo.InvariantCulture, $"'{path}' cannot be opened: status 0x{status:X8}."))
+			{
+				Failure = SshKeyFailure.UnsafePermissions,
+			};
+		}
+
+		return new FileStream(handle, FileAccess.ReadWrite);
 	}
 
 	private SecurityIdentifier[] Admitted() => [user, new SecurityIdentifier(WellKnownSidType.LocalSystemSid, domainSid: null)];

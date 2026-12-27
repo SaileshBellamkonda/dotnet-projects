@@ -85,7 +85,13 @@ internal static partial class SshWindowsAccountsNative
 	public const uint FILE_SHARE_READ = 0x1;
 	public const uint FILE_SHARE_WRITE = 0x2;
 	public const uint SYNCHRONIZE = 0x100000;
+	public const uint GENERIC_WRITE = 0x40000000;
 	public const uint FILE_OPEN = 1;
+	public const uint FILE_CREATE = 2;
+	public const uint FILE_OPEN_IF = 3;
+	public const uint FILE_NON_DIRECTORY_FILE = 0x40;
+	public const uint FILE_ATTRIBUTE_NORMAL = 0x80;
+	public const int STATUS_SHARING_VIOLATION = unchecked((int)0xC0000043);
 	public const uint FILE_SYNCHRONOUS_IO_NONALERT = 0x20;
 	public const uint FILE_COMPLETE_IF_OPLOCKED = 0x100;
 	public const uint FILE_OPEN_FOR_BACKUP_INTENT = 0x4000;

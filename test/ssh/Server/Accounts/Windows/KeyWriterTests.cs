@@ -130,11 +130,25 @@ public sealed class WindowsKeyWriterTests
 			WindowsTests.Run("icacls.exe", folder, "/inheritance:r", "/grant", "*S-1-5-18:(OI)(CI)F");
 		}
 
-		await using LoginServer server = await StartAsync();
-		await using SshPublicKeyClient client = await OpenAsync(server, account);
+		if (!linked)
+		{
+			WindowsTests.DemandDenied(account, folder, () => File.WriteAllText(Path.Combine(folder, "probe.txt"), "probe"));
+		}
 
-		_ = await Assert.ThrowsAsync<SshPublicKeySubsystemException>(
+		await using LoginServer server = await StartAsync();
+		ISshConnection connection = (ISshConnection)await server.PasswordAsync(account.Name, account.Password);
+		await using SshPublicKeyClient client = await server.ExplainedAsync(
+			async () => await SshPublicKeyClient.OpenAsync(connection, cancellationToken: token));
+
+		Exception? refused = await Record.ExceptionAsync(
 			async () => await client.AddAsync(new SshAuthorizedKey { Key = added.PublicKey }, cancellationToken: token));
+
+		if (refused is not SshPublicKeySubsystemException)
+		{
+			Assert.Fail(
+				$"The key was added: {refused?.Message ?? "allowed"}. In the folder: {string.Join(", ", target.GetFileSystemInfos().Select(static one => one.Name))}. "
+				+ $"Rights: {WindowsTests.Rights(folder)} Token of a session: {await WindowsTests.TokenAsync(server, connection)}");
+		}
 
 		Assert.Empty(target.GetFileSystemInfos());
 	}

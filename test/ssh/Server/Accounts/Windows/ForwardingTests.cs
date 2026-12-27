@@ -137,6 +137,8 @@ public sealed class WindowsForwardingTests
 			{
 				_ = forwarding.AddTcpForwarding("test");
 				_ = forwarding.AddAgentForwarding("test");
+				// The network process registers it with the agent's, and the two have to match.
+				_ = forwarding.AddX11Forwarding("test");
 				_ = forwarding.AddForwardingPolicy("test", "all", new AllowAll());
 			});
 		},

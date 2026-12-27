@@ -76,12 +76,25 @@ public sealed class WindowsSftpTests
 		WindowsTests.Run("icacls.exe", closed, "/inheritance:r", "/grant", "*S-1-5-18:F");
 		_ = Directory.CreateDirectory(locked);
 		WindowsTests.Run("icacls.exe", locked, "/inheritance:r", "/grant", "*S-1-5-18:(OI)(CI)F");
+		WindowsTests.DemandDenied(account, closed, () => _ = File.ReadAllText(closed));
+		WindowsTests.DemandDenied(account, locked, () => File.WriteAllText(Path.Combine(locked, "probe.txt"), "probe"));
 		await using LoginServer server = await StartAsync();
-		await using ISshSftpClient client = await OpenAsync(server, account);
+		ISshConnection connection = (ISshConnection)await server.PasswordAsync(account.Name, account.Password);
+		await using ISshSftpClient client = await OpenAsync(server, connection);
 
-		await RefusedAsync(server, async () => _ = await ReadAsync(client, "closed.txt"));
-		await RefusedAsync(server, () => WriteAsync(client, "closed.txt", "changed"));
-		await RefusedAsync(server, () => WriteAsync(client, "locked/new.txt", "new"));
+		string Seen() => $"Rights of the file: {WindowsTests.Rights(closed)} Rights of the folder: {WindowsTests.Rights(locked)}";
+		string? read = null;
+		Exception? reading = await Record.ExceptionAsync(async () => read = await ReadAsync(client, "closed.txt"));
+
+		if (reading is not SshSftpException { Status: SshSftpStatusCode.PermissionDenied })
+		{
+			Assert.Fail(
+				$"SFTP read '{read}' of a file the account may not read: {reading?.Message ?? "allowed"}. {Seen()} "
+				+ $"Token of a session: {await WindowsTests.TokenAsync(server, connection)}");
+		}
+
+		await RefusedAsync(server, () => WriteAsync(client, "closed.txt", "changed"), Seen);
+		await RefusedAsync(server, () => WriteAsync(client, "locked/new.txt", "new"), Seen);
 
 		Assert.Equal("secret-of-the-system", await File.ReadAllTextAsync(closed, token));
 		Assert.False(File.Exists(Path.Combine(locked, "new.txt")));
@@ -132,21 +145,22 @@ public sealed class WindowsSftpTests
 		childOptions: ["--sftp"]);
 
 	[SupportedOSPlatform("windows")]
-	private static async Task<ISshSftpClient> OpenAsync(LoginServer server, TestAccount account)
-	{
-		ISshConnection connection = (ISshConnection)await server.PasswordAsync(account.Name, account.Password);
+	private static async Task<ISshSftpClient> OpenAsync(LoginServer server, TestAccount account) =>
+		await OpenAsync(server, (ISshConnection)await server.PasswordAsync(account.Name, account.Password));
 
+	private static async Task<ISshSftpClient> OpenAsync(LoginServer server, ISshConnection connection)
+	{
 		return await server.ExplainedAsync(async () =>
 			await new SshSftpClientFactory(new SshSftpClientOptions { Enabled = true }).OpenAsync(connection, TestContext.Current.CancellationToken));
 	}
 
-	private static async Task RefusedAsync(LoginServer server, Func<Task> operation)
+	private static async Task RefusedAsync(LoginServer server, Func<Task> operation, Func<string>? seen = null)
 	{
-		SshSftpException refused = await Assert.ThrowsAsync<SshSftpException>(operation);
+		Exception? refused = await Record.ExceptionAsync(operation);
 
 		Assert.True(
-			refused.Status == SshSftpStatusCode.PermissionDenied,
-			$"Status {refused.Status}: {refused.Message} Server log: {string.Join(" | ", server.Log)}");
+			refused is SshSftpException { Status: SshSftpStatusCode.PermissionDenied },
+			$"{refused?.Message ?? "Allowed."} {seen?.Invoke()} Server log: {string.Join(" | ", server.Log)}");
 	}
 
 	private static async Task WriteAsync(ISshSftpClient client, string path, string content)

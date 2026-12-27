@@ -115,8 +115,30 @@ internal static class WindowsTests
 			.Select(static line => int.Parse(line.Split("\",\"")[1], CultureInfo.InvariantCulture))];
 	}
 
+	/// <summary>
+	/// Requires that the system itself refuses the account an access, tried outside the server with a logon of its own, so
+	/// that what a test expects the server to refuse is refused by the rights and not by chance.
+	/// </summary>
+	[SupportedOSPlatform("windows")]
+	public static void DemandDenied(TestAccount account, string path, Action access)
+	{
+		using SshWindowsLogon logon = SshWindowsTokens.LogOnWithPassword(account.Account, account.Password);
+		Exception? refused = Record.Exception(() => WindowsIdentity.RunImpersonated(logon.Token, access));
+
+		Assert.True(
+			refused is UnauthorizedAccessException,
+			$"Outside the server, {account.Name} was not refused '{path}': {refused?.ToString() ?? "allowed"}. Rights: {Rights(path)}");
+	}
+
+	/// <summary>Gets the owner and the access list of a file or folder, as icacls says them.</summary>
+	public static string Rights(string path) => Run("icacls.exe", path);
+
+	/// <summary>Gets what a session of the account says of its own token.</summary>
+	public static Task<string> TokenAsync(LoginServer server, ISshConnection connection) =>
+		OutputAsync(server, connection, "whoami /all /fo list");
+
 	/// <summary>Runs a program of the system and requires it to succeed. Its arguments are never printed.</summary>
-	public static void Run(string program, params string[] arguments)
+	public static string Run(string program, params string[] arguments)
 	{
 		ProcessStartInfo start = new(Path.Combine(Environment.SystemDirectory, program), arguments)
 		{
@@ -128,6 +150,8 @@ internal static class WindowsTests
 		output += process.StandardError.ReadToEnd();
 		process.WaitForExit();
 		Assert.True(process.ExitCode == 0, $"{program} failed with exit code {process.ExitCode}: {output}");
+
+		return output;
 	}
 }
 

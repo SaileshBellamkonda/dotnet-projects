@@ -113,9 +113,12 @@ design differs from the Linux one:
   the application folder and the runtime, which Program Files gives to Users. Whatever is readable there is readable by
   everybody who logs in: keep secrets out of it.
 - **SFTP serves the profile folder**, which is "/" to the client and the start folder. The process of the account opens
-  the files with the disk of the local provider, so no link leads out of the folder. The policies stay in the server's
+  the files with the disk of the local provider, which follows no link that leads out of the folder as it walks a name.
+  It cannot keep an empty folder from being turned into a junction while it uses it: that takes another program of the
+  account, or of who may write the folder, and reaches only what the account may reach. The policies stay in the server's
   process.
-- **Forwarding sockets and the agent pipe** are made by the process of the account. The pipe admits the account only, and
+- **Forwarding sockets and the agent pipe** are made by the process of the account. The pipe admits the account only and
+  rejects clients over the network, and
   the server takes from that process only a pipe name of the form it gives. Windows lets every account listen on every
   port. X11 forwarding is refused: the authority file is written on Linux only.
 - **Keys are changed by the key process**, under the same token as a lookup. Folders are checked and held as for a read; a

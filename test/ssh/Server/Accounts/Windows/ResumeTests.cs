@@ -54,7 +54,8 @@ public sealed class WindowsResumeTests
 
 			return true;
 		});
-		await SendAsync(session, "echo state %kept%\r\nwhoami\r\n");
+		// One line, so that what of the input shows in the output is none of the lines waited for.
+		await SendAsync(session, "echo state %kept%&whoami\r\n");
 
 		for (int expected = 2; expected <= LINES; expected++)
 		{
@@ -62,7 +63,11 @@ public sealed class WindowsResumeTests
 		}
 
 		await UntilLineAsync(server, output, "state before");
-		Assert.EndsWith("\\" + account.Name, await LineAsync(output), StringComparison.OrdinalIgnoreCase);
+		await UntilAsync(
+			server,
+			output,
+			line => line.EndsWith("\\" + account.Name, StringComparison.OrdinalIgnoreCase),
+			"the account");
 		Assert.Equal(Assert.Single(shells), Assert.Single(WindowsTests.ProcessesOf(account.Name, "cmd.exe")));
 	}
 
@@ -77,7 +82,10 @@ public sealed class WindowsResumeTests
 			?? throw new InvalidOperationException("The shell ended early.");
 
 	// What the command processor says before the echo is off comes first.
-	private static async Task UntilLineAsync(LoginServer server, StreamReader output, string wanted)
+	private static Task UntilLineAsync(LoginServer server, StreamReader output, string wanted) =>
+		UntilAsync(server, output, line => line == wanted, wanted);
+
+	private static async Task UntilAsync(LoginServer server, StreamReader output, Func<string, bool> wanted, string what)
 	{
 		List<string> before = [];
 
@@ -85,7 +93,7 @@ public sealed class WindowsResumeTests
 		{
 			string line = await LineAsync(output);
 
-			if (line == wanted)
+			if (wanted(line))
 			{
 				return;
 			}
@@ -93,6 +101,6 @@ public sealed class WindowsResumeTests
 			before.Add(line);
 		}
 
-		Assert.Fail($"No line '{wanted}', but: {string.Join(" | ", before)} Server log: {string.Join(" | ", server.Log)}");
+		Assert.Fail($"No line of {what}, but: {string.Join(" | ", before)} Server log: {string.Join(" | ", server.Log)}");
 	}
 }

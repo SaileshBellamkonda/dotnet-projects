@@ -56,6 +56,30 @@ public sealed partial class AgentServerTests
 		await serving;
 	}
 
+	// The name of this computer goes the way of the network, as a client on another computer would.
+	[Fact]
+	[Trait("Case", "TC-AGENT-076")]
+	[SupportedOSPlatform("windows")]
+	public async Task NamedPipe_RemoteClient_IsRefused()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Named pipes over the network are a Windows feature.");
+		await using SshNamedPipeAgentListener listener = new();
+		string name = listener.Address[@"\\.\pipe\".Length..];
+		string open = "goldbull-open-" + Guid.NewGuid().ToString("N");
+		await using NamedPipeServerStream control = new(open, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+		Task waiting = control.WaitForConnectionAsync(Token);
+
+		// The control: the way works on this machine to a pipe that does not reject it.
+		await using NamedPipeClientStream reached = new("localhost", open, PipeDirection.InOut, PipeOptions.Asynchronous);
+		await reached.ConnectAsync(10000, Token);
+		await waiting;
+
+		await using NamedPipeClientStream remote = new("localhost", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+		Exception? refused = await Record.ExceptionAsync(() => remote.ConnectAsync(10000, Token));
+
+		Assert.True(refused is IOException or UnauthorizedAccessException, $"A client over the network got: {refused?.ToString() ?? "a connection"}");
+	}
+
 	[Fact]
 	[Trait("Case", "TC-AGENT-048")]
 	[UnsupportedOSPlatform("windows")]
