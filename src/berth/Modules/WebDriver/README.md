@@ -1,0 +1,29 @@
+# GoldBull.Berth.Modules.WebDriver
+
+A throwaway Selenium WebDriver container for browser tests, with an optional video recording. The package is built on
+`GoldBull.Berth` and is based on a modified copy of the WebDriver module of
+[Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
+
+```csharp
+WebDriverContainer webDriver = new WebDriverBuilder("selenium/standalone-chrome:110.0").Build();
+
+await webDriver.StartAsync(cancellationToken);
+
+RemoteWebDriver driver = new(new Uri(webDriver.GetConnectionString()), new ChromeOptions());
+```
+
+`GetNetwork` returns the network of the container, to reach other containers from the browser. `WithRecording` adds a
+second container that records the screen; stop the WebDriver container, then save the video with `ExportVideoAsync`.
+
+The images are large: about 550 MB for Chrome and 120 MB for the recording, to download. A container engine with the
+`docker` command line has to be installed.
+
+**Licences:** the images are not covered by the licence of this package. Selenium is published under the Apache License
+2.0. The browser image holds its browser under the browser vendor's terms (Google Chrome and Microsoft Edge are not open
+source).
+
+**FFmpeg in the recording image:** the default image of `WithRecording`, `selenium/video:ffmpeg-4.3.1-20230306`, takes
+FFmpeg from a build configured with `--enable-gpl`, `--enable-nonfree` and `libfdk_aac`. FFmpeg's license file says that
+the binaries of a `--enable-nonfree` build are **not redistributable**. Later `selenium/video` images, up to
+`ffmpeg-9.0.3-20261212`, are built with `--enable-nonfree` too. Do not pass such an image on, and give `WithRecording`
+another image if that does not fit you.

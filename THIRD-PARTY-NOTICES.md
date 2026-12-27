@@ -1566,6 +1566,14 @@ The tests of the Berth Chroma module use the NuGet package ChromaDotNet.Client, 
 Microsoft packages under the MIT License. These packages are dependencies of a test project only: no package of this
 repository references or contains ChromaDotNet.Client.
 
+## Microsoft.Playwright (repository only, not packaged)
+
+The tests of the Berth Playwright module use the NuGet package Microsoft.Playwright, under the MIT License, which its
+NuGet package declares. The package holds the Playwright driver (playwright-core, Apache License, Version 2.0, with its
+NOTICE and ThirdPartyNotices.txt files) and Node.js (MIT License and the licenses of the components in it, in the
+LICENSE file beside it), and a build copies them into the test output. It is a dependency of a test project only: no
+package of this repository references or contains it.
+
 ## Milvus.Client (repository only, not packaged)
 
 The tests of the Berth Milvus module use the NuGet package Milvus.Client, under the Apache License 2.0. The package
@@ -1592,7 +1600,8 @@ dependencies of a test project only: no package of this repository references or
 
 The tests of the Berth Azurite module use the NuGet packages Azure.Data.Tables, Azure.Storage.Blobs and
 Azure.Storage.Queues, and those of the Lowkey Vault module Azure.Identity, Azure.Security.KeyVault.Certificates and
-Azure.Security.KeyVault.Secrets, all under the MIT License. Their dependencies are Microsoft packages under the MIT
+Azure.Security.KeyVault.Secrets, those of the Event Hubs module Azure.Messaging.EventHubs and those of the Service Bus
+module Azure.Messaging.ServiceBus, all under the MIT License. Their dependencies are Microsoft packages under the MIT
 License. In these tests they are dependencies of a test project only.
 
 ## Microsoft.Azure.Cosmos (repository only, not packaged)
@@ -1618,6 +1627,38 @@ The tests of the Berth DynamoDb, Floci and LocalStack modules use the NuGet pack
 AWSSDK.S3, AWSSDK.SimpleNotificationService and AWSSDK.SQS with their dependency AWSSDK.Core, the AWS SDK for .NET of
 Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. They are
 dependencies of test projects only, and none of their files is copied into a package of this repository.
+
+## Selenium.WebDriver (repository only, not packaged)
+
+The tests of the Berth WebDriver module use the NuGet package Selenium.WebDriver, under the Apache License, Version 2.0,
+which its NuGet package declares; the license text is the one given above under Scripts. The package holds the
+selenium-manager program with its own notices in selenium-manager-THIRD-PARTY-NOTICES.txt, and a build copies it into
+the test output. It is a dependency of a test project only: no package of this repository references or contains it.
+
+## Seq.Api and Seq.Extensions.Logging (repository only, not packaged)
+
+The tests of the Berth Seq module use the NuGet packages Seq.Api and Seq.Extensions.Logging of Datalust, with Seq.Api's
+dependency Tavis.UriTemplates, under the Apache License, Version 2.0, which the packages declare; the license text is the
+one given above under Scripts. Their other dependencies are Microsoft packages and Newtonsoft.Json, which declare the MIT
+License. They are dependencies of a test project only: no package of this repository references or contains them.
+
+## Keycloak.Net.Core (repository only, not packaged)
+
+The tests of the Berth Keycloak module use the NuGet package Keycloak.Net.Core with its dependencies Flurl and
+Flurl.Http, under the MIT License, which the packages declare; their other dependencies are Microsoft packages under the
+MIT License. They are dependencies of a test project only: no package of this repository references or contains them.
+
+## ToxiproxyNetCore (repository only, not packaged)
+
+The tests of the Berth Toxiproxy module use the NuGet package ToxiproxyNetCore, under the MIT License, which it declares;
+its dependency Newtonsoft.Json declares the MIT License too. It is a dependency of a test project only: no package of
+this repository references or contains it.
+
+## MailKitLite (repository only, not packaged)
+
+The tests of the Berth Mailpit module use the NuGet package MailKitLite with its dependency MimeKitLite, under the MIT
+License, which both declare. They are dependencies of a test project only: no package of this repository references or
+contains them.
 
 ## Lumeo (repository only, not packaged)
 

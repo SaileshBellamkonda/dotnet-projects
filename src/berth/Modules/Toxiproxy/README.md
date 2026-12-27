@@ -1,0 +1,24 @@
+# GoldBull.Berth.Modules.Toxiproxy
+
+A throwaway Toxiproxy container for tests, to add latency and other faults to network connections. The package is built
+on `GoldBull.Berth` and is based on a modified copy of the Toxiproxy module of
+[Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
+
+```csharp
+ToxiproxyContainer toxiproxy = new ToxiproxyBuilder("ghcr.io/shopify/toxiproxy:2.12.0")
+    .WithNetwork(network)
+    .Build();
+
+await toxiproxy.StartAsync(cancellationToken);
+
+ushort controlPort = toxiproxy.GetMappedPublicPort(ToxiproxyBuilder.ToxiproxyControlPort);
+ushort proxyPort = toxiproxy.GetMappedPublicPort(ToxiproxyBuilder.FirstProxiedPort);
+```
+
+Configure proxies and faults through the HTTP API on the control port, for example with a Toxiproxy client package. The
+container publishes 32 ports for proxies, from `FirstProxiedPort` on; a proxy listens on one of them and forwards to
+another container of the same network. The API has no authentication, so use the container for tests only. A container
+engine with the `docker` command line has to be installed.
+
+**Licence:** the image is not covered by the licence of this package. Toxiproxy is published by Shopify under the MIT
+License.
