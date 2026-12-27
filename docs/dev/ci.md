@@ -219,7 +219,7 @@ numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
 `test/berth/Core` starts containers. On a Docker engine it runs in two places, on the same Ubuntu runner:
 
 - `test-berth` of `build-and-publish.yml`, on `main`, the release branches and pull requests. `pack` needs it. It has
-  one leg per batch of modules (`core`, `databases`, `relational`, `oracle`, `analytics`, `search`, `search-2`, `ai`, `cloud`, `cloud-2`, `document`, `sidecar`, `tooling` and `messaging` so far), each with its own build archive `build-berth-<leg>`, time limit and test
+  one leg per batch of modules (`core`, `databases`, `relational`, `oracle`, `analytics`, `search`, `search-2`, `ai`, `cloud`, `cloud-2`, `document`, `sidecar`, `tooling`, `messaging` and `messaging-2` so far), each with its own build archive `build-berth-<leg>`, time limit and test
   steps.
   `test/berth/Modules/MongoDbAtlasLocal` is built with the `document` leg and never run: the search process of its image
   is licensed only to holders of a bought MongoDB Atlas subscription. Its tests that start the image are explicit, so a
