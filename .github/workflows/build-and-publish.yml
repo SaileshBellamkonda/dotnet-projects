@@ -401,6 +401,9 @@ jobs:
             # Built only: no step runs it, because of the license of its image (docs/dev/ci.md#berth-tests-and-expected-skips).
             test/berth/Modules/Db2/Berth.Modules.Db2.Tests.csproj
           )
+          berth_google_projects=(
+            test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
+          )
           berth_tooling_projects=(
             test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj
             test/berth/Modules/Mailpit/Berth.Modules.Mailpit.Tests.csproj
@@ -506,7 +509,7 @@ jobs:
 
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
-          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${berth_databases_projects[@]}" "${berth_relational_projects[@]}" "${berth_oracle_projects[@]}" "${berth_analytics_projects[@]}" "${berth_search_projects[@]}" "${berth_search2_projects[@]}" "${berth_ai_projects[@]}" "${berth_cloud_projects[@]}" "${berth_cloud2_projects[@]}" "${berth_document_projects[@]}" "${berth_sidecar_projects[@]}" "${berth_tooling_projects[@]}" "${berth_privileged_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
+          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${berth_databases_projects[@]}" "${berth_relational_projects[@]}" "${berth_oracle_projects[@]}" "${berth_analytics_projects[@]}" "${berth_search_projects[@]}" "${berth_search2_projects[@]}" "${berth_ai_projects[@]}" "${berth_cloud_projects[@]}" "${berth_cloud2_projects[@]}" "${berth_document_projects[@]}" "${berth_sidecar_projects[@]}" "${berth_tooling_projects[@]}" "${berth_privileged_projects[@]}" "${berth_google_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
           actual=$(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
             echo "::error::The test projects of dotnet-projects.linux.slnf and of the 'List the projects of each build archive' step differ."
@@ -540,6 +543,7 @@ jobs:
           list build-berth-sidecar "${berth_sidecar_projects[@]}" "${test_libraries[@]}"
           list build-berth-tooling "${berth_tooling_projects[@]}" "${test_libraries[@]}"
           list build-berth-privileged "${berth_privileged_projects[@]}" "${test_libraries[@]}"
+          list build-berth-google "${berth_google_projects[@]}" "${test_libraries[@]}"
           list build-nettiller "${nettiller_projects[@]}" "${test_libraries[@]}"
           list build-browser "${browser_projects[@]}" "${test_libraries[@]}" "${browser_hosts[@]}" "${asset_hosts[@]}"
           list build-nettiller-standalone "$standalone" "${test_libraries[@]}"
@@ -655,6 +659,11 @@ jobs:
         uses: ./.github/actions/upload-build
         with:
           name: build-berth-privileged
+
+      - name: Upload build output (Berth Google module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-google
 
       - name: Upload build output (NetTiller test projects)
         uses: ./.github/actions/upload-build
@@ -1558,6 +1567,8 @@ jobs:
             timeout: 30
           - leg: privileged
             timeout: 30
+          - leg: google
+            timeout: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -2049,6 +2060,13 @@ jobs:
         with:
           project: test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj
           name: berth-vault
+
+      - name: Berth.Modules.BigQuery.Tests
+        if: ${{ !cancelled() && matrix.leg == 'google' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
+          name: berth-bigquery
 
       - name: Check the skipped tests
         shell: pwsh

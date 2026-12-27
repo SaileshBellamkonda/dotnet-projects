@@ -1516,6 +1516,14 @@ The tests of the Berth Consul module use the NuGet package Consul (https://githu
 Apache License, Version 2.0. It depends on Newtonsoft.Json, under the MIT License. They are NuGet dependencies of a test
 project, and none of their files is part of a package of this repository.
 
+## Google Cloud BigQuery client (repository only, not packaged)
+
+The tests of the Berth BigQuery module use the NuGet package Google.Cloud.BigQuery.V2
+(https://github.com/googleapis/google-cloud-dotnet), under the Apache License, Version 2.0, the Google API packages it
+depends on, under the same license or the BSD 3-Clause License, and Newtonsoft.Json, under the MIT License. They are
+NuGet dependencies of a test project, and none of their files is part of a package of this
+repository.
+
 ## VaultSharp (repository only, not packaged)
 
 The tests of the Berth Vault module use the NuGet package VaultSharp (https://github.com/rajanadar/VaultSharp), under the
