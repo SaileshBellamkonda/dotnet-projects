@@ -1596,6 +1596,12 @@ The tests of the Berth Toxiproxy module use the NuGet package ToxiproxyNetCore, 
 its dependency Newtonsoft.Json declares the MIT License too. It is a dependency of a test project only: no package of
 this repository references or contains it.
 
+## MailKitLite (repository only, not packaged)
+
+The tests of the Berth Mailpit module use the NuGet package MailKitLite with its dependency MimeKitLite, under the MIT
+License, which both declare. They are dependencies of a test project only: no package of this repository references or
+contains them.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

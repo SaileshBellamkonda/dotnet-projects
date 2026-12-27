@@ -102,6 +102,7 @@
 		<PackageReference Include="ClickHouse.Client" />
 		<PackageReference Include="ToxiproxyNetCore" />
 		<PackageReference Include="Keycloak.Net.Core" />
+		<PackageReference Include="MailKitLite" />
 		<PackageReference Include="Seq.Api" />
 		<PackageReference Include="Seq.Extensions.Logging" />
 		<PackageReference Include="Microsoft.Playwright" />
