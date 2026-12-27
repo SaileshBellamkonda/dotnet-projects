@@ -73,45 +73,15 @@ internal sealed class SshWindowsKeyFileAccess(SecurityIdentifier user, string pr
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Each handle is disposed of in the finally block.")]
 	private byte[]? Read(string path)
 	{
-		string root = Path.GetPathRoot(path) ?? "";
-
-		if (!IsLocal(path) || !path.StartsWith(profile + "\\", StringComparison.OrdinalIgnoreCase))
-		{
-			throw Unsafe($"'{path}' is not a path below the profile folder '{profile}'.");
-		}
-
-		string[] names = path[root.Length..].Split('\\');
-
-		if (Array.Exists(names, static name => name is "" or "." or ".." || name.Contains(':', StringComparison.Ordinal)))
-		{
-			throw Unsafe($"'{path}' is not a path of a key file.");
-		}
-
 		List<SafeFileHandle> held = [];
 
 		try
 		{
-			string reached = root;
-
-			for (int i = -1; i < names.Length; i++)
+			if (Walk(path, toFile: true, make: null, held) is not { } last)
 			{
-				if (i >= 0)
-				{
-					reached = Path.Combine(reached, names[i]);
-				}
-
-				bool file = i == names.Length - 1;
-
-				if (Open(reached, file, owned: reached.Length >= profile.Length) is not { } handle)
-				{
-					return null;
-				}
-
-				held.Add(handle);
-				Check(handle, reached, file, owned: reached.Length >= profile.Length);
+				return null;
 			}
 
-			SafeFileHandle last = held[^1];
 			Confirm(last, path);
 
 			using FileStream stream = new(new SafeFileHandle(last.DangerousGetHandle(), ownsHandle: false), FileAccess.Read);
@@ -126,11 +96,129 @@ internal sealed class SshWindowsKeyFileAccess(SecurityIdentifier user, string pr
 		}
 		finally
 		{
-			foreach (SafeFileHandle handle in held)
+			Release(held);
+		}
+	}
+
+	/// <summary>Opens and checks a folder and every folder above it, and holds them so that none can be renamed or removed.</summary>
+	/// <param name="folder">A folder below the profile folder.</param>
+	/// <param name="make">Makes a missing folder below the profile folder; <see langword="null"/> leaves it missing.</param>
+	/// <returns>What holds them, or <see langword="null"/> when a folder is not there.</returns>
+	/// <exception cref="SshKeyException">Thrown when a folder is refused or cannot be opened.</exception>
+	public IDisposable? Hold(string folder, Action<string>? make)
+	{
+		List<SafeFileHandle> held = [];
+		bool reached = false;
+
+		try
+		{
+			reached = Walk(folder, toFile: false, make, held) is not null;
+
+			return reached ? new Held(held) : null;
+		}
+		finally
+		{
+			if (!reached)
 			{
-				handle.Dispose();
+				Release(held);
 			}
 		}
+	}
+
+	/// <summary>Refuses a file that would be replaced and is not a regular file of the user alone. One not there is fine.</summary>
+	/// <param name="path">A file below the profile folder, in a folder that is held.</param>
+	/// <exception cref="SshKeyException">Thrown when the file is refused.</exception>
+	public void DemandReplaceable(string path)
+	{
+		using SafeFileHandle? target = Open(path, file: true, owned: true);
+
+		if (target is null)
+		{
+			return;
+		}
+
+		Check(target, path, file: true, owned: true);
+		Confirm(target, path);
+
+		if (SecurityOf(target, path).Owner != user)
+		{
+			throw Unsafe($"'{path}' belongs to another user.");
+		}
+	}
+
+	/// <summary>Checks a file that was opened by name: that it is where the name says, and of the user alone.</summary>
+	/// <param name="file">The handle, with the right to read its security.</param>
+	/// <param name="path">The name it was opened by.</param>
+	/// <exception cref="SshKeyException">Thrown when the file is refused.</exception>
+	public void Verify(SafeFileHandle file, string path)
+	{
+		Check(file, path, file: true, owned: true);
+		Confirm(file, path);
+	}
+
+	private static void Release(List<SafeFileHandle> held)
+	{
+		foreach (SafeFileHandle handle in held)
+		{
+			handle.Dispose();
+		}
+	}
+
+	// Opens each name of the path in turn and checks it; what is opened is added to what is held. Gives the last one, or
+	// null when a name is not there.
+	private SafeFileHandle? Walk(string path, bool toFile, Action<string>? make, List<SafeFileHandle> held)
+	{
+		string root = Path.GetPathRoot(path) ?? "";
+
+		bool below = path.StartsWith(profile + "\\", StringComparison.OrdinalIgnoreCase)
+			|| (!toFile && path.Equals(profile, StringComparison.OrdinalIgnoreCase));
+
+		if (!IsLocal(path) || !below)
+		{
+			throw Unsafe($"'{path}' is not a path below the profile folder '{profile}'.");
+		}
+
+		string[] names = path[root.Length..].Split('\\');
+
+		if (Array.Exists(names, static name => name is "" or "." or ".." || name.Contains(':', StringComparison.Ordinal)))
+		{
+			throw Unsafe($"'{path}' is not a path of a key file.");
+		}
+
+		string reached = root;
+
+		for (int i = -1; i < names.Length; i++)
+		{
+			if (i >= 0)
+			{
+				reached = Path.Combine(reached, names[i]);
+			}
+
+			bool file = toFile && i == names.Length - 1;
+			bool owned = reached.Length >= profile.Length;
+			SafeFileHandle? handle = Open(reached, file, owned);
+
+			if (handle is null && make is not null && !file && reached.Length > profile.Length)
+			{
+				make(reached);
+				handle = Open(reached, file, owned);
+			}
+
+			if (handle is null)
+			{
+				return null;
+			}
+
+			held.Add(handle);
+			Check(handle, reached, file, owned);
+		}
+
+		return held[^1];
+	}
+
+	private sealed class Held(List<SafeFileHandle> handles) : IDisposable
+	{
+		public void Dispose() => Release(handles);
 	}
 
 	/// <summary>Says whether a path is one on a drive of this computer, not one of a share or a device.</summary>

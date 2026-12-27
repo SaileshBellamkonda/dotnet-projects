@@ -101,7 +101,7 @@ internal static class SeparationHostServices
 
 		// The network process parses the protocol; it has no path policy and no file system.
 		// The process of an account is started by the PAM helper, without the options of the test.
-		if (args.Contains(SFTP) || (args.Contains("helper:user") && !OperatingSystem.IsWindows()))
+		if (args.Contains(SFTP) || args.Contains("helper:user"))
 		{
 			builder.ConfigureChannels(channels => channels.AddSftpServer("test", static options => options.Enabled = true));
 		}

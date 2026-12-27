@@ -36,6 +36,10 @@ internal static partial class SshWindowsAccountsNative
 {
 	public const int ERROR_FILE_NOT_FOUND = 2;
 	public const int ERROR_PATH_NOT_FOUND = 3;
+	public const int ERROR_ACCESS_DENIED = 5;
+	public const int ERROR_SHARING_VIOLATION = 32;
+	public const uint MOVEFILE_REPLACE_EXISTING = 0x1;
+	public const uint MOVEFILE_WRITE_THROUGH = 0x8;
 	public const int ERROR_INSUFFICIENT_BUFFER = 122;
 	public const int ERROR_NONE_MAPPED = 1332;
 	public const int SID_TYPE_USER = 1;
@@ -247,6 +251,12 @@ internal static partial class SshWindowsAccountsNative
 		public uint FileIndexHigh;
 		public uint FileIndexLow;
 	}
+
+	// https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw
+	[LibraryImport("kernel32.dll", EntryPoint = "MoveFileExW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	public static partial bool MoveFile(string existing, string replaced, uint flags);
 
 	[LibraryImport("advapi32.dll", EntryPoint = "LookupAccountNameW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

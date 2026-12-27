@@ -12,11 +12,12 @@ using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Sftp.Server;
 
-/// <summary>SFTP on a server with operating system accounts: the files are those of the whole system, as the account.</summary>
+/// <summary>SFTP on a server with operating system accounts: the files are reached as the account.</summary>
 /// <remarks>
 /// <para>
 /// The path policies, approval, quota, bandwidth, locks and audit of the server are applied in the monitor. The process of
-/// the account opens the files, starting in the home folder. A file system provider of the host has no part in it, so a
+/// the account opens the files: on Linux those of the whole system, starting in the home folder; on Windows those of the
+/// profile folder of the account, which is "/" to the client. A file system provider of the host has no part in it, so a
 /// server that registers one does not start; so does one whose quota the built-in ledger would count, which counts the
 /// whole folder a user is served.
 /// </para>
@@ -52,9 +53,9 @@ internal sealed class SshSftpAccountFileService(IServiceProvider services, strin
 		}
 
 		// The process of an account would fail on the first login, and take the shells with it.
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			return "A server with operating system accounts serves SFTP on Linux only.";
+			return "A server with operating system accounts serves SFTP on Linux and Windows only.";
 		}
 
 		if ((name is null ? provider.GetService<ISshSftpFileSystemProvider>() : provider.GetKeyedService<ISshSftpFileSystemProvider>(name)) is not null)
@@ -79,13 +80,29 @@ internal sealed class SshSftpAccountFileService(IServiceProvider services, strin
 	{
 		ArgumentNullException.ThrowIfNull(user);
 
-		if (!OperatingSystem.IsLinux())
-		{
-			throw new PlatformNotSupportedException("Files of an account are served on Linux.");
-		}
+		SshSftpLocalFileSystem files;
 
-		SshSftpLocalFileSystem files = new(new SshSftpLinuxDisk("/"), new SshSftpLockTable(), user.UserName);
-		files.StartIn(user.Account?.HomeDirectory);
+		if (OperatingSystem.IsWindows())
+		{
+			// Of the user of this process, whose profile is loaded; the server does not know the folder.
+			string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify);
+
+			if (profile.Length == 0)
+			{
+				throw new IOException("The account has no profile folder.");
+			}
+
+			files = new(new SshSftpWindowsDisk(SshSftpWindowsDisk.Canonical(profile)), new SshSftpLockTable(), user.UserName);
+		}
+		else if (OperatingSystem.IsLinux())
+		{
+			files = new(new SshSftpLinuxDisk("/"), new SshSftpLockTable(), user.UserName);
+			files.StartIn(user.Account?.HomeDirectory);
+		}
+		else
+		{
+			throw new PlatformNotSupportedException("Files of an account are served on Linux and Windows.");
+		}
 
 		return new SshSftpFileOperations(files, ACCOUNT_HANDLES, bandwidth: null, Logger);
 	}

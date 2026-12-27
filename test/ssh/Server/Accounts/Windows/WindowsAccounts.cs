@@ -95,6 +95,26 @@ internal static class WindowsTests
 			$"ecdsa-sha2-nistp256 {Convert.ToBase64String(blob)}\n");
 	}
 
+	// The process ids of the program of the name that run as the account, asked of the system.
+	public static int[] ProcessesOf(string account, string image)
+	{
+		ProcessStartInfo start = new(
+			Path.Combine(Environment.SystemDirectory, "tasklist.exe"),
+			["/fo", "csv", "/nh", "/fi", $"USERNAME eq {Environment.MachineName}\\{account}", "/fi", $"IMAGENAME eq {image}"])
+		{
+			RedirectStandardOutput = true,
+		};
+		using Process process = Process.Start(start)!;
+		string listed = process.StandardOutput.ReadToEnd();
+		process.WaitForExit();
+		Assert.True(process.ExitCode == 0, $"tasklist.exe failed with exit code {process.ExitCode}.");
+
+		// "image","process id",...; a line that says nothing matched has no quote.
+		return [.. listed.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+			.Where(static line => line.StartsWith('"'))
+			.Select(static line => int.Parse(line.Split("\",\"")[1], CultureInfo.InvariantCulture))];
+	}
+
 	/// <summary>Runs a program of the system and requires it to succeed. Its arguments are never printed.</summary>
 	public static void Run(string program, params string[] arguments)
 	{

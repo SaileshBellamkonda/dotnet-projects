@@ -41,7 +41,7 @@ public sealed class WindowsLifecycleTests
 		ISshConnection connection = (ISshConnection)await server.PasswordAsync(account.Name, account.Password);
 		await using ISshRemoteProgram program = await server.ExplainedAsync(() => UserSessions.StartCommandAsync(connection, HOLD));
 		int[] programs = await ProcessIdsAsync(program.Channel.Stream);
-		int[] processes = ProcessesOf(account.Name, "GoldBull.Ssh.SeparationHost.exe");
+		int[] processes = WindowsTests.ProcessesOf(account.Name, "GoldBull.Ssh.SeparationHost.exe");
 
 		if (killed)
 		{
@@ -144,25 +144,5 @@ public sealed class WindowsLifecycleTests
 		{
 			return true;
 		}
-	}
-
-	// The process ids of the program of the name that run as the account, asked of the system.
-	private static int[] ProcessesOf(string account, string image)
-	{
-		ProcessStartInfo start = new(
-			Path.Combine(Environment.SystemDirectory, "tasklist.exe"),
-			["/fo", "csv", "/nh", "/fi", $"USERNAME eq {Environment.MachineName}\\{account}", "/fi", $"IMAGENAME eq {image}"])
-		{
-			RedirectStandardOutput = true,
-		};
-		using Process process = Process.Start(start)!;
-		string listed = process.StandardOutput.ReadToEnd();
-		process.WaitForExit();
-		Assert.True(process.ExitCode == 0, $"tasklist.exe failed with exit code {process.ExitCode}.");
-
-		// "image","process id",...; a line that says nothing matched has no quote.
-		return [.. listed.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-			.Where(static line => line.StartsWith('"'))
-			.Select(static line => int.Parse(line.Split("\",\"")[1], CultureInfo.InvariantCulture))];
 	}
 }

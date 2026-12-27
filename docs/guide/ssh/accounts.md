@@ -15,7 +15,12 @@ The same two calls work on Windows, with these differences:
 - Passwords are checked by Windows, and login keys are read from the user's profile folder.
 - Shells and commands run under the token of the account, with its profile loaded.
 - The accounts that log in have to be able to read the program's folder. Keep secrets out of it.
-- SFTP is not served: do not register it. Forwarding has not been tried.
+- SFTP shows the profile folder of the account as `/`, and nothing outside it.
+- TCP and agent forwarding work. Windows lets any account listen on any port, also below 1024, so bound listeners with
+  your forwarding policy.
+- X11 forwarding is refused.
+- The publickey subsystem needs a profile folder, which an account has after it logged in once with a profile.
+- A key file that the account does not own is not changed, also when an administrator wrote it.
 - A member of the local administrators logs in only when `PrivilegedAccounts` names it, by a key or Kerberos.
 - There is no PAM service file and no service account to set up.
 

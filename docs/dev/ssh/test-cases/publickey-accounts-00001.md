@@ -94,3 +94,18 @@ process of the account writes the two key files of [key formats](../key-formats.
 
 - Clause: GoldBull design; RFC 5280 section 4.1.2.5
 - Expected: The login is marked as time-limited unless the certificate ends in the year 9999.
+
+## TC-PKACCOUNTS-018 Changes of the keys of a Windows account
+
+- Clause: RFC 4819 sections 4.1 and 4.2
+- Expected: An added key is in a file that the account and the system alone may reach and logs in, and a removed one no longer does.
+
+## TC-PKACCOUNTS-019 Refused replacement on Windows
+
+- Clause: GoldBull design
+- Expected: A read-only file and a file the account does not own stay as they are, and no file is left beside them.
+
+## TC-PKACCOUNTS-020 Windows key folder of others
+
+- Clause: GoldBull design
+- Expected: A folder the account may not write and a folder that is a link take no file.

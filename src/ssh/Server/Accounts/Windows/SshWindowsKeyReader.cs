@@ -18,14 +18,14 @@ using static GoldBull.Ssh.Server.Accounts.Windows.SshWindowsAccountsNative;
 
 namespace GoldBull.Ssh.Server.Accounts.Windows;
 
-/// <summary>The login keys of accounts, each read from the profile folder by a process of the account.</summary>
+/// <summary>The login keys of accounts, each read and changed in the profile folder by a process of the account.</summary>
 /// <remarks>
 /// <para>
 /// Each lookup starts a process under the token of a logon without a password, which reads and parses the files
 /// (<see cref="SshWindowsKeyReaderRole"/>); the server parses only its bounded answer. An account without a profile
-/// folder has no keys. The files are asked for the name the system gives the account, whatever the client typed, so that
-/// every spelling finds the same entries. A refusal is recorded in the audit trail with its reason. Readers are bounded in
-/// number, per account too, and in time. Keys are not changed through this store yet.
+/// folder has no keys and takes none. The files are asked for the name the system gives the account, whatever the client
+/// typed, so that every spelling finds the same entries. A refusal is recorded in the audit trail with its reason.
+/// Processes are bounded in number, per account too, and in time.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
@@ -56,10 +56,7 @@ internal sealed class SshWindowsKeyReader(
 		{
 			SshAccount? account = await accounts.FindAsync(userName, bound.Token).ConfigureAwait(false);
 
-			// An administrator that is not named does not log in, so nothing of it is read.
-			if (account is null
-				|| (SshWindowsAccountPolicy.IsAdministrator(account)
-					&& !options.PrivilegedAccounts.Contains(account.Name, StringComparer.OrdinalIgnoreCase)))
+			if (account is null || !MayLogIn(account))
 			{
 				return [];
 			}
@@ -115,14 +112,87 @@ internal sealed class SshWindowsKeyReader(
 	}
 
 	/// <inheritdoc />
-	/// <exception cref="NotSupportedException">Always: keys are only read.</exception>
-	public ValueTask AddAsync(string userName, SshAuthorizedKey key, CancellationToken cancellationToken = default) =>
-		throw new NotSupportedException("The login keys of a Windows account are not changed through this server yet.");
+	/// <exception cref="SshKeyException">Thrown when there is no such account, a file is refused or it cannot be written.</exception>
+	public async ValueTask AddAsync(string userName, SshAuthorizedKey key, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userName);
+		ArgumentNullException.ThrowIfNull(key);
+		_ = await ChangeAsync(userName, SshKeyReaderMessages.Operation.Add, key, cancellationToken).ConfigureAwait(false);
+	}
 
 	/// <inheritdoc />
-	/// <exception cref="NotSupportedException">Always: keys are only read.</exception>
-	public ValueTask<bool> RemoveAsync(string userName, SshPublicKey publicKey, CancellationToken cancellationToken = default) =>
-		throw new NotSupportedException("The login keys of a Windows account are not changed through this server yet.");
+	/// <exception cref="SshKeyException">Thrown when there is no such account, a file is refused or it cannot be written.</exception>
+	public async ValueTask<bool> RemoveAsync(string userName, SshPublicKey publicKey, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userName);
+		ArgumentNullException.ThrowIfNull(publicKey);
+
+		return await ChangeAsync(userName, SshKeyReaderMessages.Operation.Remove, new SshAuthorizedKey { Key = publicKey }, cancellationToken)
+			.ConfigureAwait(false);
+	}
+
+	// Gives whether a removal found the key. A process that is waited for no more is ended, which leaves the old file
+	// unless it was replaced already.
+	private async ValueTask<bool> ChangeAsync(
+		string userName,
+		SshKeyReaderMessages.Operation act,
+		SshAuthorizedKey key,
+		CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource late = new(options.KeyReadTimeout, time);
+		using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, late.Token);
+
+		try
+		{
+			SshAccount account = await accounts.FindAsync(userName, bound.Token).ConfigureAwait(false) is { } found && MayLogIn(found)
+				? found
+				: throw new SshKeyException("There is no account whose keys could be changed.");
+			Action leave = await _perAccount.EnterAsync(account.Id, bound.Token).ConfigureAwait(false);
+
+			try
+			{
+				await _readers.WaitAsync(bound.Token).ConfigureAwait(false);
+
+				try
+				{
+					SshKeyReaderMessages.Reply reply = await RunAsync(account, act, key, bound.Token).ConfigureAwait(false)
+						?? (act == SshKeyReaderMessages.Operation.Add
+							? throw new SshKeyException("The account has no profile folder.")
+							: new SshKeyReaderMessages.Reply([], Refusal: null, SshKeyFailure.Unspecified));
+
+					return reply.Refusal is null ? reply.Removed : throw new SshKeyException(reply.Refusal) { Failure = reply.Failure };
+				}
+				finally
+				{
+					_ = _readers.Release();
+				}
+			}
+			finally
+			{
+				leave();
+			}
+		}
+		catch (SshKeyException exception)
+		{
+			await RecordAsync(userName, exception.Message, cancellationToken).ConfigureAwait(false);
+
+			throw;
+		}
+		catch (Exception exception) when (
+			exception is IOException or UnauthorizedAccessException or ArgumentException
+			|| (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+		{
+			string reason = late.IsCancellationRequested ? "The work on the login keys took too long."
+				: $"The login keys could not be changed: {exception.Message}";
+			await RecordAsync(userName, reason, cancellationToken).ConfigureAwait(false);
+
+			throw new SshKeyException(reason, exception);
+		}
+	}
+
+	// An administrator that is not named does not log in, so nothing of it is read or changed.
+	private bool MayLogIn(SshAccount account) =>
+		!SshWindowsAccountPolicy.IsAdministrator(account) || options.PrivilegedAccounts.Contains(account.Name, StringComparer.OrdinalIgnoreCase);
 
 	public void Dispose() => _readers.Dispose();
 
@@ -164,38 +234,52 @@ internal sealed class SshWindowsKeyReader(
 		}
 	}
 
-	// Blocks for the logon. The process is bounded in time of its own, since the places are held until it is gone.
 	private async Task<IReadOnlyList<SshAuthorizedKey>> ReadAsync(SshAccount account)
+	{
+		using CancellationTokenSource bound = new(options.KeyReadTimeout, time);
+		SshKeyReaderMessages.Reply? reply = await RunAsync(account, SshKeyReaderMessages.Operation.Find, key: null, bound.Token)
+			.ConfigureAwait(false);
+
+		return reply is null ? []
+			: reply.Refusal is null ? reply.Keys
+			: throw new SshKeyException(reply.Refusal) { Failure = reply.Failure };
+	}
+
+	// Has a process of the account do one thing with its keys; null for an account without a profile folder. Blocks for
+	// the logon, and returns once nothing of the process runs, so that the places are held until then.
+	private async Task<SshKeyReaderMessages.Reply?> RunAsync(
+		SshAccount account,
+		SshKeyReaderMessages.Operation act,
+		SshAuthorizedKey? key,
+		CancellationToken cancellationToken)
 	{
 		using SshWindowsLogon logon = SshWindowsTokens.LogOnWithoutPassword(account);
 
 		if (ProfileFolder(logon.Token) is not { } profile)
 		{
-			return [];
+			return null;
 		}
 
-		using CancellationTokenSource bound = new(options.KeyReadTimeout, time);
-		ISshHelperProcess reader = await launcher
-			.StartAsUserAsync(SshWindowsKeyReaderRole.ROLE, logon.Token, serverName, bound.Token)
+		ISshHelperProcess process = await launcher
+			.StartAsUserAsync(SshWindowsKeyReaderRole.ROLE, logon.Token, serverName, cancellationToken)
 			.ConfigureAwait(false);
 
 		try
 		{
-			await using (reader.ConfigureAwait(false))
+			await using (process.ConfigureAwait(false))
 			{
 				try
 				{
-					await SshKeyReaderMessages.WriteAsync(reader.Channel, new SshKeyReaderMessages.Request(account.Name, profile), bound.Token)
-						.ConfigureAwait(false);
-					SshKeyReaderMessages.Reply reply = await SshKeyReaderMessages
-						.ReadReplyAsync(reader.Channel, SshKeyReaderMessages.KeyTypes, bound.Token)
-						.ConfigureAwait(false);
+					SshKeyReaderMessages.Request request = new(account.Name, profile, act, key);
+					await SshKeyReaderMessages.WriteAsync(process.Channel, request, cancellationToken).ConfigureAwait(false);
 
-					return reply.Refusal is null ? reply.Keys : throw new SshKeyException(reply.Refusal) { Failure = reply.Failure };
+					return await SshKeyReaderMessages
+						.ReadReplyAsync(process.Channel, SshKeyReaderMessages.KeyTypes, cancellationToken)
+						.ConfigureAwait(false);
 				}
 				catch
 				{
-					reader.Kill();
+					process.Kill();
 
 					throw;
 				}
@@ -203,8 +287,7 @@ internal sealed class SshWindowsKeyReader(
 		}
 		finally
 		{
-			// The places of the reading are held until nothing of the process runs.
-			await reader.Exited.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			await process.Exited.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 		}
 	}
 

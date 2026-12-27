@@ -11,11 +11,12 @@ using GoldBull.Ssh.Server.Accounts.Linux;
 
 namespace GoldBull.Ssh.Server.Accounts.Windows;
 
-/// <summary>The work of a key process of Windows, which runs under the token of an account: read its login keys.</summary>
+/// <summary>The work of a key process of Windows, which runs under the token of an account: read or change its login keys.</summary>
 /// <remarks>
 /// <para>
 /// The server started the process under a service-for-user token of the account. It reads the two key files of the profile
-/// folder the server names, through <see cref="SshWindowsKeyFileAccess"/> with its own user, answers once and ends.
+/// folder the server names through <see cref="SshWindowsKeyFileAccess"/> with its own user, or changes them through
+/// <see cref="SshWindowsKeyWriter"/>, answers once and ends.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
@@ -37,19 +38,41 @@ internal sealed class SshWindowsKeyReaderRole : ISshHelperProcessRole
 
 	private static async Task<SshKeyReaderMessages.Reply> ReadAsync(SshKeyReaderMessages.Request request, CancellationToken cancellationToken)
 	{
-		if (request.Act != SshKeyReaderMessages.Operation.Find)
-		{
-			return new([], "The login keys of a Windows account are only read.", SshKeyFailure.Unspecified);
-		}
-
 		try
 		{
 			using WindowsIdentity identity = WindowsIdentity.GetCurrent();
 			string profile = request.HomeDirectory;
-			SshWindowsKeyFileAccess files = new(identity.User!, profile, SshHomeAuthorizedKeysStore.MAXIMUM_FILE_SIZE);
-			SshHomeAuthorizedKeysStore store = new(_ => profile, options: null, files);
 
-			return new(await store.FindAsync(request.Name, cancellationToken).ConfigureAwait(false), Refusal: null, SshKeyFailure.Unspecified);
+			if (request.Act == SshKeyReaderMessages.Operation.Find)
+			{
+				SshHomeAuthorizedKeysStore reads = new(
+					_ => profile,
+					options: null,
+					new SshWindowsKeyFileAccess(identity.User!, profile, SshHomeAuthorizedKeysStore.MAXIMUM_FILE_SIZE));
+
+				return new(await reads.FindAsync(request.Name, cancellationToken).ConfigureAwait(false), Refusal: null, SshKeyFailure.Unspecified);
+			}
+
+			if (request.Key is not { } key)
+			{
+				return new([], "A change names no key.", SshKeyFailure.Unspecified);
+			}
+
+			SshHomeAuthorizedKeysStore store = new(
+				_ => profile,
+				options: null,
+				new SshWindowsKeyWriter(identity.User!, profile, SshHomeAuthorizedKeysStore.MAXIMUM_FILE_SIZE));
+
+			if (request.Act == SshKeyReaderMessages.Operation.Add)
+			{
+				await store.AddAsync(request.Name, key, cancellationToken).ConfigureAwait(false);
+
+				return new([], Refusal: null, SshKeyFailure.Unspecified);
+			}
+
+			bool removed = await store.RemoveAsync(request.Name, key.Key, cancellationToken).ConfigureAwait(false);
+
+			return new([], Refusal: null, SshKeyFailure.Unspecified, removed);
 		}
 		catch (SshKeyException exception)
 		{

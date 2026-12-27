@@ -112,7 +112,17 @@ design differs from the Linux one:
 - **The accounts have to read the program.** Both processes are the server's program, so the account needs read access to
   the application folder and the runtime, which Program Files gives to Users. Whatever is readable there is readable by
   everybody who logs in: keep secrets out of it.
-- **SFTP is not served**: a server with accounts and SFTP does not start. Forwarding has not been tried.
+- **SFTP serves the profile folder**, which is "/" to the client and the start folder. The process of the account opens
+  the files with the disk of the local provider, so no link leads out of the folder. The policies stay in the server's
+  process.
+- **Forwarding sockets and the agent pipe** are made by the process of the account. The pipe admits the account only, and
+  the server takes from that process only a pipe name of the form it gives. Windows lets every account listen on every
+  port. X11 forwarding is refused: the authority file is written on Linux only.
+- **Keys are changed by the key process**, under the same token as a lookup. Folders are checked and held as for a read; a
+  folder or file that is made gets a protected list for the account and the system. New content goes to a file beside the
+  target, which `MoveFileEx` puts in its place. Microsoft Learn does not call that atomic and names no partial state for
+  a move within a folder; `ReplaceFile` was not taken, since it keeps the list of the old file and documents states in
+  which the old file is gone or renamed. A file that the account does not own is not replaced.
 - **Only the local administrators are limited.** A member of them logs in only when `PrivilegedAccounts` names it, by a key
   or Kerberos, and with a restricted token. Members of other groups with rights over the system, such as Backup
   Operators, log in as any user does, with the privileges their group gives.

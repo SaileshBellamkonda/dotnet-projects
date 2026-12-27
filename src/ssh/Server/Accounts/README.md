@@ -1,7 +1,8 @@
 # GoldBull.Ssh.Server.Accounts
 
 Operating system accounts for an SSH server: names resolved by the system, login keys read as the user from the home
-folder, and shells, commands, SFTP and forwarding run as the logged-in account. On Windows SFTP is not served yet.
+folder, and shells, commands, SFTP and forwarding run as the logged-in account. On Windows SFTP serves the
+profile folder of the account, and X11 forwarding is not served.
 
 ## Install
 
