@@ -424,6 +424,9 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 
 			try
 			{
+				// A wait given up can still be handed the turn, when the turn comes before the wait was taken back.
+				queued.ThrowIfCancellationRequested();
+
 				// Cancelled only when the connection ends, after which half a message spoils nothing.
 				await _channel.WriteAsync(frame.WrittenMemory, writing).ConfigureAwait(false);
 				await _channel.FlushAsync(writing).ConfigureAwait(false);

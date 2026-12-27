@@ -2,7 +2,7 @@
 
 The restricted network process of a Windows server, its handover, the feed pipe and the start checks are GoldBull design
 over documented Windows functions (Microsoft Learn). The cases that need SYSTEM run through
-`scripts/pwsh/Invoke-SshSystemTests.ps1`; the others run on Windows as any test does, and 009 to 011 on every system.
+`scripts/pwsh/Invoke-SshSystemTests.ps1`; the others run on Windows as any test does, and 009 to 011 and 023 on every system.
 
 ## TC-WINDOWS-001 SYSTEM test runner
 
@@ -157,3 +157,10 @@ over documented Windows functions (Microsoft Learn). The cases that need SYSTEM 
 - Preconditions: SYSTEM.
 - Input: Start a network process under its token, hand it nothing and read from it.
 - Expected: It says hello. A failure reports how variants of the start ended.
+
+## TC-WINDOWS-023 Refusal is reported
+
+- Clause: GoldBull design
+- Preconditions: None.
+- Input: Say that the identity is refused, with a reason, to the monitor side.
+- Expected: The start fails with a message that holds the reason.

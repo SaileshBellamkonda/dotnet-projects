@@ -6,6 +6,7 @@
 using System.Buffers;
 using System.Globalization;
 using System.Reflection;
+using System.Text;
 
 using GoldBull.Ssh.Server.Separation.Protocol;
 
@@ -16,6 +17,12 @@ namespace GoldBull.Ssh.Server.Separation;
 internal static class SshServerHandshake
 {
 	public const uint VERSION = 1;
+
+	// No protocol has this version: such a hello says why the process will not serve, in place of its names.
+	private const uint REFUSED = 0;
+
+	// The longest reason that goes into a message.
+	private const int LONGEST_REASON = 512;
 
 	/// <summary>Gets what tells one build of the server from another.</summary>
 	/// <value>The informational version of this library.</value>
@@ -37,6 +44,17 @@ internal static class SshServerHandshake
 
 		return await SshMonitorCodec.ReadAsync(channel, SshMonitorSender.Monitor, cancellationToken).ConfigureAwait(false) as SshMonitorWelcome;
 	}
+
+	/// <summary>The side of a network process that refuses its own identity: says why, and expects no answer.</summary>
+	/// <param name="channel">The channel to the monitor.</param>
+	/// <param name="reason">The reason in printable US-ASCII, with no secret.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task"/> that represents the operation.</returns>
+	public static Task RefuseAsync(Stream channel, string reason, CancellationToken cancellationToken = default) =>
+		WriteAsync(
+			channel,
+			new SshMonitorHello { ProtocolVersion = REFUSED, Build = Build, Manifest = SshServerManifest.Encode([reason]) },
+			cancellationToken);
 
 	/// <summary>The side of the monitor: takes the hello, compares it and answers it.</summary>
 	/// <param name="gate">The gate of the connection, which judges the request.</param>
@@ -83,6 +101,13 @@ internal static class SshServerHandshake
 
 	private static string? Refusal(SshMonitorHello hello, IReadOnlyList<string> manifest)
 	{
+		if (hello.ProtocolVersion == REFUSED)
+		{
+			string reason = Encoding.UTF8.GetString(hello.Manifest);
+
+			return "It refused its identity. " + (reason.Length > LONGEST_REASON ? reason[..LONGEST_REASON] : reason);
+		}
+
 		if (hello.ProtocolVersion != VERSION)
 		{
 			return string.Create(CultureInfo.InvariantCulture, $"Its protocol version is {hello.ProtocolVersion}, not {VERSION}.");

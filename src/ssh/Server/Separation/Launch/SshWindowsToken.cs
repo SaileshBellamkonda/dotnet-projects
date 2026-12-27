@@ -104,38 +104,114 @@ internal static class SshWindowsToken
 
 	/// <summary>Says whether a token is what a network process is to run under.</summary>
 	/// <param name="token">The token, open for query.</param>
-	/// <returns>
-	/// <see langword="true"/> for a token of LocalService of at most low integrity that has no privilege but that of passing
-	/// through folders and is no administrator.
-	/// </returns>
-	public static bool IsNetworkToken(SafeAccessTokenHandle token)
+	/// <returns><see langword="true"/> when <see cref="Refusal"/> has nothing to say.</returns>
+	public static bool IsNetworkToken(SafeAccessTokenHandle token) => Refusal(token) is null;
+
+	/// <summary>Says why the token of this process is not what a network process is to run under.</summary>
+	/// <returns>The reason, or <see langword="null"/> when it is such a token.</returns>
+	/// <remarks>
+	/// The token is read through the pseudo handle of
+	/// <see href="https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getcurrentprocesstoken">GetCurrentProcessToken</see>,
+	/// which may only query. The token of a network process grants that process nothing, so it cannot open its own.
+	/// </remarks>
+	public static string? CurrentRefusal()
 	{
-		using WindowsIdentity identity = new(token.DangerousGetHandle());
+		using SafeAccessTokenHandle token = new(SshWindowsSeparationNative.CURRENT_PROCESS_TOKEN);
 
-		if (identity.User is not { } user || !user.IsWellKnown(WellKnownSidType.LocalServiceSid)
-			|| new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
+		try
 		{
-			return false;
+			return Refusal(token);
 		}
-
-		return IntegrityOf(token) is <= LOW_LEVEL and >= 0 && HasOnlyTraverse(token);
+		finally
+		{
+			// The pseudo handle is not closed.
+			token.SetHandleAsInvalid();
+		}
 	}
 
-	/// <summary>Says whether the token of this process is what a network process is to run under.</summary>
-	/// <returns><see langword="true"/> when it is.</returns>
-	public static bool IsCurrentNetworkToken()
+	/// <summary>Says why a token is not what a network process is to run under.</summary>
+	/// <param name="token">The token, open for query.</param>
+	/// <returns>
+	/// <see langword="null"/> for a token of LocalService of at most low integrity that has no privilege but that of passing
+	/// through folders and is no administrator; otherwise, in printable US-ASCII, the conditions that do not hold and what
+	/// was read. A value that cannot be read does not hold.
+	/// </returns>
+	public static string? Refusal(SafeAccessTokenHandle token)
 	{
-		if (!SshWindowsSeparationNative.OpenProcessToken(
-			SshWindowsSeparationNative.GetCurrentProcess(), SshWindowsSeparationNative.TOKEN_QUERY | 0x0002, out SafeAccessTokenHandle token))
-		{
-			token.Dispose();
+		List<string> failed = [];
 
-			return false;
+		SecurityIdentifier? user = UserOf(token);
+
+		if (user is null || !user.IsWellKnown(WellKnownSidType.LocalServiceSid))
+		{
+			failed.Add("user");
 		}
 
-		using (token)
+		IReadOnlyList<(SecurityIdentifier Sid, uint Attributes)> groups = GroupsOf(token);
+
+		// Membership as CheckTokenMembership has it: an enabled group. A token always has groups.
+		if (groups.Count == 0 || groups.Any(static group =>
+			group.Sid.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid) && (group.Attributes & SshWindowsSeparationNative.SE_GROUP_ENABLED) != 0))
 		{
-			return IsNetworkToken(token);
+			failed.Add("administrator");
+		}
+
+		int level = IntegrityOf(token);
+
+		if (level is < 0 or > LOW_LEVEL)
+		{
+			failed.Add("integrity");
+		}
+
+		IReadOnlyList<long>? privileges = PrivilegesOf(token);
+
+		if (privileges is null || !SshWindowsSeparationNative.LookupPrivilegeValue(system: null, TRAVERSE_PRIVILEGE, out long traverse)
+			|| privileges.Any(privilege => privilege != traverse))
+		{
+			failed.Add("privileges");
+		}
+
+		if (failed.Count == 0)
+		{
+			return null;
+		}
+
+		string administrators = string.Join(' ', groups
+			.Where(static group => group.Sid.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid))
+			.Select(static group => string.Create(CultureInfo.InvariantCulture, $"0x{group.Attributes:X}")));
+
+		return string.Create(
+			CultureInfo.InvariantCulture,
+			$"Failed: {string.Join(", ", failed)}. User {user?.Value ?? "unreadable"}; {groups.Count} groups, administrators {(administrators.Length == 0 ? "absent" : administrators)}; integrity {level}; privileges {(privileges is null ? "unreadable" : string.Join(' ', privileges.Select(NameOfPrivilege)))}.");
+	}
+
+	/// <summary>Gets the groups of a token, the logon session among them.</summary>
+	/// <param name="token">The token, open for query.</param>
+	/// <returns>Each group and its attributes; empty when they cannot be read.</returns>
+	public static IReadOnlyList<(SecurityIdentifier Sid, uint Attributes)> GroupsOf(SafeAccessTokenHandle token)
+	{
+		byte[] buffer = Read(token, SshWindowsSeparationNative.TOKEN_GROUPS_CLASS);
+		GCHandle pin = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+
+		try
+		{
+			// TOKEN_GROUPS: the count, then, aligned as a pointer is, pairs of the address of a SID and its attributes.
+			int size = Marshal.SizeOf<SshWindowsSeparationNative.SidAndAttributes>();
+			int count = buffer.Length < sizeof(uint) ? 0 : BinaryPrimitives.ReadInt32LittleEndian(buffer);
+			List<(SecurityIdentifier, uint)> groups = new(count);
+
+			for (int i = 0; i < count; i++)
+			{
+				SshWindowsSeparationNative.SidAndAttributes group =
+					Marshal.PtrToStructure<SshWindowsSeparationNative.SidAndAttributes>(pin.AddrOfPinnedObject() + nint.Size + (i * size));
+				groups.Add((new SecurityIdentifier(group.Sid), group.Attributes));
+			}
+
+			return groups;
+		}
+		finally
+		{
+			pin.Free();
 		}
 	}
 
@@ -257,27 +333,58 @@ internal static class SshWindowsToken
 		}
 	}
 
-	private static bool HasOnlyTraverse(SafeAccessTokenHandle token)
+	private static SecurityIdentifier? UserOf(SafeAccessTokenHandle token)
+	{
+		byte[] buffer = Read(token, SshWindowsSeparationNative.TOKEN_USER_CLASS);
+
+		if (buffer.Length == 0)
+		{
+			return null;
+		}
+
+		GCHandle pin = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+
+		try
+		{
+			// TOKEN_USER starts with the address of the SID.
+			return new SecurityIdentifier(Marshal.ReadIntPtr(pin.AddrOfPinnedObject()));
+		}
+		finally
+		{
+			pin.Free();
+		}
+	}
+
+	private static List<long>? PrivilegesOf(SafeAccessTokenHandle token)
 	{
 		byte[] buffer = Read(token, SshWindowsSeparationNative.TOKEN_PRIVILEGES_CLASS);
 
-		if (buffer.Length < sizeof(uint) || !SshWindowsSeparationNative.LookupPrivilegeValue(system: null, TRAVERSE_PRIVILEGE, out long traverse))
+		if (buffer.Length < sizeof(uint))
 		{
-			return false;
+			return null;
 		}
 
 		// TOKEN_PRIVILEGES: the count, then entries of 12 bytes that start with the LUID.
-		uint count = BinaryPrimitives.ReadUInt32LittleEndian(buffer);
+		int count = BinaryPrimitives.ReadInt32LittleEndian(buffer);
+		List<long> privileges = new(count);
 
 		for (int i = 0; i < count; i++)
 		{
-			if (BinaryPrimitives.ReadInt64LittleEndian(buffer.AsSpan(4 + (i * 12))) != traverse)
-			{
-				return false;
-			}
+			privileges.Add(BinaryPrimitives.ReadInt64LittleEndian(buffer.AsSpan(4 + (i * 12))));
 		}
 
-		return true;
+		return privileges;
+	}
+
+	// The name, or the number where the system gives none.
+	private static string NameOfPrivilege(long luid)
+	{
+		Span<char> name = stackalloc char[64];
+		int length = name.Length;
+
+		return SshWindowsSeparationNative.LookupPrivilegeName(system: null, in luid, ref MemoryMarshal.GetReference(name), ref length)
+			? new string(name[..length])
+			: luid.ToString(CultureInfo.InvariantCulture);
 	}
 
 	private static byte[] Read(SafeAccessTokenHandle token, int informationClass)

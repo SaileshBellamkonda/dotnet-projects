@@ -125,7 +125,10 @@ internal static class SshNetworkCheck
 				{
 					process.Kill();
 
-					throw new InvalidOperationException(new SshNetworkIdentityException().Message);
+					string message = new SshNetworkIdentityException().Message;
+
+					// A Windows process says what it found wrong with its token.
+					throw new InvalidOperationException(OperatingSystem.IsWindows() ? message + " " + exception.Message : message, exception);
 				}
 
 				// One that says hello and differs waits for the answer, so only one that left is waited for.

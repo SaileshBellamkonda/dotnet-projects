@@ -11,9 +11,11 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using System.Text;
 
 using GoldBull.Ssh.Server.Separation;
 using GoldBull.Ssh.Server.Separation.Launch;
+using GoldBull.Ssh.Server.Separation.Protocol;
 
 using Microsoft.Win32.SafeHandles;
 
@@ -89,6 +91,10 @@ public sealed class LaunchTests
 
 		using SafeAccessTokenHandle open = SshWindowsToken.Create();
 		GrantByDefault(open, "D:P(A;;GA;;;SY)(A;;GA;;;LS)");
+		using SafeAccessTokenHandle own = SshWindowsToken.Create();
+		// SE_GROUP_LOGON_ID (winnt.h).
+		string logon = SshWindowsToken.GroupsOf(own).First(static group => (group.Attributes & 0xC0000000) == 0xC0000000).Sid.Value;
+		GrantByDefault(own, SshWindowsToken.SYSTEM_ONLY + "(A;;GA;;;" + logon + ")");
 		string[] outcomes =
 		[
 			"as made: " + asMade,
@@ -96,6 +102,7 @@ public sealed class LaunchTests
 			"job without limits: " + await OutcomeAsync(token, SshWindowsSeparationNative.CreateJob(0, 0), SshWindowsToken.SYSTEM_ONLY),
 			"environment of the server: " + await OutcomeAsync(token, SshWindowsProcessStart.CreateJob(), SshWindowsToken.SYSTEM_ONLY, inherit: true),
 			"account in the default list: " + await OutcomeAsync(open, SshWindowsProcessStart.CreateJob(), SshWindowsToken.SYSTEM_ONLY),
+			"logon session in the default list: " + await OutcomeAsync(own, SshWindowsProcessStart.CreateJob(), SshWindowsToken.SYSTEM_ONLY),
 			"token of the server, not restricted: " + await OutcomeAsync(token: null, SshWindowsProcessStart.CreateJob(), security: null),
 		];
 		Assert.Fail(string.Join(Environment.NewLine, [.. Started(), .. outcomes]));
@@ -231,11 +238,14 @@ public sealed class LaunchTests
 			using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(Token);
 			bound.CancelAfter(TimeSpan.FromSeconds(30));
 			await SshWindowsHandover.WriteAsync(started.Channel, default, process: null!, started.Id, bound.Token);
-			await started.Channel.ReadExactlyAsync(new byte[1], bound.Token);
-
-			return HELLO;
+			return await SshMonitorCodec.ReadAsync(started.Channel, SshMonitorSender.NetworkProcess, bound.Token) switch
+			{
+				SshMonitorHello { ProtocolVersion: SshServerHandshake.VERSION } => HELLO,
+				SshMonitorHello refused => "refused: " + Encoding.UTF8.GetString(refused.Manifest),
+				_ => "no hello." + await started.EndingAsync(TimeSpan.FromSeconds(5)),
+			};
 		}
-		catch (Exception exception) when (exception is IOException or OperationCanceledException)
+		catch (Exception exception) when (exception is IOException or SshException or OperationCanceledException)
 		{
 			return exception.GetType().Name + "." + await started.EndingAsync(TimeSpan.FromSeconds(5));
 		}

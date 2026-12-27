@@ -115,6 +115,24 @@ public sealed class ManifestTests
 		Assert.Equal(hello.WrittenCount, channel.Length);
 	}
 
+	/// <summary>TC-WINDOWS-023: the reason a network process refuses its identity reaches the monitor's message.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Case", "TC-WINDOWS-023")]
+	public async Task Manifest_RefusedIdentity_NamesTheReason()
+	{
+		const string REASON = "Failed: integrity. User S-1-5-19; integrity 8192.";
+		using MemoryStream channel = new();
+		await SshServerHandshake.RefuseAsync(channel, REASON, TestContext.Current.CancellationToken);
+		channel.Position = 0;
+		SshMonitorGate gate = new(new SshMonitorStateMachine(TimeProvider.System), audit: null, guard: null, remoteEndPoint: null, static () => { });
+
+		InvalidOperationException refused = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => SshServerHandshake.AcceptAsync(gate, channel, [], [1], TestContext.Current.CancellationToken));
+
+		Assert.Contains(REASON, refused.Message, StringComparison.Ordinal);
+	}
+
 	/// <summary>TC-SEPARATION-009: a running network process has no diagnostic socket of the runtime.</summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]

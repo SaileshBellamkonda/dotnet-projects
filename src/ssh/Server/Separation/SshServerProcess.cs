@@ -176,8 +176,9 @@ public static class SshServerProcess
 		}
 
 		// Before anything of the client is taken.
-		if (arguments.Restricted && !SshWindowsToken.IsCurrentNetworkToken())
+		if (arguments.Restricted && SshWindowsToken.CurrentRefusal() is { } refusal)
 		{
+			await ReportRefusalAsync((nint)handle, refusal, cancellationToken).ConfigureAwait(false);
 			Environment.ExitCode = IDENTITY_REFUSED;
 
 			return true;
@@ -213,6 +214,27 @@ public static class SshServerProcess
 		}
 
 		return true;
+	}
+
+	// The server writes the client before it listens: that is read and left unopened, and the reason takes the hello's place.
+	[SupportedOSPlatform("windows")]
+	private static async Task ReportRefusalAsync(nint handle, string refusal, CancellationToken cancellationToken)
+	{
+		try
+		{
+			Stream channel = SshWindowsHandover.OpenPipeStream(handle);
+			await using (channel.ConfigureAwait(false))
+			{
+				using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+				bound.CancelAfter(HandshakeTime);
+				_ = await channel.ReadAsync(new byte[8192], bound.Token).ConfigureAwait(false);
+				await SshServerHandshake.RefuseAsync(channel, refusal, bound.Token).ConfigureAwait(false);
+			}
+		}
+		catch (Exception exception) when (exception is IOException or OperationCanceledException)
+		{
+			// The exit code still says that the identity was refused.
+		}
 	}
 
 	private static async Task ServeAsync(

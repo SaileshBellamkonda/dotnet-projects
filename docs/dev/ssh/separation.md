@@ -59,8 +59,11 @@ in a job of its own that ends it with the server, lets it start no other process
 memory. Where the server is not in a job itself, the job also restricts the user interface; a job with such limits cannot
 be nested, so a server that is in a job sets none. Extension points (hooks, layered service providers) are disabled for
 the process, and it loads no image of low integrity. It inherits one handle, its end of the channel, and checks its token
-before it takes the client. The inheritable copy of that handle exists only while the process is made; another
-`CreateProcess` of the host that inherits without a handle list in that moment gets it too.
+before it takes the client. The inheritable copy of that handle exists only while the process is
+made; another `CreateProcess` of the host that inherits without a handle list in that moment gets it too.
+
+The process reads its token through a handle that may only query, since it cannot open its own token, and it tells the
+server what it found wrong.
 
 The accepted socket goes to it with `Socket.DuplicateAndClose`. Every other carrier, a feed connection included, is
 relayed: the process gets, with `DuplicateHandle`, the client end of a pipe pair of its own, and no instance of the feed

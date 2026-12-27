@@ -44,6 +44,9 @@ public sealed class TokenTests
 	{
 		WindowsSupport.SkipUnlessSystem();
 
-		Assert.False(SshWindowsToken.IsCurrentNetworkToken());
+		string? refusal = SshWindowsToken.CurrentRefusal();
+
+		Assert.NotNull(refusal);
+		Assert.Contains("User S-1-5-18;", refusal, StringComparison.Ordinal);
 	}
 }

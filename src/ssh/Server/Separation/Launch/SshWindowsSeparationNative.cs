@@ -38,11 +38,16 @@ internal static partial class SshWindowsSeparationNative
 	public const int SECURITY_IMPERSONATION = 2;
 	public const int TOKEN_PRIMARY = 1;
 	public const uint DISABLE_MAX_PRIVILEGE = 0x1;
+	public const int TOKEN_USER_CLASS = 1;
+	public const int TOKEN_GROUPS_CLASS = 2;
 	public const int TOKEN_PRIVILEGES_CLASS = 3;
 	public const int TOKEN_OWNER_CLASS = 4;
 	public const int TOKEN_DEFAULT_DACL_CLASS = 6;
 	public const int TOKEN_INTEGRITY_LEVEL_CLASS = 25;
+	public const uint SE_GROUP_ENABLED = 0x4;
 	public const uint SE_GROUP_INTEGRITY = 0x20;
+	// GetCurrentProcessToken is an inline function of the header (processthreadsapi.h).
+	public const nint CURRENT_PROCESS_TOKEN = -4;
 	public const uint SE_PRIVILEGE_ENABLED = 0x2;
 
 	public const uint DETACHED_PROCESS = 0x00000008;
@@ -209,6 +214,11 @@ internal static partial class SshWindowsSeparationNative
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	[return: MarshalAs(UnmanagedType.Bool)]
 	public static partial bool LookupPrivilegeValue(string? system, string name, out long luid);
+
+	[LibraryImport("advapi32.dll", EntryPoint = "LookupPrivilegeNameW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	public static partial bool LookupPrivilegeName(string? system, in long luid, ref char name, ref int length);
 
 	[LibraryImport("advapi32.dll", EntryPoint = "AdjustTokenPrivileges", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
