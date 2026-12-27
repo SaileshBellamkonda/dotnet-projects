@@ -118,10 +118,19 @@ public sealed class DeepNodeTests
 	[InlineData(true)]
 	public void CustomFunctionResult_DeeperThanTheStack_ShouldFailWithLimitExceeded(bool objects)
 	{
-		JmesPathEngine engine = new([new DeepFunction(Nested(100_000, objects))], new() { MaxDocumentDepth = int.MaxValue });
+		// What a thread holds depends on the size of its stack and of the compiled frames, so the evaluation gets a
+		// small stack of its own: no frame is small enough for this depth to fit into it.
+		const int DEPTH = 10_000;
+		const int STACK_SIZE = 256 * 1024;
+		JmesPathEngine engine = new([new DeepFunction(Nested(DEPTH, objects))], new() { MaxDocumentDepth = int.MaxValue });
+		JmesPathExpression expression = engine.Parse("deep()");
 
-		JmesPathException exception = Assert.Throws<JmesPathException>(() => engine.Parse("deep()").Evaluate((JsonNode?)null));
+		Exception? thrown = null;
+		Thread thread = new(() => thrown = Record.Exception(() => expression.Evaluate((JsonNode?)null)), STACK_SIZE);
+		thread.Start();
+		thread.Join();
 
+		JmesPathException exception = Assert.IsType<JmesPathException>(thrown);
 		Assert.Equal(JmesPathErrorType.LimitExceeded, exception.ErrorType);
 	}
 
