@@ -383,6 +383,7 @@ jobs:
             test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj
           )
           berth_tooling_projects=(
+            test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj
             test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj
           )
           nettiller_projects=(
@@ -1848,6 +1849,17 @@ jobs:
         with:
           project: test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj
           name: berth-grafana
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.AspireDashboard.Tests
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj
+          name: berth-aspiredashboard
 
       - name: Check the skipped tests
         shell: pwsh
