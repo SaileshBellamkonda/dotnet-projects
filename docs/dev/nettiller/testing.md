@@ -425,6 +425,7 @@ is lower than the one on the base branch fails too. The `build` job runs a self-
 | `GoldBull.NetTiller.Inventory.NetBox` | `nettiller-inventory-netbox` |
 | `GoldBull.NetTiller.Leasing.InMemory` | `nettiller-leasing-inmemory` |
 | `GoldBull.NetTiller.Profiles` | `nettiller-profiles` |
+| `GoldBull.NetTiller.Protocol.NetConf` | `nettiller-netconf` (`NetTiller.Protocol.NetConf.Tests`) |
 | `GoldBull.NetTiller.Protocol.RestConf` | `nettiller-restconf` (`NetTiller.Protocol.RestConf.Tests`) |
 | `GoldBull.NetTiller.Protocol.RestConf.Workflow.Abstractions`, `.Workflow.Steps` | `nettiller-restconf-workflow-steps` (`NetTiller.Protocol.RestConf.Workflow.Steps.Tests`) |
 | `GoldBull.NetTiller.Protocol.RestConf.DTFx.Abstractions`, `.DTFx.Activities` | `nettiller-restconf-dtfx-activities` (`NetTiller.Protocol.RestConf.DTFx.Activities.Tests`) |

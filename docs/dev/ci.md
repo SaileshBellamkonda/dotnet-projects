@@ -516,6 +516,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `nettiller-management-compliance-dtfx-activities` | `test-nettiller` | `NetTiller.Management.Compliance.DTFx.Activities.Tests` | the whole project |
 | `nettiller-profiles` | `test-nettiller` | `NetTiller.Profiles.Tests` | the whole project |
 | `nettiller-telnet` | `test-nettiller` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
+| `nettiller-netconf` | `test-nettiller` | `NetTiller.Protocol.NetConf.Tests` | `--filter-not-trait Category=Pending` |
 | `nettiller-restconf` | `test-nettiller` | `NetTiller.Protocol.RestConf.Tests` | the whole project |
 | `nettiller-restconf-workflow-steps` | `test-nettiller` | `NetTiller.Protocol.RestConf.Workflow.Steps.Tests` | the whole project |
 | `nettiller-restconf-dtfx-activities` | `test-nettiller` | `NetTiller.Protocol.RestConf.DTFx.Activities.Tests` | the whole project |
@@ -688,6 +689,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg nettiller-management-compliance-dtfx-activities test/nettiller/Management/Compliance/DTFx/Activities/NetTiller.Management.Compliance.DTFx.Activities.Tests.csproj
   leg nettiller-profiles test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
   leg nettiller-telnet test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
+  leg nettiller-netconf test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj --filter-not-trait Category=Pending
   leg nettiller-restconf test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj
   leg nettiller-restconf-workflow-steps test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj
   leg nettiller-restconf-dtfx-activities test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj

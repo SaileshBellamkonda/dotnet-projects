@@ -301,6 +301,71 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
+	/// Positive and negative control for the NETCONF pack under the protocol rules, with the names of its projects: the package is a protocol package and its engine twins are not; the step and activity layers may reference it and
+	/// no other protocol package; the contracts and the Durable Task orchestration project are bodies, which may reference neither the package nor, through any chain, the core; and the package may not reach the SSH protocol package.
+	/// </summary>
+	[Fact]
+	public void NetConfPack_ShouldBeJudgedLikeAnyProtocolPack()
+	{
+		// Arrange
+		const string NETCONF = "NetTiller.Protocol.NetConf";
+		const string RESTCONF = "NetTiller.Protocol.RestConf";
+		const string ORCHESTRATION = $"{NETCONF}.DTFx";
+		string[] contracts = [$"{NETCONF}.Workflow.Abstractions", $"{NETCONF}.DTFx.Abstractions"];
+		string[] layers = [$"{NETCONF}.Workflow.Steps", $"{NETCONF}.DTFx.Activities"];
+		ProjectReferenceGraph dirty = GraphOf(
+			Node(layers[0], NETCONF, SSH_PROTOCOL_NAME),
+			Node(layers[1], RESTCONF),
+			Node(contracts[0], NETCONF),
+			Node(contracts[1], "NetTiller.Core"),
+			Node(ORCHESTRATION, NETCONF, "DTFx.Core"),
+			Node(NETCONF, "NetTiller.Core", SSH_PROTOCOL_NAME),
+			Node(RESTCONF, "NetTiller.Core", NETCONF),
+			Node(SSH_PROTOCOL_NAME, "NetTiller.Core"),
+			Node("DTFx.Core"),
+			Node("NetTiller.Core"));
+		ProjectReferenceGraph clean = GraphOf(
+			Node(layers[0], NETCONF, contracts[0], "NetTiller.Workflow.Steps", "NetTiller.Core"),
+			Node(layers[1], NETCONF, contracts[1], "NetTiller.DTFx.Activities", "NetTiller.Core"),
+			Node(contracts[0], "NetTiller.Workflow.Abstractions"),
+			Node(contracts[1], "DTFx.Core"),
+			Node(ORCHESTRATION, contracts[1], "DTFx.Core"),
+			Node(NETCONF, "NetTiller.Core"),
+			Node("NetTiller.Workflow.Abstractions"),
+			Node("NetTiller.Workflow.Steps", "NetTiller.Core"),
+			Node("NetTiller.DTFx.Activities", "NetTiller.Core"),
+			Node("DTFx.Core"),
+			Node("NetTiller.Core"));
+
+		// Act
+		List<string> referrers = NetTillerStandaloneRules.FindUnexpectedProtocolReferrers(dirty);
+		List<string> reaches = NetTillerStandaloneRules.FindProtocolPackageReaches(dirty, dirty.Projects.Where(static project => NetTillerStandaloneRules.IsProtocolProject(project.Name)), CentralReferences.None);
+		List<string> bodies = NetTillerStandaloneRules.FindBodyReaches(dirty, CentralReferences.None);
+		List<string> acceptedReferrers = NetTillerStandaloneRules.FindUnexpectedProtocolReferrers(clean);
+		List<string> acceptedReaches = NetTillerStandaloneRules.FindProtocolPackageReaches(clean, clean.Projects.Where(static project => NetTillerStandaloneRules.IsProtocolProject(project.Name)), CentralReferences.None);
+		List<string> acceptedBodies = NetTillerStandaloneRules.FindBodyReaches(clean, CentralReferences.None);
+
+		// Assert
+		Assert.True(NetTillerStandaloneRules.IsProtocolProject(NETCONF));
+		Assert.All(contracts.Concat(layers).Append(ORCHESTRATION), static twin => Assert.False(NetTillerStandaloneRules.IsProtocolProject(twin)));
+		Assert.All(layers, static layer => Assert.True(NetTillerStandaloneRules.IsProtocolPackSatellite(layer)));
+		Assert.All(contracts.Append(ORCHESTRATION), static body => Assert.True(NetTillerStandaloneRules.IsBodyProject(body)));
+		Assert.Contains($"{layers[0]} references {SSH_PROTOCOL_NAME}", referrers);
+		Assert.Contains($"{layers[1]} references {RESTCONF}", referrers);
+		Assert.Contains($"{contracts[0]} references {NETCONF}", referrers);
+		Assert.Contains($"{ORCHESTRATION} references {NETCONF}", referrers);
+		Assert.DoesNotContain($"{layers[0]} references {NETCONF}", referrers);
+		Assert.Contains($"{NETCONF} reaches {SSH_PROTOCOL_NAME}", reaches);
+		Assert.Contains($"{RESTCONF} reaches {NETCONF}", reaches);
+		Assert.Contains($"{contracts[1]} reaches NetTiller.Core", bodies);
+		Assert.Contains($"{ORCHESTRATION} reaches {NETCONF}", bodies);
+		Assert.Contains($"{ORCHESTRATION} reaches NetTiller.Core", bodies);
+		Assert.Empty(acceptedReferrers);
+		Assert.Empty(acceptedReaches);
+		Assert.Empty(acceptedBodies);
+	}
+
+	/// <summary>
 	/// Verifies that a body is recognized by its name alone: a NetTiller project with a <c>Workflow</c> or <c>DTFx</c> segment that is not a step or an activity layer is a body, whichever pack it belongs to, and nothing
 	/// else is (the step and activity layers, the standalone projects, a name that only starts like an engine or a layer, the step layer and the activity layer of a protocol pack, which rule (g) governs, and the projects of other products).
 	/// In a protocol pack only <c>NetTiller.Protocol.&lt;X&gt;.Workflow.Steps</c> and <c>NetTiller.Protocol.&lt;X&gt;.DTFx.Activities</c> are such layers: its contracts and bodies, and a name that only ends like a layer or holds a second

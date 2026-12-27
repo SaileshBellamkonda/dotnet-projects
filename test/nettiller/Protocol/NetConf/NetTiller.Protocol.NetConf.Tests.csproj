@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.NetConf.Tests
+	Tests of the NETCONF protocol package. No container and no external server: everything runs in process.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Workflow\, DTFx\ and Live\ hold projects of their own, so no default item glob may pick up their files. -->
+	<ItemGroup>
+		<Compile Remove="Workflow\**\*;DTFx\**\*;Live\**\*" />
+		<Content Remove="Workflow\**\*;DTFx\**\*;Live\**\*" />
+		<EmbeddedResource Remove="Workflow\**\*;DTFx\**\*;Live\**\*" />
+		<None Remove="Workflow\**\*;DTFx\**\*;Live\**\*" />
+		<Resource Remove="Workflow\**\*;DTFx\**\*;Live\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\nettiller\Protocol\NetConf\NetTiller.Protocol.NetConf.csproj" />
+		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
+		<ProjectReference Include="..\..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+	</ItemGroup>
+</Project>
