@@ -46,6 +46,9 @@ internal static partial class SshWindowsSeparationNative
 	public const int TOKEN_INTEGRITY_LEVEL_CLASS = 25;
 	public const uint SE_GROUP_ENABLED = 0x4;
 	public const uint SE_GROUP_INTEGRITY = 0x20;
+	// The LUIDs of the built-in privileges are fixed (wdm.h). Asking for one by name needs the security authority, which a
+	// network process cannot reach.
+	public const long SE_CHANGE_NOTIFY_PRIVILEGE = 23;
 	// GetCurrentProcessToken is an inline function of the header (processthreadsapi.h).
 	public const nint CURRENT_PROCESS_TOKEN = -4;
 	public const uint SE_PRIVILEGE_ENABLED = 0x2;

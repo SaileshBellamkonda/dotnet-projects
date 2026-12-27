@@ -164,3 +164,10 @@ over documented Windows functions (Microsoft Learn). The cases that need SYSTEM 
 - Preconditions: None.
 - Input: Say that the identity is refused, with a reason, to the monitor side.
 - Expected: The start fails with a message that holds the reason.
+
+## TC-WINDOWS-024 Traversal privilege number
+
+- Clause: GoldBull design
+- Preconditions: Windows.
+- Input: Look up SeChangeNotifyPrivilege.
+- Expected: The number the token check knows it by.

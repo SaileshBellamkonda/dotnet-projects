@@ -163,26 +163,32 @@ internal static class SshWindowsToken
 			failed.Add("integrity");
 		}
 
-		IReadOnlyList<long>? privileges = PrivilegesOf(token);
+		IReadOnlyList<(long Luid, uint Attributes)>? privileges = PrivilegesOf(token);
 
-		if (privileges is null || !SshWindowsSeparationNative.LookupPrivilegeValue(system: null, TRAVERSE_PRIVILEGE, out long traverse)
-			|| privileges.Any(privilege => privilege != traverse))
+		if (privileges is null || privileges.Any(static privilege => privilege.Luid != SshWindowsSeparationNative.SE_CHANGE_NOTIFY_PRIVILEGE))
 		{
 			failed.Add("privileges");
 		}
 
-		if (failed.Count == 0)
-		{
-			return null;
-		}
+		return failed.Count == 0 ? null : $"Failed: {string.Join(", ", failed)}. {Describe(token)}";
+	}
 
+	/// <summary>Says what is read of a token that decides whether a network process may run under it.</summary>
+	/// <param name="token">The token, open for query.</param>
+	/// <returns>The user, groups, integrity and privileges with their state, in printable US-ASCII.</returns>
+	public static string Describe(SafeAccessTokenHandle token)
+	{
+		SecurityIdentifier? user = UserOf(token);
+		IReadOnlyList<(SecurityIdentifier Sid, uint Attributes)> groups = GroupsOf(token);
+		int level = IntegrityOf(token);
+		IReadOnlyList<(long Luid, uint Attributes)>? privileges = PrivilegesOf(token);
 		string administrators = string.Join(' ', groups
 			.Where(static group => group.Sid.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid))
 			.Select(static group => string.Create(CultureInfo.InvariantCulture, $"0x{group.Attributes:X}")));
 
 		return string.Create(
 			CultureInfo.InvariantCulture,
-			$"Failed: {string.Join(", ", failed)}. User {user?.Value ?? "unreadable"}; {groups.Count} groups, administrators {(administrators.Length == 0 ? "absent" : administrators)}; integrity {level}; privileges {(privileges is null ? "unreadable" : string.Join(' ', privileges.Select(NameOfPrivilege)))}.");
+			$"User {user?.Value ?? "unreadable"}; {groups.Count} groups, administrators {(administrators.Length == 0 ? "absent" : administrators)}; integrity {level}; privileges {(privileges is null ? "unreadable" : string.Join(", ", privileges.Select(NameOfPrivilege)))}.");
 	}
 
 	/// <summary>Gets the groups of a token, the logon session among them.</summary>
@@ -355,7 +361,7 @@ internal static class SshWindowsToken
 		}
 	}
 
-	private static List<long>? PrivilegesOf(SafeAccessTokenHandle token)
+	private static List<(long Luid, uint Attributes)>? PrivilegesOf(SafeAccessTokenHandle token)
 	{
 		byte[] buffer = Read(token, SshWindowsSeparationNative.TOKEN_PRIVILEGES_CLASS);
 
@@ -366,25 +372,31 @@ internal static class SshWindowsToken
 
 		// TOKEN_PRIVILEGES: the count, then entries of 12 bytes that start with the LUID.
 		int count = BinaryPrimitives.ReadInt32LittleEndian(buffer);
-		List<long> privileges = new(count);
+		List<(long, uint)> privileges = new(count);
 
 		for (int i = 0; i < count; i++)
 		{
-			privileges.Add(BinaryPrimitives.ReadInt64LittleEndian(buffer.AsSpan(4 + (i * 12))));
+			ReadOnlySpan<byte> entry = buffer.AsSpan(4 + (i * 12), 12);
+			privileges.Add((BinaryPrimitives.ReadInt64LittleEndian(entry), BinaryPrimitives.ReadUInt32LittleEndian(entry[8..])));
 		}
 
 		return privileges;
 	}
 
-	// The name, or the number where the system gives none.
-	private static string NameOfPrivilege(long luid)
+	// The name where the system gives one, the number and the attributes. A network process cannot ask for names, so the one
+	// privilege it may have is named here.
+	private static string NameOfPrivilege((long Luid, uint Attributes) privilege)
 	{
-		Span<char> name = stackalloc char[64];
-		int length = name.Length;
+		Span<char> buffer = stackalloc char[64];
+		int length = buffer.Length;
+		long luid = privilege.Luid;
+		string name = luid == SshWindowsSeparationNative.SE_CHANGE_NOTIFY_PRIVILEGE
+			? TRAVERSE_PRIVILEGE
+			: SshWindowsSeparationNative.LookupPrivilegeName(system: null, in luid, ref MemoryMarshal.GetReference(buffer), ref length)
+				? new string(buffer[..length])
+				: "unnamed";
 
-		return SshWindowsSeparationNative.LookupPrivilegeName(system: null, in luid, ref MemoryMarshal.GetReference(name), ref length)
-			? new string(name[..length])
-			: luid.ToString(CultureInfo.InvariantCulture);
+		return string.Create(CultureInfo.InvariantCulture, $"{name} ({luid}, 0x{privilege.Attributes:X})");
 	}
 
 	private static byte[] Read(SafeAccessTokenHandle token, int informationClass)

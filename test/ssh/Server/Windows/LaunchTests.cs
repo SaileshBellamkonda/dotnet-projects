@@ -48,8 +48,8 @@ public sealed class LaunchTests
 		await using SshNetworkProcess first = await StartAsync(restricted: true);
 		await using SshNetworkProcess second = await StartAsync(restricted: true);
 		// Each says hello first, so both run with their threads.
-		await first.Channel.ReadExactlyAsync(new byte[1], Token);
-		await second.Channel.ReadExactlyAsync(new byte[1], Token);
+		await ReadHelloAsync(first);
+		await ReadHelloAsync(second);
 		using Process process = Process.GetProcessById(second.Id);
 		int[] threads = [.. process.Threads.Cast<ProcessThread>().Select(static thread => thread.Id)];
 		using SafeAccessTokenHandle sibling = SshWindowsToken.Create();
@@ -105,7 +105,18 @@ public sealed class LaunchTests
 			"logon session in the default list: " + await OutcomeAsync(own, SshWindowsProcessStart.CreateJob(), SshWindowsToken.SYSTEM_ONLY),
 			"token of the server, not restricted: " + await OutcomeAsync(token: null, SshWindowsProcessStart.CreateJob(), security: null),
 		];
-		Assert.Fail(string.Join(Environment.NewLine, [.. Started(), .. outcomes]));
+		Assert.Fail(string.Join(Environment.NewLine, [.. Started(), "token as the server sees it: " + SshWindowsToken.Describe(token), .. outcomes]));
+	}
+
+	/// <summary>TC-WINDOWS-024: the number the token check knows the traversal privilege by is that of the system.</summary>
+	[Fact]
+	[Trait("Case", "TC-WINDOWS-024")]
+	public void Privilege_Traversal_HasTheFixedNumber()
+	{
+		WindowsSupport.SkipUnlessWindows();
+
+		Assert.True(SshWindowsSeparationNative.LookupPrivilegeValue(system: null, "SeChangeNotifyPrivilege", out long luid));
+		Assert.Equal(SshWindowsSeparationNative.SE_CHANGE_NOTIFY_PRIVILEGE, luid);
 	}
 
 	/// <summary>TC-WINDOWS-005: a network process ends when it is killed, and its job with it.</summary>
@@ -185,6 +196,14 @@ public sealed class LaunchTests
 	}
 
 	// Starts the check of a network process by hand, so that each part of the start can be another one.
+	// A process that refuses its identity says so in place of its hello and is gone.
+	private static async Task ReadHelloAsync(SshNetworkProcess process)
+	{
+		SshMonitorHello hello = Assert.IsType<SshMonitorHello>(
+			await SshMonitorCodec.ReadAsync(process.Channel, SshMonitorSender.NetworkProcess, Token));
+		Assert.True(hello.ProtocolVersion == SshServerHandshake.VERSION, Encoding.UTF8.GetString(hello.Manifest));
+	}
+
 	// What the variants start, and which of the files the .NET host reads for it are there.
 	private static IEnumerable<string> Started()
 	{
