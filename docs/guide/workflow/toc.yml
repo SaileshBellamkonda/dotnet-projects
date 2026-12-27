@@ -26,5 +26,7 @@
   href: connections.md
 - name: HTTP requests
   href: http.md
+- name: Data transforms
+  href: transform.md
 - name: Store and observability
   href: store-and-observability.md

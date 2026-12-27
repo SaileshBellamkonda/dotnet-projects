@@ -8,7 +8,7 @@
 > covered in full, catalogue and all, by [NetTiller workflow steps](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps); this doc only places
 > it in the cross-product-exception pattern. General workflow/step/entity authoring is in
 > [Workflow authoring guide](authoring-guide.md). Engine, storage and the REST API are covered by the other docs in
-> this folder.
+> this folder. See also [Transforming data in a workflow](transform.md).
 
 ## Table of Contents
 1. [The plug-in pattern](#1-the-plug-in-pattern)
@@ -56,7 +56,7 @@ and invokes methods on the returned proxy exactly as if it held a real `IXSteps`
 `WorkflowRunContext.ScheduleStep<TResult>` invocation keyed off the method's `[Step]` name/version,
 with no hand-written step name strings or manual parameter serialization at the call site.
 
-There are eight implemented libraries: Data, Http, Mail, SSH and [Connections](#10-connections) here,
+There are nine implemented libraries: Data, Http, Mail, SSH, [Transform](transform.md) and [Connections](#10-connections) here,
 [OpsRotaPlus's](#8-opsrotaplus-steps), ServiceNow's and NetTiller's. The Data steps and
 ServiceNow's Table and Import Set API steps return `StepResponse` / `StepResponse<T>`
 (`src/workflow/Workflow/StepResponse.cs`): a required `StepCode`, an optional `Error`, and (for the generic form) typed
