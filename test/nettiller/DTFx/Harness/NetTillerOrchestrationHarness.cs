@@ -209,10 +209,16 @@ internal sealed class NetTillerOrchestrationHarness : IAsyncDisposable
 		OrchestrationState? state = await _client.WaitForOrchestrationAsync(instance, _options.RunTimeout, cancellationToken).ConfigureAwait(false)
 			?? throw new TimeoutException($"The orchestration '{name}' did not finish within {_options.RunTimeout}.");
 
-		// A run that continued as new finishes in a later execution; wait for the chain to end.
+		// A run that continued as new finishes in a later execution; wait for the chain to end. Each successor is waited for by its execution id: LLL 1.6.1 looks an instance up without one by joining two tables in two
+		// reads, which on the in-memory store finds nothing when a continuation commits between them, and then dereferences the missing state.
+		HashSet<string> followed = [instance.ExecutionId];
 		while (state.OrchestrationStatus == OrchestrationStatus.ContinuedAsNew)
 		{
-			state = await _client.WaitForOrchestrationAsync(new OrchestrationInstance { InstanceId = instance.InstanceId }, _options.RunTimeout, cancellationToken).ConfigureAwait(false)
+			// The successor is stored by the same save that marks its predecessor, so it is already there.
+			OrchestrationInstance successor = (await GetExecutionsAsync(instance.InstanceId).ConfigureAwait(false))
+				.Select(static execution => execution.OrchestrationInstance)
+				.First(execution => followed.Add(execution.ExecutionId));
+			state = await _client.WaitForOrchestrationAsync(successor, _options.RunTimeout, cancellationToken).ConfigureAwait(false)
 				?? throw new TimeoutException($"The orchestration '{name}' did not finish within {_options.RunTimeout}.");
 		}
 

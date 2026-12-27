@@ -73,15 +73,25 @@ internal sealed class ComplianceOrchestrationHost : IAsyncDisposable
 		OrchestrationInstance instance = await _client.CreateOrchestrationInstanceAsync(name, version, Guid.NewGuid().ToString("N"), input)
 			.WaitAsync(cancellationToken).ConfigureAwait(false);
 
-		// The instance without an execution id follows the executions that a continuation starts.
-		OrchestrationInstance latest = new() { InstanceId = instance.InstanceId };
+		// Each execution that a continuation starts is waited for by its execution id: LLL 1.6.1 looks an instance up without one by joining two tables in two reads, which on the in-memory store finds nothing when a
+		// continuation commits between them, and then dereferences the missing state.
+		HashSet<string> followed = [instance.ExecutionId];
+		OrchestrationInstance current = instance;
 		OrchestrationState state;
-		do
+		while (true)
 		{
-			state = await _client.WaitForOrchestrationAsync(latest, TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false)
+			state = await _client.WaitForOrchestrationAsync(current, TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false)
 				?? throw new TimeoutException($"The orchestration '{name}' did not finish within 30 seconds.");
+			if (state.OrchestrationStatus != OrchestrationStatus.ContinuedAsNew)
+			{
+				break;
+			}
+
+			// The successor is stored by the same save that marks its predecessor, so it is already there.
+			current = (await _client.GetOrchestrationStateAsync(instance.InstanceId, allExecutions: true).ConfigureAwait(false))
+				.Select(static execution => execution.OrchestrationInstance)
+				.First(execution => followed.Add(execution.ExecutionId));
 		}
-		while (state.OrchestrationStatus == OrchestrationStatus.ContinuedAsNew);
 
 		string json = await _client.GetOrchestrationHistoryAsync(state.OrchestrationInstance).ConfigureAwait(false);
 		return (state, Read(json), json);
