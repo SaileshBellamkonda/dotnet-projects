@@ -675,6 +675,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg ui-shell test/foundation/Ui/Shell/Ui.Shell.Tests.csproj
   leg ui-shell-server test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj
   leg workflow test/workflow/Workflow.Tests.csproj
+  leg workflow-steps-connections test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
   leg workflow-steps-data test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
   leg workflow-steps-http test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
   leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
