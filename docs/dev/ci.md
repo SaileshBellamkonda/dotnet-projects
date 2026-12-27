@@ -429,7 +429,8 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
   `NetTiller.Leasing.PostgreSQL` and `NetTiller.Management.Archive.PostgreSQL` (the group `NetTiller*` of the file names
   them);
 - the Workflow, DTFx, LogMgmt and ServiceNow packages, the LogMgmt and Workflow PostgreSQL stores excepted;
-- the twelve `OpsRotaPlus.Notifications.<Vendor>` packages;
+- the twelve `OpsRotaPlus.Notifications.<Vendor>` packages, `OpsRotaPlus.Workflow` and
+  `OpsRotaPlus.Workflow.Abstractions`, the last two fed by the `opsrotaplus-workflow` leg;
 - the foundation libraries `GoldBull.CodeTools` (the log-message generator), `GoldBull.Compliance.Abstractions`,
   `GoldBull.Http`, `GoldBull.Json`, `GoldBull.Logging.Abstractions`, `GoldBull.PostgreSQL`, `GoldBull.TextExtract`,
   `GoldBull.Ui`, `GoldBull.Ui.Abstractions`, `GoldBull.Ui.Shell` and `GoldBull.Ui.Shell.Server`;
@@ -437,15 +438,12 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
   `GoldBull.Connections.PostgreSQL`, the last fed by its hermetic and its Docker leg;
 - the database deployment tool `GoldBull.Apps.Cli.Database` and the converter app `GoldBull.Apps.Cli.TextExtract`.
 
-`GoldBull.OpsRotaPlus.Workflow` has a leg and an entry whose minimums are not set yet.
-
 These are not gated:
 
 | Not gated | Reason |
 |---|---|
 | `Workflow.Store.PostgreSQL`, `OpsRotaPlus.PostgreSQL`, `LogMgmt.PostgreSQL`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive.PostgreSQL` | their tests need a database, in the Docker tier |
 | `OpsRotaPlus.Abstractions` | only interfaces and data types |
-| `OpsRotaPlus.Workflow.Abstractions` | the step contracts, not measured yet |
 | `Apps.Workflow.Server`, `Apps.Workflow.Wasm`, the samples | apps and demos, not libraries |
 | the test libraries and `Workflow.Store.ConformanceKit` | they serve tests |
 | `Apps.Cli.MemoryCleaner` | no leg collects its coverage |
