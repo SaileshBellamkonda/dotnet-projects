@@ -421,6 +421,8 @@ jobs:
         timeout-minutes: 2
         shell: pwsh
         run: |
+          Get-Service docker -ErrorAction SilentlyContinue | Format-List Name, Status, StartType
+          docker version
           wslc list --all
           wsl --list --verbose
           foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
