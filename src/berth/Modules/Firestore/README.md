@@ -1,0 +1,24 @@
+# GoldBull.Berth.Modules.Firestore
+
+A throwaway Firestore emulator in a container for tests. The package is built on `GoldBull.Berth` and is based on a
+modified copy of the Firestore module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
+
+```csharp
+FirestoreContainer firestore = new FirestoreBuilder("gcr.io/google.com/cloudsdktool/google-cloud-cli:582.0.0-emulators").Build();
+
+await firestore.StartAsync(cancellationToken);
+
+string endpoint = firestore.GetEmulatorEndpoint();
+```
+
+A container engine with the `docker` command line has to be installed.
+
+## License of the emulator
+
+The package contains no Google software. The image is the Google Cloud CLI image of Google, which holds the emulator.
+Its file `/google-cloud-sdk/LICENSE` puts the Google Cloud CLI under the Apache License, Version 2.0, unless another
+license file says otherwise, and says that using the CLI with a Google Cloud product is also governed by the terms of
+that product. The emulator is a JAR of its own, which runs locally and needs no Google Cloud account. Its file
+`FIRESTORE_EMULATOR_LICENSES` says that the code of the JAR under `com/google/**` is owned by Google, with the
+exceptions that it lists under the Apache License, and gives no license of its own for the rest. The image holds further
+software under its own licenses.

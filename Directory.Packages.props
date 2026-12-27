@@ -274,6 +274,8 @@
 		<PackageVersion Include="Google.Cloud.BigQuery.V2" Version="3.12.0" />
 		<!-- The client of the Berth Bigtable module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="Google.Cloud.Bigtable.Admin.V2" Version="3.34.0" />
+		<!-- The client of the Berth Firestore module tests; no package of this repository depends on it (Apache-2.0). -->
+		<PackageVersion Include="Google.Cloud.Firestore" Version="4.4.0" />
 		<!-- The client of the Berth Vault module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="VaultSharp" Version="1.17.5.1" />
 		<PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
