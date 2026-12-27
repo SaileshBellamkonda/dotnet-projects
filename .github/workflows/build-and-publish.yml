@@ -378,6 +378,7 @@ jobs:
           )
           berth_document_projects=(
             test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj
+            test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
             # Built only: no step runs it, because of the license of its image (docs/dev/ci.md#berth-tests-and-expected-skips).
             test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj
           )
@@ -1796,6 +1797,18 @@ jobs:
         with:
           project: test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj
           name: berth-mongodb
+
+      # The images of one module would otherwise stay on the runner's disk for the rest of the leg.
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.CouchDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
+          name: berth-couchdb
 
       - name: Check the skipped tests
         shell: pwsh

@@ -1446,6 +1446,12 @@ all under the Apache License, Version 2.0; on SharpCompress, ZstdSharp.Port and 
 License; and on Snappier, under the BSD 3-Clause License. They are NuGet dependencies of a test project, and none of
 their files is part of a package of this repository.
 
+## MyCouch (repository only, not packaged)
+
+The tests of the Berth CouchDb module use the NuGet package MyCouch (https://github.com/danielwertheim/mycouch), which
+depends on Ensure.That and Newtonsoft.Json. All are licensed under the MIT License, which their NuGet packages declare.
+They are NuGet dependencies of a test project, and none of their files is part of a package of this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed

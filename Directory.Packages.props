@@ -240,6 +240,8 @@
 		<PackageVersion Include="StackExchange.Redis" Version="3.1.13" />
 		<!-- The client of the Berth MongoDb module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="MongoDB.Driver" Version="3.11.0" />
+		<!-- The client of the Berth CouchDb module tests; no package of this repository depends on it (MIT). -->
+		<PackageVersion Include="MyCouch" Version="7.6.0" />
 		<PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
 		<PackageVersion Include="xunit.v3.assert" Version="$(NuGet_XUnit_V3_Version)" />
 		<PackageVersion Include="xunit.v3.extensibility.core" Version="$(NuGet_XUnit_V3_Version)" />
