@@ -1516,6 +1516,12 @@ The tests of the Berth Consul module use the NuGet package Consul (https://githu
 Apache License, Version 2.0. It depends on Newtonsoft.Json, under the MIT License. They are NuGet dependencies of a test
 project, and none of their files is part of a package of this repository.
 
+## VaultSharp (repository only, not packaged)
+
+The tests of the Berth Vault module use the NuGet package VaultSharp (https://github.com/rajanadar/VaultSharp), under the
+Apache License, Version 2.0. It is a NuGet dependency of a test project, and none of its files is part of a package of
+this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed

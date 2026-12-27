@@ -397,6 +397,7 @@ jobs:
           berth_privileged_projects=(
             test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj
             test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj
+            test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj
             # Built only: no step runs it, because of the license of its image (docs/dev/ci.md#berth-tests-and-expected-skips).
             test/berth/Modules/Db2/Berth.Modules.Db2.Tests.csproj
           )
@@ -2037,6 +2038,17 @@ jobs:
         with:
           project: test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj
           name: berth-consul
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'privileged' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Vault.Tests
+        if: ${{ !cancelled() && matrix.leg == 'privileged' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj
+          name: berth-vault
 
       - name: Check the skipped tests
         shell: pwsh

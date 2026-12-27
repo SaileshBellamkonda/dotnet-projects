@@ -161,6 +161,7 @@
 		<PackageReference Include="Testcontainers.PostgreSql" />
 		<PackageReference Include="Twilio" />
 		<PackageReference Include="UnDotNet.HtmlToText" />
+		<PackageReference Include="VaultSharp" />
 		<PackageReference Include="Vonage" />
 		<PackageReference Include="xunit.extensibility.execution" />
 		<PackageReference Include="xunit.v3.assert" />

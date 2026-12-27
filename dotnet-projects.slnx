@@ -69,6 +69,7 @@
     <Project Path="src/berth/Modules/Sftp/Berth.Modules.Sftp.csproj" />
     <Project Path="src/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.csproj" />
     <Project Path="src/berth/Modules/Typesense/Berth.Modules.Typesense.csproj" />
+    <Project Path="src/berth/Modules/Vault/Berth.Modules.Vault.csproj" />
     <Project Path="src/berth/Modules/Weaviate/Berth.Modules.Weaviate.csproj" />
     <Project Path="src/berth/Modules/WebDriver/Berth.Modules.WebDriver.csproj" />
     <Project Path="src/berth/XunitV3/Berth.XunitV3.csproj" />
@@ -336,6 +337,7 @@
     <Project Path="test/berth/Modules/Sftp/Berth.Modules.Sftp.Tests.csproj" />
     <Project Path="test/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.Tests.csproj" />
     <Project Path="test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj" />
+    <Project Path="test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj" />
     <Project Path="test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj" />
     <Project Path="test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj" />
     <Project Path="test/berth/XunitV3/Berth.XunitV3.Tests.csproj" />
