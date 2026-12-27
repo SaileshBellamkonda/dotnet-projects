@@ -1,0 +1,26 @@
+# GoldBull.Berth.Modules.K3s
+
+A throwaway K3s Kubernetes cluster in a container for tests. The package is built on `GoldBull.Berth` and is based on a
+modified copy of the K3s module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
+
+```csharp
+K3sContainer k3s = new K3sBuilder("rancher/k3s:v1.26.2-k3s1").Build();
+
+await k3s.StartAsync(cancellationToken);
+
+string kubeconfig = await k3s.GetKubeconfigAsync();
+```
+
+A container engine with the `docker` command line has to be installed.
+
+## Privileged mode
+
+**The container runs privileged, in the cgroup namespace of the host, with `/sys/fs/cgroup` of the host mounted for
+writing.** Whatever runs in it, including every workload you deploy to the cluster, can get the control of the machine
+that runs the engine. Deploy only what you trust. A runtime that does not allow these settings cannot run the module.
+
+## License of the server
+
+The package contains no K3s software. K3s is licensed under the Apache License, Version 2.0, in its repository
+https://github.com/k3s-io/k3s. The image you name also holds other software, and the cluster pulls further images when
+it starts, each under licenses of their own.

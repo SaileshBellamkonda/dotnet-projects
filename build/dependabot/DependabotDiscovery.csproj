@@ -26,6 +26,7 @@
 		<PackageReference Include="Grpc.Tools" />
 		<PackageReference Include="JanusGraph.Net" />
 		<PackageReference Include="JetBrains.Annotations" />
+		<PackageReference Include="KubernetesClient" />
 		<PackageReference Include="LLL.DurableTask.Api" />
 		<PackageReference Include="LLL.DurableTask.Client" />
 		<PackageReference Include="LLL.DurableTask.Core" />

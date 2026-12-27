@@ -1496,6 +1496,13 @@ under the Apache License, Version 2.0; on Polly and Polly.Core, under the BSD 3-
 packages, under the MIT License. They are NuGet dependencies of a test project, and none of their files is part of a
 package of this repository.
 
+## Kubernetes C# client (repository only, not packaged)
+
+The tests of the Berth K3s module use the NuGet package KubernetesClient
+(https://github.com/kubernetes-client/csharp), under the Apache License, Version 2.0. It depends on YamlDotNet, under
+the MIT License, and on Fractions, Copyright (c) 2013-2022, Daniel Mueller, under the BSD 2-Clause License. They are
+NuGet dependencies of a test project, and none of their files is part of a package of this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed
