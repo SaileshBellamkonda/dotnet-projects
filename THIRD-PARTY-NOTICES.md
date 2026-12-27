@@ -1488,6 +1488,14 @@ The tests of the Berth Neo4j module use the NuGet package Neo4j.Driver
 (https://github.com/neo4j/neo4j-dotnet-driver), under the Apache License, Version 2.0. It is a NuGet dependency of a test
 project, and none of its files is part of a package of this repository.
 
+## JanusGraph .NET client (repository only, not packaged)
+
+The tests of the Berth JanusGraph module use the NuGet package JanusGraph.Net
+(https://github.com/JanusGraph/janusgraph-dotnet), under the Apache License, Version 2.0. It depends on Gremlin.Net,
+under the Apache License, Version 2.0; on Polly and Polly.Core, under the BSD 3-Clause License; and on Microsoft
+packages, under the MIT License. They are NuGet dependencies of a test project, and none of their files is part of a
+package of this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed

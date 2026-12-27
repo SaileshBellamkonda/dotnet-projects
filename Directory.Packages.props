@@ -252,6 +252,8 @@
 		<PackageVersion Include="RavenDB.Client" Version="7.2.5" />
 		<!-- The client of the Berth Neo4j module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="Neo4j.Driver" Version="6.3.0" />
+		<!-- The client of the Berth JanusGraph module tests; no package of this repository depends on it (Apache-2.0). -->
+		<PackageVersion Include="JanusGraph.Net" Version="1.1.0" />
 		<PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
 		<PackageVersion Include="xunit.v3.assert" Version="$(NuGet_XUnit_V3_Version)" />
 		<PackageVersion Include="xunit.v3.extensibility.core" Version="$(NuGet_XUnit_V3_Version)" />

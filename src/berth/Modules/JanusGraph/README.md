@@ -1,0 +1,21 @@
+# GoldBull.Berth.Modules.JanusGraph
+
+A throwaway JanusGraph container for tests. The package is built on `GoldBull.Berth` and is based on a modified copy of
+the JanusGraph module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
+
+```csharp
+JanusGraphContainer janusGraph = new JanusGraphBuilder("janusgraph/janusgraph:1.0.0").Build();
+
+await janusGraph.StartAsync(cancellationToken);
+
+int port = janusGraph.GetMappedPublicPort(JanusGraphBuilder.JanusGraphPort);
+```
+
+A container engine with the `docker` command line has to be installed.
+
+## License of the server
+
+The package contains no JanusGraph software. JanusGraph is licensed under the Apache License, Version 2.0, and its
+documentation under CC BY 4.0; see `/opt/janusgraph/LICENSE.txt` and `NOTICE.txt` in the image, which also name the
+parts it includes, among them Oracle Berkeley DB Java Edition under the Apache License, Version 2.0. The image you name
+also holds a Java runtime and the software of its base system, under licenses of their own.

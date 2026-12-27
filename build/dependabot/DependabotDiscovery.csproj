@@ -24,6 +24,7 @@
 		<PackageReference Include="Grpc.Net.ClientFactory" />
 		<PackageReference Include="Grpc.Net.Common" />
 		<PackageReference Include="Grpc.Tools" />
+		<PackageReference Include="JanusGraph.Net" />
 		<PackageReference Include="JetBrains.Annotations" />
 		<PackageReference Include="LLL.DurableTask.Api" />
 		<PackageReference Include="LLL.DurableTask.Client" />
