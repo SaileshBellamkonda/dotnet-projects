@@ -23,6 +23,7 @@ public sealed class AgentAccountForwardingTests
 	[Trait("Case", "TC-ACCOUNTS-143")]
 	public async Task Answer_OtherThanAnAgentSocket_IsRefused()
 	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows answers with a named pipe.");
 		ServiceCollection services = new();
 		services.AddSshServer().ConfigureForwarding(static forwarding => forwarding.AddAgentForwarding("test"));
 		await using ServiceProvider provider = services.BuildServiceProvider();
@@ -39,5 +40,28 @@ public sealed class AgentAccountForwardingTests
 		Assert.False(asked.IsAnswer(new SshForwardingEndpoint(Path.Combine(Path.GetTempPath(), "sshagent", "agent.sock"), 0)));
 		Assert.False(asked.IsAnswer(new SshForwardingEndpoint(Path.Combine(folder, "..", NAME, "agent.sock"), 0)));
 		Assert.False(asked.IsAnswer(new SshForwardingEndpoint(socket + "\n", 0)));
+	}
+
+	[Fact]
+	[Trait("Case", "TC-ACCOUNTS-143")]
+	public async Task Answer_OtherThanAnAgentPipe_IsRefused()
+	{
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Linux answers with a socket.");
+		ServiceCollection services = new();
+		services.AddSshServer().ConfigureForwarding(static forwarding => forwarding.AddAgentForwarding("test"));
+		await using ServiceProvider provider = services.BuildServiceProvider();
+		ISshAccountForwarding forwarding = provider.GetServices<ISshAccountForwarding>().First();
+		Assert.True(forwarding.TryRead(default, out SshAccountForwardingRequest? asked));
+		string name = "sshagent0123456789abcdef0123456789abcdef";
+		string pipe = @"\\.\pipe\" + name;
+
+		Assert.True(asked!.IsAnswer(new SshForwardingEndpoint(pipe, 0)));
+		Assert.False(asked.IsAnswer(new SshForwardingEndpoint(pipe, 1)));
+		Assert.False(asked.IsAnswer(new SshForwardingEndpoint(string.Empty, 0)));
+		Assert.False(asked.IsAnswer(new SshForwardingEndpoint(name, 0)));
+		Assert.False(asked.IsAnswer(new SshForwardingEndpoint(@"\\other\pipe\" + name, 0)));
+		Assert.False(asked.IsAnswer(new SshForwardingEndpoint(@"\\.\pipe\other", 0)));
+		Assert.False(asked.IsAnswer(new SshForwardingEndpoint(pipe + @"\more", 0)));
+		Assert.False(asked.IsAnswer(new SshForwardingEndpoint(pipe + "\n", 0)));
 	}
 }

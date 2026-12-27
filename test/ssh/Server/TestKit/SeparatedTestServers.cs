@@ -41,7 +41,7 @@ public static class SeparatedTestServers
 
 		// Last, so that a test which names a program of its own keeps it.
 		services.AddOptions<SshServerSeparationOptions>().PostConfigure<IServiceProvider>(static (options, provider) =>
-			options.Command ??= new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, PROGRAM), [])
+			options.Command ??= new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? PROGRAM + ".exe" : PROGRAM), [])
 			{
 				Suffix = ChildRegistration.Of(provider),
 			});
