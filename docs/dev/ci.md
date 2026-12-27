@@ -85,7 +85,7 @@ pack ─► publish   (a published release only)
 |---|---|
 | `validate-format` | Runs `scripts/pwsh/Validate-FileFormat.ps1` once (encoding/BOM, line endings, indentation, final newline); every other job waits for it. |
 | `release-version` | Waits for `validate-format`; `build` waits for it. For a release it reads the version from the tag and fails when the release does not fit it ([Releases and publishing](#releases-and-publishing)); otherwise its outputs are empty. |
-| `build` | `ubuntu-x64` only. Runs the self-tests of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`), the release version script (`Get-ReleaseVersion.ps1 -SelfTest`), the package content check (`Test-PackageContent.ps1 -SelfTest`) and the frozen script manifest script (`Update-FrozenScripts.ps1 -SelfTest`), checks the database scripts against the manifest (`Update-FrozenScripts.ps1 -Check`; on a pull request also against the manifest of the base branch, whose entries may not change or vanish), restores and builds `dotnet-projects.linux.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). Last, it publishes the workflow WebAssembly client and Server host and uploads them as `publish-workflow`. |
+| `build` | `ubuntu-x64` only. Runs the self-tests of the coverage gate script (`Test-CoverageGate.ps1 -SelfTest`), the release version script (`Get-ReleaseVersion.ps1 -SelfTest`), the package content check (`Test-PackageContent.ps1 -SelfTest`), the frozen script manifest script (`Update-FrozenScripts.ps1 -SelfTest`) and the container image script (`Get-ContainerImage.ps1 -SelfTest`, [Container images](#container-images)), checks the database scripts against the manifest (`Update-FrozenScripts.ps1 -Check`; on a pull request also against the manifest of the base branch, whose entries may not change or vanish), restores and builds `dotnet-projects.linux.slnf` once in **Release** with `ContinuousIntegrationBuild=true` (warnings are errors, see `Directory.Build.props`), lists what each build archive holds, with a guard (every test project of the filter must land in exactly one archive), then packs, uploads and deletes the archives one at a time (`upload-build`). Last, it publishes the workflow WebAssembly client and Server host and uploads them as `publish-workflow`. |
 | `build-other-os` | The other OS/arch legs: restore and build, to catch platform-specific breakage. The `windows-x64` leg builds `dotnet-projects.windows-ci.slnf`, the others `dotnet-projects.linux.slnf`. Only `windows-x64` also tests: it runs `WinNative.Tests`, the `LocalPathGuard` classes of `NetTiller.Core.Tests` and the SSH test projects with `dotnet-test` and uploads the reports. The other legs test and upload nothing. The `windows-x64` leg also publishes the SSH command-line tool native for `win-x64` and runs the same script, and publishes `Ssh.AotSmoke` native for `win-x64`, runs it and compares its output with its `expected-output.txt`. |
 | `test-<product>*`, `test-browser*`, `test-nettiller-standalone`, `test-nettiller-workflow*`, `test-nettiller-dtfx*` | The test jobs ([which job runs which project](#which-job-runs-which-project)). Each checks out the same commit, fetches the archive it needs (`fetch-build`), and runs its projects with `dotnet-test`, one project and one trait category per step. A job whose tests start containers first requires `docker info` to succeed, so that they cannot all skip. |
 | `test-clab` | Matrix over the lab families of the `ContainerLab/` folder of `NetTiller.Integration.Workflow.Tests`, one runner per leg: `Lab=VyOS`, `Lab=Mixed`, `Lab=SrLinux`, `Lab=MikroTik` (`mikrotik`, a real RouterOS 7 Cloud Hosted Router with no data link), and `other` (every other `Category=ContainerLab` class; it excludes the four named families and `Lab=Gated` by `--filter-not-trait`, and `CiTimeoutTests` fails when a leg and an exclusion do not pair up). Each leg has a `timeout-minutes` of its own ([Timeouts of the lab jobs](#timeouts-of-the-lab-jobs)). The VyOS and Mixed legs first pull the VyOS image and the `mikrotik` leg the RouterOS image, and say in the job summary when that fails, because those tests then skip. |
@@ -206,6 +206,21 @@ The RouterOS lab of the standalone live tier works the same way: its image
 (`evilfreelancer/docker-routeros@sha256:f8a8fd412668f5e995d239621caa98b70ba178d2fb0f6eb938fe977e97b166d9`, unless
 `NETTILLER_IT_MIKROTIK_IMAGE` names another) is anonymously pullable, and one the registry denies or does not know makes the
 RouterOS class skip, not fail.
+
+#### Container images
+
+containerlab and Testcontainers pull an image once, so a registry that limits pulls (`toomanyrequests`) or does not
+answer for a moment fails a lab or a test. A job whose tests start containers therefore first pulls their images with
+`scripts/pwsh/Get-ContainerImage.ps1`: five attempts, the wait doubling from 15 seconds with jitter; a refusal that a
+retry cannot change (denied, unknown image) is not retried. An image that is still missing fails the job, except the
+VyOS and RouterOS images above, whose tests skip.
+
+- A step names its images (`-Name Postgres, ClabHelper`); the lab matrices list them in the `images` key of each leg.
+- The script holds no tag. Each name lists the source files that declare the image and reads the reference from them, and
+  it fails when those files differ. The `build` job runs `-SelfTest`, which resolves every name.
+- A test that starts a new image adds its source file to the script's table and its name to the jobs that run the test.
+  No check finds a job that lacks a name: the image is then pulled by the test itself, without retries.
+- The images are not cached between runs, and the Testcontainers resource reaper's image is not pulled ahead.
 
 #### Timeouts of the lab jobs
 

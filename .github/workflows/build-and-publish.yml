@@ -574,6 +574,11 @@ jobs:
         shell: pwsh
         run: ./scripts/pwsh/Update-FrozenScripts.ps1 -SelfTest
 
+      # Resolves every image name of the test jobs against the sources that declare the tags.
+      - name: Self-test the container image pull
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -SelfTest
+
       # The checkout of a pull request is its merge commit, whose first parent is the base branch.
       - name: Take the frozen script manifest of the base branch
         if: ${{ github.event_name == 'pull_request' }}
@@ -1018,6 +1023,10 @@ jobs:
       - name: Require a Docker engine
         run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
 
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name Postgres, ClabHelper, AlpineLatest
+
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
@@ -1263,6 +1272,10 @@ jobs:
       - name: Require a Docker engine
         run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
 
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name Postgres
+
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
@@ -1458,6 +1471,10 @@ jobs:
       - name: Require a Docker engine
         run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
 
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name Postgres
+
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
@@ -1552,6 +1569,10 @@ jobs:
       # A runner without a Docker engine would make every Docker test skip, and a skip is green.
       - name: Require a Docker engine
         run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name Postgres
 
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
@@ -1712,6 +1733,10 @@ jobs:
       - name: Require a Docker engine
         run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
 
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name Postgres
+
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
@@ -1837,6 +1862,10 @@ jobs:
       # A runner without a Docker engine would make every Docker test skip, and a skip is green.
       - name: Require a Docker engine
         run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name OpenSshInterop
 
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
@@ -2213,6 +2242,10 @@ jobs:
       # A runner without a Docker engine would make every Docker test skip, and a skip is green.
       - name: Require a Docker engine
         run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name Postgres, OpenSsh
 
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
@@ -2739,6 +2772,10 @@ jobs:
       - name: Require a Docker engine
         run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
 
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name Postgres
+
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
@@ -2848,6 +2885,10 @@ jobs:
       - name: Require a Docker engine
         run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
 
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name OpenSsh, Alpine
+
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
@@ -2944,6 +2985,10 @@ jobs:
       - name: Require a Docker engine
         run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
 
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name Postgres, OpenSsh, ClabHelper, Alpine
+
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
@@ -2988,18 +3033,23 @@ jobs:
         include:
           - lab: vyos
             filter: --filter-trait Lab=VyOS
+            images: ClabHelper Alpine
             timeout: 30
           - lab: mixed
             filter: --filter-trait Lab=Mixed
+            images: ClabHelper OpenSsh SrLinux Frr
             timeout: 30
           - lab: srlinux
             filter: --filter-trait Lab=SrLinux
+            images: ClabHelper SrLinux Alpine
             timeout: 30
           - lab: mikrotik
             filter: --filter-trait Lab=MikroTik
+            images: ClabHelper
             timeout: 25
           - lab: other
             filter: --filter-trait Category=ContainerLab --filter-not-trait Lab=VyOS --filter-not-trait Lab=Mixed --filter-not-trait Lab=SrLinux --filter-not-trait Lab=MikroTik --filter-not-trait Lab=Gated
+            images: ClabHelper OpenSsh Alpine Frr
             timeout: 30
     steps:
       - name: Checkout
@@ -3022,6 +3072,13 @@ jobs:
           nproc
           free -h | head -2
 
+      # The images of the leg that the tests need, pulled with retries: containerlab and Testcontainers pull once, so a registry limit would fail the lab.
+      - name: Pull container images
+        shell: pwsh
+        env:
+          IMAGES: ${{ matrix.images }}
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name ($env:IMAGES -split ' ')
+
       # The VyOS tests (and three cases of the mixed lab) skip when the image is not pullable; a leg in which every
       # VyOS test skipped must not be mistaken for VyOS coverage, so say so in the run summary.
       - name: Check the VyOS image
@@ -3030,7 +3087,7 @@ jobs:
           # The same default as ClabLabs (test/nettiller/Integration/Workflow/ContainerLab/Fixtures/ClabLabs.Vendors.cs).
           IMAGE: ${{ vars.NETTILLER_IT_VYOS_IMAGE || 'ghcr.io/gold-bull/vyos-stream:latest' }}
         run: |
-          if docker pull "$IMAGE"; then
+          if pwsh -NoProfile -File ./scripts/pwsh/Get-ContainerImage.ps1 -Image "$IMAGE"; then
             echo "VyOS image pulled: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning title=VyOS image not pullable::$IMAGE could not be pulled; the VyOS tests of this leg skip, so it does not cover VyOS."
@@ -3044,7 +3101,7 @@ jobs:
           # The same default as ClabLabs (test/nettiller/Integration/Workflow/ContainerLab/Fixtures/ClabLabs.Vendors.cs).
           IMAGE: ${{ vars.NETTILLER_IT_MIKROTIK_IMAGE || 'evilfreelancer/docker-routeros@sha256:f8a8fd412668f5e995d239621caa98b70ba178d2fb0f6eb938fe977e97b166d9' }}
         run: |
-          if docker pull "$IMAGE"; then
+          if pwsh -NoProfile -File ./scripts/pwsh/Get-ContainerImage.ps1 -Image "$IMAGE"; then
             echo "RouterOS image pulled: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning title=RouterOS image not pullable::$IMAGE could not be pulled; the RouterOS class of this leg skips, so it does not cover RouterOS."
@@ -3139,6 +3196,10 @@ jobs:
       - name: Require a Docker engine
         run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
 
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name Postgres, OpenSsh, ClabHelper, Alpine
+
       - name: Fetch build output
         uses: ./.github/actions/fetch-build
         with:
@@ -3183,18 +3244,23 @@ jobs:
         include:
           - lab: vyos
             filter: --filter-trait Lab=VyOS
+            images: ClabHelper Alpine
             timeout: 30
           - lab: mixed
             filter: --filter-trait Lab=Mixed
+            images: ClabHelper OpenSsh SrLinux Frr
             timeout: 30
           - lab: srlinux
             filter: --filter-trait Lab=SrLinux
+            images: ClabHelper SrLinux Alpine
             timeout: 30
           - lab: mikrotik
             filter: --filter-trait Lab=MikroTik
+            images: ClabHelper
             timeout: 25
           - lab: other
             filter: --filter-trait Category=ContainerLab --filter-not-trait Lab=VyOS --filter-not-trait Lab=Mixed --filter-not-trait Lab=SrLinux --filter-not-trait Lab=MikroTik --filter-not-trait Lab=Gated
+            images: ClabHelper OpenSsh Alpine Frr
             timeout: 30
     steps:
       - name: Checkout
@@ -3217,6 +3283,13 @@ jobs:
           nproc
           free -h | head -2
 
+      # The images of the leg that the tests need, pulled with retries: containerlab and Testcontainers pull once, so a registry limit would fail the lab.
+      - name: Pull container images
+        shell: pwsh
+        env:
+          IMAGES: ${{ matrix.images }}
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name ($env:IMAGES -split ' ')
+
       # The VyOS tests (and three cases of the mixed lab) skip when the image is not pullable; a leg in which every
       # VyOS test skipped must not be mistaken for VyOS coverage, so say so in the run summary.
       - name: Check the VyOS image
@@ -3225,7 +3298,7 @@ jobs:
           # The same default as ClabLabs (test/nettiller/Integration/DTFx/ContainerLab/Fixtures/ClabLabs.Vendors.cs).
           IMAGE: ${{ vars.NETTILLER_IT_VYOS_IMAGE || 'ghcr.io/gold-bull/vyos-stream:latest' }}
         run: |
-          if docker pull "$IMAGE"; then
+          if pwsh -NoProfile -File ./scripts/pwsh/Get-ContainerImage.ps1 -Image "$IMAGE"; then
             echo "VyOS image pulled: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning title=VyOS image not pullable::$IMAGE could not be pulled; the VyOS tests of this leg skip, so it does not cover VyOS."
@@ -3239,7 +3312,7 @@ jobs:
           # The same default as ClabLabs (test/nettiller/Integration/DTFx/ContainerLab/Fixtures/ClabLabs.Vendors.cs).
           IMAGE: ${{ vars.NETTILLER_IT_MIKROTIK_IMAGE || 'evilfreelancer/docker-routeros@sha256:f8a8fd412668f5e995d239621caa98b70ba178d2fb0f6eb938fe977e97b166d9' }}
         run: |
-          if docker pull "$IMAGE"; then
+          if pwsh -NoProfile -File ./scripts/pwsh/Get-ContainerImage.ps1 -Image "$IMAGE"; then
             echo "RouterOS image pulled: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning title=RouterOS image not pullable::$IMAGE could not be pulled; the RouterOS class of this leg skips, so it does not cover RouterOS."
@@ -3289,8 +3362,10 @@ jobs:
         include:
           - lab: mikrotik
             filter: --filter-trait Lab=MikroTik
+            images: ClabHelper
           - lab: other
             filter: --filter-trait Category=ContainerLab --filter-not-trait Lab=MikroTik --filter-not-trait Lab=Gated
+            images: ClabHelper Frr SrLinux
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -3311,6 +3386,13 @@ jobs:
           nproc
           free -h | head -2
 
+      # The images of the leg that the tests need, pulled with retries: containerlab and Testcontainers pull once, so a registry limit would fail the lab.
+      - name: Pull container images
+        shell: pwsh
+        env:
+          IMAGES: ${{ matrix.images }}
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name ($env:IMAGES -split ' ')
+
       # The VyOS class skips when the image is not pullable; a run in which it skipped must not be mistaken for VyOS coverage.
       - name: Check the VyOS image
         if: ${{ matrix.lab == 'other' }}
@@ -3318,7 +3400,7 @@ jobs:
           # The same default as VyosRouterLab (test/nettiller/Integration/Standalone/Live/RouterLabs.cs).
           IMAGE: ${{ vars.NETTILLER_IT_VYOS_IMAGE || 'ghcr.io/gold-bull/vyos-stream:latest' }}
         run: |
-          if docker pull "$IMAGE"; then
+          if pwsh -NoProfile -File ./scripts/pwsh/Get-ContainerImage.ps1 -Image "$IMAGE"; then
             echo "VyOS image pulled: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning title=VyOS image not pullable::$IMAGE could not be pulled; the VyOS class of the live tier skips, so it does not cover VyOS."
@@ -3332,7 +3414,7 @@ jobs:
           # The same default as MikroTikRouterLab (test/nettiller/Integration/Standalone/Live/RouterLabs.cs).
           IMAGE: ${{ vars.NETTILLER_IT_MIKROTIK_IMAGE || 'evilfreelancer/docker-routeros@sha256:f8a8fd412668f5e995d239621caa98b70ba178d2fb0f6eb938fe977e97b166d9' }}
         run: |
-          if docker pull "$IMAGE"; then
+          if pwsh -NoProfile -File ./scripts/pwsh/Get-ContainerImage.ps1 -Image "$IMAGE"; then
             echo "RouterOS image pulled: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning title=RouterOS image not pullable::$IMAGE could not be pulled; the RouterOS class of the live tier skips, so it does not cover RouterOS."
