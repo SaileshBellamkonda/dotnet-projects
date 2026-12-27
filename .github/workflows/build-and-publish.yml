@@ -383,6 +383,7 @@ jobs:
             test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj
           )
           berth_tooling_projects=(
+            test/berth/Modules/Sftp/Berth.Modules.Sftp.Tests.csproj
             test/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.Tests.csproj
             test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj
             # Built only: running the Seq tests would accept its licence agreement.
@@ -1886,6 +1887,17 @@ jobs:
         with:
           project: test/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.Tests.csproj
           name: berth-toxiproxy
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Sftp.Tests
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Sftp/Berth.Modules.Sftp.Tests.csproj
+          name: berth-sftp
 
       - name: Check the skipped tests
         shell: pwsh
