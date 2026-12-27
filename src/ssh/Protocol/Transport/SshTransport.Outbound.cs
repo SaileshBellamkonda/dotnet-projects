@@ -71,7 +71,8 @@ public sealed partial class SshTransport
 			{
 				await EnterSendingAsync(_lifetime.Token).ConfigureAwait(false);
 				_sending.Release();
-				Volatile.Write(ref _pumping, 0);
+				// A full fence: the queue is read only after the flag is seen as cleared, or a write could be left behind.
+				_ = Interlocked.Exchange(ref _pumping, 0);
 			}
 
 			// A write queued after the queue was emptied found this pump still marked as running.
