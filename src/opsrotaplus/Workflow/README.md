@@ -1,10 +1,15 @@
 # GoldBull.OpsRotaPlus.Workflow
 
-The package reserved for the implementations of the OpsRotaPlus workflow steps.
+On-call escalation on the Workflow engine: report an alert, and the levels of an assignment group are notified one after
+another until somebody acknowledges it. Nobody is paged at once: every level waits its delay, the first included. There
+is no phone app and no guarantee that a page arrives.
 
-**It contains no types yet.** There is nothing to register or call. It brings in
-`GoldBull.OpsRotaPlus.Workflow.Abstractions`, which declares the step interfaces: automation rule selection, resource
-assignment, escalation matrix selection, and notifications by email, SMS, phone call, push, Slack and Teams.
+The package holds:
+
+- the steps of `GoldBull.OpsRotaPlus.Workflow.Abstractions`: rule, person and level selection, and notifications by
+  email, SMS, phone call, push, Slack, Teams and webhook;
+- the workflow `OpsRotaPlus/Escalate`, with a fallback group and SLA deadline reminders;
+- `IOpsRotaPlusAlertService`, which opens, acknowledges and resolves alerts.
 
 ## Install
 
@@ -12,15 +17,26 @@ assignment, escalation matrix selection, and notifications by email, SMS, phone 
 dotnet add package GoldBull.OpsRotaPlus.Workflow
 ```
 
-To use the contracts today, implement the interfaces yourself. The abstractions package is enough for that.
+## Register
 
-## Works with
+```csharp
+services.AddWorkflowWorker(worker => worker
+    .AddOpsRotaPlusSteps(options =>
+    {
+        options.FallbackGroupId = fallbackGroupId;
+        options.FallbackChannels.Add(NotificationType.Email);
+    })
+    .AddOpsRotaPlusEscalationWorkflow());
+services.AddOpsRotaPlusAlertService();
+```
 
-- `GoldBull.OpsRotaPlus.Workflow.Abstractions`: the step contracts.
-- `GoldBull.OpsRotaPlus.Abstractions`: the domain model and the data and notification service contracts.
-- `GoldBull.OpsRotaPlus.PostgreSQL` and the `GoldBull.OpsRotaPlus.Notifications.*` packages: implementations your own
-  steps can call.
+The host also registers a store (`GoldBull.OpsRotaPlus.PostgreSQL`), a notification adapter for each channel, a Workflow
+store and a workflow client. Every worker on the task hub needs the same registrations. The
+[escalation guide](https://saileshbellamkonda.github.io/dotnet-projects/opsrotaplus/escalation.html) has a complete host.
+
+This package is not marked as compatible with trimming or native AOT.
 
 ## Documentation
 
-[OpsRotaPlus guide](https://saileshbellamkonda.github.io/dotnet-projects/opsrotaplus/index.html)
+- [OpsRotaPlus escalation](https://saileshbellamkonda.github.io/dotnet-projects/opsrotaplus/escalation.html)
+- [OpsRotaPlus guide](https://saileshbellamkonda.github.io/dotnet-projects/opsrotaplus/index.html)

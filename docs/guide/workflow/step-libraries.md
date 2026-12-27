@@ -18,7 +18,7 @@
 5. [ServiceNow](#5-servicenow)
 6. [SSH](#6-ssh)
 7. [NetTiller](#7-nettiller)
-8. [OpsRotaPlus step contracts — no implementation yet](#8-opsrotaplus-step-contracts--no-implementation-yet)
+8. [OpsRotaPlus steps](#8-opsrotaplus-steps)
 9. [Adding a new step library](#9-adding-a-new-step-library)
 10. [Connections](#10-connections)
 11. [The step catalogue](#11-the-step-catalogue)
@@ -56,15 +56,15 @@ and invokes methods on the returned proxy exactly as if it held a real `IXSteps`
 `WorkflowRunContext.ScheduleStep<TResult>` invocation keyed off the method's `[Step]` name/version,
 with no hand-written step name strings or manual parameter serialization at the call site.
 
-There are seven implemented libraries: Data, Http, Mail, SSH and [Connections](#10-connections) here, ServiceNow's and
-NetTiller's. The Data steps and
+There are eight implemented libraries: Data, Http, Mail, SSH and [Connections](#10-connections) here,
+[OpsRotaPlus's](#8-opsrotaplus-steps), ServiceNow's and NetTiller's. The Data steps and
 ServiceNow's Table and Import Set API steps return `StepResponse` / `StepResponse<T>`
 (`src/workflow/Workflow/StepResponse.cs`): a required `StepCode`, an optional `Error`, and (for the generic form) typed
 `Data`. Every other step interface returns its own result records or primitives directly.
-Every implementation converts an unhandled exception into `StepFailureException` so the workflow observes a
+Every implementation except OpsRotaPlus's converts an unhandled exception into `StepFailureException` so the workflow observes a
 structured failure rather than an arbitrary CLR exception (a cancellation requested through the step's own
 `CancellationToken`, a lost lease, a worker abort or the attempt timeout, is the exception: it propagates as an
-`OperationCanceledException` so the engine can tell an abort or timeout from a failure), and every library instruments itself with
+`OperationCanceledException` so the engine can tell an abort or timeout from a failure), and every library except OpsRotaPlus's instruments itself with
 `Meter`/`Counter`/`UpDownCounter`/`Histogram` via `WorkflowInfrastructureMeter`
 (`src/workflow/Abstractions/WorkflowInfrastructureMeter.cs`) or an injected `IMeterFactory`.
 
@@ -458,9 +458,13 @@ commit-model safety guarantees) lives in [NetTiller guide](../nettiller/index.md
 [§11 Workflow steps](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps) and [§12 Workflows](../nettiller/12a-catalogue-replay-and-push-flow.md#12-workflows). This doc
 does not duplicate it.
 
-## 8. OpsRotaPlus step contracts — no implementation yet
+## 8. OpsRotaPlus steps
 
-Contributor material, moved to `docs/dev/workflow/step-libraries.md`.
+**`GoldBull.OpsRotaPlus.Workflow`** has steps that select an on-call rule, person and escalation level and notify by
+email, SMS, phone call, push, Slack, Teams and webhook, registered with `AddOpsRotaPlusSteps`.
+`AddOpsRotaPlusEscalationWorkflow` adds the escalation workflow on top. The names that begin with `OpsRotaPlus` are
+reserved. See [OpsRotaPlus](../opsrotaplus/index.md#workflow-step-contracts) for the steps and
+[OpsRotaPlus escalation](../opsrotaplus/escalation.md) for the workflow.
 
 ## 9. Adding a new step library
 
@@ -471,7 +475,8 @@ Contributor material, moved to `docs/dev/workflow/step-libraries.md`.
 **`Workflow.Steps.Connections`** (`GoldBull.Workflow.Steps.Connections`) has one step, `Connections/Test`, and the
 workflow `Connections/TestWorkflow` that runs it. Register them with
 `AddConnectionSteps().AddConnectionTestWorkflow()` beside `AddConnections`. The names that begin with `Connections`
-are reserved. `Http/Send` also [reads a connection](http.md); the other libraries on this page do not.
+are reserved. `Http/Send` also [reads a connection](http.md), and so do the OpsRotaPlus webhook steps; the other
+libraries on this page do not.
 [Workflow connections](connections.md) says how to declare, test and use one.
 
 ## 11. The step catalogue

@@ -4,8 +4,9 @@ OpsRotaPlus is the data and notification layer of an on-call rota: users and gro
 rosters, escalation matrices, automation rules, a PostgreSQL store for them, and adapters that alert people by email,
 SMS, phone call, push, Slack, Teams or webhook.
 
-It is not a running service. There is no REST API, no screens, no scheduler and no escalation engine: your application
-decides who to alert and when, and uses these packages to look that up and to send it.
+It is not a running service. There is no REST API and there are no screens. Your application can decide who to alert and
+when, and use these packages to look that up and to send it, or hand alerts to the
+[escalation workflow](escalation.md), which runs on your own Workflow engine worker.
 
 ## Packages
 
@@ -16,7 +17,7 @@ decides who to alert and when, and uses these packages to look that up and to se
 | `GoldBull.OpsRotaPlus.Abstractions` | The records, their create and update requests, the data-operations contract and one notification contract per channel. No implementation. Namespace `GoldBull.OpsRotaPlus`. |
 | `GoldBull.OpsRotaPlus.PostgreSQL` | `IOpsRotaPlusDataOperations` over PostgreSQL. Carries the schema scripts. Namespace `GoldBull.OpsRotaPlus.Store`. |
 | `GoldBull.OpsRotaPlus.Workflow.Abstractions` | The [workflow step contracts](#workflow-step-contracts). Namespace `GoldBull.OpsRotaPlus.Workflow`. |
-| `GoldBull.OpsRotaPlus.Workflow` | Reserved for the implementations of those contracts. It contains no types yet. |
+| `GoldBull.OpsRotaPlus.Workflow` | Those steps, the [escalation workflow](escalation.md) and the alert service. Namespace `GoldBull.OpsRotaPlus.Workflow`. |
 | `GoldBull.OpsRotaPlus.Notifications.Smtp` | Email through an SMTP server. |
 | `GoldBull.OpsRotaPlus.Notifications.Gmail` | Email from a Google Workspace mailbox through the Gmail API. |
 | `GoldBull.OpsRotaPlus.Notifications.Outlook` | Email from a Microsoft 365 mailbox through Microsoft Graph. |
@@ -122,8 +123,8 @@ GoldBull products), an `AssignmentGroup` is a queue that has a rota. A shift doe
 any group.
 
 `Metadata`, `Conditions` and `ToolConfig` are `JsonNode` values stored as `jsonb`. The packages do not evaluate
-`Conditions` or wait for `DelaySeconds`: they are data for your own process. The alert store moves `LastRrIndex` when it
-takes the next person on call.
+`Conditions` or wait for `DelaySeconds` by themselves: the [escalation](escalation.md) does, and so can a process of
+your own. The alert store moves `LastRrIndex` when it takes the next person on call.
 
 An escalation matrix entry:
 
@@ -261,24 +262,45 @@ What it reports: [Database setup](../database-setup.md#schema-health-checks).
 
 ## Workflow step contracts
 
-`GoldBull.OpsRotaPlus.Workflow.Abstractions` declares the steps of an on-call process. They are plain C# interfaces with
-no workflow engine attributes.
+`GoldBull.OpsRotaPlus.Workflow.Abstractions` declares the steps of an on-call process, and
+`GoldBull.OpsRotaPlus.Workflow` implements them for the [Workflow engine](../workflow/index.md). Every method is a `V1`
+step named `OpsRotaPlus/` and the method name without `Async`.
 
 | Interface | Methods |
 |---|---|
 | `IOpsRotaPlusCoreSteps` | `GetApplicableAutomationRuleAsync(ticketData, lastProcessedRuleOrder)`, `GetNextAvailableResourceAsync(assignmentGroupId, startTime, endTime, excludeResourceIds)`, `GetApplicableEscalationMatrixIdAsync(assignmentGroupId, ticketData, lastProcessedLevel)` |
-| `IOpsRotaPlusEmailNotificationSteps` | `SendEmailAsync(toEmail, subject, body)` |
+| `IOpsRotaPlusEmailNotificationSteps` | `SendEmailAsync(userId, subject, body)` |
 | `IOpsRotaPlusSmsNotificationSteps` | `SendSmsAsync(userId, message)` |
 | `IOpsRotaPlusSmsStatusSteps` | `GetSmsStatusAsync(smsId)` |
 | `IOpsRotaPlusPhoneCallNotificationSteps` | `MakePhoneCallAsync(userId, message)`, `GetPhoneCallStatusAsync(callId)` |
-| `IOpsRotaPlusPushNotificationSteps` | `SendPushNotificationAsync(recipientId, message)` |
-| `IOpsRotaPlusSlackNotificationSteps` | `SendSlackMessageAsync(channelId, message)` |
-| `IOpsRotaPlusTeamsNotificationSteps` | `SendTeamsMessageAsync(teamsChannelId, message)` |
+| `IOpsRotaPlusPushNotificationSteps` | `SendPushNotificationAsync(userId, message)` |
+| `IOpsRotaPlusSlackNotificationSteps` | `SendSlackMessageToUserAsync(userId, message)`, `SendSlackMessageToGroupAsync(groupId, message)`, `SendSlackMessageToTargetAsync(targetName, message)` |
+| `IOpsRotaPlusTeamsNotificationSteps` | `SendTeamsMessageToUserAsync(userId, message)`, `SendTeamsMessageToGroupAsync(groupId, message)`, `SendTeamsMessageToTargetAsync(targetName, message)` |
+| `IOpsRotaPlusWebhookNotificationSteps` | `SendWebhookToUserAsync(userId, payload)`, `SendWebhookToGroupAsync(groupId, payload)`, `SendWebhookToConnectionAsync(connectionName, payload)` |
 
-**No package implements them yet.** `GoldBull.OpsRotaPlus.Workflow` has no types. Implement the interfaces in your own
-code on top of the store and the notification services. An implementation is expected to observe the
-`CancellationToken` that every method takes. The methods carry no `[Step]` attribute, so to run them on the
-[Workflow engine](../workflow/index.md), declare steps of your own that call your implementation.
+`IOpsRotaPlusEscalationSteps` holds the steps of the [escalation workflow](escalation.md). A workflow of yours does not
+need them.
+
+Register the send and lookup steps on a worker:
+
+```csharp
+services.AddWorkflowWorker(worker => worker.AddOpsRotaPlusSteps(options => options.SlackChannels["ops"] = "C0123456789"));
+```
+
+The host registers `IOpsRotaPlusDataOperations`, `IOpsRotaPlusAlertStore` and a notification service for each channel it
+sends on; the webhook steps need `AddConnections`. The [options](escalation.md#options) name keyed services.
+
+- A send takes no address. A step looks it up from the user or group id, see
+  [where addresses come from](escalation.md#where-addresses-come-from). A Slack target name is a key of `SlackChannels`, a
+  Teams target name is a key of `OpsRotaPlusTeamsOptions.ChannelWebhookUrls`, and a webhook step posts your payload
+  through a connection of type `opsrotaplus-webhook`.
+- `false` or `null` means that nothing was sent, for example because there is no address.
+- A channel with no registered service fails with an `InvalidOperationException`. An exception of a provider, a
+  connection or the contact resolver is replaced by one that holds no address.
+- Message and data inputs are `MaskedText` and `MaskedJson`, which mask e-mail addresses and phone numbers. Read
+  [what workflow history records](escalation.md#what-workflow-history-records), which also lists what is not masked.
+- `GetNextAvailableResourceAsync` requires the person to be on shift at `startTime`, does not use `endTime`, and moves
+  the group's turn on, so a repeated call can answer another person.
 
 ## Database
 
@@ -313,5 +335,6 @@ process reads an on-call level as having no target.
   the call events, on which it has to speak the message.
 - Cancelling a Twilio, Vonage or Plivo operation may only stop the wait: the request can still reach the vendor.
 - Push sends to a single tag. Tag expressions and whitespace are rejected.
+- The two workflow packages are not marked as compatible with trimming or native AOT.
 - The `AzureNotificationHubs`, `Gmail`, `Plivo`, `Sinch`, `Telnyx`, `Twilio` and `Vonage` adapters are not marked as
   compatible with trimming or native AOT.
