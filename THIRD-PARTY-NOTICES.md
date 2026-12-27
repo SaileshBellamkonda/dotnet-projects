@@ -1482,6 +1482,12 @@ the MIT License. It depends on Lambda2Js.Signed, Newtonsoft.Json, the Nito.Async
 under the MIT License. They are NuGet dependencies of a test project, and none of their files is part of a package of
 this repository.
 
+## Neo4j .NET driver (repository only, not packaged)
+
+The tests of the Berth Neo4j module use the NuGet package Neo4j.Driver
+(https://github.com/neo4j/neo4j-dotnet-driver), under the Apache License, Version 2.0. It is a NuGet dependency of a test
+project, and none of its files is part of a package of this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed

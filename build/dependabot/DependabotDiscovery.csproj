@@ -80,6 +80,7 @@
 		<PackageReference Include="Moq" />
 		<PackageReference Include="MyCouch" />
 		<PackageReference Include="Newtonsoft.Json" />
+		<PackageReference Include="Neo4j.Driver" />
 		<PackageReference Include="Npgsql" />
 		<PackageReference Include="Npgsql.DependencyInjection" />
 		<PackageReference Include="Npgsql.OpenTelemetry" />
