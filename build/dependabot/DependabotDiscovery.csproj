@@ -15,6 +15,7 @@
 		<PackageReference Include="Deque.AxeCore.Selenium" />
 		<PackageReference Include="Docker.DotNet.Enhanced" />
 		<PackageReference Include="DotPulsar" />
+		<PackageReference Include="MQTTnet" />
 		<PackageReference Include="NATS.Client" />
 		<PackageReference Include="Duende.AccessTokenManagement.OpenIdConnect" />
 		<PackageReference Include="FxSsh" />

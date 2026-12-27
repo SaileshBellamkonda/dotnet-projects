@@ -1694,6 +1694,11 @@ The tests of the Berth Nats module use the NuGet package NATS.Client, under the 
 declares. It is a dependency of a test project only: no package of this repository references or contains it. The license
 text is the one given above under Scripts.
 
+## MQTTnet (repository only, not packaged)
+
+The tests of the Berth Mosquitto module use the NuGet package MQTTnet, under the MIT License, the license file it
+carries. It is a dependency of a test project only: no package of this repository references or contains it.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
