@@ -13,6 +13,9 @@ using GoldBull.Ssh.Protocol.Keys;
 using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Features;
+using GoldBull.Ssh.Server.Hosting;
+
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GoldBull.Ssh.Server.Accounts.Root;
 
@@ -48,6 +51,26 @@ public sealed class LoginStateTests
 
 		await connection.DisposeAsync();
 		await PamSessions.WaitForAsync("close_session " + PamSessions.USER);
+	}
+
+	/// <summary>A reload that leaves the accounts out is refused, so later logins do not run as root.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Case", "TC-ADMIN-016")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]
+	public async Task Reload_WithoutTheAccounts_IsRefused()
+	{
+		KeyHomes.SkipUnlessContainer();
+		await using LoginServer server = await LoginServer.StartAsync();
+		ServiceCollection services = new();
+		using SshEcdsaPrivateKey hostKey = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
+		services.AddSshServer().AddHostKey("test", "test", hostKey);
+
+		InvalidOperationException refused = await Assert.ThrowsAsync<InvalidOperationException>(
+			async () => await server.Control.PrepareAsync(services.BuildServiceProvider(), TestContext.Current.CancellationToken));
+
+		Assert.Contains("operating system accounts or is separated", refused.Message, StringComparison.Ordinal);
 	}
 
 	/// <summary>TC-ACCOUNTS-061: a locked password stops the password, and not a key.</summary>

@@ -32,8 +32,12 @@ public interface ISshServerControl
 	/// It does what the start of a host does: it validates the options, runs the start-up checks, makes what is
 	/// registered and reads the host keys. It fails as they fail. The server keeps what it listens on, and it keeps the
 	/// failures its built-in guard counted. A server that was never started refuses, as its start would not use the result.
+	/// A configuration that gains or loses operating system accounts or separation is refused: only a start decides them.
 	/// </remarks>
-	/// <exception cref="InvalidOperationException">Thrown when the server has not started, drains or has stopped.</exception>
+	/// <exception cref="InvalidOperationException">
+	/// Thrown when the server has not started, drains or has stopped, or when the configuration changes whether the server
+	/// has operating system accounts or is separated.
+	/// </exception>
 	ValueTask<ISshPreparedConfiguration> PrepareAsync(IServiceProvider configuration, CancellationToken cancellationToken = default);
 
 	/// <summary>Stops accepting connections and ends those that exist.</summary>

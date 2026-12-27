@@ -48,8 +48,9 @@ client has taken over can therefore end the other connections of the server.
 
 ## Windows
 
-This section and the next have run only on CI's Windows Server 2022 machines, as SYSTEM and with local accounts, never on a
-domain. [The domain checklist](windows-domain-checklist.md) covers what is left to try there.
+CI has run what this section and the next describe on its Windows Server 2022 (`windows-2022`) machines: the tests that
+need SYSTEM, with local accounts. Nothing has run on a domain; [the domain checklist](windows-domain-checklist.md) covers
+what is left to try there.
 
 The server runs as SYSTEM. A network process is started with `CreateProcessAsUserW` under a token of
 `NT AUTHORITY\LocalService` that is restricted with `DISABLE_MAX_PRIVILEGE` and lowered to low integrity, with no

@@ -78,6 +78,9 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		_server = services.BuildServiceProvider();
 	}
 
+	/// <summary>Gets what changes the configuration of the running server.</summary>
+	public ISshServerControl Control => _server.GetRequiredService<ISshServerControl>();
+
 	/// <summary>Gets the users whose login was asked about, as the server decides about them.</summary>
 	public ConcurrentQueue<SshAuthenticatedUser> Users { get; } = new();
 

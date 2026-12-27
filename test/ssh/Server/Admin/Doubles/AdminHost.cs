@@ -26,6 +26,9 @@ internal sealed record ServerConfiguration
 
 	public Func<SshAuthorizationRequest, bool>? Denies { get; init; }
 
+	/// <summary>Gets whether the server is separated; <see langword="null"/> for what the test run asks.</summary>
+	public bool? Separated { get; init; }
+
 	/// <summary>Gets what is set up after everything else.</summary>
 	public Action<ISshServerBuilder>? Extra { get; init; }
 }
@@ -40,6 +43,9 @@ internal sealed record AdminSettings
 	public ISshAdministrationTransport? Transport { get; init; }
 
 	public TimeProvider? TimeProvider { get; init; }
+
+	/// <summary>Gets whether the server starts separated; <see langword="null"/> for what the test run asks.</summary>
+	public bool? Separated { get; init; }
 
 	/// <summary>Gets what the start and every reload set up besides.</summary>
 	public Action<ISshServerBuilder>? Extra { get; init; }
@@ -66,7 +72,7 @@ internal sealed class AdminHost : IAsyncDisposable
 		_settings = settings;
 		HostKey = new SshEcdsaPrivateKey(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 		NewHostKey = new SshEcdsaPrivateKey(ECDsa.Create(ECCurve.NamedCurves.nistP256));
-		Next = new ServerConfiguration { HostKey = HostKey };
+		Next = new ServerConfiguration { HostKey = HostKey, Separated = settings.Separated };
 
 		ServiceCollection services = new();
 
@@ -76,7 +82,6 @@ internal sealed class AdminHost : IAsyncDisposable
 		}
 
 		Configure(services.AddSshServer(), Next);
-		SeparatedTestServers.SeparateWhenAsked(services);
 		_server = services.BuildServiceProvider();
 	}
 
@@ -223,6 +228,11 @@ internal sealed class AdminHost : IAsyncDisposable
 
 		_settings.Extra?.Invoke(server);
 		configuration.Extra?.Invoke(server);
+
+		if (configuration.Separated ?? SeparatedTestServers.Asked)
+		{
+			SeparatedTestServers.Separate(server.Services);
+		}
 	}
 
 	private ServiceProvider BuildClient(SshEcdsaPrivateKey trusted)

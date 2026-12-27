@@ -58,6 +58,15 @@ internal sealed partial class SshMonitorDispatcher
 		return SendAsync(message, _endingToken);
 	}
 
+	// A session the monitor judged and opened itself, whose channel has not closed.
+	private bool HasOpenSession()
+	{
+		lock (_streamGate)
+		{
+			return _streams.Values.Any(static held => held.Program is not null && !held.Channel.Closed.IsCompleted);
+		}
+	}
+
 	private Held? FindStream(uint id, out bool issued)
 	{
 		lock (_streamGate)

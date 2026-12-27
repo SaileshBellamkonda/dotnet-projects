@@ -33,7 +33,8 @@ public static class SshServerAccountsBuilderExtensions
 	/// <remarks>
 	/// On Linux passwords are checked by PAM, whatever password verifier is registered, and every login is admitted by PAM's
 	/// account check and session, with the service of the separated server. On Windows the system checks passwords and the
-	/// account, and the process of the account runs under its token with its profile loaded; SFTP is not served there. A
+	/// account, and the process of the account runs under its token with its profile loaded; SFTP, where it is added, shows
+	/// that profile folder. A
 	/// program of such a server calls this both for the server and for the services of its child processes, and the accounts
 	/// that log in have to be able to read the program's folder.
 	/// <para>

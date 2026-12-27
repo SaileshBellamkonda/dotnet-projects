@@ -128,6 +128,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			}
 
 			SshServerSettings settings = SshServerSettings.Resolve(configuration, name, run.Current.Settings.BuiltInGuard);
+			RefuseModeChange(run.Current.Settings, settings);
 			settings.TransportOptions(await settings.GetHostKeysAsync(cancellationToken).ConfigureAwait(false)).Validate();
 			await CheckNetworkProcessAsync(configuration, settings, cancellationToken).ConfigureAwait(false);
 			prepared = true;
@@ -350,6 +351,19 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 				await Task.Delay(delay, run.Settings.TimeProvider, stopping)
 					.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 			}
+		}
+	}
+
+	// These keep what a client sends and what a login runs out of the server's process and identity. A configuration that
+	// merely leaves one out would take that away from every later login, so only a start decides them.
+	private static void RefuseModeChange(SshServerSettings current, SshServerSettings next)
+	{
+		if (next.RunsAsAccount != current.RunsAsAccount
+			|| next.Separation is null != current.Separation is null
+			|| next.Separation?.KeepsIdentity != current.Separation?.KeepsIdentity)
+		{
+			throw new InvalidOperationException(
+				"A reload cannot change whether the server has operating system accounts or is separated. Start the server anew.");
 		}
 	}
 

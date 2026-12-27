@@ -41,6 +41,7 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 	private const string OWN_SESSION = "own-session@goldbull.test";
 	private const string LIMITED = "limited";
 	private const string QUEUED = "queued@goldbull.test";
+	private const string SUBSYSTEM = "subsystem@goldbull.test";
 
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 	private readonly DenyingPolicy _policy = new();
@@ -54,6 +55,7 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 	private ServiceProvider _provider = null!;
 	private ISshRegistry _registry = null!;
 	private ISshServerAuthority _authority = null!;
+	private SshServerConnection _host = null!;
 	private InMemoryCarrier _network = null!;
 	private InMemoryCarrier _monitor = null!;
 	private SshMonitorDispatcher _dispatcher = null!;
@@ -93,11 +95,12 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 			_ = forwarding.AddForwardingPolicy(ServerHost.OWNER, "test", _forwarding);
 		});
 		builder.ConfigureChannels(channels => channels.AddChannelRequestHandler(ServerHost.OWNER, new RegisteredRequest()));
+		builder.ConfigureChannels(channels => channels.AddSubsystem(ServerHost.OWNER, new RegisteredSubsystem()));
 		_provider = services.BuildServiceProvider();
 		SshServerSettings settings = SshServerSettings.Resolve(_provider, SERVER);
 		_registry = settings.Registry;
 		_registry.KeyExchanges.Add(new DispatcherTests.PlainExchange(_registry.KeyExchanges[0].Hash));
-		SshServerConnection host = new(settings, remoteEndPoint: null, new SshRefusalRecords(settings.Audit, settings.TimeProvider, settings.Logger))
+		SshServerConnection host = _host = new(settings, remoteEndPoint: null, new SshRefusalRecords(settings.Audit, settings.TimeProvider, settings.Logger))
 		{
 			Detached = new SshServerDetachedSessions(static () => false),
 			Retain = static () => throw new NotSupportedException(),
@@ -245,6 +248,63 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 		_ = await AskAsync<SshMonitorRefused>(Asked("unregistered@goldbull.test"));
 		_policy.Denied = SshAuthorizationKind.ChannelRequest;
 		_ = await AskAsync<SshMonitorRefused>(Asked(REGISTERED));
+	}
+
+	// A network process that opens no session would else reach a subsystem past the policy of sessions and a drain.
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-035")]
+	public async Task Subsystem_WithoutAnOpenSession_IsRefused()
+	{
+		await LoginAsync();
+
+		SshMonitorRefused refused = await AskAsync<SshMonitorRefused>(Subsystem());
+
+		Assert.Equal(SshMonitorRefusal.Denied, refused.Reason);
+		Assert.Equal(0, Volatile.Read(ref _killed));
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("Case", "TC-SEPARATION-035")]
+	public async Task Subsystem_WhereNoSessionCanBeOpened_IsRefused(bool draining)
+	{
+		await LoginAsync();
+
+		if (draining)
+		{
+			_host.Drain();
+		}
+		else
+		{
+			_policy.Denied = SshAuthorizationKind.ChannelOpen;
+		}
+
+		_ = await AskAsync<SshMonitorRefused>(new SshMonitorOpenSession());
+
+		_ = await AskAsync<SshMonitorRefused>(Subsystem());
+	}
+
+	[Fact]
+	[Trait("Case", "TC-SEPARATION-035")]
+	public async Task Subsystem_OnAnOpenSession_IsAllowedUntilItCloses()
+	{
+		await LoginAsync();
+		uint session = (await AskAsync<SshMonitorOpened>(new SshMonitorOpenSession())).Id;
+
+		_ = await AskAsync<SshMonitorDone>(Subsystem());
+		await SendAsync(new SshMonitorClose { StreamId = session, Mode = SshMonitorCloseMode.Close });
+		await SendAsync(Subsystem());
+
+		// The monitor's close of the session may come first.
+		SshMonitorMessage? reply = await ReadAsync();
+
+		while (reply is SshMonitorClose)
+		{
+			reply = await ReadAsync();
+		}
+
+		_ = Assert.IsType<SshMonitorRefused>(reply);
 	}
 
 	// The limit is of one, so the second connection is closed at once and a third is taken only when the pump of the first
@@ -449,6 +509,14 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 		Assert.Equal("true", recorded.Properties["reported"]);
 		Assert.Equal("false", recorded.Properties["reported.reported"]);
 	}
+
+	private static SshMonitorAuthorize Subsystem() => new()
+	{
+		Kind = SshMonitorAuthorizeKind.Subsystem,
+		ChannelType = SshChannelTypes.SESSION,
+		RequestName = SshSessionRequestNames.SUBSYSTEM,
+		Data = SshSessionRequests.Subsystem(SUBSYSTEM).Data.ToArray(),
+	};
 
 	private async Task ListenAsync() =>
 		_ = await AskAsync<SshMonitorListening>(new SshMonitorListen { ProtocolName = QUEUED, Address = "127.0.0.1", Port = 8022 });
@@ -683,6 +751,13 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 		public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
 
 		public override void SetLength(long value) => throw new NotSupportedException();
+	}
+
+	private sealed class RegisteredSubsystem : ISshSubsystem
+	{
+		public string Name => SUBSYSTEM;
+
+		public ValueTask RunAsync(ISshSubsystemRequest request, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
 	}
 
 	private sealed class RegisteredRequest : ISshChannelRequestHandler

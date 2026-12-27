@@ -149,7 +149,7 @@ public sealed class StartupPreconditionTests : IDisposable
 
 	/// <summary>
 	/// TC-SEPARATION-117: a host key file added through the builder is checked: one of another owner and one that others can
-	/// read are refused. sshd refuses the same of its host keys (sshd(8), FILES).
+	/// read are refused.
 	/// </summary>
 	/// <param name="owner">The account that owns the file.</param>
 	/// <param name="mode">The mode of the file.</param>

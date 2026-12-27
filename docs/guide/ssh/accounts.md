@@ -31,6 +31,8 @@ audit trail. It starts its own program again for further processes:
 
 The network process is taken to be hostile: what it asks for is judged by the server, and a request that is not allowed
 ends the connection. A server with accounts is always separated in this way, and there is no setting that turns it off.
+Nor does a [reload](operations.md): a configuration that would turn accounts or separation on or off is refused, the
+refusal is audited and the configuration in force stays. Start the server anew to change that.
 
 ## Write the program
 

@@ -33,7 +33,8 @@ recording back.
 ## Administration
 
 `AddAdministration` (`Ssh.Server.Admin`) adds `ISshServerAdministration`: list and end connections, watch a session,
-drain and reload. `UseAdministrationAuthorizer` says who may do what, and `AddAdministrationTransport` makes it reachable
+drain and reload. A reload cannot turn [operating system accounts](accounts.md) or separation on or off.
+`UseAdministrationAuthorizer` says who may do what, and `AddAdministrationTransport` makes it reachable
 from outside the process. A watched user can be told with a notice.
 
 ## Automation

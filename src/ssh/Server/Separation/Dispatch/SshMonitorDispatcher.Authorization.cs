@@ -14,6 +14,8 @@ namespace GoldBull.Ssh.Server.Separation.Dispatch;
 // Specification: RFC 4254 sections 4, 5.1, 5.4 and 6.5.
 internal sealed partial class SshMonitorDispatcher
 {
+	private volatile bool _sessionHandlerAllowed;
+
 	private async ValueTask<bool> AuthorizeAsync(SshMonitorAuthorize request, CancellationToken cancellationToken)
 	{
 		if (_host is not { } host)
@@ -92,6 +94,9 @@ internal sealed partial class SshMonitorDispatcher
 				OpenStandIn open = new(_connection, asked.ChannelType, asked.Data, Detached(asked.ChannelType, closed: true));
 				await new SshAuthorizedChannelHandler(host, inner).HandleAsync(open, cancellationToken).ConfigureAwait(false);
 
+				// A handler of its own for "session" takes the place of the server's session, so there is none to open.
+				_sessionHandlerAllowed |= open.Accepted && asked.ChannelType == SshChannelTypes.SESSION;
+
 				return open.Accepted;
 			case SshMonitorAuthorizeKind.ChannelRequest:
 				// A session is named, and nothing else takes the name of one.
@@ -119,7 +124,9 @@ internal sealed partial class SshMonitorDispatcher
 			case SshMonitorAuthorizeKind.Subsystem:
 				string name = SshSessionRequests.ParseSubsystem(new SshRequest(SshSessionRequestNames.SUBSYSTEM, asked.Data, WantReply: true));
 
-				if (!host.Settings.Subsystems.Any(subsystem => subsystem.Name == name))
+				// A subsystem runs on a session, whose opening is where its policy and a drain are applied.
+				if (!(_sessionHandlerAllowed || HasOpenSession())
+					|| !host.Settings.Subsystems.Any(subsystem => subsystem.Name == name))
 				{
 					return false;
 				}
