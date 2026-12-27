@@ -383,6 +383,7 @@ jobs:
             test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj
           )
           berth_tooling_projects=(
+            test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj
             test/berth/Modules/Mailpit/Berth.Modules.Mailpit.Tests.csproj
             test/berth/Modules/Sftp/Berth.Modules.Sftp.Tests.csproj
             test/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.Tests.csproj
@@ -1910,6 +1911,17 @@ jobs:
         with:
           project: test/berth/Modules/Mailpit/Berth.Modules.Mailpit.Tests.csproj
           name: berth-mailpit
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Papercut.Tests
+        if: ${{ !cancelled() && matrix.leg == 'tooling' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj
+          name: berth-papercut
 
       - name: Check the skipped tests
         shell: pwsh
