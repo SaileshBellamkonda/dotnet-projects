@@ -4,6 +4,11 @@
 	Tests of the NETCONF protocol package. No container and no external server: everything runs in process.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<!-- GBNP0003: the tests use the experimental endpoint test kit. -->
+		<NoWarn>$(NoWarn);GBNP0003</NoWarn>
+	</PropertyGroup>
+
 	<!-- Workflow\, DTFx\ and Live\ hold projects of their own, so no default item glob may pick up their files. -->
 	<ItemGroup>
 		<Compile Remove="Workflow\**\*;DTFx\**\*;Live\**\*" />

@@ -8,6 +8,12 @@ namespace GoldBull.NetTiller.Protocol.NetConf;
 /// <summary>The NETCONF client of one credential domain.</summary>
 internal sealed class NetConfClient : INetConfClient
 {
+	/// <summary>Describes the NETCONF endpoint of a device to the operation runner, with the connect step of the client.</summary>
+	/// <param name="target">The device.</param>
+	/// <returns>The request.</returns>
+	[SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "The request is built from the services of the credential domain of the client.")]
+	internal DeviceEndpointRequest CreateEndpointRequest(DeviceTarget target) => throw new NotImplementedException();
+
 	/// <inheritdoc/>
 	public Task<NetConfResult> GetAsync(DeviceTarget target, NetConfFilter? filter = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
 
