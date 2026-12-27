@@ -36,36 +36,36 @@ namespace GoldBull.Ssh.Server.Accounts.Linux;
 internal sealed partial class SshLinuxKeyFileAccess(uint user) : ISshKeyFileAccess
 {
 	private const int CURRENT_FOLDER = -100;
-	private const int EMPTY_PATH = 0x1000;
+	internal const int EMPTY_PATH = 0x1000;
 
 	// statx masks and the layout of struct statx: mask at 0, user id at 20, mode at 28.
 	private const uint STATX_TYPE = 0x1;
 	private const uint STATX_MODE = 0x2;
-	private const uint STATX_UID = 0x8;
-	private const uint WANTED = STATX_TYPE | STATX_MODE | STATX_UID;
-	private const int STATX_LENGTH = 256;
-	private const int USER_AT = 20;
+	internal const uint STATUS_USER = 0x8;
+	private const uint WANTED = STATX_TYPE | STATX_MODE | STATUS_USER;
+	internal const int STATUS_LENGTH = 256;
+	internal const int USER_AT = 20;
 	private const int MODE_AT = 28;
 
 	private const int TYPE = 0xF000;
-	private const int FOLDER = 0x4000;
-	private const int REGULAR = 0x8000;
+	internal const int FOLDER = 0x4000;
+	internal const int REGULAR = 0x8000;
 	private const int LINK = 0xA000;
 	private const int GROUP_OR_OTHERS_WRITE = 0x12;
 
-	private const int READ_ONLY = 0;
-	private const int NO_CONTROLLING_TERMINAL = 0x100;
-	private const int NON_BLOCKING = 0x800;
-	private const int CLOSE_ON_EXEC = 0x80000;
-	private const int PATH_ONLY = 0x200000;
+	internal const int READ_ONLY = 0;
+	internal const int NO_CONTROLLING_TERMINAL = 0x100;
+	internal const int NON_BLOCKING = 0x800;
+	internal const int CLOSE_ON_EXEC = 0x80000;
+	internal const int PATH_ONLY = 0x200000;
 	private const int X64_NO_FOLLOW = 0x20000;
 	private const int ARM64_NO_FOLLOW = 0x8000;
 
-	private const int ENOENT = 2;
+	internal const int ENOENT = 2;
 	private const int ENOTDIR = 20;
 	private const int ELOOP = 40;
 
-	private static int NoFollow => RuntimeInformation.ProcessArchitecture switch
+	internal static int NoFollow => RuntimeInformation.ProcessArchitecture switch
 	{
 		Architecture.X64 => X64_NO_FOLLOW,
 		Architecture.Arm64 => ARM64_NO_FOLLOW,
@@ -119,7 +119,7 @@ internal sealed partial class SshLinuxKeyFileAccess(uint user) : ISshKeyFileAcce
 	}
 
 	/// <inheritdoc />
-	/// <exception cref="NotSupportedException">Always: the files are only read.</exception>
+	/// <exception cref="NotSupportedException">Always: <see cref="SshLinuxKeyWriter"/> writes.</exception>
 	public ValueTask<IAsyncDisposable> LockAsync(string path, CancellationToken cancellationToken = default) =>
 		throw new NotSupportedException("The key files are only read.");
 
@@ -129,42 +129,19 @@ internal sealed partial class SshLinuxKeyFileAccess(uint user) : ISshKeyFileAcce
 		throw new NotSupportedException("The key files are only read.");
 
 	// Null when a name on the way is not there.
-	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Each handle is disposed of below or returned.")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The handle is returned.")]
 	private SafeFileHandle? Open(string path)
 	{
-		string[] names = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-
-		if (!path.StartsWith('/') || path.Contains('\0', StringComparison.Ordinal) || names.Length == 0
-			|| Array.Exists(names, static name => name is "." or ".."))
+		if (OpenFolder(path, createBelow: null) is not (SafeFileHandle folder, string name))
 		{
-			throw Unsafe($"'{path}' is not a path of a key file.");
+			return null;
 		}
 
-		int walk = PATH_ONLY | NoFollow | CLOSE_ON_EXEC;
-		SafeFileHandle folder = Handle(OpenAt(CURRENT_FOLDER, "/", walk), "/") ?? throw Unsafe("'/' cannot be opened.");
-
-		try
+		using (folder)
 		{
-			Check(folder, "/", FOLDER);
-			string reached = "";
-
-			foreach (string name in names.AsSpan(0, names.Length - 1))
-			{
-				reached = $"{reached}/{name}";
-
-				if (Handle(OpenIn(folder, name, walk), reached) is not { } next)
-				{
-					return null;
-				}
-
-				folder.Dispose();
-				folder = next;
-				Check(folder, reached, FOLDER);
-			}
-
 			int read = READ_ONLY | NoFollow | NON_BLOCKING | NO_CONTROLLING_TERMINAL | CLOSE_ON_EXEC;
 
-			if (Handle(OpenIn(folder, names[^1], read), path) is not { } file)
+			if (Handle(OpenIn(folder, name, read), path) is not { } file)
 			{
 				return null;
 			}
@@ -182,15 +159,72 @@ internal sealed partial class SshLinuxKeyFileAccess(uint user) : ISshKeyFileAcce
 
 			return file;
 		}
-		finally
+	}
+
+	/// <summary>Walks to the folder that holds a file, checking every folder on the way.</summary>
+	/// <param name="path">The absolute path of the file.</param>
+	/// <param name="createBelow">
+	/// The folder below which a missing folder is made, for its owner only, or <see langword="null"/> to make none.
+	/// </param>
+	/// <returns>The open folder and the name of the file in it, or <see langword="null"/> when a folder is missing.</returns>
+	/// <exception cref="SshKeyException">Thrown when a folder is refused or cannot be opened or made.</exception>
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Each handle is disposed of below or returned.")]
+	internal (SafeFileHandle Folder, string Name)? OpenFolder(string path, string? createBelow)
+	{
+		string[] names = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+		if (!path.StartsWith('/') || path.Contains('\0', StringComparison.Ordinal) || names.Length == 0
+			|| Array.Exists(names, static name => name is "." or ".."))
+		{
+			throw Unsafe($"'{path}' is not a path of a key file.");
+		}
+
+		int walk = PATH_ONLY | NoFollow | CLOSE_ON_EXEC;
+		SafeFileHandle folder = Handle(OpenAt(CURRENT_FOLDER, "/", walk, 0), "/") ?? throw Unsafe("'/' cannot be opened.");
+
+		try
+		{
+			Check(folder, "/", FOLDER);
+			string reached = "";
+
+			foreach (string name in names.AsSpan(0, names.Length - 1))
+			{
+				string parent = reached;
+				reached = $"{reached}/{name}";
+				SafeFileHandle? next = Handle(OpenIn(folder, name, walk), reached);
+
+				if (next is null && createBelow is not null && (parent == createBelow || parent.StartsWith(createBelow + "/", StringComparison.Ordinal)))
+				{
+					SshLinuxKeyWriter.MakeFolder(folder, name, reached);
+					next = Handle(OpenIn(folder, name, walk), reached);
+				}
+
+				if (next is null)
+				{
+					folder.Dispose();
+
+					return null;
+				}
+
+				folder.Dispose();
+				folder = next;
+				Check(folder, reached, FOLDER);
+			}
+
+			return (folder, names[^1]);
+		}
+		catch
 		{
 			folder.Dispose();
+
+			throw;
 		}
 	}
 
-	private void Check(SafeFileHandle handle, string path, int kind)
+	/// <summary>Refuses an open file or folder that is not of the kind asked for or that others than the user can change.</summary>
+	internal void Check(SafeFileHandle handle, string path, int kind)
 	{
-		Span<byte> status = stackalloc byte[STATX_LENGTH];
+		Span<byte> status = stackalloc byte[STATUS_LENGTH];
 
 		if (Status(handle, "", EMPTY_PATH, WANTED, status) != 0 || (BinaryPrimitives.ReadUInt32LittleEndian(status) & WANTED) != WANTED)
 		{
@@ -222,7 +256,7 @@ internal sealed partial class SshLinuxKeyFileAccess(uint user) : ISshKeyFileAcce
 	}
 
 	// Null for a name that is not there; every other error refuses.
-	private static SafeFileHandle? Handle(int descriptor, string path)
+	internal static SafeFileHandle? Handle(int descriptor, string path)
 	{
 		if (descriptor >= 0)
 		{
@@ -239,7 +273,7 @@ internal sealed partial class SshLinuxKeyFileAccess(uint user) : ISshKeyFileAcce
 		};
 	}
 
-	private static int OpenIn(SafeFileHandle folder, string name, int flags)
+	internal static int OpenIn(SafeFileHandle folder, string name, int flags, uint mode = 0)
 	{
 		bool held = false;
 
@@ -247,7 +281,7 @@ internal sealed partial class SshLinuxKeyFileAccess(uint user) : ISshKeyFileAcce
 		{
 			folder.DangerousAddRef(ref held);
 
-			return OpenAt((int)folder.DangerousGetHandle(), name, flags);
+			return OpenAt((int)folder.DangerousGetHandle(), name, flags, mode);
 		}
 		finally
 		{
@@ -258,15 +292,15 @@ internal sealed partial class SshLinuxKeyFileAccess(uint user) : ISshKeyFileAcce
 		}
 	}
 
-	private static SshKeyException Unsafe(string message) => new(message) { Failure = SshKeyFailure.UnsafePermissions };
+	internal static SshKeyException Unsafe(string message) => new(message) { Failure = SshKeyFailure.UnsafePermissions };
 
 	[LibraryImport("libc", EntryPoint = "openat", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
-	private static partial int OpenAt(int folder, string name, int flags);
+	private static partial int OpenAt(int folder, string name, int flags, uint mode);
 
 	[LibraryImport("libc", EntryPoint = "statx", StringMarshalling = StringMarshalling.Utf8)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
-	private static partial int Status(SafeFileHandle file, string path, int flags, uint mask, Span<byte> status);
+	internal static partial int Status(SafeFileHandle file, string path, int flags, uint mask, Span<byte> status);
 
 	[LibraryImport("libc", EntryPoint = "realpath", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]

@@ -25,7 +25,7 @@ namespace GoldBull.Ssh.Server.Authorization;
 /// <para>
 /// A <c>subsystem</c> list names what may be started when the key is in use, and <c>command-override</c> speaks of
 /// <c>exec</c> and <c>shell</c> only (RFC 4819 section 4.1), so a listed subsystem starts beside a forced command.
-/// Without a list, a forced command leaves no subsystem. The public key subsystem is refused to a key with any other
+/// Without a list, a forced command leaves no subsystem. The public key subsystem is refused to a key that expires or has any other
 /// restriction, whatever its list says, since a key added through it would carry none of them. A list that names
 /// <c>publickey</c> on a key with no other restriction lets it add keys that are free of the list.
 /// </para>
@@ -60,6 +60,7 @@ internal static class SshKeyRestrictions
 	public static bool Understood(IReadOnlyList<SshAuthorizedKeyOption> options) => options.All(static option => !option.IsCritical
 		|| option.Name is COMMENT or COMMENT_LANGUAGE or COMMAND_OVERRIDE or SUBSYSTEM or X11 or SHELL or EXEC or AGENT or ENV or FROM
 			or PORT_FORWARD or REVERSE_FORWARD or SshRestrictionNames.NO_TERMINAL or SshRestrictionNames.FORCED_SUBSYSTEM
+			or SshRestrictionNames.EXPIRES
 			or SshAuthorizedKeyOption.PERMIT_OPEN or SshAuthorizedKeyOption.PERMIT_LISTEN);
 
 	/// <summary>Says whether every <c>from</c> list names the client.</summary>
@@ -191,7 +192,7 @@ internal static class SshKeyRestrictions
 
 		if (addsKeys && options.Any(static option => option.Name is COMMAND_OVERRIDE or X11 or SHELL or EXEC or AGENT or ENV or FROM
 			or PORT_FORWARD or REVERSE_FORWARD or SshRestrictionNames.NO_TERMINAL
-			or SshAuthorizedKeyOption.PERMIT_OPEN or SshAuthorizedKeyOption.PERMIT_LISTEN))
+			or SshAuthorizedKeyOption.PERMIT_OPEN or SshAuthorizedKeyOption.PERMIT_LISTEN or SshRestrictionNames.EXPIRES))
 		{
 			return false;
 		}

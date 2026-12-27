@@ -34,9 +34,6 @@ internal static class SshMonitorCatalog
 
 	private const int KEY = LENGTH + SshMonitorMaximum.KEY_BLOB;
 
-	private const int KEY_OPTIONS = LENGTH
-		+ SshMonitorMaximum.KEY_OPTIONS * (LENGTH + SshMonitorMaximum.HOST + LENGTH + SshMonitorMaximum.OPTION_VALUE + 1);
-
 	private const int PROOF = FIXED + KEY + LENGTH + SshMonitorMaximum.SIGNATURE;
 
 	private static readonly FrozenDictionary<SshMonitorMessageType, SshMonitorKind> s_kinds = new Dictionary<SshMonitorMessageType, SshMonitorKind>
@@ -65,9 +62,7 @@ internal static class SshMonitorCatalog
 		[SshMonitorMessageType.ResumableOpen] = Request(FIXED, static () => new SshMonitorResumableOpen()),
 		[SshMonitorMessageType.Attach] = Request(FIXED + (SshMonitorMaximum.CANDIDATES + 1) * (LENGTH + SshMonitorMaximum.SECRET), static () => new SshMonitorAttach()),
 		[SshMonitorMessageType.TransportLost] = Request(0, static () => new SshMonitorTransportLost()),
-		[SshMonitorMessageType.KeyList] = Request(0, static () => new SshMonitorKeyList()),
-		[SshMonitorMessageType.KeyAdd] = Request(FIXED + KEY + KEY_OPTIONS, static () => new SshMonitorKeyAdd()),
-		[SshMonitorMessageType.KeyRemove] = Request(KEY, static () => new SshMonitorKeyRemove()),
+		[SshMonitorMessageType.Service] = Request(LENGTH + SshMonitorMaximum.NAME + LENGTH + SshAccountServiceLimits.MAXIMUM_REQUEST, static () => new SshMonitorService()),
 		[SshMonitorMessageType.HostKeyProof] = Request(FIXED + SshMonitorMaximum.HOST_KEYS * KEY, static () => new SshMonitorHostKeyProof()),
 		[SshMonitorMessageType.Report] = Request(FIXED + SshMonitorMaximum.REPORT_FIELDS * (LENGTH * 2 + SshMonitorMaximum.NAME + SshMonitorMaximum.REPORT_VALUE), static () => new SshMonitorReport()),
 		[SshMonitorMessageType.Authorize] = Request(FIXED + SshMonitorMaximum.NAME * 2 + SshMonitorMaximum.REQUEST_DATA, static () => new SshMonitorAuthorize()),
@@ -90,7 +85,7 @@ internal static class SshMonitorCatalog
 		[SshMonitorMessageType.Endpoint] = Reply(LENGTH + SshMonitorMaximum.PATH, static () => new SshMonitorEndpoint()),
 		[SshMonitorMessageType.Resumable] = Reply(FIXED + LENGTH + SshMonitorMaximum.SECRET, static () => new SshMonitorResumable()),
 		[SshMonitorMessageType.Attached] = Reply(FIXED, static () => new SshMonitorAttached()),
-		[SshMonitorMessageType.KeyEntry] = Reply(KEY + KEY_OPTIONS, static () => new SshMonitorKeyEntry()),
+		[SshMonitorMessageType.ServiceResult] = Reply(LENGTH + SshAccountServiceLimits.MAXIMUM_REPLY, static () => new SshMonitorServiceResult()),
 		[SshMonitorMessageType.HostKeyProofReply] = Reply(LENGTH + SshMonitorMaximum.HOST_KEYS * (LENGTH + SshMonitorMaximum.SIGNATURE), static () => new SshMonitorHostKeyProofReply()),
 
 		[SshMonitorMessageType.Data] = Any(FIXED + SshMonitorMaximum.DATA, static () => new SshMonitorData()),

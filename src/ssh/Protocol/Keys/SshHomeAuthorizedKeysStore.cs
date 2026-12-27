@@ -111,17 +111,23 @@ public sealed class SshHomeAuthorizedKeysStore : ISshAuthorizedKeyStore
 	}
 
 	/// <inheritdoc />
-	/// <remarks>Only the library's file is written. An entry of the same key is replaced.</remarks>
+	/// <remarks>
+	/// Only the library's file is written. An entry of the same key is replaced. A key that is held back is not added: one
+	/// whose entries there have all expired or cannot be applied, or one with no entry there that the text file names in
+	/// expired or rejected lines only.
+	/// </remarks>
 	/// <exception cref="ArgumentException">
 	/// Thrown when the user has no home folder, an option is not complete or is critical and unknown, or the entry is too
 	/// long.
 	/// </exception>
-	/// <exception cref="SshKeyException">Thrown when the file is refused or cannot be written.</exception>
+	/// <exception cref="SshKeyException">
+	/// Thrown when a file is refused or cannot be written, or a file holds the key back.
+	/// </exception>
 	public async ValueTask AddAsync(string userName, SshAuthorizedKey key, CancellationToken cancellationToken = default)
 	{
 		ReadOnlyMemory<byte> line = SshAuthorizedKeysFile.Write(userName, key, _types);
 
-		if (Paths(userName) is not (string keysPath, _))
+		if (Paths(userName) is not (string keysPath, string textPath))
 		{
 			throw new ArgumentException("The user has no home folder.", nameof(userName));
 		}
@@ -133,7 +139,21 @@ public sealed class SshHomeAuthorizedKeysStore : ISshAuthorizedKeyStore
 		{
 			List<(ReadOnlyMemory<byte> Line, SshAuthorizedKeysFile.Stored Entry)> entries =
 				await ReadKeysAsync(file, keysPath, cancellationToken).ConfigureAwait(false) ?? [];
+
+			(ReadOnlyMemory<byte> Line, SshAuthorizedKeysFile.Stored Entry)[] same =
+				[.. entries.Where(stored => Holds(stored.Entry, userName, key.Key.Blob))];
+
+			if (same.Length == 0)
+			{
+				await DemandNotHeldBackAsync(textPath, key.Key.Blob.ToArray(), cancellationToken).ConfigureAwait(false);
+			}
+			else if (!Array.Exists(same, stored => SshAuthorizedKeysFile.IsInForce(stored.Entry.Key, _time.GetUtcNow())))
+			{
+				throw new SshKeyException($"'{keysPath}' holds the key back, in an entry that has expired or cannot be applied.");
+			}
+
 			_ = entries.RemoveAll(stored => Holds(stored.Entry, userName, key.Key.Blob));
+
 			entries.Add((line, new SshAuthorizedKeysFile.Stored(userName, key)));
 			await _files.ReplaceAsync(keysPath, file.Content(entries), cancellationToken).ConfigureAwait(false);
 		}
@@ -158,6 +178,7 @@ public sealed class SshHomeAuthorizedKeysStore : ISshAuthorizedKeyStore
 		// Nothing is locked, and so no folder made, for a file that is not there.
 		bool hasKeys = await ReadAsync(keysPath, cancellationToken).ConfigureAwait(false) is not null;
 		bool hasText = await ReadAsync(textPath, cancellationToken).ConfigureAwait(false) is not null;
+		// A file that appears from here on is not read: what is not locked is not written.
 		IAsyncDisposable? keysGate = hasKeys ? await _files.LockAsync(keysPath, cancellationToken).ConfigureAwait(false) : null;
 
 		try
@@ -166,7 +187,8 @@ public sealed class SshHomeAuthorizedKeysStore : ISshAuthorizedKeyStore
 
 			try
 			{
-				return await RemoveLockedAsync(userName, publicKey.Blob.ToArray(), keysPath, textPath, cancellationToken).ConfigureAwait(false);
+				return await RemoveLockedAsync(
+					userName, publicKey.Blob.ToArray(), hasKeys ? keysPath : null, hasText ? textPath : null, cancellationToken).ConfigureAwait(false);
 			}
 			finally
 			{
@@ -185,21 +207,53 @@ public sealed class SshHomeAuthorizedKeysStore : ISshAuthorizedKeyStore
 		}
 	}
 
+	// Lines that name the key, none of which gives it, hold it back: it is rejected or has expired there.
+	private async ValueTask DemandNotHeldBackAsync(string textPath, byte[] blob, CancellationToken cancellationToken)
+	{
+		ReadOnlyMemory<byte> text = await ReadAsync(textPath, cancellationToken).ConfigureAwait(false) ?? default;
+		DateTimeOffset now = _time.GetUtcNow();
+		bool named = false;
+
+		foreach (Range range in Lines(text))
+		{
+			ReadOnlySpan<byte> line = text.Span[range];
+			line = line is [.., (byte)'\n'] ? line[..^1] : line;
+
+			if (line.TrimStart((byte)' ').StartsWith((byte)'#') || !SshTextAuthorizedKeys.HoldsKey(line, blob))
+			{
+				continue;
+			}
+
+			if (SshTextAuthorizedKeys.ParseLine(line, out _, _options) is SshAuthorizedKey held
+				&& (held.Expires is not DateTimeOffset expires || expires > now))
+			{
+				return;
+			}
+
+			named = true;
+		}
+
+		if (named)
+		{
+			throw new SshKeyException($"'{textPath}' holds the key back, in a line that is rejected or has expired.");
+		}
+	}
+
 	private static bool Holds(SshAuthorizedKeysFile.Stored stored, string userName, ReadOnlyMemory<byte> blob) =>
 		stored.User == userName && stored.Key.Key.Blob.Span.SequenceEqual(blob.Span);
 
 	private async ValueTask<bool> RemoveLockedAsync(
 		string userName,
 		byte[] blob,
-		string keysPath,
-		string textPath,
+		string? keysPath,
+		string? textPath,
 		CancellationToken cancellationToken)
 	{
 		// Both files are read before either is written, so that one that cannot be used leaves both as they are.
-		SshStoreFile<SshAuthorizedKeysFile.Stored> file = SshAuthorizedKeysFile.Open(keysPath, _types, _options);
+		SshStoreFile<SshAuthorizedKeysFile.Stored>? file = keysPath is null ? null : SshAuthorizedKeysFile.Open(keysPath, _types, _options);
 		List<(ReadOnlyMemory<byte> Line, SshAuthorizedKeysFile.Stored Entry)> entries =
-			await ReadKeysAsync(file, keysPath, cancellationToken).ConfigureAwait(false) ?? [];
-		ReadOnlyMemory<byte> text = await ReadAsync(textPath, cancellationToken).ConfigureAwait(false) ?? default;
+			file is null ? [] : await ReadKeysAsync(file, keysPath!, cancellationToken).ConfigureAwait(false) ?? [];
+		ReadOnlyMemory<byte> text = textPath is null ? default : await ReadAsync(textPath, cancellationToken).ConfigureAwait(false) ?? default;
 		ArrayBufferWriter<byte> rest = new();
 
 		foreach (Range range in Lines(text))
@@ -216,14 +270,14 @@ public sealed class SshHomeAuthorizedKeysStore : ISshAuthorizedKeyStore
 
 		if (inText)
 		{
-			await _files.ReplaceAsync(textPath, rest.WrittenMemory, cancellationToken).ConfigureAwait(false);
+			await _files.ReplaceAsync(textPath!, rest.WrittenMemory, cancellationToken).ConfigureAwait(false);
 		}
 
 		bool inKeys = entries.RemoveAll(stored => Holds(stored.Entry, userName, blob)) > 0;
 
 		if (inKeys)
 		{
-			await _files.ReplaceAsync(keysPath, file.Content(entries), cancellationToken).ConfigureAwait(false);
+			await _files.ReplaceAsync(keysPath!, file!.Content(entries), cancellationToken).ConfigureAwait(false);
 		}
 
 		return inText || inKeys;

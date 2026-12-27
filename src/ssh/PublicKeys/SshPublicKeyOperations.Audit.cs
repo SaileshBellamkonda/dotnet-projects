@@ -7,7 +7,6 @@ using System.Buffers;
 
 using GoldBull.Ssh.Audit;
 using GoldBull.Ssh.Protocol.Keys;
-using GoldBull.Ssh.Protocol.Packets;
 
 namespace GoldBull.Ssh.PublicKeys;
 
@@ -21,16 +20,13 @@ namespace GoldBull.Ssh.PublicKeys;
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
-internal sealed partial class SshPublicKeyServerSession
+internal sealed partial class SshPublicKeyOperations
 {
 	// The event of the request being answered; null for one that changes nothing.
 	private SshAuditEvent? _change;
 
-	private async Task<SshPublicKeyStatus> AnswerAsync(byte[] packet, List<ArrayBufferWriter<byte>> answer, CancellationToken cancellationToken)
+	private async ValueTask RecordRefusalAsync(SshPublicKeyStatus status, CancellationToken cancellationToken)
 	{
-		_change = ChangeOf(packet);
-		SshPublicKeyStatus status = await DispatchAsync(packet, answer, cancellationToken).ConfigureAwait(false);
-
 		if (status != SshPublicKeyStatus.Success && audit is not null && _change is not null)
 		{
 			SshAuditEvent refused = _change with
@@ -43,28 +39,13 @@ internal sealed partial class SshPublicKeyServerSession
 			};
 			_ = await audit.RecordAsync(refused, cancellationToken).ConfigureAwait(false);
 		}
-
-		return status;
 	}
 
-	private static SshAuditEvent? ChangeOf(ReadOnlySpan<byte> packet)
-	{
-		string name;
-
-		try
-		{
-			name = new SshDataReader(packet).ReadName();
-		}
-		catch (SshException)
-		{
-			return null;
-		}
-
-		return name is SshPublicKeyWireNames.ADD or SshPublicKeyWireNames.REMOVE
+	private static SshAuditEvent? ChangeOf(string name) =>
+		name is SshPublicKeyWireNames.ADD or SshPublicKeyWireNames.REMOVE
 			or SshPublicKeyWireNames.ADD_CERTIFICATE or SshPublicKeyWireNames.REMOVE_CERTIFICATE
 			? new SshAuditEvent { Type = SshAuditEventTypes.AUTHORIZED_KEY, Time = default, Outcome = SshAuditOutcome.Success, Action = name }
 			: null;
-	}
 
 	// Adds what only a request that could be read says: the fingerprint and a namespace that can be one.
 	private void Describe(SshPublicKeyRequest request)

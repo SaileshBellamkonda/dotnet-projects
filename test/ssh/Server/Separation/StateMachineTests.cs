@@ -53,9 +53,7 @@ public sealed class StateMachineTests
 		[SshMonitorMessageType.ResumableOpen] = "LX",
 		[SshMonitorMessageType.Attach] = "LX",
 		[SshMonitorMessageType.TransportLost] = "LX",
-		[SshMonitorMessageType.KeyList] = "LX",
-		[SshMonitorMessageType.KeyAdd] = "LX",
-		[SshMonitorMessageType.KeyRemove] = "LX",
+		[SshMonitorMessageType.Service] = "LX",
 		[SshMonitorMessageType.HostKeyProof] = "LX",
 		[SshMonitorMessageType.Data] = "LX",
 		[SshMonitorMessageType.Credit] = "LX",
@@ -215,7 +213,7 @@ public sealed class StateMachineTests
 	[InlineData((byte)SshMonitorMessageType.OpenSession, 'L')]
 	[InlineData((byte)SshMonitorMessageType.SessionRequest, 'L')]
 	[InlineData((byte)SshMonitorMessageType.Attach, 'L')]
-	[InlineData((byte)SshMonitorMessageType.KeyList, 'L')]
+	[InlineData((byte)SshMonitorMessageType.Service, 'L')]
 	[InlineData((byte)SshMonitorMessageType.HostKeyProof, 'L')]
 	[InlineData((byte)SshMonitorMessageType.Report, 'L')]
 	[Trait("Case", "TC-MONITOR-020")]

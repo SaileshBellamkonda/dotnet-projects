@@ -15,7 +15,7 @@ namespace GoldBull.Ssh.PublicKeys;
 /// Specification: RFC 7076 sections 4 and 6.
 /// </para>
 /// </remarks>
-internal sealed partial class SshPublicKeyServerSession
+internal sealed partial class SshPublicKeyOperations
 {
 	private async Task<SshPublicKeyStatus> AddCertificateAsync(SshPublicKeyRequest request, CancellationToken cancellationToken)
 	{

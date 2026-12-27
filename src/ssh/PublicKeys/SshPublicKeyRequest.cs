@@ -30,6 +30,15 @@ internal sealed class SshPublicKeyRequest
 
 	public List<SshAuthorizedKeyOption> Attributes { get; } = [];
 
+	/// <summary>Makes a request that another process already read.</summary>
+	public static SshPublicKeyRequest Create(string name, string format, byte[] blob, bool overwrite, IEnumerable<SshAuthorizedKeyOption> attributes)
+	{
+		SshPublicKeyRequest request = new(name) { Format = format, Blob = blob, Overwrite = overwrite };
+		request.Attributes.AddRange(attributes);
+
+		return request;
+	}
+
 	/// <summary>Reads a request. An unknown one, or one the version does not have, is read as far as its name.</summary>
 	/// <param name="packet">The packet without its length.</param>
 	/// <param name="version">The version both sides use.</param>

@@ -13,8 +13,7 @@ namespace GoldBull.Ssh.Server.Separation.Protocol;
 /// waits for the client, or <see cref="SshMonitorMessageType.KexDone"/>. A step of an authentication that sends the
 /// client messages of its own has any number of <see cref="SshMonitorMessageType.AuthContinue"/> and then
 /// <see cref="SshMonitorMessageType.Done"/>, when it waits for the client, or an
-/// <see cref="SshMonitorMessageType.AuthResult"/>. A key list has any number of
-/// <see cref="SshMonitorMessageType.KeyEntry"/> and then <see cref="SshMonitorMessageType.Done"/>.
+/// <see cref="SshMonitorMessageType.AuthResult"/>.
 /// <see cref="SshMonitorMessageType.Refused"/> ends any request.
 /// </para>
 /// <para>
@@ -27,7 +26,7 @@ internal static class SshMonitorReplies
 	/// <param name="reply">The type of a reply.</param>
 	/// <returns><see langword="true"/> when the request is answered with it.</returns>
 	public static bool IsLast(SshMonitorMessageType reply) =>
-		reply is not (SshMonitorMessageType.KexSend or SshMonitorMessageType.AuthContinue or SshMonitorMessageType.KeyEntry);
+		reply is not (SshMonitorMessageType.KexSend or SshMonitorMessageType.AuthContinue);
 
 	/// <summary>Says whether a reply is one the monitor may give to a request.</summary>
 	/// <param name="request">The type of the request.</param>
@@ -54,10 +53,9 @@ internal static class SshMonitorReplies
 			SshMonitorMessageType.AgentForward or SshMonitorMessageType.X11Forward => reply == SshMonitorMessageType.Endpoint,
 			SshMonitorMessageType.ResumableOpen => reply == SshMonitorMessageType.Resumable,
 			SshMonitorMessageType.Attach => reply == SshMonitorMessageType.Attached,
-			SshMonitorMessageType.KeyList => reply is SshMonitorMessageType.KeyEntry or SshMonitorMessageType.Done,
+			SshMonitorMessageType.Service => reply == SshMonitorMessageType.ServiceResult,
 			SshMonitorMessageType.HostKeyProof => reply == SshMonitorMessageType.HostKeyProofReply,
-			SshMonitorMessageType.CancelListen or SshMonitorMessageType.SessionRequest or SshMonitorMessageType.TransportLost
-				or SshMonitorMessageType.KeyAdd or SshMonitorMessageType.KeyRemove => reply == SshMonitorMessageType.Done,
+			SshMonitorMessageType.CancelListen or SshMonitorMessageType.SessionRequest or SshMonitorMessageType.TransportLost => reply == SshMonitorMessageType.Done,
 			_ => false,
 		};
 }

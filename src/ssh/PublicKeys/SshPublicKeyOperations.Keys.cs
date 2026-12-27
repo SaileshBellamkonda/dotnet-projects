@@ -15,7 +15,7 @@ namespace GoldBull.Ssh.PublicKeys;
 /// Specification: RFC 4819 section 4; RFC 7076 section 5.
 /// </para>
 /// </remarks>
-internal sealed partial class SshPublicKeyServerSession
+internal sealed partial class SshPublicKeyOperations
 {
 	private async Task<SshPublicKeyStatus> AddAsync(SshPublicKeyRequest request, CancellationToken cancellationToken)
 	{
@@ -155,7 +155,10 @@ internal sealed partial class SshPublicKeyServerSession
 			return SshPublicKeyStatus.Success;
 		}
 
-		foreach (SshAuthorizedKey entry in await keys.FindAsync(userName, cancellationToken).ConfigureAwait(false))
+		IReadOnlyList<SshAuthorizedKey> stored = await keys.FindAsync(userName, cancellationToken).ConfigureAwait(false);
+
+		// A store may hold a key more than once, as a text file can; it is listed once, as the first entry has it.
+		foreach (SshAuthorizedKey entry in stored.DistinctBy(static entry => Convert.ToBase64String(entry.Key.Blob.Span), StringComparer.Ordinal))
 		{
 			IEnumerable<SshAuthorizedKeyOption> attributes = entry.Options;
 

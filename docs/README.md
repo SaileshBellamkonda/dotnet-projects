@@ -208,6 +208,7 @@ The numbered cases the SSH tests are written from.
 | [GSS-API](dev/ssh/test-cases/gssapi-00001.md) | Authentication and key exchange |
 | [X.509](dev/ssh/test-cases/x509-00001.md) | Certificate keys and chains |
 | [Public key subsystem](dev/ssh/test-cases/publickey-subsystem-00001.md) | Key management operations |
+| [Public key subsystem with accounts](dev/ssh/test-cases/publickey-accounts-00001.md) | Key management written as the user |
 | [Signers](dev/ssh/test-cases/signers-00001.md) | Certificate store and PKCS#11 signing |
 | [Audit](dev/ssh/test-cases/audit-00001.md) | Events, chain, syslog, telemetry |
 | [Recording](dev/ssh/test-cases/recording-00001.md) | Session recording |

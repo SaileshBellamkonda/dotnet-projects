@@ -262,6 +262,9 @@ public sealed class SessionDispatchTests : IAsyncLifetime
 		_forwarding.Offer(first);
 		SshMonitorIncoming incoming = Assert.IsType<SshMonitorIncoming>(await ReadAsync());
 		await SendAsync(new SshMonitorClose { StreamId = incoming.StreamId, Mode = SshMonitorCloseMode.Close });
+		// Answered once the close was read. Until then a target that ends is one whose channel is there, which the monitor
+		// then tells of the end of the data.
+		_ = await AskAsync<SshMonitorRefused>(new SshMonitorSftp());
 		_forwarding.Offer(second);
 		await second.Disposed.WaitAsync(Token);
 		first.Release();

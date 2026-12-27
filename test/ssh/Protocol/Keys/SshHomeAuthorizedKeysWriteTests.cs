@@ -153,6 +153,64 @@ public sealed class SshHomeAuthorizedKeysWriteTests : IDisposable
 		Assert.Equal(keys.Length, (await _home.Store().FindAsync("ada", Token)).Count);
 	}
 
+	// Lookups leave such an entry out, so an add over it would make the key usable again without its limit.
+	[Theory]
+	[InlineData(",\"expires\":\"2000-01-01T00:00:00Z\"")]
+	[InlineData(",\"options\":[{\"name\":\"limit@example.test\",\"value\":\"\",\"critical\":true}]")]
+	[Trait("Case", "TC-PKACCOUNTS-014")]
+	public async Task Add_OverAnEntryThatIsNotInForce_IsRefused(string members)
+	{
+		SshPublicKey key = KeyFixtures.PublicKey();
+		string content = "{\"format\":\"goldbull.authorized-keys\",\"version\":1}\n" + KeyHome.Entry(key, members);
+		await _home.WriteKeysAsync(content, Token);
+
+		await Assert.ThrowsAsync<SshKeyException>(() => _home.Store().AddAsync("ada", new SshAuthorizedKey { Key = key }, Token).AsTask());
+
+		Assert.Equal(content, await System.IO.File.ReadAllTextAsync(_home.KeysPath, Token));
+		Assert.Empty(await _home.Store().FindAsync("ada", Token));
+	}
+
+	// The library's file appears after the removal found none to lock: it is not rewritten without its lock.
+	[Fact]
+	[Trait("Case", "TC-PKACCOUNTS-015")]
+	public async Task Remove_WritesOnlyWhatItLocked()
+	{
+		SshPublicKey key = KeyFixtures.PublicKey();
+		await _home.WriteTextAsync($"{KeyHome.Text(key)}\n", Token);
+		string content = "{\"format\":\"goldbull.authorized-keys\",\"version\":1}\n" + KeyHome.Entry(key);
+		AppearingAccess access = new(() => _home.WriteKeysAsync(content, Token));
+
+		Assert.True(await _home.Store(files: access).RemoveAsync("ada", key, Token));
+
+		Assert.Equal(content, await System.IO.File.ReadAllTextAsync(_home.KeysPath, Token));
+		Assert.Equal([_home.TextPath], access.Replaced);
+	}
+
+	// Runs an action as the first lock is taken, as another writer would between the look and the lock.
+	private sealed class AppearingAccess(Func<Task> appear) : ISshKeyFileAccess
+	{
+		private readonly SshKeyFileAccess _files = new();
+
+		public List<string> Replaced { get; } = [];
+
+		public ValueTask<Stream?> OpenReadAsync(string path, CancellationToken cancellationToken = default) =>
+			_files.OpenReadAsync(path, cancellationToken);
+
+		public async ValueTask<IAsyncDisposable> LockAsync(string path, CancellationToken cancellationToken = default)
+		{
+			await appear();
+
+			return await _files.LockAsync(path, cancellationToken);
+		}
+
+		public ValueTask ReplaceAsync(string path, ReadOnlyMemory<byte> content, CancellationToken cancellationToken = default)
+		{
+			Replaced.Add(path);
+
+			return _files.ReplaceAsync(path, content, cancellationToken);
+		}
+	}
+
 	private sealed class FailingAccess(string failing) : ISshKeyFileAccess
 	{
 		private readonly SshKeyFileAccess _files = new();

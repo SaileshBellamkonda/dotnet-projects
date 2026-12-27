@@ -79,7 +79,7 @@ internal sealed class SshMonitorRates(TimeProvider time)
 		SshMonitorMessageType.Sftp => Kind.Files,
 		SshMonitorMessageType.Data or SshMonitorMessageType.Credit or SshMonitorMessageType.Close => Kind.Stream,
 		SshMonitorMessageType.Attach or SshMonitorMessageType.TransportLost => Kind.Session,
-		SshMonitorMessageType.KeyList or SshMonitorMessageType.KeyAdd or SshMonitorMessageType.KeyRemove => Kind.Keys,
+		SshMonitorMessageType.Service => Kind.Keys,
 		SshMonitorMessageType.HostKeyProof => Kind.Proof,
 		SshMonitorMessageType.Report => Kind.Report,
 		_ => Kind.Once,

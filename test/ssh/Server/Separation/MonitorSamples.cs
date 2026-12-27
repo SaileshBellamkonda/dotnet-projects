@@ -91,14 +91,7 @@ internal static class MonitorSamples
 			SshMonitorMessageType.ResumableOpen => new SshMonitorResumableOpen { ReplaySize = 4 },
 			SshMonitorMessageType.Attach => new SshMonitorAttach { Secrets = [Fill(32)], NextSecret = Fill(32, 8), ClientRead = 9 },
 			SshMonitorMessageType.TransportLost => new SshMonitorTransportLost(),
-			SshMonitorMessageType.KeyList => new SshMonitorKeyList(),
-			SshMonitorMessageType.KeyAdd => new SshMonitorKeyAdd
-			{
-				KeyBlob = [1],
-				Options = [new SshMonitorKeyOption { Name = "no-pty", Value = [2], Critical = true }],
-				Overwrite = true,
-			},
-			SshMonitorMessageType.KeyRemove => new SshMonitorKeyRemove { KeyBlob = [1] },
+			SshMonitorMessageType.Service => new SshMonitorService { Subsystem = "publickey", Operation = [1, 2] },
 			SshMonitorMessageType.HostKeyProof => new SshMonitorHostKeyProof { Form = 1, Keys = [[1], [2]] },
 			SshMonitorMessageType.Report => new SshMonitorReport
 			{
@@ -158,7 +151,7 @@ internal static class MonitorSamples
 			SshMonitorMessageType.Endpoint => new SshMonitorEndpoint { Name = "/tmp/agent" },
 			SshMonitorMessageType.Resumable => new SshMonitorResumable { SessionId = 3, Secret = Fill(32) },
 			SshMonitorMessageType.Attached => new SshMonitorAttached { SessionId = 3, Accepted = 4, ReplaySize = 5 },
-			SshMonitorMessageType.KeyEntry => new SshMonitorKeyEntry { KeyBlob = [1], Options = [new SshMonitorKeyOption { Name = "o" }] },
+			SshMonitorMessageType.ServiceResult => new SshMonitorServiceResult { Result = [3] },
 			SshMonitorMessageType.HostKeyProofReply => new SshMonitorHostKeyProofReply { Proofs = [[1]] },
 			SshMonitorMessageType.Settings => new SshMonitorSettings { ConnectionId = "1", HostKeys = [[1]], RunsShell = true },
 			SshMonitorMessageType.Data => new SshMonitorData { StreamId = 5, Kind = SshMonitorDataKind.Error, Data = [1] },

@@ -25,6 +25,18 @@ internal sealed partial class SshRemoteAuthority
 				? reply.Result
 				: null;
 
+	/// <summary>Sends one request of a subsystem that the monitor carries out itself.</summary>
+	/// <param name="subsystem">The name of the subsystem, which the monitor has to have allowed.</param>
+	/// <param name="operation">The request.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the outcome, or <see langword="null"/> when it was refused.</returns>
+	public async ValueTask<ReadOnlyMemory<byte>?> AskServiceAsync(string subsystem, ReadOnlyMemory<byte> operation, CancellationToken cancellationToken = default) =>
+		operation.Length <= SshAccountServiceLimits.MAXIMUM_REQUEST
+			&& await AskAsync(new SshMonitorService { Subsystem = subsystem, Operation = operation.ToArray() }, cancellationToken)
+				.ConfigureAwait(false) is SshMonitorServiceResult reply
+				? reply.Result
+				: null;
+
 	/// <summary>Asks the monitor whether something of a registered handler or subsystem is allowed.</summary>
 	/// <param name="request">What is asked, of which the monitor takes no identity and no target.</param>
 	/// <param name="channel">The channel of a channel request, or <see langword="null"/>.</param>

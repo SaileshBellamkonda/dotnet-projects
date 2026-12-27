@@ -67,7 +67,8 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 		ISshShellHandler? shell = setup.Selected<ISshShellHandler>(services, name, SshServerHandlerFeatureSeams.SHELL_HANDLER);
 		Replace(SshUserEnvironment.Compose(account, login, new Dictionary<string, string>(StringComparer.Ordinal)));
 		ConcurrentDictionary<uint, SshUserProgram> programs = new();
-		ISshAccountServiceSession? files = services.GetKeyedService<ISshAccountService>(name)?.OpenForAccount(user);
+		ISshAccountServiceSession? files = services.GetKeyedServices<ISshAccountService>(name)
+			.FirstOrDefault(static service => service.UsesAccountProcess)?.OpenForAccount(user);
 		// One after the other, beside the loop, so that a slow disk holds up no program.
 		Channel<(uint Id, byte[] Data)> operations = Channel.CreateUnbounded<(uint Id, byte[] Data)>();
 		Task carrying = CarryFilesAsync(link, files, operations.Reader, cancellationToken);

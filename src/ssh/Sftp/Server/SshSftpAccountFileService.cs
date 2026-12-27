@@ -35,6 +35,8 @@ internal sealed class SshSftpAccountFileService(IServiceProvider services, strin
 
 	public string SubsystemName => SshSftpSubsystem.NAME;
 
+	public bool UsesAccountProcess => true;
+
 	private SshSftpServerOptions Settings => services.GetRequiredService<IOptionsMonitor<SshSftpServerOptions>>().Get(name ?? Options.DefaultName);
 
 	private ILogger Logger => services.GetService<ILoggerFactory>()?.CreateLogger("GoldBull.Ssh.Sftp.Server") ?? NullLogger.Instance;

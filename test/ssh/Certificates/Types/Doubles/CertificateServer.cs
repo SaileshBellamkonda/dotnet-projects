@@ -32,6 +32,9 @@ internal sealed record ServerSetup
 	public ISshSigner? PlainHostKey { get; init; }
 
 	public bool DeniesForwarding { get; init; }
+
+	/// <summary>Gets the name under which the server answers its one subsystem.</summary>
+	public string Subsystem { get; init; } = "sftp";
 }
 
 /// <summary>A server that records what its sessions were asked to run.</summary>
@@ -95,7 +98,7 @@ internal sealed class CertificateServer : ISshPasswordVerifier, ISshAuthorizatio
 
 	public ISshRegistry Registry => _provider.GetRequiredService<ISshRegistry>();
 
-	string ISshSubsystem.Name => "sftp";
+	string ISshSubsystem.Name => _setup.Subsystem;
 
 	/// <summary>Gets the commands the server ran, <c>shell</c> for a shell and <c>subsystem</c> for its own.</summary>
 	public ConcurrentQueue<string> Commands { get; } = new();

@@ -29,4 +29,10 @@ public static class SshRestrictionNames
 	/// <c>command-override</c> is set.
 	/// </summary>
 	public const string FORCED_SUBSYSTEM = $"command-override-subsystem@{SshPrivateNames.DOMAIN}";
+
+	/// <summary>
+	/// The key of the login stops working at the time the value holds. The public key subsystem is refused to it, as a key
+	/// added through the subsystem would outlive that time.
+	/// </summary>
+	public const string EXPIRES = $"expires@{SshPrivateNames.DOMAIN}";
 }

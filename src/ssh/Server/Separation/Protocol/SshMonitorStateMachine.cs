@@ -278,8 +278,8 @@ internal sealed class SshMonitorStateMachine(TimeProvider time)
 				or SshMonitorMessageType.CancelListen or SshMonitorMessageType.SessionRequest or SshMonitorMessageType.Sftp
 				or SshMonitorMessageType.AgentForward or SshMonitorMessageType.X11Forward or SshMonitorMessageType.Data
 				or SshMonitorMessageType.Credit or SshMonitorMessageType.ResumableOpen or SshMonitorMessageType.Attach
-				or SshMonitorMessageType.TransportLost or SshMonitorMessageType.KeyList or SshMonitorMessageType.KeyAdd
-				or SshMonitorMessageType.KeyRemove or SshMonitorMessageType.HostKeyProof
+				or SshMonitorMessageType.TransportLost or SshMonitorMessageType.Service
+				or SshMonitorMessageType.HostKeyProof
 					or SshMonitorMessageType.Authorize => after,
 			// Streams exist only after a login, so only then is there one to close.
 			SshMonitorMessageType.Close => after || (_loggedIn && _state == SshMonitorState.Closing),

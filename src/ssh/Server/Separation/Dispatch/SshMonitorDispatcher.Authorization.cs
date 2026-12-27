@@ -127,8 +127,11 @@ internal sealed partial class SshMonitorDispatcher
 				SubsystemStandIn started = new(name, _connection, Detached(SshChannelTypes.SESSION, closed: true));
 				await new SshAuthorizedSubsystem(host, started).RunAsync(started, cancellationToken).ConfigureAwait(false);
 
-				// Only now may the connection ask for files.
-				_filesAllowed |= started.Ran && name == host.Settings.AccountFiles?.SubsystemName;
+				// Only now may the connection send requests of the subsystem.
+				if (started.Ran)
+				{
+					_ = _servicesAllowed.Add(name);
+				}
 
 				return started.Ran;
 			default:

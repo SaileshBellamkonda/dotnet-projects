@@ -37,7 +37,7 @@ internal static class SshAccountWork
 			.. SshServerSettings.Serving<ISshForwardingListenerFactory>(provider, serverName),
 		];
 
-		if (provider.GetKeyedService<ISshAccountService>(serverName)?.FindProblem(provider) is { } problem)
+		if (provider.GetKeyedServices<ISshAccountService>(serverName).Select(service => service.FindProblem(provider)).FirstOrDefault(static found => found is not null) is { } problem)
 		{
 			throw new InvalidOperationException(problem);
 		}

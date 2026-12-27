@@ -7,6 +7,7 @@
 // exit code 0. Specification: none (GoldBull design).
 
 using GoldBull.Ssh.Agent;
+using GoldBull.Ssh.PublicKeys;
 using GoldBull.Ssh.Resume.Server;
 using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authorization;
@@ -58,6 +59,9 @@ internal static class SeparationHostServices
 	/// <summary>A test starts the program with this to have it serve SFTP.</summary>
 	public const string SFTP = "--sftp";
 
+	/// <summary>A test starts the program with this to have it serve the public key subsystem.</summary>
+	public const string PUBLIC_KEYS = "--publickeys";
+
 	/// <summary>A test starts the program with this to have it resume sessions.</summary>
 	public const string RESUME = "--resume";
 
@@ -100,6 +104,12 @@ internal static class SeparationHostServices
 		if (args.Contains(SFTP) || args.Contains("helper:user"))
 		{
 			builder.ConfigureChannels(channels => channels.AddSftpServer("test", static options => options.Enabled = true));
+		}
+
+		// The network process parses the requests; the server's process has the key store.
+		if (args.Contains(PUBLIC_KEYS))
+		{
+			builder.ConfigureChannels(static channels => channels.AddPublicKeySubsystem("test"));
 		}
 
 		if (args.Contains(RESUME))

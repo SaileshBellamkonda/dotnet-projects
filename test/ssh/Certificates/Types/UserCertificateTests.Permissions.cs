@@ -98,6 +98,24 @@ public sealed partial class UserCertificateTests
 		await RefusedAsync(server, UserCertificate() with { CriticalOptions = [("verify-required", [])] });
 	}
 
+	[Theory]
+	[InlineData(ulong.MaxValue, true)]
+	[InlineData(4_000_000_000UL, false)]
+	[InlineData(ulong.MaxValue - 1, false)]
+	[Trait("Case", "TC-PKACCOUNTS-016")]
+	public async Task CertificateWithAnEnd_IsRefusedThePublicKeySubsystem(ulong validBefore, bool granted)
+	{
+		CertificateServer server = await StartServerAsync(new ServerSetup
+		{
+			Users = new SshCertificatePublicKeyVerifier(Trust(), Time),
+			Subsystem = "publickey",
+		});
+		ISshConnection connection = await LogOnAsync(server, UserCertificate() with { ValidBefore = validBefore, Extensions = EveryPermission });
+		ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: Token);
+
+		Assert.Equal(granted, await channel.SendRequestAsync(SshSessionRequests.Subsystem("publickey"), Token));
+	}
+
 	private async Task AssertSourceAddressAsync(string list, string address, bool accepted)
 	{
 		CertificateServer server = await StartServerAsync();

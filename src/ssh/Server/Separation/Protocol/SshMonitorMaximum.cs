@@ -51,8 +51,6 @@ internal static class SshMonitorMaximum
 	public const int PROMPTS = ROUND / 8;
 	public const int CANDIDATES = 16;
 	public const int HOST_KEYS = 32;
-	public const int KEY_OPTIONS = 32;
-	public const int OPTION_VALUE = 4096;
 	public const int ENTRIES = 64;
 	public const int EXTENDED = 16;
 	public const int EXTENDED_VALUE = 4096;

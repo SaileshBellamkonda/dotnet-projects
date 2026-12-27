@@ -26,29 +26,56 @@ internal static class SshKeyReaderMessages
 	private const int LARGEST_BLOB = 16 * 1024;
 	private const int MOST_OPTIONS = 64;
 
-	/// <summary>Whose keys to read and where.</summary>
+	/// <summary>What to do with the keys.</summary>
+	internal enum Operation
+	{
+		Find,
+		Add,
+		Remove,
+	}
+
+	/// <summary>Whose keys to read or change and where.</summary>
 	/// <param name="Name">The name of the account, which entries of the library's file carry.</param>
 	/// <param name="HomeDirectory">The home folder.</param>
-	internal sealed record Request(string Name, string HomeDirectory);
+	/// <param name="Act">What to do.</param>
+	/// <param name="Key">The key to add, or the key to remove; <see langword="null"/> for a lookup.</param>
+	internal sealed record Request(string Name, string HomeDirectory, Operation Act = Operation.Find, SshAuthorizedKey? Key = null);
 
 	/// <summary>The keys, or why none of them is used.</summary>
 	/// <param name="Keys">The keys; empty for a refusal.</param>
 	/// <param name="Refusal">The reason, or <see langword="null"/>.</param>
 	/// <param name="Failure">The kind of the refusal.</param>
-	internal sealed record Reply(IReadOnlyList<SshAuthorizedKey> Keys, string? Refusal, SshKeyFailure Failure);
+	/// <param name="Removed">Whether a removal found the key.</param>
+	internal sealed record Reply(IReadOnlyList<SshAuthorizedKey> Keys, string? Refusal, SshKeyFailure Failure, bool Removed = false);
 
 	public static Task WriteAsync(Stream channel, Request request, CancellationToken cancellationToken) =>
 		SendAsync(channel, LARGEST_REQUEST, writer =>
 		{
 			writer.Write(request.Name);
 			writer.Write(request.HomeDirectory);
+			writer.Write((byte)request.Act);
+			writer.Write(request.Key is not null);
+
+			if (request.Key is { } key)
+			{
+				Write(writer, key);
+			}
 		}, cancellationToken);
 
-	public static async Task<Request> ReadRequestAsync(Stream channel, CancellationToken cancellationToken) =>
+	/// <summary>Reads what the server asks.</summary>
+	/// <param name="channel">The channel to the server.</param>
+	/// <param name="types">The names of the key types that are taken.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>The request.</returns>
+	public static async Task<Request> ReadRequestAsync(Stream channel, IReadOnlySet<string> types, CancellationToken cancellationToken) =>
 		await ReceiveAsync(
 			channel,
 			LARGEST_REQUEST,
-			static reader => new Request(reader.ReadString(), reader.ReadString()),
+			reader => new Request(
+				reader.ReadString(),
+				reader.ReadString(),
+				(Operation)reader.ReadByte(),
+				reader.ReadBoolean() ? ReadKey(reader, types) : null),
 			cancellationToken).ConfigureAwait(false);
 
 	public static Task WriteAsync(Stream channel, Reply reply, CancellationToken cancellationToken) =>
@@ -64,27 +91,12 @@ internal static class SshKeyReaderMessages
 				return;
 			}
 
+			writer.Write(reply.Removed);
 			writer.Write(reply.Keys.Count);
 
 			foreach (SshAuthorizedKey key in reply.Keys)
 			{
-				writer.Write(key.Key.Blob.Length);
-				writer.Write(key.Key.Blob.Span);
-				writer.Write(key.Expires is not null);
-
-				if (key.Expires is DateTimeOffset expires)
-				{
-					writer.Write(expires.ToUnixTimeMilliseconds());
-				}
-
-				writer.Write(key.Options.Count);
-
-				foreach (SshAuthorizedKeyOption option in key.Options)
-				{
-					writer.Write(option.Name);
-					writer.Write(option.Value);
-					writer.Write(option.IsCritical);
-				}
+				Write(writer, key);
 			}
 		}, cancellationToken);
 
@@ -104,31 +116,66 @@ internal static class SshKeyReaderMessages
 				return new Reply([], reader.ReadString(), failure);
 			}
 
+			bool removed = reader.ReadBoolean();
 			SshAuthorizedKey[] keys = new SshAuthorizedKey[Bounded(reader.ReadInt32(), MOST_KEYS)];
 
 			for (int i = 0; i < keys.Length; i++)
 			{
-				int length = Bounded(reader.ReadInt32(), LARGEST_BLOB);
-				byte[] blob = reader.ReadBytes(length);
-
-				if (blob.Length != length)
-				{
-					throw Malformed();
-				}
-
-				DateTimeOffset? expires = reader.ReadBoolean() ? DateTimeOffset.FromUnixTimeMilliseconds(reader.ReadInt64()) : null;
-				SshAuthorizedKeyOption[] options = new SshAuthorizedKeyOption[Bounded(reader.ReadInt32(), MOST_OPTIONS)];
-
-				for (int option = 0; option < options.Length; option++)
-				{
-					options[option] = new SshAuthorizedKeyOption(reader.ReadString(), reader.ReadString(), reader.ReadBoolean());
-				}
-
-				keys[i] = new SshAuthorizedKey { Key = PublicKey(blob, types), Expires = expires, Options = options };
+				keys[i] = ReadKey(reader, types);
 			}
 
-			return new Reply(keys, Refusal: null, SshKeyFailure.Unspecified);
+			return new Reply(keys, Refusal: null, SshKeyFailure.Unspecified, removed);
 		}, cancellationToken).ConfigureAwait(false);
+
+	private static void Write(BinaryWriter writer, SshAuthorizedKey key)
+	{
+		writer.Write(key.Key.Blob.Length);
+		writer.Write(key.Key.Blob.Span);
+		writer.Write(key.Owner is not null);
+
+		if (key.Owner is not null)
+		{
+			writer.Write(key.Owner);
+		}
+
+		writer.Write(key.Expires is not null);
+
+		if (key.Expires is DateTimeOffset expires)
+		{
+			writer.Write(expires.ToUnixTimeMilliseconds());
+		}
+
+		writer.Write(key.Options.Count);
+
+		foreach (SshAuthorizedKeyOption option in key.Options)
+		{
+			writer.Write(option.Name);
+			writer.Write(option.Value);
+			writer.Write(option.IsCritical);
+		}
+	}
+
+	private static SshAuthorizedKey ReadKey(BinaryReader reader, IReadOnlySet<string> types)
+	{
+		int length = Bounded(reader.ReadInt32(), LARGEST_BLOB);
+		byte[] blob = reader.ReadBytes(length);
+
+		if (blob.Length != length)
+		{
+			throw Malformed();
+		}
+
+		string? owner = reader.ReadBoolean() ? reader.ReadString() : null;
+		DateTimeOffset? expires = reader.ReadBoolean() ? DateTimeOffset.FromUnixTimeMilliseconds(reader.ReadInt64()) : null;
+		SshAuthorizedKeyOption[] options = new SshAuthorizedKeyOption[Bounded(reader.ReadInt32(), MOST_OPTIONS)];
+
+		for (int option = 0; option < options.Length; option++)
+		{
+			options[option] = new SshAuthorizedKeyOption(reader.ReadString(), reader.ReadString(), reader.ReadBoolean());
+		}
+
+		return new SshAuthorizedKey { Key = PublicKey(blob, types), Owner = owner, Expires = expires, Options = options };
+	}
 
 	// RFC 4253 section 6.6: the blob starts with the name of the key type, as a length and that many characters.
 	private static SshPublicKey PublicKey(byte[] blob, IReadOnlySet<string> types)

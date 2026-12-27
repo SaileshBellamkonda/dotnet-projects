@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ssh.Protocol.Features;
+using GoldBull.Ssh.Server.Accounts;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -15,7 +16,7 @@ namespace GoldBull.Ssh.PublicKeys;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every operation acts on the authenticated user only. A user whose key carries restrictions is refused the
+/// Every operation acts on the authenticated user only. A user whose key carries restrictions or expires is refused the
 /// subsystem, and the server's authorization decides about everyone else.
 /// </para>
 /// <para>
@@ -51,10 +52,30 @@ public static class SshPublicKeyBuilderExtensions
 			SshPublicKeySubsystemNames.PUBLICKEY,
 			provider => new SshPublicKeySubsystem(provider, name, SshPublicKeySubsystemNames.PUBLICKEY, 2, gates));
 
-		return scope.AddSubsystem(
+		_ = scope.AddSubsystem(
 			owner,
 			SshPublicKeySubsystemNames.PUBLICKEY_P6R,
 			provider => new SshPublicKeySubsystem(provider, name, SshPublicKeySubsystemNames.PUBLICKEY_P6R, 3, gates));
+
+		// What a server with operating system accounts runs in its own process.
+		AddAccountService(scope.Services, name, SshPublicKeySubsystemNames.PUBLICKEY, 2, gates);
+		AddAccountService(scope.Services, name, SshPublicKeySubsystemNames.PUBLICKEY_P6R, 3, gates);
+
+		return scope;
+	}
+
+	private static void AddAccountService(IServiceCollection services, string? name, string subsystem, int version, SshPublicKeyGates gates)
+	{
+		if (name is null)
+		{
+			_ = services.AddSingleton<ISshAccountService>(provider => new SshPublicKeyAccountService(provider, name, subsystem, version, gates));
+		}
+		else
+		{
+			_ = services.AddKeyedSingleton<ISshAccountService>(
+				name,
+				(provider, _) => new SshPublicKeyAccountService(provider, name, subsystem, version, gates));
+		}
 	}
 
 	private static bool IsServable(SshPublicKeySubsystemOptions options) =>

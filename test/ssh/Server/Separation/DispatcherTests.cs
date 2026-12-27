@@ -105,7 +105,6 @@ public sealed class DispatcherTests : IAsyncDisposable
 	[Trait("Case", "TC-SEPARATION-018")]
 	[InlineData(SshMonitorMessageType.KexSend, false)]
 	[InlineData(SshMonitorMessageType.AuthContinue, false)]
-	[InlineData(SshMonitorMessageType.KeyEntry, false)]
 	[InlineData(SshMonitorMessageType.Done, true)]
 	[InlineData(SshMonitorMessageType.KexDone, true)]
 	[InlineData(SshMonitorMessageType.AuthResult, true)]
@@ -198,6 +197,21 @@ public sealed class DispatcherTests : IAsyncDisposable
 		Assert.Equal(SshMonitorAuthOutcome.Failure, wrong.Outcome);
 		Assert.Single(prompt.Prompts);
 		Assert.Equal(SshMonitorAuthOutcome.Success, answered.Outcome);
+	}
+
+	// A network process that asks for a subsystem the monitor never allowed gets nothing.
+	[Fact]
+	[Trait("Case", "TC-PKACCOUNTS-012")]
+	public async Task SubsystemRequest_WithoutAnAllowedSubsystem_IsRefused()
+	{
+		_ = await ExchangeKeysAsync();
+		await BeginAsync();
+		_ = await AskAsync<SshMonitorAuthResult>(
+			new SshMonitorAuthPassword { Password = System.Text.Encoding.UTF8.GetBytes(PASSWORD) });
+
+		SshMonitorRefused refused = await AskAsync<SshMonitorRefused>(new SshMonitorService { Subsystem = "publickey", Operation = [1] });
+
+		Assert.Equal(SshMonitorRefusal.Denied, refused.Reason);
 	}
 
 	[Fact]

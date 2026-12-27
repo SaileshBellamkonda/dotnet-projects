@@ -13,7 +13,7 @@ using GoldBull.Ssh.Protocol.Keys;
 
 namespace GoldBull.Ssh.Server.Accounts.Linux;
 
-/// <summary>The login keys of accounts, each read by a process that runs as the account.</summary>
+/// <summary>The login keys of accounts, each read and changed by a process that runs as the account.</summary>
 /// <remarks>
 /// <para>
 /// A name without an account costs what one with an account costs as far as it can: a process of the service account
@@ -36,7 +36,7 @@ internal sealed class SshLinuxKeyReaderStore(
 	private const string NO_ACCOUNT_FOLDER = "/";
 	private const string REASON = "reason";
 
-	private static readonly IReadOnlySet<string> KeyTypes =
+	internal static readonly IReadOnlySet<string> KeyTypes =
 		new SshKeyStoreOptions().KeyTypes.Select(static type => type.Name).ToHashSet(StringComparer.Ordinal);
 
 	private readonly SemaphoreSlim _readers = new(Math.Max(1, options.MaximumKeyReaders));
@@ -50,14 +50,50 @@ internal sealed class SshLinuxKeyReaderStore(
 	public async ValueTask<IReadOnlyList<SshAuthorizedKey>> FindAsync(string userName, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(userName);
+		SshKeyReaderMessages.Reply reply = await AskAsync(userName, SshKeyReaderMessages.Operation.Find, key: null, cancellationToken)
+			.ConfigureAwait(false);
+
+		return reply.Keys;
+	}
+
+	/// <inheritdoc />
+	/// <exception cref="SshKeyException">Thrown when there is no such account, a file is refused or it cannot be written.</exception>
+	public async ValueTask AddAsync(string userName, SshAuthorizedKey key, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userName);
+		ArgumentNullException.ThrowIfNull(key);
+		_ = await AskAsync(userName, SshKeyReaderMessages.Operation.Add, key, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	/// <exception cref="SshKeyException">Thrown when there is no such account, a file is refused or it cannot be written.</exception>
+	public async ValueTask<bool> RemoveAsync(string userName, SshPublicKey publicKey, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userName);
+		ArgumentNullException.ThrowIfNull(publicKey);
+		SshKeyReaderMessages.Reply reply = await AskAsync(
+			userName, SshKeyReaderMessages.Operation.Remove, new SshAuthorizedKey { Key = publicKey }, cancellationToken).ConfigureAwait(false);
+
+		return reply.Removed;
+	}
+
+	public void Dispose() => _readers.Dispose();
+
+	// A refusal of the process and its failure are recorded and thrown.
+	private async ValueTask<SshKeyReaderMessages.Reply> AskAsync(
+		string userName,
+		SshKeyReaderMessages.Operation act,
+		SshAuthorizedKey? key,
+		CancellationToken cancellationToken)
+	{
 		using CancellationTokenSource late = new(options.KeyReadTimeout, time);
 		using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, late.Token);
 
 		try
 		{
-			SshKeyReaderMessages.Reply reply = await ReadAsync(userName, bound.Token).ConfigureAwait(false);
+			SshKeyReaderMessages.Reply reply = await RunAsync(userName, act, key, bound.Token).ConfigureAwait(false);
 
-			return reply.Refusal is null ? reply.Keys : throw new SshKeyException(reply.Refusal) { Failure = reply.Failure };
+			return reply.Refusal is null ? reply : throw new SshKeyException(reply.Refusal) { Failure = reply.Failure };
 		}
 		catch (SshKeyException exception)
 		{
@@ -68,29 +104,29 @@ internal sealed class SshLinuxKeyReaderStore(
 		catch (Exception exception) when (
 			exception is IOException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
 		{
-			string reason = late.IsCancellationRequested ? "Reading the login keys took too long." : "The login keys could not be read.";
+			string reason = late.IsCancellationRequested ? "The work on the login keys took too long."
+				: act == SshKeyReaderMessages.Operation.Find ? "The login keys could not be read."
+				: "The login keys could not be changed.";
 			await RecordAsync(userName, reason, cancellationToken).ConfigureAwait(false);
 
 			throw new SshKeyException(reason, exception);
 		}
 	}
 
-	/// <inheritdoc />
-	/// <exception cref="NotSupportedException">Always: keys cannot be added yet.</exception>
-	public ValueTask AddAsync(string userName, SshAuthorizedKey key, CancellationToken cancellationToken = default) =>
-		throw new NotSupportedException("The login keys of an operating system account cannot be changed yet.");
-
-	/// <inheritdoc />
-	/// <exception cref="NotSupportedException">Always: keys cannot be removed yet.</exception>
-	public ValueTask<bool> RemoveAsync(string userName, SshPublicKey publicKey, CancellationToken cancellationToken = default) =>
-		throw new NotSupportedException("The login keys of an operating system account cannot be changed yet.");
-
-	public void Dispose() => _readers.Dispose();
-
-	private async Task<SshKeyReaderMessages.Reply> ReadAsync(string userName, CancellationToken cancellationToken)
+	private async Task<SshKeyReaderMessages.Reply> RunAsync(
+		string userName,
+		SshKeyReaderMessages.Operation act,
+		SshAuthorizedKey? key,
+		CancellationToken cancellationToken)
 	{
 		SshAccount? account = await accounts.FindAsync(userName, cancellationToken).ConfigureAwait(false);
 		bool known = account is not null && (account.Id != "0" || options.PrivilegedAccounts.Contains(account.Name, StringComparer.Ordinal));
+
+		if (!known && act != SshKeyReaderMessages.Operation.Find)
+		{
+			throw new SshKeyException("There is no account whose keys could be changed.");
+		}
+
 		SshAccount reads = known ? account! : await ServiceAsync(cancellationToken).ConfigureAwait(false);
 		Action leave = await _perAccount.EnterAsync(known ? "id:" + reads.Id : "name:" + userName, cancellationToken).ConfigureAwait(false);
 		Task ended = Task.CompletedTask;
@@ -112,7 +148,7 @@ internal sealed class SshLinuxKeyReaderStore(
 				{
 					try
 					{
-						SshKeyReaderMessages.Request request = new(reads.Name, known ? reads.HomeDirectory : NO_ACCOUNT_FOLDER);
+						SshKeyReaderMessages.Request request = new(reads.Name, known ? reads.HomeDirectory : NO_ACCOUNT_FOLDER, act, key);
 						await SshKeyReaderMessages.WriteAsync(reader.Channel, request, cancellationToken).ConfigureAwait(false);
 						SshKeyReaderMessages.Reply reply =
 							await SshKeyReaderMessages.ReadReplyAsync(reader.Channel, KeyTypes, cancellationToken).ConfigureAwait(false);

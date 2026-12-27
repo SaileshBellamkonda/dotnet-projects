@@ -19,6 +19,10 @@ namespace GoldBull.Ssh.Certificates.X509;
 /// is verified apart by the algorithm.
 /// </para>
 /// <para>
+/// A certificate with an end of validity gives a time-limited login (<see cref="SshRestrictionNames.EXPIRES"/>),
+/// which may not change the keys of the user: a key added so would outlive the certificate.
+/// </para>
+/// <para>
 /// Specification: RFC 6187 sections 2.1, 4 and 5.
 /// </para>
 /// </remarks>
@@ -72,7 +76,7 @@ public sealed class SshX509PublicKeyVerifier : ISshPublicKeyVerifier
 
 			if (refusal is null)
 			{
-				return new SshPublicKeyVerification { Accepted = true, AuditProperties = identity };
+				return new SshPublicKeyVerification { Accepted = true, Options = Restrictions(certificate), AuditProperties = identity };
 			}
 
 			SshX509Log.UserKeyRefused(_logger, Address(attempt.RemoteEndPoint), Now(), refusal, certificate.Issuer, certificate.SerialNumber);
@@ -83,6 +87,16 @@ public sealed class SshX509PublicKeyVerifier : ISshPublicKeyVerifier
 		}
 
 		return new SshPublicKeyVerification { AuditProperties = identity };
+	}
+
+	// RFC 5280 section 4.1.2.5: a time in the year 9999 stands for no end. Critical, so that it cannot be ignored.
+	private static SshAuthorizedKeyOption[] Restrictions(X509Certificate2 certificate)
+	{
+		DateTime end = certificate.NotAfter.ToUniversalTime();
+
+		return end.Year < DateTime.MaxValue.Year
+			? [new SshAuthorizedKeyOption(SshRestrictionNames.EXPIRES, end.ToString("O", CultureInfo.InvariantCulture), IsCritical: true)]
+			: [];
 	}
 
 	private ValueTask<bool> IsUserAsync(X509Certificate2 certificate, string userName, CancellationToken cancellationToken) =>

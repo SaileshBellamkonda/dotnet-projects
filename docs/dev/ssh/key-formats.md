@@ -67,7 +67,7 @@ An entry of a key type that is not in `KeyTypes` is kept and returned, so a revo
 | `user` | yes | The user name, compared exactly |
 | `key` | yes | The public key blob in base64 |
 | `owner` | no | Who holds the key |
-| `expires` | no | An RFC 3339 date and time in UTC written with `Z`, after which the key no longer authenticates |
+| `expires` | no | An RFC 3339 date and time in UTC written with `Z`, after which the key no longer authenticates. A login with such a key is refused the public key subsystem |
 | `options` | no | The attributes of the public key subsystem (RFC 4819 section 4.1), each with `name`, `value` and `critical` |
 
 A lookup returns the entries of one user only. It leaves out an entry whose `expires` has come, as `TimeProvider` of the

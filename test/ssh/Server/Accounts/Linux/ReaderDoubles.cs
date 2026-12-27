@@ -92,7 +92,7 @@ internal sealed class ReaderDoubles : ISshAccountProvider, ISshHelperProcessLaun
 		public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
 		{
 			using MemoryStream written = new(buffer.ToArray());
-			Request = await SshKeyReaderMessages.ReadRequestAsync(written, cancellationToken);
+			Request = await SshKeyReaderMessages.ReadRequestAsync(written, SshLinuxKeyReaderStore.KeyTypes, cancellationToken);
 			_hung = Request.Name == doubles.Hung;
 			byte[] blob = [0, 0, 0, 7, .. "ssh-rsa"u8];
 			SshKeyReaderMessages.Reply reply = doubles.Refusal is null

@@ -110,7 +110,7 @@ public sealed class MonitorFuzzTests
 		Frame(new SshMonitorSessionRequest { SessionId = 1, RequestName = "exec", WantReply = true, Data = [0, 0, 0, 1, 65] }),
 		Frame(new SshMonitorSftp { Operation = [1, 2, 3] }),
 		Frame(new SshMonitorAttach { Secrets = [new byte[32]], ClientRead = 1 }),
-		Frame(new SshMonitorKeyAdd { KeyBlob = [1], Options = [new SshMonitorKeyOption { Name = "o", Value = [1], Critical = true }] }),
+		Frame(new SshMonitorService { Subsystem = "publickey", Operation = [1, 2, 3] }),
 		Frame(new SshMonitorHostKeyProof { Form = 1, Keys = [[1]] }),
 		Frame(new SshMonitorReport { Fields = [new SshMonitorField { Name = "a", Value = "1" }, new SshMonitorField { Name = "b" }] }),
 		Frame(new SshMonitorData { StreamId = 1, Data = [1] }),
