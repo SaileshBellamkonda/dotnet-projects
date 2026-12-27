@@ -44,6 +44,15 @@ internal sealed partial class OpsRotaPlusAlertStore
 		_ => throw new InvalidDataException($"Column opsrotaplus.alerts.status holds the unrecognized label '{label}'."),
 	};
 
+	private static void ThrowIfNotOneRecipient(AlertNotificationKey key)
+	{
+		ArgumentNullException.ThrowIfNull(key);
+		if (key.UserId is null == key.GroupId is null || key.UserId == Guid.Empty || key.GroupId == Guid.Empty)
+		{
+			throw new ArgumentException("A notification has exactly one recipient, a user or a group, with a non-empty identifier.", nameof(key));
+		}
+	}
+
 	private static string ToLabel(AlertNotificationPurpose purpose) => purpose switch
 	{
 		AlertNotificationPurpose.Page => "page",
@@ -86,7 +95,8 @@ internal sealed partial class OpsRotaPlusAlertStore
 		parameters.AddWithValue("@level_number", occurrence.Level);
 		parameters.AddWithValue("@purpose", ToLabel(occurrence.Purpose));
 		AddTime(parameters, "@deadline", occurrence.Deadline);
-		parameters.AddWithValue("@user_id", key.UserId);
+		AddNullable(parameters, "@user_id", NpgsqlDbType.Uuid, key.UserId);
+		AddNullable(parameters, "@group_id", NpgsqlDbType.Uuid, key.GroupId);
 		parameters.AddWithValue("@channel", OpsRotaPlusDataOperations.ToPostgresLabel(key.Channel));
 	}
 

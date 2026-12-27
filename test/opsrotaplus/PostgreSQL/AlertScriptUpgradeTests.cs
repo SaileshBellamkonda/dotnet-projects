@@ -95,6 +95,34 @@ public sealed class AlertScriptUpgradeTests(OpsRotaPlusPostgreSqlContainerFixtur
 		}
 	}
 
+	[Theory]
+	[InlineData("NULL, NULL", "chk_notifications_recipient")]
+	[InlineData("'22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333'", "chk_notifications_recipient")]
+	[InlineData("'00000000-0000-0000-0000-000000000000', NULL", "chk_notifications_user_id")]
+	[InlineData("NULL, '00000000-0000-0000-0000-000000000000'", "chk_notifications_group_id")]
+	[InlineData("NULL, '33333333-3333-3333-3333-333333333333'", "uq_notifications_key")]
+	public async Task AlertScript_HoldsExactlyOneRecipientForANotification(string recipient, string constraintName)
+	{
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		ScratchDatabase database = await BaselineAsync(cancellationToken).ConfigureAwait(true);
+		await using (database.ConfigureAwait(true))
+		{
+			await RunAlertScriptAsync(database, cancellationToken).ConfigureAwait(true);
+			const string INSERT = "INSERT INTO opsrotaplus.notifications (alert_id, run_number, plan_number, repeat_number, level_number, purpose, channel, user_id, group_id) " +
+				"VALUES ('44444444-4444-4444-4444-444444444444', 1, 1, 1, 1, 'page', 'slack', ";
+			await SchemaScripts.RunAsync(
+				database.DataSource,
+				"INSERT INTO opsrotaplus.alerts (id, assignment_group_id, dedup_key, severity) VALUES ('44444444-4444-4444-4444-444444444444', '11111111-1111-1111-1111-111111111111', 'k', 'high');"
+					+ INSERT + "NULL, '33333333-3333-3333-3333-333333333333')",
+				cancellationToken).ConfigureAwait(true);
+
+			PostgresException exception = await Assert.ThrowsAsync<PostgresException>(
+				() => SchemaScripts.RunAsync(database.DataSource, INSERT + recipient + ")", cancellationToken)).ConfigureAwait(true);
+
+			Assert.Equal(constraintName, exception.ConstraintName);
+		}
+	}
+
 	private async Task<ScratchDatabase> BaselineAsync(CancellationToken cancellationToken)
 	{
 		ScratchDatabase database = await ScratchDatabase.CreateAsync(fixture.ConnectionString, cancellationToken).ConfigureAwait(false);

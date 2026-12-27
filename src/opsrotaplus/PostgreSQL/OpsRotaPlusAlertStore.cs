@@ -30,7 +30,7 @@ internal sealed partial class OpsRotaPlusAlertStore : IOpsRotaPlusAlertStore
 	private const string NOTIFICATION_MATCH = """
 		alert_id = @alert_id AND run_number = @run_number AND plan_number = @plan_number AND repeat_number = @repeat_number
 		AND level_number = @level_number AND purpose = @purpose AND deadline IS NOT DISTINCT FROM @deadline
-		AND user_id = @user_id AND channel = @channel
+		AND user_id IS NOT DISTINCT FROM @user_id AND group_id IS NOT DISTINCT FROM @group_id AND channel = @channel
 		""";
 
 	private readonly ILogger<OpsRotaPlusAlertStore>? _logger;
@@ -332,15 +332,15 @@ internal sealed partial class OpsRotaPlusAlertStore : IOpsRotaPlusAlertStore
 	/// <inheritdoc/>
 	public async Task<bool> ClaimNotificationAsync(AlertNotificationKey key, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(key);
+		ThrowIfNotOneRecipient(key);
 
 		// The update changes nothing; it makes the statement answer the row that is already there.
 		return await ScalarAsync<bool>(
 			"""
 			INSERT INTO opsrotaplus.notifications AS n
-				(alert_id, run_number, plan_number, repeat_number, level_number, purpose, deadline, user_id, channel)
+				(alert_id, run_number, plan_number, repeat_number, level_number, purpose, deadline, user_id, group_id, channel)
 			VALUES
-				(@alert_id, @run_number, @plan_number, @repeat_number, @level_number, @purpose, @deadline, @user_id, @channel)
+				(@alert_id, @run_number, @plan_number, @repeat_number, @level_number, @purpose, @deadline, @user_id, @group_id, @channel)
 			ON CONFLICT ON CONSTRAINT uq_notifications_key DO UPDATE SET alert_id = n.alert_id
 			RETURNING n.sent_at IS NULL
 			""",
@@ -352,7 +352,7 @@ internal sealed partial class OpsRotaPlusAlertStore : IOpsRotaPlusAlertStore
 	/// <inheritdoc/>
 	public async Task CompleteNotificationAsync(AlertNotificationKey key, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(key);
+		ThrowIfNotOneRecipient(key);
 
 		bool claimed = await ChangeAsync(
 			$"UPDATE opsrotaplus.notifications SET sent_at = COALESCE(sent_at, CURRENT_TIMESTAMP) WHERE {NOTIFICATION_MATCH}",
@@ -361,7 +361,7 @@ internal sealed partial class OpsRotaPlusAlertStore : IOpsRotaPlusAlertStore
 			cancellationToken).ConfigureAwait(false);
 		if (!claimed)
 		{
-			throw new InvalidOperationException($"The notification of alert {key.AlertId} to user {key.UserId} was never claimed.");
+			throw new InvalidOperationException($"The notification of alert {key.AlertId} to {(key.GroupId is null ? $"user {key.UserId}" : $"group {key.GroupId}")} was never claimed.");
 		}
 	}
 

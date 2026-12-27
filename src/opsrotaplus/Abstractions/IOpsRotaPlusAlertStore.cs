@@ -208,10 +208,12 @@ public interface IOpsRotaPlusAlertStore
 	/// <param name="key">The notification.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns <see langword="true"/> when the caller has to send it, or <see langword="false"/> when it is already marked sent.</returns>
+	/// <exception cref="ArgumentException">Thrown when the key does not name exactly one of a user and a group, or names an empty identifier.</exception>
 	/// <remarks>
 	/// The first claim records the notification as pending. A later claim of a pending one answers <see langword="true"/>
 	/// again, because the earlier send may not have happened; concurrent claims can therefore both send. The key is all
-	/// of its values, the whole occurrence included.
+	/// of its values, the whole occurrence and the recipient included, so a post to a group and a notification of a person
+	/// are claimed apart.
 	/// </remarks>
 	Task<bool> ClaimNotificationAsync(AlertNotificationKey key, CancellationToken cancellationToken = default);
 
@@ -221,6 +223,7 @@ public interface IOpsRotaPlusAlertStore
 	/// <param name="key">The notification.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that represents the asynchronous operation.</returns>
+	/// <exception cref="ArgumentException">Thrown when the key does not name exactly one of a user and a group, or names an empty identifier.</exception>
 	/// <exception cref="InvalidOperationException">Thrown when the notification was never claimed.</exception>
 	/// <remarks>
 	/// Call this only after the provider accepted the send. A second call changes nothing.
@@ -234,6 +237,10 @@ public interface IOpsRotaPlusAlertStore
 	/// <param name="userId">The <see cref="User.Id"/>.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the channels, each once, over all runs of the alert; empty when there is none.</returns>
+	/// <remarks>
+	/// Only notifications of the person count. A post to a group does not, also when the person is a member of it, because
+	/// it does not show that the person was reached.
+	/// </remarks>
 	Task<IReadOnlyList<NotificationType>> GetNotifiedChannelsAsync(Guid alertId, Guid userId, CancellationToken cancellationToken = default);
 
 	/// <summary>

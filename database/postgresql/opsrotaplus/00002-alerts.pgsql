@@ -231,6 +231,7 @@ COMMENT ON INDEX opsrotaplus.idx_alert_events_alert
 -- Table	:opsrotaplus.notifications
 -- Purpose	:One row per notification of an alert: claimed before the send, then marked sent. The
 --			 occurrence (run, plan, repeat, level, purpose and deadline) lets a later run page again.
+--			 The recipient is a person or a group; a group row is one post to the channel of the group.
 -- ====================================================================================================
 CREATE TABLE IF NOT EXISTS opsrotaplus.notifications (
 	id					UUID			NOT NULL DEFAULT uuid_generate_v4(),
@@ -241,7 +242,8 @@ CREATE TABLE IF NOT EXISTS opsrotaplus.notifications (
 	level_number		INTEGER			NOT NULL,
 	purpose				TEXT			NOT NULL,
 	deadline			TIMESTAMPTZ		NULL,
-	user_id				UUID			NOT NULL,													-- Logical reference to core.users.id (NO FK - cross-schema)
+	user_id				UUID			NULL,														-- Logical reference to core.users.id (NO FK - cross-schema)
+	group_id			UUID			NULL,														-- Logical reference to core.groups.id (NO FK - cross-schema)
 	channel				TEXT			NOT NULL,
 	sent_at				TIMESTAMPTZ		NULL,
 	created_at			TIMESTAMPTZ		NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -251,11 +253,13 @@ CREATE TABLE IF NOT EXISTS opsrotaplus.notifications (
 
 	CONSTRAINT pk_notifications				PRIMARY KEY (id),
 	CONSTRAINT uq_notifications_key			UNIQUE NULLS NOT DISTINCT
-		(alert_id, run_number, plan_number, repeat_number, level_number, purpose, deadline, user_id, channel),
+		(alert_id, run_number, plan_number, repeat_number, level_number, purpose, deadline, user_id, group_id, channel),
 	CONSTRAINT fk_notifications_alert		FOREIGN KEY (alert_id) REFERENCES opsrotaplus.alerts (id) ON DELETE CASCADE,
 	CONSTRAINT chk_notifications_numbers	CHECK (run_number > 0 AND plan_number >= 0 AND repeat_number >= 0 AND level_number >= 0),
 	CONSTRAINT chk_notifications_purpose	CHECK (purpose IN ('page', 'reminder', 'fallback', 'notice')),
+	CONSTRAINT chk_notifications_recipient	CHECK (num_nonnulls(user_id, group_id) = 1),
 	CONSTRAINT chk_notifications_user_id	CHECK (user_id <> '00000000-0000-0000-0000-000000000000'::UUID),
+	CONSTRAINT chk_notifications_group_id	CHECK (group_id <> '00000000-0000-0000-0000-000000000000'::UUID),
 	CONSTRAINT chk_notifications_channel	CHECK (channel IN ('email', 'sms', 'phone_call', 'push_notification', 'webhook', 'slack', 'microsoft_teams')),
 	CONSTRAINT chk_notifications_created_by_length	CHECK (char_length(created_by) <= 255),
 	CONSTRAINT chk_notifications_updated_by_length	CHECK (char_length(updated_by) <= 255)
@@ -264,6 +268,10 @@ ALTER TABLE opsrotaplus.notifications OWNER TO goldbull_owner;
 
 COMMENT ON TABLE opsrotaplus.notifications
 	IS 'Claimed and sent notifications of alerts.';
+COMMENT ON COLUMN opsrotaplus.notifications.user_id
+	IS 'The person notified, a core.users.id without a foreign key; NULL for a post to a group.';
+COMMENT ON COLUMN opsrotaplus.notifications.group_id
+	IS 'The group posted to, a core.groups.id without a foreign key; NULL for a notification of a person.';
 COMMENT ON COLUMN opsrotaplus.notifications.sent_at
 	IS 'When the provider accepted the send, NULL while the notification is only claimed.';
 

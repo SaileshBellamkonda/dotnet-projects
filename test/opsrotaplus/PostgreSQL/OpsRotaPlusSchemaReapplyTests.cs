@@ -35,6 +35,9 @@ public sealed class OpsRotaPlusSchemaReapplyTests(OpsRotaPlusPostgreSqlContainer
 		Assert.Contains("relation r opsrotaplus.alerts", before);
 		Assert.Contains("relation r opsrotaplus.sla_targets", before);
 		Assert.Contains("column opsrotaplus.escalation_matrix.target_on_call boolean NO", before);
+		Assert.Contains("column opsrotaplus.notifications.user_id uuid YES", before);
+		Assert.Contains("column opsrotaplus.notifications.group_id uuid YES", before);
+		Assert.Contains("constraint opsrotaplus.notifications chk_notifications_recipient", before);
 
 		foreach (string schema in new[] { "core", "opsrotaplus" })
 		{

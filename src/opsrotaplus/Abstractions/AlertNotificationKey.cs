@@ -6,8 +6,12 @@
 namespace GoldBull.OpsRotaPlus;
 
 /// <summary>
-/// Identifies one notification of an alert to one person on one channel.
+/// Identifies one notification of an alert to one recipient, a person or a group, on one channel.
 /// </summary>
+/// <remarks>
+/// Exactly one of <see cref="UserId"/> and <see cref="GroupId"/> is set. A group key stands for one post to the channel of
+/// a group, not for a notification of each member.
+/// </remarks>
 public sealed record AlertNotificationKey
 {
 	/// <summary>Gets the alert.</summary>
@@ -19,8 +23,12 @@ public sealed record AlertNotificationKey
 	public required NotificationOccurrence Occurrence { get; init; }
 
 	/// <summary>Gets the person.</summary>
-	/// <value>The <see cref="User.Id"/>.</value>
-	public required Guid UserId { get; init; }
+	/// <value>The <see cref="User.Id"/>, or <see langword="null"/> when the recipient is a group.</value>
+	public Guid? UserId { get; init; }
+
+	/// <summary>Gets the group.</summary>
+	/// <value>The <see cref="Group.Id"/>, or <see langword="null"/> when the recipient is a person.</value>
+	public Guid? GroupId { get; init; }
 
 	/// <summary>Gets the channel.</summary>
 	/// <value>The channel.</value>

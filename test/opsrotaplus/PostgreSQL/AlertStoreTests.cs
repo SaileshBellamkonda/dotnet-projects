@@ -371,9 +371,70 @@ public sealed class AlertStoreTests(OpsRotaPlusPostgreSqlContainerFixture fixtur
 
 		_ = await seed.Store.ClaimNotificationAsync(pendingCall, cancellationToken).ConfigureAwait(true);
 
-		IReadOnlyList<NotificationType> channels = await seed.Store.GetNotifiedChannelsAsync(email.AlertId, email.UserId, cancellationToken).ConfigureAwait(true);
+		IReadOnlyList<NotificationType> channels = await seed.Store.GetNotifiedChannelsAsync(email.AlertId, email.UserId.GetValueOrDefault(), cancellationToken).ConfigureAwait(true);
 
 		Assert.Equal([NotificationType.Email, NotificationType.Sms], channels.Order());
+	}
+
+	[Fact]
+	public async Task ClaimNotificationAsync_ForAGroup_ClaimsOnePostForEachGroup()
+	{
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		AlertSeed seed = new(fixture);
+		AlertNotificationKey person = await NotificationKeyAsync(seed, cancellationToken).ConfigureAwait(true);
+		AlertNotificationKey group = person with { UserId = null, GroupId = Guid.NewGuid() };
+		AlertNotificationKey otherGroup = group with { GroupId = Guid.NewGuid() };
+		// The same identifier as a person is another recipient.
+		AlertNotificationKey samePersonId = group with { GroupId = person.UserId };
+
+		bool first = await seed.Store.ClaimNotificationAsync(group, cancellationToken).ConfigureAwait(true);
+		bool pending = await seed.Store.ClaimNotificationAsync(group, cancellationToken).ConfigureAwait(true);
+		await seed.Store.CompleteNotificationAsync(group, cancellationToken).ConfigureAwait(true);
+		bool sent = await seed.Store.ClaimNotificationAsync(group, cancellationToken).ConfigureAwait(true);
+
+		Assert.True(first);
+		Assert.True(pending);
+		Assert.False(sent);
+		Assert.True(await seed.Store.ClaimNotificationAsync(otherGroup, cancellationToken).ConfigureAwait(true));
+		Assert.True(await seed.Store.ClaimNotificationAsync(person, cancellationToken).ConfigureAwait(true));
+		Assert.True(await seed.Store.ClaimNotificationAsync(samePersonId, cancellationToken).ConfigureAwait(true));
+		await Assert.ThrowsAsync<InvalidOperationException>(() => seed.Store.CompleteNotificationAsync(group with { GroupId = Guid.NewGuid() }, cancellationToken)).ConfigureAwait(true);
+	}
+
+	[Theory]
+	[InlineData(false, false)]
+	[InlineData(true, true)]
+	public async Task NotificationKey_WithoutExactlyOneRecipient_IsAnArgumentException(bool person, bool group)
+	{
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		AlertSeed seed = new(fixture);
+		AlertNotificationKey key = await NotificationKeyAsync(seed, cancellationToken).ConfigureAwait(true) with
+		{
+			UserId = person ? Guid.NewGuid() : null,
+			GroupId = group ? Guid.NewGuid() : null
+		};
+
+		await Assert.ThrowsAsync<ArgumentException>(() => seed.Store.ClaimNotificationAsync(key, cancellationToken)).ConfigureAwait(true);
+		await Assert.ThrowsAsync<ArgumentException>(() => seed.Store.CompleteNotificationAsync(key, cancellationToken)).ConfigureAwait(true);
+	}
+
+	[Fact]
+	public async Task GetNotifiedChannelsAsync_DoesNotCountAGroupPost()
+	{
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		AlertSeed seed = new(fixture);
+		AlertNotificationKey person = await NotificationKeyAsync(seed, cancellationToken).ConfigureAwait(true);
+		Guid userId = person.UserId.GetValueOrDefault();
+		AlertNotificationKey group = person with { UserId = null, GroupId = userId, Channel = NotificationType.Slack };
+		foreach (AlertNotificationKey key in new[] { person, group })
+		{
+			_ = await seed.Store.ClaimNotificationAsync(key, cancellationToken).ConfigureAwait(true);
+			await seed.Store.CompleteNotificationAsync(key, cancellationToken).ConfigureAwait(true);
+		}
+
+		IReadOnlyList<NotificationType> channels = await seed.Store.GetNotifiedChannelsAsync(person.AlertId, userId, cancellationToken).ConfigureAwait(true);
+
+		Assert.Equal([NotificationType.Email], channels);
 	}
 
 	[Fact]
