@@ -3,7 +3,8 @@
 The `ssh` product (`src/ssh/`, tests in `test/ssh/`, namespace `GoldBull.Ssh`) is a set of SSH-2 client and server
 libraries written from published specifications. The client, the server, SFTP, forwarding, the carriers, audit and the
 operations features are implemented, and every library is packable. It is not yet released. Windows code runs in the
-`windows-x64` job of CI, that of the [separated mode](separation.md) as the system account too. The
+`windows-x64` job of CI, that of the [separated mode](separation.md) as the system account too; operating system accounts
+on a Windows domain are tried by hand with [the domain checklist](windows-domain-checklist.md). The
 [usage guide](../../guide/ssh/index.md) says how to use the libraries and what their limits are.
 
 | Project | Holds | References |
@@ -14,7 +15,7 @@ operations features are implemented, and every library is packable. It is not ye
 | `Ssh.Client` | the client | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
 | `Ssh.Server.Abstractions` | server contracts and models | `Ssh.Abstractions` |
 | `Ssh.Server` | the server | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
-| `Ssh.Server.Accounts` | operating system accounts for the server, Linux only | `Ssh.Protocol`, `Ssh.Server.Abstractions`, `Ssh.Server` |
+| `Ssh.Server.Accounts` | operating system accounts for the server, Linux and Windows | `Ssh.Protocol`, `Ssh.Server.Abstractions`, `Ssh.Server` |
 | `Ssh.Sftp.Abstractions` | SFTP contracts and models, all experimental | `Ssh.Abstractions` |
 | `Ssh.Sftp.Protocol` | the SFTP packet codec, experimental | `Ssh.Sftp.Abstractions` |
 | `Ssh.Sftp.Client` | the SFTP client, experimental | `Ssh.Sftp.Protocol`, `Ssh.Protocol`, `Ssh.Client.Abstractions` |

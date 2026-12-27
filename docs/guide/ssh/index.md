@@ -11,7 +11,7 @@ written from published specifications. The targets are linux-x64 and win-x64, wi
 |---|---|
 | Connect, run commands, pool and reconnect | [SSH client connections](client.md) |
 | Host a server | [SSH server](server.md) |
-| Run each user's sessions as their Linux account | [SSH server with operating system accounts](accounts.md) |
+| Run each user's sessions as their operating system account | [SSH server with operating system accounts](accounts.md) |
 | Transfer files | [SFTP over SSH](sftp.md) |
 | Forward ports, jump through hosts, forward X11 | [SSH tunnels](tunnels.md) |
 | Run SSH through a proxy, TLS or a WebSocket | [SSH carriers](carriers.md) |

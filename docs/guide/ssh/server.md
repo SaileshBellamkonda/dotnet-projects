@@ -61,6 +61,7 @@ brute-force protection, administration and recording are in [SSH operations](ope
 
 ## Users as operating system accounts
 
-On Linux, `Ssh.Server.Accounts` makes the users of the server the accounts of the system, with PAM for passwords, login
-keys from the home folders and every program running as the account that logged in. See
-[SSH server with operating system accounts](accounts.md). Windows support is [new](accounts.md#windows).
+On Linux and Windows, `Ssh.Server.Accounts` makes the users of the server the accounts of the system: the system checks
+their passwords (PAM on Linux), login keys are read from their home or profile folders, and every program runs as the
+account that logged in. See [SSH server with operating system accounts](accounts.md). Windows support is
+[new](accounts.md#windows).

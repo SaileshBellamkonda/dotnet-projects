@@ -5,24 +5,9 @@ their passwords and admits their logins, their login keys are read from their ho
 and forwarding run as the account that logged in.
 
 > [!IMPORTANT]
-> This page describes Linux. [Windows](#windows) is new and has been tried on test systems only.
-
-## Windows
-
-The same two calls work on Windows, with these differences:
-
-- The server runs as SYSTEM.
-- Passwords are checked by Windows, and login keys are read from the user's profile folder.
-- Shells and commands run under the token of the account, with its profile loaded.
-- The accounts that log in have to be able to read the program's folder. Keep secrets out of it.
-- SFTP shows the profile folder of the account as `/`, and nothing outside it.
-- TCP and agent forwarding work. Windows lets any account listen on any port, also below 1024, so bound listeners with
-  your forwarding policy.
-- X11 forwarding is refused.
-- The publickey subsystem needs a profile folder, which an account has after it logged in once with a profile.
-- A key file that the account does not own is not changed, also when an administrator wrote it.
-- A member of the local administrators logs in only when `PrivilegedAccounts` names it, by a key or Kerberos.
-- There is no PAM service file and no service account to set up.
+> The sections up to [Windows](#windows) describe Linux. The same two calls serve Windows, where setup, logins and limits
+> differ. Windows support is new: it has been tried only on a Windows Server 2022 build machine with local accounts, never
+> on a domain.
 
 ## Requirements
 
@@ -140,8 +125,7 @@ unchanged until the server has started.
 ## Login
 
 The server offers the methods `publickey` and `password`. To accept keys only, set an authentication policy that requires
-`publickey`. The `gssapi-with-mic` method of [GSSAPI](identity.md) can be added too; it has not been tested against a
-domain.
+`publickey`. The `gssapi-with-mic` method of [GSSAPI](identity.md) can be added too.
 
 ### Passwords
 
@@ -266,7 +250,8 @@ read.
   file system that does not answer keeps a reader occupied until it does.
 - A name without an account is made to cost what an account costs, but the time the system takes to find an account and
   its groups differs. With accounts of a domain, a client may tell by timing which names exist.
-- Accounts of a directory service are found through the system's name service. This has not been tested against a domain.
+- Accounts of a directory service are found through the system's name service. Password, key and GSSAPI logins of domain
+  accounts have been tried with sssd against a Samba domain controller, not against a Microsoft domain.
 
 ### Isolation of the network processes
 
@@ -295,3 +280,122 @@ A network process that cannot be started, or ends unexpectedly, closes its conne
 `network-process-failed` or `network-process-ended`. A connection is never served in the server's process instead.
 
 The [command-line tool](cli.md) can run such a server from a configuration file.
+
+## Windows
+
+The two calls of [the program](#write-the-program) are the same on Windows. The server runs as SYSTEM and starts further
+processes of its own program:
+
+| Process | Runs as | Does |
+|---|---|---|
+| Network process, one per connection | `LocalService`, restricted and at low integrity | reads and writes what the client sends |
+| Key reader, one per key lookup or change | the user | reads or changes the login keys of one account |
+| Process of the account, one per login | the user, with the profile loaded | runs shells and commands, opens files, forwarding sockets and the agent pipe |
+
+The server checks passwords and the state of accounts itself, so there is no PAM helper, PAM service file or service
+account to set up. `ServiceAccount` is not used.
+
+### Set up Windows
+
+- Run the server as SYSTEM (`LocalSystem`), for example as a service or a scheduled task.
+- The program, every file of its folder and of the .NET runtime may be owned, changed or replaced by SYSTEM, the
+  administrators and `TrustedInstaller` alone, and nobody else may replace a folder above them. Junctions and symbolic
+  links are followed and checked too. The server does not start otherwise.
+- Add each host key with `AddHostKeyFile`, so that the start covers its file: nobody but those three may own, read or
+  change it. A key that you read yourself and add with `AddHostKey` is not checked.
+- `LocalService` and every account that logs in have to be able to read the program's folder and the runtime.
+  A folder below `Program Files` gives both. The start check does not tell whether the accounts can.
+
+> [!WARNING]
+> Keep secrets out of the program's folder. Everybody who logs in can read it, and so can a network process that a client
+> has taken over: such a process can read whatever `LocalService` and its groups, such as `Users` and `Everyone`, can read.
+> Deny `LocalService` reading of secrets the server does not check.
+
+### Windows account names
+
+| Client sends | Account |
+|---|---|
+| `name` or `.\name` | of this computer only, never of a domain |
+| `COMPUTER\name` | of this computer |
+| `DOMAIN\name` | of the domain |
+| `name@domain` | of a domain, by its user principal name |
+
+Only user accounts are found, not groups or computer accounts. Whatever the client typed, the session has the name the
+system gives the account: `name` for a local one, `DOMAIN\name` for one of a domain. Write rules and `PrivilegedAccounts`
+in that form; an allow rule compares names with case.
+
+`SshAccount.Groups` holds the local groups of an account, those held through other groups included, and no domain groups.
+
+### Windows logins
+
+- Passwords are checked by Windows, and the login has a network logon with that password. Its programs reach network
+  shares as the user.
+- A login by key or certificate gets a logon without a password (service for user). **It has no access to network
+  shares** or other network resources that need the user's credentials. A GSSAPI login gets the same kind of logon.
+- A disabled, locked or expired account and an expired password are refused, whatever proved who the user is. The server
+  asks the account database for every login, for a domain account a domain controller. When the account cannot be asked
+  about, the login is refused. The computer account needs the right to read the account on the controller.
+- A password cannot be changed over SSH.
+- At most 3 refused or running password checks of one account reach Windows within 30 minutes, so that guessing through
+  the server stays below the usual lockout thresholds. Password logins of the account are refused meanwhile, so anybody
+  who knows the name can hold them off; key logins still work. The bound is fixed, kept in memory and forgotten by a
+  restart. It does not protect an account from a lockout threshold of 3 or less, or from wrong passwords tried elsewhere.
+- A name without an account is refused without a logon or a file read, so a client may tell by timing which names exist.
+
+### Windows login keys
+
+The two files are the same as on Linux, below the profile folder: `.goldbull-ssh\authorized_keys.json` and
+`.ssh\authorized_keys`. The shared file for administrators that other servers keep below `ProgramData` is not read.
+
+- The account needs a profile folder on a local drive. Windows makes it when the account first signs in to the computer,
+  or first logs in to this server by password. Until then it has no keys.
+- The profile folder, every folder below it and the file have to belong to the account, SYSTEM or the administrators,
+  and nobody else may be allowed to write them. No folder or file on the way may be a junction or other reparse point.
+  A file has at most 1 MiB.
+- Options in these files restrict a client that has a key, not the user who owns the files: **a user can lift any key
+  option by editing their own files**.
+- The publickey subsystem changes the files as the account. A file the account does not own is read but not replaced,
+  also when an administrator wrote it, so its keys cannot be removed that way. A new file is readable by the account and
+  SYSTEM only.
+
+### Windows administrators
+
+A member of the local administrators, directly or through a group such as `Domain Admins`, logs in only when all of these
+hold:
+
+- `SshServerOptions.AllowAdministratorLogin` is set. A name `Administrator` counts as an administrator in any domain.
+- `PrivilegedAccounts` names the account.
+- It proved itself by a key or by Kerberos. A password never does, also together with a key.
+
+Its programs run with a restricted token: the administrators group only denies, no privilege but passing through folders
+is left, and the integrity level is at most medium. **Only the administrators are limited this way.** Members of other
+groups with rights over the system, such as `Backup Operators`, log in as any user does, with what their group gives.
+
+### What Windows sessions get
+
+- Shells and commands run in `cmd.exe`, or in `SshTerminalOptions.ShellPath`, under the account's token with its profile
+  loaded. They start in the profile folder. A profile that cannot be loaded, or a temporary profile loaded in its place,
+  refuses the session.
+- The environment is that which Windows gives for the account, then the variables of the session. A client cannot set
+  names that say who the user is or where programs are found, or that change what a program loads.
+- Each login has its own window station and desktop.
+- [SFTP](sftp.md) shows the profile folder as `/`, and nothing outside it. A link that leads out of it is not followed.
+  The policies, approval, bandwidth limits and audit of the server apply.
+- [TCP and agent forwarding](tunnels.md) work. **Windows lets every account listen on every port**, also below 1024, so
+  bound listeners with your forwarding policy. The agent pipe admits the account only and no client over the network.
+- X11 forwarding is refused.
+- The publickey subsystem and [session resume](operations.md) work.
+
+The end of a connection ends every program the login started, and the profile is unloaded once none runs. What the system
+runs on a program's behalf, such as a service or a scheduled task, is not ended. A profile stays loaded when the server's
+process dies, until the system unloads it.
+
+### Windows limits
+
+- [The limits on connections](#number-of-connections) and on key readers apply. `MaximumPamHelpers` and
+  `MaximumPamHelpersPerSource` bound the Windows password checks that run at once.
+- An account can turn an empty folder of its own into a junction while SFTP uses it. That takes another program of the
+  account, or of who may write the folder, and reaches only what the account may reach.
+- A network process cannot open another one, unlike on Linux. It runs no carrier layer, so TLS ends in a
+  [front end](#differences-from-a-server-without-accounts) or, with `PumpInProcessCarriers`, in the server's process.
+- The `serve` command of the [command-line tool](cli.md) takes accounts on Linux only.

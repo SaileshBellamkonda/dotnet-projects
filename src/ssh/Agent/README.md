@@ -14,7 +14,8 @@ dotnet add package GoldBull.Ssh.Agent
 
 `SshAgentClient` talks to an agent over a Unix socket or a Windows named pipe, and `AddAgentForwarding` adds forwarding.
 
-The server's separated mode has run on Windows in CI only, and an application cannot turn it on there.
+On a server, agent forwarding with operating system accounts serves the agent from a process of the account; on Windows
+this has run in CI only.
 
 ## Documentation
 

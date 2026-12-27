@@ -48,8 +48,8 @@ client has taken over can therefore end the other connections of the server.
 
 ## Windows
 
-Nothing in this section has run yet: the code compiles, and its tests have not run. It describes what the code is
-written to do.
+This section and the next have run only on CI's Windows Server 2022 machines, as SYSTEM and with local accounts, never on a
+domain. [The domain checklist](windows-domain-checklist.md) covers what is left to try there.
 
 The server runs as SYSTEM. A network process is started with `CreateProcessAsUserW` under a token of
 `NT AUTHORITY\LocalService` that is restricted with `DISABLE_MAX_PRIVILEGE` and lowered to low integrity, with no
@@ -91,8 +91,7 @@ The Windows tests that need SYSTEM run through `scripts/pwsh/Invoke-SshSystemTes
 ## Windows accounts
 
 `UseOperatingSystemAccounts` registers the Windows account lookup, logons, account checks, key reader and the process of
-the account. None of the Windows code of this section has been tried on Windows yet unless the SYSTEM tests say so. The
-design differs from the Linux one:
+the account. The design differs from the Linux one:
 
 - **Two processes run under the token of the account**, both started by the server with `CreateProcessAsUserW`, each with
   one inherited pipe handle. The key reader runs under a service-for-user token, reads and parses the two key files and
@@ -188,7 +187,7 @@ The cases are in [the front end cases](test-cases/front-ends-00001.md).
 - A carrier layer (TLS, proxy protocol, a layered WebSocket) is not run by the network process.
 - A session channel handler of a consumer that hosts its sessions itself is not kept for resume: the server's process
   keeps only the sessions of the resume package.
-- Agent and X11 forwarding are made for operating system accounts only.
+- Agent and X11 forwarding are made for operating system accounts only, X11 forwarding on Linux only.
 - With operating system accounts, the process of the account connects and listens for TCP, agent and X11 forwarding. The
   server's process judges each target and endpoint with its policies and tells the process that and nothing else; the
   network process only carries the bytes to the client's channels.
