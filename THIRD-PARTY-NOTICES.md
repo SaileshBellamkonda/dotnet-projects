@@ -1676,7 +1676,7 @@ the one given above under Scripts.
 
 ## Confluent.Kafka (repository only, not packaged)
 
-The tests of the Berth Kafka module use the NuGet packages Confluent.Kafka, Confluent.SchemaRegistry and
+The tests of the Berth Kafka and Redpanda modules use the NuGet packages Confluent.Kafka, Confluent.SchemaRegistry and
 Confluent.SchemaRegistry.Serdes.Json, under the Apache License, Version 2.0, which they declare. Their dependencies are
 librdkafka.redist (BSD-2-Clause, with the licences of the libraries it bundles in its file LICENSES.txt), NJsonSchema,
 Namotion.Reflection and Newtonsoft.Json (MIT License) and Microsoft.Extensions packages (MIT License). They are

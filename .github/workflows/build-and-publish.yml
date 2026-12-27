@@ -406,6 +406,7 @@ jobs:
             test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj
           )
           berth_messaging_projects=(
+            test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj
             test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj
             test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj
             test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
@@ -2047,6 +2048,17 @@ jobs:
         with:
           project: test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj
           name: berth-kafka
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Redpanda.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj
+          name: berth-redpanda
 
       - name: Check the skipped tests
         shell: pwsh
