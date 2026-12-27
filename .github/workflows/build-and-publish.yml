@@ -394,6 +394,7 @@ jobs:
             test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj
           )
           berth_messaging_projects=(
+            test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj
             test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
           )
           nettiller_projects=(
@@ -1940,6 +1941,17 @@ jobs:
         with:
           project: test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
           name: berth-activemq
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.RabbitMq.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj
+          name: berth-rabbitmq
 
       - name: Check the skipped tests
         shell: pwsh

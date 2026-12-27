@@ -245,6 +245,8 @@
 		<PackageVersion Include="Dapper" Version="2.1.79" />
 		<!-- The client of the Berth ActiveMq module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="Apache.NMS.ActiveMQ" Version="2.2.0" />
+		<!-- The client of the Berth RabbitMq module tests; no package of this repository depends on it (Apache-2.0 or MPL-2.0). -->
+		<PackageVersion Include="RabbitMQ.Client" Version="7.2.2" />
 		<!-- The client of the Berth Redis module tests; no package of this repository depends on it (MIT). -->
 		<PackageVersion Include="StackExchange.Redis" Version="3.1.13" />
 		<PackageVersion Include="ToxiproxyNetCore" Version="1.0.50" />
