@@ -58,6 +58,16 @@ internal sealed class EscalationSender(
 	public static bool HasGroupChannels(NotificationType channel)
 		=> channel is NotificationType.Slack or NotificationType.MicrosoftTeams or NotificationType.Webhook;
 
+	/// <summary>Tells why a page was not made at all, in words for the history of the alert.</summary>
+	/// <param name="outcome">What the page answered.</param>
+	/// <returns>The reason, or <see langword="null"/> when the recipient could be paged.</returns>
+	public static string? WhyUnreachable(AlertNotificationOutcome outcome) => outcome switch
+	{
+		AlertNotificationOutcome.NoAddress => "no address",
+		AlertNotificationOutcome.ChannelNotConfigured => "no service for the channel",
+		_ => null,
+	};
+
 	/// <summary>Looks up the channel of a group.</summary>
 	/// <param name="groupId">The id of the group.</param>
 	/// <param name="channel">The channel.</param>

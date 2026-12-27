@@ -201,6 +201,12 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 			LogNoticeTimedOut(alert.Id);
 		}
 
+		// Once, with the first notice that goes out; later evaluations find it sent.
+		if (pages.FirstSent)
+		{
+			await AppendAsync(alert.Id, request.RunNumber, AlertEventKind.DeadlineSourceUnavailable, null, cancellationToken).ConfigureAwait(false);
+		}
+
 		if (pages.Failures.TryPeek(out NotificationFailedException? first))
 		{
 			LogNoticeFailed(first, alert.Id, pages.Failures.Count);

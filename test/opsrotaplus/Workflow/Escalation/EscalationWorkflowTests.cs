@@ -281,6 +281,43 @@ public sealed class EscalationWorkflowTests
 		Assert.Contains(steps.Events, entry => entry.Kind == AlertEventKind.NotificationFailed && entry.Detail == $"Level 1, group {team}, Webhook");
 	}
 
+	// One event for each page that could not be made, so two passes over the level give two.
+	[Theory]
+	[InlineData(nameof(AlertNotificationOutcome.NoAddress), "no address")]
+	[InlineData(nameof(AlertNotificationOutcome.ChannelNotConfigured), "no service for the channel")]
+	public async Task RecipientThatCannotBePaged_IsRecordedForEachPage(string outcome, string reason)
+	{
+		FakeEscalationSteps steps = new();
+		steps.AddLevel(1, FirstDelay, First, Second);
+		steps.Unreachable[First] = Enum.Parse<AlertNotificationOutcome>(outcome);
+		EscalationHost host = await EscalationHost.StartAsync(steps, repeats: 1);
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+
+		EscalationResultV1 result = await host.ElapseToTheEndAsync();
+
+		Assert.Equal(2, result.Notified);
+		Assert.Equal(
+			[$"Level 1, user {First}, Email: {reason}", $"Level 1, user {First}, Email: {reason}"],
+			steps.Events.Where(entry => entry.Kind == AlertEventKind.NotificationFailed).Select(entry => entry.Detail!));
+	}
+
+	[Fact]
+	public async Task GroupThatCannotBePosted_IsRecorded()
+	{
+		Guid team = Guid.NewGuid();
+		FakeEscalationSteps steps = new();
+		steps.Unreachable[team] = AlertNotificationOutcome.ChannelNotConfigured;
+		steps.AddGroupLevel(1, FirstDelay, NotificationType.Slack, team, First);
+		EscalationHost host = await EscalationHost.StartAsync(steps);
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+
+		await host.ElapseToTheEndAsync();
+
+		Assert.Equal(
+			$"Level 1, group {team}, Slack: no service for the channel",
+			Assert.Single(steps.Events, entry => entry.Kind == AlertEventKind.NotificationFailed).Detail);
+	}
+
 	private static FakeEscalationSteps TwoLevels()
 	{
 		FakeEscalationSteps steps = new();

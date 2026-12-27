@@ -304,11 +304,12 @@ internal sealed partial class EscalationRun
 
 		for (int index = 0; index < results.Length; index++)
 		{
-			if (results[index] is null)
+			string? reason = results[index] is { } result ? EscalationSender.WhyUnreachable(result.Outcome) : null;
+
+			if (results[index] is null || reason is not null)
 			{
-				await RecordAsync(
-					AlertEventKind.NotificationFailed,
-					string.Create(CultureInfo.InvariantCulture, $"Level {level}, {kind} {ids[index]}, {channel}")).ConfigureAwait(true);
+				string page = string.Create(CultureInfo.InvariantCulture, $"Level {level}, {kind} {ids[index]}, {channel}");
+				await RecordAsync(AlertEventKind.NotificationFailed, reason is null ? page : $"{page}: {reason}").ConfigureAwait(true);
 			}
 		}
 

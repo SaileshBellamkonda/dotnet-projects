@@ -38,8 +38,8 @@ public sealed class OpsRotaPlusStepsOptions
 	/// <value>The key, or <see langword="null"/> for the services registered without one.</value>
 	public string? WebhookServiceKey { get; set; }
 
-	/// <summary>Gets or sets how often the levels of a group are gone through.</summary>
-	/// <value>The default is 3; at most 10.</value>
+	/// <summary>Gets or sets how often the levels of a group are repeated after the first pass.</summary>
+	/// <value>The default is 3, which means four passes in all; from 0 to 10.</value>
 	public int MaxRepeats { get; set; } = 3;
 
 	/// <summary>Gets or sets how often one run may move an alert to another group.</summary>

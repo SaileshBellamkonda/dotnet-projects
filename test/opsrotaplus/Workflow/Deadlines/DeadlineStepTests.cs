@@ -173,6 +173,8 @@ public sealed class DeadlineStepTests : IDisposable
 		await EvaluateAsync(steps, 70);
 		await EvaluateAsync(steps, 75);
 
+		AlertEvent unavailable = Assert.Single(_events, entry => entry.Kind == AlertEventKind.DeadlineSourceUnavailable);
+		Assert.Equal((RUN, (string?)null), (unavailable.RunNumber, unavailable.Detail));
 		Assert.Equal(
 			[(NotificationType.Email, $"address-of-{Member:N}"), (NotificationType.Sms, $"address-of-{Acknowledger:N}")],
 			_providers.Sent.Select(sent => (sent.Channel, sent.Address)).OrderBy(sent => sent.Channel));
@@ -180,6 +182,19 @@ public sealed class DeadlineStepTests : IDisposable
 		Assert.All(_sent, key => Assert.Equal(
 			(AlertNotificationPurpose.Notice, RUN, PLAN, 0),
 			(key.Occurrence.Purpose, key.Occurrence.RunNumber, key.Occurrence.PlanNumber, key.Occurrence.Level)));
+	}
+
+	// The acknowledger is in the fallback group and is told once, which must not look like an earlier notice.
+	[Fact]
+	public async Task Evaluate_SilentSource_AcknowledgerInTheFallbackGroup_IsStillRecorded()
+	{
+		_source.Answer = _ => throw new TimeoutException();
+		_alert = _alert with { AcknowledgedBy = new AlertActor { UserId = Member, Name = "Jane Roe" } };
+
+		await EvaluateAsync(Steps(), 70);
+
+		Assert.Single(_providers.Sent);
+		Assert.Single(_events, entry => entry.Kind == AlertEventKind.DeadlineSourceUnavailable);
 	}
 
 	[Theory]
@@ -208,8 +223,11 @@ public sealed class DeadlineStepTests : IDisposable
 		OpsRotaPlusEscalationSteps steps = Steps();
 
 		DeadlineDecisionV1 decision = await EvaluateAsync(steps, 70);
+		Assert.DoesNotContain(_events, entry => entry.Kind == AlertEventKind.DeadlineSourceUnavailable);
 		_providers.Accepts = true;
 		await EvaluateAsync(steps, 75);
+		await EvaluateAsync(steps, 80);
+		Assert.Single(_events, entry => entry.Kind == AlertEventKind.DeadlineSourceUnavailable);
 
 		Assert.Equal(DeadlineActionV1.Wait, decision.Action);
 		Assert.Equal(2, _sent.Count);

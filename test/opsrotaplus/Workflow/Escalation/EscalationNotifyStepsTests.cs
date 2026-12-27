@@ -10,6 +10,7 @@ using GoldBull.OpsRotaPlus.Workflow.Internal;
 using GoldBull.Workflow;
 using GoldBull.Workflow.Engine;
 
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -283,7 +284,7 @@ public sealed class EscalationNotifyStepsTests : IDisposable
 		NotifyFallbackResultV1 result = await FallbackAsync();
 
 		Assert.Equal(0, result.Notified);
-		AlertEvent recorded = Assert.Single(_events);
+		AlertEvent recorded = Assert.Single(_events, entry => entry.Kind != AlertEventKind.NotificationFailed);
 		Assert.Equal((AlertId, Run, AlertEventKind.FallbackUnreached), (recorded.AlertId, recorded.RunNumber, recorded.Kind));
 	}
 
@@ -462,6 +463,38 @@ public sealed class EscalationNotifyStepsTests : IDisposable
 
 	private Task<NotifyRecipientResultV1> NotifyAsync(NotificationType channel, StepRunContext? context = null)
 		=> Steps().NotifyRecipientAsync(new NotifyRecipientRequestV1(AlertId, Run, 2, 1, 3, First, channel, null), context, Token);
+
+	// Recorded by the attempt that succeeds, so the retries of the step do not record it again.
+	[Fact]
+	public async Task NotifyFallback_MemberOrChannelThatCannotBePaged_IsRecordedOnce()
+	{
+		SetUpFallback([NewUser(First, true), NewUser(Second, true)], NotificationType.Email, NotificationType.Sms);
+		_resolver.Without.Add(First);
+		_providers.Failure = address => address == $"address-of-{Second:N}" ? new InvalidOperationException(address) : null;
+		await FailureAsync(FallbackAsync);
+		Assert.DoesNotContain(_events, entry => entry.Kind == AlertEventKind.NotificationFailed);
+		_providers.Failure = _ => null;
+
+		await FallbackAsync();
+
+		Assert.Equal(
+			[$"Fallback, user {First}, Email: no address", $"Fallback, user {First}, Sms: no address"],
+			_events.Where(entry => entry.Kind == AlertEventKind.NotificationFailed).Select(entry => entry.Detail!).Order(StringComparer.Ordinal));
+	}
+
+	[Fact]
+	public async Task NotifyFallback_ChannelWithoutAService_IsRecorded()
+	{
+		SetUpFallback([NewUser(First, true)], NotificationType.Email);
+		_services.RemoveAll<IOpsRotaPlusEmailNotificationService>();
+
+		NotifyFallbackResultV1 result = await FallbackAsync();
+
+		Assert.Equal(0, result.Notified);
+		Assert.Equal(
+			$"Fallback, user {First}, Email: no service for the channel",
+			Assert.Single(_events, entry => entry.Kind == AlertEventKind.NotificationFailed).Detail);
+	}
 
 	private Task<NotifyRecipientResultV1> NotifyGroupAsync(NotificationType channel)
 		=> Steps().NotifyRecipientAsync(new NotifyRecipientRequestV1(AlertId, Run, 2, 1, 3, null, channel, GroupId), null, Token);

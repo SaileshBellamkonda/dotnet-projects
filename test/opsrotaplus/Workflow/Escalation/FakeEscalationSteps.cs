@@ -51,6 +51,9 @@ internal sealed class FakeEscalationSteps : IOpsRotaPlusEscalationSteps
 	private DateTime? _openedAt;
 	private DateTime? _acknowledgedAt;
 
+	/// <summary>Gets the users and groups that cannot be paged, with the outcome their page answers.</summary>
+	public Dictionary<Guid, AlertNotificationOutcome> Unreachable { get; } = [];
+
 	/// <summary>Gets the groups that have a channel of their own.</summary>
 	public HashSet<Guid> GroupsWithChannel { get; } = [];
 
@@ -173,6 +176,11 @@ internal sealed class FakeEscalationSteps : IOpsRotaPlusEscalationSteps
 		{
 			GroupPosts.Enqueue(groupId);
 
+			if (Unreachable.TryGetValue(groupId, out AlertNotificationOutcome groupOutcome))
+			{
+				return new NotifyRecipientResultV1(groupOutcome, null);
+			}
+
 			if (!GroupsWithChannel.Contains(groupId))
 			{
 				return new NotifyRecipientResultV1(AlertNotificationOutcome.NoAddress, null);
@@ -188,6 +196,11 @@ internal sealed class FakeEscalationSteps : IOpsRotaPlusEscalationSteps
 		}
 
 		Attempts.Enqueue(request.UserId!.Value);
+
+		if (Unreachable.TryGetValue(request.UserId.Value, out AlertNotificationOutcome outcome))
+		{
+			return new NotifyRecipientResultV1(outcome, null);
+		}
 
 		if (request.UserId == HangsFor)
 		{

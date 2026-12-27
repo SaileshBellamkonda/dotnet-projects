@@ -99,11 +99,26 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 			await AppendAsync(request.AlertId, request.RunNumber, AlertEventKind.FallbackUnreached, null, cancellationToken).ConfigureAwait(false);
 		}
 
-		return pages.Failures.TryPeek(out NotificationFailedException? first)
-			? throw new NotificationFailedException(string.Create(
+		if (pages.Failures.TryPeek(out NotificationFailedException? first))
+		{
+			throw new NotificationFailedException(string.Create(
 				CultureInfo.InvariantCulture,
-				$"{pages.Failures.Count} of {pages.Tried} fallback pages failed. First: {first.Message}"))
-			: new NotifyFallbackResultV1(pages.Notified);
+				$"{pages.Failures.Count} of {pages.Tried} fallback pages failed. First: {first.Message}"));
+		}
+
+		// Only the attempt that succeeds records these, so that the retries of the step do not record them again.
+		foreach (string detail in pages.Unreachable.Select(Describe).Order(StringComparer.Ordinal))
+		{
+			await AppendAsync(request.AlertId, request.RunNumber, AlertEventKind.NotificationFailed, detail, cancellationToken).ConfigureAwait(false);
+		}
+
+		return new NotifyFallbackResultV1(pages.Notified);
+
+		static string Describe((AlertNotificationKey Key, string Reason) page)
+		{
+			string recipient = page.Key.UserId is { } userId ? $"user {userId}" : $"group {page.Key.GroupId}";
+			return $"Fallback, {recipient}, {page.Key.Channel}: {page.Reason}";
+		}
 	}
 
 	// One post on each channel the group has an address for, and a page to each member on the others.
@@ -185,14 +200,21 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 	// The sends of one page to several recipients, several at a time, with what became of them.
 	private sealed class PageBatch(OpsRotaPlusEscalationSteps steps, Alert alert, string? stepName)
 	{
+		private readonly ConcurrentDictionary<AlertNotificationKey, bool> _sentHere = [];
 		private int _notified;
 		private int _tried;
+		private int _sentBefore;
 
 		public ConcurrentQueue<NotificationFailedException> Failures { get; } = [];
 
 		public int Notified => _notified;
 
 		public int Tried => _tried;
+
+		/// <summary>Gets a value indicating whether these sends are the first of their occasion that went out.</summary>
+		public bool FirstSent => !_sentHere.IsEmpty && _sentBefore == 0;
+
+		public ConcurrentQueue<(AlertNotificationKey Key, string Reason)> Unreachable { get; } = [];
 
 		public Task SendAsync(IEnumerable<AlertNotificationKey> keys, Action<AlertNotificationKey>? withoutAddress, CancellationToken cancellationToken)
 			=> Parallel.ForEachAsync(
@@ -212,6 +234,20 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 						}
 
 						Interlocked.Increment(ref _tried);
+
+						if (EscalationSender.WhyUnreachable(result.Outcome) is { } reason)
+						{
+							Unreachable.Enqueue((key, reason));
+						}
+
+						if (result.Outcome == AlertNotificationOutcome.Sent)
+						{
+							_sentHere[key] = true;
+						}
+						else if (result.Outcome == AlertNotificationOutcome.Duplicate && !_sentHere.ContainsKey(key))
+						{
+							Interlocked.Increment(ref _sentBefore);
+						}
 
 						if (result.Outcome is AlertNotificationOutcome.Sent or AlertNotificationOutcome.Duplicate)
 						{

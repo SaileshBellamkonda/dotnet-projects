@@ -106,7 +106,7 @@ The options are `OpsRotaPlusStepsOptions`. A value outside its range stops the h
 | `FallbackGroupId` | none | The `Group.Id` notified when nobody acknowledged. |
 | `FallbackChannels` | empty | Its channels. |
 | `AllowNoFallbackGroup` | `false` | Start without the two above. |
-| `MaxRepeats` | 3 | Extra passes over the levels, 0 to 10. |
+| `MaxRepeats` | 3 | Repeats after the first pass over the levels, 0 to 10. |
 | `MaxReassignments` | 5 | Hand-overs to another assignment group in one run. |
 | `MaxRecipientsPerLevel` | 50 | People notified by one level. |
 | `SendTimeout` | 30 seconds | One attempt to send. |
@@ -226,9 +226,9 @@ no address. To keep addresses elsewhere, register your own `IOpsRotaPlusContactR
 and `AddOpsRotaPlusEscalationWorkflow`.
 
 > [!WARNING]
-> A recipient with no address on the level's channel, or a channel with no registered service, is passed over without
-> an event in the alert history. The run goes on to the next level. Check that the people on a rota have the addresses
-> their levels need.
+> A recipient with no address on the level's channel, or a channel with no registered service, is passed over. The alert
+> history holds `NotificationFailed` with the level, the user or group id and the reason, and the run goes on. Check
+> that the people on a rota have the addresses their levels need.
 
 ### Webhook connections
 
@@ -260,7 +260,8 @@ address needs `Network:AllowPrivate`. Any answer that is not a success counts as
 After the last level an alert that is still open is marked `unacknowledged`, and the fallback group is notified on each
 of the `FallbackChannels`: one post where the group has an address for the channel, otherwise its active members one by
 one. A post that fails does not fall back to the members. These sends get twelve attempts, about eight minutes of waits.
-If nobody was reached, the history holds `FallbackUnreached`.
+If nobody was reached, the history holds `FallbackUnreached`. A member or channel without an address or service is recorded as
+`NotificationFailed` once the other sends succeed.
 
 The run then ends `Unacknowledged` (or `NoPolicy`). The levels do not page the alert again until it is reported or
 reassigned.
@@ -401,7 +402,8 @@ arrives just as a run ends can be missed; calling `RefreshDeadlineAsync` again r
 A source that throws or exceeds `DeadlineSourceTimeout` never means "no deadline". The last known deadline and hold stay
 in force, or the target's deadline when the source never answered. After `SlaSourceStaleAfter` without an answer a hold
 ends at the last answer, and the acknowledger and the fallback group are told that the deadline cannot be read, once for
-each plan of a run. Its error text is not logged or recorded.
+each plan of a run. When that notice goes out, the history holds `DeadlineSourceUnavailable`. Its error text is not
+logged or recorded.
 
 ## What to monitor
 
@@ -414,14 +416,13 @@ infrastructure, that the worker and database are up, and ideally one that opens 
 | Alerts open or `unacknowledged` beyond your policy time | `opsrotaplus.alerts` |
 | Notifications still pending or failed | `opsrotaplus.notifications` with no `sent_at` |
 | Fallback that reached nobody | event `fallback_unreached` |
-| Silent deadline source | notifications with purpose `notice`, worker warnings |
+| Silent deadline source | event `deadline_source_unavailable`, worker warnings |
 | `NoPolicy` and `Unacknowledged` results | events `no_policy`, `unacknowledged` |
 | Failed workflow instances | instances named `opsrotaplus-alert-<alert id>-<run>` |
 | Provider errors | `opsrotaplus.notification.failures`, error logs |
 
 Webhook posts go through connections, so the [OpsRotaPlus metrics](index.md#telemetry-and-health-checks) do not count
-them. A level that reaches nobody because of missing addresses or services leaves no event, so also look for open alerts
-with no notification row.
+them. A recipient that could not be paged because of a missing address or service appears as `notification_failed`.
 
 The application role can write `alert_events` but not read it, so run these with a role that can read:
 
@@ -440,7 +441,7 @@ WHERE sent_at IS NULL AND created_at < now() - INTERVAL '5 minutes';
 SELECT alert_id, kind, detail, created_at
 FROM opsrotaplus.alert_events
 WHERE kind IN ('fallback_unreached', 'notification_failed', 'delivery_failed', 'no_policy', 'unacknowledged',
-               'no_recipient', 'automation_failed')
+               'no_recipient', 'automation_failed', 'deadline_source_unavailable')
   AND created_at > now() - INTERVAL '1 hour';
 ```
 
