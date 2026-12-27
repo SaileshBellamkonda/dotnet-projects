@@ -287,6 +287,103 @@ public sealed class EscalationNotifyStepsTests : IDisposable
 		Assert.Equal((AlertId, Run, AlertEventKind.FallbackUnreached), (recorded.AlertId, recorded.RunNumber, recorded.Kind));
 	}
 
+	// One post for the group, claimed under the group so that a retry does not post again.
+	[Theory]
+	[InlineData(NotificationType.Slack)]
+	[InlineData(NotificationType.MicrosoftTeams)]
+	public async Task NotifyRecipient_Group_PostsOnceToTheGroupsChannel(NotificationType channel)
+	{
+		_resolver.Groups[GroupId] = "team-room";
+
+		NotifyRecipientResultV1 first = await NotifyGroupAsync(channel);
+		NotifyRecipientResultV1 again = await NotifyGroupAsync(channel);
+
+		Assert.Equal((AlertNotificationOutcome.Sent, AlertNotificationOutcome.Duplicate), (first.Outcome, again.Outcome));
+		Assert.Equal((channel, "team-room"), (Assert.Single(_providers.Sent).Channel, _providers.Sent[0].Address));
+		AlertNotificationKey key = Assert.Single(_sent);
+		Assert.Equal((GroupId, (Guid?)null, channel), (key.GroupId!.Value, key.UserId, key.Channel));
+	}
+
+	[Fact]
+	public async Task NotifyRecipient_GroupWithoutAChannel_AnswersNoAddress()
+	{
+		NotifyRecipientResultV1 result = await NotifyGroupAsync(NotificationType.Slack);
+
+		Assert.Equal(AlertNotificationOutcome.NoAddress, result.Outcome);
+		Assert.Empty(_providers.Sent);
+		Assert.Empty(_claimed);
+	}
+
+	[Fact]
+	public async Task NotifyRecipient_GroupPostRefused_FailsNamingTheGroupAndIsNotMarkedSent()
+	{
+		_resolver.Groups[GroupId] = "team-room";
+		_providers.Accepts = false;
+
+		Exception failure = await FailureAsync(() => NotifyGroupAsync(NotificationType.Slack));
+
+		Assert.Contains($"group {GroupId}", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("team-room", failure.Message, StringComparison.Ordinal);
+		Assert.Empty(_sent);
+	}
+
+	// Channels for which the fallback group has no address of its own go to the members, e-mail always.
+	[Fact]
+	public async Task NotifyFallback_GroupWithAChannel_PostsOnceThereAndPagesTheMembersOnTheOthers()
+	{
+		SetUpFallback([NewUser(First, true), NewUser(Second, true)], NotificationType.Slack, NotificationType.Email);
+		_resolver.Groups[FallbackId] = "fallback-room";
+
+		NotifyFallbackResultV1 result = await FallbackAsync();
+
+		Assert.Equal(3, result.Notified);
+		Assert.Equal("fallback-room", Assert.Single(_providers.Sent, sent => sent.Channel == NotificationType.Slack).Address);
+		Assert.Equal(2, _providers.Sent.Count(sent => sent.Channel == NotificationType.Email));
+		Assert.Equal(FallbackId, Assert.Single(_sent, key => key.Channel == NotificationType.Slack).GroupId);
+	}
+
+	[Fact]
+	public async Task NotifyFallback_GroupWithoutAChannel_PagesEachMember()
+	{
+		SetUpFallback([NewUser(First, true), NewUser(Second, true)], NotificationType.Slack);
+
+		NotifyFallbackResultV1 result = await FallbackAsync();
+
+		Assert.Equal(2, result.Notified);
+		Assert.Equal([$"address-of-{First:N}", $"address-of-{Second:N}"], _providers.Sent.Select(sent => sent.Address).Order());
+		Assert.All(_sent, key => Assert.NotNull(key.UserId));
+	}
+
+	[Fact]
+	public async Task NotifyFallback_RetryAfterAnotherSendFailed_DoesNotPostToTheGroupAgain()
+	{
+		SetUpFallback([NewUser(First, true)], NotificationType.Slack, NotificationType.Email);
+		_resolver.Groups[FallbackId] = "fallback-room";
+		_providers.Failure = address => address == "fallback-room" ? null : new InvalidOperationException(address);
+		await FailureAsync(FallbackAsync);
+		_providers.Failure = _ => null;
+
+		NotifyFallbackResultV1 retried = await FallbackAsync();
+
+		Assert.Equal(2, retried.Notified);
+		Assert.Single(_providers.Sent, sent => sent.Address == "fallback-room");
+	}
+
+	// A group post that fails is not replaced by pages to the members: the group has a channel.
+	[Fact]
+	public async Task NotifyFallback_GroupPostFails_PagesNoMemberOnThatChannel()
+	{
+		SetUpFallback([NewUser(First, true)], NotificationType.Slack);
+		_resolver.Groups[FallbackId] = "fallback-room";
+		_providers.Accepts = false;
+
+		Exception failure = await FailureAsync(FallbackAsync);
+
+		Assert.Contains($"group {FallbackId}", failure.Message, StringComparison.Ordinal);
+		Assert.Equal("fallback-room", Assert.Single(_providers.Sent).Address);
+		Assert.Equal(AlertEventKind.FallbackUnreached, Assert.Single(_events).Kind);
+	}
+
 	[Theory]
 	[InlineData(SmsStatus.Delivered, DeliveryOutcomeV1.Delivered)]
 	[InlineData(SmsStatus.Failed, DeliveryOutcomeV1.Failed)]
@@ -365,6 +462,9 @@ public sealed class EscalationNotifyStepsTests : IDisposable
 	private Task<NotifyRecipientResultV1> NotifyAsync(NotificationType channel, StepRunContext? context = null)
 		=> Steps().NotifyRecipientAsync(new NotifyRecipientRequestV1(AlertId, Run, 2, 1, 3, First, channel, null), context, Token);
 
+	private Task<NotifyRecipientResultV1> NotifyGroupAsync(NotificationType channel)
+		=> Steps().NotifyRecipientAsync(new NotifyRecipientRequestV1(AlertId, Run, 2, 1, 3, null, channel, GroupId), null, Token);
+
 	private Task<NotifyFallbackResultV1> FallbackAsync()
 		=> Steps().NotifyFallbackAsync(new NotifyFallbackRequestV1(AlertId, Run, 2), null, Token);
 
@@ -415,7 +515,9 @@ public sealed class EscalationNotifyStepsTests : IDisposable
 		public Task<string?> ResolveUserAddressAsync(Guid userId, NotificationType channel, CancellationToken cancellationToken = default)
 			=> Task.FromResult(Without.Contains(userId) ? null : Address(userId));
 
+		public Dictionary<Guid, string> Groups { get; } = [];
+
 		public Task<string?> ResolveGroupAddressAsync(Guid groupId, NotificationType channel, CancellationToken cancellationToken = default)
-			=> throw new NotSupportedException();
+			=> Task.FromResult(Groups.GetValueOrDefault(groupId));
 	}
 }

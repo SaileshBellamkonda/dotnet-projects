@@ -23,6 +23,15 @@ internal sealed class FakeEscalationSteps : IOpsRotaPlusEscalationSteps
 
 	public static Guid OtherGroupId { get; } = Guid.Parse("00000000-0000-0000-0000-0000000000b0");
 
+	/// <summary>Gets the groups that have a channel of their own.</summary>
+	public HashSet<Guid> GroupsWithChannel { get; } = [];
+
+	/// <summary>Gets the group posts that were tried, failed ones included.</summary>
+	public ConcurrentQueue<Guid> GroupPosts { get; } = [];
+
+	/// <summary>Gets or sets a value indicating whether every group post fails.</summary>
+	public bool GroupPostsFail { get; set; }
+
 	/// <summary>Gets or sets the step that answers as for a run which a newer one replaced.</summary>
 	public string? SupersededAt { get; set; }
 
@@ -84,6 +93,14 @@ internal sealed class FakeEscalationSteps : IOpsRotaPlusEscalationSteps
 	public void AddLevel(int level, TimeSpan delay, params Guid[] userIds)
 		=> Add(GroupId, level, delay, EscalationAction.Notify, null, NotificationType.Email, userIds);
 
+	/// <summary>Adds a level that names a group, with the members it has.</summary>
+	public void AddGroupLevel(int level, TimeSpan delay, NotificationType channel, Guid targetGroupId, params Guid[] members)
+	{
+		EscalationLevelV1 entry = new(Guid.NewGuid(), level, (int)delay.TotalSeconds, EscalationAction.Notify, null, targetGroupId, false, channel);
+		_groups.Add((GroupId, entry.MatrixId));
+		Policy.Add((entry, members));
+	}
+
 	/// <summary>Adds a level of any group that pages users on a channel.</summary>
 	public void AddLevel(Guid groupId, int level, TimeSpan delay, NotificationType channel, params Guid[] userIds)
 		=> Add(groupId, level, delay, EscalationAction.Notify, null, channel, userIds);
@@ -124,7 +141,25 @@ internal sealed class FakeEscalationSteps : IOpsRotaPlusEscalationSteps
 	public async Task<NotifyRecipientResultV1> NotifyRecipientAsync(NotifyRecipientRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		RunNumbers.Enqueue(request.RunNumber);
-		Attempts.Enqueue(request.UserId);
+		if (request.GroupId is { } groupId)
+		{
+			GroupPosts.Enqueue(groupId);
+
+			if (!GroupsWithChannel.Contains(groupId))
+			{
+				return new NotifyRecipientResultV1(AlertNotificationOutcome.NoAddress, null);
+			}
+
+			if (GroupPostsFail)
+			{
+				throw new InvalidOperationException("The channel did not accept the post.");
+			}
+
+			Pages.Enqueue(request);
+			return new NotifyRecipientResultV1(AlertNotificationOutcome.Sent, null);
+		}
+
+		Attempts.Enqueue(request.UserId!.Value);
 
 		if (request.UserId == HangsFor)
 		{
@@ -147,7 +182,7 @@ internal sealed class FakeEscalationSteps : IOpsRotaPlusEscalationSteps
 		}
 
 		Pages.Enqueue(request);
-		string? messageId = request.Channel is NotificationType.Sms or NotificationType.PhoneCall ? $"message-{request.UserId:N}" : null;
+		string? messageId = request.Channel is NotificationType.Sms or NotificationType.PhoneCall ? $"message-{request.UserId!.Value:N}" : null;
 		return new NotifyRecipientResultV1(AlertNotificationOutcome.Sent, messageId);
 	}
 

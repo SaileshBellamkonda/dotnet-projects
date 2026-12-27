@@ -19,11 +19,16 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 	/// <inheritdoc/>
 	/// <remarks>
 	/// A send that the provider does not accept throws, so that the retry policy of the step applies; only an accepted one
-	/// is marked sent.
+	/// is marked sent. A group without an address of its own on the channel answers that there is no address.
 	/// </remarks>
 	public async Task<NotifyRecipientResultV1> NotifyRecipientAsync(NotifyRecipientRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+
+		if (request.UserId is null == request.GroupId is null)
+		{
+			throw new ArgumentException("A page names a user or a group, not both and not neither.", nameof(request));
+		}
 
 		Alert? alert = await CurrentAlertAsync(request.AlertId, request.RunNumber, cancellationToken).ConfigureAwait(false);
 
@@ -41,6 +46,7 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 		{
 			AlertId = alert.Id,
 			UserId = request.UserId,
+			GroupId = request.GroupId,
 			Channel = request.Channel,
 			Occurrence = new NotificationOccurrence
 			{
@@ -57,8 +63,9 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 
 	/// <inheritdoc/>
 	/// <remarks>
-	/// Every send is tried before the step fails for one that did not work, and a retry sends only those again. An event
-	/// records that nobody was reached.
+	/// On a channel for which the fallback group has an address of its own it gets one post there; on every other channel
+	/// each member is paged. Every send is tried before the step fails for one that did not work, and a retry sends only
+	/// those again. An event records that nobody was reached.
 	/// </remarks>
 	public async Task<NotifyFallbackResultV1> NotifyFallbackAsync(NotifyFallbackRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
@@ -72,40 +79,54 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 			return new NotifyFallbackResultV1(0);
 		}
 
-		List<AlertNotificationKey> keys = await FallbackKeysAsync(request, cancellationToken).ConfigureAwait(false);
-		ConcurrentQueue<NotificationFailedException> failures = [];
-		int notified = 0;
+		FallbackPages pages = new(this, alert, context?.StepName);
 
-		await Parallel.ForEachAsync(
-			keys,
-			new ParallelOptions { MaxDegreeOfParallelism = FALLBACK_PARALLELISM, CancellationToken = cancellationToken },
-			async (key, token) =>
+		if (options.Value.FallbackGroupId is Guid groupId)
+		{
+			NotificationOccurrence occurrence = new()
 			{
-				try
-				{
-					NotifyRecipientResultV1 result = await PageAsync(alert, key, context?.StepName, token).ConfigureAwait(false);
+				RunNumber = request.RunNumber,
+				PlanNumber = request.PlanNumber,
+				Repeat = 0,
+				Level = 0,
+				Purpose = AlertNotificationPurpose.Fallback,
+			};
+			NotificationType[] channels = [.. options.Value.FallbackChannels.Distinct()];
 
-					if (result.Outcome is AlertNotificationOutcome.Sent or AlertNotificationOutcome.Duplicate)
-					{
-						Interlocked.Increment(ref notified);
-					}
-				}
-				catch (NotificationFailedException failure)
-				{
-					failures.Enqueue(failure);
-				}
-			}).ConfigureAwait(false);
+			// The groups first: a channel without a group address is then paged member by member.
+			ConcurrentQueue<NotificationType> perMember = new(channels.Where(channel => !EscalationSender.HasGroupChannels(channel)));
+			await pages.SendAsync(
+				channels
+					.Where(EscalationSender.HasGroupChannels)
+					.Select(channel => new AlertNotificationKey { AlertId = request.AlertId, GroupId = groupId, Channel = channel, Occurrence = occurrence }),
+				withoutAddress: key => perMember.Enqueue(key.Channel),
+				cancellationToken).ConfigureAwait(false);
 
-		if (notified == 0)
+			if (!perMember.IsEmpty)
+			{
+				IReadOnlyList<User> members = await data.GetActiveUsersInGroupAsync(groupId, cancellationToken).ConfigureAwait(false);
+				await pages.SendAsync(
+					members
+						.Where(member => member.IsActive)
+						.Select(member => member.Id)
+						.Order()
+						.Take(options.Value.MaxRecipientsPerLevel)
+						.SelectMany(userId => perMember.Select(channel => new AlertNotificationKey { AlertId = request.AlertId, UserId = userId, Channel = channel, Occurrence = occurrence })),
+					withoutAddress: null,
+					cancellationToken).ConfigureAwait(false);
+			}
+		}
+
+		if (pages.Notified == 0)
 		{
 			await AppendAsync(request.AlertId, request.RunNumber, AlertEventKind.FallbackUnreached, null, cancellationToken).ConfigureAwait(false);
 		}
 
-		return failures.TryPeek(out NotificationFailedException? first)
+		return pages.Failures.TryPeek(out NotificationFailedException? first)
 			? throw new NotificationFailedException(string.Create(
 				CultureInfo.InvariantCulture,
-				$"{failures.Count} of {keys.Count} fallback pages failed. First: {first.Message}"))
-			: new NotifyFallbackResultV1(notified);
+				$"{pages.Failures.Count} of {pages.Tried} fallback pages failed. First: {first.Message}"))
+			: new NotifyFallbackResultV1(pages.Notified);
 	}
 
 	/// <inheritdoc/>
@@ -118,33 +139,6 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 			: await sender.CheckAsync(request.Channel, request.ProviderMessageId, request.UserId, cancellationToken).ConfigureAwait(false);
 	}
 
-	private async Task<List<AlertNotificationKey>> FallbackKeysAsync(NotifyFallbackRequestV1 request, CancellationToken cancellationToken)
-	{
-		if (options.Value.FallbackGroupId is not Guid groupId)
-		{
-			return [];
-		}
-
-		IReadOnlyList<User> members = await data.GetActiveUsersInGroupAsync(groupId, cancellationToken).ConfigureAwait(false);
-		NotificationOccurrence occurrence = new()
-		{
-			RunNumber = request.RunNumber,
-			PlanNumber = request.PlanNumber,
-			Repeat = 0,
-			Level = 0,
-			Purpose = AlertNotificationPurpose.Fallback,
-		};
-
-		return [.. members
-			.Where(member => member.IsActive)
-			.Select(member => member.Id)
-			.Order()
-			.Take(options.Value.MaxRecipientsPerLevel)
-			.SelectMany(userId => options.Value.FallbackChannels
-				.Distinct()
-				.Select(channel => new AlertNotificationKey { AlertId = request.AlertId, UserId = userId, Channel = channel, Occurrence = occurrence }))];
-	}
-
 	// Looks the address up before the claim, so that a user who cannot be reached leaves no pending row.
 	private async Task<NotifyRecipientResultV1> PageAsync(Alert alert, AlertNotificationKey key, string? stepName, CancellationToken cancellationToken)
 	{
@@ -153,7 +147,9 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 			return new NotifyRecipientResultV1(AlertNotificationOutcome.ChannelNotConfigured, null);
 		}
 
-		string? address = await sender.ResolveAsync(key.UserId, key.Channel, cancellationToken).ConfigureAwait(false);
+		string? address = key.UserId is { } userId
+			? await sender.ResolveAsync(userId, key.Channel, cancellationToken).ConfigureAwait(false)
+			: await sender.ResolveGroupAsync(key.GroupId!.Value, key.Channel, cancellationToken).ConfigureAwait(false);
 
 		if (address is null)
 		{
@@ -166,14 +162,59 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 		}
 
 		// A host composer sees the user id, and its failure text is as little to be trusted as a provider's.
+		string subject = key.UserId is null ? $"group {key.GroupId}" : $"user {key.UserId}";
 		AlertMessage message = await NotificationCall.RunAsync(
 			$"{key.Channel} message composer {composer.GetType().Name}",
-			$"user {key.UserId}",
-			() => composer.ComposeAsync(alert, key.Occurrence.Level, key.UserId, key.Channel, key.Occurrence.Purpose, cancellationToken),
+			subject,
+			() => composer.ComposeAsync(alert, key.Occurrence.Level, key.UserId ?? Guid.Empty, key.Channel, key.Occurrence.Purpose, cancellationToken),
 			cancellationToken).ConfigureAwait(false);
-		string? messageId = await sender.SendAsync(key.Channel, address, key.UserId, alert.Id, message, stepName, cancellationToken).ConfigureAwait(false);
+		string? messageId = await sender.SendAsync(key.Channel, address, subject, alert.Id, message, stepName, cancellationToken).ConfigureAwait(false);
 		await alerts.CompleteNotificationAsync(key, cancellationToken).ConfigureAwait(false);
 
 		return new NotifyRecipientResultV1(AlertNotificationOutcome.Sent, messageId);
+	}
+
+	// The sends of one fallback page, several at a time, with what became of them.
+	private sealed class FallbackPages(OpsRotaPlusEscalationSteps steps, Alert alert, string? stepName)
+	{
+		private int _notified;
+		private int _tried;
+
+		public ConcurrentQueue<NotificationFailedException> Failures { get; } = [];
+
+		public int Notified => _notified;
+
+		public int Tried => _tried;
+
+		public Task SendAsync(IEnumerable<AlertNotificationKey> keys, Action<AlertNotificationKey>? withoutAddress, CancellationToken cancellationToken)
+			=> Parallel.ForEachAsync(
+				keys,
+				new ParallelOptions { MaxDegreeOfParallelism = FALLBACK_PARALLELISM, CancellationToken = cancellationToken },
+				async (key, token) =>
+				{
+					try
+					{
+						NotifyRecipientResultV1 result = await steps.PageAsync(alert, key, stepName, token).ConfigureAwait(false);
+
+						// A group without an address is not a page of its own: its members are tried next.
+						if (result.Outcome == AlertNotificationOutcome.NoAddress && withoutAddress is not null)
+						{
+							withoutAddress(key);
+							return;
+						}
+
+						Interlocked.Increment(ref _tried);
+
+						if (result.Outcome is AlertNotificationOutcome.Sent or AlertNotificationOutcome.Duplicate)
+						{
+							Interlocked.Increment(ref _notified);
+						}
+					}
+					catch (NotificationFailedException failure)
+					{
+						Interlocked.Increment(ref _tried);
+						Failures.Enqueue(failure);
+					}
+				});
 	}
 }

@@ -225,8 +225,19 @@ internal sealed partial class EscalationRun
 		return null;
 	}
 
+	// A group that has a channel of its own gets one post there, and its members are paged only when it has none.
 	private async Task<EscalationOutcomeV1?> NotifyLevelAsync(EscalationLevelV1 level)
 	{
+		if (level is { TargetGroupId: { } groupId, Channel: { } groupChannel } && EscalationSender.HasGroupChannels(groupChannel))
+		{
+			NotifyRecipientResultV1? post = await NotifyAsync(level.Level, null, groupId, groupChannel).ConfigureAwait(true);
+
+			if (post?.Outcome != AlertNotificationOutcome.NoAddress)
+			{
+				return await TallyAsync(level.Level, groupChannel, "group", [groupId], [post]).ConfigureAwait(true);
+			}
+		}
+
 		ResolveRecipientsResultV1 recipients = await _steps
 			.ResolveRecipientsAsync(new ResolveRecipientsRequestV1(_input.AlertId, _input.RunNumber, level.MatrixId))
 			.ConfigureAwait(true);
@@ -243,15 +254,27 @@ internal sealed partial class EscalationRun
 		}
 
 		NotifyRecipientResultV1?[] results = await Task
-			.WhenAll(recipients.UserIds.Select(userId => NotifyAsync(level.Level, userId, channel)))
+			.WhenAll(recipients.UserIds.Select(userId => NotifyAsync(level.Level, userId, null, channel)))
 			.ConfigureAwait(true);
+		StartDeliveryChecks(level.Level, channel, recipients.UserIds, results);
+
+		return await TallyAsync(level.Level, channel, "user", recipients.UserIds, results).ConfigureAwait(true);
+	}
+
+	// Records what a level sent, and says whether the run is over.
+	private async Task<EscalationOutcomeV1?> TallyAsync(
+		int level,
+		NotificationType channel,
+		string kind,
+		IReadOnlyList<Guid> ids,
+		NotifyRecipientResultV1?[] results)
+	{
 		int sent = results.Count(result => result?.Outcome is AlertNotificationOutcome.Sent or AlertNotificationOutcome.Duplicate);
 		_notified += sent;
-		StartDeliveryChecks(level.Level, channel, recipients.UserIds, results);
 
 		if (sent > 0)
 		{
-			await RecordAsync(AlertEventKind.Notified, string.Create(CultureInfo.InvariantCulture, $"Level {level.Level}, pages: {sent}")).ConfigureAwait(true);
+			await RecordAsync(AlertEventKind.Notified, string.Create(CultureInfo.InvariantCulture, $"Level {level}, pages: {sent}")).ConfigureAwait(true);
 		}
 
 		for (int index = 0; index < results.Length; index++)
@@ -260,7 +283,7 @@ internal sealed partial class EscalationRun
 			{
 				await RecordAsync(
 					AlertEventKind.NotificationFailed,
-					string.Create(CultureInfo.InvariantCulture, $"Level {level.Level}, user {recipients.UserIds[index]}, {channel}")).ConfigureAwait(true);
+					string.Create(CultureInfo.InvariantCulture, $"Level {level}, {kind} {ids[index]}, {channel}")).ConfigureAwait(true);
 			}
 		}
 
@@ -275,17 +298,17 @@ internal sealed partial class EscalationRun
 	}
 
 	// Answers null when every attempt failed, so that one recipient cannot stop the escalation.
-	private async Task<NotifyRecipientResultV1?> NotifyAsync(int level, Guid userId, NotificationType channel)
+	private async Task<NotifyRecipientResultV1?> NotifyAsync(int level, Guid? userId, Guid? groupId, NotificationType channel)
 	{
 		try
 		{
 			return await _sends
-				.NotifyRecipientAsync(new NotifyRecipientRequestV1(_input.AlertId, _input.RunNumber, _plan, _repeat, level, userId, channel, null))
+				.NotifyRecipientAsync(new NotifyRecipientRequestV1(_input.AlertId, _input.RunNumber, _plan, _repeat, level, userId, channel, groupId))
 				.ConfigureAwait(true);
 		}
 		catch (StepFailedException failure)
 		{
-			LogPageFailed(failure, _input.AlertId, userId, channel);
+			LogPageFailed(failure, _input.AlertId, userId ?? groupId ?? Guid.Empty, channel);
 			return null;
 		}
 	}
@@ -329,8 +352,8 @@ internal sealed partial class EscalationRun
 	// How the levels of one group ended: the run is over, or hands over to another group, or neither when they are used up.
 	private readonly record struct Pass(EscalationOutcomeV1? Ended, Guid? MoveTo);
 
-	[LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "The page of alert {AlertId} to user {UserId} on {Channel} failed on every attempt.")]
-	private partial void LogPageFailed(Exception failure, Guid alertId, Guid userId, NotificationType channel);
+	[LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "The page of alert {AlertId} to user or group {RecipientId} on {Channel} failed on every attempt.")]
+	private partial void LogPageFailed(Exception failure, Guid alertId, Guid recipientId, NotificationType channel);
 
 	[LoggerMessage(EventId = 2, Level = LogLevel.Critical, Message = "The fallback page of alert {AlertId} failed on every attempt.")]
 	private partial void LogFallbackFailed(Exception failure, Guid alertId);

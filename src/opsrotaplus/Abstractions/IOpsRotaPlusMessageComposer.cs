@@ -18,7 +18,7 @@ public interface IOpsRotaPlusMessageComposer
 	/// </summary>
 	/// <param name="alert">The alert.</param>
 	/// <param name="level">The escalation level, or 0 for a notification that belongs to no level.</param>
-	/// <param name="recipientUserId">The <see cref="User.Id"/> of the recipient.</param>
+	/// <param name="recipientUserId">The <see cref="User.Id"/> of the recipient. It is <see cref="Guid.Empty"/> for a post to the channel of a group.</param>
 	/// <param name="channel">The channel the message goes out on.</param>
 	/// <param name="purpose">Why the person is notified.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>

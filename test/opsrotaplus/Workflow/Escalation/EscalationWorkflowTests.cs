@@ -228,6 +228,59 @@ public sealed class EscalationWorkflowTests
 		Assert.Single(steps.FallbackPages);
 	}
 
+	[Fact]
+	public async Task GroupLevel_WithAGroupChannel_PostsOnceAndPagesNoMember()
+	{
+		Guid team = Guid.NewGuid();
+		FakeEscalationSteps steps = new();
+		steps.GroupsWithChannel.Add(team);
+		steps.AddGroupLevel(1, FirstDelay, NotificationType.Slack, team, First, Second);
+		EscalationHost host = await EscalationHost.StartAsync(steps);
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+
+		EscalationResultV1 result = await host.ElapseToTheEndAsync();
+
+		NotifyRecipientRequestV1 post = Assert.Single(steps.Pages);
+		Assert.Equal((team, (Guid?)null), (post.GroupId!.Value, post.UserId));
+		Assert.Empty(steps.Attempts);
+		Assert.Equal(1, result.Notified);
+	}
+
+	[Theory]
+	[InlineData(NotificationType.Slack, 1)]
+	[InlineData(NotificationType.Email, 0)]
+	public async Task GroupLevel_WithoutAGroupChannel_PagesEachMember(NotificationType channel, int groupTries)
+	{
+		FakeEscalationSteps steps = new();
+		steps.AddGroupLevel(1, FirstDelay, channel, Guid.NewGuid(), First, Second);
+		EscalationHost host = await EscalationHost.StartAsync(steps);
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+
+		EscalationResultV1 result = await host.ElapseToTheEndAsync();
+
+		Assert.Equal([First, Second], steps.Pages.Select(page => page.UserId!.Value).Order());
+		Assert.Equal(groupTries, steps.GroupPosts.Count);
+		Assert.Equal(2, result.Notified);
+	}
+
+	[Fact]
+	public async Task GroupLevel_PostThatFails_IsRecordedAndPagesNoMember()
+	{
+		Guid team = Guid.NewGuid();
+		FakeEscalationSteps steps = new() { GroupPostsFail = true };
+		steps.GroupsWithChannel.Add(team);
+		steps.AddGroupLevel(1, FirstDelay, NotificationType.Webhook, team, First);
+		EscalationHost host = await EscalationHost.StartAsync(steps);
+		await using ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
+
+		EscalationResultV1 result = await host.ElapseToTheEndAsync();
+
+		Assert.Equal(3, steps.GroupPosts.Count);
+		Assert.Empty(steps.Attempts);
+		Assert.Equal(0, result.Notified);
+		Assert.Contains(steps.Events, entry => entry.Kind == AlertEventKind.NotificationFailed && entry.Detail == $"Level 1, group {team}, Webhook");
+	}
+
 	private static FakeEscalationSteps TwoLevels()
 	{
 		FakeEscalationSteps steps = new();

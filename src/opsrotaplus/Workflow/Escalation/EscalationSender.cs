@@ -14,11 +14,11 @@ using Microsoft.Extensions.Options;
 namespace GoldBull.OpsRotaPlus.Workflow.Escalation;
 
 /// <summary>
-/// Sends a composed message to one user on any channel, and asks a provider whether it arrived.
+/// Sends a composed message to one user or to the channel of a group, and asks a provider whether it arrived.
 /// </summary>
 /// <remarks>
 /// Every failure of a provider, a connection or the contact resolver leaves here as a
-/// <see cref="NotificationFailedException"/>, which names the channel, the provider, a status and the user id only.
+/// <see cref="NotificationFailedException"/>, which names the channel, the provider, a status and the user or group id only.
 /// </remarks>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Created by dependency injection.")]
 internal sealed class EscalationSender(
@@ -45,6 +45,26 @@ internal sealed class EscalationSender(
 		_ => false,
 	};
 
+	/// <summary>Gets a value indicating whether a group can have an address of its own on the channel.</summary>
+	/// <param name="channel">The channel.</param>
+	/// <returns><see langword="true"/> for Slack, Teams and webhooks.</returns>
+	public static bool HasGroupChannels(NotificationType channel)
+		=> channel is NotificationType.Slack or NotificationType.MicrosoftTeams or NotificationType.Webhook;
+
+	/// <summary>Looks up the channel of a group.</summary>
+	/// <param name="groupId">The id of the group.</param>
+	/// <param name="channel">The channel.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the address, or <see langword="null"/> when the group has none on this channel.</returns>
+	public Task<string?> ResolveGroupAsync(Guid groupId, NotificationType channel, CancellationToken cancellationToken)
+		=> HasGroupChannels(channel)
+			? NotificationCall.RunAsync(
+				$"{channel} contact resolver {contacts.GetType().Name}",
+				$"group {groupId}",
+				() => contacts.ResolveGroupAddressAsync(groupId, channel, cancellationToken),
+				cancellationToken)
+			: Task.FromResult<string?>(null);
+
 	/// <summary>Looks up where a user is reached on a channel.</summary>
 	/// <param name="userId">The id of the user.</param>
 	/// <param name="channel">The channel.</param>
@@ -57,10 +77,10 @@ internal sealed class EscalationSender(
 			() => contacts.ResolveUserAddressAsync(userId, channel, cancellationToken),
 			cancellationToken);
 
-	/// <summary>Sends a message to the address of a user. The channel has to be configured.</summary>
+	/// <summary>Sends a message to the address of a user or group. The channel has to be configured.</summary>
 	/// <param name="channel">The channel.</param>
-	/// <param name="address">The address that <see cref="ResolveAsync"/> answered.</param>
-	/// <param name="userId">The id of the user.</param>
+	/// <param name="address">The address that <see cref="ResolveAsync"/> or <see cref="ResolveGroupAsync"/> answered.</param>
+	/// <param name="subject">Whom the send is for, by id, such as "user" or "group" followed by the id.</param>
 	/// <param name="alertId">The id of the alert.</param>
 	/// <param name="message">The message.</param>
 	/// <param name="stepName">The name of the sending step, which a webhook connection admits or refuses.</param>
@@ -70,7 +90,7 @@ internal sealed class EscalationSender(
 	public async Task<string?> SendAsync(
 		NotificationType channel,
 		string address,
-		Guid userId,
+		string subject,
 		Guid alertId,
 		AlertMessage message,
 		string? stepName,
@@ -80,38 +100,38 @@ internal sealed class EscalationSender(
 		{
 			case NotificationType.Sms:
 				IOpsRotaPlusSmsNotificationService sms = Service<IOpsRotaPlusSmsNotificationService>(_options.SmsServiceKey)!;
-				return await CallAsync(channel, sms, userId, () => sms.SendSmsAsync(address, message.Body, cancellationToken), cancellationToken).ConfigureAwait(false)
-					?? throw Refused(channel, sms, userId);
+				return await CallAsync(channel, sms, subject, () => sms.SendSmsAsync(address, message.Body, cancellationToken), cancellationToken).ConfigureAwait(false)
+					?? throw Refused(channel, sms, subject);
 
 			case NotificationType.PhoneCall:
 				IOpsRotaPlusPhoneCallNotificationService phone = Service<IOpsRotaPlusPhoneCallNotificationService>(_options.PhoneCallServiceKey)!;
-				return await CallAsync(channel, phone, userId, () => phone.MakePhoneCallAsync(address, message.Body, cancellationToken), cancellationToken).ConfigureAwait(false)
-					?? throw Refused(channel, phone, userId);
+				return await CallAsync(channel, phone, subject, () => phone.MakePhoneCallAsync(address, message.Body, cancellationToken), cancellationToken).ConfigureAwait(false)
+					?? throw Refused(channel, phone, subject);
 
 			case NotificationType.Email:
 				IOpsRotaPlusEmailNotificationService email = Service<IOpsRotaPlusEmailNotificationService>(_options.EmailServiceKey)!;
-				await AcceptAsync(channel, email, userId, () => email.SendEmailAsync(address, message.Subject, message.Body, cancellationToken), cancellationToken).ConfigureAwait(false);
+				await AcceptAsync(channel, email, subject, () => email.SendEmailAsync(address, message.Subject, message.Body, cancellationToken), cancellationToken).ConfigureAwait(false);
 				return null;
 
 			case NotificationType.PushNotification:
 				IOpsRotaPlusPushNotificationService push = Service<IOpsRotaPlusPushNotificationService>(_options.PushServiceKey)!;
-				await AcceptAsync(channel, push, userId, () => push.SendPushNotificationAsync(address, message.Body, cancellationToken), cancellationToken).ConfigureAwait(false);
+				await AcceptAsync(channel, push, subject, () => push.SendPushNotificationAsync(address, message.Body, cancellationToken), cancellationToken).ConfigureAwait(false);
 				return null;
 
 			case NotificationType.Slack:
 				IOpsRotaPlusSlackNotificationService slack = Service<IOpsRotaPlusSlackNotificationService>(_options.SlackServiceKey)!;
-				await AcceptAsync(channel, slack, userId, () => slack.SendSlackMessageAsync(address, message.Body, cancellationToken), cancellationToken).ConfigureAwait(false);
+				await AcceptAsync(channel, slack, subject, () => slack.SendSlackMessageAsync(address, message.Body, cancellationToken), cancellationToken).ConfigureAwait(false);
 				return null;
 
 			case NotificationType.MicrosoftTeams:
 				IOpsRotaPlusTeamsNotificationService teams = Service<IOpsRotaPlusTeamsNotificationService>(_options.TeamsServiceKey)!;
-				await AcceptAsync(channel, teams, userId, () => teams.SendTeamsMessageAsync(address, message.Body, cancellationToken), cancellationToken).ConfigureAwait(false);
+				await AcceptAsync(channel, teams, subject, () => teams.SendTeamsMessageAsync(address, message.Body, cancellationToken), cancellationToken).ConfigureAwait(false);
 				return null;
 
 			case NotificationType.Webhook:
 				// The sender throws on any answer that is not a success.
 				JsonObject payload = new() { ["alertId"] = alertId, ["subject"] = message.Subject, ["body"] = message.Body };
-				_ = await webhooks.SendAsync(address, payload.ToJsonString(), stepName, Subject(userId), cancellationToken).ConfigureAwait(false);
+				_ = await webhooks.SendAsync(address, payload.ToJsonString(), stepName, subject, cancellationToken).ConfigureAwait(false);
 				return null;
 
 			default:
@@ -129,7 +149,7 @@ internal sealed class EscalationSender(
 	{
 		if (channel == NotificationType.Sms && Service<IOpsRotaPlusSmsStatusService>(_options.SmsServiceKey) is { } sms)
 		{
-			SmsStatus status = await CallAsync(channel, sms, userId, () => sms.GetSmsStatusAsync(messageId, cancellationToken), cancellationToken).ConfigureAwait(false);
+			SmsStatus status = await CallAsync(channel, sms, Subject(userId), () => sms.GetSmsStatusAsync(messageId, cancellationToken), cancellationToken).ConfigureAwait(false);
 
 			// A partly delivered message does not count: the person is treated as not reached.
 			return status switch
@@ -142,7 +162,7 @@ internal sealed class EscalationSender(
 
 		if (channel == NotificationType.PhoneCall && Service<IOpsRotaPlusPhoneCallNotificationService>(_options.PhoneCallServiceKey) is { } phone)
 		{
-			PhoneCallStatus status = await CallAsync(channel, phone, userId, () => phone.GetPhoneCallStatusAsync(messageId, cancellationToken), cancellationToken).ConfigureAwait(false);
+			PhoneCallStatus status = await CallAsync(channel, phone, Subject(userId), () => phone.GetPhoneCallStatusAsync(messageId, cancellationToken), cancellationToken).ConfigureAwait(false);
 
 			return status switch
 			{
@@ -157,19 +177,19 @@ internal sealed class EscalationSender(
 
 	private static string Subject(Guid userId) => $"user {userId}";
 
-	private static Task<TResult> CallAsync<TResult>(NotificationType channel, object service, Guid userId, Func<Task<TResult>> call, CancellationToken cancellationToken)
-		=> NotificationCall.RunAsync($"{channel} provider {service.GetType().Name}", Subject(userId), call, cancellationToken);
+	private static Task<TResult> CallAsync<TResult>(NotificationType channel, object service, string subject, Func<Task<TResult>> call, CancellationToken cancellationToken)
+		=> NotificationCall.RunAsync($"{channel} provider {service.GetType().Name}", subject, call, cancellationToken);
 
-	private static async Task AcceptAsync(NotificationType channel, object service, Guid userId, Func<Task<bool>> call, CancellationToken cancellationToken)
+	private static async Task AcceptAsync(NotificationType channel, object service, string subject, Func<Task<bool>> call, CancellationToken cancellationToken)
 	{
-		if (!await CallAsync(channel, service, userId, call, cancellationToken).ConfigureAwait(false))
+		if (!await CallAsync(channel, service, subject, call, cancellationToken).ConfigureAwait(false))
 		{
-			throw Refused(channel, service, userId);
+			throw Refused(channel, service, subject);
 		}
 	}
 
-	private static NotificationFailedException Refused(NotificationType channel, object service, Guid userId)
-		=> new($"The {channel} provider {service.GetType().Name} did not accept the send for {Subject(userId)}.");
+	private static NotificationFailedException Refused(NotificationType channel, object service, string subject)
+		=> new($"The {channel} provider {service.GetType().Name} did not accept the send for {subject}.");
 
 	private TService? Service<TService>(string? serviceKey)
 		where TService : class
