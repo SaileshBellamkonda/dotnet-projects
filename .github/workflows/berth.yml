@@ -1,6 +1,8 @@
 # Berth tests on a push to a branch on which build-and-publish.yml does not run. On main, the release branches and pull
 # requests, the test-berth job of build-and-publish.yml runs the tests of the docker job and the same skip check; the jobs
-# of the other runtimes (nerdctl, wslc, wsl, windows) and of the choice between them (selection) run here only.
+# of the other runtimes (nerdctl, wslc, wsl, windows) and of the choice between them (selection) run here only. The
+# nerdctl, wslc and wsl jobs have two legs: core runs the tests of the library, modules those of the PostgreSql and Redis
+# modules, which have their own leg so that neither run has to share the 30 minutes of a job.
 name: Berth
 
 on:
@@ -87,9 +89,13 @@ jobs:
   # nerdctl drives the containerd that the runner's Docker installs, with the programs of the nerdctl-full bundle. The
   # bundle is pinned and checked by its SHA-256; nerdctl is Apache-2.0, and nothing of the bundle is redistributed.
   nerdctl:
-    name: Berth (nerdctl, Ubuntu)
+    name: Berth (nerdctl, Ubuntu, ${{ matrix.suite }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, modules]
     env:
       BERTH_RUNTIME: nerdctl
       NERDCTL_VERSION: '2.4.5'
@@ -125,7 +131,15 @@ jobs:
         run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'ryuk.disabled=true', 'wait.strategy.timeout=00:05:00'
 
       - name: Build
+        if: matrix.suite == 'core'
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      - name: Build the module tests
+        if: matrix.suite == 'modules'
+        shell: bash
+        run: |
+          dotnet build test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+          dotnet build test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
 
       - name: Watch for a hung test run
         shell: bash
@@ -136,12 +150,27 @@ jobs:
       # Wrapping nerdctl in sudo instead would leave commands that the library cannot kill. The tests of the Docker category
       # drive Docker, which the docker job covers.
       - name: Test Berth
+        if: matrix.suite == 'core'
         timeout-minutes: 18
         shell: bash
         run: |
           sudo --preserve-env env "PATH=$PATH" "HOME=$HOME" dotnet test --project test/berth/Core/Berth.Tests.csproj -c Release --no-build \
             --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --timeout 15m --output Detailed \
             --report-xunit-trx --report-xunit-trx-filename berth-nerdctl.trx --results-directory "$GITHUB_WORKSPACE/artifacts/test-results"
+
+      # Both projects run, also when the first one fails.
+      - name: Test the PostgreSql and Redis modules
+        if: matrix.suite == 'modules'
+        timeout-minutes: 18
+        shell: bash
+        run: |
+          status=0
+          for module in PostgreSql Redis; do
+            sudo --preserve-env env "PATH=$PATH" "HOME=$HOME" dotnet test --project "test/berth/Modules/$module/Berth.Modules.$module.Tests.csproj" -c Release --no-build \
+              --long-running 120 --xunit-diagnostics on --timeout 8m --output Detailed \
+              --report-xunit-trx --report-xunit-trx-filename "berth-nerdctl-$module.trx" --results-directory "$GITHUB_WORKSPACE/artifacts/test-results" || status=1
+          done
+          exit $status
 
       - name: Show the processes of a hung test run
         if: always()
@@ -167,16 +196,20 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: test-results-berth-nerdctl
+          name: test-results-berth-nerdctl-${{ matrix.suite }}
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
 
   wslc:
-    name: Berth (wslc, Windows)
+    name: Berth (wslc, Windows, ${{ matrix.suite }})
     runs-on: windows-2025
     # A hosted Windows job that starts WSL2 can freeze its VM; the timeout ends such a job, which is then run again.
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, modules]
     env:
       # The library picks the runtime from this variable, and the tests skip what wslc cannot do.
       BERTH_RUNTIME: wslc
@@ -206,7 +239,15 @@ jobs:
         run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'ryuk.disabled=true', 'wait.strategy.timeout=00:05:00'
 
       - name: Build
+        if: matrix.suite == 'core'
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      - name: Build the module tests
+        if: matrix.suite == 'modules'
+        shell: bash
+        run: |
+          dotnet build test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+          dotnet build test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
 
       # A hung wslc command names neither itself nor its test. A process that outlives the step writes down the command lines
       # while they still run; the tests take about three minutes.
@@ -224,12 +265,31 @@ jobs:
 
       # The tests of the Docker category drive a Docker engine themselves, and this runner's engine runs Windows containers.
       - name: Test Berth
+        if: matrix.suite == 'core'
         timeout-minutes: 12
         uses: ./.github/actions/dotnet-test
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-wslc
           filter: --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --timeout 10m --output Detailed
+
+      - name: Test the PostgreSql module
+        if: ${{ !cancelled() && matrix.suite == 'modules' }}
+        timeout-minutes: 10
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
+          name: berth-wslc-postgresql
+          filter: --long-running 120 --xunit-diagnostics on --timeout 8m --output Detailed
+
+      - name: Test the Redis module
+        if: ${{ !cancelled() && matrix.suite == 'modules' }}
+        timeout-minutes: 10
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
+          name: berth-wslc-redis
+          filter: --long-running 120 --xunit-diagnostics on --timeout 8m --output Detailed
 
       - name: Show the processes of a hung test run
         if: always()
@@ -247,17 +307,21 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: test-results-berth-wslc
+          name: test-results-berth-wslc-${{ matrix.suite }}
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
 
   # The library makes the distribution on its first use, so the job prepares none.
   wsl:
-    name: Berth (wsl, Windows)
+    name: Berth (wsl, Windows, ${{ matrix.suite }})
     runs-on: windows-2025
     # As the wslc job: a hosted Windows job that starts WSL2 can freeze its VM.
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, modules]
     env:
       BERTH_RUNTIME: wsl
       WSL_UTF8: '1'
@@ -282,7 +346,15 @@ jobs:
         run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build
+        if: matrix.suite == 'core'
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      - name: Build the module tests
+        if: matrix.suite == 'modules'
+        shell: bash
+        run: |
+          dotnet build test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+          dotnet build test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
 
       # A hung command names neither itself nor its test. A process that outlives the step writes down the command lines
       # while they still run.
@@ -302,6 +374,7 @@ jobs:
       # containers. A complete run takes 12 to 16 minutes, as runners differ in what a call through wsl.exe costs. The
       # limits end one after the other below the job's 30 minutes: the tests at 20, the action at 22, the step at 24.
       - name: Test Berth
+        if: matrix.suite == 'core'
         timeout-minutes: 24
         uses: ./.github/actions/dotnet-test-detached
         with:
@@ -309,6 +382,26 @@ jobs:
           name: berth-wsl
           filter: --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --timeout 20m --output Detailed
           deadline-minutes: 22
+
+      - name: Test the PostgreSql module
+        if: ${{ !cancelled() && matrix.suite == 'modules' }}
+        timeout-minutes: 10
+        uses: ./.github/actions/dotnet-test-detached
+        with:
+          project: test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
+          name: berth-wsl-postgresql
+          filter: --long-running 120 --xunit-diagnostics on --timeout 8m --output Detailed
+          deadline-minutes: 9
+
+      - name: Test the Redis module
+        if: ${{ !cancelled() && matrix.suite == 'modules' }}
+        timeout-minutes: 10
+        uses: ./.github/actions/dotnet-test-detached
+        with:
+          project: test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
+          name: berth-wsl-redis
+          filter: --long-running 120 --xunit-diagnostics on --timeout 8m --output Detailed
+          deadline-minutes: 9
 
       - name: Show the processes of a hung test run
         if: always()
@@ -343,7 +436,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: test-results-berth-wsl
+          name: test-results-berth-wsl-${{ matrix.suite }}
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
