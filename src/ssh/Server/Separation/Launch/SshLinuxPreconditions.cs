@@ -53,7 +53,7 @@ internal static partial class SshLinuxPreconditions
 	/// <param name="mostFiles">How many files of the application and the runtime are looked at before the check gives up.</param>
 	/// <returns>One message for each precondition that does not hold; empty when all do.</returns>
 	public static IReadOnlyList<string> Check(SshServerSeparationOptions separation, int mostFiles = MOST_FILES) =>
-		Check(separation, SshNetworkLauncher.RuntimeRoot(), mostFiles);
+		Check(separation, SshNetworkLauncherRuntime.Root(), mostFiles);
 
 	/// <summary>Looks at every precondition, with the runtime folder a network process is told of given.</summary>
 	/// <param name="separation">The settings of the server.</param>

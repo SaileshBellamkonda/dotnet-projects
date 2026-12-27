@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 
@@ -10,7 +11,7 @@ namespace GoldBull.Ssh.Server.Separation.FrontEnd;
 
 /// <summary>A connection a front end opened on the feed. Its client has no address the server knows.</summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
-internal sealed class SshFrontEndCarrier : ISshSocketCarrier
+internal sealed class SshFrontEndCarrier : ISshSocketCarrier, ISshFrontEndCarrier
 {
 	private readonly NetworkStream _stream;
 	private readonly uint _frontEnd;
@@ -31,7 +32,7 @@ internal sealed class SshFrontEndCarrier : ISshSocketCarrier
 	public Socket Socket { get; }
 
 	/// <summary>Gets the user id of the front end, which the system says.</summary>
-	public uint FrontEndUserId => _frontEnd;
+	public string FrontEndUser => _frontEnd.ToString(CultureInfo.InvariantCulture);
 
 	public Stream Stream => _stream;
 

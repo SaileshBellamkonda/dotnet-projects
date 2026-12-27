@@ -190,6 +190,7 @@ The numbered cases the SSH tests are written from.
 | [Monitor protocol](dev/ssh/test-cases/monitor-00001.md) | Codec, limits, states and rates |
 | [Network process](dev/ssh/test-cases/separation-00001.md) | Start, protocol, sessions, failure and limits |
 | [Network process requests](dev/ssh/test-cases/separation-00003.md) | Requests of the server, telemetry |
+| [Network process on Windows](dev/ssh/test-cases/windows-00001.md) | Token, job, handover, feed pipe and start checks |
 | [Server telemetry](dev/ssh/test-cases/server-telemetry-00001.md) | Activities, metrics, redaction |
 | [Terminal handlers](dev/ssh/test-cases/terminal-00001.md) | Linux and Windows terminal handlers |
 | [Extension model](dev/ssh/test-cases/extensions-00001.md) | Verbs, start-up check, consumer algorithms |

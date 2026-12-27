@@ -6,14 +6,11 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
-using System.Net.Sockets;
-using System.Runtime.Versioning;
 
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Hosting;
 using GoldBull.Ssh.Server.Separation.FrontEnd;
-using GoldBull.Ssh.Server.Separation.Launch;
 using GoldBull.Ssh.Server.Separation.Protocol;
 using GoldBull.Ssh.Server.Separation.Remote;
 
@@ -25,29 +22,32 @@ namespace GoldBull.Ssh.Server.Separation;
 /// What a network process does for its one connection: the server's own connection code, with the monitor as its authority.
 /// </summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
-[SupportedOSPlatform("linux")]
 internal static class SshNetworkServe
 {
-	/// <summary>Serves the client of the inherited socket until the connection has ended.</summary>
+	/// <summary>Serves the client that was handed to this process until the connection has ended.</summary>
 	/// <param name="channel">The channel to the monitor, which welcomed this process.</param>
 	/// <param name="provider">The services of this process.</param>
 	/// <param name="serverName">The name of the server, or <see langword="null"/> for the unnamed one.</param>
 	/// <param name="accounts">Whether the server has operating system accounts.</param>
+	/// <param name="takeClient">Makes the carrier of the client from the addresses the monitor gave.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that completes when the connection is over.</returns>
 	/// <exception cref="SshException">Thrown when the monitor does not send what the connection needs.</exception>
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The carrier owns the socket, and the connection the carrier.")]
-	public static async Task RunAsync(Stream channel, IServiceProvider provider, string? serverName, bool accounts, CancellationToken cancellationToken = default)
+	public static async Task RunAsync(
+		Stream channel,
+		IServiceProvider provider,
+		string? serverName,
+		bool accounts,
+		Func<EndPoint?, EndPoint?, ISshCarrier> takeClient,
+		CancellationToken cancellationToken = default)
 	{
 		if (await SshMonitorCodec.ReadAsync(channel, SshMonitorSender.Monitor, cancellationToken).ConfigureAwait(false) is not SshMonitorSettings told)
 		{
 			throw new SshException("The monitor did not say what to serve.") { DisconnectReason = SshDisconnectReason.ProtocolError };
 		}
 
-		SshNetworkCarrier carrier = new(
-			SshInheritedSocket.Open(SshNetworkLauncher.CLIENT),
-			EndPoint(told.RemoteAddress, told.RemotePort),
-			EndPoint(told.LocalAddress, told.LocalPort));
+		ISshCarrier carrier = takeClient(EndPoint(told.RemoteAddress, told.RemotePort), EndPoint(told.LocalAddress, told.LocalPort));
 		SshRemoteAuthority authority = new(channel, told);
 
 		using ActivityListener telemetry = SshNetworkTelemetry.Forward(authority.Measured);

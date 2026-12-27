@@ -7,7 +7,6 @@ using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
-using System.Runtime.Versioning;
 using System.Text;
 
 using GoldBull.Ssh.Protocol.Transport;
@@ -51,6 +50,7 @@ internal sealed partial class SshServerConnection
 	}
 
 	// Why the connection ended: the monitor's own reason, or else what the network process said, which is only reported.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The relay is disposed when the serving ends.")]
 	private async Task<(SshDisconnectReason? Reason, bool Reported)> ServeSeparatedAsync(
 		ISshCarrier carrier,
 		ISshServerAuthority authority,
@@ -58,9 +58,9 @@ internal sealed partial class SshServerConnection
 		SshUnauthenticatedSlots.Slot slot,
 		SshServerOperation accepting)
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			throw new PlatformNotSupportedException("A separated server runs on Linux only.");
+			throw new PlatformNotSupportedException("A separated server runs on Linux and Windows.");
 		}
 
 		// Over the limit the connection is closed: it is never served in this process instead.
@@ -80,27 +80,53 @@ internal sealed partial class SshServerConnection
 		{
 			// A layered carrier is not the socket under it, and a layer may hide that it is one.
 			ISshSocketCarrier? handed = _settings.CarrierLayers.Count == 0 ? carrier as ISshSocketCarrier : null;
-			relay = handed is null ? SshCarrierRelay.Start(carrier) : null;
+			// A feed pipe of Windows is handed over as it is, without having been used here.
+			SshFrontEndPipeCarrier? piped = OperatingSystem.IsWindows() && _settings.CarrierLayers.Count == 0 ? carrier as SshFrontEndPipeCarrier : null;
+
+			if (handed is null && piped is null)
+			{
+				relay = OperatingSystem.IsWindows() ? await SshCarrierRelay.StartPipeAsync(carrier, _abort.Token).ConfigureAwait(false)
+					: OperatingSystem.IsLinux() ? SshCarrierRelay.Start(carrier)
+					: null;
+			}
 
 			// The system says who the front end is; what it says of the client arrives through the network process.
-			if (carrier is SshFrontEndCarrier fed)
+			if (carrier is ISshFrontEndCarrier fed)
 			{
-				await RecordFrontEndAsync(fed.FrontEndUserId).ConfigureAwait(false);
+				await RecordFrontEndAsync(fed.FrontEndUser).ConfigureAwait(false);
 			}
+
 			SshNetworkCommand command = separation.Command ?? SshNetworkCommand.Current();
-			IReadOnlyList<string> arguments =
-				SshNetworkArguments.Compose(
-					command,
-					_settings.RunsAsAccount ? SshNetworkArguments.SERVE_ACCOUNTS : SshNetworkArguments.SERVE,
-					_settings.ServerName,
-					SshLinuxAccount.Of(separation));
-			SshNetworkProcess process = await (relay is null
-				? SshNetworkLauncher.StartAsync(command.Path, arguments, handed!.Socket)
-				: SshNetworkLauncher.StartWithDescriptorAsync(command.Path, arguments, relay.Descriptor)).ConfigureAwait(false);
+			string mode = _settings.RunsAsAccount ? SshNetworkArguments.SERVE_ACCOUNTS : SshNetworkArguments.SERVE;
+			SshNetworkProcess process;
+
+			if (OperatingSystem.IsWindows())
+			{
+				bool restricted = !separation.KeepsIdentity;
+				process = await SshWindowsNetworkLauncher.StartAsync(
+					command.Path,
+					SshNetworkArguments.Compose(command, mode, _settings.ServerName, account: null, restricted),
+					restricted,
+					relay is not null ? new SshWindowsClient(Socket: null, relay.Pipe)
+						: piped is not null ? new SshWindowsClient(Socket: null, piped.Detach())
+						: new SshWindowsClient(handed!.Socket, Pipe: null),
+					_abort.Token).ConfigureAwait(false);
+			}
+			else if (OperatingSystem.IsLinux())
+			{
+				IReadOnlyList<string> arguments = SshNetworkArguments.Compose(command, mode, _settings.ServerName, SshLinuxAccount.Of(separation));
+				process = await (relay is null
+					? SshNetworkLauncher.StartAsync(command.Path, arguments, handed!.Socket)
+					: SshNetworkLauncher.StartWithDescriptorAsync(command.Path, arguments, relay.Descriptor)).ConfigureAwait(false);
+			}
+			else
+			{
+				throw new PlatformNotSupportedException("A separated server runs on Linux and Windows.");
+			}
 
 			await using (process.ConfigureAwait(false))
 			{
-				return await MonitorAsync(process, authority, separation.StartTimeout, carrier is SshFrontEndCarrier, slot, accepting).ConfigureAwait(false);
+				return await MonitorAsync(process, authority, separation.StartTimeout, carrier is ISshFrontEndCarrier, slot, accepting).ConfigureAwait(false);
 			}
 		}
 		catch (Exception exception) when (!_abort.IsCancellationRequested)
@@ -121,7 +147,7 @@ internal sealed partial class SshServerConnection
 		}
 	}
 
-	private async Task RecordFrontEndAsync(uint userId) =>
+	private async Task RecordFrontEndAsync(string user) =>
 		_ = await Audit.RecordAsync(
 			new SshAuditEvent
 			{
@@ -129,7 +155,7 @@ internal sealed partial class SshServerConnection
 				Time = default,
 				Outcome = SshAuditOutcome.Success,
 				Action = "front-end",
-				Properties = new Dictionary<string, string>(StringComparer.Ordinal) { ["frontEndUserId"] = userId.ToString(CultureInfo.InvariantCulture) },
+				Properties = new Dictionary<string, string>(StringComparer.Ordinal) { ["frontEndUserId"] = user },
 			},
 			_abort.Token).ConfigureAwait(false);
 
@@ -152,7 +178,6 @@ internal sealed partial class SshServerConnection
 	}
 
 	// A process says that it leaves; one that only stops talking has crashed or was killed.
-	[SupportedOSPlatform("linux")]
 	private async Task RecordAbnormalEndAsync(SshNetworkProcess process)
 	{
 		int? exitCode = null;
@@ -171,7 +196,6 @@ internal sealed partial class SshServerConnection
 		await RecordProcessAsync(PROCESS_ENDED, "exit", exitCode?.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
 	}
 
-	[SupportedOSPlatform("linux")]
 	[SuppressMessage("Reliability", "CA2025:Ensure tasks using IDisposable instances complete", Justification = "A stop after the dispatcher is gone is caught.")]
 	private async Task<(SshDisconnectReason? Reason, bool Reported)> MonitorAsync(
 		SshNetworkProcess process,

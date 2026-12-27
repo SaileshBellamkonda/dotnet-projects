@@ -13,6 +13,7 @@ using GoldBull.Ssh.Protocol.Packets;
 using GoldBull.Ssh.Protocol.Transport;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Separation;
+using GoldBull.Ssh.Server.Separation.FrontEnd;
 using GoldBull.Ssh.Server.Separation.Launch;
 using GoldBull.Ssh.Server.Separation.UserProcess;
 
@@ -266,7 +267,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 	// A separated server takes what is a socket and nothing else, unless the application says that its own code may read
 	// what clients send with the server's privilege.
 	private static string? RefusalOf(SshServerSettings settings, ISshCarrier carrier) =>
-		settings.Separation is null || settings.PumpsInProcessCarriers || carrier is ISshSocketCarrier { Socket.SocketType: SocketType.Stream }
+		settings.Separation is null || settings.PumpsInProcessCarriers || carrier is SshFrontEndPipeCarrier or ISshSocketCarrier { Socket.SocketType: SocketType.Stream }
 			? null
 			: "A separated server serves only sockets and the streams of its front end feed: any other carrier would be read "
 				+ "by code in the server's own process. SshServerOptions.PumpInProcessCarriers allows that.";
@@ -378,9 +379,9 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			return;
 		}
 
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			throw new PlatformNotSupportedException("A separated server runs on Linux only.");
+			throw new PlatformNotSupportedException("A separated server runs on Linux and Windows.");
 		}
 
 		if (separation.MaximumProcesses < 1)
@@ -404,14 +405,30 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 				+ "SshServerOptions.PumpInProcessCarriers allows that.");
 		}
 
+		SshNetworkCommand command = separation.Command ?? SshNetworkCommand.Current();
+
+		if (OperatingSystem.IsWindows())
+		{
+			// The listener checks the account of its front end on Windows.
+			await SshNetworkCheck
+				.RunWindowsAsync(command, provider, name, !separation.KeepsIdentity, separation.StartTimeout, cancellationToken)
+				.ConfigureAwait(false);
+
+			return;
+		}
+
+		if (!OperatingSystem.IsLinux())
+		{
+			return;
+		}
+
 		if (feed is not null && !separation.KeepsIdentity)
 		{
 			CheckFrontEndIdentity(feed, separation);
 		}
 
 		await SshNetworkCheck
-			.RunAsync(separation.Command ?? SshNetworkCommand.Current(), provider, name, SshLinuxAccount.Of(separation), separation.StartTimeout,
-				settings.RunsAsAccount, cancellationToken)
+			.RunAsync(command, provider, name, SshLinuxAccount.Of(separation), separation.StartTimeout, settings.RunsAsAccount, cancellationToken)
 			.ConfigureAwait(false);
 	}
 

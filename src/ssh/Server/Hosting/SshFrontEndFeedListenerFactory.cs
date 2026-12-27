@@ -7,6 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Security.Principal;
 
 using GoldBull.Ssh.Server.Separation.FrontEnd;
 using GoldBull.Ssh.Server.Separation.Launch;
@@ -46,12 +47,77 @@ public sealed class SshFrontEndFeedListenerFactory : ISshServerListenerFactory
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 
+		if (OperatingSystem.IsWindows())
+		{
+			return ValueTask.FromResult<ISshServerListener>(ListenPipe());
+		}
+
 		if (!OperatingSystem.IsLinux())
 		{
-			throw new PlatformNotSupportedException("The front end feed runs on Linux only.");
+			throw new PlatformNotSupportedException("The front end feed runs on Linux and Windows.");
 		}
 
 		return ValueTask.FromResult<ISshServerListener>(Listen());
+	}
+
+	[SupportedOSPlatform("windows")]
+	private SshWindowsFrontEndListener ListenPipe()
+	{
+		string name = _options.SocketPath;
+
+		if (!name.StartsWith(SshWindowsFrontEndListener.PREFIX, StringComparison.OrdinalIgnoreCase)
+			|| name.Length == SshWindowsFrontEndListener.PREFIX.Length)
+		{
+			throw new InvalidOperationException($"The front end feed needs a pipe of this computer, as {SshWindowsFrontEndListener.PREFIX}<name>.");
+		}
+
+		if (_options.MaximumConnections < 1)
+		{
+			throw new InvalidOperationException("The front end feed needs room for at least one connection.");
+		}
+
+		return new SshWindowsFrontEndListener(name, FrontEndSid(_options.FrontEndAccount), _options.MaximumConnections, _logger);
+	}
+
+	// The list of the pipe admits this account, so it is one account and not that of the server or of the network processes.
+	[SupportedOSPlatform("windows")]
+	internal static SecurityIdentifier FrontEndSid(string account)
+	{
+		SecurityIdentifier? sid = null;
+
+		if (!string.IsNullOrWhiteSpace(account))
+		{
+			try
+			{
+				sid = (SecurityIdentifier)new NTAccount(account).Translate(typeof(SecurityIdentifier));
+			}
+			catch (IdentityNotMappedException)
+			{
+				sid = null;
+			}
+		}
+
+		if (sid is null)
+		{
+			throw new InvalidOperationException($"The front end account '{account}' does not exist.");
+		}
+
+		WellKnownSidType[] refused =
+		[
+			WellKnownSidType.LocalSystemSid,
+			WellKnownSidType.LocalServiceSid,
+			WellKnownSidType.WorldSid,
+			WellKnownSidType.AuthenticatedUserSid,
+			WellKnownSidType.BuiltinUsersSid,
+			WellKnownSidType.BuiltinAdministratorsSid,
+			WellKnownSidType.AnonymousSid,
+			WellKnownSidType.InteractiveSid,
+			WellKnownSidType.NetworkSid,
+		];
+
+		return refused.Any(sid.IsWellKnown)
+			? throw new InvalidOperationException($"The front end may not run as '{account}': give it an account of its own.")
+			: sid;
 	}
 
 	[SupportedOSPlatform("linux")]

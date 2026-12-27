@@ -19,10 +19,14 @@ namespace GoldBull.Ssh.Server.Separation.Launch;
 /// <param name="Mode">What the process is for.</param>
 /// <param name="ServerName">The name of the server, or <see langword="null"/>.</param>
 /// <param name="Account">The account to take, or <see langword="null"/> to keep the identity of the parent.</param>
-internal sealed record SshNetworkArguments(int Parent, string Mode, string? ServerName, SshLinuxAccount? Account = null)
+/// <param name="Restricted">Whether a Windows network process has to run under the restricted token.</param>
+internal sealed record SshNetworkArguments(int Parent, string Mode, string? ServerName, SshLinuxAccount? Account = null, bool Restricted = false)
 {
 	/// <summary>Stands for no change of identity.</summary>
 	public const string KEEP = "keep";
+
+	/// <summary>Says that a Windows network process has to run under the restricted token.</summary>
+	public const string RESTRICTED = "restricted";
 
 	public const string MARKER = "--goldbull-ssh-network";
 
@@ -41,13 +45,18 @@ internal sealed record SshNetworkArguments(int Parent, string Mode, string? Serv
 	/// <summary>Begins the mode of a process that runs a helper role, whose name follows.</summary>
 	public const string HELPER = "helper:";
 
-	public static IReadOnlyList<string> Compose(SshNetworkCommand command, string mode, string? serverName, SshLinuxAccount? account) =>
+	public static IReadOnlyList<string> Compose(
+		SshNetworkCommand command,
+		string mode,
+		string? serverName,
+		SshLinuxAccount? account,
+		bool restricted = false) =>
 	[
 		.. command.Prefix,
 		MARKER,
 		Environment.ProcessId.ToString(CultureInfo.InvariantCulture),
 		mode,
-		account?.ToString() ?? KEEP,
+		account?.ToString() ?? (restricted ? RESTRICTED : KEEP),
 		serverName ?? "",
 		.. command.Suffix,
 	];
@@ -67,12 +76,13 @@ internal sealed record SshNetworkArguments(int Parent, string Mode, string? Serv
 			&& int.TryParse(parent, NumberStyles.None, CultureInfo.InvariantCulture, out int process)
 			&& (mode is CHECK or SERVE or CHECK_ACCOUNTS or SERVE_ACCOUNTS || (mode.StartsWith(HELPER, StringComparison.Ordinal) && mode.Length > HELPER.Length)))
 		{
-			SshLinuxAccount? account = identity == KEEP ? null : SshLinuxAccount.Parse(identity);
+			bool restricted = identity == RESTRICTED;
+			SshLinuxAccount? account = identity == KEEP || restricted ? null : SshLinuxAccount.Parse(identity);
 
 			// Anything else than the word or an unprivileged account never means that the identity stays.
-			if (account is not null || identity == KEEP)
+			if (account is not null || identity == KEEP || restricted)
 			{
-				return new SshNetworkArguments(process, mode, name.Length == 0 ? null : name, account);
+				return new SshNetworkArguments(process, mode, name.Length == 0 ? null : name, account, restricted);
 			}
 		}
 

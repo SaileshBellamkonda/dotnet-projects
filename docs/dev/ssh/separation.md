@@ -2,8 +2,9 @@
 
 `Ssh.Server` can run the network side of each connection in a process of its own. That process reads what the client
 sends; the server's process, the monitor, decides. The mode is internal and unfinished: an application cannot turn it on.
-The network process runs under an unprivileged service account, but **the commands of users still run in the server's
-process, as the server**. It runs on Linux only. Without it everything runs in the server's process.
+The network process runs under an unprivileged service account, but **without operating system accounts the commands of
+users still run in the server's process, as the server**. It runs on Linux and Windows; operating system accounts are
+Linux only. Without separation everything runs in the server's process.
 
 ## The two processes
 
@@ -42,6 +43,31 @@ file to check. `AddHostKeyFile` is internal as long as the mode is.
 are not dumpable, but it **can signal it, and so end it**: kill(2) asks for no more than the same user. A process that a
 client has taken over can therefore end the other connections of the server.
 
+## Windows
+
+The server runs as SYSTEM. A network process is started with `CreateProcessAsUserW` under a token of
+`NT AUTHORITY\LocalService` that is restricted with `DISABLE_MAX_PRIVILEGE` and lowered to low integrity, with no
+restricting SID (a process does not start with one). Its process descriptor admits SYSTEM only, and the default list of
+its token gives everything it creates, its threads too, to SYSTEM only, so no other network process can open it. It is
+in a job of its own that ends it with the server and lets it start no other process. It inherits one handle, its end of
+the channel, and checks its token before it takes the client.
+
+The accepted socket goes to it with `Socket.DuplicateAndClose`; a relayed carrier and a feed connection go as a pipe
+that the server has not used, with `DuplicateHandle`. A socket a listener of your own has used asynchronously cannot be
+handed over.
+
+The server does not start unless it runs as SYSTEM and only SYSTEM, the administrators and TrustedInstaller can change
+the program, the application folder and the .NET runtime, and only they can read the named host key files. The
+application folder also has to be readable by LocalService. The named service account is not used.
+
+**TLS does not end in the network process.** Under the restricted token a TLS server key cannot be loaded
+(`Access denied`), and the network process runs no carrier layer on any system. TLS ends in a front end, which holds the
+TLS key and no SSH key and passes the SSH bytes to the feed, or in the server's process with
+`SshServerOptions.PumpInProcessCarriers`, where the TLS code runs with the server's rights.
+
+The Windows tests that need SYSTEM run through `scripts/pwsh/Invoke-SshSystemTests.ps1`; the cases are in
+[the Windows cases](test-cases/windows-00001.md).
+
 ## Failure and limits
 
 | What happens | What the monitor does |
@@ -64,9 +90,15 @@ holds no key. It passes each carrier to `SshFrontEndRelay`, which opens one conn
 (`SshFrontEndFeedListenerFactory`, selected with `UseListener`). The relay does not run as root, and checks that the
 process it reached is the server's.
 
-The front end is taken to be compromised. The feed socket belongs to its account alone (mode 0600), the server checks
-the peer of each connection, and the server never reads what arrives. The SSH connection is end to end, so a front end
-can delay, drop or watch the encrypted bytes and cannot log anyone in.
+The front end is taken to be compromised. On Linux the feed socket belongs to its account alone (mode 0600) and the
+server checks the peer of each connection. The server never reads what arrives. The SSH connection is end to end, so a
+front end can delay, drop or watch the encrypted bytes and cannot log anyone in.
+
+On Windows the feed is a named pipe, `\\.\pipe\<name>`. Its list admits SYSTEM, the server and the front end account,
+which may read and write and cannot make an instance of its own; remote clients are refused, and the server does not start
+when the name is taken. The relay goes on only when SYSTEM owns the pipe, and does not run as SYSTEM or as an
+administrator. A pipe cannot end one direction only, so the end of what the client sends closes the connection. A relay
+whose client takes no more notices that the server closed the pipe only once nothing is left to read in it.
 
 Accounts are told apart by user id: the front end account may not have that of the server or of the network processes.
 

@@ -4,11 +4,14 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.IO.Pipes;
 using System.Net.Sockets;
 using System.Runtime.Versioning;
 
 using GoldBull.Ssh.Server.Separation.FrontEnd;
 using GoldBull.Ssh.Server.Separation.Launch;
+
+using Microsoft.Win32.SafeHandles;
 
 namespace GoldBull.Ssh.Server.Hosting;
 
@@ -36,7 +39,7 @@ public sealed class SshFrontEndRelay : ISshCarrierRelay
 	}
 
 	/// <inheritdoc />
-	/// <exception cref="PlatformNotSupportedException">Thrown on a system other than Linux.</exception>
+	/// <exception cref="PlatformNotSupportedException">Thrown on a system other than Linux and Windows.</exception>
 	/// <exception cref="SocketException">Thrown when the feed cannot be reached.</exception>
 	public async Task RelayAsync(ISshCarrier carrier, CancellationToken cancellationToken = default)
 	{
@@ -44,9 +47,16 @@ public sealed class SshFrontEndRelay : ISshCarrierRelay
 
 		await using (carrier.ConfigureAwait(false))
 		{
+			if (OperatingSystem.IsWindows())
+			{
+				await ServeWindowsAsync(carrier, cancellationToken).ConfigureAwait(false);
+
+				return;
+			}
+
 			if (!OperatingSystem.IsLinux())
 			{
-				throw new PlatformNotSupportedException("The front end relay runs on Linux only.");
+				throw new PlatformNotSupportedException("The front end relay runs on Linux and Windows.");
 			}
 
 			if (Environment.IsPrivilegedProcess)
@@ -55,6 +65,36 @@ public sealed class SshFrontEndRelay : ISshCarrierRelay
 			}
 
 			await ServeAsync(carrier, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	[SupportedOSPlatform("windows")]
+	private async Task ServeWindowsAsync(ISshCarrier carrier, CancellationToken cancellationToken)
+	{
+		if (SshWindowsFeedConnector.IsPrivileged())
+		{
+			throw new InvalidOperationException("A front end may not run as SYSTEM or as an administrator: it reads what clients send.");
+		}
+
+		(NamedPipeClientStream stream, SafePipeHandle handle) =
+			await SshWindowsFeedConnector.ConnectAsync(_options.SocketPath, cancellationToken).ConfigureAwait(false);
+
+		try
+		{
+			await SshFrontEndHeader.WriteAsync(stream, carrier.RemoteEndPoint, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			await stream.DisposeAsync().ConfigureAwait(false);
+
+			throw;
+		}
+
+		SshCarrierRelay relay = SshCarrierRelay.OverPipe(carrier, stream, handle);
+
+		await using (relay.ConfigureAwait(false))
+		{
+			await relay.WaitForEndAsync(cancellationToken).ConfigureAwait(false);
 		}
 	}
 

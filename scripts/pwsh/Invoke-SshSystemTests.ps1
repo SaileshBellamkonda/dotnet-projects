@@ -1,0 +1,149 @@
+# ----------------------------------------------------------------------------------
+# Copyright (c) 2026 Sailesh Bellamkonda.
+# Licensed under the MIT License. See LICENSE file in the project root for full license information.
+# ----------------------------------------------------------------------------------
+
+<#
+.SYNOPSIS
+	Runs the SSH tests that need SYSTEM (trait Category=WindowsSystem) as SYSTEM through a one-off scheduled task. A skipped test is a failure.
+
+.DESCRIPTION
+	For a throwaway Windows machine, such as a CI runner: it registers a scheduled task that runs as SYSTEM, which needs an elevated shell. Do not run it on a machine
+	that matters.
+
+	Each test project is published self-contained into a new folder under -WorkFolder, whose list grants SYSTEM and the administrators everything and LocalService and
+	NetworkService reading only, which is what the server demands of its own files before it starts. The task runs the published tests with
+	--filter-trait Category=WindowsSystem --fail-skips on --minimum-expected-tests 1; its output is written to a log, which this script prints. The task and the
+	folder are removed afterwards.
+
+	EXIT CODE
+	0 when every project ran at least one test and none failed or was skipped.
+
+.PARAMETER Project
+	Test project files, relative to the repository root. Default: every project under test/ssh with a test of the trait Category=WindowsSystem.
+
+.PARAMETER Filter
+	A test class filter (--filter-class), for example *Token*.
+
+.PARAMETER WorkFolder
+	Where the published tests are put; its rights are replaced. Default: <system drive>\goldbull-ssh-system-tests.
+
+.PARAMETER Minutes
+	The longest time the tests of one project may run.
+
+.EXAMPLE
+	./scripts/pwsh/Invoke-SshSystemTests.ps1
+#>
+
+#Requires -Version 7.0
+
+[CmdletBinding()]
+param(
+	[string[]]$Project,
+	[string]$Filter,
+	[string]$WorkFolder = "$env:SystemDrive\goldbull-ssh-system-tests",
+	[int]$Minutes = 20
+)
+
+$ErrorActionPreference = 'Stop'
+
+if (-not $IsWindows) {
+	throw 'The SYSTEM tests run on Windows.'
+}
+
+$root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+
+if (-not $Project) {
+	$Project = @(
+		Get-ChildItem (Join-Path $root 'test/ssh') -Recurse -Filter '*.Tests.csproj' | Where-Object {
+			Get-ChildItem $_.DirectoryName -Recurse -Filter '*.cs' |
+				Where-Object FullName -NotMatch '[\\/](bin|obj)[\\/]' |
+				Select-String -SimpleMatch 'Trait("Category", "WindowsSystem")' -List
+		} | ForEach-Object { [IO.Path]::GetRelativePath($root, $_.FullName).Replace('\', '/') }
+	)
+}
+
+if (-not $Project) {
+	throw 'No test project under test/ssh has a test of the trait Category=WindowsSystem.'
+}
+
+$rid = [System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier
+$work = Join-Path $WorkFolder ([guid]::NewGuid().ToString('N'))
+$failed = @()
+
+New-Item -ItemType Directory -Force -Path $WorkFolder | Out-Null
+
+try {
+	# SYSTEM, Administrators, LocalService and NetworkService, and nothing inherited from the drive, whose folders every user may change. On the work folder itself,
+	# since the server also looks at the folders above its files.
+	icacls $WorkFolder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-19:(OI)(CI)RX' '*S-1-5-20:(OI)(CI)RX' /Q | Out-Null
+	if ($LASTEXITCODE -ne 0) { throw 'The rights of the work folder could not be set.' }
+	icacls $WorkFolder /setowner '*S-1-5-32-544' /Q | Out-Null
+	if ($LASTEXITCODE -ne 0) { throw 'The owner of the work folder could not be set.' }
+	New-Item -ItemType Directory -Path $work | Out-Null
+
+	foreach ($item in $Project) {
+		$name = [IO.Path]::GetFileNameWithoutExtension($item)
+		$out = Join-Path $work $name
+		dotnet publish (Join-Path $root $item) -c ReleaseLocal -f net10.0 -r $rid --self-contained -o $out -tl:off -v quiet
+		if ($LASTEXITCODE -ne 0) { throw "The publish of $item failed." }
+		icacls $work /setowner '*S-1-5-32-544' /T /Q | Out-Null
+		if ($LASTEXITCODE -ne 0) { throw 'The owner of the published files could not be set.' }
+
+		$tests = Get-ChildItem $out -Filter '*.Tests.exe' | Select-Object -First 1
+		if (-not $tests) { throw "No test program was published for $item." }
+
+		$log = Join-Path $work "$name.log"
+		$marker = "$log.exit"
+		$arguments = @('--filter-trait', 'Category=WindowsSystem', '--fail-skips', 'on', '--minimum-expected-tests', '1', '--output', 'Detailed')
+		if ($Filter) { $arguments += @('--filter-class', $Filter) }
+		$quoted = ($arguments | ForEach-Object { "'$($_.Replace("'", "''"))'" }) -join ' '
+		$wrapper = Join-Path $work "$name.ps1"
+		Set-Content -Path $wrapper -Value @(
+			"& '$($tests.FullName)' $quoted *> '$log'"
+			"Set-Content -Path '$marker' -Value `$LASTEXITCODE"
+		)
+
+		$task = "goldbull-ssh-$name"
+		$action = New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'pwsh.exe') -Argument "-NoProfile -NonInteractive -File `"$wrapper`""
+		$principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+		$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes $Minutes)
+		Register-ScheduledTask -TaskName $task -Action $action -Principal $principal -Settings $settings -Force | Out-Null
+
+		try {
+			Start-ScheduledTask -TaskName $task
+			$deadline = (Get-Date).AddMinutes($Minutes + 1)
+
+			# 267009 means running, 267011 means not yet run.
+			do {
+				Start-Sleep -Seconds 2
+				$result = (Get-ScheduledTaskInfo -TaskName $task).LastTaskResult
+				$state = (Get-ScheduledTask -TaskName $task).State
+				$finished = (Test-Path $marker) -or ($state -eq 'Ready' -and $result -notin 267009, 267011)
+			} until ($finished -or (Get-Date) -gt $deadline)
+
+			Start-Sleep -Seconds 2
+		}
+		finally {
+			Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
+			Unregister-ScheduledTask -TaskName $task -Confirm:$false
+		}
+
+		Write-Host "::group::$item"
+		if (Test-Path $log) { Get-Content $log } else { Write-Host 'No log was written.' }
+		Write-Host '::endgroup::'
+
+		$code = if (Test-Path $marker) { (Get-Content $marker -Raw).Trim() } else { 'no exit code' }
+		if ($code -ne '0') { $failed += "$item ($code)" }
+	}
+}
+finally {
+	Remove-Item -Path $work -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+if ($failed.Count -gt 0) {
+	Write-Host "Failed as SYSTEM: $($failed -join ', ')"
+	exit 1
+}
+
+exit 0

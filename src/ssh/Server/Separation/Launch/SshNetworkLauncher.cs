@@ -106,7 +106,7 @@ internal static class SshNetworkLauncher
 		// Off: the runtime otherwise opens a socket through which another process can ask it to do things.
 		List<string> environment = ["DOTNET_EnableDiagnostics=0"];
 
-		if (RuntimeRoot() is { } root)
+		if (SshNetworkLauncherRuntime.Root() is { } root)
 		{
 			environment.Add("DOTNET_ROOT=" + root);
 		}
@@ -117,20 +117,6 @@ internal static class SshNetworkLauncher
 		}
 
 		return environment;
-	}
-
-	/// <summary>Gets where a network process that does not carry its runtime is told to find it.</summary>
-	/// <returns>The folder above <c>shared/&lt;framework&gt;/&lt;version&gt;</c>, or <see langword="null"/> when nothing is said.</returns>
-	internal static string? RuntimeRoot()
-	{
-		if (Environment.GetEnvironmentVariable("DOTNET_ROOT") is { Length: > 0 } configured)
-		{
-			return configured;
-		}
-
-		DirectoryInfo? root = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory().TrimEnd('/')).Parent?.Parent?.Parent;
-
-		return root is not null && File.Exists(Path.Combine(root.FullName, "dotnet")) ? root.FullName : null;
 	}
 
 	private static BlockingCollection<Action> StartSpawner()
@@ -152,7 +138,7 @@ internal static class SshNetworkLauncher
 		return work;
 	}
 
-	private static SshNetworkProcess Start(
+	private static SshLinuxNetworkProcess Start(
 		string path,
 		IReadOnlyList<string> arguments,
 		SafeHandle? client,
@@ -178,7 +164,7 @@ internal static class SshNetworkLauncher
 		try
 		{
 			channel = Wrap(ends[0]);
-			SshNetworkProcess process = new(Spawn(path, arguments, theirs, client), channel, timeToClose);
+			SshLinuxNetworkProcess process = new(Spawn(path, arguments, theirs, client), channel, timeToClose);
 			channel = null;
 
 			return process;

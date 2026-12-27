@@ -174,8 +174,14 @@ jobs:
         uses: ./.github/actions/dotnet-test
         with:
           project: test/ssh/Server/Ssh.Server.Tests.csproj
-          filter: --filter-not-trait Category=Pending
+          filter: --filter-not-trait Category=Pending --filter-not-trait Category=WindowsSystem
           name: ssh-server-windows
+
+      # The SSH tests that need SYSTEM (Category=WindowsSystem), through a scheduled task; a skip fails the step.
+      - name: SSH Windows SYSTEM tests
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: ./scripts/pwsh/Invoke-SshSystemTests.ps1
 
       - name: Ssh.Tunnels.Tcp.Tests (Windows)
         if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}

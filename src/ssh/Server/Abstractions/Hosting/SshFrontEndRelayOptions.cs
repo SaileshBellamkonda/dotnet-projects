@@ -14,6 +14,6 @@ public sealed class SshFrontEndRelayOptions
 	public string SocketPath { get; set; } = "";
 
 	/// <summary>Gets or sets the user id the server has to run as, so that nothing else can pose as it.</summary>
-	/// <value>0, root, by default.</value>
+	/// <value>0, root, by default. Not used on Windows, where the server has to run as SYSTEM.</value>
 	public uint ServerUserId { get; set; }
 }

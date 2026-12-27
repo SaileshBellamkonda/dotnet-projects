@@ -13,7 +13,6 @@ namespace GoldBull.Ssh.Server.Separation;
 
 /// <summary>Starts a network process once without a client, to see that it fits the monitor.</summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
-[SupportedOSPlatform("linux")]
 internal static class SshNetworkCheck
 {
 	/// <summary>Starts a network process, takes its hello and lets it end.</summary>
@@ -26,7 +25,8 @@ internal static class SshNetworkCheck
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that represents the operation.</returns>
 	/// <exception cref="InvalidOperationException">Thrown when the process does not start, does not answer in time or differs.</exception>
-	public static async Task RunAsync(
+	[SupportedOSPlatform("linux")]
+	public static Task RunAsync(
 		SshNetworkCommand command,
 		IServiceProvider provider,
 		string? name,
@@ -36,15 +36,64 @@ internal static class SshNetworkCheck
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(command);
+
+		return CheckAsync(
+			() => SshNetworkLauncher.StartAsync(command.Path, SshNetworkArguments.Compose(
+				command, accounts ? SshNetworkArguments.CHECK_ACCOUNTS : SshNetworkArguments.CHECK, name, account)),
+			provider,
+			name,
+			account is not null,
+			timeout,
+			cancellationToken);
+	}
+
+	/// <summary>Starts a Windows network process once and compares what it registers with what the server registers.</summary>
+	/// <param name="command">What a network process runs.</param>
+	/// <param name="provider">The services of the server.</param>
+	/// <param name="name">The name of the server, or <see langword="null"/> for the unnamed one.</param>
+	/// <param name="restricted">Whether the process runs under the restricted token.</param>
+	/// <param name="timeout">The longest time the process has to say hello.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task"/> that represents the operation.</returns>
+	/// <exception cref="InvalidOperationException">Thrown when the process cannot be started or does not fit the server.</exception>
+	[SupportedOSPlatform("windows")]
+	public static Task RunWindowsAsync(
+		SshNetworkCommand command,
+		IServiceProvider provider,
+		string? name,
+		bool restricted,
+		TimeSpan timeout,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(command);
+
+		return CheckAsync(
+			() => SshWindowsNetworkLauncher.StartAsync(
+				command.Path,
+				SshNetworkArguments.Compose(command, SshNetworkArguments.CHECK, name, account: null, restricted),
+				restricted,
+				cancellationToken: cancellationToken),
+			provider,
+			name,
+			restricted,
+			timeout,
+			cancellationToken);
+	}
+
+	private static async Task CheckAsync(
+		Func<Task<SshNetworkProcess>> start,
+		IServiceProvider provider,
+		string? name,
+		bool takesIdentity,
+		TimeSpan timeout,
+		CancellationToken cancellationToken)
+	{
 		IReadOnlyList<string> manifest = SshServerManifest.Of(provider, name);
 		SshNetworkProcess process;
 
 		try
 		{
-			process = await SshNetworkLauncher
-				.StartAsync(command.Path, SshNetworkArguments.Compose(
-					command, accounts ? SshNetworkArguments.CHECK_ACCOUNTS : SshNetworkArguments.CHECK, name, account))
-				.ConfigureAwait(false);
+			process = await start().ConfigureAwait(false);
 		}
 		catch (IOException exception)
 		{
@@ -69,7 +118,7 @@ internal static class SshNetworkCheck
 
 				throw new InvalidOperationException("The network process did not say hello in time.", exception);
 			}
-			catch (InvalidOperationException) when (account is not null)
+			catch (InvalidOperationException) when (takesIdentity)
 			{
 				// The process ends before it says anything when it cannot take the account.
 				bool refused = await process.RefusedIdentityAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);

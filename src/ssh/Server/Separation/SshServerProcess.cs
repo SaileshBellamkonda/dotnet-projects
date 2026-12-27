@@ -4,7 +4,10 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
@@ -57,10 +60,11 @@ public static class SshServerProcess
 	/// <see langword="true"/> when it was one and its work is done, with <see cref="Environment.ExitCode"/> set.
 	/// </returns>
 	/// <exception cref="ArgumentException">Thrown when the arguments are those of a network process but not complete.</exception>
-	/// <exception cref="PlatformNotSupportedException">Thrown when a network process is asked for on a system other than Linux.</exception>
+	/// <exception cref="PlatformNotSupportedException">Thrown when a network process is asked for on a system other than Linux and Windows.</exception>
 	/// <remarks>
 	/// Before it reads anything, the process takes the identity of the service account of the server and proves that in
-	/// each of its threads; when it cannot, it ends. A helper process (<c>ISshHelperProcessRole</c>) likewise takes the
+	/// each of its threads; when it cannot, it ends. On Windows the server starts it under a restricted token, which it
+	/// checks before it takes its client. A helper process (<c>ISshHelperProcessRole</c>) likewise takes the
 	/// identity the server names for it before <paramref name="network"/> is called. Where the server names none, as for
 	/// an account with user id 0, <paramref name="network"/> and the role run with the identity of the server.
 	/// </remarks>
@@ -74,9 +78,14 @@ public static class SshServerProcess
 			return Task.FromResult(false);
 		}
 
+		if (OperatingSystem.IsWindows())
+		{
+			return RunWindowsAsync(arguments, network, cancellationToken);
+		}
+
 		return OperatingSystem.IsLinux()
 			? RunAsync(arguments, network, cancellationToken)
-			: throw new PlatformNotSupportedException("A separated server runs on Linux only.");
+			: throw new PlatformNotSupportedException("A separated server runs on Linux and Windows.");
 	}
 
 	// Everything up to the first await runs on the caller's thread, the main one, which the signal belongs to (prctl(2)).
@@ -128,11 +137,11 @@ public static class SshServerProcess
 			return Task.FromResult(true);
 		}
 
-		return ServeAsync(owned, outlive, arguments, network, cancellationToken);
+		return ServeSocketAsync(owned, outlive, arguments, network, cancellationToken);
 	}
 
 	[SupportedOSPlatform("linux")]
-	private static async Task<bool> ServeAsync(
+	private static async Task<bool> ServeSocketAsync(
 		Socket socket,
 		PosixSignalRegistration? outlive,
 		SshNetworkArguments arguments,
@@ -144,56 +153,130 @@ public static class SshServerProcess
 		NetworkStream channel = new(owned, ownsSocket: false);
 		await using (channel.ConfigureAwait(false))
 		{
-			IServiceProvider provider = network();
-
-			try
-			{
-				using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-				bound.CancelAfter(HandshakeTime);
-				// Asked before anything of the server is made: a process that faces the client holds no host key.
-				if (provider.GetRequiredService<SshServerSetup>().HasAny(SshServerHandlerFeatureSeams.HOST_KEY))
-				{
-					Environment.ExitCode = REFUSED;
-
-					return true;
-				}
-
-				if (arguments.Mode.StartsWith(SshNetworkArguments.HELPER, StringComparison.Ordinal))
-				{
-					await RunHelperAsync(provider, arguments.Mode[SshNetworkArguments.HELPER.Length..], channel, cancellationToken).ConfigureAwait(false);
-
-					return true;
-				}
-
-				// The registrations of this process are its own: the monitor's check does not see them.
-				if (arguments.Mode is SshNetworkArguments.CHECK_ACCOUNTS or SshNetworkArguments.SERVE_ACCOUNTS)
-				{
-					SshAccountWork.Require(provider, arguments.ServerName);
-				}
-
-				IReadOnlyList<string> manifest = SshServerManifest.Of(provider, arguments.ServerName);
-
-				if (await SshServerHandshake.OfferAsync(channel, manifest, bound.Token).ConfigureAwait(false) is null)
-				{
-					Environment.ExitCode = REFUSED;
-				}
-				else if (arguments.Mode is SshNetworkArguments.SERVE or SshNetworkArguments.SERVE_ACCOUNTS)
-				{
-					await SshNetworkServe.RunAsync(
-						channel, provider, arguments.ServerName, arguments.Mode == SshNetworkArguments.SERVE_ACCOUNTS, cancellationToken).ConfigureAwait(false);
-				}
-			}
-			catch (Exception exception) when (exception is IOException or SshException or InvalidOperationException)
-			{
-				Environment.ExitCode = REFUSED;
-			}
-			finally
-			{
-				await DisposeAsync(provider).ConfigureAwait(false);
-			}
+			await ServeAsync(channel, arguments, network, LinuxClient, cancellationToken).ConfigureAwait(false);
 		}
 
 		return true;
+
+		[SupportedOSPlatform("linux")]
+		static ISshCarrier LinuxClient(EndPoint? remote, EndPoint? local) =>
+			new SshNetworkCarrier(SshInheritedSocket.Open(SshNetworkLauncher.CLIENT), remote, local);
+	}
+
+	// The job of the server ends the process with it, so there is no parent to watch.
+	[SupportedOSPlatform("windows")]
+	private static async Task<bool> RunWindowsAsync(SshNetworkArguments arguments, Func<IServiceProvider> network, CancellationToken cancellationToken)
+	{
+		if (Environment.GetEnvironmentVariable(SshWindowsNetworkLauncher.CHANNEL_VARIABLE) is not { } value
+			|| !long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out long handle))
+		{
+			Environment.ExitCode = NOT_STARTED_BY_SERVER;
+
+			return true;
+		}
+
+		// Before anything of the client is taken.
+		if (arguments.Restricted && !SshWindowsToken.IsCurrentNetworkToken())
+		{
+			Environment.ExitCode = IDENTITY_REFUSED;
+
+			return true;
+		}
+
+		try
+		{
+			Stream channel = SshWindowsHandover.OpenPipeStream((nint)handle);
+			await using (channel.ConfigureAwait(false))
+			{
+				Socket? socket;
+				Stream? pipe;
+
+				using (CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+				{
+					bound.CancelAfter(HandshakeTime);
+					(socket, pipe) = await SshWindowsHandover.ReadAsync(channel, bound.Token).ConfigureAwait(false);
+				}
+
+				using Socket? owned = socket;
+				await using ConfiguredAsyncDisposable held = (pipe ?? Stream.Null).ConfigureAwait(false);
+				await ServeAsync(channel, arguments, network, WindowsClient, cancellationToken).ConfigureAwait(false);
+
+				ISshCarrier WindowsClient(EndPoint? remote, EndPoint? local) =>
+					pipe is not null
+						? new SshNetworkPipeCarrier(pipe, remote, local)
+						: new SshNetworkCarrier(socket ?? throw new IOException("The server handed over no client."), remote, local);
+			}
+		}
+		catch (Exception exception) when (exception is IOException or OperationCanceledException)
+		{
+			Environment.ExitCode = REFUSED;
+		}
+
+		return true;
+	}
+
+	private static async Task ServeAsync(
+		Stream channel,
+		SshNetworkArguments arguments,
+		Func<IServiceProvider> network,
+		Func<EndPoint?, EndPoint?, ISshCarrier> client,
+		CancellationToken cancellationToken)
+	{
+		IServiceProvider provider = network();
+
+		try
+		{
+			using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+			bound.CancelAfter(HandshakeTime);
+			// Asked before anything of the server is made: a process that faces the client holds no host key.
+			if (provider.GetRequiredService<SshServerSetup>().HasAny(SshServerHandlerFeatureSeams.HOST_KEY))
+			{
+				Environment.ExitCode = REFUSED;
+
+				return;
+			}
+
+			if (arguments.Mode.StartsWith(SshNetworkArguments.HELPER, StringComparison.Ordinal))
+			{
+				await RunHelperAsync(provider, arguments.Mode[SshNetworkArguments.HELPER.Length..], channel, cancellationToken).ConfigureAwait(false);
+
+				return;
+			}
+
+			// Accounts on Windows come with their own token and process handling.
+			if (!OperatingSystem.IsLinux() && arguments.Mode is SshNetworkArguments.CHECK_ACCOUNTS or SshNetworkArguments.SERVE_ACCOUNTS)
+			{
+				Environment.ExitCode = REFUSED;
+
+				return;
+			}
+
+			// The registrations of this process are its own: the monitor's check does not see them.
+			if (arguments.Mode is SshNetworkArguments.CHECK_ACCOUNTS or SshNetworkArguments.SERVE_ACCOUNTS)
+			{
+				SshAccountWork.Require(provider, arguments.ServerName);
+			}
+
+			IReadOnlyList<string> manifest = SshServerManifest.Of(provider, arguments.ServerName);
+
+			if (await SshServerHandshake.OfferAsync(channel, manifest, bound.Token).ConfigureAwait(false) is null)
+			{
+				Environment.ExitCode = REFUSED;
+			}
+			else if (arguments.Mode is SshNetworkArguments.SERVE or SshNetworkArguments.SERVE_ACCOUNTS)
+			{
+				await SshNetworkServe.RunAsync(
+					channel, provider, arguments.ServerName, arguments.Mode == SshNetworkArguments.SERVE_ACCOUNTS, client, cancellationToken).ConfigureAwait(false);
+			}
+		}
+		catch (Exception exception) when (exception is IOException or SshException or InvalidOperationException)
+		{
+			Environment.ExitCode = REFUSED;
+		}
+		finally
+		{
+			await DisposeAsync(provider).ConfigureAwait(false);
+		}
 	}
 
 	// Gives 0 when the process has the identity it was told to take, and otherwise the code to exit with.

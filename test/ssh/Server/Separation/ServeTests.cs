@@ -39,9 +39,9 @@ public sealed class ServeTests
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The signer owns the key it is given.")]
 	public async Task Connection_OverACarrier_RunsACommand()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -70,9 +70,9 @@ public sealed class ServeTests
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The signer owns the key it is given.")]
 	public async Task Connection_OverAnAcceptedSocket_RunsACommand()
 	{
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			Assert.Skip("Linux only.");
+			Assert.Skip("Linux and Windows.");
 			return;
 		}
 
@@ -109,7 +109,7 @@ public sealed class ServeTests
 	{
 		options.Enabled = true;
 		options.KeepsIdentity = true;
-		options.Command = new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, HOST), []);
+		options.Command = new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? HOST + ".exe" : HOST), []);
 	});
 
 	// The test command writes its command line back and ends.

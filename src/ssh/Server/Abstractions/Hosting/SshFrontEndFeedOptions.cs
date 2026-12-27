@@ -20,13 +20,16 @@ public sealed class SshFrontEndFeedOptions
 {
 	/// <summary>Gets or sets the path of the socket.</summary>
 	/// <value>
-	/// Empty by default. An absolute path; where the server runs as root, its folder has to belong to root and be writable
-	/// by nobody else.
+	/// Empty by default. On Linux an absolute path; where the server runs as root, its folder has to belong to root and be
+	/// writable by nobody else. On Windows the name of a pipe of this computer, as <c>\\.\pipe\name</c>.
 	/// </value>
 	public string SocketPath { get; set; } = "";
 
 	/// <summary>Gets or sets the name of the account the front end runs as.</summary>
-	/// <value>Empty by default. It may not be root, nor the service account of the network processes.</value>
+	/// <value>
+	/// Empty by default. It may not be root, nor the service account of the network processes. On Windows it is an account
+	/// name such as <c>NT AUTHORITY\NetworkService</c>, and may not be SYSTEM, LocalService or a group of many.
+	/// </value>
 	public string FrontEndAccount { get; set; } = "";
 
 	/// <summary>Gets or sets how many connections the front end may have open at once.</summary>

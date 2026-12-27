@@ -30,7 +30,8 @@ internal sealed record SshNetworkCommand(string Path, IReadOnlyList<string> Pref
 		string path = Environment.ProcessPath
 			?? throw new InvalidOperationException("The path of this executable is not known.");
 
-		if (System.IO.Path.GetFileName(path) != "dotnet")
+		// The host is dotnet.exe on Windows.
+		if (System.IO.Path.GetFileNameWithoutExtension(path) != "dotnet")
 		{
 			return new SshNetworkCommand(path, []);
 		}

@@ -59,9 +59,9 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 			return;
 		}
 
-		if (!OperatingSystem.IsLinux())
+		if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
 		{
-			failures.Add("A separated server runs on Linux only.");
+			failures.Add("A separated server runs on Linux and Windows.");
 		}
 
 		Require(IsTime(separation.StartTimeout), nameof(SshServerSeparationOptions) + "." + nameof(separation.StartTimeout), failures);
@@ -69,6 +69,11 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 		if (OperatingSystem.IsLinux() && !separation.KeepsIdentity)
 		{
 			failures.AddRange(SshLinuxPreconditions.Check(separation));
+		}
+
+		if (OperatingSystem.IsWindows() && !separation.KeepsIdentity)
+		{
+			failures.AddRange(SshWindowsPreconditions.Check(separation));
 		}
 	}
 
