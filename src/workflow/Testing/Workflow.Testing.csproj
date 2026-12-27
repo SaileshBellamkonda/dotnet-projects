@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Testing
+	Runs workflows on the real engine over the in-memory store, for the tests of a workflow author. It references no test
+	framework, so any test runner can use it, and no third-party package.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Test workflows in memory on the real workflow engine: timers are skipped, steps can be faked and a wait that cannot progress says why. Works with any test framework.</Description>
+	</PropertyGroup>
+
+	<!--
+		IsAotCompatible: it hosts the engine, which resolves steps by reflection and generates proxies at run time. The
+		package therefore does not claim it; the trim and AOT analyzers stay on for its own code.
+	-->
+	<PropertyGroup>
+		<IsAotCompatible>false</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Abstractions\Workflow.Abstractions.csproj" />
+		<ProjectReference Include="..\Store\InMemory\Workflow.Store.InMemory.csproj" />
+		<ProjectReference Include="..\Workflow\Workflow.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Testing.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

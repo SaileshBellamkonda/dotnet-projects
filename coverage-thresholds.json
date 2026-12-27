@@ -29,6 +29,7 @@
     "GoldBull.Workflow.Store.ConformanceKit",
     "GoldBull.Workflow.Store.PostgreSQL",
     "GoldBull.Workflow.Store.PostgreSQL.Tests",
+    "GoldBull.Workflow.Testing",
     "GoldBull.Workflow.Ui.Tests"
   ],
   "packages": {
@@ -1672,6 +1673,20 @@
         "Store": {
           "line": 35.4,
           "branch": 39.9
+        }
+      }
+    },
+    "GoldBull.Workflow.Analyzers": {
+      "root": "src/workflow/Analyzers",
+      "feeds": [
+        "workflow-analyzers"
+      ],
+      "line": 97.8,
+      "branch": 90.2,
+      "folders": {
+        "(root)": {
+          "line": 97.8,
+          "branch": 90.2
         }
       }
     },

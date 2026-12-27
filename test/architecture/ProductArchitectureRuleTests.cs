@@ -34,6 +34,10 @@ namespace GoldBull.Architecture;
 /// covered without a list edit. Both the direct-edge rule and the transitive rule consult it.
 /// </para>
 /// <para>
+/// A layer that is sanctioned for <c>Workflow</c> may also run <c>Workflow.Analyzers</c>, as an analyzer-only reference
+/// (<c>IsSanctionedAnalyzer</c>). Such a reference is no dependency, so the transitive rule does not follow it.
+/// </para>
+/// <para>
 /// The product-boundary rules are deliberately product-scoped rather than tier-scoped: a Contract-tier project
 /// reaching a Library-tier project is completely ordinary WITHIN one product (<c>Workflow.Abstractions</c>
 /// referencing nothing, and every implementation project referencing it for the shared base types, are both the
@@ -327,6 +331,72 @@ public partial class ProductArchitectureRuleTests
 		// Assert
 		Assert.True(wrong.Count == 0, ViolationMessage.Describe("Engine-facing projects that the cross-product rule treats differently from the list it replaced", wrong));
 	}
+
+	/// <summary>
+	/// The analyzer may run in the workflow layers of the other products, and only there: as an analyzer-only reference, from a
+	/// project that is sanctioned for the workflow engine. It is no dependency, so no package gains one.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void CrossProductRule_ShouldAcceptTheAnalyzerOnlyInAWorkflowLayerAndOnlyAsAnalyzer()
+	{
+		// Arrange
+		ProjectReferenceGraph dirty = SyntheticGraph(
+			WithAnalyzer(SyntheticIn("nettiller", "Governance/DTFx", "NetTiller.Governance.DTFx"), "Workflow.Analyzers"),
+			WithAnalyzer(SyntheticIn("nettiller", "Governance", "NetTiller.Governance"), "Workflow.Analyzers"),
+			WithAnalyzer(SyntheticIn("logmgmt", "Workflow", "LogMgmt.Workflow"), "Workflow.Analyzers"),
+			WithAnalyzer(SyntheticIn("servicenow", "Workflow", "ServiceNow.Workflow"), "Workflow.Testing"),
+			SyntheticIn("nettiller", "Workflow", "NetTiller.Workflow", "Workflow.Analyzers"),
+			SyntheticIn("workflow", "Analyzers", "Workflow.Analyzers"),
+			SyntheticIn("workflow", "Testing", "Workflow.Testing"));
+		ProjectReferenceGraph clean = SyntheticGraph(
+			WithAnalyzer(SyntheticIn("nettiller", "Workflow", "NetTiller.Workflow"), "Workflow.Analyzers"),
+			WithAnalyzer(SyntheticIn("servicenow", "Workflow", "ServiceNow.Workflow"), "Workflow.Analyzers"),
+			SyntheticIn("nettiller", "Core", "NetTiller.Core", "NetTiller.Workflow"),
+			SyntheticIn("workflow", "Analyzers", "Workflow.Analyzers"));
+
+		// Act
+		List<string> violations = FindUnsanctionedCrossProductReferences(dirty);
+		List<string> accepted = FindUnsanctionedCrossProductReferences(clean);
+		List<string> reaches = FindUnsanctionedCrossProductReaches(clean);
+
+		// Assert
+		AssertLines(
+			[
+				"LogMgmt.Workflow (logmgmt) -> Workflow.Analyzers (workflow) in src/logmgmt/Workflow/LogMgmt.Workflow.csproj",
+				"NetTiller.Governance (nettiller) -> Workflow.Analyzers (workflow) in src/nettiller/Governance/NetTiller.Governance.csproj",
+				"NetTiller.Governance.DTFx (nettiller) -> Workflow.Analyzers (workflow) in src/nettiller/Governance/DTFx/NetTiller.Governance.DTFx.csproj",
+				"NetTiller.Workflow (nettiller) -> Workflow.Analyzers (workflow) in src/nettiller/Workflow/NetTiller.Workflow.csproj",
+				"ServiceNow.Workflow (servicenow) -> Workflow.Testing (workflow) in src/servicenow/Workflow/ServiceNow.Workflow.csproj",
+			],
+			violations);
+		Assert.Empty(accepted);
+		// The analyzer of a referenced project does not reach whoever references that project.
+		Assert.Empty(reaches);
+	}
+
+	[Theory]
+	[InlineData("""<ProjectReference Include="A" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />""", true)]
+	[InlineData("""<ProjectReference Include="A"><OutputItemType>Analyzer</OutputItemType><ReferenceOutputAssembly>false</ReferenceOutputAssembly><PrivateAssets>all</PrivateAssets></ProjectReference>""", true)]
+	[InlineData("""<ProjectReference Include="A" />""", false)]
+	[InlineData("""<ProjectReference Include="A" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />""", false)]
+	[InlineData("""<ProjectReference Include="A" OutputItemType="Analyzer" PrivateAssets="all" />""", false)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void AnalyzerReference_IsOnlyTheWholeForm(string element, bool expected)
+		=> Assert.Equal(expected, ProjectReferenceGraph.IsAnalyzerReference(XElement.Parse(element)));
+
+	private static ProjectNode WithAnalyzer(ProjectNode project, string analyzer)
+		=> project with { References = [.. project.References, new ProjectEdge(analyzer, $"/synthetic/{analyzer}/{analyzer}.csproj", AnalyzerOnly: true)] };
+
+	/// <summary>
+	/// Says whether an edge is the analyzer of the workflow engine in a workflow layer of another product: the reference is
+	/// analyzer-only, to <c>Workflow.Analyzers</c>, from a project that is sanctioned for <c>Workflow</c>.
+	/// </summary>
+	/// <param name="project">The referencing project.</param>
+	/// <param name="edge">The reference.</param>
+	/// <returns><see langword="true"/> when the cross-product rule accepts the edge for this reason.</returns>
+	private static bool IsSanctionedAnalyzer(ProjectNode project, ProjectEdge edge)
+		=> edge is { AnalyzerOnly: true, Name: "Workflow.Analyzers" } && SanctionedEngineTarget(project) == "Workflow";
 
 	/// <summary>
 	/// Gets the one project that an engine-facing layer may reference across the product boundary.

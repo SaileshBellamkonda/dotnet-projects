@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Testing.Tests
+	Runs workflows in the test environment of GoldBull.Workflow.Testing. It needs no container.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- The system under test. -->
+		<ProjectReference Include="..\..\..\src\workflow\Testing\Workflow.Testing.csproj" />
+	</ItemGroup>
+</Project>

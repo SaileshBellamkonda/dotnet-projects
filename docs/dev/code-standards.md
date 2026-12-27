@@ -243,7 +243,8 @@ Extension method classes are always declared `static partial class`.
   `Workflow.Steps.Data`, `Workflow.Steps.Http`, `Workflow.Steps.Mail`, `Workflow.Steps.Ssh`. The ServiceNow-specific steps moved out of
   `workflow/` entirely into `servicenow/`, split into `ServiceNow.Workflow` + `ServiceNow.Workflow.Abstractions`,
   one of the sanctioned cross-product exceptions, since both reference `Workflow` for `[Step]`/`StepResponse<T>`/
-  worker-builder types. NetTiller's workflow layer (`nettiller/Workflow/`, `nettiller/Workflow/Abstractions/`,
+  worker-builder types (a workflow layer with workflow code also
+  [runs the workflow analyzer](architecture.md#the-sanctioned-cross-product-exceptions)). NetTiller's workflow layer (`nettiller/Workflow/`, `nettiller/Workflow/Abstractions/`,
   `nettiller/Workflow/Steps/`) is the other: `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, and
   `NetTiller.Workflow.Steps` each reference `Workflow` for the same reason, while `NetTiller.Core`, the
   `NetTiller.Protocol.*` packages and `NetTiller.Templates.TextExtract` (the standalone product) stay clear of it entirely; see

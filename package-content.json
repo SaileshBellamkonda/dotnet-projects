@@ -124,6 +124,13 @@
 				"staticwebassets/shell.js"
 			]
 		},
+		"GoldBull.Workflow.Analyzers": {
+			"project": "src/workflow/Analyzers/Workflow.Analyzers.csproj",
+			"files": [
+				"analyzers/dotnet/cs/GoldBull.Workflow.Analyzers.dll",
+				"analyzers/dotnet/cs/GoldBull.Workflow.Analyzers.pdb"
+			]
+		},
 		"GoldBull.Workflow.Ui": {
 			"project": "src/workflow/Ui/Workflow.Ui.csproj",
 			"readme": "README.md",
