@@ -175,6 +175,7 @@ public sealed class ChildFailureTests : IDisposable
 		return await ServerHost.StartAsync(Token, builder =>
 		{
 			builder.WithKeys(authorized);
+			_ = builder.Services.Configure<SshServerOptions>(static options => options.PumpInProcessCarriers = true);
 			builder.ConfigureGovernance(governance => governance.AddAuditSink(ServerHost.OWNER, "test", _audit));
 			_ = builder.Services.Configure<SshServerSeparationOptions>(options =>
 			{

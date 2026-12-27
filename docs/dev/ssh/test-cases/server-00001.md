@@ -40,9 +40,9 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 ## TC-SERVER-006 Address deny list
 
 - Clause: OPS-44 (GoldBull design)
-- Preconditions: An address on both the allow and the deny list.
-- Input: Connect from it.
-- Expected: Refused before key exchange.
+- Preconditions: An address on both the allow and the deny list; a carrier without an address.
+- Input: Connect.
+- Expected: Refused before key exchange. Without an address the carrier is served only where there is no list.
 
 ## TC-SERVER-007 Unauthenticated channel request
 

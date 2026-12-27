@@ -55,6 +55,49 @@ internal static partial class SshSeparationNative
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
 	public static partial int Control(int descriptor, int command, int argument);
 
+	[LibraryImport("libc", EntryPoint = "chown", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+	public static partial int ChangeOwner(string path, uint owner, uint group);
+
+	/// <summary>Says whether the peer of a stream socket closed it or ended its writing (poll(2)).</summary>
+	/// <param name="socket">The socket.</param>
+	/// <returns><see langword="true"/> when it did.</returns>
+	public static bool PeerHasClosed(SafeHandle socket)
+	{
+		const short POLLERR = 0x008;
+		const short POLLHUP = 0x010;
+		const short POLLRDHUP = 0x2000;
+		bool held = false;
+
+		try
+		{
+			socket.DangerousAddRef(ref held);
+			PollDescriptor one = new() { Descriptor = (int)socket.DangerousGetHandle(), Events = POLLRDHUP };
+
+			return Poll(ref one, 1, 0) == 1 && (one.Returned & (POLLERR | POLLHUP | POLLRDHUP)) != 0;
+		}
+		finally
+		{
+			if (held)
+			{
+				socket.DangerousRelease();
+			}
+		}
+	}
+
+	[LibraryImport("libc", EntryPoint = "poll", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+	private static partial int Poll(ref PollDescriptor descriptors, nuint count, int timeout);
+
+	// struct pollfd of poll(2).
+	[StructLayout(LayoutKind.Sequential)]
+	private struct PollDescriptor
+	{
+		public int Descriptor;
+		public short Events;
+		public short Returned;
+	}
+
 	[LibraryImport("libc", EntryPoint = "close")]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
 	public static partial int Close(int descriptor);

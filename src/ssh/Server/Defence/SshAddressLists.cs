@@ -48,13 +48,13 @@ internal sealed class SshAddressLists(SshServerDefenceOptions options)
 	{
 		IPAddress? address = SshSourceAddress.Unmapped(remoteEndPoint) is IPEndPoint end ? end.Address : null;
 
-		if (address is not null && Contains(_denied, address))
+		// Who has no address may be in any network, so no list at all admits it.
+		if (address is null)
 		{
-			return false;
+			return _allowed.Length == 0 && _denied.Length == 0;
 		}
 
-		// Who has no address is in no network.
-		return _allowed.Length == 0 || (address is not null && Contains(_allowed, address));
+		return !Contains(_denied, address) && (_allowed.Length == 0 || Contains(_allowed, address));
 	}
 
 	private static bool Contains(IPNetwork[] networks, IPAddress address) =>

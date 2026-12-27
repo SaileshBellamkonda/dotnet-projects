@@ -11,6 +11,7 @@ using System.Runtime.Versioning;
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation.FrontEnd;
 using GoldBull.Ssh.Server.Separation.Launch;
 using GoldBull.Ssh.Server.Separation.Protocol;
 using GoldBull.Ssh.Server.Separation.Remote;
@@ -70,6 +71,19 @@ internal static class SshNetworkServe
 				CancellationToken.None,
 				TaskContinuationOptions.ExecuteSynchronously,
 				TaskScheduler.Default);
+
+			// The header is ahead of everything of the client, and the handshake limit of the server bounds it.
+			if (told.FrontEnd)
+			{
+				using CancellationTokenSource header = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+				header.CancelAfter(told.Limits.HandshakeTimeout);
+
+				if (await SshFrontEndHeader.ReadAsync(carrier.Stream, header.Token).ConfigureAwait(false) is { } client)
+				{
+					await authority.ReportClientAsync(client, cancellationToken).ConfigureAwait(false);
+				}
+			}
+
 			await authority.PrepareOfferAsync(cancellationToken).ConfigureAwait(false);
 
 			// The place among the unauthenticated is kept by the monitor.

@@ -64,6 +64,7 @@ public sealed class IdentityDropTests
 		await using ServerHost host = await ServerHost.StartAsync(Token, builder =>
 		{
 			builder.WithKeys(authorized);
+			_ = builder.Services.Configure<SshServerOptions>(static options => options.PumpInProcessCarriers = true);
 			_ = builder.Services.PostConfigure<SshServerSeparationOptions>(options =>
 			{
 				options.Enabled = true;

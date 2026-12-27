@@ -36,6 +36,15 @@ public sealed class SshServerOptions
 	/// </remarks>
 	public bool AllowAdministratorLogin { get; set; }
 
+	/// <summary>Gets or sets a value that indicates whether a separated server serves carriers that are not sockets.</summary>
+	/// <value><see langword="false"/> by default.</value>
+	/// <remarks>
+	/// A carrier made in the server's own process, in memory or with layers on it, is otherwise refused: the code that reads
+	/// what the client sends then runs with the server's privilege. Set it only where that code is trusted with it. A front
+	/// end process, which connects to a feed, needs no such switch.
+	/// </remarks>
+	public bool PumpInProcessCarriers { get; set; }
+
 	/// <summary>Gets or sets how long a held request waits for an approver.</summary>
 	/// <value>5 minutes by default, after which it is denied.</value>
 	// Gap OPS-G13.

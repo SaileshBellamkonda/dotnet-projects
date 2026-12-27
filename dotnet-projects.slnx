@@ -504,6 +504,7 @@
     <Project Path="test/ssh/Client/Ssh.Client.Tests.csproj" />
     <Project Path="test/ssh/Server/Ssh.Server.Tests.csproj" />
     <Project Path="test/ssh/TestKit/Ssh.TestKit.csproj" />
+    <Project Path="test/ssh/FrontEndHost/Ssh.FrontEndHost.csproj" />
     <Project Path="test/ssh/SeparationHost/Ssh.SeparationHost.csproj" />
     <Project Path="test/ssh/Agent/Ssh.Agent.Tests.csproj" />
     <Project Path="test/ssh/PublicKeys/Ssh.PublicKeys.Tests.csproj" />

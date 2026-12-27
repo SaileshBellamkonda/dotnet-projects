@@ -92,7 +92,7 @@ internal sealed class SshTcpServerListener : ISshServerListener
 		}
 	}
 
-	internal sealed class SshTcpCarrier : ISshCarrier
+	internal sealed class SshTcpCarrier : ISshSocketCarrier
 	{
 		private readonly Socket _socket;
 		private readonly NetworkStream _stream;

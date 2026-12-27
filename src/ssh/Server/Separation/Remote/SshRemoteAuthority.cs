@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net;
 
 using GoldBull.Ssh.Algorithms;
@@ -189,6 +190,22 @@ internal sealed partial class SshRemoteAuthority : ISshServerAuthority
 		_link.Dispose();
 		_closing.Dispose();
 	}
+
+	/// <summary>Tells the monitor the address a front end says the client has, which it records as reported.</summary>
+	/// <param name="client">The address.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="ValueTask"/> that represents the operation.</returns>
+	public async ValueTask ReportClientAsync(IPEndPoint client, CancellationToken cancellationToken = default) =>
+		await _link.PostAsync(
+			new SshMonitorReport
+			{
+				Fields =
+				[
+					new SshMonitorField { Name = "remoteAddress", Value = client.Address.ToString() },
+					new SshMonitorField { Name = "remotePort", Value = client.Port.ToString(CultureInfo.InvariantCulture) },
+				],
+			},
+			cancellationToken).ConfigureAwait(false);
 
 	/// <summary>Tells the monitor that the connection ended.</summary>
 	/// <param name="reason">Why, or <see langword="null"/> when nobody said.</param>

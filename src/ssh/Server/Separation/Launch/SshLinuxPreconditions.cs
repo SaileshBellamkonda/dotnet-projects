@@ -262,7 +262,7 @@ internal static partial class SshLinuxPreconditions
 		}
 	}
 
-	private static void CheckFolder(string what, string path, List<string> failures)
+	internal static void CheckFolder(string what, string path, List<string> failures)
 	{
 		if (!Path.IsPathFullyQualified(path) || Look(path) is not { } folder)
 		{

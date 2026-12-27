@@ -104,6 +104,9 @@ public static class SshServerServiceCollectionExtensions
 		services.Add(name is null
 			? ServiceDescriptor.Singleton<ISshCarrierServer>(provider => provider.GetRequiredKeyedService<SshServerService>(key))
 			: ServiceDescriptor.KeyedSingleton<ISshCarrierServer>(name, (provider, _) => provider.GetRequiredKeyedService<SshServerService>(key)));
+		services.Add(name is null
+			? ServiceDescriptor.Singleton<ISshCarrierRelay>(provider => provider.GetRequiredKeyedService<SshServerService>(key))
+			: ServiceDescriptor.KeyedSingleton<ISshCarrierRelay>(name, (provider, _) => provider.GetRequiredKeyedService<SshServerService>(key)));
 
 		return builder;
 	}

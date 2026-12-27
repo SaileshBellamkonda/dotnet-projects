@@ -52,6 +52,10 @@ internal sealed class SshLinuxAccountPolicy(
 	{
 		private const string PASSWORD = "password";
 		private const string NO_ACCOUNT = "There is no account of the name.";
+
+		// pam_access(8) takes a login without PAM_RHOST for a local one, and access.conf(5) has LOCAL match what holds no
+		// dot. A client of unknown address is given a name with one, under the domain that never resolves (RFC 6761).
+		private const string UNKNOWN_CLIENT = "unknown.invalid";
 		private const string PRIVILEGED = "An account with user id 0 logs in only when it is named, by a key or Kerberos.";
 
 		// One exchange with the helper at a time.
@@ -291,7 +295,7 @@ internal sealed class SshLinuxAccountPolicy(
 
 				try
 				{
-					string host = client is IPEndPoint address ? address.Address.ToString() : "";
+					string host = client is IPEndPoint address ? address.Address.ToString() : UNKNOWN_CLIENT;
 					await SshPamMessages.WriteRequestAsync(
 						_helper.Channel, kind, policy.Service, userName, userId, host, password, cancellationToken).ConfigureAwait(false);
 					SshPamMessages.Reply reply = await SshPamMessages.ReadReplyAsync(_helper.Channel, cancellationToken).ConfigureAwait(false);

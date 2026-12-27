@@ -6,6 +6,10 @@ useradd --system --no-create-home --shell /usr/sbin/nologin --gid 0 goldbull-roo
 useradd --system --no-create-home --shell /usr/sbin/nologin --gid shadow goldbull-borrowed
 useradd --system --no-create-home --shell /usr/sbin/nologin goldbull-shared
 useradd --system --no-create-home --shell /usr/sbin/nologin --groups disk,goldbull-shared goldbull-member
+useradd --system --no-create-home --shell /usr/sbin/nologin goldbull-front
+useradd --system --no-create-home --shell /usr/sbin/nologin goldbull-other
+# A second name for the user id of the service account.
+useradd --system --no-create-home --shell /usr/sbin/nologin --non-unique --uid "$(id -u goldbull-ssh)" goldbull-alias
 mkdir /etc/pam.d/goldbull-ssh-folder
 printf '%s\n' '@include common-auth' '@include common-account' '@include common-session' > /etc/pam.d/goldbull-ssh
 cp /etc/pam.d/goldbull-ssh /etc/pam.d/goldbull-ssh-open

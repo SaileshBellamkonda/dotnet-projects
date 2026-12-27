@@ -10,7 +10,7 @@ using System.Runtime.Versioning;
 
 namespace GoldBull.Ssh.Server.Separation.Launch;
 
-/// <summary>Gives a network process a socket for a carrier that is not one, and carries the bytes between the two.</summary>
+/// <summary>Carries the bytes between a carrier and a socket: that of a network process, or the feed of a front end.</summary>
 /// <remarks>
 /// <para>For a carrier with layers or one that is no accepted socket. The layers stay in this process.</para>
 /// <para>The pair of sockets is that of socketpair(2).</para>
@@ -22,22 +22,26 @@ internal sealed class SshCarrierRelay : IAsyncDisposable
 	// How long what the network process wrote may take to reach the client once that process is gone.
 	private static readonly TimeSpan Drain = TimeSpan.FromSeconds(10);
 
+	// How often the other side is looked at while bytes are on their way to the client.
+	private static readonly TimeSpan Look = TimeSpan.FromSeconds(1);
+
 	private readonly CancellationTokenSource _stop = new();
 	private readonly NetworkStream _near;
+	private readonly SafeSocketHandle? _far;
 	private readonly Task _fromClient;
 	private readonly Task _toClient;
 
-	private SshCarrierRelay(ISshCarrier carrier, NetworkStream near, SafeSocketHandle far)
+	private SshCarrierRelay(ISshCarrier carrier, NetworkStream near, SafeSocketHandle? far)
 	{
 		_near = near;
-		Descriptor = far;
+		_far = far;
 		CancellationToken stop = _stop.Token;
 		_fromClient = FromClientAsync(carrier, stop);
 		_toClient = ToClientAsync(carrier, stop);
 	}
 
-	/// <summary>Gets the end the network process is given.</summary>
-	public SafeHandle Descriptor { get; }
+	/// <summary>Gets the end the network process is given; only for a relay that <see cref="Start"/> made.</summary>
+	public SafeHandle Descriptor => _far ?? throw new InvalidOperationException("The other end of this relay is connected already.");
 
 	/// <summary>Starts relaying a carrier, which the caller keeps and disposes after this.</summary>
 	/// <param name="carrier">The carrier.</param>
@@ -59,11 +63,60 @@ internal sealed class SshCarrierRelay : IAsyncDisposable
 		return new SshCarrierRelay(carrier, near, far);
 	}
 
+	/// <summary>Starts relaying a carrier over a socket that is connected to the other side already.</summary>
+	/// <param name="carrier">The carrier, which the caller keeps and disposes after this.</param>
+	/// <param name="near">The connected socket, which the relay owns.</param>
+	/// <returns>The relay.</returns>
+	public static SshCarrierRelay Over(ISshCarrier carrier, NetworkStream near) => new(carrier, near, far: null);
+
+	/// <summary>Waits until the other side has ended and the client had a moment to end too.</summary>
+	/// <remarks>A client that stops reading holds the writes to it, so the end of the other side is looked for besides them.</remarks>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task"/> that completes when there is nothing left to relay.</returns>
+	public async Task WaitForEndAsync(CancellationToken cancellationToken = default)
+	{
+		try
+		{
+			while (!_toClient.IsCompleted && !PeerHasClosed())
+			{
+				await Task.WhenAny(_toClient, Task.Delay(Look, cancellationToken)).ConfigureAwait(false);
+				cancellationToken.ThrowIfCancellationRequested();
+			}
+
+			await _toClient.WaitAsync(Drain, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.None);
+			await _fromClient.WaitAsync(Drain, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.None);
+		}
+		catch (TimeoutException)
+		{
+			// The client takes no more, or does not close its side; what is left is given up.
+			await _stop.CancelAsync().ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			await _stop.CancelAsync().ConfigureAwait(false);
+
+			throw;
+		}
+	}
+
+	// poll(2): POLLRDHUP says that the peer closed or ended its writing, whatever is left to be read.
+	private bool PeerHasClosed()
+	{
+		try
+		{
+			return SshSeparationNative.PeerHasClosed(_near.Socket.SafeHandle);
+		}
+		catch (ObjectDisposedException)
+		{
+			return true;
+		}
+	}
+
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
 	{
 		// The network process is gone, so this was the last holder of its end.
-		Descriptor.Dispose();
+		_far?.Dispose();
 		await _toClient.WaitAsync(Drain).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 		await _stop.CancelAsync().ConfigureAwait(false);
 		await _near.DisposeAsync().ConfigureAwait(false);

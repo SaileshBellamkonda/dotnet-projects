@@ -458,3 +458,10 @@ root run in a container, through the script for the root tests. The cases from 1
 
 - Clause: GoldBull design
 - Expected: A server with accounts does not start when its network process registers something that does not work through the session of the user.
+
+## TC-ACCOUNTS-151 Client of unknown address
+
+- Clause: GoldBull design
+- Preconditions: A PAM service that lets in local logins alone, and a client the server has no address of.
+- Input: Log in with a password.
+- Expected: The login is refused.

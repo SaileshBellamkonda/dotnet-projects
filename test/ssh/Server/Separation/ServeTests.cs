@@ -47,7 +47,11 @@ public sealed class ServeTests
 
 		using SshEcdsaPrivateKey userKey = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 		MemoryKeyStore authorized = new MemoryKeyStore().With(USER, userKey.PublicKey);
-		await using ServerHost host = new(builder => Separate(builder.WithKeys(authorized)));
+		await using ServerHost host = new(builder =>
+		{
+			Separate(builder.WithKeys(authorized));
+			builder.Services.Configure<SshServerOptions>(static options => options.PumpInProcessCarriers = true);
+		});
 		await host.StartServicesAsync(Token);
 		MemoryKnownHosts known = new(new SshKnownHost { HostName = "server.example", Port = 22, Kind = SshKnownHostKind.Trusted, Key = host.HostKey });
 		await using StoreClient client = new(host.Listener, known);

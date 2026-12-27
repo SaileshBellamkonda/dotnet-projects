@@ -37,6 +37,9 @@ internal sealed class SshMonitorSettings : SshMonitorMessage
 
 	public bool RunsShell { get; set; }
 
+	/// <summary>Gets or sets a value that indicates whether the client's socket is a front end's, which begins with a header.</summary>
+	public bool FrontEnd { get; set; }
+
 	/// <summary>Gets or sets the limits of the server, each of which is carried.</summary>
 	public SshLimits Limits { get; set; } = new();
 
@@ -51,6 +54,7 @@ internal sealed class SshMonitorSettings : SshMonitorMessage
 		HostKeys = wire.Blobs(HostKeys, SshMonitorMaximum.HOST_KEYS, SshMonitorMaximum.KEY_BLOB, minimum: 1);
 		RunsCommands = wire.Boolean(RunsCommands);
 		RunsShell = wire.Boolean(RunsShell);
+		FrontEnd = wire.Boolean(FrontEnd);
 		SshLimits limits = Limits;
 		limits.MaximumPacketLength = (int)wire.UInt32((uint)limits.MaximumPacketLength);
 		limits.MaximumIdentificationLines = (int)wire.UInt32((uint)limits.MaximumIdentificationLines);

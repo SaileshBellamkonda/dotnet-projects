@@ -67,7 +67,7 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		builder.AddHostKey(OWNER, "test", _hostKey);
 		builder.AddAuthorizationPolicy(OWNER, "test", this);
 		more?.Invoke(builder);
-		_ = services.Configure<SshServerOptions>(options => options.AllowAdministratorLogin = administrators);
+		_ = services.Configure<SshServerOptions>(options => (options.AllowAdministratorLogin, options.PumpInProcessCarriers) = (administrators, true));
 		string host = Path.Combine(AppContext.BaseDirectory, "GoldBull.Ssh.SeparationHost");
 		_ = services.Configure<SshServerSeparationOptions>(options =>
 			options.Command = new SshNetworkCommand(host, []) { Suffix = ["--accounts", .. childOptions] });
@@ -122,6 +122,9 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 			Identity(user, new SshPasswordAuthenticationMethod(new Password(password))),
 			cancellationToken: TestContext.Current.CancellationToken);
 	}
+
+	/// <summary>Sets a value that says whether the server is told no address of the clients, as behind a front end.</summary>
+	public bool NamesNoClient { set => _listener.NamesNoClient = value; }
 
 	/// <summary>Cuts every connection, as a lost network does.</summary>
 	public void Cut() => _listener.Cut();
@@ -250,6 +253,8 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 			}
 		}
 
+		public bool NamesNoClient { get; set; }
+
 		public EndPoint? LocalEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 22);
 
 		public ValueTask<ISshServerListener> ListenAsync(CancellationToken cancellationToken = default) =>
@@ -271,7 +276,7 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		public ValueTask<ISshCarrier> ConnectAsync(EndPoint target, CancellationToken cancellationToken = default)
 		{
 			(InMemoryCarrier client, InMemoryCarrier server) = InMemoryCarrier.CreatePair(
-				clientEndPoint: new IPEndPoint(IPAddress.Parse("192.0.2.7"), 50000),
+				clientEndPoint: NamesNoClient ? null : new IPEndPoint(IPAddress.Parse("192.0.2.7"), 50000),
 				serverEndPoint: LocalEndPoint);
 
 			_clients.Enqueue(client);

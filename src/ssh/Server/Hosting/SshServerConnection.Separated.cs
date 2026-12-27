@@ -14,6 +14,7 @@ using GoldBull.Ssh.Protocol.Transport;
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Separation;
 using GoldBull.Ssh.Server.Separation.Dispatch;
+using GoldBull.Ssh.Server.Separation.FrontEnd;
 using GoldBull.Ssh.Server.Separation.Launch;
 using GoldBull.Ssh.Server.Separation.Protocol;
 
@@ -77,9 +78,15 @@ internal sealed partial class SshServerConnection
 
 		try
 		{
-			relay = carrier is SshTcpServerListener.SshTcpCarrier && _settings.CarrierLayers.Count == 0
-				? null
-				: SshCarrierRelay.Start(carrier);
+			// A layered carrier is not the socket under it, and a layer may hide that it is one.
+			ISshSocketCarrier? handed = _settings.CarrierLayers.Count == 0 ? carrier as ISshSocketCarrier : null;
+			relay = handed is null ? SshCarrierRelay.Start(carrier) : null;
+
+			// The system says who the front end is; what it says of the client arrives through the network process.
+			if (carrier is SshFrontEndCarrier fed)
+			{
+				await RecordFrontEndAsync(fed.FrontEndUserId).ConfigureAwait(false);
+			}
 			SshNetworkCommand command = separation.Command ?? SshNetworkCommand.Current();
 			IReadOnlyList<string> arguments =
 				SshNetworkArguments.Compose(
@@ -88,12 +95,12 @@ internal sealed partial class SshServerConnection
 					_settings.ServerName,
 					SshLinuxAccount.Of(separation));
 			SshNetworkProcess process = await (relay is null
-				? SshNetworkLauncher.StartAsync(command.Path, arguments, ((SshTcpServerListener.SshTcpCarrier)carrier).Socket)
+				? SshNetworkLauncher.StartAsync(command.Path, arguments, handed!.Socket)
 				: SshNetworkLauncher.StartWithDescriptorAsync(command.Path, arguments, relay.Descriptor)).ConfigureAwait(false);
 
 			await using (process.ConfigureAwait(false))
 			{
-				return await MonitorAsync(process, authority, separation.StartTimeout, slot, accepting).ConfigureAwait(false);
+				return await MonitorAsync(process, authority, separation.StartTimeout, carrier is SshFrontEndCarrier, slot, accepting).ConfigureAwait(false);
 			}
 		}
 		catch (Exception exception) when (!_abort.IsCancellationRequested)
@@ -113,6 +120,18 @@ internal sealed partial class SshServerConnection
 			NetworkProcesses.Give();
 		}
 	}
+
+	private async Task RecordFrontEndAsync(uint userId) =>
+		_ = await Audit.RecordAsync(
+			new SshAuditEvent
+			{
+				Type = SshAuditEventTypes.CONNECTION,
+				Time = default,
+				Outcome = SshAuditOutcome.Success,
+				Action = "front-end",
+				Properties = new Dictionary<string, string>(StringComparer.Ordinal) { ["frontEndUserId"] = userId.ToString(CultureInfo.InvariantCulture) },
+			},
+			_abort.Token).ConfigureAwait(false);
 
 	// A sink that fails or hangs holds the end of the connection only so long.
 	private async Task RecordProcessAsync(string action, string name, string? value)
@@ -158,6 +177,7 @@ internal sealed partial class SshServerConnection
 		SshNetworkProcess process,
 		ISshServerAuthority authority,
 		TimeSpan startTimeout,
+		bool frontEnd,
 		SshUnauthenticatedSlots.Slot slot,
 		SshServerOperation accepting)
 	{
@@ -182,7 +202,7 @@ internal sealed partial class SshServerConnection
 
 				throw;
 			}
-			await SshServerHandshake.SettleAsync(process.Channel, Told(authority), bound.Token).ConfigureAwait(false);
+			await SshServerHandshake.SettleAsync(process.Channel, Told(authority, frontEnd), bound.Token).ConfigureAwait(false);
 		}
 
 		using SshMonitorDispatcher dispatcher = new(
@@ -237,7 +257,7 @@ internal sealed partial class SshServerConnection
 		}
 	}
 
-	private SshMonitorSettings Told(ISshServerAuthority authority)
+	private SshMonitorSettings Told(ISshServerAuthority authority, bool frontEnd)
 	{
 		IPEndPoint? remote = RemoteEndPoint as IPEndPoint;
 		IPEndPoint? local = LocalEndPoint as IPEndPoint;
@@ -253,6 +273,7 @@ internal sealed partial class SshServerConnection
 			HostKeys = [.. authority.HostPublicKeys.Select(static key => key.Blob.ToArray())],
 			RunsCommands = _settings.RunsCommands,
 			RunsShell = _settings.RunsShell,
+			FrontEnd = frontEnd,
 			Limits = _settings.Limits,
 		};
 	}

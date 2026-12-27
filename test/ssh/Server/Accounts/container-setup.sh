@@ -45,3 +45,6 @@ account required pam_nologin.so
 session required pam_exec.so /usr/local/bin/goldbull-pam-record
 @include common-session
 SERVICE
+# A service whose account rule lets in local logins alone (access.conf(5)).
+printf '%s\n' '- : ALL : ALL EXCEPT LOCAL' > /etc/security/goldbull-local.conf
+printf '%s\n' '@include common-auth' 'account required pam_access.so accessfile=/etc/security/goldbull-local.conf' '@include common-account' '@include common-session' > /etc/pam.d/goldbull-ssh-local

@@ -6,6 +6,8 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
+using System.Net.Sockets;
+using System.Runtime.Versioning;
 
 using GoldBull.Ssh.Protocol.Packets;
 using GoldBull.Ssh.Protocol.Transport;
@@ -36,7 +38,7 @@ namespace GoldBull.Ssh.Server.Hosting;
 /// Specification: RFC 4251 section 9.3.5; RFC 4253 section 11.1.
 /// </para>
 /// </remarks>
-internal sealed class SshServerService(IServiceProvider services, string? name) : IHostedService, ISshServerConnections, ISshServerSessionOutput, ISshCarrierServer, ISshServerControl, IAsyncDisposable
+internal sealed class SshServerService(IServiceProvider services, string? name) : IHostedService, ISshServerConnections, ISshServerSessionOutput, ISshCarrierServer, ISshCarrierRelay, ISshServerControl, IAsyncDisposable
 {
 	private readonly ConcurrentDictionary<string, SshServerConnection> _connections = new(StringComparer.Ordinal);
 	private Run? _run;
@@ -175,7 +177,8 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		{
 			await carrier.DisposeAsync().ConfigureAwait(false);
 
-			throw new NotSupportedException("A separated server serves only what its listener accepts.");
+			throw new NotSupportedException(
+				"A separated server has no connection to give back: it runs in another process. Use ISshCarrierRelay.");
 		}
 
 		(SshServerConnection? connection, SshDisconnectReason? refusal) = Admit(run, carrier, served: true);
@@ -205,6 +208,68 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			throw;
 		}
 	}
+
+	public async Task RelayAsync(ISshCarrier carrier, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(carrier);
+
+		if (cancellationToken.IsCancellationRequested || _run is not { Stopping.IsCancellationRequested: false } run)
+		{
+			await carrier.DisposeAsync().ConfigureAwait(false);
+			cancellationToken.ThrowIfCancellationRequested();
+
+			throw new InvalidOperationException("The server is not running.");
+		}
+
+		if (RefusalOf(run.Current.Settings, carrier) is { } why)
+		{
+			await carrier.DisposeAsync().ConfigureAwait(false);
+
+			throw new InvalidOperationException(why);
+		}
+
+		(SshServerConnection? connection, SshDisconnectReason? refusal) = Admit(run, carrier, served: false);
+
+		if (connection is null)
+		{
+			throw refusal is SshDisconnectReason reason
+				? new SshDisconnectedException("The server refused the carrier.") { DisconnectReason = reason }
+				: new InvalidOperationException("The server is not running.");
+		}
+
+		try
+		{
+			await connection.Completed.WaitAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			_ = connection.DisconnectAsync(SshDisconnectReason.ByApplication, description: null);
+
+			throw;
+		}
+	}
+
+	// What the listener handed out: admitted, or closed where the server may not read it.
+	private void Take(Run run, ISshCarrier carrier)
+	{
+		if (RefusalOf(run.Current.Settings, carrier) is null)
+		{
+			_ = Admit(run, carrier, served: false);
+
+			return;
+		}
+
+		SshServerLog.CarrierNotServed(run.Settings.Logger);
+		Drop(run, carrier, carrier.RemoteEndPoint, SshDisconnectReason.ByApplication);
+	}
+
+	// A separated server takes what is a socket and nothing else, unless the application says that its own code may read
+	// what clients send with the server's privilege.
+	private static string? RefusalOf(SshServerSettings settings, ISshCarrier carrier) =>
+		settings.Separation is null || settings.PumpsInProcessCarriers || carrier is ISshSocketCarrier { Socket.SocketType: SocketType.Stream }
+			? null
+			: "A separated server serves only sockets and the streams of its front end feed: any other carrier would be read "
+				+ "by code in the server's own process. SshServerOptions.PumpInProcessCarriers allows that.";
 
 	// What outlives its connection is the server's, whatever configuration made it.
 	private SshServerDetachedSessions Detached => LazyInitializer.EnsureInitialized(
@@ -258,7 +323,8 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			{
 				ISshCarrier carrier = await run.Listener.AcceptAsync(stopping).ConfigureAwait(false);
 				delay = TimeSpan.Zero;
-				_ = Admit(run, carrier, served: false);
+
+				Take(run, carrier);
 			}
 			catch (OperationCanceledException) when (stopping.IsCancellationRequested)
 			{
@@ -300,8 +366,15 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			SshAccountWork.Require(provider, settings.ServerName);
 		}
 
+		SshFrontEndFeedListenerFactory? feed = settings.Listener as SshFrontEndFeedListenerFactory;
+
 		if (settings.Separation is not { } separation)
 		{
+			if (feed is not null)
+			{
+				throw new InvalidOperationException("The front end feed needs a separated server: its own process may not read the feed.");
+			}
+
 			return;
 		}
 
@@ -323,10 +396,45 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			throw new InvalidOperationException("A separated server takes no extension of the identification.");
 		}
 
+		// The layers of a carrier run in the server's process, so they too read what clients send with its privilege.
+		if (settings.CarrierLayers.Count > 0 && !settings.PumpsInProcessCarriers)
+		{
+			throw new InvalidOperationException(
+				"A separated server takes no carrier layer: it would run in the server's own process. "
+				+ "SshServerOptions.PumpInProcessCarriers allows that.");
+		}
+
+		if (feed is not null && !separation.KeepsIdentity)
+		{
+			CheckFrontEndIdentity(feed, separation);
+		}
+
 		await SshNetworkCheck
 			.RunAsync(separation.Command ?? SshNetworkCommand.Current(), provider, name, SshLinuxAccount.Of(separation), separation.StartTimeout,
 				settings.RunsAsAccount, cancellationToken)
 			.ConfigureAwait(false);
+	}
+
+	// The system tells accounts apart by their user ids, and two names may have one. The front end is to be neither the
+	// server nor a network process, which can signal each other.
+	[SupportedOSPlatform("linux")]
+	private static void CheckFrontEndIdentity(SshFrontEndFeedListenerFactory feed, SshServerSeparationOptions separation)
+	{
+		// One that does not exist is refused by the listener.
+		if (string.IsNullOrWhiteSpace(feed.FrontEndAccount) || SshLinuxAccount.Find(feed.FrontEndAccount) is not { } front)
+		{
+			return;
+		}
+
+		if (front.User == SshSeparationNative.EffectiveUser())
+		{
+			throw new InvalidOperationException("The front end needs a user id other than that of the server.");
+		}
+
+		if (front.User == SshLinuxAccount.Of(separation)?.User)
+		{
+			throw new InvalidOperationException("The front end needs a user id other than that of the network processes.");
+		}
 	}
 
 	// Gives the connection, or why it was refused; neither when the server is stopping. Nothing here waits for the peer:

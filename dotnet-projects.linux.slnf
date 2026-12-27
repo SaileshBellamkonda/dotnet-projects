@@ -357,6 +357,7 @@
       "test/ssh/Sftp/Client/Ssh.Sftp.Client.Tests.csproj",
       "test/ssh/Sftp/Server/Ssh.Sftp.Server.Tests.csproj",
       "test/ssh/TestKit/Ssh.TestKit.csproj",
+      "test/ssh/FrontEndHost/Ssh.FrontEndHost.csproj",
       "test/ssh/SeparationHost/Ssh.SeparationHost.csproj",
       "test/workflow/Workflow.Tests.csproj",
       "test/workflow/Testing/Workflow.Testing.Tests.csproj",

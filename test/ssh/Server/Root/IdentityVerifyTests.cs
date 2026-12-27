@@ -107,6 +107,7 @@ public sealed class IdentityVerifyTests
 			{
 				builder.WithKeys(authorized);
 				builder.ConfigureGovernance(governance => governance.AddAuditSink(ServerHost.OWNER, "test", audit));
+				_ = builder.Services.Configure<SshServerOptions>(static options => options.PumpInProcessCarriers = true);
 				_ = builder.Services.PostConfigure<SshServerSeparationOptions>(options =>
 				{
 					options.Enabled = true;

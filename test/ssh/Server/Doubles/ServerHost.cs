@@ -85,6 +85,8 @@ internal sealed class ServerHost : IAsyncDisposable
 
 	public ISshCarrierServer CarrierServer => _provider.GetRequiredService<ISshCarrierServer>();
 
+	public ISshCarrierRelay CarrierRelay => _provider.GetRequiredService<ISshCarrierRelay>();
+
 	/// <summary>Makes a host and starts it.</summary>
 	public static async Task<ServerHost> StartAsync(
 		CancellationToken cancellationToken,

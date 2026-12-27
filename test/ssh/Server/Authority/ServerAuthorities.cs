@@ -62,6 +62,9 @@ internal static class ServerAuthorities
 		// The tests run without root, so a network process keeps the identity of the test process.
 		services.Configure<SshServerSeparationOptions>(static options => (options.Enabled, options.KeepsIdentity) = (true, true));
 
+		// The tests' listener is in memory, so its carriers are read by code of the test process.
+		services.Configure<SshServerOptions>(static options => options.PumpInProcessCarriers = true);
+
 		// Last, so that a test which names a program of its own keeps it.
 		services.AddOptions<SshServerSeparationOptions>().PostConfigure<IServiceProvider>(static (options, provider) =>
 			options.Command ??= new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, CHILD), [])

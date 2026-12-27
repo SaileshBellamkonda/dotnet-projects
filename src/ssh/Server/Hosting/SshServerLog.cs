@@ -83,6 +83,15 @@ internal static partial class SshServerLog
 	[LocalizedLoggerMessage(18221, LogLevel.Warning, "The network process of connection {ConnectionId} ended without being told to. Exit code: {ExitCode}.")]
 	public static partial void NetworkProcessEnded(ILogger? logger, string connectionId, int? exitCode);
 
+	[LocalizedLoggerMessage(18223, LogLevel.Warning, "A carrier that is not a socket was closed: a separated server serves it only with PumpInProcessCarriers.")]
+	public static partial void CarrierNotServed(ILogger? logger);
+
+	[LocalizedLoggerMessage(18224, LogLevel.Warning, "A connection to the front end feed was closed: its user is not the front end.")]
+	public static partial void FeedPeerRefused(ILogger? logger);
+
+	[LocalizedLoggerMessage(18225, LogLevel.Warning, "A connection to the front end feed was closed: the front end has {Limit} open already.")]
+	public static partial void FeedLimitReached(ILogger? logger, int limit);
+
 	[LocalizedLoggerMessage(18222, LogLevel.Warning, "No network process was started for connection {ConnectionId}: {Limit} are running.")]
 	public static partial void NetworkProcessLimitReached(ILogger? logger, string connectionId, int limit);
 }

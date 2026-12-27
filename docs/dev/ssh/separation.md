@@ -47,11 +47,42 @@ client has taken over can therefore end the other connections of the server.
 
 A connection is never served in the server's process instead. There is no limit per account.
 
+## Front ends
+
+The server takes two kinds of carrier: a connected socket, which it hands to the network process (a custom listener
+says so with `ISshSocketCarrier`), and a connection on its feed. Any other carrier, in memory or with layers on it, would
+be read by code in the server's process; it is refused unless `SshServerOptions.PumpInProcessCarriers` is set, and a
+server with carrier layers does not start without it.
+
+A web server or a listener that needs code of its own is a **front end**: a process under an account of its own that
+holds no key. It passes each carrier to `SshFrontEndRelay`, which opens one connection to the feed
+(`SshFrontEndFeedListenerFactory`, selected with `UseListener`). The relay does not run as root, and checks that the
+process it reached is the server's.
+
+The front end is taken to be compromised. The feed socket belongs to its account alone (mode 0600), the server checks
+the peer of each connection, and the server never reads what arrives. The SSH connection is end to end, so a front end
+can delay, drop or watch the encrypted bytes and cannot log anyone in.
+
+Accounts are told apart by user id: the front end account may not have that of the server or of the network processes.
+
+**The server does not know the client's address on the feed.** The relay sends the address ahead of the client's bytes,
+the network process reads it, and it is audited with the property `reported` only. No decision rests on it: a key with a
+`from` restriction is refused, a server with a list of allowed or denied networks refuses every feed connection, PAM is
+given `unknown.invalid` as the remote host so that no rule takes the login for a local one (pam_access(8),
+access.conf(5)), the attempt guard
+and the limits per source count no address, and an authentication policy is given none. What remains are the limits of
+the whole server and `MaximumConnections` of the feed. A front end that needs limits per client address applies them
+itself.
+
+The cases are in [the front end cases](test-cases/front-ends-00001.md).
+
 ## What is missing
 
 - Without operating system accounts, programs of users do not run as the user. The network process has an account of its own, but no `chroot`, seccomp
   filter or network namespace.
-- A carrier that a caller hands to the server is refused.
+- `ISshCarrierServer` refuses a carrier that a caller hands in, since there is no connection to give back; see
+  [front ends](#front-ends).
+- A carrier layer (TLS, proxy protocol, a layered WebSocket) is not run by the network process.
 - The publickey subsystem and session resume are not served.
 - Agent and X11 forwarding are made for operating system accounts only.
 - With operating system accounts, the process of the account connects and listens for TCP, agent and X11 forwarding. The

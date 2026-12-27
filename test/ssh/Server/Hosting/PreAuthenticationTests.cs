@@ -112,10 +112,13 @@ public sealed class PreAuthenticationTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-SERVER-006")]
-	public async Task Accept_CarrierWithoutAddress_IsServedOnlyWithoutAnAllowList()
+	public async Task Accept_CarrierWithoutAddress_IsServedOnlyWithoutAnyList()
 	{
-		await using ServerHost denying = await StartAsync(static defence => defence.DeniedNetworks.Add("0.0.0.0/0"));
-		await using ClientPeer served = await ClientPeer.LoginAsync(denying.Listener.Connect(), Token);
+		await using ServerHost open = await StartAsync(static _ => { });
+		await using ClientPeer served = await ClientPeer.LoginAsync(open.Listener.Connect(), Token);
+		await using ServerHost denying = await StartAsync(static defence => defence.DeniedNetworks.Add("198.51.100.0/24"));
+		await using InMemoryCarrier unknown = denying.Listener.Connect();
+		await AssertRefusedAsync(unknown, SshDisconnectReason.HostNotAllowedToConnect);
 		await using ServerHost allowing = await StartAsync(static defence => defence.AllowedNetworks.Add("0.0.0.0/0"));
 
 		await using InMemoryCarrier refused = allowing.Listener.Connect();

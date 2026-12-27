@@ -179,6 +179,9 @@ internal sealed record SshServerSettings
 	/// <summary>Gets how the server is separated, or <see langword="null"/> when everything runs in its process.</summary>
 	public SshServerSeparationOptions? Separation { get; init; }
 
+	/// <summary>Gets a value that indicates whether a separated server serves carriers that are not sockets.</summary>
+	public bool PumpsInProcessCarriers { get; init; }
+
 	public static SshServerSettings Resolve(IServiceProvider provider, string? name, SshAttemptGuard? kept = null)
 	{
 		string optionsName = name ?? Options.DefaultName;
@@ -216,6 +219,7 @@ internal sealed record SshServerSettings
 			Banner = options.Banner ?? "",
 			RunsCommands = commands is not null,
 			RunsShell = shell is not null,
+			PumpsInProcessCarriers = options.PumpInProcessCarriers,
 			ServerName = name,
 			Manifest = separation.Enabled ? SshServerManifest.Of(provider, name) : [],
 			Redaction = redaction,
