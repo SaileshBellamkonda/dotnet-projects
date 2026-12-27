@@ -4,12 +4,10 @@
 // ----------------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
-
-using GoldBull.Workflow;
-
 using System.Text.Json.Nodes;
 
 using GoldBull.OpsRotaPlus.Workflow.Escalation.Deadlines;
+using GoldBull.Workflow;
 
 namespace GoldBull.OpsRotaPlus.Workflow.Escalation;
 
