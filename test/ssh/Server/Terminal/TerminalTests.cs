@@ -23,7 +23,8 @@ public abstract partial class TerminalTests : IDisposable
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
 	/// <summary>Sets the time every test gets.</summary>
-	protected TerminalTests() => _timeout.CancelAfter(TimeSpan.FromSeconds(30));
+	/// <remarks>It bounds a test that hangs. A test that starts PowerShell on a hosted Windows runner takes 19 to 30 seconds when it passes.</remarks>
+	protected TerminalTests() => _timeout.CancelAfter(TimeSpan.FromSeconds(90));
 
 	/// <summary>Gets the token of the test.</summary>
 	/// <value>Cancelled after 30 seconds.</value>
