@@ -189,6 +189,12 @@ public sealed partial class ResumeTests
 
 		await RefusedAsync(await ConnectRawAsync("bob"), secret);
 		await AttachRawAsync(await ConnectRawAsync(), secret);
+		// The attach is written after the channel is confirmed, so the client can be there first.
+		while (!server.Events.Any(static item => item.Type == SshAuditEventTypes.SESSION_ATTACHED))
+		{
+			await Task.Delay(10, Token);
+		}
+
 		SshAuditEvent attached = Assert.Single(server.Events, static item => item.Type == SshAuditEventTypes.SESSION_ATTACHED);
 		Network.CutLast();
 		await server.UntilHeldAsync(1, Token);
