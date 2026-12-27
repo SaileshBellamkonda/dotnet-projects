@@ -17,6 +17,8 @@
 	- Programs outside that folder that its tests start are named in its aot-probes.txt, one project a line: each is published native into probe-aot.
 	- A container-setup.sh in its folder runs as root before the tests (accounts, PAM service files).
 	- The tests run with --filter-trait Category=Root --fail-skips on --minimum-expected-tests 1.
+	- A project with a Domain/ folder has tests of the trait Category=Domain too, which need the domain that Domain/container-setup.sh makes. They run after
+	the tests of every project, so that the others run on a system without a domain.
 
 	EXIT CODE
 	0 when every project ran at least one test and none failed or was skipped.
@@ -86,6 +88,30 @@ $inside = @'
 set -eu
 filter="$1"
 shift
+
+# Says whether the filter names a test class with a root test below a folder; "in" for its Domain folder, "out" for the rest.
+names() {
+	[ -n "$filter" ] || return 0
+	if [ "$2" = in ]; then
+		found="$(find "$1/Domain" -name '*.cs')"
+	else
+		found="$(find "$1" -name '*.cs' -not -path "$1/Domain/*" -not -path "$1/bin/*" -not -path "$1/obj/*")"
+	fi
+	for file in $found; do
+		class="$(basename "$file" .cs)"
+		case "$class" in
+			$filter) ! grep -qF 'Trait("Category", "Root")' "$file" || return 0 ;;
+		esac
+	done
+	return 1
+}
+
+run() {
+	set -- "$@" --fail-skips on --minimum-expected-tests 1 --output Detailed
+	[ -z "$filter" ] || set -- "$@" --filter-class "$filter"
+	dotnet "$@" || failed=1
+}
+
 apt-get update -qq >/dev/null
 apt-get install -y -qq --no-install-recommends clang zlib1g-dev >/dev/null
 mkdir /work
@@ -94,6 +120,7 @@ tar --exclude=bin --exclude=obj --exclude=./.git --exclude=./.claude --exclude=.
 cd /work
 rid="linux-$(dpkg --print-architecture | sed 's/amd64/x64/')"
 failed=0
+domain=""
 for project; do
 	directory="$(dirname "$project")"
 	out="/out/$(basename "$project" .csproj)"
@@ -113,9 +140,20 @@ for project; do
 	if [ -f "$directory/container-setup.sh" ]; then
 		sed 's/\r$//' "$directory/container-setup.sh" | sh
 	fi
-	set -- "$out"/*.Tests.dll --filter-trait Category=Root --fail-skips on --minimum-expected-tests 1 --output Detailed
-	[ -z "$filter" ] || set -- "$@" --filter-class "$filter"
-	dotnet "$@" || failed=1
+	alone=""
+	if [ -d "$directory/Domain" ] && names "$directory" in; then
+		domain="$domain $project"
+		# A filter that names classes of the domain alone leaves the other pass without a test.
+		names "$directory" out || alone=yes
+	fi
+	if [ -z "$alone" ]; then
+		run "$out"/*.Tests.dll --filter-trait Category=Root --filter-not-trait Category=Domain
+	fi
+done
+for project in $domain; do
+	directory="$(dirname "$project")"
+	sed 's/\r$//' "$directory/Domain/container-setup.sh" | sh
+	run "/out/$(basename "$project" .csproj)"/*.Tests.dll --filter-trait Category=Domain
 done
 exit $failed
 '@ -replace "`r", ''

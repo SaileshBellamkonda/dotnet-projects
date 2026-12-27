@@ -39,6 +39,7 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 	private const string OWNER = "test";
 
 	private readonly Action<ISshClientBuilder>? _client;
+	private readonly string _hostName;
 	private readonly InMemoryListener _listener = new();
 	private readonly SshEcdsaPrivateKey _hostKey = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 	private readonly ServiceProvider _server;
@@ -50,9 +51,11 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		ISshAccountPolicy? policy,
 		Action<ISshServerBuilder>? more,
 		string[] childOptions,
-		Action<ISshClientBuilder>? client)
+		Action<ISshClientBuilder>? client,
+		string hostName)
 	{
 		_client = client;
+		_hostName = hostName;
 		ServiceCollection services = new();
 		services.AddSingleton<ISshAuditRecorder>(this);
 
@@ -85,9 +88,10 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		ISshAccountPolicy? policy = null,
 		Action<ISshServerBuilder>? more = null,
 		string[]? childOptions = null,
-		Action<ISshClientBuilder>? client = null)
+		Action<ISshClientBuilder>? client = null,
+		string hostName = "server.example")
 	{
-		LoginServer server = new(configure, administrators, policy, more, childOptions ?? [], client);
+		LoginServer server = new(configure, administrators, policy, more, childOptions ?? [], client, hostName);
 
 		foreach (IHostedService service in server._server.GetServices<IHostedService>())
 		{
@@ -179,7 +183,7 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		_hostKey.Dispose();
 	}
 
-	private async Task<IAsyncDisposable> ConnectAsync(string user, ISshClientAuthenticationMethod method)
+	public async Task<IAsyncDisposable> ConnectAsync(string user, ISshClientAuthenticationMethod method)
 	{
 		ServiceProvider provider = ClientProvider(_client);
 		ISshConnection connection = await provider.GetRequiredService<ISshClient>()
@@ -196,7 +200,7 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		client.ConfigureTransport(transport => transport.UseCarrierConnector(OWNER, _listener));
 		client.ConfigureAuthentication(authentication => authentication.UseKnownHostStore(
 			OWNER,
-			new Trusted(new SshKnownHost { HostName = "server.example", Port = 22, Kind = SshKnownHostKind.Trusted, Key = _hostKey.PublicKey })));
+			new Trusted(new SshKnownHost { HostName = _hostName, Port = 22, Kind = SshKnownHostKind.Trusted, Key = _hostKey.PublicKey })));
 		more?.Invoke(client);
 		ServiceProvider provider = services.BuildServiceProvider();
 		_opened.Enqueue(provider);
@@ -204,9 +208,9 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		return provider;
 	}
 
-	private static SshConnectionIdentity Identity(string user, ISshClientAuthenticationMethod method) => new()
+	private SshConnectionIdentity Identity(string user, ISshClientAuthenticationMethod method) => new()
 	{
-		HostName = "server.example",
+		HostName = _hostName,
 		Port = 22,
 		UserName = user,
 		Credentials = new SshCredentialSet { Methods = [method] },

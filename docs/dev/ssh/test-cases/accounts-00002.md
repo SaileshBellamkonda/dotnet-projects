@@ -248,3 +248,52 @@ in [the first accounts file](accounts-00001.md).
 - Preconditions: A server with system accounts and session resume, and a resumable shell of an account.
 - Input: The connection is cut and the client does not resume.
 - Expected: The process of the account runs while the session is held and ends after it.
+
+## TC-ACCOUNTS-152 Password of a domain account
+
+- Clause: GoldBull design
+- Preconditions: A server with system accounts on a member of an Active Directory domain that SSSD serves, which is a Samba one in the test.
+- Input: The account logs in with its password and runs a command.
+- Expected: The command runs as the account, with its domain groups and home.
+
+## TC-ACCOUNTS-153 Wrong password of a domain account
+
+- Clause: GoldBull design
+- Preconditions: A server with system accounts on a member of an Active Directory domain that SSSD serves, which is a Samba one in the test.
+- Input: The account logs in with a wrong password.
+- Expected: The login is refused.
+
+## TC-ACCOUNTS-154 Key of a domain account
+
+- Clause: GoldBull design
+- Preconditions: A server with system accounts on a member of an Active Directory domain that SSSD serves, which is a Samba one in the test.
+- Input: The account logs in with a key of the file in its home.
+- Expected: The command runs as the account, with its domain groups and home.
+
+## TC-ACCOUNTS-155 Kerberos ticket of a domain account
+
+- Clause: GoldBull design
+- Preconditions: A server with system accounts on a member of an Active Directory domain that SSSD serves, which is a Samba one in the test. GSS-API authentication is added.
+- Input: The account logs in with its ticket.
+- Expected: It logs in by `gssapi-with-mic` and runs as the account.
+
+## TC-ACCOUNTS-156 Ticket for another account
+
+- Clause: GoldBull design
+- Preconditions: A server with system accounts on a member of an Active Directory domain that SSSD serves, which is a Samba one in the test. GSS-API authentication is added.
+- Input: A client asks for one account with the ticket of another.
+- Expected: The login is refused.
+
+## TC-ACCOUNTS-157 Disabled domain account
+
+- Clause: GoldBull design
+- Preconditions: A server with system accounts on a member of an Active Directory domain that SSSD serves, which is a Samba one in the test.
+- Input: A disabled account logs in with its password, then with its key.
+- Expected: Both are refused, the key after it passed.
+
+## TC-ACCOUNTS-158 Name in another case
+
+- Clause: GoldBull design
+- Preconditions: A server with system accounts on a member of an Active Directory domain that SSSD serves, which is a Samba one in the test.
+- Input: The account logs in with its name in another case.
+- Expected: It is the account under the name the domain gives it.
