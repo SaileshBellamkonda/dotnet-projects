@@ -115,6 +115,11 @@ internal static class SshWindowsProcessStart
 	/// </param>
 	/// <param name="job">The job the process runs in.</param>
 	/// <param name="security">The security descriptor of the process and its first thread in SDDL, or <see langword="null"/>.</param>
+	/// <param name="ownStation">
+	/// Whether the process does not inherit the window station and desktop of this process. It then gets those of the logon
+	/// session of its token, which the system makes, so that it shares no atom table, clipboard or desktop with this process
+	/// or with another logon.
+	/// </param>
 	/// <returns>The handle of the process and its identifier.</returns>
 	/// <exception cref="IOException">Thrown when the program cannot be started.</exception>
 	/// <remarks>
@@ -129,7 +134,8 @@ internal static class SshWindowsProcessStart
 		Func<nint, IReadOnlyList<string>> environment,
 		SafeHandle? inherited,
 		SafeFileHandle job,
-		string? security)
+		string? security,
+		bool ownStation = false)
 	{
 		List<nint> memory = [];
 		nint list = 0;
@@ -157,6 +163,8 @@ internal static class SshWindowsProcessStart
 			{
 				Size = (uint)Marshal.SizeOf<SshWindowsSeparationNative.StartupInformation>(),
 				AttributeList = list,
+				// An empty name, not none: none inherits (STARTUPINFOW; process connection to a window station).
+				Desktop = ownStation ? Keep(Marshal.StringToHGlobalUni(string.Empty), memory) : 0,
 			};
 			nint application = Keep(Marshal.StringToHGlobalUni(path), memory);
 			// CreateProcessW writes into the command line.

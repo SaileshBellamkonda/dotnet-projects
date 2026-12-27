@@ -26,6 +26,7 @@ using GoldBull.Ssh.TestKit.InMemory;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace GoldBull.Ssh.Server.Accounts.Root;
 
@@ -57,6 +58,7 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		_hostName = hostName;
 		ServiceCollection services = new();
 		services.AddSingleton<ISshAuditRecorder>(this);
+		_ = services.AddLogging(logging => logging.AddProvider(new Collected(Log)));
 
 		if (policy is not null)
 		{
@@ -80,6 +82,26 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 	public ConcurrentQueue<SshAuthenticatedUser> Users { get; } = new();
 
 	private ConcurrentQueue<SshAuditEvent> Events { get; } = new();
+
+	/// <summary>Gets the warnings and errors the server logged.</summary>
+	public ConcurrentQueue<string> Log { get; } = new();
+
+	/// <summary>Runs what a client does, and adds what the server logged and refused to a failure of it.</summary>
+	public async Task<T> ExplainedAsync<T>(Func<Task<T>> act)
+	{
+		try
+		{
+			return await act();
+		}
+		catch (SshException exception)
+		{
+			// The server logs a moment after it answered.
+			await Task.Delay(500, TestContext.Current.CancellationToken);
+
+			throw new InvalidOperationException(
+				$"{exception.Message} Server log: {string.Join(" | ", Log)} Refusals: {string.Join(" | ", Refusals())}", exception);
+		}
+	}
 
 	public static async Task<LoginServer> StartAsync(
 		Action<SshOperatingSystemAccountOptions>? configure = null,
@@ -214,6 +236,29 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		UserName = user,
 		Credentials = new SshCredentialSet { Methods = [method] },
 	};
+
+	private sealed class Collected(ConcurrentQueue<string> lines) : ILoggerProvider, ILogger
+	{
+		public ILogger CreateLogger(string categoryName) => this;
+
+		public IDisposable? BeginScope<TState>(TState state)
+			where TState : notnull => null;
+
+		public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+		public void Log<TState>(
+			LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+		{
+			if (IsEnabled(logLevel))
+			{
+				lines.Enqueue(formatter(state, exception));
+			}
+		}
+
+		public void Dispose()
+		{
+		}
+	}
 
 	private sealed class NoAnswers : ISshPromptHandler
 	{

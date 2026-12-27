@@ -83,6 +83,13 @@ internal static partial class SshServerLog
 	[LocalizedLoggerMessage(18221, LogLevel.Warning, "The network process of connection {ConnectionId} ended without being told to. Exit code: {ExitCode}.")]
 	public static partial void NetworkProcessEnded(ILogger? logger, string connectionId, int? exitCode);
 
+	// The reason is made of what the process of an account says: printable characters, cut.
+	[LocalizedLoggerMessage(18227, LogLevel.Warning, "Connection {ConnectionId}: the process of the account did not start a program: {Reason}")]
+	public static partial void ProgramNotStarted(ILogger? logger, string connectionId, string reason);
+
+	[LocalizedLoggerMessage(18228, LogLevel.Warning, "A process of an account for the role {Role} ended with exit code {ExitCode}.")]
+	public static partial void HelperFailed(ILogger? logger, string role, string exitCode);
+
 	[LocalizedLoggerMessage(18223, LogLevel.Warning, "A carrier that is not a socket was closed: a separated server serves it only with PumpInProcessCarriers.")]
 	public static partial void CarrierNotServed(ILogger? logger);
 

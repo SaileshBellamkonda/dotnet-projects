@@ -30,12 +30,14 @@ internal sealed partial class SshWindowsUserProcess : IAsyncDisposable
 	private readonly ISshHelperProcess _process;
 	private readonly Profile _profile;
 	private readonly ILogger? _logger;
+	private readonly Task _ended;
 
 	private SshWindowsUserProcess(ISshHelperProcess process, Profile profile, ILogger? logger)
 	{
 		_process = process;
 		_profile = profile;
 		_logger = logger;
+		_ended = UnloadAfterAsync();
 	}
 
 	/// <summary>Gets the channel to the process.</summary>
@@ -47,8 +49,8 @@ internal sealed partial class SshWindowsUserProcess : IAsyncDisposable
 	/// <summary>Gets the identifier of the process.</summary>
 	public int ProcessId => _process.ProcessId;
 
-	/// <summary>Gets a task that completes when nothing of the process runs.</summary>
-	public Task Exited => _process.Exited;
+	/// <summary>Gets a task that completes when nothing of the process runs and the profile was unloaded.</summary>
+	public Task Ended => _ended;
 
 	/// <summary>Loads the profile of an account and starts its process.</summary>
 	/// <param name="launcher">What starts the process.</param>
@@ -102,6 +104,8 @@ internal sealed partial class SshWindowsUserProcess : IAsyncDisposable
 		}
 	}
 
+	/// <summary>Ends the process and waits a bounded time for its end; <see cref="Ended"/> says when it has come.</summary>
+	/// <returns>A <see cref="ValueTask"/> that represents the operation.</returns>
 	public async ValueTask DisposeAsync()
 	{
 		try
@@ -111,6 +115,27 @@ internal sealed partial class SshWindowsUserProcess : IAsyncDisposable
 		catch (IOException exception)
 		{
 			NotEnded(_logger, exception.Message);
+		}
+
+		if (_process.Exited.IsCompleted)
+		{
+			await _ended.ConfigureAwait(false);
+		}
+		else
+		{
+			NotEnded(_logger, "Processes of the login still run.");
+		}
+	}
+
+	// The profile is unloaded once nothing of the job runs, however long that takes.
+	private async Task UnloadAfterAsync()
+	{
+		await _process.Exited.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+		if (_process.Exited.Exception?.InnerException is { } failure)
+		{
+			// The job ended what it held with its last handle.
+			NotEnded(_logger, failure.Message);
 		}
 
 		Report(_logger, _profile.Unload());

@@ -10,9 +10,11 @@ using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Security.Principal;
 
+using GoldBull.Ssh.Server.Accounts.Root;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Separation;
 using GoldBull.Ssh.Server.Separation.Launch;
+using GoldBull.Ssh.Server.Terminal;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
@@ -56,6 +58,14 @@ internal static class WindowsTests
 
 		return services.BuildServiceProvider();
 	}
+
+	/// <summary>Starts a server as a program registers it: with a terminal handler, which its processes have too.</summary>
+	public static Task<LoginServer> StartServerAsync(Action<SshOperatingSystemAccountOptions>? configure = null) =>
+		LoginServer.StartAsync(configure, more: static builder => builder.UseTerminalHandler("test"));
+
+	/// <summary>Runs a command and gives its output; a refusal says what the server logged.</summary>
+	public static Task<string> OutputAsync(LoginServer server, ISshConnection connection, string command) =>
+		server.ExplainedAsync(() => UserSessions.OutputAsync(connection, command));
 
 	/// <summary>Says whether the registry hive of an account is loaded, which its profile brings.</summary>
 	public static bool ProfileLoaded(string sid)

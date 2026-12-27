@@ -16,8 +16,8 @@ namespace GoldBull.Ssh.Server.Separation.Launch;
 /// <remarks>
 /// <para>
 /// The process is started with <c>CreateProcessAsUserW</c> and inherits its end of the channel and nothing else
-/// (<see cref="SshWindowsProcessStart"/>). It inherits the window station and desktop of the server, which needs no grant.
-/// It has ended (<see cref="Exited"/>) once its job holds no process: what it started ends with it.
+/// (<see cref="SshWindowsProcessStart"/>). It gets the window station and desktop of its logon session, not those of the
+/// server. It has ended (<see cref="Exited"/>) once its job holds no process: what it started ends with it.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
@@ -31,10 +31,12 @@ internal sealed class SshWindowsHelperProcess : ISshHelperProcess
 	private readonly SshWindowsNetworkProcess _process;
 	private readonly TimeSpan _grace;
 	private readonly Task _exited;
+	private readonly Action<int>? _failed;
 
-	private SshWindowsHelperProcess(SshWindowsNetworkProcess process, TimeSpan timeToClose)
+	private SshWindowsHelperProcess(SshWindowsNetworkProcess process, TimeSpan timeToClose, Action<int>? failed)
 	{
 		_process = process;
+		_failed = failed;
 		_grace = timeToClose > Grace ? timeToClose : Grace;
 		_exited = EndedAsync();
 	}
@@ -52,6 +54,7 @@ internal sealed class SshWindowsHelperProcess : ISshHelperProcess
 	/// <param name="serverName">The name of the server, or <see langword="null"/> for the unnamed one.</param>
 	/// <param name="startsPrograms">Whether the role starts programs of the account.</param>
 	/// <param name="timeToClose">What the role takes to close what it opens.</param>
+	/// <param name="failed">Gets the exit code of a process that ended on its own with a failure.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the process.</returns>
 	/// <exception cref="IOException">Thrown when the system refuses a step, which the message names with its error.</exception>
@@ -63,6 +66,7 @@ internal sealed class SshWindowsHelperProcess : ISshHelperProcess
 		string? serverName,
 		bool startsPrograms,
 		TimeSpan timeToClose,
+		Action<int>? failed,
 		CancellationToken cancellationToken = default)
 	{
 		// Both are held by SYSTEM and disabled until asked for.
@@ -84,9 +88,10 @@ internal sealed class SshWindowsHelperProcess : ISshHelperProcess
 						SshWindowsNetworkLauncher.EnvironmentOfChild,
 						far,
 						job,
-						security: null);
+						security: null,
+						ownStation: true);
 
-					return new SshWindowsHelperProcess(new SshWindowsNetworkProcess(process, id, job, near), timeToClose);
+					return new SshWindowsHelperProcess(new SshWindowsNetworkProcess(process, id, job, near), timeToClose, failed);
 				}
 				catch
 				{
@@ -106,9 +111,10 @@ internal sealed class SshWindowsHelperProcess : ISshHelperProcess
 
 	public void Kill() => _process.Kill();
 
-	/// <summary>Closes the channel, waits for the process and everything it started, and kills what does not end.</summary>
+	/// <summary>Closes the channel, waits a bounded time for the process and everything it started, and kills what stays.</summary>
 	/// <returns>A <see cref="ValueTask"/> that represents the operation.</returns>
-	/// <exception cref="IOException">Thrown when a process of the job does not end.</exception>
+	/// <exception cref="IOException">Thrown when the job cannot be asked what it holds.</exception>
+	/// <remarks>It returns also when something of the job does not end; <see cref="Exited"/> completes only when nothing does.</remarks>
 	public async ValueTask DisposeAsync()
 	{
 		await _process.Channel.DisposeAsync().ConfigureAwait(false);
@@ -120,15 +126,36 @@ internal sealed class SshWindowsHelperProcess : ISshHelperProcess
 		catch (TimeoutException)
 		{
 			_process.Kill();
-			await _exited.ConfigureAwait(false);
-		}
 
-		await _process.DisposeAsync().ConfigureAwait(false);
+			try
+			{
+				await _exited.WaitAsync(KillWait).ConfigureAwait(false);
+			}
+			catch (TimeoutException)
+			{
+				// Whoever counts what runs waits for the end.
+			}
+		}
 	}
 
 	private async Task EndedAsync()
 	{
-		_ = await _process.Exited.ConfigureAwait(false);
-		await _process.EndJobAsync(KillWait).ConfigureAwait(false);
+		try
+		{
+			int code = await _process.Exited.ConfigureAwait(false);
+
+			// 1 is what ending the job gives.
+			if (code is not (0 or 1))
+			{
+				_failed?.Invoke(code);
+			}
+
+			await _process.EndJobAsync().ConfigureAwait(false);
+		}
+		finally
+		{
+			// The job ends what it still holds with its last handle. The channel stays for what is left to read.
+			_process.Release();
+		}
 	}
 }

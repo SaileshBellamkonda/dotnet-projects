@@ -197,7 +197,8 @@ internal sealed partial class SshServerConnection
 						login,
 						User,
 						_settings.ServerName,
-						() => _ = DisconnectAsync(SshDisconnectReason.ByApplication, description: null));
+						() => _ = DisconnectAsync(SshDisconnectReason.ByApplication, description: null),
+						reason => SshServerLog.ProgramNotStarted(_settings.Logger, Id, reason));
 				}
 
 				return _userPrograms;

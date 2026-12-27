@@ -4,7 +4,6 @@
 // ----------------------------------------------------------------------------------
 
 using System.Buffers.Binary;
-using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -61,23 +60,27 @@ internal sealed class SshWindowsNetworkProcess : SshNetworkProcess
 		}
 	}
 
-	/// <summary>Ends everything the job holds and waits until nothing of it runs.</summary>
-	/// <param name="wait">How long to wait.</param>
+	/// <summary>Ends everything the job holds and waits, however long, until nothing of it runs.</summary>
 	/// <returns>A <see cref="Task"/> that represents the operation.</returns>
-	/// <exception cref="IOException">Thrown when the job cannot be asked, or still holds a process after the wait.</exception>
-	public async Task EndJobAsync(TimeSpan wait)
+	/// <exception cref="IOException">Thrown when the job cannot be asked.</exception>
+	public async Task EndJobAsync()
 	{
 		Kill();
-		long started = Stopwatch.GetTimestamp();
 
-		while (Running() is uint running and > 0)
+		for (int pause = 20; Running() > 0; pause = Math.Min(pause * 2, 1000))
 		{
-			if (Stopwatch.GetElapsedTime(started) > wait)
-			{
-				throw new IOException(string.Create(CultureInfo.InvariantCulture, $"{running} processes of a job did not end."));
-			}
+			await Task.Delay(pause).ConfigureAwait(false);
+		}
+	}
 
-			await Task.Delay(20).ConfigureAwait(false);
+	/// <summary>Closes the handles of the job and the process, which ends what the job still holds.</summary>
+	public void Release()
+	{
+		lock (_gate)
+		{
+			_released = true;
+			_job.Dispose();
+			_process.Dispose();
 		}
 	}
 
@@ -85,13 +88,7 @@ internal sealed class SshWindowsNetworkProcess : SshNetworkProcess
 	public override async ValueTask DisposeAsync()
 	{
 		await base.DisposeAsync().ConfigureAwait(false);
-
-		lock (_gate)
-		{
-			_released = true;
-			_job.Dispose();
-			_process.Dispose();
-		}
+		Release();
 	}
 
 	private uint Running()

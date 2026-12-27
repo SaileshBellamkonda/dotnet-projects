@@ -330,10 +330,12 @@ internal sealed partial class SshWindowsAccountPolicy(
 				_disposed = true;
 				Admitted = null;
 
-				// Ended before the place of the login is given back, so that the limit counts what still runs.
+				Task ended = Task.CompletedTask;
+
 				if (Process is { } process)
 				{
 					Process = null;
+					ended = process.Ended;
 					await process.DisposeAsync().ConfigureAwait(false);
 				}
 
@@ -342,7 +344,12 @@ internal sealed partial class SshWindowsAccountPolicy(
 				if (_counted is { } account)
 				{
 					_counted = null;
-					policy.GiveBack(account);
+					// Given back when nothing of the login runs, so that the limit counts what still does.
+					_ = ended.ContinueWith(
+						_ => policy.GiveBack(account),
+						CancellationToken.None,
+						TaskContinuationOptions.ExecuteSynchronously,
+						TaskScheduler.Default);
 				}
 			}
 			finally

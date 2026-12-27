@@ -98,6 +98,9 @@ internal enum SshUserFrame : byte
 
 	/// <summary>To the process: write the X authority file of a listener; answered with <see cref="Opened"/>.</summary>
 	Authority = 29,
+
+	/// <summary>From the process: why it does not work for the account, before it ends.</summary>
+	Refused = 30,
 }
 
 /// <summary>The frames on the channel between the server and the process of an account.</summary>

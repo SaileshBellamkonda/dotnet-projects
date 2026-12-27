@@ -31,7 +31,8 @@ internal sealed partial class SshUserPrograms(
 	ISshAccountLogin login,
 	SshAuthenticatedUser user,
 	string? serverName,
-	Action lost) : ISshShellHandler, ISshCommandHandler, IAsyncDisposable
+	Action lost,
+	Action<string>? report = null) : ISshShellHandler, ISshCommandHandler, IAsyncDisposable
 {
 	// How long the process has to say that a program is gone, longer than ending its processes takes.
 	private static readonly TimeSpan CloseTime = TimeSpan.FromSeconds(15);
@@ -239,6 +240,13 @@ internal sealed partial class SshUserPrograms(
 					continue;
 				}
 
+				if (kind == SshUserFrame.Refused && id == 0)
+				{
+					Report(SshUserLink.Parse(fields, static reader => reader.ReadString()));
+
+					continue;
+				}
+
 				if (TakeSocket(kind, id, fields))
 				{
 					continue;
@@ -280,6 +288,21 @@ internal sealed partial class SshUserPrograms(
 		}
 	}
 
+	// Of what the process says, which is not trusted, printable US-ASCII and not much of it.
+	private void Report(string reason)
+	{
+		if (reason.Length > 0)
+		{
+			report?.Invoke(string.Create(Math.Min(reason.Length, 256), reason, static (text, said) =>
+			{
+				for (int i = 0; i < text.Length; i++)
+				{
+					text[i] = said[i] is >= ' ' and <= '~' ? said[i] : '?';
+				}
+			}));
+		}
+	}
+
 	private static IOException Gone() => new("The process of the account is gone.");
 
 	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "A semaphore holds no handle unless its wait handle is asked for.")]
@@ -313,9 +336,10 @@ internal sealed partial class SshUserPrograms(
 			switch (kind)
 			{
 				case SshUserFrame.Started:
-					(bool ran, bool reported, bool echoes) = SshUserLink.Parse(fields, static reader =>
-						(reader.ReadBoolean(), reader.ReadBoolean(), reader.ReadBoolean()));
+					(bool ran, bool reported, bool echoes, string reason) = SshUserLink.Parse(fields, static reader =>
+						(reader.ReadBoolean(), reader.ReadBoolean(), reader.ReadBoolean(), reader.ReadString()));
 					_echoes = echoes;
+					owner.Report(reason);
 					_ = Started.TrySetResult((ran, reported));
 
 					break;

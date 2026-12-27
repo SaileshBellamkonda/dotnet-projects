@@ -309,6 +309,14 @@ internal static partial class SshWindowsSeparationNative
 	[return: MarshalAs(UnmanagedType.Bool)]
 	public static partial bool SetHandleInformation(nint handle, uint mask, uint flags);
 
+	// PT_TEMPORARY of userenv.h.
+	public const uint PT_TEMPORARY = 0x1;
+
+	[LibraryImport("userenv.dll", EntryPoint = "GetProfileType", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	public static partial bool GetProfileType(out uint flags);
+
 	// JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, class 1: four times, three counts, then the processes that run.
 	[LibraryImport("kernel32.dll", EntryPoint = "QueryInformationJobObject", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

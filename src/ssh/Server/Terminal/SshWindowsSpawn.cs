@@ -63,7 +63,10 @@ internal static class SshWindowsSpawn
 
 				if (result < 0)
 				{
-					throw new IOException($"CreatePseudoConsole failed with result 0x{result:X8}.", result);
+					IOException failed = new($"CreatePseudoConsole failed with result 0x{result:X8}.", result);
+					failed.Data["call"] = "CreatePseudoConsole";
+
+					throw failed;
 				}
 
 				console = new SshWindowsPseudoConsole(created);
@@ -156,7 +159,11 @@ internal static class SshWindowsSpawn
 	{
 		int error = Marshal.GetLastPInvokeError();
 
-		return new IOException($"{call} failed with error {error}: {Marshal.GetPInvokeErrorMessage(error)}", error);
+		IOException failed = new($"{call} failed with error {error}: {Marshal.GetPInvokeErrorMessage(error)}", error);
+		// The process of an account tells the server the call, and not the message.
+		failed.Data["call"] = call;
+
+		return failed;
 	}
 
 	// Either a console, or the three handles for input, output and errors, which alone are inherited.

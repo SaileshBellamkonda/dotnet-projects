@@ -459,3 +459,8 @@ account run through the script for the SYSTEM tests, on a disposable CI machine.
 
 - Clause: GoldBull design
 - Expected: A command of a login runs as the account through every process of a server compiled ahead of time.
+
+## TC-ACCOUNTS-191 Windows profile that cannot be loaded
+
+- Clause: GoldBull design
+- Expected: The session is refused and the server logs that the profile is why.

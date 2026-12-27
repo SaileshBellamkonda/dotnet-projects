@@ -25,10 +25,10 @@ public sealed class WindowsShellExecTests
 	{
 		WindowsTests.SkipUnlessSystem();
 		using TestAccount account = TestAccount.Create();
-		await using LoginServer server = await LoginServer.StartAsync();
+		await using LoginServer server = await WindowsTests.StartServerAsync();
 		ISshConnection connection = (ISshConnection)await server.PasswordAsync(account.Name, account.Password);
 
-		await using ISshRemoteProgram program = await UserSessions.StartCommandAsync(connection, "echo out& echo err 1>&2& exit 7");
+		await using ISshRemoteProgram program = await server.ExplainedAsync(() => UserSessions.StartCommandAsync(connection, "echo out& echo err 1>&2& exit 7"));
 		(string output, string errors, SshSessionExit exit) = await UserSessions.FinishAsync(program);
 
 		Assert.Equal("out", output.Trim());
@@ -47,7 +47,7 @@ public sealed class WindowsShellExecTests
 	{
 		WindowsTests.SkipUnlessSystem();
 		using TestAccount account = TestAccount.Create();
-		await using LoginServer server = await LoginServer.StartAsync();
+		await using LoginServer server = await WindowsTests.StartServerAsync();
 		ISshConnection connection = (ISshConnection)await server.PasswordAsync(account.Name, account.Password);
 		SshSessionRequest? request = terminal
 			? new SshSessionRequest { Terminal = new SshTerminalRequest { Type = "xterm", Size = new SshTerminalSize(120, 40, 0, 0) } }
@@ -55,7 +55,8 @@ public sealed class WindowsShellExecTests
 		ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: TestContext.Current.CancellationToken);
 
 		await using ISshRemoteProgram shell =
-			await new SshSessionClient().StartShellAsync(channel, request, TestContext.Current.CancellationToken);
+			await server.ExplainedAsync(
+			async () => await new SshSessionClient().StartShellAsync(channel, request, TestContext.Current.CancellationToken));
 		(string output, _, SshSessionExit exit) = await UserSessions.FinishAsync(shell, "whoami\r\nexit\r\n");
 
 		Assert.Contains("\\" + account.Name, output, StringComparison.OrdinalIgnoreCase);
@@ -71,7 +72,7 @@ public sealed class WindowsShellExecTests
 	{
 		WindowsTests.SkipUnlessSystem();
 		using TestAccount account = TestAccount.Create();
-		await using LoginServer server = await LoginServer.StartAsync();
+		await using LoginServer server = await WindowsTests.StartServerAsync();
 		ISshConnection connection = (ISshConnection)await server.PasswordAsync(account.Name, account.Password);
 		string closed = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory)!, "gbssh-closed-" + Guid.NewGuid().ToString("N"));
 		await File.WriteAllTextAsync(closed, "secret-of-the-system", TestContext.Current.CancellationToken);
@@ -80,7 +81,7 @@ public sealed class WindowsShellExecTests
 		{
 			WindowsTests.Run("icacls.exe", closed, "/inheritance:r", "/grant", "*S-1-5-18:F");
 
-			await using ISshRemoteProgram program = await UserSessions.StartCommandAsync(connection, "type " + closed);
+			await using ISshRemoteProgram program = await server.ExplainedAsync(() => UserSessions.StartCommandAsync(connection, "type " + closed));
 			(string output, _, SshSessionExit exit) = await UserSessions.FinishAsync(program);
 
 			Assert.DoesNotContain("secret-of-the-system", output, StringComparison.Ordinal);

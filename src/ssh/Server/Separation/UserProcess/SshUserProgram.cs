@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Threading.Channels;
 
 using GoldBull.Ssh.Models;
@@ -24,6 +25,9 @@ namespace GoldBull.Ssh.Server.Separation.UserProcess;
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "It is disposable as a channel, which a handler does not end.")]
 internal sealed class SshUserProgram : ISshServerSession, ISshChannel
 {
+	/// <summary>The key under which an exception names the call of the system that failed.</summary>
+	public const string CALL = "call";
+
 	// How often a terminal is asked whether it echoes, besides before each of its output.
 	private static readonly TimeSpan EchoLook = TimeSpan.FromMilliseconds(50);
 
@@ -267,6 +271,7 @@ internal sealed class SshUserProgram : ISshServerSession, ISshChannel
 	{
 		using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _ending.Token);
 		ISshSessionProgram? program = null;
+		string reason = "No handler for it is registered in the process of the account.";
 
 		try
 		{
@@ -276,8 +281,12 @@ internal sealed class SshUserProgram : ISshServerSession, ISshChannel
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
-			// Told below as a program that did not start.
+			// Told below as a program that did not start. Not the message, which can hold anything: the type, the error and
+			// the call of the system, where the thrower names it.
 			program = null;
+			reason = string.Create(
+				CultureInfo.InvariantCulture,
+				$"{exception.GetType().Name} 0x{exception.HResult:X8} {exception.Data[CALL] as string}");
 		}
 
 		bool kept;
@@ -295,12 +304,12 @@ internal sealed class SshUserProgram : ISshServerSession, ISshChannel
 
 		if (!kept || program is null)
 		{
-			await SendStartedAsync(ran: false).ConfigureAwait(false);
+			await SendStartedAsync(ran: false, reason).ConfigureAwait(false);
 
 			return;
 		}
 
-		await SendStartedAsync(ran: true).ConfigureAwait(false);
+		await SendStartedAsync(ran: true, reason: "").ConfigureAwait(false);
 		Task echo = _echoes is null ? Task.CompletedTask : WatchEchoAsync(program.Completion);
 
 		try
@@ -328,7 +337,7 @@ internal sealed class SshUserProgram : ISshServerSession, ISshChannel
 		await echo.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 	}
 
-	private Task SendStartedAsync(bool ran)
+	private Task SendStartedAsync(bool ran, string reason)
 	{
 		bool echoes = _echoes?.Invoke() ?? true;
 		_echoed = echoes;
@@ -338,6 +347,7 @@ internal sealed class SshUserProgram : ISshServerSession, ISshChannel
 			writer.Write(ran);
 			writer.Write(_echoes is not null);
 			writer.Write(echoes);
+			writer.Write(reason);
 		});
 	}
 

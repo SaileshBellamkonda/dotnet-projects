@@ -179,24 +179,32 @@ internal sealed class SshWindowsKeyReader(
 			.StartAsUserAsync(SshWindowsKeyReaderRole.ROLE, logon.Token, serverName, bound.Token)
 			.ConfigureAwait(false);
 
-		await using (reader.ConfigureAwait(false))
+		try
 		{
-			try
+			await using (reader.ConfigureAwait(false))
 			{
-				await SshKeyReaderMessages.WriteAsync(reader.Channel, new SshKeyReaderMessages.Request(account.Name, profile), bound.Token)
-					.ConfigureAwait(false);
-				SshKeyReaderMessages.Reply reply = await SshKeyReaderMessages
-					.ReadReplyAsync(reader.Channel, SshKeyReaderMessages.KeyTypes, bound.Token)
-					.ConfigureAwait(false);
+				try
+				{
+					await SshKeyReaderMessages.WriteAsync(reader.Channel, new SshKeyReaderMessages.Request(account.Name, profile), bound.Token)
+						.ConfigureAwait(false);
+					SshKeyReaderMessages.Reply reply = await SshKeyReaderMessages
+						.ReadReplyAsync(reader.Channel, SshKeyReaderMessages.KeyTypes, bound.Token)
+						.ConfigureAwait(false);
 
-				return reply.Refusal is null ? reply.Keys : throw new SshKeyException(reply.Refusal) { Failure = reply.Failure };
-			}
-			catch
-			{
-				reader.Kill();
+					return reply.Refusal is null ? reply.Keys : throw new SshKeyException(reply.Refusal) { Failure = reply.Failure };
+				}
+				catch
+				{
+					reader.Kill();
 
-				throw;
+					throw;
+				}
 			}
+		}
+		finally
+		{
+			// The places of the reading are held until nothing of the process runs.
+			await reader.Exited.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 		}
 	}
 

@@ -3,11 +3,14 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Runtime.Versioning;
 
 using GoldBull.Ssh.Server.Accounts;
+using GoldBull.Ssh.Server.Hosting;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Win32.SafeHandles;
 
@@ -80,6 +83,8 @@ internal sealed class SshHelperProcessLauncher(IServiceProvider services) : ISsh
 
 		ISshHelperProcessRole? known = services.GetServices<ISshHelperProcessRole>().FirstOrDefault(candidate => candidate.Name == role);
 
+		ILogger? logger = services.GetService<ILoggerFactory>()?.CreateLogger("GoldBull.Ssh.Server");
+
 		return await SshWindowsHelperProcess
 			.StartAsync(
 				Command(serverName),
@@ -88,6 +93,7 @@ internal sealed class SshHelperProcessLauncher(IServiceProvider services) : ISsh
 				serverName,
 				startsPrograms: known?.MayGainPrivileges ?? false,
 				known?.TimeToClose ?? TimeSpan.Zero,
+				code => SshServerLog.HelperFailed(logger, role, string.Create(CultureInfo.InvariantCulture, $"0x{code:X8}")),
 				cancellationToken)
 			.ConfigureAwait(false);
 	}

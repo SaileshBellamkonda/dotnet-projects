@@ -14,7 +14,7 @@ namespace GoldBull.Ssh.Server.Separation.UserProcess;
 /// <para>
 /// On Windows: the variables of the account, which the system gave for its token, then those of the session. A variable of
 /// the session replaces none that says who the user is or where programs come from, and none that makes the command
-/// processor, PowerShell or the .NET runtime load something else.
+/// processor, PowerShell, the .NET runtime or a shell of another system load something else.
 /// </para>
 /// <para>
 /// On Linux, in this order: a fixed <c>PATH</c>, the variables of the login of the system, those of the session, and last
@@ -99,7 +99,9 @@ internal static class SshUserEnvironment
 
 		foreach ((string name, string value) in session)
 		{
+			// A shell of another system may be configured, so what controls one is left out here too; names have no case.
 			if (!WindowsIdentityNames.Contains(name)
+				&& !Loads(name.ToUpperInvariant())
 				&& !name.StartsWith("DOTNET_", StringComparison.OrdinalIgnoreCase)
 				&& !name.StartsWith("COR_", StringComparison.OrdinalIgnoreCase)
 				&& !name.StartsWith("CORECLR_", StringComparison.OrdinalIgnoreCase)

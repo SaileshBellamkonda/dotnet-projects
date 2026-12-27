@@ -37,9 +37,9 @@ public sealed class WindowsLifecycleTests
 		WindowsTests.SkipUnlessSystem();
 		using TestAccount account = TestAccount.Create();
 		string sid = account.Account.Id;
-		await using LoginServer server = await LoginServer.StartAsync();
+		await using LoginServer server = await WindowsTests.StartServerAsync();
 		ISshConnection connection = (ISshConnection)await server.PasswordAsync(account.Name, account.Password);
-		await using ISshRemoteProgram program = await UserSessions.StartCommandAsync(connection, HOLD);
+		await using ISshRemoteProgram program = await server.ExplainedAsync(() => UserSessions.StartCommandAsync(connection, HOLD));
 		int[] programs = await ProcessIdsAsync(program.Channel.Stream);
 		int[] processes = ProcessesOf(account.Name, "GoldBull.Ssh.SeparationHost.exe");
 
@@ -67,9 +67,9 @@ public sealed class WindowsLifecycleTests
 	{
 		WindowsTests.SkipUnlessSystem();
 		using TestAccount account = TestAccount.Create();
-		await using LoginServer server = await LoginServer.StartAsync(static options => options.MaximumConnectionsPerAccount = 1);
+		await using LoginServer server = await WindowsTests.StartServerAsync(static options => options.MaximumConnectionsPerAccount = 1);
 		ISshConnection first = (ISshConnection)await server.PasswordAsync(account.Name, account.Password);
-		_ = await UserSessions.OutputAsync(first, "whoami");
+		_ = await WindowsTests.OutputAsync(server, first, "whoami");
 
 		_ = await Assert.ThrowsAnyAsync<SshException>(() => server.PasswordAsync(account.Name, account.Password));
 		await first.DisposeAsync();
@@ -88,7 +88,7 @@ public sealed class WindowsLifecycleTests
 			}
 		}
 
-		Assert.EndsWith(account.Name, (await UserSessions.OutputAsync(next!, "whoami")).Trim(), StringComparison.OrdinalIgnoreCase);
+		Assert.EndsWith(account.Name, (await WindowsTests.OutputAsync(server, next!, "whoami")).Trim(), StringComparison.OrdinalIgnoreCase);
 	}
 
 	// The trail names the account by its security identifier and says whether the system took a password.
@@ -105,7 +105,7 @@ public sealed class WindowsLifecycleTests
 		using TestAccount account = TestAccount.Create();
 		using SshEcdsaPrivateKey key = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 		WindowsTests.Authorize(account.MakeProfile(), key.PublicKey.Blob.Span);
-		await using LoginServer server = await LoginServer.StartAsync();
+		await using LoginServer server = await WindowsTests.StartServerAsync();
 
 		_ = await (byPassword ? server.PasswordAsync(account.Name, account.Password) : server.KeyAsync(account.Name, key));
 

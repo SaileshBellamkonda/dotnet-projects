@@ -7,6 +7,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Threading.Channels;
@@ -56,9 +57,11 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 		(string serverName, SshAuthenticatedUser user, Dictionary<string, string> login) = SshUserLink.Parse(fields, ReadHello);
 		SshAccount account = user.Account!;
 
-		if (!RunsAs(account))
+		if ((!RunsAs(account) ? "The process is not that of the account." : ProfileProblem()) is { } problem)
 		{
-			throw new IOException("The process is not that of the account.");
+			await link.SendAsync(SshUserFrame.Refused, 0, writer => writer.Write(problem)).ConfigureAwait(false);
+
+			throw new IOException(problem);
 		}
 
 		string? name = serverName.Length == 0 ? null : serverName;
@@ -143,6 +146,26 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 
 		return OperatingSystem.IsLinux()
 			&& account.Id == Launch.SshSeparationNative.EffectiveUser().ToString(CultureInfo.InvariantCulture);
+	}
+
+	// Windows gives a user whose profile it cannot load a temporary one, which is deleted at the end: nothing of the user
+	// would be there and nothing kept, so the session is refused
+	// (https://learn.microsoft.com/en-us/windows/win32/api/userenv/nf-userenv-getprofiletype).
+	private static string? ProfileProblem()
+	{
+		if (!OperatingSystem.IsWindows())
+		{
+			return null;
+		}
+
+		if (!Launch.SshWindowsSeparationNative.GetProfileType(out uint flags))
+		{
+			return string.Create(CultureInfo.InvariantCulture, $"GetProfileType failed with error {Marshal.GetLastPInvokeError()}.");
+		}
+
+		return (flags & Launch.SshWindowsSeparationNative.PT_TEMPORARY) != 0
+			? "The system loaded a temporary profile in place of that of the account."
+			: null;
 	}
 
 	private static async Task CarryFilesAsync(

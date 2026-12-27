@@ -35,12 +35,12 @@ public sealed class WindowsUserProcessTests
 		string profile = account.MakeProfile();
 		using SshEcdsaPrivateKey key = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
 		WindowsTests.Authorize(profile, key.PublicKey.Blob.Span);
-		await using LoginServer server = await LoginServer.StartAsync();
+		await using LoginServer server = await WindowsTests.StartServerAsync();
 		ISshConnection connection = (ISshConnection)await (byKey
 			? server.KeyAsync(account.Name, key)
 			: server.PasswordAsync(account.Name, account.Password));
 
-		string said = await UserSessions.OutputAsync(connection, "whoami & echo %USERNAME% & echo %USERPROFILE%");
+		string said = await WindowsTests.OutputAsync(server, connection, "whoami & echo %USERNAME% & echo %USERPROFILE%");
 
 		string[] lines = said.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 		Assert.Equal(3, lines.Length);
@@ -52,6 +52,37 @@ public sealed class WindowsUserProcessTests
 		await connection.DisposeAsync();
 
 		await WindowsTests.UntilAsync(() => !WindowsTests.ProfileLoaded(sid), "The profile stayed loaded after the login.");
+	}
+
+	// A profile that cannot be loaded refuses the session, whether the system fails or gives a temporary one instead.
+	[Fact]
+	[Trait("Category", "WindowsSystem")]
+	[Trait("Case", "TC-ACCOUNTS-191")]
+	[SupportedOSPlatform("windows")]
+	public async Task Command_OfAnAccountWhoseProfileCannotBeLoaded_IsRefused()
+	{
+		WindowsTests.SkipUnlessSystem();
+		using TestAccount account = TestAccount.Create();
+		string profile = account.MakeProfile();
+
+		foreach (string log in Directory.GetFiles(profile, "ntuser.dat.LOG*", new EnumerationOptions { AttributesToSkip = 0 }))
+		{
+			File.Delete(log);
+		}
+
+		string hive = Path.Combine(profile, "NTUSER.DAT");
+		FileAttributes attributes = File.GetAttributes(hive);
+		File.SetAttributes(hive, FileAttributes.Normal);
+		await File.WriteAllTextAsync(hive, "not a registry hive", TestContext.Current.CancellationToken);
+		File.SetAttributes(hive, attributes);
+		await using LoginServer server = await WindowsTests.StartServerAsync();
+		ISshConnection connection = (ISshConnection)await server.PasswordAsync(account.Name, account.Password);
+
+		_ = await Assert.ThrowsAnyAsync<SshException>(() => UserSessions.OutputAsync(connection, "whoami"));
+
+		await WindowsTests.UntilAsync(
+			() => server.Log.Any(static line => line.Contains("profile", StringComparison.OrdinalIgnoreCase)),
+			"The server did not say that the profile is why: " + string.Join(" | ", server.Log));
 	}
 
 	// The variables of a session add to those of the account and replace none that names the user or where programs are.

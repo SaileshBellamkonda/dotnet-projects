@@ -100,10 +100,15 @@ design differs from the Linux one:
   and limits its memory. The process of the account runs shells and commands; its job ends everything it started when the
   login ends, and sets no other limit, so that the programs nest jobs of their own.
 - **The profile is loaded** before the process of the account starts and unloaded after nothing of its job runs. A profile
-  that cannot be loaded refuses the session. The system may load a temporary profile instead of failing, and the profile
+  that cannot be loaded refuses the session, and so does a temporary profile the system loaded in place of it. The profile
   path of a roaming profile is not passed. The environment of the programs is that which the system gives for the token.
   A profile stays loaded when the server's process dies, until the system unloads it.
-- **The window station and desktop are inherited** from the server; no right on them is granted.
+- **Each logon has its own window station and desktop**, which the system makes, since both processes are started with
+  an empty desktop name. No process of an account shares an atom table, a clipboard or a desktop with the server or with
+  another logon. The job of the account's process sets no user interface limits: a job nests only where neither sets them,
+  and each program has a job of its own. Window stations without a user take from a limited desktop heap, which may bound
+  how many logins run programs at once.
+- **The place of a login is held** until nothing of its job runs, however long that takes.
 - **The accounts have to read the program.** Both processes are the server's program, so the account needs read access to
   the application folder and the runtime, which Program Files gives to Users. Whatever is readable there is readable by
   everybody who logs in: keep secrets out of it.
