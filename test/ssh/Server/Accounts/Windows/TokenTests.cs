@@ -3,9 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Security;
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.Versioning;
 using System.Security.Principal;
 
