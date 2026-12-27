@@ -81,7 +81,8 @@ internal sealed class SshMonitorConnection(
 
 	/// <inheritdoc/>
 	public ValueTask DisconnectAsync(SshDisconnectReason reason = SshDisconnectReason.ByApplication, string? description = null, CancellationToken cancellationToken = default) =>
-		disconnect(reason, description ?? "");
+		// Disposing a connection that has ended, which its owner does last, sends nothing.
+		closed.IsCompleted ? ValueTask.CompletedTask : disconnect(reason, description ?? "");
 
 	/// <inheritdoc/>
 	public ValueTask DisposeAsync() => DisconnectAsync();

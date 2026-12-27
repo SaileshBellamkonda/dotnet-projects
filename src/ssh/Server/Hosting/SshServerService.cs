@@ -173,13 +173,14 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 			throw new InvalidOperationException("The server is not running.");
 		}
 
-		// The connection protocol of a separated server runs in another process, so there is no connection to give.
-		if (run.Current.Settings.Separation is not null)
+		// The connection protocol of a separated server runs in another process. What stands for it here needs that process
+		// to be handed the socket: any other carrier would be read by code of this process until the connection ends.
+		if (run.Current.Settings.Separation is not null && carrier is not ISshSocketCarrier { Socket.SocketType: SocketType.Stream })
 		{
 			await carrier.DisposeAsync().ConfigureAwait(false);
 
 			throw new NotSupportedException(
-				"A separated server has no connection to give back: it runs in another process. Use ISshCarrierRelay.");
+				"A separated server gives a connection back for a socket only (ISshSocketCarrier). Use ISshCarrierRelay.");
 		}
 
 		(SshServerConnection? connection, SshDisconnectReason? refusal) = Admit(run, carrier, served: true);

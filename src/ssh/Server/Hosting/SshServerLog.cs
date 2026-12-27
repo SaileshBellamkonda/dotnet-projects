@@ -86,6 +86,9 @@ internal static partial class SshServerLog
 	[LocalizedLoggerMessage(18223, LogLevel.Warning, "A carrier that is not a socket was closed: a separated server serves it only with PumpInProcessCarriers.")]
 	public static partial void CarrierNotServed(ILogger? logger);
 
+	[LocalizedLoggerMessage(18226, LogLevel.Warning, "A login without proof was refused: SshAuthenticationRequirement.AllowsNone does not apply to a server with operating system accounts.")]
+	public static partial void NoneRefusedForAccounts(ILogger logger);
+
 	[LocalizedLoggerMessage(18224, LogLevel.Warning, "A connection to the front end feed was closed: its user is not the front end.")]
 	public static partial void FeedPeerRefused(ILogger? logger);
 

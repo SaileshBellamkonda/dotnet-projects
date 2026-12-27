@@ -24,6 +24,8 @@ internal sealed partial class SshRemoteAuthority
 	private const byte METHOD_MESSAGE = 60;
 	private const byte LAST_METHOD_MESSAGE = 79;
 
+	private static readonly TimeSpan AnswerTime = TimeSpan.FromSeconds(2);
+
 	/// <inheritdoc />
 	public async Task<SshAuthenticatedUser> AuthenticateAsync(
 		ISshAuthorityConversation conversation,
@@ -122,14 +124,36 @@ internal sealed partial class SshRemoteAuthority
 		CancellationToken cancellationToken)
 	{
 		using CancellationTokenSource gone = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		// Set before the request goes out, so that a disconnect behind its answer finds it.
+		TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		_answered = answered.Task;
 		Task<SshAuthenticatedUser?> answering = AnswerAsync(conversation, asked, request, passed, gone.Token).AsTask();
 
-		if (await Task.WhenAny(answering, conversation.Closed).ConfigureAwait(false) != answering)
+		try
 		{
-			await gone.CancelAsync().ConfigureAwait(false);
-		}
+			if (await Task.WhenAny(answering, conversation.Closed).ConfigureAwait(false) != answering)
+			{
+				await gone.CancelAsync().ConfigureAwait(false);
+			}
 
-		return await answering.ConfigureAwait(false);
+			SshAuthenticatedUser? user = await answering.ConfigureAwait(false);
+
+			// A disconnect behind the answer ends the authentication here, ahead of whatever the client sends next.
+			if (user is null && _told is (SshDisconnectReason reason, var description))
+			{
+				throw Failed(reason, description);
+			}
+
+			return user;
+		}
+		catch (IOException exception)
+		{
+			throw Lost(exception);
+		}
+		finally
+		{
+			answered.SetResult();
+		}
 	}
 
 	// Fields that cannot be read go as they are: the authority judges them, as it does in one process, where a method that

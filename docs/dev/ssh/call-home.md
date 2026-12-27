@@ -58,6 +58,8 @@ await using SshCallHomeCaller caller = new(
 await caller.StartAsync(cancellationToken);
 ```
 
+- A separated server takes sockets only: give the caller a `SshTcpSocketCarrierConnector` as its connector, and the
+  accepted connection runs in a network process of its own.
 - The server has to be running, which includes its listener. A device that takes no inbound connections has it listen on
   loopback on a free port, as above, or selects a listener of its own.
 - A served connection is like any other of the server: its methods, policies, limits, address lists and connection list

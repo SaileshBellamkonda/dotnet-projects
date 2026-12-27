@@ -87,7 +87,8 @@ internal sealed partial class SshRemoteAuthority
 				break;
 			case SshMonitorDisconnect disconnect:
 				_told = ((SshDisconnectReason)disconnect.Reason, disconnect.Description);
-				Disconnected?.Invoke((SshDisconnectReason)disconnect.Reason, disconnect.Description);
+				// Not waited for here, where the channel is read.
+				_disconnecting = DisconnectAsync((SshDisconnectReason)disconnect.Reason, disconnect.Description);
 				_link.Abort();
 				break;
 			default:
@@ -98,6 +99,18 @@ internal sealed partial class SshRemoteAuthority
 
 		return ValueTask.CompletedTask;
 	}
+
+	// An answer and the disconnect behind it arrive in order, but the answer is written to the client elsewhere.
+	private async Task DisconnectAsync(SshDisconnectReason reason, string description)
+	{
+		await AnsweredAsync().ConfigureAwait(false);
+		Disconnected?.Invoke(reason, description);
+	}
+
+	// A client that takes nothing does not hold the end of the connection for long.
+	private Task AnsweredAsync() => _answered.IsCompleted
+		? Task.CompletedTask
+		: _answered.WaitAsync(AnswerTime).ContinueWith(static _ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "However the request fails, the monitor is told that it did.")]
 	private async Task AnswerAsync(SshMonitorGlobalRequest asked, CancellationToken cancellationToken)

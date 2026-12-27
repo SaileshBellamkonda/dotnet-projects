@@ -31,6 +31,11 @@ public interface ISshCarrierServer
 	/// The server keeps serving the connection after the call returns. Disconnecting or disposing the connection ends
 	/// it.
 	/// </para>
+	/// <para>
+	/// A separated server takes a socket carrier (<see cref="ISshSocketCarrier"/>) only, such as one of a connection the
+	/// server opened itself. The connection runs in another process, so the one returned cannot open channels or ask for
+	/// a key exchange; it can send global requests, be disconnected and be waited for.
+	/// </para>
 	/// </remarks>
 	/// <param name="carrier">The connected carrier; the server takes it over, also when the call fails.</param>
 	/// <param name="cancellationToken">

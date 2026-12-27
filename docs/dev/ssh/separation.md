@@ -128,8 +128,8 @@ The cases are in [the front end cases](test-cases/front-ends-00001.md).
 
 - Without operating system accounts, programs of users do not run as the user. The network process has an account of its own, but no `chroot`, seccomp
   filter or network namespace.
-- `ISshCarrierServer` refuses a carrier that a caller hands in, since there is no connection to give back; see
-  [front ends](#front-ends).
+- `ISshCarrierServer` takes a socket carrier only; the connection it gives back can send global requests, be
+  disconnected and be waited for, and opens no channel. Other carriers go to the relay, see [front ends](#front-ends).
 - A carrier layer (TLS, proxy protocol, a layered WebSocket) is not run by the network process.
 - The publickey subsystem and session resume are not served.
 - Agent and X11 forwarding are made for operating system accounts only.
@@ -146,6 +146,11 @@ The cases are in [the front end cases](test-cases/front-ends-00001.md).
 - The server's process measures and traces the connections, key exchanges and authentication itself. Channels and
   sessions the network process measures and reports; the server's process takes only values of this library's lists and
   marks them with `ssh.reported`. A consumer's own error types count as `other`. Audit does not rest on these reports.
+
+A server with operating system accounts logs nobody in without proof: `AllowsNone` of an authentication requirement
+is refused and logged. Recording and output observers work in the server's process on the bytes it moves, and the
+process of the account says whether its terminal echoes. A disconnect or drain ends the network process and the
+processes of the account, those of held sessions included. See [the operations cases](test-cases/operations-00001.md).
 
 The server, policy, terminal, administration and TCP forwarding tests run over this mode when
 `GOLDBULL_SSH_TEST_AUTHORITY` is `Remote`; `RemoteExclusions.cs` of a project names the ones that do not, each with why.

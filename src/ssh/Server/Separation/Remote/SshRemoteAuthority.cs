@@ -40,6 +40,12 @@ internal sealed partial class SshRemoteAuthority : ISshServerAuthority
 	private SshAuthorityState _state;
 	private (SshDisconnectReason Reason, string Description)? _told;
 
+	// Done once the client has been sent what the monitor answered to its latest authentication request.
+	private volatile Task _answered = Task.CompletedTask;
+
+	// The disconnect the monitor asked for, which waits for that.
+	private volatile Task _disconnecting = Task.CompletedTask;
+
 	/// <summary>Initializes a new instance of the <see cref="SshRemoteAuthority"/> class.</summary>
 	/// <param name="channel">The channel to the monitor, which the caller owns.</param>
 	/// <param name="settings">What the monitor said of the connection.</param>
@@ -84,6 +90,10 @@ internal sealed partial class SshRemoteAuthority : ISshServerAuthority
 		}
 		finally
 		{
+			// The monitor closes the channel right after its last answer, which the client is to get all the same.
+			await AnsweredAsync().ConfigureAwait(false);
+			// Before the end of the channel is told of, so that the client is given the monitor's reason.
+			await _disconnecting.ConfigureAwait(false);
 			EndStreams();
 		}
 	}

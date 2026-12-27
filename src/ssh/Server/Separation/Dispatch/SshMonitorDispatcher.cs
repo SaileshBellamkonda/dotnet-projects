@@ -109,6 +109,9 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 			DropAsync);
 	}
 
+	/// <summary>Gets what stands for the connection in the server's process.</summary>
+	public ISshConnection Connection => _connection;
+
 	/// <summary>Gets or sets what is told of the login, once, before the network process learns of it.</summary>
 	public Action<SshAuthenticatedUser>? LoggedIn { get; set; }
 

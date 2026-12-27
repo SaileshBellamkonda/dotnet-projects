@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.Versioning;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -67,7 +69,18 @@ internal static class ServerCommand
 				return ExitCodes.USAGE_ERROR;
 			}
 
-			return await ServeAsync(configuration, hostKeys, terminal, cancellationToken).ConfigureAwait(false);
+			try
+			{
+				return await ServeAsync(configuration, hostKeys, terminal, cancellationToken).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (configuration.UsesAccounts
+				&& exception is InvalidOperationException or OptionsValidationException or AggregateException)
+			{
+				// What accounts need of this computer, such as root and the service account, is checked at the start.
+				await terminal.Error.WriteLineAsync($"error: {ServerText.EscapeLocal(exception.Message)}").ConfigureAwait(false);
+
+				return ExitCodes.USAGE_ERROR;
+			}
 		}
 		finally
 		{
@@ -174,6 +187,38 @@ internal static class ServerCommand
 		}
 	}
 
+	/// <summary>Builds the services of a process that a server with accounts starts for one of its connections.</summary>
+	/// <returns>The services, with the same accounts, subsystem, handlers and forwarding as the server's own.</returns>
+	public static IServiceProvider ChildServices()
+	{
+		ServiceCollection services = new();
+		ISshServerBuilder builder = services.AddSshServer();
+
+		if (OperatingSystem.IsLinux())
+		{
+			AddAccounts(builder, rootAccounts: []);
+		}
+
+		return services.BuildServiceProvider();
+	}
+
+	// The same in the server and in its processes: what differs between them would stop the start. The files are those the
+	// account reaches, from its home folder.
+	[SupportedOSPlatform("linux")]
+	private static void AddAccounts(ISshServerBuilder builder, IReadOnlyList<string> rootAccounts)
+	{
+		builder.UseOperatingSystemAccounts(OWNER, options =>
+		{
+			foreach (string name in rootAccounts)
+			{
+				options.PrivilegedAccounts.Add(name);
+			}
+		});
+		builder.UseTerminalHandler(OWNER);
+		builder.ConfigureChannels(static channels => channels.AddSftpServer(OWNER, static options => options.Enabled = true));
+		builder.ConfigureForwarding(static forwarding => forwarding.AddTcpForwarding(OWNER));
+	}
+
 	private static ServiceCollection Services(ServerConfiguration configuration, List<ISshPrivateKey> hostKeys, ServerListener listener)
 	{
 		ServerAccess access = new(configuration);
@@ -189,13 +234,22 @@ internal static class ServerCommand
 		builder.AddAuthorizationPolicy(OWNER, OWNER, access);
 		builder.AddPathPolicy(OWNER, OWNER, access);
 		builder.UseAuthenticationPolicy(OWNER, access);
-		builder.ConfigureAuthentication(authentication => authentication.UseAuthorizedKeyStore(OWNER, access));
-		builder.ConfigureForwarding(forwarding =>
+		builder.ConfigureForwarding(forwarding => forwarding.AddForwardingPolicy(OWNER, OWNER, access));
+
+		if (configuration.UsesAccounts && OperatingSystem.IsLinux())
 		{
-			// Without the protocol a forwarding would be an unknown channel type, not a refused one.
-			forwarding.AddTcpForwarding(OWNER);
-			forwarding.AddForwardingPolicy(OWNER, OWNER, access);
-		});
+			AddAccounts(builder, [.. configuration.Users.Where(static rule => rule.Group is null).Select(static rule => rule.Name)]);
+
+			// An account with user id 0 logs in only where a rule names it.
+			services.Configure<SshServerOptions>(static options => options.AllowAdministratorLogin = true);
+
+			return services;
+		}
+
+		builder.ConfigureAuthentication(authentication => authentication.UseAuthorizedKeyStore(OWNER, access));
+
+		// Without the protocol a forwarding would be an unknown channel type, not a refused one.
+		builder.ConfigureForwarding(forwarding => forwarding.AddTcpForwarding(OWNER));
 
 		if (configuration.LegacyAlgorithms)
 		{

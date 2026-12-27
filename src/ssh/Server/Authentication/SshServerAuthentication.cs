@@ -301,6 +301,13 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		// After a partial success "none" would skip the rest of a sequence.
 		bool admitsNone = request.MethodName == NONE && requirement.AllowsNone && run.History.Count == 0 && Allows(run, NONE);
 
+		// An account of the operating system is never entered without proof, whatever the policy of the application says.
+		if (admitsNone && settings.Accounts is not null)
+		{
+			SshServerLog.NoneRefusedForAccounts(settings.Logger);
+			admitsNone = false;
+		}
+
 		// The guard is asked about "none" only where it can log the user in. A refused one still counts as a failed request.
 		if (request.MethodName != NONE || admitsNone)
 		{

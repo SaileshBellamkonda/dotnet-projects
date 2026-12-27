@@ -99,7 +99,8 @@ internal sealed class ServerListener(IReadOnlyList<IPAddress> addresses, int por
 		}
 	}
 
-	private sealed class Carrier : ISshCarrier
+	// A server with accounts hands the socket to the network process of the connection.
+	private sealed class Carrier : ISshSocketCarrier
 	{
 		private readonly Socket _socket;
 		private readonly NetworkStream _stream;
@@ -123,6 +124,8 @@ internal sealed class ServerListener(IReadOnlyList<IPAddress> addresses, int por
 		}
 
 		public Stream Stream => _stream;
+
+		public Socket Socket => _socket;
 
 		public EndPoint? RemoteEndPoint { get; }
 

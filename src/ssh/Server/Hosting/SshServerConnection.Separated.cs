@@ -236,12 +236,13 @@ internal sealed partial class SshServerConnection
 			this)
 		{
 			Kill = process.Kill,
-			LoggedIn = user =>
-			{
-				slot.Dispose();
-				accepting.Succeed();
-				SshServerLog.Authenticated(_settings.Logger, _settings.Redactors, Id, ForLog(user.UserName), string.Join(',', user.Methods));
-			},
+		};
+		dispatcher.LoggedIn = user =>
+		{
+			slot.Dispose();
+			accepting.Succeed();
+			_ = _ready?.TrySetResult(dispatcher.Connection);
+			SshServerLog.Authenticated(_settings.Logger, _settings.Redactors, Id, ForLog(user.UserName), string.Join(',', user.Methods));
 		};
 
 		// A disconnect of the server, a stop included, reaches the client through the network process.
