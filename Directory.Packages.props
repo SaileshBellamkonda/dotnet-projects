@@ -246,6 +246,8 @@
 		<PackageVersion Include="CouchbaseNetClient" Version="3.9.5" />
 		<!-- The client of the Berth Cassandra module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="CassandraCSharpDriver" Version="3.22.0" />
+		<!-- The client of the Berth ArangoDb module tests; no package of this repository depends on it (Apache-2.0). -->
+		<PackageVersion Include="ArangoDBNetStandard" Version="3.1.0" />
 		<PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
 		<PackageVersion Include="xunit.v3.assert" Version="$(NuGet_XUnit_V3_Version)" />
 		<PackageVersion Include="xunit.v3.extensibility.core" Version="$(NuGet_XUnit_V3_Version)" />

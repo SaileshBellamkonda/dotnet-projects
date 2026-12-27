@@ -1468,6 +1468,13 @@ Newtonsoft.Json and Microsoft packages, under the MIT License, and on Microsoft.
 Microsoft .NET Library license terms that its NuGet package links. They are NuGet dependencies of a test project, and
 none of their files is part of a package of this repository.
 
+## ArangoDB .NET Standard driver (repository only, not packaged)
+
+The tests of the Berth ArangoDb module use the NuGet package ArangoDBNetStandard
+(https://github.com/ArangoDB-Community/arangodb-net-standard), under the Apache License, Version 2.0. It depends on
+Newtonsoft.Json, under the MIT License. They are NuGet dependencies of a test project, and none of their files is part
+of a package of this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed

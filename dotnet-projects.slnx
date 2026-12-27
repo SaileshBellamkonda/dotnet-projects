@@ -34,6 +34,7 @@
     <Project Path="src/berth/Modules/Ollama/Berth.Modules.Ollama.csproj" />
     <Project Path="src/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.csproj" />
     <Project Path="src/berth/Modules/Oracle/Berth.Modules.Oracle.csproj" />
+    <Project Path="src/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.csproj" />
     <Project Path="src/berth/Modules/Azurite/Berth.Modules.Azurite.csproj" />
     <Project Path="src/berth/Modules/Chroma/Berth.Modules.Chroma.csproj" />
     <Project Path="src/berth/Modules/Cassandra/Berth.Modules.Cassandra.csproj" />
@@ -282,6 +283,7 @@
     <Project Path="test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj" />
     <Project Path="test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj" />
     <Project Path="test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj" />
+    <Project Path="test/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.Tests.csproj" />
     <Project Path="test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj" />
     <Project Path="test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj" />
     <Project Path="test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj" />
