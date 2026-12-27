@@ -17,6 +17,7 @@ on:
       - 'global.json'
       - 'scripts/pwsh/Test-ExpectedSkips.ps1'
       - '.github/actions/dotnet-test/**'
+      - '.github/actions/dotnet-test-detached/**'
       - '.github/workflows/berth.yml'
   workflow_dispatch:
 
@@ -290,7 +291,7 @@ jobs:
         run: |
           $script = Join-Path $env:RUNNER_TEMP 'watch.ps1'
           Set-Content -Path $script -Value @'
-          Start-Sleep -Seconds 1140
+          Start-Sleep -Seconds 1020
           Get-CimInstance Win32_Process -Filter "Name='wsl.exe' OR Name='GoldBull.Berth.Tests.exe'" |
             ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) started=$($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" } |
             Set-Content -Path (Join-Path $env:RUNNER_TEMP 'hung-processes.txt')
@@ -298,14 +299,16 @@ jobs:
           Start-Process -FilePath pwsh -ArgumentList '-NoProfile', '-NonInteractive', '-File', "`"$script`"" -WindowStyle Hidden
 
       # The tests of the Docker category drive the Docker engine of the host, and this runner's engine runs Windows
-      # containers. A complete run takes 12 to 16 minutes, as runners differ in what a call through wsl.exe costs.
+      # containers. A complete run takes 12 to 16 minutes, as runners differ in what a call through wsl.exe costs. The
+      # limits end one after the other below the job's 30 minutes: the tests at 20, the action at 22, the step at 24.
       - name: Test Berth
-        timeout-minutes: 25
-        uses: ./.github/actions/dotnet-test
+        timeout-minutes: 24
+        uses: ./.github/actions/dotnet-test-detached
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-wsl
-          filter: --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --timeout 22m --output Detailed
+          filter: --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --timeout 20m --output Detailed
+          deadline-minutes: 22
 
       - name: Show the processes of a hung test run
         if: always()
@@ -384,22 +387,24 @@ jobs:
         run: |
           $script = Join-Path $env:RUNNER_TEMP 'watch.ps1'
           Set-Content -Path $script -Value @'
-          Start-Sleep -Seconds 720
+          Start-Sleep -Seconds 540
           Get-CimInstance Win32_Process -Filter "Name='wslc.exe' OR Name='wsl.exe' OR Name='powershell.exe' OR Name='GoldBull.Berth.Tests.exe'" |
             ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) started=$($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" } |
             Set-Content -Path (Join-Path $env:RUNNER_TEMP 'hung-processes.txt')
           '@
           Start-Process -FilePath pwsh -ArgumentList '-NoProfile', '-NonInteractive', '-File', "`"$script`"" -WindowStyle Hidden
 
+      # As the wsl job, detached: this test leaves the wsl.exe that keeps Docker running.
       - name: Test the choice, the routing and the cleanup after a kill
-        timeout-minutes: 18
-        uses: ./.github/actions/dotnet-test
+        timeout-minutes: 16
+        uses: ./.github/actions/dotnet-test-detached
         env:
           BERTH_HOST_REPORT: ${{ runner.temp }}\host-report.txt
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-selection
-          filter: --filter-method GoldBull.Berth.Tests.Runtimes.Selection.WindowsHostTest.ChoosesRoutesAndCleansUpAfterAKill --explicit only --long-running 120 --xunit-diagnostics on --timeout 15m --output Detailed
+          filter: --filter-method GoldBull.Berth.Tests.Runtimes.Selection.WindowsHostTest.ChoosesRoutesAndCleansUpAfterAKill --explicit only --long-running 120 --xunit-diagnostics on --timeout 12m --output Detailed
+          deadline-minutes: 14
 
       - name: Show what the test saw
         if: always()
