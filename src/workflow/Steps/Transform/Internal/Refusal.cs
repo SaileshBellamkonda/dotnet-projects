@@ -12,4 +12,10 @@ internal static class Refusal
 	/// <param name="message">What was refused, without content of the data.</param>
 	/// <returns>The <see cref="StepFailureException"/>.</returns>
 	public static StepFailureException Because(string message) => new(message, (FailureDetails?)null);
+
+	/// <summary>Makes the failure of an expression that cannot be parsed or evaluated.</summary>
+	/// <param name="exception">What the engine threw. Its message can quote the data, so it is not kept.</param>
+	/// <returns>The <see cref="StepFailureException"/>.</returns>
+	public static StepFailureException Unusable(JmesPathException exception)
+		=> Because($"The JMESPath expression cannot be used ({exception.ErrorType}).");
 }

@@ -12,7 +12,7 @@ public sealed class TransformStepOptions
 	/// <value>Absolute paths. With none, every local path is refused.</value>
 	public IList<string> AllowedRoots { get; } = [];
 
-	/// <summary>Gets or sets the largest source that a step reads.</summary>
+	/// <summary>Gets or sets the largest source that a step reads, also the input of <c>Map</c> and the template and data of <c>Template</c>.</summary>
 	/// <value>
 	/// UTF-8 bytes, 1,048,576 by default. A larger source fails the step. So does a CSV table whose names and values come to more than eight times
 	/// this, as each row of a table with a header repeats the column names.

@@ -80,4 +80,12 @@ public sealed class TransformMapTests
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.MapAsync("[1,2]", expression)).ConfigureAwait(true);
 	}
+
+	[Fact]
+	public async Task Map_AnInputOverTheLimit_Fails()
+	{
+		using TransformStepsHost host = new(static options => options.MaxInputBytes = 20);
+
+		await Assert.ThrowsAsync<StepFailureException>(() => host.MapAsync(PEOPLE, "length(people)")).ConfigureAwait(true);
+	}
 }

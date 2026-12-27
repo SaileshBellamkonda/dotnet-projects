@@ -122,4 +122,56 @@ public sealed class TransformTemplateTests
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.FillAsync(template, data)).ConfigureAwait(true);
 	}
+
+	// The expression ends at the braces that close the placeholder, not at braces of its own.
+	[Theory]
+	[InlineData("{{ '}}' }}", "}}")]
+	[InlineData("{{ {a: {b: n}} }}!", "{\"a\":{\"b\":1}}!")]
+	[InlineData("{{ `{\"a\":{\"b\":\"}}\"}}`.a.b }}", "}}")]
+	[InlineData("{{ \"a}}b\" }}{{ '{{' }} }}", "c{{ }}")]
+	public async Task Template_BracesInsideAnExpression_DoNotEndThePlaceholder(string template, string expected)
+	{
+		using TransformStepsHost host = new();
+
+		string text = await host.FillAsync(template, """{"n":1,"a}}b":"c"}""").ConfigureAwait(true);
+
+		Assert.Equal(expected, text);
+	}
+
+	[Theory]
+	[InlineData("{{ a }}", """{"a":"xxxxxxxxxxxxxxxxxxxxxxxx"}""")]
+	[InlineData("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "{}")]
+	public async Task Template_AnInputOverTheLimit_Fails(string template, string json)
+	{
+		using TransformStepsHost host = new(static options => options.MaxInputBytes = 20);
+
+		await Assert.ThrowsAsync<StepFailureException>(() => host.FillAsync(template, json)).ConfigureAwait(true);
+	}
+
+	// Each expression costs an evaluation of up to the whole work limit of the engine, so their number is limited; a repeat costs none.
+	[Theory]
+	[InlineData(1_000, true)]
+	[InlineData(1_001, false)]
+	public async Task Template_DifferentPlaceholders_AreLimited(int count, bool accepted)
+	{
+		using TransformStepsHost host = new();
+		string template = string.Concat(Enumerable.Range(0, count).Select(static index => $"{{{{ a{index} }}}}{{{{ a0 }}}}"));
+
+		if (accepted)
+		{
+			Assert.Equal(string.Empty, await host.FillAsync(template, "{}").ConfigureAwait(true));
+		}
+		else
+		{
+			await Assert.ThrowsAsync<StepFailureException>(() => host.FillAsync(template, "{}")).ConfigureAwait(true);
+		}
+	}
+
+	[Fact]
+	public async Task Template_AnUnknownEscaping_Fails()
+	{
+		using TransformStepsHost host = new();
+
+		await Assert.ThrowsAsync<StepFailureException>(() => host.FillAsync("{{ a }}", """{"a":"<"}""", (TemplateEscaping)99)).ConfigureAwait(true);
+	}
 }

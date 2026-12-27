@@ -45,7 +45,7 @@ public interface ITransformSteps
 	/// <param name="request">The value and the expression.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the new value.</returns>
-	/// <exception cref="StepFailureException">The expression cannot be used, or a limit is passed.</exception>
+	/// <exception cref="StepFailureException">The expression cannot be used, or the input or the result passes a limit.</exception>
 	[Step(Name = "Transform/Map", Version = "V1", Label = "Map data",
 		Description = "Reshapes a JSON value with a JMESPath expression.", ConnectionsMarked = true)]
 	Task<TransformMapResultV1> MapV1Async(TransformMapRequestV1 request, CancellationToken cancellationToken = default);

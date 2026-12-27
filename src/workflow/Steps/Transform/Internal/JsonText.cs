@@ -30,6 +30,30 @@ internal static class JsonText
 		}
 	}
 
+	/// <summary>Copies a value into a document, which an expression can read any number of times.</summary>
+	/// <param name="value">The value.</param>
+	/// <param name="maxBytes">The largest value as compact JSON in UTF-8 bytes.</param>
+	/// <returns>The document, which the caller disposes.</returns>
+	/// <exception cref="StepFailureException">The value is larger than <paramref name="maxBytes"/> or nested too deeply.</exception>
+	public static JsonDocument ToDocument(JsonNode? value, int maxBytes)
+	{
+		using MemoryStream buffer = new();
+		using CappedStream capped = new(buffer, maxBytes, leaveOpen: true);
+		try
+		{
+			Write(capped, value, indented: false);
+			return JsonDocument.Parse(buffer.ToArray(), new JsonDocumentOptions { MaxDepth = MAX_DEPTH });
+		}
+		catch (IOException) when (capped.LimitExceeded)
+		{
+			throw Refusal.Because($"The input value is larger than {maxBytes} bytes.");
+		}
+		catch (JsonException)
+		{
+			throw Refusal.Because("The value is nested too deeply.");
+		}
+	}
+
 	/// <summary>Writes a value to a stream, handing over what is written as it grows so that a capped stream stops it early.</summary>
 	/// <param name="stream">Where to write.</param>
 	/// <param name="value">The value.</param>

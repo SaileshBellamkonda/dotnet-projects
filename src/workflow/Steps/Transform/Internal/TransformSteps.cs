@@ -59,11 +59,48 @@ internal sealed partial class TransformSteps(
 
 	/// <inheritdoc/>
 	public Task<TransformMapResultV1> MapV1Async(TransformMapRequestV1 request, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+	{
+		ArgumentNullException.ThrowIfNull(request);
+		return RunAsync("Transform/Map", "transform_map", () => Task.FromResult(Map(request)), cancellationToken);
+	}
 
 	/// <inheritdoc/>
 	public Task<TransformTemplateResultV1> TemplateV1Async(TransformTemplateRequestV1 request, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+	{
+		ArgumentNullException.ThrowIfNull(request);
+		return RunAsync("Transform/Template", "transform_template", () => Task.FromResult(Fill(request, cancellationToken)), cancellationToken);
+	}
+
+	private TransformMapResultV1 Map(TransformMapRequestV1 request)
+	{
+		JmesPathExpression expression = Expression(request.Expression);
+		using JsonDocument input = JsonText.ToDocument(request.Input, options.MaxInputBytes);
+
+		JsonNode? value;
+		try
+		{
+			value = expression.Evaluate(input.RootElement);
+		}
+		catch (JmesPathException exception)
+		{
+			throw Refusal.Unusable(exception);
+		}
+
+		CheckResultSize(value);
+		return new TransformMapResultV1(value);
+	}
+
+	private TransformTemplateResultV1 Fill(TransformTemplateRequestV1 request, CancellationToken cancellationToken)
+	{
+		if (request.Template.Length > options.MaxInputBytes || Encoding.UTF8.GetByteCount(request.Template) > options.MaxInputBytes)
+		{
+			throw Refusal.Because($"The template is larger than {options.MaxInputBytes} bytes.");
+		}
+
+		using JsonDocument data = JsonText.ToDocument(request.Data, options.MaxInputBytes);
+		return new TransformTemplateResultV1(
+			TemplateText.Fill(request.Template, data.RootElement, request.Escaping, jmesPath, options.MaxOutputBytes, cancellationToken));
+	}
 
 	private async Task<TransformParseResultV1> ParseAsync(TransformParseRequestV1 request, CancellationToken cancellationToken)
 	{
@@ -85,6 +122,20 @@ internal sealed partial class TransformSteps(
 			value = Evaluate(select, value);
 		}
 
+		CheckResultSize(value);
+
+		int count = value switch
+		{
+			null => 0,
+			JsonArray items => items.Count,
+			_ => 1,
+		};
+		return new TransformParseResultV1(value, count);
+	}
+
+	// Measured as compact JSON, without keeping the text
+	private void CheckResultSize(JsonNode? value)
+	{
 		using CappedStream measure = new(Stream.Null, options.MaxOutputBytes);
 		try
 		{
@@ -94,14 +145,6 @@ internal sealed partial class TransformSteps(
 		{
 			throw ResultTooLarge();
 		}
-
-		int count = value switch
-		{
-			null => 0,
-			JsonArray items => items.Count,
-			_ => 1,
-		};
-		return new TransformParseResultV1(value, count);
 	}
 
 	private async Task<TransformFormatResultV1> ConvertAsync(TransformConvertRequestV1 request, CancellationToken cancellationToken)
@@ -231,7 +274,7 @@ internal sealed partial class TransformSteps(
 		}
 		catch (JmesPathException exception)
 		{
-			throw Unusable(exception);
+			throw Refusal.Unusable(exception);
 		}
 	}
 
@@ -243,13 +286,9 @@ internal sealed partial class TransformSteps(
 		}
 		catch (JmesPathException exception)
 		{
-			throw Unusable(exception);
+			throw Refusal.Unusable(exception);
 		}
 	}
-
-	// The message of the engine can quote the data
-	private static StepFailureException Unusable(JmesPathException exception)
-		=> Refusal.Because($"The JMESPath expression cannot be used ({exception.ErrorType}).");
 
 	private static StepFailureException UnknownFormat() => Refusal.Because("The format is not one that the Transform steps know.");
 
