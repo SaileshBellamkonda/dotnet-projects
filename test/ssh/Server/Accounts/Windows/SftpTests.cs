@@ -73,9 +73,9 @@ public sealed class WindowsSftpTests
 		string closed = Path.Combine(profile, "closed.txt");
 		string locked = Path.Combine(profile, "locked");
 		await File.WriteAllTextAsync(closed, "secret-of-the-system", token);
-		WindowsTests.Run("icacls.exe", closed, "/inheritance:r", "/grant", "*S-1-5-18:F");
+		WindowsTests.LeaveToTheSystem(closed);
 		_ = Directory.CreateDirectory(locked);
-		WindowsTests.Run("icacls.exe", locked, "/inheritance:r", "/grant", "*S-1-5-18:(OI)(CI)F");
+		WindowsTests.LeaveToTheSystem(locked);
 		WindowsTests.DemandDenied(account, closed, () => _ = File.ReadAllText(closed));
 		WindowsTests.DemandDenied(account, locked, () => File.WriteAllText(Path.Combine(locked, "probe.txt"), "probe"));
 		await using LoginServer server = await StartAsync();

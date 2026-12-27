@@ -127,7 +127,7 @@ public sealed class WindowsKeyWriterTests
 		}
 		else
 		{
-			WindowsTests.Run("icacls.exe", folder, "/inheritance:r", "/grant", "*S-1-5-18:(OI)(CI)F");
+			WindowsTests.LeaveToTheSystem(folder);
 		}
 
 		if (!linked)

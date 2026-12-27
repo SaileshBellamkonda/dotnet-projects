@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 
@@ -128,6 +129,45 @@ internal static class WindowsTests
 		Assert.True(
 			refused is UnauthorizedAccessException,
 			$"Outside the server, {account.Name} was not refused '{path}': {refused?.ToString() ?? "allowed"}. Rights: {Rights(path)}");
+	}
+
+	/// <summary>Leaves a file or folder to the system alone: owned by it, with a list that holds nothing else.</summary>
+	/// <remarks>
+	/// The whole list is written. What a profile folder passes on is not marked as inherited, so removing inheritance
+	/// leaves the entry of the account. The system owns it, since an owner may change the list.
+	/// </remarks>
+	[SupportedOSPlatform("windows")]
+	public static void LeaveToTheSystem(string path)
+	{
+		SecurityIdentifier system = new(WellKnownSidType.LocalSystemSid, domainSid: null);
+		bool folder = Directory.Exists(path);
+		FileSystemSecurity security = folder ? new DirectorySecurity() : new FileSecurity();
+		security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+		security.SetOwner(system);
+		security.AddAccessRule(new FileSystemAccessRule(
+			system,
+			FileSystemRights.FullControl,
+			folder ? InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit : InheritanceFlags.None,
+			PropagationFlags.None,
+			AccessControlType.Allow));
+
+		if (security is DirectorySecurity list)
+		{
+			new DirectoryInfo(path).SetAccessControl(list);
+		}
+		else
+		{
+			new FileInfo(path).SetAccessControl((FileSecurity)security);
+		}
+
+		// Read back, so that a setup that did not take fails here and says what is there.
+		FileSystemSecurity set = folder ? new DirectoryInfo(path).GetAccessControl() : new FileInfo(path).GetAccessControl();
+		FileSystemAccessRule[] rules =
+			[.. set.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>()];
+
+		Assert.True(
+			system.Equals(set.GetOwner(typeof(SecurityIdentifier))) && rules.Length > 0 && rules.All(rule => system.Equals(rule.IdentityReference)),
+			$"'{path}' is not the system's alone: {Rights(path)}");
 	}
 
 	/// <summary>Gets the owner and the access list of a file or folder, as icacls says them.</summary>
