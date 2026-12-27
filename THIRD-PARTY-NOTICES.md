@@ -1699,6 +1699,13 @@ text is the one given above under Scripts.
 The tests of the Berth Mosquitto module use the NuGet package MQTTnet, under the MIT License, the license file it
 carries. It is a dependency of a test project only: no package of this repository references or contains it.
 
+## KurrentDB.Client (repository only, not packaged)
+
+The tests of the Berth KurrentDb module use the NuGet package KurrentDB.Client, under the Apache License, Version 2.0, the
+license file it carries. Its dependencies are under the Apache License, Version 2.0 (Grpc packages, OpenTelemetry.Api),
+BSD-3-Clause (Google.Protobuf, Google.Api.CommonProtos) and the MIT License (Microsoft.Extensions packages). They are
+dependencies of a test project only: no package of this repository references or contains them.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

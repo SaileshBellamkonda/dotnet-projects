@@ -26,6 +26,7 @@
     <Project Path="src/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.csproj" />
     <Project Path="src/berth/Modules/Kafka/Berth.Modules.Kafka.csproj" />
     <Project Path="src/berth/Modules/Keycloak/Berth.Modules.Keycloak.csproj" />
+    <Project Path="src/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.csproj" />
     <Project Path="src/berth/Modules/Kusto/Berth.Modules.Kusto.csproj" />
     <Project Path="src/berth/Modules/LocalStack/Berth.Modules.LocalStack.csproj" />
     <Project Path="src/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.csproj" />
@@ -297,6 +298,7 @@
     <Project Path="test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj" />
     <Project Path="test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj" />
     <Project Path="test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj" />
+    <Project Path="test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj" />
     <Project Path="test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj" />
     <Project Path="test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj" />
     <Project Path="test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj" />

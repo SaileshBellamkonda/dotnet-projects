@@ -413,6 +413,7 @@ jobs:
             test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
           )
           berth_messaging2_projects=(
+            test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj
             test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj
             test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj
           )
@@ -2101,6 +2102,17 @@ jobs:
         with:
           project: test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj
           name: berth-mosquitto
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.KurrentDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj
+          name: berth-kurrentdb
 
       - name: Check the skipped tests
         shell: pwsh
