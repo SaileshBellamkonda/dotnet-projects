@@ -4,6 +4,8 @@
   href: client.md
 - name: Server
   href: server.md
+- name: Operating system accounts
+  href: accounts.md
 - name: SFTP
   href: sftp.md
 - name: Tunnels

@@ -2,8 +2,9 @@
 
 The `ssh` product (`src/ssh/`, tests in `test/ssh/`, namespace `GoldBull.Ssh`) is a set of SSH-2 client and server
 libraries written from published specifications. The client, the server, SFTP, forwarding, the carriers, audit and the
-operations features are implemented, and every library is packable. It is not yet released. The Windows code runs in the
-`windows-x64` job of CI. The [usage guide](../../guide/ssh/index.md) says how to use the libraries and what their limits are.
+operations features are implemented, and every library is packable. It is not yet released. Windows code runs in the
+`windows-x64` job of CI, except that of the [separated mode](separation.md), which compiles but has not run yet. The
+[usage guide](../../guide/ssh/index.md) says how to use the libraries and what their limits are.
 
 | Project | Holds | References |
 |---|---|---|
@@ -13,6 +14,7 @@ operations features are implemented, and every library is packable. It is not ye
 | `Ssh.Client` | the client | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
 | `Ssh.Server.Abstractions` | server contracts and models | `Ssh.Abstractions` |
 | `Ssh.Server` | the server | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
+| `Ssh.Server.Accounts` | operating system accounts for the server, Linux only | `Ssh.Protocol`, `Ssh.Server.Abstractions`, `Ssh.Server` |
 | `Ssh.Sftp.Abstractions` | SFTP contracts and models, all experimental | `Ssh.Abstractions` |
 | `Ssh.Sftp.Protocol` | the SFTP packet codec, experimental | `Ssh.Sftp.Abstractions` |
 | `Ssh.Sftp.Client` | the SFTP client, experimental | `Ssh.Sftp.Protocol`, `Ssh.Protocol`, `Ssh.Client.Abstractions` |
@@ -64,7 +66,9 @@ abstractions, for the builders. The dependency rules are in [Architecture](../ar
 `Ssh.Protocol` holds the transport, the message codecs and the connection protocol. User authentication is run by
 `Ssh.Client` and `Ssh.Server` over the transport; each then starts the connection with the authenticated user.
 
-`Ssh.Server` has an internal, unfinished mode that runs each connection's protocol in [a network process](separation.md).
+`Ssh.Server` can run each connection's protocol in [a network process](separation.md). An application cannot set that
+mode itself; a server with `Ssh.Server.Accounts` is always separated
+([usage](../../guide/ssh/accounts.md)).
 
 ## Scope
 

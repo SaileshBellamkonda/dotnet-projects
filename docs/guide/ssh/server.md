@@ -42,14 +42,20 @@ The server refuses whatever nothing allows:
 
 | Verb | Selects |
 |---|---|
-| `UseTerminalHandler` | the built-in handler: shells and commands as processes of the server's account |
+| `UseTerminalHandler` | the built-in handler: shells and commands as processes of the server's account, or of the user's [operating system account](accounts.md) |
 | `UseShellHandler` | what starts shells |
 | `UseCommandHandler` | what starts commands |
 | `ConfigureChannels` with `AddSubsystem` | a subsystem |
 
 `Ssh.Server.Terminal` holds the built-in handler. A process gets the variables named in `SshTerminalOptions` and those
-that authorization let the client set, and nothing else of the server's environment. ⚠️ Its Windows side has not run on
-Windows.
+that authorization let the client set, and nothing else of the server's environment. The server's separated mode
+compiles on Windows but has not run yet.
 
 SFTP is added with [its own verbs](sftp.md), and forwarding with [the forwarding verbs](tunnels.md). Policies,
 brute-force protection, administration and recording are in [SSH operations](operations.md).
+
+## Users as operating system accounts
+
+On Linux, `Ssh.Server.Accounts` makes the users of the server the accounts of the system, with PAM for passwords, login
+keys from the home folders and every program running as the account that logged in. See
+[SSH server with operating system accounts](accounts.md). Windows is not supported yet.

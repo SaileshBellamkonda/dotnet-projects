@@ -11,6 +11,7 @@ written from published specifications. The targets are linux-x64 and win-x64, wi
 |---|---|
 | Connect, run commands, pool and reconnect | [SSH client connections](client.md) |
 | Host a server | [SSH server](server.md) |
+| Run each user's sessions as their Linux account | [SSH server with operating system accounts](accounts.md) |
 | Transfer files | [SFTP over SSH](sftp.md) |
 | Forward ports, jump through hosts, forward X11 | [SSH tunnels](tunnels.md) |
 | Run SSH through a proxy, TLS or a WebSocket | [SSH carriers](carriers.md) |
@@ -48,8 +49,10 @@ A peer that offers only these needs a plug-in: see [Extending SSH](extensibility
   our own.
 - Some features are our own designs and work only between GoldBull peers: see
   [SSH operations](operations.md#our-own-designs) and [SSH carriers](carriers.md).
-- ⚠️ The Windows code (the terminal handler, the named pipes of the broker and the agent, and the other Windows-only
-  paths) compiles, but none of it has run on Windows.
+- CI has built and tested the terminal handler and the named pipes of the broker and the agent on Windows Server 2022.
+- ⚠️ The server's separated mode, in which the network side of a connection runs in a process of its own, compiles on
+  Windows but has not run yet. An application cannot turn it on there:
+  [operating system accounts](accounts.md), which use it, are Linux only.
 - [X11 forwarding](tunnels.md#x11) has no peer check for TCP displays and writes no authority file.
 - The libraries were written from specifications, without the source or documentation of any SSH implementation. This
   cannot be certified as a clean room: the AI models used on the work were trained on public code that very likely

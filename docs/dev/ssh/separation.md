@@ -1,10 +1,12 @@
 # Network process of the server
 
 `Ssh.Server` can run the network side of each connection in a process of its own. That process reads what the client
-sends; the server's process, the monitor, decides. The mode is internal and unfinished: an application cannot turn it on.
-The network process runs under an unprivileged service account, but **without operating system accounts the commands of
-users still run in the server's process, as the server**. It runs on Linux and Windows; operating system accounts are
-Linux only. Without separation everything runs in the server's process.
+sends; the server's process, the monitor, decides. An application cannot set the mode itself: a server with operating
+system accounts (`Ssh.Server.Accounts`, [usage](../../guide/ssh/accounts.md)) is always separated. The network process
+runs under an unprivileged service account. Without operating system accounts, which only tests run this mode without,
+**the commands of users run in the server's process, as the server**. It is written for Linux and Windows; **on
+Windows it compiles but has not run yet**. Operating system accounts are Linux only. Without separation everything
+runs in the server's process.
 
 ## The two processes
 
@@ -38,13 +40,17 @@ The server is given signers, not files, so it checks the host key files it knows
 `AddHostKeyFile`, which reads the key from the file (every one, also one that a later call or a removal left unused),
 and those named in `HostKeyFiles`. A key that the application reads
 itself and hands over as a signer, and whose file it does not name, is not checked; a key in a token or an agent has no
-file to check. `AddHostKeyFile` is internal as long as the mode is.
+file to check. `AddHostKeyFile` and `HostKeyFiles` are internal, so for an application with operating system accounts
+no host key file is checked.
 
 **All network processes share one user id.** A network process cannot read the memory or descriptors of another, which
 are not dumpable, but it **can signal it, and so end it**: kill(2) asks for no more than the same user. A process that a
 client has taken over can therefore end the other connections of the server.
 
 ## Windows
+
+Nothing in this section has run yet: the code compiles, and its tests have not run. It describes what the code is
+written to do.
 
 The server runs as SYSTEM. A network process is started with `CreateProcessAsUserW` under a token of
 `NT AUTHORITY\LocalService` that is restricted with `DISABLE_MAX_PRIVILEGE` and lowered to low integrity, with no
@@ -131,7 +137,8 @@ The cases are in [the front end cases](test-cases/front-ends-00001.md).
 - `ISshCarrierServer` takes a socket carrier only; the connection it gives back can send global requests, be
   disconnected and be waited for, and opens no channel. Other carriers go to the relay, see [front ends](#front-ends).
 - A carrier layer (TLS, proxy protocol, a layered WebSocket) is not run by the network process.
-- The publickey subsystem and session resume are not served.
+- A session channel handler of a consumer that hosts its sessions itself is not kept for resume: the server's process
+  keeps only the sessions of the resume package.
 - Agent and X11 forwarding are made for operating system accounts only.
 - With operating system accounts, the process of the account connects and listens for TCP, agent and X11 forwarding. The
   server's process judges each target and endpoint with its policies and tells the process that and nothing else; the
@@ -139,8 +146,11 @@ The cases are in [the front end cases](test-cases/front-ends-00001.md).
 - SFTP is made for operating system accounts: the network process parses the protocol, the server's process applies the
   path policies, approval, quota, bandwidth, locks and audit to each file operation, and the process of the account
   carries it out. A file operation is taken only from a connection that was allowed the subsystem.
-- A session is not resumed, and the server's process opens no channel to the client of its own. A global request of
-  the server's code is sent by the network process, which says what the client answered.
+- [Session resume](resume.md#a-server-with-a-network-process-of-its-own) keeps the sessions in the server's process.
+- With operating system accounts, the publickey subsystem is served: the server's process carries out its requests for
+  the user of its own login record, and keys in the home folder are written by a process of the account.
+- The server's process opens no channel to the client of its own. A global request of the server's code is sent by the
+  network process, which says what the client answered.
 - A password, or a password and its replacement together, of more than 256 KiB ends the connection: the largest packet
   of the default limits.
 - The server's process measures and traces the connections, key exchanges and authentication itself. Channels and

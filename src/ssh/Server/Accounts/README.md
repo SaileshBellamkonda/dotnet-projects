@@ -44,4 +44,4 @@ that was started through sudo, can outlive it, and stopping such a program is up
 
 ## Documentation
 
-[SSH guide](https://saileshbellamkonda.github.io/dotnet-projects/ssh/index.html)
+[SSH server with operating system accounts](https://saileshbellamkonda.github.io/dotnet-projects/ssh/accounts.html)

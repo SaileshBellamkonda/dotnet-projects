@@ -35,9 +35,10 @@ your own. See [signers](signers.md).
 
 ## The agent
 
-`Ssh.Agent` holds the agent protocol: a client of an agent (`SshAgentClient`) and agent forwarding. An agent is reached
-with `SshUnixAgentConnector` over a Unix socket, which on Linux has to be served by this user or root, or with
-`SshNamedPipeAgentConnector` over a Windows named pipe. ⚠️ The named pipe code has not run on Windows.
+`Ssh.Agent` holds the agent protocol: a client of an agent (`SshAgentClient`) and agent forwarding. An agent is
+reached with `SshUnixAgentConnector` over a Unix socket, which on Linux has to be served by this user or root, or with
+`SshNamedPipeAgentConnector` over a Windows named pipe. The server's separated mode compiles on Windows but has not
+run yet.
 
 ## GSS-API and the publickey subsystem
 

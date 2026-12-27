@@ -78,8 +78,9 @@ folder; it is refused when the folder lists a name that cannot be used here. The
 | `users` | empty | the users who can log in; a user gets only what is set |
 | `legacyAlgorithms` | `false` | offers the legacy algorithms (weak) |
 | `allowPrivilegedShell` | `false` | lets a root or elevated server start programs |
+| `accounts` | left out | `operatingSystem` serves [the accounts of the system](#serve-with-operating-system-accounts) |
 
-A user has `name`, `authorizedKeys`, `noAuthentication`, `sftpRoot`, `shell`, `exec` and `forwarding`. Login is by public
+Without `accounts`, a user has `name`, `authorizedKeys`, `noAuthentication`, `sftpRoot`, `shell`, `exec` and `forwarding`. Login is by public
 key. `forwarding` allows connections through the server to any target, and remote listening on loopback only. Relative
 paths are relative to the folder of the configuration file, comments are allowed, and an unknown or repeated property is
 refused. Root and administrators cannot log in.
@@ -95,4 +96,41 @@ refused. Root and administrators cannot log in.
 - An `sftpRoot` holds the configuration, a host key or an authorized keys file: a user could then take the identity of
   the server or let in whom they like. Give SFTP a folder of its own.
 
-Stopping it waits 5 seconds for connections to end. ⚠️ The Windows side of `serve` has not run on Windows.
+Stopping it waits 5 seconds for connections to end. The server's separated mode compiles on Windows but has not run yet.
+
+## Serve with operating system accounts
+
+On Linux, `serve` can make [the accounts of the system](accounts.md) its users. Windows is not supported yet.
+
+```json
+{
+  "listen": ["0.0.0.0"],
+  "hostKeys": ["host_key"],
+  "accounts": "operatingSystem",
+  "users": [
+    { "group": "ssh-users", "shell": true, "exec": true, "sftp": true },
+    { "name": "deploy", "exec": true, "forwarding": true }
+  ]
+}
+```
+
+Each entry of `users` is a rule for one account (`name`) or one group (`group`), with `shell`, `exec`, `sftp` and
+`forwarding`. An account gets what any rule for its name or one of its groups allows, and without a rule it cannot log
+in. For forwarding, a rule must allow forwarding, and remote listening is on loopback only. `sftp` serves all the account
+may reach, starting in its home folder.
+
+Login is by key only, read from the [home folder](accounts.md#login-keys). An account with user id 0 logs in only where a
+rule names it; a group rule is not enough. `authorizedKeys`, `sftpRoot`, `noAuthentication`, `legacyAlgorithms` and
+`allowPrivilegedShell` are refused.
+
+The server has to run as root and meet the [setup of accounts](accounts.md#set-up-the-system), so run a published copy
+that root owns, not `dotnet run`:
+
+```bash
+dotnet publish src/apps/Cli/Ssh -c Release -r linux-x64 -o publish/ssh
+sudo mkdir -p /opt/goldbull-ssh
+sudo cp -r publish/ssh/. /opt/goldbull-ssh/
+sudo chown -R root:root /opt/goldbull-ssh
+sudo chmod -R u=rwX,go=rX /opt/goldbull-ssh
+sudo /opt/goldbull-ssh/GoldBull.Apps.Cli.Ssh serve --config /etc/goldbull-ssh/serve.json
+```

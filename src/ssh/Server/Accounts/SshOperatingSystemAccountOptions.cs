@@ -19,7 +19,11 @@ public sealed class SshOperatingSystemAccountOptions
 	public IList<string> PrivilegedAccounts { get; } = [];
 
 	/// <summary>Gets or sets the unprivileged account that reads for a name without an account.</summary>
-	/// <value><c>goldbull-ssh</c> by default, the account of the network processes.</value>
+	/// <value>
+	/// <c>goldbull-ssh</c> by default. The same name the network processes run as, which this setting does not change: they
+	/// run as <c>goldbull-ssh</c> whatever is set here, so that account has to exist too. The server does not start when the
+	/// account named here does not exist or has the user id 0.
+	/// </value>
 	public string ServiceAccount { get; set; } = "goldbull-ssh";
 
 	/// <summary>Gets or sets how long reading the login keys of a user takes at most.</summary>

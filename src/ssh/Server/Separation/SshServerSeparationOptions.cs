@@ -10,8 +10,8 @@ namespace GoldBull.Ssh.Server.Separation;
 /// <summary>Whether a server runs the network side of each connection in a process of its own.</summary>
 /// <remarks>
 /// <para>
-/// Internal while separation is incomplete: a connection handed to the server by a caller is not served, and sessions that outlive their connection, SFTP's and the publickey
-/// subsystem's operations in the monitor, agent and X11 forwarding are not there.
+/// Internal: an application cannot set these. A registered account provider turns separation on. Of the connections a
+/// caller hands to a separated server, it gives back a connection for a socket carrier only.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
