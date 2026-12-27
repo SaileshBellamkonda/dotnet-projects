@@ -54,19 +54,6 @@ namespace GoldBull.Berth.Configurations
 			= !EnvironmentConfiguration.Instance.GetRyukDisabled() && !PropertiesFileConfiguration.Instance.GetRyukDisabled();
 
 		/// <summary>
-		/// Gets or sets a value indicating whether the <see cref="ResourceReaper" /> privileged mode is enabled or not.
-		/// </summary>
-		public static bool ResourceReaperPrivilegedModeEnabled { get; set; }
-			= EnvironmentConfiguration.Instance.GetRyukContainerPrivileged() ?? PropertiesFileConfiguration.Instance.GetRyukContainerPrivileged() ?? true;
-
-		/// <summary>
-		/// Gets or sets the <see cref="ResourceReaper" /> image.
-		/// </summary>
-		[CanBeNull]
-		public static IImage? ResourceReaperImage { get; set; }
-			= EnvironmentConfiguration.Instance.GetRyukContainerImage() ?? PropertiesFileConfiguration.Instance.GetRyukContainerImage();
-
-		/// <summary>
 		/// Gets or sets a prefix that applies to every image that is pulled from Docker Hub.
 		/// </summary>
 		/// <remarks>

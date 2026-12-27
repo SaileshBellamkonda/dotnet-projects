@@ -2,7 +2,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
+using GoldBull.Berth.Cleanup;
 using GoldBull.Berth.Runtimes.Cli;
 using GoldBull.Berth.Runtimes.Docker;
 
@@ -30,6 +33,10 @@ internal sealed class WslRuntime : IContainerRuntime
 
 	private const string Endpoint = "unix:///var/run/docker.sock";
 
+	private readonly ICliRunner _runner;
+
+	private readonly string _distribution;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="WslRuntime" /> class.
 	/// </summary>
@@ -48,6 +55,10 @@ internal sealed class WslRuntime : IContainerRuntime
 	{
 		ArgumentNullException.ThrowIfNull(runner);
 		ArgumentNullException.ThrowIfNull(distribution);
+
+		_runner = runner;
+
+		_distribution = distribution.Name;
 
 		WslDockerRunner docker = new(runner, distribution);
 
@@ -90,6 +101,18 @@ internal sealed class WslRuntime : IContainerRuntime
 
 	/// <inheritdoc />
 	public IRuntimeSystemOperations System { get; }
+
+	/// <inheritdoc />
+	/// <remarks>Asks WSL for its status only; the first command makes the distribution, which may take minutes.</remarks>
+	public Task ProbeAsync(CancellationToken cancellationToken = default)
+		=> WslCli.RunAsync(_runner, WslCli.Command("--status"), "query WSL", cancellationToken);
+
+	/// <inheritdoc />
+	public CleanupEngine GetCleanupEngine()
+	{
+		CliCommand docker = WslCli.Exec(_distribution, "docker");
+		return new CleanupEngine(docker.FileName, docker.Arguments) { Environment = docker.Environment! };
+	}
 
 	/// <inheritdoc />
 	public IReadOnlyList<SettingRejection> GetRejectedSettings(Models.CreateContainerParameters parameters)

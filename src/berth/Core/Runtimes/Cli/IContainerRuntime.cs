@@ -1,6 +1,10 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+using GoldBull.Berth.Cleanup;
 
 namespace GoldBull.Berth.Runtimes.Cli;
 
@@ -87,4 +91,18 @@ internal interface IContainerRuntime
 	/// The runtime cannot mount the source. It must say so itself where its command would create a folder instead of failing.
 	/// </exception>
 	string ToBindSource(string source);
+
+	/// <summary>
+	/// Asks whether the runtime can be used, without making or downloading anything.
+	/// </summary>
+	/// <remarks>By default the engine is asked for its version.</remarks>
+	/// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task" /> that fails when the runtime cannot be used.</returns>
+	Task ProbeAsync(CancellationToken cancellationToken = default) => System.GetVersionAsync(cancellationToken);
+
+	/// <summary>
+	/// Gets how a process outside of the library reaches the engine, to clean it up.
+	/// </summary>
+	/// <returns>The command, or <see langword="null" /> when the engine is not cleaned up this way.</returns>
+	CleanupEngine? GetCleanupEngine() => null;
 }

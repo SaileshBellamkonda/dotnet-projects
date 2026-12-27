@@ -5,7 +5,8 @@ using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
 
-using GoldBull.Berth.Runtimes.Docker;
+using GoldBull.Berth.Configurations;
+using GoldBull.Berth.Runtimes.Selection;
 
 namespace GoldBull.Berth.Runtimes.Cli;
 
@@ -20,13 +21,41 @@ internal static class RuntimeProvider
 
 	private static readonly ConcurrentDictionary<string, Lazy<Exception?>> Failures = new(StringComparer.OrdinalIgnoreCase);
 
+	private static readonly RuntimeSelection Selection = new(OperatingSystem.IsWindows(), static name => GetUnavailableReason(name), ConsoleLogger.Instance);
+
 	/// <summary>
-	/// Returns the name of the runtime to use.
+	/// Gets the name of the runtime a resource uses.
 	/// </summary>
-	/// <param name="name">The configured name, or <see langword="null"/> to use the override variable or the docker runtime.</param>
-	/// <returns>The name of the runtime.</returns>
+	/// <param name="name">The name the resource was given, or <see langword="null" />.</param>
+	/// <returns>The given name, else that of <c>BERTH_RUNTIME</c>, else the runtime found by probing.</returns>
+	/// <exception cref="InvalidOperationException">Thrown when <c>BERTH_RUNTIME</c> names no runtime, or none works.</exception>
 	public static string ResolveName(string? name)
-		=> RuntimeRegistry.Default.ResolveName(name, DockerRuntime.RuntimeName, Environment.GetEnvironmentVariable);
+	{
+		string named = RuntimeRegistry.Default.ResolveName(name, string.Empty, Environment.GetEnvironmentVariable);
+		return named.Length > 0 ? named : Selection.LinuxRuntime;
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether the host can run Windows containers.
+	/// </summary>
+	/// <value><see langword="true" /> on a Windows host whose Windows engine answers.</value>
+	public static bool SupportsWindowsContainers => Selection.SupportsWindowsContainers;
+
+	/// <summary>
+	/// Words the runtime of a resource for a message, without searching for one.
+	/// </summary>
+	/// <param name="name">The name the resource was given, or <see langword="null" />.</param>
+	/// <returns>The name, or that the runtime is chosen by probing.</returns>
+	public static string Describe(string? name)
+	{
+		if (!string.IsNullOrEmpty(name))
+		{
+			return name;
+		}
+
+		string? variable = Environment.GetEnvironmentVariable(RuntimeRegistry.OverrideVariable)?.Trim();
+		return string.IsNullOrEmpty(variable) ? "chosen by probing" : variable;
+	}
 
 	/// <summary>
 	/// Returns a runtime.
@@ -43,10 +72,23 @@ internal static class RuntimeProvider
 	/// <param name="name">The configured name, or <see langword="null"/> for the default runtime.</param>
 	/// <returns>The failure, or <see langword="null"/> when the engine answered.</returns>
 	public static Exception? GetUnavailableReason(string? name)
-		=> Failures.GetOrAdd(ResolveName(name), static key => new Lazy<Exception?>(() => Probe(Get(key), ProbeTimeout))).Value;
+	{
+		string resolved;
+
+		try
+		{
+			resolved = ResolveName(name);
+		}
+		catch (InvalidOperationException exception)
+		{
+			return exception;
+		}
+
+		return Failures.GetOrAdd(resolved, static key => new Lazy<Exception?>(() => Probe(Get(key), ProbeTimeout))).Value;
+	}
 
 	/// <summary>
-	/// Asks the engine of a runtime for its version.
+	/// Asks whether a runtime can be used.
 	/// </summary>
 	/// <param name="runtime">The runtime.</param>
 	/// <param name="timeout">The longest time the engine may take to answer.</param>
@@ -58,7 +100,7 @@ internal static class RuntimeProvider
 		try
 		{
 			// Task.Run keeps a caller with a synchronization context from blocking itself.
-			_ = Task.Run(() => runtime.System.GetVersionAsync(source.Token)).GetAwaiter().GetResult();
+			Task.Run(() => runtime.ProbeAsync(source.Token)).GetAwaiter().GetResult();
 			return null;
 		}
 		catch (OperationCanceledException exception) when (source.IsCancellationRequested)

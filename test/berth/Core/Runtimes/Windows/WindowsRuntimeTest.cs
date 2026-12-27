@@ -72,7 +72,7 @@ public sealed class WindowsRuntimeTest
 	}
 
 	/// <summary>
-	/// Without a Windows engine the runtime says what it asked, and asks again the next time.
+	/// Without a Windows engine the runtime says what it asked and what was answered, and asks again the next time.
 	/// </summary>
 	/// <returns>A task that represents the asynchronous test.</returns>
 	[Fact]
@@ -85,6 +85,7 @@ public sealed class WindowsRuntimeTest
 
 		Assert.Contains("server system 'linux'", exception.Message, StringComparison.Ordinal);
 		Assert.Contains(Service, exception.Message, StringComparison.Ordinal);
+		Assert.Contains("no answer: open the pipe: not found", exception.Message, StringComparison.Ordinal);
 		Assert.Null(runtime.EngineEndpoint);
 
 		_docker.Engines[Service] = "windows";
@@ -173,6 +174,9 @@ public sealed class WindowsRuntimeTest
 
 			if (!Engines.TryGetValue(host, out string? system))
 			{
+				await standardError.WriteAsync(Encoding.UTF8.GetBytes("open the pipe:\nnot found\n"), cancellationToken)
+					.ConfigureAwait(false);
+
 				return 1;
 			}
 

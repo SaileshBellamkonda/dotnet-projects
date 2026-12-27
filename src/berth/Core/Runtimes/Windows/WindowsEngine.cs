@@ -102,7 +102,7 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 		foreach (string? pipe in new string?[] { null }.Concat(Pipes))
 		{
 			string tried = pipe ?? "the configured engine";
-			(int exitCode, string output) = await AskAsync(pipe, ["version", "--format", "{{.Server.Os}}"], cancellationToken)
+			(int exitCode, string output, string error) = await AskAsync(pipe, ["version", "--format", "{{.Server.Os}}"], cancellationToken)
 				.ConfigureAwait(false);
 
 			if (exitCode == 0 && output.Equals("windows", StringComparison.OrdinalIgnoreCase))
@@ -111,7 +111,7 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 				return _found = new Found(pipe, host);
 			}
 
-			answers.Add(exitCode == 0 ? $"{tried} (server system '{output}')" : $"{tried} (no answer)");
+			answers.Add(exitCode == 0 ? $"{tried} (server system '{output}')" : $"{tried} (no answer: {error})");
 		}
 
 		throw new InvalidOperationException($"No Docker engine for Windows containers answered. Asked: {string.Join(", ", answers)}.");
@@ -126,13 +126,14 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 			return host;
 		}
 
-		(int exitCode, string output) = await AskAsync(null, ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], cancellationToken)
+		(int exitCode, string output, _) = await AskAsync(null, ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], cancellationToken)
 			.ConfigureAwait(false);
 
 		return exitCode == 0 ? output : string.Empty;
 	}
 
-	private async Task<(int ExitCode, string Output)> AskAsync(string? pipe, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+	// The error is what docker.exe wrote, so that the message of a failed search says why each engine did not answer.
+	private async Task<(int ExitCode, string Output, string Error)> AskAsync(string? pipe, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
 	{
 		CliCommand command = new(Executable, arguments)
 		{
@@ -147,11 +148,13 @@ internal sealed class WindowsEngine(ICliRunner runner, Func<string, string?> get
 			CliResult result = await runner.CaptureAsync(command, limit.Token)
 				.ConfigureAwait(false);
 
-			return (result.ExitCode, result.OutputText.Trim());
+			string error = result.ErrorText.ReplaceLineEndings(" ").Trim();
+
+			return (result.ExitCode, result.OutputText.Trim(), error.Length > 0 ? error : $"exit code {result.ExitCode}");
 		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{
-			return (-1, string.Empty);
+			return (-1, string.Empty, $"nothing within {probeTimeout.TotalSeconds} seconds");
 		}
 		catch (Win32Exception exception)
 		{

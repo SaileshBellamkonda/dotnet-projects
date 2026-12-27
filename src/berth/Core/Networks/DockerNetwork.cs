@@ -6,22 +6,30 @@
 namespace GoldBull.Berth.Networks
 {
 	using System;
+	using System.Collections.Generic;
 	using System.Linq;
+	using System.Net;
 	using System.Threading;
 	using System.Threading.Tasks;
 
+	using GoldBull.Berth.Cleanup;
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
+	using GoldBull.Berth.Runtimes.Selection;
 
 	using JetBrains.Annotations;
 
 	/// <inheritdoc cref="INetwork" />
 	[PublicAPI]
-	internal sealed class DockerNetwork : Resource, INetwork
+	internal sealed class DockerNetwork : Resource, INetwork, IEngineLocalResource
 	{
 		private readonly TestcontainersClient _client;
+
+		private readonly IContainerRuntime _runtime;
+
+		private readonly Dictionary<string, IContainerRuntime> _mirrors = new(StringComparer.Ordinal);
 
 		private readonly INetworkConfiguration _configuration;
 
@@ -33,7 +41,9 @@ namespace GoldBull.Berth.Networks
 		/// <param name="configuration">The network configuration.</param>
 		public DockerNetwork(INetworkConfiguration configuration)
 		{
-			_client = new TestcontainersClient(RuntimeProvider.Get(configuration.Runtime), configuration.Logger);
+			var runtime = RuntimeProvider.Get(configuration.Runtime);
+			_runtime = runtime;
+			_client = new TestcontainersClient(runtime, configuration.Logger);
 			_configuration = configuration;
 		}
 
@@ -65,6 +75,35 @@ namespace GoldBull.Berth.Networks
 
 			await UnsafeDeleteAsync(ct)
 				.ConfigureAwait(false);
+		}
+
+		/// <inheritdoc />
+		/// <remarks>The network of the same name is made on the engine of the container, unless that engine has one.</remarks>
+		public async Task ClaimAsync(IContainerRuntime runtime, CancellationToken cancellationToken = default)
+		{
+			using var disposable = await AcquireLockAsync(cancellationToken)
+				.ConfigureAwait(false);
+
+			if (runtime.Name == _runtime.Name || _mirrors.ContainsKey(runtime.Name))
+			{
+				return;
+			}
+
+			try
+			{
+				_ = await runtime.Networks.InspectAsync(Name, cancellationToken)
+					.ConfigureAwait(false);
+			}
+			catch (DockerApiException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+			{
+				await SessionCleanup.StartAsync(_configuration.SessionId, runtime, _configuration.Logger, cancellationToken)
+					.ConfigureAwait(false);
+
+				_ = await new TestcontainersClient(runtime, _configuration.Logger).Network.CreateAsync(_configuration, cancellationToken)
+					.ConfigureAwait(false);
+
+				_mirrors.Add(runtime.Name, runtime);
+			}
 		}
 
 		/// <inheritdoc />
@@ -100,6 +139,9 @@ namespace GoldBull.Berth.Networks
 			{
 				return;
 			}
+
+			await SessionCleanup.StartAsync(_configuration.SessionId, _runtime, _configuration.Logger, ct)
+				.ConfigureAwait(false);
 
 			await _client.System.LogContainerRuntimeInfoAsync(ct)
 				.ConfigureAwait(false);
@@ -150,6 +192,21 @@ namespace GoldBull.Berth.Networks
 			{
 				return;
 			}
+
+			foreach (var runtime in _mirrors.Values)
+			{
+				try
+				{
+					await runtime.Networks.DeleteAsync(Name, CancellationToken.None)
+						.ConfigureAwait(false);
+				}
+				catch (DockerApiException)
+				{
+					// Ignore exception for resources that do not exist anymore.
+				}
+			}
+
+			_mirrors.Clear();
 
 			try
 			{

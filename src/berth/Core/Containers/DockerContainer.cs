@@ -20,6 +20,8 @@ namespace GoldBull.Berth.Containers
 	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Networks;
 	using GoldBull.Berth.Runtimes.Cli;
+	using GoldBull.Berth.Runtimes.Selection;
+	using GoldBull.Berth.Runtimes.Wslc;
 
 	using JetBrains.Annotations;
 
@@ -33,7 +35,12 @@ namespace GoldBull.Berth.Containers
 
 		private const TestcontainersHealthStatus ContainerHasHealthCheck = TestcontainersHealthStatus.Starting | TestcontainersHealthStatus.Healthy | TestcontainersHealthStatus.Unhealthy;
 
-		private readonly TestcontainersClient _client;
+		private readonly IContainerRuntime _configuredRuntime;
+
+		// Those of the engine of the container, which routing may change when it is created.
+		private TestcontainersClient _client;
+
+		private IContainerRuntime _runtime;
 
 		private readonly IContainerConfiguration _configuration;
 
@@ -52,7 +59,9 @@ namespace GoldBull.Berth.Containers
 		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "A null argument keeps failing as it did upstream; a guard would change the exception.")]
 		public DockerContainer(IContainerConfiguration configuration)
 		{
-			_client = new TestcontainersClient(RuntimeProvider.Get(configuration.Runtime), configuration.Logger);
+			_configuredRuntime = RuntimeProvider.Get(configuration.Runtime);
+			_runtime = _configuredRuntime;
+			_client = new TestcontainersClient(_runtime, configuration.Logger);
 			_configuration = configuration;
 		}
 
@@ -160,7 +169,7 @@ namespace GoldBull.Berth.Containers
 					return TestcontainersSettings.DockerHostOverride;
 				}
 
-				return GetEngineHostname(RuntimeProvider.Get(_configuration.Runtime), Exists() ? _container : null);
+				return GetEngineHostname(_runtime, Exists() ? _container : null);
 			}
 		}
 
@@ -518,6 +527,9 @@ namespace GoldBull.Berth.Containers
 			await _client.System.LogContainerRuntimeInfoAsync(ct)
 				.ConfigureAwait(false);
 
+			await RouteAsync(ct)
+				.ConfigureAwait(false);
+
 			Creating?.Invoke(this, EventArgs.Empty);
 
 			string id;
@@ -558,6 +570,55 @@ namespace GoldBull.Berth.Containers
 
 			CreatedTime = _container.Created;
 			Created?.Invoke(this, EventArgs.Empty);
+		}
+
+		/// <summary>
+		/// Gets what besides its settings makes the container need another engine than <c>wslc</c>.
+		/// </summary>
+		/// <value>The reason, or <see langword="null" />.</value>
+		private protected virtual string? RoutingReason => null;
+
+		/// <summary>
+		/// Chooses the engine of a container that is about to be created, and brings there what the container uses.
+		/// </summary>
+		/// <remarks>Only a container of the <c>wslc</c> runtime is concerned.</remarks>
+		/// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+		/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
+		private protected virtual async Task RouteAsync(CancellationToken ct)
+		{
+			if (_configuredRuntime.Name != WslcRuntime.RuntimeName)
+			{
+				return;
+			}
+
+			var parameters = DockerContainerOperations.GetCreateParameters(_configuration);
+
+			var reasons = RuntimeRouting.GetReasons(parameters, _configuration.PauseSupport == true).ToList();
+
+			if (RoutingReason is { } reason)
+			{
+				reasons.Add(reason);
+			}
+
+			var runtime = RuntimeRouting.Route(_configuredRuntime, reasons, RuntimeProvider.GetUnavailableReason, RuntimeProvider.Get, Logger);
+
+			if (!ReferenceEquals(runtime, _runtime))
+			{
+				_runtime = runtime;
+				_client = new TestcontainersClient(runtime, Logger);
+			}
+
+			var resources = _configuration.Networks.OfType<IEngineLocalResource>()
+				.Concat(_configuration.Mounts.OfType<VolumeMount>().Select(mount => mount.Volume).OfType<IEngineLocalResource>());
+
+			foreach (var resource in resources)
+			{
+				await resource.ClaimAsync(runtime, ct)
+					.ConfigureAwait(false);
+			}
+
+			await RuntimeRouting.MoveImageAsync(_configuration.Image.FullName, runtime, ct)
+				.ConfigureAwait(false);
 		}
 
 		/// <summary>

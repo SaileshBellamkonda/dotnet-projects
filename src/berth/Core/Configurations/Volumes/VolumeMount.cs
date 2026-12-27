@@ -34,6 +34,12 @@ namespace GoldBull.Berth.Configurations
 		/// <inheritdoc />
 		public MountType Type { get; }
 
+		/// <summary>
+		/// Gets the mounted volume.
+		/// </summary>
+		/// <value>The volume.</value>
+		internal IVolume Volume => _volume;
+
 		/// <inheritdoc />
 		public AccessMode AccessMode { get; }
 

@@ -8,8 +8,6 @@ namespace GoldBull.Berth.Testing;
 [PublicAPI]
 public static class CommonImages
 {
-	public static readonly IImage Ryuk = new DockerImage("testcontainers/ryuk:0.14.0");
-
 	public static readonly IImage HelloWorld = new DockerImage("testcontainers/helloworld:1.3.0");
 
 	public static readonly IImage DockerCli = new DockerImage("docker:29.8.1-cli");

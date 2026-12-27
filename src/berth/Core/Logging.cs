@@ -133,15 +133,6 @@ namespace GoldBull.Berth
 		[LoggerMessage(Level = LogLevel.Warning, Message = "Cannot clean up Compose project {ProjectName}")]
 		private static partial void CanNotCleanUpComposeProjectCore(ILogger logger, string projectName, Exception exception);
 
-		[LoggerMessage(Level = LogLevel.Debug, Message = "Cannot get resource reaper {Id} endpoint")]
-		private static partial void CanNotGetResourceReaperEndpointCore(ILogger logger, Guid id, Exception? exception);
-
-		[LoggerMessage(Level = LogLevel.Debug, Message = "Cannot connect to resource reaper {Id} at {Endpoint}")]
-		private static partial void CanNotConnectToResourceReaperCore(ILogger logger, Guid id, string endpoint, Exception exception);
-
-		[LoggerMessage(Level = LogLevel.Debug, Message = "Lost connection to resource reaper {Id} at {Endpoint}")]
-		private static partial void LostConnectionToResourceReaperCore(ILogger logger, Guid id, string endpoint, Exception? exception);
-
 		[LoggerMessage(Level = LogLevel.Information, Message = "Docker config \"{DockerConfigFilePath}\" not found")]
 		private static partial void DockerConfigFileNotFoundCore(ILogger logger, string dockerConfigFilePath);
 
@@ -342,23 +333,6 @@ namespace GoldBull.Berth
 		public static void CanNotCleanUpComposeProject(this ILogger logger, string projectName, Exception e)
 		{
 			CanNotCleanUpComposeProjectCore(logger, projectName, e);
-		}
-
-		public static void CanNotGetResourceReaperEndpoint(this ILogger logger, Guid id, Exception? e)
-		{
-			CanNotGetResourceReaperEndpointCore(logger, id, logger.IsEnabled(LogLevel.Debug) ? e : null);
-		}
-
-		public static void CanNotConnectToResourceReaper(this ILogger logger, Guid id, string host, ushort port, Exception e)
-		{
-			var endpoint = $"{host}:{port}";
-			CanNotConnectToResourceReaperCore(logger, id, endpoint, e);
-		}
-
-		public static void LostConnectionToResourceReaper(this ILogger logger, Guid id, string host, ushort port, Exception? e)
-		{
-			var endpoint = $"{host}:{port}";
-			LostConnectionToResourceReaperCore(logger, id, endpoint, e);
 		}
 
 		public static void DockerConfigFileNotFound(this ILogger logger, string dockerConfigFilePath)

@@ -194,6 +194,32 @@ namespace GoldBull.Berth.Clients
 
 		public async Task<string> RunAsync(IContainerConfiguration configuration, CancellationToken ct = default)
 		{
+			var createParameters = GetCreateParameters(configuration);
+
+			AddForwardingNetwork(createParameters, Runtime, PortForwardingContainer.Instance != null && TestcontainersStates.Running.Equals(PortForwardingContainer.Instance.State));
+
+			// The engine used to refuse to create a container for a network it does not know; the command line only fails
+			// when the container starts.
+			foreach (var network in createParameters.NetworkingConfig?.EndpointsConfig?.Keys.ToArray() ?? Array.Empty<string>())
+			{
+				_ = await Runtime.Networks.InspectAsync(network, ct)
+					.ConfigureAwait(false);
+			}
+
+			var containerId = await Runtime.Containers.CreateAsync(createParameters, ct)
+				.ConfigureAwait(false);
+
+			Logger.DockerContainerCreated(containerId);
+			return containerId;
+		}
+
+		/// <summary>
+		/// Gets the container as it would be created, after the parameter modifiers of the builder.
+		/// </summary>
+		/// <param name="configuration">The container configuration.</param>
+		/// <returns>The parameters.</returns>
+		internal static CreateContainerParameters GetCreateParameters(IContainerConfiguration configuration)
+		{
 			var converter = new ContainerConfigurationConverter(configuration);
 
 			var hostConfig = new HostConfig
@@ -239,21 +265,7 @@ namespace GoldBull.Berth.Clients
 				}
 			}
 
-			AddForwardingNetwork(createParameters, Runtime, PortForwardingContainer.Instance != null && TestcontainersStates.Running.Equals(PortForwardingContainer.Instance.State));
-
-			// The engine used to refuse to create a container for a network it does not know; the command line only fails
-			// when the container starts.
-			foreach (var network in createParameters.NetworkingConfig?.EndpointsConfig?.Keys.ToArray() ?? Array.Empty<string>())
-			{
-				_ = await Runtime.Networks.InspectAsync(network, ct)
-					.ConfigureAwait(false);
-			}
-
-			var containerId = await Runtime.Containers.CreateAsync(createParameters, ct)
-				.ConfigureAwait(false);
-
-			Logger.DockerContainerCreated(containerId);
-			return containerId;
+			return createParameters;
 		}
 
 		/// <summary>

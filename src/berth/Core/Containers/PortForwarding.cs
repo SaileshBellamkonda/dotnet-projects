@@ -51,6 +51,10 @@ namespace GoldBull.Berth.Containers
 		public static PortForwardingContainer? Instance { get; }
 			= new PortForwardingBuilder().Build();
 
+		/// <inheritdoc />
+		/// <remarks>The containers that reach it get an extra host, so it has to be on the engine they move to.</remarks>
+		private protected override string? RoutingReason => "host port forwarding";
+
 		/// <summary>
 		/// Exposes the host ports using SSH port forwarding.
 		/// </summary>

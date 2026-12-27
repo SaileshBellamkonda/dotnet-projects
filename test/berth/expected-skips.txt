@@ -13,7 +13,6 @@ GoldBull.Berth.Tests.WindowsContainerTest+UntilInternalTcpPortIsAvailable.Contai
 GoldBull.Berth.Tests.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | docker | Docker Windows engine is not available.
 
 # Skipped when the resource reaper is turned off (TESTCONTAINERS_RYUK_DISABLED or ryuk.disabled).
-GoldBull.Berth.Tests.DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper(resourceReaperEnabled: True) | docker | No reaper starts.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException | docker | WithCleanUp(true) asks for nothing.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException | docker | WithCleanUp(true) asks for nothing.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException | docker | WithCleanUp(true) asks for nothing.
@@ -61,9 +60,6 @@ GoldBull.Berth.Tests.ComposeContainerServiceNotFoundTest.ThrowsWhenWaitStrategyR
 GoldBull.Berth.Tests.ComposeContainerTest.EstablishesConnectionToExposedService | wslc | The test mounts the engine socket, which wslc cannot do.
 GoldBull.Berth.Tests.ComposeContainerTest.ReturnsServiceContainer | wslc | The test mounts the engine socket, which wslc cannot do.
 GoldBull.Berth.Tests.ComposeContainerWaitingForTest.WaitsForServiceWithoutExposedPort | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.DefaultResourceReaperTest.ClosedConnectionTerminatesResourceReaperConnection | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper(resourceReaperEnabled: False) | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper(resourceReaperEnabled: True) | wslc | The resource reaper is turned off, because it mounts the engine socket.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException | wslc | The resource reaper is turned off, because it mounts the engine socket.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException | wslc | The resource reaper is turned off, because it mounts the engine socket.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException | wslc | The resource reaper is turned off, because it mounts the engine socket.
@@ -121,9 +117,6 @@ GoldBull.Berth.Tests.ComposeContainerServiceNotFoundTest.ThrowsWhenWaitStrategyR
 GoldBull.Berth.Tests.ComposeContainerTest.EstablishesConnectionToExposedService | nerdctl | The test mounts the engine socket, which nerdctl does not have.
 GoldBull.Berth.Tests.ComposeContainerTest.ReturnsServiceContainer | nerdctl | The test mounts the engine socket, which nerdctl does not have.
 GoldBull.Berth.Tests.ComposeContainerWaitingForTest.WaitsForServiceWithoutExposedPort | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.DefaultResourceReaperTest.ClosedConnectionTerminatesResourceReaperConnection | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper(resourceReaperEnabled: False) | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.DefaultResourceReaperTest.ContainerCleanUpStartsDefaultResourceReaper(resourceReaperEnabled: True) | nerdctl | The resource reaper is turned off, because it mounts the engine socket.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException | nerdctl | The resource reaper is turned off, because it mounts the engine socket.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException | nerdctl | The resource reaper is turned off, because it mounts the engine socket.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException | nerdctl | The resource reaper is turned off, because it mounts the engine socket.

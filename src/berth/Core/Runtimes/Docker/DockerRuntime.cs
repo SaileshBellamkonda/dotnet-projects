@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
+using GoldBull.Berth.Cleanup;
 using GoldBull.Berth.Runtimes.Cli;
 
 namespace GoldBull.Berth.Runtimes.Docker;
@@ -81,6 +82,22 @@ internal sealed class DockerRuntime : IContainerRuntime
 
 	/// <inheritdoc />
 	public IRuntimeSystemOperations System { get; }
+
+	/// <inheritdoc />
+	public CleanupEngine GetCleanupEngine()
+	{
+		Dictionary<string, string> variables = new(StringComparer.Ordinal);
+
+		foreach (string name in new[] { "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CERT_PATH", "DOCKER_TLS_VERIFY", "DOCKER_TLS", "DOCKER_API_VERSION" })
+		{
+			if (_getEnvironmentVariable(name) is { Length: > 0 } value)
+			{
+				variables[name] = value;
+			}
+		}
+
+		return new CleanupEngine(DockerCli.Executable, []) { Environment = variables };
+	}
 
 	/// <inheritdoc />
 	public IReadOnlyList<SettingRejection> GetRejectedSettings(Models.CreateContainerParameters parameters)

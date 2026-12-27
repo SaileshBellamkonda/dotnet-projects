@@ -34,6 +34,12 @@ namespace GoldBull.Berth.Configurations
 		bool? Privileged { get; }
 
 		/// <summary>
+		/// Gets a value indicating whether the container has to support pause.
+		/// </summary>
+		/// <value><see langword="true" /> when the builder declared it.</value>
+		bool? PauseSupport { get; }
+
+		/// <summary>
 		/// Gets the image.
 		/// </summary>
 		IImage Image { get; }

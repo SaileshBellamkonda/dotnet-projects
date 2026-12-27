@@ -155,7 +155,7 @@ namespace GoldBull.Berth.Builders
 
 			if (unavailableReason != null)
 			{
-				throw CreateDockerUnavailableException(RuntimeProvider.ResolveName(DockerResourceConfiguration.Runtime), unavailableReason);
+				throw CreateDockerUnavailableException(RuntimeProvider.Describe(DockerResourceConfiguration.Runtime), unavailableReason);
 			}
 
 			const string reuseNotSupported = "Reuse cannot be used in conjunction with WithCleanUp(true).";

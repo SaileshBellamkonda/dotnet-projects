@@ -142,20 +142,6 @@ namespace GoldBull.Berth.Configurations
 		}
 
 		/// <inheritdoc />
-		public bool? GetRyukContainerPrivileged()
-		{
-			const string propertyName = "ryuk.container.privileged";
-			return GetRyukContainerPrivileged(propertyName);
-		}
-
-		/// <inheritdoc />
-		public IImage? GetRyukContainerImage()
-		{
-			const string propertyName = "ryuk.container.image";
-			return GetRyukContainerImage(propertyName);
-		}
-
-		/// <inheritdoc />
 		public string? GetHubImageNamePrefix()
 		{
 			const string propertyName = "hub.image.name.prefix";

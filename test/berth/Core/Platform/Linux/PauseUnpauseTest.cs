@@ -9,6 +9,7 @@ public sealed class PauseUnpauseTest : IAsyncLifetime
 {
 	private readonly IContainer _container = new ContainerBuilder(CommonImages.Alpine)
 		.WithCommand(CommonCommands.SleepInfinity)
+		.WithPauseSupport()
 		.Build();
 
 	public async ValueTask InitializeAsync()

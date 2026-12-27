@@ -494,6 +494,12 @@ namespace GoldBull.Berth.Builders
 		}
 
 		/// <inheritdoc />
+		public TBuilderEntity WithPauseSupport()
+		{
+			return Clone(new ContainerConfiguration(pauseSupport: true));
+		}
+
+		/// <inheritdoc />
 		public TBuilderEntity WithOutputConsumer(IOutputConsumer outputConsumer)
 		{
 			return Clone(new ContainerConfiguration(outputConsumer: outputConsumer));
