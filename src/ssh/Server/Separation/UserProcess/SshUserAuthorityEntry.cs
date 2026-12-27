@@ -17,9 +17,10 @@ namespace GoldBull.Ssh.Server.Separation.UserProcess;
 /// guessed.
 /// </para>
 /// <para>
-/// Specification: no document defines the format. It is taken from the X.Org library libXau, <c>XauWriteAuth</c>,
+/// No document defines the format. It is taken from the X.Org library libXau, <c>XauWriteAuth</c>,
 /// <c>XauGetBestAuthByAddr</c> and <c>FamilyWild</c> of <c>X11/Xauth.h</c>; no code of it is copied.
 /// </para>
+/// <para>Specification: none (GoldBull design); <c>docs/dev/ssh/README.md</c>.</para>
 /// </remarks>
 internal static class SshUserAuthorityEntry
 {

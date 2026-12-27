@@ -93,7 +93,7 @@ pad(E) is (4 - (E mod 4)) mod 4. Every two-octet value has the byte order that t
 | FWD-88 | Design | A server tries at most 1000 display numbers, from the first. | GoldBull design |
 | FWD-89 | Design | A server accepts an `x11-req` with an authentication protocol name of 1 to 64 visible ASCII characters, a cookie of 1 to 512 octets in hexadecimal and a screen of at most 65535. | GoldBull design |
 | FWD-90 | Design | The cookie of a client's display is 1 to 512 octets. | GoldBull design |
-| FWD-91 | Design | With operating system accounts, the port of a display stays bound until the login ends and closes every connection after its forwarding ended. A login has at most 64 displays. | GoldBull design |
+| FWD-91 | Design | With operating system accounts, the port of a display stays bound until the programs of the login are ended and closes every connection after its forwarding ended. A login has at most 16 displays. | GoldBull design |
 | FWD-92 | Design | A Windows server takes a connection to the display of an account only from a process of that account. | GoldBull design |
 | FWD-93 | Design | A Windows server writes the authority file of a display itself: one entry, family 65535 (any address), empty address, the display number, the protocol and the cookie, each behind its length, numbers in two octets with the most significant first. | X.Org libXau source (FWD-G13) |
 

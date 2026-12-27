@@ -211,7 +211,10 @@ X11 forwarding needs `xauth` on a Linux server, at `/usr/bin`, `/bin` or `/usr/X
 read. A process of an account that is killed leaves that folder behind.
 
 The port of a forwarded display stays bound until the login ends, also after its session, and closes what connects to it:
-programs may still have the display, and nobody else must be able to listen there. A login gets at most 64 displays.
+programs may still have the display, and nobody else must be able to listen there. The login releases the port after
+ending its programs. A program that outlives the login keeps `DISPLAY`, and whoever listens on that port later is taken for
+its display. A login gets at most 16 displays. ⚠️ There are 1000 display numbers for the machine, and the logins of one
+account are not counted together: about 63 logins that each use all 16 hold them all until they end.
 
 ## Stop, restart and upgrade
 

@@ -38,8 +38,9 @@ On a Linux server X11 forwarding needs the program `xauth`, at `/usr/bin`, `/bin
 setting `XauthPath` says; no search path is used, and without `xauth` the request is refused. A Windows server writes the
 authority file itself. The process of the account writes the cookie of the client's request into an authority file of
 the session, in a folder only the account can read, and the programs get `DISPLAY` and `XAUTHORITY`; the file ends with
-the session. The port of the display stays bound until the login ends and closes what connects to it, and a login gets at
-most 64 displays. A connection to the display is taken only once it presented the cookie, and on Windows only from a
+the session. The port of the display stays bound until the login has ended its programs and closes what connects to it; a
+program that outlives the login keeps `DISPLAY`. A login gets at most 16 displays, of the 1000 of the machine; the logins
+of one account are not counted together. A connection to the display is taken only once it presented the cookie, and on Windows only from a
 process of the account. A process of an account that is killed leaves the folder of its authority file behind in the
 temporary folder; only that account can read it.
 

@@ -76,6 +76,71 @@ public sealed class UserDisplayTests
 		Assert.Null(await login.TryAuthorizeAsync(++id, last));
 	}
 
+	// The programs of the login run until they are ended, after everything else stopped: the port is theirs until then.
+	[Fact]
+	[Trait("Case", "TC-ACCOUNTS-207")]
+	public async Task Stop_KeepsTheDisplayPortUntilDisposal()
+	{
+		await using Login login = new();
+		int port = await login.ListenAsync(1);
+		_ = await login.AuthorizeAsync(2, of: 1);
+
+		await login.StopAsync();
+
+		using (Socket program = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp))
+		{
+			await program.ConnectAsync(IPAddress.Loopback, port, TestContext.Current.CancellationToken);
+			Assert.Equal(0, await ReadToCloseAsync(program));
+		}
+
+		Assert.False(TryBind(port));
+		await login.EndAsync();
+		Assert.True(TryBind(port));
+	}
+
+	// An accept that fails once, as for a connection reset while it waited, must not give the port away.
+	[Fact]
+	[Trait("Case", "TC-ACCOUNTS-208")]
+	public async Task HeldPort_AfterAFailedAccept_IsStillHeld()
+	{
+		Loopback factory = new();
+		await using Login login = new(factory);
+		int port = await login.ListenAsync(1);
+		string folder = Path.GetDirectoryName(await login.AuthorizeAsync(2, of: 1))!;
+		factory.FailNextAccept();
+
+		login.Unlisten(1);
+		await UntilAsync(() => !Directory.Exists(folder));
+
+		using Socket program = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+		await program.ConnectAsync(IPAddress.Loopback, port, TestContext.Current.CancellationToken);
+		Assert.Equal(0, await ReadToCloseAsync(program));
+		Assert.False(TryBind(port));
+	}
+
+	// A check of the peer that fails lets nothing through: the next connection is waited for.
+	[Fact]
+	[Trait("Case", "TC-ACCOUNTS-209")]
+	public async Task Accept_WhenThePeerCheckThrows_CarriesNothingOfThatConnection()
+	{
+		int checks = 0;
+		await using Login login = new(isOwn: (_, _) => Interlocked.Increment(ref checks) == 1
+			? throw new InvalidOperationException("The table cannot be read.")
+			: true);
+		int port = await login.ListenAsync(1);
+		_ = await login.AuthorizeAsync(2, of: 1);
+		Task<bool> accepted = login.AcceptAsync(3, from: 1);
+
+		using Socket unchecked_ = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+		await unchecked_.ConnectAsync(IPAddress.Loopback, port, TestContext.Current.CancellationToken);
+		Assert.Equal(0, await ReadToCloseAsync(unchecked_));
+		Assert.False(accepted.IsCompleted);
+
+		using Socket checkedOne = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+		await checkedOne.ConnectAsync(IPAddress.Loopback, port, TestContext.Current.CancellationToken);
+		Assert.True(await accepted);
+	}
+
 	// Whether another socket gets the port. It does not ask for it exclusively, which Windows would refuse while a
 	// connection the listener closed still lingers.
 	private static bool TryBind(int port)
@@ -131,13 +196,13 @@ public sealed class UserDisplayTests
 		private readonly string _xauth = Path.Combine(Path.GetTempPath(), "xauth" + Path.GetRandomFileName());
 		private bool _ended;
 
-		public Login()
+		public Login(Loopback? factory = null, Func<SshForwardingEndpoint?, SshForwardingEndpoint, bool>? isOwn = null)
 		{
 			(_near, _far) = InMemoryCarrier.CreatePair();
 			_server = new SshUserLink(_near.Stream);
 			_process = new SshUserLink(_far.Stream);
-			_services = new ServiceCollection().AddSingleton<ISshForwardingListenerFactory>(new Loopback()).BuildServiceProvider();
-			_forwarding = new SshUserForwarding(_services, name: null, _process);
+			_services = new ServiceCollection().AddSingleton<ISshForwardingListenerFactory>(factory ?? new Loopback()).BuildServiceProvider();
+			_forwarding = new SshUserForwarding(_services, name: null, _process, isOwn ?? (static (_, _) => true));
 
 			if (!OperatingSystem.IsWindows())
 			{
@@ -178,6 +243,15 @@ public sealed class UserDisplayTests
 
 			return done ? path : null;
 		}
+
+		public async Task<bool> AcceptAsync(uint id, uint from)
+		{
+			Take(SshUserFrame.Accept, id, writer => writer.Write(from));
+
+			return (await AnswerAsync(id)).Done;
+		}
+
+		public Task StopAsync() => _forwarding.StopAsync();
 
 		public void Unlisten(uint id) => Take(SshUserFrame.Unlisten, id, static _ => { });
 
@@ -227,7 +301,11 @@ public sealed class UserDisplayTests
 	// A listener on a free port of the loopback address, held as the listener of a display holds its own.
 	private sealed class Loopback : ISshForwardingListenerFactory
 	{
+		private int _failures;
+
 		public string ProtocolName => "x11";
+
+		public void FailNextAccept() => Volatile.Write(ref _failures, 1);
 
 		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The listener that is returned owns the socket.")]
 		public ValueTask<ISshForwardingListener> ListenAsync(SshForwardingEndpoint binding, CancellationToken cancellationToken = default)
@@ -242,15 +320,22 @@ public sealed class UserDisplayTests
 			socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
 			socket.Listen();
 
-			return ValueTask.FromResult<ISshForwardingListener>(new Listener(socket));
+			return ValueTask.FromResult<ISshForwardingListener>(new Listener(socket, this));
 		}
 
-		private sealed class Listener(Socket socket) : ISshForwardingListener
+		private sealed class Listener(Socket socket, Loopback factory) : ISshForwardingListener
 		{
 			public SshForwardingEndpoint Binding { get; } = new("127.0.0.1", ((IPEndPoint)socket.LocalEndPoint!).Port);
 
-			public async ValueTask<ISshForwardedConnection> AcceptAsync(CancellationToken cancellationToken = default) =>
-				new Connection(await socket.AcceptAsync(cancellationToken));
+			public async ValueTask<ISshForwardedConnection> AcceptAsync(CancellationToken cancellationToken = default)
+			{
+				if (Interlocked.Exchange(ref factory._failures, 0) == 1)
+				{
+					throw new SocketException((int)SocketError.ConnectionReset);
+				}
+
+				return new Connection(await socket.AcceptAsync(cancellationToken));
+			}
 
 			public ValueTask DisposeAsync()
 			{

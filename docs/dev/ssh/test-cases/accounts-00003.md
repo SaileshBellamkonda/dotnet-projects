@@ -72,9 +72,24 @@ system account and run through the script for the SYSTEM tests, on a disposable 
 ## TC-ACCOUNTS-205 Displays of a login
 
 - Clause: GoldBull design
-- Expected: The 65th display of a login is refused.
+- Expected: The 17th display of a login is refused.
 
 ## TC-ACCOUNTS-206 Windows X11 forwarding
 
 - Clause: RFC 4254 section 6.3
 - Expected: A program of the login reaches the client's display through its authority file; another account and the system are refused even with the cookie; the port stays the account's until the login ends.
+
+## TC-ACCOUNTS-207 Display port while programs are ended
+
+- Clause: GoldBull design
+- Expected: Stopping the forwarding keeps the display port bound and closed; releasing it frees the port.
+
+## TC-ACCOUNTS-208 Held display port after a failed accept
+
+- Clause: GoldBull design
+- Expected: The port stays bound and keeps closing what connects.
+
+## TC-ACCOUNTS-209 Peer check that fails
+
+- Clause: GoldBull design
+- Expected: The connection is closed and not carried; the next one is taken.

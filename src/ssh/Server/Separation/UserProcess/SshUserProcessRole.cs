@@ -7,6 +7,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Principal;
@@ -76,6 +77,8 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 		Channel<(uint Id, byte[] Data)> operations = Channel.CreateUnbounded<(uint Id, byte[] Data)>();
 		Task carrying = CarryFilesAsync(link, files, operations.Reader, cancellationToken);
 		SshUserForwarding forwarding = new(services, name, link);
+		// Releases the ports of the displays last, after the programs are ended: a program may use DISPLAY until then.
+		await using ConfiguredAsyncDisposable released = forwarding.ConfigureAwait(false);
 
 		try
 		{
@@ -121,7 +124,7 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 		finally
 		{
 			// The server is gone or done: nothing of the account is left running.
-			await forwarding.DisposeAsync().ConfigureAwait(false);
+			await forwarding.StopAsync().ConfigureAwait(false);
 			_ = operations.Writer.TryComplete();
 			await carrying.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 

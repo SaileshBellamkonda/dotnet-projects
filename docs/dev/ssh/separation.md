@@ -122,7 +122,11 @@ the account. The design differs from the Linux one:
   the server takes from that process only a pipe name of the form it gives. Windows lets every account listen on every
   port. The port of a display stays bound by the process of the account until the login ends, on Linux too, and a display
   of Windows takes only a connection whose process, in the system's table of TCP connections, opens and has the account's
-  SID. The authority file is written by the process of the account itself, with a protected list.
+  SID. The authority file is written by the process of the account itself, with a protected list. The ports are released
+  after the programs of the login are ended; a program that survives that keeps `DISPLAY`. Displays are bounded per login
+  (16), not per account across logins. The table gives the id of the process that created a connection: another account's
+  process that hands its socket to a child and exits could pass if that id is by then a process of the account. The
+  cookie is still required.
 - **Keys are changed by the key process**, under the same token as a lookup. Folders are checked and held as for a read; a
   folder or file that is made gets a protected list for the account and the system. New content goes to a file beside the
   target, which `MoveFileEx` puts in its place. Microsoft Learn does not call that atomic and names no partial state for

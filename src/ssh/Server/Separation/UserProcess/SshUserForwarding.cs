@@ -19,24 +19,41 @@ namespace GoldBull.Ssh.Server.Separation.UserProcess;
 /// </para>
 /// <para>
 /// A listener with an authority file is a display, whose name stays in the environment of programs that outlive the
-/// session. Its port stays bound until the login ends, and closes what comes, so that nobody else can listen there and be
-/// taken for the display. On Windows a connection to a display is taken only from a process of the account.
+/// session. Its port stays bound and closes what comes, so that nobody else can listen there and be taken for the display,
+/// until <see cref="DisposeAsync"/>: after <see cref="StopAsync"/>, once the programs of the login are ended. On Windows a connection to a display is taken only from a process of the account.
 /// </para>
 /// <para>Specification: RFC 4254 sections 7.1 and 7.2.</para>
 /// </remarks>
 [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A connector or listener of a consumer that fails ends its own forwarding only.")]
-internal sealed class SshUserForwarding(IServiceProvider services, string? name, SshUserLink link) : IAsyncDisposable
+internal sealed class SshUserForwarding(
+	IServiceProvider services,
+	string? name,
+	SshUserLink link,
+	Func<SshForwardingEndpoint?, SshForwardingEndpoint, bool>? isOwn = null) : IAsyncDisposable
 {
+	// Whether a connection to a display comes from the account; null where nothing tells.
+	private readonly Func<SshForwardingEndpoint?, SshForwardingEndpoint, bool>? _isOwn =
+		isOwn ?? (OperatingSystem.IsWindows() ? SshUserPeerOwner.IsOwnAccount : null);
+
 	// How long what was sent for a connection that is closed still has to reach its socket.
 	private static readonly TimeSpan DrainTime = TimeSpan.FromSeconds(5);
 
-	/// <summary>The most displays of one login, each of which holds a port until the login ends.</summary>
-	public const int MAXIMUM_DISPLAYS = 64;
+	/// <summary>
+	/// The most displays of one login, each of which holds a port until the login ends: as many as the listeners of one
+	/// connection by default, so that one login takes little of the range of display ports.
+	/// </summary>
+	public const int MAXIMUM_DISPLAYS = 16;
+
+	// How long a held port waits after an accept failed, such as for a connection reset while it waited.
+	private static readonly TimeSpan RetryTime = TimeSpan.FromMilliseconds(100);
 
 	private readonly ConcurrentDictionary<uint, Socket> _sockets = new();
 	private readonly ConcurrentDictionary<uint, Listener> _listeners = new();
 	private readonly ConcurrentDictionary<Task, byte> _work = new();
 	private readonly CancellationTokenSource _closing = new();
+	// The ports of displays that are over, each until _releasing is cancelled.
+	private readonly ConcurrentBag<Task> _held = [];
+	private readonly CancellationTokenSource _releasing = new();
 	private int _displays;
 
 	/// <summary>Takes a frame of the sockets; <see langword="false"/> for any other.</summary>
@@ -113,7 +130,8 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 		}
 	}
 
-	public async ValueTask DisposeAsync()
+	/// <summary>Ends everything but the ports of the displays, which <see cref="DisposeAsync"/> releases.</summary>
+	public async Task StopAsync()
 	{
 		await CancelAsync(_closing).ConfigureAwait(false);
 
@@ -123,7 +141,15 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 		}
 
 		await Task.WhenAll(_work.Keys).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		await StopAsync().ConfigureAwait(false);
+		await CancelAsync(_releasing).ConfigureAwait(false);
+		await Task.WhenAll(_held).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 		_closing.Dispose();
+		_releasing.Dispose();
 	}
 
 	private static (string Protocol, string Address, int Port) ReadEndpoint(BinaryReader reader) =>
@@ -263,26 +289,33 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 
 		if (display)
 		{
-			await RefuseAsync(listening, _closing.Token).ConfigureAwait(false);
+			_held.Add(HoldAsync(listening, _releasing.Token));
+		}
+		else
+		{
+			await DisposeQuietlyAsync(listening).ConfigureAwait(false);
+		}
+	}
+
+	// Closes what reaches a display that is over, until the port is released. Only that ends it: an accept that fails, such
+	// as for want of descriptors, is tried again.
+	private static async Task HoldAsync(ISshForwardingListener listening, CancellationToken released)
+	{
+		await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+
+		while (!released.IsCancellationRequested)
+		{
+			try
+			{
+				await DisposeQuietlyAsync(await listening.AcceptAsync(released).ConfigureAwait(false)).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (exception is not OutOfMemoryException)
+			{
+				await Task.Delay(RetryTime, released).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			}
 		}
 
 		await DisposeQuietlyAsync(listening).ConfigureAwait(false);
-	}
-
-	// Closes what reaches a display that is over, until the login is.
-	private static async Task RefuseAsync(ISshForwardingListener listening, CancellationToken cancellationToken)
-	{
-		try
-		{
-			while (true)
-			{
-				await DisposeQuietlyAsync(await listening.AcceptAsync(cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
-			}
-		}
-		catch (Exception exception) when (exception is not OutOfMemoryException)
-		{
-			// The login ended, or nothing can be accepted; the listener is closed by the caller.
-		}
 	}
 
 	private static (uint Listener, string Program, string Protocol, string Cookie, string[] Names) ReadAuthority(BinaryReader reader)
@@ -327,15 +360,19 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 				&& await listener.Ready.Task.ConfigureAwait(false) is { } listening)
 			{
 				using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(listener.Stopped.Token, socket.Stopped.Token);
-				connection = await listening.AcceptAsync(either.Token).ConfigureAwait(false);
-
 				// Another account reaches the loopback address too; its connections are closed and the next is waited for.
-				while (OperatingSystem.IsWindows() && listener.Authority is not null
-					&& !SshUserPeerOwner.IsOwnAccount(connection.Originator, listening.Binding))
+				while (connection is null)
 				{
-					await DisposeQuietlyAsync(connection).ConfigureAwait(false);
-					connection = null;
-					connection = await listening.AcceptAsync(either.Token).ConfigureAwait(false);
+					ISshForwardedConnection accepted = await listening.AcceptAsync(either.Token).ConfigureAwait(false);
+
+					if (listener.Authority is null || Admits(accepted.Originator, listening.Binding))
+					{
+						connection = accepted;
+					}
+					else
+					{
+						await DisposeQuietlyAsync(accepted).ConfigureAwait(false);
+					}
 				}
 			}
 		}
@@ -345,6 +382,19 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 		}
 
 		await CarryAsync(id, socket, connection, connection?.Originator).ConfigureAwait(false);
+	}
+
+	// A check that fails admits nothing.
+	private bool Admits(SshForwardingEndpoint? originator, SshForwardingEndpoint listener)
+	{
+		try
+		{
+			return _isOwn is null || _isOwn(originator, listener);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			return false;
+		}
 	}
 
 	// Says whether there is a connection, and moves its bytes until both directions ended or the server closed it.
