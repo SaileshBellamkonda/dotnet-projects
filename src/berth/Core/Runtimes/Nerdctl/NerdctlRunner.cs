@@ -7,6 +7,7 @@ using System.Formats.Tar;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -26,6 +27,9 @@ namespace GoldBull.Berth.Runtimes.Nerdctl;
 /// <c>network connect</c>.
 /// </para>
 /// <para>
+/// A port that a container publishes without a host port gets one here (<see cref="NerdctlHostPorts" />).
+/// </para>
+/// <para>
 /// It does not remove a container made with <c>create --rm</c>, so a stop removes it. Copies into or out of one
 /// container run one after another, since it mounts the file system of a stopped container for each. Log times with
 /// fractions are applied here, and the timestamps it puts inside a line written in pieces are taken out.
@@ -33,7 +37,8 @@ namespace GoldBull.Berth.Runtimes.Nerdctl;
 /// <para>Some of its messages are reworded so that the library classifies them as it does those of Docker.</para>
 /// </remarks>
 /// <param name="runner">Starts <c>nerdctl</c>.</param>
-internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
+/// <param name="hostPorts">Chooses a host port; <see cref="NerdctlHostPorts.Next" /> unless another one is given.</param>
+internal sealed partial class NerdctlRunner(ICliRunner runner, Func<ProtocolType, int>? hostPorts = null) : ICliRunner
 {
 	/// <summary>
 	/// The name of the command.
@@ -41,6 +46,8 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 	public const string Executable = "nerdctl";
 
 	private static readonly string[] Switches = ["--rm", "--privileged", "--no-healthcheck"];
+
+	private readonly Func<ProtocolType, int> _hostPorts = hostPorts ?? NerdctlHostPorts.Next;
 
 	private readonly ConcurrentDictionary<string, SemaphoreSlim> _copies = new(StringComparer.Ordinal);
 
@@ -74,6 +81,7 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 				_ = arguments.Remove("--no-trunc");
 				break;
 			case ["create", ..]:
+				AssignHostPorts(arguments);
 				SplitNetworkOptions(arguments);
 				break;
 			case ["cp", var source, var target]:
@@ -223,22 +231,52 @@ internal sealed partial class NerdctlRunner(ICliRunner runner) : ICliRunner
 		return exitCode;
 	}
 
-	// The docker commands give the options of an endpoint inside --network; nerdctl has flags of its own for two of them.
-	private static void SplitNetworkOptions(List<string> arguments)
+	// The places of the values of an option; the options end at the image, what follows belongs to the container's command.
+	private static List<int> OptionValues(List<string> arguments, string option)
 	{
-		List<int> networks = [];
+		List<int> values = [];
 		int index = 1;
 
-		// The options end at the image; what follows belongs to the command of the container.
 		while (index < arguments.Count && arguments[index].StartsWith("--", StringComparison.Ordinal))
 		{
-			if (arguments[index] == "--network")
+			if (arguments[index] == option)
 			{
-				networks.Add(index + 1);
+				values.Add(index + 1);
 			}
 
 			index += Switches.Contains(arguments[index]) ? 1 : 2;
 		}
+
+		return values;
+	}
+
+	// --publish takes [[address:]hostport:]port[/protocol]; an empty or missing host port is filled in.
+	private void AssignHostPorts(List<string> arguments)
+	{
+		foreach (int index in OptionValues(arguments, "--publish"))
+		{
+			string value = arguments[index];
+			int slash = value.IndexOf('/', StringComparison.Ordinal);
+			string ports = slash < 0 ? value : value[..slash];
+			string protocol = slash < 0 ? "tcp" : value[(slash + 1)..];
+			int colon = ports.LastIndexOf(':');
+
+			// A host port that is given stays, and so do a range and a protocol that no socket here can ask for.
+			if ((colon > 0 && ports[colon - 1] != ':') || ports[(colon + 1)..].Contains('-', StringComparison.Ordinal) || protocol is not ("tcp" or "udp"))
+			{
+				continue;
+			}
+
+			string port = _hostPorts(protocol == "udp" ? ProtocolType.Udp : ProtocolType.Tcp).ToString(CultureInfo.InvariantCulture);
+
+			arguments[index] = colon < 0 ? $"{port}:{value}" : value.Insert(colon, port);
+		}
+	}
+
+	// The docker commands give the options of an endpoint inside --network; nerdctl has flags of its own for two of them.
+	private static void SplitNetworkOptions(List<string> arguments)
+	{
+		List<int> networks = OptionValues(arguments, "--network");
 
 		List<string> options = [];
 

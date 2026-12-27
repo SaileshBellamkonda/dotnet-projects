@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Formats.Tar;
 using System.IO;
 using System.Linq;
+using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -323,6 +324,62 @@ public sealed class NerdctlRuntimeTest
 			runtime.Containers.CopyToAsync("id", "/b", second, TestContext.Current.CancellationToken));
 
 		Assert.Equal(1, _nerdctl.MostAtOnce);
+	}
+
+	/// <summary>
+	/// A port published without a host port gets one; <c>nerdctl</c> would give the same one to every container that is
+	/// not started yet. What the command of the container takes stays as it is.
+	/// </summary>
+	/// <param name="published">The value of <c>--publish</c>.</param>
+	/// <param name="expected">What <c>nerdctl</c> gets.</param>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Theory]
+	[InlineData("5432", "40000:5432")]
+	[InlineData("5432/tcp", "40000:5432/tcp")]
+	[InlineData("53/udp", "40001:53/udp")]
+	[InlineData("127.0.0.1::5432", "127.0.0.1:40000:5432")]
+	[InlineData("[::1]::5432/tcp", "[::1]:40000:5432/tcp")]
+	[InlineData("8080:80", "8080:80")]
+	[InlineData("127.0.0.1:8080:80/tcp", "127.0.0.1:8080:80/tcp")]
+	[InlineData("5000-5001", "5000-5001")]
+	[InlineData("9899/sctp", "9899/sctp")]
+	public async Task PortWithoutHostPortGetsOne(string published, string expected)
+	{
+		NerdctlRunner runner = new(_nerdctl, static protocol => protocol == ProtocolType.Udp ? 40001 : 40000);
+		CliCommand command = new("docker", ["create", "--rm", "--publish", published, "alpine", "--publish", "80"]);
+
+		_ = await runner.RunAsync(command, Stream.Null, Stream.Null, TestContext.Current.CancellationToken);
+
+		Assert.Equal(["create", "--rm", "--publish", expected, "alpine", "--publish", "80"], Assert.Single(_nerdctl.Commands).Arguments);
+	}
+
+	/// <summary>
+	/// Containers created one after another, none of them started, publish a port under different host ports.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task ContainersThatAreNotStartedGetDifferentHostPorts()
+	{
+		NerdctlRuntime runtime = Runtime();
+
+		for (int i = 0; i < 20; i++)
+		{
+			Models.CreateContainerParameters parameters = new()
+			{
+				Image = "alpine",
+				HostConfig = new Models.HostConfig
+				{
+					PortBindings = new Dictionary<string, IList<Models.PortBinding>> { ["5432/tcp"] = [] },
+				},
+			};
+
+			_ = await runtime.Containers.CreateAsync(parameters, TestContext.Current.CancellationToken);
+		}
+
+		string[] published = [.. _nerdctl.Commands.Select(static command => command.Arguments[command.Arguments.ToList().IndexOf("--publish") + 1])];
+
+		Assert.All(published, static value => Assert.EndsWith(":5432/tcp", value, StringComparison.Ordinal));
+		Assert.Equal(published.Length, published.Distinct(StringComparer.Ordinal).Count());
 	}
 
 	private static Models.CreateContainerParameters Create(params (string Network, Models.EndpointSettings Endpoint)[] networks)
