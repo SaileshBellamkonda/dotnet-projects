@@ -117,6 +117,7 @@
 		<PackageReference Include="System.Security.Cryptography.Pkcs" />
 		<PackageReference Include="MySqlConnector" />
 		<PackageReference Include="Dapper" />
+		<PackageReference Include="RavenDB.Client" />
 		<PackageReference Include="Refit.HttpClientFactory" />
 		<PackageReference Include="Refit.Reflection" />
 		<PackageReference Include="Roslynator.Analyzers" />

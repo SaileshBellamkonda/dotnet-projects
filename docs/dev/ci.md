@@ -224,7 +224,8 @@ numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
   `test/berth/Modules/MongoDbAtlasLocal` is built with the `document` leg and never run: the search process of its image
   is licensed only to holders of a bought MongoDB Atlas subscription. Its tests that start the image are explicit, so a
   run of the solution does not start it either. The same holds for `test/berth/Modules/Couchbase`: running the Couchbase
-  Server image accepts the license agreement of Couchbase.
+  Server image accepts the license agreement of Couchbase. It also holds for `test/berth/Modules/RavenDb`: using the
+  RavenDB image accepts the license agreement of RavenDB.
 - The `docker` job of `.github/workflows/berth.yml`, on a push to a `feature/**` or `track/worktree/**` branch that
   touches Berth, and by hand. It builds the test project itself. It also takes the lines of tests that are always
   skipped on that runner out of a copy of the list and expects the check to fail.

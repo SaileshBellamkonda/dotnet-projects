@@ -1475,6 +1475,13 @@ The tests of the Berth ArangoDb module use the NuGet package ArangoDBNetStandard
 Newtonsoft.Json, under the MIT License. They are NuGet dependencies of a test project, and none of their files is part
 of a package of this repository.
 
+## RavenDB .NET client (repository only, not packaged)
+
+The tests of the Berth RavenDb module use the NuGet package RavenDB.Client (https://github.com/ravendb/ravendb), under
+the MIT License. It depends on Lambda2Js.Signed, Newtonsoft.Json, the Nito.AsyncEx packages and Microsoft packages, all
+under the MIT License. They are NuGet dependencies of a test project, and none of their files is part of a package of
+this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed
