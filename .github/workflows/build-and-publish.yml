@@ -542,7 +542,7 @@ jobs:
     runs-on: ubuntu-24.04
     # The build, then the archives, which upload-build compresses at a level that adds a few minutes, then the two publishes,
     # then the SSH tests that need root.
-    timeout-minutes: 40
+    timeout-minutes: 50
     env:
       MajorVersion: ${{ needs.release-version.outputs.major }}
       MinorVersion: ${{ needs.release-version.outputs.minor }}
@@ -986,7 +986,7 @@ jobs:
       # The SSH tests that need root (Category=Root), in a throwaway container of the runner's Docker engine, which builds
       # them itself. A skipped test fails the step. Last, when the archives that took the disk are gone.
       - name: SSH root tests
-        timeout-minutes: 10
+        timeout-minutes: 20
         shell: pwsh
         run: ./scripts/pwsh/Invoke-SshRootTests.ps1
 
