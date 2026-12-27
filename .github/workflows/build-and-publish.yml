@@ -660,6 +660,7 @@ jobs:
             test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
             test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
             test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
+            test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj
             test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
             test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj
             test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj
@@ -1351,6 +1352,14 @@ jobs:
         with:
           project: test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
           name: workflow-steps-transform
+          coverage: true
+
+      - name: Workflow.Steps.Webhook.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj
+          name: workflow-steps-webhook
           coverage: true
 
       - name: Workflow.Ui.Approvals.Tests

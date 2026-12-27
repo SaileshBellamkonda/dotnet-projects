@@ -1905,6 +1905,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Webhook": {
+      "root": "src/workflow/Steps/Webhook",
+      "feeds": [
+        "workflow-steps-webhook"
+      ],
+      "line": 0.0,
+      "branch": null,
+      "folders": {
+        "(root)": {
+          "line": 0.0,
+          "branch": null
+        },
+        "Internal": {
+          "line": 0.0,
+          "branch": null
+        }
+      }
+    },
     "GoldBull.Workflow.Store.Http": {
       "root": "src/workflow/Store/Http",
       "feeds": [
