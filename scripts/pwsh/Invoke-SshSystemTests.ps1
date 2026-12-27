@@ -26,7 +26,7 @@
 	A test class filter (--filter-class), for example *Token*.
 
 .PARAMETER WorkFolder
-	Where the published tests are put; its rights are replaced. Default: <system drive>\goldbull-ssh-system-tests.
+	Where the published tests are put. It must not exist; it is made, and removed afterwards. Default: <system drive>\goldbull-ssh-system-tests.
 
 .PARAMETER Minutes
 	The longest time the tests of one project may run.
@@ -71,7 +71,12 @@ $rid = [System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier
 $work = Join-Path $WorkFolder ([guid]::NewGuid().ToString('N'))
 $failed = @()
 
-New-Item -ItemType Directory -Force -Path $WorkFolder | Out-Null
+# A folder that is there already may be anybody's, and the task runs a script out of it as SYSTEM. New-Item fails when somebody makes it meanwhile.
+if (Test-Path -LiteralPath $WorkFolder) {
+	throw "The work folder '$WorkFolder' exists. Remove it or give another one."
+}
+
+New-Item -ItemType Directory -Path $WorkFolder | Out-Null
 
 try {
 	# SYSTEM, Administrators, LocalService and NetworkService, and nothing inherited from the drive, whose folders every user may change. On the work folder itself,
@@ -80,6 +85,7 @@ try {
 	if ($LASTEXITCODE -ne 0) { throw 'The rights of the work folder could not be set.' }
 	icacls $WorkFolder /setowner '*S-1-5-32-544' /Q | Out-Null
 	if ($LASTEXITCODE -ne 0) { throw 'The owner of the work folder could not be set.' }
+	if (Get-ChildItem -LiteralPath $WorkFolder -Force) { throw 'Something was put into the work folder before it was closed to others.' }
 	New-Item -ItemType Directory -Path $work | Out-Null
 
 	foreach ($item in $Project) {
@@ -138,7 +144,7 @@ try {
 	}
 }
 finally {
-	Remove-Item -Path $work -Recurse -Force -ErrorAction SilentlyContinue
+	Remove-Item -LiteralPath $WorkFolder -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 if ($failed.Count -gt 0) {

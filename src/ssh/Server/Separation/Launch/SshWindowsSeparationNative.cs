@@ -20,7 +20,7 @@ namespace GoldBull.Ssh.Server.Separation.Launch;
 /// <c>winbase/nf-winbase-lookupprivilegevaluew</c>, <c>securitybaseapi/nf-securitybaseapi-adjusttokenprivileges</c>,
 /// <c>processthreadsapi/nf-processthreadsapi-createprocessasuserw</c>, <c>processthreadsapi/nf-processthreadsapi-createprocessw</c>,
 /// <c>processthreadsapi/nf-processthreadsapi-updateprocthreadattribute</c>, <c>jobapi2/nf-jobapi2-createjobobjectw</c>,
-/// <c>jobapi2/nf-jobapi2-setinformationjobobject</c>, <c>handleapi/nf-handleapi-duplicatehandle</c>,
+/// <c>jobapi2/nf-jobapi2-setinformationjobobject</c>, <c>jobapi/nf-jobapi-isprocessinjob</c>, <c>handleapi/nf-handleapi-duplicatehandle</c>,
 /// <c>fileapi/nf-fileapi-createfilew</c>, <c>namedpipeapi/nf-namedpipeapi-createnamedpipew</c>,
 /// <c>namedpipeapi/nf-namedpipeapi-connectnamedpipe</c>, <c>namedpipeapi/nf-namedpipeapi-peeknamedpipe</c>,
 /// <c>ioapiset/nf-ioapiset-cancelioex</c> and <c>ioapiset/nf-ioapiset-getoverlappedresult</c>.
@@ -50,9 +50,18 @@ internal static partial class SshWindowsSeparationNative
 	public const uint EXTENDED_STARTUPINFO_PRESENT = 0x00080000;
 	public const nint ATTRIBUTE_HANDLE_LIST = 0x00020002;
 	public const nint ATTRIBUTE_JOB_LIST = 0x0002000D;
+	public const nint ATTRIBUTE_MITIGATION_POLICY = 0x00020007;
+
+	// EXTENSION_POINT_DISABLE_ALWAYS_ON and IMAGE_LOAD_NO_LOW_LABEL_ALWAYS_ON of WinBase.h.
+	public const long MITIGATIONS = (1L << 32) | (1L << 56);
 
 	public const int JOB_EXTENDED_LIMIT_INFORMATION = 9;
 	public const uint JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 0x0008;
+	public const uint JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x0100;
+	public const int JOB_BASIC_UI_RESTRICTIONS = 4;
+
+	// Every JOB_OBJECT_UILIMIT flag: handles, the clipboard, system parameters, display, atoms, desktops and leaving Windows.
+	public const uint JOB_OBJECT_UILIMIT_ALL = 0x00FF;
 	public const uint JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION = 0x0400;
 	public const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
 
@@ -270,6 +279,16 @@ internal static partial class SshWindowsSeparationNative
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	[return: MarshalAs(UnmanagedType.Bool)]
 	public static partial bool SetJobLimits(SafeFileHandle job, int kind, in ExtendedLimits limits, uint length);
+
+	[LibraryImport("kernel32.dll", EntryPoint = "SetInformationJobObject", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	public static partial bool SetJobRestrictions(SafeFileHandle job, int kind, in uint restrictions, uint length);
+
+	[LibraryImport("kernel32.dll", EntryPoint = "IsProcessInJob", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	public static partial bool IsProcessInJob(nint process, nint job, [MarshalAs(UnmanagedType.Bool)] out bool result);
 
 	[LibraryImport("kernel32.dll", EntryPoint = "TerminateJobObject", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

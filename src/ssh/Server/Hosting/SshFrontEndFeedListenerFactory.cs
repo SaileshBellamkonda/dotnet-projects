@@ -113,6 +113,8 @@ public sealed class SshFrontEndFeedListenerFactory : ISshServerListenerFactory
 			WellKnownSidType.AnonymousSid,
 			WellKnownSidType.InteractiveSid,
 			WellKnownSidType.NetworkSid,
+			WellKnownSidType.ServiceSid,
+			WellKnownSidType.LocalSid,
 		];
 
 		return refused.Any(sid.IsWellKnown)

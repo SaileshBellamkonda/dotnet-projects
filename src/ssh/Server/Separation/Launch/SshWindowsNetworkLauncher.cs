@@ -46,7 +46,7 @@ internal static class SshWindowsNetworkLauncher
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(path);
 		ArgumentNullException.ThrowIfNull(arguments);
-		(NamedPipeServerStream near, SafePipeHandle far) = await SshWindowsPipePair.CreateAsync(inheritable: true, cancellationToken).ConfigureAwait(false);
+		(NamedPipeServerStream near, SafePipeHandle far) = await SshWindowsPipePair.CreateAsync(cancellationToken).ConfigureAwait(false);
 		SshWindowsNetworkProcess process;
 		SafeProcessHandle handle;
 
@@ -120,7 +120,7 @@ internal static class SshWindowsNetworkLauncher
 				token,
 				path,
 				arguments,
-				EnvironmentOfChild(far.DangerousGetHandle()),
+				EnvironmentOfChild,
 				far,
 				job,
 				restricted ? SshWindowsToken.SYSTEM_ONLY : null);

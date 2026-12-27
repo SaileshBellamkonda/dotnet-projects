@@ -28,7 +28,10 @@ namespace GoldBull.Ssh.Server.Separation.Launch;
 [SupportedOSPlatform("windows")]
 internal static class SshWindowsProcessStart
 {
-	/// <summary>Makes a job that ends its processes with its last handle and holds one process.</summary>
+	/// <summary>The most memory a network process may commit; far above what the limits of a connection let it hold.</summary>
+	public const int MEMORY_LIMIT = 1 << 30;
+
+	/// <summary>Makes a job that ends its processes with its last handle and holds one process of bounded memory.</summary>
 	/// <returns>The handle of the job.</returns>
 	/// <exception cref="IOException">Thrown when the system refuses.</exception>
 	public static SafeFileHandle CreateJob()
@@ -47,8 +50,10 @@ internal static class SshWindowsProcessStart
 		{
 			LimitFlags = SshWindowsSeparationNative.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
 				| SshWindowsSeparationNative.JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION
-				| SshWindowsSeparationNative.JOB_OBJECT_LIMIT_ACTIVE_PROCESS,
+				| SshWindowsSeparationNative.JOB_OBJECT_LIMIT_ACTIVE_PROCESS
+				| SshWindowsSeparationNative.JOB_OBJECT_LIMIT_PROCESS_MEMORY,
 			ActiveProcessLimit = 1,
+			ProcessMemoryLimit = MEMORY_LIMIT,
 		};
 
 		if (!SshWindowsSeparationNative.SetJobLimits(
@@ -60,15 +65,45 @@ internal static class SshWindowsProcessStart
 			throw Failed("limit a job", error);
 		}
 
+		RestrictUserInterface(job);
+
 		return job;
+	}
+
+	// A job with such limits cannot be put below another job
+	// (https://learn.microsoft.com/en-us/windows/win32/procthread/nested-jobs), so a server that is in a job itself, as under
+	// some service hosts and containers, gives its processes none rather than none of them starting.
+	private static void RestrictUserInterface(SafeFileHandle job)
+	{
+		if (!SshWindowsSeparationNative.IsProcessInJob(SshWindowsSeparationNative.GetCurrentProcess(), 0, out bool nested) || nested)
+		{
+			return;
+		}
+
+		uint limits = SshWindowsSeparationNative.JOB_OBJECT_UILIMIT_ALL;
+
+		if (!SshWindowsSeparationNative.SetJobRestrictions(job, SshWindowsSeparationNative.JOB_BASIC_UI_RESTRICTIONS, in limits, sizeof(uint)))
+		{
+			int error = Marshal.GetLastPInvokeError();
+			job.Dispose();
+
+			throw Failed("limit a job", error);
+		}
 	}
 
 	/// <summary>Starts a program.</summary>
 	/// <param name="token">The token of the new process, or <see langword="null"/> for that of this process.</param>
 	/// <param name="path">The full path of the executable.</param>
 	/// <param name="arguments">Its arguments, without the name of the program.</param>
-	/// <param name="environment">Each variable as name, equals sign and value.</param>
-	/// <param name="inherited">The one handle the process gets, which has to be inheritable, or <see langword="null"/>.</param>
+	/// <param name="environment">
+	/// Gives each variable as name, equals sign and value, from the value the inherited handle has in the new process, or 0
+	/// without one.
+	/// </param>
+	/// <param name="inherited">
+	/// The one handle the process gets, or <see langword="null"/>. It is not inheritable itself: an inheritable copy exists
+	/// only while the process is made. Another <c>CreateProcess</c> of this process that inherits without a handle list and
+	/// runs in that moment gets the copy too, which the system offers no way to prevent.
+	/// </param>
 	/// <param name="job">The job the process runs in.</param>
 	/// <param name="security">The security descriptor of the process and its first thread in SDDL, or <see langword="null"/>.</param>
 	/// <returns>The handle of the process and its identifier.</returns>
@@ -82,7 +117,7 @@ internal static class SshWindowsProcessStart
 		SafeAccessTokenHandle? token,
 		string path,
 		IReadOnlyList<string> arguments,
-		IReadOnlyList<string> environment,
+		Func<nint, IReadOnlyList<string>> environment,
 		SafeHandle? inherited,
 		SafeFileHandle job,
 		string? security)
@@ -90,10 +125,11 @@ internal static class SshWindowsProcessStart
 		List<nint> memory = [];
 		nint list = 0;
 		bool initialized = false;
+		SafePipeHandle? copy = null;
 
 		try
 		{
-			int count = inherited is null ? 1 : 2;
+			int count = inherited is null ? 2 : 3;
 			nint size = 0;
 			_ = SshWindowsSeparationNative.InitializeAttributeList(0, count, 0, ref size);
 			list = Marshal.AllocHGlobal(size);
@@ -105,11 +141,7 @@ internal static class SshWindowsProcessStart
 
 			initialized = true;
 			Attribute(list, SshWindowsSeparationNative.ATTRIBUTE_JOB_LIST, job.DangerousGetHandle(), memory);
-
-			if (inherited is not null)
-			{
-				Attribute(list, SshWindowsSeparationNative.ATTRIBUTE_HANDLE_LIST, inherited.DangerousGetHandle(), memory);
-			}
+			Mitigate(list, memory);
 
 			nint attributes = security is null ? 0 : Descriptor(security, memory);
 			SshWindowsSeparationNative.StartupInformation startup = new()
@@ -120,11 +152,19 @@ internal static class SshWindowsProcessStart
 			nint application = Keep(Marshal.StringToHGlobalUni(path), memory);
 			// CreateProcessW writes into the command line.
 			nint commandLine = Keep(Marshal.StringToHGlobalUni(CommandLine(path, arguments)), memory);
-			nint block = Keep(Marshal.StringToHGlobalUni(EnvironmentBlock(environment)), memory);
 			nint directory = Keep(Marshal.StringToHGlobalUni(Path.GetDirectoryName(path)), memory);
 			const uint FLAGS = SshWindowsSeparationNative.DETACHED_PROCESS
 				| SshWindowsSeparationNative.CREATE_UNICODE_ENVIRONMENT
 				| SshWindowsSeparationNative.EXTENDED_STARTUPINFO_PRESENT;
+
+			// Last, so that the copy lives no longer than the creation.
+			if (inherited is not null)
+			{
+				copy = Inheritable(inherited);
+				Attribute(list, SshWindowsSeparationNative.ATTRIBUTE_HANDLE_LIST, copy.DangerousGetHandle(), memory);
+			}
+
+			nint block = Keep(Marshal.StringToHGlobalUni(EnvironmentBlock(environment(copy?.DangerousGetHandle() ?? 0))), memory);
 			SshWindowsSeparationNative.ProcessInformation created;
 			bool started = token is null
 				? SshWindowsSeparationNative.CreateProcess(
@@ -143,6 +183,8 @@ internal static class SshWindowsProcessStart
 		}
 		finally
 		{
+			copy?.Dispose();
+
 			if (initialized)
 			{
 				SshWindowsSeparationNative.DeleteAttributeList(list);
@@ -189,6 +231,29 @@ internal static class SshWindowsProcessStart
 
 		// An empty block ends with two zeros.
 		return block.Length == 0 ? "\0" : block.ToString();
+	}
+
+	private static SafePipeHandle Inheritable(SafeHandle handle)
+	{
+		using SafeProcessHandle self = new(SshWindowsSeparationNative.GetCurrentProcess(), ownsHandle: false);
+
+		return SshWindowsSeparationNative.DuplicateHandle(
+			self.DangerousGetHandle(), handle, self, out nint copy, 0, inherit: true, SshWindowsSeparationNative.DUPLICATE_SAME_ACCESS)
+			? new SafePipeHandle(copy, ownsHandle: true)
+			: throw Failed("give the process its channel", Marshal.GetLastPInvokeError());
+	}
+
+	// No extension point, such as a hook or a layered service provider, puts a library into the process, and it loads no
+	// image that a low integrity process could have written (WinBase.h; UpdateProcThreadAttribute).
+	private static void Mitigate(nint list, List<nint> memory)
+	{
+		nint value = Keep(Marshal.AllocHGlobal(sizeof(long)), memory);
+		Marshal.WriteInt64(value, SshWindowsSeparationNative.MITIGATIONS);
+
+		if (!SshWindowsSeparationNative.UpdateAttribute(list, 0, SshWindowsSeparationNative.ATTRIBUTE_MITIGATION_POLICY, value, sizeof(long), 0, 0))
+		{
+			throw Failed("prepare the process", Marshal.GetLastPInvokeError());
+		}
 	}
 
 	private static void Quote(StringBuilder line, string argument)

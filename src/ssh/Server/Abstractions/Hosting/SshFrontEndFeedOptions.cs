@@ -28,7 +28,7 @@ public sealed class SshFrontEndFeedOptions
 	/// <summary>Gets or sets the name of the account the front end runs as.</summary>
 	/// <value>
 	/// Empty by default. It may not be root, nor the service account of the network processes. On Windows it is an account
-	/// name such as <c>NT AUTHORITY\NetworkService</c>, and may not be SYSTEM, LocalService or a group of many.
+	/// name such as <c>NT AUTHORITY\NetworkService</c>, and may not be SYSTEM, LocalService or a group of many, such as SERVICE or LOCAL.
 	/// </value>
 	public string FrontEndAccount { get; set; } = "";
 

@@ -8,6 +8,7 @@ using System.IO.Pipes;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Principal;
 
@@ -130,36 +131,26 @@ public sealed class FeedPipeTests
 		Assert.Throws<InvalidOperationException>(() => new SshWindowsFrontEndListener(feed, account, maximum: 1, logger: null));
 	}
 
-	/// <summary>TC-WINDOWS-015: an accepted connection is handed over once, and not after the server has used it.</summary>
+	/// <summary>TC-WINDOWS-015: a feed connection is relayed, and the end a network process would get can neither disconnect nor wait for a client.</summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
 	[Trait("Case", "TC-WINDOWS-015")]
-	public async Task FeedPipe_Accepted_IsHandedOverOnce()
+	public async Task FeedPipe_Accepted_IsRelayedOverAClientEnd()
 	{
 		WindowsSupport.SkipUnlessWindows();
-
 		string feed = Feed();
 		await using SshWindowsFrontEndListener listener = new(feed, SshFrontEndFeedListenerFactory.FrontEndSid(FRONT_END), maximum: 4, logger: null);
+		ValueTask<ISshCarrier> accepting = listener.AcceptAsync(Token);
+		await using NamedPipeClientStream client = new(".", feed[SshWindowsFrontEndListener.PREFIX.Length..], PipeDirection.InOut, PipeOptions.Asynchronous);
+		await client.ConnectAsync(Token);
+		await using ISshCarrier carrier = await accepting;
 
-		(ISshCarrier carrier, SshFrontEndPipeCarrier pipe, IDisposable client) = await AcceptAsync(listener, feed);
-		using (client)
-		{
-			await using (carrier)
-			{
-				using SafePipeHandle handle = pipe.Detach();
-				Assert.Throws<IOException>(() => pipe.Detach());
-			}
-		}
+		await using SshCarrierRelay relay = await SshCarrierRelay.StartPipeAsync(carrier, Token);
 
-		(carrier, pipe, client) = await AcceptAsync(listener, feed);
-		using (client)
-		{
-			await using (carrier)
-			{
-				_ = carrier.Stream;
-				Assert.Throws<IOException>(() => pipe.Detach());
-			}
-		}
+		// Both need the server end of a pipe.
+		Assert.False(DisconnectNamedPipe(relay.Pipe));
+		Assert.False(SshWindowsSeparationNative.ConnectNamedPipe(relay.Pipe, overlapped: 0));
+		Assert.NotEqual(SshWindowsSeparationNative.ERROR_PIPE_CONNECTED, Marshal.GetLastPInvokeError());
 	}
 
 	/// <summary>TC-WINDOWS-016: an account that is of many, of the server or of the network processes is refused.</summary>
@@ -170,22 +161,16 @@ public sealed class FeedPipeTests
 		WindowsSupport.SkipUnlessWindows();
 
 		Assert.All(
-			["", "no such account", @"NT AUTHORITY\SYSTEM", @"NT AUTHORITY\LocalService", "Everyone", @"BUILTIN\Users", @"BUILTIN\Administrators"],
+			["", "no such account", @"NT AUTHORITY\SYSTEM", @"NT AUTHORITY\LocalService", "Everyone", "LOCAL", @"NT AUTHORITY\SERVICE", @"BUILTIN\Users", @"BUILTIN\Administrators"],
 			static account => Assert.Throws<InvalidOperationException>(() => SshFrontEndFeedListenerFactory.FrontEndSid(account)));
 	}
 
 	private static string Feed() => @"\\.\pipe\goldbull-ssh-test-" + Guid.NewGuid().ToString("N");
 
-	// The test connects as its own account, which owns the pipe, as the handover itself does not depend on who connects.
-	private static async Task<(ISshCarrier Carrier, SshFrontEndPipeCarrier Pipe, IDisposable Client)> AcceptAsync(SshWindowsFrontEndListener listener, string feed)
-	{
-		ValueTask<ISshCarrier> accepting = listener.AcceptAsync(Token);
-		NamedPipeClientStream client = new(".", feed[SshWindowsFrontEndListener.PREFIX.Length..], PipeDirection.InOut, PipeOptions.Asynchronous);
-		await client.ConnectAsync(Token);
-		ISshCarrier carrier = await accepting;
-
-		return (carrier, Assert.IsType<SshFrontEndPipeCarrier>(carrier), client);
-	}
+	[DllImport("kernel32.dll", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	private static extern bool DisconnectNamedPipe(SafePipeHandle pipe);
 }
 
 /// <summary>A front end that takes SSH over WebSocket and relays it to the feed as another account.</summary>

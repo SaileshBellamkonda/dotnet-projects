@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.IO.Pipes;
 using System.Net;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -27,10 +28,7 @@ namespace GoldBull.Ssh.Server.Separation.FrontEnd;
 /// (<see href="https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights">named pipe
 /// security and access rights</see>).
 /// </para>
-/// <para>
-/// The wait for a client uses an event, never a completion port, so that the instance can still be handed to a network
-/// process.
-/// </para>
+/// <para>No instance of this pipe is given to another process.</para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
 [SupportedOSPlatform("windows")]
@@ -119,7 +117,10 @@ internal sealed class SshWindowsFrontEndListener : ISshServerListener
 					continue;
 				}
 
-				return new SshFrontEndPipeCarrier(instance, _frontEnd, () => Interlocked.Decrement(ref _open));
+				return new SshFrontEndPipeCarrier(
+					new NamedPipeServerStream(PipeDirection.InOut, isAsync: true, isConnected: true, instance),
+					_frontEnd,
+					() => Interlocked.Decrement(ref _open));
 			}
 		}
 		catch (OperationCanceledException exception) when (_disposed.IsCancellationRequested)

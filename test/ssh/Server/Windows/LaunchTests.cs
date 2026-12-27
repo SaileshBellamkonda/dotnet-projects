@@ -6,6 +6,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Principal;
@@ -27,6 +28,7 @@ public sealed class LaunchTests
 {
 	// Any access to another process or thread is refused when the right asked for is not granted at all.
 	private const uint THREAD_ALL_ACCESS = 0x1FFFFF;
+	private const uint HANDLE_FLAG_INHERIT = 0x1;
 
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -99,6 +101,46 @@ public sealed class LaunchTests
 		Assert.Equal(2, process.ExitCode);
 	}
 
+	/// <summary>TC-WINDOWS-020: the job of a network process holds one process of bounded memory and ends it with the job.</summary>
+	[Fact]
+	[Trait("Case", "TC-WINDOWS-020")]
+	public void CreateJob_Limits_OneProcessAndItsMemory()
+	{
+		WindowsSupport.SkipUnlessWindows();
+		using SafeFileHandle job = SshWindowsProcessStart.CreateJob();
+
+		Assert.True(QueryInformationJobObject(
+			job,
+			SshWindowsSeparationNative.JOB_EXTENDED_LIMIT_INFORMATION,
+			out SshWindowsSeparationNative.ExtendedLimits limits,
+			(uint)Marshal.SizeOf<SshWindowsSeparationNative.ExtendedLimits>(),
+			returned: 0));
+
+		Assert.Equal(
+			SshWindowsSeparationNative.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | SshWindowsSeparationNative.JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION
+				| SshWindowsSeparationNative.JOB_OBJECT_LIMIT_ACTIVE_PROCESS | SshWindowsSeparationNative.JOB_OBJECT_LIMIT_PROCESS_MEMORY,
+			limits.LimitFlags);
+		Assert.Equal(1u, limits.ActiveProcessLimit);
+		Assert.Equal((nuint)SshWindowsProcessStart.MEMORY_LIMIT, limits.ProcessMemoryLimit);
+	}
+
+	/// <summary>TC-WINDOWS-021: neither end of the channel pair can be inherited.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Case", "TC-WINDOWS-021")]
+	public async Task PipePair_Created_IsNotInheritable()
+	{
+		WindowsSupport.SkipUnlessWindows();
+		(NamedPipeServerStream near, SafePipeHandle far) = await SshWindowsPipePair.CreateAsync(Token);
+		await using NamedPipeServerStream server = near;
+		using SafePipeHandle client = far;
+
+		Assert.True(GetHandleInformation(client, out uint flags));
+		Assert.Equal(0u, flags & HANDLE_FLAG_INHERIT);
+		Assert.True(GetHandleInformation(server.SafePipeHandle, out flags));
+		Assert.Equal(0u, flags & HANDLE_FLAG_INHERIT);
+	}
+
 	private static async Task<SshNetworkProcess> StartAsync(bool restricted) =>
 		await SshWindowsNetworkLauncher.StartAsync(
 			WindowsSupport.Host,
@@ -109,4 +151,19 @@ public sealed class LaunchTests
 	[DllImport("kernel32.dll", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	private static extern nint OpenThread(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int thread);
+
+	[DllImport("kernel32.dll", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	private static extern bool QueryInformationJobObject(
+		SafeFileHandle job,
+		int kind,
+		out SshWindowsSeparationNative.ExtendedLimits limits,
+		uint length,
+		nint returned);
+
+	[DllImport("kernel32.dll", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	private static extern bool GetHandleInformation(SafePipeHandle handle, out uint flags);
 }

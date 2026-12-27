@@ -88,7 +88,7 @@ internal sealed class SshCarrierRelay : IAsyncDisposable
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The relay disposes both ends.")]
 	public static async Task<SshCarrierRelay> StartPipeAsync(ISshCarrier carrier, CancellationToken cancellationToken = default)
 	{
-		(NamedPipeServerStream near, SafePipeHandle far) = await SshWindowsPipePair.CreateAsync(inheritable: false, cancellationToken).ConfigureAwait(false);
+		(NamedPipeServerStream near, SafePipeHandle far) = await SshWindowsPipePair.CreateAsync(cancellationToken).ConfigureAwait(false);
 
 		return OverPipe(carrier, near, near.SafePipeHandle, far);
 	}

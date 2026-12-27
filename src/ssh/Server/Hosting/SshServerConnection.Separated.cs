@@ -73,17 +73,15 @@ internal sealed partial class SshServerConnection
 			return (SshDisconnectReason.TooManyConnections, false);
 		}
 
-		// The accepted socket is handed over; anything else, and what has layers on it, is relayed.
+		// The accepted socket is handed over; anything else, and what has layers on it, is relayed. A feed pipe of Windows is
+		// relayed too: whoever holds its server end could take the next client of the feed.
 		SshCarrierRelay? relay = null;
 
 		try
 		{
 			// A layered carrier is not the socket under it, and a layer may hide that it is one.
 			ISshSocketCarrier? handed = _settings.CarrierLayers.Count == 0 ? carrier as ISshSocketCarrier : null;
-			// A feed pipe of Windows is handed over as it is, without having been used here.
-			SshFrontEndPipeCarrier? piped = OperatingSystem.IsWindows() && _settings.CarrierLayers.Count == 0 ? carrier as SshFrontEndPipeCarrier : null;
-
-			if (handed is null && piped is null)
+			if (handed is null)
 			{
 				relay = OperatingSystem.IsWindows() ? await SshCarrierRelay.StartPipeAsync(carrier, _abort.Token).ConfigureAwait(false)
 					: OperatingSystem.IsLinux() ? SshCarrierRelay.Start(carrier)
@@ -107,9 +105,7 @@ internal sealed partial class SshServerConnection
 					command.Path,
 					SshNetworkArguments.Compose(command, mode, _settings.ServerName, account: null, restricted),
 					restricted,
-					relay is not null ? new SshWindowsClient(Socket: null, relay.Pipe)
-						: piped is not null ? new SshWindowsClient(Socket: null, piped.Detach())
-						: new SshWindowsClient(handed!.Socket, Pipe: null),
+					relay is not null ? new SshWindowsClient(Socket: null, relay.Pipe) : new SshWindowsClient(handed!.Socket, Pipe: null),
 					_abort.Token).ConfigureAwait(false);
 			}
 			else if (OperatingSystem.IsLinux())

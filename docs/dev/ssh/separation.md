@@ -50,16 +50,26 @@ The server runs as SYSTEM. A network process is started with `CreateProcessAsUse
 `NT AUTHORITY\LocalService` that is restricted with `DISABLE_MAX_PRIVILEGE` and lowered to low integrity, with no
 restricting SID (a process does not start with one). Its process descriptor admits SYSTEM only, and the default list of
 its token gives everything it creates, its threads too, to SYSTEM only, so no other network process can open it. It is
-in a job of its own that ends it with the server and lets it start no other process. It inherits one handle, its end of
-the channel, and checks its token before it takes the client.
+in a job of its own that ends it with the server, lets it start no other process and limits it to 1 GiB of committed
+memory. Where the server is not in a job itself, the job also restricts the user interface; a job with such limits cannot
+be nested, so a server that is in a job sets none. Extension points (hooks, layered service providers) are disabled for
+the process, and it loads no image of low integrity. It inherits one handle, its end of the channel, and checks its token
+before it takes the client. The inheritable copy of that handle exists only while the process is made; another
+`CreateProcess` of the host that inherits without a handle list in that moment gets it too.
 
-The accepted socket goes to it with `Socket.DuplicateAndClose`; a relayed carrier and a feed connection go as a pipe
-that the server has not used, with `DuplicateHandle`. A socket a listener of your own has used asynchronously cannot be
-handed over.
+The accepted socket goes to it with `Socket.DuplicateAndClose`. Every other carrier, a feed connection included, is
+relayed: the process gets, with `DuplicateHandle`, the client end of a pipe pair of its own, and no instance of the feed
+pipe leaves the server. A socket a listener of your own has used asynchronously cannot be handed over.
 
 The server does not start unless it runs as SYSTEM and only SYSTEM, the administrators and TrustedInstaller can change
 the program, the application folder and the .NET runtime, and only they can read the named host key files. The
 application folder also has to be readable by LocalService. The named service account is not used.
+
+**What a network process can read (accepted limit).** The token disables no group: the process has to read the program
+and the .NET runtime, which folders such as Program Files open to Users. A process a client has taken over can therefore
+read what LocalService and its groups, such as Users, Authenticated Users, Everyone and SERVICE, can read, the
+application folder included, such as settings, connection strings and key files that are not named in `HostKeyFiles`. It
+gets none of these from the server. Keep secrets out of the application folder, or deny LocalService reading them.
 
 **TLS does not end in the network process.** Under the restricted token a TLS server key cannot be loaded
 (`Access denied`), and the network process runs no carrier layer on any system. TLS ends in a front end, which holds the

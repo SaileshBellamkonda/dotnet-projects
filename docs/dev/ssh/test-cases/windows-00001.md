@@ -102,18 +102,18 @@ over documented Windows functions (Microsoft Learn). The cases that need SYSTEM 
 - Input: Open a second on the same name.
 - Expected: It does not start.
 
-## TC-WINDOWS-015 Feed handover once
+## TC-WINDOWS-015 Feed connection is relayed
 
 - Clause: GoldBull design
-- Preconditions: An accepted feed connection.
-- Input: Give up the pipe twice, or after the server used it.
-- Expected: Refused.
+- Preconditions: An accepted feed connection and the relay to a network process.
+- Input: Disconnect the end the process would get, or wait on it for a client.
+- Expected: Both fail: it is the client end of a pair of its own.
 
 ## TC-WINDOWS-016 Front end account
 
 - Clause: GoldBull design
 - Preconditions: None.
-- Input: Accounts that do not exist, SYSTEM, LocalService or groups of many.
+- Input: Accounts that do not exist, SYSTEM, LocalService, SERVICE, LOCAL or groups of many.
 - Expected: Each is refused.
 
 ## TC-WINDOWS-017 Start without SYSTEM
@@ -136,3 +136,17 @@ over documented Windows functions (Microsoft Learn). The cases that need SYSTEM 
 - Preconditions: SYSTEM; a folder of files of SYSTEM and the administrators.
 - Input: Grant Users writing on a file; name a missing file.
 - Expected: Both are refused.
+
+## TC-WINDOWS-020 Job limits
+
+- Clause: GoldBull design
+- Preconditions: Windows.
+- Input: Make the job of a network process and read its limits.
+- Expected: One process, a memory limit, and it ends with the job.
+
+## TC-WINDOWS-021 Channel not inheritable
+
+- Clause: GoldBull design
+- Preconditions: Windows.
+- Input: Make a pipe pair and read the flags of both ends.
+- Expected: Neither is inheritable.

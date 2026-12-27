@@ -25,13 +25,10 @@ namespace GoldBull.Ssh.Server.Separation.Launch;
 internal static class SshWindowsPipePair
 {
 	/// <summary>Makes a pair.</summary>
-	/// <param name="inheritable">Whether a new process inherits the far end.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the near stream and the far handle.</returns>
 	/// <exception cref="IOException">Thrown when the pipe cannot be made.</exception>
-	public static async Task<(NamedPipeServerStream Near, SafePipeHandle Far)> CreateAsync(
-		bool inheritable,
-		CancellationToken cancellationToken = default)
+	public static async Task<(NamedPipeServerStream Near, SafePipeHandle Far)> CreateAsync(CancellationToken cancellationToken = default)
 	{
 		string name = "goldbull-ssh-" + Guid.NewGuid().ToString("N");
 		NamedPipeServerStream near = new(
@@ -49,7 +46,6 @@ internal static class SshWindowsPipePair
 			SshWindowsSeparationNative.SecurityAttributes attributes = new()
 			{
 				Length = (uint)Marshal.SizeOf<SshWindowsSeparationNative.SecurityAttributes>(),
-				Inherit = inheritable ? 1 : 0,
 			};
 			far = SshWindowsSeparationNative.OpenPipe(
 				@"\\.\pipe\" + name,
