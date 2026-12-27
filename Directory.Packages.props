@@ -251,6 +251,8 @@
 		<PackageVersion Include="Confluent.Kafka" Version="2.15.0" />
 		<PackageVersion Include="Confluent.SchemaRegistry" Version="2.15.0" />
 		<PackageVersion Include="Confluent.SchemaRegistry.Serdes.Json" Version="2.15.0" />
+		<!-- The client of the Berth Pulsar module tests; no package of this repository depends on it (Apache-2.0). -->
+		<PackageVersion Include="DotPulsar" Version="5.3.2" />
 		<!-- The client of the Berth Redis module tests; no package of this repository depends on it (MIT). -->
 		<PackageVersion Include="StackExchange.Redis" Version="3.1.13" />
 		<!-- The client of the Berth MongoDb module tests; no package of this repository depends on it (Apache-2.0). -->

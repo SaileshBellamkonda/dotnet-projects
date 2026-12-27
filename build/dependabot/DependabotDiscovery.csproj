@@ -14,6 +14,7 @@
 		<PackageReference Include="CouchbaseNetClient" />
 		<PackageReference Include="Deque.AxeCore.Selenium" />
 		<PackageReference Include="Docker.DotNet.Enhanced" />
+		<PackageReference Include="DotPulsar" />
 		<PackageReference Include="Duende.AccessTokenManagement.OpenIdConnect" />
 		<PackageReference Include="FxSsh" />
 		<PackageReference Include="Google.Apis.Gmail.v1" />

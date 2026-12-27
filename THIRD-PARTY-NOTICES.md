@@ -1682,6 +1682,12 @@ librdkafka.redist (BSD-2-Clause, with the licences of the libraries it bundles i
 Namotion.Reflection and Newtonsoft.Json (MIT License) and Microsoft.Extensions packages (MIT License). They are
 dependencies of a test project only: no package of this repository references or contains them.
 
+## DotPulsar (repository only, not packaged)
+
+The tests of the Berth Pulsar module use the NuGet package DotPulsar, under the Apache License, Version 2.0, which it
+declares. Its dependencies are Google.Protobuf (BSD-3-Clause) and Microsoft.Extensions.ObjectPool (MIT License). They are
+dependencies of a test project only: no package of this repository references or contains them.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
