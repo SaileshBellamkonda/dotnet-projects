@@ -68,8 +68,8 @@ Accounts are told apart by user id: the front end account may not have that of t
 **The server does not know the client's address on the feed.** The relay sends the address ahead of the client's bytes,
 the network process reads it, and it is audited with the property `reported` only. No decision rests on it: a key with a
 `from` restriction is refused, a server with a list of allowed or denied networks refuses every feed connection, PAM is
-given `unknown.invalid` as the remote host so that no rule takes the login for a local one (pam_access(8),
-access.conf(5)), the attempt guard
+given `unknown.invalid` as the remote host, so that the login does not look like one without a
+network (the manual pages pam_access(8) and access.conf(5) do not say what a login without a remote host is), the attempt guard
 and the limits per source count no address, and an authentication policy is given none. What remains are the limits of
 the whole server and `MaximumConnections` of the feed. A front end that needs limits per client address applies them
 itself.

@@ -15,7 +15,7 @@ namespace GoldBull.Ssh.Server.Accounts.Root;
 
 /// <summary>A client whose address the server does not know is no local one to PAM.</summary>
 /// <remarks>
-/// <para>The service file lets in local logins alone, which access.conf(5) calls an origin without a dot.</para>
+/// <para>The service file lets in local logins alone: LOCAL of access.conf(5), a login without a network connection.</para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
