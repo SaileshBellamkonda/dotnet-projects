@@ -14,6 +14,7 @@ namespace GoldBull.Berth.Containers
 	using System.Threading.Tasks;
 
 	using GoldBull.Berth.Builders;
+	using GoldBull.Berth.Cleanup;
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
@@ -297,23 +298,13 @@ namespace GoldBull.Berth.Containers
 		/// <returns>Task that completes when the filter has been registered.</returns>
 		private async Task RegisterProjectFilterAsync(CancellationToken ct = default)
 		{
-			if (!TestcontainersSettings.ResourceReaperEnabled || !ResourceReaper.DefaultSessionId.Equals(_configuration.SessionId))
-			{
-				return;
-			}
+			var runtime = RuntimeProvider.Get(_configuration.Runtime);
 
-			var isWindowsEngineEnabled = await _client.System.GetIsWindowsEngineEnabled(ct)
+			await SessionCleanup.StartAsync(_configuration.SessionId, runtime, Logger, ct)
 				.ConfigureAwait(false);
 
-			var resourceReaper = await ResourceReaper.GetAndStartDefaultAsync(_configuration.Runtime, Logger, isWindowsEngineEnabled, ct)
-				.ConfigureAwait(false);
-
-			if (resourceReaper == null)
-			{
-				return;
-			}
-
-			await resourceReaper.RegisterFilterAsync($"label={ComposeProjectLabel}={ProjectName}", ct)
+			// Docker Compose labels what it makes with the project, not with the session.
+			await SessionCleanup.StartAsync(_configuration.SessionId, runtime, $"{ComposeProjectLabel}={ProjectName}", Logger, ct)
 				.ConfigureAwait(false);
 		}
 

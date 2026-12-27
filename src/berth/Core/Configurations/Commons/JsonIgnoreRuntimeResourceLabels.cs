@@ -21,6 +21,7 @@ namespace GoldBull.Berth.Configurations
 		private static readonly HashSet<string> IgnoreLabels = new HashSet<string>
 		{
 			ResourceReaper.ResourceReaperSessionLabel,
+			ResourceReaper.SessionOwnerLabel,
 			TestcontainersClient.TestcontainersVersionLabel,
 			TestcontainersClient.TestcontainersSessionIdLabel,
 		};

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 
+using GoldBull.Berth.Cleanup;
 using GoldBull.Berth.Runtimes.Cli;
 using GoldBull.Berth.Runtimes.Docker;
 
@@ -78,6 +79,15 @@ internal sealed class WindowsRuntime : IContainerRuntime
 
 	/// <inheritdoc />
 	public IRuntimeSystemOperations System { get; }
+
+	/// <inheritdoc />
+	public CleanupEngine GetCleanupEngine()
+		=> new(WindowsEngine.Executable, [])
+		{
+			Environment = _engine.GetHostVariable() is { Length: > 0 } host
+				? new Dictionary<string, string>(StringComparer.Ordinal) { ["DOCKER_HOST"] = host }
+				: new Dictionary<string, string>(),
+		};
 
 	/// <inheritdoc />
 	public IReadOnlyList<SettingRejection> GetRejectedSettings(Models.CreateContainerParameters parameters)

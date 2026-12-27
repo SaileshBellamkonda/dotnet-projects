@@ -9,6 +9,7 @@ namespace GoldBull.Berth.Clients
 	using System.Collections.ObjectModel;
 	using System.Diagnostics.CodeAnalysis;
 
+	using GoldBull.Berth.Cleanup;
 	using GoldBull.Berth.Containers;
 
 	[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "The label value is in lower case, as other tools read it.")]
@@ -26,6 +27,7 @@ namespace GoldBull.Berth.Clients
 				{ TestcontainersClient.TestcontainersVersionLabel, TestcontainersClient.Version },
 				{ TestcontainersClient.TestcontainersSessionIdLabel, ResourceReaper.DefaultSessionId.ToString("D") },
 				{ ResourceReaper.ResourceReaperSessionLabel, ResourceReaper.DefaultSessionId.ToString("D") },
+				{ ResourceReaper.SessionOwnerLabel, SessionOwner.Current },
 			})
 		{
 		}

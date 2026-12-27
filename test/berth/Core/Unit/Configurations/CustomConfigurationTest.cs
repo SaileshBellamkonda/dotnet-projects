@@ -185,29 +185,6 @@ namespace GoldBull.Berth.Tests.Unit
 
 			[Theory]
 			[InlineData("", "", null)]
-			[InlineData("TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED", "", null)]
-			[InlineData("TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED", "false", false)]
-			[InlineData("TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED", "true", true)]
-			public void GetRyukContainerPrivilegedCustomConfiguration(string propertyName, string propertyValue, bool? expected)
-			{
-				SetEnvironmentVariable(propertyName, propertyValue);
-				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
-				Assert.Equal(expected, customConfiguration.GetRyukContainerPrivileged());
-			}
-
-			[Theory]
-			[InlineData("", "", null)]
-			[InlineData("TESTCONTAINERS_RYUK_CONTAINER_IMAGE", "", null)]
-			[InlineData("TESTCONTAINERS_RYUK_CONTAINER_IMAGE", "alpine:latest", "alpine:latest")]
-			public void GetRyukContainerImageCustomConfiguration(string propertyName, string propertyValue, string? expected)
-			{
-				SetEnvironmentVariable(propertyName, propertyValue);
-				ICustomConfiguration customConfiguration = new EnvironmentConfiguration();
-				Assert.Equal(expected, customConfiguration.GetRyukContainerImage()?.FullName);
-			}
-
-			[Theory]
-			[InlineData("", "", null)]
 			[InlineData("TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX", "", null)]
 			[InlineData("TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX", "my.proxy.com", "my.proxy.com")]
 			public void GetHubImageNamePrefixCustomConfiguration(string propertyName, string propertyValue, string? expected)
@@ -407,27 +384,6 @@ namespace GoldBull.Berth.Tests.Unit
 			{
 				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
 				Assert.Equal(expected, customConfiguration.GetRyukDisabled());
-			}
-
-			[Theory]
-			[InlineData("", null)]
-			[InlineData("ryuk.container.privileged=", null)]
-			[InlineData("ryuk.container.privileged=false", false)]
-			[InlineData("ryuk.container.privileged=true", true)]
-			public void GetRyukContainerPrivilegedCustomConfiguration(string configuration, bool? expected)
-			{
-				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
-				Assert.Equal(expected, customConfiguration.GetRyukContainerPrivileged());
-			}
-
-			[Theory]
-			[InlineData("", null)]
-			[InlineData("ryuk.container.image=", null)]
-			[InlineData("ryuk.container.image=alpine:latest", "alpine:latest")]
-			public void GetRyukContainerImageCustomConfiguration(string configuration, string? expected)
-			{
-				ICustomConfiguration customConfiguration = new PropertiesFileConfiguration(new[] { configuration });
-				Assert.Equal(expected, customConfiguration.GetRyukContainerImage()?.FullName);
 			}
 
 			[Theory]

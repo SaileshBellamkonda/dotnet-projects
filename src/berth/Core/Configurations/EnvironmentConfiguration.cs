@@ -38,9 +38,7 @@ namespace GoldBull.Berth.Configurations
 
 		private const string RyukDisabled = "TESTCONTAINERS_RYUK_DISABLED";
 
-		private const string RyukContainerPrivileged = "TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED";
 
-		private const string RyukContainerImage = "TESTCONTAINERS_RYUK_CONTAINER_IMAGE";
 
 		private const string HubImageNamePrefix = "TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX";
 
@@ -73,8 +71,6 @@ namespace GoldBull.Berth.Configurations
 					DockerHostOverride,
 					DockerSocketOverride,
 					RyukDisabled,
-					RyukContainerPrivileged,
-					RyukContainerImage,
 					HubImageNamePrefix,
 					WaitStrategyRetries,
 					WaitStrategyInterval,
@@ -155,18 +151,6 @@ namespace GoldBull.Berth.Configurations
 		public bool GetRyukDisabled()
 		{
 			return GetRyukDisabled(RyukDisabled);
-		}
-
-		/// <inheritdoc />
-		public bool? GetRyukContainerPrivileged()
-		{
-			return GetRyukContainerPrivileged(RyukContainerPrivileged);
-		}
-
-		/// <inheritdoc />
-		public IImage? GetRyukContainerImage()
-		{
-			return GetRyukContainerImage(RyukContainerImage);
 		}
 
 		/// <inheritdoc />

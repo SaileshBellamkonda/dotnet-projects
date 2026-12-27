@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using GoldBull.Berth.Cleanup;
 using GoldBull.Berth.Runtimes.Cli;
 using GoldBull.Berth.Runtimes.Docker;
 
@@ -69,6 +70,9 @@ internal sealed class NerdctlRuntime : IContainerRuntime
 
 	/// <inheritdoc />
 	public IRuntimeSystemOperations System { get; }
+
+	/// <inheritdoc />
+	public CleanupEngine GetCleanupEngine() => new("nerdctl", []);
 
 	/// <inheritdoc />
 	public IReadOnlyList<SettingRejection> GetRejectedSettings(Models.CreateContainerParameters parameters)

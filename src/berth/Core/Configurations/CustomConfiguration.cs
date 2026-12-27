@@ -92,30 +92,6 @@ namespace GoldBull.Berth.Configurations
 			return GetPropertyValue<bool>(propertyName);
 		}
 
-		protected virtual bool? GetRyukContainerPrivileged(string propertyName)
-		{
-			return GetPropertyValue<bool?>(propertyName);
-		}
-
-		protected virtual IImage? GetRyukContainerImage(string propertyName)
-		{
-			_ = _properties.TryGetValue(propertyName, out var propertyValue);
-
-			if (string.IsNullOrEmpty(propertyValue))
-			{
-				return null;
-			}
-
-			try
-			{
-				return new DockerImage(propertyValue);
-			}
-			catch (ArgumentException)
-			{
-				return null;
-			}
-		}
-
 		protected virtual string? GetHubImageNamePrefix(string propertyName)
 		{
 			return GetPropertyValue<string>(propertyName);

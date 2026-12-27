@@ -16,6 +16,7 @@ namespace GoldBull.Berth.Clients
 	using System.Threading.Tasks;
 
 	using GoldBull.Berth.Builders;
+	using GoldBull.Berth.Cleanup;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Containers;
 	using GoldBull.Berth.Images;
@@ -334,16 +335,8 @@ namespace GoldBull.Berth.Clients
 		{
 			ImageInspectResponse? cachedImage;
 
-			if (TestcontainersSettings.ResourceReaperEnabled
-					&& ResourceReaper.IsUnavailable
-					&& ResourceReaper.DefaultSessionId.Equals(configuration.SessionId))
-			{
-				var isWindowsEngineEnabled = await System.GetIsWindowsEngineEnabled(ct)
-					.ConfigureAwait(false);
-
-				_ = await ResourceReaper.GetAndStartDefaultAsync(configuration.Runtime, configuration.Logger, isWindowsEngineEnabled, ct)
-					.ConfigureAwait(false);
-			}
+			await SessionCleanup.StartAsync(configuration.SessionId, _runtime, configuration.Logger, ct)
+				.ConfigureAwait(false);
 
 			try
 			{
@@ -430,6 +423,9 @@ namespace GoldBull.Berth.Clients
 		private async Task<string> BuildAsync<TConfiguration>(IImageBuildOperations<TConfiguration> imageBuildOperations, TConfiguration configuration, CancellationToken ct = default)
 			where TConfiguration : IImageFromDockerfileConfiguration
 		{
+			await SessionCleanup.StartAsync(configuration.SessionId, _runtime, configuration.Logger, ct)
+				.ConfigureAwait(false);
+
 			var buildParameters = imageBuildOperations.GetBuildParameters(configuration);
 
 			var dockerfileArchive = await PrepareBuildAsync(configuration, buildParameters, ct)

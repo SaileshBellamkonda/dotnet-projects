@@ -12,6 +12,7 @@ namespace GoldBull.Berth.Volumes
 	using System.Threading;
 	using System.Threading.Tasks;
 
+	using GoldBull.Berth.Cleanup;
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
@@ -26,7 +27,7 @@ namespace GoldBull.Berth.Volumes
 	{
 		private readonly TestcontainersClient _client;
 
-		private readonly string _runtimeName;
+		private readonly IContainerRuntime _runtime;
 
 		private readonly Dictionary<string, IContainerRuntime> _mirrors = new(StringComparer.Ordinal);
 
@@ -43,7 +44,7 @@ namespace GoldBull.Berth.Volumes
 		public DockerVolume(IVolumeConfiguration configuration)
 		{
 			var runtime = RuntimeProvider.Get(configuration.Runtime);
-			_runtimeName = runtime.Name;
+			_runtime = runtime;
 			_client = new TestcontainersClient(runtime, configuration.Logger);
 			_configuration = configuration;
 		}
@@ -87,7 +88,7 @@ namespace GoldBull.Berth.Volumes
 
 			_claim.Claim(Name, runtime.Name);
 
-			if (runtime.Name == _runtimeName || _mirrors.ContainsKey(runtime.Name))
+			if (runtime.Name == _runtime.Name || _mirrors.ContainsKey(runtime.Name))
 			{
 				return;
 			}
@@ -99,6 +100,9 @@ namespace GoldBull.Berth.Volumes
 			}
 			catch (DockerApiException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
 			{
+				await SessionCleanup.StartAsync(_configuration.SessionId, runtime, _configuration.Logger, cancellationToken)
+					.ConfigureAwait(false);
+
 				_ = await new TestcontainersClient(runtime, _configuration.Logger).Volume.CreateAsync(_configuration, cancellationToken)
 					.ConfigureAwait(false);
 
@@ -139,6 +143,9 @@ namespace GoldBull.Berth.Volumes
 			{
 				return;
 			}
+
+			await SessionCleanup.StartAsync(_configuration.SessionId, _runtime, _configuration.Logger, ct)
+				.ConfigureAwait(false);
 
 			await _client.System.LogContainerRuntimeInfoAsync(ct)
 				.ConfigureAwait(false);

@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
+using GoldBull.Berth.Cleanup;
+
 namespace GoldBull.Berth.Runtimes.Cli;
 
 /// <summary>
@@ -97,4 +99,10 @@ internal interface IContainerRuntime
 	/// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task" /> that fails when the runtime cannot be used.</returns>
 	Task ProbeAsync(CancellationToken cancellationToken = default) => System.GetVersionAsync(cancellationToken);
+
+	/// <summary>
+	/// Gets how a process outside of the library reaches the engine, to clean it up.
+	/// </summary>
+	/// <returns>The command, or <see langword="null" /> when the engine is not cleaned up this way.</returns>
+	CleanupEngine? GetCleanupEngine() => null;
 }
