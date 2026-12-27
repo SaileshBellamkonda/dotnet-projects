@@ -108,6 +108,16 @@ public sealed class RuntimeSelectionTest
 	}
 
 	/// <summary>
+	/// Why a Windows engine does not answer is logged, since the answer to the question is only yes or no.
+	/// </summary>
+	[Fact]
+	public void FailedWindowsProbeIsLogged()
+	{
+		Assert.False(Selection(isWindows: true, "wslc").SupportsWindowsContainers);
+		Assert.Equal("No Windows engine answers: not here", Assert.Single(_log.Messages));
+	}
+
+	/// <summary>
 	/// A named runtime, by the caller or by <c>BERTH_RUNTIME</c>, is described without a search.
 	/// </summary>
 	[Fact]

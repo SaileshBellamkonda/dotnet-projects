@@ -15,6 +15,7 @@ using GoldBull.Berth.Containers;
 using GoldBull.Berth.Images;
 using GoldBull.Berth.Networks;
 using GoldBull.Berth.Runtimes.Cli;
+using GoldBull.Berth.Runtimes.Windows;
 using GoldBull.Berth.Runtimes.Wsl;
 using GoldBull.Berth.Runtimes.Wslc;
 using GoldBull.Berth.Testing;
@@ -100,6 +101,10 @@ public sealed class WindowsHostTest
 		{
 			Assert.Null(Environment.GetEnvironmentVariable(RuntimeRegistry.OverrideVariable));
 			Assert.Equal(WslcRuntime.RuntimeName, RuntimeProvider.ResolveName(null));
+
+			// Asked here for its failure, which the answer below does not give; both come from one probe.
+			Exception? windows = RuntimeProvider.GetUnavailableReason(WindowsRuntime.RuntimeName);
+			Assert.True(windows is null, $"The windows runtime is not available: {windows}");
 			Assert.True(RuntimeProvider.SupportsWindowsContainers);
 
 			await KillAndVerifyAsync(token).ConfigureAwait(true);

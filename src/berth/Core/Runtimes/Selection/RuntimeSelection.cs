@@ -49,7 +49,7 @@ internal sealed partial class RuntimeSelection
 
 		// A search that fails stays failed, as the probes behind it do.
 		_linuxRuntime = new Lazy<string>(() => FindLinuxRuntime(isWindows), LazyThreadSafetyMode.ExecutionAndPublication);
-		_supportsWindowsContainers = new Lazy<bool>(() => isWindows && _probe(WindowsRuntime.RuntimeName) is null);
+		_supportsWindowsContainers = new Lazy<bool>(() => isWindows && ProbeWindows());
 	}
 
 	/// <summary>
@@ -91,6 +91,22 @@ internal sealed partial class RuntimeSelection
 
 		throw new InvalidOperationException(message);
 	}
+
+	private bool ProbeWindows()
+	{
+		Exception? failure = _probe(WindowsRuntime.RuntimeName);
+
+		// Nothing else tells why a host that should run Windows containers does not.
+		if (failure is not null)
+		{
+			LogNoWindowsEngine(_logger, failure.Message);
+		}
+
+		return failure is null;
+	}
+
+	[LoggerMessage(Level = LogLevel.Debug, Message = "No Windows engine answers: {Reason}")]
+	private static partial void LogNoWindowsEngine(ILogger logger, string reason);
 
 	[LoggerMessage(Level = LogLevel.Information, Message = "Linux containers run on the {Runtime} runtime: {Reason}")]
 	private static partial void LogSelected(ILogger logger, string runtime, string reason);
