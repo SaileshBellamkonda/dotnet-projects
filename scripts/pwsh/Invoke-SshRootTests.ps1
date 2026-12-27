@@ -22,7 +22,7 @@
 	0 when every project ran at least one test and none failed or was skipped.
 
 .PARAMETER Project
-	Test project files, relative to the repository root. Default: every project under test/ssh with a test of the trait Category=Root.
+	Test project files, relative to the repository root. Default: every project under test/ssh and test/apps/Cli/Ssh with a test of the trait Category=Root.
 
 .PARAMETER Filter
 	A test class filter (--filter-class), for example *IdentityDrop*.
@@ -50,7 +50,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 
 if (-not $Project) {
 	$Project = @(
-		Get-ChildItem (Join-Path $root 'test/ssh') -Recurse -Filter '*.Tests.csproj' | Where-Object {
+		Get-ChildItem (Join-Path $root 'test/ssh'), (Join-Path $root 'test/apps/Cli/Ssh') -Recurse -Filter '*.Tests.csproj' | Where-Object {
 			Get-ChildItem $_.DirectoryName -Recurse -Filter '*.cs' |
 				Where-Object FullName -NotMatch '[\\/](bin|obj)[\\/]' |
 				Select-String -SimpleMatch 'Trait("Category", "Root")' -List
@@ -74,7 +74,7 @@ if (-not $Project) {
 }
 
 if (-not $Project) {
-	throw 'No test project under test/ssh has a test of the trait Category=Root.'
+	throw 'No test project of the SSH libraries or tool has a test of the trait Category=Root.'
 }
 
 if (-not $Image) {

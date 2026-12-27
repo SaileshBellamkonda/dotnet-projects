@@ -399,7 +399,7 @@ SSH tests that change accounts or read other processes carry `[Trait("Category",
 ordinary `dotnet test` does not run them. Run them with the script, which needs a Docker engine and network access:
 
 ```bash
-./scripts/pwsh/Invoke-SshRootTests.ps1                              # every project under test/ssh that has such a test
+./scripts/pwsh/Invoke-SshRootTests.ps1                              # every SSH test project that has such a test
 ./scripts/pwsh/Invoke-SshRootTests.ps1 -Filter "*IdentityDrop*"     # one test class
 ```
 

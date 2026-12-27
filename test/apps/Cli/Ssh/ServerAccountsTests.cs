@@ -89,7 +89,7 @@ public sealed class ServerAccountsTests : IDisposable
 		Assert.Equal(shell, await AllowsAsync(access, user, SshAuthorizationKind.ChannelRequest, request: "shell"));
 		Assert.Equal(exec, await AllowsAsync(access, user, SshAuthorizationKind.ChannelRequest, request: "exec"));
 		Assert.Equal(sftp, await AllowsAsync(access, user, SshAuthorizationKind.ChannelRequest, request: "subsystem", target: "sftp"));
-		Assert.Equal(forwarding, await AllowsAsync(access, user, SshAuthorizationKind.ChannelOpen, channel: "direct-tcpip"));
+		Assert.Equal(forwarding, await AllowsAsync(access, user, SshAuthorizationKind.GlobalRequest, request: "tcpip-forward"));
 	}
 
 	[Fact]
@@ -117,10 +117,9 @@ public sealed class ServerAccountsTests : IDisposable
 		SshAuthenticatedUser user,
 		SshAuthorizationKind kind,
 		string? request = null,
-		string? target = null,
-		string? channel = null) =>
+		string? target = null) =>
 		await access.AuthorizeAsync(
-			new SshAuthorizationRequest { User = user, Kind = kind, RequestName = request, Target = target, ChannelType = channel },
+			new SshAuthorizationRequest { User = user, Kind = kind, RequestName = request, Target = target },
 			Token) == SshAuthorizationDecision.Allow;
 
 	private async Task<ServerConfiguration> LoadAsync(string settings)

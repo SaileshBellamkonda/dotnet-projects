@@ -25,7 +25,8 @@ internal sealed class ServerAccess(ServerConfiguration configuration) :
 		bool allowed = Find(request.User) is { } user && request.Kind switch
 		{
 			SshAuthorizationKind.Login => true,
-			SshAuthorizationKind.ChannelOpen => request.ChannelType == "session" || (request.ChannelType == "direct-tcpip" && user.Forwarding),
+			// A forwarding channel is not asked about here: the forwarding policy alone decides it.
+			SshAuthorizationKind.ChannelOpen => request.ChannelType == "session",
 			SshAuthorizationKind.GlobalRequest => request.RequestName is "tcpip-forward" or "cancel-tcpip-forward" && user.Forwarding,
 			SshAuthorizationKind.ChannelRequest => request.RequestName switch
 			{
@@ -48,17 +49,26 @@ internal sealed class ServerAccess(ServerConfiguration configuration) :
 			: SshAuthorizationDecision.Abstain);
 
 	/// <inheritdoc/>
-	/// <remarks>A forwarding the server listens for is on a loopback address only.</remarks>
-	public ValueTask<SshForwardingDecision> AuthorizeAsync(SshForwardingContext context, CancellationToken cancellationToken = default)
-	{
-		// With accounts, whose groups this question does not name, the authorization of the channel or request has said who
-		// may forward.
-		bool allowed = (configuration.UsesAccounts
-				|| (context.Connection.UserName is { } name && _users.TryGetValue(name, out ServerUser? user) && user.Forwarding))
-			&& (context.Operation == SshForwardingOperation.Connect || IsLoopback(context.Endpoint.Address));
+	/// <remarks>
+	/// The policy of the users of the configuration file; with accounts <see cref="ForAccounts"/> gives the policy. A
+	/// forwarding the server listens for is on a loopback address only.
+	/// </remarks>
+	public ValueTask<SshForwardingDecision> AuthorizeAsync(SshForwardingContext context, CancellationToken cancellationToken = default) =>
+		ValueTask.FromResult(Forwarding(
+			context,
+			!configuration.UsesAccounts && context.Connection.UserName is { } name ? _users.GetValueOrDefault(name) : null));
 
-		return ValueTask.FromResult(allowed ? SshForwardingDecision.Allow : SshForwardingDecision.Deny);
-	}
+	/// <summary>Gets the forwarding policy of a server with accounts.</summary>
+	/// <param name="accounts">What says which groups the account of a connection has.</param>
+	/// <returns>A policy that allows what a rule for the account or one of its groups allows, and nothing else.</returns>
+	public ISshForwardingPolicy ForAccounts(ISshAccountProvider accounts) => new AccountForwarding(this, accounts);
+
+	// Nothing else asks who may forward: a channel to a target is never put to the authorization, and a listener is made
+	// on the word of the network process.
+	private static SshForwardingDecision Forwarding(SshForwardingContext context, ServerUser? user) =>
+		user is { Forwarding: true } && (context.Operation == SshForwardingOperation.Connect || IsLoopback(context.Endpoint.Address))
+			? SshForwardingDecision.Allow
+			: SshForwardingDecision.Deny;
 
 	/// <inheritdoc/>
 	public ValueTask<SshAuthenticationRequirement> GetRequirementAsync(string userName, EndPoint? remoteEndPoint, CancellationToken cancellationToken = default) =>
@@ -90,11 +100,11 @@ internal sealed class ServerAccess(ServerConfiguration configuration) :
 			return _users.GetValueOrDefault(user.UserName);
 		}
 
-		if (user.Account is not { } account)
-		{
-			return null;
-		}
+		return user.Account is { } account ? Rules(account) : null;
+	}
 
+	private ServerUser? Rules(SshAccount account)
+	{
 		ServerUser[] rules =
 		[
 			.. configuration.Users.Where(rule => rule.Group is { } group
@@ -112,6 +122,18 @@ internal sealed class ServerAccess(ServerConfiguration configuration) :
 				Sftp = rules.Any(static rule => rule.Sftp),
 				Forwarding = rules.Any(static rule => rule.Forwarding),
 			};
+	}
+
+	private sealed class AccountForwarding(ServerAccess access, ISshAccountProvider accounts) : ISshForwardingPolicy
+	{
+		public async ValueTask<SshForwardingDecision> AuthorizeAsync(SshForwardingContext context, CancellationToken cancellationToken = default)
+		{
+			SshAccount? account = context.Connection.UserName is { } name
+				? await accounts.FindAsync(name, cancellationToken).ConfigureAwait(false)
+				: null;
+
+			return Forwarding(context, account is null ? null : access.Rules(account));
+		}
 	}
 
 	private static bool IsLoopback(string address) =>

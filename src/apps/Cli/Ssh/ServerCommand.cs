@@ -234,7 +234,17 @@ internal static class ServerCommand
 		builder.AddAuthorizationPolicy(OWNER, OWNER, access);
 		builder.AddPathPolicy(OWNER, OWNER, access);
 		builder.UseAuthenticationPolicy(OWNER, access);
-		builder.ConfigureForwarding(forwarding => forwarding.AddForwardingPolicy(OWNER, OWNER, access));
+		builder.ConfigureForwarding(forwarding =>
+		{
+			if (configuration.UsesAccounts)
+			{
+				forwarding.AddForwardingPolicy(OWNER, OWNER, provider => access.ForAccounts(provider.GetRequiredService<ISshAccountProvider>()));
+			}
+			else
+			{
+				forwarding.AddForwardingPolicy(OWNER, OWNER, access);
+			}
+		});
 
 		if (configuration.UsesAccounts && OperatingSystem.IsLinux())
 		{
