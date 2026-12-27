@@ -5,11 +5,14 @@
 
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 
 namespace GoldBull.Ssh.Server.Separation.UserProcess;
 
-/// <summary>The X authority file of a forwarded display, written in the process of the account by <c>xauth</c>.</summary>
+/// <summary>The X authority file of a forwarded display, written in the process of the account.</summary>
 /// <remarks>
 /// <para>
 /// The file is its own, in a new folder that only the account can read, so that the account's own authority file is not
@@ -17,6 +20,10 @@ namespace GoldBull.Ssh.Server.Separation.UserProcess;
 /// (<c>source -</c> of xauth(1)), not on its command line, which other users can read. The program is taken from a full
 /// path, never searched for: the search path of the process is that of the login, which the account can change.
 /// A process that is killed removes nothing, and its folder, which only the account can read, stays.
+/// </para>
+/// <para>
+/// Windows has no <c>xauth</c> of its own, so the file is written here (<see cref="SshUserAuthorityEntry"/>), in a folder
+/// whose list admits the account and the system only and inherits nothing.
 /// </para>
 /// <para>Specification: RFC 4254 section 6.3.1.</para>
 /// </remarks>
@@ -44,8 +51,17 @@ internal static class SshUserAuthorityFile
 	public static async Task<string?> WriteAsync(string configured, string protocol, string cookie, string[] names, CancellationToken cancellationToken)
 	{
 		// The server has read these from the request; a line of xauth takes no other words from them.
-		if (!IsWord(protocol) || !IsWord(cookie) || names.Length is 0 or > 4 || !names.All(IsWord)
-			|| Locate(configured, File.Exists) is not { } program)
+		if (!IsWord(protocol) || !IsWord(cookie) || names.Length is 0 or > 4 || !names.All(IsWord))
+		{
+			return null;
+		}
+
+		if (OperatingSystem.IsWindows())
+		{
+			return await WriteOwnAsync(protocol, cookie, names[0], cancellationToken).ConfigureAwait(false);
+		}
+
+		if (Locate(configured, File.Exists) is not { } program)
 		{
 			return null;
 		}
@@ -107,6 +123,82 @@ internal static class SshUserAuthorityFile
 				Remove(folder);
 			}
 		}
+	}
+
+	// One entry for the number of the display, which each name ends in.
+	[SupportedOSPlatform("windows")]
+	private static async Task<string?> WriteOwnAsync(string protocol, string cookie, string name, CancellationToken cancellationToken)
+	{
+		string folder = Path.Combine(Path.GetTempPath(), "sshx11" + RandomNumberGenerator.GetHexString(24, lowercase: true));
+		string path = Path.Combine(folder, NAME);
+		byte[]? octets = null;
+		bool written = false;
+
+		try
+		{
+			octets = Convert.FromHexString(cookie);
+
+			if (SshUserAuthorityEntry.Encode(name[(name.LastIndexOf(':') + 1)..], protocol, octets) is not { } entry)
+			{
+				return null;
+			}
+
+			MakeFolder(folder);
+
+			try
+			{
+				FileStream file = new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+
+				await using (file.ConfigureAwait(false))
+				{
+					await file.WriteAsync(entry, cancellationToken).ConfigureAwait(false);
+				}
+
+				written = true;
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(entry);
+			}
+
+			return path;
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			return null;
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(octets);
+
+			if (!written)
+			{
+				Remove(folder);
+			}
+		}
+	}
+
+	// The list is given with the folder, so that it is never there with what the temporary folder would hand down.
+	[SupportedOSPlatform("windows")]
+	private static void MakeFolder(string path)
+	{
+		using WindowsIdentity current = WindowsIdentity.GetCurrent();
+		SecurityIdentifier account = current.User!;
+		DirectorySecurity security = new();
+		security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+		security.SetOwner(account);
+
+		foreach (SecurityIdentifier admitted in (SecurityIdentifier[])[account, new(WellKnownSidType.LocalSystemSid, domainSid: null)])
+		{
+			security.AddAccessRule(new FileSystemAccessRule(
+				admitted,
+				FileSystemRights.FullControl,
+				InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+				PropagationFlags.None,
+				AccessControlType.Allow));
+		}
+
+		new DirectoryInfo(path).Create(security);
 	}
 
 	/// <summary>Removes the file of a writing once it has ended.</summary>

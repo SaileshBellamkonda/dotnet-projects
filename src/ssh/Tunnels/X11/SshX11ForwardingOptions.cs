@@ -22,7 +22,7 @@ public sealed class SshX11ForwardingOptions
 	/// </summary>
 	/// <value>
 	/// A full path, or <see langword="null"/> to take the first of the system's <c>/usr/bin/xauth</c>, <c>/bin/xauth</c>
-	/// and <c>/usr/X11R6/bin/xauth</c>. No search path is used.
+	/// and <c>/usr/X11R6/bin/xauth</c>. No search path is used. A Windows server writes the file itself and ignores this.
 	/// </value>
 	public string? XauthPath { get; set; }
 }

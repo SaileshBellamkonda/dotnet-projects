@@ -206,9 +206,12 @@ operating system.
 [Forwarding](tunnels.md) opens its connections and sockets in the process of the account, on what the server's policies
 allowed. So the system refuses what the account may not do, such as listening on a port below 1024.
 
-X11 forwarding needs `xauth` on the server, at `/usr/bin`, `/bin` or `/usr/X11R6/bin`, or where the X11 setting
+X11 forwarding needs `xauth` on a Linux server, at `/usr/bin`, `/bin` or `/usr/X11R6/bin`, or where the X11 setting
 `XauthPath` says. The authority file of a session is in a folder below the temporary folder that only the account can
 read. A process of an account that is killed leaves that folder behind.
+
+The port of a forwarded display stays bound until the login ends, also after its session, and closes what connects to it:
+programs may still have the display, and nobody else must be able to listen there. A login gets at most 64 displays.
 
 ## Stop, restart and upgrade
 
@@ -385,7 +388,10 @@ groups with rights over the system, such as `Backup Operators`, log in as any us
   The policies, approval, bandwidth limits and audit of the server apply.
 - [TCP and agent forwarding](tunnels.md) work. **Windows lets every account listen on every port**, also below 1024, so
   bound listeners with your forwarding policy. The agent pipe admits the account only and no client over the network.
-- X11 forwarding is refused.
+- [X11 forwarding](tunnels.md#x11) works and needs no `xauth`: the server writes the authority file, which admits the
+  account and the system only, and ignores `XauthPath`. The display takes connections from processes of the account
+  only. So an X program whose connection another account relays, such as one inside a container or a Linux subsystem, or
+  one started as a different user, is refused.
 - The publickey subsystem and [session resume](operations.md) work.
 
 The end of a connection ends every program the login started, and the profile is unloaded once none runs. What the system

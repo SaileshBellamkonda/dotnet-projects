@@ -85,7 +85,7 @@ public sealed class AgentX11Tests
 
 	/// <summary>
 	/// TC-ACCOUNTS-136: the X11 display listens as the account, a program reaches the client's display with the cookie in
-	/// its authority file, and both end with the session.
+	/// its authority file; the file ends with the session, and the port stays the account's and closed until the login ends.
 	/// </summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
@@ -134,7 +134,14 @@ public sealed class AgentX11Tests
 		}
 
 		await session.DisposeAsync();
-		await WaitForAsync(async () => await ListenerOwnerAsync(port) is null && !File.Exists(file) && !Directory.Exists(Path.GetDirectoryName(file)));
+		await WaitForAsync(() => Task.FromResult(!File.Exists(file) && !Directory.Exists(Path.GetDirectoryName(file))));
+
+		// The programs of the login may still have the display, so nobody else gets its port.
+		Assert.Equal(await UserIdAsync(), await ListenerOwnerAsync(port));
+		Assert.Equal(0, await ReadAfterSetupAsync(port, new byte[16]));
+
+		await connection.DisposeAsync();
+		await WaitForAsync(async () => await ListenerOwnerAsync(port) is null);
 	}
 
 	/// <summary>TC-ACCOUNTS-137: the monitor refuses an endpoint that no forwarding policy grants.</summary>

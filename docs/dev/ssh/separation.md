@@ -120,7 +120,9 @@ the account. The design differs from the Linux one:
 - **Forwarding sockets and the agent pipe** are made by the process of the account. The pipe admits the account only and
   rejects clients over the network, and
   the server takes from that process only a pipe name of the form it gives. Windows lets every account listen on every
-  port. X11 forwarding is refused: the authority file is written on Linux only.
+  port. The port of a display stays bound by the process of the account until the login ends, on Linux too, and a display
+  of Windows takes only a connection whose process, in the system's table of TCP connections, opens and has the account's
+  SID. The authority file is written by the process of the account itself, with a protected list.
 - **Keys are changed by the key process**, under the same token as a lookup. Folders are checked and held as for a read; a
   folder or file that is made gets a protected list for the account and the system. New content goes to a file beside the
   target, which `MoveFileEx` puts in its place. Microsoft Learn does not call that atomic and names no partial state for
@@ -188,7 +190,7 @@ The cases are in [the front end cases](test-cases/front-ends-00001.md).
 - A carrier layer (TLS, proxy protocol, a layered WebSocket) is not run by the network process.
 - A session channel handler of a consumer that hosts its sessions itself is not kept for resume: the server's process
   keeps only the sessions of the resume package.
-- Agent and X11 forwarding are made for operating system accounts only, X11 forwarding on Linux only.
+- Agent and X11 forwarding are made for operating system accounts only.
 - With operating system accounts, the process of the account connects and listens for TCP, agent and X11 forwarding. The
   server's process judges each target and endpoint with its policies and tells the process that and nothing else; the
   network process only carries the bytes to the client's channels.

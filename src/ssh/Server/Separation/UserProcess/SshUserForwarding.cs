@@ -17,6 +17,11 @@ namespace GoldBull.Ssh.Server.Separation.UserProcess;
 /// refuses what the account may not do, such as a port below 1024. It decides nothing: the server has judged the target
 /// before it asks. <see cref="Take"/> never waits, so that a socket that is slow holds up nothing else.
 /// </para>
+/// <para>
+/// A listener with an authority file is a display, whose name stays in the environment of programs that outlive the
+/// session. Its port stays bound until the login ends, and closes what comes, so that nobody else can listen there and be
+/// taken for the display. On Windows a connection to a display is taken only from a process of the account.
+/// </para>
 /// <para>Specification: RFC 4254 sections 7.1 and 7.2.</para>
 /// </remarks>
 [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A connector or listener of a consumer that fails ends its own forwarding only.")]
@@ -25,10 +30,14 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 	// How long what was sent for a connection that is closed still has to reach its socket.
 	private static readonly TimeSpan DrainTime = TimeSpan.FromSeconds(5);
 
+	/// <summary>The most displays of one login, each of which holds a port until the login ends.</summary>
+	public const int MAXIMUM_DISPLAYS = 64;
+
 	private readonly ConcurrentDictionary<uint, Socket> _sockets = new();
 	private readonly ConcurrentDictionary<uint, Listener> _listeners = new();
 	private readonly ConcurrentDictionary<Task, byte> _work = new();
 	private readonly CancellationTokenSource _closing = new();
+	private int _displays;
 
 	/// <summary>Takes a frame of the sockets; <see langword="false"/> for any other.</summary>
 	/// <exception cref="IOException">Thrown when the frame is not as written.</exception>
@@ -62,13 +71,16 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 			case SshUserFrame.Authority:
 				(uint of, string program, string authorization, string hex, string[] displays) = SshUserLink.Parse(fields, ReadAuthority);
 
-				if (!_listeners.TryGetValue(of, out Listener? display) || display.Authority is not null)
+				if (!_listeners.TryGetValue(of, out Listener? display) || display.Authority is not null
+					|| Volatile.Read(ref _displays) >= MAXIMUM_DISPLAYS)
 				{
 					Track(AnswerAsync(id, done: false, endpoint: null));
 
 					return true;
 				}
 
+				// Counted here, where one frame is taken at a time, and given back when no file is written.
+				_ = Interlocked.Increment(ref _displays);
 				display.Authority = AuthorizeAsync(id, program, authorization, hex, displays);
 				Track(display.Authority);
 
@@ -240,11 +252,36 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 		// An accept that waits ends with the token or with this.
 		await CancelAsync(listener.Stopped).ConfigureAwait(false);
 		_ = _listeners.TryRemove(id, out _);
-		await DisposeQuietlyAsync(listening).ConfigureAwait(false);
+		bool display = false;
 
 		if (listener.Authority is { } written)
 		{
+			await ((Task)written).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			display = written.IsCompletedSuccessfully && await written.ConfigureAwait(false) is not null;
 			await SshUserAuthorityFile.RemoveAsync(written).ConfigureAwait(false);
+		}
+
+		if (display)
+		{
+			await RefuseAsync(listening, _closing.Token).ConfigureAwait(false);
+		}
+
+		await DisposeQuietlyAsync(listening).ConfigureAwait(false);
+	}
+
+	// Closes what reaches a display that is over, until the login is.
+	private static async Task RefuseAsync(ISshForwardingListener listening, CancellationToken cancellationToken)
+	{
+		try
+		{
+			while (true)
+			{
+				await DisposeQuietlyAsync(await listening.AcceptAsync(cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+			}
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			// The login ended, or nothing can be accepted; the listener is closed by the caller.
 		}
 	}
 
@@ -268,6 +305,12 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 	{
 		await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
 		string? path = await SshUserAuthorityFile.WriteAsync(program, protocol, cookie, names, _closing.Token).ConfigureAwait(false);
+
+		if (path is null)
+		{
+			_ = Interlocked.Decrement(ref _displays);
+		}
+
 		await AnswerAsync(id, path is not null, path is null ? null : new SshForwardingEndpoint(path, 0)).ConfigureAwait(false);
 
 		return path;
@@ -285,6 +328,15 @@ internal sealed class SshUserForwarding(IServiceProvider services, string? name,
 			{
 				using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(listener.Stopped.Token, socket.Stopped.Token);
 				connection = await listening.AcceptAsync(either.Token).ConfigureAwait(false);
+
+				// Another account reaches the loopback address too; its connections are closed and the next is waited for.
+				while (OperatingSystem.IsWindows() && listener.Authority is not null
+					&& !SshUserPeerOwner.IsOwnAccount(connection.Originator, listening.Binding))
+				{
+					await DisposeQuietlyAsync(connection).ConfigureAwait(false);
+					connection = null;
+					connection = await listening.AcceptAsync(either.Token).ConfigureAwait(false);
+				}
 			}
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)

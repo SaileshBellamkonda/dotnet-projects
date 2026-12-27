@@ -38,3 +38,43 @@ system account and run through the script for the SYSTEM tests, on a disposable 
 
 - Clause: GoldBull design
 - Expected: An account logs in through a front end that runs as another account, and its command runs as the account.
+
+## TC-ACCOUNTS-199 Authority file entry
+
+- Clause: libXau file format
+- Expected: The entry is the wildcard family, an empty address, the display number, the protocol and the cookie, each behind its length; what cannot be written gives none.
+
+## TC-ACCOUNTS-200 Authority file entry read by xauth
+
+- Clause: libXau file format
+- Expected: `xauth` lists the entry and finds it for the loopback address.
+
+## TC-ACCOUNTS-201 Windows authority file protection
+
+- Clause: GoldBull design
+- Expected: The folder and the file admit the account and the system only, inherit nothing, and are removed.
+
+## TC-ACCOUNTS-202 Windows peer of a loopback connection
+
+- Clause: GoldBull design
+- Expected: The owner of a connection of this process is its account; a connection that is not there has none.
+
+## TC-ACCOUNTS-203 Display port after its session
+
+- Clause: GoldBull design
+- Expected: The port stays bound and closes what connects, and is free once the login ends.
+
+## TC-ACCOUNTS-204 Other listener after it is cancelled
+
+- Clause: GoldBull design
+- Expected: Its port is free at once.
+
+## TC-ACCOUNTS-205 Displays of a login
+
+- Clause: GoldBull design
+- Expected: The 65th display of a login is refused.
+
+## TC-ACCOUNTS-206 Windows X11 forwarding
+
+- Clause: RFC 4254 section 6.3
+- Expected: A program of the login reaches the client's display through its authority file; another account and the system are refused even with the cookie; the port stays the account's until the login ends.

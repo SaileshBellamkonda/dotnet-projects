@@ -93,6 +93,9 @@ pad(E) is (4 - (E mod 4)) mod 4. Every two-octet value has the byte order that t
 | FWD-88 | Design | A server tries at most 1000 display numbers, from the first. | GoldBull design |
 | FWD-89 | Design | A server accepts an `x11-req` with an authentication protocol name of 1 to 64 visible ASCII characters, a cookie of 1 to 512 octets in hexadecimal and a screen of at most 65535. | GoldBull design |
 | FWD-90 | Design | The cookie of a client's display is 1 to 512 octets. | GoldBull design |
+| FWD-91 | Design | With operating system accounts, the port of a display stays bound until the login ends and closes every connection after its forwarding ended. A login has at most 64 displays. | GoldBull design |
+| FWD-92 | Design | A Windows server takes a connection to the display of an account only from a process of that account. | GoldBull design |
+| FWD-93 | Design | A Windows server writes the authority file of a display itself: one entry, family 65535 (any address), empty address, the display number, the protocol and the cookie, each behind its length, numbers in two octets with the most significant first. | X.Org libXau source (FWD-G13) |
 
 ## Private channel and request types
 
@@ -258,4 +261,5 @@ Carriers are listed in [the operations requirements](operations.md); these rows 
 | FWD-G9 | RFC 4254 section 7 | No forwarding of Unix domain sockets; widely used private names exist, but no specification we may read defines them. | Not offered. |
 | FWD-G10 | RFC 4254 section 6.3; [IANA registry](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml) | IANA registers ports 6000 to 6063 to X; no source of ours says which display each serves. | Display N is port 6000 + N, above 63 too. |
 | FWD-G11 | RFC 4254 section 6.3 | No source of ours says how a display name is written or where a local display listens. | `[host]:number[.screen]`. Without a host, or with `unix`, the display is local: on Linux the Unix socket `X<number>` in a directory the application can set, `/tmp/.X11-unix` by default; on Windows the loopback TCP port. |
-| FWD-G12 | RFC 4254 section 6.3.1 | A server's X programs need the cookie in their authority file, whose format no source of ours gives. | The application is given the cookie; the library writes no file. |
+| FWD-G12 | RFC 4254 section 6.3.1 | A server's X programs need the cookie in their authority file, whose format no source of ours gives. | The application is given the cookie; the library writes no file. With operating system accounts the server writes one: see FWD-G13. |
+| FWD-G13 | RFC 4254 section 6.3.1; X.Org libXau 1.0.12 | No document defines the format of the X authority file. | `xauth` writes it on Linux; on Windows the server writes it from the library's source (`AuWrite.c`, `AuGetBest.c`, `Xauth.h`), by the owner's decision in the [source rules](../README.md). |

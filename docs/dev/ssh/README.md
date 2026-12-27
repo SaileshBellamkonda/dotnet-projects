@@ -165,6 +165,12 @@ A third exception, for one file format: the line format of the `authorized_keys`
 is taken from the published `sshd` manual page, so that users' existing key files can be read. The code that reads it
 names the page.
 
+A fourth exception, for one more file format, by the project owner's decision: the entry of the X authority file, which no
+document defines, is taken from the source of the X.Org library libXau, release 1.0.12 from x.org, so that a Windows
+server can write the file without `xauth`. Read were `AuWrite.c` (the layout), `AuGetBest.c` (what an entry matches),
+`AuFileName.c` (which file is read), `include/X11/Xauth.h` (the family values) and `COPYING`. It covers this format and
+nothing else, is not an SSH implementation, and no code of it is copied; the code that writes it names the library.
+
 Allowed sources:
 
 - rfc-editor.org, datatracker.ietf.org, iana.org, trustee.ietf.org
@@ -174,6 +180,7 @@ Allowed sources:
 - Linux man-pages and operating-system interface headers, for calls to the operating system only
 - for the byte layout of the X11 connection setup and nothing else, the X.Org
   [X Window System Protocol](https://www.x.org/releases/current/doc/xproto/x11protocol.html)
+- for the entry of the X authority file and nothing else, the source of X.Org libXau named above
 
 Two kinds of data from elsewhere are allowed, in test projects only:
 

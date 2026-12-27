@@ -340,7 +340,7 @@ internal static class SshWindowsToken
 		}
 	}
 
-	private static SecurityIdentifier? UserOf(SafeAccessTokenHandle token)
+	public static SecurityIdentifier? UserOf(SafeAccessTokenHandle token)
 	{
 		byte[] buffer = Read(token, SshWindowsSeparationNative.TOKEN_USER_CLASS);
 

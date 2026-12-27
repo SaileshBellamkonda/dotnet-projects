@@ -29,16 +29,18 @@ as `/`. The path policies, approval, quota, bandwidth limits and
 audit of the server apply. A file system provider of the host stops the start, and so does a quota without a quota ledger
 of the host, since the built-in one counts a whole folder.
 
-TCP, agent and X11 forwarding (X11 on Linux only) have their sockets in the process of the account, on exactly what the server's policies
+TCP, agent and X11 forwarding have their sockets in the process of the account, on exactly what the server's policies
 judged; register them both for the server and in the callback given to `SshServerProcess.TryRunChildAsync`. So the system
 refuses what the account may not do, such as a port below 1024 on Linux; Windows lets every account listen on every port. A forwarding connector or listener factory without
 `ISshUserScoped` stops the start.
 
-X11 forwarding needs the program `xauth` on the server, at `/usr/bin`, `/bin` or `/usr/X11R6/bin`, or where the X11
-setting `XauthPath` says; no search path is used. The process of the account writes the cookie of the client's
-request into an authority file of the session, in a folder only the account can read, and the programs get `DISPLAY` and
-`XAUTHORITY`; both end with the session. Without `xauth` the request is refused. A connection to the display is taken only
-once it presented the cookie. A process of an account that is killed leaves the folder of its authority file behind in the
+On a Linux server X11 forwarding needs the program `xauth`, at `/usr/bin`, `/bin` or `/usr/X11R6/bin`, or where the X11
+setting `XauthPath` says; no search path is used, and without `xauth` the request is refused. A Windows server writes the
+authority file itself. The process of the account writes the cookie of the client's request into an authority file of
+the session, in a folder only the account can read, and the programs get `DISPLAY` and `XAUTHORITY`; the file ends with
+the session. The port of the display stays bound until the login ends and closes what connects to it, and a login gets at
+most 64 displays. A connection to the display is taken only once it presented the cookie, and on Windows only from a
+process of the account. A process of an account that is killed leaves the folder of its authority file behind in the
 temporary folder; only that account can read it.
 
 The end of a connection ends the programs of its account. A program that runs as another real user, such as a daemon

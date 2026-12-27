@@ -175,7 +175,7 @@ account run through the script for the SYSTEM tests, on a disposable CI machine.
 ## TC-ACCOUNTS-136 X11 display
 
 - Clause: RFC 4254 section 6.3
-- Expected: The display listens as the account; a program with the cookie of its authority file reaches the display of the client, one without does not; the listener and the file are gone with the session.
+- Expected: The display listens as the account; a program with the cookie of its authority file reaches the display of the client, one without does not; the file is gone with the session, and the port stays the account's and closed until the login ends.
 
 ## TC-ACCOUNTS-137 Endpoint without a grant
 
