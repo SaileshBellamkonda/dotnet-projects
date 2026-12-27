@@ -24,6 +24,7 @@
     <Project Path="src/berth/Modules/Grafana/Berth.Modules.Grafana.csproj" />
     <Project Path="src/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.csproj" />
     <Project Path="src/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.csproj" />
+    <Project Path="src/berth/Modules/Kafka/Berth.Modules.Kafka.csproj" />
     <Project Path="src/berth/Modules/Keycloak/Berth.Modules.Keycloak.csproj" />
     <Project Path="src/berth/Modules/Kusto/Berth.Modules.Kusto.csproj" />
     <Project Path="src/berth/Modules/LocalStack/Berth.Modules.LocalStack.csproj" />
@@ -290,6 +291,7 @@
     <Project Path="test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj" />
     <Project Path="test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj" />
     <Project Path="test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj" />
+    <Project Path="test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj" />
     <Project Path="test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj" />
     <Project Path="test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj" />
     <Project Path="test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj" />

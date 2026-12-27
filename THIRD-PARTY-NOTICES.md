@@ -1674,6 +1674,14 @@ is used here under the Apache License, Version 2.0; its dependency System.Thread
 It is a dependency of a test project only: no package of this repository references or contains it. The license text is
 the one given above under Scripts.
 
+## Confluent.Kafka (repository only, not packaged)
+
+The tests of the Berth Kafka module use the NuGet packages Confluent.Kafka, Confluent.SchemaRegistry and
+Confluent.SchemaRegistry.Serdes.Json, under the Apache License, Version 2.0, which they declare. Their dependencies are
+librdkafka.redist (BSD-2-Clause, with the licences of the libraries it bundles in its file LICENSES.txt), NJsonSchema,
+Namotion.Reflection and Newtonsoft.Json (MIT License) and Microsoft.Extensions packages (MIT License). They are
+dependencies of a test project only: no package of this repository references or contains them.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
