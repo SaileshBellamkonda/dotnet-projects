@@ -181,16 +181,19 @@ public sealed class ChannelInteropTests : IDisposable
 		await using OurServer server = await OurServer.StartAsync(configure: null, Token);
 		OpenSshClient client = await OpenSshClient.CreateAsync(_server, server, Token);
 		const string SHARED = "-o ControlPath=shared";
+		// A run that fails says how, on the error output: the last command alone gives the status of the script.
 		string runs = string.Concat(Enumerable.Range(0, 4).Select(i =>
-			$"({client.Ssh(SHARED, $"{OurServer.COPY} < in > out{i}")} && cmp in out{i} && echo same) & "));
+			$"({client.Ssh(SHARED, $"{OurServer.COPY} < in > out{i}")}; s=$?; cmp in out{i} >&2; c=$?; if [ $s$c = 00 ]; then echo same;"
+				+ $" else echo \"run {i}: ssh $s, cmp $c, $(wc -c < out{i}) bytes\" >&2; fi) & "));
 
 		(string output, long exitCode, string error) = await client.RunAsync(
 			$"head -c 1048576 /dev/urandom > in && {client.Ssh($"{SHARED} -o ControlMaster=yes -o ControlPersist=60 -f -N", string.Empty)} > master.log 2>&1"
-				+ $" && {{ {runs}wait; }}; {client.Ssh($"{SHARED} -O exit", string.Empty)}",
+				+ $" && {{ {runs}wait; }}; cat master.log >&2; {client.Ssh($"{SHARED} -O exit", string.Empty)}",
 			Token);
 
 		OpenSshClient.AssertSucceeded(exitCode, error);
-		Assert.Equal(4, output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Count(static line => line == "same"));
+		int same = output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Count(static line => line == "same");
+		Assert.True(same == 4, $"{same} of 4 runs passed, the server took {server.Commands.Count} commands.\n{error}");
 		Assert.Equal(4, server.Commands.Count);
 		Assert.Single(server.Commands.Select(static command => command.Session.Channel.Connection).Distinct());
 	}

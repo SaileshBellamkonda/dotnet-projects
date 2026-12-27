@@ -3,9 +3,13 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Net;
+
 using GoldBull.Ssh.Client.Doubles;
 using GoldBull.Ssh.TestKit.Time;
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Client.Pooling;
@@ -96,6 +100,44 @@ public sealed partial class ReconnectTests
 		Assert.Equal(1, server.Connector.Attempts);
 	}
 
+	// A container refuses lookups from the moment it starts to dispose, which is before the pool is told to stop.
+	[Fact]
+	[Trait("Case", "TC-CLIENT-017")]
+	public async Task DisposingTheClient_SucceedsWhenAnAttemptEndsBeforeThePoolIsStopped()
+	{
+		using RecordingLoggerFactory log = new();
+		await using ServingServer server = new();
+		HeldConnector connector = new(server.Connector);
+		TestClient client = new(
+			server.Connector,
+			static builder => builder
+				.UseUnknownHostKeyPolicy(TestClient.OWNER, new AcceptingUnknownKeys())
+				.UseReconnectPolicy(TestClient.OWNER, new RecordingReconnectPolicy(TimeSpan.Zero))
+				.UpdateReconnectOptions(TestClient.OWNER, static options => options.Enabled = true),
+			services => services
+				.AddSingleton<ILoggerFactory>(log)
+				.AddSingleton(_ => new DisposalStep(async () =>
+				{
+					connector.Release.SetResult();
+
+					while (!log.Entries.Any(static entry => entry.Level == LogLevel.Warning
+						&& entry.Message.Contains(nameof(SshAuthenticationException), StringComparison.Ordinal)))
+					{
+						await Task.Delay(5, Token);
+					}
+				})));
+		await RentAndReturnAsync(client, PoolClient.Identity() with { CarrierConnector = connector });
+		SshConnection served = await server.ConnectionAsync(0, Token);
+		server.Answer = static _ => [SshAuthenticationMessages.Failure(["password"], partialSuccess: false)];
+		await served.DisposeAsync();
+		await connector.Held.Task.WaitAsync(Token);
+
+		// Made after the pool, so the container disposes it first.
+		_ = client.Resolve<DisposalStep>();
+
+		await client.DisposeAsync().AsTask().WaitAsync(Token);
+	}
+
 	[Theory]
 	[InlineData("first-delay")]
 	[InlineData("delays")]
@@ -122,5 +164,31 @@ public sealed partial class ReconnectTests
 			}));
 
 		Assert.Throws<OptionsValidationException>(() => client.Pool);
+	}
+
+	// Lets the first connect through and holds every later one until it is released.
+	private sealed class HeldConnector(ISshCarrierConnector inner) : ISshCarrierConnector
+	{
+		private int _connects;
+
+		public TaskCompletionSource Held { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public async ValueTask<ISshCarrier> ConnectAsync(EndPoint endPoint, CancellationToken cancellationToken = default)
+		{
+			if (Interlocked.Increment(ref _connects) > 1)
+			{
+				Held.TrySetResult();
+				await Release.Task.ConfigureAwait(false);
+			}
+
+			return await inner.ConnectAsync(endPoint, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	private sealed class DisposalStep(Func<Task> step) : IAsyncDisposable
+	{
+		public async ValueTask DisposeAsync() => await step().ConfigureAwait(false);
 	}
 }

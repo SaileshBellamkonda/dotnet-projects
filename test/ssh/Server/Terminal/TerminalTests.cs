@@ -23,7 +23,8 @@ public abstract partial class TerminalTests : IDisposable
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
 	/// <summary>Sets the time every test gets.</summary>
-	protected TerminalTests() => _timeout.CancelAfter(TimeSpan.FromSeconds(30));
+	/// <remarks>It bounds a test that hangs. A test that starts PowerShell on a hosted Windows runner takes 19 to 30 seconds when it passes.</remarks>
+	protected TerminalTests() => _timeout.CancelAfter(TimeSpan.FromSeconds(90));
 
 	/// <summary>Gets the token of the test.</summary>
 	/// <value>Cancelled after 30 seconds.</value>
@@ -479,7 +480,18 @@ public abstract partial class TerminalTests : IDisposable
 
 		while (!done(text.ToString()))
 		{
-			int read = await stream.ReadAsync(buffer, Token);
+			int read;
+
+			try
+			{
+				read = await stream.ReadAsync(buffer, Token);
+			}
+			catch (OperationCanceledException exception)
+			{
+				// What had arrived tells a program that never wrote from one that stopped part way.
+				throw new TimeoutException($"Time ran out waiting for the output, after: '{text}'", exception);
+			}
+
 			Assert.True(read > 0, $"The output ended after: {text}");
 			text.Append(Encoding.UTF8.GetString(buffer, 0, read));
 		}
