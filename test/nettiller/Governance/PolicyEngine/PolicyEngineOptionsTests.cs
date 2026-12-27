@@ -6,7 +6,7 @@
 namespace GoldBull.NetTiller.Governance.PolicyEngine;
 
 /// <summary>
-/// Tests of <see cref="PolicyEngineOptions"/> and of <see cref="PolicyEngineOptionsValidator"/>: the defaults (a pattern of at most 256 characters, a match that is stopped after 100 milliseconds), the limits of each option, that every
+/// Tests of <see cref="PolicyEngineOptions"/> and of <see cref="PolicyEngineOptionsValidator"/>: the defaults (a pattern of at most 256 characters, a match that is stopped after 1 second), the limits of each option, that every
 /// problem is reported together with the option it names, and that no message shows a value.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -17,7 +17,7 @@ public sealed class PolicyEngineOptionsTests
 	private static string[] FailuresOf(ValidateOptionsResult result) => [.. result.Failures ?? []];
 
 	/// <summary>
-	/// Verifies that the options start with a pattern limit of 256 characters, a match limit of 100 milliseconds, patterns that ignore case, no rule and an allowance as the default effect, and that they are valid.
+	/// Verifies that the options start with a pattern limit of 256 characters, a match limit of 1 second, patterns that ignore case, no rule and an allowance as the default effect, and that they are valid.
 	/// </summary>
 	[Fact]
 	public void Defaults_AllowPatternsOf256CharactersAndStopAMatchAfter100MillisecondsAndAreValid()
@@ -30,7 +30,7 @@ public sealed class PolicyEngineOptionsTests
 
 		// Assert
 		Assert.Equal(256, options.MaxPatternLength);
-		Assert.Equal(TimeSpan.FromMilliseconds(100), options.MatchTimeout);
+		Assert.Equal(TimeSpan.FromSeconds(1), options.MatchTimeout);
 		Assert.True(options.IgnoreCase);
 		Assert.Empty(options.Rules);
 		Assert.Equal(PolicyEffect.Allow, options.DefaultEffect);

@@ -71,7 +71,7 @@ the container first builds them.
 | `DefaultEffect` | `Allow` | The verdict of a command that no rule matches: `Allow` or `Deny` |
 | `IgnoreCase` | `true` | Whether the patterns ignore case |
 | `MaxPatternLength` | 256 | The longest pattern, 1 to 1024 characters |
-| `MatchTimeout` | 100 ms | The longest one match may take: more than zero and at most 5 seconds |
+| `MatchTimeout` | 1 s | The longest one match may take: more than zero and at most 5 seconds |
 
 | `PolicyRule` member | Meaning |
 |---|---|

@@ -31,8 +31,8 @@ public sealed class PolicyEngineOptions
 	public int MaxPatternLength { get; set; } = 256;
 
 	/// <summary>Gets or sets the longest time one match of a pattern may run before the match is stopped.</summary>
-	/// <value>A time greater than zero and at most five seconds. The default is 100 milliseconds.</value>
-	public TimeSpan MatchTimeout { get; set; } = TimeSpan.FromMilliseconds(100);
+	/// <value>A time greater than zero and at most five seconds. The default is 1 second.</value>
+	public TimeSpan MatchTimeout { get; set; } = TimeSpan.FromSeconds(1);
 
 	/// <summary>Gets or sets whether the patterns of the rules ignore case.</summary>
 	/// <value><see langword="true"/> (the default) to match the patterns of <see cref="PolicyRule.Sites"/> and <see cref="PolicyRule.Commands"/> without regard to case, using the invariant culture; <see langword="false"/> to match them case-sensitively.</value>
