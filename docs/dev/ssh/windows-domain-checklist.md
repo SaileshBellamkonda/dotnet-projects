@@ -43,6 +43,7 @@ Make a folder outside the clone with these two files. Replace `CLONE` with the p
     <ProjectReference Include="CLONE\src\ssh\Sftp\Server\Ssh.Sftp.Server.csproj" />
     <ProjectReference Include="CLONE\src\ssh\Tunnels\Tcp\Ssh.Tunnels.Tcp.csproj" />
     <ProjectReference Include="CLONE\src\ssh\Agent\Ssh.Agent.csproj" />
+    <ProjectReference Include="CLONE\src\ssh\Tunnels\X11\Ssh.Tunnels.X11.csproj" />
     <ProjectReference Include="CLONE\src\ssh\Authentication\Gssapi\Ssh.Authentication.Gssapi.csproj" />
     <ProjectReference Include="CLONE\src\ssh\Audit\Ssh.Audit.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
@@ -70,6 +71,7 @@ using GoldBull.Ssh.Server.Separation;
 using GoldBull.Ssh.Server.Terminal;
 using GoldBull.Ssh.Sftp.Server;
 using GoldBull.Ssh.Tunnels.Tcp;
+using GoldBull.Ssh.Tunnels.X11;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -83,6 +85,7 @@ static void AddFeatures(ISshServerBuilder server)
     {
         forwarding.AddTcpForwarding("check");
         forwarding.AddAgentForwarding("check");
+        forwarding.AddX11Forwarding("check");
     });
 }
 
@@ -288,6 +291,12 @@ On the client, make a key with `ssh-keygen -t ecdsa -b 256 -f check_key` (Ed2551
   that process id. Expected: the listener belongs to a process of `check1`.
 - [ ] **H3** With the client's agent running and holding a key, log in with `-A`, then `ssh-add -l`. Expected: the key of
   the client.
+- [ ] **H4** Needs an X server on the client and an X program for Windows on the server. Log in with `-X`, run
+  `echo %DISPLAY% %XAUTHORITY%`, then the program. Expected: `DISPLAY` is `127.0.0.1:` and a number, the file named by
+  `XAUTHORITY` is under the temporary folder of `check1`, and the program's window opens on the client. Send which
+  program and X server you used.
+- [ ] **H5** While that session is open, log in as `check2` in a second window and run `type` on the file named by
+  `XAUTHORITY` of `check1`. Expected: access is denied. **Reading it is a security fault.**
 
 ## Not covered here
 
