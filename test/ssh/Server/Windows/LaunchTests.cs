@@ -3,7 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
@@ -29,8 +28,11 @@ namespace GoldBull.Ssh.Server.Windows;
 [SupportedOSPlatform("windows")]
 public sealed class LaunchTests
 {
-	// Any access to another process or thread is refused when the right asked for is not granted at all.
-	private const uint THREAD_ALL_ACCESS = 0x1FFFFF;
+	// System error codes (winerror.h); 0 stands for a handle that was given.
+	private const int OPENED = 0;
+	private const int ERROR_ACCESS_DENIED = 5;
+	// What OpenThread says of a thread that is gone.
+	private const int ERROR_INVALID_PARAMETER = 87;
 	private const uint HANDLE_FLAG_INHERIT = 0x1;
 	private const string HELLO = "said hello";
 
@@ -38,35 +40,59 @@ public sealed class LaunchTests
 
 	/// <summary>TC-WINDOWS-004: a network process cannot open another network process or its threads.</summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	/// <remarks>
+	/// Each right is asked for alone, with OpenProcess and OpenThread: <see cref="Process"/> says of a process it may not
+	/// open that it is not running. READ_CONTROL is left out, which the owner of an object keeps.
+	/// </remarks>
 	[Fact]
 	[Trait("Category", "WindowsSystem")]
 	[Trait("Case", "TC-WINDOWS-004")]
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "StartByHandAsync takes the job over.")]
 	public async Task Launch_Restricted_IsClosedToItsSiblings()
 	{
 		WindowsSupport.SkipUnlessSystem();
+		// TERMINATE, CREATE_THREAD, VM_OPERATION, VM_READ, VM_WRITE, DUP_HANDLE, QUERY_LIMITED_INFORMATION, WRITE_DAC and
+		// SYNCHRONIZE of a process; TERMINATE, SUSPEND_RESUME, GET_CONTEXT, SET_CONTEXT, SET_INFORMATION, SET_THREAD_TOKEN,
+		// IMPERSONATE, QUERY_LIMITED_INFORMATION, WRITE_DAC and SYNCHRONIZE of a thread.
+		uint[] processRights = [0x1, 0x2, 0x8, 0x10, 0x20, 0x40, 0x1000, 0x40000, 0x100000];
+		uint[] threadRights = [0x1, 0x2, 0x8, 0x10, 0x20, 0x80, 0x100, 0x800, 0x40000, 0x100000];
 
-		await using SshNetworkProcess first = await StartAsync(restricted: true);
-		await using SshNetworkProcess second = await StartAsync(restricted: true);
-		// Each says hello first, so both run with their threads.
-		await ReadHelloAsync(first);
-		await ReadHelloAsync(second);
-		using Process process = Process.GetProcessById(second.Id);
+		await using SshNetworkProcess sibling = await StartAsync(restricted: true);
+		await ReadHelloAsync(sibling);
+		SshWindowsToken.EnablePrivileges("SeAssignPrimaryTokenPrivilege", "SeIncreaseQuotaPrivilege");
+		using SafeAccessTokenHandle token = SshWindowsToken.Create();
+		// Differs in its descriptor only, which admits the account: what the probes can open.
+		await using SshWindowsNetworkProcess open = await StartByHandAsync(token, SshWindowsProcessStart.CreateJob(), "D:P(A;;GA;;;SY)(A;;GA;;;LS)");
+		await ReadHelloAsync(open);
+
+		using Process process = Process.GetProcessById(sibling.Id);
+		using Process control = Process.GetProcessById(open.Id);
+		Assert.False(process.HasExited);
 		int[] threads = [.. process.Threads.Cast<ProcessThread>().Select(static thread => thread.Id)];
-		using SafeAccessTokenHandle sibling = SshWindowsToken.Create();
+		int[] controlThreads = [.. control.Threads.Cast<ProcessThread>().Select(static thread => thread.Id)];
+		using SafeAccessTokenHandle asking = SshWindowsToken.Create();
 
-		WindowsIdentity.RunImpersonated(sibling, () =>
+		(int[] processes, int[] threaded, int[] allowed, bool[] allowedThreads) = WindowsIdentity.RunImpersonated(asking, () =>
 		{
-			Assert.Throws<Win32Exception>(() =>
+			using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
 			{
-				using Process other = Process.GetProcessById(second.Id);
-				_ = other.Handle;
-			});
-			Assert.All(threads, static thread =>
-			{
-				nint handle = OpenThread(THREAD_ALL_ACCESS, inherit: false, thread);
-				Assert.Equal(0, handle);
-			});
+				Assert.True(identity.User!.IsWellKnown(WellKnownSidType.LocalServiceSid));
+			}
+
+			return (
+				processRights.Select(right => ProbeProcess(right, sibling.Id)).ToArray(),
+				threads.SelectMany(thread => threadRights.Select(right => ProbeThread(right, thread))).ToArray(),
+				processRights.Select(right => ProbeProcess(right, open.Id)).ToArray(),
+				controlThreads.Select(thread => threadRights.All(right => ProbeThread(right, thread) == OPENED)).ToArray());
 		});
+
+		// Exit is final: a sibling that runs now ran while it was asked for.
+		Assert.False(process.HasExited, "The sibling ended." + await sibling.EndingAsync(TimeSpan.Zero));
+		Assert.All(allowed, static error => Assert.Equal(OPENED, error));
+		Assert.Contains(true, allowedThreads);
+		Assert.All(processes, static error => Assert.Equal(ERROR_ACCESS_DENIED, error));
+		Assert.All(threaded, static error => Assert.True(error is ERROR_ACCESS_DENIED or ERROR_INVALID_PARAMETER, $"Error {error}."));
+		Assert.Contains(ERROR_ACCESS_DENIED, threaded);
 	}
 
 	/// <summary>TC-WINDOWS-022: a restricted network process runs as far as its hello.</summary>
@@ -196,6 +222,74 @@ public sealed class LaunchTests
 	}
 
 	// Starts the check of a network process by hand, so that each part of the start can be another one.
+	// Starts the check of a network process by hand, so that each part of the start can be another one, and hands it
+	// nothing. The process takes the job over.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The process object owns the channel and the job; a failed start disposes them.")]
+	private static async Task<SshWindowsNetworkProcess> StartByHandAsync(
+		SafeAccessTokenHandle? token,
+		SafeFileHandle job,
+		string? security,
+		bool inherit = false)
+	{
+		(NamedPipeServerStream near, SafePipeHandle far) = await SshWindowsPipePair.CreateAsync(Token);
+		SshWindowsNetworkProcess process;
+
+		try
+		{
+			using (far)
+			{
+				(SafeProcessHandle handle, int id) = SshWindowsProcessStart.Start(
+					token,
+					WindowsSupport.Host,
+					SshNetworkArguments.Compose(
+						new SshNetworkCommand(WindowsSupport.Host, []), SshNetworkArguments.CHECK, serverName: null, account: null, restricted: token is not null),
+					channel => inherit ? EnvironmentWithServers(channel) : SshWindowsNetworkLauncher.EnvironmentOfChild(channel),
+					far,
+					job,
+					security);
+				process = new SshWindowsNetworkProcess(handle, id, job, near);
+			}
+		}
+		catch
+		{
+			job.Dispose();
+			await near.DisposeAsync();
+
+			throw;
+		}
+
+		try
+		{
+			await SshWindowsHandover.WriteAsync(process.Channel, default, process: null!, process.Id, Token);
+		}
+		catch (IOException exception)
+		{
+			string ending = await process.EndingAsync(TimeSpan.FromSeconds(5));
+			process.Kill();
+			await process.DisposeAsync();
+
+			throw new IOException(exception.Message + ending, exception);
+		}
+
+		return process;
+	}
+
+	private static int ProbeProcess(uint right, int id) => Probed(OpenProcess(right, inherit: false, id));
+
+	private static int ProbeThread(uint right, int id) => Probed(OpenThread(right, inherit: false, id));
+
+	private static int Probed(nint handle)
+	{
+		if (handle == 0)
+		{
+			return Marshal.GetLastPInvokeError();
+		}
+
+		_ = SshWindowsSeparationNative.CloseHandle(handle);
+
+		return OPENED;
+	}
+
 	// A process that refuses its identity says so in place of its hello and is gone.
 	private static async Task ReadHelloAsync(SshNetworkProcess process)
 	{
@@ -223,30 +317,14 @@ public sealed class LaunchTests
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The process object owns the channel and the job; a failed start disposes them.")]
 	private static async Task<string> OutcomeAsync(SafeAccessTokenHandle? token, SafeFileHandle job, string? security, bool inherit = false)
 	{
-		(NamedPipeServerStream near, SafePipeHandle far) = await SshWindowsPipePair.CreateAsync(Token);
 		SshWindowsNetworkProcess process;
 
 		try
 		{
-			using (far)
-			{
-				(SafeProcessHandle handle, int id) = SshWindowsProcessStart.Start(
-					token,
-					WindowsSupport.Host,
-					SshNetworkArguments.Compose(
-						new SshNetworkCommand(WindowsSupport.Host, []), SshNetworkArguments.CHECK, serverName: null, account: null, restricted: token is not null),
-					channel => inherit ? EnvironmentWithServers(channel) : SshWindowsNetworkLauncher.EnvironmentOfChild(channel),
-					far,
-					job,
-					security);
-				process = new SshWindowsNetworkProcess(handle, id, job, near);
-			}
+			process = await StartByHandAsync(token, job, security, inherit);
 		}
 		catch (IOException exception)
 		{
-			job.Dispose();
-			await near.DisposeAsync();
-
 			return exception.Message;
 		}
 
@@ -256,7 +334,6 @@ public sealed class LaunchTests
 		{
 			using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(Token);
 			bound.CancelAfter(TimeSpan.FromSeconds(30));
-			await SshWindowsHandover.WriteAsync(started.Channel, default, process: null!, started.Id, bound.Token);
 			return await SshMonitorCodec.ReadAsync(started.Channel, SshMonitorSender.NetworkProcess, bound.Token) switch
 			{
 				SshMonitorHello { ProtocolVersion: SshServerHandshake.VERSION } => HELLO,
@@ -319,6 +396,10 @@ public sealed class LaunchTests
 	[DllImport("kernel32.dll", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	private static extern nint OpenThread(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int thread);
+
+	[DllImport("kernel32.dll", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	private static extern nint OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int process);
 
 	[DllImport("kernel32.dll", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

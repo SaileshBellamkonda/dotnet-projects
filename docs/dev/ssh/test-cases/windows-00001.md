@@ -29,8 +29,9 @@ over documented Windows functions (Microsoft Learn). The cases that need SYSTEM 
 
 - Clause: GoldBull design
 - Preconditions: Two restricted network processes.
-- Input: Under the token of a network process, open the other process and each of its threads.
-- Expected: Both are refused.
+- Input: Under the token of a network process, ask for each right on the other process and each of its threads alone,
+  and for the same rights on one whose descriptor admits the account.
+- Expected: On the other one, access is denied while it runs; on the admitting one, the rights are given.
 
 ## TC-WINDOWS-005 Kill
 
