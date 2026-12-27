@@ -19,10 +19,11 @@ namespace GoldBull.OpsRotaPlus.Workflow.Internal;
 /// </summary>
 /// <remarks>
 /// The stored alert is always written first. A run reads it, so an event only shortens a wait, and a start that did not
-/// happen is made up for by the next report of the alert.
+/// happen is made up for by the next report, acknowledgement or refresh of the alert.
 /// </remarks>
 internal sealed partial class OpsRotaPlusAlertService(
 	IOpsRotaPlusAlertStore store,
+	IOpsRotaPlusSlaStore slaTargets,
 	IWorkflowClient client,
 	IOptions<OpsRotaPlusStepsOptions> options,
 	ILogger<OpsRotaPlusAlertService> logger) : IOpsRotaPlusAlertService
@@ -49,11 +50,12 @@ internal sealed partial class OpsRotaPlusAlertService(
 		if (result.SeverityRaised)
 		{
 			await RecordAsync(alert.Id, alert.RunNumber, AlertEventKind.SeverityRaised, null, null, cancellationToken).ConfigureAwait(false);
+			await RaiseAsync(alert.Id, alert.RunNumber, AlertActionKindV1.DeadlineChanged, cancellationToken).ConfigureAwait(false);
 		}
 
 		if (result.Created)
 		{
-			await StartRunAsync(alert, alert.RunNumber, cancellationToken).ConfigureAwait(false);
+			await StartRunAsync(alert, alert.RunNumber, EscalationModeV1.Escalate, cancellationToken).ConfigureAwait(false);
 		}
 		else
 		{
@@ -64,15 +66,36 @@ internal sealed partial class OpsRotaPlusAlertService(
 	}
 
 	/// <inheritdoc/>
+	/// <remarks>
+	/// The run of an open alert is told and goes on watching the deadline. An unacknowledged alert, and an acknowledged one
+	/// without a running run, gets a new run when it has a deadline to watch.
+	/// </remarks>
 	public async Task<AlertStatus?> AcknowledgeAsync(Guid alertId, AlertActor actor, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(actor);
 
 		AlertStatus? before = await store.AcknowledgeAsync(alertId, actor, cancellationToken).ConfigureAwait(false);
 
-		if (before is AlertStatus.Open or AlertStatus.Unacknowledged)
+		if (before is null or AlertStatus.Resolved
+			|| await store.GetAsync(alertId, cancellationToken).ConfigureAwait(false) is not { } alert)
 		{
-			await TellRunAsync(alertId, actor, AlertEventKind.Acknowledged, AlertActionKindV1.Acknowledged, cancellationToken).ConfigureAwait(false);
+			return before;
+		}
+
+		if (before != AlertStatus.Acknowledged)
+		{
+			await RecordAsync(alertId, alert.RunNumber, AlertEventKind.Acknowledged, actor, null, cancellationToken).ConfigureAwait(false);
+		}
+
+		if (before == AlertStatus.Open)
+		{
+			await RaiseAsync(alertId, alert.RunNumber, AlertActionKindV1.Acknowledged, cancellationToken).ConfigureAwait(false);
+		}
+
+		// The run of an unacknowledged alert is about to end, whatever it is still doing.
+		if (before == AlertStatus.Unacknowledged || !await IsRunningAsync(alert, cancellationToken).ConfigureAwait(false))
+		{
+			await StartWatchAsync(alert, cancellationToken).ConfigureAwait(false);
 		}
 
 		return before;
@@ -87,7 +110,11 @@ internal sealed partial class OpsRotaPlusAlertService(
 
 		if (before is not null and not AlertStatus.Resolved)
 		{
-			await TellRunAsync(alertId, actor, AlertEventKind.Resolved, AlertActionKindV1.Resolved, cancellationToken).ConfigureAwait(false);
+			if (await store.GetAsync(alertId, cancellationToken).ConfigureAwait(false) is { } alert)
+			{
+				await RecordAsync(alertId, alert.RunNumber, AlertEventKind.Resolved, actor, null, cancellationToken).ConfigureAwait(false);
+				await RaiseAsync(alertId, alert.RunNumber, AlertActionKindV1.Resolved, cancellationToken).ConfigureAwait(false);
+			}
 		}
 
 		return before;
@@ -113,7 +140,7 @@ internal sealed partial class OpsRotaPlusAlertService(
 			if (runNumber is int next)
 			{
 				await RecordAsync(alertId, next, AlertEventKind.Reassigned, actor, $"Group {assignmentGroupId}", cancellationToken).ConfigureAwait(false);
-				await StartRunAsync(alert with { AssignmentGroupId = assignmentGroupId }, next, cancellationToken).ConfigureAwait(false);
+				await StartRunAsync(alert with { AssignmentGroupId = assignmentGroupId }, next, EscalationModeV1.Escalate, cancellationToken).ConfigureAwait(false);
 				await StopRunAsync(alertId, alert.RunNumber, cancellationToken).ConfigureAwait(false);
 				return true;
 			}
@@ -136,6 +163,7 @@ internal sealed partial class OpsRotaPlusAlertService(
 		if (await store.GetAsync(alertId, cancellationToken).ConfigureAwait(false) is { } alert)
 		{
 			await RecordAsync(alertId, alert.RunNumber, AlertEventKind.TicketLinked, actor, null, cancellationToken).ConfigureAwait(false);
+			await LookAgainAsync(alert, cancellationToken).ConfigureAwait(false);
 		}
 
 		return true;
@@ -144,14 +172,69 @@ internal sealed partial class OpsRotaPlusAlertService(
 	/// <inheritdoc/>
 	public async Task<bool> RefreshDeadlineAsync(Guid alertId, CancellationToken cancellationToken = default)
 	{
-		// Deadlines are not watched yet, so there is nothing to tell a run.
 		Alert? alert = await store.GetAsync(alertId, cancellationToken).ConfigureAwait(false);
-		return alert is not null && alert.Status != AlertStatus.Resolved;
+
+		if (alert is null || alert.Status == AlertStatus.Resolved)
+		{
+			return false;
+		}
+
+		await RecordAsync(alertId, alert.RunNumber, AlertEventKind.DeadlineChanged, null, "Refresh requested", cancellationToken).ConfigureAwait(false);
+		await LookAgainAsync(alert, cancellationToken).ConfigureAwait(false);
+		return true;
+	}
+
+	// Tells the run to look at the deadline again, and starts one for an acknowledged alert that has none.
+	private async Task LookAgainAsync(Alert alert, CancellationToken cancellationToken)
+	{
+		if (alert.Status == AlertStatus.Acknowledged && !await IsRunningAsync(alert, cancellationToken).ConfigureAwait(false))
+		{
+			await StartWatchAsync(alert, cancellationToken).ConfigureAwait(false);
+			return;
+		}
+
+		await RaiseAsync(alert.Id, alert.RunNumber, AlertActionKindV1.DeadlineChanged, cancellationToken).ConfigureAwait(false);
+	}
+
+	private async Task<bool> IsRunningAsync(Alert alert, CancellationToken cancellationToken)
+	{
+		WorkflowSnapshot? run = await client
+			.GetStateAsync(EscalationNames.InstanceId(alert.Id, alert.RunNumber), executionId: null, cancellationToken)
+			.ConfigureAwait(false);
+
+		return run is not null
+			&& run.Status is not (WorkflowStatus.Completed or WorkflowStatus.Failed or WorkflowStatus.Canceled or WorkflowStatus.Terminated);
+	}
+
+	// Without a ticket or an SLA target nothing needs watching, and every repeated report would start a run for nothing.
+	// Whether a source reads the ticket is for the worker to know.
+	private async Task StartWatchAsync(Alert alert, CancellationToken cancellationToken)
+	{
+		if (alert.TicketReference is null
+			&& await slaTargets.FindActiveAsync(alert.AssignmentGroupId, alert.Severity, cancellationToken).ConfigureAwait(false) is null)
+		{
+			return;
+		}
+
+		if (await store.StartNewRunAsync(alert.Id, alert.RunNumber, cancellationToken).ConfigureAwait(false) is int next)
+		{
+			await StartRunAsync(alert, next, EscalationModeV1.Watch, cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	// A report of an alert that is already known: start the run it lacks.
 	private async Task ResumeAsync(Alert alert, CancellationToken cancellationToken)
 	{
+		if (alert.Status == AlertStatus.Acknowledged)
+		{
+			if (!await IsRunningAsync(alert, cancellationToken).ConfigureAwait(false))
+			{
+				await StartWatchAsync(alert, cancellationToken).ConfigureAwait(false);
+			}
+
+			return;
+		}
+
 		if (alert.Status == AlertStatus.Open)
 		{
 			WorkflowSnapshot? run = await client
@@ -160,7 +243,7 @@ internal sealed partial class OpsRotaPlusAlertService(
 
 			if (run is null)
 			{
-				await StartRunAsync(alert, alert.RunNumber, cancellationToken).ConfigureAwait(false);
+				await StartRunAsync(alert, alert.RunNumber, EscalationModeV1.Escalate, cancellationToken).ConfigureAwait(false);
 				return;
 			}
 
@@ -169,18 +252,14 @@ internal sealed partial class OpsRotaPlusAlertService(
 				return;
 			}
 		}
-		else if (alert.Status != AlertStatus.Unacknowledged)
-		{
-			return;
-		}
 
 		if (await store.StartNewRunAsync(alert.Id, alert.RunNumber, cancellationToken).ConfigureAwait(false) is int next)
 		{
-			await StartRunAsync(alert, next, cancellationToken).ConfigureAwait(false);
+			await StartRunAsync(alert, next, EscalationModeV1.Escalate, cancellationToken).ConfigureAwait(false);
 		}
 	}
 
-	private async Task StartRunAsync(Alert alert, int runNumber, CancellationToken cancellationToken)
+	private async Task StartRunAsync(Alert alert, int runNumber, EscalationModeV1 mode, CancellationToken cancellationToken)
 	{
 		OpsRotaPlusStepsOptions current = options.Value;
 		EscalationInputV1 input = new(
@@ -189,7 +268,7 @@ internal sealed partial class OpsRotaPlusAlertService(
 			FIRST_PLAN,
 			alert.AssignmentGroupId,
 			current.MaxRepeats,
-			EscalationModeV1.Escalate,
+			mode,
 			current.MaxReassignments,
 			current.DeliveryCheckAfter);
 
@@ -205,19 +284,11 @@ internal sealed partial class OpsRotaPlusAlertService(
 		}
 	}
 
-	private async Task TellRunAsync(Guid alertId, AlertActor actor, AlertEventKind kind, AlertActionKindV1 action, CancellationToken cancellationToken)
-	{
-		if (await store.GetAsync(alertId, cancellationToken).ConfigureAwait(false) is not { } alert)
-		{
-			return;
-		}
-
-		await RecordAsync(alertId, alert.RunNumber, kind, actor, null, cancellationToken).ConfigureAwait(false);
-		await BestEffortAsync(
-			() => client.RaiseEventAsync(EscalationNames.InstanceId(alertId, alert.RunNumber), EscalationNames.ALERT_ACTION_EVENT, new AlertActionV1(action), cancellationToken),
+	private Task RaiseAsync(Guid alertId, int runNumber, AlertActionKindV1 action, CancellationToken cancellationToken)
+		=> BestEffortAsync(
+			() => client.RaiseEventAsync(EscalationNames.InstanceId(alertId, runNumber), EscalationNames.ALERT_ACTION_EVENT, new AlertActionV1(action), cancellationToken),
 			alertId,
-			alert.RunNumber).ConfigureAwait(false);
-	}
+			runNumber);
 
 	private Task StopRunAsync(Guid alertId, int runNumber, CancellationToken cancellationToken)
 		=> BestEffortAsync(

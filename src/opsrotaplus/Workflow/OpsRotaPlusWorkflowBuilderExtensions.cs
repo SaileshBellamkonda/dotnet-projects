@@ -107,7 +107,7 @@ public static class OpsRotaPlusWorkflowBuilderExtensions
 	/// <param name="configure">Sets the options, for a host that does not call <see cref="AddOpsRotaPlusSteps"/>.</param>
 	/// <returns>The <paramref name="services"/>.</returns>
 	/// <remarks>
-	/// The host registers <see cref="IOpsRotaPlusAlertStore"/> and a workflow client. The options of the runs it starts,
+	/// The host registers <see cref="IOpsRotaPlusAlertStore"/>, <see cref="IOpsRotaPlusSlaStore"/> and a workflow client. The options of the runs it starts,
 	/// such as <see cref="OpsRotaPlusStepsOptions.MaxRepeats"/>, are read here and not by the worker.
 	/// </remarks>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>

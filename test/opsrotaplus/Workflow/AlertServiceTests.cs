@@ -74,7 +74,7 @@ public sealed class AlertServiceTests
 		IWorkflowClient crashing = ScriptedProxy.Create<IWorkflowClient>(
 			new Dictionary<string, Func<object?[], object?>> { ["StartWorkflowAsync"] = _ => throw new TimeoutException("The host died.") },
 			out _);
-		OpsRotaPlusAlertService dying = new(host.Alerts.Store, crashing, Options.Create(new OpsRotaPlusStepsOptions()), NullLogger<OpsRotaPlusAlertService>.Instance);
+		OpsRotaPlusAlertService dying = new(host.Alerts.Store, host.Sla.Store, crashing, Options.Create(new OpsRotaPlusStepsOptions()), NullLogger<OpsRotaPlusAlertService>.Instance);
 		await Assert.ThrowsAsync<TimeoutException>(() => dying.OpenAsync(AlertServiceHost.Report(), host.Token));
 		Alert alert = Assert.Single(host.Alerts.Alerts);
 		Assert.Null(await host.StateAsync(alert, 1));

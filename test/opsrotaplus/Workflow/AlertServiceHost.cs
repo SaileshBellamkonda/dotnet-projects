@@ -12,6 +12,37 @@ using GoldBull.Workflow.Engine;
 namespace GoldBull.OpsRotaPlus.Workflow;
 
 /// <summary>
+/// One SLA target that applies to every group and severity, and a shorter one for critical alerts.
+/// </summary>
+internal sealed class SlaTable
+{
+	public SlaTable()
+		=> Store = SingleMethodProxy.Create<IOpsRotaPlusSlaStore>("FindActiveAsync", arguments => Task.FromResult(Find((Guid)arguments[0]!, (AlertSeverity)arguments[1]!)));
+
+	public IOpsRotaPlusSlaStore Store { get; }
+
+	/// <summary>Gets or sets the minutes to resolve an alert, or <see langword="null"/> for no target.</summary>
+	public int? Minutes { get; set; }
+
+	/// <summary>Gets or sets the minutes for a critical alert, when they differ.</summary>
+	public int? CriticalMinutes { get; set; }
+
+	private SlaTarget? Find(Guid group, AlertSeverity severity)
+		=> (severity == AlertSeverity.Critical ? CriticalMinutes ?? Minutes : Minutes) is { } minutes
+			? new SlaTarget
+			{
+				Id = Guid.Empty,
+				AssignmentGroupId = group,
+				Severity = severity,
+				ResolveMinutes = minutes,
+				IsActive = true,
+				CreatedAt = DateTime.UnixEpoch,
+				UpdatedAt = DateTime.UnixEpoch,
+			}
+			: null;
+}
+
+/// <summary>
 /// A host as an application builds it: the registered steps, workflow and alert service on the in-memory workflow store,
 /// with a fake alert store and data operations and a clock the test moves.
 /// </summary>
@@ -41,23 +72,36 @@ internal sealed class AlertServiceHost : IAsyncDisposable
 
 	public OffsetTimeProvider Clock { get; }
 
+	/// <summary>Gets the SLA table of the host.</summary>
+	public SlaTable Sla { get; private init; } = new();
+
 	public CancellationToken Token => _limit.Token;
 
 	public IWorkflowClient Client => _provider.GetRequiredService<IWorkflowClient>();
 
 	public IOpsRotaPlusAlertService Service => _provider.GetRequiredService<IOpsRotaPlusAlertService>();
 
-	public static async Task<AlertServiceHost> StartAsync(bool withPolicy = true, Action<OpsRotaPlusStepsOptions>? configure = null)
+	public static async Task<AlertServiceHost> StartAsync(
+		bool withPolicy = true,
+		Action<OpsRotaPlusStepsOptions>? configure = null,
+		int? resolveMinutes = null,
+		IOpsRotaPlusAlertDeadlineSource? source = null)
 	{
 		CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 		limit.CancelAfter(TimeSpan.FromSeconds(60));
 		OffsetTimeProvider clock = new();
-		FakeAlertStore alerts = new();
+		FakeAlertStore alerts = new() { Clock = clock };
+		SlaTable sla = new() { Minutes = resolveMinutes };
 		FakeProviders providers = new();
 		ServiceCollection services = new();
 		services.AddSingleton<TimeProvider>(clock);
 		services.AddSingleton(alerts.Store);
-		services.AddSingleton(SingleMethodProxy.Create<IOpsRotaPlusSlaStore>("FindActiveAsync", static _ => Task.FromResult<SlaTarget?>(null)));
+		services.AddSingleton(sla.Store);
+
+		if (source is not null)
+		{
+			services.AddSingleton(source);
+		}
 		services.AddSingleton(Data(withPolicy));
 		services.AddSingleton<IOpsRotaPlusEmailNotificationService>(providers);
 		services.AddInMemoryWorkflowStore(static options => options.HubName = "default");
@@ -72,7 +116,7 @@ internal sealed class AlertServiceHost : IAsyncDisposable
 		services.AddWorkflowClient();
 		services.AddOpsRotaPlusAlertService();
 
-		AlertServiceHost host = new(services.BuildServiceProvider(), alerts, providers, clock, limit);
+		AlertServiceHost host = new(services.BuildServiceProvider(), alerts, providers, clock, limit) { Sla = sla };
 		WorkflowWorker worker = host._provider.GetRequiredService<WorkflowWorker>();
 		EscalationHost.SetTimeProvider(worker, clock);
 		host._provider.GetRequiredService<Microsoft.Extensions.Options.IStartupValidator>().Validate();

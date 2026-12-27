@@ -22,8 +22,12 @@ internal sealed class FakeAlertStore
 				["CreateOrGetAsync"] = a => Task.FromResult(CreateOrGet((AlertOpenRequest)a[0]!, (AlertSeverity)a[1]!)),
 				["GetAsync"] = a => Task.FromResult(Find((Guid)a[0]!)),
 				["AcknowledgeAsync"] = a => Task.FromResult(Change((Guid)a[0]!, alert => alert.Status is AlertStatus.Open or AlertStatus.Unacknowledged
-					? alert with { Status = AlertStatus.Acknowledged }
+					? alert with { Status = AlertStatus.Acknowledged, AcknowledgedAt = Now(), AcknowledgedBy = (AlertActor)a[1]! }
 					: alert)),
+				["SaveDeadlineAsync"] = a => Task.FromResult(ChangeRun((Guid)a[0]!, (int)a[1]!, alert => alert with { Deadline = (AlertDeadline)a[2]! })),
+				["MarkDeadlineWarnedAsync"] = a => Task.FromResult(ChangeRun((Guid)a[0]!, (int)a[1]!, alert => alert with { DeadlineWarnedFor = (DateTime)a[2]! })),
+				["ReopenForDeadlineAsync"] = a => Task.FromResult(Reopen((Guid)a[0]!, (int)a[1]!, (DateTime)a[2]!)),
+				["GetNotifiedChannelsAsync"] = a => Task.FromResult(Reached((Guid)a[0]!, (Guid)a[1]!)),
 				["ResolveAsync"] = a => Task.FromResult(Change((Guid)a[0]!, alert => alert with { Status = AlertStatus.Resolved })),
 				["MarkUnacknowledgedAsync"] = a => Task.FromResult(MarkUnacknowledged((Guid)a[0]!, (int)a[1]!)),
 				["StartNewRunAsync"] = a => Task.FromResult(NewRun((Guid)a[0]!, (int)a[1]!, alert => alert with
@@ -44,6 +48,9 @@ internal sealed class FakeAlertStore
 			out _);
 
 	public IOpsRotaPlusAlertStore Store { get; }
+
+	/// <summary>Gets or sets the clock of the alert times.</summary>
+	public TimeProvider Clock { get; set; } = TimeProvider.System;
 
 	public List<Alert> Alerts { get; } = [];
 
@@ -87,10 +94,61 @@ internal sealed class FakeAlertStore
 				RunNumber = 1,
 				Severity = request.Severity ?? defaultSeverity,
 				Data = request.Data,
-				OpenedAt = DateTime.UnixEpoch,
+				TicketReference = request.TicketReference,
+				OpenedAt = Now(),
 			};
 			Alerts.Add(alert);
 			return new AlertOpenResult { Alert = alert, Created = true };
+		}
+	}
+
+	// To the microsecond, as the store keeps times.
+	private DateTime Now()
+	{
+		DateTime now = Clock.GetUtcNow().UtcDateTime;
+		return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
+	}
+
+	private bool ChangeRun(Guid id, int runNumber, Func<Alert, Alert> change)
+	{
+		lock (_gate)
+		{
+			if (Find(id) is not { } alert || alert.RunNumber != runNumber || alert.Status == AlertStatus.Resolved)
+			{
+				return false;
+			}
+
+			_ = Change(id, change);
+			return true;
+		}
+	}
+
+	private bool Reopen(Guid id, int runNumber, DateTime deadline)
+	{
+		lock (_gate)
+		{
+			if (Find(id) is { Status: AlertStatus.Open } open && open.RunNumber == runNumber && open.DeadlineBreachedFor == deadline)
+			{
+				return true;
+			}
+
+			return Find(id) is { Status: AlertStatus.Acknowledged } alert
+				&& alert.DeadlineBreachedFor != deadline
+				&& ChangeRun(id, runNumber, current => current with
+				{
+					Status = AlertStatus.Open,
+					AcknowledgedAt = null,
+					AcknowledgedBy = null,
+					DeadlineBreachedFor = deadline,
+				});
+		}
+	}
+
+	private IReadOnlyList<NotificationType> Reached(Guid alertId, Guid userId)
+	{
+		lock (_gate)
+		{
+			return [.. _sent.Where(key => key.AlertId == alertId && key.UserId == userId).Select(key => key.Channel).Distinct()];
 		}
 	}
 
