@@ -95,6 +95,9 @@ internal sealed partial class ShellBrowser
 	/// <param name="key">One of <see cref="Keys"/>.</param>
 	public void Press(string key) => new Actions(_driver).SendKeys(key).Perform();
 
+	/// <summary>Presses Shift+Tab.</summary>
+	public void PressBack() => new Actions(_driver).KeyDown(Keys.Shift).SendKeys(Keys.Tab).KeyUp(Keys.Shift).Perform();
+
 	/// <summary>
 	/// Moves the focus with Tab, and then back with Shift+Tab, until it is where expected: wherever the focus starts, the
 	/// element is before or after it.
@@ -104,7 +107,7 @@ internal sealed partial class ShellBrowser
 	public void TabTo(Func<IWebElement, bool> isTarget, string what)
 	{
 		if (!MovesFocusTo(() => Press(Keys.Tab), isTarget)
-			&& !MovesFocusTo(() => new Actions(_driver).KeyDown(Keys.Shift).SendKeys(Keys.Tab).KeyUp(Keys.Shift).Perform(), isTarget))
+			&& !MovesFocusTo(PressBack, isTarget))
 		{
 			Assert.Fail($"Neither Tab nor Shift+Tab reached {what}.");
 		}

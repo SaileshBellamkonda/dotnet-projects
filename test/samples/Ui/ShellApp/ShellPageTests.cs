@@ -67,6 +67,108 @@ public sealed class ShellPageTests
 		}
 	}
 
+	// The drawer covers the page, so Escape puts it away as it does a dialog, and the focus goes back to the button that
+	// opens it. An overlay above the drawer takes the key first.
+	[Theory]
+	[InlineData(UiRenderMode.Server)]
+	[InlineData(UiRenderMode.WebAssembly)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task TheDrawer_ClosesOnEscape_AndGivesTheFocusBackToItsButton(UiRenderMode renderMode)
+	{
+		ShellAppHost host = ShellAppHost.Start(renderMode);
+		await using (host.ConfigureAwait(true))
+		{
+			using ShellBrowser browser = new(host);
+			browser.SetViewport(375, 812);
+			await browser.OpenAsync("/reports").ConfigureAwait(true);
+			browser.WaitForInteractiveReports(renderMode);
+			browser.WaitUntil(() => !browser.IsNavigationOpen, "the navigation to be out of the way");
+
+			browser.Click(ShellBrowser.NavigationToggle);
+			browser.WaitUntil(() => browser.IsNavigationOpen, "the navigation to open");
+
+			// The palette lies above the drawer.
+			browser.Script("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));");
+			browser.WaitUntil(() => browser.IsShown(By.CssSelector("[role='dialog'].ui-shell-palette")), "the command palette");
+			browser.Press(Keys.Escape);
+			browser.WaitUntil(() => !browser.IsShown(By.CssSelector("[role='dialog'].ui-shell-palette")), "Escape to close the palette");
+			Assert.True(browser.IsNavigationOpen);
+
+			browser.Press(Keys.Escape);
+			browser.WaitUntil(() => !browser.IsNavigationOpen, "Escape to close the drawer");
+			browser.WaitUntil(
+				() => string.Equals(browser.ActiveElement.GetDomAttribute("data-testid"), "nav-toggle", StringComparison.Ordinal),
+				"the focus on the button of the drawer");
+		}
+	}
+
+	// While the drawer covers the page, the rest of it is behind a backdrop, so Tab must not leave the drawer.
+	[Theory]
+	[InlineData(UiRenderMode.Server)]
+	[InlineData(UiRenderMode.WebAssembly)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task TheDrawer_TakesTheFocusAndKeepsIt_UntilItStandsBesideThePage(UiRenderMode renderMode)
+	{
+		ShellAppHost host = ShellAppHost.Start(renderMode);
+		await using (host.ConfigureAwait(true))
+		{
+			using ShellBrowser browser = new(host);
+			browser.SetViewport(375, 812);
+			await browser.OpenAsync("/reports").ConfigureAwait(true);
+			browser.WaitForInteractiveReports(renderMode);
+			browser.WaitUntil(() => !browser.IsNavigationOpen, "the navigation to be out of the way");
+			bool InTheDrawer() => (bool)browser.Script("return !!document.activeElement.closest('.ui-shell-drawer');")!;
+
+			browser.Click(ShellBrowser.NavigationToggle);
+			browser.WaitUntil(InTheDrawer, "the focus in the drawer");
+
+			// More steps than the drawer has stops, in both directions.
+			for (int step = 0; step < 5; step++)
+			{
+				browser.Press(Keys.Tab);
+				Assert.True(InTheDrawer(), "Tab left the drawer.");
+			}
+
+			for (int step = 0; step < 5; step++)
+			{
+				browser.PressBack();
+				Assert.True(InTheDrawer(), "Shift+Tab left the drawer.");
+			}
+
+			// Beside the page the drawer holds nothing, so Tab goes on into the page.
+			browser.SetViewport(1280, 812);
+			browser.WaitUntil(
+				() =>
+				{
+					browser.Press(Keys.Tab);
+					return !InTheDrawer();
+				},
+				"the focus to leave the navigation beside the page");
+		}
+	}
+
+	[Theory]
+	[InlineData(UiRenderMode.Server)]
+	[InlineData(UiRenderMode.WebAssembly)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task TheDrawerBesideThePage_StaysOnEscape(UiRenderMode renderMode)
+	{
+		ShellAppHost host = ShellAppHost.Start(renderMode);
+		await using (host.ConfigureAwait(true))
+		{
+			using ShellBrowser browser = new(host);
+			browser.SetViewport(1280, 812);
+			await browser.OpenAsync("/reports").ConfigureAwait(true);
+			browser.WaitForInteractiveReports(renderMode);
+			browser.WaitUntil(() => browser.IsNavigationOpen, "the navigation beside the page");
+
+			browser.Press(Keys.Escape);
+			browser.ChooseMode("Dark");
+
+			Assert.True(browser.IsNavigationOpen);
+		}
+	}
+
 	[Theory]
 	[InlineData(UiRenderMode.Server)]
 	[InlineData(UiRenderMode.WebAssembly)]

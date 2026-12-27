@@ -42,7 +42,8 @@ internal sealed partial class SavedFilterJsonContext : JsonSerializerContext;
 /// <para>
 /// What is stored is the user's to clear and may be edited, so what cannot be understood counts as no saved filter.
 /// Everything is bounded, which also keeps what a server render mode receives from the browser small. A store that fails
-/// says so; the store the kit brings does not fail but holds what the browser does not keep for the visit alone.
+/// says so. A store that implements <see cref="IUiPreferencePersistence"/>, as the one the kit brings does, is also asked
+/// whether it can be reached and whether it kept what it was given.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
@@ -117,6 +118,11 @@ internal static class SavedFilterStorage
 
 		try
 		{
+			if (store is IUiPreferencePersistence persistence && !await persistence.IsAvailableAsync(cancellationToken).ConfigureAwait(false))
+			{
+				return null;
+			}
+
 			SavedFilter[]? stored = await store.GetAsync(keys.Preference, cancellationToken).ConfigureAwait(false);
 
 			if (stored is not null)
@@ -147,6 +153,11 @@ internal static class SavedFilterStorage
 
 		try
 		{
+			if (store is IUiPreferencePersistence persistence)
+			{
+				return await persistence.TrySetAsync<SavedFilter[]>(keys.Preference, [.. filters], cancellationToken).ConfigureAwait(false);
+			}
+
 			await store.SetAsync(keys.Preference, [.. filters], cancellationToken).ConfigureAwait(false);
 			return true;
 		}

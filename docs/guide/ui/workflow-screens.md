@@ -300,11 +300,12 @@ query of the address the list had, so only its filter values are kept.
   user. A user nothing identifies has no saved filters.
 - Nothing secret is kept, and nothing is sent to the API.
 - Bounded: 25 filters, names of 64 characters, queries of 600.
-- Text that cannot be understood counts as no filter. A store that fails shows a note and leaves the list working. The
-  default store does not fail: where the browser blocks or has filled its storage, a change lasts for the circuit or the
-  tab, without a message.
-- Filters that an earlier version kept in `localStorage` are carried over to the preferences once, and the old key is
-  removed.
+- Text that cannot be understood counts as no filter. A store that fails shows a note and leaves the list working.
+- Where the browser blocks its storage, the list says that saved filters are not available in this browser. Where the
+  storage is full, a saved change lasts for the circuit or the tab, and a message says that the browser did not keep it.
+  A store of your own is asked the same way when it implements `IUiPreferencePersistence`.
+- Filters that an earlier version kept in `localStorage` are carried over to the preferences once. The old key is removed
+  only after the store has kept them.
 
 ### Command palette
 
