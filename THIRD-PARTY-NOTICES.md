@@ -1570,6 +1570,13 @@ AWSSDK.S3, AWSSDK.SimpleNotificationService and AWSSDK.SQS with their dependency
 Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. They are
 dependencies of test projects only, and none of their files is copied into a package of this repository.
 
+## Selenium.WebDriver (repository only, not packaged)
+
+The tests of the Berth WebDriver module use the NuGet package Selenium.WebDriver, under the Apache License, Version 2.0,
+which its NuGet package declares; the license text is the one given above under Scripts. The package holds the
+selenium-manager program with its own notices in selenium-manager-THIRD-PARTY-NOTICES.txt, and a build copies it into
+the test output. It is a dependency of a test project only: no package of this repository references or contains it.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

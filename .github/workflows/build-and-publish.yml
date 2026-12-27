@@ -377,6 +377,7 @@ jobs:
             test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
           )
           berth_sidecar_projects=(
+            test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj
             test/berth/Modules/Playwright/Berth.Modules.Playwright.Tests.csproj
             test/berth/Modules/ServiceBus/Berth.Modules.ServiceBus.Tests.csproj
             test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj
@@ -1818,6 +1819,17 @@ jobs:
         with:
           project: test/berth/Modules/Playwright/Berth.Modules.Playwright.Tests.csproj
           name: berth-playwright
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'sidecar' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.WebDriver.Tests
+        if: ${{ !cancelled() && matrix.leg == 'sidecar' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj
+          name: berth-webdriver
 
       - name: Check the skipped tests
         shell: pwsh
