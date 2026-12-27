@@ -223,6 +223,16 @@ public sealed partial class ContributedNamesTests
 	[InlineData("HTTP")]
 	[InlineData("OpsRotaPlus")]
 	[InlineData("opsrotaplus")]
+	[InlineData("Transform")]
+	[InlineData("TRANSFORM")]
+	[InlineData("Files")]
+	[InlineData("files")]
+	[InlineData("Script")]
+	[InlineData("SCRIPT")]
+	[InlineData("Crypto")]
+	[InlineData("crypto")]
+	[InlineData("Webhook")]
+	[InlineData("WEBHOOK")]
 	public void Validate_WithAReservedPack_FindsTheReservedProblemOnly(string pack)
 	{
 		// Act
