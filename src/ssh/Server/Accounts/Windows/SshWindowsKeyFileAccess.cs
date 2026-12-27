@@ -24,9 +24,8 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 /// The path is walked from the drive one name at a time with NtCreateFile and FILE_OPEN_REPARSE_POINT; each folder is
 /// held open, without sharing deletion, while the next name is opened, and a reparse point is refused. The profile folder,
 /// every folder below it and the file have to belong to the user, the system or the administrators, and nobody else may be
-/// allowed to write them. Only the opening is done while acting as the user, so that the system decides what the user may
-/// open; the checks and the reading use the opened handles, and nothing else runs under an identity that may not be able
-/// to load the program's own files. An open never waits for the owner of an opportunistic lock to give it up: with
+/// allowed to write them. The caller is a process of the user (<see cref="SshWindowsKeyReaderRole"/>), so the system
+/// decides what the user may open. An open never waits for the owner of an opportunistic lock to give it up: with
 /// FILE_COMPLETE_IF_OPLOCKED it returns at once, and such an object is refused. The final path of the opened file is compared
 /// with the one asked for
 /// (<see href="https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile">NtCreateFile</see>,
@@ -37,9 +36,8 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 /// <param name="user">The user whose files are read.</param>
 /// <param name="profile">The profile folder of the user, a local path.</param>
 /// <param name="maximum">The most bytes of a file that are read; one more shows that there are more.</param>
-/// <param name="token">The token to open with, or <see langword="null"/> to open with the identity of the caller.</param>
 [SupportedOSPlatform("windows")]
-internal sealed class SshWindowsKeyFileAccess(SecurityIdentifier user, string profile, int maximum, SafeAccessTokenHandle? token = null) : ISshKeyFileAccess
+internal sealed class SshWindowsKeyFileAccess(SecurityIdentifier user, string profile, int maximum) : ISshKeyFileAccess
 {
 	// Rights that change a file or a folder or who may (WinNT.h): write and append data, extended attributes and
 	// attributes, delete child, delete, write the list and the owner, and the generic rights that hold them.
@@ -147,7 +145,7 @@ internal sealed class SshWindowsKeyFileAccess(SecurityIdentifier user, string pr
 		// The list is read below the profile only, so the folders above it need not let the user read theirs.
 		uint access = SYNCHRONIZE | (file ? GENERIC_READ | READ_CONTROL
 			: FILE_TRAVERSE | FILE_READ_ATTRIBUTES | (owned ? READ_CONTROL : 0));
-		(SafeFileHandle handle, int status) = token is null ? Create() : WindowsIdentity.RunImpersonated(token, Create);
+		(SafeFileHandle handle, int status) = Create();
 
 		if (status == STATUS_OPLOCK_BREAK_IN_PROGRESS)
 		{

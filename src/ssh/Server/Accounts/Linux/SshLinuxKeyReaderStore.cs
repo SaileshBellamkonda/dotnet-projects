@@ -36,9 +36,6 @@ internal sealed class SshLinuxKeyReaderStore(
 	private const string NO_ACCOUNT_FOLDER = "/";
 	private const string REASON = "reason";
 
-	internal static readonly IReadOnlySet<string> KeyTypes =
-		new SshKeyStoreOptions().KeyTypes.Select(static type => type.Name).ToHashSet(StringComparer.Ordinal);
-
 	private readonly SemaphoreSlim _readers = new(Math.Max(1, options.MaximumKeyReaders));
 	private readonly SshKeyReaderSlots _perAccount = new(options.MaximumKeyReadersPerAccount);
 
@@ -151,7 +148,7 @@ internal sealed class SshLinuxKeyReaderStore(
 						SshKeyReaderMessages.Request request = new(reads.Name, known ? reads.HomeDirectory : NO_ACCOUNT_FOLDER, act, key);
 						await SshKeyReaderMessages.WriteAsync(reader.Channel, request, cancellationToken).ConfigureAwait(false);
 						SshKeyReaderMessages.Reply reply =
-							await SshKeyReaderMessages.ReadReplyAsync(reader.Channel, KeyTypes, cancellationToken).ConfigureAwait(false);
+							await SshKeyReaderMessages.ReadReplyAsync(reader.Channel, SshKeyReaderMessages.KeyTypes, cancellationToken).ConfigureAwait(false);
 
 						return known ? reply : new SshKeyReaderMessages.Reply([], Refusal: null, SshKeyFailure.Unspecified);
 					}

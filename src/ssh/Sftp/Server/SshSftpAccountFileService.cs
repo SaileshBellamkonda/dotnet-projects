@@ -51,6 +51,12 @@ internal sealed class SshSftpAccountFileService(IServiceProvider services, strin
 			return null;
 		}
 
+		// The process of an account would fail on the first login, and take the shells with it.
+		if (!OperatingSystem.IsLinux())
+		{
+			return "A server with operating system accounts serves SFTP on Linux only.";
+		}
+
 		if ((name is null ? provider.GetService<ISshSftpFileSystemProvider>() : provider.GetKeyedService<ISshSftpFileSystemProvider>(name)) is not null)
 		{
 			return "A server with operating system accounts serves SFTP from the files of the account and cannot use a file system provider.";

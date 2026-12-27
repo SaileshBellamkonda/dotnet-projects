@@ -414,3 +414,48 @@ account run through the script for the SYSTEM tests, on a disposable CI machine.
 
 - Clause: GoldBull design
 - Expected: After three refused or running checks within half an hour no further password is handed to the system.
+
+## TC-ACCOUNTS-182 Command of a Windows login
+
+- Clause: GoldBull design
+- Expected: The command runs as the account, with its variables and its profile loaded, by a password and by a key that a process of the account read; after the login the profile is unloaded.
+
+## TC-ACCOUNTS-183 Variables of a Windows session
+
+- Clause: GoldBull design
+- Expected: A variable of the session is added and none replaces one that names the user or where programs are, or one that loads code into them.
+
+## TC-ACCOUNTS-184 Output, errors and status of a Windows command
+
+- Clause: GoldBull design
+- Expected: The output and the error output arrive apart, and the status is that of the program.
+
+## TC-ACCOUNTS-185 Windows shell
+
+- Clause: GoldBull design
+- Expected: With and without a pseudo-console, what the client types runs as the account.
+
+## TC-ACCOUNTS-186 What the account may not open
+
+- Clause: GoldBull design
+- Expected: A file that only the system may open stays closed to a command of the login.
+
+## TC-ACCOUNTS-187 End of a Windows login
+
+- Clause: GoldBull design
+- Expected: Closing the connection, or the death of the process of the account, ends every program of the login and unloads the profile.
+
+## TC-ACCOUNTS-188 Logins of one Windows account
+
+- Clause: GoldBull design
+- Expected: A login over the limit of the account is refused, and admitted again once the processes of the earlier one are gone.
+
+## TC-ACCOUNTS-189 Audit of a Windows login
+
+- Clause: GoldBull design
+- Expected: The trail names the security identifier of the account and whether the system took a password.
+
+## TC-ACCOUNTS-190 Windows server compiled ahead of time
+
+- Clause: GoldBull design
+- Expected: A command of a login runs as the account through every process of a server compiled ahead of time.

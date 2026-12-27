@@ -10,6 +10,8 @@ using GoldBull.Ssh.Server.Accounts.Linux;
 using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Authorization;
 
+using Microsoft.Extensions.Logging;
+
 namespace GoldBull.Ssh.Server.Accounts.Windows;
 
 /// <summary>Holds logins to the rules of Windows and gives each admitted login the token of its account.</summary>
@@ -22,16 +24,20 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 /// </para>
 /// <para>
 /// The password checks that run at once are bounded for the server and for each client address, and the refused passwords
-/// of an account are bounded (<see cref="SshWindowsPasswordFailures"/>). No process is started yet.
+/// of an account are bounded (<see cref="SshWindowsPasswordFailures"/>). An admitted login starts one process of the
+/// account (<see cref="SshWindowsUserProcess"/>), which ends with the login.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
 [SupportedOSPlatform("windows")]
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "A semaphore holds no handle unless its wait handle is asked for.")]
-internal sealed class SshWindowsAccountPolicy(
+internal sealed partial class SshWindowsAccountPolicy(
 	ISshAccountProvider accounts,
 	SshOperatingSystemAccountOptions options,
-	TimeProvider? time = null) : ISshAccountPolicy
+	ISshHelperProcessLauncher? launcher = null,
+	string? serverName = null,
+	TimeProvider? time = null,
+	ILogger? logger = null) : ISshAccountPolicy
 {
 	private const string ADMINISTRATORS = "S-1-5-32-544";
 
@@ -111,10 +117,14 @@ internal sealed class SshWindowsAccountPolicy(
 		private SshWindowsLogon? _logon;
 		private string? _account;
 		private string? _counted;
+		private bool _started;
 		private bool _disposed;
 
 		/// <summary>Gets the token of the admitted account, or <see langword="null"/> before a login is admitted.</summary>
 		public SshWindowsLogon? Admitted { get; private set; }
+
+		/// <summary>Gets the process of the account, or <see langword="null"/> before it started.</summary>
+		public SshWindowsUserProcess? Process { get; private set; }
 
 		public async ValueTask<SshPasswordVerification> VerifyAsync(SshPasswordAttempt attempt, CancellationToken cancellationToken = default)
 		{
@@ -270,6 +280,47 @@ internal sealed class SshWindowsAccountPolicy(
 			}
 		}
 
+		public async ValueTask<SshAccountProcess> StartProcessAsync(SshAuthenticatedUser user, CancellationToken cancellationToken = default)
+		{
+			ArgumentNullException.ThrowIfNull(user);
+			await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+			try
+			{
+				ObjectDisposedException.ThrowIf(_disposed, this);
+
+				if (_started
+					|| Admitted is not { } logon
+					|| user.Account is not { } account
+					|| account.Id != _account
+					|| policy._launcher is not { } starter)
+				{
+					throw new IOException("There is no admitted session to start a process of.");
+				}
+
+				_started = true;
+
+				try
+				{
+					Process = await SshWindowsUserProcess
+						.StartAsync(starter, logon.Token, account.Name, policy._serverName, policy._logger, cancellationToken)
+						.ConfigureAwait(false);
+				}
+				catch (IOException exception) when (policy._logger is { } log)
+				{
+					NotStarted(log, exception.Message);
+
+					throw;
+				}
+
+				return new SshAccountProcess(Process.Channel, Process.Environment);
+			}
+			finally
+			{
+				_ = _turn.Release();
+			}
+		}
+
 		public async ValueTask DisposeAsync()
 		{
 			await _turn.WaitAsync().ConfigureAwait(false);
@@ -278,6 +329,14 @@ internal sealed class SshWindowsAccountPolicy(
 			{
 				_disposed = true;
 				Admitted = null;
+
+				// Ended before the place of the login is given back, so that the limit counts what still runs.
+				if (Process is { } process)
+				{
+					Process = null;
+					await process.DisposeAsync().ConfigureAwait(false);
+				}
+
 				Drop();
 
 				if (_counted is { } account)
@@ -323,6 +382,13 @@ internal sealed class SshWindowsAccountPolicy(
 			_account = null;
 		}
 	}
+
+	private readonly ISshHelperProcessLauncher? _launcher = launcher;
+	private readonly string? _serverName = serverName;
+	private readonly ILogger? _logger = logger;
+
+	[LoggerMessage(Level = LogLevel.Error, Message = "No process of an account was started: {Reason}")]
+	private static partial void NotStarted(ILogger logger, string reason);
 
 	private ValueTask<SshAccount?> FindAsync(string userName, CancellationToken cancellationToken) =>
 		accounts.FindAsync(userName, cancellationToken);

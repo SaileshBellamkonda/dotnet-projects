@@ -10,6 +10,13 @@ using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Security.Principal;
 
+using GoldBull.Ssh.Server.Features;
+using GoldBull.Ssh.Server.Separation;
+using GoldBull.Ssh.Server.Separation.Launch;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Win32;
+
 namespace GoldBull.Ssh.Server.Accounts.Windows;
 
 /// <summary>What the Windows tests share: who they run as.</summary>
@@ -28,6 +35,54 @@ internal static class WindowsTests
 			using WindowsIdentity identity = WindowsIdentity.GetCurrent();
 			Assert.SkipUnless(identity.IsSystem, "Runs as SYSTEM.");
 		}
+	}
+
+	/// <summary>
+	/// The tests whose server demands that nobody else may change its files, and those that make such files beside it, are
+	/// one collection, so that they do not run at the same time.
+	/// </summary>
+	public const string PROGRAM_FOLDER = "windows-program-folder";
+
+	/// <summary>Makes the services of a server whose child processes run the separation host.</summary>
+	public static ServiceProvider Services()
+	{
+		ServiceCollection services = new();
+		_ = services.AddSshServer().UseOperatingSystemAccounts("test");
+		_ = services.Configure<SshServerSeparationOptions>(options => options.Command =
+			new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, "GoldBull.Ssh.SeparationHost.exe"), [])
+			{
+				Suffix = ["--accounts"],
+			});
+
+		return services.BuildServiceProvider();
+	}
+
+	/// <summary>Says whether the registry hive of an account is loaded, which its profile brings.</summary>
+	public static bool ProfileLoaded(string sid)
+	{
+		using RegistryKey? hive = OperatingSystem.IsWindows() ? Microsoft.Win32.Registry.Users.OpenSubKey(sid) : null;
+
+		return hive is not null;
+	}
+
+	/// <summary>Waits, at most half a minute, until a condition holds.</summary>
+	public static async Task UntilAsync(Func<bool> holds, string what)
+	{
+		for (int i = 0; i < 600 && !holds(); i++)
+		{
+			await Task.Delay(50, TestContext.Current.CancellationToken);
+		}
+
+		Assert.True(holds(), what);
+	}
+
+	/// <summary>Writes a key as an entry of the authorized_keys file of a profile folder.</summary>
+	public static void Authorize(string profile, ReadOnlySpan<byte> blob)
+	{
+		_ = Directory.CreateDirectory(Path.Combine(profile, ".ssh"));
+		File.WriteAllText(
+			Path.Combine(profile, ".ssh", "authorized_keys"),
+			$"ecdsa-sha2-nistp256 {Convert.ToBase64String(blob)}\n");
 	}
 
 	/// <summary>Runs a program of the system and requires it to succeed. Its arguments are never printed.</summary>

@@ -13,11 +13,11 @@ namespace GoldBull.Ssh.Server.Accounts.Root;
 
 /// <summary>Logs accounts in to a server with a terminal handler and runs commands as they would.</summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
-[SupportedOSPlatform("linux")]
 internal static class UserSessions
 {
 	public static Task<LoginServer> StartAsync() => LoginServer.StartAsync(more: static builder => builder.UseTerminalHandler("test"));
 
+	[SupportedOSPlatform("linux")]
 	public static async Task<ISshConnection> LoginAsync(LoginServer server, string user = PamSessions.USER) =>
 		(ISshConnection)await server.PasswordAsync(user, PamSessions.PASSWORD);
 

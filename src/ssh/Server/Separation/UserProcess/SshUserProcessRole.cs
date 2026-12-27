@@ -8,6 +8,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Threading.Channels;
 
 using GoldBull.Ssh.Server.Accounts;
@@ -55,8 +56,7 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 		(string serverName, SshAuthenticatedUser user, Dictionary<string, string> login) = SshUserLink.Parse(fields, ReadHello);
 		SshAccount account = user.Account!;
 
-		if (!OperatingSystem.IsLinux()
-			|| account.Id != Launch.SshSeparationNative.EffectiveUser().ToString(CultureInfo.InvariantCulture))
+		if (!RunsAs(account))
 		{
 			throw new IOException("The process is not that of the account.");
 		}
@@ -129,6 +129,20 @@ internal sealed class SshUserProcessRole(IServiceProvider services) : ISshHelper
 
 			await Task.WhenAll(programs.Values.Select(static program => program.EndAsync())).ConfigureAwait(false);
 		}
+	}
+
+	// The id of an account is its user id on Linux and its security identifier on Windows.
+	private static bool RunsAs(SshAccount account)
+	{
+		if (OperatingSystem.IsWindows())
+		{
+			using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+
+			return identity.User?.Value == account.Id;
+		}
+
+		return OperatingSystem.IsLinux()
+			&& account.Id == Launch.SshSeparationNative.EffectiveUser().ToString(CultureInfo.InvariantCulture);
 	}
 
 	private static async Task CarryFilesAsync(

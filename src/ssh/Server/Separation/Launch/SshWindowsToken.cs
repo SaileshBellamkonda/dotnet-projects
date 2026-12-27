@@ -62,7 +62,7 @@ internal static class SshWindowsToken
 				SshWindowsSeparationNative.LOGON32_PROVIDER_DEFAULT,
 				out SafeAccessTokenHandle logon),
 			logon,
-			"log on the service account");
+			"LogonUserW(LocalService)");
 		using SafeAccessTokenHandle primary = Require(
 			SshWindowsSeparationNative.DuplicateToken(
 				service,
@@ -72,7 +72,7 @@ internal static class SshWindowsToken
 				SshWindowsSeparationNative.TOKEN_PRIMARY,
 				out SafeAccessTokenHandle duplicate),
 			duplicate,
-			"copy the token of the service account");
+			"DuplicateTokenEx");
 		SafeAccessTokenHandle token = Require(
 			SshWindowsSeparationNative.CreateRestrictedToken(
 				primary,
@@ -85,7 +85,7 @@ internal static class SshWindowsToken
 				0,
 				out SafeAccessTokenHandle restricted),
 			restricted,
-			"restrict the token");
+			"CreateRestrictedToken");
 
 		try
 		{
@@ -232,14 +232,14 @@ internal static class SshWindowsToken
 				SshWindowsSeparationNative.TOKEN_ADJUST_PRIVILEGES | SshWindowsSeparationNative.TOKEN_QUERY,
 				out SafeAccessTokenHandle own),
 			own,
-			"open the token of the server");
+			"OpenProcessToken");
 		Span<byte> state = stackalloc byte[16];
 
 		foreach (string name in names)
 		{
 			if (!SshWindowsSeparationNative.LookupPrivilegeValue(system: null, name, out long luid))
 			{
-				throw Failed("find a privilege", Marshal.GetLastPInvokeError());
+				throw Failed($"LookupPrivilegeValueW({name})", Marshal.GetLastPInvokeError());
 			}
 
 			// TOKEN_PRIVILEGES with one entry: the count, the LUID and its attributes.
@@ -252,7 +252,7 @@ internal static class SshWindowsToken
 
 			if (!adjusted || error != 0)
 			{
-				throw Failed("enable a privilege", error);
+				throw Failed($"AdjustTokenPrivileges({name})", error);
 			}
 		}
 	}
@@ -310,7 +310,8 @@ internal static class SshWindowsToken
 	{
 		if (!SshWindowsSeparationNative.SetTokenInformation(token, informationClass, information, (uint)length))
 		{
-			throw Failed("set up the token", Marshal.GetLastPInvokeError());
+			throw Failed(
+				string.Create(CultureInfo.InvariantCulture, $"SetTokenInformation({informationClass})"), Marshal.GetLastPInvokeError());
 		}
 	}
 
@@ -421,6 +422,6 @@ internal static class SshWindowsToken
 	}
 
 	// The system's error number is the HResult.
-	private static IOException Failed(string what, int error) =>
-		new(string.Create(CultureInfo.InvariantCulture, $"Could not {what}: {Marshal.GetPInvokeErrorMessage(error)}."), error);
+	private static IOException Failed(string call, int error) =>
+		new(string.Create(CultureInfo.InvariantCulture, $"{call} failed with error {error}: {Marshal.GetPInvokeErrorMessage(error)}"), error);
 }

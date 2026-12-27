@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Frozen;
+
 using GoldBull.Ssh.Server.Accounts;
 
 namespace GoldBull.Ssh.Server.Separation.UserProcess;
@@ -10,7 +12,12 @@ namespace GoldBull.Ssh.Server.Separation.UserProcess;
 /// <summary>The environment of the programs of an account, built from nothing.</summary>
 /// <remarks>
 /// <para>
-/// In this order: a fixed <c>PATH</c>, the variables of the login of the system, those of the session, and last
+/// On Windows: the variables of the account, which the system gave for its token, then those of the session. A variable of
+/// the session replaces none that says who the user is or where programs come from, and none that makes the command
+/// processor, PowerShell or the .NET runtime load something else.
+/// </para>
+/// <para>
+/// On Linux, in this order: a fixed <c>PATH</c>, the variables of the login of the system, those of the session, and last
 /// <c>HOME</c>, <c>USER</c>, <c>LOGNAME</c> and <c>SHELL</c> of the account. A variable of the session replaces neither of
 /// these nor <c>PATH</c>, and one that changes what a program loads or runs before its own code, such as
 /// <c>LD_PRELOAD</c> (ld.so(8)), is left out, so that the shell of an account without a login cannot be replaced.
@@ -26,6 +33,14 @@ internal static class SshUserEnvironment
 	/// <summary>The names a session cannot set.</summary>
 	public static readonly IReadOnlySet<string> Identity = new HashSet<string>(["HOME", "USER", "LOGNAME", "SHELL", "PATH"], StringComparer.Ordinal);
 
+	// What says who the user of a Windows program is and where it finds programs and data, names without regard to case.
+	private static readonly FrozenSet<string> WindowsIdentityNames = new[]
+	{
+		"PATH", "PATHEXT", "COMSPEC", "SystemRoot", "SystemDrive", "windir", "ProgramData", "ALLUSERSPROFILE", "PUBLIC",
+		"USERPROFILE", "USERNAME", "USERDOMAIN", "COMPUTERNAME", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA", "TEMP",
+		"TMP", "PSModulePath", "__COMPAT_LAYER",
+	}.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>Gets the shell of an account, the system's one where it names none (passwd(5)).</summary>
 	public static string Shell(SshAccount account) => account.Shell.Length == 0 ? SYSTEM_SHELL : account.Shell;
 
@@ -39,6 +54,11 @@ internal static class SshUserEnvironment
 		IReadOnlyDictionary<string, string> login,
 		IReadOnlyDictionary<string, string> session)
 	{
+		if (OperatingSystem.IsWindows())
+		{
+			return ComposeForWindows(login, session);
+		}
+
 		Dictionary<string, string> variables = new(StringComparer.Ordinal) { ["PATH"] = account.Id == "0" ? ROOT_PATH : PATH };
 
 		foreach ((string name, string value) in login)
@@ -59,7 +79,42 @@ internal static class SshUserEnvironment
 		variables["LOGNAME"] = account.Name;
 		variables["SHELL"] = Shell(account);
 
-		// A name with '=' would set another variable, and a zero would cut the text short.
+		return Written(variables);
+	}
+
+	/// <summary>Builds the environment of a program on Windows.</summary>
+	/// <param name="login">The variables of the account.</param>
+	/// <param name="session">The variables of the session.</param>
+	/// <returns>Each name and value.</returns>
+	internal static Dictionary<string, string> ComposeForWindows(
+		IReadOnlyDictionary<string, string> login,
+		IReadOnlyDictionary<string, string> session)
+	{
+		Dictionary<string, string> variables = new(StringComparer.OrdinalIgnoreCase);
+
+		foreach ((string name, string value) in login)
+		{
+			variables[name] = value;
+		}
+
+		foreach ((string name, string value) in session)
+		{
+			if (!WindowsIdentityNames.Contains(name)
+				&& !name.StartsWith("DOTNET_", StringComparison.OrdinalIgnoreCase)
+				&& !name.StartsWith("COR_", StringComparison.OrdinalIgnoreCase)
+				&& !name.StartsWith("CORECLR_", StringComparison.OrdinalIgnoreCase)
+				&& !name.StartsWith("COMPlus_", StringComparison.OrdinalIgnoreCase))
+			{
+				variables[name] = value;
+			}
+		}
+
+		return Written(variables);
+	}
+
+	// A name with '=' would set another variable, and a zero would cut the text short.
+	private static Dictionary<string, string> Written(Dictionary<string, string> variables)
+	{
 		foreach ((string name, string value) in variables.ToArray())
 		{
 			if (name.Length == 0 || name.AsSpan().ContainsAny('=', '\0') || value.Contains('\0', StringComparison.Ordinal))

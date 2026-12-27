@@ -303,6 +303,18 @@ internal static partial class SshWindowsSeparationNative
 	[return: MarshalAs(UnmanagedType.Bool)]
 	public static partial bool IsProcessInJob(nint process, nint job, [MarshalAs(UnmanagedType.Bool)] out bool result);
 
+	// HANDLE_FLAG_INHERIT is the flag 1 of the mask (WinBase.h).
+	[LibraryImport("kernel32.dll", EntryPoint = "SetHandleInformation", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	public static partial bool SetHandleInformation(nint handle, uint mask, uint flags);
+
+	// JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, class 1: four times, three counts, then the processes that run.
+	[LibraryImport("kernel32.dll", EntryPoint = "QueryInformationJobObject", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	public static partial bool QueryJob(SafeFileHandle job, int kind, Span<byte> information, uint length, nint returned);
+
 	[LibraryImport("kernel32.dll", EntryPoint = "TerminateJobObject", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	[return: MarshalAs(UnmanagedType.Bool)]

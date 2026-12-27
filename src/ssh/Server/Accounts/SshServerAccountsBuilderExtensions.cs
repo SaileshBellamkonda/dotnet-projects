@@ -7,11 +7,13 @@ using GoldBull.Ssh.Features;
 using GoldBull.Ssh.Keys;
 using GoldBull.Ssh.Protocol.Features;
 using GoldBull.Ssh.Server.Accounts.Linux;
+using GoldBull.Ssh.Server.Accounts.Windows;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Hosting;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Server.Accounts;
@@ -29,10 +31,13 @@ public static class SshServerAccountsBuilderExtensions
 	/// <returns><paramref name="builder"/>.</returns>
 	/// <exception cref="ArgumentException">Thrown when an argument is <see langword="null"/> or the owner is blank.</exception>
 	/// <remarks>
-	/// Passwords are checked by PAM, whatever password verifier is registered, and every login is admitted by PAM's account
-	/// check and session, with the service of the separated server. A program of such a server calls this both for the server and for the services of its network processes.
+	/// On Linux passwords are checked by PAM, whatever password verifier is registered, and every login is admitted by PAM's
+	/// account check and session, with the service of the separated server. On Windows the system checks passwords and the
+	/// account, and the process of the account runs under its token with its profile loaded; SFTP is not served there. A
+	/// program of such a server calls this both for the server and for the services of its child processes, and the accounts
+	/// that log in have to be able to read the program's folder.
 	/// <para>
-	/// The server is separated, whatever its settings say, and needs root. Shells and commands run in a process of the
+	/// The server is separated, whatever its settings say, and needs root or, on Windows, to run as SYSTEM. Shells and commands run in a process of the
 	/// logged-in account, with the handlers the services of that process hold: the program registers them in the callback
 	/// it gives <c>SshServerProcess.TryRunChildAsync</c>. They never run in the server's process. A subsystem, channel or
 	/// request handler or forwarding that does not work through the session of the user stops the start.
@@ -94,32 +99,62 @@ public static class SshServerAccountsBuilderExtensions
 			services.TryAddEnumerable(ServiceDescriptor.Singleton<ISshHelperProcessRole, SshLinuxKeyReader>());
 			services.TryAddEnumerable(ServiceDescriptor.Singleton<ISshHelperProcessRole, SshLinuxPamHelper>());
 		}
+		else if (OperatingSystem.IsWindows())
+		{
+			services.TryAddEnumerable(ServiceDescriptor.Singleton<ISshHelperProcessRole, SshWindowsKeyReaderRole>());
+		}
 
 		return builder;
 	}
 
-	private static SshLinuxKeyReaderStore Keys(IServiceProvider provider, string? name) =>
-		OperatingSystem.IsLinux()
-			? new SshLinuxKeyReaderStore(
-				name is null ? provider.GetRequiredService<ISshAccountProvider>() : provider.GetRequiredKeyedService<ISshAccountProvider>(name),
-				provider.GetRequiredService<ISshHelperProcessLauncher>(),
-				provider.GetRequiredService<IOptionsMonitor<SshOperatingSystemAccountOptions>>().Get(name ?? Options.DefaultName),
-				name,
-				provider.GetSshAuditRecorder(name),
-				provider.GetService<TimeProvider>() ?? TimeProvider.System)
-			: throw new PlatformNotSupportedException("Operating system accounts are served on Linux only.");
+	private static ISshAuthorizedKeyStore Keys(IServiceProvider provider, string? name)
+	{
+		SshOperatingSystemAccountOptions options = Settings(provider, name);
+		ISshAccountProvider accounts = Accounts(provider, name);
+		ISshHelperProcessLauncher launcher = provider.GetRequiredService<ISshHelperProcessLauncher>();
+		TimeProvider time = provider.GetService<TimeProvider>() ?? TimeProvider.System;
 
-	private static SshLinuxAccountPolicy Policy(IServiceProvider provider, string? name) =>
-		OperatingSystem.IsLinux()
-			? new SshLinuxAccountPolicy(
-				name is null ? provider.GetRequiredService<ISshAccountProvider>() : provider.GetRequiredKeyedService<ISshAccountProvider>(name),
-				provider.GetRequiredService<ISshHelperProcessLauncher>(),
-				provider.GetRequiredService<IOptionsMonitor<SshOperatingSystemAccountOptions>>().Get(name ?? Options.DefaultName),
-				name)
-			: throw new PlatformNotSupportedException("Operating system accounts are served on Linux only.");
+		return OperatingSystem.IsLinux()
+			? new SshLinuxKeyReaderStore(accounts, launcher, options, name, provider.GetSshAuditRecorder(name), time)
+			: OperatingSystem.IsWindows()
+				? new SshWindowsKeyReader(accounts, options, launcher, name, provider.GetSshAuditRecorder(name), time)
+				: throw Unsupported();
+	}
 
-	private static SshLinuxAccountProvider Provider(IServiceProvider provider, string optionsName) =>
-		OperatingSystem.IsLinux()
-			? new SshLinuxAccountProvider(provider.GetRequiredService<IOptionsMonitor<SshOperatingSystemAccountOptions>>().Get(optionsName))
-			: throw new PlatformNotSupportedException("Operating system accounts are served on Linux only.");
+	private static ISshAccountPolicy Policy(IServiceProvider provider, string? name)
+	{
+		SshOperatingSystemAccountOptions options = Settings(provider, name);
+		ISshAccountProvider accounts = Accounts(provider, name);
+		ISshHelperProcessLauncher launcher = provider.GetRequiredService<ISshHelperProcessLauncher>();
+
+		return OperatingSystem.IsLinux()
+			? new SshLinuxAccountPolicy(accounts, launcher, options, name)
+			: OperatingSystem.IsWindows()
+				? new SshWindowsAccountPolicy(
+					accounts,
+					options,
+					launcher,
+					name,
+					provider.GetService<TimeProvider>(),
+					provider.GetService<ILoggerFactory>()?.CreateLogger("GoldBull.Ssh.Server.Accounts"))
+				: throw Unsupported();
+	}
+
+	private static ISshAccountProvider Provider(IServiceProvider provider, string optionsName)
+	{
+		SshOperatingSystemAccountOptions options = provider
+			.GetRequiredService<IOptionsMonitor<SshOperatingSystemAccountOptions>>().Get(optionsName);
+
+		return OperatingSystem.IsLinux()
+			? new SshLinuxAccountProvider(options)
+			: OperatingSystem.IsWindows() ? new SshWindowsAccountProvider(options) : throw Unsupported();
+	}
+
+	private static SshOperatingSystemAccountOptions Settings(IServiceProvider provider, string? name) =>
+		provider.GetRequiredService<IOptionsMonitor<SshOperatingSystemAccountOptions>>().Get(name ?? Options.DefaultName);
+
+	private static ISshAccountProvider Accounts(IServiceProvider provider, string? name) =>
+		name is null ? provider.GetRequiredService<ISshAccountProvider>() : provider.GetRequiredKeyedService<ISshAccountProvider>(name);
+
+	private static PlatformNotSupportedException Unsupported() => new("Operating system accounts are served on Linux and Windows.");
 }

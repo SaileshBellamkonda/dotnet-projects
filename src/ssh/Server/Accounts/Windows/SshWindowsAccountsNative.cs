@@ -24,6 +24,8 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 /// <c>securitybaseapi/nf-securitybaseapi-getkernelobjectsecurity</c>, <c>lmaccess/nf-lmaccess-netusergetinfo</c>,
 /// <c>lmaccess/nf-lmaccess-netusergetlocalgroups</c>, <c>lmaccess/nf-lmaccess-netusermodalsget</c>,
 /// <c>lmaccess/nf-lmaccess-netgetdcname</c>, <c>userenv/nf-userenv-getuserprofiledirectoryw</c>,
+/// <c>userenv/nf-userenv-loaduserprofilew</c>, <c>userenv/nf-userenv-unloaduserprofile</c>,
+/// <c>userenv/nf-userenv-createenvironmentblock</c>,
 /// <c>winternl/nf-winternl-ntcreatefile</c>, <c>fileapi/nf-fileapi-getfileinformationbyhandle</c> and
 /// <c>fileapi/nf-fileapi-getfinalpathnamebyhandlew</c>. A failure names the call and its error code.
 /// </para>
@@ -92,6 +94,8 @@ internal static partial class SshWindowsAccountsNative
 	public const uint OWNER_SECURITY_INFORMATION = 0x1;
 	public const uint DACL_SECURITY_INFORMATION = 0x4;
 
+	public const uint PI_NOUI = 0x1;
+
 	/// <summary>Makes the failure of a call, which names the call and its Win32 error.</summary>
 	/// <param name="call">The call.</param>
 	/// <param name="error">The error.</param>
@@ -105,6 +109,20 @@ internal static partial class SshWindowsAccountsNative
 	public static string Describe(string call, int error) => string.Create(
 		CultureInfo.InvariantCulture,
 		$"{call} failed with error {error}: {Marshal.GetPInvokeErrorMessage(error)}");
+
+	// PROFILEINFOW of profinfo.h.
+	[StructLayout(LayoutKind.Sequential)]
+	internal struct ProfileInformation
+	{
+		public uint Size;
+		public uint Flags;
+		public nint UserName;
+		public nint ProfilePath;
+		public nint DefaultPath;
+		public nint ServerName;
+		public nint PolicyPath;
+		public nint Profile;
+	}
 
 	[StructLayout(LayoutKind.Sequential)]
 	internal struct CountedString
@@ -403,6 +421,27 @@ internal static partial class SshWindowsAccountsNative
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	[return: MarshalAs(UnmanagedType.Bool)]
 	public static partial bool GetUserProfileDirectory(SafeAccessTokenHandle token, ref char directory, ref int length);
+
+	[LibraryImport("userenv.dll", EntryPoint = "LoadUserProfileW", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	public static partial bool LoadUserProfile(SafeAccessTokenHandle token, ref ProfileInformation profile);
+
+	[LibraryImport("userenv.dll", EntryPoint = "UnloadUserProfile", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	public static partial bool UnloadUserProfile(SafeAccessTokenHandle token, nint profile);
+
+	[LibraryImport("userenv.dll", EntryPoint = "CreateEnvironmentBlock", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	public static partial bool CreateEnvironmentBlock(
+		out nint environment, SafeAccessTokenHandle token, [MarshalAs(UnmanagedType.Bool)] bool inherit);
+
+	[LibraryImport("userenv.dll", EntryPoint = "DestroyEnvironmentBlock", SetLastError = true)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	public static partial bool DestroyEnvironmentBlock(nint environment);
 
 	[LibraryImport("ntdll.dll", EntryPoint = "NtCreateFile")]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

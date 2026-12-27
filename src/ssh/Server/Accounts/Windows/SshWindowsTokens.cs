@@ -47,7 +47,12 @@ internal static class SshWindowsTokens
 
 	/// <summary>Enables the privilege of acting as part of the system, which a logon without a password needs.</summary>
 	/// <exception cref="IOException">Thrown when the process does not hold it.</exception>
-	public static void EnableTrustedComputingBase()
+	public static void EnableTrustedComputingBase() => EnablePrivilege("SeTcbPrivilege");
+
+	/// <summary>Enables a privilege the token of this process holds.</summary>
+	/// <param name="name">The name of the privilege.</param>
+	/// <exception cref="IOException">Thrown when the process does not hold it.</exception>
+	public static void EnablePrivilege(string name)
 	{
 		if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, out SafeAccessTokenHandle own))
 		{
@@ -56,9 +61,9 @@ internal static class SshWindowsTokens
 
 		using (own)
 		{
-			if (!LookupPrivilegeValue(system: null, "SeTcbPrivilege", out long luid))
+			if (!LookupPrivilegeValue(system: null, name, out long luid))
 			{
-				throw Failed("LookupPrivilegeValue", Marshal.GetLastPInvokeError());
+				throw Failed($"LookupPrivilegeValue({name})", Marshal.GetLastPInvokeError());
 			}
 
 			// TOKEN_PRIVILEGES with one entry: the count, the LUID and its attributes.
@@ -72,7 +77,7 @@ internal static class SshWindowsTokens
 
 			if (!adjusted || error != 0)
 			{
-				throw Failed("AdjustTokenPrivileges(SeTcbPrivilege)", error);
+				throw Failed($"AdjustTokenPrivileges({name})", error);
 			}
 		}
 	}

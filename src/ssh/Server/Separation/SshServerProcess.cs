@@ -186,9 +186,30 @@ public static class SshServerProcess
 
 		try
 		{
+			// A program the process starts, which may be any a handler of an account starts, is not to get the channel.
+			if (!SshWindowsSeparationNative.SetHandleInformation((nint)handle, mask: 1, flags: 0))
+			{
+				Environment.ExitCode = REFUSED;
+
+				return true;
+			}
+
 			Stream channel = SshWindowsHandover.OpenPipeStream((nint)handle);
 			await using (channel.ConfigureAwait(false))
 			{
+				// A helper is under the token of its account and serves no client.
+				if (arguments.Mode.StartsWith(SshNetworkArguments.HELPER, StringComparison.Ordinal))
+				{
+					await ServeAsync(
+						channel,
+						arguments,
+						network,
+						static (_, _) => throw new InvalidOperationException("A helper has no client."),
+						cancellationToken).ConfigureAwait(false);
+
+					return true;
+				}
+
 				Socket? socket;
 				Stream? pipe;
 
@@ -261,14 +282,6 @@ public static class SshServerProcess
 			if (arguments.Mode.StartsWith(SshNetworkArguments.HELPER, StringComparison.Ordinal))
 			{
 				await RunHelperAsync(provider, arguments.Mode[SshNetworkArguments.HELPER.Length..], channel, cancellationToken).ConfigureAwait(false);
-
-				return;
-			}
-
-			// Accounts on Windows come with their own token and process handling.
-			if (!OperatingSystem.IsLinux() && arguments.Mode is SshNetworkArguments.CHECK_ACCOUNTS or SshNetworkArguments.SERVE_ACCOUNTS)
-			{
-				Environment.ExitCode = REFUSED;
 
 				return;
 			}

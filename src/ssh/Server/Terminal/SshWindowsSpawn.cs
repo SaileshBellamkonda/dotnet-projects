@@ -63,7 +63,7 @@ internal static class SshWindowsSpawn
 
 				if (result < 0)
 				{
-					throw new IOException("Could not create a console.", result);
+					throw new IOException($"CreatePseudoConsole failed with result 0x{result:X8}.", result);
 				}
 
 				console = new SshWindowsPseudoConsole(created);
@@ -119,7 +119,7 @@ internal static class SshWindowsSpawn
 
 		if (job.IsInvalid)
 		{
-			throw Failed("create a job");
+			throw Failed("CreateJobObjectW");
 		}
 
 		// No process may leave the job. With the limit, the last handle's closing ends them all, even if the server dies.
@@ -127,7 +127,7 @@ internal static class SshWindowsSpawn
 
 		return SshWindowsNative.SetJobLimits(job, SshWindowsNative.JOB_EXTENDED_LIMIT_INFORMATION, in limits, (uint)Marshal.SizeOf<SshWindowsNative.ExtendedLimits>())
 			? job
-			: throw Failed("set up a job");
+			: throw Failed("SetInformationJobObject");
 	}
 
 	private static (SafeFileHandle Read, SafeFileHandle Write) Pipe(List<SafeHandle> readOwner, List<SafeHandle> writeOwner)
@@ -135,7 +135,7 @@ internal static class SshWindowsSpawn
 		// Not inheritable, so that no other program the server starts gets them.
 		if (!SshWindowsNative.CreatePipe(out SafeFileHandle read, out SafeFileHandle write, 0, 0))
 		{
-			throw Failed("open a pipe");
+			throw Failed("CreatePipe");
 		}
 
 		readOwner.Add(read);
@@ -148,15 +148,15 @@ internal static class SshWindowsSpawn
 	{
 		if (!SshWindowsNative.SetHandleInformation(handle, SshWindowsNative.HANDLE_FLAG_INHERIT, SshWindowsNative.HANDLE_FLAG_INHERIT))
 		{
-			throw Failed("give the program its streams");
+			throw Failed("SetHandleInformation");
 		}
 	}
 
-	private static IOException Failed(string what)
+	private static IOException Failed(string call)
 	{
 		int error = Marshal.GetLastPInvokeError();
 
-		return new IOException($"Could not {what}: {Marshal.GetPInvokeErrorMessage(error)}.", error);
+		return new IOException($"{call} failed with error {error}: {Marshal.GetPInvokeErrorMessage(error)}", error);
 	}
 
 	// Either a console, or the three handles for input, output and errors, which alone are inherited.
@@ -187,7 +187,7 @@ internal static class SshWindowsSpawn
 
 			if (!initialized)
 			{
-				throw Failed("prepare the program");
+				throw Failed("InitializeProcThreadAttributeList");
 			}
 
 			Marshal.WriteIntPtr(jobs, job.DangerousGetHandle());
@@ -229,7 +229,7 @@ internal static class SshWindowsSpawn
 			// The path is given apart from the line, so that no part of the line is searched for a program.
 			if (!SshWindowsNative.CreateProcess(application, line, 0, 0, console is null, flags, environment, directory, in startup, out SshWindowsNative.ProcessInformation process))
 			{
-				throw Failed($"start {application}");
+				throw Failed($"CreateProcessW of '{application}'");
 			}
 
 			new SafeFileHandle(process.Thread, ownsHandle: true).Dispose();
@@ -258,7 +258,7 @@ internal static class SshWindowsSpawn
 	{
 		if (!SshWindowsNative.UpdateAttribute(list, 0, attribute, value, length, 0, 0))
 		{
-			throw Failed("prepare the program");
+			throw Failed("UpdateProcThreadAttribute");
 		}
 	}
 }

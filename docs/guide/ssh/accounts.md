@@ -5,7 +5,19 @@ their passwords and admits their logins, their login keys are read from their ho
 and forwarding run as the account that logged in.
 
 > [!IMPORTANT]
-> This works on Linux only. Windows is not supported yet.
+> This page describes Linux. [Windows](#windows) is new and has been tried on test systems only.
+
+## Windows
+
+The same two calls work on Windows, with these differences:
+
+- The server runs as SYSTEM.
+- Passwords are checked by Windows, and login keys are read from the user's profile folder.
+- Shells and commands run under the token of the account, with its profile loaded.
+- The accounts that log in have to be able to read the program's folder. Keep secrets out of it.
+- SFTP is not served: do not register it. Forwarding has not been tried.
+- A member of the local administrators logs in only when `PrivilegedAccounts` names it, by a key or Kerberos.
+- There is no PAM service file and no service account to set up.
 
 ## Requirements
 

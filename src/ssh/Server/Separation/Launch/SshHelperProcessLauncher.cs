@@ -9,6 +9,7 @@ using GoldBull.Ssh.Server.Accounts;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Win32.SafeHandles;
 
 namespace GoldBull.Ssh.Server.Separation.Launch;
 
@@ -36,9 +37,7 @@ internal sealed class SshHelperProcessLauncher(IServiceProvider services) : ISsh
 			throw new PlatformNotSupportedException("Helper processes run on Linux only.");
 		}
 
-		SshNetworkCommand command = services.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>()
-			.Get(serverName ?? Options.DefaultName)
-			.Command ?? SshNetworkCommand.Current();
+		SshNetworkCommand command = Command(serverName);
 		ISshHelperProcessRole? known = services.GetServices<ISshHelperProcessRole>().FirstOrDefault(candidate => candidate.Name == role);
 		TimeSpan timeToClose = known?.TimeToClose ?? TimeSpan.Zero;
 		SshNetworkProcess process = await SshNetworkLauncher
@@ -64,8 +63,41 @@ internal sealed class SshHelperProcessLauncher(IServiceProvider services) : ISsh
 		return new Helper(process);
 	}
 
+	public async ValueTask<ISshHelperProcess> StartAsUserAsync(
+		string role,
+		SafeAccessTokenHandle token,
+		string? serverName,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(role);
+		ArgumentNullException.ThrowIfNull(token);
+		cancellationToken.ThrowIfCancellationRequested();
+
+		if (!OperatingSystem.IsWindows())
+		{
+			throw new PlatformNotSupportedException("A process under a token is started on Windows only.");
+		}
+
+		ISshHelperProcessRole? known = services.GetServices<ISshHelperProcessRole>().FirstOrDefault(candidate => candidate.Name == role);
+
+		return await SshWindowsHelperProcess
+			.StartAsync(
+				Command(serverName),
+				role,
+				token,
+				serverName,
+				startsPrograms: known?.MayGainPrivileges ?? false,
+				known?.TimeToClose ?? TimeSpan.Zero,
+				cancellationToken)
+			.ConfigureAwait(false);
+	}
+
 	public string FindPamService(string? serverName) =>
 		services.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>().Get(serverName ?? Options.DefaultName).PamService;
+
+	private SshNetworkCommand Command(string? serverName) =>
+		services.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>().Get(serverName ?? Options.DefaultName).Command
+		?? SshNetworkCommand.Current();
 
 	[SupportedOSPlatform("linux")]
 	private sealed class Helper(SshNetworkProcess process) : ISshHelperProcess

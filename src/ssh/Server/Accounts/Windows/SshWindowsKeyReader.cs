@@ -5,7 +5,6 @@
 
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using System.Security.Principal;
 
 using GoldBull.Ssh.Audit;
 using GoldBull.Ssh.Keys;
@@ -19,10 +18,11 @@ using static GoldBull.Ssh.Server.Accounts.Windows.SshWindowsAccountsNative;
 
 namespace GoldBull.Ssh.Server.Accounts.Windows;
 
-/// <summary>The login keys of accounts, each read from the profile folder with the rights of the account.</summary>
+/// <summary>The login keys of accounts, each read from the profile folder by a process of the account.</summary>
 /// <remarks>
 /// <para>
-/// The token is that of a logon without a password, which is used for the reading only. An account without a profile
+/// Each lookup starts a process under the token of a logon without a password, which reads and parses the files
+/// (<see cref="SshWindowsKeyReaderRole"/>); the server parses only its bounded answer. An account without a profile
 /// folder has no keys. The files are asked for the name the system gives the account, whatever the client typed, so that
 /// every spelling finds the same entries. A refusal is recorded in the audit trail with its reason. Readers are bounded in
 /// number, per account too, and in time. Keys are not changed through this store yet.
@@ -33,6 +33,8 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 internal sealed class SshWindowsKeyReader(
 	ISshAccountProvider accounts,
 	SshOperatingSystemAccountOptions options,
+	ISshHelperProcessLauncher launcher,
+	string? serverName,
 	ISshAuditRecorder? audit,
 	TimeProvider time,
 	Func<SshAccount, Task<IReadOnlyList<SshAuthorizedKey>>>? read = null) : ISshAuthorizedKeyStore, IDisposable
@@ -41,7 +43,6 @@ internal sealed class SshWindowsKeyReader(
 
 	private readonly SemaphoreSlim _readers = new(Math.Max(1, options.MaximumKeyReaders));
 	private readonly SshKeyReaderSlots _perAccount = new(options.MaximumKeyReadersPerAccount);
-	private readonly Func<SshAccount, Task<IReadOnlyList<SshAuthorizedKey>>> _read = read ?? ReadAsync;
 
 	/// <inheritdoc />
 	/// <exception cref="SshKeyException">Thrown when a file is refused or the keys cannot be read in time.</exception>
@@ -83,7 +84,7 @@ internal sealed class SshWindowsKeyReader(
 				{
 					try
 					{
-						return await _read(account).ConfigureAwait(false);
+						return await (read is null ? ReadAsync(account) : read(account)).ConfigureAwait(false);
 					}
 					finally
 					{
@@ -163,8 +164,8 @@ internal sealed class SshWindowsKeyReader(
 		}
 	}
 
-	// Blocks: the logon and the files.
-	private static async Task<IReadOnlyList<SshAuthorizedKey>> ReadAsync(SshAccount account)
+	// Blocks for the logon. The process is bounded in time of its own, since the places are held until it is gone.
+	private async Task<IReadOnlyList<SshAuthorizedKey>> ReadAsync(SshAccount account)
 	{
 		using SshWindowsLogon logon = SshWindowsTokens.LogOnWithoutPassword(account);
 
@@ -173,11 +174,30 @@ internal sealed class SshWindowsKeyReader(
 			return [];
 		}
 
-		SshWindowsKeyFileAccess files = new(
-			new SecurityIdentifier(account.Id), profile, SshHomeAuthorizedKeysStore.MAXIMUM_FILE_SIZE, logon.Token);
-		SshHomeAuthorizedKeysStore store = new(_ => profile, options: null, files);
+		using CancellationTokenSource bound = new(options.KeyReadTimeout, time);
+		ISshHelperProcess reader = await launcher
+			.StartAsUserAsync(SshWindowsKeyReaderRole.ROLE, logon.Token, serverName, bound.Token)
+			.ConfigureAwait(false);
 
-		return await store.FindAsync(account.Name).ConfigureAwait(false);
+		await using (reader.ConfigureAwait(false))
+		{
+			try
+			{
+				await SshKeyReaderMessages.WriteAsync(reader.Channel, new SshKeyReaderMessages.Request(account.Name, profile), bound.Token)
+					.ConfigureAwait(false);
+				SshKeyReaderMessages.Reply reply = await SshKeyReaderMessages
+					.ReadReplyAsync(reader.Channel, SshKeyReaderMessages.KeyTypes, bound.Token)
+					.ConfigureAwait(false);
+
+				return reply.Refusal is null ? reply.Keys : throw new SshKeyException(reply.Refusal) { Failure = reply.Failure };
+			}
+			catch
+			{
+				reader.Kill();
+
+				throw;
+			}
+		}
 	}
 
 	private async ValueTask RecordAsync(string userName, string reason, CancellationToken cancellationToken)

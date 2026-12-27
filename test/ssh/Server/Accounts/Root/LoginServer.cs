@@ -33,7 +33,6 @@ namespace GoldBull.Ssh.Server.Accounts.Root;
 /// A running server with operating system accounts and clients that log in to it.
 /// </summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
-[SupportedOSPlatform("linux")]
 internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, IAsyncDisposable
 {
 	private const string OWNER = "test";
@@ -71,7 +70,7 @@ internal sealed class LoginServer : ISshAuditRecorder, ISshAuthorizationPolicy, 
 		builder.AddAuthorizationPolicy(OWNER, "test", this);
 		more?.Invoke(builder);
 		_ = services.Configure<SshServerOptions>(options => (options.AllowAdministratorLogin, options.PumpInProcessCarriers) = (administrators, true));
-		string host = Path.Combine(AppContext.BaseDirectory, "GoldBull.Ssh.SeparationHost");
+		string host = Path.Combine(AppContext.BaseDirectory, "GoldBull.Ssh.SeparationHost" + (OperatingSystem.IsWindows() ? ".exe" : ""));
 		_ = services.Configure<SshServerSeparationOptions>(options =>
 			options.Command = new SshNetworkCommand(host, []) { Suffix = ["--accounts", .. childOptions] });
 		_server = services.BuildServiceProvider();

@@ -26,6 +26,10 @@ internal static class SshKeyReaderMessages
 	private const int LARGEST_BLOB = 16 * 1024;
 	private const int MOST_OPTIONS = 64;
 
+	/// <summary>The names of the key types a reader and the server take.</summary>
+	public static readonly IReadOnlySet<string> KeyTypes =
+		new SshKeyStoreOptions().KeyTypes.Select(static type => type.Name).ToHashSet(StringComparer.Ordinal);
+
 	/// <summary>What to do with the keys.</summary>
 	internal enum Operation
 	{

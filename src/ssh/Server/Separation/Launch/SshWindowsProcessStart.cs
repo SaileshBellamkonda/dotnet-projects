@@ -32,9 +32,13 @@ internal static class SshWindowsProcessStart
 	public const int MEMORY_LIMIT = 1 << 30;
 
 	/// <summary>Makes a job that ends its processes with its last handle and holds one process of bounded memory.</summary>
+	/// <param name="startsPrograms">
+	/// Whether the process starts programs of its user: the job then ends them with its last handle and sets no other limit,
+	/// so that they nest jobs of their own in it.
+	/// </param>
 	/// <returns>The handle of the job.</returns>
 	/// <exception cref="IOException">Thrown when the system refuses.</exception>
-	public static SafeFileHandle CreateJob()
+	public static SafeFileHandle CreateJob(bool startsPrograms = false)
 	{
 		SafeFileHandle job = SshWindowsSeparationNative.CreateJob(0, 0);
 
@@ -43,17 +47,19 @@ internal static class SshWindowsProcessStart
 			int error = Marshal.GetLastPInvokeError();
 			job.Dispose();
 
-			throw Failed("make a job", error);
+			throw Failed("CreateJobObjectW", error);
 		}
 
 		SshWindowsSeparationNative.ExtendedLimits limits = new()
 		{
 			LimitFlags = SshWindowsSeparationNative.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-				| SshWindowsSeparationNative.JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION
-				| SshWindowsSeparationNative.JOB_OBJECT_LIMIT_ACTIVE_PROCESS
-				| SshWindowsSeparationNative.JOB_OBJECT_LIMIT_PROCESS_MEMORY,
-			ActiveProcessLimit = 1,
-			ProcessMemoryLimit = MEMORY_LIMIT,
+				| (startsPrograms
+					? 0
+					: SshWindowsSeparationNative.JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION
+						| SshWindowsSeparationNative.JOB_OBJECT_LIMIT_ACTIVE_PROCESS
+						| SshWindowsSeparationNative.JOB_OBJECT_LIMIT_PROCESS_MEMORY),
+			ActiveProcessLimit = startsPrograms ? 0u : 1u,
+			ProcessMemoryLimit = startsPrograms ? 0 : (nuint)MEMORY_LIMIT,
 		};
 
 		if (!SshWindowsSeparationNative.SetJobLimits(
@@ -62,10 +68,13 @@ internal static class SshWindowsProcessStart
 			int error = Marshal.GetLastPInvokeError();
 			job.Dispose();
 
-			throw Failed("limit a job", error);
+			throw Failed("SetInformationJobObject(limits)", error);
 		}
 
-		RestrictUserInterface(job);
+		if (!startsPrograms)
+		{
+			RestrictUserInterface(job);
+		}
 
 		return job;
 	}
@@ -87,7 +96,7 @@ internal static class SshWindowsProcessStart
 			int error = Marshal.GetLastPInvokeError();
 			job.Dispose();
 
-			throw Failed("limit a job", error);
+			throw Failed("SetInformationJobObject(UI restrictions)", error);
 		}
 	}
 
@@ -136,7 +145,7 @@ internal static class SshWindowsProcessStart
 
 			if (!SshWindowsSeparationNative.InitializeAttributeList(list, count, 0, ref size))
 			{
-				throw Failed("prepare the process", Marshal.GetLastPInvokeError());
+				throw Failed("InitializeProcThreadAttributeList", Marshal.GetLastPInvokeError());
 			}
 
 			initialized = true;
@@ -174,7 +183,7 @@ internal static class SshWindowsProcessStart
 
 			if (!started)
 			{
-				throw Failed("start the network process", Marshal.GetLastPInvokeError());
+				throw Failed((token is null ? "CreateProcessW" : "CreateProcessAsUserW") + $" of '{path}'", Marshal.GetLastPInvokeError());
 			}
 
 			_ = SshWindowsSeparationNative.CloseHandle(created.Thread);
@@ -240,7 +249,7 @@ internal static class SshWindowsProcessStart
 		return SshWindowsSeparationNative.DuplicateHandle(
 			self.DangerousGetHandle(), handle, self, out nint copy, 0, inherit: true, SshWindowsSeparationNative.DUPLICATE_SAME_ACCESS)
 			? new SafePipeHandle(copy, ownsHandle: true)
-			: throw Failed("give the process its channel", Marshal.GetLastPInvokeError());
+			: throw Failed("DuplicateHandle of the channel", Marshal.GetLastPInvokeError());
 	}
 
 	// No extension point, such as a hook or a layered service provider, puts a library into the process, and it loads no
@@ -252,7 +261,7 @@ internal static class SshWindowsProcessStart
 
 		if (!SshWindowsSeparationNative.UpdateAttribute(list, 0, SshWindowsSeparationNative.ATTRIBUTE_MITIGATION_POLICY, value, sizeof(long), 0, 0))
 		{
-			throw Failed("prepare the process", Marshal.GetLastPInvokeError());
+			throw Failed("UpdateProcThreadAttribute(mitigations)", Marshal.GetLastPInvokeError());
 		}
 	}
 
@@ -293,7 +302,7 @@ internal static class SshWindowsProcessStart
 
 		if (!SshWindowsSeparationNative.UpdateAttribute(list, 0, attribute, value, nint.Size, 0, 0))
 		{
-			throw Failed("prepare the process", Marshal.GetLastPInvokeError());
+			throw Failed("UpdateProcThreadAttribute", Marshal.GetLastPInvokeError());
 		}
 	}
 
@@ -317,6 +326,6 @@ internal static class SshWindowsProcessStart
 		return attributes;
 	}
 
-	private static IOException Failed(string what, int error) =>
-		new(string.Create(CultureInfo.InvariantCulture, $"Could not {what}: {Marshal.GetPInvokeErrorMessage(error)}."), error);
+	private static IOException Failed(string call, int error) =>
+		new(string.Create(CultureInfo.InvariantCulture, $"{call} failed with error {error}: {Marshal.GetPInvokeErrorMessage(error)}"), error);
 }

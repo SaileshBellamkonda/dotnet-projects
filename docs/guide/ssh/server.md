@@ -54,7 +54,7 @@ The server refuses whatever nothing allows:
 
 `Ssh.Server.Terminal` holds the built-in handler. A process gets the variables named in `SshTerminalOptions` and those
 that authorization let the client set, and nothing else of the server's environment. The server's separated mode
-has run on Windows in CI only, and an application cannot turn it on there.
+has run on Windows in CI only; [operating system accounts](accounts.md#windows) turn it on.
 
 SFTP is added with [its own verbs](sftp.md), and forwarding with [the forwarding verbs](tunnels.md). Policies,
 brute-force protection, administration and recording are in [SSH operations](operations.md).
@@ -63,4 +63,4 @@ brute-force protection, administration and recording are in [SSH operations](ope
 
 On Linux, `Ssh.Server.Accounts` makes the users of the server the accounts of the system, with PAM for passwords, login
 keys from the home folders and every program running as the account that logged in. See
-[SSH server with operating system accounts](accounts.md). Windows is not supported yet.
+[SSH server with operating system accounts](accounts.md). Windows support is [new](accounts.md#windows).

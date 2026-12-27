@@ -15,8 +15,10 @@
 	RUNNER_ENVIRONMENT github-hosted) and fail elsewhere. They remove the accounts and restore the policy; there the script does the same again after the tests, so that
 	a test run that was ended leaves neither behind.
 
-	Each test project is published self-contained into a new folder under -WorkFolder, whose list grants SYSTEM and the administrators everything and LocalService and
-	NetworkService reading only, which is what the server demands of its own files before it starts. The task runs the published tests with
+	Each test project is published self-contained into a new folder under -WorkFolder, whose list grants SYSTEM and the administrators everything and LocalService,
+	NetworkService and the users reading only, which is what the server demands of its own files before it starts; the test accounts that log in have to read the
+	programs their processes run. Programs a project names in its aot-probes.txt, one project a line, are published compiled ahead of time into probe-aot beside its
+	tests. The task runs the published tests with
 	--filter-trait Category=WindowsSystem --fail-skips on --minimum-expected-tests 1; its output is written to a log, which this script prints. The task and the
 	folder are removed afterwards.
 
@@ -121,9 +123,9 @@ New-Item -ItemType Directory -Path $WorkFolder | Out-Null
 $lockout = if ($disposable) { Get-LockoutPolicy } else { $null }
 
 try {
-	# SYSTEM, Administrators, LocalService and NetworkService, and nothing inherited from the drive, whose folders every user may change. On the work folder itself,
+	# SYSTEM, Administrators, LocalService, NetworkService and Users, and nothing inherited from the drive, whose folders every user may change. On the work folder itself,
 	# since the server also looks at the folders above its files.
-	icacls $WorkFolder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-19:(OI)(CI)RX' '*S-1-5-20:(OI)(CI)RX' /Q | Out-Null
+	icacls $WorkFolder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-19:(OI)(CI)RX' '*S-1-5-20:(OI)(CI)RX' '*S-1-5-32-545:(OI)(CI)RX' /Q | Out-Null
 	if ($LASTEXITCODE -ne 0) { throw 'The rights of the work folder could not be set.' }
 	icacls $WorkFolder /setowner '*S-1-5-32-544' /Q | Out-Null
 	if ($LASTEXITCODE -ne 0) { throw 'The owner of the work folder could not be set.' }
@@ -135,6 +137,13 @@ try {
 		$out = Join-Path $work $name
 		dotnet publish (Join-Path $root $item) -c ReleaseLocal -f net10.0 -r $rid --self-contained -o $out -tl:off -v quiet
 		if ($LASTEXITCODE -ne 0) { throw "The publish of $item failed." }
+		$probes = Join-Path $root (Split-Path $item) 'aot-probes.txt'
+		if (Test-Path -LiteralPath $probes) {
+			foreach ($probe in @(Get-Content $probes | Where-Object { $_.Trim() -and -not $_.StartsWith('#') })) {
+				dotnet publish (Join-Path $root $probe.Trim()) -c ReleaseLocal -f net10.0 -r $rid -o (Join-Path $out 'probe-aot') -tl:off -v quiet
+				if ($LASTEXITCODE -ne 0) { throw "The publish of $probe failed." }
+			}
+		}
 		icacls $work /setowner '*S-1-5-32-544' /T /Q | Out-Null
 		if ($LASTEXITCODE -ne 0) { throw 'The owner of the published files could not be set.' }
 

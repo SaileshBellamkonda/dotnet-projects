@@ -51,8 +51,8 @@ A peer that offers only these needs a plug-in: see [Extending SSH](extensibility
   [SSH operations](operations.md#our-own-designs) and [SSH carriers](carriers.md).
 - CI has built and tested the terminal handler and the named pipes of the broker and the agent on Windows Server 2022.
 - ⚠️ The server's separated mode, in which the network side of a connection runs in a process of its own, has run on
-  Windows Server 2022 in CI only. An application cannot turn it on there:
-  [operating system accounts](accounts.md), which use it, are Linux only.
+  Windows Server 2022 in CI only. On Windows,
+  [operating system accounts](accounts.md#windows), which use it, are new.
 - [X11 forwarding](tunnels.md#x11) has no peer check for TCP displays and writes no authority file.
 - The libraries were written from specifications, without the source or documentation of any SSH implementation. This
   cannot be certified as a clean room: the AI models used on the work were trained on public code that very likely

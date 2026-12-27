@@ -18,10 +18,12 @@ namespace GoldBull.Ssh.AotSmoke;
 
 /// <summary>
 /// A login of an operating system account through every process of a server: it needs root, PAM and the accounts of a
-/// test container, so it is not part of the usual run. A separated server starts this program again for each of them.
+/// test container, or SYSTEM and a test account on Windows, so it is not part of the usual run. A separated server starts
+/// this program again for each of them.
 /// </summary>
 /// <remarks>Specification: none (GoldBull design).</remarks>
 [SupportedOSPlatform("linux")]
+[SupportedOSPlatform("windows")]
 internal static class AccountLogin
 {
 	/// <summary>The first argument of this run: "account-login", the account and its password.</summary>
@@ -42,7 +44,7 @@ internal static class AccountLogin
 		return services.BuildServiceProvider();
 	}
 
-	/// <summary>Logs in with the password, runs <c>id</c> and writes what it says.</summary>
+	/// <summary>Logs in with the password, runs a command that names the user and writes what it says.</summary>
 	/// <param name="userName">The account.</param>
 	/// <param name="password">Its password.</param>
 	/// <param name="cancellationToken">A token that cancels the run.</param>
@@ -102,7 +104,8 @@ internal static class AccountLogin
 			},
 			cancellationToken);
 		await using ISshChannel channel = await connection.OpenChannelAsync(SshChannelTypes.SESSION, options: null, cancellationToken);
-		await using ISshRemoteProgram program = await new SshSessionClient().StartCommandAsync(channel, "id", cancellationToken: cancellationToken);
+		await using ISshRemoteProgram program = await new SshSessionClient().StartCommandAsync(
+			channel, OperatingSystem.IsWindows() ? "whoami" : "id", cancellationToken: cancellationToken);
 		using MemoryStream said = new();
 		await channel.Stream.CopyToAsync(said, cancellationToken);
 		SshSessionExit exit = await program.Completion.WaitAsync(cancellationToken);

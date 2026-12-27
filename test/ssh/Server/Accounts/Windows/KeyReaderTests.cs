@@ -16,6 +16,8 @@ using GoldBull.Ssh.Keys;
 using GoldBull.Ssh.Models;
 using GoldBull.Ssh.Protocol.Keys;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using Microsoft.Win32.SafeHandles;
 
 namespace GoldBull.Ssh.Server.Accounts.Windows;
@@ -29,6 +31,7 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+[Collection(WindowsTests.PROGRAM_FOLDER)]
 public sealed partial class WindowsKeyReaderTests
 {
 	private const string TEXT = ".ssh\\authorized_keys";
@@ -142,7 +145,14 @@ public sealed partial class WindowsKeyReaderTests
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 		using TestAccount account = TestAccount.Create();
 		SshOperatingSystemAccountOptions options = new();
-		using SshWindowsKeyReader reader = new(new SshWindowsAccountProvider(options), options, audit: null, TimeProvider.System);
+		await using ServiceProvider services = WindowsTests.Services();
+		using SshWindowsKeyReader reader = new(
+			new SshWindowsAccountProvider(options),
+			options,
+			services.GetRequiredService<ISshHelperProcessLauncher>(),
+			serverName: null,
+			audit: null,
+			TimeProvider.System);
 		Assert.Empty(await reader.FindAsync(account.Name, cancellationToken));
 
 		string profile = account.MakeProfile();
@@ -193,7 +203,14 @@ public sealed partial class WindowsKeyReaderTests
 			cancellationToken);
 
 		SshOperatingSystemAccountOptions options = new();
-		using SshWindowsKeyReader reader = new(new SshWindowsAccountProvider(options), options, audit: null, TimeProvider.System);
+		await using ServiceProvider services = WindowsTests.Services();
+		using SshWindowsKeyReader reader = new(
+			new SshWindowsAccountProvider(options),
+			options,
+			services.GetRequiredService<ISshHelperProcessLauncher>(),
+			serverName: null,
+			audit: null,
+			TimeProvider.System);
 
 		foreach (string typed in (string[])[account.Name, account.Name.ToUpperInvariant(), Environment.MachineName + "\\" + account.Name])
 		{
@@ -235,7 +252,9 @@ public sealed partial class WindowsKeyReaderTests
 		};
 		TaskCompletionSource<IReadOnlyList<SshAuthorizedKey>> hung = new();
 		int reads = 0;
-		using SshWindowsKeyReader reader = new(new Accounts(), options, audit: null, TimeProvider.System, account =>
+		await using ServiceProvider services = WindowsTests.Services();
+		ISshHelperProcessLauncher launcher = services.GetRequiredService<ISshHelperProcessLauncher>();
+		using SshWindowsKeyReader reader = new(new Accounts(), options, launcher, serverName: null, audit: null, TimeProvider.System, account =>
 		{
 			if (account.Name == "alice")
 			{

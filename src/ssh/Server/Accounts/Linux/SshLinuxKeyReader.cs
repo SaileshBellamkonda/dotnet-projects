@@ -30,7 +30,7 @@ internal sealed partial class SshLinuxKeyReader : ISshHelperProcessRole
 	public async Task RunAsync(Stream channel, CancellationToken cancellationToken = default)
 	{
 		SshKeyReaderMessages.Request request =
-			await SshKeyReaderMessages.ReadRequestAsync(channel, SshLinuxKeyReaderStore.KeyTypes, cancellationToken).ConfigureAwait(false);
+			await SshKeyReaderMessages.ReadRequestAsync(channel, SshKeyReaderMessages.KeyTypes, cancellationToken).ConfigureAwait(false);
 		SshKeyReaderMessages.Reply reply = await ReadAsync(request, cancellationToken).ConfigureAwait(false);
 
 		await SshKeyReaderMessages.WriteAsync(channel, reply, cancellationToken).ConfigureAwait(false);

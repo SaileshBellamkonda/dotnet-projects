@@ -5,7 +5,7 @@ sends; the server's process, the monitor, decides. An application cannot set the
 system accounts (`Ssh.Server.Accounts`, [usage](../../guide/ssh/accounts.md)) is always separated. The network process
 runs under an unprivileged service account. Without operating system accounts, which only tests run this mode without,
 **the commands of users run in the server's process, as the server**. It is written for Linux and Windows; on
-Windows CI has run it on Windows Server 2022, as the system account. Operating system accounts are Linux only. Without separation everything
+Windows CI has run it on Windows Server 2022, as the system account. Without separation everything
 runs in the server's process.
 
 ## The two processes
@@ -90,12 +90,24 @@ The Windows tests that need SYSTEM run through `scripts/pwsh/Invoke-SshSystemTes
 
 ## Windows accounts
 
-`Ssh.Server.Accounts` holds the Windows account lookup, logons, account checks and key reader. They are not registered:
-operating system accounts are Linux only. The design differs from the Linux one:
+`UseOperatingSystemAccounts` registers the Windows account lookup, logons, account checks, key reader and the process of
+the account. None of the Windows code of this section has been tried on Windows yet unless the SYSTEM tests say so. The
+design differs from the Linux one:
 
-- **Login keys are parsed in the privileged process.** There is no reader process. Each name of the path is opened while
-  impersonating a service-for-user token of the account, and the opened handles are checked, read and parsed by the server
-  process. An open that would wait for an opportunistic lock is refused.
+- **Two processes run under the token of the account**, both started by the server with `CreateProcessAsUserW`, each with
+  one inherited pipe handle. The key reader runs under a service-for-user token, reads and parses the two key files and
+  answers with a bounded message; the server parses only that message. It is in a job that lets it start no other process
+  and limits its memory. The process of the account runs shells and commands; its job ends everything it started when the
+  login ends, and sets no other limit, so that the programs nest jobs of their own.
+- **The profile is loaded** before the process of the account starts and unloaded after nothing of its job runs. A profile
+  that cannot be loaded refuses the session. The system may load a temporary profile instead of failing, and the profile
+  path of a roaming profile is not passed. The environment of the programs is that which the system gives for the token.
+  A profile stays loaded when the server's process dies, until the system unloads it.
+- **The window station and desktop are inherited** from the server; no right on them is granted.
+- **The accounts have to read the program.** Both processes are the server's program, so the account needs read access to
+  the application folder and the runtime, which Program Files gives to Users. Whatever is readable there is readable by
+  everybody who logs in: keep secrets out of it.
+- **SFTP is not served**: a server with accounts and SFTP does not start. Forwarding has not been tried.
 - **Only the local administrators are limited.** A member of them logs in only when `PrivilegedAccounts` names it, by a key
   or Kerberos, and with a restricted token. Members of other groups with rights over the system, such as Backup
   Operators, log in as any user does, with the privileges their group gives.

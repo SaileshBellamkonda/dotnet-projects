@@ -412,7 +412,7 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		{
 			// The listener checks the account of its front end on Windows.
 			await SshNetworkCheck
-				.RunWindowsAsync(command, provider, name, !separation.KeepsIdentity, separation.StartTimeout, cancellationToken)
+				.RunWindowsAsync(command, provider, name, !separation.KeepsIdentity, separation.StartTimeout, settings.RunsAsAccount, cancellationToken)
 				.ConfigureAwait(false);
 
 			return;

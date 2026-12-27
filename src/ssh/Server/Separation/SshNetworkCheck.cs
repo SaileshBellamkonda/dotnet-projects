@@ -53,6 +53,7 @@ internal static class SshNetworkCheck
 	/// <param name="name">The name of the server, or <see langword="null"/> for the unnamed one.</param>
 	/// <param name="restricted">Whether the process runs under the restricted token.</param>
 	/// <param name="timeout">The longest time the process has to say hello.</param>
+	/// <param name="accounts">Whether the server has operating system accounts.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that represents the operation.</returns>
 	/// <exception cref="InvalidOperationException">Thrown when the process cannot be started or does not fit the server.</exception>
@@ -63,6 +64,7 @@ internal static class SshNetworkCheck
 		string? name,
 		bool restricted,
 		TimeSpan timeout,
+		bool accounts = false,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(command);
@@ -70,7 +72,8 @@ internal static class SshNetworkCheck
 		return CheckAsync(
 			() => SshWindowsNetworkLauncher.StartAsync(
 				command.Path,
-				SshNetworkArguments.Compose(command, SshNetworkArguments.CHECK, name, account: null, restricted),
+				SshNetworkArguments.Compose(
+					command, accounts ? SshNetworkArguments.CHECK_ACCOUNTS : SshNetworkArguments.CHECK, name, account: null, restricted),
 				restricted,
 				cancellationToken: cancellationToken),
 			provider,

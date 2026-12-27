@@ -3,6 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers.Binary;
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
 using Microsoft.Win32.SafeHandles;
@@ -57,6 +61,26 @@ internal sealed class SshWindowsNetworkProcess : SshNetworkProcess
 		}
 	}
 
+	/// <summary>Ends everything the job holds and waits until nothing of it runs.</summary>
+	/// <param name="wait">How long to wait.</param>
+	/// <returns>A <see cref="Task"/> that represents the operation.</returns>
+	/// <exception cref="IOException">Thrown when the job cannot be asked, or still holds a process after the wait.</exception>
+	public async Task EndJobAsync(TimeSpan wait)
+	{
+		Kill();
+		long started = Stopwatch.GetTimestamp();
+
+		while (Running() is uint running and > 0)
+		{
+			if (Stopwatch.GetElapsedTime(started) > wait)
+			{
+				throw new IOException(string.Create(CultureInfo.InvariantCulture, $"{running} processes of a job did not end."));
+			}
+
+			await Task.Delay(20).ConfigureAwait(false);
+		}
+	}
+
 	/// <inheritdoc/>
 	public override async ValueTask DisposeAsync()
 	{
@@ -68,6 +92,30 @@ internal sealed class SshWindowsNetworkProcess : SshNetworkProcess
 			_job.Dispose();
 			_process.Dispose();
 		}
+	}
+
+	private uint Running()
+	{
+		const int ACCOUNTING = 1;
+		Span<byte> information = stackalloc byte[48];
+
+		lock (_gate)
+		{
+			if (_released)
+			{
+				return 0;
+			}
+
+			if (!SshWindowsSeparationNative.QueryJob(_job, ACCOUNTING, information, (uint)information.Length, 0))
+			{
+				int error = Marshal.GetLastPInvokeError();
+
+				throw new IOException(
+					string.Create(CultureInfo.InvariantCulture, $"QueryInformationJobObject failed with error {error}."), error);
+			}
+		}
+
+		return BinaryPrimitives.ReadUInt32LittleEndian(information[40..]);
 	}
 
 	private async Task<int> WaitAsync()
