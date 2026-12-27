@@ -1438,6 +1438,14 @@ The tests of the Berth Redis module use the NuGet package StackExchange.Redis
 packages. All are licensed under the MIT License, which their NuGet packages declare. They are NuGet dependencies of a
 test project, and none of their files is part of a package of this repository.
 
+## MongoDB .NET/C# Driver (repository only, not packaged)
+
+The tests of the Berth MongoDb module use the NuGet package MongoDB.Driver
+(https://github.com/mongodb/mongo-csharp-driver), which depends on MongoDB.Bson of the same project and on DnsClient,
+all under the Apache License, Version 2.0; on SharpCompress, ZstdSharp.Port and Microsoft packages, under the MIT
+License; and on Snappier, under the BSD 3-Clause License. They are NuGet dependencies of a test project, and none of
+their files is part of a package of this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed

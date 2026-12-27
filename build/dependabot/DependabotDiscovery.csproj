@@ -75,6 +75,7 @@
 		<PackageReference Include="Microsoft.Graph" />
 		<PackageReference Include="Microsoft.SourceLink.GitHub" />
 		<PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+		<PackageReference Include="MongoDB.Driver" />
 		<PackageReference Include="Moq" />
 		<PackageReference Include="Newtonsoft.Json" />
 		<PackageReference Include="Npgsql" />
