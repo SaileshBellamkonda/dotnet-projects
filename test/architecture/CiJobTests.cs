@@ -170,6 +170,23 @@ public class CiJobTests
 		Assert.Equal($"{missing}: no step runs it; it belongs to test-servicenow.", violation);
 	}
 
+	/// <summary>Verifies that a project that CI may not run passes without a step and is reported with one.</summary>
+	[Fact]
+	public void Rules_ReportAStepThatRunsAProjectCiMayNotRun()
+	{
+		// Arrange
+		const string run = "test/berth/Core/Berth.Tests.csproj";
+		const string neverRun = "test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj";
+
+		// Act
+		List<string> without = CiJobRules.FindViolations(Workflow("test-berth", run), [run, neverRun]);
+		List<string> with = CiJobRules.FindViolations(Workflow("test-berth", neverRun), [neverRun]);
+
+		// Assert
+		Assert.Empty(without);
+		Assert.Equal($"{neverRun}: a step runs it, and CI may not.", Assert.Single(with));
+	}
+
 	/// <summary>Verifies that the job of the other platforms may hold the two Windows test steps.</summary>
 	/// <param name="filter">The filter of the path guard step, as the workflow writes it.</param>
 	[Theory]
