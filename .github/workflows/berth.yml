@@ -1,6 +1,6 @@
 # Berth tests on a push to a branch on which build-and-publish.yml does not run. On main, the release branches and pull
 # requests, the test-berth job of build-and-publish.yml runs the tests of the docker job and the same skip check; the jobs
-# of the other runtimes (nerdctl, wslc, wsl, windows) run here only.
+# of the other runtimes (nerdctl, wslc, wsl, windows) and of the choice between them (selection) run here only.
 name: Berth
 
 on:
@@ -341,6 +341,99 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-berth-wsl
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # No BERTH_RUNTIME: the library chooses the runtime itself. The one test here is explicit, so no other job runs it. It
+  # starts a second test process that makes resources on wslc and, with a privileged container, on wsl, kills that
+  # process with everything it started, and looks at what is left on both engines.
+  selection:
+    name: Berth (selection, Windows)
+    runs-on: windows-2025
+    # As the wslc job: a hosted Windows job that starts WSL2 can freeze its VM.
+    timeout-minutes: 30
+    env:
+      WSL_UTF8: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      # Nothing is started here: the first container has to do that, as on a user's host.
+      - name: Require wslc and WSL
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --version
+          wslc version
+
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build
+        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      - name: Watch for a hung test run
+        shell: pwsh
+        run: |
+          $script = Join-Path $env:RUNNER_TEMP 'watch.ps1'
+          Set-Content -Path $script -Value @'
+          Start-Sleep -Seconds 720
+          Get-CimInstance Win32_Process -Filter "Name='wslc.exe' OR Name='wsl.exe' OR Name='powershell.exe' OR Name='GoldBull.Berth.Tests.exe'" |
+            ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) started=$($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" } |
+            Set-Content -Path (Join-Path $env:RUNNER_TEMP 'hung-processes.txt')
+          '@
+          Start-Process -FilePath pwsh -ArgumentList '-NoProfile', '-NonInteractive', '-File', "`"$script`"" -WindowStyle Hidden
+
+      - name: Test the choice, the routing and the cleanup after a kill
+        timeout-minutes: 18
+        uses: ./.github/actions/dotnet-test
+        env:
+          BERTH_HOST_REPORT: ${{ runner.temp }}\host-report.txt
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-selection
+          filter: --filter-method GoldBull.Berth.Tests.Runtimes.Selection.WindowsHostTest.ChoosesRoutesAndCleansUpAfterAKill --explicit only --long-running 120 --xunit-diagnostics on --timeout 15m --output Detailed
+
+      - name: Show what the test saw
+        if: always()
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'host-report.txt'
+          if (Test-Path $report) { Get-Content -Path $report } else { 'The test wrote no report.' }
+          $log = Join-Path $env:RUNNER_TEMP 'hung-processes.txt'
+          if (Test-Path $log) { 'Processes of a hung run:'; Get-Content -Path $log }
+
+      # Only shows the state of both engines, so it never fails the job.
+      - name: Show the engines
+        if: always()
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          wslc list --all
+          wsl --list --verbose
+          foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
+            wsl --distribution $name --user root --exec /usr/bin/tail -n 50 /var/log/dockerd.log
+            wsl --distribution $name --user root --exec /usr/bin/docker ps --all
+          }
+          exit 0
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime wslc
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-selection
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
