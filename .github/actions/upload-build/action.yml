@@ -30,7 +30,9 @@ runs:
           done
         done < "artifacts/build/lists/$ARCHIVE_NAME.txt"
         archive="artifacts/build/$ARCHIVE_NAME.tar.zst"
-        tar --use-compress-program='zstd -12 -T0' -cf "$archive" --exclude='*.nupkg' --exclude='*.snupkg' -T "$list"
+        # IBM.Data.Db2.dll is IBM's driver, which may not be passed on; only Db2 module tests use it, and no job runs them.
+        tar --use-compress-program='zstd -12 -T0' -cf "$archive" --exclude='*.nupkg' --exclude='*.snupkg' \
+          --exclude='IBM.Data.Db2.dll' -T "$list"
         echo "$ARCHIVE_NAME: $(du -h "$archive" | cut -f1) from $count project(s)"
 
     - name: Upload

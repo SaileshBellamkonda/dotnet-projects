@@ -11,6 +11,7 @@
 		<PackageReference Include="BenchmarkDotNet" />
 		<PackageReference Include="bunit" />
 		<PackageReference Include="Castle.Core" />
+		<PackageReference Include="Consul" />
 		<PackageReference Include="CouchbaseNetClient" />
 		<PackageReference Include="Deque.AxeCore.Selenium" />
 		<PackageReference Include="Docker.DotNet.Enhanced" />
@@ -30,6 +31,7 @@
 		<PackageReference Include="Grpc.Tools" />
 		<PackageReference Include="JanusGraph.Net" />
 		<PackageReference Include="JetBrains.Annotations" />
+		<PackageReference Include="KubernetesClient" />
 		<PackageReference Include="LLL.DurableTask.Api" />
 		<PackageReference Include="LLL.DurableTask.Client" />
 		<PackageReference Include="LLL.DurableTask.Core" />
@@ -84,6 +86,9 @@
 		<PackageReference Include="MongoDB.Driver" />
 		<PackageReference Include="Moq" />
 		<PackageReference Include="MyCouch" />
+		<PackageReference Include="Net.IBM.Data.Db2" />
+		<PackageReference Include="Net.IBM.Data.Db2-lnx" />
+		<PackageReference Include="Net.IBM.Data.Db2-osx" />
 		<PackageReference Include="Newtonsoft.Json" />
 		<PackageReference Include="Neo4j.Driver" />
 		<PackageReference Include="Npgsql" />
@@ -166,6 +171,7 @@
 		<PackageReference Include="Testcontainers.PostgreSql" />
 		<PackageReference Include="Twilio" />
 		<PackageReference Include="UnDotNet.HtmlToText" />
+		<PackageReference Include="VaultSharp" />
 		<PackageReference Include="Vonage" />
 		<PackageReference Include="xunit.extensibility.execution" />
 		<PackageReference Include="xunit.v3.assert" />
