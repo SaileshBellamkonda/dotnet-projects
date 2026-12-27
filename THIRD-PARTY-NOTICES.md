@@ -1508,6 +1508,14 @@ The tests of the Berth Chroma module use the NuGet package ChromaDotNet.Client, 
 Microsoft packages under the MIT License. These packages are dependencies of a test project only: no package of this
 repository references or contains ChromaDotNet.Client.
 
+## Microsoft.Playwright (repository only, not packaged)
+
+The tests of the Berth Playwright module use the NuGet package Microsoft.Playwright, under the MIT License, which its
+NuGet package declares. The package holds the Playwright driver (playwright-core, Apache License, Version 2.0, with its
+NOTICE and ThirdPartyNotices.txt files) and Node.js (MIT License and the licenses of the components in it, in the
+LICENSE file beside it), and a build copies them into the test output. It is a dependency of a test project only: no
+package of this repository references or contains it.
+
 ## Milvus.Client (repository only, not packaged)
 
 The tests of the Berth Milvus module use the NuGet package Milvus.Client, under the Apache License 2.0. The package
