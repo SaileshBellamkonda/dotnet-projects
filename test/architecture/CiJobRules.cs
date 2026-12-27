@@ -57,6 +57,13 @@ internal static class CiJobRules
 		"test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj",
 	];
 
+	// Test projects that CI builds, as part of their archive, and that no step may run. mongot in the image of the Atlas
+	// Local module is licensed to holders of a bought MongoDB Atlas subscription only.
+	private static readonly string[] _projectsNeverRun =
+	[
+		"test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj",
+	];
+
 	// Longest prefix first where one is below another.
 	private static readonly (string Prefix, string Job)[] _folders =
 	[
@@ -147,7 +154,9 @@ internal static class CiJobRules
 
 		HashSet<string> run = steps.Where(static step => !string.Equals(step.Job, OTHER_PLATFORMS_JOB, StringComparison.Ordinal))
 			.Select(static step => step.Project).OfType<string>().ToHashSet(StringComparer.Ordinal);
-		violations.AddRange(testProjects.Where(project => !run.Contains(project)).Select(project => $"{project}: no step runs it; it belongs to {Describe(JobsFor(project))}."));
+		violations.AddRange(run.Where(static project => _projectsNeverRun.Contains(project, StringComparer.Ordinal))
+			.Select(static project => $"{project}: a step runs it, and CI may not."));
+		violations.AddRange(testProjects.Where(project => !run.Contains(project) && !_projectsNeverRun.Contains(project, StringComparer.Ordinal)).Select(project => $"{project}: no step runs it; it belongs to {Describe(JobsFor(project))}."));
 
 		return [.. violations.Distinct(StringComparer.Ordinal)];
 	}
