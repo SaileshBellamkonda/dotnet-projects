@@ -35,6 +35,7 @@
     <Project Path="src/berth/Modules/Ollama/Berth.Modules.Ollama.csproj" />
     <Project Path="src/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.csproj" />
     <Project Path="src/berth/Modules/Oracle/Berth.Modules.Oracle.csproj" />
+    <Project Path="src/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.csproj" />
     <Project Path="src/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.csproj" />
     <Project Path="src/berth/Modules/Azurite/Berth.Modules.Azurite.csproj" />
     <Project Path="src/berth/Modules/Chroma/Berth.Modules.Chroma.csproj" />
@@ -290,6 +291,7 @@
     <Project Path="test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj" />
     <Project Path="test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj" />
     <Project Path="test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj" />
+    <Project Path="test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj" />
     <Project Path="test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj" />
     <Project Path="test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj" />
     <Project Path="test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj" />

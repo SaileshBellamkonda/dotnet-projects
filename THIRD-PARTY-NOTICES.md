@@ -1602,6 +1602,13 @@ The tests of the Berth Mailpit module use the NuGet package MailKitLite with its
 License, which both declare. They are dependencies of a test project only: no package of this repository references or
 contains them.
 
+## Apache.NMS.ActiveMQ (repository only, not packaged)
+
+The tests of the Berth ActiveMq module use the NuGet package Apache.NMS.ActiveMQ with its dependency Apache.NMS, under the
+Apache License, Version 2.0, the license file both packages carry, and SharpZipLib, under the MIT License. They are
+dependencies of a test project only: no package of this repository references or contains them. The license text is the
+one given above under Scripts.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages
