@@ -537,6 +537,7 @@ do not add a Docker-backed figure to the gate.
 | `workflow-steps-http` | `test-workflow` | `Workflow.Steps.Http.Tests` | the whole project |
 | `workflow-steps-mail` | `test-workflow` | `Workflow.Steps.Mail.Tests` | the whole project |
 | `workflow-steps-ssh` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | the whole project |
+| `workflow-steps-transform` | `test-workflow` | `Workflow.Steps.Transform.Tests` | the whole project |
 | `workflow-ui` | `test-workflow` | `Workflow.Ui.Tests` | the whole project |
 | `workflow-ui-approvals` | `test-workflow` | `Workflow.Ui.Approvals.Tests` | the whole project |
 | `workflow-store-http` | `test-workflow` | `Workflow.Store.Http.Tests` | the whole project |
@@ -696,6 +697,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-http test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
   leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
   leg workflow-steps-ssh test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
+  leg workflow-steps-transform test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
   leg workflow-ui test/workflow/Ui/Workflow.Ui.Tests.csproj
   leg workflow-ui-approvals test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
   leg workflow-store-http test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
