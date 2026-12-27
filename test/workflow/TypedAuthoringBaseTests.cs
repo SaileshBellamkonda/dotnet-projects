@@ -84,6 +84,30 @@ public sealed class TypedAuthoringBaseTests
 		Assert.Equal("WORLD", ((EchoResult)_serializer.Deserialize(output, typeof(EchoResult))!).Answer);
 	}
 
+	// A workflow schedules a step with the array of its arguments, not with the input alone.
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task StepBase_ReadsItsInputFromTheArgumentArray()
+	{
+		EchoStep step = new();
+		StepRunContext context = new() { Instance = new WorkflowInstanceId { InstanceId = "i-1" } };
+
+		await step.Run(context, _serializer.Serialize(new object[] { new EchoInput { Message = "world" } })).ConfigureAwait(true);
+
+		Assert.Equal("world", step.Seen?.Message);
+	}
+
+	[Theory]
+	[InlineData("[]")]
+	[InlineData("""[{"message":"a"},{"message":"b"}]""")]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task StepBase_RefusesAnArgumentArrayWithoutExactlyOneArgument(string input)
+	{
+		StepRunContext context = new() { Instance = new WorkflowInstanceId { InstanceId = "i-1" } };
+
+		await Assert.ThrowsAsync<InvalidOperationException>(() => new EchoStep().Run(context, input)).ConfigureAwait(true);
+	}
+
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task WorkflowBase_UsesTheConstructorSuppliedSerializer_NotTheHardcodedJsonDefault()
