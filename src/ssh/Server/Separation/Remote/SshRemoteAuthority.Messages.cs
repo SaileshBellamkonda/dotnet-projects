@@ -67,6 +67,10 @@ internal sealed partial class SshRemoteAuthority
 				}
 
 				break;
+			case SshMonitorGlobalRequest asked:
+				// Started here, so that the requests go to the client in the order they came; not waited for here.
+				_ = AnswerAsync(asked, cancellationToken);
+				break;
 			case SshMonitorSessionExit exit:
 				Exited(exit.SessionId, exit);
 				break;
@@ -93,6 +97,64 @@ internal sealed partial class SshRemoteAuthority
 		}
 
 		return ValueTask.CompletedTask;
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "However the request fails, the monitor is told that it did.")]
+	private async Task AnswerAsync(SshMonitorGlobalRequest asked, CancellationToken cancellationToken)
+	{
+		SshMonitorGlobalReply answer = new() { RequestId = asked.RequestId };
+
+		try
+		{
+			if (Requested is { } send)
+			{
+				SshRequestReply reply = await send(new SshRequest(asked.Name, asked.Data, asked.WantReply), cancellationToken).ConfigureAwait(false);
+
+				if (reply.Data.Length <= SshMonitorMaximum.ROUND)
+				{
+					answer.Outcome = (byte)SshMonitorGlobalOutcome.Answered;
+					answer.Succeeded = reply.Succeeded;
+					answer.Data = reply.Data.ToArray();
+				}
+			}
+		}
+		catch (ArgumentException)
+		{
+			answer.Outcome = (byte)SshMonitorGlobalOutcome.TooLarge;
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			// The connection ended.
+		}
+
+		try
+		{
+			await _link.PostAsync(answer, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is IOException or ObjectDisposedException or OperationCanceledException)
+		{
+			// Nobody is left to tell.
+		}
+		finally
+		{
+			answer.Erase();
+		}
+	}
+
+	/// <summary>Tells the monitor of something this process measured; it does not wait and does not throw.</summary>
+	public void Measured(SshMonitorSpan span) => _ = PostQuietlyAsync(span);
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A measurement that cannot be sent is left out.")]
+	private async Task PostQuietlyAsync(SshMonitorMessage message)
+	{
+		try
+		{
+			await _link.PostAsync(message, CancellationToken.None).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			// The connection is ending.
+		}
 	}
 
 	private void Exited(uint id, SshMonitorSessionExit? exit)

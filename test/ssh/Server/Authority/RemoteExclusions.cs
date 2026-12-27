@@ -18,10 +18,7 @@ internal static class RemoteExclusions
 	private const string GIVEN_CARRIER = "Not supported when separated: a carrier that a caller hands to the server is refused.";
 	private const string HOSTED =
 		"Not supported when separated: a handler of a consumer that hosts sessions itself runs in the network process, and the monitor keeps only the sessions of the resume package.";
-	private const string SERVER_REQUEST = "Not supported when separated: the server's process sends the client no global request of its own.";
-	private const string PASSWORD_LENGTH = "Not supported when separated: the monitor takes a password of at most 4096 bytes.";
-	private const string TELEMETRY =
-		"Not supported when separated: what the network side measures and traces stays in the network process, and the monitor traces no authentication.";
+	private const string SERVER_CHANNEL = "Not supported when separated: the server's process opens no channel to the client of its own.";
 
 	// What the test cannot reach from its own process; the server does run it.
 	private const string HANDLER =
@@ -38,14 +35,9 @@ internal static class RemoteExclusions
 		[Name<CarrierServerTests>("CancelBeforeAuthentication_EndsTheConnection")] = GIVEN_CARRIER,
 		[Name<CarrierServerTests>("CarrierBeyondTheUnauthenticatedLimit_IsRefused")] = GIVEN_CARRIER,
 		[Name<AuthorityLimitTests>("Attach_OfADroppedConnectionsSession_MovesItOnce")] = HOSTED,
-		[Name<HandlerRoleTests>("ServerTheJumpHostConnectsTo_ReachesNoHandlerOfItsServer")] = SERVER_REQUEST,
-		[Name<PasswordServerTests>("Password_VeryLong_IsCheckedAndADeclaredLengthBeyondThePacketDisconnects")] = PASSWORD_LENGTH,
-		[Name<TelemetryContentTests>("Session_IsMeasuredAndTracedStepByStep")] = TELEMETRY,
-		[Name<TelemetryContentTests>("ClientThatGivesUp_IsMeasuredAndTracedAsFailed")] = TELEMETRY,
-		[Name<TelemetryContentTests>("KeyReExchange_IsCountedOnce")] = TELEMETRY,
-		[Name<TelemetryContentTests>("Failures_OfPlugInsAndClients_AreNamedByTypeAndSayNothingElse")] = TELEMETRY,
-		[Name<TelemetryContentTests>("ChannelOfAnotherType_IsCountedAsOther_WithHowItsOpenEnded")] = TELEMETRY,
-		[Name<TelemetryCoverageTests>("ChannelAndKeyReExchange_EachAddToTheTelemetry")] = TELEMETRY,
+		[Name<HandlerRoleTests>("ServerTheJumpHostConnectsTo_ReachesNoHandlerOfItsServer")] = SERVER_CHANNEL,
+		[Name<TelemetryContentTests>("Failures_OfPlugInsAndClients_AreNamedByTypeAndSayNothingElse")] = HANDLER,
+		[Name<TelemetryContentTests>("ChannelOfAnotherType_IsCountedAsOther_WithHowItsOpenEnded")] = HANDLER,
 		[Name<HostRegistrationTests>("Extension_ThatIsRegistered_IsAnnouncedToClients")] = HANDLER,
 		[Name<ConnectionTests>("RequestHandlerOfAConsumer_IsToldOfTheRequestsItWasGivenOnly")] = HANDLER,
 		[Name<RequestAuthorizationTests>("Subsystem_ThatFails_ClosesItsChannelAlone")] = HANDLER,

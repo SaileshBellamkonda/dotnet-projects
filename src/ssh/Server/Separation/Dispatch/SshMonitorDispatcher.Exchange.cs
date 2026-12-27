@@ -11,6 +11,7 @@ using GoldBull.Ssh.Algorithms;
 using GoldBull.Ssh.Channels;
 using GoldBull.Ssh.Protocol;
 using GoldBull.Ssh.Server.Authority;
+using GoldBull.Ssh.Server.Hosting;
 using GoldBull.Ssh.Server.Separation.Protocol;
 
 #pragma warning disable GBSSH007 // The proof of host keys serves the experimental rotation hook.
@@ -96,6 +97,12 @@ internal sealed partial class SshMonitorDispatcher
 				await DisconnectAsync(SshDisconnectReason.ByApplication, "The key exchange could not be recorded.").ConfigureAwait(false);
 
 				return;
+			}
+
+			// Counted here, where the exchange was made, and not by what the network process says of it.
+			if ((_authority as SshInProcessAuthority)?.Algorithms is { } agreed)
+			{
+				SshServerTelemetry.CountKeyExchange(agreed.KeyExchange);
 			}
 
 			// Before the process learns of it, so that its next request is in order.

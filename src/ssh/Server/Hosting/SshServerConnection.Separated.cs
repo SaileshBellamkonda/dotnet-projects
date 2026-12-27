@@ -230,6 +230,12 @@ internal sealed partial class SshServerConnection
 			await dispatcher.RunAsync(CancellationToken.None).ConfigureAwait(false);
 		}
 
+		// Without effect where the client logged in, which succeeded the accept.
+		accepting.Fail(new SshDisconnectedException("The client left before it authenticated.")
+		{
+			DisconnectReason = dispatcher.Reason ?? dispatcher.EndedBy ?? SshDisconnectReason.ConnectionLost,
+		});
+
 		if (!dispatcher.Left && dispatcher.Reason is null && !_abort.IsCancellationRequested)
 		{
 			await RecordAbnormalEndAsync(process).ConfigureAwait(false);

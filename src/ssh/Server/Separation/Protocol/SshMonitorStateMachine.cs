@@ -282,7 +282,9 @@ internal sealed class SshMonitorStateMachine(TimeProvider time)
 				or SshMonitorMessageType.HostKeyProof
 					or SshMonitorMessageType.Authorize => after,
 			// Streams exist only after a login, so only then is there one to close.
-			SshMonitorMessageType.Close => after || (_loggedIn && _state == SshMonitorState.Closing),
+			// The answer to a request of the server, and what was measured, may cross its end.
+			SshMonitorMessageType.Close or SshMonitorMessageType.GlobalReply or SshMonitorMessageType.Span =>
+				after || (_loggedIn && _state == SshMonitorState.Closing),
 			SshMonitorMessageType.Report => _greeted,
 			SshMonitorMessageType.Disconnect => true,
 			_ => false,

@@ -37,6 +37,8 @@ internal enum SshMonitorMessageType : byte
 	HostKeyProof = 28,
 	Report = 29,
 	Authorize = 30,
+	GlobalReply = 31,
+	Span = 32,
 
 	Welcome = 64,
 	Done = 65,
@@ -58,6 +60,7 @@ internal enum SshMonitorMessageType : byte
 	ServiceResult = 81,
 	HostKeyProofReply = 82,
 	Settings = 83,
+	GlobalRequest = 84,
 
 	Data = 112,
 	Credit = 113,

@@ -44,8 +44,13 @@ internal sealed partial class SshRemoteAuthority : IAsyncDisposable
 			? new SshAuthorityStreamId(opened.Id)
 			: throw new SshChannelOpenException("The forwarding was refused.")
 			{
-				FailureReason = reply is SshMonitorRefused { Reason: SshMonitorRefusal.Denied }
-					? SshChannelOpenFailureReason.AdministrativelyProhibited
+				FailureReason = reply is SshMonitorRefused refused
+					? refused.Reason switch
+					{
+						SshMonitorRefusal.Denied => SshChannelOpenFailureReason.AdministrativelyProhibited,
+						SshMonitorRefusal.Shortage => SshChannelOpenFailureReason.ResourceShortage,
+						_ => SshChannelOpenFailureReason.ConnectFailed,
+					}
 					: SshChannelOpenFailureReason.ConnectFailed,
 			};
 	}

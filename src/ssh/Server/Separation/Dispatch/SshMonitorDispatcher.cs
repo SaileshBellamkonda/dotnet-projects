@@ -10,6 +10,7 @@ using GoldBull.Ssh.Audit;
 using GoldBull.Ssh.Protocol;
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
+using GoldBull.Ssh.Server.Hosting;
 using GoldBull.Ssh.Server.Separation.Protocol;
 
 namespace GoldBull.Ssh.Server.Separation.Dispatch;
@@ -102,6 +103,7 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 			() => _authority.SessionId,
 			() => (_authority as SshInProcessAuthority)?.Algorithms ?? throw new InvalidOperationException("No algorithms are agreed."),
 			DisconnectAsync,
+			SendGlobalRequestAsync,
 			_closed.Task,
 			() => _networkGone,
 			DropAsync);
@@ -172,6 +174,7 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 			await _ending.CancelAsync().ConfigureAwait(false);
 			EndConversation();
 			EndStreams();
+			EndRequests();
 
 			// First, so that nothing more is accepted while the work is waited for.
 			if (_listened && _user is not null)
@@ -197,6 +200,7 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 		_ending.Dispose();
 		_exchanged.Dispose();
 		_writing.Dispose();
+		_asking.Dispose();
 	}
 
 	// The authentication has a limit of its own, which starts with the end of the first exchange.
@@ -243,6 +247,12 @@ internal sealed partial class SshMonitorDispatcher : IDisposable
 					EndedBy = Enum.IsDefined((SshDisconnectReason)left.Reason) ? (SshDisconnectReason)left.Reason : null;
 
 					return false;
+				case SshMonitorSpan span:
+					SshServerTelemetry.RecordReported(
+						span.Session, span.ValueName, span.ErrorName, span.Reason == 0 ? null : (SshDisconnectReason)span.Reason, span.Duration);
+					return true;
+				case SshMonitorGlobalReply reply:
+					return await TakeGlobalReplyAsync(reply).ConfigureAwait(false);
 				case SshMonitorOpenSession open:
 					await OpenSessionAsync(open, cancellationToken).ConfigureAwait(false);
 					return true;

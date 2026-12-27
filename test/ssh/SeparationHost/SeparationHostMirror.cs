@@ -5,6 +5,7 @@
 
 using GoldBull.Ssh.Channels;
 using GoldBull.Ssh.Features;
+using GoldBull.Ssh.Protocol.Algorithms;
 using GoldBull.Ssh.Protocol.Features;
 using GoldBull.Ssh.Resume;
 using GoldBull.Ssh.Resume.Server;
@@ -58,6 +59,9 @@ internal static class SeparationHostMirror
 					break;
 				case "cipher":
 					builder.ConfigureAlgorithms(UnprotectedCipher.EncryptedWithoutIntegrity);
+					break;
+				case "compression" when name == SshZlibCompression.Zlib.Name:
+					builder.ConfigureAlgorithms(static algorithms => algorithms.AddCompression(OWNER, SshZlibCompression.Zlib));
 					break;
 				case "mac" when !added.Any(static other => other.StartsWith("cipher ", StringComparison.Ordinal)):
 					builder.ConfigureAlgorithms(UnprotectedCipher.WithoutIntegrity);

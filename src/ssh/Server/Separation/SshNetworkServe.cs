@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
@@ -49,6 +50,8 @@ internal static class SshNetworkServe
 			EndPoint(told.LocalAddress, told.LocalPort));
 		SshRemoteAuthority authority = new(channel, told);
 
+		using ActivityListener telemetry = SshNetworkTelemetry.Forward(authority.Measured);
+
 		try
 		{
 			using CancellationTokenSource reading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -64,6 +67,7 @@ internal static class SshNetworkServe
 				Retain = static () => new Kept(),
 			};
 			authority.Disconnected = (reason, description) => _ = connection.DisconnectAsync(reason, description);
+			authority.Requested = connection.SendGlobalRequestAsync;
 			Task link = authority.RunAsync(reading.Token);
 			// A monitor that is gone leaves nothing to serve the client with.
 			_ = link.ContinueWith(

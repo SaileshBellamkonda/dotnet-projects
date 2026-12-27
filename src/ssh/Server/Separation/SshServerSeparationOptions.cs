@@ -39,9 +39,15 @@ internal sealed class SshServerSeparationOptions
 	/// </value>
 	public string PamService { get; set; } = "goldbull-ssh";
 
-	/// <summary>Gets the files of the host keys, which only root may read.</summary>
-	/// <value>Empty by default. The server is given keys, not files, so it looks only at the files named here.</value>
+	/// <summary>Gets further files of host keys, which only root may read.</summary>
+	/// <value>
+	/// Empty by default. The server looks at the files of the keys it was given by file, and, where the application reads a
+	/// key itself and hands over the signer, only at what is named here.
+	/// </value>
 	public IList<string> HostKeyFiles { get; } = [];
+
+	/// <summary>Gets the files of the host keys that were added by file, by the name of the key.</summary>
+	internal IDictionary<string, string> KeyFilesByName { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
 	/// <summary>Gets or sets whether a network process keeps the identity of the server, which then needs no root.</summary>
 	/// <value>

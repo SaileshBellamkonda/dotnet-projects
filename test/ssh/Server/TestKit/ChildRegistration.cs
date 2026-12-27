@@ -4,18 +4,20 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ssh.Channels;
+using GoldBull.Ssh.Forwarding;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Hosting;
 using GoldBull.Ssh.Server.Separation;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace GoldBull.Ssh.Server.Authority;
+namespace GoldBull.Ssh.Server.TestKit;
 
 /// <summary>
 /// Tells the child host what the server under test registered beside the library's own, as a server program's network
 /// process registers the same. A delegate cannot reach another process, so the names go as arguments.
 /// </summary>
+/// <remarks>Specification: none (GoldBull design).</remarks>
 internal static class ChildRegistration
 {
 	public const string WITH = "--with=";
@@ -33,8 +35,15 @@ internal static class ChildRegistration
 		[
 			.. served.Except(own, StringComparer.Ordinal).Select(static line => WITH + line),
 			.. own.Except(served, StringComparer.Ordinal).Select(static line => WITHOUT + line),
+			.. Forwarding(provider),
 		];
 	}
+
+	// The network process needs the codec of a forwarding to read its requests, which the manifest does not name.
+	private static IEnumerable<string> Forwarding(IServiceProvider provider) =>
+		SshServerSettings.Serving<ISshForwardingProtocol>(provider, name: null).Any(static protocol => protocol.Name == "tcpip")
+			? ["--forwarding"]
+			: [];
 
 	// The names of the manifest, and of the request handlers, which the manifest does not hold.
 	private static IReadOnlyList<string> Lines(IServiceProvider provider) =>

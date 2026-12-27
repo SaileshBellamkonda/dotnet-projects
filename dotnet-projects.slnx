@@ -568,6 +568,7 @@
     <Project Path="test/ssh/Server/Accounts/Ssh.Server.Accounts.Tests.csproj" />
     <Project Path="test/ssh/Server/Admin/Ssh.Server.Admin.Tests.csproj" />
     <Project Path="test/ssh/Server/Terminal/Ssh.Server.Terminal.Tests.csproj" />
+    <Project Path="test/ssh/Server/TestKit/Ssh.Server.TestKit.csproj" />
   </Folder>
   <Folder Name="/test/ssh/Extensions/">
     <Project Path="test/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.Tests.csproj" />

@@ -7,10 +7,12 @@
 
 	<ItemGroup>
 		<!-- A forwarding protocol added by a library that sees public types only. -->
+		<ProjectReference Include="..\..\Server\TestKit\Ssh.Server.TestKit.csproj" />
 		<ProjectReference Include="..\..\..\..\samples\Ssh\ThirdPartyExtension\Ssh.ThirdPartyExtension.csproj" />
 		<ProjectReference Include="..\..\..\..\src\ssh\Client\Ssh.Client.csproj" />
 		<ProjectReference Include="..\..\..\..\src\ssh\Server\Ssh.Server.csproj" />
 		<ProjectReference Include="..\..\..\..\src\ssh\Tunnels\Tcp\Ssh.Tunnels.Tcp.csproj" />
 		<ProjectReference Include="..\..\TestKit\Ssh.TestKit.csproj" />
+		<ProjectReference Include="..\..\SeparationHost\Ssh.SeparationHost.csproj" />
 	</ItemGroup>
 </Project>

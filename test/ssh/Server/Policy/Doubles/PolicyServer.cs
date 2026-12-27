@@ -5,6 +5,8 @@
 
 using System.Security.Cryptography;
 
+using GoldBull.Ssh.Server.TestKit;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -54,6 +56,8 @@ internal sealed class PolicyServer : IAsyncDisposable
 		});
 		builder.ConfigureGovernance(governance => governance.AddAuditSink(OWNER, "recording", Audit));
 		configure?.Invoke(builder);
+		RemoteExclusions.SkipTheRunningTest();
+		SeparatedTestServers.SeparateWhenAsked(services);
 		_provider = services.BuildServiceProvider();
 	}
 

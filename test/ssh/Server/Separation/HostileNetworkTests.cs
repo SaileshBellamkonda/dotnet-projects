@@ -30,7 +30,7 @@ namespace GoldBull.Ssh.Server.Separation;
 /// <para>Specification: RFC 4252 sections 5 and 7.</para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class HostileNetworkTests : IAsyncDisposable
+public sealed partial class HostileNetworkTests : IAsyncDisposable
 {
 	private const string USER = ClientPeer.USER;
 	private const string PASSWORD = "correct horse";

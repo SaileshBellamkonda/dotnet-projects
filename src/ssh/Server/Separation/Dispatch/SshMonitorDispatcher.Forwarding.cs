@@ -58,7 +58,7 @@ internal sealed partial class SshMonitorDispatcher
 	{
 		if (!TryReserveForwarding(host))
 		{
-			return (Refused(SshMonitorRefusal.Failed), null);
+			return (Refused(SshMonitorRefusal.Shortage), null);
 		}
 
 		Held? held = null;

@@ -3,8 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Ssh.Server.Separation;
-using GoldBull.Ssh.Server.Separation.Launch;
+using GoldBull.Ssh.Server.TestKit;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,8 +25,6 @@ internal enum ServerAuthorityKind
 /// </summary>
 internal static class ServerAuthorities
 {
-	private const string CHILD = "GoldBull.Ssh.SeparationHost";
-
 	/// <summary>Gets the kind this run of the tests is over.</summary>
 	/// <exception cref="ArgumentException">Thrown when the variable names no kind.</exception>
 	public static ServerAuthorityKind UnderTest =>
@@ -53,23 +50,7 @@ internal static class ServerAuthorities
 
 		if (kind == ServerAuthorityKind.Remote)
 		{
-			Separate(services);
+			SeparatedTestServers.Separate(services);
 		}
-	}
-
-	private static void Separate(IServiceCollection services)
-	{
-		// The tests run without root, so a network process keeps the identity of the test process.
-		services.Configure<SshServerSeparationOptions>(static options => (options.Enabled, options.KeepsIdentity) = (true, true));
-
-		// The tests' listener is in memory, so its carriers are read by code of the test process.
-		services.Configure<SshServerOptions>(static options => options.PumpInProcessCarriers = true);
-
-		// Last, so that a test which names a program of its own keeps it.
-		services.AddOptions<SshServerSeparationOptions>().PostConfigure<IServiceProvider>(static (options, provider) =>
-			options.Command ??= new SshNetworkCommand(Path.Combine(AppContext.BaseDirectory, CHILD), [])
-			{
-				Suffix = ChildRegistration.Of(provider),
-			});
 	}
 }

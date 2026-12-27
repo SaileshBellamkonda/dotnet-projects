@@ -40,6 +40,7 @@ internal sealed class SshMonitorRates(TimeProvider time)
 		Keys,
 		Proof,
 		Report,
+		Telemetry,
 	}
 
 	/// <summary>Gets the limit of the kind a request is of.</summary>
@@ -75,13 +76,14 @@ internal sealed class SshMonitorRates(TimeProvider time)
 		SshMonitorMessageType.OpenSession or SshMonitorMessageType.OpenConnect or SshMonitorMessageType.Listen
 			or SshMonitorMessageType.CancelListen or SshMonitorMessageType.AgentForward
 			or SshMonitorMessageType.X11Forward or SshMonitorMessageType.Authorize or SshMonitorMessageType.ResumableOpen => Kind.Open,
-		SshMonitorMessageType.SessionRequest => Kind.Request,
+		SshMonitorMessageType.SessionRequest or SshMonitorMessageType.GlobalReply => Kind.Request,
 		SshMonitorMessageType.Sftp => Kind.Files,
 		SshMonitorMessageType.Data or SshMonitorMessageType.Credit or SshMonitorMessageType.Close => Kind.Stream,
 		SshMonitorMessageType.Attach or SshMonitorMessageType.TransportLost => Kind.Session,
 		SshMonitorMessageType.Service => Kind.Keys,
 		SshMonitorMessageType.HostKeyProof => Kind.Proof,
 		SshMonitorMessageType.Report => Kind.Report,
+		SshMonitorMessageType.Span => Kind.Telemetry,
 		_ => Kind.Once,
 	};
 
@@ -98,6 +100,7 @@ internal sealed class SshMonitorRates(TimeProvider time)
 		Kind.Keys => new(64, 8),
 		Kind.Proof => new(4, 0.1),
 		Kind.Report => new(128, 16),
+		Kind.Telemetry => new(4096, 1024),
 		_ => new(2, 0),
 	};
 }

@@ -22,7 +22,6 @@ internal static class SshMonitorMaximum
 	public const int IDENTIFICATION = 255;
 	public const int TEXT = 1024;
 	public const int PATH = 4096;
-	public const int PASSWORD = 4096;
 	public const int COOKIE = 256;
 	public const int KEY_BLOB = 64 * 1024;
 	public const int SIGNATURE = 64 * 1024;
@@ -46,6 +45,9 @@ internal static class SshMonitorMaximum
 	// One round of prompts or of answers: the largest packet of the default limits, so that what one process sends a
 	// client passes here too.
 	public const int ROUND = 256 * 1024;
+
+	// A password, and a new one, arrive in one packet of the client, so each and their sum fit a round.
+	public const int PASSWORD = ROUND;
 
 	public const int METHODS = 32;
 	public const int PROMPTS = ROUND / 8;

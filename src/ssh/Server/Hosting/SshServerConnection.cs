@@ -52,6 +52,7 @@ internal sealed partial class SshServerConnection
 	private bool _overRate;
 	private SshTransport? _transport;
 	private SshConnection? _connection;
+	private readonly TaskCompletionSource<SshConnection> _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private IAsyncDisposable? _listeners;
 
 	// What holds the host keys and the login record.
@@ -291,6 +292,16 @@ internal sealed partial class SshServerConnection
 		}
 
 		await _abort.CancelAsync().ConfigureAwait(false);
+	}
+
+	/// <summary>Sends the client a global request, once the connection protocol has started.</summary>
+	/// <remarks>For a network process, which is asked by the server's process.</remarks>
+	public async ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default)
+	{
+		// Completed by then in all but the moment after the login, so that requests keep their order.
+		SshConnection connection = await _started.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+		return await connection.SendGlobalRequestAsync(request, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Marks the connection as gone, once whoever lists it no longer does.</summary>
@@ -618,6 +629,7 @@ internal sealed partial class SshServerConnection
 		}
 
 		hooks.Start(connection, Work);
+		_ = _started.TrySetResult(connection);
 
 		return connection;
 	}

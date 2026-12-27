@@ -55,6 +55,9 @@ internal sealed partial class SshRemoteAuthority : ISshServerAuthority
 	/// <summary>Gets or sets what ends the connection when the monitor says so.</summary>
 	public Action<SshDisconnectReason, string>? Disconnected { get; set; }
 
+	/// <summary>Gets or sets what sends the client a global request the server's process asks for.</summary>
+	public Func<SshRequest, CancellationToken, ValueTask<SshRequestReply>>? Requested { get; set; }
+
 	/// <inheritdoc />
 	public ReadOnlyMemory<byte> SessionId => _sessionId;
 

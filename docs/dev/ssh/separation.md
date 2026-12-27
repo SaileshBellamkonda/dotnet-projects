@@ -31,7 +31,12 @@ configured, and proves that in each of its threads; when it cannot, it ends. It 
 
 The server does not start unless the account is unprivileged, is not `nobody`, has a group of its own and is in no other,
 the PAM service file of the server is in `/etc/pam.d`, and root alone can change the program, the application folder, the
-.NET runtime, that file and the named host key files. The PAM service name is the one `pam_start` has to be given.
+.NET runtime, that file and the host key files. The PAM service name is the one `pam_start` has to be given.
+
+The server is given signers, not files, so it checks the host key files it knows: those of keys added with
+`AddHostKeyFile`, which reads the key from the file, and those named in `HostKeyFiles`. A key that the application reads
+itself and hands over as a signer, and whose file it does not name, is not checked; a key in a token or an agent has no
+file to check. `AddHostKeyFile` is internal as long as the mode is.
 
 **All network processes share one user id.** A network process cannot read the memory or descriptors of another, which
 are not dumpable, but it **can signal it, and so end it**: kill(2) asks for no more than the same user. A process that a
@@ -91,12 +96,20 @@ The cases are in [the front end cases](test-cases/front-ends-00001.md).
 - SFTP is made for operating system accounts: the network process parses the protocol, the server's process applies the
   path policies, approval, quota, bandwidth, locks and audit to each file operation, and the process of the account
   carries it out. A file operation is taken only from a connection that was allowed the subsystem.
-- A session is not resumed, and the server's process sends the client no global request of its own.
-- A password of more than 4096 bytes ends the connection.
-- What the network process measures and traces is not brought to the server's process, which traces no authentication.
+- A session is not resumed, and the server's process opens no channel to the client of its own. A global request of
+  the server's code is sent by the network process, which says what the client answered.
+- A password, or a password and its replacement together, of more than 256 KiB ends the connection: the largest packet
+  of the default limits.
+- The server's process measures and traces the connections, key exchanges and authentication itself. Channels and
+  sessions the network process measures and reports; the server's process takes only values of this library's lists and
+  marks them with `ssh.reported`. A consumer's own error types count as `other`. Audit does not rest on these reports.
 
-The tests of `Ssh.Server.Tests` run over this mode when `GOLDBULL_SSH_TEST_AUTHORITY` is `Remote`;
-`RemoteExclusions.cs` names the ones that do not, each with why. The other test projects run in one process only.
+The server, policy, terminal, administration and TCP forwarding tests run over this mode when
+`GOLDBULL_SSH_TEST_AUTHORITY` is `Remote`; `RemoteExclusions.cs` of a project names the ones that do not, each with why.
+The SFTP server tests run in one process only, since a separated server serves SFTP for operating system accounts alone.
+
+The start check does not compare request handlers, protocol extensions or forwarding protocols, so a network process
+that registers others than the server starts without complaint and refuses what it does not have.
 
 The options are `SshServerSeparationOptions`. The cases are in
 [the network process cases](test-cases/separation-00001.md) and

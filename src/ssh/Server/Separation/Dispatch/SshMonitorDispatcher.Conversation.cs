@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -13,6 +14,7 @@ using GoldBull.Ssh.Protocol;
 using GoldBull.Ssh.Protocol.Authentication;
 using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
+using GoldBull.Ssh.Server.Hosting;
 using GoldBull.Ssh.Server.Separation.Protocol;
 
 namespace GoldBull.Ssh.Server.Separation.Dispatch;
@@ -40,12 +42,14 @@ internal sealed partial class SshMonitorDispatcher
 	private async Task AuthenticateAsync(CancellationToken cancellationToken)
 	{
 		await Task.Yield();
+		using Activity? span = SshServerTelemetry.StartAuthentication();
 
 		try
 		{
 			_ = await _authority.AuthenticateAsync(new Conversation(this), user =>
 				{
 					_user = user;
+					_ = span?.SetTag("ssh.auth.method", string.Join(',', user.Methods));
 					LoggedIn?.Invoke(user);
 					WatchIdle();
 				},
@@ -53,10 +57,16 @@ internal sealed partial class SshMonitorDispatcher
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
-			// The connection ends.
+			// The connection ends; a client that had not logged in by then has not authenticated.
+			if (_user is null)
+			{
+				SshServerTelemetry.Fail(span, typeof(SshDisconnectedException).FullName!, Reason ?? EndedBy);
+			}
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
+			SshServerTelemetry.Fail(span, SshServerTelemetry.ErrorType(exception), exception is SshException failed ? failed.DisconnectReason : null);
+
 			// One that names a reason was told to the process already, which this finds closed.
 			if (!cancellationToken.IsCancellationRequested)
 			{

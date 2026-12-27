@@ -46,7 +46,7 @@ internal static class SshMonitorCatalog
 		[SshMonitorMessageType.AuthKeyQuery] = Request(FIXED + SshMonitorMaximum.NAME + KEY, static () => new SshMonitorAuthKeyQuery()),
 		[SshMonitorMessageType.AuthPublicKey] = Request(FIXED + SshMonitorMaximum.NAME + PROOF, static () => new SshMonitorAuthPublicKey()),
 		[SshMonitorMessageType.AuthHostBased] = Request(FIXED + SshMonitorMaximum.NAME + PROOF + SshMonitorMaximum.HOST + SshMonitorMaximum.USER, static () => new SshMonitorAuthHostBased()),
-		[SshMonitorMessageType.AuthPassword] = Request(FIXED + SshMonitorMaximum.PASSWORD * 2, static () => new SshMonitorAuthPassword()),
+		[SshMonitorMessageType.AuthPassword] = Request(FIXED + SshMonitorMaximum.PASSWORD, static () => new SshMonitorAuthPassword()),
 		[SshMonitorMessageType.AuthInteractive] = Request(FIXED + SshMonitorMaximum.NAME + SshMonitorMaximum.TEXT, static () => new SshMonitorAuthInteractive()),
 		[SshMonitorMessageType.AuthInteractiveAnswer] = Request(FIXED + SshMonitorMaximum.ROUND, static () => new SshMonitorAuthInteractiveAnswer()),
 		[SshMonitorMessageType.AuthGss] = Request(FIXED + SshMonitorMaximum.TOKEN, static () => new SshMonitorAuthGss()),
@@ -66,6 +66,8 @@ internal static class SshMonitorCatalog
 		[SshMonitorMessageType.HostKeyProof] = Request(FIXED + SshMonitorMaximum.HOST_KEYS * KEY, static () => new SshMonitorHostKeyProof()),
 		[SshMonitorMessageType.Report] = Request(FIXED + SshMonitorMaximum.REPORT_FIELDS * (LENGTH * 2 + SshMonitorMaximum.NAME + SshMonitorMaximum.REPORT_VALUE), static () => new SshMonitorReport()),
 		[SshMonitorMessageType.Authorize] = Request(FIXED + SshMonitorMaximum.NAME * 2 + SshMonitorMaximum.REQUEST_DATA, static () => new SshMonitorAuthorize()),
+		[SshMonitorMessageType.GlobalReply] = Request(FIXED + SshMonitorMaximum.ROUND, static () => new SshMonitorGlobalReply()),
+		[SshMonitorMessageType.Span] = Request(FIXED, static () => new SshMonitorSpan()),
 
 		[SshMonitorMessageType.Welcome] = Reply(LENGTH + SshMonitorMaximum.IDENTIFICATION, static () => new SshMonitorWelcome()),
 		[SshMonitorMessageType.Settings] = Reply(FIXED * 8 + SshMonitorMaximum.ROUND + SshMonitorMaximum.HOST * 2 + SshMonitorMaximum.HOST_KEYS * KEY, static () => new SshMonitorSettings()),
@@ -87,6 +89,7 @@ internal static class SshMonitorCatalog
 		[SshMonitorMessageType.Attached] = Reply(FIXED, static () => new SshMonitorAttached()),
 		[SshMonitorMessageType.ServiceResult] = Reply(LENGTH + SshAccountServiceLimits.MAXIMUM_REPLY, static () => new SshMonitorServiceResult()),
 		[SshMonitorMessageType.HostKeyProofReply] = Reply(LENGTH + SshMonitorMaximum.HOST_KEYS * (LENGTH + SshMonitorMaximum.SIGNATURE), static () => new SshMonitorHostKeyProofReply()),
+		[SshMonitorMessageType.GlobalRequest] = Reply(FIXED + SshMonitorMaximum.NAME + SshMonitorMaximum.ROUND, static () => new SshMonitorGlobalRequest()),
 
 		[SshMonitorMessageType.Data] = Any(FIXED + SshMonitorMaximum.DATA, static () => new SshMonitorData()),
 		[SshMonitorMessageType.Credit] = Any(FIXED, static () => new SshMonitorCredit()),

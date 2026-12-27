@@ -11,6 +11,7 @@ using GoldBull.Ssh.Client.Features;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.TestKit;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -75,6 +76,7 @@ internal sealed class AdminHost : IAsyncDisposable
 		}
 
 		Configure(services.AddSshServer(), Next);
+		SeparatedTestServers.SeparateWhenAsked(services);
 		_server = services.BuildServiceProvider();
 	}
 

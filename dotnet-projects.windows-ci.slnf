@@ -337,6 +337,7 @@
       "test/ssh/Server/Accounts/Ssh.Server.Accounts.Tests.csproj",
       "test/ssh/Server/Admin/Ssh.Server.Admin.Tests.csproj",
       "test/ssh/Server/Terminal/Ssh.Server.Terminal.Tests.csproj",
+      "test/ssh/Server/TestKit/Ssh.Server.TestKit.csproj",
       "test/ssh/Broker/Ssh.Broker.Tests.csproj",
       "test/ssh/Resume/Ssh.Resume.Tests.csproj",
       "test/ssh/Automation/Ssh.Automation.Tests.csproj",

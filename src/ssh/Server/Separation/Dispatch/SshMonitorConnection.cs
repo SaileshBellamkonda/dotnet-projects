@@ -9,7 +9,7 @@ namespace GoldBull.Ssh.Server.Separation.Dispatch;
 
 /// <summary>
 /// The connection of the client as the monitor knows it, which the policies are given. The protocol runs in the network
-/// process, so it opens no channel and sends no request.
+/// process, so it opens no channel, and what it asks of the client the network process sends.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,6 +23,7 @@ namespace GoldBull.Ssh.Server.Separation.Dispatch;
 /// <param name="sessionId">Gets the session identifier of the monitor's own key exchange.</param>
 /// <param name="algorithms">Gets the algorithms of the latest key exchange.</param>
 /// <param name="disconnect">Tells the network process to end the connection.</param>
+/// <param name="send">Sends the client a global request and gives what it answered.</param>
 /// <param name="closed">Completes when the connection has ended.</param>
 /// <param name="gone">Tells whether the network process serves the connection no longer.</param>
 /// <param name="drop">Gives the connection up without a word to the client.</param>
@@ -31,6 +32,7 @@ internal sealed class SshMonitorConnection(
 	Func<ReadOnlyMemory<byte>> sessionId,
 	Func<SshNegotiatedAlgorithms> algorithms,
 	Func<SshDisconnectReason, string, ValueTask> disconnect,
+	Func<SshRequest, CancellationToken, ValueTask<SshRequestReply>> send,
 	Task closed,
 	Func<bool> gone,
 	Func<ValueTask> drop) : ISshDroppableConnection
@@ -71,7 +73,7 @@ internal sealed class SshMonitorConnection(
 
 	/// <inheritdoc/>
 	public ValueTask<SshRequestReply> SendGlobalRequestAsync(SshRequest request, CancellationToken cancellationToken = default) =>
-		throw new NotSupportedException("The monitor sends no request.");
+		send(request, cancellationToken);
 
 	/// <inheritdoc/>
 	public ValueTask RequestKeyExchangeAsync(CancellationToken cancellationToken = default) =>
