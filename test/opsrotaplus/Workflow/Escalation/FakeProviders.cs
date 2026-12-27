@@ -29,10 +29,20 @@ internal sealed class FakeProviders :
 
 	public PhoneCallStatus CallStatus { get; set; } = PhoneCallStatus.Unknown;
 
+	/// <summary>Gets or sets what an e-mail send waits for before it goes out.</summary>
+	public Task EmailGate { get; set; } = Task.CompletedTask;
+
+	/// <summary>Gets how many e-mail sends were started.</summary>
+	public int EmailsStarted;
+
 	public List<(NotificationType Channel, string Address, string Text)> Sent { get; } = [];
 
-	public Task<bool> SendEmailAsync(string toEmail, string subject, string body, CancellationToken cancellationToken = default)
-		=> Task.FromResult(Send(NotificationType.Email, toEmail, $"{subject}|{body}"));
+	public async Task<bool> SendEmailAsync(string toEmail, string subject, string body, CancellationToken cancellationToken = default)
+	{
+		Interlocked.Increment(ref EmailsStarted);
+		await EmailGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+		return Send(NotificationType.Email, toEmail, $"{subject}|{body}");
+	}
 
 	public Task<string?> SendSmsAsync(string phoneNumber, string message, CancellationToken cancellationToken = default)
 		=> Task.FromResult(Send(NotificationType.Sms, phoneNumber, message) ? "sms-1" : null);

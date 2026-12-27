@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Connections;
+using GoldBull.OpsRotaPlus.Workflow.Escalation;
 using GoldBull.OpsRotaPlus.Workflow.Internal;
 using GoldBull.Workflow;
 
@@ -43,16 +44,7 @@ public static class OpsRotaPlusWorkflowBuilderExtensions
 		ArgumentNullException.ThrowIfNull(configure);
 
 		IServiceCollection services = builder.Services;
-		services.AddLogging();
-		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpsRotaPlusStepsOptions>, OpsRotaPlusStepsOptionsValidator>());
-		services.AddOptions<OpsRotaPlusStepsOptions>().Configure(configure).ValidateOnStart();
-
-		// Not TryAdd: another library may guard a type of its own, and a repeated guard changes nothing.
-		services.AddSingleton(new GuardedConnectionType(WebhookConnectionSender.CONNECTION_TYPE, ["OpsRotaPlus/"]));
-
-		services.TryAddSingleton<IOpsRotaPlusContactResolver, OpsRotaPlusContactResolver>();
-		services.TryAddSingleton<IOpsRotaPlusMessageComposer, OpsRotaPlusMessageComposer>();
-		services.TryAddSingleton<WebhookConnectionSender>();
+		services.AddSharedServices(configure);
 
 		services.TryAddTransient<IOpsRotaPlusCoreSteps, OpsRotaPlusCoreSteps>();
 		services.TryAddTransient<IOpsRotaPlusEmailNotificationSteps, OpsRotaPlusNotificationSteps>();
@@ -74,5 +66,76 @@ public static class OpsRotaPlusWorkflowBuilderExtensions
 			.AddAnnotatedStepsFromInterface<IOpsRotaPlusSlackNotificationSteps>()
 			.AddAnnotatedStepsFromInterface<IOpsRotaPlusTeamsNotificationSteps>()
 			.AddAnnotatedStepsFromInterface<IOpsRotaPlusWebhookNotificationSteps>();
+	}
+
+	/// <summary>
+	/// Adds the escalation workflow and its steps.
+	/// </summary>
+	/// <param name="builder">The worker builder.</param>
+	/// <returns>The <paramref name="builder"/>.</returns>
+	/// <remarks>
+	/// <para>
+	/// The options are those of <see cref="AddOpsRotaPlusSteps"/>, or what the host configures. The host registers
+	/// <see cref="IOpsRotaPlusDataOperations"/>, <see cref="IOpsRotaPlusAlertStore"/> and the notification services as for
+	/// that method.
+	/// </para>
+	/// <para>
+	/// The host fails to start without a fallback group and fallback channel, unless
+	/// <see cref="OpsRotaPlusStepsOptions.AllowNoFallbackGroup"/> is set, and when a fallback channel has no service.
+	/// </para>
+	/// </remarks>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> is <see langword="null"/>.</exception>
+	public static IWorkflowWorkerBuilder AddOpsRotaPlusEscalationWorkflow(this IWorkflowWorkerBuilder builder)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		IServiceCollection services = builder.Services;
+		services.AddSharedServices(configure: null);
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpsRotaPlusStepsOptions>, OpsRotaPlusEscalationOptionsValidator>());
+		services.TryAddSingleton<EscalationSender>();
+		services.TryAddTransient<IOpsRotaPlusEscalationSteps, OpsRotaPlusEscalationSteps>();
+
+		return builder
+			.AddAnnotatedStepsFromInterface<IOpsRotaPlusEscalationSteps>()
+			.AddAnnotatedWorkflowsFrom(typeof(EscalationWorkflow));
+	}
+
+	/// <summary>
+	/// Adds <see cref="IOpsRotaPlusAlertService"/>, which opens alerts and starts their escalation.
+	/// </summary>
+	/// <param name="services">The services of the host.</param>
+	/// <param name="configure">Sets the options, for a host that does not call <see cref="AddOpsRotaPlusSteps"/>.</param>
+	/// <returns>The <paramref name="services"/>.</returns>
+	/// <remarks>
+	/// The host registers <see cref="IOpsRotaPlusAlertStore"/> and a workflow client. The options of the runs it starts,
+	/// such as <see cref="OpsRotaPlusStepsOptions.MaxRepeats"/>, are read here and not by the worker.
+	/// </remarks>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>
+	public static IServiceCollection AddOpsRotaPlusAlertService(this IServiceCollection services, Action<OpsRotaPlusStepsOptions>? configure = null)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		services.AddSharedServices(configure);
+		services.TryAddTransient<IOpsRotaPlusAlertService, OpsRotaPlusAlertService>();
+		return services;
+	}
+
+	private static void AddSharedServices(this IServiceCollection services, Action<OpsRotaPlusStepsOptions>? configure)
+	{
+		services.AddLogging();
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpsRotaPlusStepsOptions>, OpsRotaPlusStepsOptionsValidator>());
+		OptionsBuilder<OpsRotaPlusStepsOptions> options = services.AddOptions<OpsRotaPlusStepsOptions>().ValidateOnStart();
+
+		if (configure is not null)
+		{
+			options.Configure(configure);
+		}
+
+		// Not TryAdd: another library may guard a type of its own, and a repeated guard changes nothing.
+		services.AddSingleton(new GuardedConnectionType(WebhookConnectionSender.CONNECTION_TYPE, ["OpsRotaPlus/"]));
+
+		services.TryAddSingleton<IOpsRotaPlusContactResolver, OpsRotaPlusContactResolver>();
+		services.TryAddSingleton<IOpsRotaPlusMessageComposer, OpsRotaPlusMessageComposer>();
+		services.TryAddSingleton<WebhookConnectionSender>();
 	}
 }

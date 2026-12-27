@@ -153,7 +153,7 @@ internal sealed class EscalationHost : IAsyncDisposable
 	}
 
 	[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "set_TimeProvider")]
-	private static extern void SetTimeProvider(WorkflowWorker worker, TimeProvider timeProvider);
+	internal static extern void SetTimeProvider(WorkflowWorker worker, TimeProvider timeProvider);
 
 	// A wait is measured from the start of the turn that armed it, which is the workflow time. The timestamp of the timer
 	// record itself comes from the system clock.

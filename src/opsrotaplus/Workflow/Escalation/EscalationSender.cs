@@ -32,16 +32,23 @@ internal sealed class EscalationSender(
 	/// <summary>Gets a value indicating whether the host registered what the channel sends through.</summary>
 	/// <param name="channel">The channel.</param>
 	/// <returns><see langword="true"/> when a send can be attempted.</returns>
-	public bool IsConfigured(NotificationType channel) => channel switch
+	public bool IsConfigured(NotificationType channel) => IsConfigured(services, _options, channel);
+
+	/// <summary>Gets a value indicating whether the host registered what the channel sends through.</summary>
+	/// <param name="services">The services of the host.</param>
+	/// <param name="options">The options that name the service keys.</param>
+	/// <param name="channel">The channel.</param>
+	/// <returns><see langword="true"/> when a send can be attempted.</returns>
+	public static bool IsConfigured(IServiceProvider services, OpsRotaPlusStepsOptions options, NotificationType channel) => channel switch
 	{
-		NotificationType.Email => Service<IOpsRotaPlusEmailNotificationService>(_options.EmailServiceKey) is not null,
-		NotificationType.Sms => Service<IOpsRotaPlusSmsNotificationService>(_options.SmsServiceKey) is not null,
-		NotificationType.PhoneCall => Service<IOpsRotaPlusPhoneCallNotificationService>(_options.PhoneCallServiceKey) is not null,
-		NotificationType.PushNotification => Service<IOpsRotaPlusPushNotificationService>(_options.PushServiceKey) is not null,
-		NotificationType.Slack => Service<IOpsRotaPlusSlackNotificationService>(_options.SlackServiceKey) is not null,
-		NotificationType.MicrosoftTeams => Service<IOpsRotaPlusTeamsNotificationService>(_options.TeamsServiceKey) is not null,
-		NotificationType.Webhook => Service<IConnectionSource>(_options.WebhookServiceKey) is not null
-			&& Service<IConnectionHttpClientProvider>(_options.WebhookServiceKey) is not null,
+		NotificationType.Email => services.GetKeyedService<IOpsRotaPlusEmailNotificationService>(options.EmailServiceKey) is not null,
+		NotificationType.Sms => services.GetKeyedService<IOpsRotaPlusSmsNotificationService>(options.SmsServiceKey) is not null,
+		NotificationType.PhoneCall => services.GetKeyedService<IOpsRotaPlusPhoneCallNotificationService>(options.PhoneCallServiceKey) is not null,
+		NotificationType.PushNotification => services.GetKeyedService<IOpsRotaPlusPushNotificationService>(options.PushServiceKey) is not null,
+		NotificationType.Slack => services.GetKeyedService<IOpsRotaPlusSlackNotificationService>(options.SlackServiceKey) is not null,
+		NotificationType.MicrosoftTeams => services.GetKeyedService<IOpsRotaPlusTeamsNotificationService>(options.TeamsServiceKey) is not null,
+		NotificationType.Webhook => services.GetKeyedService<IConnectionSource>(options.WebhookServiceKey) is not null
+			&& services.GetKeyedService<IConnectionHttpClientProvider>(options.WebhookServiceKey) is not null,
 		_ => false,
 	};
 
