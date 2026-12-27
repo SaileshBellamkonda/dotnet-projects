@@ -55,7 +55,8 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 	private static readonly SshTcpCarrierConnector _tcp = new();
 
 	/// <summary>Gets what the client logs to, or <see langword="null"/> when the container has no logger factory.</summary>
-	public ILogger? Logger => provider.GetService<ILoggerFactory>()?.CreateLogger(LOG_CATEGORY);
+	// Looked up once: a container that is disposing refuses lookups while the pool still runs work that logs.
+	public ILogger? Logger { get; } = provider.GetService<ILoggerFactory>()?.CreateLogger(LOG_CATEGORY);
 
 	public ValueTask<ISshConnection> ConnectAsync(SshConnectionIdentity identity, CancellationToken cancellationToken = default)
 	{

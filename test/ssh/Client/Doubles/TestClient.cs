@@ -29,6 +29,10 @@ internal sealed class TestClient : IAsyncDisposable
 
 	public ISshConnectionPool Pool => _provider.GetRequiredService<ISshConnectionPool>();
 
+	/// <summary>Gets a service of the container; the container disposes what was made last first.</summary>
+	public T Resolve<T>()
+		where T : notnull => _provider.GetRequiredService<T>();
+
 	/// <summary>Makes a client whose known-hosts store holds the entries.</summary>
 	public static TestClient Knowing(ISshCarrierConnector connector, params SshKnownHost[] entries) =>
 		new(connector, builder => builder.ConfigureAuthentication(authentication => authentication.UseKnownHostStore(OWNER, new MemoryKnownHostStore(entries))));
