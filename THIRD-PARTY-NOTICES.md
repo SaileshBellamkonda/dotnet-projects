@@ -1503,6 +1503,13 @@ The tests of the Berth K3s module use the NuGet package KubernetesClient
 the MIT License, and on Fractions, Copyright (c) 2013-2022, Daniel Mueller, under the BSD 2-Clause License. They are
 NuGet dependencies of a test project, and none of their files is part of a package of this repository.
 
+## IBM Data Server Provider for .NET (repository only, not packaged)
+
+The tests of the Berth Db2 module use the NuGet packages Net.IBM.Data.Db2, Net.IBM.Data.Db2-lnx and
+Net.IBM.Data.Db2-osx, which are not open source: they are licensed under IBM's International Program License Agreement
+and license information, the file `Lic_en.txt` of each package, and ask for its acceptance. They are NuGet dependencies
+of a test project, and none of their files is part of a package of this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed

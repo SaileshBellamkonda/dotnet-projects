@@ -396,6 +396,8 @@ jobs:
           )
           berth_privileged_projects=(
             test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj
+            # Built only: no step runs it, because of the license of its image (docs/dev/ci.md#berth-tests-and-expected-skips).
+            test/berth/Modules/Db2/Berth.Modules.Db2.Tests.csproj
           )
           berth_tooling_projects=(
             test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj

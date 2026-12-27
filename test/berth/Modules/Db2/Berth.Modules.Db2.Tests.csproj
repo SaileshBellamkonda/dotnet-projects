@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+	</ItemGroup>
+
+	<!--
+		IBM's driver has one package per operating system. Its build and native assets copy IBM's native client into the
+		output, which CI archives and uploads; they stay excluded, as that client may not be passed on.
+	-->
+	<ItemGroup Condition=" $([MSBuild]::IsOSPlatform('Linux')) ">
+		<PackageReference Include="Net.IBM.Data.Db2-lnx" ExcludeAssets="build;buildTransitive;contentFiles;native" />
+	</ItemGroup>
+
+	<ItemGroup Condition=" $([MSBuild]::IsOSPlatform('OSX')) ">
+		<PackageReference Include="Net.IBM.Data.Db2-osx" ExcludeAssets="build;buildTransitive;contentFiles;native" />
+	</ItemGroup>
+
+	<ItemGroup Condition=" $([MSBuild]::IsOSPlatform('Windows')) ">
+		<PackageReference Include="Net.IBM.Data.Db2" ExcludeAssets="build;buildTransitive;contentFiles;native" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../../../src/berth/Modules/Db2/Berth.Modules.Db2.csproj" />
+		<ProjectReference Include="../../Testing/Berth.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

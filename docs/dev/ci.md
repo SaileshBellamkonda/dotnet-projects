@@ -132,7 +132,8 @@ The `build` job and the test jobs share three composite actions:
 
 - `.github/actions/upload-build`: packs one archive (a zstd tarball of the `bin/Release` and `obj` directories of the
   projects that its list names, level 12), uploads it and deletes it before the next one is packed, so the runner's disk
-  holds one archive at a time. Level 12 gives output about a tenth smaller than the default level for a few more minutes
+  holds one archive at a time. It leaves out `IBM.Data.Db2.dll`, IBM's driver of the Db2 module tests, which may not be
+  passed on. Level 12 gives output about a tenth smaller than the default level for a few more minutes
   of the `build` job. Level 19 is smaller again but several times slower, too slow for the 30-minute limit.
 
 - `.github/actions/fetch-build`: restores the NuGet package cache, downloads the build-output artifacts whose name
@@ -226,6 +227,8 @@ numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
   run of the solution does not start it either. The same holds for `test/berth/Modules/Couchbase`: running the Couchbase
   Server image accepts the license agreement of Couchbase. It also holds for `test/berth/Modules/RavenDb`: using the
   RavenDB image accepts the license agreement of RavenDB.
+  `test/berth/Modules/Db2` is built with the `privileged` leg and never run: downloading or using its image accepts IBM's
+  license agreement.
   `test/berth/Modules/Seq` is built with the `tooling` leg and never run: running its image accepts the Seq agreement.
   Its test that starts the image is explicit, so a run of the solution does not start it either.
 - The `docker` job of `.github/workflows/berth.yml`, on a push to a `feature/**` or `track/worktree/**` branch that

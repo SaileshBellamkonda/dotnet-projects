@@ -81,6 +81,9 @@
 		<PackageReference Include="MongoDB.Driver" />
 		<PackageReference Include="Moq" />
 		<PackageReference Include="MyCouch" />
+		<PackageReference Include="Net.IBM.Data.Db2" />
+		<PackageReference Include="Net.IBM.Data.Db2-lnx" />
+		<PackageReference Include="Net.IBM.Data.Db2-osx" />
 		<PackageReference Include="Newtonsoft.Json" />
 		<PackageReference Include="Neo4j.Driver" />
 		<PackageReference Include="Npgsql" />
