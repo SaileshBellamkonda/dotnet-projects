@@ -1,0 +1,91 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+namespace GoldBull.Workflow.Steps.Files;
+
+/// <summary>Workflow steps that work on the files of a worker, below configured roots.</summary>
+public interface IFileSteps
+{
+	/// <summary>Reads a file.</summary>
+	/// <param name="request">What to read.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the content, size and digest.</returns>
+	/// <exception cref="StepFailureException">The path is refused, the file cannot be read, it is larger than the inline limit, or it is not UTF-8 text and Base64 was not asked for.</exception>
+	[Step(Name = "Files/Read", Version = "V1", Label = "Read a file",
+		Description = "Returns the content of a small file as text or Base64.", ConnectionsMarked = true)]
+	Task<FileReadResultV1> ReadV1Async(FileReadRequestV1 request, CancellationToken cancellationToken = default);
+
+	/// <summary>Writes a file.</summary>
+	/// <param name="request">What to write, and where.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the path, size and digest.</returns>
+	/// <exception cref="StepFailureException">The path is refused, not exactly one content is given, the content passes the limit, or the file exists and may not be replaced.</exception>
+	[Step(Name = "Files/Write", Version = "V1", Label = "Write a file",
+		Description = "Writes text or Base64 bytes to a file, all or nothing.", ConnectionsMarked = true)]
+	Task<FileWriteResultV1> WriteV1Async(FileWriteRequestV1 request, CancellationToken cancellationToken = default);
+
+	/// <summary>Copies a file.</summary>
+	/// <param name="request">The source and the destination.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the destination and whether it already held the content.</returns>
+	/// <exception cref="StepFailureException">A path is refused, the source cannot be read or passes the limit, or the destination holds other content and may not be replaced.</exception>
+	[Step(Name = "Files/Copy", Version = "V1", Label = "Copy a file",
+		Description = "Copies a file.", ConnectionsMarked = true)]
+	Task<FileTransferResultV1> CopyV1Async(FileTransferRequestV1 request, CancellationToken cancellationToken = default);
+
+	/// <summary>Moves a file.</summary>
+	/// <param name="request">The source and the destination.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the destination and whether the move was already done.</returns>
+	/// <exception cref="StepFailureException">A path is refused, neither file exists, or the destination holds other content and may not be replaced.</exception>
+	[Step(Name = "Files/Move", Version = "V1", Label = "Move a file",
+		Description = "Moves or renames a file.", ConnectionsMarked = true)]
+	Task<FileTransferResultV1> MoveV1Async(FileTransferRequestV1 request, CancellationToken cancellationToken = default);
+
+	/// <summary>Deletes a file or folder.</summary>
+	/// <param name="request">What to delete.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns whether something was deleted.</returns>
+	/// <exception cref="StepFailureException">The path is refused or is a root, the folder is not empty and the request is not recursive, or the path is missing and that is not ignored.</exception>
+	[Step(Name = "Files/Delete", Version = "V1", Label = "Delete a file or folder",
+		Description = "Deletes a file, a link or a folder.", ConnectionsMarked = true)]
+	Task<FileDeleteResultV1> DeleteV1Async(FileDeleteRequestV1 request, CancellationToken cancellationToken = default);
+
+	/// <summary>Lists a folder.</summary>
+	/// <param name="request">Which folder, and how.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the entries and whether there are more.</returns>
+	/// <exception cref="StepFailureException">The path is refused, is not a folder, or the request is not usable.</exception>
+	[Step(Name = "Files/List", Version = "V1", Label = "List a folder",
+		Description = "Lists the files and folders of a folder.", ConnectionsMarked = true)]
+	Task<FileListResultV1> ListV1Async(FileListRequestV1 request, CancellationToken cancellationToken = default);
+
+	/// <summary>Computes the digest of a file.</summary>
+	/// <param name="request">The file and the hash.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the digest and size.</returns>
+	/// <exception cref="StepFailureException">The path is refused, or the file cannot be read or passes the limit.</exception>
+	[Step(Name = "Files/Hash", Version = "V1", Label = "Hash a file",
+		Description = "Computes the SHA-2 digest of a file.", ConnectionsMarked = true)]
+	Task<FileHashResultV1> HashV1Async(FileHashRequestV1 request, CancellationToken cancellationToken = default);
+
+	/// <summary>Packs files into an archive.</summary>
+	/// <param name="request">What to pack, and where.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the archive, its entry count and size.</returns>
+	/// <exception cref="StepFailureException">A path is refused, the sources do not suit the format, a limit is passed, or the destination exists and may not be replaced.</exception>
+	[Step(Name = "Files/Archive", Version = "V1", Label = "Pack files",
+		Description = "Packs files and folders into a zip, tar, tar.gz or gzip file.", ConnectionsMarked = true)]
+	Task<FileArchiveResultV1> ArchiveV1Async(FileArchiveRequestV1 request, CancellationToken cancellationToken = default);
+
+	/// <summary>Unpacks an archive.</summary>
+	/// <param name="request">The archive and the destination.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the destination, the number of files and their size.</returns>
+	/// <exception cref="StepFailureException">A path is refused, the archive is unusable or holds an entry that is not allowed, a limit is passed, or the destination exists and may not be replaced.</exception>
+	[Step(Name = "Files/Extract", Version = "V1", Label = "Unpack an archive",
+		Description = "Unpacks a zip, tar, tar.gz or gzip file.", ConnectionsMarked = true)]
+	Task<FileExtractResultV1> ExtractV1Async(FileExtractRequestV1 request, CancellationToken cancellationToken = default);
+}

@@ -1,0 +1,93 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+
+namespace GoldBull.Workflow.Steps.Files;
+
+/// <summary>Tests of <c>Files/List</c>. No more entries are returned than the limit, and links to folders are not followed.</summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+public sealed class FileListTests
+{
+	[Fact]
+	public async Task List_GivesTheEntriesOfTheFolder()
+	{
+		using FileStepsHost host = new();
+		string file = FileStepsHost.Put(host.Root, "a.txt", "abc");
+		FileStepsHost.Put(host.Root, Path.Join("sub", "b.txt"));
+
+		FileListResultV1 result = await host.ListAsync(host.Root).ConfigureAwait(true);
+
+		Assert.False(result.Truncated);
+		Assert.Equal(["a.txt", "sub"], result.Entries.Select(static entry => entry.Name).Order(StringComparer.Ordinal));
+		FileEntryV1 listed = result.Entries.Single(static entry => !entry.IsDirectory);
+		Assert.Equal(file, listed.FullPath);
+		Assert.Equal(3, listed.Size);
+		Assert.Equal(new DateTimeOffset(File.GetLastWriteTimeUtc(file), TimeSpan.Zero), listed.ModifiedAt);
+		Assert.Equal(0, result.Entries.Single(static entry => entry.IsDirectory).Size);
+	}
+
+	[Theory]
+	[InlineData(false, null, "a.txt,c.log,sub")]
+	[InlineData(true, null, "a.txt,b.txt,c.log,sub")]
+	[InlineData(false, "*.txt", "a.txt")]
+	[InlineData(true, "*.txt", "a.txt,b.txt")]
+	[InlineData(false, "?.log", "c.log")]
+	public async Task List_FollowsPatternAndRecursion(bool recursive, string? pattern, string names)
+	{
+		ArgumentNullException.ThrowIfNull(names);
+		using FileStepsHost host = new();
+		FileStepsHost.Put(host.Root, "a.txt");
+		FileStepsHost.Put(host.Root, "c.log");
+		FileStepsHost.Put(host.Root, Path.Join("sub", "b.txt"));
+
+		FileListResultV1 result = await host.ListAsync(host.Root, pattern, recursive).ConfigureAwait(true);
+
+		Assert.Equal(names.Split(','), result.Entries.Select(static entry => entry.Name).Order(StringComparer.Ordinal));
+	}
+
+	[Theory]
+	[InlineData(3, null, 3, false)]
+	[InlineData(2, null, 2, true)]
+	[InlineData(2, 100, 2, true)]
+	[InlineData(3, 1, 1, true)]
+	public async Task List_StopsAtTheLimit(int limit, int? maxEntries, int count, bool truncated)
+	{
+		using FileStepsHost host = new(options => options.MaxListEntries = limit);
+		foreach (string name in new[] { "a", "b", "c" })
+		{
+			FileStepsHost.Put(host.Root, name);
+		}
+
+		FileListResultV1 result = await host.ListAsync(host.Root, maxEntries: maxEntries).ConfigureAwait(true);
+
+		Assert.Equal(count, result.Entries.Count);
+		Assert.Equal(truncated, result.Truncated);
+	}
+
+	[Theory]
+	[InlineData("a.txt", null)]
+	[InlineData("missing", null)]
+	[InlineData(".", 0)]
+	public async Task List_WithARequestThatCannotBeRun_Fails(string name, int? maxEntries)
+	{
+		using FileStepsHost host = new();
+		FileStepsHost.Put(host.Root, "a.txt");
+
+		await Assert.ThrowsAsync<StepFailureException>(() => host.ListAsync(Path.Join(host.Root, name), maxEntries: maxEntries)).ConfigureAwait(true);
+	}
+
+	[Fact]
+	public async Task List_Recursive_DoesNotEnterALinkedFolder()
+	{
+		using FileStepsHost host = new();
+		FileStepsHost.Put(host.Outside, "secret.txt");
+		FileStepsHost.LinkFolder(Path.Join(host.Root, "link"), host.Outside);
+
+		FileListResultV1 result = await host.ListAsync(host.Root, recursive: true).ConfigureAwait(true);
+
+		Assert.DoesNotContain(result.Entries, static entry => entry.Name == "secret.txt");
+	}
+}
