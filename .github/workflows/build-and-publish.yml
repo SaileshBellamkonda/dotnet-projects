@@ -858,13 +858,19 @@ jobs:
             test/ssh/TestKit/Ssh.TestKit.csproj
             test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj
           )
+          # Libraries and programs that only SSH test projects use (not test projects either): carried by that archive alone.
+          ssh_libraries=(
+            test/ssh/FrontEndHost/Ssh.FrontEndHost.csproj
+            test/ssh/SeparationHost/Ssh.SeparationHost.csproj
+            test/ssh/Server/TestKit/Ssh.Server.TestKit.csproj
+          )
           standalone=test/nettiller/Integration/Standalone/NetTiller.Integration.Standalone.Tests.csproj
           nettiller_workflow=test/nettiller/Integration/Workflow/NetTiller.Integration.Workflow.Tests.csproj
           nettiller_dtfx=test/nettiller/Integration/DTFx/NetTiller.Integration.DTFx.Tests.csproj
 
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
-          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${ssh_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
+          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${ssh_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "${ssh_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
           actual=$(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
             echo "::error::The test projects of dotnet-projects.linux.slnf and of the 'List the projects of each build archive' step differ."
@@ -884,7 +890,7 @@ jobs:
           list build-opsrotaplus "${opsrotaplus_projects[@]}" "${test_libraries[@]}"
           list build-logmgmt "${logmgmt_projects[@]}" "${test_libraries[@]}"
           list build-servicenow "${servicenow_projects[@]}" "${test_libraries[@]}"
-          list build-ssh "${ssh_projects[@]}" "${test_libraries[@]}"
+          list build-ssh "${ssh_projects[@]}" "${test_libraries[@]}" "${ssh_libraries[@]}"
           list build-nettiller "${nettiller_projects[@]}" "${test_libraries[@]}"
           list build-browser "${browser_projects[@]}" "${test_libraries[@]}" "${browser_hosts[@]}" "${asset_hosts[@]}"
           list build-nettiller-standalone "$standalone" "${test_libraries[@]}"
