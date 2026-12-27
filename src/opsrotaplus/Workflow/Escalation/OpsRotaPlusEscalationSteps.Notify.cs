@@ -79,7 +79,7 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 			return new NotifyFallbackResultV1(0);
 		}
 
-		FallbackPages pages = new(this, alert, context?.StepName);
+		PageBatch pages = new(this, alert, context?.StepName);
 
 		if (options.Value.FallbackGroupId is Guid groupId)
 		{
@@ -91,30 +91,7 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 				Level = 0,
 				Purpose = AlertNotificationPurpose.Fallback,
 			};
-			NotificationType[] channels = [.. options.Value.FallbackChannels.Distinct()];
-
-			// The groups first: a channel without a group address is then paged member by member.
-			ConcurrentQueue<NotificationType> perMember = new(channels.Where(channel => !EscalationSender.HasGroupChannels(channel)));
-			await pages.SendAsync(
-				channels
-					.Where(EscalationSender.HasGroupChannels)
-					.Select(channel => new AlertNotificationKey { AlertId = request.AlertId, GroupId = groupId, Channel = channel, Occurrence = occurrence }),
-				withoutAddress: key => perMember.Enqueue(key.Channel),
-				cancellationToken).ConfigureAwait(false);
-
-			if (!perMember.IsEmpty)
-			{
-				IReadOnlyList<User> members = await data.GetActiveUsersInGroupAsync(groupId, cancellationToken).ConfigureAwait(false);
-				await pages.SendAsync(
-					members
-						.Where(member => member.IsActive)
-						.Select(member => member.Id)
-						.Order()
-						.Take(options.Value.MaxRecipientsPerLevel)
-						.SelectMany(userId => perMember.Select(channel => new AlertNotificationKey { AlertId = request.AlertId, UserId = userId, Channel = channel, Occurrence = occurrence })),
-					withoutAddress: null,
-					cancellationToken).ConfigureAwait(false);
-			}
+			await PageFallbackGroupAsync(pages, request.AlertId, groupId, occurrence, cancellationToken).ConfigureAwait(false);
 		}
 
 		if (pages.Notified == 0)
@@ -127,6 +104,37 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 				CultureInfo.InvariantCulture,
 				$"{pages.Failures.Count} of {pages.Tried} fallback pages failed. First: {first.Message}"))
 			: new NotifyFallbackResultV1(pages.Notified);
+	}
+
+	// One post on each channel the group has an address for, and a page to each member on the others.
+	private async Task PageFallbackGroupAsync(PageBatch pages, Guid alertId, Guid groupId, NotificationOccurrence occurrence, CancellationToken cancellationToken)
+	{
+		NotificationType[] channels = [.. options.Value.FallbackChannels.Distinct()];
+
+		// The groups first: a channel without a group address is then paged member by member.
+		ConcurrentQueue<NotificationType> perMember = new(channels.Where(channel => !EscalationSender.HasGroupChannels(channel)));
+		await pages.SendAsync(
+			channels
+				.Where(EscalationSender.HasGroupChannels)
+				.Select(channel => new AlertNotificationKey { AlertId = alertId, GroupId = groupId, Channel = channel, Occurrence = occurrence }),
+			withoutAddress: key => perMember.Enqueue(key.Channel),
+			cancellationToken).ConfigureAwait(false);
+
+		if (perMember.IsEmpty)
+		{
+			return;
+		}
+
+		IReadOnlyList<User> members = await data.GetActiveUsersInGroupAsync(groupId, cancellationToken).ConfigureAwait(false);
+		await pages.SendAsync(
+			members
+				.Where(member => member.IsActive)
+				.Select(member => member.Id)
+				.Order()
+				.Take(options.Value.MaxRecipientsPerLevel)
+				.SelectMany(userId => perMember.Select(channel => new AlertNotificationKey { AlertId = alertId, UserId = userId, Channel = channel, Occurrence = occurrence })),
+			withoutAddress: null,
+			cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
@@ -174,8 +182,8 @@ internal sealed partial class OpsRotaPlusEscalationSteps
 		return new NotifyRecipientResultV1(AlertNotificationOutcome.Sent, messageId);
 	}
 
-	// The sends of one fallback page, several at a time, with what became of them.
-	private sealed class FallbackPages(OpsRotaPlusEscalationSteps steps, Alert alert, string? stepName)
+	// The sends of one page to several recipients, several at a time, with what became of them.
+	private sealed class PageBatch(OpsRotaPlusEscalationSteps steps, Alert alert, string? stepName)
 	{
 		private int _notified;
 		private int _tried;

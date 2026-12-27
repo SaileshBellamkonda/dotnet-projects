@@ -453,6 +453,7 @@ public sealed class EscalationNotifyStepsTests : IDisposable
 		return new OpsRotaPlusEscalationSteps(
 			ScriptedProxy.Create<IOpsRotaPlusDataOperations>(_data, out _),
 			ScriptedProxy.Create<IOpsRotaPlusAlertStore>(_alerts, out _),
+			ScriptedProxy.Create<IOpsRotaPlusSlaStore>([], out _),
 			new OpsRotaPlusMessageComposer(),
 			new EscalationSender(provider, _resolver, new WebhookConnectionSender(provider, options), options),
 			options,

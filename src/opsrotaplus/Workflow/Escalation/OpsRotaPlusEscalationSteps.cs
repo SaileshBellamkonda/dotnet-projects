@@ -17,10 +17,12 @@ namespace GoldBull.OpsRotaPlus.Workflow.Escalation;
 internal sealed partial class OpsRotaPlusEscalationSteps(
 	IOpsRotaPlusDataOperations data,
 	IOpsRotaPlusAlertStore alerts,
+	IOpsRotaPlusSlaStore slaTargets,
 	IOpsRotaPlusMessageComposer composer,
 	EscalationSender sender,
 	IOptions<OpsRotaPlusStepsOptions> options,
-	ILogger<OpsRotaPlusEscalationSteps> logger) : IOpsRotaPlusEscalationSteps
+	ILogger<OpsRotaPlusEscalationSteps> logger,
+	IOpsRotaPlusAlertDeadlineSource? deadlineSource = null) : IOpsRotaPlusEscalationSteps
 {
 	private readonly ILogger<OpsRotaPlusEscalationSteps> _logger = logger;
 

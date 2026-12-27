@@ -76,8 +76,8 @@ public static class OpsRotaPlusWorkflowBuilderExtensions
 	/// <remarks>
 	/// <para>
 	/// The options are those of <see cref="AddOpsRotaPlusSteps"/>, or what the host configures. The host registers
-	/// <see cref="IOpsRotaPlusDataOperations"/>, <see cref="IOpsRotaPlusAlertStore"/> and the notification services as for
-	/// that method.
+	/// <see cref="IOpsRotaPlusDataOperations"/>, <see cref="IOpsRotaPlusAlertStore"/>, <see cref="IOpsRotaPlusSlaStore"/> and
+	/// the notification services as for that method. An <see cref="IOpsRotaPlusAlertDeadlineSource"/> is optional.
 	/// </para>
 	/// <para>
 	/// The host fails to start without a fallback group and fallback channel, unless

@@ -11,10 +11,6 @@ namespace GoldBull.OpsRotaPlus.Workflow.Escalation;
 internal sealed partial class OpsRotaPlusEscalationSteps
 {
 	/// <inheritdoc/>
-	public Task<DeadlineDecisionV1> EvaluateDeadlineAsync(EvaluateDeadlineRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc/>
 	public Task<RemindAcknowledgerResultV1> RemindAcknowledgerAsync(RemindAcknowledgerRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 		=> throw new NotImplementedException();
 

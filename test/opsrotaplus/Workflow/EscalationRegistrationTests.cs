@@ -140,6 +140,7 @@ public sealed class EscalationRegistrationTests
 		ServiceCollection services = new();
 		services.AddSingleton(SingleMethodProxy.Create<IOpsRotaPlusDataOperations>(string.Empty, static _ => null));
 		services.AddSingleton(SingleMethodProxy.Create<IOpsRotaPlusAlertStore>(string.Empty, static _ => null));
+		services.AddSingleton(SingleMethodProxy.Create<IOpsRotaPlusSlaStore>(string.Empty, static _ => null));
 		services.AddSingleton<IOpsRotaPlusEmailNotificationService>(new FakeProviders());
 		services.AddInMemoryWorkflowStore(static options => options.HubName = "default");
 

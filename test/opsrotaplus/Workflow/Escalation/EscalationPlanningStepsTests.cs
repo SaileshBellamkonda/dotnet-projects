@@ -232,6 +232,7 @@ public sealed class EscalationPlanningStepsTests
 		=> new(
 			ScriptedProxy.Create<IOpsRotaPlusDataOperations>(_data, out _),
 			ScriptedProxy.Create<IOpsRotaPlusAlertStore>(_alerts, out _store),
+			ScriptedProxy.Create<IOpsRotaPlusSlaStore>([], out _),
 			new OpsRotaPlusMessageComposer(),
 			null!,
 			Options.Create(_options),

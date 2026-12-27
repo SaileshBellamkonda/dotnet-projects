@@ -239,6 +239,7 @@ public sealed class EscalationAutomationTests
 		return new OpsRotaPlusEscalationSteps(
 			ScriptedProxy.Create<IOpsRotaPlusDataOperations>(data, out _),
 			ScriptedProxy.Create<IOpsRotaPlusAlertStore>(alerts, out _),
+			ScriptedProxy.Create<IOpsRotaPlusSlaStore>([], out _),
 			new OpsRotaPlusMessageComposer(),
 			null!,
 			Options.Create(_options),
