@@ -48,10 +48,35 @@ internal sealed partial class CryptoSteps(
 	}
 
 	/// <inheritdoc/>
-	public Task<CryptoSignResultV1> SignV1Async(CryptoSignRequestV1 request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	public Task<CryptoSignResultV1> SignV1Async(CryptoSignRequestV1 request, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+		return RunAsync("Crypto/Sign", "crypto_sign", () => SignAsync(request, cancellationToken), cancellationToken);
+	}
 
 	/// <inheritdoc/>
-	public Task<CryptoVerifyResultV1> VerifyV1Async(CryptoVerifyRequestV1 request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+	public Task<CryptoVerifyResultV1> VerifyV1Async(CryptoVerifyRequestV1 request, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+		return RunAsync("Crypto/Verify", "crypto_verify", () => VerifyAsync(request, cancellationToken), cancellationToken);
+	}
+
+	private async Task<CryptoSignResultV1> SignAsync(CryptoSignRequestV1 request, CancellationToken cancellationToken)
+	{
+		CryptoSignatures.Scheme scheme = CryptoSignatures.SchemeOf(request.Algorithm);
+		byte[] data = CryptoCodec.ReadData(request.Data, request.DataEncoding, options.MaxInputBytes);
+		string pem = await ReadSecretAsync(request.Key, CryptoKeyUsage.Sign, cancellationToken).ConfigureAwait(false);
+		byte[] signature = CryptoSignatures.Sign(scheme, request.Key, pem, data);
+		return new CryptoSignResultV1(CryptoCodec.Write(signature, request.OutputEncoding));
+	}
+
+	private async Task<CryptoVerifyResultV1> VerifyAsync(CryptoVerifyRequestV1 request, CancellationToken cancellationToken)
+	{
+		CryptoSignatures.Scheme scheme = CryptoSignatures.SchemeOf(request.Algorithm);
+		byte[] data = CryptoCodec.ReadData(request.Data, request.DataEncoding, options.MaxInputBytes);
+		string pem = await ReadSecretAsync(request.Key, CryptoKeyUsage.Verify, cancellationToken).ConfigureAwait(false);
+		return new CryptoVerifyResultV1(CryptoSignatures.Verify(scheme, request.Key, pem, data, request.Signature, request.SignatureEncoding));
+	}
 
 	private CryptoHashResultV1 Hash(CryptoHashRequestV1 request)
 	{
