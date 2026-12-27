@@ -304,6 +304,12 @@ public sealed partial class WorkflowWorker : IDisposable, IAsyncDisposable
 	/// </remarks>
 	public IReadOnlyCollection<string> RegisteredWorkflowNames => _workflows.Names;
 
+	/// <summary>Tells whether a workflow of a name and version is registered, for a test environment that explains a stall.</summary>
+	/// <param name="name">The registered name.</param>
+	/// <param name="version">The registered version, or <see langword="null"/> for the unversioned registration.</param>
+	/// <returns><see langword="true"/> when a turn of that workflow can run here.</returns>
+	internal bool RunsWorkflow(string name, string? version) => _workflows.TryGet(name, version, out _);
+
 	/// <summary>Gets the distinct names of every step registered on this worker, independent of whether any has ever been dispatched.</summary>
 	/// <remarks>See <see cref="RegisteredWorkflowNames"/> for why this is not otherwise observable via metrics.</remarks>
 	public IReadOnlyCollection<string> RegisteredStepNames => _steps.Names;

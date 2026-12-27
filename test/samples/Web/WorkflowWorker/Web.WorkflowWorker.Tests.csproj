@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Web.WorkflowWorker.Tests
+	Shows how to test a workflow of an application with GoldBull.Workflow.Testing: the purchase approval of the worker sample is
+	decided, times out after its seven days, and is replayed from its history. Needs no server, database or container.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\samples\Web\WorkflowWorker\Web.WorkflowWorker.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Testing\Workflow.Testing.csproj" />
+	</ItemGroup>
+</Project>

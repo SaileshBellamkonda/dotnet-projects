@@ -88,9 +88,11 @@ internal static partial class NetTillerStandaloneRules
 
 		ImmutableArray<ProjectEdge> references =
 		[
-			.. IncludesOf(XDocument.Load(projectFile), ProjectReferenceElement)
-				.Select(include => Path.GetFullPath(Path.Combine(projectDirectory, include.Replace('\\', Path.DirectorySeparatorChar))))
-				.Select(static fullPath => new ProjectEdge(Path.GetFileNameWithoutExtension(fullPath), fullPath))
+			.. XDocument.Load(projectFile)
+				.Descendants(ProjectReferenceElement)
+				.SelectMany(static element => IncludesOf(element), static (element, include) => (Include: include, AnalyzerOnly: ProjectReferenceGraph.IsAnalyzerReference(element)))
+				.Select(reference => (FullPath: Path.GetFullPath(Path.Combine(projectDirectory, reference.Include.Replace('\\', Path.DirectorySeparatorChar))), reference.AnalyzerOnly))
+				.Select(static reference => new ProjectEdge(Path.GetFileNameWithoutExtension(reference.FullPath), reference.FullPath, reference.AnalyzerOnly))
 				.DistinctBy(static edge => edge.Name, StringComparer.Ordinal)
 				.OrderBy(static edge => edge.Name, StringComparer.Ordinal)
 		];
@@ -155,12 +157,12 @@ internal static partial class NetTillerStandaloneRules
 
 		return
 		[
-			.. project.References
-				.Where(edge => !allowedNames.Contains(edge.Name))
-				.Select(edge => $"{project.Name} references {edge.Name}"),
+			.. project.DependencyNames
+				.Where(name => !allowedNames.Contains(name))
+				.Select(name => $"{project.Name} references {name}"),
 			.. allowedNames
 				.Order(StringComparer.Ordinal)
-				.Where(name => project.References.All(edge => !string.Equals(edge.Name, name, StringComparison.Ordinal)))
+				.Where(name => !project.DependencyNames.Contains(name, StringComparer.Ordinal))
 				.Select(name => $"{project.Name} does not reference {name}"),
 		];
 	}
@@ -266,7 +268,7 @@ internal static partial class NetTillerStandaloneRules
 		{
 			ProjectNode current = pending.Pop();
 
-			foreach (string name in current.References.Select(static edge => edge.Name).Concat(central.ProjectsFor(current.Name)))
+			foreach (string name in current.DependencyNames.Concat(central.ProjectsFor(current.Name)))
 			{
 				if (reached.Add(name) && graph.Find(name) is { } project)
 				{

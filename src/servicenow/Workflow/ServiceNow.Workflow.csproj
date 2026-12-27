@@ -41,6 +41,8 @@
 		<ProjectReference Include="..\..\workflow\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\Api\Client\ServiceNow.Api.Client.csproj" />
 		<ProjectReference Include="Abstractions\ServiceNow.Workflow.Abstractions.csproj" />
+		<!-- Checks the workflow code at build time. Private, so the package gains no dependency. -->
+		<ProjectReference Include="..\..\workflow\Analyzers\Workflow.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	</ItemGroup>
 
 	<ItemGroup>

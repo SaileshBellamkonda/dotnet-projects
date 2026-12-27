@@ -45,7 +45,12 @@ internal enum ProjectTier
 /// </summary>
 /// <param name="Name">The referenced project's name without its <c>.csproj</c> extension.</param>
 /// <param name="FullPath">The absolute path the <c>Include</c> attribute resolves to.</param>
-internal sealed record ProjectEdge(string Name, string FullPath);
+/// <param name="AnalyzerOnly">
+/// Whether the reference only runs the project as an analyzer while the referencing project is compiled, see
+/// <see cref="ProjectReferenceGraph.IsAnalyzerReference"/>. Such an edge is no dependency: the assembly is not referenced and
+/// nothing flows to a consumer.
+/// </param>
+internal sealed record ProjectEdge(string Name, string FullPath, bool AnalyzerOnly = false);
 
 /// <summary>
 /// Represents a single project in the source tree together with the references it declares.
@@ -63,7 +68,14 @@ internal sealed record ProjectNode(
 	string RelativePath,
 	ProjectTier Tier,
 	string? Product,
-	ImmutableArray<ProjectEdge> References);
+	ImmutableArray<ProjectEdge> References)
+{
+	/// <summary>
+	/// Gets the names of the projects this one depends on: every reference but the analyzer-only ones.
+	/// </summary>
+	/// <value>The referenced project names, in the order of <see cref="References"/>.</value>
+	public IEnumerable<string> DependencyNames => References.Where(static edge => !edge.AnalyzerOnly).Select(static edge => edge.Name);
+}
 
 /// <summary>
 /// A lazily-loaded, immutable view of the <c>src/</c> project-reference graph, parsed straight from the
@@ -143,8 +155,26 @@ internal sealed class ProjectReferenceGraph
 	public ProjectNode? Find(string name) => _projectsByName.GetValueOrDefault(name);
 
 	/// <summary>
+	/// Says whether a <c>ProjectReference</c> only runs an analyzer: <c>OutputItemType</c> Analyzer,
+	/// <c>ReferenceOutputAssembly</c> false and <c>PrivateAssets</c> all. A reference that misses a part of this form is a dependency.
+	/// </summary>
+	/// <param name="reference">The <c>ProjectReference</c> element.</param>
+	/// <returns><see langword="true"/> when the reference has the analyzer form.</returns>
+	public static bool IsAnalyzerReference(XElement reference)
+	{
+		ArgumentNullException.ThrowIfNull(reference);
+
+		return Has(reference, "OutputItemType", "Analyzer")
+			&& Has(reference, "ReferenceOutputAssembly", "false")
+			&& Has(reference, "PrivateAssets", "all");
+
+		static bool Has(XElement element, string name, string value)
+			=> string.Equals(element.Attribute(name)?.Value ?? element.Element(name)?.Value, value, StringComparison.OrdinalIgnoreCase);
+	}
+
+	/// <summary>
 	/// Walks the declared reference edges from <paramref name="project"/> and returns every project reachable from it,
-	/// excluding the project itself.
+	/// excluding the project itself. Analyzer-only edges are not followed.
 	/// </summary>
 	/// <param name="project">The project to start from.</param>
 	/// <returns>The transitive closure of <paramref name="project"/>'s references.</returns>
@@ -160,7 +190,7 @@ internal sealed class ProjectReferenceGraph
 		{
 			ProjectNode current = pending.Pop();
 
-			foreach (ProjectEdge edge in current.References)
+			foreach (ProjectEdge edge in current.References.Where(static edge => !edge.AnalyzerOnly))
 			{
 				if (Find(edge.Name) is not { } reference || !reachable.TryAdd(reference.Name, reference))
 				{
@@ -241,9 +271,8 @@ internal sealed class ProjectReferenceGraph
 		[
 			.. projectDocument
 				.Descendants("ProjectReference")
-				.Select(static element => element.Attribute("Include")?.Value)
-				.Where(static include => !string.IsNullOrWhiteSpace(include))
-				.Select(include => Resolve(projectDirectory, include!))
+				.Where(static element => !string.IsNullOrWhiteSpace(element.Attribute("Include")?.Value))
+				.Select(element => Resolve(projectDirectory, element.Attribute("Include")!.Value) with { AnalyzerOnly = IsAnalyzerReference(element) })
 				.DistinctBy(static edge => edge.Name, StringComparer.Ordinal)
 				.OrderBy(static edge => edge.Name, StringComparer.Ordinal)
 		];

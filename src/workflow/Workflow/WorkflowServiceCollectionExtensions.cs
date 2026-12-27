@@ -67,6 +67,12 @@ public static class WorkflowServiceCollectionExtensions
 	/// <see langword="false"/>. Clearing the providers (<c>ClearProviders</c>) after this call removes it.
 	/// </para>
 	/// <para>
+	/// <strong>Clock.</strong> A <see cref="TimeProvider"/> registered in the container, non-keyed, is the clock of the
+	/// worker: it drives polling, lease renewal, step attempt timeouts and heartbeats, and stamps the turns that workflow
+	/// code reads its time from. Without one, <see cref="TimeProvider.System"/> is used. A clock that nobody advances
+	/// stops the worker.
+	/// </para>
+	/// <para>
 	/// <strong>Idempotent per key.</strong> Two calls for the same <paramref name="serviceKey"/> (including two
 	/// unkeyed calls) accumulate onto the <em>same</em> <see cref="WorkflowWorkerBuilder"/> — found by scanning
 	/// <paramref name="services"/> for the marker instance the first call registered — rather than each building
@@ -194,6 +200,11 @@ public static class WorkflowServiceCollectionExtensions
 	/// client itself is keyed (a keyed client deliberately shares the non-keyed serializer) — otherwise the client
 	/// would write payloads in a shape the worker's own serializer can no longer read back. The client's message
 	/// envelopes and history events never use it: they are a fixed JSON wire format.
+	/// <para>
+	/// A <see cref="TimeProvider"/> registered in the container, non-keyed, is the clock of the client: it stamps the
+	/// instances the client starts, computes schedule due times and measures the timeout of
+	/// <see cref="WorkflowClient.WaitForCompletionAsync"/>. Without one, <see cref="TimeProvider.System"/> is used.
+	/// </para>
 	/// </remarks>
 	public static IServiceCollection AddWorkflowClient(this IServiceCollection services, string? serviceKey = null)
 	{
@@ -205,7 +216,10 @@ public static class WorkflowServiceCollectionExtensions
 		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
 		services.TryAddKeyedSingleton(key, (provider, _) => new WorkflowClient(
 			provider.GetRequiredKeyedService<IWorkflowStore>(key),
-			provider.GetService<IPayloadSerializer>()));
+			provider.GetService<IPayloadSerializer>())
+		{
+			TimeProvider = provider.GetService<TimeProvider>() ?? TimeProvider.System,
+		});
 		// Both the concrete type and the interfaces resolve to the SAME instance. Registering an interface
 		// separately would mint a second client, and a caller holding one would not see state the other cached.
 		services.TryAddKeyedSingleton<IWorkflowClient>(key, (provider, _) => provider.GetRequiredKeyedService<WorkflowClient>(key));

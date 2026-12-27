@@ -130,7 +130,6 @@ internal sealed class PrivacyHost : IAsyncDisposable
 
 		PrivacyHost host = new(services.BuildServiceProvider(), clock, limit, alerts, providers, connections);
 		WorkflowWorker worker = host._provider.GetRequiredService<WorkflowWorker>();
-		EscalationHost.SetTimeProvider(worker, clock);
 		await worker.StartAsync(limit.Token).ConfigureAwait(false);
 		return host;
 	}

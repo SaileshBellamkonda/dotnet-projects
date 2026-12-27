@@ -118,7 +118,6 @@ internal sealed class AlertServiceHost : IAsyncDisposable
 
 		AlertServiceHost host = new(services.BuildServiceProvider(), alerts, providers, clock, limit) { Sla = sla };
 		WorkflowWorker worker = host._provider.GetRequiredService<WorkflowWorker>();
-		EscalationHost.SetTimeProvider(worker, clock);
 		host._provider.GetRequiredService<Microsoft.Extensions.Options.IStartupValidator>().Validate();
 		await worker.StartAsync(limit.Token).ConfigureAwait(false);
 		return host;

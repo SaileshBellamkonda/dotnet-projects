@@ -160,7 +160,8 @@ public partial class ProductArchitectureRuleTests
 				if (graph.Find(edge.Name) is not { } reference
 					|| reference.Product == project.Product
 					|| reference.Product == "foundation"
-					|| string.Equals(reference.Name, sanctioned, StringComparison.Ordinal))
+					|| string.Equals(reference.Name, sanctioned, StringComparison.Ordinal)
+					|| IsSanctionedAnalyzer(project, edge))
 				{
 					continue;
 				}

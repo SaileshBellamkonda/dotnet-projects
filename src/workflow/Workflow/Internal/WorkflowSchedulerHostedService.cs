@@ -38,6 +38,10 @@ internal sealed class WorkflowSchedulerHostedService(
 
 	private EngineMetrics Metrics => EngineMetrics.For(Meter);
 
+	/// <summary>Gets the options of the scheduler, which a test environment tunes before it starts the service.</summary>
+	/// <value>The options the registration made.</value>
+	internal WorkflowSchedulerOptions Options => options;
+
 	/// <inheritdoc/>
 	/// <exception cref="WorkflowStoreConfigurationException">The store does not implement <see cref="IWorkflowScheduleStore"/>, so there would never be anything to run.</exception>
 	public override async Task StartAsync(CancellationToken cancellationToken)

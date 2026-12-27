@@ -261,7 +261,7 @@ public partial class NetTillerStandaloneRuleTests
 			List<string> packages = [.. NetTillerStandaloneRules.FindDeclaredPackageReferences([layer], NetTillerStandaloneRules.LoadManifests(graph))];
 
 			// Assert
-			Assert.Equal(allowed.Order(StringComparer.Ordinal), layer.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+			Assert.Equal(allowed.Order(StringComparer.Ordinal), layer.DependencyNames.Order(StringComparer.Ordinal));
 			Assert.True(packages.Count == 0, ViolationMessage.Describe("A workflow layer of the compliance pack declares a package", packages));
 		}
 	}
@@ -289,7 +289,7 @@ public partial class NetTillerStandaloneRuleTests
 			List<string> packages = [.. NetTillerStandaloneRules.FindDeclaredPackageReferences([layer], NetTillerStandaloneRules.LoadManifests(graph))];
 
 			// Assert
-			Assert.Equal(allowed.Order(StringComparer.Ordinal), layer.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
+			Assert.Equal(allowed.Order(StringComparer.Ordinal), layer.DependencyNames.Order(StringComparer.Ordinal));
 			Assert.True(packages.Count == 0, ViolationMessage.Describe("A Durable Task layer of the compliance pack declares a package", packages));
 		}
 	}

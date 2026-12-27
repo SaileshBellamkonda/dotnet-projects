@@ -126,6 +126,7 @@ within a product → any tier                    ✅  but a DTFx-named project n
 across products  → ❌  except the engine edge: a nettiller/servicenow/opsrotaplus project with a Workflow name
                    segment below a Workflow folder → Workflow; a nettiller/servicenow project with a DTFx segment
                    below a DTFx folder → DTFx.Core; never both
+                   (that Workflow layer may also run Workflow.Analyzers, as an analyzer-only reference)
 ssh/               → ssh/ and foundation/ only; never referenced by another product (Apps.* exempt); no SSH
                      library; no third-party cryptography package under src/ssh/
 protocol packages  ❌  under src/, except from Apps.* and from NetTiller.Protocol.<X>.Workflow.Steps /

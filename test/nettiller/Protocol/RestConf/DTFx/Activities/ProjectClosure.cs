@@ -75,7 +75,8 @@ internal static class ProjectClosure
 
 			foreach (XElement reference in document.Descendants("ProjectReference"))
 			{
-				if (reference.Attribute("Include")?.Value is { Length: > 0 } include)
+				// An analyzer-only reference adds nothing to what the project ships or loads.
+				if (reference.Attribute("ReferenceOutputAssembly")?.Value != "false" && reference.Attribute("Include")?.Value is { Length: > 0 } include)
 				{
 					pending.Enqueue(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, include.Replace('\\', '/'))));
 				}

@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Runtime.CompilerServices;
-
 using GoldBull.Workflow;
 using GoldBull.Workflow.History;
 using GoldBull.Workflow.Store;
@@ -66,9 +64,6 @@ internal sealed class EscalationHost : IAsyncDisposable
 		EscalationHost host = new(services.BuildServiceProvider(), clock, limit);
 		WorkflowWorker worker = host._provider.GetRequiredService<WorkflowWorker>();
 
-		// The registered worker does not take the TimeProvider of the container, only the store does. Without this the
-		// workflow time stays on the system clock and every timer armed after the clock moved is due at once.
-		SetTimeProvider(worker, clock);
 		await worker.StartAsync(limit.Token).ConfigureAwait(false);
 
 		EscalationInputV1 input = new(FakeEscalationSteps.AlertId, RunNumber, 1, FakeEscalationSteps.GroupId, repeats, watch ? EscalationModeV1.Watch : EscalationModeV1.Escalate, maxReassignments, deliveryCheckAfter);
@@ -166,9 +161,6 @@ internal sealed class EscalationHost : IAsyncDisposable
 		await _provider.DisposeAsync().ConfigureAwait(false);
 		_limit.Dispose();
 	}
-
-	[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "set_TimeProvider")]
-	internal static extern void SetTimeProvider(WorkflowWorker worker, TimeProvider timeProvider);
 
 	// A wait is measured from the start of the turn that armed it, which is the workflow time. The timestamp of the timer
 	// record itself comes from the system clock.
