@@ -1510,6 +1510,12 @@ Net.IBM.Data.Db2-osx, which are not open source: they are licensed under IBM's I
 and license information, the file `Lic_en.txt` of each package, and ask for its acceptance. They are NuGet dependencies
 of a test project, and none of their files is part of a package of this repository.
 
+## Consul .NET client (repository only, not packaged)
+
+The tests of the Berth Consul module use the NuGet package Consul (https://github.com/G-Research/consuldotnet), under the
+Apache License, Version 2.0. It depends on Newtonsoft.Json, under the MIT License. They are NuGet dependencies of a test
+project, and none of their files is part of a package of this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed

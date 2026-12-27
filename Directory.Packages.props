@@ -268,6 +268,8 @@
 		<PackageVersion Include="Net.IBM.Data.Db2" Version="10.0.0.200" />
 		<PackageVersion Include="Net.IBM.Data.Db2-lnx" Version="10.0.0.200" />
 		<PackageVersion Include="Net.IBM.Data.Db2-osx" Version="10.0.0.200" />
+		<!-- The client of the Berth Consul module tests; no package of this repository depends on it (Apache-2.0). -->
+		<PackageVersion Include="Consul" Version="1.8.0" />
 		<PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
 		<PackageVersion Include="xunit.v3.assert" Version="$(NuGet_XUnit_V3_Version)" />
 		<PackageVersion Include="xunit.v3.extensibility.core" Version="$(NuGet_XUnit_V3_Version)" />
