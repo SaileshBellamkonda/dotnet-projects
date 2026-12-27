@@ -76,7 +76,8 @@ the engine dispatches (`StepBase.Run`; `MethodStep.Run`).
 
 ### `StepBase<TInput, TResult>` — subclass directly
 
-Override `protected abstract Task<TResult> RunAsync(StepRunContext context, TInput input)` (`StepBase`).
+Override `protected abstract Task<TResult> RunAsync(StepRunContext context, TInput input)` (`StepBase`). A workflow passes it exactly one
+argument, its input: `context.ScheduleStep<TResult>(name, version, input)`.
 `StepRunContext` is deliberately minimal: `Instance` (the calling workflow's `WorkflowInstanceId`), a cancellation
 token and the worker's `IPayloadSerializer`, because
 "a step is not replayed, so it needs none of the determinism machinery `WorkflowRunContext` carries"
