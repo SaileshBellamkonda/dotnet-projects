@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="JanusGraph.Net" />
+		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../../../src/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.csproj" />
+		<ProjectReference Include="../../Testing/Berth.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

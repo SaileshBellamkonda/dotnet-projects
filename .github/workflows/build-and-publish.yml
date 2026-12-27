@@ -376,6 +376,18 @@ jobs:
             test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
             test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
           )
+          berth_document_projects=(
+            test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj
+            test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
+            test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj
+            test/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.Tests.csproj
+            test/berth/Modules/Neo4j/Berth.Modules.Neo4j.Tests.csproj
+            test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj
+            # Built only: no step runs these three, because of the licenses of their images (docs/dev/ci.md#berth-tests-and-expected-skips).
+            test/berth/Modules/Couchbase/Berth.Modules.Couchbase.Tests.csproj
+            test/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.Tests.csproj
+            test/berth/Modules/RavenDb/Berth.Modules.RavenDb.Tests.csproj
+          )
           berth_sidecar_projects=(
             test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj
             test/berth/Modules/Playwright/Berth.Modules.Playwright.Tests.csproj
@@ -491,7 +503,7 @@ jobs:
 
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
-          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${berth_databases_projects[@]}" "${berth_relational_projects[@]}" "${berth_oracle_projects[@]}" "${berth_analytics_projects[@]}" "${berth_search_projects[@]}" "${berth_search2_projects[@]}" "${berth_ai_projects[@]}" "${berth_cloud_projects[@]}" "${berth_cloud2_projects[@]}" "${berth_sidecar_projects[@]}" "${berth_tooling_projects[@]}" "${berth_messaging_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
+          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${berth_databases_projects[@]}" "${berth_relational_projects[@]}" "${berth_oracle_projects[@]}" "${berth_analytics_projects[@]}" "${berth_search_projects[@]}" "${berth_search2_projects[@]}" "${berth_ai_projects[@]}" "${berth_cloud_projects[@]}" "${berth_cloud2_projects[@]}" "${berth_sidecar_projects[@]}" "${berth_tooling_projects[@]}" "${berth_messaging_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "${berth_document_projects[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
           actual=$(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
             echo "::error::The test projects of dotnet-projects.linux.slnf and of the 'List the projects of each build archive' step differ."
@@ -521,6 +533,7 @@ jobs:
           list build-berth-ai "${berth_ai_projects[@]}" "${test_libraries[@]}"
           list build-berth-cloud "${berth_cloud_projects[@]}" "${test_libraries[@]}"
           list build-berth-cloud-2 "${berth_cloud2_projects[@]}" "${test_libraries[@]}"
+          list build-berth-document "${berth_document_projects[@]}" "${test_libraries[@]}"
           list build-berth-sidecar "${berth_sidecar_projects[@]}" "${test_libraries[@]}"
           list build-berth-tooling "${berth_tooling_projects[@]}" "${test_libraries[@]}"
           list build-berth-messaging "${berth_messaging_projects[@]}" "${test_libraries[@]}"
@@ -619,6 +632,11 @@ jobs:
         uses: ./.github/actions/upload-build
         with:
           name: build-berth-cloud-2
+
+      - name: Upload build output (Berth document module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-document
 
       - name: Upload build output (Berth multi-container module test projects)
         uses: ./.github/actions/upload-build
@@ -1529,6 +1547,8 @@ jobs:
             timeout: 30
           - leg: cloud-2
             timeout: 30
+          - leg: document
+            timeout: 30
           - leg: sidecar
             timeout: 30
           - leg: tooling
@@ -1821,6 +1841,69 @@ jobs:
         with:
           project: test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
           name: berth-localstack
+
+      - name: Berth.Modules.MongoDb.Tests
+        if: ${{ matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj
+          name: berth-mongodb
+
+      # The images of one module would otherwise stay on the runner's disk for the rest of the leg.
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.CouchDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
+          name: berth-couchdb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Cassandra.Tests
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj
+          name: berth-cassandra
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.ArangoDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.Tests.csproj
+          name: berth-arangodb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Neo4j.Tests
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Neo4j/Berth.Modules.Neo4j.Tests.csproj
+          name: berth-neo4j
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.JanusGraph.Tests
+        if: ${{ !cancelled() && matrix.leg == 'document' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj
+          name: berth-janusgraph
 
       - name: Berth.Modules.EventHubs.Tests
         if: ${{ matrix.leg == 'sidecar' }}

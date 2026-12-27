@@ -11,6 +11,7 @@
 		<PackageReference Include="BenchmarkDotNet" />
 		<PackageReference Include="bunit" />
 		<PackageReference Include="Castle.Core" />
+		<PackageReference Include="CouchbaseNetClient" />
 		<PackageReference Include="Deque.AxeCore.Selenium" />
 		<PackageReference Include="Docker.DotNet.Enhanced" />
 		<PackageReference Include="Duende.AccessTokenManagement.OpenIdConnect" />
@@ -23,6 +24,7 @@
 		<PackageReference Include="Grpc.Net.ClientFactory" />
 		<PackageReference Include="Grpc.Net.Common" />
 		<PackageReference Include="Grpc.Tools" />
+		<PackageReference Include="JanusGraph.Net" />
 		<PackageReference Include="JetBrains.Annotations" />
 		<PackageReference Include="LLL.DurableTask.Api" />
 		<PackageReference Include="LLL.DurableTask.Client" />
@@ -75,8 +77,11 @@
 		<PackageReference Include="Microsoft.Graph" />
 		<PackageReference Include="Microsoft.SourceLink.GitHub" />
 		<PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+		<PackageReference Include="MongoDB.Driver" />
 		<PackageReference Include="Moq" />
+		<PackageReference Include="MyCouch" />
 		<PackageReference Include="Newtonsoft.Json" />
+		<PackageReference Include="Neo4j.Driver" />
 		<PackageReference Include="Npgsql" />
 		<PackageReference Include="Npgsql.DependencyInjection" />
 		<PackageReference Include="Npgsql.OpenTelemetry" />
@@ -98,6 +103,8 @@
 		<PackageReference Include="AWSSDK.S3" />
 		<PackageReference Include="AWSSDK.SimpleNotificationService" />
 		<PackageReference Include="AWSSDK.SQS" />
+		<PackageReference Include="ArangoDBNetStandard" />
+		<PackageReference Include="CassandraCSharpDriver" />
 		<PackageReference Include="Azure.Messaging.EventHubs" />
 		<PackageReference Include="Azure.Messaging.ServiceBus" />
 		<PackageReference Include="ClickHouse.Client" />
@@ -122,6 +129,7 @@
 		<PackageReference Include="System.Security.Cryptography.Pkcs" />
 		<PackageReference Include="MySqlConnector" />
 		<PackageReference Include="Dapper" />
+		<PackageReference Include="RavenDB.Client" />
 		<PackageReference Include="Refit.HttpClientFactory" />
 		<PackageReference Include="Refit.Reflection" />
 		<PackageReference Include="Roslynator.Analyzers" />

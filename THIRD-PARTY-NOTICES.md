@@ -1438,6 +1438,64 @@ The tests of the Berth Redis module use the NuGet package StackExchange.Redis
 packages. All are licensed under the MIT License, which their NuGet packages declare. They are NuGet dependencies of a
 test project, and none of their files is part of a package of this repository.
 
+## MongoDB .NET/C# Driver (repository only, not packaged)
+
+The tests of the Berth MongoDb and MongoDbAtlasLocal modules use the NuGet package MongoDB.Driver
+(https://github.com/mongodb/mongo-csharp-driver), which depends on MongoDB.Bson of the same project and on DnsClient,
+all under the Apache License, Version 2.0; on SharpCompress, ZstdSharp.Port and Microsoft packages, under the MIT
+License; and on Snappier, under the BSD 3-Clause License. They are NuGet dependencies of a test project, and none of
+their files is part of a package of this repository.
+
+## MyCouch (repository only, not packaged)
+
+The tests of the Berth CouchDb module use the NuGet package MyCouch (https://github.com/danielwertheim/mycouch), which
+depends on Ensure.That and Newtonsoft.Json. All are licensed under the MIT License, which their NuGet packages declare.
+They are NuGet dependencies of a test project, and none of their files is part of a package of this repository.
+
+## Couchbase .NET SDK (repository only, not packaged)
+
+The tests of the Berth Couchbase module use the NuGet package CouchbaseNetClient
+(https://github.com/couchbase/couchbase-net-client), under the Apache License, Version 2.0. It depends on DnsClient and
+the gRPC packages, under the Apache License, Version 2.0; on Google.Protobuf, Google.Api.CommonProtos and Snappier, under
+the BSD 3-Clause License; and on Newtonsoft.Json, System.IO.Hashing and Microsoft packages, under the MIT License. They
+are NuGet dependencies of a test project, and none of their files is part of a package of this repository.
+
+## DataStax C# Driver for Apache Cassandra (repository only, not packaged)
+
+The tests of the Berth Cassandra module use the NuGet package CassandraCSharpDriver
+(https://github.com/datastax/csharp-driver), under the Apache License, Version 2.0. It depends on K4os.Compression.LZ4,
+Newtonsoft.Json and Microsoft packages, under the MIT License, and on Microsoft.Extensions.Logging 1.0.0, under the
+Microsoft .NET Library license terms that its NuGet package links. They are NuGet dependencies of a test project, and
+none of their files is part of a package of this repository.
+
+## ArangoDB .NET Standard driver (repository only, not packaged)
+
+The tests of the Berth ArangoDb module use the NuGet package ArangoDBNetStandard
+(https://github.com/ArangoDB-Community/arangodb-net-standard), under the Apache License, Version 2.0. It depends on
+Newtonsoft.Json, under the MIT License. They are NuGet dependencies of a test project, and none of their files is part
+of a package of this repository.
+
+## RavenDB .NET client (repository only, not packaged)
+
+The tests of the Berth RavenDb module use the NuGet package RavenDB.Client (https://github.com/ravendb/ravendb), under
+the MIT License. It depends on Lambda2Js.Signed, Newtonsoft.Json, the Nito.AsyncEx packages and Microsoft packages, all
+under the MIT License. They are NuGet dependencies of a test project, and none of their files is part of a package of
+this repository.
+
+## Neo4j .NET driver (repository only, not packaged)
+
+The tests of the Berth Neo4j module use the NuGet package Neo4j.Driver
+(https://github.com/neo4j/neo4j-dotnet-driver), under the Apache License, Version 2.0. It is a NuGet dependency of a test
+project, and none of its files is part of a package of this repository.
+
+## JanusGraph .NET client (repository only, not packaged)
+
+The tests of the Berth JanusGraph module use the NuGet package JanusGraph.Net
+(https://github.com/JanusGraph/janusgraph-dotnet), under the Apache License, Version 2.0. It depends on Gremlin.Net,
+under the Apache License, Version 2.0; on Polly and Polly.Core, under the BSD 3-Clause License; and on Microsoft
+packages, under the MIT License. They are NuGet dependencies of a test project, and none of their files is part of a
+package of this repository.
+
 ## Dapper (repository only, not packaged)
 
 The tests of the Berth.XunitV3 library use the NuGet package Dapper (https://github.com/DapperLib/Dapper), licensed

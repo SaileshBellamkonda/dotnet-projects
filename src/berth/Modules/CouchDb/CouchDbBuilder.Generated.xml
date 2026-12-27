@@ -1,0 +1,36 @@
+<!-- Copyright (c) 2019 - 2026 Andre Hofmeister and other authors. MIT License. Copied from Testcontainers for .NET 4.17.0 and changed. -->
+<doc>
+	<member name="ctor">
+		<para>The builder applies the following default configuration:</para>
+		<list type="bullet">
+			<item>
+				<description>Port: <c>5984</c> (see <see cref="F:GoldBull.Berth.Modules.CouchDb.CouchDbBuilder.CouchDbPort" />)</description>
+			</item>
+			<item>
+				<description>Environment variable: <c>COUCHDB_USER=couchdb</c> (see <see cref="M:GoldBull.Berth.Modules.CouchDb.CouchDbBuilder.WithUsername(System.String)" />)</description>
+			</item>
+			<item>
+				<description>Environment variable: <c>COUCHDB_PASSWORD=couchdb</c> (see <see cref="M:GoldBull.Berth.Modules.CouchDb.CouchDbBuilder.WithPassword(System.String)" />)</description>
+			</item>
+			<item>
+				<description>Wait strategy: Waits until the HTTP request <c>GET /</c> to port <c>5984</c> is completed successfully.</description>
+			</item>
+		</list>
+	</member>
+	<member name="WithUsername(System.String)">
+		<para>The method applies the following configuration:</para>
+		<list type="bullet">
+			<item>
+				<description>Environment variable: <c>COUCHDB_USER=</c><paramref name="username" /></description>
+			</item>
+		</list>
+	</member>
+	<member name="WithPassword(System.String)">
+		<para>The method applies the following configuration:</para>
+		<list type="bullet">
+			<item>
+				<description>Environment variable: <c>COUCHDB_PASSWORD=</c><paramref name="password" /></description>
+			</item>
+		</list>
+	</member>
+</doc>
