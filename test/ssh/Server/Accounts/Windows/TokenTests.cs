@@ -17,6 +17,7 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 public sealed class WindowsTokensTests
 {
 	// Both kinds of logon give a primary token of the account that acts as it.
+	[Trait("Case", "TC-ACCOUNTS-163")]
 	[Theory]
 	[Trait("Category", "WindowsSystem")]
 	[SupportedOSPlatform("windows")]
@@ -44,6 +45,7 @@ public sealed class WindowsTokensTests
 	}
 
 	// A wrong password is refused with the error of the system.
+	[Trait("Case", "TC-ACCOUNTS-164")]
 	[Fact]
 	[Trait("Category", "WindowsSystem")]
 	[SupportedOSPlatform("windows")]
@@ -60,6 +62,7 @@ public sealed class WindowsTokensTests
 	}
 
 	// A member of the administrators gets a token that can do nothing as an administrator, whichever way it logged on.
+	[Trait("Case", "TC-ACCOUNTS-165")]
 	[Theory]
 	[Trait("Category", "WindowsSystem")]
 	[SupportedOSPlatform("windows")]
@@ -87,6 +90,7 @@ public sealed class WindowsTokensTests
 	}
 
 	// The identity of a GSSAPI exchange (NTLM to this computer) becomes a token of the account, and of no other one.
+	[Trait("Case", "TC-ACCOUNTS-166")]
 	[Fact]
 	[Trait("Category", "WindowsSystem")]
 	[SupportedOSPlatform("windows")]

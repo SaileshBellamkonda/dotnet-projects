@@ -11,6 +11,7 @@ using GoldBull.Ssh.Audit;
 using GoldBull.Ssh.Keys;
 using GoldBull.Ssh.Models;
 using GoldBull.Ssh.Protocol.Keys;
+using GoldBull.Ssh.Server.Accounts.Linux;
 
 using Microsoft.Win32.SafeHandles;
 
@@ -22,8 +23,9 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 /// <remarks>
 /// <para>
 /// The token is that of a logon without a password, which is used for the reading only. An account without a profile
-/// folder has no keys. A refusal is recorded in the audit trail with its reason. Readers are bounded in number and in
-/// time. Keys are not changed through this store yet.
+/// folder has no keys. The files are asked for the name the system gives the account, whatever the client typed, so that
+/// every spelling finds the same entries. A refusal is recorded in the audit trail with its reason. Readers are bounded in
+/// number, per account too, and in time. Keys are not changed through this store yet.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
@@ -32,11 +34,14 @@ internal sealed class SshWindowsKeyReader(
 	ISshAccountProvider accounts,
 	SshOperatingSystemAccountOptions options,
 	ISshAuditRecorder? audit,
-	TimeProvider time) : ISshAuthorizedKeyStore, IDisposable
+	TimeProvider time,
+	Func<SshAccount, Task<IReadOnlyList<SshAuthorizedKey>>>? read = null) : ISshAuthorizedKeyStore, IDisposable
 {
 	private const string REASON = "reason";
 
 	private readonly SemaphoreSlim _readers = new(Math.Max(1, options.MaximumKeyReaders));
+	private readonly SshKeyReaderSlots _perAccount = new(options.MaximumKeyReadersPerAccount);
+	private readonly Func<SshAccount, Task<IReadOnlyList<SshAuthorizedKey>>> _read = read ?? ReadAsync;
 
 	/// <inheritdoc />
 	/// <exception cref="SshKeyException">Thrown when a file is refused or the keys cannot be read in time.</exception>
@@ -58,18 +63,32 @@ internal sealed class SshWindowsKeyReader(
 				return [];
 			}
 
-			await _readers.WaitAsync(bound.Token).ConfigureAwait(false);
-			// The slot is held until the reading ends, whether or not anybody still waits for it.
+			// The account first, so that one whose reads do not end cannot take the places of the others.
+			Action leave = await _perAccount.EnterAsync(account.Id, bound.Token).ConfigureAwait(false);
+
+			try
+			{
+				await _readers.WaitAsync(bound.Token).ConfigureAwait(false);
+			}
+			catch
+			{
+				leave();
+
+				throw;
+			}
+
+			// The places are held until the reading ends, whether or not anybody still waits for it.
 			Task<IReadOnlyList<SshAuthorizedKey>> reading = Task.Run(
-				() =>
+				async () =>
 				{
 					try
 					{
-						return ReadAsync(account, userName).GetAwaiter().GetResult();
+						return await _read(account).ConfigureAwait(false);
 					}
 					finally
 					{
 						_ = _readers.Release();
+						leave();
 					}
 				},
 				CancellationToken.None);
@@ -112,29 +131,40 @@ internal sealed class SshWindowsKeyReader(
 	/// <exception cref="IOException">Thrown when the system cannot say.</exception>
 	internal static string? ProfileFolder(SafeAccessTokenHandle token)
 	{
+		// The call answers a buffer that is too small with the size it needs (GetUserProfileDirectory).
+		const int LONGEST = 32768;
 		int length = 0;
-		_ = GetUserProfileDirectory(token, directory: null, ref length);
-		int error = Marshal.GetLastPInvokeError();
 
-		if (error == ERROR_FILE_NOT_FOUND)
+		while (true)
 		{
-			return null;
+			char[] directory = new char[Math.Max(length, 1)];
+			int size = length == 0 ? 0 : directory.Length;
+
+			if (GetUserProfileDirectory(token, ref directory[0], ref size))
+			{
+				return new string(directory, 0, Math.Max(0, Array.IndexOf(directory, '\0')));
+			}
+
+			int error = Marshal.GetLastPInvokeError();
+
+			if (error == ERROR_FILE_NOT_FOUND)
+			{
+				return null;
+			}
+
+			if (error != ERROR_INSUFFICIENT_BUFFER || directory.Length >= LONGEST)
+			{
+				throw new IOException(
+					$"{Describe("GetUserProfileDirectory", error)} (buffer {directory.Length}, needed {size}).", error);
+			}
+
+			// The size it names, and more than before even where that is not larger.
+			length = Math.Min(LONGEST, Math.Max(size, Math.Max(260, directory.Length * 2)));
 		}
-
-		if (length <= 0)
-		{
-			throw Failed("GetUserProfileDirectory", error);
-		}
-
-		char[] directory = new char[length];
-
-		return GetUserProfileDirectory(token, directory, ref length)
-			? new string(directory).TrimEnd('\0')
-			: throw Failed("GetUserProfileDirectory", Marshal.GetLastPInvokeError());
 	}
 
 	// Blocks: the logon and the files.
-	private static async Task<IReadOnlyList<SshAuthorizedKey>> ReadAsync(SshAccount account, string userName)
+	private static async Task<IReadOnlyList<SshAuthorizedKey>> ReadAsync(SshAccount account)
 	{
 		using SshWindowsLogon logon = SshWindowsTokens.LogOnWithoutPassword(account);
 
@@ -147,7 +177,7 @@ internal sealed class SshWindowsKeyReader(
 			new SecurityIdentifier(account.Id), profile, SshHomeAuthorizedKeysStore.MAXIMUM_FILE_SIZE, logon.Token);
 		SshHomeAuthorizedKeysStore store = new(_ => profile, options: null, files);
 
-		return await store.FindAsync(userName).ConfigureAwait(false);
+		return await store.FindAsync(account.Name).ConfigureAwait(false);
 	}
 
 	private async ValueTask RecordAsync(string userName, string reason, CancellationToken cancellationToken)

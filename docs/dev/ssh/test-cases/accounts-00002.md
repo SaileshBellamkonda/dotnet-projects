@@ -1,7 +1,9 @@
 # Test cases: operating system accounts, continued
 
-The life of the processes of a login and what the audit trail says of it, which is GoldBull design. The other cases are
-in [the first accounts file](accounts-00001.md).
+The life of the processes of a login and what the audit trail says of it, and from 159 on the logins of Windows accounts
+and the name under which login keys are asked for, which is GoldBull design. The Windows cases that need the system
+account run through the script for the SYSTEM tests, on a disposable CI machine. The other cases are in
+[the first accounts file](accounts-00001.md).
 
 ## TC-ACCOUNTS-103 Killed process of an account
 
@@ -297,3 +299,118 @@ in [the first accounts file](accounts-00001.md).
 - Preconditions: A server with system accounts on a member of an Active Directory domain that SSSD serves, which is a Samba one in the test.
 - Input: The account logs in with its name in another case.
 - Expected: It is the account under the name the domain gives it.
+
+## TC-ACCOUNTS-159 Forms of a Windows account name
+
+- Clause: GoldBull design
+- Expected: name, .\name, DOMAIN\name and name@domain are taken apart; a text that is none of them, or with a character or end a name cannot have, is no name.
+
+## TC-ACCOUNTS-160 Local Windows account however it is written
+
+- Clause: GoldBull design
+- Expected: Every spelling of a local account gives one account, with the name the system writes, its SID and its local groups.
+
+## TC-ACCOUNTS-161 What is not a Windows user account
+
+- Clause: GoldBull design
+- Expected: A group, a well-known identity, the computer, an unknown name and a local account written as a principal name are no account.
+
+## TC-ACCOUNTS-162 Windows administrator known by its groups
+
+- Clause: GoldBull design
+- Expected: An account of the local administrators is known as one before any logon.
+
+## TC-ACCOUNTS-163 Token of a Windows logon
+
+- Clause: GoldBull design
+- Expected: A logon with and without a password gives a token that acts as the account.
+
+## TC-ACCOUNTS-164 Wrong password of a Windows account
+
+- Clause: GoldBull design
+- Expected: The logon is refused with the error of the system.
+
+## TC-ACCOUNTS-165 Token of a Windows administrator
+
+- Clause: GoldBull design
+- Expected: The administrators group is for denying only, one privilege is left, the integrity is at most medium and a system folder cannot be written.
+
+## TC-ACCOUNTS-166 Identity of a GSSAPI exchange
+
+- Clause: GoldBull design
+- Expected: The identity becomes a token of its account, and of no other one.
+
+## TC-ACCOUNTS-167 Flags of a Windows account
+
+- Clause: GoldBull design
+- Expected: A disabled, locked or expired account and an expired password are each refused with their reason.
+
+## TC-ACCOUNTS-168 Restricted Windows account logs in
+
+- Clause: GoldBull design
+- Expected: By key and by password, a disabled, expired or locked account and one with an expired password are refused before success.
+
+## TC-ACCOUNTS-169 Rule of the Windows administrators
+
+- Clause: GoldBull design
+- Expected: An administrator logs in only when the settings name it, by a key or Kerberos.
+
+## TC-ACCOUNTS-170 Named Windows administrator
+
+- Clause: GoldBull design
+- Expected: It logs in by a key with a limited token and not by a password; logins of one account are bounded and a place is given back.
+
+## TC-ACCOUNTS-171 Profile folder on a drive
+
+- Clause: GoldBull design
+- Expected: Only a path on a drive of the computer is one of a profile folder.
+
+## TC-ACCOUNTS-172 Key file of a Windows profile
+
+- Clause: GoldBull design
+- Expected: A file that only its user may change is read, and a missing name is no file.
+
+## TC-ACCOUNTS-173 Reparse point on the way to a key file
+
+- Clause: GoldBull design
+- Expected: A junction or a symbolic link is refused.
+
+## TC-ACCOUNTS-174 Key file that others may write
+
+- Clause: GoldBull design
+- Expected: A file, folder or profile folder that another identity may write is refused.
+
+## TC-ACCOUNTS-175 Key file of another account
+
+- Clause: GoldBull design
+- Expected: A file whose owner is another account is refused.
+
+## TC-ACCOUNTS-176 Keys of a Windows profile
+
+- Clause: GoldBull design
+- Expected: They are read with the rights of the account; an account without a profile has none; an unsafe file fails the lookup.
+
+## TC-ACCOUNTS-177 Name in another spelling asks for the account
+
+- Clause: GoldBull design
+- Expected: The key files are asked for the name the system gives the account, not for the one the client typed.
+
+## TC-ACCOUNTS-178 Entry of the account under any spelling
+
+- Clause: GoldBull design
+- Expected: An expired entry of the library file keeps the key of the text file out, however the name is typed.
+
+## TC-ACCOUNTS-179 Key file under an opportunistic lock
+
+- Clause: GoldBull design
+- Expected: The open does not wait for the holder of the lock, and the file is refused.
+
+## TC-ACCOUNTS-180 Reads of one account that hang
+
+- Clause: GoldBull design
+- Expected: Further reads of that account wait in its own places, and other accounts are still read.
+
+## TC-ACCOUNTS-181 Passwords of one account that were refused
+
+- Clause: GoldBull design
+- Expected: After three refused or running checks within half an hour no further password is handed to the system.

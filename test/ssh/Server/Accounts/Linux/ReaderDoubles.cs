@@ -33,6 +33,8 @@ internal sealed class ReaderDoubles : ISshAccountProvider, ISshHelperProcessLaun
 	public ValueTask<SshAccount?> FindAsync(string userName, CancellationToken cancellationToken = default)
 	{
 		ServiceLookups += userName == SERVICE ? 1 : 0;
+		// A name service that takes any case answers with its own spelling.
+		userName = userName == "ALICE" ? "alice" : userName;
 		string? id = userName switch { "alice" => "1000", "bob" => "1001", SERVICE => "900", _ => null };
 
 		return new(id is null

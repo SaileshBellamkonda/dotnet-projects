@@ -20,6 +20,7 @@ public sealed partial class WindowsAccountCheckTests
 	private static readonly DateTimeOffset Now = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
 
 	// The flags of USER_INFO_3, its expiry in seconds since 1970 (all ones for never) and password_expired.
+	[Trait("Case", "TC-ACCOUNTS-167")]
 	[Theory]
 	[SupportedOSPlatform("windows")]
 	[InlineData(0x201u, uint.MaxValue, false, null)]
@@ -35,7 +36,70 @@ public sealed partial class WindowsAccountCheckTests
 		Assert.Equal(refusal, SshWindowsAccountChecks.Refusal(flags, expires, passwordExpired, Now));
 	}
 
+	// Three refusals or running checks at most within half an hour; an accepted password forgets them.
+	[Fact]
+	[Trait("Case", "TC-ACCOUNTS-181")]
+	public void PasswordFailures_AreBoundedPerAccount()
+	{
+		Clock clock = new();
+		SshWindowsPasswordFailures failures = new(clock);
+
+		for (int i = 0; i < SshWindowsPasswordFailures.MOST; i++)
+		{
+			Assert.True(failures.TryBegin("a"));
+		}
+
+		// Those still being checked count, and another account is not held back.
+		Assert.False(failures.TryBegin("a"));
+		Assert.True(failures.TryBegin("b"));
+
+		failures.End("a", accepted: false);
+		failures.End("a", accepted: false);
+		failures.End("a", accepted: null);
+		Assert.True(failures.TryBegin("a"));
+		failures.End("a", accepted: false);
+		Assert.False(failures.TryBegin("a"));
+
+		clock.Now += SshWindowsPasswordFailures.Window;
+		Assert.True(failures.TryBegin("a"));
+		failures.End("a", accepted: false);
+		Assert.True(failures.TryBegin("a"));
+		failures.End("a", accepted: true);
+
+		for (int i = 0; i < SshWindowsPasswordFailures.MOST; i++)
+		{
+			Assert.True(failures.TryBegin("a"));
+		}
+	}
+
+	// Wrong passwords through the policy stop reaching the system before it locks the account, the right one included.
+	[Fact]
+	[Trait("Category", "WindowsSystem")]
+	[Trait("Case", "TC-ACCOUNTS-181")]
+	[SupportedOSPlatform("windows")]
+	public async Task Login_AfterRefusedPasswords_ChecksNoMore()
+	{
+		WindowsTests.SkipUnlessSystem();
+		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+		using TestAccount test = TestAccount.Create();
+		SshOperatingSystemAccountOptions options = new();
+		SshWindowsAccountPolicy policy = new(new SshWindowsAccountProvider(options), options);
+		SshPasswordAttempt wrong = new() { UserName = test.Name, Password = "wrong".AsMemory() };
+
+		for (int i = 0; i < SshWindowsPasswordFailures.MOST; i++)
+		{
+			await using ISshAccountLogin login = policy.BeginLogin();
+			SshPasswordVerification refused = await login.VerifyAsync(wrong, cancellationToken);
+			Assert.Contains("1326", refused.Reason, StringComparison.Ordinal);
+		}
+
+		await using ISshAccountLogin after = policy.BeginLogin();
+		SshPasswordVerification bounded = await after.VerifyAsync(Attempt(test), cancellationToken);
+		Assert.Equal((SshPasswordStatus.Rejected, "Too many passwords of the account were refused lately."), (bounded.Status, bounded.Reason));
+	}
+
 	// An administrator logs in only when it is named, and then by a key or Kerberos, never by a password.
+	[Trait("Case", "TC-ACCOUNTS-169")]
 	[Theory]
 	[SupportedOSPlatform("windows")]
 	[InlineData(false, "password", true)]
@@ -57,6 +121,7 @@ public sealed partial class WindowsAccountCheckTests
 
 	// Every state refuses a login by key and by password, with its reason, though a logon without a password succeeds for
 	// an expired password.
+	[Trait("Case", "TC-ACCOUNTS-168")]
 	[Theory]
 	[Trait("Category", "WindowsSystem")]
 	[SupportedOSPlatform("windows")]
@@ -86,6 +151,7 @@ public sealed partial class WindowsAccountCheckTests
 	}
 
 	// An account that too many wrong passwords locked, under a policy that is set for the test and put back.
+	[Trait("Case", "TC-ACCOUNTS-168")]
 	[Fact]
 	[Trait("Category", "WindowsSystem")]
 	[SupportedOSPlatform("windows")]
@@ -118,6 +184,7 @@ public sealed partial class WindowsAccountCheckTests
 
 	// A named administrator logs in by key with a limited token and not by password; one that is not named not at all.
 	// The number of logins of one account is bounded, and a login gives its place back.
+	[Trait("Case", "TC-ACCOUNTS-170")]
 	[Fact]
 	[Trait("Category", "WindowsSystem")]
 	[SupportedOSPlatform("windows")]
@@ -178,6 +245,14 @@ public sealed partial class WindowsAccountCheckTests
 		Assert.True(
 			(verification.Status == SshPasswordStatus.Accepted) == (refusal is null),
 			$"{verification.Status}: {verification.Reason}");
+	}
+
+	// Stands still until a test moves it.
+	private sealed class Clock : TimeProvider
+	{
+		public DateTimeOffset Now { get; set; } = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+
+		public override DateTimeOffset GetUtcNow() => Now;
 	}
 
 	// USER_MODALS_INFO_3.

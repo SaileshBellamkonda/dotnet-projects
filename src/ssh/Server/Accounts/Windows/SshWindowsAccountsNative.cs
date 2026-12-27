@@ -24,7 +24,7 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 /// <c>securitybaseapi/nf-securitybaseapi-getkernelobjectsecurity</c>, <c>lmaccess/nf-lmaccess-netusergetinfo</c>,
 /// <c>lmaccess/nf-lmaccess-netusergetlocalgroups</c>, <c>lmaccess/nf-lmaccess-netusermodalsget</c>,
 /// <c>lmaccess/nf-lmaccess-netgetdcname</c>, <c>userenv/nf-userenv-getuserprofiledirectoryw</c>,
-/// <c>fileapi/nf-fileapi-createfilew</c>, <c>fileapi/nf-fileapi-getfileinformationbyhandle</c> and
+/// <c>winternl/nf-winternl-ntcreatefile</c>, <c>fileapi/nf-fileapi-getfileinformationbyhandle</c> and
 /// <c>fileapi/nf-fileapi-getfinalpathnamebyhandlew</c>. A failure names the call and its error code.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
@@ -78,9 +78,14 @@ internal static partial class SshWindowsAccountsNative
 	public const uint GENERIC_READ = 0x80000000;
 	public const uint FILE_SHARE_READ = 0x1;
 	public const uint FILE_SHARE_WRITE = 0x2;
-	public const uint OPEN_EXISTING = 3;
-	public const uint FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000;
-	public const uint FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
+	public const uint SYNCHRONIZE = 0x100000;
+	public const uint FILE_OPEN = 1;
+	public const uint FILE_SYNCHRONOUS_IO_NONALERT = 0x20;
+	public const uint FILE_COMPLETE_IF_OPLOCKED = 0x100;
+	public const uint FILE_OPEN_FOR_BACKUP_INTENT = 0x4000;
+	public const uint FILE_OPEN_REPARSE_POINT = 0x200000;
+	public const uint OBJ_CASE_INSENSITIVE = 0x40;
+	public const int STATUS_OPLOCK_BREAK_IN_PROGRESS = 0x108;
 	public const uint FILE_ATTRIBUTE_DIRECTORY = 0x10;
 	public const uint FILE_ATTRIBUTE_REPARSE_POINT = 0x400;
 	public const uint FILE_TYPE_DISK = 1;
@@ -144,6 +149,26 @@ internal static partial class SshWindowsAccountsNative
 	{
 		public nint Sid;
 		public uint Attributes;
+	}
+
+	// OBJECT_ATTRIBUTES of ntdef.h.
+	[StructLayout(LayoutKind.Sequential)]
+	internal struct ObjectAttributes
+	{
+		public int Length;
+		public nint RootDirectory;
+		public nint ObjectName;
+		public uint Attributes;
+		public nint SecurityDescriptor;
+		public nint SecurityQualityOfService;
+	}
+
+	// IO_STATUS_BLOCK.
+	[StructLayout(LayoutKind.Sequential)]
+	internal struct IoStatus
+	{
+		public nint Status;
+		public nint Information;
 	}
 
 	// USER_INFO_3 of lmaccess.h.
@@ -282,6 +307,10 @@ internal static partial class SshWindowsAccountsNative
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	public static partial int ErrorOfStatus(int status);
 
+	[LibraryImport("ntdll.dll", EntryPoint = "RtlNtStatusToDosError")]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	public static partial int ErrorOfNtStatus(int status);
+
 	[LibraryImport("advapi32.dll", EntryPoint = "DuplicateTokenEx", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	[return: MarshalAs(UnmanagedType.Bool)]
@@ -373,18 +402,22 @@ internal static partial class SshWindowsAccountsNative
 	[LibraryImport("userenv.dll", EntryPoint = "GetUserProfileDirectoryW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 	[return: MarshalAs(UnmanagedType.Bool)]
-	public static partial bool GetUserProfileDirectory(SafeAccessTokenHandle token, [Out] char[]? directory, ref int length);
+	public static partial bool GetUserProfileDirectory(SafeAccessTokenHandle token, ref char directory, ref int length);
 
-	[LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+	[LibraryImport("ntdll.dll", EntryPoint = "NtCreateFile")]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-	public static partial SafeFileHandle CreateFile(
-		string name,
+	public static partial int CreateFile(
+		out SafeFileHandle file,
 		uint access,
+		in ObjectAttributes attributes,
+		out IoStatus status,
+		nint allocationSize,
+		uint fileAttributes,
 		uint share,
-		nint security,
 		uint disposition,
-		uint flags,
-		nint template);
+		uint options,
+		nint extendedAttributes,
+		uint extendedAttributesLength);
 
 	[LibraryImport("kernel32.dll", EntryPoint = "GetFileInformationByHandle", SetLastError = true)]
 	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

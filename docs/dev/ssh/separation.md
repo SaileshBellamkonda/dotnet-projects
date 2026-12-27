@@ -88,6 +88,22 @@ TLS key and no SSH key and passes the SSH bytes to the feed, or in the server's 
 The Windows tests that need SYSTEM run through `scripts/pwsh/Invoke-SshSystemTests.ps1`; the cases are in
 [the Windows cases](test-cases/windows-00001.md).
 
+## Windows accounts
+
+`Ssh.Server.Accounts` holds the Windows account lookup, logons, account checks and key reader. They are not registered:
+operating system accounts are Linux only. The design differs from the Linux one:
+
+- **Login keys are parsed in the privileged process.** There is no reader process. Each name of the path is opened while
+  impersonating a service-for-user token of the account, and the opened handles are checked, read and parsed by the server
+  process. An open that would wait for an opportunistic lock is refused.
+- **Only the local administrators are limited.** A member of them logs in only when `PrivilegedAccounts` names it, by a key
+  or Kerberos, and with a restricted token. Members of other groups with rights over the system, such as Backup
+  Operators, log in as any user does, with the privileges their group gives.
+- **Refused passwords are bounded here.** At most 3 refused or running password checks of one account within 30 minutes
+  reach the system, so that guessing through the server does not reach the usual lockout thresholds of 5 and more. The
+  bound is fixed and in memory. Wrong passwords tried elsewhere count toward the same threshold, and a threshold of 3 or
+  less is not protected. A password login of that account is refused meanwhile; key logins are not.
+
 ## Failure and limits
 
 | What happens | What the monitor does |

@@ -11,8 +11,9 @@
 	For a throwaway Windows machine, such as a CI runner: it registers a scheduled task that runs as SYSTEM, which needs an elevated shell. Do not run it on a machine
 	that matters.
 
-	Some tests make local accounts, with passwords made when they run, change the lockout policy, and remove the accounts afterwards. They do so only when GITHUB_ACTIONS
-	or CI is true, and fail otherwise.
+	Some tests make local accounts, with passwords made when they run, and change the lockout policy. They do so only on a GitHub hosted runner (GITHUB_ACTIONS true and
+	RUNNER_ENVIRONMENT github-hosted) and fail elsewhere. They remove the accounts and restore the policy; there the script does the same again after the tests, so that
+	a test run that was ended leaves neither behind.
 
 	Each test project is published self-contained into a new folder under -WorkFolder, whose list grants SYSTEM and the administrators everything and LocalService and
 	NetworkService reading only, which is what the server demands of its own files before it starts. The task runs the published tests with
@@ -70,6 +71,43 @@ if (-not $Project) {
 	throw 'No test project under test/ssh has a test of the trait Category=WindowsSystem.'
 }
 
+# Accounts are made, and cleaned up, on a machine that is thrown away only.
+$disposable = $env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted'
+
+# The lockout settings as secedit writes them, whose names do not depend on the language of the system.
+function Get-LockoutPolicy {
+	$file = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N') + '.inf')
+
+	try {
+		secedit /export /areas SECURITYPOLICY /cfg $file /quiet | Out-Null
+		if ($LASTEXITCODE -ne 0) { throw 'The security policy could not be read.' }
+		$values = @{}
+		Get-Content $file | ForEach-Object { if ($_ -match '^(LockoutBadCount|ResetLockoutCount|LockoutDuration)\s*=\s*(-?\d+)') { $values[$Matches[1]] = [int]$Matches[2] } }
+		return $values
+	}
+	finally {
+		Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+	}
+}
+
+function Restore-Machine([hashtable]$Lockout) {
+	foreach ($account in @(Get-LocalUser | Where-Object Name -CMatch '^gbssh[0-9A-F]{8}$')) {
+		Write-Host "Removing the test account $($account.Name), which a test left behind."
+		Get-CimInstance Win32_UserProfile | Where-Object SID -EQ $account.SID.Value | Remove-CimInstance -ErrorAction SilentlyContinue
+		Remove-LocalUser -SID $account.SID
+	}
+
+	if ($Lockout['LockoutBadCount'] -gt 0) {
+		$duration = if ($Lockout['LockoutDuration'] -lt 0) { 0 } else { $Lockout['LockoutDuration'] }
+		net.exe accounts "/lockoutthreshold:$($Lockout['LockoutBadCount'])" "/lockoutduration:$duration" "/lockoutwindow:$($Lockout['ResetLockoutCount'])" | Out-Null
+	}
+	else {
+		net.exe accounts /lockoutthreshold:0 | Out-Null
+	}
+
+	if ($LASTEXITCODE -ne 0) { throw 'The lockout policy could not be restored.' }
+}
+
 $rid = [System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier
 $work = Join-Path $WorkFolder ([guid]::NewGuid().ToString('N'))
 $failed = @()
@@ -80,6 +118,7 @@ if (Test-Path -LiteralPath $WorkFolder) {
 }
 
 New-Item -ItemType Directory -Path $WorkFolder | Out-Null
+$lockout = if ($disposable) { Get-LockoutPolicy } else { $null }
 
 try {
 	# SYSTEM, Administrators, LocalService and NetworkService, and nothing inherited from the drive, whose folders every user may change. On the work folder itself,
@@ -108,10 +147,9 @@ try {
 		if ($Filter) { $arguments += @('--filter-class', $Filter) }
 		$quoted = ($arguments | ForEach-Object { "'$($_.Replace("'", "''"))'" }) -join ' '
 		$wrapper = Join-Path $work "$name.ps1"
-		# The task does not have the environment of this shell. Tests that make local accounts run only where this says so, which is in CI.
-		$disposable = if ($env:GITHUB_ACTIONS -eq 'true') { '1' } else { '0' }
+		# The task does not have the environment of this shell. Tests that make local accounts run only where this says so.
 		Set-Content -Path $wrapper -Value @(
-			"`$env:GOLDBULL_SSH_DISPOSABLE_MACHINE = '$disposable'"
+			"`$env:GOLDBULL_SSH_DISPOSABLE_MACHINE = '$(if ($disposable) { '1' } else { '0' })'"
 			"& '$($tests.FullName)' $quoted *> '$log'"
 			"Set-Content -Path '$marker' -Value `$LASTEXITCODE"
 		)
@@ -151,6 +189,10 @@ try {
 }
 finally {
 	Remove-Item -LiteralPath $WorkFolder -Recurse -Force -ErrorAction SilentlyContinue
+
+	if ($disposable) {
+		Restore-Machine $lockout
+	}
 }
 
 if ($failed.Count -gt 0) {

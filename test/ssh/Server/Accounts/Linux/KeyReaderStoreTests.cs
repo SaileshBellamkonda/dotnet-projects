@@ -92,6 +92,20 @@ public sealed class KeyReaderStoreTests
 	/// <summary>TC-ACCOUNTS-044: a name service that does not answer holds a bounded number of calls.</summary>
 	/// <returns>A <see cref="Task"/> that represents the test.</returns>
 	[Fact]
+	[Trait("Case", "TC-ACCOUNTS-177")]
+	public async Task KeyReaderStore_NameInAnotherSpelling_AsksForTheNameOfTheAccount()
+	{
+		Assert.SkipUnless(OperatingSystem.IsLinux(), "Needs Linux.");
+		ReaderDoubles doubles = new();
+		using SshLinuxKeyReaderStore store = doubles.Store(Options(readers: 1, perAccount: 1));
+
+		_ = await store.FindAsync("ALICE", Token);
+
+		// The reader looks the entries up by this name.
+		Assert.Equal("alice", Assert.Single(doubles.Readers).Request?.Name);
+	}
+
+	[Fact]
 	[Trait("Case", "TC-ACCOUNTS-044")]
 	public async Task AccountLookups_NameServiceThatHangs_AreBounded()
 	{

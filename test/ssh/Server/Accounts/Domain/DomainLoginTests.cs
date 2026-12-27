@@ -12,6 +12,8 @@ using GoldBull.Ssh.Authentication.Gssapi;
 using GoldBull.Ssh.Client.Authentication;
 using GoldBull.Ssh.Client.Features;
 using GoldBull.Ssh.Keys;
+using GoldBull.Ssh.Models;
+using GoldBull.Ssh.Protocol.Keys;
 using GoldBull.Ssh.Server.Accounts.Root;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Terminal;
@@ -154,6 +156,40 @@ public sealed class DomainLoginTests
 
 		await AssertRunsAsAliceAsync(connection);
 		Assert.All(server.Users, static user => Assert.Equal(ALICE, user.UserName));
+	}
+
+	/// <summary>TC-ACCOUNTS-178: the entry of a domain account restricts its key, whatever case the name is typed in.</summary>
+	/// <returns>A <see cref="Task"/> that represents the test.</returns>
+	[Fact]
+	[Trait("Category", "Root")]
+	[Trait("Category", "Domain")]
+	[Trait("Case", "TC-ACCOUNTS-178")]
+	public async Task DomainLogin_KeyUnderANameInAnotherCase_HasTheEntryOfTheAccount()
+	{
+		SkipUnlessDomain();
+		await using LoginServer server = await StartAsync();
+		using SshEcdsaPrivateKey key = new(ECDsa.Create(ECCurve.NamedCurves.nistP256));
+		Authorize(ALICE, key);
+		await (await server.KeyAsync(ALICE, key)).DisposeAsync();
+
+		// An expired entry of the library's file overrides the line of the text file.
+		string home = KeyHomes.Home(ALICE);
+		await new SshHomeAuthorizedKeysStore(_ => home).AddAsync(
+			ALICE,
+			new SshAuthorizedKey { Key = key.PublicKey, Expires = DateTimeOffset.UtcNow.AddDays(-1) },
+			TestContext.Current.CancellationToken);
+		KeyHomes.Own(ALICE, Path.GetDirectoryName(Path.Combine(home, SshHomeAuthorizedKeysStore.KEYS_FILE))!, KeyHomes.FOLDER);
+		KeyHomes.Own(ALICE, Path.Combine(home, SshHomeAuthorizedKeysStore.KEYS_FILE), KeyHomes.FILE);
+
+		try
+		{
+			await Assert.ThrowsAnyAsync<SshException>(() => server.KeyAsync(ALICE, key));
+			await Assert.ThrowsAnyAsync<SshException>(() => server.KeyAsync("Domain-Alice", key));
+		}
+		finally
+		{
+			File.Delete(Path.Combine(home, SshHomeAuthorizedKeysStore.KEYS_FILE));
+		}
 	}
 
 	private static void SkipUnlessDomain() => Assert.SkipUnless(

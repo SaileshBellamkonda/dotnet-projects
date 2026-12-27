@@ -21,8 +21,8 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 /// token.
 /// </para>
 /// <para>
-/// The password checks that run at once are bounded for the server and for each client address. No process is started
-/// yet.
+/// The password checks that run at once are bounded for the server and for each client address, and the refused passwords
+/// of an account are bounded (<see cref="SshWindowsPasswordFailures"/>). No process is started yet.
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
 /// </remarks>
@@ -37,6 +37,7 @@ internal sealed class SshWindowsAccountPolicy(
 
 	private readonly SshPamHelperSlots _checks = new(options.MaximumPamHelpers, options.MaximumPamHelpersPerSource);
 	private readonly TimeProvider _time = time ?? TimeProvider.System;
+	private readonly SshWindowsPasswordFailures _failures = new(time ?? TimeProvider.System);
 
 	// The logins of each account that hold a place, by its id.
 	private readonly Dictionary<string, int> _logins = new(StringComparer.Ordinal);
@@ -104,6 +105,7 @@ internal sealed class SshWindowsAccountPolicy(
 	{
 		private const string NO_ACCOUNT = "There is no account of the name.";
 		private const string PRIVILEGED = "An administrator logs in only when it is named, by a key or Kerberos.";
+		private const string GUESSED = "Too many passwords of the account were refused lately.";
 
 		private readonly SemaphoreSlim _turn = new(1, 1);
 		private SshWindowsLogon? _logon;
@@ -137,16 +139,31 @@ internal sealed class SshWindowsAccountPolicy(
 				ObjectDisposedException.ThrowIf(_disposed, this);
 				Drop();
 				Action leave = await policy._checks.EnterAsync(attempt.RemoteEndPoint, cancellationToken).ConfigureAwait(false);
+
+				if (!policy._failures.TryBegin(account.Id))
+				{
+					leave();
+
+					return Rejected(GUESSED);
+				}
+
 				ReadOnlyMemory<char> password = attempt.Password;
 				SshWindowsLogon logon = await RunAsync(
 					() =>
 					{
+						// Counted here, where the check ends, whether or not anybody still waits for it.
+						bool accepted = false;
+
 						try
 						{
-							return SshWindowsTokens.LogOnWithPassword(account, password.Span);
+							SshWindowsLogon given = SshWindowsTokens.LogOnWithPassword(account, password.Span);
+							accepted = true;
+
+							return given;
 						}
 						finally
 						{
+							policy._failures.End(account.Id, accepted);
 							leave();
 						}
 					},

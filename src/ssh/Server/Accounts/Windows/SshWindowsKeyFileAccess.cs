@@ -21,13 +21,15 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 /// <summary>Reads the key files of one user, checking every folder on the way and the file as it is opened.</summary>
 /// <remarks>
 /// <para>
-/// The path is walked from the drive one name at a time with CreateFile and FILE_FLAG_OPEN_REPARSE_POINT; each folder is
+/// The path is walked from the drive one name at a time with NtCreateFile and FILE_OPEN_REPARSE_POINT; each folder is
 /// held open, without sharing deletion, while the next name is opened, and a reparse point is refused. The profile folder,
 /// every folder below it and the file have to belong to the user, the system or the administrators, and nobody else may be
 /// allowed to write them. Only the opening is done while acting as the user, so that the system decides what the user may
 /// open; the checks and the reading use the opened handles, and nothing else runs under an identity that may not be able
-/// to load the program's own files. The final path of the opened file is compared with the one asked for
-/// (<see href="https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew">CreateFile</see>,
+/// to load the program's own files. An open never waits for the owner of an opportunistic lock to give it up: with
+/// FILE_COMPLETE_IF_OPLOCKED it returns at once, and such an object is refused. The final path of the opened file is compared
+/// with the one asked for
+/// (<see href="https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile">NtCreateFile</see>,
 /// <see href="https://learn.microsoft.com/en-us/windows/win32/fileio/file-security-and-access-rights">file rights</see>).
 /// </para>
 /// <para>Specification: none (GoldBull design).</para>
@@ -143,34 +145,64 @@ internal sealed class SshWindowsKeyFileAccess(SecurityIdentifier user, string pr
 	private SafeFileHandle? Open(string path, bool file, bool owned)
 	{
 		// The list is read below the profile only, so the folders above it need not let the user read theirs.
-		uint access = file ? GENERIC_READ | READ_CONTROL
-			: FILE_TRAVERSE | FILE_READ_ATTRIBUTES | (owned ? READ_CONTROL : 0);
-		(SafeFileHandle handle, int error) = token is null ? Create() : WindowsIdentity.RunImpersonated(token, Create);
+		uint access = SYNCHRONIZE | (file ? GENERIC_READ | READ_CONTROL
+			: FILE_TRAVERSE | FILE_READ_ATTRIBUTES | (owned ? READ_CONTROL : 0));
+		(SafeFileHandle handle, int status) = token is null ? Create() : WindowsIdentity.RunImpersonated(token, Create);
 
-		if (!handle.IsInvalid)
+		if (status == STATUS_OPLOCK_BREAK_IN_PROGRESS)
+		{
+			handle.Dispose();
+
+			throw Unsafe($"'{path}' is held by an opportunistic lock.");
+		}
+
+		if (status >= 0)
 		{
 			return handle;
 		}
 
 		handle.Dispose();
+		int error = ErrorOfNtStatus(status);
 
 		return error is ERROR_FILE_NOT_FOUND or ERROR_PATH_NOT_FOUND
 			? null
-			: throw Unsafe($"'{path}': {Describe("CreateFile", error)}");
+			: throw Unsafe(string.Create(CultureInfo.InvariantCulture, $"'{path}': status 0x{status:X8}, {Describe("NtCreateFile", error)}"));
 
-		(SafeFileHandle, int) Create()
+		unsafe (SafeFileHandle, int) Create()
 		{
-			SafeFileHandle created = CreateFile(
-				path,
-				access,
-				// Held without sharing deletion, a folder can neither be renamed nor removed while the walk goes on.
-				file ? FILE_SHARE_READ : FILE_SHARE_READ | FILE_SHARE_WRITE,
-				security: 0,
-				OPEN_EXISTING,
-				FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS,
-				template: 0);
+			// The path as the object manager names it.
+			string name = @"\??\" + path;
 
-			return (created, Marshal.GetLastPInvokeError());
+			fixed (char* text = name)
+			{
+				CountedString counted = new()
+				{
+					Length = (ushort)(name.Length * sizeof(char)),
+					MaximumLength = (ushort)(name.Length * sizeof(char)),
+					Buffer = (nint)text,
+				};
+				ObjectAttributes attributes = new()
+				{
+					Length = sizeof(ObjectAttributes),
+					ObjectName = (nint)(&counted),
+					Attributes = OBJ_CASE_INSENSITIVE,
+				};
+				int result = CreateFile(
+					out SafeFileHandle created,
+					access,
+					in attributes,
+					out _,
+					allocationSize: 0,
+					fileAttributes: 0,
+					// Held without sharing deletion, a folder can neither be renamed nor removed while the walk goes on.
+					file ? FILE_SHARE_READ : FILE_SHARE_READ | FILE_SHARE_WRITE,
+					FILE_OPEN,
+					FILE_SYNCHRONOUS_IO_NONALERT | FILE_COMPLETE_IF_OPLOCKED | FILE_OPEN_FOR_BACKUP_INTENT | FILE_OPEN_REPARSE_POINT,
+					extendedAttributes: 0,
+					extendedAttributesLength: 0);
+
+				return (created, result);
+			}
 		}
 	}
 

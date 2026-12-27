@@ -14,6 +14,7 @@ namespace GoldBull.Ssh.Server.Accounts.Windows;
 public sealed class WindowsAccountProviderTests
 {
 	// One domain separator at most; a user principal name has an '@'. The parts are those a user name may have.
+	[Trait("Case", "TC-ACCOUNTS-159")]
 	[Theory]
 	[InlineData("alice", "alice", null, false)]
 	[InlineData(".\\alice", "alice", null, false)]
@@ -24,6 +25,7 @@ public sealed class WindowsAccountProviderTests
 		Assert.Equal(new SshWindowsAccountName(user, domain, principal), SshWindowsAccountName.Parse(name));
 
 	// The system drops dots and spaces at the ends of a name, and the other characters are not of names.
+	[Trait("Case", "TC-ACCOUNTS-159")]
 	[Theory]
 	[InlineData("")]
 	[InlineData("a\0b")]
@@ -43,6 +45,7 @@ public sealed class WindowsAccountProviderTests
 	public void Parse_RefusesWhatIsNotAName(string name) => Assert.Null(SshWindowsAccountName.Parse(name));
 
 	// Every way of writing a local account gives one account, known by its SID, with the name of the system and its groups.
+	[Trait("Case", "TC-ACCOUNTS-160")]
 	[Fact]
 	[Trait("Category", "WindowsSystem")]
 	[SupportedOSPlatform("windows")]
@@ -68,6 +71,7 @@ public sealed class WindowsAccountProviderTests
 	}
 
 	// A user principal name is one of a domain, and a local account has none; only a user is an account.
+	[Trait("Case", "TC-ACCOUNTS-161")]
 	[Fact]
 	[Trait("Category", "WindowsSystem")]
 	[SupportedOSPlatform("windows")]
@@ -87,6 +91,7 @@ public sealed class WindowsAccountProviderTests
 	}
 
 	// A member of the administrators is known as one before any logon.
+	[Trait("Case", "TC-ACCOUNTS-162")]
 	[Fact]
 	[Trait("Category", "WindowsSystem")]
 	[SupportedOSPlatform("windows")]
