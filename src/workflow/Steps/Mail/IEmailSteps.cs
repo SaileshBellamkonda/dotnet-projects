@@ -9,7 +9,8 @@ namespace GoldBull.Workflow.Steps.Mail;
 /// Defines email step methods for workflows.
 /// </summary>
 /// <remarks>
-/// Supports email notification delivery and conversion to text for logging. Implementations must ensure idempotency for Workflow retry semantics.
+/// Supports email notification delivery and conversion to text for logging. Sending is not idempotent: a send step that is retried sends the message
+/// again. <see cref="EmailNotificationDataV2.MessageId"/> can carry a value the workflow keeps, so that a mail system can tell that two copies are one message.
 /// </remarks>
 /// <seealso cref="EmailNotificationDataV1"/>
 public interface IEmailSteps

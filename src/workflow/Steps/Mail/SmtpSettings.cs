@@ -18,8 +18,8 @@ namespace GoldBull.Workflow.Steps.Mail;
 /// <list type="bullet">
 ///   <item>Store credentials securely using application secrets, environment variables, or secure configuration providers</item>
 ///   <item>Never commit credentials to source control</item>
-///   <item>Use SSL/TLS encryption (<see cref="UseSSL"/>) when transmitting sensitive data; a <see cref="Credential"/> is refused while <see cref="UseSSL"/> is <see langword="false"/></item>
-///   <item>Prefer port 587 with STARTTLS for secure submission, or port 465 for SMTPS</item>
+///   <item>Use TLS (<see cref="UseSSL"/>) when transmitting sensitive data; a <see cref="Credential"/> is refused while <see cref="UseSSL"/> is <see langword="false"/></item>
+///   <item>Prefer port 587 with STARTTLS for secure submission</item>
 /// </list>
 /// </para>
 /// <para>
@@ -27,7 +27,7 @@ namespace GoldBull.Workflow.Steps.Mail;
 /// <list type="bullet">
 ///   <item>Port 25: Traditional SMTP (often blocked by ISPs, use for server-to-server only)</item>
 ///   <item>Port 587: Mail submission with STARTTLS (recommended for client-to-server)</item>
-///   <item>Port 465: SMTPS (SMTP over SSL/TLS)</item>
+///   <item>Port 465: TLS from the first byte (SMTPS), which the email senders do not support</item>
 /// </list>
 /// </para>
 /// </remarks>
@@ -53,25 +53,25 @@ public sealed class SmtpSettings
 	/// </summary>
 	/// <value>
 	/// An <see langword="int"/> representing the TCP port number. Default is 25.
-	/// Common values: 25 (SMTP), 587 (submission with STARTTLS), 465 (SMTPS).
+	/// Common values: 25 (SMTP), 587 (submission with STARTTLS).
 	/// </value>
 	/// <remarks>
 	/// <para>
 	/// Port 587 with <see cref="UseSSL"/> is recommended for secure client-to-server email submission.
-	/// Port 465 is used for SMTP over SSL/TLS (SMTPS).
+	/// Port 465, which expects TLS from the first byte (SMTPS), is not supported.
 	/// </para>
 	/// </remarks>
 	public int Port { get; set; } = 25;
 
 	/// <summary>
-	/// Gets or sets a value indicating whether to use SSL/TLS encryption for the SMTP connection.
+	/// Gets or sets a value indicating whether the SMTP connection has to be encrypted with <c>STARTTLS</c>.
 	/// </summary>
 	/// <value>
-	/// <see langword="true"/> to enable SSL/TLS encryption; otherwise, <see langword="false"/>. Default is <see langword="false"/>.
+	/// <see langword="true"/> to require <c>STARTTLS</c>; otherwise, <see langword="false"/>. Default is <see langword="false"/>.
 	/// </value>
 	/// <remarks>
 	/// <para>
-	/// When enabled, the SMTP client will use SSL/TLS encryption (STARTTLS on port 587, or direct SSL on port 465).
+	/// When enabled, a server that offers no <c>STARTTLS</c> gets no message. TLS from the first byte (port 465) is not supported.
 	/// Encryption protects credentials and email content during transmission.
 	/// </para>
 	/// <para>
