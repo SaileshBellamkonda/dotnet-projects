@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Transfers, lists, moves and deletes files over FTPS as workflow steps, through named connections.</Description>
+		<UseOptions>true</UseOptions>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="FluentFTP" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Connections\Abstractions\Connections.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Utils\Utils.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Steps.Ftp.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Connections" />
+		<Using Include="GoldBull.Workflow.Steps.Ftp" />
+	</ItemGroup>
+</Project>

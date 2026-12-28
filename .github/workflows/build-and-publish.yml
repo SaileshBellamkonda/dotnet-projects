@@ -680,6 +680,7 @@ jobs:
             test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj
             test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
             test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj
+            test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj
             test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
             test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
             test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj
@@ -1379,6 +1380,14 @@ jobs:
         with:
           project: test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj
           name: workflow-steps-files
+          coverage: true
+
+      - name: Workflow.Steps.Ftp.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj
+          name: workflow-steps-ftp
           coverage: true
 
       - name: Workflow.Steps.Http.Tests

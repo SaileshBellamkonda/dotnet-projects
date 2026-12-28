@@ -62,6 +62,7 @@
     <Project Path="src/workflow/Steps/Crypto/Workflow.Steps.Crypto.csproj" />
     <Project Path="src/workflow/Steps/Data/Workflow.Steps.Data.csproj" />
     <Project Path="src/workflow/Steps/Files/Workflow.Steps.Files.csproj" />
+    <Project Path="src/workflow/Steps/Ftp/Workflow.Steps.Ftp.csproj" />
     <Project Path="src/workflow/Steps/Http/Workflow.Steps.Http.csproj" />
     <Project Path="src/workflow/Steps/Mail/Workflow.Steps.Mail.csproj" />
     <Project Path="src/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.csproj" />
@@ -590,6 +591,7 @@
     <Project Path="test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj" />
     <Project Path="test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj" />
     <Project Path="test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj" />
     <Project Path="test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj" />

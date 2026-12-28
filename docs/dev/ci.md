@@ -540,6 +540,7 @@ do not add a Docker-backed figure to the gate.
 | `workflow-steps-data-hermetic` | `test-workflow` | `Workflow.Steps.Data.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-data-docker` | `test-workflow` | `Workflow.Steps.Data.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-files` | `test-workflow` | `Workflow.Steps.Files.Tests` | the whole project |
+| `workflow-steps-ftp` | `test-workflow` | `Workflow.Steps.Ftp.Tests` | the whole project |
 | `workflow-steps-http` | `test-workflow` | `Workflow.Steps.Http.Tests` | the whole project |
 | `workflow-steps-mail` | `test-workflow` | `Workflow.Steps.Mail.Tests` | the whole project |
 | `workflow-steps-mail-mailkit-hermetic` | `test-workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-not-trait Category=Docker` |
@@ -709,6 +710,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-data-hermetic test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-data-docker test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-files test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj
+  leg workflow-steps-ftp test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj
   leg workflow-steps-http test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
   leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
   leg workflow-steps-mail-mailkit-hermetic test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-not-trait Category=Docker
