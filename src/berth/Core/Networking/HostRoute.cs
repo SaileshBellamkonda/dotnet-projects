@@ -24,9 +24,9 @@ namespace GoldBull.Berth.Networking;
 /// Connects the Windows engine with the Linux engines of the same machine through the Windows host.
 /// </summary>
 /// <remarks>
-/// A Linux stand-in reaches a Windows service at its container address from <c>wslc</c>, and at the published port of the
-/// host from <c>wsl</c>. A Windows stand-in reaches a Linux service, whose port is published on the loopback address,
-/// through a relay of this process that listens on the gateway address of the NAT network only.
+/// A Linux stand-in reaches a Windows service at its published port: on the host loopback name from <c>wslc</c>, and on
+/// the address of the host from <c>wsl</c>. A Windows stand-in reaches a Linux service, whose port is published on the
+/// loopback address, through a relay of this process that listens on the gateway address of the NAT network only.
 /// </remarks>
 internal sealed partial class HostRoute : IStandInRoute
 {
@@ -44,6 +44,8 @@ internal sealed partial class HostRoute : IStandInRoute
 
 	private readonly Func<string?> _getWslcBinding;
 
+	private readonly Func<string?> _getWslcHostName;
+
 	public HostRoute(
 		ILogger logger,
 		WindowsFirewall firewall,
@@ -51,7 +53,8 @@ internal sealed partial class HostRoute : IStandInRoute
 		Func<IPAddress, int?> getPrefixLength,
 		Func<IPAddress, IPEndPoint, (int Port, IAsyncDisposable Relay)> startRelay,
 		Func<string> getWindowsTag,
-		Func<string?> getWslcBinding)
+		Func<string?> getWslcBinding,
+		Func<string?> getWslcHostName)
 	{
 		ArgumentNullException.ThrowIfNull(logger);
 		ArgumentNullException.ThrowIfNull(firewall);
@@ -60,6 +63,7 @@ internal sealed partial class HostRoute : IStandInRoute
 		ArgumentNullException.ThrowIfNull(startRelay);
 		ArgumentNullException.ThrowIfNull(getWindowsTag);
 		ArgumentNullException.ThrowIfNull(getWslcBinding);
+		ArgumentNullException.ThrowIfNull(getWslcHostName);
 
 		_logger = logger;
 		_firewall = firewall;
@@ -68,6 +72,7 @@ internal sealed partial class HostRoute : IStandInRoute
 		_startRelay = startRelay;
 		_getWindowsTag = getWindowsTag;
 		_getWslcBinding = getWslcBinding;
+		_getWslcHostName = getWslcHostName;
 	}
 
 	/// <summary>
@@ -87,7 +92,8 @@ internal sealed partial class HostRoute : IStandInRoute
 				return (relay.Port, relay);
 			},
 			static () => WindowsHostImage.TagFor(Environment.OSVersion.Version),
-			static () => WslcSettings.ReadDefaultBindingAddress(WslcSettings.DefaultPath));
+			static () => WslcSettings.ReadDefaultBindingAddress(WslcSettings.DefaultPath),
+			static () => WslcSettings.ReadHostLoopback(WslcSettings.DefaultPath));
 
 	/// <inheritdoc />
 	public bool Connects(IContainerRuntime service, IContainerRuntime engine)
@@ -148,23 +154,15 @@ internal sealed partial class HostRoute : IStandInRoute
 
 	private async Task<StandIn> CreateLinuxStandInAsync(ServiceMember service, IContainerRuntime engine, CancellationToken cancellationToken)
 	{
-		IEnumerable<(ushort, string, ushort)> forwards;
-
-		if (engine.Name == WslcRuntime.RuntimeName)
-		{
-			string address = IPAddress.TryParse(service.Address, out IPAddress? parsed)
-				? parsed.ToString()
-				: throw new InvalidOperationException($"The Windows engine reports no address of the container '{service.Id}' on the network.");
-
-			forwards = service.Ports.Select(port => (port.ContainerPort, address, port.ContainerPort));
-		}
-		else
-		{
-			string host = _getHostAddress()?.ToString()
+		// Never the address of the container: the Windows engine takes the subnet of its network at random from
+		// 172.16.0.0/12, where it can lie in the subnet of a wslc network, whose containers then look for it there.
+		string host = engine.Name == WslcRuntime.RuntimeName
+			? _getWslcHostName()
+				?? throw new InvalidOperationException($"A 'wslc' container reaches a Windows container through the host loopback name of wslc, which its settings turn off or set to no host name: remove 'session.hostLoopback' from '{WslcSettings.DefaultPath}'.")
+			: _getHostAddress()?.ToString()
 				?? throw new InvalidOperationException("This machine has no network adapter with a gateway, through which the 'wsl' runtime could reach a Windows container.");
 
-			forwards = service.Ports.Select(port => (port.ContainerPort, host, port.HostPort));
-		}
+		IEnumerable<(ushort, string, ushort)> forwards = service.Ports.Select(port => (port.ContainerPort, host, port.HostPort));
 
 		await PullIfMissingAsync(engine, StandInCommands.LinuxImage, cancellationToken)
 			.ConfigureAwait(false);

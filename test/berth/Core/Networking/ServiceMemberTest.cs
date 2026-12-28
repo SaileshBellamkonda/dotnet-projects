@@ -31,7 +31,7 @@ public sealed class ServiceMemberTest
 			},
 		};
 
-		ServiceMember member = ServiceMember.From(new FakeEngine("wsl"), container, "net", ["db", "database"]);
+		ServiceMember member = ServiceMember.From(new FakeEngine("wsl"), container, ["db", "database"]);
 
 		Assert.Equal("1234", member.Id);
 		Assert.Equal(["database", "db"], member.Names);
@@ -41,7 +41,7 @@ public sealed class ServiceMemberTest
 	[Fact]
 	public void ContainerWithoutNetworkSettingsPublishesNothing()
 	{
-		ServiceMember member = ServiceMember.From(new FakeEngine("wsl"), new ContainerInspectResponse { ID = "1234" }, "net", ["db"]);
+		ServiceMember member = ServiceMember.From(new FakeEngine("wsl"), new ContainerInspectResponse { ID = "1234" }, ["db"]);
 
 		Assert.Equal(["db"], member.Names);
 		Assert.Empty(member.Ports);

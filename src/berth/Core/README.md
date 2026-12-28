@@ -22,6 +22,9 @@ On a Windows machine, Linux containers (`wslc` or `wsl`) and Windows containers 
 name and port over TCP, when the target port is published. The package forwards the connections through stand-in
 containers.
 
+A `wslc` container reaches a Windows service through the host loopback name of `wslc` (`host.wslc.internal`, or the one
+that `session.hostLoopback` sets), which needs WSL 3.0.5 or later and must not be turned off.
+
 When a Windows container needs a Linux service, the package adds one inbound firewall rule limited to the NAT subnet.
 Without elevation it fails with an error that holds the command to add the rule.
 

@@ -23,6 +23,8 @@ public sealed class HostRouteTest
 
 	private int? _prefixLength;
 
+	private string? _wslcHostName = "host.wslc.internal";
+
 	public HostRouteTest()
 	{
 		_route = new HostRoute(
@@ -36,7 +38,8 @@ public sealed class HostRouteTest
 				return (WindowsFirewall.FirstPort + _relays.Count - 1, new Relay());
 			},
 			static () => "ltsc2025",
-			static () => null);
+			static () => null,
+			() => _wslcHostName);
 	}
 
 	[Theory]
@@ -59,7 +62,7 @@ public sealed class HostRouteTest
 	}
 
 	[Theory]
-	[InlineData("wslc", "socat -t 600 TCP-LISTEN:80,fork,reuseaddr TCP:172.20.3.7:80 & wait")]
+	[InlineData("wslc", "socat -t 600 TCP-LISTEN:80,fork,reuseaddr TCP:host.wslc.internal:50080 & wait")]
 	[InlineData("wsl", "socat -t 600 TCP-LISTEN:80,fork,reuseaddr TCP:10.1.0.4:50080 & wait")]
 	public async Task ALinuxStandInForwardsToTheWindowsService(string engine, string script)
 	{
@@ -72,6 +75,29 @@ public sealed class HostRouteTest
 		Assert.Equal([StandInCommands.LinuxImage], linux.Pulled);
 		Assert.Empty(_powershell.Commands);
 		Assert.Empty(_relays);
+	}
+
+	[Fact]
+	public async Task AWslcStandInUsesTheHostNameOfTheWslcSettings()
+	{
+		_wslcHostName = "host.containers.internal";
+
+		StandIn standIn = await _route.CreateStandInAsync(Service(new FakeEngine("windows")), new FakeEngine("wslc"), "net", TestContext.Current.CancellationToken);
+
+		Assert.Equal(["socat -t 600 TCP-LISTEN:80,fork,reuseaddr TCP:host.containers.internal:50080 & wait"], standIn.Parameters.Cmd);
+	}
+
+	[Fact]
+	public async Task WithoutAHostNameAWslcContainerCannotReachAWindowsService()
+	{
+		FakeEngine wslc = new("wslc");
+		_wslcHostName = null;
+
+		InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => _route.CreateStandInAsync(Service(new FakeEngine("windows")), wslc, "net", TestContext.Current.CancellationToken));
+
+		Assert.Contains("hostLoopback", exception.Message, StringComparison.Ordinal);
+		Assert.Empty(wslc.Pulled);
 	}
 
 	[Fact]
@@ -132,7 +158,7 @@ public sealed class HostRouteTest
 	}
 
 	private static ServiceMember Service(IContainerRuntime runtime)
-		=> new("a", runtime, ["web"], [new ServicePort(80, "tcp", 50080)], "172.20.3.7");
+		=> new("a", runtime, ["web"], [new ServicePort(80, "tcp", 50080)]);
 
 	private sealed class Relay : IAsyncDisposable
 	{

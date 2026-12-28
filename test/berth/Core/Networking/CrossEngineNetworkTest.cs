@@ -165,7 +165,7 @@ public sealed class CrossEngineNetworkTest
 
 			await DescribeEnginesAsync(linux, networkName).ConfigureAwait(true);
 			await DescribeContainerAsync(windowsService, "cmd", "/c", "ipconfig /all & nslookup linux-service").ConfigureAwait(true);
-			await DescribeContainerAsync(linuxClient, "sh", "-c", "cat /etc/resolv.conf /etc/hosts; nslookup windows-service").ConfigureAwait(true);
+			await DescribeContainerAsync(linuxClient, "sh", "-c", "cat /etc/resolv.conf /etc/hosts; nslookup windows-service; getent hosts host.wslc.internal").ConfigureAwait(true);
 
 			throw;
 		}
