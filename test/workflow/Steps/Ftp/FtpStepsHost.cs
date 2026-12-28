@@ -51,7 +51,8 @@ internal static class FtpStepsHost
 		FakeFtpConnection? server,
 		Action<FtpStepOptions>? options = null,
 		Dictionary<string, string?>? settings = null,
-		ILoggerFactory? log = null)
+		ILoggerFactory? log = null,
+		FtpSessionRules? rules = null)
 	{
 		Dictionary<string, string?> configuration = settings ?? Connection();
 		ServiceCollection services = new();
@@ -66,6 +67,14 @@ internal static class FtpStepsHost
 		if (options is not null)
 		{
 			_ = services.Configure(Microsoft.Extensions.Options.Options.DefaultName, options);
+		}
+
+		if (rules is not null)
+		{
+			_ = services.Replace(ServiceDescriptor.Singleton(provider => new FtpConnector(provider.GetRequiredService<IConnectionSecrets>())
+			{
+				Connect = (session, cancellationToken) => FluentFtpConnection.OpenAsync(session, rules, cancellationToken),
+			}));
 		}
 
 		if (server is not null)

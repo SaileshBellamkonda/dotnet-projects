@@ -29,7 +29,7 @@ Give `AddFtpSteps` a service key to register a second set with its own folders a
 | `Port` | 21 by default, 990 with implicit TLS |
 | `Auth:UserName`, `Auth:Password` | The sign-in |
 | `Tls` | `Explicit` (default), `Implicit`, or `None` where `FtpStepOptions.AllowPlaintext` is set |
-| `CertificateThumbprint` | The SHA-256 thumbprint of a certificate the operating system does not trust |
+| `CertificateThumbprint` | The SHA-256 thumbprint of the only server certificate to accept |
 
 ## Uploads
 
@@ -61,11 +61,20 @@ called, and act on entries by their name in it. Keep in mind where others can wr
 - `Ftp/Move` to another folder names that folder by its path: a link swapped in between the check and the rename is followed. Most servers
   also rename onto a file, so one that appears at the destination in that moment is replaced even without `Overwrite`.
 
+## A server that stops answering
+
+A step gives up when the server says nothing, or takes nothing, for 60 seconds: in a reply, in a TLS handshake, or in the middle of a transfer
+or a listing. That is no limit on a transfer, which may take as long as it moves. A step can take about twice that to return, because the reply
+that ends a transfer is waited for too. Cancelling the step ends it within a few seconds. `Connections/Test` gives up after its own
+shorter time.
+
 ## TLS
 
-- A server certificate is accepted when the operating system trusts it for the name in `Host`, its revocation included, or when its SHA-256
-  thumbprint is the `CertificateThumbprint` of the connection. A pinned certificate is accepted whatever else is wrong with it, an expired one
-  included. A private authority that publishes no revocation list needs the pin.
+- Without a `CertificateThumbprint`, a server certificate is accepted when the operating system trusts it for the name in `Host`, its
+  revocation included.
+- With a `CertificateThumbprint`, only the certificate of that SHA-256 thumbprint is accepted, on every connection, and also the test of the
+  connection refuses any other, one that the system trusts too. The pinned certificate is accepted whatever else is wrong with it, an expired
+  one included. Change the setting when the server renews its certificate. A private authority that publishes no revocation list needs the pin.
 - The login and the data are sent over TLS only, unless `Tls` is `None`.
 - Sessions use TLS 1.2. With TLS 1.3 a data connection can be reset when an upload closes it, and the server then keeps a cut file.
 - A server that requires the TLS session of the control connection on each data connection, as vsftpd does by default, needs a host name in
@@ -89,3 +98,13 @@ called, and act on entries by their name in it. Keep in mind where others can wr
 | `Ftp/Move` | Moves or renames a file. |
 | `Ftp/Delete` | Deletes a file, a link or a folder; a folder with content needs `Recursive`. |
 | `Ftp/CreateDirectory` | Creates a folder with the folders above it. |
+
+## Works with
+
+- `GoldBull.Workflow` (installed with this package) and a workflow store.
+- `GoldBull.Connections`, which `AddConnections` comes from.
+- An FTP server with TLS and an account on it.
+
+## Documentation
+
+[Transferring files with SFTP and FTPS](https://saileshbellamkonda.github.io/dotnet-projects/workflow/file-transfer.html)

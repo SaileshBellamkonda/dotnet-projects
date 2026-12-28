@@ -47,6 +47,24 @@ internal sealed partial class FakeFtpsServer : IAsyncDisposable
 
 	public bool EndlessGreeting { get; set; }
 
+	/// <summary>
+	/// Gets or sets where the server falls silent and keeps the connections open: a command, <c>greeting</c>, <c>handshake</c> of the control
+	/// connection, <c>data-handshake</c> or <c>completion</c>, which is the reply that ends a transfer.
+	/// </summary>
+	public string? SilentAt { get; set; }
+
+	/// <summary>Gets or sets after how many bytes of content the server falls silent, sending or taking no more.</summary>
+	public int? SilentAfterBytes { get; set; }
+
+	/// <summary>Gets a value indicating whether the server has reached the place where it falls silent.</summary>
+	public bool FellSilent { get; private set; }
+
+	/// <summary>The bytes that the server sends or takes at a time when it is slow.</summary>
+	public const int PIECE_BYTES = 1024 * 1024;
+
+	/// <summary>Gets or sets how long the server waits before each piece of content, which makes a transfer slow and steady.</summary>
+	public TimeSpan PieceDelay { get; set; }
+
 	public bool KnowsMlst { get; set; } = true;
 
 	/// <summary>Gets or sets the address that the answer to PASV names.</summary>
@@ -159,6 +177,7 @@ internal sealed partial class FakeFtpsServer : IAsyncDisposable
 		TcpListener? passive = null;
 		if (ImplicitTls)
 		{
+			await SilentIfAsync("handshake").ConfigureAwait(false);
 			control = await SecureAsync(control, Certificate).ConfigureAwait(false);
 		}
 
@@ -173,16 +192,19 @@ internal sealed partial class FakeFtpsServer : IAsyncDisposable
 			return;
 		}
 
+		await SilentIfAsync("greeting").ConfigureAwait(false);
 		await ReplyAsync(control, "220 ready").ConfigureAwait(false);
 		_current = "/";
 		while (await ReadLineAsync(control).ConfigureAwait(false) is { } command)
 		{
 			Commands.Enqueue((command, encrypted));
 			string argument = command.Contains(' ', StringComparison.Ordinal) ? command[(command.IndexOf(' ', StringComparison.Ordinal) + 1)..] : string.Empty;
+			await SilentIfAsync(command.Split(' ')[0]).ConfigureAwait(false);
 			switch (command.Split(' ')[0])
 			{
 				case "AUTH" when !RefusesTls:
 					await ReplyAsync(control, "234 go on").ConfigureAwait(false);
+					await SilentIfAsync("handshake").ConfigureAwait(false);
 					control = await SecureAsync(control, Certificate).ConfigureAwait(false);
 					encrypted = true;
 					break;
@@ -237,6 +259,7 @@ internal sealed partial class FakeFtpsServer : IAsyncDisposable
 		limit.CancelAfter(TimeSpan.FromSeconds(20));
 		using TcpClient data = await passive.AcceptTcpClientAsync(limit.Token).ConfigureAwait(false);
 		await ReplyAsync(control, "150 opening").ConfigureAwait(false);
+		await SilentIfAsync("data-handshake").ConfigureAwait(false);
 		Stream stream = protectedData
 			? await SecureAsync(data.GetStream(), DataCertificate ?? Certificate).ConfigureAwait(false)
 			: data.GetStream();
@@ -246,15 +269,61 @@ internal sealed partial class FakeFtpsServer : IAsyncDisposable
 			await carry(stream, limit.Token).ConfigureAwait(false);
 		}
 
+		await SilentIfAsync("completion").ConfigureAwait(false);
 		await ReplyAsync(control, TransferReply).ConfigureAwait(false);
+	}
+
+	private Task SilentIfAsync(string place) => place == SilentAt ? SilentAsync() : Task.CompletedTask;
+
+	/// <summary>Says nothing and takes nothing until the server is disposed; nothing is closed meanwhile.</summary>
+	/// <returns>A <see cref="Task"/> that ends with the server.</returns>
+	public Task SilentAsync()
+	{
+		FellSilent = true;
+		return Task.Delay(Timeout.InfiniteTimeSpan, _stop.Token);
+	}
+
+	private async Task CarrySlowlyAsync(Stream data, bool download, string path, CancellationToken cancellationToken)
+	{
+		using MemoryStream content = download ? new(Files[path]) : new();
+		byte[] piece = new byte[PIECE_BYTES];
+		(Stream from, Stream to) = download ? ((Stream)content, data) : (data, content);
+		int read;
+		do
+		{
+			await Task.Delay(PieceDelay, cancellationToken).ConfigureAwait(false);
+			read = await from.ReadAtLeastAsync(piece, piece.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
+			await to.WriteAsync(piece.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+		}
+		while (read == piece.Length);
+
+		if (!download)
+		{
+			Files[path] = content.ToArray();
+			BytesReceived += content.Length;
+		}
 	}
 
 	private async Task CarryAsync(Stream data, bool download, string path, CancellationToken cancellationToken)
 	{
-		if (download)
+		if (PieceDelay > TimeSpan.Zero)
+		{
+			await CarrySlowlyAsync(data, download, path, cancellationToken).ConfigureAwait(false);
+		}
+		else if (download)
 		{
 			byte[] content = Files[path];
-			await data.WriteAsync(content.AsMemory(0, BytesSent ?? content.Length), cancellationToken).ConfigureAwait(false);
+			await data.WriteAsync(content.AsMemory(0, SilentAfterBytes ?? BytesSent ?? content.Length), cancellationToken).ConfigureAwait(false);
+			if (SilentAfterBytes is not null)
+			{
+				await data.FlushAsync(cancellationToken).ConfigureAwait(false);
+				await SilentAsync().ConfigureAwait(false);
+			}
+		}
+		else if (SilentAfterBytes is { } taken)
+		{
+			await data.ReadExactlyAsync(new byte[taken], cancellationToken).ConfigureAwait(false);
+			await SilentAsync().ConfigureAwait(false);
 		}
 		else
 		{

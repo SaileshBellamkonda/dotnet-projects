@@ -24,7 +24,7 @@ internal sealed class FtpConnectionSettings
 	/// <summary>Gets where TLS starts.</summary>
 	public required FtpTlsMode Tls { get; init; }
 
-	/// <summary>Gets the SHA-256 thumbprint that the server certificate is pinned to.</summary>
-	/// <value><see langword="null"/> to leave the certificate to the operating system.</value>
+	/// <summary>Gets the SHA-256 thumbprint of the only server certificate that is accepted.</summary>
+	/// <value><see langword="null"/> to accept what the operating system trusts.</value>
 	public string? CertificateThumbprint { get; init; }
 }

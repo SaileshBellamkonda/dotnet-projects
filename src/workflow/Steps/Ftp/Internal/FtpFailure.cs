@@ -35,8 +35,8 @@ internal static class FtpFailure
 			ConnectionException or FtpReplyLimitException => Failure(exception.Message),
 			OperationCanceledException or TimeoutException => Failure("The server did not answer in time."),
 			AuthenticationException => Failure(
-				"No TLS connection could be established: the certificate of the server has to be trusted by the system and name the host, "
-				+ "or have the CertificateThumbprint of the connection."),
+				"No TLS connection could be established: the certificate of the server has to have the CertificateThumbprint of the connection, "
+				+ "or, where the connection sets none, be trusted by the system and name the host."),
 			FtpSecurityNotAvailableException => Failure("The server does not offer TLS, so nothing was sent to sign in."),
 			// The system names the server and the address it resolved to, which can come from a secret, so only the code goes on
 			SocketException socket => Failure($"The server could not be reached: {socket.SocketErrorCode}."),

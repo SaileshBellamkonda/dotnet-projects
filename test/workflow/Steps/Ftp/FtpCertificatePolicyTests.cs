@@ -40,6 +40,9 @@ public sealed class FtpCertificatePolicyTests
 		string thumbprint = pinned.GetCertHashString(HashAlgorithmName.SHA256);
 
 		Assert.False(FtpCertificatePolicy.Accepts(other, SslPolicyErrors.RemoteCertificateChainErrors, thumbprint));
+
+		// One that the system trusts is no exception: the pin names the only certificate of the server
+		Assert.False(FtpCertificatePolicy.Accepts(other, SslPolicyErrors.None, thumbprint));
 		Assert.False(FtpCertificatePolicy.Accepts(certificate: null, SslPolicyErrors.RemoteCertificateNotAvailable, thumbprint));
 	}
 

@@ -68,7 +68,8 @@ internal sealed partial class FluentFtpConnection
 		bool described = Describes;
 
 		// Without a path, so that the server lists the folder it is in and reads no name as an option or a pattern
-		FtpDataStream data = await _client.OpenListingAsync(described ? "MLSD" : "LIST -a", cancellationToken).ConfigureAwait(false);
+		FtpDataStream data = await WithinIdleTimeAsync(
+			token => _client.OpenListingAsync(described ? "MLSD" : "LIST -a", token), cancellationToken).ConfigureAwait(false);
 		bool closed = false;
 		try
 		{

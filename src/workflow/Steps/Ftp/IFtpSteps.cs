@@ -10,8 +10,12 @@ namespace GoldBull.Workflow.Steps.Ftp;
 /// <para>
 /// Every request names a connection of type <c>ftp</c>. Its settings are <c>Host</c>, <c>Port</c> (21, or 990 with implicit TLS),
 /// <c>Auth:UserName</c>, <c>Auth:Password</c>, <c>Tls</c> (<c>Explicit</c>, the default, <c>Implicit</c>, or <c>None</c> where
-/// <see cref="FtpStepOptions.AllowPlaintext"/> is set) and <c>CertificateThumbprint</c>. The server certificate is accepted when the operating
-/// system trusts it, or when its SHA-256 thumbprint is the one of the connection.
+/// <see cref="FtpStepOptions.AllowPlaintext"/> is set) and <c>CertificateThumbprint</c>. With a <c>CertificateThumbprint</c>, only the server
+/// certificate of that SHA-256 thumbprint is accepted; without one, a certificate that the operating system trusts.
+/// </para>
+/// <para>
+/// A step gives up when the server says nothing, or takes nothing, for 60 seconds. That is no limit on a transfer, which may take as long as it
+/// moves. A step can take about twice that to return, because the reply that ends a transfer is waited for too.
 /// </para>
 /// <para>
 /// A relative path is read from the folder the server puts the session in. A path with a control character is refused, and so is a new name that

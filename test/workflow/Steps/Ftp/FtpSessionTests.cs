@@ -4,11 +4,13 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Net.Security;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 using GoldBull.Connections;
+using GoldBull.Workflow.Steps.Ftp.Internal;
 
 namespace GoldBull.Workflow.Steps.Ftp;
 
@@ -76,6 +78,69 @@ public sealed class FtpSessionTests
 
 		Assert.Contains("certificate", failure.Message, StringComparison.Ordinal);
 		Assert.Equal(0, server.BytesReceived);
+	}
+
+	// A pin names the only certificate: one that the system would trust is refused like any other
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task ATrustedCertificateThatIsNotThePinnedOne_GetsNoSignIn(bool implicitTls)
+	{
+		await using FakeFtpsServer server = new() { ImplicitTls = implicitTls };
+		using X509Certificate2 pinned = FakeFtpsServer.SelfSigned();
+		using ServiceProvider provider = Trusting(Settings(
+			server, ("Tls", implicitTls ? "Implicit" : "Explicit"), ("CertificateThumbprint", pinned.GetCertHashString(HashAlgorithmName.SHA256))));
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => UploadAsync(provider)).ConfigureAwait(true);
+
+		Assert.Contains("certificate", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain(server.Verbs, static verb => verb is "USER" or "PASS");
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task ADataConnectionWithATrustedCertificateThatIsNotThePinnedOne_CarriesNothing(bool upload)
+	{
+		await using FakeFtpsServer server = new() { DataCertificate = FakeFtpsServer.SelfSigned() };
+		server.Files["/file"] = Encoding.UTF8.GetBytes(CONTENT);
+		using ServiceProvider provider = Trusting(Pinned(server));
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => upload ? UploadAsync(provider) : DownloadAsync(provider))
+			.ConfigureAwait(true);
+
+		Assert.Contains("certificate", failure.Message, StringComparison.Ordinal);
+		Assert.Equal(0, server.BytesReceived);
+	}
+
+	// Without a pin, and with the certificate that is pinned, what the system trusts is taken as before
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task ATrustedCertificate_IsTakenWithoutAPinAndByItsOwnPin(bool pinned)
+	{
+		await using FakeFtpsServer server = new();
+		using ServiceProvider provider = Trusting(pinned ? Pinned(server) : Settings(server));
+
+		FtpTransferResultV1 result = await UploadAsync(provider).ConfigureAwait(true);
+
+		Assert.Equal(CONTENT.Length, result.ByteCount);
+	}
+
+	[Fact]
+	public async Task TestingAConnection_WithATrustedCertificateThatIsNotThePinnedOne_IsRefused()
+	{
+		await using FakeFtpsServer server = new();
+		using X509Certificate2 pinned = FakeFtpsServer.SelfSigned();
+		using ServiceProvider provider = Trusting(Settings(server, ("CertificateThumbprint", pinned.GetCertHashString(HashAlgorithmName.SHA256))));
+		IConnectionTester tester = Assert.Single(provider.GetServices<IConnectionTester>(), static candidate => candidate.Type == "ftp");
+		ConnectionDefinition connection = (await provider.GetRequiredService<IConnectionSource>()
+			.GetAsync(FtpStepsHost.NAME, Token).ConfigureAwait(true))!;
+
+		ConnectionTestResult result = await tester.TestAsync(connection, Token).ConfigureAwait(true);
+
+		Assert.Equal(ConnectionFailureReason.RequestRefused, result.Reason);
+		Assert.DoesNotContain(server.Verbs, static verb => verb is "USER" or "PASS");
 	}
 
 	[Fact]
@@ -229,6 +294,10 @@ public sealed class FtpSessionTests
 		Assert.NotEqual(0, server.Port);
 		return FtpStepsHost.Services(server: null, options, settings);
 	}
+
+	// The steps on a worker whose operating system trusts whatever it is shown
+	private static ServiceProvider Trusting(Dictionary<string, string?> settings)
+		=> FtpStepsHost.Services(server: null, settings: settings, rules: new FtpSessionRules { SystemVerdict = static _ => SslPolicyErrors.None });
 
 	private static Task<FtpTransferResultV1> UploadAsync(IServiceProvider provider) => provider.Steps().UploadV1Async(
 		new FtpUploadRequestV1(FtpStepsHost.NAME, "/file", InlineContentBase64: Convert.ToBase64String(Encoding.UTF8.GetBytes(CONTENT))),
