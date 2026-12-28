@@ -43,6 +43,48 @@ public sealed class NetworkBridgeTest : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task ADependencyIsReachableBeforeTheDependentStarts()
+	{
+		_route.ReadyMessage = "listening";
+		_linux.Logs = _windows.Logs = "listening";
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+
+		await JoinAsync(new ServiceMember("b", _windows, [], []));
+
+		Assert.Equal("stand-in-for-a-on-windows", Assert.Single(_windows.Existing).Value.Image);
+		Assert.Single(_windows.Started);
+
+		await JoinAsync(Member("b", _windows, ["web"], Tcp(80)));
+
+		Assert.Empty(_windows.Removed);
+		Assert.Single(_windows.Started);
+		Assert.Single(_linux.Started);
+	}
+
+	[Fact]
+	public async Task AnExpectedContainerThatJoinedBeforeKeepsItsStandIns()
+	{
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _windows, ["web"], Tcp(80)));
+
+		await JoinAsync(new ServiceMember("b", _windows, [], []));
+
+		Assert.Empty(_linux.Removed);
+		Assert.Empty(_windows.Removed);
+	}
+
+	[Fact]
+	public async Task AnExpectedContainerThatLeavesTakesTheStandInsOnItsEngine()
+	{
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(new ServiceMember("b", _windows, [], []));
+
+		await _bridge.LeaveAsync("b", TestContext.Current.CancellationToken);
+
+		Assert.Empty(_windows.Existing);
+	}
+
+	[Fact]
 	public async Task EnginesWithoutARouteGetNoStandIn()
 	{
 		_route.Unconnected = true;
