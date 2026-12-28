@@ -224,8 +224,12 @@ private static (DeviceTarget Basic, DeviceTarget Bearer, DeviceTarget Certificat
   `DeviceAuthenticationException` **before the device is connected**. The message is fixed and holds no part of a secret.
 - The `Authorization` header is set on each request and is never part of the address. The client follows no redirect, so
   the credential cannot be taken to another address.
-- The key of a client certificate stays in memory and is never written to disk. The TLS stack of Windows usually cannot use
-  such a key; the certificate mode has not been run on Windows.
+- On Linux and macOS the client writes the key of a client certificate to no file of its own. On Windows, whose TLS stack
+  cannot use a key that is only in memory, the client loads the certificate again, and its key sits in a key file of the
+  user that runs the process for as long as the client keeps the connection. The file is removed when the client disposes
+  the certificate; a process that ends without that, by a crash or a kill, can leave it behind.
+- On Windows the handshake can also add the intermediate certificates of the PEM text to the `CA` certificate store of the
+  machine, or of the user, where they stay. They hold public data only.
 - The password, the token, the PEM texts and the base64 form of the basic pair are masked in failure texts, logs and
   transcripts ([section 9](09-security-model.md#9-security-model)). A connection of the client is shared only by calls with
   the same credentials.
@@ -829,7 +833,7 @@ What RESTCONF in this release does not do, and what the chapter does not claim:
   does not give for the case, or a library with no revision; the client maps by the status first and tolerates what it can.
   The deviations of a particular device are **not documented here**: no device of a vendor has been run against the package
   yet, and a deviation will be written down when a run shows it.
-- **Windows and client certificates.** The key of a client certificate stays in memory, and the certificate mode has not been
-  run on Windows.
+- **Windows and client certificates.** The key of a client certificate is in a user key file while the connection lives
+  ([section 19.4](#194-authentication)), so the account of the process needs a place to keep user keys.
 - **A redirect is never followed**, root discovery included, and the root pin of [section 19.3](#193-tls-trust-modes-and-pins)
   works only against a server that sends its root.
