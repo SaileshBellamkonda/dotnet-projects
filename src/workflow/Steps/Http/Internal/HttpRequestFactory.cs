@@ -84,7 +84,7 @@ internal static class HttpRequestFactory
 	/// <param name="options">The options of the step, whose allowed roots bound the file parts.</param>
 	/// <returns>The message, which owns the body.</returns>
 	/// <exception cref="ArgumentException">A header or the body cannot be used.</exception>
-	/// <exception cref="ConfinedPathException">A file part is outside the allowed roots.</exception>
+	/// <exception cref="StepFailureException">The local path of a file part is refused. It names the reason and not the path.</exception>
 	public static HttpRequestMessage Create(HttpMethod method, Uri address, HttpSendRequestV1 request, HttpStepOptions options)
 	{
 		HttpRequestMessage message = Create(method, address, request.Headers);
@@ -295,7 +295,17 @@ internal static class HttpRequestFactory
 		}
 
 		ConfinedPathResolver resolver = new(options.AllowedRoots.Where(static root => !string.IsNullOrWhiteSpace(root)));
-		string path = resolver.Resolve(part.LocalPath!, ConfinedPathIntent.Read);
+		string path;
+		try
+		{
+			path = resolver.Resolve(part.LocalPath!, ConfinedPathIntent.Read);
+		}
+		catch (ConfinedPathException refusal)
+		{
+			// The refusal holds the resolved path, so it is not kept: the failure goes into the history
+			throw new StepFailureException($"Http/Send may not use the local path of a file part ({refusal.Reason}).", (FailureDetails?)null);
+		}
+
 		return (new StreamContent(File.OpenRead(path)), given ?? Path.GetFileName(path));
 	}
 
