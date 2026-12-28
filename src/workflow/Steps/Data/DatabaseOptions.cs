@@ -84,4 +84,22 @@ public sealed class DatabaseOptions
 	/// before it connects. A value below 1 is refused when the steps are created.
 	/// </remarks>
 	public int? MaxBulkRows { get; set; } = DEFAULT_MAX_BULK_ROWS;
+
+	/// <summary>Gets the folders an export may write its file to.</summary>
+	/// <value>Absolute paths. With none, which is the default, every export is refused.</value>
+	public IList<string> AllowedRoots { get; } = [];
+
+	/// <summary>The largest file an export writes when the host does not set <see cref="MaxExportBytes"/>.</summary>
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+	public const long DEFAULT_MAX_EXPORT_BYTES = 1_073_741_824;
+
+	/// <summary>
+	/// Gets or sets the largest file one export may write, or <see langword="null"/> for no limit.
+	/// </summary>
+	/// <value>A number of bytes of at least 1, or <see langword="null"/> for no limit. Defaults to <see cref="DEFAULT_MAX_EXPORT_BYTES"/> (1 GiB).</value>
+	/// <remarks>
+	/// An export that would pass the limit fails and leaves no file behind, and a file it was to replace stays as it was. A value below 1 is refused when the
+	/// steps are created.
+	/// </remarks>
+	public long? MaxExportBytes { get; set; } = DEFAULT_MAX_EXPORT_BYTES;
 }

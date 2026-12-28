@@ -21,7 +21,7 @@ public sealed class DatabaseStepMarkTests
 		limit.CancelAfter(TimeSpan.FromSeconds(30));
 		StepMarkExpectations expectations = new()
 		{
-			Unmarked = ["Database/Query@V2", "Database/NonQuery@V2", "Database/Scalar@V2", "Database/Transaction@V1"],
+			Unmarked = ["Database/Query@V2", "Database/NonQuery@V2", "Database/Scalar@V2", "Database/Transaction@V1", "Database/Export@V1"],
 		};
 
 		IReadOnlyList<string> violations = await StepMarkRules.FindAsync(

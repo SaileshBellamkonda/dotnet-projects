@@ -329,4 +329,73 @@ public interface IDatabaseSteps
 		JsonArray rows,
 		int batchSize = 500,
 		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Writes the result of a query to a file on the worker, row by row, as CSV or JSON lines.
+	/// </summary>
+	/// <param name="command">The SQL text or the name of a stored procedure. It is trusted input, as for the other steps.</param>
+	/// <param name="parameters">The parameter values by name, bound as <see cref="DbParameter"/>s and never put into the text, or <see langword="null"/>.</param>
+	/// <param name="commandType">What <paramref name="command"/> holds: SQL text or the name of a stored procedure.</param>
+	/// <param name="format">The form of the file.</param>
+	/// <param name="localPath">
+	/// The absolute path of the file to write on the worker, below one of <see cref="DatabaseOptions.AllowedRoots"/>. Its folder has to exist. A folder or a
+	/// configured root is not written.
+	/// </param>
+	/// <param name="overwrite">Whether an existing file may be replaced.</param>
+	/// <param name="cancellationToken">A token honored by the connection open, the query and the writing, in addition to <see cref="DatabaseOptions.CommandTimeout"/>.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns a <see cref="StepResponse{T}"/> with the number of rows, the size of the file and its SHA-256.</returns>
+	/// <remarks>
+	/// <para>
+	/// The path is checked before the connection is opened, and again when the file is written. The rows go into a temporary file beside the target, which
+	/// takes its place only when the whole result is written: a failed, canceled or too large export cancels the command and leaves no file and no changed
+	/// file. On Unix a replaced file keeps its permissions and gets none it did not have, a new one gets those any new file gets in that folder, and only the
+	/// owner can read the temporary file.
+	/// </para>
+	/// <para>
+	/// The result is read with a sequential reader, so its size is bounded by <see cref="DatabaseOptions.MaxExportBytes"/> and not by memory, and
+	/// <see cref="DatabaseOptions.MaxRows"/> does not apply. Only the first result set is written. A value of more than 1,048,576 characters, as it is written,
+	/// or a row of more than 4,194,304 characters fails the step. Text and binary values are read only up to that length. A value of another type, such as an
+	/// array, is read whole by the provider before it is measured. A provider that cannot stream holds a text or binary value whole too, and so do the values
+	/// of Microsoft.Data.Sqlite, whose stream readers can end the process.
+	/// </para>
+	/// <para>
+	/// Values are written the same way under every culture: numbers with a period and their scale, dates and times in ISO 8601, durations as
+	/// <c>[-][d.]hh:mm:ss[.fffffff]</c>, binary as Base64, arrays as JSON, and a type the step does not know, such as a range, as the text it gives under the
+	/// invariant culture. A value that the provider cannot turn into a .NET value fails the step. In CSV a null is an empty field, and text and column names that a spreadsheet could
+	/// run as a formula get an apostrophe in front; what the step formats itself, such as a negative number, does not. In JSON lines a null is <c>null</c>,
+	/// numbers and booleans are JSON values, every column name has to be different, and JSON text of the database stays a string.
+	/// </para>
+	/// <para>
+	/// The command has run by the time the file is complete, so a statement that changes data keeps what the database did, also when the step fails. A step
+	/// runs at least once: with <paramref name="overwrite"/> set to <see langword="false"/> a second run fails on the file of the first one.
+	/// </para>
+	/// <para>
+	/// A failure holds the type of the error, its SQL state and, for a value that cannot be written, the numbers of its row and column, but no message of the
+	/// provider or the exception, since they can quote row values.
+	/// </para>
+	/// </remarks>
+	/// <example>
+	/// <code>
+	/// StepResponse&lt;DatabaseExportResultV1&gt; response = await db.ExecuteExportV1Async(
+	///     "SELECT id, total FROM orders WHERE placed_on = @Day",
+	///     new Dictionary&lt;string, object?&gt; { [&quot;Day&quot;] = day },
+	///     CommandType.Text,
+	///     DatabaseExportFormat.Csv,
+	///     "/srv/exports/orders.csv",
+	///     overwrite: true);
+	/// </code>
+	/// </example>
+	/// <exception cref="StepFailureException">
+	/// The path is refused, the connection cannot be opened, the command fails or returns no columns, a value cannot be written, the file would be larger than
+	/// <see cref="DatabaseOptions.MaxExportBytes"/>, or the file cannot be written.
+	/// </exception>
+	[Step(Name = "Database/Export", Version = "V1", Label = "Export a query to a file",
+		Description = "Writes the result of a query to a CSV or JSON lines file on the worker.")]
+	Task<StepResponse<DatabaseExportResultV1>> ExecuteExportV1Async(string command,
+		Dictionary<string, object?>? parameters,
+		CommandType commandType,
+		DatabaseExportFormat format,
+		string localPath,
+		bool overwrite = false,
+		CancellationToken cancellationToken = default);
 }
