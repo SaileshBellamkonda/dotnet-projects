@@ -6,12 +6,12 @@
 using System.Xml;
 using System.Xml.Linq;
 
-namespace GoldBull.NetTiller.Protocol.NetConf.Workflow.Steps;
+namespace GoldBull.NetTiller.Protocol.NetConf;
 
 /// <summary>
 /// The XML that a step reads: the fragments of a request, checked before the device is contacted, and the data of a reply that says whether a change is already there.
 /// </summary>
-internal static class NetConfStepData
+internal static class NetConfData
 {
 	private static readonly XNamespace _base = "urn:ietf:params:xml:ns:netconf:base:1.0";
 

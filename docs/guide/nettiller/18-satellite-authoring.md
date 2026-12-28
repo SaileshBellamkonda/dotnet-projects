@@ -246,8 +246,8 @@ with `/` is an `ArgumentException`, and `ActivityTimeout` is at most 24 hours.
   exist. The name policy accepts such a pack, and a clash of names is found as the table of
   [section 18.7](#187-refusals-and-clashes) describes. The names of the RESTCONF pack (`RestConf/Get` and the other
   five, as steps and as activities) are in the same position: `RestConf` is not a reserved pack name, and the test that
-  guards the reserved names accepts these six names by their exact names. The seven step names of the NETCONF pack are in the
-  same position.
+  guards the reserved names accepts these six names by their exact names. The names of the NETCONF pack (seven steps and
+  eight activities) are in the same position.
 
 ### 18.9 Worked example
 
@@ -258,12 +258,15 @@ The first-party satellites of a protocol package follow the same layout. These s
 | `RestConf` | `NetTiller.Protocol.RestConf` | `NetTiller.Protocol.RestConf.Workflow.Abstractions`, `NetTiller.Protocol.RestConf.Workflow.Steps` | `AddNetTillerRestConfSteps` ([steps](11a-registration-and-step-catalogue.md#112-step-catalogue)) |
 | `RestConf` | `NetTiller.Protocol.RestConf` | `NetTiller.Protocol.RestConf.DTFx.Abstractions`, `NetTiller.Protocol.RestConf.DTFx.Activities` | `AddNetTillerRestConfActivities` ([activities](durable-task/activities.md#activity-catalogue)) |
 | `NetConf` | `NetTiller.Protocol.NetConf` | `NetTiller.Protocol.NetConf.Workflow.Abstractions`, `NetTiller.Protocol.NetConf.Workflow.Steps` | `AddNetTillerNetConfSteps` ([steps](11a-registration-and-step-catalogue.md#112-step-catalogue)) |
+| `NetConf` | `NetTiller.Protocol.NetConf` | `NetTiller.Protocol.NetConf.DTFx.Abstractions`, `NetTiller.Protocol.NetConf.DTFx.Activities` | `AddNetTillerNetConfActivities` ([activities](durable-task/activities.md#activity-catalogue)) |
 
 Two things differ from the rules of [section 18.1](#181-projects-and-references). The pack name is `RestConf`, not the
 `ProtocolRestConf` that joining the segments of `NetTiller.Protocol.RestConf` would give, and its owner is the pack core assembly `GoldBull.NetTiller.Protocol.RestConf`, as the owner rule of
 [section 18.4](#184-names-versions-and-the-owner) says. The satellite layers live in `src/nettiller/Protocol/RestConf/Workflow` and `src/nettiller/Protocol/RestConf/DTFx`,
 below the folder of their core, and the step layer is the one that references the protocol package, which the exception
-of section 18.1 allows. The NETCONF pack follows the same two rules in `src/nettiller/Protocol/NetConf/Workflow`.
+of section 18.1 allows. The NETCONF pack follows the same two rules in `src/nettiller/Protocol/NetConf`. Its orchestrations
+are in `NetTiller.Protocol.NetConf.DTFx`, which references the activity contracts and not the protocol package
+([NETCONF orchestration](durable-task/orchestrations.md#orchestrations)).
 
 A NETCONF transaction is one step: a lock does not outlive the session that holds it, so a pack that works over a session must
 not split lock, edit, commit and unlock over several steps.

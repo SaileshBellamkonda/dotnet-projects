@@ -40,7 +40,7 @@ internal sealed partial class NetConfSteps
 
 		// A repeat of a create is refused by the device, so the running configuration is read first. Saving to startup and a replace of the datastore are never skipped.
 		bool check = !request.DryRun && !request.SaveToStartup && request.DefaultOperation != NetConfStepDefaultOperation.Replace
-			&& NetConfStepData.Creates(elements) && NetConfStepData.CanBeProven(elements);
+			&& NetConfData.Creates(elements) && NetConfData.CanBeProven(elements);
 
 		return await runner.RunAsync(
 			step,
@@ -100,9 +100,9 @@ internal sealed partial class NetConfSteps
 		IReadOnlyList<XElement>? expected = null;
 		if (request.ExpectedConfigXml is not null)
 		{
-			IReadOnlyList<XElement>? parsed = NetConfStepData.Parse(request.ExpectedConfigXml, NetConfStepConstants.MAX_CONFIG_LENGTH);
+			IReadOnlyList<XElement>? parsed = NetConfData.Parse(request.ExpectedConfigXml, NetConfStepConstants.MAX_CONFIG_LENGTH);
 			Refuse(runner, step, target, parsed is null ? CONFIG_REFUSED : null);
-			expected = NetConfStepData.Unwrap(parsed!);
+			expected = NetConfData.Unwrap(parsed!);
 		}
 
 		return await runner.RunAsync(
@@ -116,7 +116,7 @@ internal sealed partial class NetConfSteps
 					bool executed = result.PlannedText is null;
 					return new NetConfConfirmCommitStepResultV1(executed, executed) { Warnings = Warnings(runner, result) };
 				}
-				catch (DeviceConfigException) when (expected is not null && NetConfStepData.CanBeProven(expected))
+				catch (DeviceConfigException) when (expected is not null && NetConfData.CanBeProven(expected))
 				{
 					// A commit that was confirmed already has no token any more; only the data tells it from one that was reverted.
 					if (await HoldsAsync(runner, step, target, expected, token).ConfigureAwait(false))
@@ -155,11 +155,11 @@ internal sealed partial class NetConfSteps
 	private static IReadOnlyList<XElement> Elements(DeviceStepRunner runner, string step, DeviceTarget target, string config, NetConfStepDefaultOperation operation, string? key)
 	{
 		Refuse(runner, step, target, Enum.IsDefined(operation) ? null : OPERATION_UNKNOWN);
-		IReadOnlyList<XElement>? parsed = NetConfStepData.Parse(config, NetConfStepConstants.MAX_CONFIG_LENGTH);
+		IReadOnlyList<XElement>? parsed = NetConfData.Parse(config, NetConfStepConstants.MAX_CONFIG_LENGTH);
 		Refuse(runner, step, target, parsed is null ? CONFIG_REFUSED : null);
-		IReadOnlyList<XElement> elements = NetConfStepData.Unwrap(parsed!);
+		IReadOnlyList<XElement> elements = NetConfData.Unwrap(parsed!);
 		bool usable = !string.IsNullOrWhiteSpace(key) && key.Length <= NetConfStepConstants.MAX_IDEMPOTENCY_KEY_LENGTH;
-		Refuse(runner, step, target, usable || !NetConfStepData.Creates(elements) ? null : KEY_REQUIRED);
+		Refuse(runner, step, target, usable || !NetConfData.Creates(elements) ? null : KEY_REQUIRED);
 		return elements;
 	}
 
@@ -178,9 +178,9 @@ internal sealed partial class NetConfSteps
 	// The read is of the running configuration: what a change left there is what it did, whichever datastore it edited.
 	private async Task<bool> HoldsAsync(DeviceStepRunner runner, string step, DeviceTarget target, IReadOnlyList<XElement> elements, CancellationToken cancellationToken)
 	{
-		NetConfFilter filter = new() { Subtree = NetConfStepData.FilterOf(elements) };
+		NetConfFilter filter = new() { Subtree = NetConfData.FilterOf(elements) };
 		NetConfResult held = await Guard(runner, step, target, () => _client.GetConfigAsync(target, NetConfDatastore.Running, filter, cancellationToken)).ConfigureAwait(false);
-		return NetConfStepData.Holds(held.Xml, elements);
+		return NetConfData.Holds(held.Xml, elements);
 	}
 
 	private static NetConfEditRequest Edit(string config, NetConfStepDatastore target, NetConfStepDefaultOperation operation, bool validate, bool dryRun) => new()

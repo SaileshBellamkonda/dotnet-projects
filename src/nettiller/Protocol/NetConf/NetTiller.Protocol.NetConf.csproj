@@ -8,11 +8,11 @@
 
 	<!-- Workflow\ and DTFx\ hold projects of their own, so no default item glob may pick up their files. -->
 	<ItemGroup>
-		<Compile Remove="Workflow\**\*;DTFx\**\*" />
-		<Content Remove="Workflow\**\*;DTFx\**\*" />
-		<EmbeddedResource Remove="Workflow\**\*;DTFx\**\*" />
-		<None Remove="Workflow\**\*;DTFx\**\*" />
-		<Resource Remove="Workflow\**\*;DTFx\**\*" />
+		<Compile Remove="Workflow\**\*;DTFx\**\*;Shared\**\*" />
+		<Content Remove="Workflow\**\*;DTFx\**\*;Shared\**\*" />
+		<EmbeddedResource Remove="Workflow\**\*;DTFx\**\*;Shared\**\*" />
+		<None Remove="Workflow\**\*;DTFx\**\*;Shared\**\*" />
+		<Resource Remove="Workflow\**\*;DTFx\**\*;Shared\**\*" />
 	</ItemGroup>
 
 	<ItemGroup>

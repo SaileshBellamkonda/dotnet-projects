@@ -1,0 +1,12 @@
+{
+  "persistId": "PersistId",
+  "connection": {
+    "host": "Host",
+    "port": 5,
+    "deviceType": "DeviceType",
+    "enterSequence": "EnterSequence"
+  },
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

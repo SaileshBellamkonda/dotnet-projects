@@ -12,6 +12,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<Compile Include="..\..\Shared\NetConfData.cs" Link="NetConfData.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\..\workflow\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\Abstractions\NetTiller.Protocol.NetConf.Workflow.Abstractions.csproj" />
 		<ProjectReference Include="..\..\NetTiller.Protocol.NetConf.csproj" />

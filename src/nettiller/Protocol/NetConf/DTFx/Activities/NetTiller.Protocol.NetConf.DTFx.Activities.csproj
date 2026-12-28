@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.NetConf.DTFx.Activities
+	The activities of the Durable Task satellite of the NETCONF pack: the implementation of NetTiller.Protocol.NetConf.DTFx.Abstractions over the NETCONF package (NetTiller.Protocol.NetConf) and the facade of NetTiller.DTFx.Activities, and the
+	verb that registers them. A host that wants the activities adds this project and calls the verb on its Durable Task worker builder; a host that does not want a Durable Task engine references the package alone.
+	The references are the ones the satellite layout names: the package, its own contracts, the activity facade and the Durable Task contracts, and the two projects whose types the facade signatures use (DTFx.Core and NetTiller.Core).
+	No other protocol package and no workflow project is referenced. The XML comparison of a configuration is one source file that the workflow steps and the orchestrations compile too, so the three cannot differ.
+	IsAotCompatible: false. The activities are registered through DTFx.Core (Castle DynamicProxy clients, reflective activity dispatch), so this project cannot satisfy the trim and NativeAOT analyzers.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Durable Task satellite of the NetTiller NETCONF pack: the NetConf activities over the NETCONF package and the contribution facade of NetTiller.DTFx.Activities, and the verb that registers them.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Include="..\..\Shared\NetConfData.cs" Link="NetConfData.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\Abstractions\NetTiller.Protocol.NetConf.DTFx.Abstractions.csproj" />
+		<ProjectReference Include="..\..\NetTiller.Protocol.NetConf.csproj" />
+		<ProjectReference Include="..\..\..\..\DTFx\Activities\NetTiller.DTFx.Activities.csproj" />
+		<ProjectReference Include="..\..\..\..\DTFx\Abstractions\NetTiller.DTFx.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\..\Core\NetTiller.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)NetTiller.Protocol.NetConf.DTFx.Activities.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+{
+  "executed": true,
+  "warnings": [
+    {
+      "tag": "Tag",
+      "message": "Message"
+    }
+  ],
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

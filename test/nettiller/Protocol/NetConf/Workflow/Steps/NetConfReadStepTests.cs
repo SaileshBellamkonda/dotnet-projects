@@ -113,41 +113,15 @@ public sealed class NetConfReadStepTests
 		Assert.DoesNotContain("Rollback", failure.Message, StringComparison.Ordinal);
 	}
 
-	// The types that the client raises for each error tag of RFC 6241 appendix A and for the failures of a session.
-	public static TheoryData<string, string> Failures { get; } = new()
-	{
-		{ nameof(DeviceAuthorizationException), DeviceErrorCodes.AUTHORIZATION_DENIED },
-		{ nameof(DeviceProtocolException), DeviceErrorCodes.PROTOCOL_ERROR },
-		{ nameof(DeviceBusyException), DeviceErrorCodes.DEVICE_BUSY },
-		{ nameof(DeviceConfigException), DeviceErrorCodes.CONFIG_REJECTED },
-		{ nameof(DeviceUnsupportedException), DeviceErrorCodes.UNSUPPORTED },
-		{ nameof(DeviceOutputLimitExceededException), DeviceErrorCodes.OUTPUT_LIMIT_EXCEEDED },
-		{ nameof(DeviceCommitOutcomeUnknownException), DeviceErrorCodes.COMMIT_OUTCOME_UNKNOWN },
-		{ nameof(DeviceAuthenticationException), DeviceErrorCodes.AUTH_FAILED },
-		{ nameof(DeviceConnectionException), DeviceErrorCodes.CONNECT_FAILED },
-		{ nameof(DeviceConnectTimeoutException), DeviceErrorCodes.TIMEOUT },
-	};
-
-	private static NetTillerException Raise(string type) => type switch
-	{
-		nameof(DeviceAuthorizationException) => new DeviceAuthorizationException("refused"),
-		nameof(DeviceProtocolException) => new DeviceProtocolException("refused"),
-		nameof(DeviceBusyException) => new DeviceBusyException("refused"),
-		nameof(DeviceConfigException) => new DeviceConfigException("refused"),
-		nameof(DeviceUnsupportedException) => new DeviceUnsupportedException("refused"),
-		nameof(DeviceOutputLimitExceededException) => new DeviceOutputLimitExceededException("refused"),
-		nameof(DeviceCommitOutcomeUnknownException) => new DeviceCommitOutcomeUnknownException("refused"),
-		nameof(DeviceAuthenticationException) => new DeviceAuthenticationException("refused"),
-		nameof(DeviceConnectionException) => new DeviceConnectionException("refused"),
-		_ => new DeviceConnectTimeoutException("refused"),
-	};
+	public static TheoryData<string> Failures { get; } = [.. NetConfParityCases.Codes.Keys];
 
 	[Theory(Timeout = 30_000)]
 	[MemberData(nameof(Failures))]
-	public async Task ReadSteps_MapEveryFailureToItsCode(string type, string expected)
+	public async Task ReadSteps_MapEveryFailureToItsCode(string type)
 	{
 		// Arrange
-		NetConfFakeClient client = new() { Answer = (_, _) => Task.FromException<NetConfResult>(Raise(type)) };
+		string expected = NetConfParityCases.Codes[type];
+		NetConfFakeClient client = new() { Answer = (_, _) => Task.FromException<NetConfResult>(NetConfParityCases.Raise(type)) };
 		await using ServiceProvider provider = NetConfStepHost.Build(client);
 		INetConfSteps steps = NetConfStepHost.Steps(provider);
 

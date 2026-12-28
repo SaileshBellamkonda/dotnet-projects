@@ -218,6 +218,37 @@ same members, the same limits and the same JSON, and the encoding enum is `RestC
 The activities and the steps agree member for member in the tables above, and the shared failure cases of
 `test/nettiller/Protocol/RestConf` run against both.
 
+**The NETCONF pack.** The Durable Task twin of the [NETCONF steps](../11a-registration-and-step-catalogue.md#112-step-catalogue)
+is added with `AddNetTillerNetConfActivities(string? serviceKey = null)` on the Durable Task worker builder, from the
+package `GoldBull.NetTiller.Protocol.NetConf.DTFx.Activities`. The interface `INetConfActivities`, the request and result
+records (`NetConf<Verb>ActivityRequestV1`, `NetConf<Verb>ActivityResultV1`) and the `NetConfActivityConstants` names are in
+`GoldBull.NetTiller.Protocol.NetConf.DTFx.Abstractions`. The verb requires `UseNetConfProtocol` on the credential domain of
+the same service key and needs no session protocol. Every activity is `Version = "V1"`. The records have the members, limits
+and JSON of the step records; `NetConf/CancelCommit` is the one activity that has no step.
+
+| Activity | Access | Changes the device | Idempotent on redelivery | Notes |
+|---|---|---|---|---|
+| `NetConf/GetCapabilities` | Read | No | Yes | Capability URIs, data models and the capability flags. |
+| `NetConf/Get` | Read | No | Yes | The running configuration and the state data, with an optional subtree filter. |
+| `NetConf/GetConfig` | Read | No | Yes | One datastore, with an optional subtree filter. |
+| `NetConf/ApplyChange` | Write | Yes | **Conditional** | As the step: a `create` is read first and reports `AlreadyApplied` when the data is there; a `delete` of data that is gone is refused. |
+| `NetConf/ApplyConfirmed` | Write | Yes | Yes, while the commit is pending or reverted | A commit that the device reverts unless it is confirmed in time. |
+| `NetConf/ConfirmCommit` | Write | Yes | With `ExpectedConfigXml` | Confirms the commit that the persist id names. |
+| `NetConf/CancelCommit` | Write | Yes | **No** | Cancels the pending commit, so that the device reverts at once. A second delivery is refused. |
+| `NetConf/DiscardChanges` | Write | Yes | Yes | Resets the candidate datastore to the running configuration. |
+
+- **Limits and failures.** As for the steps: the configuration is at most 262,144 characters and a filter at most 65,536;
+  an answer longer than `MaxOutputLength` fails with `[NT:OutputLimitExceeded]`; a configuration that creates data needs an
+  `IdempotencyKey`. The requests are kept in the orchestration history: never put a secret in one.
+- **A repeated `ApplyConfirmed`.** The persist id is derived from the orchestration execution and the request, so a second
+  delivery, a retry included, uses the id of the first. When the device refuses the repeat because that commit is pending, the
+  client sends a follow-up commit that names the id (RFC 6241 section 8.4.1): nothing is reverted, the timer restarts and the
+  result holds the same id. After a revert the activity applies the change again. Two equal requests of one execution are one
+  change.
+- **What the history holds.** The results and the requests that follow hold the persist id, because `ConfirmCommit` and
+  `CancelCommit` need it. Anyone who can read the history can confirm, cancel or continue that one commit until it ends.
+  Logs and recordings mask the id.
+
 **What every activity does, in order.**
 
 1. **Check and resolve.** The request is checked ([Request checks](#request-checks)) and the connection override is

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.NetConf.DTFx
+	The orchestrations of the Durable Task satellite of the NETCONF pack. They reach a device through the activities of NetTiller.Protocol.NetConf.DTFx.Abstractions only, so this project references those contracts and the Durable Task core:
+	no NETCONF package and no activity implementation.
+	IsAotCompatible: false. The orchestrations run on DTFx.Core (Castle DynamicProxy activity clients, reflective dispatch), so this project cannot satisfy the trim and NativeAOT analyzers.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Durable Task orchestrations of the NetTiller NETCONF pack: a confirmed change that is applied, read back and confirmed.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<!-- Abstractions/ and Activities/ are separate projects nested inside this one's directory - remove them from every default item glob. -->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*;Activities\**\*" />
+		<Content Remove="Abstractions\**\*;Activities\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*;Activities\**\*" />
+		<None Remove="Abstractions\**\*;Activities\**\*" />
+		<Resource Remove="Abstractions\**\*;Activities\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Compile Include="..\Shared\NetConfData.cs" Link="NetConfData.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="Abstractions\NetTiller.Protocol.NetConf.DTFx.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

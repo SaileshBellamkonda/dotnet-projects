@@ -76,7 +76,7 @@ internal sealed partial class NetConfSteps
 			return null;
 		}
 
-		Refuse(runner, step, target, NetConfStepData.Parse(xml, NetConfStepConstants.MAX_FILTER_LENGTH) is null ? FILTER_REFUSED : null);
+		Refuse(runner, step, target, NetConfData.Parse(xml, NetConfStepConstants.MAX_FILTER_LENGTH) is null ? FILTER_REFUSED : null);
 		return new() { Subtree = xml };
 	}
 
