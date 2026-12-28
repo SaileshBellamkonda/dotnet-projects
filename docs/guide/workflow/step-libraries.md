@@ -1,15 +1,15 @@
 # Workflow step libraries
 
 > **Scope**: the pre-built, reusable step libraries a workflow author plugs in to call HTTP, send mail, run generic
-> data operations, run remote commands/file transfers over SSH, integrate with ServiceNow, and automate network
+> data operations, run remote commands over SSH, transfer files over SFTP and FTPS, integrate with ServiceNow, and automate network
 > devices via NetTiller, without writing that integration code themselves. Covers what exists in
 > `src/workflow/Steps/{Data,Http,Mail,Ssh}/`, `src/servicenow/Workflow/`, and `src/nettiller/Workflow/Steps/` today,
 > library by library, plus how to add a new one following the same pattern. NetTiller's own steps and workflows are
 > covered in full, catalogue and all, by [NetTiller workflow steps](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps); this doc only places
 > it in the cross-product-exception pattern. General workflow/step/entity authoring is in
 > [Workflow authoring guide](authoring-guide.md). Engine, storage and the REST API are covered by the other docs in
-> this folder. See also [Database steps](database.md), [Transforming data in a workflow](transform.md), [Working with files](files.md) and
-> [Running programs](script.md).
+> this folder. See also [Database steps](database.md), [Transforming data in a workflow](transform.md), [Working with files](files.md),
+> [Transferring files with SFTP and FTPS](file-transfer.md) and [Running programs](script.md).
 
 ## Table of Contents
 1. [The plug-in pattern](#1-the-plug-in-pattern)
@@ -58,7 +58,7 @@ and invokes methods on the returned proxy exactly as if it held a real `IXSteps`
 `WorkflowRunContext.ScheduleStep<TResult>` invocation keyed off the method's `[Step]` name/version,
 with no hand-written step name strings or manual parameter serialization at the call site.
 
-There are fourteen implemented libraries: Data, Http, Mail, SSH, FTP, [Transform](transform.md), [Files](files.md), [Script](script.md), [Crypto and Webhook](crypto-and-webhook-send.md) and [Connections](#10-connections) here,
+There are fourteen implemented libraries: Data, Http, Mail, SSH, [FTP](file-transfer.md), [Transform](transform.md), [Files](files.md), [Script](script.md), [Crypto and Webhook](crypto-and-webhook-send.md) and [Connections](#10-connections) here,
 [OpsRotaPlus's](#8-opsrotaplus-steps), ServiceNow's and NetTiller's. The Data steps and
 ServiceNow's Table and Import Set API steps return `StepResponse` / `StepResponse<T>`
 (`src/workflow/Workflow/StepResponse.cs`): a required `StepCode`, an optional `Error`, and (for the generic form) typed
@@ -355,7 +355,10 @@ say, with `Command on host '<host>' timed out after <timeout>.` or, in a script,
 '<host>': command <number> timed out after <timeout>.` The cause is a `TimeoutException`; neither carries the command
 line.
 
-`ISftpSteps` (`src/workflow/Steps/Ssh/ISftpSteps.cs`):
+`ISftpSteps` (`src/workflow/Steps/Ssh/ISftpSteps.cs`) has seven operations. [Transferring files with SFTP and
+FTPS](file-transfer.md) describes them, the host key check and the FTPS library, `Workflow.Steps.Ftp`.
+- `ListV1Async`, `ExistsV1Async`, `MoveV1Async`, `DeleteV1Async` and `CreateDirectoryV1Async` list a folder, test a path,
+  move a file, delete a file, link or folder, and create a folder.
 - `UploadV1Async(SftpUploadRequestV1, CancellationToken)` → `SftpTransferResultV1`: uploads from a local path or inline
   base64 content, optionally creating the remote directory first and computing a SHA-256 of the uploaded bytes.
 - `DownloadV1Async(SftpDownloadRequestV1, CancellationToken)` → `SftpTransferResultV1`: downloads to a local path, or
@@ -488,8 +491,8 @@ Contributor material, moved to `docs/dev/workflow/step-libraries.md`.
 **`Workflow.Steps.Connections`** (`GoldBull.Workflow.Steps.Connections`) has one step, `Connections/Test`, and the
 workflow `Connections/TestWorkflow` that runs it. Register them with
 `AddConnectionSteps().AddConnectionTestWorkflow()` beside `AddConnections`. The names that begin with `Connections`
-are reserved. `Http/Send`, `Http/Download`, `Http/Upload`, `Http/GraphQL` and `Http/Soap` also [read a connection](http.md), as does [`Webhook/Send`](crypto-and-webhook-send.md), and so do the OpsRotaPlus webhook steps; the other
-libraries on this page do not.
+are reserved. `Http/Send`, `Http/Download`, `Http/Upload`, `Http/GraphQL` and `Http/Soap` also [read a connection](http.md), as does [`Webhook/Send`](crypto-and-webhook-send.md), and so do the OpsRotaPlus webhook steps, the [FTP steps](file-transfer.md#the-ftp-connection)
+and the [mailbox steps](mail.md#7-work-on-a-mailbox).
 [Workflow connections](connections.md) says how to declare, test and use one.
 
 ## 11. The step catalogue

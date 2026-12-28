@@ -53,7 +53,7 @@ gh run download <run-id> --repo <owner>/<repository> --name sbom
 | Product | Main packages | Read |
 |---|---|---|
 | Workflow | `GoldBull.Workflow`, a store (`GoldBull.Workflow.Store.PostgreSQL` or `GoldBull.Workflow.Store.Http`; `GoldBull.Workflow.Store.InMemory` for demos and tests), `GoldBull.Workflow.Api`, `GoldBull.Workflow.Api.Client` | [Workflow overview](workflow/index.md) |
-| Workflow step libraries | `GoldBull.Workflow.Steps.Data`, `GoldBull.Workflow.Steps.Http`, `GoldBull.Workflow.Steps.Mail`, `GoldBull.Workflow.Steps.Mail.MailKit`, `GoldBull.Workflow.Steps.Ssh`, `GoldBull.ServiceNow.Workflow` | [Step libraries](workflow/step-libraries.md) |
+| Workflow step libraries | `GoldBull.Workflow.Steps.Data`, `GoldBull.Workflow.Steps.Http`, `GoldBull.Workflow.Steps.Mail`, `GoldBull.Workflow.Steps.Mail.MailKit`, `GoldBull.Workflow.Steps.Ssh`, `GoldBull.Workflow.Steps.Ftp`, `GoldBull.Workflow.Steps.Files`, `GoldBull.Workflow.Steps.Script`, `GoldBull.Workflow.Steps.Transform`, `GoldBull.Workflow.Steps.Crypto`, `GoldBull.Workflow.Steps.Webhook`, `GoldBull.Workflow.Steps.Connections`, `GoldBull.ServiceNow.Workflow` | [Step libraries](workflow/step-libraries.md) |
 | DTFx | `GoldBull.DTFx.Core`, `GoldBull.DTFx.Activities.Data`, `GoldBull.DTFx.Activities.Http`, `GoldBull.DTFx.Activities.Mail`, `GoldBull.DTFx.Activities.Ssh` | [DTFx overview](dtfx/index.md) |
 | NetTiller | `GoldBull.NetTiller.Core`, `GoldBull.NetTiller.Protocol.Ssh`, `GoldBull.NetTiller.Drivers.<Vendor>` (or `GoldBull.NetTiller.Drivers`), `GoldBull.NetTiller.Templates.TextExtract` | [NetTiller overview](nettiller/index.md) |
 | NetTiller workflows | `GoldBull.NetTiller.Workflow.Steps`, `GoldBull.NetTiller.Workflow` | [Workflow steps](nettiller/11a-registration-and-step-catalogue.md) |

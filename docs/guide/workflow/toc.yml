@@ -36,6 +36,8 @@
   href: crypto-and-webhook-send.md
 - name: Working with files
   href: files.md
+- name: Transferring files with SFTP and FTPS
+  href: file-transfer.md
 - name: Running programs
   href: script.md
 - name: Store and observability
