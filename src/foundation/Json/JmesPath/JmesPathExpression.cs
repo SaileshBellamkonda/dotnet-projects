@@ -156,6 +156,27 @@ public sealed class JmesPathExpression
 	public bool TryEvaluateDecimal(JsonNode? document, out decimal value)
 		=> ResultReader.TryReadDecimal(Evaluate(document), out value);
 
+	/// <summary>Evaluates as <see cref="Evaluate(JsonElement)"/> does, but goes on counting from earlier work.</summary>
+	/// <param name="document">The document.</param>
+	/// <param name="work">The work done before, which the work of this evaluation is added to, also when it fails.</param>
+	internal JsonNode? Evaluate(JsonElement document, ref long work)
+	{
+		if (IsDeeperThan(document, _options.MaxDocumentDepth))
+		{
+			throw JmesPathErrors.Limit("The document is nested too deeply.");
+		}
+
+		Evaluator evaluator = new(_options, _functions, document, work);
+		try
+		{
+			return ValueJson.ToNode(evaluator.Run(_root), evaluator);
+		}
+		finally
+		{
+			work = evaluator.Work;
+		}
+	}
+
 	private static bool IsDeeperThan(JsonElement element, int levels)
 	{
 		// The walk stops one level below the limit, which bounds its recursion.
