@@ -29,7 +29,7 @@ public sealed class FileStepOptions
 	public int MaxListEntries { get; set; } = 1_000;
 
 	/// <summary>Gets or sets the most entries of an archive that is written or extracted.</summary>
-	/// <value>10,000 by default.</value>
+	/// <value>10,000 by default. Files and folders both count, also the folders that only a name implies.</value>
 	public int MaxArchiveEntries { get; set; } = 10_000;
 
 	/// <summary>Gets or sets the most bytes that one extraction writes.</summary>

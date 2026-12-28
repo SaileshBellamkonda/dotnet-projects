@@ -106,10 +106,28 @@ public interface IFilesSteps
 	Task<FileArchiveResultV1> ArchiveV1Async(FileArchiveRequestV1 request, CancellationToken cancellationToken = default);
 
 	/// <summary>Unpacks an archive.</summary>
+	/// <remarks>
+	/// <para>
+	/// The archive is taken to be hostile. Only files and folders are unpacked. An entry name that is rooted or holds <c>..</c>, a
+	/// backslash, a colon or a control character is refused on every platform, as are links, devices, encrypted entries, two entries
+	/// for one place and names more than 128 folders deep.
+	/// </para>
+	/// <para>
+	/// The files and folders together stay within the entry limit, the bytes that come out within the extraction limit and each file
+	/// within the file limit. The archive is unpacked into a temporary folder first. Then every target is checked, so a link on the way
+	/// to one, also one that stays within the roots, fails the step before the destination changes. A move that fails after that, as on
+	/// a full disk, leaves the files already moved.
+	/// </para>
+	/// <para>
+	/// The folder that holds the destination has to exist. With <c>Overwrite</c> an existing destination is used: files of the same name
+	/// are replaced and keep their Unix permissions, and nothing else is deleted. A new file gets no Unix permission that the archive
+	/// does not have; permissions stored in the archive are not applied.
+	/// </para>
+	/// </remarks>
 	/// <param name="request">The archive and the destination.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the destination, the number of files and their size.</returns>
-	/// <exception cref="StepFailureException">A path is refused, the archive is unusable or holds an entry that is not allowed, a limit is passed, or the destination exists and may not be replaced.</exception>
+	/// <exception cref="StepFailureException">A path or a target is refused, the archive is cut off, unusable or holds an entry that is not allowed, a limit is passed, or the destination exists and may not be replaced.</exception>
 	[Step(Name = "Files/Extract", Version = "V1", Label = "Unpack an archive",
 		Description = "Unpacks a zip, tar, tar.gz or gzip file.", ConnectionsMarked = true)]
 	Task<FileExtractResultV1> ExtractV1Async(FileExtractRequestV1 request, CancellationToken cancellationToken = default);

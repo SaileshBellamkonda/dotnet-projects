@@ -78,7 +78,10 @@ internal sealed partial class FilesSteps(
 
 	/// <inheritdoc/>
 	public Task<FileExtractResultV1> ExtractV1Async(FileExtractRequestV1 request, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+	{
+		ArgumentNullException.ThrowIfNull(request);
+		return RunAsync("Files/Extract", "files_extract", () => ExtractAsync(request, cancellationToken), cancellationToken);
+	}
 
 	private string Resolve(string? path, ConfinedPathIntent intent, bool followLastSegment = true)
 	{
