@@ -29,7 +29,8 @@ public sealed class RestConfServerTrustTests : IDisposable
 
 	private static RestConfTlsOptions Options(RestConfTrustMode mode, params X509Certificate2[] pinned)
 	{
-		RestConfTlsOptions options = new() { TrustMode = mode };
+		// The certificates of these tests name nowhere to ask; RestConfCertificateValidationTests judges revocation.
+		RestConfTlsOptions options = new() { TrustMode = mode, CheckRevocation = false };
 		foreach (X509Certificate2 certificate in pinned)
 		{
 			options.ServerCertificatePins.Add(TestCertificates.Pin(certificate));
@@ -173,6 +174,21 @@ public sealed class RestConfServerTrustTests : IDisposable
 		Assert.False(Judge(Options(RestConfTrustMode.SystemAndPinned, leaf), leaf, UNTRUSTED));
 		Assert.False(Judge(Options(RestConfTrustMode.SystemAndPinned, _certificates.SelfSigned(HOST)), leaf, SslPolicyErrors.None, root));
 	}
+
+	/// <summary>
+	/// Verifies that the name that is asked for may be written as an address in brackets or end in a dot, and that a name that cannot be compared names nothing and throws nothing.
+	/// </summary>
+	/// <param name="named">What the certificate names.</param>
+	/// <param name="host">The host that was asked for.</param>
+	/// <param name="trusted">Whether the server is trusted.</param>
+	[Theory]
+	[InlineData("::1", "[::1]", true)]
+	[InlineData(HOST, HOST + ".", true)]
+	[InlineData("*.example.com", HOST, true)]
+	[InlineData(HOST, "", false)]
+	[InlineData(HOST, "not a host", false)]
+	public void TheNameThatIsAskedFor_IsComparedAsWritten(string named, string host, bool trusted) =>
+		Assert.Equal(trusted, RestConfServerTrust.IsTrusted(Options(RestConfTrustMode.System), host, _certificates.SelfSigned(named), chain: null, SslPolicyErrors.None));
 
 	/// <summary>
 	/// Verifies that a server without a certificate is never trusted, and that the option that accepts any certificate does so.

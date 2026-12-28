@@ -18,6 +18,9 @@ internal sealed class TestCertificates : IDisposable
 
 	private readonly List<X509Certificate2> _made = [];
 
+	// Windows keeps the certificates of authorities in its stores and finds an issuer there by its name, so the authorities of each instance have names of their own.
+	private readonly string _run = Guid.NewGuid().ToString("N")[..8];
+
 	private int _serial;
 
 	public void Dispose()
@@ -44,12 +47,13 @@ internal sealed class TestCertificates : IDisposable
 	internal X509Certificate2 Authority(string name, X509Certificate2? issuer = null, X509Certificate2? claiming = null, Uri? lookup = null) =>
 		Make(name, issuer, authority: true, expired: false, usage: null, claiming, lookup);
 
-	internal X509Certificate2 Server(string host, X509Certificate2 issuer, bool expired = false, string usage = SERVER_USAGE, Uri? lookup = null) => Make(host, issuer, authority: false, expired, usage, lookup: lookup);
+	internal X509Certificate2 Server(string host, X509Certificate2 issuer, bool expired = false, string usage = SERVER_USAGE, Uri? lookup = null, bool commonNameOnly = false) => Make(host, issuer, authority: false, expired, usage, lookup: lookup, commonNameOnly: commonNameOnly);
 
-	private X509Certificate2 Make(string name, X509Certificate2? issuer, bool authority, bool expired, string? usage, X509Certificate2? claiming = null, Uri? lookup = null)
+	private X509Certificate2 Make(string name, X509Certificate2? issuer, bool authority, bool expired, string? usage, X509Certificate2? claiming = null, Uri? lookup = null, bool commonNameOnly = false)
 	{
 		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-		CertificateRequest request = new($"CN={name}", key, HashAlgorithmName.SHA256);
+		// The name of any other certificate is the host that it stands for.
+		CertificateRequest request = new(authority ? $"CN={name}-{_run}" : $"CN={name}", key, HashAlgorithmName.SHA256);
 		request.CertificateExtensions.Add(new X509BasicConstraintsExtension(authority, hasPathLengthConstraint: false, pathLengthConstraint: 0, critical: true));
 		// An impostor can claim the key identifier of the certificate that it copies.
 		request.CertificateExtensions.Add(claiming?.Extensions.OfType<X509SubjectKeyIdentifierExtension>().Single() ?? new X509SubjectKeyIdentifierExtension(request.PublicKey, critical: false));
@@ -69,7 +73,11 @@ internal sealed class TestCertificates : IDisposable
 				names.AddDnsName(name);
 			}
 
-			request.CertificateExtensions.Add(names.Build());
+			if (!commonNameOnly)
+			{
+				request.CertificateExtensions.Add(names.Build());
+			}
+
 			request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid(usage!)], critical: false));
 		}
 

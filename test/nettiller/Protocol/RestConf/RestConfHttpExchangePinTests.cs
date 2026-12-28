@@ -43,11 +43,16 @@ public sealed class RestConfHttpExchangePinTests
 	/// Verifies that a pin on a root that the server leaves out, as TLS allows (RFC 8446 section 4.4.2), accepts nothing: a pin is a hash, so the certificate has to arrive.
 	/// </summary>
 	[Fact]
-	public async Task APinOnARootThatIsNotSent_IsARejectedIdentity() =>
+	public async Task APinOnARootThatIsNotSent_IsARejectedIdentity()
+	{
+		// The server of this process puts its root into a certificate store of the system, where the client finds it, and an issuer that is there counts.
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "On Windows the server and the client of the test share the certificate stores, so the root is at hand.");
+
 		_ = await Assert.ThrowsAsync<DeviceHostKeyException>(() => SendAsync("localhost", "localhost", intermediate: false));
+	}
 
 	/// <summary>
-	/// Verifies that the judgement of a pin asks no address that a certificate names, for the issuer that the server leaves out or for revocation, also with <see cref="RestConfTlsOptions.CheckRevocation"/> set.
+	/// Verifies that the judgement of a pin asks no address that a certificate names for the issuer that the server leaves out.
 	/// </summary>
 	[Fact]
 	public async Task APinnedServer_WhoseCertificatesNameAnAddress_IsJudgedWithoutAskingIt()
@@ -58,12 +63,65 @@ public sealed class RestConfHttpExchangePinTests
 
 		Assert.Equal(204, (await SendAsync("localhost", "localhost", intermediate: true, address)).StatusCode);
 
-		// A download is made while the handshake is judged, so it would be waiting here by now.
+		AssertNotAsked(named);
+	}
+
+	/// <summary>
+	/// Verifies that with the revocation check a pin on an issuer whose root is not at hand accepts nothing, and asks no address: the status cannot be learned.
+	/// </summary>
+	[Fact]
+	public async Task APinOnAnIssuerWithoutItsRoot_IsARejectedIdentity_WithTheRevocationCheck()
+	{
+		using TcpListener named = new(IPAddress.Loopback, 0);
+		named.Start();
+		Uri address = new($"http://127.0.0.1:{((IPEndPoint)named.LocalEndpoint).Port}/named");
+
+		_ = await Assert.ThrowsAsync<DeviceHostKeyException>(() => SendAsync("localhost", "localhost", intermediate: true, address, checkRevocation: true));
+
+		AssertNotAsked(named);
+	}
+
+	/// <summary>
+	/// Verifies that the judgement of a pin on an issuer whose root is not at hand asks no address that a certificate names. No server takes part, so whoever asks is the client.
+	/// </summary>
+	/// <param name="checkRevocation">Whether revocation is checked, which then refuses the server.</param>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void TheJudgementOfAPin_AsksNoAddressWithoutTheRoot(bool checkRevocation)
+	{
+		using TcpListener named = new(IPAddress.Loopback, 0);
+		named.Start();
+		Uri address = new($"http://127.0.0.1:{((IPEndPoint)named.LocalEndpoint).Port}/named");
+		using TestCertificates certificates = new();
+		X509Certificate2 issuer = certificates.Authority("issuer", certificates.Authority("root"), lookup: address);
+		X509Certificate2 leaf = certificates.Server("localhost", issuer, lookup: address);
+		RestConfTlsOptions options = new() { TrustMode = RestConfTrustMode.PinnedOnly, CheckRevocation = checkRevocation };
+		options.ServerCertificatePins.Add(TestCertificates.Pin(issuer));
+		using X509Chain sent = new();
+		sent.ChainPolicy.DisableCertificateDownloads = true;
+		sent.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+		_ = sent.ChainPolicy.ExtraStore.Add(issuer);
+		_ = sent.Build(leaf);
+
+		bool trusted = RestConfServerTrust.IsTrusted(options, "localhost", leaf, sent, SslPolicyErrors.RemoteCertificateChainErrors);
+
+		Assert.Equal(!checkRevocation, trusted);
 		Assert.False(named.Pending());
 	}
 
+	// A download is made while the handshake is judged, so it would be waiting by now. The server of the test is left out on Windows,
+	// where its TLS stack may ask the addresses of its own certificate; TheJudgementOfAPin_AsksNoAddressWithoutTheRoot holds the client to this there.
+	private static void AssertNotAsked(TcpListener named)
+	{
+		if (!OperatingSystem.IsWindows())
+		{
+			Assert.False(named.Pending());
+		}
+	}
+
 	// The server sends its certificate and the issuer; the client pins the issuer only.
-	private static async Task<RestConfMessage> SendAsync(string host, string named, bool intermediate, Uri? lookup = null)
+	private static async Task<RestConfMessage> SendAsync(string host, string named, bool intermediate, Uri? lookup = null, bool checkRevocation = false)
 	{
 		using TestCertificates certificates = new();
 		X509Certificate2 root = certificates.Authority("root");
@@ -78,7 +136,7 @@ public sealed class RestConfHttpExchangePinTests
 		RestConfOptions options = new();
 		options.Tls.TrustMode = RestConfTrustMode.PinnedOnly;
 		options.Tls.ServerCertificatePins.Add(TestCertificates.Pin(issuer));
-		options.Tls.CheckRevocation = lookup is not null;
+		options.Tls.CheckRevocation = checkRevocation;
 		using RestConfHttpExchange exchange = new(options, TimeProvider.System);
 		RestConfMessage request = new()
 		{
