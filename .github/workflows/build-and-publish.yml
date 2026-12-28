@@ -405,6 +405,7 @@ jobs:
             test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
             test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj
             test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj
+            test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj
           )
           berth_tooling_projects=(
             test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj
@@ -2081,16 +2082,19 @@ jobs:
           project: test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj
           name: berth-bigtable
 
-      - name: Prune the images
-        if: ${{ !cancelled() && matrix.leg == 'google' }}
-        run: docker image prune --all --force
-
       - name: Berth.Modules.Firestore.Tests
         if: ${{ !cancelled() && matrix.leg == 'google' }}
         uses: ./.github/actions/dotnet-test
         with:
           project: test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj
           name: berth-firestore
+
+      - name: Berth.Modules.PubSub.Tests
+        if: ${{ !cancelled() && matrix.leg == 'google' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj
+          name: berth-pubsub
 
       - name: Check the skipped tests
         shell: pwsh

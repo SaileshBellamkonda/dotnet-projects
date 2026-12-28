@@ -21,6 +21,7 @@
 		<PackageReference Include="Google.Cloud.BigQuery.V2" />
 		<PackageReference Include="Google.Cloud.Bigtable.Admin.V2" />
 		<PackageReference Include="Google.Cloud.Firestore" />
+		<PackageReference Include="Google.Cloud.PubSub.V1" />
 		<PackageReference Include="Google.Protobuf" />
 		<PackageReference Include="Grpc.AspNetCore" />
 		<PackageReference Include="Grpc.Core.Api" />
