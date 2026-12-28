@@ -181,6 +181,28 @@ public class PackageContentRuleTests
 	}
 
 	/// <summary>
+	/// Control: a project with copied code is reported while the list does not know it or does not name its notice.
+	/// </summary>
+	[Fact]
+	public void ListRule_ShouldReportAProjectWithCopiedCodeThatLacksItsEntryOrItsNotice()
+	{
+		// Arrange
+		const string project = "src/berth/Lib/Lib.csproj";
+		const string notice = "THIRD-PARTY-NOTICES.testcontainers-dotnet.md";
+		PackingProject copied = new(project, SAMPLE_ID, null, []);
+
+		// Act
+		List<string> complete = PackageContentRules.FindListViolations([new ListedPackage(SAMPLE_ID, project, null, [notice])], [copied]);
+		List<string> unlisted = PackageContentRules.FindListViolations([], [copied]);
+		List<string> withoutNotice = PackageContentRules.FindListViolations([new ListedPackage(SAMPLE_ID, project, null, ["README.md"])], [copied]);
+
+		// Assert
+		Assert.Empty(complete);
+		Assert.Contains("does not list its package", Assert.Single(unlisted), StringComparison.Ordinal);
+		Assert.Contains($"'{notice}'", Assert.Single(withoutNotice), StringComparison.Ordinal);
+	}
+
+	/// <summary>
 	/// Control: the assets of a project are its <c>wwwroot</c> and collocated scripts, and not those of a project nested in it.
 	/// </summary>
 	[Fact]

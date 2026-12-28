@@ -137,6 +137,557 @@
 				"database/postgresql/workflow/00003-workflow-name-filters.pgsql",
 				"database/postgresql/workflow/00004-step-catalog.pgsql"
 			]
+		},
+		"GoldBull.Berth.Modules.ActiveMq": {
+			"project": "src/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.ActiveMq.props",
+				"buildTransitive/GoldBull.Berth.Modules.ActiveMq.props"
+			]
+		},
+		"GoldBull.Berth.Modules.ArangoDb": {
+			"project": "src/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.ArangoDb.props",
+				"buildTransitive/GoldBull.Berth.Modules.ArangoDb.props"
+			]
+		},
+		"GoldBull.Berth.Modules.AspireDashboard": {
+			"project": "src/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.AspireDashboard.props",
+				"buildTransitive/GoldBull.Berth.Modules.AspireDashboard.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Azurite": {
+			"project": "src/berth/Modules/Azurite/Berth.Modules.Azurite.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Azurite.props",
+				"buildTransitive/GoldBull.Berth.Modules.Azurite.props"
+			]
+		},
+		"GoldBull.Berth.Modules.BigQuery": {
+			"project": "src/berth/Modules/BigQuery/Berth.Modules.BigQuery.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.BigQuery.props",
+				"buildTransitive/GoldBull.Berth.Modules.BigQuery.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Bigtable": {
+			"project": "src/berth/Modules/Bigtable/Berth.Modules.Bigtable.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Bigtable.props",
+				"buildTransitive/GoldBull.Berth.Modules.Bigtable.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Cassandra": {
+			"project": "src/berth/Modules/Cassandra/Berth.Modules.Cassandra.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Cassandra.props",
+				"buildTransitive/GoldBull.Berth.Modules.Cassandra.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Chroma": {
+			"project": "src/berth/Modules/Chroma/Berth.Modules.Chroma.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Chroma.props",
+				"buildTransitive/GoldBull.Berth.Modules.Chroma.props"
+			]
+		},
+		"GoldBull.Berth.Modules.ClickHouse": {
+			"project": "src/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.ClickHouse.props",
+				"buildTransitive/GoldBull.Berth.Modules.ClickHouse.props"
+			]
+		},
+		"GoldBull.Berth.Modules.CockroachDb": {
+			"project": "src/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.CockroachDb.props",
+				"buildTransitive/GoldBull.Berth.Modules.CockroachDb.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Consul": {
+			"project": "src/berth/Modules/Consul/Berth.Modules.Consul.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Consul.props",
+				"buildTransitive/GoldBull.Berth.Modules.Consul.props"
+			]
+		},
+		"GoldBull.Berth.Modules.CosmosDb": {
+			"project": "src/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.CosmosDb.props",
+				"buildTransitive/GoldBull.Berth.Modules.CosmosDb.props"
+			]
+		},
+		"GoldBull.Berth.Modules.CouchDb": {
+			"project": "src/berth/Modules/CouchDb/Berth.Modules.CouchDb.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.CouchDb.props",
+				"buildTransitive/GoldBull.Berth.Modules.CouchDb.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Couchbase": {
+			"project": "src/berth/Modules/Couchbase/Berth.Modules.Couchbase.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Couchbase.props",
+				"buildTransitive/GoldBull.Berth.Modules.Couchbase.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Db2": {
+			"project": "src/berth/Modules/Db2/Berth.Modules.Db2.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Db2.props",
+				"buildTransitive/GoldBull.Berth.Modules.Db2.props"
+			]
+		},
+		"GoldBull.Berth.Modules.DynamoDb": {
+			"project": "src/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.DynamoDb.props",
+				"buildTransitive/GoldBull.Berth.Modules.DynamoDb.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Elasticsearch": {
+			"project": "src/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Elasticsearch.props",
+				"buildTransitive/GoldBull.Berth.Modules.Elasticsearch.props"
+			]
+		},
+		"GoldBull.Berth.Modules.EventHubs": {
+			"project": "src/berth/Modules/EventHubs/Berth.Modules.EventHubs.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.EventHubs.props",
+				"buildTransitive/GoldBull.Berth.Modules.EventHubs.props"
+			]
+		},
+		"GoldBull.Berth.Modules.FakeGcsServer": {
+			"project": "src/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.FakeGcsServer.props",
+				"buildTransitive/GoldBull.Berth.Modules.FakeGcsServer.props"
+			]
+		},
+		"GoldBull.Berth.Modules.FirebirdSql": {
+			"project": "src/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.FirebirdSql.props",
+				"buildTransitive/GoldBull.Berth.Modules.FirebirdSql.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Firestore": {
+			"project": "src/berth/Modules/Firestore/Berth.Modules.Firestore.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Firestore.props",
+				"buildTransitive/GoldBull.Berth.Modules.Firestore.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Floci": {
+			"project": "src/berth/Modules/Floci/Berth.Modules.Floci.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Floci.props",
+				"buildTransitive/GoldBull.Berth.Modules.Floci.props"
+			]
+		},
+		"GoldBull.Berth.Modules.GCloud": {
+			"project": "src/berth/Modules/GCloud/Berth.Modules.GCloud.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md"
+			]
+		},
+		"GoldBull.Berth.Modules.Grafana": {
+			"project": "src/berth/Modules/Grafana/Berth.Modules.Grafana.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Grafana.props",
+				"buildTransitive/GoldBull.Berth.Modules.Grafana.props"
+			]
+		},
+		"GoldBull.Berth.Modules.InfluxDb": {
+			"project": "src/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.InfluxDb.props",
+				"buildTransitive/GoldBull.Berth.Modules.InfluxDb.props"
+			]
+		},
+		"GoldBull.Berth.Modules.JanusGraph": {
+			"project": "src/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.JanusGraph.props",
+				"buildTransitive/GoldBull.Berth.Modules.JanusGraph.props"
+			]
+		},
+		"GoldBull.Berth.Modules.K3s": {
+			"project": "src/berth/Modules/K3s/Berth.Modules.K3s.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.K3s.props",
+				"buildTransitive/GoldBull.Berth.Modules.K3s.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Kafka": {
+			"project": "src/berth/Modules/Kafka/Berth.Modules.Kafka.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Kafka.props",
+				"buildTransitive/GoldBull.Berth.Modules.Kafka.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Keycloak": {
+			"project": "src/berth/Modules/Keycloak/Berth.Modules.Keycloak.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Keycloak.props",
+				"buildTransitive/GoldBull.Berth.Modules.Keycloak.props"
+			]
+		},
+		"GoldBull.Berth.Modules.KurrentDb": {
+			"project": "src/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.KurrentDb.props",
+				"buildTransitive/GoldBull.Berth.Modules.KurrentDb.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Kusto": {
+			"project": "src/berth/Modules/Kusto/Berth.Modules.Kusto.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Kusto.props",
+				"buildTransitive/GoldBull.Berth.Modules.Kusto.props"
+			]
+		},
+		"GoldBull.Berth.Modules.LocalStack": {
+			"project": "src/berth/Modules/LocalStack/Berth.Modules.LocalStack.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.LocalStack.props",
+				"buildTransitive/GoldBull.Berth.Modules.LocalStack.props"
+			]
+		},
+		"GoldBull.Berth.Modules.LowkeyVault": {
+			"project": "src/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.LowkeyVault.props",
+				"buildTransitive/GoldBull.Berth.Modules.LowkeyVault.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Mailpit": {
+			"project": "src/berth/Modules/Mailpit/Berth.Modules.Mailpit.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Mailpit.props",
+				"buildTransitive/GoldBull.Berth.Modules.Mailpit.props"
+			]
+		},
+		"GoldBull.Berth.Modules.MariaDb": {
+			"project": "src/berth/Modules/MariaDb/Berth.Modules.MariaDb.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.MariaDb.props",
+				"buildTransitive/GoldBull.Berth.Modules.MariaDb.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Milvus": {
+			"project": "src/berth/Modules/Milvus/Berth.Modules.Milvus.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Milvus.props",
+				"buildTransitive/GoldBull.Berth.Modules.Milvus.props"
+			]
+		},
+		"GoldBull.Berth.Modules.MongoDb": {
+			"project": "src/berth/Modules/MongoDb/Berth.Modules.MongoDb.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.MongoDb.props",
+				"buildTransitive/GoldBull.Berth.Modules.MongoDb.props"
+			]
+		},
+		"GoldBull.Berth.Modules.MongoDbAtlasLocal": {
+			"project": "src/berth/Modules/MongoDbAtlasLocal/Berth.Modules.MongoDbAtlasLocal.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.MongoDbAtlasLocal.props",
+				"buildTransitive/GoldBull.Berth.Modules.MongoDbAtlasLocal.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Mosquitto": {
+			"project": "src/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Mosquitto.props",
+				"buildTransitive/GoldBull.Berth.Modules.Mosquitto.props"
+			]
+		},
+		"GoldBull.Berth.Modules.MsSql": {
+			"project": "src/berth/Modules/MsSql/Berth.Modules.MsSql.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.MsSql.props",
+				"buildTransitive/GoldBull.Berth.Modules.MsSql.props"
+			]
+		},
+		"GoldBull.Berth.Modules.MySql": {
+			"project": "src/berth/Modules/MySql/Berth.Modules.MySql.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.MySql.props",
+				"buildTransitive/GoldBull.Berth.Modules.MySql.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Nats": {
+			"project": "src/berth/Modules/Nats/Berth.Modules.Nats.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Nats.props",
+				"buildTransitive/GoldBull.Berth.Modules.Nats.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Neo4j": {
+			"project": "src/berth/Modules/Neo4j/Berth.Modules.Neo4j.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Neo4j.props",
+				"buildTransitive/GoldBull.Berth.Modules.Neo4j.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Ollama": {
+			"project": "src/berth/Modules/Ollama/Berth.Modules.Ollama.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Ollama.props",
+				"buildTransitive/GoldBull.Berth.Modules.Ollama.props"
+			]
+		},
+		"GoldBull.Berth.Modules.OpenSearch": {
+			"project": "src/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.OpenSearch.props",
+				"buildTransitive/GoldBull.Berth.Modules.OpenSearch.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Oracle": {
+			"project": "src/berth/Modules/Oracle/Berth.Modules.Oracle.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Oracle.props",
+				"buildTransitive/GoldBull.Berth.Modules.Oracle.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Papercut": {
+			"project": "src/berth/Modules/Papercut/Berth.Modules.Papercut.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Papercut.props",
+				"buildTransitive/GoldBull.Berth.Modules.Papercut.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Playwright": {
+			"project": "src/berth/Modules/Playwright/Berth.Modules.Playwright.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Playwright.props",
+				"buildTransitive/GoldBull.Berth.Modules.Playwright.props"
+			]
+		},
+		"GoldBull.Berth.Modules.PostgreSql": {
+			"project": "src/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.PostgreSql.props",
+				"buildTransitive/GoldBull.Berth.Modules.PostgreSql.props"
+			]
+		},
+		"GoldBull.Berth.Modules.PubSub": {
+			"project": "src/berth/Modules/PubSub/Berth.Modules.PubSub.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.PubSub.props",
+				"buildTransitive/GoldBull.Berth.Modules.PubSub.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Pulsar": {
+			"project": "src/berth/Modules/Pulsar/Berth.Modules.Pulsar.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Pulsar.props",
+				"buildTransitive/GoldBull.Berth.Modules.Pulsar.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Qdrant": {
+			"project": "src/berth/Modules/Qdrant/Berth.Modules.Qdrant.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Qdrant.props",
+				"buildTransitive/GoldBull.Berth.Modules.Qdrant.props"
+			]
+		},
+		"GoldBull.Berth.Modules.QuestDb": {
+			"project": "src/berth/Modules/QuestDb/Berth.Modules.QuestDb.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.QuestDb.props",
+				"buildTransitive/GoldBull.Berth.Modules.QuestDb.props"
+			]
+		},
+		"GoldBull.Berth.Modules.RabbitMq": {
+			"project": "src/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.RabbitMq.props",
+				"buildTransitive/GoldBull.Berth.Modules.RabbitMq.props"
+			]
+		},
+		"GoldBull.Berth.Modules.RavenDb": {
+			"project": "src/berth/Modules/RavenDb/Berth.Modules.RavenDb.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.RavenDb.props",
+				"buildTransitive/GoldBull.Berth.Modules.RavenDb.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Redis": {
+			"project": "src/berth/Modules/Redis/Berth.Modules.Redis.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Redis.props",
+				"buildTransitive/GoldBull.Berth.Modules.Redis.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Redpanda": {
+			"project": "src/berth/Modules/Redpanda/Berth.Modules.Redpanda.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Redpanda.props",
+				"buildTransitive/GoldBull.Berth.Modules.Redpanda.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Seq": {
+			"project": "src/berth/Modules/Seq/Berth.Modules.Seq.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Seq.props",
+				"buildTransitive/GoldBull.Berth.Modules.Seq.props"
+			]
+		},
+		"GoldBull.Berth.Modules.ServiceBus": {
+			"project": "src/berth/Modules/ServiceBus/Berth.Modules.ServiceBus.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.ServiceBus.props",
+				"buildTransitive/GoldBull.Berth.Modules.ServiceBus.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Sftp": {
+			"project": "src/berth/Modules/Sftp/Berth.Modules.Sftp.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Sftp.props",
+				"buildTransitive/GoldBull.Berth.Modules.Sftp.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Temporal": {
+			"project": "src/berth/Modules/Temporal/Berth.Modules.Temporal.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Temporal.props",
+				"buildTransitive/GoldBull.Berth.Modules.Temporal.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Toxiproxy": {
+			"project": "src/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Toxiproxy.props",
+				"buildTransitive/GoldBull.Berth.Modules.Toxiproxy.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Typesense": {
+			"project": "src/berth/Modules/Typesense/Berth.Modules.Typesense.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Typesense.props",
+				"buildTransitive/GoldBull.Berth.Modules.Typesense.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Vault": {
+			"project": "src/berth/Modules/Vault/Berth.Modules.Vault.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Vault.props",
+				"buildTransitive/GoldBull.Berth.Modules.Vault.props"
+			]
+		},
+		"GoldBull.Berth.Modules.Weaviate": {
+			"project": "src/berth/Modules/Weaviate/Berth.Modules.Weaviate.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.Weaviate.props",
+				"buildTransitive/GoldBull.Berth.Modules.Weaviate.props"
+			]
+		},
+		"GoldBull.Berth.Modules.WebDriver": {
+			"project": "src/berth/Modules/WebDriver/Berth.Modules.WebDriver.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Modules.WebDriver.props",
+				"buildTransitive/GoldBull.Berth.Modules.WebDriver.props"
+			]
+		},
+		"GoldBull.Berth.Xunit": {
+			"project": "src/berth/Xunit/Berth.Xunit.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.Xunit.props",
+				"buildTransitive/GoldBull.Berth.Xunit.props"
+			]
+		},
+		"GoldBull.Berth.XunitV3": {
+			"project": "src/berth/XunitV3/Berth.XunitV3.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.XunitV3.props",
+				"buildTransitive/GoldBull.Berth.XunitV3.props"
+			]
+		},
+		"GoldBull.Berth": {
+			"project": "src/berth/Core/Berth.csproj",
+			"files": [
+				"THIRD-PARTY-NOTICES.distribution-reference.md",
+				"THIRD-PARTY-NOTICES.testcontainers-dotnet.md",
+				"build/GoldBull.Berth.props",
+				"buildTransitive/GoldBull.Berth.props"
+			]
 		}
 	}
 }

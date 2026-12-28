@@ -67,6 +67,12 @@ internal static class PackageContentRules
 	private static readonly ImmutableArray<string> _assetListFiles =
 		["build/Microsoft.AspNetCore.StaticWebAssets.props", "build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props"];
 
+	/// <summary>The folder below which every project packs code copied from testcontainers-dotnet.</summary>
+	private const string BERTH_FOLDER = "src/berth/";
+
+	/// <summary>The notice that a package with that copied code ships.</summary>
+	private const string BERTH_NOTICE = "THIRD-PARTY-NOTICES.testcontainers-dotnet.md";
+
 	/// <summary>
 	/// Reads the list.
 	/// </summary>
@@ -151,9 +157,9 @@ internal static class PackageContentRules
 		List<string> violations =
 		[
 			.. projects
-				.Where(project => (project.Readme is not null || !project.StaticAssets.IsEmpty)
+				.Where(project => (project.Readme is not null || !project.StaticAssets.IsEmpty || IsBerthProject(project.Project))
 					&& !listed.Any(package => string.Equals(package.Project, project.Project, StringComparison.Ordinal)))
-				.Select(static project => $"{project.Project}: packs static files or a read-me and {MANIFEST_PATH} does not list its package"),
+				.Select(static project => $"{project.Project}: packs static files, a read-me or copied code and {MANIFEST_PATH} does not list its package"),
 		];
 
 		foreach (ListedPackage package in listed)
@@ -267,7 +273,19 @@ internal static class PackageContentRules
 		{
 			yield return $"{package.Id}: ships third-party scripts and '{SCRIPT_NOTICE}' is not listed";
 		}
+
+		if (IsBerthProject(package.Project) && !package.Files.Contains(BERTH_NOTICE, StringComparer.Ordinal))
+		{
+			yield return $"{package.Id}: ships copied code and '{BERTH_NOTICE}' is not listed";
+		}
 	}
+
+	/// <summary>
+	/// Tells whether a project packs code copied from testcontainers-dotnet.
+	/// </summary>
+	/// <param name="projectPath">The repository-relative path of the project, with forward slashes.</param>
+	/// <returns><see langword="true"/> for a project below <c>src/berth/</c>.</returns>
+	private static bool IsBerthProject(string projectPath) => projectPath.StartsWith(BERTH_FOLDER, StringComparison.Ordinal);
 
 	/// <summary>
 	/// Names the package entry of a file of a project, if it is a static web asset.
