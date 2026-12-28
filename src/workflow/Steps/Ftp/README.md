@@ -68,8 +68,14 @@ called, and act on entries by their name in it. Keep in mind where others can wr
   included. A private authority that publishes no revocation list needs the pin.
 - The login and the data are sent over TLS only, unless `Tls` is `None`.
 - Sessions use TLS 1.2. With TLS 1.3 a data connection can be reset when an upload closes it, and the server then keeps a cut file.
-- A server that requires the TLS session of the control connection on each data connection needs a host name in `Host`: .NET does not resume a
-  session with an IP address.
+- A server that requires the TLS session of the control connection on each data connection, as vsftpd does by default, needs a host name in
+  `Host`: .NET does not resume a session with an IP address.
+- .NET on Linux keeps one TLS session for a host name as written, so steps that run at the same time write the name in different cases
+  (`ftp.example.com`, `Ftp.example.com`) and each keeps its session, also against several servers or ports of one name. A name with n letters
+  keeps 2^n sessions apart. Another TLS connection that the process makes to the same name by other means can still take a session. This is not
+  tested on Windows.
+- Where a server still answers `522 ... session reuse required`, its administrator can lift the demand (`require_ssl_reuse=NO` in vsftpd,
+  `TLSOptions NoSessionReuseRequired` in ProFTPD), or give it a host name of its own.
 - The address in the answer to `PASV` is ignored; data connections go to `Host`.
 
 ## Steps

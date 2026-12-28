@@ -18,8 +18,13 @@ internal sealed partial class FluentFtpConnection : IFtpConnection
 	private static readonly TimeSpan _quitTimeout = TimeSpan.FromSeconds(5);
 
 	private readonly BoundedFtpClient _client;
+	private readonly HostSpelling _host;
 
-	private FluentFtpConnection(BoundedFtpClient client) => _client = client;
+	private FluentFtpConnection(BoundedFtpClient client, HostSpelling host)
+	{
+		_client = client;
+		_host = host;
+	}
 
 	/// <summary>Connects to the server, turns TLS on as the settings say, and signs in.</summary>
 	/// <param name="settings">The server and the sign-in.</param>
@@ -28,8 +33,10 @@ internal sealed partial class FluentFtpConnection : IFtpConnection
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "Returned in the session, or disposed when the connect fails.")]
 	public static async Task<IFtpConnection> OpenAsync(FtpConnectionSettings settings, CancellationToken cancellationToken)
 	{
-		BoundedFtpClient client = new(settings, Configure(settings.Tls));
-		FluentFtpConnection session = new(client);
+		// Written in a way of its own, so that no other session takes the TLS session of this one; see HostSpelling
+		HostSpelling host = HostSpelling.Take(settings.Host);
+		BoundedFtpClient client = new(settings, host.Spelled, Configure(settings.Tls));
+		FluentFtpConnection session = new(client, host);
 		bool opened = false;
 		try
 		{
@@ -86,6 +93,9 @@ internal sealed partial class FluentFtpConnection : IFtpConnection
 		// What the step did stands whether or not the goodbye works, and the connection is dropped either way
 		await _client.Disconnect(quit.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 		await _client.DisposeAsync().ConfigureAwait(false);
+
+		// Only now: a data connection of this session may have been open until here
+		_host.Dispose();
 	}
 
 	// Nothing here may loosen what the library does by default with certificates, and nothing is logged: no logger is given
