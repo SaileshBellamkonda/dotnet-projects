@@ -21,7 +21,7 @@ public sealed class FtpConnectionBindingTests
 	[Fact]
 	public async Task AConnection_WithTheDefaults_UsesExplicitTlsOnPort21()
 	{
-		await ExistsAsync(FtpStepsHost.Connection()).ConfigureAwait(true);
+		await SignInAsync(FtpStepsHost.Connection()).ConfigureAwait(true);
 
 		FtpConnectionSettings signIn = Assert.Single(_server.SignIns);
 		Assert.Equal(("ftp.example.test", 21, "alice", FtpStepsHost.PASSWORD), (signIn.Host, signIn.Port, signIn.UserName, signIn.Password));
@@ -32,7 +32,7 @@ public sealed class FtpConnectionBindingTests
 	[Fact]
 	public async Task AConnection_GivesItsPortAndThumbprint()
 	{
-		await ExistsAsync(FtpStepsHost.Connection(("Port", "2121"), ("CertificateThumbprint", new string('A', 64)))).ConfigureAwait(true);
+		await SignInAsync(FtpStepsHost.Connection(("Port", "2121"), ("CertificateThumbprint", new string('A', 64)))).ConfigureAwait(true);
 
 		FtpConnectionSettings signIn = Assert.Single(_server.SignIns);
 		Assert.Equal((2121, new string('A', 64)), (signIn.Port, signIn.CertificateThumbprint));
@@ -41,7 +41,7 @@ public sealed class FtpConnectionBindingTests
 	[Fact]
 	public async Task AConnection_WithImplicitTls_UsesPort990()
 	{
-		await ExistsAsync(FtpStepsHost.Connection(("Tls", "Implicit"))).ConfigureAwait(true);
+		await SignInAsync(FtpStepsHost.Connection(("Tls", "Implicit"))).ConfigureAwait(true);
 
 		FtpConnectionSettings signIn = Assert.Single(_server.SignIns);
 		Assert.Equal((FtpTlsMode.Implicit, 990), (signIn.Tls, signIn.Port));
@@ -53,7 +53,7 @@ public sealed class FtpConnectionBindingTests
 		Dictionary<string, string?> settings = FtpStepsHost.Connection(("Auth:Password", "secret:config:Secrets:Ftp"));
 		settings["Secrets:Ftp"] = "zq9-referenced";
 
-		await ExistsAsync(settings).ConfigureAwait(true);
+		await SignInAsync(settings).ConfigureAwait(true);
 
 		Assert.Equal("zq9-referenced", Assert.Single(_server.SignIns).Password);
 	}
@@ -63,10 +63,10 @@ public sealed class FtpConnectionBindingTests
 	{
 		Dictionary<string, string?> settings = FtpStepsHost.Connection(("Tls", "None"));
 
-		_ = await Assert.ThrowsAsync<StepFailureException>(() => ExistsAsync(settings)).ConfigureAwait(true);
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => SignInAsync(settings)).ConfigureAwait(true);
 		Assert.Empty(_server.SignIns);
 
-		await ExistsAsync(settings, static options => options.AllowPlaintext = true).ConfigureAwait(true);
+		await SignInAsync(settings, static options => options.AllowPlaintext = true).ConfigureAwait(true);
 
 		Assert.Equal(FtpTlsMode.None, Assert.Single(_server.SignIns).Tls);
 	}
@@ -81,9 +81,12 @@ public sealed class FtpConnectionBindingTests
 	[InlineData("Port", "0")]
 	[InlineData("Port", "ftp")]
 	[InlineData("AllowedSteps:0", "Other/")]
+	[InlineData("CertificateThumbprint", "AB:CD")]
+	[InlineData("Auth:Password", "secret\r\nDELE /x")]
+	[InlineData("Auth:UserName", "alice\nNOOP")]
 	public async Task AnUnusableConnection_FailsBeforeConnecting(string key, string? value)
 	{
-		_ = await Assert.ThrowsAsync<StepFailureException>(() => ExistsAsync(FtpStepsHost.Connection((key, value)))).ConfigureAwait(true);
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => SignInAsync(FtpStepsHost.Connection((key, value)))).ConfigureAwait(true);
 
 		Assert.Empty(_server.SignIns);
 	}
@@ -93,15 +96,16 @@ public sealed class FtpConnectionBindingTests
 	{
 		using ServiceProvider provider = FtpStepsHost.Services(_server);
 
-		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().ExistsV1Async(
-			new FtpExistsRequestV1("nobody", "/in"), cancellationToken: Token)).ConfigureAwait(true);
+		_ = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().UploadV1Async(
+			new FtpUploadRequestV1("nobody", "/file", InlineContentBase64: "aGVsbG8="), cancellationToken: Token)).ConfigureAwait(true);
 
 		Assert.Empty(_server.SignIns);
 	}
 
-	private async Task ExistsAsync(Dictionary<string, string?> settings, Action<FtpStepOptions>? options = null)
+	private async Task SignInAsync(Dictionary<string, string?> settings, Action<FtpStepOptions>? options = null)
 	{
 		using ServiceProvider provider = FtpStepsHost.Services(_server, options, settings);
-		_ = await provider.Steps().ExistsV1Async(new FtpExistsRequestV1(FtpStepsHost.NAME, "/in"), cancellationToken: Token).ConfigureAwait(true);
+		_ = await provider.Steps().UploadV1Async(
+			new FtpUploadRequestV1(FtpStepsHost.NAME, "/file", InlineContentBase64: "aGVsbG8="), cancellationToken: Token).ConfigureAwait(true);
 	}
 }

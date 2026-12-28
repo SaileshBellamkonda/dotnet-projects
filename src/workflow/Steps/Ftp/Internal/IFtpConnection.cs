@@ -35,6 +35,12 @@ internal interface IFtpConnection : IAsyncDisposable
 	/// <returns>A <see cref="Task"/> that completes when the server has the whole content.</returns>
 	Task UploadAsync(Stream source, string path, CancellationToken cancellationToken);
 
+	/// <summary>Asks how many bytes the server holds of a file, in the binary mode of the transfers.</summary>
+	/// <param name="path">The remote file.</param>
+	/// <param name="cancellationToken">The token of the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the size, or <see langword="null"/> when the server does not say.</returns>
+	Task<long?> SizeAsync(string path, CancellationToken cancellationToken);
+
 	/// <summary>Removes a file or a link itself, or an empty folder.</summary>
 	/// <param name="listed">The entry, as <see cref="FindAsync"/> or <see cref="ListAsync"/> returned it.</param>
 	/// <param name="cancellationToken">The token of the step.</param>

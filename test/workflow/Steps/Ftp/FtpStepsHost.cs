@@ -46,8 +46,9 @@ internal static class FtpStepsHost
 		return settings;
 	}
 
+	/// <summary>Builds the steps; with no <paramref name="server"/> they connect with FluentFTP, as in a host.</summary>
 	public static ServiceProvider Services(
-		FakeFtpConnection server,
+		FakeFtpConnection? server,
 		Action<FtpStepOptions>? options = null,
 		Dictionary<string, string?>? settings = null,
 		ILoggerFactory? log = null)
@@ -67,10 +68,13 @@ internal static class FtpStepsHost
 			_ = services.Configure(Microsoft.Extensions.Options.Options.DefaultName, options);
 		}
 
-		_ = services.Replace(ServiceDescriptor.Singleton(provider => new FtpConnector(provider.GetRequiredService<IConnectionSecrets>())
+		if (server is not null)
 		{
-			Connect = server.ConnectAsync,
-		}));
+			_ = services.Replace(ServiceDescriptor.Singleton(provider => new FtpConnector(provider.GetRequiredService<IConnectionSecrets>())
+			{
+				Connect = server.ConnectAsync,
+			}));
+		}
 
 		return services.BuildServiceProvider();
 	}

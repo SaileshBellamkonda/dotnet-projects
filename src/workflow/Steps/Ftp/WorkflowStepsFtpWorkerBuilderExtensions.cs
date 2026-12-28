@@ -50,7 +50,9 @@ public static class WorkflowStepsFtpWorkerBuilderExtensions
 
 		builder.Services.TryAddSingleton(static provider => new FtpConnector(provider.GetRequiredService<IConnectionSecrets>()));
 		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IConnectionTester, FtpConnectionTester>(static provider => new FtpConnectionTester(
-			provider.GetRequiredService<FtpConnector>(), provider.GetService<TimeProvider>() ?? TimeProvider.System)));
+			provider.GetRequiredService<FtpConnector>(),
+			provider.GetRequiredService<IOptionsMonitor<FtpStepOptions>>(),
+			provider.GetService<TimeProvider>() ?? TimeProvider.System)));
 		builder.Services.TryAddKeyedTransient<IFtpSteps>(key, (provider, _) => new FtpSteps(
 			provider.GetRequiredService<IConnectionSource>(),
 			provider.GetRequiredService<IConnectionRedactor>(),

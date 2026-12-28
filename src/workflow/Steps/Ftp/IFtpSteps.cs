@@ -28,8 +28,13 @@ public interface IFtpSteps
 	/// <returns>A <see cref="Task{TResult}"/> that returns the path, the size and, when asked for, the digest.</returns>
 	/// <exception cref="StepFailureException">
 	/// The local path is refused (before any connection), not exactly one content is given, the content passes a limit, the destination exists
-	/// and may not be replaced, the connection cannot be used, or the server refuses.
+	/// and may not be replaced, the connection cannot be used, the server refuses, or it then holds another number of bytes than were sent.
 	/// </exception>
+	/// <remarks>
+	/// After the transfer the server is asked for the size of the file. A server that does not offer SIZE, or refuses it, is believed when it
+	/// confirms the transfer. A file of the wrong size stays on the server: a retry overwrites it, and is refused where
+	/// <see cref="FtpUploadRequestV1.Overwrite"/> is <see langword="false"/>.
+	/// </remarks>
 	[Step(Name = "Ftp/Upload", Version = "V1", Label = "Upload a file over FTPS",
 		Description = "Uploads a file of the worker, or small inline content, to an FTPS server.", ConnectionsMarked = true)]
 	Task<FtpTransferResultV1> UploadV1Async(FtpUploadRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default);

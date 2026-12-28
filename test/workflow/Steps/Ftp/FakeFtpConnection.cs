@@ -99,6 +99,12 @@ internal sealed class FakeFtpConnection : IFtpConnection
 		_nodes[Normal(path)] = new Node(IsDirectory: false, content.ToArray(), Target: null);
 	}
 
+	public Task<long?> SizeAsync(string path, CancellationToken cancellationToken)
+	{
+		Check(cancellationToken);
+		return Task.FromResult<long?>(_nodes.TryGetValue(Normal(path), out Node? node) ? node.Content.LongLength : null);
+	}
+
 	public Task DeleteAsync(FtpRemoteEntry listed, CancellationToken cancellationToken)
 	{
 		Check(cancellationToken);

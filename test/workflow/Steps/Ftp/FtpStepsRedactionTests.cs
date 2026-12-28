@@ -88,8 +88,8 @@ public sealed class FtpStepsRedactionTests
 		using RecordingLoggerFactory log = new();
 		using ServiceProvider provider = FtpStepsHost.Services(server, settings: settings, log: log);
 
-		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().ExistsV1Async(
-			new FtpExistsRequestV1(FtpStepsHost.NAME, "/in"), cancellationToken: Token)).ConfigureAwait(true);
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().UploadV1Async(
+			new FtpUploadRequestV1(FtpStepsHost.NAME, "/file", InlineContentBase64: "aGVsbG8="), cancellationToken: Token)).ConfigureAwait(true);
 
 		Assert.Contains(SAID, failure.Message, StringComparison.Ordinal);
 		Assert.DoesNotContain(MARK, failure.ToString(), StringComparison.Ordinal);
