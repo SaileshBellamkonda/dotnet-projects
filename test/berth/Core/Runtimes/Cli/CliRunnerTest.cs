@@ -313,6 +313,27 @@ public sealed class CliRunnerTest : IDisposable
 	}
 
 	/// <summary>
+	/// On Windows, where a read of a child's output blocks its thread, no thread of the pool reads it, so that commands
+	/// that run long leave the pool to the rest of the process.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task NoPoolThreadOfWindowsReadsTheOutput()
+	{
+		using ThreadStream output = new();
+
+		int exitCode = await _runner.RunAsync(Shell("echo out", "[Console]::Out.Write('out')"), output, Stream.Null, TestContext.Current.CancellationToken);
+
+		Assert.Equal(0, exitCode);
+		Assert.NotEmpty(output.WrittenOnPoolThread);
+
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.DoesNotContain(true, output.WrittenOnPoolThread);
+		}
+	}
+
+	/// <summary>
 	/// A run writes the events that trace a hung run, and names no more of the command than its first arguments.
 	/// </summary>
 	/// <returns>A task that represents the asynchronous test.</returns>
@@ -390,6 +411,18 @@ public sealed class CliRunnerTest : IDisposable
 		catch (ArgumentException)
 		{
 			// The process is gone.
+		}
+	}
+
+	// Notes for each write whether a thread of the pool made it.
+	private sealed class ThreadStream : MemoryStream
+	{
+		public ConcurrentQueue<bool> WrittenOnPoolThread { get; } = new();
+
+		public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+		{
+			WrittenOnPoolThread.Enqueue(Thread.CurrentThread.IsThreadPoolThread);
+			return base.WriteAsync(buffer, cancellationToken);
 		}
 	}
 

@@ -73,8 +73,8 @@ internal sealed class CliRunner(string? temporaryFolder = null) : ICliRunner
 		List<Task> pending =
 		[
 			WriteInputAsync(process.StandardInput.BaseStream, command.StandardInput, cancellationToken),
-			process.StandardOutput.BaseStream.CopyToAsync(standardOutput, cancellationToken),
-			process.StandardError.BaseStream.CopyToAsync(standardError, cancellationToken),
+			CopyOutputAsync(process.StandardOutput.BaseStream, standardOutput, cancellationToken),
+			CopyOutputAsync(process.StandardError.BaseStream, standardError, cancellationToken),
 			exited,
 		];
 
@@ -120,6 +120,36 @@ internal sealed class CliRunner(string? temporaryFolder = null) : ICliRunner
 				.ConfigureAwait(false);
 			CliEventSource.Log.Exited(traced, process.ExitCode);
 		}
+	}
+
+	// On Windows a read of a child's redirected stream blocks its thread until there is data, also when it is called
+	// asynchronously. On the thread pool, the commands that run long, such as the ones that keep the Docker of a WSL
+	// distribution running, would take the threads that timers and other work need, so each stream has a thread of its own.
+	private static Task CopyOutputAsync(Stream source, Stream destination, CancellationToken cancellationToken)
+	{
+		if (!OperatingSystem.IsWindows())
+		{
+			return source.CopyToAsync(destination, cancellationToken);
+		}
+
+		return Task.Factory.StartNew(
+			() =>
+			{
+				byte[] buffer = new byte[BufferSize];
+				int read;
+
+				while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
+				{
+					cancellationToken.ThrowIfCancellationRequested();
+					destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken)
+						.AsTask()
+						.GetAwaiter()
+						.GetResult();
+				}
+			},
+			cancellationToken,
+			TaskCreationOptions.LongRunning,
+			TaskScheduler.Default);
 	}
 
 	private static ProcessStartInfo CreateStartInfo(CliCommand command)
