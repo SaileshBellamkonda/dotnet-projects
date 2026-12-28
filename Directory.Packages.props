@@ -278,6 +278,8 @@
 		<PackageVersion Include="Google.Cloud.Firestore" Version="4.4.0" />
 		<!-- The client of the Berth PubSub module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="Google.Cloud.PubSub.V1" Version="3.36.0" />
+		<!-- The client of the Berth FakeGcsServer module tests; no package of this repository depends on it (Apache-2.0). -->
+		<PackageVersion Include="Google.Cloud.Storage.V1" Version="4.15.0" />
 		<!-- The client of the Berth Vault module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="VaultSharp" Version="1.17.5.1" />
 		<PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />

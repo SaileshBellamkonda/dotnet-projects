@@ -1547,6 +1547,14 @@ on: the Google API, gRPC and Protocol Buffers packages, under the same license o
 Newtonsoft.Json and Microsoft packages, under the MIT License. They are NuGet dependencies of a test project, and none
 of their files is part of a package of this repository.
 
+## Google Cloud Storage client (repository only, not packaged)
+
+The tests of the Berth FakeGcsServer module use the NuGet package Google.Cloud.Storage.V1
+(https://github.com/googleapis/google-cloud-dotnet), under the Apache License, Version 2.0, and the packages it depends
+on: the Google API packages, under the same license or the BSD 3-Clause License, and Newtonsoft.Json
+and Microsoft packages, under the MIT License. They are NuGet dependencies of a test project, and none of their files is
+part of a package of this repository.
+
 ## VaultSharp (repository only, not packaged)
 
 The tests of the Berth Vault module use the NuGet package VaultSharp (https://github.com/rajanadar/VaultSharp), under the
