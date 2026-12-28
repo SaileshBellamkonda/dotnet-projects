@@ -243,6 +243,24 @@
 		<PackageVersion Include="ClickHouse.Client" Version="7.14.0" />
 		<PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.5.0" />
 		<PackageVersion Include="Dapper" Version="2.1.79" />
+		<!-- The client of the Berth ActiveMq module tests; no package of this repository depends on it (Apache-2.0). -->
+		<PackageVersion Include="Apache.NMS.ActiveMQ" Version="2.2.0" />
+		<!-- The client of the Berth RabbitMq module tests; no package of this repository depends on it (Apache-2.0 or MPL-2.0). -->
+		<PackageVersion Include="RabbitMQ.Client" Version="7.2.2" />
+		<!-- The clients of the Berth Kafka and Redpanda module tests; no package of this repository depends on them (Apache-2.0). -->
+		<PackageVersion Include="Confluent.Kafka" Version="2.15.0" />
+		<PackageVersion Include="Confluent.SchemaRegistry" Version="2.15.0" />
+		<PackageVersion Include="Confluent.SchemaRegistry.Serdes.Json" Version="2.15.0" />
+		<!-- The client of the Berth Temporal module tests; no package of this repository depends on it (MIT). -->
+		<PackageVersion Include="Temporalio" Version="1.18.0" />
+		<!-- The client of the Berth KurrentDb module tests; no package of this repository depends on it (Apache-2.0). -->
+		<PackageVersion Include="KurrentDB.Client" Version="1.4.1" />
+		<!-- The client of the Berth Mosquitto module tests; no package of this repository depends on it (MIT). -->
+		<PackageVersion Include="MQTTnet" Version="5.2.0.1603" />
+		<!-- The client of the Berth Nats module tests; no package of this repository depends on it (Apache-2.0). -->
+		<PackageVersion Include="NATS.Client" Version="1.1.8" />
+		<!-- The client of the Berth Pulsar module tests; no package of this repository depends on it (Apache-2.0). -->
+		<PackageVersion Include="DotPulsar" Version="5.3.2" />
 		<!-- The client of the Berth Redis module tests; no package of this repository depends on it (MIT). -->
 		<PackageVersion Include="StackExchange.Redis" Version="3.1.13" />
 		<!-- The client of the Berth MongoDb module tests; no package of this repository depends on it (Apache-2.0). -->

@@ -1725,6 +1725,59 @@ The tests of the Berth Mailpit module use the NuGet package MailKitLite with its
 License, which both declare. They are dependencies of a test project only: no package of this repository references or
 contains them.
 
+## Apache.NMS.ActiveMQ (repository only, not packaged)
+
+The tests of the Berth ActiveMq module use the NuGet package Apache.NMS.ActiveMQ with its dependency Apache.NMS, under the
+Apache License, Version 2.0, the license file both packages carry, and SharpZipLib, under the MIT License. They are
+dependencies of a test project only: no package of this repository references or contains them. The license text is the
+one given above under Scripts.
+
+## RabbitMQ.Client (repository only, not packaged)
+
+The tests of the Berth RabbitMq module use the NuGet package RabbitMQ.Client, which declares "Apache-2.0 OR MPL-2.0" and
+is used here under the Apache License, Version 2.0; its dependency System.Threading.RateLimiting declares the MIT License.
+It is a dependency of a test project only: no package of this repository references or contains it. The license text is
+the one given above under Scripts.
+
+## Confluent.Kafka (repository only, not packaged)
+
+The tests of the Berth Kafka and Redpanda modules use the NuGet packages Confluent.Kafka, Confluent.SchemaRegistry and
+Confluent.SchemaRegistry.Serdes.Json, under the Apache License, Version 2.0, which they declare. Their dependencies are
+librdkafka.redist (BSD-2-Clause, with the licences of the libraries it bundles in its file LICENSES.txt), NJsonSchema,
+Namotion.Reflection and Newtonsoft.Json (MIT License) and Microsoft.Extensions packages (MIT License). They are
+dependencies of a test project only: no package of this repository references or contains them.
+
+## DotPulsar (repository only, not packaged)
+
+The tests of the Berth Pulsar module use the NuGet package DotPulsar, under the Apache License, Version 2.0, which it
+declares. Its dependencies are Google.Protobuf (BSD-3-Clause) and Microsoft.Extensions.ObjectPool (MIT License). They are
+dependencies of a test project only: no package of this repository references or contains them.
+
+## NATS.Client (repository only, not packaged)
+
+The tests of the Berth Nats module use the NuGet package NATS.Client, under the Apache License, Version 2.0, which it
+declares. It is a dependency of a test project only: no package of this repository references or contains it. The license
+text is the one given above under Scripts.
+
+## MQTTnet (repository only, not packaged)
+
+The tests of the Berth Mosquitto module use the NuGet package MQTTnet, under the MIT License, the license file it
+carries. It is a dependency of a test project only: no package of this repository references or contains it.
+
+## KurrentDB.Client (repository only, not packaged)
+
+The tests of the Berth KurrentDb module use the NuGet package KurrentDB.Client, under the Apache License, Version 2.0, the
+license file it carries. Its dependencies are under the Apache License, Version 2.0 (Grpc packages, OpenTelemetry.Api),
+BSD-3-Clause (Google.Protobuf, Google.Api.CommonProtos) and the MIT License (Microsoft.Extensions packages). They are
+dependencies of a test project only: no package of this repository references or contains them.
+
+## Temporalio (repository only, not packaged)
+
+The tests of the Berth Temporal module use the NuGet package Temporalio, under the MIT License, which it declares; it
+carries a native library built from the Temporal SDK core. Its dependencies are NexusRpc (MIT License), Google.Protobuf
+(BSD-3-Clause) and Microsoft.Extensions.Logging.Abstractions. They are dependencies of a test project only: no package of
+this repository references or contains them.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

@@ -15,6 +15,10 @@
 		<PackageReference Include="CouchbaseNetClient" />
 		<PackageReference Include="Deque.AxeCore.Selenium" />
 		<PackageReference Include="Docker.DotNet.Enhanced" />
+		<PackageReference Include="DotPulsar" />
+		<PackageReference Include="KurrentDB.Client" />
+		<PackageReference Include="MQTTnet" />
+		<PackageReference Include="NATS.Client" />
 		<PackageReference Include="Duende.AccessTokenManagement.OpenIdConnect" />
 		<PackageReference Include="FxSsh" />
 		<PackageReference Include="Google.Apis.Gmail.v1" />
@@ -107,6 +111,7 @@
 		<PackageReference Include="Azure.Security.KeyVault.Certificates" />
 		<PackageReference Include="Azure.Security.KeyVault.Secrets" />
 		<PackageReference Include="ChromaDotNet.Client" />
+		<PackageReference Include="Apache.NMS.ActiveMQ" />
 		<PackageReference Include="AWSSDK.CloudWatchLogs" />
 		<PackageReference Include="AWSSDK.DynamoDBv2" />
 		<PackageReference Include="AWSSDK.S3" />
@@ -117,6 +122,10 @@
 		<PackageReference Include="Azure.Messaging.EventHubs" />
 		<PackageReference Include="Azure.Messaging.ServiceBus" />
 		<PackageReference Include="ClickHouse.Client" />
+		<PackageReference Include="Confluent.Kafka" />
+		<PackageReference Include="Confluent.SchemaRegistry" />
+		<PackageReference Include="Confluent.SchemaRegistry.Serdes.Json" />
+		<PackageReference Include="Temporalio" />
 		<PackageReference Include="ToxiproxyNetCore" />
 		<PackageReference Include="Keycloak.Net.Core" />
 		<PackageReference Include="MailKitLite" />
@@ -129,6 +138,7 @@
 		<PackageReference Include="InfluxDB.Client" />
 		<PackageReference Include="OllamaSharp" />
 		<PackageReference Include="Qdrant.Client" />
+		<PackageReference Include="RabbitMQ.Client" />
 		<PackageReference Include="Milvus.Client" />
 		<PackageReference Include="Elastic.Clients.Elasticsearch" />
 		<PackageReference Include="net-questdb-client" />

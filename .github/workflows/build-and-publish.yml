@@ -419,6 +419,19 @@ jobs:
             test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj
             test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj
           )
+          berth_messaging_projects=(
+            test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj
+            test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj
+            test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj
+            test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj
+            test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
+          )
+          berth_messaging2_projects=(
+            test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj
+            test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj
+            test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj
+            test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj
+          )
           nettiller_projects=(
             test/nettiller/Acme/NetTiller.Acme.Tests.csproj
             test/nettiller/ContainerLab/NetTiller.ContainerLab.Tests.csproj
@@ -513,7 +526,7 @@ jobs:
 
           # Every test project of the filter belongs to exactly one archive: a new test project that nobody lists here would
           # otherwise be built and then never run.
-          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${berth_databases_projects[@]}" "${berth_relational_projects[@]}" "${berth_oracle_projects[@]}" "${berth_analytics_projects[@]}" "${berth_search_projects[@]}" "${berth_search2_projects[@]}" "${berth_ai_projects[@]}" "${berth_cloud_projects[@]}" "${berth_cloud2_projects[@]}" "${berth_document_projects[@]}" "${berth_sidecar_projects[@]}" "${berth_tooling_projects[@]}" "${berth_privileged_projects[@]}" "${berth_google_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
+          listed=$(printf '%s\n' "${architecture_projects[@]}" "${foundation_projects[@]}" "${workflow_projects[@]}" "${dtfx_projects[@]}" "${opsrotaplus_projects[@]}" "${logmgmt_projects[@]}" "${servicenow_projects[@]}" "${berth_core_projects[@]}" "${berth_databases_projects[@]}" "${berth_relational_projects[@]}" "${berth_oracle_projects[@]}" "${berth_analytics_projects[@]}" "${berth_search_projects[@]}" "${berth_search2_projects[@]}" "${berth_ai_projects[@]}" "${berth_cloud_projects[@]}" "${berth_cloud2_projects[@]}" "${berth_document_projects[@]}" "${berth_sidecar_projects[@]}" "${berth_tooling_projects[@]}" "${berth_privileged_projects[@]}" "${berth_google_projects[@]}" "${nettiller_projects[@]}" "${browser_projects[@]}" "${test_libraries[@]}" "${berth_messaging_projects[@]}" "${berth_messaging2_projects[@]}" "$standalone" "$nettiller_workflow" "$nettiller_dtfx" | sort)
           actual=$(jq -r '.solution.projects[]' dotnet-projects.linux.slnf | grep '^test/' | sort)
           if [ "$listed" != "$actual" ]; then
             echo "::error::The test projects of dotnet-projects.linux.slnf and of the 'List the projects of each build archive' step differ."
@@ -546,6 +559,8 @@ jobs:
           list build-berth-document "${berth_document_projects[@]}" "${test_libraries[@]}"
           list build-berth-sidecar "${berth_sidecar_projects[@]}" "${test_libraries[@]}"
           list build-berth-tooling "${berth_tooling_projects[@]}" "${test_libraries[@]}"
+          list build-berth-messaging "${berth_messaging_projects[@]}" "${test_libraries[@]}"
+          list build-berth-messaging-2 "${berth_messaging2_projects[@]}" "${test_libraries[@]}"
           list build-berth-privileged "${berth_privileged_projects[@]}" "${test_libraries[@]}"
           list build-berth-google "${berth_google_projects[@]}" "${test_libraries[@]}"
           list build-nettiller "${nettiller_projects[@]}" "${test_libraries[@]}"
@@ -658,6 +673,16 @@ jobs:
         uses: ./.github/actions/upload-build
         with:
           name: build-berth-tooling
+
+      - name: Upload build output (Berth messaging module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-messaging
+
+      - name: Upload build output (Berth messaging-2 module test projects)
+        uses: ./.github/actions/upload-build
+        with:
+          name: build-berth-messaging-2
 
       - name: Upload build output (Berth privileged module test projects)
         uses: ./.github/actions/upload-build
@@ -1569,6 +1594,10 @@ jobs:
             timeout: 30
           - leg: tooling
             timeout: 30
+          - leg: messaging
+            timeout: 30
+          - leg: messaging-2
+            timeout: 30
           - leg: privileged
             timeout: 30
           - leg: google
@@ -2035,6 +2064,97 @@ jobs:
         with:
           project: test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj
           name: berth-papercut
+
+      - name: Berth.Modules.ActiveMq.Tests
+        if: ${{ matrix.leg == 'messaging' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
+          name: berth-activemq
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.RabbitMq.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj
+          name: berth-rabbitmq
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Kafka.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj
+          name: berth-kafka
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Redpanda.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj
+          name: berth-redpanda
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Pulsar.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj
+          name: berth-pulsar
+
+      - name: Berth.Modules.Nats.Tests
+        if: ${{ matrix.leg == 'messaging-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj
+          name: berth-nats
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Mosquitto.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj
+          name: berth-mosquitto
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.KurrentDb.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj
+          name: berth-kurrentdb
+
+      - name: Prune the images
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        run: docker image prune --all --force
+
+      - name: Berth.Modules.Temporal.Tests
+        if: ${{ !cancelled() && matrix.leg == 'messaging-2' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj
+          name: berth-temporal
 
       - name: Berth.Modules.K3s.Tests
         if: ${{ !cancelled() && matrix.leg == 'privileged' }}

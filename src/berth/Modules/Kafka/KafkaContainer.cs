@@ -1,0 +1,43 @@
+// Copyright (c) 2019 - 2026 Andre Hofmeister and other authors.
+// Licensed under the MIT License. Copied from Testcontainers for .NET 4.17.0 and changed.
+
+#nullable enable
+
+namespace GoldBull.Berth.Modules.Kafka;
+
+/// <inheritdoc cref="DockerContainer" />
+[PublicAPI]
+public sealed class KafkaContainer : DockerContainer
+{
+	private readonly KafkaConfiguration _configuration;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="KafkaContainer" /> class.
+	/// </summary>
+	/// <param name="configuration">The container configuration.</param>
+	public KafkaContainer(KafkaConfiguration configuration)
+		: base(configuration)
+	{
+		_configuration = configuration;
+	}
+
+	/// <summary>
+	/// Gets a list of advertised listeners.
+	/// </summary>
+	public IEnumerable<string>? AdvertisedListeners
+	{
+		get
+		{
+			return _configuration.AdvertisedListeners;
+		}
+	}
+
+	/// <summary>
+	/// Gets the broker address.
+	/// </summary>
+	/// <returns>The broker address.</returns>
+	public string GetBootstrapAddress()
+	{
+		return new UriBuilder("PLAINTEXT", Hostname, GetMappedPublicPort(KafkaBuilder.KafkaPort)).ToString();
+	}
+}

@@ -1,0 +1,28 @@
+# GoldBull.Berth.Modules.KurrentDb
+
+A throwaway KurrentDB container for tests. The package is built on `GoldBull.Berth` and is based on a modified copy of
+the KurrentDb module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
+
+```csharp
+KurrentDbContainer kurrentDb = new KurrentDbBuilder("kurrentplatform/kurrentdb:25.1.4").Build();
+
+await kurrentDb.StartAsync(cancellationToken);
+
+string connectionString = kurrentDb.GetConnectionString();
+```
+
+The server runs as one node with all projections and without TLS or authentication, so use the container for tests only.
+A container engine with the `docker` command line has to be installed.
+
+**Licence:** the image is not covered by the licence of this package, and its licence is not an open source licence. The
+image `25.1.4` is under the Kurrent License v1, which it holds in `/opt/kurrentdb/LICENSE.md`:
+
+- using the software accepts the terms;
+- you may not provide it to third parties as a hosted or managed service that gives access to a substantial set of its
+  features;
+- you may not change, disable or circumvent its licence key mechanisms, or remove its licence and copyright notices;
+- whoever gets a copy of the software from you must get the terms too.
+
+The module sets no licence key. Kurrent's documentation lists enterprise features that need one, among them database
+statistics, ad-hoc SQL queries, OTLP export, some connectors, stream policies, encryption at rest and LDAPS or OAuth
+authentication. Read the terms of the version you use.
