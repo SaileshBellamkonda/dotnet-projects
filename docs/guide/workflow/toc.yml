@@ -24,7 +24,17 @@
   href: step-libraries.md
 - name: Connections
   href: connections.md
+- name: Database steps
+  href: database.md
 - name: HTTP requests
   href: http.md
+- name: Data transforms
+  href: transform.md
+- name: Cryptography and signed webhooks
+  href: crypto-and-webhook-send.md
+- name: Working with files
+  href: files.md
+- name: Running programs
+  href: script.md
 - name: Store and observability
   href: store-and-observability.md

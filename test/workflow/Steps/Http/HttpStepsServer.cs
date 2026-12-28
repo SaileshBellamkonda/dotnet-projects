@@ -15,6 +15,7 @@ internal sealed class HttpStepsServer : IDisposable
 	private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
 	private readonly CancellationTokenSource _stop = new();
 	private readonly string _response;
+	private int _requests;
 
 	public HttpStepsServer(string response)
 	{
@@ -24,6 +25,9 @@ internal sealed class HttpStepsServer : IDisposable
 	}
 
 	public string Address => $"http://{_listener.LocalEndpoint}/";
+
+	/// <summary>Gets the number of connections that reached the server.</summary>
+	public int Requests => Volatile.Read(ref _requests);
 
 	/// <summary>Builds a response with a status, a body and further header lines.</summary>
 	public static string Response(string status, string contentType, string body, params string[] headers) =>
@@ -46,6 +50,7 @@ internal sealed class HttpStepsServer : IDisposable
 			while (!stop.IsCancellationRequested)
 			{
 				using TcpClient client = await _listener.AcceptTcpClientAsync(stop).ConfigureAwait(false);
+				_ = Interlocked.Increment(ref _requests);
 				NetworkStream stream = client.GetStream();
 				byte[] buffer = new byte[16 * 1024];
 				_ = await stream.ReadAsync(buffer, stop).ConfigureAwait(false);

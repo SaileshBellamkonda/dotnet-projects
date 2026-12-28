@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 
 namespace GoldBull.Workflow.Steps.Http;
 
-/// <summary>The <c>Http/Send</c> step over a connection whose service is a handler of the test.</summary>
+/// <summary>The steps of <see cref="IHttpSteps"/> over a connection whose service is a handler of the test.</summary>
 internal sealed class HttpStepsHost : IDisposable, IConnectionSource, IConnectionHttpClientProvider, IConnectionRedactor, IConnectionRedaction
 {
 	public const string BASE_ADDRESS = "https://api.example.test/base/";
@@ -53,6 +53,30 @@ internal sealed class HttpStepsHost : IDisposable, IConnectionSource, IConnectio
 		=> _services.GetRequiredKeyedService<IHttpSteps>("api").SendV1Async(
 			request,
 			new StepRunContext { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = "api/Http/Send" },
+			cancellationToken);
+
+	public Task<HttpDownloadResultV1> DownloadAsync(HttpDownloadRequestV1 request, CancellationToken cancellationToken = default)
+		=> _services.GetRequiredKeyedService<IHttpSteps>("api").DownloadV1Async(
+			request,
+			new StepRunContext { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = "api/Http/Download" },
+			cancellationToken);
+
+	public Task<HttpResultV1> UploadAsync(HttpUploadRequestV1 request, CancellationToken cancellationToken = default)
+		=> _services.GetRequiredKeyedService<IHttpSteps>("api").UploadV1Async(
+			request,
+			new StepRunContext { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = "api/Http/Upload" },
+			cancellationToken);
+
+	public Task<HttpGraphQLResultV1> GraphQLAsync(HttpGraphQLRequestV1 request, CancellationToken cancellationToken = default)
+		=> _services.GetRequiredKeyedService<IHttpSteps>("api").GraphQLV1Async(
+			request,
+			new StepRunContext { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = "api/Http/GraphQL" },
+			cancellationToken);
+
+	public Task<HttpSoapResultV1> SoapAsync(HttpSoapRequestV1 request, CancellationToken cancellationToken = default)
+		=> _services.GetRequiredKeyedService<IHttpSteps>("api").SoapV1Async(
+			request,
+			new StepRunContext { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = "api/Http/Soap" },
 			cancellationToken);
 
 	public ValueTask<ConnectionDefinition?> GetAsync(string name, CancellationToken cancellationToken)

@@ -1797,21 +1797,58 @@
         }
       }
     },
-    "GoldBull.Workflow.Steps.Data": {
-      "root": "src/workflow/Steps/Data",
+    "GoldBull.Workflow.Steps.Crypto": {
+      "root": "src/workflow/Steps/Crypto",
       "feeds": [
-        "workflow-steps-data"
+        "workflow-steps-crypto"
       ],
-      "line": 55.7,
-      "branch": 30.4,
+      "line": 95.7,
+      "branch": 91.3,
       "folders": {
         "(root)": {
-          "line": 65.6,
+          "line": 99.0,
           "branch": 99.0
         },
         "Internal": {
-          "line": 54.3,
-          "branch": 24.2
+          "line": 94.9,
+          "branch": 88.3
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Data": {
+      "root": "src/workflow/Steps/Data",
+      "feeds": [
+        "workflow-steps-data-hermetic",
+        "workflow-steps-data-docker"
+      ],
+      "line": 94.6,
+      "branch": 90.5,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 94.5,
+          "branch": 90.3
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Files": {
+      "root": "src/workflow/Steps/Files",
+      "feeds": [
+        "workflow-steps-files"
+      ],
+      "line": 86.0,
+      "branch": 88.4,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 85.1,
+          "branch": 87.9
         }
       }
     },
@@ -1820,16 +1857,16 @@
       "feeds": [
         "workflow-steps-http"
       ],
-      "line": 94.4,
-      "branch": 82.3,
+      "line": 95.6,
+      "branch": 91.1,
       "folders": {
         "(root)": {
-          "line": 96.2,
-          "branch": 65.6
+          "line": 98.2,
+          "branch": 79.0
         },
         "Internal": {
-          "line": 93.6,
-          "branch": 85.1
+          "line": 95.2,
+          "branch": 91.3
         }
       }
     },
@@ -1851,6 +1888,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Script": {
+      "root": "src/workflow/Steps/Script",
+      "feeds": [
+        "workflow-steps-script"
+      ],
+      "line": 96.8,
+      "branch": 93.2,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 95.4
+        },
+        "Internal": {
+          "line": 95.8,
+          "branch": 92.0
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Ssh": {
       "root": "src/workflow/Steps/Ssh",
       "feeds": [
@@ -1866,6 +1921,42 @@
         "Internal": {
           "line": 47.5,
           "branch": 41.1
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Transform": {
+      "root": "src/workflow/Steps/Transform",
+      "feeds": [
+        "workflow-steps-transform"
+      ],
+      "line": 93.2,
+      "branch": 90.7,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 92.9,
+          "branch": 90.4
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Webhook": {
+      "root": "src/workflow/Steps/Webhook",
+      "feeds": [
+        "workflow-steps-webhook"
+      ],
+      "line": 92.0,
+      "branch": 86.9,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Internal": {
+          "line": 90.7,
+          "branch": 85.1
         }
       }
     },

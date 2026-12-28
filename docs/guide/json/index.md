@@ -126,6 +126,17 @@ time grows with the square of the depth. Give such a document as JSON text inste
 | `MaxWork` | 1,000,000 | work of one evaluation: each node run, item read and value written counts one unit, a lookup by index or name in a document also counts the items or properties it passes (one unit for eight), and a shared structure is counted as often as it is used |
 | `MaxCachedExpressions` | 256 | parsed expressions the engine keeps (section 1.8); at this limit the least recently used one is dropped and nothing fails |
 
+`MaxWork` applies to one evaluation. When input decides how many expressions run against one document, as the
+placeholders of a template do, evaluate them through a `JmesPathEvaluationSession` so that they share the limit:
+
+```csharp
+JmesPathEvaluationSession session = new(document.RootElement);   // document is a JsonDocument
+foreach (JmesPathExpression expression in expressions)
+{
+    JsonNode? value = session.Evaluate(expression);
+}
+```
+
 ### 1.6 Your own functions
 
 Implement `IJmesPathFunction` and register it. A function has a unique name that is not a built-in one (a built-in cannot be

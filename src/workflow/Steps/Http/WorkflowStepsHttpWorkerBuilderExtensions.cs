@@ -162,7 +162,10 @@ public static class WorkflowStepsHttpWorkerBuilderExtensions
 
 	/// <summary>Registers the <see cref="IHttpSteps"/> steps, which call HTTP APIs through named connections.</summary>
 	/// <param name="builder">The <see cref="IWorkflowWorkerBuilder"/> to add the steps to.</param>
-	/// <param name="serviceKey">The key the steps and their <see cref="HttpStepOptions"/> are registered under; the step name is <c>{serviceKey}/Http/Send</c>.</param>
+	/// <param name="serviceKey">
+	/// The key the steps and their <see cref="HttpStepOptions"/> are registered under; the step names are <c>{serviceKey}/Http/Send</c>,
+	/// <c>{serviceKey}/Http/Download</c>, <c>{serviceKey}/Http/Upload</c>, <c>{serviceKey}/Http/GraphQL</c> and <c>{serviceKey}/Http/Soap</c>.
+	/// </param>
 	/// <returns>The builder.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">Thrown when <paramref name="serviceKey"/> is <see langword="null"/> or whitespace.</exception>

@@ -20,6 +20,11 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 |---|---|
 | [Workflow](guide/workflow/index.md) | Engine, storage, REST API and client, schedules, step libraries, HTTP requests, the demo |
 | [Workflow webhooks](guide/workflow/webhooks.md) | Verified deliveries that start a workflow or raise an event |
+| [Workflow data transforms](guide/workflow/transform.md) | CSV, XML and JSON conversion, mapping and templates, with their limits |
+| [Workflow cryptography and webhook sending](guide/workflow/crypto-and-webhook-send.md) | Hash, MAC, sign and verify with configured keys, and send signed webhooks |
+| [Workflow database steps](guide/workflow/database.md) | Query, change, bulk insert and export with SQL, and how to retry a transaction safely |
+| [Workflow file steps](guide/workflow/files.md) | Read, change, pack and unpack files below configured roots |
+| [Workflow script step](guide/workflow/script.md) | Run configured programs without a shell, and what that does not protect against |
 | [DTFx](guide/dtfx/index.md) | The Durable Task Framework stack: when to use it, authoring activities and orchestrations |
 | [NetTiller](guide/nettiller/index.md) | Network-device automation: core engine, drivers, transports, workflow steps, third-party packages |
 | [NetTiller on Durable Task](guide/nettiller/durable-task/activities.md) | Activities, governance and telemetry, orchestrations |

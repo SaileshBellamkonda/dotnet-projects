@@ -60,6 +60,11 @@ public static class ContributedNames
 		"Connections",
 		"Http",
 		"OpsRotaPlus",
+		"Transform",
+		"Files",
+		"Script",
+		"Crypto",
+		"Webhook",
 	];
 
 	private static readonly FrozenSet<string> _reserved = _reservedWords.ToFrozenSet(StringComparer.OrdinalIgnoreCase);

@@ -245,4 +245,26 @@ public sealed partial class EngineTests
 	}
 
 	#endregion
+
+	// Under one limit of 200 units each of these evaluations fits on its own, so only their sum can pass it
+	[Fact]
+	public void EvaluationSession_CountsTheWorkOfAllEvaluationsTogether()
+	{
+		JmesPathExpression expression = new JmesPathEngine(options: new() { MaxWork = 200 }).Parse("users[*].name");
+		using JsonDocument document = JsonDocument.Parse("""{"users":[{"name":"a"},{"name":"b"},{"name":"c"},{"name":"d"},{"name":"e"}]}""");
+		JmesPathEvaluationSession session = new(document.RootElement);
+
+		Assert.NotNull(session.Evaluate(expression));
+		JmesPathException failure = Assert.Throws<JmesPathException>(() =>
+		{
+			for (int count = 0; count < 100; count++)
+			{
+				_ = session.Evaluate(expression);
+			}
+		});
+
+		Assert.Equal(JmesPathErrorType.LimitExceeded, failure.ErrorType);
+		Assert.Throws<JmesPathException>(() => session.Evaluate(expression));
+		Assert.NotNull(expression.Evaluate(document.RootElement));
+	}
 }

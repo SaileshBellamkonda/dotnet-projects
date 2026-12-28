@@ -2,7 +2,7 @@
 
 Small things many applications need: pulling valid email addresses out of free text, showing times in a chosen time
 zone, with a short zone name, through an injectable converter, handling files whose path or size comes from input,
-signing webhooks and running a program within limits.
+signing webhooks, reading and writing CSV within limits and running a program within limits.
 
 ## Install
 
@@ -38,10 +38,13 @@ overloads of `Format` take an optional format string, which is applied with the 
 - `ConfinedPathResolver` turns a path into its canonical form and refuses it unless it lies below a configured root, also
   after every link on the way is followed. Read-only roots admit a read and refuse a write. With no root, every path is
   refused. To delete a link and not its target, pass the write intent and `followLastSegment: false`. A refusal is a
-  `ConfinedPathException` with a reason.
+  `ConfinedPathException` with a reason. `IsRoot` says whether a resolved path is a root itself, beside which nothing
+  may be created.
 - `CappedStream` lets at most a given number of bytes be read from or written to another stream, and throws an
   `IOException` past that.
 - `AtomicFileWriter` writes to a temporary file and moves it into place, so a failed write leaves the old file as it was.
+  On Unix only the owner can read or write the temporary file. The finished file gets the permissions of a new file,
+  unless you pass a function that chooses them.
 
 ```csharp
 using GoldBull.Utils.Files;
@@ -68,6 +71,33 @@ A path check is not a sandbox: a link that another process creates between the c
 Standard Webhooks specification. `Verify` takes the `webhook-id`, `webhook-timestamp` and `webhook-signature` headers and
 the raw body. It does not look at the age of the message, so compare the timestamp with your clock as well.
 
+## CSV
+
+`GoldBull.Utils.Csv` holds `CsvReader` and `CsvWriter`, which work row by row on a `TextReader` and a `TextWriter` as
+RFC 4180 describes the format. Both take limits on the length of a field, the fields and length of a row, the number of
+rows and the length of the whole content, counted in characters, and throw a `CsvException` with a reason before passing
+one.
+
+- The reader also accepts a lone LF or CR as a line break, refuses a quotation mark inside an unquoted field, and can trim
+  spaces and tabs around a field. With `HasHeader` (the default), `ReadHeaderAsync` gives the column names and
+  `ReadRowAsync` only the rows after them.
+- The writer ends every row with CRLF and writes nothing of a row it refuses. With `EscapeFormulas` (the default), a field
+  that starts with `=`, `+`, `-`, `@`, one of their full-width forms, a tab or a line break gets an apostrophe in front,
+  so a spreadsheet does not run it, and a field that holds a comma, a semicolon or a tab is quoted whatever the
+  delimiter. Name the columns that hold numbers you formatted yourself as `verbatimColumns`, or `-5` is escaped too.
+
+```csharp
+using GoldBull.Utils.Csv;
+
+CsvReader reader = new(source, new CsvReaderOptions { Delimiter = ';', MaxRowCount = 10_000 });
+CsvWriter writer = new(target);
+
+while (await reader.ReadRowAsync(cancellationToken) is { } row)
+{
+    await writer.WriteRowAsync([.. row], cancellationToken);
+}
+```
+
 ## Running programs
 
 `GoldBull.Utils.Processes.ProcessRunner` starts one program without a shell and waits for it:
@@ -77,7 +107,9 @@ the raw body. It does not look at the age of the message, so compare the timesta
 - The program gets the environment of the request and no other variable.
 - Each output is kept up to `MaxOutputLength` characters. The standard output can go to a stream instead, up to
   `MaxStandardOutputBytes`. `Truncated` in the result says that something is missing.
-- A timeout sets `TimedOut` in the result, a cancellation throws. Both end the program and its children.
+- A timeout sets `TimedOut` in the result, a cancellation throws. Both end the program and its children. When the system
+  refuses to kill the program, as one that changed to another user, the run throws `ProcessNotEndedException` instead and
+  the program may still run.
 - With `StopGracePeriod`, the program is first asked to stop (`SIGINT` on Unix, Ctrl+Break on Windows) and killed only
   when the period ends. `Stop` in the result says which of the two it was. Children that a stopped program leaves behind
   are killed on Linux only.

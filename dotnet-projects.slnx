@@ -59,10 +59,15 @@
   </Folder>
   <Folder Name="/src/workflow/Steps/">
     <Project Path="src/workflow/Steps/Connections/Workflow.Steps.Connections.csproj" />
+    <Project Path="src/workflow/Steps/Crypto/Workflow.Steps.Crypto.csproj" />
     <Project Path="src/workflow/Steps/Data/Workflow.Steps.Data.csproj" />
+    <Project Path="src/workflow/Steps/Files/Workflow.Steps.Files.csproj" />
     <Project Path="src/workflow/Steps/Http/Workflow.Steps.Http.csproj" />
     <Project Path="src/workflow/Steps/Mail/Workflow.Steps.Mail.csproj" />
+    <Project Path="src/workflow/Steps/Script/Workflow.Steps.Script.csproj" />
     <Project Path="src/workflow/Steps/Ssh/Workflow.Steps.Ssh.csproj" />
+    <Project Path="src/workflow/Steps/Transform/Workflow.Steps.Transform.csproj" />
+    <Project Path="src/workflow/Steps/Webhook/Workflow.Steps.Webhook.csproj" />
   </Folder>
   <Folder Name="/src/workflow/Ui/">
     <Project Path="src/workflow/Ui/Workflow.Ui.csproj" />
@@ -581,10 +586,15 @@
   </Folder>
   <Folder Name="/test/workflow/Steps/">
     <Project Path="test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj" />
     <Project Path="test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj" />
     <Project Path="test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj" />
     <Project Path="test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj" />
     <Project Path="test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj" />
   </Folder>
   <Folder Name="/test/workflow/Store/">

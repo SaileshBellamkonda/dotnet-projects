@@ -151,8 +151,16 @@ public sealed class HttpStepsRequestTests
 		using HttpStepsHost none = new();
 		HttpSendRequestV1 request = new("crm", "POST", "x", Body: new HttpBodyV1(Parts: [new HttpPartV1("file", LocalPath: file)]));
 
-		await HttpStepsHost.FailsWithAsync<ConfinedPathException>(() => allowed.SendAsync(request, Cancel)).ConfigureAwait(true);
-		await HttpStepsHost.FailsWithAsync<ConfinedPathException>(() => none.SendAsync(request, Cancel)).ConfigureAwait(true);
+		StepFailureException outside = await Assert.ThrowsAsync<StepFailureException>(() => allowed.SendAsync(request, Cancel)).ConfigureAwait(true);
+		StepFailureException rootless = await Assert.ThrowsAsync<StepFailureException>(() => none.SendAsync(request, Cancel)).ConfigureAwait(true);
+
+		// The failure is kept in the history, and the resolved path can show where a link leads: neither it nor the refusal that holds it goes on.
+		foreach (StepFailureException failure in (StepFailureException[])[outside, rootless])
+		{
+			Assert.Contains("local path", failure.Message, StringComparison.Ordinal);
+			Assert.Null(failure.InnerException);
+			Assert.DoesNotContain("secret.txt", failure.ToString(), StringComparison.Ordinal);
+		}
 
 		Assert.Empty(allowed.Sent);
 		Assert.Empty(none.Sent);

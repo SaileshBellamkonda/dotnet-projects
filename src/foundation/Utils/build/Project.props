@@ -11,6 +11,7 @@
 
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
 		<Using Include="GoldBull.Utils" />
+		<Using Include="GoldBull.Utils.Csv" />
 		<Using Include="GoldBull.Utils.Files" />
 		<Using Include="GoldBull.Utils.MailUtils" Static="true" />
 		<Using Include="GoldBull.Utils.Processes" />
