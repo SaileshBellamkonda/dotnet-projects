@@ -10,12 +10,15 @@ using MailKit.Security;
 namespace GoldBull.Workflow.Steps.Mail.Internal;
 
 /// <summary>Opens a signed-in IMAP session with what a connection of type <c>imap</c> says.</summary>
-/// <param name="secrets">Reads the user name and the password.</param>
+/// <param name="secrets">Reads the settings that may be secret references: the server, the port, the user name and the password.</param>
 /// <param name="tokens">Gets the access token of an <c>OAuth2</c> connection.</param>
 internal sealed class ImapConnector(IConnectionSecrets secrets, IConnectionAccessTokenProvider tokens)
 {
 	/// <summary>The connection type of a mailbox.</summary>
 	public const string TYPE = "imap";
+
+	// How a setting that is read from a secret begins
+	private const string SECRET_REFERENCE = "secret:";
 
 	// How long the goodbye of a session may take
 	private static readonly TimeSpan _quitTimeout = TimeSpan.FromSeconds(5);
@@ -29,7 +32,9 @@ internal sealed class ImapConnector(IConnectionSecrets secrets, IConnectionAcces
 	/// <summary>Connects to the server of a connection and signs in.</summary>
 	/// <param name="connection">The connection, which the caller has been allowed to use.</param>
 	/// <param name="logger">Sees every byte of the session.</param>
-	/// <param name="secretForms">Receives every form in which the server could repeat the password or a token, also when the call fails.</param>
+	/// <param name="secretForms">
+	/// Receives every form in which the server could repeat the password or a token, and the host when it comes from a secret, also when the call fails.
+	/// </param>
 	/// <param name="cancellationToken">A token that cancels the connect and the sign-in.</param>
 	/// <returns>A task that completes with the signed-in client, which the caller disposes.</returns>
 	/// <exception cref="InvalidOperationException">A setting of the connection is missing or cannot be used.</exception>
@@ -42,13 +47,14 @@ internal sealed class ImapConnector(IConnectionSecrets secrets, IConnectionAcces
 			throw new InvalidOperationException($"The connection '{connection.Name}' is not of the type '{TYPE}'.");
 		}
 
-		string host = connection.GetRequired("Host");
-		bool startTls = StartTls(connection);
-		int port = connection.GetInt32("Port", startTls ? 143 : 993);
-		if (port is < 1 or > 65535)
+		string host = await RequireAsync(connection, "Host", cancellationToken).ConfigureAwait(false);
+		if (connection.GetRequired("Host").StartsWith(SECRET_REFERENCE, StringComparison.Ordinal))
 		{
-			throw new InvalidOperationException($"The setting 'Port' of the connection '{connection.Name}' is not a port number.");
+			secretForms.Add(host);
 		}
+
+		bool startTls = StartTls(connection);
+		int port = await PortAsync(connection, startTls ? 143 : 993, cancellationToken).ConfigureAwait(false);
 
 		string kind = connection.GetOptional("Auth:Kind") ?? "Basic";
 		bool oauth2 = string.Equals(kind, "OAuth2", StringComparison.OrdinalIgnoreCase);
@@ -144,6 +150,20 @@ internal sealed class ImapConnector(IConnectionSecrets secrets, IConnectionAcces
 		{
 			throw new InvalidOperationException("The connection to the server is not encrypted, so nothing was sent to sign in.");
 		}
+	}
+
+	// The message quotes no value, which can come from a secret
+	private async Task<int> PortAsync(ConnectionDefinition connection, int fallback, CancellationToken cancellationToken)
+	{
+		string? setting = await secrets.ReadAsync(connection, "Port", cancellationToken).ConfigureAwait(false);
+		if (setting is null)
+		{
+			return fallback;
+		}
+
+		return int.TryParse(setting, NumberStyles.Integer, CultureInfo.InvariantCulture, out int port) && port is >= 1 and <= 65535
+			? port
+			: throw new InvalidOperationException($"The setting 'Port' of the connection '{connection.Name}' is not a port number.");
 	}
 
 	private async Task<string> RequireAsync(ConnectionDefinition connection, string key, CancellationToken cancellationToken)

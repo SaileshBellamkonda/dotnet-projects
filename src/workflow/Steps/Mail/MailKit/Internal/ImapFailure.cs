@@ -47,7 +47,9 @@ internal static class ImapFailure
 			ImapProtocolException => Failure("The server disconnected or sent a reply that is not valid IMAP."),
 			AuthenticationException or SaslException => Failure(await RedactAsync(
 				"The server did not accept the sign-in. " + exception.Message, redactor, connection, secretForms).ConfigureAwait(false)),
-			ImapCommandException or SocketException or IOException or InvalidOperationException or NotSupportedException => Failure(
+			// The system names the server and the address it resolved to, which can come from a secret, so only the code goes on
+			SocketException socket => Failure($"The server could not be reached: {socket.SocketErrorCode}."),
+			ImapCommandException or IOException or InvalidOperationException or NotSupportedException => Failure(
 				await RedactAsync(exception.Message, redactor, connection, secretForms).ConfigureAwait(false)),
 			// Anything else comes from parsing what the server sent, and its message can quote that
 			_ => Failure($"The mailbox step failed with {exception.GetType().Name}."),
@@ -71,10 +73,10 @@ internal static class ImapFailure
 	private static async Task<string> RedactAsync(
 		string text, IConnectionRedactor redactor, ConnectionDefinition? connection, IReadOnlyList<string> secretForms)
 	{
-		// The longest first, so that no form is left half taken out
+		// The longest first, so that no form is left half taken out. Letter case is ignored, as a server can write a host name in either
 		foreach (string secret in secretForms.OrderByDescending(static form => form.Length))
 		{
-			text = text.Replace(secret, REDACTED, StringComparison.Ordinal);
+			text = text.Replace(secret, REDACTED, StringComparison.OrdinalIgnoreCase);
 		}
 
 		if (connection is null)
