@@ -468,7 +468,7 @@ The assemblies of this table that appear in a report are named under `ignoredPac
 missed. The minimums outside NetTiller were first measured without the Docker tiers, except `GoldBull.PostgreSQL`, which
 is mostly tested in its Docker tier and is fed by both of its legs. `GoldBull.Workflow.Steps.Data` is fed by both of its
 legs too, since its transaction step is tested against PostgreSQL, and so is `GoldBull.Workflow.Steps.Mail.MailKit`,
-whose mailbox steps are tested against an IMAP server, and `GoldBull.Workflow.Steps.Ssh`, whose SFTP listing is tested
+whose mailbox steps are tested against an IMAP server, and `GoldBull.Workflow.Steps.Ssh`, whose SFTP file steps are tested
 against an OpenSSH server. The `workflow-api` and `workflow-store-http` legs run
 their whole project in CI, `Docker` classes included, and so does `apps-cli-database`, whose minimums were measured
 with them and leave a few points of room. The other legs, the integration projects and the ContainerLab tiers
