@@ -41,8 +41,9 @@ internal sealed partial class FtpSteps(
 			await using ConfiguredAsyncDisposable sessionScope = session.ConfigureAwait(false);
 			return await work(session, cancellationToken).ConfigureAwait(false);
 		}
-		// A cancellation reaches the dispatcher as one, whatever the library made of it
-		catch (Exception) when (cancellationToken.IsCancellationRequested)
+		// A cancellation reaches the dispatcher as one, whatever the library made of it. A failure of the step's own stays: it can be the only
+		// word on where a file was left
+		catch (Exception exception) when (cancellationToken.IsCancellationRequested && exception is not StepFailureException)
 		{
 			throw new OperationCanceledException(cancellationToken);
 		}
