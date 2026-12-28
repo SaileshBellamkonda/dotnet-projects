@@ -26,7 +26,8 @@ namespace GoldBull.Workflow.Steps.Data.Internal;
 /// <para>
 /// Exception handling:
 /// All database exceptions are caught, logged, and re-thrown as <see cref="StepFailureException"/> to enable workflow
-/// error handling and retry policies. Network timeouts, connection failures, and SQL errors are all handled consistently.
+/// error handling and retry policies. The message of a failed command is kept. A failure to open the connection holds only the type and the SQL state
+/// of the provider's error, since its message can quote the connection string.
 /// </para>
 /// <para>
 /// Telemetry:
@@ -226,6 +227,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	/// <inheritdoc/>
 	/// <exception cref="StepFailureException">
 	/// Thrown when a database error occurs, including connection failures, syntax errors, constraint violations, or timeout errors.
+	/// A failure to open the connection does not hold the message of the provider.
 	/// </exception>
 	/// <exception cref="OperationCanceledException">
 	/// Thrown, unwrapped, when the <paramref name="cancellationToken"/> is canceled, so the dispatcher can tell an abort or attempt timeout from a step failure.
@@ -247,8 +249,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 			DbConnection connection = factory.CreateConnection()!;
 			await using (connection.ConfigureAwait(false))
 			{
-				connection.ConnectionString = _databaseOptions.ConnectionString;
-				await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+				await OpenWithoutSecretsAsync(connection, cancellationToken).ConfigureAwait(false);
 
 				// Create and configure the command
 				DbCommand dbCommand = connection.CreateCommand();
@@ -290,7 +291,8 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 		{
 			throw;
 		}
-		catch (Exception ex)
+		// A StepFailureException is passed on as it is: the one of a failed open is logged already, without the text of the provider
+		catch (Exception ex) when (ex is not StepFailureException)
 		{
 			// Log exception and rethrow as step failure
 			_logger.LogException(ex.Message, ex);
@@ -308,6 +310,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	/// <inheritdoc/>
 	/// <exception cref="StepFailureException">
 	/// Thrown when a database error occurs, including connection failures, syntax errors, or timeout errors, or when the result has more rows than <see cref="DatabaseOptions.MaxRows"/>.
+	/// A failure to open the connection does not hold the message of the provider.
 	/// </exception>
 	/// <exception cref="OperationCanceledException">
 	/// Thrown, unwrapped, when the <paramref name="cancellationToken"/> is canceled, so the dispatcher can tell an abort or attempt timeout from a step failure.
@@ -329,8 +332,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 			DbConnection connection = factory.CreateConnection()!;
 			await using (connection.ConfigureAwait(false))
 			{
-				connection.ConnectionString = _databaseOptions.ConnectionString;
-				await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+				await OpenWithoutSecretsAsync(connection, cancellationToken).ConfigureAwait(false);
 
 				// Create and configure the command
 				DbCommand dbCommand = connection.CreateCommand();
@@ -400,7 +402,8 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 		{
 			throw;
 		}
-		catch (Exception ex)
+		// A StepFailureException is passed on as it is: the one of a failed open is logged already, without the text of the provider
+		catch (Exception ex) when (ex is not StepFailureException)
 		{
 			// Log exception and rethrow as step failure
 			_logger.LogException(ex.Message, ex);
@@ -418,6 +421,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	/// <inheritdoc/>
 	/// <exception cref="StepFailureException">
 	/// Thrown when a database error occurs, including connection failures, syntax errors, or timeout errors.
+	/// A failure to open the connection does not hold the message of the provider.
 	/// </exception>
 	/// <exception cref="OperationCanceledException">
 	/// Thrown, unwrapped, when the <paramref name="cancellationToken"/> is canceled, so the dispatcher can tell an abort or attempt timeout from a step failure.
@@ -439,8 +443,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 			DbConnection connection = factory.CreateConnection()!;
 			await using (connection.ConfigureAwait(false))
 			{
-				connection.ConnectionString = _databaseOptions.ConnectionString;
-				await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+				await OpenWithoutSecretsAsync(connection, cancellationToken).ConfigureAwait(false);
 
 				// Create and configure the command
 				DbCommand dbCommand = connection.CreateCommand();
@@ -484,7 +487,8 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 		{
 			throw;
 		}
-		catch (Exception ex)
+		// A StepFailureException is passed on as it is: the one of a failed open is logged already, without the text of the provider
+		catch (Exception ex) when (ex is not StepFailureException)
 		{
 			// Log exception and rethrow as step failure
 			_logger.LogException(ex.Message, ex);

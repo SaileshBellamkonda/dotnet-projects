@@ -120,6 +120,10 @@ public interface IDatabaseSteps
 	/// <seealso cref="JsonArray"/>
 	/// <seealso cref="CommandType"/>
 	/// <seealso cref="StepResponse{T}"/>
+	/// <exception cref="StepFailureException">
+	/// The connection cannot be opened or the command fails. A failure to open the connection holds the type and the SQL state of the provider's error only,
+	/// since its message can quote the connection string.
+	/// </exception>
 	[Step(Name = "Database/Query", Version = "V2")]
 	Task<StepResponse<JsonArray>> ExecuteQueryV2Async(string command,
 		Dictionary<string, object?>? parameters = null,
@@ -161,6 +165,10 @@ public interface IDatabaseSteps
 	/// </example>
 	/// <seealso cref="CommandType"/>
 	/// <seealso cref="StepResponse{T}"/>
+	/// <exception cref="StepFailureException">
+	/// The connection cannot be opened or the command fails. A failure to open the connection holds the type and the SQL state of the provider's error only,
+	/// since its message can quote the connection string.
+	/// </exception>
 	[Step(Name = "Database/NonQuery", Version = "V2")]
 	Task<StepResponse<int>> ExecuteNonQueryV2Async(string command,
 		Dictionary<string, object?>? parameters = null,
@@ -211,6 +219,10 @@ public interface IDatabaseSteps
 	/// <seealso cref="JsonNode"/>
 	/// <seealso cref="CommandType"/>
 	/// <seealso cref="StepResponse{T}"/>
+	/// <exception cref="StepFailureException">
+	/// The connection cannot be opened or the command fails. A failure to open the connection holds the type and the SQL state of the provider's error only,
+	/// since its message can quote the connection string.
+	/// </exception>
 	[Step(Name = "Database/Scalar", Version = "V2")]
 	Task<StepResponse<JsonNode>> ExecuteScalarV2Async(string command,
 		Dictionary<string, object?>? parameters = null,

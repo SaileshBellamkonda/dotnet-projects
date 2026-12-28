@@ -55,31 +55,6 @@ internal sealed partial class DatabaseSteps
 		}
 	}
 
-	/// <summary>
-	/// Opens the connection. A provider can quote the connection string, password included, in the message of a failure here, so the failure holds neither that
-	/// message nor the exception.
-	/// </summary>
-	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Suppression justified: whatever the provider throws may hold a part of the connection string.")]
-	private async Task OpenWithoutSecretsAsync(DbConnection connection, CancellationToken cancellationToken)
-	{
-		try
-		{
-			connection.ConnectionString = _databaseOptions.ConnectionString;
-			await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-		}
-		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-		{
-			throw;
-		}
-		catch (Exception ex)
-		{
-			string state = ex is DbException { SqlState: { } sqlState } ? $", SQLSTATE {sqlState}" : string.Empty;
-			StepFailureException failure = new($"The database connection could not be opened ({ex.GetType().Name}{state}).", failureDetails: null);
-			_logger.LogException(failure.Message, failure);
-			throw failure;
-		}
-	}
-
 	/// <summary>Runs the statements in one transaction. Leaving the transaction without a commit rolls it back.</summary>
 	[SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "The command texts and their types come from the step input and are trusted: a workflow author runs them with the rights of the connection. Values go through the parameters.")]
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Suppression justified: General exception handling is required for step reliability and workflow error reporting.")]
