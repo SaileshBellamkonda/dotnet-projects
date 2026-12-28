@@ -107,7 +107,9 @@ while (await reader.ReadRowAsync(cancellationToken) is { } row)
 - The program gets the environment of the request and no other variable.
 - Each output is kept up to `MaxOutputLength` characters. The standard output can go to a stream instead, up to
   `MaxStandardOutputBytes`. `Truncated` in the result says that something is missing.
-- A timeout sets `TimedOut` in the result, a cancellation throws. Both end the program and its children.
+- A timeout sets `TimedOut` in the result, a cancellation throws. Both end the program and its children. When the system
+  refuses to kill the program, as one that changed to another user, the run throws `ProcessNotEndedException` instead and
+  the program may still run.
 - With `StopGracePeriod`, the program is first asked to stop (`SIGINT` on Unix, Ctrl+Break on Windows) and killed only
   when the period ends. `Stop` in the result says which of the two it was. Children that a stopped program leaves behind
   are killed on Linux only.

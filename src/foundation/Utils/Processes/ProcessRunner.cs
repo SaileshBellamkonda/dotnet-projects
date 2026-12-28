@@ -21,6 +21,10 @@ namespace GoldBull.Utils.Processes;
 /// the grace period and is then killed on Linux, and is left alone on other systems, which do not tell what it left.
 /// </para>
 /// <para>
+/// The system can refuse to kill a program that changed to another user. A run that has to end such a program throws
+/// <see cref="ProcessNotEndedException"/> and does not wait for it.
+/// </para>
+/// <para>
 /// A process that the runner does not end and that keeps a pipe of the program open delays a run by a short time only, and
 /// the output is then marked as truncated. On Unix nothing of the pipe stays behind. On Windows a pending read or write of
 /// a pipe cannot be canceled: the pipe and one thread of the thread pool stay in use until that process closes it, so a
@@ -53,10 +57,18 @@ public static class ProcessRunner
 	/// </exception>
 	/// <exception cref="ArgumentOutOfRangeException">Thrown when the timeout or a limit is out of range.</exception>
 	/// <exception cref="Win32Exception">Thrown when the program cannot be started.</exception>
+	/// <exception cref="ProcessNotEndedException">
+	/// Thrown when the program had to be ended, because of its timeout or of <paramref name="cancellationToken"/>, and the
+	/// system refused. It may still run.
+	/// </exception>
 	/// <exception cref="OperationCanceledException">
 	/// Thrown when <paramref name="cancellationToken"/> is canceled; the program has been ended by then.
 	/// </exception>
-	public static async Task<ProcessRunResult> RunAsync(ProcessRunRequest request, CancellationToken cancellationToken = default)
+	public static Task<ProcessRunResult> RunAsync(ProcessRunRequest request, CancellationToken cancellationToken = default)
+		=> RunAsync(request, static (process, entireTree) => process.Kill(entireTree), cancellationToken);
+
+	// A test replaces the kill: only a program of another user refuses it, and a test cannot start one.
+	internal static async Task<ProcessRunResult> RunAsync(ProcessRunRequest request, Action<Process, bool> kill, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 		ProcessStartInfo startInfo = CreateStartInfo(request);
@@ -82,14 +94,15 @@ public static class ProcessRunner
 		_ = process.Start();
 
 		bool timedOut = false;
+		bool notEnded = false;
 		ProcessStop ending = ProcessStop.None;
 		TimeSpan duration;
 		// Disposing a process leaves the streams that were used to their user, so each task closes its own.
 		Task feeding = ProcessPipe.FeedAsync(process.StandardInput.BaseStream, input, abandon.Token);
-		Action kill = () => KillTree(process);
+		Action stopProgram = () => _ = TryKill(process, kill);
 		Task reading = Task.WhenAll(
-			output.ReadToEndAsync(process.StandardOutput.BaseStream, kill, abandon.Token),
-			error.ReadToEndAsync(process.StandardError.BaseStream, kill, abandon.Token));
+			output.ReadToEndAsync(process.StandardOutput.BaseStream, stopProgram, abandon.Token),
+			error.ReadToEndAsync(process.StandardError.BaseStream, stopProgram, abandon.Token));
 		try
 		{
 			try
@@ -101,7 +114,9 @@ public static class ProcessRunner
 				if (!process.HasExited)
 				{
 					timedOut = timeout.IsCancellationRequested;
-					ending = await StopAsync(process, request.StopGracePeriod).ConfigureAwait(false);
+					ProcessStop? stopped = await StopAsync(process, request.StopGracePeriod, kill).ConfigureAwait(false);
+					notEnded = stopped is null;
+					ending = stopped.GetValueOrDefault();
 				}
 			}
 
@@ -109,16 +124,24 @@ public static class ProcessRunner
 		}
 		finally
 		{
-			if (!process.HasExited)
+			if (!notEnded && !process.HasExited)
 			{
-				KillTree(process);
+				notEnded = !TryKill(process, kill);
 			}
 
 			abandon.CancelAfter(_drainPeriod);
 			using (cancellationToken.UnsafeRegister(static source => ((CancellationTokenSource)source!).Cancel(), abandon))
 			{
-				await Task.WhenAll(reading, feeding).ConfigureAwait(false);
+				// That the program may still run matters more than what was lost of its output.
+				await Task.WhenAll(reading, feeding)
+					.ConfigureAwait(notEnded ? ConfigureAwaitOptions.SuppressThrowing : ConfigureAwaitOptions.None);
 			}
+		}
+
+		// Before the cancellation, which says that the program has been ended.
+		if (notEnded)
+		{
+			throw new ProcessNotEndedException(process.Id);
 		}
 
 		cancellationToken.ThrowIfCancellationRequested();
@@ -216,7 +239,8 @@ public static class ProcessRunner
 			|| (OperatingSystem.IsWindows() && name.Contains(':', StringComparison.Ordinal));
 	}
 
-	private static async Task<ProcessStop> StopAsync(Process process, TimeSpan gracePeriod)
+	// Null when the system refused to kill the program, which therefore is not waited for.
+	private static async Task<ProcessStop?> StopAsync(Process process, TimeSpan gracePeriod, Action<Process, bool> kill)
 	{
 		IReadOnlyList<ProcessDescendant> descendants = [];
 		if (gracePeriod > TimeSpan.Zero)
@@ -246,8 +270,13 @@ public static class ProcessRunner
 			}
 		}
 
-		KillTree(process);
+		bool killed = TryKill(process, kill);
 		KillAll(descendants);
+		if (!killed)
+		{
+			return null;
+		}
+
 		await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
 		return ProcessStop.Killed;
 
@@ -260,16 +289,28 @@ public static class ProcessRunner
 		}
 	}
 
-	private static void KillTree(Process process)
+	// False when the program runs on because the system refused to kill it.
+	private static bool TryKill(Process process, Action<Process, bool> kill)
 	{
 		try
 		{
-			process.Kill(entireProcessTree: true);
+			kill(process, true);
+			return true;
 		}
 		catch (Exception exception) when (exception is Win32Exception or AggregateException or NotSupportedException)
 		{
 			// A descendant could not be ended. The program itself still has to be.
-			process.Kill();
+		}
+
+		try
+		{
+			kill(process, false);
+			return true;
+		}
+		catch (Win32Exception)
+		{
+			// It may also have ended meanwhile.
+			return process.HasExited;
 		}
 	}
 }
