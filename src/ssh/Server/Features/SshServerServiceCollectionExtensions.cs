@@ -5,10 +5,14 @@
 
 using GoldBull.Ssh.Features;
 using GoldBull.Ssh.Protocol.Features;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authentication;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Handlers;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation;
+using GoldBull.Ssh.Server.Separation.Launch;
+using GoldBull.Ssh.Server.Separation.UserProcess;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -76,6 +80,14 @@ public static class SshServerServiceCollectionExtensions
 			BuiltIn(builder, SshServerFeatureSeams.AUTHENTICATION_METHOD, method);
 		}
 
+		services.TryAddSingleton<ISshHelperProcessLauncher>(provider => new SshHelperProcessLauncher(provider));
+		// The process of a logged-in account, which a server with operating system accounts has its programs run in.
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<ISshHelperProcessRole, SshUserProcessRole>(
+			static provider => new SshUserProcessRole(provider)));
+		// Such a server is separated, whatever else is said.
+		services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<SshServerSeparationOptions>, SshAccountSeparation>(
+			static provider => new SshAccountSeparation(provider)));
+
 		// One service for a name, however it is asked for.
 		ServiceKey key = new(name);
 		services.AddKeyedSingleton(key, (provider, _) => new SshServerService(provider, name));
@@ -92,6 +104,9 @@ public static class SshServerServiceCollectionExtensions
 		services.Add(name is null
 			? ServiceDescriptor.Singleton<ISshCarrierServer>(provider => provider.GetRequiredKeyedService<SshServerService>(key))
 			: ServiceDescriptor.KeyedSingleton<ISshCarrierServer>(name, (provider, _) => provider.GetRequiredKeyedService<SshServerService>(key)));
+		services.Add(name is null
+			? ServiceDescriptor.Singleton<ISshCarrierRelay>(provider => provider.GetRequiredKeyedService<SshServerService>(key))
+			: ServiceDescriptor.KeyedSingleton<ISshCarrierRelay>(name, (provider, _) => provider.GetRequiredKeyedService<SshServerService>(key)));
 
 		return builder;
 	}

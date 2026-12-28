@@ -13,7 +13,8 @@ namespace GoldBull.Ssh.Sftp.Server;
 
 // Specification: draft-ietf-secsh-filexfer-02 sections 6 and 9. Every folder on the way to a name is held open without
 // leave to delete it, so none can be renamed or removed, and one that holds another cannot be turned into a link, while
-// the name is used. The name itself is opened as what it is, never as what it points to.
+// the name is used. A folder that is empty can be turned into a junction while it is held, by who may write its
+// attributes, which no share mode keeps out. The name itself is opened as what it is, never as what it points to.
 [SupportedOSPlatform("windows")]
 internal sealed partial class SshSftpWindowsDisk(string root) : ISshSftpDisk
 {

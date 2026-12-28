@@ -40,6 +40,7 @@ internal static class TelemetryCardinalityRules
 		"ssh.disconnect.reason",
 		"ssh.forwarding.side",
 		"ssh.kex.algorithm", // One this side registered.
+		"ssh.reported", // Only true.
 		"ssh.role",
 		"ssh.session.request",
 		"ssh.sftp.request",

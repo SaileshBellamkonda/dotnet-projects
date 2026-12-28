@@ -1,0 +1,2 @@
+# Programs outside this folder that the tests start, published native into probe-aot beside them.
+test/ssh/AotSmoke/Ssh.AotSmoke.csproj

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Server.Accounts;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -17,10 +19,14 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// request is not one of a server. Each session gets a file system of its own from the provider and copies the settings.
 /// </para>
 /// <para>
+/// On a server with operating system accounts the session forwards every file operation to the monitor and judges nothing;
+/// without that way no file of an account is served.
+/// </para>
+/// <para>
 /// Specification: draft-ietf-secsh-filexfer-02 section 3.
 /// </para>
 /// </remarks>
-internal sealed class SshSftpSubsystem(IServiceProvider services, string? name) : ISshSubsystem
+internal sealed class SshSftpSubsystem(IServiceProvider services, string? name) : ISshSubsystem, ISshUserScoped
 {
 	public const string NAME = "sftp";
 
@@ -35,24 +41,41 @@ internal sealed class SshSftpSubsystem(IServiceProvider services, string? name) 
 			: services.GetKeyedService<ISshSftpFileSystemProvider>(name);
 
 		// Who asks, and what decides about their paths, is known from the request of a server only.
-		if (!options.Enabled || provider is null || request is not ISshServerSubsystemRequest server)
+		if (!options.Enabled || request is not ISshServerSubsystemRequest server)
+		{
+			return;
+		}
+
+		bool account = request is ISshAccountServiceRequest { ServesAccount: true };
+
+		// A login to an account is never served files of this process.
+		if (!account && (provider is null || server.User.Account is not null))
 		{
 			return;
 		}
 
 		SshSftpServerLimits limits = SshSftpServerLimits.From(options);
 		ILogger logger = services.GetService<ILoggerFactory>()?.CreateLogger("GoldBull.Ssh.Sftp.Server") ?? NullLogger.Instance;
-		ISshSftpFileSystem files = await provider.OpenAsync(request.Connection, cancellationToken).ConfigureAwait(false);
+		ISshSftpFileSystem files = account
+			? await SshSftpRemoteFileSystem.CreateAsync(
+				((ISshAccountServiceRequest)request).AskAsync, locks: null, server.User.UserName, cancellationToken).ConfigureAwait(false)
+			: await provider!.OpenAsync(request.Connection, cancellationToken).ConfigureAwait(false);
 
 		await using (files.ConfigureAwait(false))
 		{
 			string user = server.User.UserName;
-			using SshSftpQuota? quota = QuotaFor(options, user, files);
+			// The monitor counts and delays what is done to the files of an account.
+			using SshSftpQuota? quota = account ? null : QuotaFor(services, Of<ISshSftpQuotaLedger>(), options, user, files);
 			ISshSftpFileSystem counted = quota is null ? files : new SshSftpQuotaFileSystem(files, quota);
-			using ISshSftpBandwidthSession bandwidth = Of<ISshSftpBandwidthLimiter>().Open(
-				user,
-				new SshSftpBandwidth(options.MaximumBytesPerSecondPerSession, options.MaximumBytesPerSecondPerUser, options.BandwidthBurstBytes));
-			SshSftpServerAccess access = new(counted, server.PathPolicies, server.User, request.Connection, server.Approver, server.Audit, logger);
+			using ISshSftpBandwidthSession bandwidth = account
+				? new Unlimited()
+				: Of<ISshSftpBandwidthLimiter>().Open(
+					user,
+					new SshSftpBandwidth(options.MaximumBytesPerSecondPerSession, options.MaximumBytesPerSecondPerUser, options.BandwidthBurstBytes));
+			SshSftpServerAccess access = new(counted, server.PathPolicies, server.User, request.Connection, server.Approver, server.Audit, logger)
+			{
+				JudgedElsewhere = account,
+			};
 			ISshChannel channel = await request.AcceptAsync(cancellationToken).ConfigureAwait(false);
 			SshSftpServerExtensions extensions = services.GetRequiredService<SshSftpExtensionCatalog>()
 				.Resolve(services, name, limits.DisabledExtensions);
@@ -87,10 +110,13 @@ internal sealed class SshSftpSubsystem(IServiceProvider services, string? name) 
 		where T : class => name is null ? services.GetRequiredService<T>() : services.GetRequiredKeyedService<T>(name);
 
 	// Nothing is counted where the settings set no quota and the ledger is the built-in one, which has none of its own.
-	private SshSftpQuota? QuotaFor(SshSftpServerOptions options, string user, ISshSftpFileSystem files)
+	public static SshSftpQuota? QuotaFor(
+		IServiceProvider services,
+		ISshSftpQuotaLedger ledger,
+		SshSftpServerOptions options,
+		string user,
+		ISshSftpFileSystem files)
 	{
-		ISshSftpQuotaLedger ledger = Of<ISshSftpQuotaLedger>();
-
 		if (options.MaximumBytesPerUser is null && options.MaximumFilesPerUser is null && ledger is SshSftpQuotaLedger)
 		{
 			return null;
@@ -99,5 +125,14 @@ internal sealed class SshSftpSubsystem(IServiceProvider services, string? name) 
 		SshSftpUsage limit = new(options.MaximumBytesPerUser ?? long.MaxValue, options.MaximumFilesPerUser ?? long.MaxValue);
 
 		return new SshSftpQuota(ledger, user, files, limit, services.GetRequiredService<SshSftpQuotaGates>());
+	}
+
+	private sealed class Unlimited : ISshSftpBandwidthSession
+	{
+		public ValueTask WaitAsync(long bytes, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+
+		public void Dispose()
+		{
+		}
 	}
 }

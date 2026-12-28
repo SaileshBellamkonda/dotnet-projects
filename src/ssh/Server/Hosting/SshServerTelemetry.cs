@@ -21,12 +21,23 @@ namespace GoldBull.Ssh.Server.Hosting;
 /// </remarks>
 internal static class SshServerTelemetry
 {
-	private const string NAME = "GoldBull.Ssh.Server";
+	/// <summary>The name of the source and the meter of the server.</summary>
+	public const string NAME = "GoldBull.Ssh.Server";
+
+	/// <summary>The name of the span of a channel open.</summary>
+	public const string CHANNEL_SPAN = "ssh.channel.open";
+
+	/// <summary>The name of the span of a request for a program or a subsystem.</summary>
+	public const string SESSION_SPAN = "ssh.session.start";
+
+	/// <summary>The tag of what a network process said, which this process did not see itself.</summary>
+	public const string REPORTED = "ssh.reported";
+
 	private const string OTHER = "other";
-	private const string ERROR_TYPE = "error.type";
-	private const string CHANNEL_TYPE = "ssh.channel.type";
-	private const string SESSION_REQUEST = "ssh.session.request";
-	private const string DISCONNECT_REASON = "ssh.disconnect.reason";
+	public const string ERROR_TYPE = "error.type";
+	public const string CHANNEL_TYPE = "ssh.channel.type";
+	public const string SESSION_REQUEST = "ssh.session.request";
+	public const string DISCONNECT_REASON = "ssh.disconnect.reason";
 	private const string AUTHENTICATION_METHOD = "ssh.auth.method";
 
 	private static readonly ActivitySource Source = new(NAME);
@@ -102,7 +113,7 @@ internal static class SshServerTelemetry
 	{
 		// The channel types of RFC 4254.
 		string known = channelType is SshChannelTypes.SESSION or "x11" or "forwarded-tcpip" or "direct-tcpip" ? channelType : OTHER;
-		Activity? span = Source.StartActivity("ssh.channel.open", ActivityKind.Server)?.SetTag(CHANNEL_TYPE, known);
+		Activity? span = Source.StartActivity(CHANNEL_SPAN, ActivityKind.Server)?.SetTag(CHANNEL_TYPE, known);
 
 		return new SshServerOperation(span, error => Channels.Add(1, WithError(new TagList { { CHANNEL_TYPE, known } }, error)));
 	}
@@ -111,9 +122,45 @@ internal static class SshServerTelemetry
 	/// <param name="request">One of the request names of this library.</param>
 	public static SshServerOperation StartSession(string request)
 	{
-		Activity? span = Source.StartActivity("ssh.session.start", ActivityKind.Server)?.SetTag(SESSION_REQUEST, request);
+		Activity? span = Source.StartActivity(SESSION_SPAN, ActivityKind.Server)?.SetTag(SESSION_REQUEST, request);
 
 		return new SshServerOperation(span, error => Sessions.Add(1, WithError(new TagList { { SESSION_REQUEST, request } }, error)));
+	}
+
+	/// <summary>Records a channel or a session that a network process measured, marked as said by it.</summary>
+	/// <param name="session">Whether it was a request for a program or a subsystem; otherwise a channel.</param>
+	/// <param name="value">The request name or channel type, one of this library.</param>
+	/// <param name="errorType">How it failed, one of this library's list, or <see langword="null"/>.</param>
+	/// <param name="reason">The disconnect reason of a failure.</param>
+	/// <param name="duration">How long it took.</param>
+	public static void RecordReported(bool session, string value, string? errorType, SshDisconnectReason? reason, TimeSpan duration)
+	{
+		TagList tags = session
+			? new TagList { { SESSION_REQUEST, value }, { REPORTED, true } }
+			: new TagList { { CHANNEL_TYPE, value }, { REPORTED, true } };
+		Activity? current = Activity.Current;
+
+		// As in one process, these are part of no trace.
+		Activity.Current = null;
+
+		using (Activity? span = Source.StartActivity(
+			session ? SESSION_SPAN : CHANNEL_SPAN,
+			ActivityKind.Server,
+			parentContext: default,
+			startTime: DateTimeOffset.UtcNow - duration))
+		{
+			_ = session ? span?.SetTag(SESSION_REQUEST, value) : span?.SetTag(CHANNEL_TYPE, value);
+			_ = span?.SetTag(REPORTED, true);
+
+			if (errorType is not null)
+			{
+				Fail(span, errorType, reason);
+			}
+		}
+
+		Activity.Current = current;
+		Counter<long> counter = session ? Sessions : Channels;
+		counter.Add(1, WithError(tags, errorType));
 	}
 
 	/// <summary>Gets what names a failure where its message must not go.</summary>

@@ -7,7 +7,9 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol.Connection;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation.Remote;
 
 namespace GoldBull.Ssh.Server.Authorization;
 
@@ -287,7 +289,7 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 
 		try
 		{
-			await inner.RunAsync(new Started(request, server, starting), cancellationToken).ConfigureAwait(false);
+			await inner.RunAsync(new Started(request, server, starting, inner.Name), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 		{
@@ -302,8 +304,18 @@ internal sealed class SshAuthorizedSubsystem(SshServerConnection server, ISshSub
 	private sealed class Started(
 		ISshSubsystemRequest request,
 		SshServerConnection server,
-		SshServerOperation starting) : ISshServerSubsystemRequest
+		SshServerOperation starting,
+		string subsystem) : ISshServerSubsystemRequest, ISshAccountServiceRequest
 	{
+		public bool ServesAccount => server.RunsAsAccount;
+
+		public ValueTask<ReadOnlyMemory<byte>?> AskAsync(ReadOnlyMemory<byte> operation, CancellationToken cancellationToken = default) =>
+			server.Authority is not SshRemoteAuthority monitor
+				? ValueTask.FromResult<ReadOnlyMemory<byte>?>(null)
+				: server.Settings.AccountServices.Any(service => service.SubsystemName == subsystem && !service.UsesAccountProcess)
+					? monitor.AskServiceAsync(subsystem, operation, cancellationToken)
+					: monitor.AskFilesAsync(operation, cancellationToken);
+
 		public ISshConnection Connection => request.Connection;
 
 		public SshAuthenticatedUser User => server.User;

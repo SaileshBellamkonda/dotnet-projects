@@ -1,7 +1,7 @@
 # SSH operations and library design requirements
 
 Requirements for audit, session recording, access policy, defences, administration, the connection broker, session
-resume and the carriers. Sources are RFC 5424, 5425 and 5426 (syslog), Ecma-48 (5th edition, control functions),
+resume, per-user execution and the carriers. Sources are RFC 5424, 5425 and 5426 (syslog), Ecma-48 (5th edition, control functions),
 NIST SP 800-92 (log management) and NISTIR 7966 (SSH access management). Single rows also cite RFC 4251, 4252,
 4253, 4254, 8308 and 9987 and the PROXY protocol specification. Most of these features have no protocol
 specification: they are our own design. Such features interoperate only between peers built from these libraries and are off unless stated.
@@ -153,6 +153,33 @@ of Ecma-48.
 | OPS-90 | Design | Session channels are resumed; forwarding channels and listeners end when the connection is lost. | GoldBull design |
 | OPS-91 | Design | A client that asked to resume and finds no support reports it; it never starts a new session in place of the old one unasked. | GoldBull design |
 
+## Per-user execution
+
+A server that uses operating system accounts runs each session as the account that logged in, and reads network bytes
+only in an unprivileged process of one connection. The part that holds the keys and takes the decisions is the
+authority; the part that reads the network is the protocol side. The authority runs in the server's own process, the
+default, or in a separate privileged monitor process. These rules are our own design; the clauses of RFC 4252 and
+RFC 4253 they rest on are named in the source column.
+
+| Id | Strength | Requirement | Source |
+|---|---|---|---|
+| OPS-95 | Design | With operating system accounts, shells, commands, SFTP, agent forwarding and port forwarding run as the account that logged in, on Linux and Windows. | GoldBull design |
+| OPS-96 | Design | With operating system accounts, network bytes are parsed only in an unprivileged process that serves one connection. That process drops or restricts its identity, and checks that it did, before it handles a byte. | GoldBull design |
+| OPS-97 | Design | A failed precondition of separation or of accounts stops the server at start or closes the connection. Nothing falls back to the server's own identity. | GoldBull design |
+| OPS-98 | Design | A host that does not use operating system accounts keeps the behaviour it has when the authority runs in its own process. | GoldBull design |
+| OPS-99 | Design | The authority builds the server's KEXINIT, the random cookie included, negotiates from both lists itself, runs the server side of the key exchange method, computes the exchange hash and signs it with the host key. | RFC 4253 sections 7.1 and 8; GoldBull design |
+| OPS-100 | Design | The exchange hash of the first key exchange is the session identifier and stays it for the connection. The authority keeps the one it computed and accepts none from the protocol side. | RFC 4253 section 7.2 |
+| OPS-101 | Design | The authority offers no operation that signs bytes chosen by the protocol side. A host key signs only the exchange hash of a key exchange the authority ran, and the proof of host keys over data the authority built. | RFC 4253 section 8; GoldBull design |
+| OPS-102 | Design | For `publickey` and `hostbased` the authority assembles the signed data from its own session identifier and the fields of the request, looks up the key and verifies the signature. A key query without a signature is its own operation and logs nobody in. | RFC 4252 sections 7 and 9 |
+| OPS-103 | Design | Passwords, keyboard-interactive answers, GSS-API tokens and custom methods are checked in the authority. It holds the GSS-API context and verifies the MIC over its own session identifier. | RFC 4252 section 8, RFC 4256 section 3, RFC 4462 section 3 |
+| OPS-104 | Design | Only the authority marks a connection logged in, after every required method, the account checks and the audit of the login have succeeded. The login record (user, methods, key fingerprints, key restrictions) is the authority's state and never an argument from the protocol side. | RFC 4252 section 5.1; GoldBull design |
+| OPS-105 | Design | A change of user name or service discards partial success. The authority counts attempts and user names and times the login. | RFC 4252 sections 4 and 5 |
+| OPS-106 | Design | Each request to the authority is valid in one of three states: before login, logged in, closing. After login no request carries a user name. | RFC 4252 section 5.3; GoldBull design |
+| OPS-107 | Design | Programs and streams belong to the authority and are named by identifiers it issues. A request with any other identifier is refused. A connection can be attached to and detached from them. | GoldBull design |
+| OPS-108 | Design | A monitor treats every message of a network process as hostile. An unknown, oversized, malformed, out-of-state or too frequent request ends that process and is audited. | GoldBull design |
+| OPS-109 | Design | The monitor's audit events are authoritative. Events of a network process are marked as reported. No password, token or environment value is recorded. | NIST SP 800-92 section 5.1.3 |
+| OPS-110 | Design | To the authority a connection is a byte stream and a reported address, not a socket. | GoldBull design |
+
 ## Carriers
 
 A carrier is the byte stream under SSH. SSH itself is unchanged by any of them.
@@ -186,3 +213,4 @@ A carrier is the byte stream under SSH. SSH itself is unchanged by any of them.
 | OPS-G15 | OPS-42, OPS-43 | What one IPv6 source is. | IPv6 sources are counted by their /64 prefix by default. |
 | OPS-G16 | OPS-50, OPS-51, OPS-84 | The drain time, what a reload does to existing sessions and the watcher buffer size. | Drain waits 30 seconds by default. Sessions set up before a reload keep their configuration; limits on new connections and attempts apply at once, and counted failures are kept. A reload keeps the listener and the audit trail. A watcher buffer holds 1 MiB by default. |
 | OPS-G17 | OPS-60 | No default lifetime for a held session. | 5 minutes. |
+| OPS-G18 | RFC 4252 section 7 | The signed data names a session identifier but not who computes it when authentication runs in another process than the transport. | The process that verifies computes it, from a key exchange it ran itself, so a signature made for another connection does not verify. |

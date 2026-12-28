@@ -230,3 +230,24 @@ it.
 - Preconditions: A limit of one key set on a builder for both sides, and a server of that name.
 - Input: A request to prove two keys of the server.
 - Expected: REQUEST_FAILURE.
+
+## TC-ROTATE-032 Proof by the authority
+
+- Clause: OPS-101; draft-ietf-sshm-hostkey-update-02 section 2.2
+- Preconditions: The server authority of one connection with a client peer. Somebody is logged in.
+- Input: A proof of the host key.
+- Expected: The signature verifies over the session identifier of the connection.
+
+## TC-ROTATE-033 Proof refused by the authority
+
+- Clause: OPS-101; draft-ietf-sshm-hostkey-update-02 section 2.2
+- Preconditions: The server authority of one connection with a client peer.
+- Input: Proofs before login, of another key, and of one key twice.
+- Expected: Nothing is signed.
+
+## TC-ROTATE-034 Hook given nothing that signs
+
+- Clause: OPS-101; GoldBull design
+- Preconditions: The contracts of the hook and of the authority.
+- Input: Their properties.
+- Expected: No signer.

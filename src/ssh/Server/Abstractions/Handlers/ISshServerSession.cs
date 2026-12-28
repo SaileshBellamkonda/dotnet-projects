@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using GoldBull.Ssh.Server.Authorization;
+using GoldBull.Ssh.Server.Accounts;
 
 namespace GoldBull.Ssh.Server.Handlers;
 
@@ -21,12 +21,8 @@ namespace GoldBull.Ssh.Server.Handlers;
 /// Specification: RFC 4254 sections 6.2, 6.4 and 6.5.
 /// </para>
 /// </remarks>
-public interface ISshServerSession
+public interface ISshServerSession : ISshUserSession
 {
-	/// <summary>Gets the authenticated user.</summary>
-	/// <value>The user and how they authenticated.</value>
-	SshAuthenticatedUser User { get; }
-
 	/// <summary>Gets the channel.</summary>
 	/// <value>Its writes wait while the client does not read, which holds the program back.</value>
 	ISshChannel Channel { get; }

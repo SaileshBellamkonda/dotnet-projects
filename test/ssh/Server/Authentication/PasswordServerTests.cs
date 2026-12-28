@@ -121,12 +121,12 @@ public sealed class PasswordServerTests : IDisposable
 	[Trait("Case", "TC-AUTHPW-010")]
 	public async Task Password_OnATransportWithoutConfidentiality_IsRefused()
 	{
-		await using ServerHost host = await StartAsync(builder => builder.ConfigureAlgorithms(PlainCipher.WithoutConfidentiality));
+		await using ServerHost host = await StartAsync(builder => builder.ConfigureAlgorithms(UnprotectedCipher.WithoutConfidentiality));
 		await using ClientPeer peer = await ClientPeer.HandshakeAsync(
 			host.Listener.Connect(),
 			Token,
-			configure: ssh => ssh.ConfigureAlgorithms(PlainCipher.WithoutConfidentiality));
-		Assert.Equal(PlainCipher.NAME, peer.Transport.Algorithms?.CipherClientToServer);
+			configure: ssh => ssh.ConfigureAlgorithms(UnprotectedCipher.WithoutConfidentiality));
+		Assert.Equal(UnprotectedCipher.NONE, peer.Transport.Algorithms?.CipherClientToServer);
 
 		SshAuthenticationFailure failure = Replies.Failure(await peer.PasswordAsync(USER, PASSWORD, Token));
 
@@ -138,12 +138,12 @@ public sealed class PasswordServerTests : IDisposable
 	[Trait("Case", "TC-AUTHPW-011")]
 	public async Task PasswordChange_OnATransportWithoutIntegrity_IsRefused()
 	{
-		await using ServerHost host = await StartAsync(builder => builder.ConfigureAlgorithms(PlainCipher.WithoutIntegrity));
+		await using ServerHost host = await StartAsync(builder => builder.ConfigureAlgorithms(UnprotectedCipher.WithoutIntegrity));
 		await using ClientPeer peer = await ClientPeer.HandshakeAsync(
 			host.Listener.Connect(),
 			Token,
-			configure: ssh => ssh.ConfigureAlgorithms(PlainCipher.WithoutIntegrity));
-		Assert.Equal(PlainCipher.NAME, peer.Transport.Algorithms?.MacClientToServer);
+			configure: ssh => ssh.ConfigureAlgorithms(UnprotectedCipher.WithoutIntegrity));
+		Assert.Equal(UnprotectedCipher.NONE, peer.Transport.Algorithms?.MacClientToServer);
 
 		Replies.Failure(await peer.AuthenticateAsync(USER, "password", Requests.PasswordChange(PASSWORD, "another-horse"), Token));
 

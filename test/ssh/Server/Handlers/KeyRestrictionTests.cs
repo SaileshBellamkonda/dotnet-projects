@@ -138,6 +138,8 @@ public sealed class KeyRestrictionTests : IDisposable
 	[InlineData("from", "192.0.2.1", "publickey")]
 	[InlineData("command-override", "backup", "publickey")]
 	[InlineData("port-forward", "", "publickey@p6r.com")]
+	[InlineData(SshAuthorizedKeyOption.PERMIT_OPEN, "db.example:5432", "publickey")]
+	[InlineData(SshAuthorizedKeyOption.PERMIT_LISTEN, "8022", "publickey")]
 	[InlineData("exec", "", "publickey@p6r.com")]
 	[Trait("Case", "TC-PKSUB-010")]
 	public async Task RestrictedKey_IsRefusedThePublicKeySubsystem_EvenWhenItsListNamesIt(string name, string value, string subsystem)
@@ -199,6 +201,8 @@ public sealed class KeyRestrictionTests : IDisposable
 	[InlineData("port-forward", "db.example", false, true)]
 	[InlineData("reverse-forward", "", true, false)]
 	[InlineData("reverse-forward", "8022", true, false)]
+	[InlineData(SshAuthorizedKeyOption.PERMIT_OPEN, "db.example:5432", false, true)]
+	[InlineData(SshAuthorizedKeyOption.PERMIT_LISTEN, "8022", true, false)]
 	[InlineData("comment", "", true, true)]
 	[Trait("Case", "TC-PKSUB-017")]
 	public async Task ForwardingAttribute_RefusesItsDirection(string name, string value, bool outward, bool back)
@@ -280,6 +284,21 @@ public sealed class KeyRestrictionTests : IDisposable
 		await using ClientPeer client = await ClientPeer.HandshakeAsync(host.Listener.Connect(new IPEndPoint(IPAddress.Parse("192.0.2.1"), 50000)), Token);
 
 		Assert.Equal(expected, (await client.PublicKeyAsync(ClientPeer.USER, _key, Token)).Number);
+	}
+
+	[Fact]
+	[Trait("Case", "TC-AUTHKEYS-007")]
+	public async Task ForcedCommand_GivesItsProgramWhatTheClientAskedToRun()
+	{
+		await using ServerHost host = await StartAsync([Option("command-override", "backup")]);
+		await using ClientPeer client = await LoginAsync(host);
+
+		Assert.True(await AskAsync(client, SshSessionRequests.Command("rm -rf /")));
+		Assert.True(await AskAsync(client, SshSessionRequests.Shell()));
+
+		ProgramDouble[] programs = [.. _handlers.Started];
+		Assert.Equal("rm -rf /", programs[0].Session.Environment["SSH_ORIGINAL_COMMAND"]);
+		Assert.False(programs[1].Session.Environment.ContainsKey("SSH_ORIGINAL_COMMAND"));
 	}
 
 	private static SshAuthorizedKeyOption Option(string name, string value) => new(name, value, IsCritical: true);

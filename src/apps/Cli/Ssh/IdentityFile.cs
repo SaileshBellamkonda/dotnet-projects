@@ -16,6 +16,27 @@ internal static class IdentityFile
 	/// <returns>A <see cref="Task{TResult}"/> that returns the key, which the caller disposes.</returns>
 	public static async Task<ISshPrivateKey> ReadAsync(string path, ISshRegistry registry, ICliTerminal terminal, CancellationToken cancellationToken)
 	{
+		(ISshPrivateKey key, char[] passphrase) = await ReadWithPassphraseAsync(path, registry, terminal, cancellationToken).ConfigureAwait(false);
+		Array.Clear(passphrase);
+
+		return key;
+	}
+
+	/// <summary>Reads a key and keeps the passphrase that opened it, for whoever reads the file again.</summary>
+	/// <param name="path">The file.</param>
+	/// <param name="registry">The key types.</param>
+	/// <param name="terminal">Where the passphrase comes from.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns the key, which the caller disposes, and the passphrase, which the caller
+	/// erases; it is empty where the file has none.
+	/// </returns>
+	public static async Task<(ISshPrivateKey Key, char[] Passphrase)> ReadWithPassphraseAsync(
+		string path,
+		ISshRegistry registry,
+		ICliTerminal terminal,
+		CancellationToken cancellationToken)
+	{
 		string text;
 		FileStream file = File.OpenRead(path);
 
@@ -32,11 +53,13 @@ internal static class IdentityFile
 
 		try
 		{
-			return SshPrivateKeyFile.Parse(text, registry, passphrase);
+			return (SshPrivateKeyFile.Parse(text, registry, passphrase), passphrase);
 		}
-		finally
+		catch
 		{
 			Array.Clear(passphrase);
+
+			throw;
 		}
 	}
 }

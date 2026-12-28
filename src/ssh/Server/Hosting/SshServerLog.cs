@@ -79,4 +79,29 @@ internal static partial class SshServerLog
 
 	[LocalizedLoggerMessage(18220, LogLevel.Warning, "A connection hook failed and takes no part in this connection. Error: {ErrorType}.")]
 	public static partial void HookFailed(ILogger? logger, string errorType);
+
+	[LocalizedLoggerMessage(18221, LogLevel.Warning, "The network process of connection {ConnectionId} ended without being told to. Exit code: {ExitCode}.")]
+	public static partial void NetworkProcessEnded(ILogger? logger, string connectionId, int? exitCode);
+
+	// The reason is made of what the process of an account says: printable characters, cut.
+	[LocalizedLoggerMessage(18227, LogLevel.Warning, "Connection {ConnectionId}: the process of the account did not start a program: {Reason}")]
+	public static partial void ProgramNotStarted(ILogger? logger, string connectionId, string reason);
+
+	[LocalizedLoggerMessage(18228, LogLevel.Warning, "A process of an account for the role {Role} ended with exit code {ExitCode}.")]
+	public static partial void HelperFailed(ILogger? logger, string role, string exitCode);
+
+	[LocalizedLoggerMessage(18223, LogLevel.Warning, "A carrier that is not a socket was closed: a separated server serves it only with PumpInProcessCarriers.")]
+	public static partial void CarrierNotServed(ILogger? logger);
+
+	[LocalizedLoggerMessage(18226, LogLevel.Warning, "A login without proof was refused: SshAuthenticationRequirement.AllowsNone does not apply to a server with operating system accounts.")]
+	public static partial void NoneRefusedForAccounts(ILogger logger);
+
+	[LocalizedLoggerMessage(18224, LogLevel.Warning, "A connection to the front end feed was closed: its user is not the front end.")]
+	public static partial void FeedPeerRefused(ILogger? logger);
+
+	[LocalizedLoggerMessage(18225, LogLevel.Warning, "A connection to the front end feed was closed: the front end has {Limit} open already.")]
+	public static partial void FeedLimitReached(ILogger? logger, int limit);
+
+	[LocalizedLoggerMessage(18222, LogLevel.Warning, "No network process was started for connection {ConnectionId}: {Limit} are running.")]
+	public static partial void NetworkProcessLimitReached(ILogger? logger, string connectionId, int limit);
 }

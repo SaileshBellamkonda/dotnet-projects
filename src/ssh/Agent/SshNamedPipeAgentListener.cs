@@ -5,10 +5,13 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
+
+using Microsoft.Win32.SafeHandles;
 
 namespace GoldBull.Ssh.Agent;
 
@@ -17,13 +20,25 @@ namespace GoldBull.Ssh.Agent;
 /// </summary>
 /// <remarks>
 /// <para>
+/// The pipe is made with CreateNamedPipeW and PIPE_REJECT_REMOTE_CLIENTS, which the pipe classes of .NET do not set, so a
+/// client over the network is refused even with the credentials of the user
+/// (<see href="https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createnamedpipew">CreateNamedPipe</see>).
+/// </para>
+/// <para>
 /// Specification: RFC 9987 sections 6 and 10.
 /// </para>
 /// </remarks>
 [SupportedOSPlatform("windows")]
-public sealed class SshNamedPipeAgentListener : ISshAgentListener
+public sealed partial class SshNamedPipeAgentListener : ISshAgentListener
 {
 	private const string PREFIX = @"\\.\pipe\";
+
+	// winbase.h.
+	private const uint PIPE_ACCESS_DUPLEX = 0x3;
+	private const uint FILE_FLAG_FIRST_PIPE_INSTANCE = 0x0008_0000;
+	private const uint FILE_FLAG_OVERLAPPED = 0x4000_0000;
+	private const uint PIPE_REJECT_REMOTE_CLIENTS = 0x8;
+	private const uint PIPE_UNLIMITED_INSTANCES = 255;
 
 	private readonly string _name;
 	private readonly PipeSecurity _security = new();
@@ -151,13 +166,64 @@ public sealed class SshNamedPipeAgentListener : ISshAgentListener
 	}
 
 	// The first instance fails when someone else has a pipe of the name, whose clients would be theirs.
-	private NamedPipeServerStream Create(bool first) => NamedPipeServerStreamAcl.Create(
-		_name,
-		PipeDirection.InOut,
-		NamedPipeServerStream.MaxAllowedServerInstances,
-		PipeTransmissionMode.Byte,
-		first ? PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance : PipeOptions.Asynchronous,
-		inBufferSize: 0,
-		outBufferSize: 0,
-		_security);
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The stream owns the handle it is given.")]
+	private unsafe NamedPipeServerStream Create(bool first)
+	{
+		byte[] descriptor = _security.GetSecurityDescriptorBinaryForm();
+
+		fixed (byte* list = descriptor)
+		{
+			SecurityAttributes attributes = new() { Length = sizeof(SecurityAttributes), SecurityDescriptor = (nint)list };
+			// Byte type, byte read mode and waiting are all zero.
+			SafePipeHandle handle = CreateNamedPipe(
+				PREFIX + _name,
+				PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | (first ? FILE_FLAG_FIRST_PIPE_INSTANCE : 0),
+				PIPE_REJECT_REMOTE_CLIENTS,
+				PIPE_UNLIMITED_INSTANCES,
+				0,
+				0,
+				0,
+				in attributes);
+
+			if (handle.IsInvalid)
+			{
+				int error = Marshal.GetLastPInvokeError();
+				handle.Dispose();
+
+				throw new IOException($"CreateNamedPipeW failed with error {error}.");
+			}
+
+			try
+			{
+				return new NamedPipeServerStream(PipeDirection.InOut, isAsync: true, isConnected: false, handle);
+			}
+			catch
+			{
+				handle.Dispose();
+
+				throw;
+			}
+		}
+	}
+
+	[LibraryImport("kernel32.dll", EntryPoint = "CreateNamedPipeW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+	[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+	private static partial SafePipeHandle CreateNamedPipe(
+		string name,
+		uint openMode,
+		uint pipeMode,
+		uint maximumInstances,
+		uint outBufferSize,
+		uint inBufferSize,
+		uint defaultTimeout,
+		in SecurityAttributes attributes);
+
+	// SECURITY_ATTRIBUTES of minwinbase.h.
+	[StructLayout(LayoutKind.Sequential)]
+	private struct SecurityAttributes
+	{
+		public int Length;
+		public nint SecurityDescriptor;
+		public int InheritHandle;
+	}
 }

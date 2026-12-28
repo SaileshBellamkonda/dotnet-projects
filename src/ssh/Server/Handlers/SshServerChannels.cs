@@ -5,6 +5,7 @@
 
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Separation.Remote;
 
 namespace GoldBull.Ssh.Server.Handlers;
 
@@ -24,11 +25,11 @@ internal static class SshServerChannels
 			handlers.Add(new SshServerSessionChannel(server));
 		}
 
-		foreach ((ISshForwardingProtocol protocol, ISshForwardingConnector connector) in server.Settings.Forwardings)
+		foreach ((ISshForwardingProtocol protocol, ISshForwardingConnector _) in server.Settings.Forwardings)
 		{
 			if (!handlers.Exists(handler => handler.ChannelType == protocol.DirectChannelType))
 			{
-				handlers.Add(new SshServerForwardingChannel(server, protocol, connector));
+				handlers.Add(new SshServerForwardingChannel(server, protocol));
 			}
 		}
 
@@ -44,10 +45,27 @@ internal sealed class SshServerSessionChannel(SshServerConnection server) : ISsh
 
 	public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default)
 	{
+		// In a network process the monitor opens the session, or refuses the channel.
+		if (server.Authority is SshRemoteAuthority remote)
+		{
+			await remote.PrepareSessionAsync(cancellationToken).ConfigureAwait(false);
+		}
+
 		SshServerSessionRun run = new(server);
-		ISshChannel channel = await request
-			.AcceptAsync(new SshChannelOptions { RequestHandlers = run.Handlers }, cancellationToken)
-			.ConfigureAwait(false);
+		ISshChannel channel;
+
+		try
+		{
+			channel = await request
+				.AcceptAsync(new SshChannelOptions { RequestHandlers = run.Handlers }, cancellationToken)
+				.ConfigureAwait(false);
+		}
+		catch
+		{
+			run.Abandon();
+
+			throw;
+		}
 		await run.RunAsync(channel, cancellationToken).ConfigureAwait(false);
 	}
 }

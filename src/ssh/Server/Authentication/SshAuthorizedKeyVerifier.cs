@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
+
 using GoldBull.Ssh.Server.Authorization;
 
 namespace GoldBull.Ssh.Server.Authentication;
@@ -32,6 +34,12 @@ internal sealed class SshAuthorizedKeyVerifier(ISshAuthorizedKeyStore store, Tim
 
 		return match is null
 			? new SshPublicKeyVerification()
-			: new SshPublicKeyVerification { Accepted = true, Options = match.Options };
+			: new SshPublicKeyVerification { Accepted = true, Options = Restrictions(match) };
 	}
+
+	// The login record carries options only, so the time limit goes with them.
+	private static IReadOnlyList<SshAuthorizedKeyOption> Restrictions(SshAuthorizedKey key) =>
+		key.Expires is DateTimeOffset expires
+			? [.. key.Options, new SshAuthorizedKeyOption(SshRestrictionNames.EXPIRES, expires.ToString("O", CultureInfo.InvariantCulture), IsCritical: true)]
+			: key.Options;
 }

@@ -35,6 +35,7 @@ namespace GoldBull.Apps.Cli.Ssh;
 ///   "hostKeys": ["host_key"],
 ///   "legacyAlgorithms": false,      // weak
 ///   "allowPrivilegedShell": false,  // needed for shell or exec when the server runs as root or elevated
+///   "accounts": "operatingSystem",  // left out: the users of this file; see below
 ///   "users": [
 ///     {
 ///       "name": "alice",
@@ -58,6 +59,14 @@ namespace GoldBull.Apps.Cli.Ssh;
 /// <c>shell</c> or <c>exec</c> can do all that this account can. No <c>sftpRoot</c> may hold the configuration, a host key
 /// or an authorized keys store. On Linux the configuration and every private key file may be written by their owner only.
 /// SIGINT and SIGTERM stop the server.
+/// </para>
+/// <para>
+/// With <c>accounts</c> (Linux, as root) the users are accounts of the operating system, and each entry of <c>users</c> is
+/// a rule for an account (<c>name</c>) or for a group (<c>group</c>) with <c>shell</c>, <c>exec</c>, <c>sftp</c> and
+/// <c>forwarding</c>; an account is allowed what any of its rules allows. Keys are read from the home folder, every
+/// program and file is reached as the account, SFTP starts in its home folder, and root logs in only when a rule names it.
+/// <c>noAuthentication</c>, <c>allowPrivilegedShell</c>, <c>legacyAlgorithms</c>, <c>authorizedKeys</c> and
+/// <c>sftpRoot</c> are refused.
 /// </para>
 /// <para>
 /// A setting not named here is an error. A weak setting stops the start unless <c>--accept-weak</c> is given. The server

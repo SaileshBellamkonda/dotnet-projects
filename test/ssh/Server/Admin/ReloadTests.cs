@@ -8,6 +8,7 @@ using GoldBull.Ssh.Client.Authentication;
 using GoldBull.Ssh.Server.Admin.Doubles;
 using GoldBull.Ssh.Server.Features;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace GoldBull.Ssh.Server.Admin;
@@ -85,6 +86,32 @@ public sealed class ReloadTests : AdminTestBase
 		while (!last);
 
 		await reload;
+	}
+
+	// A configuration that leaves separation or accounts out would run later logins in the server's process and identity.
+	[Theory]
+	[InlineData(true, false, false)]
+	[InlineData(false, true, false)]
+	[InlineData(true, true, true)]
+	[Trait("Case", "TC-ADMIN-016")]
+	public async Task Reload_ThatChangesAccountsOrSeparation_IsRefused(bool separated, bool separatedNext, bool accountsNext)
+	{
+		Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsWindows(), "A separated server runs on Linux and Windows.");
+		await using AdminHost host = await AdminHost.StartAsync(Token, new AdminSettings { Separated = separated });
+		host.Next = new ServerConfiguration
+		{
+			HostKey = host.NewHostKey,
+			Separated = separatedNext,
+			Extra = accountsNext ? static server => server.Services.AddSingleton<ISshAccountProvider>(new AnyAccount()) : null,
+		};
+
+		SshServerReloadException failure = await Assert.ThrowsAsync<SshServerReloadException>(async () => await host.Administration.ReloadAsync(Ops, Token));
+
+		Assert.Contains("operating system accounts or is separated", failure.Message, StringComparison.Ordinal);
+		SshAuditEvent reloaded = Assert.Single(host.Audit.Administration);
+		Assert.Equal((SshAdministrationAuditActions.RELOAD, SshAuditOutcome.Failure), (reloaded.Action, reloaded.Outcome));
+		ISshConnection connection = await host.ConnectAsync("alice", Token);
+		Assert.True(await AdminHost.ExecAsync(connection, Token));
 	}
 
 	// A configuration that is checked and then dropped must not look like one that is in use.
@@ -194,6 +221,12 @@ public sealed class ReloadTests : AdminTestBase
 		await held.DisposeAsync();
 		await first.Disposed.WaitAsync(Token);
 		Assert.False(second.Disposed.IsCompleted);
+	}
+
+	private sealed class AnyAccount : ISshAccountProvider
+	{
+		public ValueTask<SshAccount?> FindAsync(string userName, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<SshAccount?>(null);
 	}
 
 	private sealed class DisposableRedactor : ISshCommandRedactor, IDisposable

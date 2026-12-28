@@ -20,6 +20,12 @@ internal static class Program
 	/// <returns>A <see cref="Task{TResult}"/> that returns the exit code of the process; see <see cref="ExitCodes"/>.</returns>
 	private static async Task<int> Main(string[] args)
 	{
+		// First: a server with accounts starts this program again for each connection, and such a process runs no command.
+		if (await SshServerProcess.TryRunChildAsync(args, ServerCommand.ChildServices).ConfigureAwait(false))
+		{
+			return Environment.ExitCode;
+		}
+
 		using CancellationTokenSource cancellation = new();
 
 		ConsoleCancelEventHandler onCancel = (_, e) =>

@@ -6,6 +6,7 @@
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authorization;
 
 namespace GoldBull.Ssh.Server.Authentication;
@@ -42,9 +43,8 @@ internal sealed partial class SshServerAuthentication
 		if (userName != request.UserName)
 		{
 			SshAuthenticationRequirement? own = (run.Named is null || run.Named == userName)
-				&& !await IsRefusedAsync(run, userName, cancellationToken).ConfigureAwait(false)
-					? await RequirementAsync(run, userName, cancellationToken).ConfigureAwait(false)
-					: null;
+				? await OwnRequirementAsync(run, userName, cancellationToken).ConfigureAwait(false)
+				: null;
 
 			if (own is null || !own.Sequences.Any(sequence => Passed(sequence, run.History) is int passed
 				&& passed < sequence.Count && sequence[passed] == request.MethodName))
@@ -78,13 +78,25 @@ internal sealed partial class SshServerAuthentication
 
 		await RecordPassedAsync(run, request, userName, result, "partial", cancellationToken).ConfigureAwait(false);
 		await RecordAsync(run, request, SshServerAuthenticationDecision.Accepted, cancellationToken).ConfigureAwait(false);
-		await run.Transport.SendAsync(SshAuthenticationMessages.Failure(Offered(run, requirement), partialSuccess: true), cancellationToken)
+		// As late as a refusal at the earliest.
+		await HoldAsync(run, request, cancellationToken).ConfigureAwait(false);
+		await run.Conversation.SendAsync(SshAuthenticationMessages.Failure(Offered(run, requirement), partialSuccess: true), cancellationToken)
 			.ConfigureAwait(false);
 
 		return null;
 	}
 
-	/// <summary>Sends the success, unless the login is not authorized.</summary>
+	// What a name that a method gave has to pass, or nothing when it may not log in.
+	private async Task<SshAuthenticationRequirement?> OwnRequirementAsync(Run run, string userName, CancellationToken cancellationToken)
+	{
+		string name = (await FindAccountAsync(run, userName, cancellationToken).ConfigureAwait(false)).Account?.Name ?? userName;
+
+		return await IsRefusedAsync(run, name, cancellationToken).ConfigureAwait(false) != false
+			? null
+			: await RequirementAsync(run, name, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>Sends the success, unless the login is not authorized or the account is refused.</summary>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The authorization is a plug-in, and no answer means no.")]
 	private async Task<SshAuthenticatedUser?> CompleteAsync(
 		Run run,
@@ -94,17 +106,22 @@ internal sealed partial class SshServerAuthentication
 		SshServerAuthenticationResult? result,
 		CancellationToken cancellationToken)
 	{
+		(SshAccount? account, bool lookupFailed) = await FindAccountAsync(run, userName, cancellationToken).ConfigureAwait(false);
+		// The login carries the spelling of the system, not the client's.
+		userName = account?.Name ?? userName;
 		SshAuthenticatedUser user = new()
 		{
 			UserName = userName,
+			Account = account,
 			Methods = [.. run.History],
 			KeyFingerprints = [.. run.Fingerprints],
 			KeyOptions = [.. run.Options],
 			RemoteEndPoint = run.RemoteEndPoint,
 		};
-		bool authorized = true;
+		string? refusal = settings.Accounts is not null && account is null ? NoAccount(lookupFailed) : null;
+		bool authorized = refusal is null;
 
-		if (settings.AuthorizeLogin is { } authorize)
+		if (authorized && settings.AuthorizeLogin is { } authorize)
 		{
 			try
 			{
@@ -117,11 +134,18 @@ internal sealed partial class SshServerAuthentication
 			}
 		}
 
-		if (!authorized)
+		// Last, since it opens the session of the account.
+		if (authorized && settings.Accounts is not null)
 		{
-			await RecordRefusedAsync(run, userName, cancellationToken).ConfigureAwait(false);
+			refusal = await FindAccountRefusalAsync(run, user, cancellationToken).ConfigureAwait(false);
+		}
 
-			// The answer is that of any failed request, and as late, so that it does not say the credential was right.
+		if (!authorized || refusal is not null)
+		{
+			await RecordRefusedAsync(run, user, refusal, cancellationToken).ConfigureAwait(false);
+
+			// The answer is that of any failed request. For keyboard-interactive the failure delay passes here too, as the
+			// method does for a wrong answer; with accounts the rejection below is also held to its minimum time.
 			run.Reset();
 
 			if (request.MethodName == INTERACTIVE)
@@ -135,10 +159,10 @@ internal sealed partial class SshServerAuthentication
 		}
 
 		// Before the client learns of it, so that no login goes unrecorded.
-		await RecordPassedAsync(run, request, userName, result, action: null, cancellationToken).ConfigureAwait(false);
+		await RecordPassedAsync(run, request, userName, result, action: null, cancellationToken, user).ConfigureAwait(false);
 		await RecordAsync(run, request, SshServerAuthenticationDecision.Accepted, cancellationToken).ConfigureAwait(false);
 		run.Accepted?.Invoke(user);
-		await run.Transport.SendAsync(SshAuthenticationMessages.Success(), cancellationToken).ConfigureAwait(false);
+		await run.Conversation.SendAsync(SshAuthenticationMessages.Success(), cancellationToken).ConfigureAwait(false);
 		await RecordKeyUsesAsync(run, userName, cancellationToken).ConfigureAwait(false);
 
 		return user;
@@ -177,7 +201,8 @@ internal sealed partial class SshServerAuthentication
 		SshServerAuthenticationResult? result = null)
 	{
 		await RecordAsync(run, request, SshServerAuthenticationDecision.Rejected, cancellationToken, result).ConfigureAwait(false);
-		await run.Transport.SendAsync(SshAuthenticationMessages.Failure(offered, partialSuccess: false), cancellationToken).ConfigureAwait(false);
+		await HoldAsync(run, request, cancellationToken).ConfigureAwait(false);
+		await run.Conversation.SendAsync(SshAuthenticationMessages.Failure(offered, partialSuccess: false), cancellationToken).ConfigureAwait(false);
 
 		Count(run);
 
@@ -185,6 +210,23 @@ internal sealed partial class SshServerAuthentication
 		if (IsQuery(request))
 		{
 			CountQuery(run);
+		}
+	}
+
+	// The system holds back a wrong password, and nothing else. So with accounts every answer to a password or to
+	// keyboard-interactive that is not a success waits out one time, whatever the cause.
+	private async ValueTask HoldAsync(Run run, SshAuthenticationRequest request, CancellationToken cancellationToken)
+	{
+		if (settings.Accounts is null || settings.AccountPolicy is not { } policy || request.MethodName is not ("password" or INTERACTIVE))
+		{
+			return;
+		}
+
+		TimeSpan left = policy.MinimumRefusalTime - settings.TimeProvider.GetElapsedTime(run.Heard);
+
+		if (left > TimeSpan.Zero)
+		{
+			await Task.Delay(left, settings.TimeProvider, cancellationToken).ConfigureAwait(false);
 		}
 	}
 

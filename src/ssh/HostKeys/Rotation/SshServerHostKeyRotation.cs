@@ -17,30 +17,33 @@ internal sealed class SshServerHostKeyRotation(IServiceProvider provider, string
 {
 	public ISshConnectionHookSession? Attach(SshServerConnectionSetup setup)
 	{
-		ISshSigner[] keys =
+		SshPublicKey[] keys =
 		[
 			.. setup.HostKeys
-				.Where(static signer => SshRotationWire.IsPlainKey(signer.PublicKey.KeyType))
-				.DistinctBy(static signer => Convert.ToBase64String(signer.PublicKey.Blob.Span), StringComparer.Ordinal),
+				.Where(static key => SshRotationWire.IsPlainKey(key.KeyType))
+				.DistinctBy(static key => Convert.ToBase64String(key.Blob.Span), StringComparer.Ordinal),
 		];
 
 		return keys.Length == 0
 			? null
 			: new Session(
 				keys,
+				setup.Prover,
 				provider.GetRequiredService<IOptionsMonitor<SshHostKeyRotationOptions>>().Get(SshHostKeyRotationBuilderExtensions.ServerSettingsName(name)),
 				SshHostKeyRotationLog.Create(provider));
 	}
 
 	private sealed class Session : ISshConnectionHookSession
 	{
-		private readonly ISshSigner[] _keys;
+		private readonly SshPublicKey[] _keys;
+		private readonly ISshHostKeyProver _prover;
 		private readonly SshHostKeyRotationOptions _options;
 		private readonly ILogger? _logger;
 
-		public Session(ISshSigner[] keys, SshHostKeyRotationOptions options, ILogger? logger)
+		public Session(SshPublicKey[] keys, ISshHostKeyProver prover, SshHostKeyRotationOptions options, ILogger? logger)
 		{
 			_keys = keys;
+			_prover = prover;
 			_options = options;
 			_logger = logger;
 			GlobalRequestHandlers = [new Proof(this, SshRotationNames.Standard), new Proof(this, SshRotationNames.Vendor)];
@@ -57,7 +60,7 @@ internal sealed class SshServerHostKeyRotation(IServiceProvider provider, string
 
 			await connection
 				.SendGlobalRequestAsync(
-					new SshRequest(names.Advertisement, SshRotationWire.Strings(_keys.Select(static key => key.PublicKey.Blob)), WantReply: false),
+					new SshRequest(names.Advertisement, SshRotationWire.Strings(_keys.Select(static key => key.Blob)), WantReply: false),
 					cancellationToken)
 				.ConfigureAwait(false);
 		}
@@ -73,31 +76,19 @@ internal sealed class SshServerHostKeyRotation(IServiceProvider provider, string
 				return failure;
 			}
 
-			List<(ISshSigner Signer, string Algorithm)> signers = [];
-
-			foreach (ReadOnlyMemory<byte> blob in asked)
+			// Only keys that were advertised; the prover also refuses one named twice.
+			if (asked.Any(blob => !Array.Exists(_keys, key => key.Blob.Span.SequenceEqual(blob.Span))))
 			{
-				ISshSigner? signer = Array.Find(_keys, key => key.PublicKey.Blob.Span.SequenceEqual(blob.Span));
-
-				if (signer is null || signers.Exists(chosen => chosen.Signer == signer) || Algorithm(signer, connection.Algorithms.HostKey) is not { } algorithm)
-				{
-					return failure;
-				}
-
-				signers.Add((signer, algorithm));
+				return failure;
 			}
 
 			try
 			{
-				List<ReadOnlyMemory<byte>> signatures = [];
+				SshHostKeyProofForm form = names == SshRotationNames.Vendor ? SshHostKeyProofForm.Vendor : SshHostKeyProofForm.Standard;
 
-				foreach ((ISshSigner signer, string algorithm) in signers)
-				{
-					ReadOnlyMemory<byte> signed = SshRotationWire.SignedData(names, connection.SessionId, signer.PublicKey.Blob);
-					signatures.Add(await signer.SignAsync(algorithm, signed, cancellationToken).ConfigureAwait(false));
-				}
-
-				return new SshRequestReply(true, SshRotationWire.Strings(signatures));
+				return await _prover.ProveAsync(form, asked, cancellationToken).ConfigureAwait(false) is { } signatures
+					? new SshRequestReply(true, SshRotationWire.Strings(signatures))
+					: failure;
 			}
 			catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 			{
@@ -105,16 +96,6 @@ internal sealed class SshServerHostKeyRotation(IServiceProvider provider, string
 
 				return failure;
 			}
-		}
-
-		// RSA keys never sign with SHA-1, so after such a key exchange there is no proof for them.
-		// Gap EXP-G23.
-		private static string? Algorithm(ISshSigner signer, string negotiated)
-		{
-			string type = signer.PublicKey.KeyType;
-			IReadOnlyList<string> allowed = type == SshRotationWire.RSA_KEY_TYPE ? SshRotationWire.RsaAlgorithms(negotiated) : [type];
-
-			return allowed.FirstOrDefault(algorithm => signer.Algorithms.Contains(algorithm, StringComparer.Ordinal));
 		}
 
 		private sealed class Proof(Session session, SshRotationNames names) : ISshGlobalRequestHandler

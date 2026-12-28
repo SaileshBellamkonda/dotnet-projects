@@ -47,11 +47,12 @@ internal sealed class AuthenticationSession : IAsyncDisposable
 	public static async Task<AuthenticationSession> StartAsync(
 		Func<ISshRegistry, SshServerAuthenticationSettings> settings,
 		CancellationToken cancellationToken,
-		Action<ISshBuilder>? algorithms = null)
+		Action<ISshBuilder>? algorithms = null,
+		ISshAuditRecorder? audit = null)
 	{
 		AuthenticationSession session = new(algorithms);
 		(InMemoryCarrier near, InMemoryCarrier far) = InMemoryCarrier.CreatePair();
-		session.Login = session.ServeAsync(far, settings, cancellationToken);
+		session.Login = session.ServeAsync(far, settings, audit, cancellationToken);
 		session.Client = await ClientPeer.HandshakeAsync(near, cancellationToken, algorithms);
 
 		return session;
@@ -82,12 +83,13 @@ internal sealed class AuthenticationSession : IAsyncDisposable
 	private async Task<SshAuthenticatedUser> ServeAsync(
 		InMemoryCarrier carrier,
 		Func<ISshRegistry, SshServerAuthenticationSettings> settings,
+		ISshAuditRecorder? audit,
 		CancellationToken cancellationToken)
 	{
 		ISshRegistry registry = _provider.GetRequiredService<ISshRegistry>();
 		SshServerTransportOptions options = new() { Registry = registry, HostKeys = [_hostKey] };
 		_server = await SshTransport.AcceptAsync(carrier, options, cancellationToken);
 
-		return await new SshServerAuthentication(settings(registry)).RunAsync(_server, Source, cancellationToken);
+		return await new SshServerAuthentication(settings(registry)).RunAsync(_server, Source, accepted: null, audit, cancellationToken);
 	}
 }

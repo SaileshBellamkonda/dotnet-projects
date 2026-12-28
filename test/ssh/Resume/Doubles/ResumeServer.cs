@@ -77,6 +77,12 @@ internal sealed class ResumeServer : ISshServerListenerFactory, ISshPasswordVeri
 		}
 
 		settings.Server?.Invoke(server);
+
+		if (Separation.Asked)
+		{
+			Separation.Add(services);
+		}
+
 		_provider = services.BuildServiceProvider();
 	}
 

@@ -4,8 +4,10 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ssh.Protocol.Features;
+using GoldBull.Ssh.Server.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.Ssh.Resume.Server;
@@ -54,15 +56,29 @@ public static class SshResumeServerBuilderExtensions
 
 		options.Validate(IsInRange, "A setting of session resume is out of range.").ValidateOnStart();
 		builder.ConfigureTransport(transport => transport.AddExtension(owner, new SshResumeServerAnnouncement()));
+		// One keeper for the server, so that the handlers of every configuration and the process that decides share it.
+		if (name is null)
+		{
+			builder.Services.TryAddSingleton<ISshServerResumeStore>(provider => Keeper(provider, name));
+		}
+		else
+		{
+			builder.Services.TryAddKeyedSingleton<ISshServerResumeStore>(name, (provider, _) => Keeper(provider, name));
+		}
+
 		builder.ConfigureChannels(channels => channels.AddChannelHandler(
 			owner,
 			SshResumeNames.EXTENSION,
-			provider => new SshResumeServerHandler(
-				provider.GetRequiredService<IOptionsMonitor<SshResumeServerOptions>>().Get(name ?? Options.DefaultName),
-				provider.GetService<TimeProvider>() ?? TimeProvider.System)));
+			provider => new SshResumeServerHandler(name is null
+				? provider.GetRequiredService<ISshServerResumeStore>()
+				: provider.GetRequiredKeyedService<ISshServerResumeStore>(name))));
 
 		return builder;
 	}
+
+	private static SshResumeSessionStore Keeper(IServiceProvider provider, string? name) => new(
+		provider.GetRequiredService<IOptionsMonitor<SshResumeServerOptions>>().Get(name ?? Options.DefaultName),
+		provider.GetService<TimeProvider>() ?? TimeProvider.System);
 
 	private static bool IsInRange(SshResumeServerOptions settings) =>
 		settings.ReplayBufferSize is >= SshResumeOptions.MINIMUM_REPLAY_BUFFER_SIZE and <= SshResumeOptions.MAXIMUM_REPLAY_BUFFER_SIZE

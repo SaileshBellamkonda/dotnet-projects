@@ -45,6 +45,10 @@ public interface ISshServerSessionOpenRequest : ISshChannelOpenRequest
 	/// </value>
 	bool IsTransportLost { get; }
 
+	/// <summary>Gets the keeper of the sessions that can outlive their connection, where it is not the handler's own.</summary>
+	/// <value><see langword="null"/> where the handler keeps them itself.</value>
+	ISshServerResumeStore? ResumeStore { get; }
+
 	/// <summary>Counts a failed attempt against the client, as a failed authentication counts.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask"/> that completes when the attempt is counted.</returns>
@@ -78,8 +82,9 @@ public interface ISshServerSessionOpenRequest : ISshChannelOpenRequest
 	/// <param name="session">The session an attach was allowed for.</param>
 	/// <returns>The handlers of the channel that is accepted next, which take no request that starts a program.</returns>
 	/// <exception cref="InvalidOperationException">
-	/// Thrown when no attach of the session was allowed, or the user of this connection did not authenticate as the one
-	/// that started it.
+	/// Thrown when no attach of the session was allowed, when the user of this connection did not authenticate as the one
+	/// that started it, or while the connection that holds the session is still up: a connection takes over a session only
+	/// once the one before it has ended.
 	/// </exception>
 	IReadOnlyList<ISshChannelRequestHandler> Attach(ISshServerHostedSession session);
 }

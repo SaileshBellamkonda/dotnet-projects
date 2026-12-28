@@ -33,7 +33,8 @@ recording back.
 ## Administration
 
 `AddAdministration` (`Ssh.Server.Admin`) adds `ISshServerAdministration`: list and end connections, watch a session,
-drain and reload. `UseAdministrationAuthorizer` says who may do what, and `AddAdministrationTransport` makes it reachable
+drain and reload. A reload cannot turn [operating system accounts](accounts.md) or separation on or off.
+`UseAdministrationAuthorizer` says who may do what, and `AddAdministrationTransport` makes it reachable
 from outside the process. A watched user can be told with a notice.
 
 ## Automation
@@ -55,5 +56,5 @@ Resume is off by default, and both sides have to enable it: `AddSessionResume` o
 
 The broker is added with `AddSshBroker` and an `ISshBrokerTargetResolver`, and shares nothing until
 `SshBrokerOptions.Enabled` is set. Only processes of the broker's user can use it, over a Unix socket on Linux and a
-named pipe on Windows. ⚠️ The pipe code has not run on Windows. A pooled or shared connection
-[is not always what it looks like](client.md).
+named pipe on Windows. The server's separated mode has run on Windows in CI only, and [operating system accounts](accounts.md#windows) turn it on. A pooled or shared
+connection [is not always what it looks like](client.md).

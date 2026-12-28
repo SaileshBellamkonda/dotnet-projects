@@ -11,11 +11,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\TestKit\Ssh.Server.TestKit.csproj" />
 		<ProjectReference Include="..\..\..\..\src\ssh\Carriers\ProxyProtocol\Ssh.Carriers.ProxyProtocol.csproj" />
 		<ProjectReference Include="..\..\..\..\src\ssh\Server\Policy\Ssh.Server.Policy.csproj" />
 		<ProjectReference Include="..\..\..\..\src\ssh\Sftp\Client\Ssh.Sftp.Client.csproj" />
 		<ProjectReference Include="..\..\..\..\src\ssh\Sftp\Server\Ssh.Sftp.Server.csproj" />
 		<ProjectReference Include="..\..\..\..\src\ssh\Tunnels\Tcp\Ssh.Tunnels.Tcp.csproj" />
 		<ProjectReference Include="..\..\TestKit\Ssh.TestKit.csproj" />
+		<ProjectReference Include="..\..\SeparationHost\Ssh.SeparationHost.csproj" />
 	</ItemGroup>
 </Project>

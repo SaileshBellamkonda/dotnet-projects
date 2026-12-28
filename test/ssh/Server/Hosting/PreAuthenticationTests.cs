@@ -112,10 +112,13 @@ public sealed class PreAuthenticationTests : IDisposable
 
 	[Fact]
 	[Trait("Case", "TC-SERVER-006")]
-	public async Task Accept_CarrierWithoutAddress_IsServedOnlyWithoutAnAllowList()
+	public async Task Accept_CarrierWithoutAddress_IsServedOnlyWithoutAnyList()
 	{
-		await using ServerHost denying = await StartAsync(static defence => defence.DeniedNetworks.Add("0.0.0.0/0"));
-		await using ClientPeer served = await ClientPeer.LoginAsync(denying.Listener.Connect(), Token);
+		await using ServerHost open = await StartAsync(static _ => { });
+		await using ClientPeer served = await ClientPeer.LoginAsync(open.Listener.Connect(), Token);
+		await using ServerHost denying = await StartAsync(static defence => defence.DeniedNetworks.Add("198.51.100.0/24"));
+		await using InMemoryCarrier unknown = denying.Listener.Connect();
+		await AssertRefusedAsync(unknown, SshDisconnectReason.HostNotAllowedToConnect);
 		await using ServerHost allowing = await StartAsync(static defence => defence.AllowedNetworks.Add("0.0.0.0/0"));
 
 		await using InMemoryCarrier refused = allowing.Listener.Connect();
@@ -218,6 +221,19 @@ public sealed class PreAuthenticationTests : IDisposable
 
 		await Waiting.UntilAsync(() => host.Connections.List().Count == 0, Token);
 		await using ClientPeer next = await ClientPeer.LoginAsync(host.Listener.Connect(From("192.0.2.30")), Token);
+	}
+
+	// On the real clock, which also a network process has.
+	[Fact]
+	[Trait("Case", "TC-SERVER-021")]
+	public async Task Handshake_ThatStallsOnARealClock_IsToldWhy()
+	{
+		await using ServerHost host = await ServerHost.StartAsync(Token, builder =>
+			builder.ConfigureTransport(transport => transport.UpdateLimits(ServerHost.OWNER, limits => limits.HandshakeTimeout = TimeSpan.FromSeconds(3))));
+		await using InMemoryCarrier stalled = host.Listener.Connect();
+		await stalled.Stream.WriteAsync("SSH-2.0-slow\r\n"u8.ToArray(), Token);
+
+		Assert.Equal(SshDisconnectReason.KeyExchangeFailed, Refusal.ReasonIn(await Waiting.UntilDroppedAsync(stalled, Token)));
 	}
 
 	private static IPEndPoint From(string address) => new(IPAddress.Parse(address), 50000);

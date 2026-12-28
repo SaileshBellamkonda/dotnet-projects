@@ -45,6 +45,9 @@ internal sealed class SshX11Setup
 		_dataLength = dataLength;
 	}
 
+	/// <summary>Gets everything that was read: the setup and what had arrived behind it.</summary>
+	public ReadOnlyMemory<byte> Received => _buffer.AsMemory(0, _filled);
+
 	public ReadOnlySpan<byte> ProtocolName => _buffer.AsSpan(FIXED_PART, _nameLength);
 
 	public ReadOnlySpan<byte> ProtocolData => _buffer.AsSpan(FIXED_PART + Padded(_nameLength), _dataLength);

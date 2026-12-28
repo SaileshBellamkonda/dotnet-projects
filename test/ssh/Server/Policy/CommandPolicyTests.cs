@@ -40,6 +40,18 @@ public sealed partial class CommandPolicyTests : IDisposable
 		Assert.Empty(server.Commands.Started);
 		await Waiting.UntilAsync(() => Denials(server) >= 5, Token);
 
+		// The empty list of commands above means something only because an allowed command does show up in it.
+		await using PolicyServer control = await PolicyServer.StartWithRulesAsync(Token, static rules => rules.Sessions());
+		await using PolicyPeer allowed = await PolicyPeer.LoginAsync(control.Listener.Connect(), Token);
+		Assert.True((await allowed.SessionAsync(SshSessionRequests.Command("date"), Token)).Accepted);
+		Assert.Equal(["date"], control.Commands.Started);
+	}
+
+	// A test of its own, since SFTP is not served over two processes.
+	[Fact]
+	[Trait("Case", "TC-POLICY-001")]
+	public async Task NoPathRule_DeniesAnOpenAndRecordsTheDenial()
+	{
 		// The subsystem is allowed by another policy, so that the path rules, of which there is none, decide the open.
 		await using PolicyServer files = await PolicyServer.StartWithRulesAsync(
 			Token,
@@ -53,12 +65,6 @@ public sealed partial class CommandPolicyTests : IDisposable
 		SshSftpException denied = Assert.IsType<SshSftpException>(failed.InnerException);
 		Assert.Equal(SshSftpStatusCode.PermissionDenied, denied.Status);
 		await Waiting.UntilAsync(() => Denials(files) >= 1, Token);
-
-		// The empty list of commands above means something only because an allowed command does show up in it.
-		await using PolicyServer control = await PolicyServer.StartWithRulesAsync(Token, static rules => rules.Sessions());
-		await using PolicyPeer allowed = await PolicyPeer.LoginAsync(control.Listener.Connect(), Token);
-		Assert.True((await allowed.SessionAsync(SshSessionRequests.Command("date"), Token)).Accepted);
-		Assert.Equal(["date"], control.Commands.Started);
 	}
 
 	[Fact]
@@ -87,19 +93,12 @@ public sealed partial class CommandPolicyTests : IDisposable
 		await using PolicyServer server = await PolicyServer.StartAsync(Token, builder =>
 		{
 			builder.AddAuthorizationPolicy(PolicyServer.OWNER, "spy", spy);
-			builder.AddPathPolicy(PolicyServer.OWNER, "spy", spy);
 			builder.ConfigureForwarding(forwarding => forwarding.AddForwardingPolicy(PolicyServer.OWNER, "spy", spy));
 		});
-		await File.WriteAllTextAsync(Path.Combine(server.Root, "file.txt"), "content", Token);
 		await using PolicyPeer peer = await PolicyPeer.LoginAsync(server.Listener.Connect(), Token);
 
 		Assert.True((await peer.SessionAsync(SshSessionRequests.Shell(), Token)).Accepted);
 		Assert.True((await peer.SessionAsync(SshSessionRequests.Command("date"), Token)).Accepted);
-		await using (ISshSftpClient sftp = await peer.SftpAsync(Token))
-		{
-			await sftp.DownloadAsync("/file.txt", Stream.Null, cancellationToken: Token);
-		}
-
 		await using (ISshChannel forwarded = await peer.DirectAsync("127.0.0.1", port, Token))
 		{
 			Assert.True(await peer.ListenAsync("127.0.0.1", Token));
@@ -109,9 +108,30 @@ public sealed partial class CommandPolicyTests : IDisposable
 		Assert.Single(spy.Requests, static request => request.Kind == SshAuthorizationKind.Login);
 		Assert.Single(spy.Requests, static request => request.RequestName == "shell");
 		Assert.Single(spy.Requests, static request => request.RequestName == "exec" && request.Target == "date");
-		Assert.Single(spy.Requests, static request => request.RequestName == "subsystem" && request.Target == "sftp");
 		Assert.Single(spy.Forwardings, context => context.Operation == SshForwardingOperation.Connect && context.Endpoint.Port == port);
 		Assert.Single(spy.Forwardings, static context => context.Operation == SshForwardingOperation.Listen && context.Endpoint.Address == "127.0.0.1");
+	}
+
+	// A test of its own, since SFTP is not served over two processes.
+	[Fact]
+	[Trait("Case", "TC-POLICY-003")]
+	public async Task SubsystemAndPath_AreAskedOnceWithUserAndValue()
+	{
+		SpyPolicy spy = new(SshAuthorizationDecision.Allow);
+		await using PolicyServer server = await PolicyServer.StartAsync(Token, builder =>
+		{
+			builder.AddAuthorizationPolicy(PolicyServer.OWNER, "spy", spy);
+			builder.AddPathPolicy(PolicyServer.OWNER, "spy", spy);
+		});
+		await File.WriteAllTextAsync(Path.Combine(server.Root, "file.txt"), "content", Token);
+		await using PolicyPeer peer = await PolicyPeer.LoginAsync(server.Listener.Connect(), Token);
+
+		await using (ISshSftpClient sftp = await peer.SftpAsync(Token))
+		{
+			await sftp.DownloadAsync("/file.txt", Stream.Null, cancellationToken: Token);
+		}
+
+		Assert.Single(spy.Requests, static request => request.RequestName == "subsystem" && request.Target == "sftp");
 		Assert.Single(spy.Paths, static request => request.Path == "/file.txt" && request.Operation == SshPathOperation.Read && request.User.UserName == PolicyServer.USER);
 	}
 

@@ -9,6 +9,8 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Accounts;
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -50,6 +52,10 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	// Answers other than to a public key query, such as asking for another password.
 	private const int MAXIMUM_OTHER_ANSWERS = 10;
 
+	/// <summary>Begins the login of one connection to an account.</summary>
+	/// <returns>The login, which the caller disposes of, or <see langword="null"/> for a server without accounts.</returns>
+	public ISshAccountLogin? BeginAccountLogin() => settings.Accounts is null ? null : settings.AccountPolicy?.BeginLogin();
+
 	/// <summary>Accepts the service request of the client and authenticates it.</summary>
 	/// <param name="transport">The server side of a connection that nothing has been read from yet.</param>
 	/// <param name="remoteEndPoint">The address of the client, or <see langword="null"/> when the carrier has none.</param>
@@ -72,7 +78,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	/// <param name="audit">What takes the audit events of the connection, or <see langword="null"/> for none.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the user that logged in.</returns>
-	public async Task<SshAuthenticatedUser> RunAsync(
+	public Task<SshAuthenticatedUser> RunAsync(
 		SshTransport transport,
 		EndPoint? remoteEndPoint,
 		Action<SshAuthenticatedUser>? accepted,
@@ -80,24 +86,55 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(transport);
+
+		return RunAsync(
+			new SshTransportConversation(transport),
+			new SshAuthenticationBinding(
+				remoteEndPoint,
+				transport.Registry,
+				() => transport.Protection,
+				transport.SessionId,
+				transport.KeyExchangeState),
+			accepted,
+			audit,
+			cancellationToken);
+	}
+
+	/// <summary>Does the same for an authority, which decides itself what the authentication is bound to.</summary>
+	/// <param name="conversation">What the protocol side reads and writes.</param>
+	/// <param name="binding">The session identifier, the address and what else of the connection counts.</param>
+	/// <param name="accepted">What to tell, which has to return at once.</param>
+	/// <param name="audit">What takes the audit events of the connection, or <see langword="null"/> for none.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the user that logged in.</returns>
+	public async Task<SshAuthenticatedUser> RunAsync(
+		ISshAuthorityConversation conversation,
+		SshAuthenticationBinding binding,
+		Action<SshAuthenticatedUser>? accepted,
+		ISshAuditRecorder? audit,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(conversation);
 		// Gap AUT-G16.
 		using CancellationTokenSource timeout = new(settings.Limits.AuthenticationTimeout, settings.TimeProvider);
 		using CancellationTokenSource ending = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
 
 		try
 		{
-			return await AuthenticateAsync(new Run(transport, remoteEndPoint, accepted, audit), ending.Token).ConfigureAwait(false);
+			Run run = new(conversation, binding, accepted, audit);
+
+			return await AuthenticateAsync(run, ending.Token).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
 		{
-			await transport.DisconnectAsync(SshDisconnectReason.ByApplication, "Authentication took too long.", CancellationToken.None)
+			await conversation.DisconnectAsync(SshDisconnectReason.ByApplication, "Authentication took too long.", CancellationToken.None)
 				.ConfigureAwait(false);
 
 			throw new SshDisconnectedException("The client did not authenticate in time.") { DisconnectReason = SshDisconnectReason.ByApplication };
 		}
-		catch (SshException exception) when (exception.DisconnectReason is SshDisconnectReason reason && !transport.Closed.IsCompleted)
+		catch (SshException exception) when (exception.DisconnectReason is SshDisconnectReason reason && !conversation.Closed.IsCompleted)
 		{
-			await transport.DisconnectAsync(reason, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+			await conversation.DisconnectAsync(reason, cancellationToken: CancellationToken.None).ConfigureAwait(false);
 
 			throw;
 		}
@@ -118,7 +155,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 
 		try
 		{
-			await Task.WhenAny(task, run.Transport.Closed).WaitAsync(cancellationToken).ConfigureAwait(false);
+			await Task.WhenAny(task, run.Conversation.Closed).WaitAsync(cancellationToken).ConfigureAwait(false);
 
 			return task.IsCompleted
 				? await task.ConfigureAwait(false)
@@ -171,7 +208,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 
 	private async Task<SshAuthenticatedUser> AuthenticateAsync(Run run, CancellationToken cancellationToken)
 	{
-		if (await run.Transport.AcceptServiceAsync(cancellationToken).ConfigureAwait(false) != AUTHENTICATION_SERVICE)
+		if (await run.Conversation.AcceptServiceAsync(cancellationToken).ConfigureAwait(false) != AUTHENTICATION_SERVICE)
 		{
 			throw new SshDisconnectedException("Only the authentication service can start before authentication.")
 			{
@@ -181,14 +218,14 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 
 		if (settings.Options.Banner is { Length: > 0 } banner)
 		{
-			await run.Transport.SendAsync(SshAuthenticationMessages.Banner(banner), cancellationToken).ConfigureAwait(false);
+			await run.Conversation.SendAsync(SshAuthenticationMessages.Banner(banner), cancellationToken).ConfigureAwait(false);
 		}
 
 		try
 		{
 			while (true)
 			{
-				SshMessage message = run.Next ?? await run.Transport.ReceiveAsync(cancellationToken).ConfigureAwait(false);
+				SshMessage message = run.Next ?? await run.Conversation.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 				run.Next = null;
 
 				// Numbers from 60 belong to a running method, and from 80 to the time after authentication.
@@ -228,6 +265,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	private async Task<SshAuthenticatedUser?> HandleAsync(Run run, SshAuthenticationRequest request, CancellationToken cancellationToken)
 	{
 		run.Name(request);
+		run.Heard = settings.TimeProvider.GetTimestamp();
 
 		// Such a request is refused without a lookup.
 		if (request.UserName is null || request.ServiceName != CONNECTION_SERVICE)
@@ -238,14 +276,37 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 			return null;
 		}
 
-		SshAuthenticationRequirement requirement = run.Requirement ??= await RequirementAsync(run, request.UserName, cancellationToken)
+		// What the server decides about the name, it decides about the account, however the client spells it. The methods
+		// get the name as it was sent, which a signature covers.
+		if (!run.LookedUp)
+		{
+			(run.Account, run.LookupFailed) = await FindAccountAsync(run, request.UserName, cancellationToken).ConfigureAwait(false);
+			run.LookedUp = true;
+		}
+
+		string name = run.Account?.Name ?? request.UserName;
+		SshAuthenticationRequirement requirement = run.Requirement ??= await RequirementAsync(run, name, cancellationToken)
 			.ConfigureAwait(false);
 
 		// Looked up for every name before its first method, whatever the client then sends.
-		bool refused = run.Refused ??= await IsRefusedAsync(run, request.UserName, cancellationToken).ConfigureAwait(false);
+		if (run.Refused is null)
+		{
+			bool? administrator = await IsRefusedAsync(run, name, cancellationToken).ConfigureAwait(false);
+			run.Refused = administrator ?? true;
+			run.RefusalUnchecked = administrator is null;
+		}
+
+		bool refused = run.Refused.Value;
 
 		// After a partial success "none" would skip the rest of a sequence.
 		bool admitsNone = request.MethodName == NONE && requirement.AllowsNone && run.History.Count == 0 && Allows(run, NONE);
+
+		// An account of the operating system is never entered without proof, whatever the policy of the application says.
+		if (admitsNone && settings.Accounts is not null)
+		{
+			SshServerLog.NoneRefusedForAccounts(settings.Logger);
+			admitsNone = false;
+		}
 
 		// The guard is asked about "none" only where it can log the user in. A refused one still counts as a failed request.
 		if (request.MethodName != NONE || admitsNone)
@@ -271,6 +332,8 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 			return null;
 		}
 
+		// After the guard, so that what it holds back does not count towards the time of a refusal.
+		run.Heard = settings.TimeProvider.GetTimestamp();
 		SshServerAuthenticationResult? result = await RunMethodAsync(run, method, request, cancellationToken).ConfigureAwait(false);
 
 		if (result is null)
@@ -311,10 +374,10 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	}
 
 	private static bool Protects(Run run, ISshServerAuthenticationMethod method) =>
-		(run.Transport.Protection & method.RequiredProtection) == method.RequiredProtection && Allows(run, method.Name)
-		&& method.IsAvailable(run.Transport.KeyExchangeState);
+		(run.Binding.Protection() & method.RequiredProtection) == method.RequiredProtection && Allows(run, method.Name)
+		&& method.IsAvailable(run.Binding.KeyExchangeState);
 
-	private static bool Allows(Run run, string method) => run.Transport.Registry.Restriction?.AllowsAuthenticationMethod(method) ?? true;
+	private static bool Allows(Run run, string method) => run.Binding.Registry.Restriction?.AllowsAuthenticationMethod(method) ?? true;
 
 	/// <summary>Gets the methods that can go on: the next one of each sequence that the server has and may run here.</summary>
 	private List<string> Offered(Run run, SshAuthenticationRequirement requirement)
@@ -356,9 +419,54 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		}
 	}
 
-	/// <summary>Says whether the settings keep a name from logging in as that of an administrator.</summary>
+	/// <summary>Resolves a name of a server with operating system accounts; a failure finds no account.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A name that cannot be looked up has no account.")]
+	private async Task<(SshAccount? Account, bool Failed)> FindAccountAsync(Run run, string userName, CancellationToken cancellationToken)
+	{
+		if (settings.Accounts is not ISshAccountProvider accounts)
+		{
+			return (null, false);
+		}
+
+		try
+		{
+			return (await BoundedAsync(run, token => accounts.FindAsync(userName, token), cancellationToken).ConfigureAwait(false), false);
+		}
+		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+		{
+			Failed("account provider", exception);
+
+			return (null, true);
+		}
+	}
+
+	/// <summary>Asks the account checks about a login; the reason to refuse it, or <see langword="null"/>.</summary>
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The checks are a plug-in, and no answer means no.")]
+	private async Task<string?> FindAccountRefusalAsync(Run run, SshAuthenticatedUser user, CancellationToken cancellationToken)
+	{
+		if (run.Binding.AccountLogin is not ISshAccountLogin login)
+		{
+			return "The account checks are not available.";
+		}
+
+		try
+		{
+			return await BoundedAsync(run, token => login.FindRefusalAsync(user, token), cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
+		{
+			Failed("account checks", exception);
+
+			return "The account could not be checked.";
+		}
+	}
+
+	/// <summary>
+	/// Says whether the settings keep a name from logging in as that of an administrator, or <see langword="null"/> when
+	/// that cannot be judged, which keeps it out too.
+	/// </summary>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A name that cannot be judged is refused.")]
-	private async Task<bool> IsRefusedAsync(Run run, string userName, CancellationToken cancellationToken)
+	private async Task<bool?> IsRefusedAsync(Run run, string userName, CancellationToken cancellationToken)
 	{
 		if (settings.Options.AllowAdministratorLogin)
 		{
@@ -375,7 +483,7 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		{
 			Failed("administrator check", exception);
 
-			return true;
+			return null;
 		}
 	}
 
@@ -389,7 +497,10 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 	{
 		using CancellationTokenSource abandoned = new();
 		SshServerAuthenticationContext context = new(
-			run.Transport, method.Messages, request, run.RemoteEndPoint, settings.PublicKeys, abandoned);
+			run.Conversation, run.Binding, method.Messages, request, settings.PublicKeys, abandoned)
+		{
+			CountFromNow = () => run.Heard = settings.TimeProvider.GetTimestamp(),
+		};
 		SshServerAuthenticationResult result;
 
 		try
@@ -398,13 +509,17 @@ internal sealed partial class SshServerAuthentication(SshServerAuthenticationSet
 		}
 		catch (Exception exception) when (!IsFatal(exception, cancellationToken))
 		{
+			result = new SshServerAuthenticationResult();
+
 			// Neither a request the client gave up nor one it broke the rules of is a failure of the method.
 			if (!abandoned.IsCancellationRequested && context.Violation is null)
 			{
 				Failed("authentication method", exception);
+				result = new SshServerAuthenticationResult
+				{
+					AuditProperties = new Dictionary<string, string>(StringComparer.Ordinal) { [REASON] = "The attempt could not be checked." },
+				};
 			}
-
-			result = new SshServerAuthenticationResult();
 		}
 		finally
 		{

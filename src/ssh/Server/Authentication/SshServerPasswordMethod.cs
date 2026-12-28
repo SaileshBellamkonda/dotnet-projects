@@ -6,6 +6,7 @@
 using System.Runtime.InteropServices;
 
 using GoldBull.Ssh.Protocol.Authentication;
+using GoldBull.Ssh.Server.Accounts;
 
 namespace GoldBull.Ssh.Server.Authentication;
 
@@ -65,11 +66,14 @@ internal sealed class SshServerPasswordMethod(ISshPasswordVerifier verifier, ISs
 
 			if (password is null || (password.Length == 0 && !await AllowsEmptyAsync(context, cancellationToken).ConfigureAwait(false)))
 			{
-				return new SshServerAuthenticationResult();
+				return Refused("The password is empty or cannot be used.");
 			}
 
 			SshPasswordAttempt attempt = new() { UserName = context.UserName, Password = password, RemoteEndPoint = context.RemoteEndPoint };
 			SshPasswordVerification verification;
+			// The passwords of operating system accounts are the system's to check.
+			SshServerAuthenticationContext? server = context as SshServerAuthenticationContext;
+			ISshPasswordVerifier check = server?.AccountLogin ?? verifier;
 
 			if (fields.NewPassword is ReadOnlyMemory<char> next)
 			{
@@ -80,11 +84,18 @@ internal sealed class SshServerPasswordMethod(ISshPasswordVerifier verifier, ISs
 					return await AskForChangeAsync(context, "The new password cannot be used.", cancellationToken).ConfigureAwait(false);
 				}
 
-				verification = await verifier.ChangeAsync(attempt, wanted, cancellationToken).ConfigureAwait(false);
+				verification = await check.ChangeAsync(attempt, wanted, cancellationToken).ConfigureAwait(false);
 			}
 			else
 			{
-				verification = await verifier.VerifyAsync(attempt, cancellationToken).ConfigureAwait(false);
+				if (server?.AccountLogin is { } login)
+				{
+					// What the check waits for first is no part of the time a refusal takes.
+					await login.PrepareAsync(context.RemoteEndPoint, cancellationToken).ConfigureAwait(false);
+					server.CountFromNow?.Invoke();
+				}
+
+				verification = await check.VerifyAsync(attempt, cancellationToken).ConfigureAwait(false);
 			}
 
 			return verification.Status switch
@@ -92,6 +103,7 @@ internal sealed class SshServerPasswordMethod(ISshPasswordVerifier verifier, ISs
 				SshPasswordStatus.Accepted => new SshServerAuthenticationResult { Decision = SshServerAuthenticationDecision.Accepted },
 				SshPasswordStatus.ChangeRequired when mayChange => await AskForChangeAsync(
 					context, verification.Prompt ?? "The password has to be changed.", cancellationToken).ConfigureAwait(false),
+				_ when verification.Reason is { } reason => Refused(reason),
 				_ => new SshServerAuthenticationResult(),
 			};
 		}
@@ -108,6 +120,9 @@ internal sealed class SshServerPasswordMethod(ISshPasswordVerifier verifier, ISs
 			Array.Clear(wanted ?? []);
 		}
 	}
+
+	private static SshServerAuthenticationResult Refused(string reason) =>
+		new() { AuditProperties = new Dictionary<string, string>(StringComparer.Ordinal) { [SshServerAuthentication.REASON] = reason } };
 
 	private static async ValueTask<SshServerAuthenticationResult> AskForChangeAsync(
 		ISshServerAuthenticationContext context,

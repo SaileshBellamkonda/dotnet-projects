@@ -5,7 +5,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 
-using GoldBull.Ssh.Keys;
+using GoldBull.Ssh.Models;
 
 namespace GoldBull.Ssh.Channels;
 
@@ -16,7 +16,11 @@ namespace GoldBull.Ssh.Channels;
 [Experimental("GBSSH007", UrlFormat = "https://saileshbellamkonda.github.io/dotnet-projects/ssh/host-key-rotation.html")]
 public sealed class SshServerConnectionSetup
 {
-	/// <summary>Gets the host keys of the connection.</summary>
+	/// <summary>Gets the public host keys of the connection.</summary>
 	/// <value>Those the server had when the connection was accepted, certificates included.</value>
-	public required IReadOnlyList<ISshSigner> HostKeys { get; init; }
+	public required IReadOnlyList<SshPublicKey> HostKeys { get; init; }
+
+	/// <summary>Gets what proves that the server holds those keys.</summary>
+	/// <value>It serves this connection, once somebody has logged in.</value>
+	public required ISshHostKeyProver Prover { get; init; }
 }

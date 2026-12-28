@@ -18,6 +18,7 @@
 		<ProjectReference Include="..\..\..\ssh\Client\Ssh.Client.csproj" />
 		<ProjectReference Include="..\..\..\ssh\Protocol\Ssh.Protocol.csproj" />
 		<ProjectReference Include="..\..\..\ssh\Server\Ssh.Server.csproj" />
+		<ProjectReference Include="..\..\..\ssh\Server\Accounts\Ssh.Server.Accounts.csproj" />
 		<ProjectReference Include="..\..\..\ssh\Server\Terminal\Ssh.Server.Terminal.csproj" />
 		<ProjectReference Include="..\..\..\ssh\Sftp\Client\Ssh.Sftp.Client.csproj" />
 		<ProjectReference Include="..\..\..\ssh\Sftp\Server\Ssh.Sftp.Server.csproj" />

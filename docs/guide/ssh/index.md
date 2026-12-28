@@ -11,6 +11,7 @@ written from published specifications. The targets are linux-x64 and win-x64, wi
 |---|---|
 | Connect, run commands, pool and reconnect | [SSH client connections](client.md) |
 | Host a server | [SSH server](server.md) |
+| Run each user's sessions as their operating system account | [SSH server with operating system accounts](accounts.md) |
 | Transfer files | [SFTP over SSH](sftp.md) |
 | Forward ports, jump through hosts, forward X11 | [SSH tunnels](tunnels.md) |
 | Run SSH through a proxy, TLS or a WebSocket | [SSH carriers](carriers.md) |
@@ -48,9 +49,12 @@ A peer that offers only these needs a plug-in: see [Extending SSH](extensibility
   our own.
 - Some features are our own designs and work only between GoldBull peers: see
   [SSH operations](operations.md#our-own-designs) and [SSH carriers](carriers.md).
-- ⚠️ The Windows code (the terminal handler, the named pipes of the broker and the agent, and the other Windows-only
-  paths) compiles, but none of it has run on Windows.
-- [X11 forwarding](tunnels.md#x11) has no peer check for TCP displays and writes no authority file.
+- CI has built and tested the terminal handler and the named pipes of the broker and the agent on Windows Server 2022.
+- ⚠️ The server's separated mode, in which the network side of a connection runs in a process of its own, has run on
+  Windows Server 2022 in CI only. On Windows,
+  [operating system accounts](accounts.md#windows), which use it, are new.
+- [X11 forwarding](tunnels.md#x11) has no peer check for the client's TCP displays, and writes an authority file only with
+  operating system accounts.
 - The libraries were written from specifications, without the source or documentation of any SSH implementation. This
   cannot be certified as a clean room: the AI models used on the work were trained on public code that very likely
   includes SSH implementations. The contributor documentation (`docs/dev/ssh/README.md`) says what was done about it.

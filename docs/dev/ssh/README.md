@@ -2,8 +2,10 @@
 
 The `ssh` product (`src/ssh/`, tests in `test/ssh/`, namespace `GoldBull.Ssh`) is a set of SSH-2 client and server
 libraries written from published specifications. The client, the server, SFTP, forwarding, the carriers, audit and the
-operations features are implemented, and every library is packable. It is not yet released. The Windows code runs in the
-`windows-x64` job of CI. The [usage guide](../../guide/ssh/index.md) says how to use the libraries and what their limits are.
+operations features are implemented, and every library is packable. It is not yet released. Windows code runs in the
+`windows-x64` job of CI, that of the [separated mode](separation.md) as the system account too; operating system accounts
+on a Windows domain are tried by hand with [the domain checklist](windows-domain-checklist.md). The
+[usage guide](../../guide/ssh/index.md) says how to use the libraries and what their limits are.
 
 | Project | Holds | References |
 |---|---|---|
@@ -13,6 +15,7 @@ operations features are implemented, and every library is packable. It is not ye
 | `Ssh.Client` | the client | `Ssh.Protocol`, `Ssh.Client.Abstractions` |
 | `Ssh.Server.Abstractions` | server contracts and models | `Ssh.Abstractions` |
 | `Ssh.Server` | the server | `Ssh.Protocol`, `Ssh.Server.Abstractions` |
+| `Ssh.Server.Accounts` | operating system accounts for the server, Linux and Windows | `Ssh.Protocol`, `Ssh.Server.Abstractions`, `Ssh.Server` |
 | `Ssh.Sftp.Abstractions` | SFTP contracts and models, all experimental | `Ssh.Abstractions` |
 | `Ssh.Sftp.Protocol` | the SFTP packet codec, experimental | `Ssh.Sftp.Abstractions` |
 | `Ssh.Sftp.Client` | the SFTP client, experimental | `Ssh.Sftp.Protocol`, `Ssh.Protocol`, `Ssh.Client.Abstractions` |
@@ -63,6 +66,10 @@ abstractions, for the builders. The dependency rules are in [Architecture](../ar
 
 `Ssh.Protocol` holds the transport, the message codecs and the connection protocol. User authentication is run by
 `Ssh.Client` and `Ssh.Server` over the transport; each then starts the connection with the authenticated user.
+
+`Ssh.Server` can run each connection's protocol in [a network process](separation.md). An application cannot set that
+mode itself; a server with `Ssh.Server.Accounts` is always separated
+([usage](../../guide/ssh/accounts.md)).
 
 ## Scope
 
@@ -144,6 +151,8 @@ is built on a third-party library, and decompiled binaries. No cryptography impl
 
 For calling the operating system, and for nothing else, the manual pages of the operating system (Linux man-pages) and
 its interface headers are allowed sources. A file that holds a value of that interface names the page or the header.
+The manual pages of PAM and of the `passwd` command count among them, for operating system accounts: they are used for
+calling the operating system and for nothing else.
 
 One exception, for test code only: a test project that runs another implementation's programs as a peer may read their
 manual pages for the options and configuration it needs to run them. Nothing learned there is used in code under `src/`.
@@ -156,6 +165,12 @@ A third exception, for one file format: the line format of the `authorized_keys`
 is taken from the published `sshd` manual page, so that users' existing key files can be read. The code that reads it
 names the page.
 
+A fourth exception, for one more file format, by the project owner's decision: the entry of the X authority file, which no
+document defines, is taken from the source of the X.Org library libXau, release 1.0.12 from x.org, so that a Windows
+server can write the file without `xauth`. Read were `AuWrite.c` (the layout), `AuGetBest.c` (what an entry matches),
+`AuFileName.c` (which file is read), `include/X11/Xauth.h` (the family values) and `COPYING`. It covers this format and
+nothing else, is not an SSH implementation, and no code of it is copied; the code that writes it names the library.
+
 Allowed sources:
 
 - rfc-editor.org, datatracker.ietf.org, iana.org, trustee.ietf.org
@@ -165,6 +180,7 @@ Allowed sources:
 - Linux man-pages and operating-system interface headers, for calls to the operating system only
 - for the byte layout of the X11 connection setup and nothing else, the X.Org
   [X Window System Protocol](https://www.x.org/releases/current/doc/xproto/x11protocol.html)
+- for the entry of the X authority file and nothing else, the source of X.Org libXau named above
 
 Two kinds of data from elsewhere are allowed, in test projects only:
 

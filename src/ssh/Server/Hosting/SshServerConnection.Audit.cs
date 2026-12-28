@@ -5,10 +5,14 @@
 
 #pragma warning disable GBSSH010 // The exception is the draft hook's; the server only counts it.
 
+using System.Collections.ObjectModel;
+
 using GoldBull.Ssh.Protocol.Connection;
 using GoldBull.Ssh.Protocol.Transport;
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Policy;
+using GoldBull.Ssh.Server.Separation.Remote;
 
 namespace GoldBull.Ssh.Server.Hosting;
 
@@ -30,14 +34,24 @@ internal sealed partial class SshServerConnection
 	/// allowed leaves no event of its own. What cannot be recorded is not allowed.
 	/// </summary>
 	public ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, CancellationToken cancellationToken) =>
-		AllowsAsync(request, Approvals, cancellationToken);
+		AllowsAsync(request, channel: null, Approvals, cancellationToken);
 
 	/// <summary>Does the same for a request of a channel, which is not left held for a channel that has closed.</summary>
 	public ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, ISshChannel channel, CancellationToken cancellationToken) =>
-		AllowsAsync(request, Approvals.While(channel.Closed), cancellationToken);
+		AllowsAsync(request, channel, Approvals.While(channel.Closed), cancellationToken);
 
-	private async ValueTask<bool> AllowsAsync(SshAuthorizationRequest request, ISshApprover approver, CancellationToken cancellationToken)
+	private async ValueTask<bool> AllowsAsync(
+		SshAuthorizationRequest request,
+		ISshChannel? channel,
+		ISshApprover approver,
+		CancellationToken cancellationToken)
 	{
+		// In a network process the monitor judges, records and denies; a session of the server it judges as it opens it.
+		if (_authority is SshRemoteAuthority remote)
+		{
+			return IsSessionOfTheServer(request) || await remote.AuthorizeAsync(request, channel, cancellationToken).ConfigureAwait(false);
+		}
+
 		bool allowed = await _settings.Authorization.AllowsAsync(request, approver, cancellationToken).ConfigureAwait(false);
 
 		if (!allowed)
@@ -49,6 +63,10 @@ internal sealed partial class SshServerConnection
 
 		return HasEventOfItsOwn(request) || await Audit.AllowedAsync(request, cancellationToken).ConfigureAwait(false);
 	}
+
+	private bool IsSessionOfTheServer(SshAuthorizationRequest request) =>
+		request.Kind == SshAuthorizationKind.ChannelOpen && request.ChannelType == SshChannelTypes.SESSION
+		&& !_settings.ChannelHandlers.Any(static handler => handler.ChannelType == SshChannelTypes.SESSION);
 
 	// An accepted channel, a command, a shell and a subsystem are recorded as such where they start.
 	private static bool HasEventOfItsOwn(SshAuthorizationRequest request) => request.Kind switch
@@ -68,11 +86,18 @@ internal sealed partial class SshServerConnection
 		DisconnectReason = reason,
 	};
 
-	private async ValueTask<SshTransport> ExchangeKeysAsync(ISshCarrier carrier, IReadOnlyList<ISshSigner> hostKeys)
+	// Host keys that cannot be used are a failed key exchange; a provider that fails to give them is not one.
+	private ValueTask<ISshServerAuthority> CreateAuthorityAsync() => _settings.Authorities.CreateAsync(
+		this,
+		RemoteEndPoint,
+		() => RecordExchangeFailedAsync(reason: null),
+		_abort.Token);
+
+	private async ValueTask<SshTransport> ExchangeKeysAsync(ISshCarrier carrier, ISshServerAuthority authority)
 	{
 		try
 		{
-			return await SshTransport.AcceptAsync(carrier, AuditedOptions(hostKeys), _abort.Token).ConfigureAwait(false);
+			return await SshTransport.AcceptAsync(carrier, AuditedOptions(authority), _abort.Token).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
@@ -82,24 +107,28 @@ internal sealed partial class SshServerConnection
 				await RecordFailedAttemptAsync(IDENTIFICATION, _abort.Token).ConfigureAwait(false);
 			}
 
-			_ = await Audit.RecordAsync(
-				new SshAuditEvent
-				{
-					Type = SshAuditEventTypes.KEY_EXCHANGE,
-					Time = default,
-					Outcome = SshAuditOutcome.Failure,
-					DisconnectReason = (exception as SshException)?.DisconnectReason,
-				},
-				CancellationToken.None).ConfigureAwait(false);
+			await RecordExchangeFailedAsync((exception as SshException)?.DisconnectReason).ConfigureAwait(false);
 
 			throw;
 		}
 	}
 
+	private async ValueTask RecordExchangeFailedAsync(SshDisconnectReason? reason) => _ = await Audit.RecordAsync(
+		new SshAuditEvent
+		{
+			Type = SshAuditEventTypes.KEY_EXCHANGE,
+			Time = default,
+			Outcome = SshAuditOutcome.Failure,
+			DisconnectReason = reason,
+		},
+		CancellationToken.None).ConfigureAwait(false);
+
 	// The options of the transport, told to record each key exchange after the first, which ExchangedAsync records.
-	private SshServerTransportOptions AuditedOptions(IReadOnlyList<ISshSigner> hostKeys)
+	private SshServerTransportOptions AuditedOptions(ISshServerAuthority authority)
 	{
-		SshServerTransportOptions options = _settings.TransportOptions(hostKeys);
+		// The transport gets no host key: the authority holds them.
+		SshServerTransportOptions options = _settings.TransportOptions([]);
+		options.KeyExchangeAuthority = authority;
 		Action<SshNegotiatedAlgorithms>? count = options.KeyExchangeListener;
 		bool first = true;
 		options.KeyExchangeListener = algorithms =>
@@ -171,7 +200,7 @@ internal sealed partial class SshServerConnection
 	}
 
 	// The end is recorded once everything of the connection is gone; a sink that hangs holds it only so long.
-	private async ValueTask DisconnectedAsync(SshDisconnectReason? reason)
+	private async ValueTask DisconnectedAsync(SshDisconnectReason? reason, bool reported)
 	{
 		Task exchanges;
 
@@ -193,6 +222,9 @@ internal sealed partial class SshServerConnection
 				Time = default,
 				Outcome = SshAuditOutcome.Success,
 				DisconnectReason = reason,
+				Properties = reported
+					? new Dictionary<string, string>(StringComparer.Ordinal) { ["reported"] = "true" }
+					: ReadOnlyDictionary<string, string>.Empty,
 			},
 			CancellationToken.None).AsTask();
 		Task waiting = recording.WaitAsync(Grace, _settings.TimeProvider);

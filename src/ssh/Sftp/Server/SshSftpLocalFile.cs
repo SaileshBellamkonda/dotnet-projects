@@ -69,6 +69,9 @@ internal sealed class SshSftpLocalFile(
 		return ValueTask.CompletedTask;
 	}
 
+	/// <summary>Gets where the file lies on the disk and its size, which a lock kept elsewhere needs.</summary>
+	public ((ulong Volume, ulong File) Place, long Size) Identify() => (disk.Identify(file), (long)(disk.Describe(file).Size ?? 0));
+
 	// Only an advisory lock can be kept: nothing here holds the programs of the host to one.
 	public ValueTask LockAsync(long offset, long length, SshSftpLockModes modes, CancellationToken cancellationToken = default)
 	{
