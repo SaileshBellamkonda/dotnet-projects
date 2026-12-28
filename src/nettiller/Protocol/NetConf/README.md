@@ -62,4 +62,4 @@ confirmed commit over a pair of pipes. The TLS connector is not run natively.
 
 ## Documentation
 
-[NETCONF guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/22-netconf.html)
+[NETCONF guide](https://saileshbellamkonda.github.io/dotnet-projects/nettiller/22a-netconf.html)

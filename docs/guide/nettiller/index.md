@@ -14,7 +14,7 @@ smallest `DeviceDriver` subclass; the engine in `NetTiller.Core` contains no wir
 credential source, a state source or a governance rule is a feature that the application selects by calling a verb of its package. Everything is
 exposed through one facade, `INetTillerClient`, that any dependency-injection container can provide. The workflow layer
 is a thin wrapper over that same facade. A device that has no shell is reached over HTTPS with the RESTCONF client of
-[chapter 19](19-restconf.md), or over TLS with the NETCONF client of [chapter 22](22-netconf.md). Neither is part of that
+[chapter 19](19-restconf.md), or over TLS with the NETCONF client of [chapter 22](22a-netconf.md). Neither is part of that
 facade.
 
 The packages are published to nuget.org and GitHub Packages; [Getting started](../getting-started.md) shows how to install
@@ -57,7 +57,8 @@ them and which ones each use needs.
 - [19. RESTCONF](19-restconf.md)
 - [20. Inventory: NetBox, Nautobot, merging, caching and the lifecycle report](20-inventory.md)
 - [21-22. Configuration archive, compliance and fleet scans](21-archive-and-compliance.md)
-- [22. NETCONF](22-netconf.md)
+- [22.1-22.7 NETCONF](22a-netconf.md)
+- [22.8-22.14 NETCONF governance, errors and limits](22b-netconf-governance-and-operations.md)
 
 ## NetTiller on Durable Task
 

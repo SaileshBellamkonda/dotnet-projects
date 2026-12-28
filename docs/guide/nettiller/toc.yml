@@ -70,7 +70,9 @@
   href: 20-inventory.md
 - name: 21-22. Configuration archive and compliance
   href: 21-archive-and-compliance.md
-- name: 22. NETCONF
-  href: 22-netconf.md
+- name: 22.1-22.7 NETCONF
+  href: 22a-netconf.md
+- name: 22.8-22.14 NETCONF governance, errors and limits
+  href: 22b-netconf-governance-and-operations.md
 - name: Durable Task
   href: durable-task/toc.yml

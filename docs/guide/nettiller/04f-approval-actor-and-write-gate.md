@@ -240,7 +240,7 @@ management protocol with the same seams as a command-line call. The context has 
 `OperationName`, the `Access`, the `Protocol` and `IsDryRun`, and `CommandCount` is the `ItemCount` of the spec.
 For RESTCONF,
 [section 19.6](19-restconf.md#196-what-policy-approval-the-write-gate-and-the-audit-see) lists the name, the access and the intent text of each operation; for NETCONF,
-[section 22.8](22-netconf.md#228-what-policy-approval-the-write-gate-and-the-audit-see) does.
+[section 22.8](22b-netconf-governance-and-operations.md#228-what-policy-approval-the-write-gate-and-the-audit-see) does.
 
 | Feature | What it does with a typed operation |
 |---|---|

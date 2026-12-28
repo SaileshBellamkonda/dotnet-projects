@@ -13,7 +13,7 @@ using Microsoft.Extensions.Configuration;
 namespace GoldBull.NetTiller.Protocol.NetConf;
 
 /// <summary>
-/// Runs the code samples of the NETCONF chapter of the guide (<c>docs/guide/nettiller/22-netconf.md</c>) against the loopback server, in memory, or over a real TLS handshake where the sample is about TLS.
+/// Runs the code samples of the NETCONF chapter of the guide (<c>docs/guide/nettiller/22a-netconf.md</c> and <c>22b-netconf-governance-and-operations.md</c>) against the loopback server, in memory, or over a real TLS handshake where the sample is about TLS.
 /// </summary>
 /// <remarks>
 /// Each sample is the text between a <c>// sample:&lt;name&gt;</c> line and the matching <c>// end:&lt;name&gt;</c> line of this file, and the chapter holds that text unchanged under a <c>&lt;!-- sample:&lt;name&gt; --&gt;</c> line, which

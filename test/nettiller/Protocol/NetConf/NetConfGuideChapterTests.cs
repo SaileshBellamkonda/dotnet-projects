@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 namespace GoldBull.NetTiller.Protocol.NetConf;
 
 /// <summary>
-/// Compares the C# samples of the NETCONF chapter of the guide (<c>docs/guide/nettiller/22-netconf.md</c>) with the regions of <see cref="NetConfGuideSamplesTests"/> that run them.
+/// Compares the C# samples of the NETCONF chapter of the guide (<c>docs/guide/nettiller/22a-netconf.md</c> and <c>22b-netconf-governance-and-operations.md</c>) with the regions of <see cref="NetConfGuideSamplesTests"/> that run them.
 /// </summary>
 /// <remarks>
 /// A region is the text between a <c>// sample:&lt;name&gt;</c> line and the matching <c>// end:&lt;name&gt;</c> line of the test file, with one level of indentation removed and each further tab written as four spaces. A block is the
@@ -21,7 +21,7 @@ public sealed partial class NetConfGuideChapterTests
 
 	private static readonly string _root = FindRepositoryRoot();
 
-	private static readonly string _chapter = Read("docs", "guide", "nettiller", "22-netconf.md");
+	private static readonly string _chapter = Read("docs", "guide", "nettiller", "22a-netconf.md") + Read("docs", "guide", "nettiller", "22b-netconf-governance-and-operations.md");
 
 	private static readonly string _samples = Read("test", "nettiller", "Protocol", "NetConf", "NetConfGuideSamplesTests.cs");
 

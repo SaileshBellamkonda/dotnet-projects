@@ -111,8 +111,8 @@
   refused with the pinned modes, forgives every certificate error and logs warning 7102 on every connection. On Windows the
   key of a PEM certificate sits in a user key file while the connection lives. The persist token of a confirmed commit lets
   whoever holds it confirm or cancel the commit: it is never logged, transcripts mask it, and a workflow or orchestration
-  history holds it. Details: [section 22.3](22-netconf.md#223-tls-trust-modes-pins-and-client-certificates) and
-  [section 22.6](22-netconf.md#226-confirmed-commit).
+  history holds it. Details: [section 22.3](22a-netconf.md#223-tls-trust-modes-pins-and-client-certificates) and
+  [section 22.6](22a-netconf.md#226-confirmed-commit).
 - **Credentials of endpoints.** The [endpoint model](04e-sessions-leases-and-filters.md#endpoint-leases) adds `Token`,
   `ClientCertificatePem`, `ClientCertificateKeyPem` and `Additional` to `DeviceCredentials`. `Additional` is a set of further secrets under keys that the protocol package chooses. Each value may be a
   [secret reference](01-standalone-use.md#secret-references). Every member, `Additional` included, is part of the

@@ -262,7 +262,7 @@ host, device name or user is part of a name or of the header.
 A session of typed messages is written in schema `/2`, with the kind `rpc` and the two fields below. RESTCONF is the
 protocol package that writes it ([section 19.11](19-restconf.md#1911-transcripts-redaction-and-replay)): one `/2` transcript of the kind `rpc` per lease,
 operations named `restconf.get`, `restconf.put` and so on, and one correlation per request and answer. NETCONF writes it too
-([section 22.12](22-netconf.md#2212-transcripts-redaction-and-replay)): operations named `netconf.get-config`,
+([section 22.12](22b-netconf-governance-and-operations.md#2212-transcripts-redaction-and-replay)): operations named `netconf.get-config`,
 `netconf.apply-change` and so on, with the `message-id` of each `rpc` as correlation. Command-line sessions are still written in schema 1, unchanged.
 
 | Field of an event | `TranscriptEntry` member | Form |

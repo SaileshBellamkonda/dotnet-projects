@@ -247,7 +247,7 @@ same rule for configuration text).
 ([section 13.17](13-testing-your-app.md#1317-the-endpoint-contract-suite)) on the real clients and pin the scenarios that do
 not apply (`RestConfHarnessCapabilityTests`, `NetConfHarnessCapabilityTests`), and by the scenarios of the core against its
 own runner (`RunnerEndpointContractTests`). [Section 19.6](19-restconf.md#196-what-policy-approval-the-write-gate-and-the-audit-see)
-and [section 22.8](22-netconf.md#228-what-policy-approval-the-write-gate-and-the-audit-see) list what each operation shows to
+and [section 22.8](22b-netconf-governance-and-operations.md#228-what-policy-approval-the-write-gate-and-the-audit-see) list what each operation shows to
 each feature.
 
 #### Detection changes no configuration
@@ -268,7 +268,7 @@ areas that have been checked against real devices are listed in [section 15.1](1
 limits of the seams in [section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features).
 
 - **Two wire families.** NetTiller drives the interactive command line over SSH and Telnet, and the RESTCONF client
-  reaches a device over HTTPS ([chapter 19](19-restconf.md)) and the NETCONF client over TLS ([chapter 22](22-netconf.md)).
+  reaches a device over HTTPS ([chapter 19](19-restconf.md)) and the NETCONF client over TLS ([chapter 22](22a-netconf.md)).
   It has no SNMP or gNMI client. The SSH package opens exec and direct-TCP channels only: NETCONF over SSH needs a service
   channel, which the SSH library offers no raw byte stream for, so it waits for a protocol-neutral channel contract in a
   later release ([section 15.7](15-known-limitations.md#157-extension-seams-and-absent-features)).
@@ -362,7 +362,7 @@ Test-framework integration is out of scope.
 
 **Protocols**
 
-- **NETCONF over SSH, notifications and schema retrieval.** NETCONF over TLS ships ([chapter 22](22-netconf.md)). Still to
+- **NETCONF over SSH, notifications and schema retrieval.** NETCONF over TLS ships ([chapter 22](22a-netconf.md)). Still to
   come: the SSH carrier, notifications, `get-schema`, vendor profiles and a lease capability. The lease capability seam
   exists; NETCONF over SSH needs a service channel that the SSH package does not open yet.
 - **SNMP and gNMI/gNOI.** One package each, as lease capabilities and as additional state sources, under
