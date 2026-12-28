@@ -336,11 +336,13 @@ jobs:
               test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
               test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
               test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
-          - leg: cloud-2
-            projects: >-
-              test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
-              test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
-              test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
+          # A leg each: a runner that stops responding keeps no log, so only the name of its leg tells what ran.
+          - leg: kusto
+            projects: test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
+          - leg: dynamodb
+            projects: test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
+          - leg: localstack
+            projects: test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
           - leg: google
             projects: >-
               test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
@@ -381,13 +383,24 @@ jobs:
         with:
           global-json-file: global.json
 
+      # The emulator of Kusto is large, and Microsoft documents 4 GB for it. By default the VM of wslc has every processor
+      # and half the memory of the runner; here the runner keeps a processor and more memory for itself. The session reads
+      # the file when the first wslc command makes it.
+      - name: Leave the runner a part of the machine
+        if: ${{ matrix.leg == 'kusto' }}
+        shell: pwsh
+        run: |
+          $folder = New-Item -ItemType Directory -Force -Path (Join-Path $env:LOCALAPPDATA 'wslc')
+          Set-Content -Path (Join-Path $folder 'settings.yaml') -Value 'session:', "  cpuCount: $([Environment]::ProcessorCount - 1)", '  memorySize: 6GB'
+
       - name: Require wslc
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           wsl --version
           wslc version
-          wslc run --rm alpine:3.20.0 echo ready
+          # Shows the processors and the memory that the VM of wslc has.
+          wslc run --rm alpine:3.20.0 sh -c 'nproc; head -n 1 /proc/meminfo'
 
       # As the wslc job.
       - name: Configure the tests

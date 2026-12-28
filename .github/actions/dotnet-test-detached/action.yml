@@ -1,7 +1,8 @@
 # dotnet test on a Windows runner, kept apart from its step. A program that the tests leave behind, such as the wsl.exe
 # that keeps the Docker of a distribution running, can inherit the output of a test step and hold the step open until the
 # job is cancelled, which keeps no log. Here the tests run in a process that inherits nothing of the step and write into a
-# file, which the step prints while they run. After deadline-minutes the step lists the processes of the run and the
+# file, which the step prints while they run, with the free memory and disk of the runner every minute and their lowest
+# values after each project. After deadline-minutes the step lists the processes of the run and the
 # commands the library had not finished, stops the tests and fails, so the steps after it still run. The deadline is the time limit of the tests: a --timeout of the tests
 # below it would end them without the list.
 # A runner whose VM stops responding runs neither this nor any step limit; only the job limit ends such a job.
@@ -62,6 +63,18 @@ runs:
           $script:shown = [Math]::Max($script:shown, $lines.Count)
         }
 
+        # The containers take memory from the VM of wslc or of a distribution, and that VM from the runner.
+        function Measure-Machine {
+          $memory = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
+          $disk = [IO.DriveInfo]::new($env:SystemDrive).AvailableFreeSpace / 1GB
+          $script:lowestMemory = [Math]::Min($script:lowestMemory, $memory)
+          $script:lowestDisk = [Math]::Min($script:lowestDisk, $disk)
+          if ([DateTime]::UtcNow -ge $script:nextReport) {
+            Write-Host ('Free on the runner: {0:N1} GB of memory, {1:N1} GB on {2}' -f $memory, $disk, $env:SystemDrive)
+            $script:nextReport = [DateTime]::UtcNow.AddMinutes(1)
+          }
+        }
+
         $projects = @($env:TEST_PROJECTS -split '\s+' | Where-Object { $_ })
         $end = if ($env:TOTAL_MINUTES) { [DateTime]::UtcNow.AddMinutes([int]$env:TOTAL_MINUTES) } else { [DateTime]::MaxValue }
         $failed = @()
@@ -82,6 +95,10 @@ runs:
 
           Write-Host "== $env:RESULT_NAME"
           $script:shown = 0
+          $script:lowestMemory = [double]::MaxValue
+          $script:lowestDisk = [double]::MaxValue
+          $script:nextReport = [DateTime]::UtcNow
+          Measure-Machine
           # Without -NoNewWindow and without redirection, Start-Process passes no handle of this step on.
           $tests = Start-Process -FilePath cmd.exe -ArgumentList '/c', "`"$run`"" -WorkingDirectory $env:GITHUB_WORKSPACE -WindowStyle Hidden -PassThru
           $deadline = [DateTime]::UtcNow.AddMinutes([int]$env:DEADLINE_MINUTES)
@@ -89,6 +106,7 @@ runs:
           while (-not $tests.HasExited -and [DateTime]::UtcNow -lt $deadline) {
             Start-Sleep -Seconds 10
             Show-NewLines
+            Measure-Machine
           }
 
           if (-not $tests.HasExited) {
@@ -119,6 +137,8 @@ runs:
               $failed += $project
             }
           }
+
+          Write-Host ('Lowest free on the runner during {0}: {1:N1} GB of memory, {2:N1} GB on {3}' -f $env:RESULT_NAME, $script:lowestMemory, $script:lowestDisk, $env:SystemDrive)
 
           if ($env:PRUNE -eq 'wslc') {
             foreach ($id in @(wslc list --all --quiet --no-trunc)) { wslc rm --force --volumes $id }
