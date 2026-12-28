@@ -17,7 +17,7 @@ public sealed partial class RedisContainerTest(ITestOutputHelper testOutputHelpe
 }
 // # --8<-- [end:ConfigureRedisContainer]
 
-[TestCaseOrderer(ordererType: typeof(GoldBull.Berth.Xunit.Tests.AlphabeticalTestCaseOrderer))]
+[TestMethodOrderer(ordererType: typeof(GoldBull.Berth.Xunit.Tests.AlphabeticalTestMethodOrderer))]
 public sealed partial class RedisContainerTest
 {
 	[Fact]
