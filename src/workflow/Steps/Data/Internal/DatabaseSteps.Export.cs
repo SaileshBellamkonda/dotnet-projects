@@ -149,9 +149,9 @@ internal sealed partial class DatabaseSteps
 					dbCommand.Parameters.Add(dbParameter);
 				}
 
-				if (_databaseOptions.CommandTimeout is { } commandTimeout)
+				if (CommandTimeoutSeconds is { } commandTimeout)
 				{
-					dbCommand.CommandTimeout = (int)commandTimeout.TotalSeconds;
+					dbCommand.CommandTimeout = commandTimeout;
 				}
 
 				_databaseOptions.ConfigureDbCommand?.Invoke(dbCommand);

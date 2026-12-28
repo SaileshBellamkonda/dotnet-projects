@@ -63,14 +63,18 @@ name `Reports`, the steps run as `Reports/Database/Query` and so on, and a workf
 | `ProviderName` | required | The name the factory is registered under |
 | `ConfigureDbParameter` | none | Runs for every parameter before it is added |
 | `ConfigureDbCommand` | none | Runs for every command before it executes |
-| `CommandTimeout` | the provider's | Time limit of each command, in whole seconds |
+| `CommandTimeout` | the provider's | Time limit of each command, rounded up to whole seconds |
 | `MaxRows` | 10,000 | Rows that `Query` returns |
 | `MaxBulkRows` | 100,000 | Rows of one `BulkInsert` |
 | `AllowedRoots` | empty | Folders that `Export` may write to |
 | `MaxExportBytes` | 1 GiB | Size of the file that `Export` writes |
 
 The host does not start without `ConnectionString` and `ProviderName`. A limit below 1 fails when the steps are created,
-and `null` removes it. A `CommandTimeout` below one second becomes 0, which most providers read as no limit.
+and `null` removes it.
+
+A positive `CommandTimeout` is rounded up to the next whole second, so 200 milliseconds is 1 second. Zero and
+`Timeout.InfiniteTimeSpan` become 0, which most providers read as no limit. Npgsql refuses a negative time of one second
+or more, and the step fails.
 
 ## 2. Query, NonQuery and Scalar
 

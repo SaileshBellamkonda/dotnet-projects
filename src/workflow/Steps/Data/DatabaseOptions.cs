@@ -42,12 +42,18 @@ public sealed class DatabaseOptions
 	/// <summary>
 	/// Gets or sets how long a command may run before the provider cancels it, or <see langword="null"/> to use the provider's own default.
 	/// </summary>
-	/// <value>A <see cref="TimeSpan"/> applied to <see cref="DbCommand.CommandTimeout"/> (truncated to whole seconds), or <see langword="null"/>.</value>
+	/// <value>A <see cref="TimeSpan"/> applied to <see cref="DbCommand.CommandTimeout"/> in whole seconds, or <see langword="null"/>.</value>
 	/// <remarks>
+	/// <para>
+	/// A positive time is rounded up to the next whole second. Zero, and a negative time above -1 second such as <see cref="Timeout.InfiniteTimeSpan"/>, become
+	/// 0, which most providers read as no limit. A negative time of one second or more is handed to the provider, which may refuse it.
+	/// </para>
+	/// <para>
 	/// Applied before <see cref="ConfigureDbCommand"/> runs, so that delegate can still override it per command.
 	/// This is a provider-enforced timeout distinct from <see cref="CancellationToken"/> cooperative cancellation:
 	/// a provider that ignores its own cancellation token still respects this, and a caller that wants a longer
 	/// wall-clock bound than the token that will actually run the command should set both.
+	/// </para>
 	/// </remarks>
 	public TimeSpan? CommandTimeout { get; set; }
 

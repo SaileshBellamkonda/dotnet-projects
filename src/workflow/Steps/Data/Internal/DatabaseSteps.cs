@@ -321,9 +321,9 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 						}
 					}
 
-					if (_databaseOptions.CommandTimeout is { } commandTimeout)
+					if (CommandTimeoutSeconds is { } commandTimeout)
 					{
-						dbCommand.CommandTimeout = (int)commandTimeout.TotalSeconds;
+						dbCommand.CommandTimeout = commandTimeout;
 					}
 
 					_databaseOptions.ConfigureDbCommand?.Invoke(dbCommand);
@@ -404,9 +404,9 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 						}
 					}
 
-					if (_databaseOptions.CommandTimeout is { } commandTimeout)
+					if (CommandTimeoutSeconds is { } commandTimeout)
 					{
-						dbCommand.CommandTimeout = (int)commandTimeout.TotalSeconds;
+						dbCommand.CommandTimeout = commandTimeout;
 					}
 
 					_databaseOptions.ConfigureDbCommand?.Invoke(dbCommand);
@@ -515,9 +515,9 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 						}
 					}
 
-					if (_databaseOptions.CommandTimeout is { } commandTimeout)
+					if (CommandTimeoutSeconds is { } commandTimeout)
 					{
-						dbCommand.CommandTimeout = (int)commandTimeout.TotalSeconds;
+						dbCommand.CommandTimeout = commandTimeout;
 					}
 
 					_databaseOptions.ConfigureDbCommand?.Invoke(dbCommand);

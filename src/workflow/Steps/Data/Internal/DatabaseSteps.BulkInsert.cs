@@ -180,9 +180,9 @@ internal sealed partial class DatabaseSteps
 		{
 			batch.Connection = load.Connection;
 			batch.Transaction = transaction;
-			if (_databaseOptions.CommandTimeout is { } commandTimeout)
+			if (CommandTimeoutSeconds is { } commandTimeout)
 			{
-				batch.Timeout = (int)commandTimeout.TotalSeconds;
+				batch.Timeout = commandTimeout;
 			}
 
 			for (int index = first; index < first + count; index++)
@@ -227,9 +227,9 @@ internal sealed partial class DatabaseSteps
 				dbCommand.Transaction = transaction;
 				dbCommand.CommandText = load.Insert;
 				AddRowParameters(dbCommand.Parameters, load, index);
-				if (_databaseOptions.CommandTimeout is { } commandTimeout)
+				if (CommandTimeoutSeconds is { } commandTimeout)
 				{
-					dbCommand.CommandTimeout = (int)commandTimeout.TotalSeconds;
+					dbCommand.CommandTimeout = commandTimeout;
 				}
 
 				_databaseOptions.ConfigureDbCommand?.Invoke(dbCommand);

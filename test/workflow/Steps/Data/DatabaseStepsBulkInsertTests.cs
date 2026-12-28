@@ -188,6 +188,31 @@ public sealed class DatabaseStepsBulkInsertTests : IClassFixture<PostgreSqlServe
 		Assert.Empty(await ReadAsync($"SELECT v FROM {_table}").ConfigureAwait(true));
 	}
 
+	// The batch of the step, which the command hook does not reach, gets the time limit in whole seconds too.
+	[Theory]
+	[InlineData(500, 1)]
+	[InlineData(17_000, 17)]
+	public async Task BulkInsert_WithACommandTimeout_GivesItsBatchWholeSeconds(int milliseconds, int seconds)
+	{
+		await CreateTableAsync().ConfigureAwait(true);
+
+		await CreateSteps(options => options.CommandTimeout = TimeSpan.FromMilliseconds(milliseconds))
+			.ExecuteBulkInsertV1Async(_table, ["v"], Keys("a"), cancellationToken: Token).ConfigureAwait(true);
+
+		Assert.Equal(seconds, _factory.LastBatchTimeout());
+	}
+
+	[Fact]
+	public async Task BulkInsert_WithANegativeCommandTimeoutOfSeconds_IsRefusedByNpgsql()
+	{
+		await CreateTableAsync().ConfigureAwait(true);
+
+		await Assert.ThrowsAsync<StepFailureException>(() => CreateSteps(static options => options.CommandTimeout = TimeSpan.FromSeconds(-5))
+			.ExecuteBulkInsertV1Async(_table, ["v"], Keys("a"), cancellationToken: Token)).ConfigureAwait(true);
+
+		Assert.Empty(await ReadAsync($"SELECT v FROM {_table}").ConfigureAwait(true));
+	}
+
 	[Fact]
 	public async Task BulkInsert_WhenCanceledDuringABatch_ThrowsOperationCanceledAndKeepsNothing()
 	{

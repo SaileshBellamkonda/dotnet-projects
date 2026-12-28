@@ -26,12 +26,19 @@ internal sealed class WrappingProviderFactory : DbProviderFactory, IDisposable
 	/// <summary>Gets the number of batches the step has asked for.</summary>
 	public int Batches { get; private set; }
 
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The step that asked for the batch disposes it.")]
+	private DbBatch? _lastBatch;
+
+	/// <summary>Gets the time limit of the last batch the step asked for.</summary>
+	public int LastBatchTimeout() => _lastBatch!.Timeout;
+
 	public override bool CanCreateBatch => _inner.CanCreateBatch;
 
 	public override DbBatch CreateBatch()
 	{
 		Batches++;
-		return _inner.CreateBatch();
+		_lastBatch = _inner.CreateBatch();
+		return _lastBatch;
 	}
 
 	public override DbConnection? CreateConnection() => _inner.CreateConnection();

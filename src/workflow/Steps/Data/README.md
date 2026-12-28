@@ -146,7 +146,7 @@ StepResponse<DatabaseExportResultV1> export = await db.ExecuteExportV1Async(
 | `MaxRows` | 10,000 | The rows that `Query` returns; more fail the step |
 | `MaxBulkRows` | 100,000 | The rows of one `BulkInsert` |
 | `MaxExportBytes` | 1 GiB | The file that `Export` writes; a larger one fails the step and leaves no file |
-| `CommandTimeout` | The provider's | Each command |
+| `CommandTimeout` | The provider's | Each command, rounded up to whole seconds |
 
 `null` removes `MaxRows`, `MaxBulkRows` or `MaxExportBytes`.
 
