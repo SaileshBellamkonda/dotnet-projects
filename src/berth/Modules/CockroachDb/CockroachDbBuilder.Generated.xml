@@ -19,10 +19,13 @@
 		<description>Environment variable: <c>COCKROACH_PASSWORD=</c> (see <see cref="M:GoldBull.Berth.Modules.CockroachDb.CockroachDbBuilder.WithPassword(System.String)" />)</description>
 	  </item>
 	  <item>
+		<description>Environment variable: <c>COCKROACH_CONNECT_TIMEOUT=120</c>, the seconds the clients inside the container wait for the server.</description>
+	  </item>
+	  <item>
 		<description>Command: <c>start-single-node --insecure</c></description>
 	  </item>
 	  <item>
-		<description>Wait strategy: Waits until the HTTP request <c>GET /health</c> to port <c>8080</c> is completed successfully.</description>
+		<description>Wait strategy: Waits until the HTTP request <c>GET /health?ready=1</c> to port <c>8080</c> is completed successfully.</description>
 	  </item>
 	</list>
 	</member>

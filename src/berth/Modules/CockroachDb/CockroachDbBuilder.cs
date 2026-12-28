@@ -148,17 +148,22 @@ public sealed class CockroachDbBuilder : ContainerBuilder<CockroachDbBuilder, Co
 	/// <inheritdoc />
 	protected override CockroachDbBuilder Init()
 	{
+		// The entrypoint of the image asks the new server whether the database and the user exist. Its client gives up after
+		// 15 seconds and the script takes that for "no": creating what already exists then fails, and the container exits. A
+		// first start can take longer than that, so the client gets more time. The server is ready once it accepts SQL, which
+		// is later than the moment its health endpoint answers.
 		return base.Init()
 			.WithPortBinding(CockroachDbPort, true)
 			.WithPortBinding(CockroachDbRestPort, true)
 			.WithDatabase(DefaultDatabase)
 			.WithUsername(DefaultUsername)
 			.WithPassword(DefaultPassword)
+			.WithEnvironment("COCKROACH_CONNECT_TIMEOUT", "120")
 			.WithCommand("start-single-node")
 			.WithCommand("--insecure")
 			.WithConnectionStringProvider(() => new CockroachDbConnectionStringProvider())
 			.WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/health").ForPort(CockroachDbRestPort)));
+				request.ForPath("/health?ready=1").ForPort(CockroachDbRestPort)));
 	}
 
 	/// <inheritdoc />
