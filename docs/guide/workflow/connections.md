@@ -4,9 +4,9 @@ A connection is a named set of settings and secret references for one external s
 gets an HTTP client that already authenticates, retries, keeps to the permitted paths and refuses internal addresses.
 Workflow input and history carry the name, not the credential.
 
-In this repository the step [`Http/Send`](http.md), the OpsRotaPlus
-[webhook steps](../opsrotaplus/escalation.md#webhook-connections) and the test step `Connections/Test` read connections,
-beside the steps that you write.
+In this repository the steps [`Http/Send`, `Http/Download`, `Http/Upload`, `Http/GraphQL` and `Http/Soap`](http.md), the
+OpsRotaPlus [webhook steps](../opsrotaplus/escalation.md#webhook-connections) and the test step `Connections/Test` read
+connections, beside the steps that you write.
 
 ## 1. Packages
 

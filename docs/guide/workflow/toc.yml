@@ -24,6 +24,8 @@
   href: step-libraries.md
 - name: Connections
   href: connections.md
+- name: Database steps
+  href: database.md
 - name: HTTP requests
   href: http.md
 - name: Data transforms

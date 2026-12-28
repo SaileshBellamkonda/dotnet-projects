@@ -8,7 +8,7 @@
 > covered in full, catalogue and all, by [NetTiller workflow steps](../nettiller/11a-registration-and-step-catalogue.md#11-workflow-steps); this doc only places
 > it in the cross-product-exception pattern. General workflow/step/entity authoring is in
 > [Workflow authoring guide](authoring-guide.md). Engine, storage and the REST API are covered by the other docs in
-> this folder. See also [Transforming data in a workflow](transform.md), [Working with files](files.md) and
+> this folder. See also [Database steps](database.md), [Transforming data in a workflow](transform.md), [Working with files](files.md) and
 > [Running programs](script.md).
 
 ## Table of Contents
@@ -73,7 +73,7 @@ structured failure rather than an arbitrary CLR exception (a cancellation reques
 
 **`Workflow.Steps.Data`** (`GoldBull.Workflow.Steps.Data`, under `src/workflow/Steps/Data/`) is a single project
 combining the contract and the implementation. It defines `IDatabaseSteps`
-(`src/workflow/Steps/Data/IDatabaseSteps.cs`): three provider-agnostic database operations, all parameterized
+(`src/workflow/Steps/Data/IDatabaseSteps.cs`): provider-agnostic database operations, all parameterized
 to prevent SQL injection.
 
 **The command text is trusted input.** The parameterization covers parameter values only: each is bound through a
@@ -82,7 +82,7 @@ to the database provider as given, so a workflow must never build them from untr
 an HTTP response or a message. Whoever controls them runs SQL, or any stored procedure, with the rights of the
 connection, so give the account of the connection string only the rights the workflows need.
 
-The operations:
+[Database steps](database.md) covers all six, with transactions, bulk inserts and exports. The first three:
 
 - `ExecuteQueryV2Async(command, parameters?, commandType = Text)` → `StepResponse<JsonArray>`: one `JsonObject`
   per result row.
@@ -351,7 +351,8 @@ line.
   returns the content inline as base64 subject to `SshOptions.MaxInlineTransferBytes`, which is checked against the
   reported file size and again while the content arrives. A download to a local path is written to a temporary file next
   to the target and moved over it only after the transfer succeeded, so a failed transfer leaves an existing target
-  intact.
+  intact. The path is resolved again during that write, and the step fails if it changed. A replaced file keeps only its
+  permission bits, not its owner, group or access lists.
 
 **`LocalPath` is confined to `SshOptions.AllowedLocalRoots` by default.** Both requests' `LocalPath` is step
 input, which can originate from a workflow start payload. Unrestricted, it would let a caller read or write any
@@ -476,7 +477,7 @@ Contributor material, moved to `docs/dev/workflow/step-libraries.md`.
 **`Workflow.Steps.Connections`** (`GoldBull.Workflow.Steps.Connections`) has one step, `Connections/Test`, and the
 workflow `Connections/TestWorkflow` that runs it. Register them with
 `AddConnectionSteps().AddConnectionTestWorkflow()` beside `AddConnections`. The names that begin with `Connections`
-are reserved. `Http/Send` also [reads a connection](http.md), as does [`Webhook/Send`](crypto-and-webhook-send.md), and so do the OpsRotaPlus webhook steps; the other
+are reserved. `Http/Send`, `Http/Download`, `Http/Upload`, `Http/GraphQL` and `Http/Soap` also [read a connection](http.md), as does [`Webhook/Send`](crypto-and-webhook-send.md), and so do the OpsRotaPlus webhook steps; the other
 libraries on this page do not.
 [Workflow connections](connections.md) says how to declare, test and use one.
 
