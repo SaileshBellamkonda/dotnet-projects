@@ -57,4 +57,5 @@ With `AddSshSteps("Bastion")`, configure the options under that name and call
 
 ## Documentation
 
-[Step libraries: SSH](https://saileshbellamkonda.github.io/dotnet-projects/workflow/step-libraries.html#6-ssh)
+- [Transferring files with SFTP and FTPS](https://saileshbellamkonda.github.io/dotnet-projects/workflow/file-transfer.html)
+- [Step libraries: SSH](https://saileshbellamkonda.github.io/dotnet-projects/workflow/step-libraries.html#6-ssh)
