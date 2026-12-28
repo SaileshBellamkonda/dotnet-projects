@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.Workflow.Steps.Mail;
@@ -232,9 +233,15 @@ public abstract partial class EmailSenderContractTests
 
 	private ServiceProvider Provider(SmtpTestServer server, Action<SmtpSettings>? configure = null) => Provider(server.Port, configure);
 
-	private ServiceProvider Provider(int port, Action<SmtpSettings>? configure = null)
+	private ServiceProvider Provider(int port, Action<SmtpSettings>? configure = null, RecordingLoggerFactory? log = null)
 	{
 		ServiceCollection services = [];
+		if (log is not null)
+		{
+			services.AddSingleton<ILoggerFactory>(log);
+			services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
+		}
+
 		services.Configure<SmtpSettings>(settings =>
 		{
 			settings.Host = "127.0.0.1";

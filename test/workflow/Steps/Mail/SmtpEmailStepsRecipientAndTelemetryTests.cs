@@ -60,6 +60,34 @@ public sealed class SmtpEmailStepsRecipientAndTelemetryTests
 		}
 	}
 
+	/// <summary>Verifies that version 2 counts its attempts and failures on the instruments of version 1.</summary>
+	/// <param name="rejectRecipients">Whether the server refuses the send.</param>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task SendEmailV2Async_Sent_IsCountedOnceWithItsOutcome(bool rejectRecipients)
+	{
+		SmtpTestServer server = new(rejectRecipients);
+		try
+		{
+			using CountingMeterFactory meters = new();
+			SmtpEmailSteps steps = Steps(server, meters);
+			EmailNotificationDataV2 request = new("sender@example.com", ["recipient@example.com"], "Subject", "Body");
+
+			Exception? thrown = await Record.ExceptionAsync(
+				() => steps.SendEmailV2Async(request, cancellationToken: TestContext.Current.CancellationToken)).ConfigureAwait(true);
+
+			Assert.Equal(rejectRecipients, thrown is StepFailureException);
+			Assert.Equal(1, meters.Total("step.send_email.runs"));
+			Assert.Equal(rejectRecipients ? 1 : 0, meters.Total("step.send_email.failures"));
+			Assert.Equal(0, meters.Total("step.send_email.active"));
+		}
+		finally
+		{
+			await server.DisposeAsync().ConfigureAwait(true);
+		}
+	}
+
 	/// <summary>Verifies that a cancellation through the token of the step is not a failure.</summary>
 	[Fact]
 	public async Task SendEmailV1Async_CanceledByTheCaller_CountsNoFailure()

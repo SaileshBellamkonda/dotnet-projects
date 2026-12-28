@@ -42,7 +42,7 @@ public static class WorkflowStepsMailWorkerBuilderExtensions
 	/// Thrown when <paramref name="builder"/> is <see langword="null"/>.
 	/// </exception>
 	/// <exception cref="OptionsValidationException">
-	/// Thrown when the host starts or the steps are resolved and the <see cref="SmtpSettings"/> have no <see cref="SmtpSettings.Host"/>, or carry a <see cref="SmtpSettings.Credential"/> while <see cref="SmtpSettings.UseSSL"/> is <see langword="false"/>.
+	/// Thrown when the host starts or the steps are resolved and the <see cref="SmtpSettings"/> have no <see cref="SmtpSettings.Host"/>, carry a <see cref="SmtpSettings.Credential"/> while <see cref="SmtpSettings.UseSSL"/> is <see langword="false"/>, or name a relative folder in <see cref="SmtpSettings.AllowedRoots"/>.
 	/// </exception>
 	/// <remarks>
 	/// <para>

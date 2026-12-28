@@ -16,8 +16,8 @@ namespace GoldBull.Workflow.Steps.Mail;
 /// <param name="Bcc">The addresses that receive a copy the other recipients do not see.</param>
 /// <param name="Attachments">The files to attach.</param>
 /// <param name="MessageId">
-/// The <c>Message-ID</c> of the message, such as <c>&lt;order-42@example.com&gt;</c>, with or without the angle brackets. The step makes one when it is left
-/// out. A step that is retried sends the message again, so give a value the workflow keeps when a mail system should see one message.
+/// The <c>Message-ID</c> of the message, such as <c>&lt;order-42@example.com&gt;</c>, with or without the angle brackets: one <c>left@right</c> in printable
+/// ASCII. The step makes one when it is left out. A step that is retried sends the message again, so give a value the workflow keeps when a mail system should see one message.
 /// </param>
 /// <remarks>No address, subject, message identifier, file name or media type may hold a line break.</remarks>
 public record EmailNotificationDataV2(

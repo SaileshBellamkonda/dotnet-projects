@@ -111,7 +111,7 @@ public sealed class SmtpSettings
 	public TimeSpan? SendTimeout { get; set; }
 
 	/// <summary>Gets the folders an attachment may be read from.</summary>
-	/// <value>Absolute paths. With none, an attachment cannot name a file.</value>
+	/// <value>Absolute paths, checked when the settings are resolved. With none, an attachment cannot name a file.</value>
 	public IList<string> AllowedRoots { get; } = [];
 
 	/// <summary>Gets or sets the largest size of the attachments of one message together.</summary>

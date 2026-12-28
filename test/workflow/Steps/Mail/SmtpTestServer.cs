@@ -23,17 +23,20 @@ internal sealed class SmtpTestServer : IAsyncDisposable
 	private readonly bool _rejectRecipients;
 	private readonly bool _silent;
 	private readonly bool _offerSignIn;
+	private readonly string _greeting;
 	private readonly Task _acceptLoop;
 
 	/// <summary>Starts listening.</summary>
 	/// <param name="rejectRecipients">Whether every <c>RCPT TO</c> is answered with an error.</param>
 	/// <param name="silent">Whether a connection is accepted and never greeted.</param>
 	/// <param name="offerSignIn">Whether the answer to <c>EHLO</c> offers <c>AUTH</c>.</param>
-	public SmtpTestServer(bool rejectRecipients = false, bool silent = false, bool offerSignIn = false)
+	/// <param name="greeting">The reply a new connection gets. Anything but a <c>220</c> reply refuses it.</param>
+	public SmtpTestServer(bool rejectRecipients = false, bool silent = false, bool offerSignIn = false, string greeting = "220 smtp.test ready")
 	{
 		_rejectRecipients = rejectRecipients;
 		_silent = silent;
 		_offerSignIn = offerSignIn;
+		_greeting = greeting;
 		_listener.Start();
 		_acceptLoop = AcceptAsync(_stopSource.Token);
 	}
@@ -126,7 +129,7 @@ internal sealed class SmtpTestServer : IAsyncDisposable
 		using NetworkStream stream = client.GetStream();
 		using StreamReader reader = new(stream, Encoding.Latin1);
 		using StreamWriter writer = new(stream, Encoding.Latin1) { NewLine = "\r\n", AutoFlush = true };
-		await writer.WriteLineAsync("220 smtp.test ready").ConfigureAwait(false);
+		await writer.WriteLineAsync(_greeting).ConfigureAwait(false);
 
 		string sender = string.Empty;
 		List<string> recipients = [];

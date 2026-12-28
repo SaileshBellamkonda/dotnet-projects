@@ -19,14 +19,15 @@ namespace GoldBull.Workflow.Steps.Mail.Internal;
 ///   <item>SMTP email delivery with SSL/TLS encryption support</item>
 ///   <item>HTML-to-plain-text conversion using configurable options</item>
 ///   <item>OpenTelemetry metrics for email send operations and conversions</item>
-///   <item>Support for To, CC, and Reply-To recipients</item>
+///   <item>Support for To, CC, and Reply-To recipients, and in version 2 for Bcc recipients and attachments</item>
 ///   <item>Automatic exception handling with conversion to <see cref="StepFailureException"/></item>
 /// </list>
 /// </para>
 /// <para>
 /// Exception handling:
 /// All SMTP errors (authentication failures, network errors, server rejections) are caught, logged, and re-thrown as
-/// <see cref="StepFailureException"/> to enable workflow error handling and retry policies.
+/// <see cref="StepFailureException"/> to enable workflow error handling and retry policies. Version 2 takes the password of
+/// the credential out of what it logs and throws.
 /// </para>
 /// <para>
 /// Telemetry:
@@ -40,7 +41,7 @@ namespace GoldBull.Workflow.Steps.Mail.Internal;
 /// <seealso href="https://learn.microsoft.com/en-us/dotnet/api/system.net.mail.smtpclient"/>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
 	Justification = "This class is instantiated via reflection by the Workflow runtime and used as the implementation of IEmailSteps, so it is not actually unused.")]
-internal sealed class SmtpEmailSteps : IEmailSteps
+internal sealed partial class SmtpEmailSteps : IEmailSteps
 {
 	/// <summary>
 	/// Gets the meter instance for collecting telemetry metrics across all email operations.
@@ -77,6 +78,18 @@ internal sealed class SmtpEmailSteps : IEmailSteps
 	/// Gets the up-down counter for tracking active email-to-text conversion operations.
 	/// </summary>
 	private readonly UpDownCounter<long> _activeEmailToTextV1;
+
+	/// <summary>Gets the meter instance of the instruments of <see cref="SendEmailV2Async"/>.</summary>
+	private readonly Meter _meterV2;
+
+	/// <summary>Counts the <see cref="SendEmailV2Async"/> attempts, on the instrument name of version 1.</summary>
+	private readonly Counter<long> _sendEmailRunCountV2;
+
+	/// <summary>Counts the <see cref="SendEmailV2Async"/> attempts that failed, on the instrument name of version 1.</summary>
+	private readonly Counter<long> _sendEmailFailureCountV2;
+
+	/// <summary>Tracks the <see cref="SendEmailV2Async"/> operations in progress, on the instrument name of version 1.</summary>
+	private readonly UpDownCounter<long> _activeSendEmailV2;
 
 	/// <summary>
 	/// Gets the shared HTML-to-text conversion options used for all conversion operations.
@@ -135,6 +148,10 @@ internal sealed class SmtpEmailSteps : IEmailSteps
 		_emailToTextCountV1 = _meterV1.CreateCounter<long>("step.email_to_text.runs");
 		_activeEmailToTextV1 = _meterV1.CreateUpDownCounter<long>("step.email_to_text.active");
 		_activeSendEmailV1 = _meterV1.CreateUpDownCounter<long>("step.send_email.active");
+		_meterV2 = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V2") ?? WorkflowInfrastructureMeter.Instance;
+		_sendEmailRunCountV2 = _meterV2.CreateCounter<long>("step.send_email.runs");
+		_sendEmailFailureCountV2 = _meterV2.CreateCounter<long>("step.send_email.failures");
+		_activeSendEmailV2 = _meterV2.CreateUpDownCounter<long>("step.send_email.active");
 	}
 
 	/// <summary>
@@ -156,10 +173,6 @@ internal sealed class SmtpEmailSteps : IEmailSteps
 		_htmlToTextOptions.Hr.Options.TrailingLineBreaks = 0;
 		_htmlToTextOptions.Table.Format = "dataTable";
 	}
-
-	/// <inheritdoc/>
-	public Task<EmailNotificationResultV2> SendEmailV2Async(EmailNotificationDataV2 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
 
 	/// <inheritdoc/>
 	public Task<string> EmailDataToTextV1Async(EmailNotificationDataV1 request)
