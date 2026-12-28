@@ -14,6 +14,9 @@ internal sealed partial class HttpSteps
 	// Deeper than this and the history could not write the result, which wraps the answer
 	private const int MAX_GRAPHQL_DEPTH = 60;
 
+	// Each error is an object with three members in the history, so an answer of many tiny ones would be many times its size there
+	private const int MAX_GRAPHQL_ERRORS = 1_000;
+
 	/// <inheritdoc />
 	public Task<HttpGraphQLResultV1> GraphQLV1Async(HttpGraphQLRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
@@ -83,7 +86,9 @@ internal sealed partial class HttpSteps
 				+ $"(status {result.StatusCode}): {Cut(result.Errors[0].Message)}");
 		}
 
-		return result;
+		return result.Errors.Count > MAX_GRAPHQL_ERRORS
+			? throw new ConnectionException(connection.Name, ConnectionFailureReason.ResponseTooLarge) { StatusCode = result.StatusCode }
+			: result;
 	}
 
 	// The structure is read from the answer as it came, and each part is redacted, so that a redaction cannot hide the errors

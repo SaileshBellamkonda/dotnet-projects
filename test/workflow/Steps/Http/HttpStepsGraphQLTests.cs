@@ -104,6 +104,34 @@ public sealed class HttpStepsGraphQLTests
 		Assert.Null(result.Errors[1].Extensions);
 	}
 
+	// An error of a few bytes becomes an object with three members in the result, so the number of errors is bounded.
+	[Fact]
+	public async Task AllowedErrors_UpToTheLimit_AreAllReturned()
+	{
+		using HttpStepsHost host = new() { Respond = static () => Answer(Errors(1000)) };
+
+		HttpGraphQLResultV1 result = await host.GraphQLAsync(new HttpGraphQLRequestV1("crm", QUERY) { AllowErrors = true }, Cancel).ConfigureAwait(true);
+
+		Assert.Equal(1000, result.Errors.Count);
+	}
+
+	[Theory]
+	[InlineData(HttpStatusCode.OK)]
+	[InlineData(HttpStatusCode.BadRequest)]
+	public async Task MoreErrorsThanAResultKeeps_FailTheStep(HttpStatusCode status)
+	{
+		using HttpStepsHost host = new() { Respond = () => Answer(Errors(1001), status) };
+
+		ConnectionException allowed = await HttpStepsHost.FailsWithAsync<ConnectionException>(
+			() => host.GraphQLAsync(new HttpGraphQLRequestV1("crm", QUERY) { AllowErrors = true }, Cancel)).ConfigureAwait(true);
+		StepFailureException refused = await Assert.ThrowsAsync<StepFailureException>(
+			() => host.GraphQLAsync(new HttpGraphQLRequestV1("crm", QUERY), Cancel)).ConfigureAwait(true);
+
+		Assert.Equal(ConnectionFailureReason.ResponseTooLarge, allowed.Reason);
+		Assert.Equal((int)status, allowed.StatusCode);
+		Assert.Contains("1001 error(s)", refused.Message, StringComparison.Ordinal);
+	}
+
 	[Theory]
 	[InlineData("""{"data":{"a":1},"errors":[]}""")]
 	[InlineData("""{"data":{"a":1},"errors":null}""")]
@@ -196,6 +224,8 @@ public sealed class HttpStepsGraphQLTests
 		Assert.Equal(ConnectionFailureReason.StepNotAllowed, failure.Reason);
 		Assert.Equal(0, server.Requests);
 	}
+
+	private static string Errors(int count) => "{\"errors\":[" + string.Join(',', Enumerable.Repeat("{}", count)) + "]}";
 
 	private static HttpResponseMessage Answer(string body, HttpStatusCode status = HttpStatusCode.OK)
 		=> new(status) { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };

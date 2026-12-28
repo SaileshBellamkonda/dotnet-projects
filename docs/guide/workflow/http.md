@@ -230,6 +230,7 @@ The step fails when:
 - the status is outside 2xx and the answer holds no GraphQL errors, or the status is 401 or 403.
 - the answer is not a GraphQL answer, even with `AllowErrors`. JSON nested about 60 levels deep counts as that.
 - the body is larger than `MaxInlineBytes` or the limit of the connection.
+- the answer holds more than 1,000 errors, also with `AllowErrors`.
 
 A request is a `POST`, so the connection repeats it, a query too, only with an `IdempotencyKey` (and once after a 401 with
 new credentials). A workflow retry sends it again either way. The history keeps the document, the variables, the data and
