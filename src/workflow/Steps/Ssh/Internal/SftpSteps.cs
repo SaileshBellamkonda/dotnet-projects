@@ -28,6 +28,11 @@ internal sealed class SftpSteps : ISftpSteps
 {
 	private const int STREAM_BUFFER_SIZE = 81_920;
 
+	private const UnixFileMode PERMISSION_BITS =
+		UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+		| UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+		| UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
+
 	#region Meters
 	private readonly Meter _meterV1;
 	#endregion
@@ -325,13 +330,12 @@ internal sealed class SftpSteps : ISftpSteps
 			_downloadCountV1, _downloadFailureCountV1, _activeDownloadV1, _downloadDurationV1, _downloadBytesV1, cancellationToken);
 	}
 
-	private static async Task<SftpTransferResultV1> DownloadToLocalPathAsync(SftpClient client, SftpDownloadRequestV1 request, CancellationToken cancellationToken)
+	private async Task<SftpTransferResultV1> DownloadToLocalPathAsync(SftpClient client, SftpDownloadRequestV1 request, CancellationToken cancellationToken)
 	{
 		long startTimestamp = Stopwatch.GetTimestamp();
-		// Written to a temporary file next to the target and moved over it only on success, so a failed transfer
-		// never destroys an existing file.
-		long byteCount = await AtomicFileWriter.WriteAsync(
+		long byteCount = await WriteDownloadAsync(
 			request.LocalPath!,
+			_sshOptions.AllowedLocalRoots,
 			request.Overwrite,
 			(target, token) => client.DownloadFileAsync(request.RemotePath, target, token),
 			cancellationToken).ConfigureAwait(false);
@@ -390,6 +394,36 @@ internal sealed class SftpSteps : ISftpSteps
 			ContentBase64: Convert.ToBase64String(content),
 			Duration: Stopwatch.GetElapsedTime(startTimestamp, Stopwatch.GetTimestamp()));
 	}
+
+	/// <summary>Writes a download to its local file.</summary>
+	/// <param name="destination">The path that <see cref="ResolveLocalPath"/> returned for the request.</param>
+	/// <param name="allowedRoots"><see cref="SshOptions.AllowedLocalRoots"/>.</param>
+	/// <param name="overwrite">Whether an existing file may be replaced.</param>
+	/// <param name="download">Writes the content of the remote file to the stream it is given.</param>
+	/// <param name="cancellationToken">The token of the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the number of bytes written.</returns>
+	/// <remarks>A replaced file keeps its permission bits.</remarks>
+	/// <exception cref="StepFailureException">Thrown when the path is no longer the one that was checked before connecting.</exception>
+	internal static Task<long> WriteDownloadAsync(
+		string destination, IList<string> allowedRoots, bool overwrite, Func<Stream, CancellationToken, Task> download, CancellationToken cancellationToken)
+		// Written to a temporary file next to the target and moved over it only on success, so a failed transfer
+		// never destroys an existing file.
+		=> AtomicFileWriter.WriteAsync(
+			destination,
+			overwrite,
+			newFile => ReplacedMode(destination, newFile),
+			(target, token) =>
+			{
+				// Resolved again once the temporary file exists, so that a folder that became a link since the first check gets no content
+				return string.Equals(ResolveLocalPath(destination, allowedRoots, ConfinedPathIntent.Write), destination, StringComparison.Ordinal)
+					? download(target, token)
+					: throw new StepFailureException($"LocalPath '{destination}' is not allowed: it changed while the step ran.", failureDetails: null);
+			},
+			cancellationToken);
+
+	// A replaced file keeps its permissions, so that the download is no wider than what was there
+	private static UnixFileMode ReplacedMode(string destination, UnixFileMode newFile)
+		=> !OperatingSystem.IsWindows() && File.Exists(destination) ? File.GetUnixFileMode(destination) & PERMISSION_BITS : newFile;
 
 	/// <summary>Confines a <c>LocalPath</c> to the allowed roots, before any connection is opened.</summary>
 	/// <param name="localPath">The path of the request, which can come from a workflow start payload.</param>
