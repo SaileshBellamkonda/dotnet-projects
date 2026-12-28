@@ -164,6 +164,69 @@ public sealed class AtomicFileWriterTests : IDisposable
 		Assert.Equal("untouched", await File.ReadAllTextAsync(pointedAt, TestContext.Current.CancellationToken).ConfigureAwait(true));
 	}
 
+	/// <summary>
+	/// Verifies that nobody else can open the temporary file while it is written, and that the finished file gets the
+	/// permissions that any new file gets here.
+	/// </summary>
+	[Fact]
+	public async Task WriteAsync_WhileWriting_TheTemporaryFileIsPrivate()
+	{
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.Skip("Windows has no Unix permissions.");
+			return;
+		}
+
+		string reference = Path.Combine(_directory, "reference");
+		await File.WriteAllTextAsync(reference, "", TestContext.Current.CancellationToken).ConfigureAwait(true);
+		UnixFileMode writing = default;
+
+		await AtomicFileWriter.WriteAsync(
+			_target,
+			overwrite: false,
+			(stream, _) =>
+			{
+#pragma warning disable CA1416 // Skipped on Windows above
+				writing = File.GetUnixFileMode(((FileStream)stream).SafeFileHandle);
+#pragma warning restore CA1416
+				return Task.CompletedTask;
+			},
+			TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, writing);
+		Assert.Equal(File.GetUnixFileMode(reference), File.GetUnixFileMode(_target));
+	}
+
+	/// <summary>Verifies that chosen permissions are asked with those of a new file and set on the finished file.</summary>
+	[Fact]
+	public async Task WriteAsync_ChosenPermissions_AreSetOnTheFinishedFile()
+	{
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.Skip("Windows has no Unix permissions.");
+			return;
+		}
+
+		string reference = Path.Combine(_directory, "reference");
+		await File.WriteAllTextAsync(reference, "", TestContext.Current.CancellationToken).ConfigureAwait(true);
+		UnixFileMode asked = default;
+
+		await AtomicFileWriter.WriteAsync(
+			_target,
+			overwrite: false,
+			newFile =>
+			{
+				asked = newFile;
+				return UnixFileMode.UserRead | UnixFileMode.GroupRead;
+			},
+			Content("hello"),
+			TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.Equal(File.GetUnixFileMode(reference), asked);
+		Assert.Equal(UnixFileMode.UserRead | UnixFileMode.GroupRead, File.GetUnixFileMode(_target));
+		Assert.Equal("hello", await ReadTargetAsync().ConfigureAwait(true));
+	}
+
 	/// <inheritdoc/>
 	public void Dispose() => Directory.Delete(_directory, recursive: true);
 

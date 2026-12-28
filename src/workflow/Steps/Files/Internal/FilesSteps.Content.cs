@@ -60,7 +60,7 @@ internal sealed partial class FilesSteps
 		byte[] digest = SHA256.HashData(content);
 		FileWriteResultV1 result = new(path, content.Length, Convert.ToHexStringLower(digest));
 
-		UnixFileMode? mode = null;
+		Func<UnixFileMode, UnixFileMode>? permissions = null;
 		if (FileContent.Attributes(path) is { } attributes)
 		{
 			if ((attributes & FileAttributes.Directory) != 0)
@@ -76,10 +76,13 @@ internal sealed partial class FilesSteps
 					: throw Refusal.Because($"'{path}' exists and may not be replaced.");
 			}
 
-			mode = FileContent.ModeOf(path);
+			if (FileContent.ModeOf(path) is { } kept)
+			{
+				permissions = _ => kept;
+			}
 		}
 
-		await StoreAsync(request.Path, path, request.Overwrite, mode, (target, token) => target.WriteAsync(content, token).AsTask(), cancellationToken)
+		await StoreAsync(request.Path, path, request.Overwrite, permissions, (target, token) => target.WriteAsync(content, token).AsTask(), cancellationToken)
 			.ConfigureAwait(false);
 		return result;
 	}
@@ -141,21 +144,28 @@ internal sealed partial class FilesSteps
 		string requested,
 		string target,
 		bool overwrite,
-		UnixFileMode? mode,
+		Func<UnixFileMode, UnixFileMode>? permissions,
 		Func<Stream, CancellationToken, Task> write,
 		CancellationToken cancellationToken)
-		=> AtomicFileWriter.WriteAsync(
-			target,
-			overwrite,
-			async (stream, token) =>
-			{
-				if (!string.Equals(Resolve(requested, ConfinedPathIntent.Write), target, StringComparison.Ordinal))
-				{
-					throw Refusal.Because($"'{target}' changed while the step ran.");
-				}
+	{
+		// The temporary file lies beside its target, which for a root is outside every root
+		if (_resolver.IsRoot(target))
+		{
+			throw Refusal.Because($"'{target}' is a configured root, where no file is written.");
+		}
 
-				FileContent.SetMode(stream, mode);
-				await write(stream, token).ConfigureAwait(false);
-			},
-			cancellationToken);
+		async Task CheckedWriteAsync(Stream stream, CancellationToken token)
+		{
+			if (!string.Equals(Resolve(requested, ConfinedPathIntent.Write), target, StringComparison.Ordinal))
+			{
+				throw Refusal.Because($"'{target}' changed while the step ran.");
+			}
+
+			await write(stream, token).ConfigureAwait(false);
+		}
+
+		return permissions is null
+			? AtomicFileWriter.WriteAsync(target, overwrite, CheckedWriteAsync, cancellationToken)
+			: AtomicFileWriter.WriteAsync(target, overwrite, permissions, CheckedWriteAsync, cancellationToken);
+	}
 }

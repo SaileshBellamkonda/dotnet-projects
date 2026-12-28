@@ -139,6 +139,64 @@ public sealed class FileSafetyTests
 		Assert.Equal(PRIVATE, File.GetUnixFileMode(destination));
 	}
 
+	// A replaced file takes no permission that either the source or the file it replaces did not give
+	[Theory]
+	[InlineData(false, "644", "600", "600")]
+	[InlineData(true, "644", "600", "600")]
+	[InlineData(false, "600", "644", "600")]
+	[InlineData(false, "640", "604", "600")]
+	public async Task Transfer_OverAFile_GivesNoMoreThanBothAllowed(bool move, string source, string destination, string expected)
+	{
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.Skip("Windows has no Unix permissions.");
+			return;
+		}
+
+		using FilesStepsHost host = new();
+		string from = FilesStepsHost.Put(host.Root, "a.txt");
+		string to = FilesStepsHost.Put(host.Root, "b.txt", "old");
+		File.SetUnixFileMode(from, (UnixFileMode)Convert.ToInt32(source, 8));
+		File.SetUnixFileMode(to, (UnixFileMode)Convert.ToInt32(destination, 8));
+
+		await (move ? host.MoveAsync(from, to, overwrite: true) : host.CopyAsync(from, to, overwrite: true)).ConfigureAwait(true);
+
+		Assert.Equal((UnixFileMode)Convert.ToInt32(expected, 8), File.GetUnixFileMode(to));
+		Assert.Equal("content", await FilesStepsHost.TextAsync(to).ConfigureAwait(true));
+	}
+
+	// The temporary file of a write lies beside its target, which for a root that is not there yet is outside every root
+	[Theory]
+	[InlineData("write")]
+	[InlineData("copy")]
+	public async Task AFileInPlaceOfARoot_Fails_AndWritesNothing(string operation)
+	{
+		using FilesStepsHost host = new(static options =>
+			options.AllowedRoots.Add(Path.Join(Path.GetDirectoryName(options.AllowedRoots[0]), "missing")));
+		string source = FilesStepsHost.Put(host.Root, "a.txt");
+		string root = Path.Join(Path.GetDirectoryName(host.Root), "missing");
+		string[] before = host.Snapshot();
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => operation == "write" ? host.WriteAsync(root, "content") : (Task)host.CopyAsync(source, root)).ConfigureAwait(true);
+
+		Assert.Contains("configured root", failure.Message, StringComparison.Ordinal);
+		Assert.Equal(before, host.Snapshot());
+	}
+
+	// macOS takes both Unicode forms of a name for one folder, so a root is found under either
+	[Fact]
+	public async Task Delete_AFolderThatHoldsARootInAnotherUnicodeForm_Fails()
+	{
+		using FilesStepsHost host = new(static options =>
+			options.ReadOnlyRoots.Add(Path.Join(options.AllowedRoots[0], "caf\u00e9", "locked")));
+		string inner = FilesStepsHost.Put(Path.Join(host.Root, "cafe\u0301", "locked"), "a.txt");
+
+		await Assert.ThrowsAsync<StepFailureException>(() => host.DeleteAsync(Path.Join(host.Root, "cafe\u0301"), recursive: true)).ConfigureAwait(true);
+
+		Assert.True(File.Exists(inner));
+	}
+
 	[Fact]
 	public async Task Write_OverAPrivateFile_KeepsItPrivate()
 	{

@@ -67,6 +67,24 @@ public sealed class FileListTests
 		Assert.Equal(truncated, result.Truncated);
 	}
 
+	// A pattern that matches little or nothing must not walk a tree of any size, so what is looked at is limited as well
+	[Theory]
+	[InlineData(3, 0, false)]
+	[InlineData(2, 0, true)]
+	public async Task List_StopsAfterTheMostEntriesItMayLookAt(int limit, int count, bool truncated)
+	{
+		using FilesStepsHost host = new(options => options.MaxListVisitedEntries = limit);
+		foreach (string name in new[] { "a", "b", "c" })
+		{
+			FilesStepsHost.Put(host.Root, name);
+		}
+
+		FileListResultV1 result = await host.ListAsync(host.Root, pattern: "none").ConfigureAwait(true);
+
+		Assert.Equal(count, result.Entries.Count);
+		Assert.Equal(truncated, result.Truncated);
+	}
+
 	[Theory]
 	[InlineData("a.txt", null)]
 	[InlineData("missing", null)]

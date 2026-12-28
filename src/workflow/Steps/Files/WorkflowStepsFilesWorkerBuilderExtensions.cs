@@ -32,6 +32,7 @@ public static class WorkflowStepsFilesWorkerBuilderExtensions
 			.Validate(static options => options.MaxInlineBytes > 0, "FileStepOptions.MaxInlineBytes must be greater than zero.")
 			.Validate(static options => options.MaxFileBytes > 0, "FileStepOptions.MaxFileBytes must be greater than zero.")
 			.Validate(static options => options.MaxListEntries > 0, "FileStepOptions.MaxListEntries must be greater than zero.")
+			.Validate(static options => options.MaxListVisitedEntries > 0, "FileStepOptions.MaxListVisitedEntries must be greater than zero.")
 			.Validate(static options => options.MaxArchiveEntries > 0, "FileStepOptions.MaxArchiveEntries must be greater than zero.")
 			.Validate(static options => options.MaxExtractedBytes > 0, "FileStepOptions.MaxExtractedBytes must be greater than zero.")
 			.Validate(static options => options.AllowedRoots.All(static root => Path.IsPathFullyQualified(root)), "FileStepOptions.AllowedRoots must hold absolute paths.")

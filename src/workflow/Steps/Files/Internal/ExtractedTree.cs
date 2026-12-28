@@ -66,7 +66,7 @@ internal sealed class ExtractedTree(string folder, int maxEntries, long maxBytes
 		FileStream file = new(Full(relative), FileMode.CreateNew, FileAccess.Write, FileShare.None, BUFFER_SIZE, useAsync: true);
 		await using (file.ConfigureAwait(false))
 		{
-			FileContent.Restrict(file, replaced: null, archiveMode);
+			FileContent.Restrict(file, archiveMode);
 
 			// The bytes that come out are counted, whatever the archive states
 			CappedStream capped = new(content, limit, leaveOpen: true);

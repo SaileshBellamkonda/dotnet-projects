@@ -120,25 +120,26 @@ internal static class FileContent
 	public static UnixFileMode? ModeOf(string path)
 		=> OperatingSystem.IsWindows() ? null : File.GetUnixFileMode(path) & PERMISSION_BITS;
 
-	/// <summary>Narrows the permissions of a new file to those that its content allows, before any content is in it.</summary>
+	/// <summary>Narrows the permissions of a file to those that its content allows, before any content is in it.</summary>
 	/// <param name="target">The new file.</param>
-	/// <param name="replaced">The permissions of the file that it replaces, if it replaces one.</param>
 	/// <param name="content">The permissions that every source of the content allows.</param>
-	public static void Restrict(Stream target, UnixFileMode? replaced, UnixFileMode? content)
+	public static void Restrict(Stream target, UnixFileMode? content)
 	{
 		if (!OperatingSystem.IsWindows() && content is { } allowed && target is FileStream file)
 		{
-			SetMode(target, (replaced ?? File.GetUnixFileMode(file.SafeFileHandle)) & allowed);
+			// Some mounts refuse any change of permissions, so one is made only where it is needed
+			UnixFileMode current = File.GetUnixFileMode(file.SafeFileHandle);
+			if ((current & allowed) != current)
+			{
+				File.SetUnixFileMode(file.SafeFileHandle, current & allowed);
+			}
 		}
 	}
 
-	/// <summary>Gives a new file the permissions of the one it stands in for, before any content is in it.</summary>
-	public static void SetMode(Stream target, UnixFileMode? mode)
-	{
-		// Some mounts refuse any change of permissions, so one is made only where it is needed
-		if (!OperatingSystem.IsWindows() && mode is { } wanted && target is FileStream file && File.GetUnixFileMode(file.SafeFileHandle) != wanted)
-		{
-			File.SetUnixFileMode(file.SafeFileHandle, wanted);
-		}
-	}
+	/// <summary>Chooses the permissions of a written file: those of a new one or of the one it replaces, as far as its content allows them.</summary>
+	/// <param name="replaced">The permissions of the file that it replaces, if it replaces one.</param>
+	/// <param name="content">The permissions that every source of the content allows, or <see langword="null"/> on Windows.</param>
+	/// <returns>The choice for <see cref="AtomicFileWriter"/>, or <see langword="null"/> for that of any new file.</returns>
+	public static Func<UnixFileMode, UnixFileMode>? Narrowed(UnixFileMode? replaced, UnixFileMode? content)
+		=> content is { } allowed ? newFile => (replaced ?? newFile) & allowed : null;
 }

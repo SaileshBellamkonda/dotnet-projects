@@ -63,13 +63,14 @@ public sealed class FileExtractSafetyTests
 	public async Task Extract_AnEncryptedZipEntry_Fails()
 		=> await FailsAsync("data.zip", HostileArchives.PatchZip(HostileArchives.Zip("a"), encrypted: true)).ConfigureAwait(true);
 
-	// An entry that states less than it holds: the runtime stops at the stated size, so the limits still hold for what is written
+	// An entry that states less than it holds: the runtime stops at the stated size, so the limits still hold for what is written.
+	// The checksum is that of the ten bytes, or the entry would be refused as damaged.
 	[Fact]
 	public async Task Extract_AZipThatStatesATooSmallSize_WritesNoMoreThanThat()
 	{
 		using FilesStepsHost host = new(options => options.MaxExtractedBytes = 1_000);
 		string source = Path.Join(host.Root, "data.zip");
-		byte[] zip = HostileArchives.PatchZip(HostileArchives.Zip(("zeros", new byte[100_000], 0)), size: 10);
+		byte[] zip = HostileArchives.PatchZip(HostileArchives.Zip(("zeros", new byte[100_000], 0)), size: 10, checksum: 0xE38A6876U);
 		await File.WriteAllBytesAsync(source, zip, Token).ConfigureAwait(true);
 		string destination = Path.Join(host.Root, "out");
 
@@ -303,6 +304,66 @@ public sealed class FileExtractSafetyTests
 
 		Assert.Equal(0, result.ByteCount);
 		Assert.Empty(await FilesStepsHost.BytesAsync(destination).ConfigureAwait(true));
+	}
+
+	// An entry of the stated size may still be damaged, which only its CRC-32 shows
+	[Fact]
+	public async Task Extract_AZipEntryThatDoesNotMatchItsChecksum_Fails()
+	{
+		byte[] archive = HostileArchives.PatchZip(HostileArchives.Zip("a.txt"), checksum: 0x12345678U);
+
+		StepFailureException failure = await FailsAsync("data.zip", archive).ConfigureAwait(true);
+
+		Assert.Contains("checksum", failure.Message, StringComparison.Ordinal);
+	}
+
+	// The check value of CRC-32 for the nine digits, so that the step's own sum is held to the published one
+	[Fact]
+	public async Task Extract_AZipEntryWithTheKnownChecksum_IsWritten()
+	{
+		using FilesStepsHost host = new();
+		string source = Path.Join(host.Root, "data.zip");
+		byte[] archive = HostileArchives.PatchZip(HostileArchives.Zip(("a.txt", "123456789"u8.ToArray(), 0)), checksum: 0xCBF43926U);
+		await File.WriteAllBytesAsync(source, archive, Token).ConfigureAwait(true);
+
+		await host.ExtractAsync(source, Path.Join(host.Root, "out")).ConfigureAwait(true);
+
+		Assert.Equal("123456789", await FilesStepsHost.TextAsync(Path.Join(host.Root, "out", "a.txt")).ConfigureAwait(true));
+	}
+
+	// Entry names are content of the archive, which failures and logs do not carry
+	[Theory]
+	[InlineData("folder-in-the-way")]
+	[InlineData("file-in-the-way")]
+	[InlineData("linked-file")]
+	[InlineData("linked-outside")]
+	public async Task Extract_ARefusedTarget_NamesTheDestinationAndNoEntry(string kind)
+	{
+		using FilesStepsHost host = new();
+		string destination = Directory.CreateDirectory(Path.Join(host.Root, "out")).FullName;
+		string entry = "entry-name-from-archive";
+		string target = Path.Join(destination, entry);
+		switch (kind)
+		{
+			case "folder-in-the-way":
+				Directory.CreateDirectory(target);
+				break;
+			case "file-in-the-way":
+				FilesStepsHost.Put(destination, entry);
+				entry += "/a.txt";
+				break;
+			case "linked-file":
+				FilesStepsHost.LinkFile(target, FilesStepsHost.Put(host.Root, "other.txt"));
+				break;
+			default:
+				FilesStepsHost.LinkFile(target, Path.Join(host.Outside, "new.txt"));
+				break;
+		}
+
+		StepFailureException failure = await FailsIntoAsync(host, HostileArchives.Zip(entry), destination).ConfigureAwait(true);
+
+		Assert.Contains(destination, failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("entry-name-from-archive", failure.ToString(), StringComparison.Ordinal);
 	}
 
 	// The first entry is fine on its own; nothing of it may reach the destination when a later target is refused

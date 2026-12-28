@@ -58,12 +58,8 @@ internal sealed partial class FilesSteps
 			request.Destination,
 			destination,
 			request.Overwrite,
-			mode: null,
-			(target, token) =>
-			{
-				FileContent.Restrict(target, replaced, contents.CommonMode);
-				return ArchiveWriter.WriteAsync(target, request.Format, contents.Items, Packing(), options.MaxFileBytes, token);
-			},
+			FileContent.Narrowed(replaced, contents.CommonMode),
+			(target, token) => ArchiveWriter.WriteAsync(target, request.Format, contents.Items, Packing(), options.MaxFileBytes, token),
 			cancellationToken).ConfigureAwait(false);
 
 		return new FileArchiveResultV1(destination, contents.FileCount, byteCount);

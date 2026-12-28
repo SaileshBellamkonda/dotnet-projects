@@ -55,6 +55,35 @@ public sealed partial class ConfinedPathResolverTests
 	}
 
 	/// <summary>
+	/// Verifies that the other Unicode form of a name does not get around a read-only root. macOS takes the composed and the
+	/// decomposed form of a name for the same file, so the refusing comparison does too.
+	/// </summary>
+	/// <param name="configured">The name of the read-only directory as configured.</param>
+	/// <param name="requested">The same name in its other form.</param>
+	[Theory]
+	[InlineData("caf\u00e9", "cafe\u0301")]
+	[InlineData("cafe\u0301", "caf\u00e9")]
+	public void Resolve_ReadOnlyRootInAnotherUnicodeForm_RefusesTheWrite(string configured, string requested)
+	{
+		ConfinedPathResolver resolver = new([_root], [Path.Combine(_root, configured)]);
+
+		AssertRefused(resolver, Path.Combine(_root, requested, "file.txt"), ConfinedPathIntent.Write, ConfinedPathReason.ReadOnlyRoot);
+	}
+
+	/// <summary>Verifies that only a root itself counts as one, under either Unicode form of its name.</summary>
+	[Fact]
+	public void IsRoot_OnlyTheRootItself_IsOne()
+	{
+		ConfinedPathResolver resolver = new([_root], [Path.Combine(_root, "caf\u00e9")]);
+
+		Assert.True(resolver.IsRoot(_root));
+		Assert.True(resolver.IsRoot(_root + Path.DirectorySeparatorChar));
+		Assert.True(resolver.IsRoot(Path.Combine(_root, "cafe\u0301")));
+		Assert.False(resolver.IsRoot(Path.Combine(_root, "file.txt")));
+		Assert.False(resolver.IsRoot(_base));
+	}
+
+	/// <summary>
 	/// Verifies that the 8.3 name Windows gives a read-only directory does not get around it. <see cref="Path.GetFullPath(string)"/>
 	/// expands such a name there, and this holds it to that.
 	/// </summary>

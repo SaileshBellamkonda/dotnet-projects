@@ -48,6 +48,7 @@ internal sealed partial class FilesSteps
 		bool alreadyDone = false;
 		long length;
 		DateTime modified;
+		UnixFileMode? replaced = null;
 		FileStream content = FileContent.Open(source, options.MaxFileBytes);
 		await using (content.ConfigureAwait(false))
 		{
@@ -70,15 +71,18 @@ internal sealed partial class FilesSteps
 				}
 
 				content.Position = 0;
+				replaced = FileContent.ModeOf(destination);
 			}
 
 			if (!alreadyDone)
 			{
+				// A new destination takes the permissions of the source; a replaced one keeps only those that both allow
+				UnixFileMode? mode = FileContent.ModeOf(content.SafeFileHandle);
 				await StoreAsync(
 					request.Destination,
 					destination,
 					request.Overwrite,
-					FileContent.ModeOf(content.SafeFileHandle),
+					FileContent.Narrowed(replaced ?? mode, mode),
 					(target, token) => FileContent.DigestAsync(content, HashAlgorithmName.SHA256, options.MaxFileBytes, target, token),
 					cancellationToken).ConfigureAwait(false);
 			}

@@ -67,11 +67,22 @@ internal static class ArchiveReader
 					continue;
 				}
 
-				Stream content = await entry.OpenAsync(cancellationToken).ConfigureAwait(false);
-				await using (content.ConfigureAwait(false))
-				{
-					await tree.AddFileAsync(entry.FullName, content, entry.Length, cancellationToken).ConfigureAwait(false);
-				}
+				await AddZipFileAsync(entry, tree, cancellationToken).ConfigureAwait(false);
+			}
+		}
+	}
+
+	// The runtime does not compare the content of an entry with its CRC-32, so a damaged one of the right size would pass
+	private static async Task AddZipFileAsync(ZipArchiveEntry entry, ExtractedTree tree, CancellationToken cancellationToken)
+	{
+		Stream content = await entry.OpenAsync(cancellationToken).ConfigureAwait(false);
+		await using (content.ConfigureAwait(false))
+		{
+			using Crc32Stream summed = new(content);
+			await tree.AddFileAsync(entry.FullName, summed, entry.Length, cancellationToken).ConfigureAwait(false);
+			if (summed.Checksum != entry.Crc32)
+			{
+				throw Refusal.Because("The content of an entry does not match its checksum.");
 			}
 		}
 	}

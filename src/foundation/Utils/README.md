@@ -38,10 +38,13 @@ overloads of `Format` take an optional format string, which is applied with the 
 - `ConfinedPathResolver` turns a path into its canonical form and refuses it unless it lies below a configured root, also
   after every link on the way is followed. Read-only roots admit a read and refuse a write. With no root, every path is
   refused. To delete a link and not its target, pass the write intent and `followLastSegment: false`. A refusal is a
-  `ConfinedPathException` with a reason.
+  `ConfinedPathException` with a reason. `IsRoot` says whether a resolved path is a root itself, beside which nothing
+  may be created.
 - `CappedStream` lets at most a given number of bytes be read from or written to another stream, and throws an
   `IOException` past that.
 - `AtomicFileWriter` writes to a temporary file and moves it into place, so a failed write leaves the old file as it was.
+  On Unix only the owner can read or write the temporary file. The finished file gets the permissions of a new file,
+  unless you pass a function that chooses them.
 
 ```csharp
 using GoldBull.Utils.Files;
@@ -79,8 +82,9 @@ one.
   spaces and tabs around a field. With `HasHeader` (the default), `ReadHeaderAsync` gives the column names and
   `ReadRowAsync` only the rows after them.
 - The writer ends every row with CRLF and writes nothing of a row it refuses. With `EscapeFormulas` (the default), a field
-  that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets an apostrophe in front, so a spreadsheet does not
-  run it. Name the columns that hold numbers you formatted yourself as `verbatimColumns`, or `-5` is escaped too.
+  that starts with `=`, `+`, `-`, `@`, one of their full-width forms, a tab or a line break gets an apostrophe in front,
+  so a spreadsheet does not run it, and a field that holds a comma, a semicolon or a tab is quoted whatever the
+  delimiter. Name the columns that hold numbers you formatted yourself as `verbatimColumns`, or `-5` is escaped too.
 
 ```csharp
 using GoldBull.Utils.Csv;

@@ -28,6 +28,10 @@ public sealed class FileStepOptions
 	/// <value>1,000 by default.</value>
 	public int MaxListEntries { get; set; } = 1_000;
 
+	/// <summary>Gets or sets the most entries that <c>List</c> looks at, whether or not they match its pattern.</summary>
+	/// <value>100,000 by default. Files and folders both count; past it the result is truncated.</value>
+	public int MaxListVisitedEntries { get; set; } = 100_000;
+
 	/// <summary>Gets or sets the most entries of an archive that is written or extracted.</summary>
 	/// <value>10,000 by default. Files and folders both count, also the folders that only a name implies.</value>
 	public int MaxArchiveEntries { get; set; } = 10_000;

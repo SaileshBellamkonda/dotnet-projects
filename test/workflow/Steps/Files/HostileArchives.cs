@@ -40,17 +40,22 @@ internal static class HostileArchives
 	public static int UnixType(int type) => unchecked((type | 0x1A4) << 16);
 
 	/// <summary>Changes what every header of a one entry zip states about that entry.</summary>
-	public static byte[] PatchZip(byte[] zip, int? size = null, bool encrypted = false)
+	public static byte[] PatchZip(byte[] zip, int? size = null, bool encrypted = false, uint? checksum = null)
 	{
 		byte[] patched = [.. zip];
 
-		// The local header and the central directory record, with the offsets of their flags and of the expanded size
-		foreach ((uint signature, int flags, int length) in new[] { (0x04034B50U, 6, 22), (0x02014B50U, 8, 24) })
+		// The local header and the central directory record, with the offsets of their flags, their CRC-32 and the expanded size
+		foreach ((uint signature, int flags, int crc, int length) in new[] { (0x04034B50U, 6, 14, 22), (0x02014B50U, 8, 16, 24) })
 		{
 			int at = Find(patched, signature);
 			if (size is { } stated)
 			{
 				BinaryPrimitives.WriteInt32LittleEndian(patched.AsSpan(at + length), stated);
+			}
+
+			if (checksum is { } claimed)
+			{
+				BinaryPrimitives.WriteUInt32LittleEndian(patched.AsSpan(at + crc), claimed);
 			}
 
 			if (encrypted)

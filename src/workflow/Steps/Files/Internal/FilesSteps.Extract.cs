@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.IO.Compression;
+using System.Runtime.CompilerServices;
 
 namespace GoldBull.Workflow.Steps.Files.Internal;
 
@@ -100,10 +101,9 @@ internal sealed partial class FilesSteps
 				request.Destination,
 				destination,
 				request.Overwrite,
-				mode: null,
+				FileContent.Narrowed(replaced, mode),
 				async (target, token) =>
 				{
-					FileContent.Restrict(target, replaced, mode);
 					WholeGZipStream content = new(archive);
 					await using (content.ConfigureAwait(false))
 					{
@@ -143,7 +143,9 @@ internal sealed partial class FilesSteps
 		}
 
 		string temporary = Path.Join(holder, $".{Guid.NewGuid():N}.tmp");
-		RequireTarget(temporary, isFolder: true);
+		RequireTarget(temporary, isFolder: true, destination);
+		FileStream archive = FileContent.Open(source, options.MaxFileBytes);
+		await using ConfiguredAsyncDisposable closing = archive.ConfigureAwait(false);
 
 		// Nobody else may look inside or swap something there while it is filled
 		if (OperatingSystem.IsWindows())
@@ -158,10 +160,16 @@ internal sealed partial class FilesSteps
 		try
 		{
 			string content = Directory.CreateDirectory(Path.Join(temporary, "content")).FullName;
-			ExtractedTree tree = await UnpackAsync(source, content, format, cancellationToken).ConfigureAwait(false);
+			ExtractedTree tree = await UnpackAsync(archive, content, format, cancellationToken).ConfigureAwait(false);
 			cancellationToken.ThrowIfCancellationRequested();
 			Install(tree, content, request.Destination, destination, exists);
 			return new FileExtractResultV1(destination, tree.Files.Count, tree.ByteCount);
+		}
+		catch (Exception exception) when (exception is ConfinedPathException or UnauthorizedAccessException or (IOException and not PathTooLongException))
+		{
+			// These name the path they failed on, which holds names from the archive, so neither message nor exception goes on
+			string reason = exception is ConfinedPathException refused ? refused.Reason.ToString() : exception.GetType().Name;
+			throw Refusal.Because($"An entry of the archive could not be put below '{destination}' ({reason}).");
 		}
 		finally
 		{
@@ -169,37 +177,33 @@ internal sealed partial class FilesSteps
 		}
 	}
 
-	private async Task<ExtractedTree> UnpackAsync(string source, string folder, FileArchiveFormat format, CancellationToken cancellationToken)
+	private async Task<ExtractedTree> UnpackAsync(FileStream archive, string folder, FileArchiveFormat format, CancellationToken cancellationToken)
 	{
-		FileStream archive = FileContent.Open(source, options.MaxFileBytes);
-		await using (archive.ConfigureAwait(false))
+		ExtractedTree tree = new(
+			folder,
+			options.MaxArchiveEntries,
+			options.MaxExtractedBytes,
+			options.MaxFileBytes,
+			FileContent.ModeOf(archive.SafeFileHandle));
+
+		if (format == FileArchiveFormat.Zip)
 		{
-			ExtractedTree tree = new(
-				folder,
-				options.MaxArchiveEntries,
-				options.MaxExtractedBytes,
-				options.MaxFileBytes,
-				FileContent.ModeOf(archive.SafeFileHandle));
-
-			if (format == FileArchiveFormat.Zip)
-			{
-				await ArchiveReader.ZipAsync(archive, tree, options.MaxArchiveEntries, cancellationToken).ConfigureAwait(false);
-			}
-			else if (format == FileArchiveFormat.Tar)
-			{
-				await ArchiveReader.TarAsync(archive, tree, options.MaxArchiveEntries, cancellationToken).ConfigureAwait(false);
-			}
-			else
-			{
-				GZipStream expanded = new(archive, CompressionMode.Decompress, leaveOpen: true);
-				await using (expanded.ConfigureAwait(false))
-				{
-					await ArchiveReader.TarAsync(expanded, tree, options.MaxArchiveEntries, cancellationToken).ConfigureAwait(false);
-				}
-			}
-
-			return tree;
+			await ArchiveReader.ZipAsync(archive, tree, options.MaxArchiveEntries, cancellationToken).ConfigureAwait(false);
 		}
+		else if (format == FileArchiveFormat.Tar)
+		{
+			await ArchiveReader.TarAsync(archive, tree, options.MaxArchiveEntries, cancellationToken).ConfigureAwait(false);
+		}
+		else
+		{
+			GZipStream expanded = new(archive, CompressionMode.Decompress, leaveOpen: true);
+			await using (expanded.ConfigureAwait(false))
+			{
+				await ArchiveReader.TarAsync(expanded, tree, options.MaxArchiveEntries, cancellationToken).ConfigureAwait(false);
+			}
+		}
+
+		return tree;
 	}
 
 	// Every target is judged before the first one is touched, so a refused one leaves the destination as it was. Nothing here is
@@ -213,12 +217,12 @@ internal sealed partial class FilesSteps
 
 		foreach (string folder in tree.Folders)
 		{
-			RequireTarget(Path.Join(destination, folder), isFolder: true);
+			RequireTarget(Path.Join(destination, folder), isFolder: true, destination);
 		}
 
 		foreach (string file in tree.Files)
 		{
-			RequireTarget(Path.Join(destination, file), isFolder: false);
+			RequireTarget(Path.Join(destination, file), isFolder: false, destination);
 		}
 
 		if (!exists)
@@ -230,31 +234,32 @@ internal sealed partial class FilesSteps
 		foreach (string folder in tree.Folders)
 		{
 			string target = Path.Join(destination, folder);
-			RequireTarget(target, isFolder: true);
+			RequireTarget(target, isFolder: true, destination);
 			Directory.CreateDirectory(target);
 		}
 
 		foreach (string file in tree.Files)
 		{
 			string target = Path.Join(destination, file);
-			RequireTarget(target, isFolder: false);
+			RequireTarget(target, isFolder: false, destination);
 			string unpacked = Path.Join(content, file);
 			KeepPermissions(target, unpacked);
 			File.Move(unpacked, target, overwrite: true);
 		}
 	}
 
-	// A target has to be the place its name says: no link on the way to it, not even one that stays within the roots
-	private void RequireTarget(string target, bool isFolder)
+	// A target has to be the place its name says: no link on the way to it, not even one that stays within the roots. The target
+	// holds a name from the archive, so a refusal names the destination only.
+	private void RequireTarget(string target, bool isFolder, string destination)
 	{
 		if (!string.Equals(Resolve(target, ConfinedPathIntent.Write), target, StringComparison.Ordinal))
 		{
-			throw Refusal.Because($"'{target}' is a link or lies behind one.");
+			throw Refusal.Because($"A target below '{destination}' is a link or lies behind one.");
 		}
 
 		if (FileContent.Attributes(target) is { } attributes && ((attributes & FileAttributes.Directory) != 0) != isFolder)
 		{
-			throw Refusal.Because(isFolder ? $"'{target}' is not a folder." : $"'{target}' is a folder.");
+			throw Refusal.Because(isFolder ? $"A file below '{destination}' is where a folder is to go." : $"A folder below '{destination}' is where a file is to go.");
 		}
 	}
 

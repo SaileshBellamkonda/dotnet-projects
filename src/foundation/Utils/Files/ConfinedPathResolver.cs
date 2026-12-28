@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Text;
+
 namespace GoldBull.Utils.Files;
 
 /// <summary>Confines a path that comes from input to a set of configured directories.</summary>
@@ -100,6 +102,22 @@ public sealed class ConfinedPathResolver
 		}
 
 		return resolved;
+	}
+
+	/// <summary>Gets whether a path is one of the configured roots itself.</summary>
+	/// <param name="path">A path that <see cref="Resolve"/> returned.</param>
+	/// <returns><see langword="true"/> when the path names a root, ignoring case and Unicode form.</returns>
+	/// <remarks>
+	/// The directory that holds a root is outside it, so a caller that creates, replaces or removes something beside the path
+	/// has to refuse a root.
+	/// </remarks>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="path"/> is empty or white space.</exception>
+	public bool IsRoot(string path)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+		string named = Composed(Path.TrimEndingDirectorySeparator(path));
+		return _allowedRoots.Concat(_readOnlyRoots).Any(root => string.Equals(Composed(root), named, StringComparison.OrdinalIgnoreCase));
 	}
 
 	private static string[] Canonicalize(IEnumerable<string> roots)
@@ -223,7 +241,21 @@ public sealed class ConfinedPathResolver
 		}
 	}
 
-	// Ignores case on every platform: some file systems do, and here a wrong match only refuses a write.
+	// macOS takes the composed and the decomposed form of a name for the same file
+	private static string Composed(string path)
+	{
+		try
+		{
+			return path.Normalize(NormalizationForm.FormC);
+		}
+		catch (ArgumentException)
+		{
+			// Half a surrogate pair has no other form
+			return path;
+		}
+	}
+
+	// Ignores case and Unicode form on every platform: some file systems do, and here a wrong match only refuses a write.
 	private bool IsReadOnly(string path, bool followLastSegment)
 	{
 		if (_readOnlyRoots.Length == 0)
@@ -231,13 +263,14 @@ public sealed class ConfinedPathResolver
 			return false;
 		}
 
-		if (_readOnlyRoots.Any(root => IsWithin(path, root, StringComparison.OrdinalIgnoreCase)))
+		string composed = Composed(path);
+		if (_readOnlyRoots.Any(root => IsWithin(composed, Composed(root), StringComparison.OrdinalIgnoreCase)))
 		{
 			return true;
 		}
 
 		// A root, or a directory above one, may be a link, which gives the same place a second name.
-		string physical = ResolvePhysical(path, followLastSegment);
-		return _readOnlyRoots.Any(root => IsWithin(physical, ResolvePhysical(root, followLastSegment: true), StringComparison.OrdinalIgnoreCase));
+		string physical = Composed(ResolvePhysical(path, followLastSegment));
+		return _readOnlyRoots.Any(root => IsWithin(physical, Composed(ResolvePhysical(root, followLastSegment: true)), StringComparison.OrdinalIgnoreCase));
 	}
 }
