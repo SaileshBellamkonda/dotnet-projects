@@ -141,10 +141,11 @@ renewed certificate with the same key keeps its pin.
 
 - **A pin on the certificate of the server** identifies its key. Its host name and its validity period are not judged,
   because the handshake proved that the server holds the key.
-- **A pin on an issuer** needs the server to send that certificate, and a verified path from the certificate of the server to
-  it (signatures, validity periods, basic constraints and the server-authentication usage), and then the server certificate
-  must name the host of the device. A .NET server never sends its self-signed root, and many servers leave their root out,
-  so a pin on a root does not work against them. **Pin an intermediate, or the server certificate itself.**
+- **A pin on an issuer** needs that certificate to be at hand, sent by the server or held in a certificate store of the
+  system, and a verified path from the certificate of the server to it (signatures, validity periods, basic constraints and
+  the server-authentication usage), and then the server certificate must name the host of the device. A .NET server on Linux
+  never sends its self-signed root, and many servers leave their root out, so a pin on a root works against them only where
+  the root is installed. **Pin an intermediate, or the server certificate itself.**
 - **A pinned issuer is trusted until you remove its pin.** `CheckRevocation` checks the certificate of the server, but it
   cannot be relied on to notice that the pinned authority itself was revoked. Remove the pin when the authority is
   compromised.

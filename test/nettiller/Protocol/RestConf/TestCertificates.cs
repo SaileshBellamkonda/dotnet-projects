@@ -18,6 +18,9 @@ internal sealed class TestCertificates : IDisposable
 
 	private readonly List<X509Certificate2> _made = [];
 
+	// Windows keeps the certificates of authorities in its stores and finds an issuer there by its name, so the authorities of each instance have names of their own.
+	private readonly string _run = Guid.NewGuid().ToString("N")[..8];
+
 	private int _serial;
 
 	public void Dispose()
@@ -49,7 +52,8 @@ internal sealed class TestCertificates : IDisposable
 	private X509Certificate2 Make(string name, X509Certificate2? issuer, bool authority, bool expired, string? usage, X509Certificate2? claiming = null, Uri? lookup = null, bool commonNameOnly = false)
 	{
 		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-		CertificateRequest request = new($"CN={name}", key, HashAlgorithmName.SHA256);
+		// The name of any other certificate is the host that it stands for.
+		CertificateRequest request = new(authority ? $"CN={name}-{_run}" : $"CN={name}", key, HashAlgorithmName.SHA256);
 		request.CertificateExtensions.Add(new X509BasicConstraintsExtension(authority, hasPathLengthConstraint: false, pathLengthConstraint: 0, critical: true));
 		// An impostor can claim the key identifier of the certificate that it copies.
 		request.CertificateExtensions.Add(claiming?.Extensions.OfType<X509SubjectKeyIdentifierExtension>().Single() ?? new X509SubjectKeyIdentifierExtension(request.PublicKey, critical: false));

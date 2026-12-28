@@ -18,7 +18,7 @@ public sealed class RestConfTlsOptions
 	/// <summary>Gets the pins: the SHA-256 of the subject public key info of a certificate, in base64.</summary>
 	/// <value>Empty by default. It has to be empty with <see cref="RestConfTrustMode.System"/> and must not be empty otherwise.</value>
 	/// <remarks>
-	/// A pin on the certificate of the server identifies its key, so its host name and validity period are not judged. A pin on an issuer needs the server to send that certificate (many servers leave their root out, so pin an intermediate or the server itself), a verified path from the certificate of the server to it,
+	/// A pin on the certificate of the server identifies its key, so its host name and validity period are not judged. A pin on an issuer needs that certificate, sent by the server or held in a certificate store of the system (many servers leave their root out, so pin an intermediate or the server itself), a verified path from the certificate of the server to it,
 	/// a validity period that holds now, the host name of the device and, with <see cref="CheckRevocation"/>, no revocation.
 	/// </remarks>
 	public IList<string> ServerCertificatePins { get; } = [];
