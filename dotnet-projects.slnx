@@ -21,6 +21,7 @@
   <Folder Name="/src/berth/">
     <Project Path="src/berth/Core/Berth.csproj" />
     <Project Path="src/berth/Modules/Floci/Berth.Modules.Floci.csproj" />
+    <Project Path="src/berth/Modules/GCloud/Berth.Modules.GCloud.csproj" />
     <Project Path="src/berth/Modules/Grafana/Berth.Modules.Grafana.csproj" />
     <Project Path="src/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.csproj" />
     <Project Path="src/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.csproj" />

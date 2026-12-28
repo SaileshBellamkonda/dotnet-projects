@@ -9,6 +9,7 @@
       "src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj",
       "src/berth/Core/Berth.csproj",
       "src/berth/Modules/Floci/Berth.Modules.Floci.csproj",
+      "src/berth/Modules/GCloud/Berth.Modules.GCloud.csproj",
       "src/berth/Modules/Grafana/Berth.Modules.Grafana.csproj",
       "src/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.csproj",
       "src/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.csproj",
