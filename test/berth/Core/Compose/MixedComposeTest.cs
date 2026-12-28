@@ -135,11 +135,10 @@ public sealed class MixedComposeTest
 		string file = Path.Combine(folder, "compose.yml");
 		await File.WriteAllTextAsync(file, ProjectFile(), token).ConfigureAwait(true);
 
-		// The port of the database is read from its container: a port named to the builder gets a wait of its own, which
-		// would take the place of the wait until the database is healthy.
 		ComposeContainer compose = new ComposeBuilder()
 			.WithRuntime(linux)
 			.WithComposeFile(file)
+			.WithExposedService(Database, DatabasePort)
 			.WithExposedService(Application, ApplicationPort, Wait.ForWindowsContainer().UntilMessageIsLogged(CrossEngineFixture.WindowsReady))
 			.Build();
 
@@ -164,7 +163,7 @@ public sealed class MixedComposeTest
 
 			await _fixture.AssertReachesAsync(database, "Linux -> Windows", ["wget", "-q", "-O", "-", "-T", "20", "http://app:80/"], CrossEngineFixture.WindowsGreeting, token).ConfigureAwait(true);
 
-			await AssertDatabaseAnswersAsync(database.Hostname, database.GetMappedPublicPort(DatabasePort), token).ConfigureAwait(true);
+			await AssertDatabaseAnswersAsync(compose.GetServiceHost(Database, DatabasePort), compose.GetServicePort(Database, DatabasePort), token).ConfigureAwait(true);
 			_fixture.Note("Host -> database: answered.");
 
 			using HttpClient client = new() { Timeout = TimeSpan.FromSeconds(20) };

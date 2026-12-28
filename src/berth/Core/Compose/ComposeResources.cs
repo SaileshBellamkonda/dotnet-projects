@@ -74,6 +74,15 @@ internal sealed partial class ComposeResources(ComposeConfiguration configuratio
 
 	/// <inheritdoc />
 	public IContainer CreateContainer(ComposeServicePlan plan, IReadOnlyList<INetwork> networks)
+		=> CreateBuilder(plan, networks).Build();
+
+	/// <summary>
+	/// Makes the builder of a container, which needs no engine until it builds.
+	/// </summary>
+	/// <param name="plan">The service.</param>
+	/// <param name="networks">The networks of the service that the project makes.</param>
+	/// <returns>The builder.</returns>
+	internal ContainerBuilder CreateBuilder(ComposeServicePlan plan, IReadOnlyList<INetwork> networks)
 	{
 		ArgumentNullException.ThrowIfNull(plan);
 		ArgumentNullException.ThrowIfNull(networks);
@@ -115,27 +124,40 @@ internal sealed partial class ComposeResources(ComposeConfiguration configuratio
 			.Distinct(StringComparer.Ordinal)
 			.Aggregate(builder, static (current, port) => current.WithPortBinding(port, true));
 
-		IWaitForContainerOS wait = windows ? Wait.ForWindowsContainer() : Wait.ForUnixContainer();
+		builder = builder.WithWaitStrategy(Waits(plan, windows));
+
+		return builder;
+	}
+
+	// A builder keeps only the last strategy it is given, so everything a service is awaited for goes into one, each part
+	// with its own settings. Health comes first, so that an unhealthy container fails at once; the end comes last, as a
+	// strategy that expects a running container fails once it has ended.
+	private static WaitForContainerOS Waits(ComposeServicePlan plan, bool windows)
+	{
+		WaitForContainerOS wait = windows ? new WaitForContainerWindows() : new WaitForContainerUnix();
 
 		if (plan.AwaitHealthy)
 		{
-			builder = builder.WithWaitStrategy(wait.AddCustomWaitStrategy(new UntilComposeServiceIsHealthy()));
+			_ = wait.AddCustomWaitStrategy(new UntilComposeServiceIsHealthy());
 		}
-		else if (plan.AwaitCompleted)
+
+		foreach (ushort port in plan.AwaitPorts)
+		{
+			_ = wait.UntilInternalTcpPortIsAvailable(port);
+		}
+
+		foreach (IWaitForContainerOS own in plan.Waits)
+		{
+			_ = wait.Add(own.Build());
+		}
+
+		if (plan.AwaitCompleted)
 		{
 			// Checked once per turn only, so that the end of the container is not an error of the start.
-			builder = builder.WithWaitStrategy(wait.AddCustomWaitStrategy(new UntilComposeServiceHasEnded(), static strategy => strategy.WithMode(WaitStrategyMode.OneShot)));
+			_ = wait.AddCustomWaitStrategy(new UntilComposeServiceHasEnded(), static strategy => strategy.WithMode(WaitStrategyMode.OneShot));
 		}
 
-		if (plan.AwaitPorts.Count > 0)
-		{
-			IWaitForContainerOS listening = windows ? Wait.ForWindowsContainer() : Wait.ForUnixContainer();
-			builder = builder.WithWaitStrategy(plan.AwaitPorts.Aggregate(listening, static (current, port) => current.UntilInternalTcpPortIsAvailable(port)));
-		}
-
-		builder = plan.Waits.Aggregate(builder, static (current, waitStrategy) => current.WithWaitStrategy(waitStrategy));
-
-		return builder.Build();
+		return wait;
 	}
 
 	[LoggerMessage(Level = LogLevel.Warning, Message = "The compose service {Service} asks for the restart policy '{Policy}', which is not applied: its container is not restarted")]
