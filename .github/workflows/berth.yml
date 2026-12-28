@@ -1,13 +1,15 @@
 # Berth tests on a push to a branch on which build-and-publish.yml does not run. On main, the release branches and pull
 # requests, the test-berth job of build-and-publish.yml runs the tests of the docker job and the same skip check; the jobs
 # of the other runtimes (nerdctl, wslc, wsl, windows), of the choice between them (selection) and of a network across two
-# engines (network) run here only. The nerdctl and wsl jobs have two legs: core runs the tests of the library, modules
-# those of the PostgreSql and Redis modules, which have their own leg so that neither run has to share the 30 minutes of
-# a job. On wslc the tests of the library run in the wslc job and those of the modules in the legs of wslc-modules.
+# engines (network) run here only. The nerdctl job has two legs: core runs the tests of the library, modules those of the
+# PostgreSql and Redis modules. On wslc and wsl the tests of the library run in the job of the runtime, and those of the
+# modules in the legs of wslc-modules and wsl-modules.
 #
-# A hosted Windows job that starts WSL2 can freeze its VM. Then no step ends, not by its own limit either, no log is
-# kept, and the job is cancelled some minutes after its limit: run it again. A test that hangs on a runner that still
-# answers is stopped by the deadline of its step, which lists the processes first.
+# A hosted Windows job that starts WSL2 can freeze its VM, because of a fault below the runner's operating system
+# (https://github.com/actions/runner-images/issues/14938). Then no step ends, not by its own limit either, no log is kept,
+# and the job is cancelled some minutes after its limit: run it again. Each such job is one more chance of it, so the legs
+# of the modules are few and full. A test that hangs on a runner that still answers is stopped by the deadline of its step,
+# which lists the processes first.
 name: Berth
 
 on:
@@ -268,9 +270,9 @@ jobs:
           if-no-files-found: ignore
 
   # The tests of the modules on wslc, in legs that each take well under the job's limit. The projects of a leg run one
-  # after the other, and the containers and images of one are removed before the next. A module whose image CI may not run
-  # is in no leg (test/architecture, CiJobRules). K3s needs a privileged container, which wslc cannot run, so the library
-  # runs it on wsl.
+  # after the other, and the containers and images of one are removed before the next. The legs of wsl-modules are the
+  # same. Every module is in a leg of both, except one whose image CI may not run (test/architecture, CiJobRules). K3s
+  # needs a privileged container, which wslc cannot run, so the library runs it on wsl.
   wslc-modules:
     name: Berth (wslc modules, Windows, ${{ matrix.leg }})
     runs-on: windows-2025
@@ -306,43 +308,35 @@ jobs:
               test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj
               test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj
               test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj
-          - leg: search-2
+          - leg: analytics
             projects: >-
               test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj
               test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj
               test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj
+              test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj
+              test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj
+              test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj
+              test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj
           - leg: messaging
             projects: >-
               test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
               test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj
               test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj
               test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj
-          - leg: messaging-2
-            projects: >-
               test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj
               test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj
               test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj
               test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj
               test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj
-          - leg: analytics
-            projects: >-
-              test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj
-              test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj
-              test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj
-              test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj
           - leg: cloud
             projects: >-
               test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj
               test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
               test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
               test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
-          # A leg each: a runner that stops responding keeps no log, so only the name of its leg tells what ran.
-          - leg: kusto
-            projects: test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
-          - leg: dynamodb
-            projects: test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
-          - leg: localstack
-            projects: test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
+              test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
+              test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
+              test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
           - leg: google
             projects: >-
               test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
@@ -382,16 +376,6 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
-
-      # The emulator of Kusto is large, and Microsoft documents 4 GB for it. By default the VM of wslc has every processor
-      # and half the memory of the runner; here the runner keeps a processor and more memory for itself. The session reads
-      # the file when the first wslc command makes it.
-      - name: Leave the runner a part of the machine
-        if: ${{ matrix.leg == 'kusto' }}
-        shell: pwsh
-        run: |
-          $folder = New-Item -ItemType Directory -Force -Path (Join-Path $env:LOCALAPPDATA 'wslc')
-          Set-Content -Path (Join-Path $folder 'settings.yaml') -Value 'session:', "  cpuCount: $([Environment]::ProcessorCount - 1)", '  memorySize: 6GB'
 
       - name: Require wslc
         shell: pwsh
@@ -443,14 +427,9 @@ jobs:
 
   # The library makes the distribution on its first use, so the job prepares none.
   wsl:
-    name: Berth (wsl, Windows, ${{ matrix.suite }})
+    name: Berth (wsl, Windows)
     runs-on: windows-2025
-    # As the wslc job: a hosted Windows job that starts WSL2 can freeze its VM.
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [core, modules]
     env:
       BERTH_RUNTIME: wsl
       WSL_UTF8: '1'
@@ -475,21 +454,12 @@ jobs:
         run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
 
       - name: Build
-        if: matrix.suite == 'core'
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
-
-      - name: Build the module tests
-        if: matrix.suite == 'modules'
-        shell: bash
-        run: |
-          dotnet build test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
-          dotnet build test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
 
       # The tests of the Docker category drive the Docker engine of the host, and this runner's engine runs Windows
       # containers. A complete run takes 12 to 16 minutes, as runners differ in what a call through wsl.exe costs. The
       # limits end one after the other below the job's 30 minutes: the action stops the tests at 22, the step ends at 24.
       - name: Test Berth
-        if: matrix.suite == 'core'
         timeout-minutes: 24
         uses: ./.github/actions/dotnet-test-detached
         with:
@@ -497,26 +467,6 @@ jobs:
           name: berth-wsl
           filter: --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --output Detailed
           deadline-minutes: 22
-
-      - name: Test the PostgreSql module
-        if: ${{ !cancelled() && matrix.suite == 'modules' }}
-        timeout-minutes: 10
-        uses: ./.github/actions/dotnet-test-detached
-        with:
-          project: test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
-          name: berth-wsl-postgresql
-          filter: --long-running 120 --xunit-diagnostics on --output Detailed
-          deadline-minutes: 9
-
-      - name: Test the Redis module
-        if: ${{ !cancelled() && matrix.suite == 'modules' }}
-        timeout-minutes: 10
-        uses: ./.github/actions/dotnet-test-detached
-        with:
-          project: test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
-          name: berth-wsl-redis
-          filter: --long-running 120 --xunit-diagnostics on --output Detailed
-          deadline-minutes: 9
 
       # Only shows what the library made, so it never fails the job.
       - name: Show the distribution and the log of its Docker
@@ -544,7 +494,169 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: test-results-berth-wsl-${{ matrix.suite }}
+          name: test-results-berth-wsl
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The tests of the modules on wsl: the legs of wslc-modules. A call through wsl.exe costs more than one of wslc, so the
+  # limits of a project and of the step are longer. The distribution is made once, by the first project that uses it.
+  wsl-modules:
+    name: Berth (wsl modules, Windows, ${{ matrix.leg }})
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: databases
+            projects: >-
+              test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
+              test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
+              test/berth/XunitV3/Berth.XunitV3.Tests.csproj
+              test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj
+              test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj
+          - leg: relational
+            projects: >-
+              test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj
+              test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj
+              test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj
+              test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj
+          - leg: document
+            projects: >-
+              test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj
+              test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
+              test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj
+              test/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.Tests.csproj
+              test/berth/Modules/Neo4j/Berth.Modules.Neo4j.Tests.csproj
+              test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj
+          - leg: search
+            projects: >-
+              test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj
+              test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj
+              test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj
+              test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj
+          - leg: analytics
+            projects: >-
+              test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj
+              test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj
+              test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj
+              test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj
+              test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj
+              test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj
+              test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj
+          - leg: messaging
+            projects: >-
+              test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
+              test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj
+              test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj
+              test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj
+              test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj
+              test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj
+              test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj
+              test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj
+              test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj
+          - leg: cloud
+            projects: >-
+              test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj
+              test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
+              test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
+              test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
+              test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
+              test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
+              test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
+          - leg: google
+            projects: >-
+              test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
+              test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj
+              test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj
+              test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj
+              test/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.Tests.csproj
+          - leg: tooling
+            projects: >-
+              test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj
+              test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj
+              test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj
+              test/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.Tests.csproj
+              test/berth/Modules/Sftp/Berth.Modules.Sftp.Tests.csproj
+              test/berth/Modules/Mailpit/Berth.Modules.Mailpit.Tests.csproj
+              test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj
+          - leg: sidecar
+            projects: >-
+              test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj
+              test/berth/Modules/ServiceBus/Berth.Modules.ServiceBus.Tests.csproj
+              test/berth/Modules/Playwright/Berth.Modules.Playwright.Tests.csproj
+              test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj
+          - leg: privileged
+            projects: >-
+              test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj
+              test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj
+              test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj
+    env:
+      BERTH_RUNTIME: wsl
+      WSL_UTF8: '1'
+      TEST_PROJECTS: ${{ matrix.projects }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Require WSL
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --version
+
+      # As the wsl job.
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build the module tests
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          foreach ($project in ($env:TEST_PROJECTS -split '\s+' | Where-Object { $_ })) {
+            dotnet build $project -c Release -p:ContinuousIntegrationBuild=true
+          }
+
+      # A project has 15 minutes and all of them 21, so the step ends itself before its limit and the job's.
+      - name: Test the modules
+        timeout-minutes: 23
+        uses: ./.github/actions/dotnet-test-detached
+        with:
+          project: ${{ matrix.projects }}
+          name: berth-wsl-${{ matrix.leg }}
+          filter: --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 15
+          total-minutes: 21
+          prune: wsl
+
+      # Only shows what the engine logged, so it never fails the job.
+      - name: Show the log of the distribution's Docker
+        if: failure()
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
+            wsl --distribution $name --user root --exec /usr/bin/tail -n 100 /var/log/dockerd.log
+          }
+          exit 0
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime wsl
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-wsl-modules-${{ matrix.leg }}
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore

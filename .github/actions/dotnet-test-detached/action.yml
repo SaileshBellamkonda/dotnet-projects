@@ -31,8 +31,9 @@ inputs:
     default: ''
   prune:
     description: >-
-      'wslc' removes every container and image of wslc after each project, so that the images of one project do not fill
-      the disk for the next. Only for a runner that is thrown away.
+      'wslc' removes every container and image of wslc after each project, 'wsl' every one of the Docker in the
+      distributions of the library, so that the images of one project do not fill the disk for the next. Only for a
+      runner that is thrown away.
     default: ''
 
 runs:
@@ -143,6 +144,11 @@ runs:
           if ($env:PRUNE -eq 'wslc') {
             foreach ($id in @(wslc list --all --quiet --no-trunc)) { wslc rm --force --volumes $id }
             foreach ($id in @(wslc image ls --quiet --no-trunc | Sort-Object -Unique)) { wslc image rm --force $id }
+          }
+          elseif ($env:PRUNE -eq 'wsl') {
+            foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
+              wsl --distribution $name --user root --exec /bin/sh -c 'd=/usr/bin/docker; $d ps --all --quiet | xargs -r $d rm --force --volumes; $d system prune --all --force --volumes'
+            }
           }
         }
 

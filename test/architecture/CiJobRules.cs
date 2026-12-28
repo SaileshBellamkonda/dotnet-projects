@@ -29,14 +29,26 @@ namespace GoldBull.Architecture;
 /// The step rules do not read the <c>if:</c> of a step, so they do not tell on which leg of the matrix a step runs;
 /// <see cref="FindUnknownLegViolations"/> checks that a compared value names a leg.
 /// </para>
+/// <para>
+/// Berth runs containers on more than one runtime, so its modules are also tested by the module jobs of a workflow of its own,
+/// one job per runtime, whose matrix lists the projects of each leg (<see cref="FindModuleLegViolations"/>).
+/// </para>
 /// </remarks>
 internal static class CiJobRules
 {
+	/// <summary>The workflow that runs the tests of Berth on the runtimes that the workflow of the products does not cover.</summary>
+	public const string BERTH_WORKFLOW = ".github/workflows/berth.yml";
+
+	private const string BERTH_MODULE_TESTS = "test/berth/Modules/";
+
 	private const string BROWSER_JOB = "test-browser";
 
 	private const string WASM_BROWSER_JOB = "test-browser-wasm";
 
 	private const string OTHER_PLATFORMS_JOB = "build-other-os";
+
+	// The jobs of the Berth workflow that run the tests of the modules, one per runtime.
+	private static readonly string[] _berthModuleJobs = ["wslc-modules", "wsl-modules"];
 
 	private static readonly Regex _matrixComparison = new(
 		@"matrix\.(?<key>[A-Za-z0-9_-]+)\s*[!=]=\s*'(?<value>[^']*)'",
@@ -227,6 +239,35 @@ internal static class CiJobRules
 					violations.Add($"{job}: compares matrix.{key} with '{value}', which no entry of the matrix of the job has.");
 				}
 			}
+		}
+
+		return violations;
+	}
+
+	/// <summary>
+	/// Judges the legs of the module jobs of the Berth workflow: the legs of each job hold every test project of a module, and none
+	/// that CI may not run.
+	/// </summary>
+	/// <param name="workflow">The text of the Berth workflow.</param>
+	/// <param name="testProjects">The test projects of the Linux solution filter, as paths from the root of the repository.</param>
+	/// <returns>One message per job and project; empty when the legs of every module job are complete.</returns>
+	public static List<string> FindModuleLegViolations(string workflow, IEnumerable<string> testProjects)
+	{
+		ArgumentNullException.ThrowIfNull(workflow);
+		ArgumentNullException.ThrowIfNull(testProjects);
+
+		Dictionary<string, WorkflowJob> jobs = CiTimeoutRules.ReadJobs(workflow);
+		string[] modules = [.. testProjects.Where(static project => project.StartsWith(BERTH_MODULE_TESTS, StringComparison.Ordinal))];
+		List<string> violations = [];
+
+		foreach (string job in _berthModuleJobs)
+		{
+			HashSet<string> run = jobs.TryGetValue(job, out WorkflowJob? current)
+				? current.Matrix.SelectMany(static entry => entry.GetValueOrDefault("projects", string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToHashSet(StringComparer.Ordinal)
+				: [];
+
+			violations.AddRange(_projectsNeverRun.Where(run.Contains).Select(project => $"{job}: a leg runs {project}, which CI may not run."));
+			violations.AddRange(modules.Where(project => !run.Contains(project) && !_projectsNeverRun.Contains(project, StringComparer.Ordinal)).Select(project => $"{job}: no leg runs {project}."));
 		}
 
 		return violations;

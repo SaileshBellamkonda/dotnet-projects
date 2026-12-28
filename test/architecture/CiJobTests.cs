@@ -303,6 +303,79 @@ public class CiJobTests
 		Assert.Contains($"\"{RESTCONF_TESTS}\"", text, StringComparison.Ordinal);
 	}
 
+	/// <summary>
+	/// Verifies that every test project of a Berth module is in a leg of the wslc module job and in one of the wsl module job, unless CI may
+	/// not run it.
+	/// </summary>
+	[Fact]
+	public void ModuleLegs_OfTheRealBerthWorkflow_HoldEveryModuleThatCiMayRun()
+	{
+		// Arrange
+		string workflow = RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, CiJobRules.BERTH_WORKFLOW) ?? string.Empty;
+		List<string> testProjects = ReadTestProjects(LINUX_FILTER_PATH);
+
+		// Act
+		List<string> violations = CiJobRules.FindModuleLegViolations(workflow, testProjects);
+
+		// Assert
+		int modules = testProjects.Count(static project => project.StartsWith("test/berth/Modules/", StringComparison.Ordinal));
+		Assert.True(modules > 50, $"The filter has only {modules} test projects of Berth modules.");
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("modules of Berth that the legs of a runtime lack or may not hold", violations));
+	}
+
+	/// <summary>
+	/// Verifies that a module that the legs of a job lack is reported, and so is one that they run although CI may not. A leg lists its
+	/// projects on one line or in a folded block.
+	/// </summary>
+	[Fact]
+	public void Rules_ReportAModuleThatTheLegsOfAJobLackOrMayNotHold()
+	{
+		// Arrange
+		const string folded = "test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj";
+		const string single = "test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj";
+		const string missing = "test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj";
+		const string neverRun = "test/berth/Modules/Seq/Berth.Modules.Seq.Tests.csproj";
+		const string library = "test/berth/Core/Berth.Tests.csproj";
+		string workflow = string.Join(
+			'\n',
+			"jobs:",
+			"  wslc-modules:",
+			"    strategy:",
+			"      matrix:",
+			"        include:",
+			"          - leg: one",
+			"            projects: >-",
+			$"              {library}",
+			$"              {folded}",
+			"          - leg: two",
+			$"            projects: {single}",
+			"    steps:",
+			"      - name: Test",
+			"  wsl-modules:",
+			"    strategy:",
+			"      matrix:",
+			"        include:",
+			"          - leg: one",
+			"            projects: >-",
+			$"              {folded}",
+			$"              {neverRun}",
+			"    steps:",
+			"      - name: Test");
+
+		// Act
+		List<string> violations = CiJobRules.FindModuleLegViolations(workflow, [library, folded, single, missing, neverRun]);
+
+		// Assert
+		Assert.Equal(
+			[
+				$"wslc-modules: no leg runs {missing}.",
+				$"wsl-modules: a leg runs {neverRun}, which CI may not run.",
+				$"wsl-modules: no leg runs {single}.",
+				$"wsl-modules: no leg runs {missing}.",
+			],
+			violations);
+	}
+
 	private static string ReadWorkflow() => RepositoryFiles.ReadText(ProjectReferenceGraph.Instance.RepositoryRoot, CiTimeoutRules.WORKFLOW) ?? string.Empty;
 
 	private static List<string> ReadTestProjects(string filterPath)

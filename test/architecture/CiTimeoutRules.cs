@@ -301,6 +301,8 @@ internal static partial class CiTimeoutRules
 		bool inJobs = false;
 		int includeIndent = -1;
 		int entryIndent = -1;
+		string? foldedKey = null;
+		int foldedIndent = -1;
 
 		foreach (string raw in workflow.Split('\n'))
 		{
@@ -312,6 +314,19 @@ internal static partial class CiTimeoutRules
 			}
 
 			int indent = line.Length - trimmed.Length;
+
+			// The deeper lines below a key of an entry whose value is a folded block are that value, joined by spaces.
+			if (foldedKey is not null)
+			{
+				if (indent > foldedIndent && current is { Matrix.Count: > 0 })
+				{
+					current.Matrix[^1][foldedKey] = $"{current.Matrix[^1][foldedKey]} {trimmed.TrimEnd()}".TrimStart();
+					continue;
+				}
+
+				foldedKey = null;
+			}
+
 			if (indent == 0)
 			{
 				inJobs = trimmed.StartsWith("jobs:", StringComparison.Ordinal);
@@ -390,7 +405,16 @@ internal static partial class CiTimeoutRules
 			{
 				if (EntryKey().Match(pair) is { Success: true } key)
 				{
-					current.Matrix[^1][key.Groups["key"].Value] = key.Groups["value"].Value;
+					string value = key.Groups["value"].Value;
+					if (value is ">" or ">-" or ">+")
+					{
+						foldedKey = key.Groups["key"].Value;
+						// The key may follow the dash of its list item, which is deeper than the line.
+						foldedIndent = line.IndexOf(foldedKey, StringComparison.Ordinal);
+						value = string.Empty;
+					}
+
+					current.Matrix[^1][key.Groups["key"].Value] = value;
 				}
 			}
 		}
