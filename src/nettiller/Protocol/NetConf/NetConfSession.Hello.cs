@@ -46,6 +46,7 @@ internal sealed partial class NetConfSession
 			}
 
 			reader.Framing = capabilities.SupportsBase11 ? NetConfFraming.Chunked : NetConfFraming.EndOfMessage;
+			(stream as NetConfTlsConnection)?.CompleteOpen();
 			open = true;
 			return new NetConfSession(stream, reader, sessionId, capabilities, options, timeProvider);
 		}
@@ -78,6 +79,18 @@ internal sealed partial class NetConfSession
 
 		// The first of the two to fail ends the exchange; the other one ends when the stream is disposed.
 		Task first = await Task.WhenAny(write, read).WaitAsync(cancellationToken).ConfigureAwait(false);
+
+		// A server that refuses the client closes: the write then fails with a broken pipe, while the read holds the alert that says why. The read's failure is the one reported.
+		if (write.IsFaulted && !read.IsFaulted)
+		{
+			await ((Task)read).WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+		}
+
+		if (read.IsFaulted)
+		{
+			_ = await read.ConfigureAwait(false);
+		}
+
 		await first.ConfigureAwait(false);
 		await write.WaitAsync(cancellationToken).ConfigureAwait(false);
 		return await read.WaitAsync(cancellationToken).ConfigureAwait(false)

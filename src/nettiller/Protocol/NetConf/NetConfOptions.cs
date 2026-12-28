@@ -49,4 +49,8 @@ public sealed class NetConfOptions
 	/// <summary>Gets or sets the longest timeout that a confirmed commit may ask for.</summary>
 	/// <value>One hour by default; from one second to 24 hours.</value>
 	public TimeSpan MaxConfirmTimeout { get; set; } = TimeSpan.FromHours(1);
+
+	/// <summary>Gets the TLS settings of the connections of the credential domain.</summary>
+	/// <value>A new instance with its defaults; configuration binds into it.</value>
+	public NetConfTlsOptions Tls { get; } = new();
 }

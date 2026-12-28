@@ -22,6 +22,8 @@ internal static partial class NetConfLog
 
 	internal const int CLEANUP_FAILED = 7101;
 
+	internal const int UNTRUSTED_SERVER_ALLOWED = 7102;
+
 	internal static LogEventRange Block { get; } = new("Protocol (NETCONF)", FIRST, LAST);
 
 	[LoggerMessage(EventId = LOCK_NOT_RELEASED, EventName = "NetConfLockNotReleased", Level = LogLevel.Warning, Message = "A NETCONF session is closed with a lock that was not released; closing it releases the lock.")]
@@ -29,4 +31,11 @@ internal static partial class NetConfLog
 
 	[LoggerMessage(EventId = CLEANUP_FAILED, EventName = "NetConfCleanupFailed", Level = LogLevel.Warning, Message = "The NETCONF lock or candidate could not be cleaned up; the session is closed, which releases its lock.")]
 	internal static partial void CleanupFailed(ILogger logger);
+
+	[LoggerMessage(
+		EventId = UNTRUSTED_SERVER_ALLOWED,
+		EventName = "NetConfUntrustedServerCertificateAllowed",
+		Level = LogLevel.Warning,
+		Message = "A NETCONF server is accepted without any check of its certificate, because Tls.AllowUntrustedServerCertificate is set.")]
+	internal static partial void UntrustedServerCertificateAllowed(ILogger logger);
 }

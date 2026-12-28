@@ -3,11 +3,16 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+
 namespace GoldBull.NetTiller.Protocol.NetConf;
 
 /// <content>Connecting, the probe and the held session.</content>
 internal sealed partial class NetConfClient
 {
+	private const string CALLER_CERTIFICATE_KEY = "netconf.client-certificate";
+
 	private NetConfOptions Options => services.GetRequiredService<IOptionsMonitor<NetConfOptions>>().Get(domain ?? Microsoft.Extensions.Options.Options.DefaultName);
 
 	private IDeviceOperationRunner Runner => domain is null ? services.GetRequiredService<IDeviceOperationRunner>() : services.GetRequiredKeyedService<IDeviceOperationRunner>(domain);
@@ -18,7 +23,22 @@ internal sealed partial class NetConfClient
 	internal DeviceEndpointRequest CreateEndpointRequest(DeviceTarget target)
 	{
 		ArgumentNullException.ThrowIfNull(target);
-		return new() { Target = target, Descriptor = NetConfDescriptor.Instance, Connect = ConnectAsync };
+		if (Options.Tls.ClientCertificateSelector?.Invoke(target) is not { } certificate)
+		{
+			return new() { Target = target, Descriptor = NetConfDescriptor.Instance, Connect = (context, token) => ConnectAsync(context, clientCertificate: null, token) };
+		}
+
+		// The pool, the lockout count and the circuit tell credentials apart by their fingerprint, so the certificate has to be in them: a session of one certificate is never served to a call with another.
+		DeviceCredentials identity = new(target.Credentials?.Username)
+		{
+			Additional = new Dictionary<string, string> { [CALLER_CERTIFICATE_KEY] = certificate.GetCertHashString(HashAlgorithmName.SHA256) },
+		};
+		return new()
+		{
+			Target = target with { Credentials = identity },
+			Descriptor = NetConfDescriptor.CallerCertificate,
+			Connect = (context, token) => ConnectAsync(context, certificate, token),
+		};
 	}
 
 	/// <inheritdoc/>
@@ -35,11 +55,11 @@ internal sealed partial class NetConfClient
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connection owns the session, and the endpoint lease disposes the connection.")]
-	private async ValueTask<DeviceEndpointConnection> ConnectAsync(DeviceEndpointConnectContext context, CancellationToken cancellationToken)
+	private async ValueTask<DeviceEndpointConnection> ConnectAsync(DeviceEndpointConnectContext context, X509Certificate2? clientCertificate, CancellationToken cancellationToken)
 	{
 		INetConfConnector connector = (domain is null ? null : services.GetKeyedService<INetConfConnector>(domain))
 			?? services.GetService<INetConfConnector>()
-			?? throw new DeviceUnsupportedException("No NETCONF connector is registered.");
+			?? new NetConfTlsConnector(Options.Tls, clientCertificate);
 
 		Stream stream = await connector.ConnectAsync(context, cancellationToken).ConfigureAwait(false);
 		NetConfSession session = await NetConfSession.OpenAsync(stream, Options, context.TimeProvider, cancellationToken).ConfigureAwait(false);

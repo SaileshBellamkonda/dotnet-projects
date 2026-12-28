@@ -68,10 +68,12 @@ public sealed class NetConfClientSurfaceTests
 		"NetConfExceptionExtensions",
 		"NetConfFilter: Namespaces, Subtree, XPath",
 		"NetConfModule: Name, Namespace, Revision",
-		"NetConfOptions: HelloTimeout, MaxConfirmTimeout, MaxMessageBytes, RequestTimeout, SessionIdleTimeout",
+		"NetConfOptions: HelloTimeout, MaxConfirmTimeout, MaxMessageBytes, RequestTimeout, SessionIdleTimeout, Tls",
 		"NetConfResult: Errors, PersistId, PlannedText, Truncated, Xml",
 		"NetConfRpcError: AppTag, Message, Path, Severity, Tag, Type",
 		"NetConfTestOption: TestThenSet, Set, TestOnly",
+		"NetConfTlsOptions: AllowUntrustedServerCertificate, CheckRevocation, ClientCertificateSelector, HandshakeTimeout, KeepAlive, KeepAliveInterval, MinimumProtocol, ServerCertificatePins, ServerName, TrustMode",
+		"NetConfTrustMode: System, PinnedOnly, SystemAndPinned",
 	];
 
 	private static NetConfFilter Filter => new() { Subtree = "<system xmlns=\"urn:example\"/>" };

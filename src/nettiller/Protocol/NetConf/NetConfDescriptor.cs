@@ -14,14 +14,19 @@ internal static class NetConfDescriptor
 	/// <remarks>
 	/// A session is connection-oriented, so single operations are not guarded and the pool holds one session by default. The telemetry name leaves out the carrier, so that a second carrier reports the same protocol.
 	/// </remarks>
-	internal static DeviceEndpointDescriptor Instance { get; } = new()
+	internal static DeviceEndpointDescriptor Instance { get; } = Create(TransportSecretKinds.ClientCertificate);
+
+	/// <summary>Gets the descriptor of a call whose client certificate the caller supplies: the credentials hold no secret, so none is asked for.</summary>
+	internal static DeviceEndpointDescriptor CallerCertificate { get; } = Create(TransportSecretKinds.None);
+
+	private static DeviceEndpointDescriptor Create(TransportSecretKinds acceptedSecrets) => new()
 	{
 		Key = NetConfOptions.PROTOCOL_KEY,
 		TelemetryName = "netconf",
 		DefaultPort = NetConfOptions.DEFAULT_PORT,
 		Carrier = EndpointCarrier.Own,
 		NetworkTransport = EndpointNetworkTransport.Tcp,
-		AcceptedSecrets = TransportSecretKinds.ClientCertificate,
+		AcceptedSecrets = acceptedSecrets,
 		DefaultCapacity = DEFAULT_CAPACITY,
 		GuardEveryOperation = false,
 		SupportsDeviceDetection = true,

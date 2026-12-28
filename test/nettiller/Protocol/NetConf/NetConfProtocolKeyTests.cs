@@ -45,4 +45,25 @@ public sealed partial class NetConfProtocolKeyTests
 		Assert.Equal(NetConfOptions.DEFAULT_PORT, descriptor.DefaultPort);
 		Assert.Equal("netconf", descriptor.TelemetryName);
 	}
+
+	/// <summary>
+	/// Verifies what signs in: the client certificate alone (RFC 7589 section 2, mutual authentication), and no user name, because the server maps the certificate to one (section 7). The descriptor of a call with a certificate of the
+	/// caller differs only in asking for no secret.
+	/// </summary>
+	[Fact]
+	public void Descriptor_OfNetConf_AuthenticatesWithAClientCertificate()
+	{
+		DeviceEndpointDescriptor descriptor = NetConfDescriptor.Instance;
+		DeviceEndpointDescriptor supplied = NetConfDescriptor.CallerCertificate;
+
+		Assert.Equal(TransportSecretKinds.ClientCertificate, descriptor.AcceptedSecrets);
+		Assert.False(descriptor.RequiresUsername);
+		Assert.Null(descriptor.LeaseGroup);
+		Assert.Equal(1, descriptor.DefaultCapacity);
+		Assert.Equal(TransportSecretKinds.None, supplied.AcceptedSecrets);
+		Assert.Equal(
+			(descriptor.Key, descriptor.DefaultPort, descriptor.TelemetryName, descriptor.DefaultCapacity, descriptor.LeaseGroup),
+			(supplied.Key, supplied.DefaultPort, supplied.TelemetryName, supplied.DefaultCapacity, supplied.LeaseGroup));
+		Assert.Equal(descriptor.DangerousOperations, supplied.DangerousOperations);
+	}
 }

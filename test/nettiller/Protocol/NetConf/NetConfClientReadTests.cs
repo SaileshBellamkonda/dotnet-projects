@@ -99,14 +99,14 @@ public sealed class NetConfClientReadTests
 		_ = await Assert.ThrowsAsync<ObjectDisposedException>(() => session.GetAsync(cancellationToken: Token));
 	}
 
-	/// <summary>Without a connector the call says so.</summary>
+	/// <summary>Without a registered connector the TLS connector is used, which reads the client certificate before it connects.</summary>
 	[Fact]
-	public async Task WithoutAConnector_IsNotSupported()
+	public async Task WithoutARegisteredConnector_TheTlsConnectorIsUsed()
 	{
 		ServiceCollection services = new();
 		_ = services.AddNetTiller(static options => options.DeviceType = "generic").UseNetConfProtocol();
 		await using ServiceProvider provider = services.BuildServiceProvider();
 
-		_ = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => provider.GetRequiredService<INetConfClient>().GetAsync(_target, cancellationToken: Token));
+		_ = await Assert.ThrowsAsync<DeviceAuthenticationException>(() => provider.GetRequiredService<INetConfClient>().GetAsync(_target, cancellationToken: Token));
 	}
 }
