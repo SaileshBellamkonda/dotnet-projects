@@ -121,20 +121,36 @@ public sealed class DatabaseStepsNumberBindingTests : IDisposable
 	[InlineData(true, "real", 1L)]
 	public async Task Sqlite_BindsADecimalAsTextUnlessTheHookChangesIt(bool hook, string type, long smaller)
 	{
-		DatabaseSteps steps = CreateSteps(hook
-			? static parameter =>
-			{
-				if (parameter.Value is decimal fraction)
-				{
-					parameter.Value = (double)fraction;
-				}
-			}
-			: static _ => { });
+		DatabaseSteps steps = CreateSteps(hook ? DecimalAsDouble : static _ => { });
 
 		StepResponse<JsonArray> response = await steps.ExecuteQueryV2Async(
 			"SELECT typeof(@x) AS type, @x < 1000000 AS smaller", Dispatched("""{"x":1.5}"""), cancellationToken: Token).ConfigureAwait(true);
 
 		Assert.Equal($$"""[{"type":"{{type}}","smaller":{{smaller}}}]""", response.Data!.ToJsonString());
+	}
+
+	// In an expression the text of a decimal is greater than every number, so the condition holds for every row. The hook turns it back into a number.
+	[Theory]
+	[InlineData(false, 0L)]
+	[InlineData(true, 2L)]
+	public async Task Sqlite_ComparesAnExpressionWithADecimalOnlyThroughTheHook(bool hook, long left)
+	{
+		DatabaseSteps steps = CreateSteps(hook ? DecimalAsDouble : static _ => { });
+		await steps.ExecuteNonQueryV2Async("INSERT INTO t VALUES (1), (5), (9)", cancellationToken: Token).ConfigureAwait(true);
+
+		await steps.ExecuteNonQueryV2Async("DELETE FROM t WHERE v - 1 < @x", Dispatched("""{"x":1.5}"""), cancellationToken: Token).ConfigureAwait(true);
+
+		StepResponse<JsonNode> count = await steps.ExecuteScalarV2Async("SELECT count(*) FROM t", cancellationToken: Token).ConfigureAwait(true);
+		Assert.Equal(left, count.Data!.GetValue<long>());
+	}
+
+	// The hook of the database guide for SQLite
+	private static void DecimalAsDouble(DbParameter parameter)
+	{
+		if (parameter.Value is decimal fraction)
+		{
+			parameter.Value = (double)fraction;
+		}
 	}
 
 	// The shape of the parameters of a dispatched step, which get their values back from JSON

@@ -94,21 +94,55 @@ public sealed class DatabaseStepsBulkInsertTests : IClassFixture<PostgreSqlServe
 		Assert.Equal(["a", "b"], await ReadAsync($"SELECT v FROM {_table} ORDER BY v").ConfigureAwait(true));
 	}
 
-	// Text is bound as text. A host that wants the server to read it as the type of the column says so with the parameter hook.
-	[Fact]
-	public async Task BulkInsert_OfTextIntoOtherColumnTypes_NeedsTheParameterHook()
+	// Text is bound as text. A host that wants the server to read it as the type of the column says so with the parameter hook, which changes text only.
+	[Theory]
+	[InlineData("uuid", "11111111-2222-3333-4444-555555555555", "11111111-2222-3333-4444-555555555555")]
+	[InlineData("timestamptz", "2026-01-02T03:04:05Z", "2026-01-02 03:04:05+00")]
+	[InlineData("jsonb", "{\"a\": [1]}", "{\"a\": [1]}")]
+	public async Task BulkInsert_OfTextIntoAnotherColumnType_NeedsTheParameterHook(string type, string value, string stored)
 	{
-		await ExecuteAsync($"CREATE TABLE {_table} (id uuid, at timestamptz)").ConfigureAwait(true);
-		JsonArray rows = [new JsonArray("11111111-2222-3333-4444-555555555555", "2026-01-02T03:04:05Z")];
+		await ExecuteAsync($"CREATE TABLE {_table} (v {type}, n bigint, f boolean)").ConfigureAwait(true);
+		JsonArray rows = [new JsonArray(value, 7, true), new JsonArray(null, null, null)];
 
 		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(
-			() => CreateSteps().ExecuteBulkInsertV1Async(_table, ["id", "at"], rows, cancellationToken: Token)).ConfigureAwait(true);
-		await CreateSteps(options => options.ConfigureDbParameter = static parameter => ((NpgsqlParameter)parameter).NpgsqlDbType = NpgsqlDbType.Unknown)
-			.ExecuteBulkInsertV1Async(_table, ["id", "at"], rows, cancellationToken: Token).ConfigureAwait(true);
+			() => CreateSteps().ExecuteBulkInsertV1Async(_table, ["v", "n", "f"], rows, cancellationToken: Token)).ConfigureAwait(true);
+		await CreateSteps(TextTypedByTheServer).ExecuteBulkInsertV1Async(_table, ["v", "n", "f"], rows, cancellationToken: Token).ConfigureAwait(true);
 
 		Assert.Contains("SQLSTATE 42804", thrown.Message, StringComparison.Ordinal);
-		Assert.Equal(["11111111-2222-3333-4444-555555555555"], await ReadAsync($"SELECT id::text FROM {_table}").ConfigureAwait(true));
+		Assert.Equal(
+			[$"{stored}|7|true", "null|null|null"],
+			await ReadAsync($"SELECT concat_ws('|', coalesce(v::text, 'null'), coalesce(n::text, 'null'), coalesce(f::text, 'null')) FROM {_table} ORDER BY n NULLS LAST")
+				.ConfigureAwait(true));
 	}
+
+	// The same hook serves the other steps, and without it a cast in the SQL does for one parameter.
+	[Fact]
+	public async Task Steps_WithATextParameterForAUuidColumn_TakeTheParameterHookOrACast()
+	{
+		const string ID = "11111111-2222-3333-4444-555555555555";
+		await ExecuteAsync($"CREATE TABLE {_table} (id uuid)").ConfigureAwait(true);
+		Dictionary<string, object?> parameters = new() { ["Id"] = ID };
+		DatabaseSteps hooked = CreateSteps(TextTypedByTheServer);
+
+		await CreateSteps().ExecuteNonQueryV2Async($"INSERT INTO {_table} VALUES (@Id::uuid)", parameters, cancellationToken: Token).ConfigureAwait(true);
+		await hooked.ExecuteNonQueryV2Async($"INSERT INTO {_table} VALUES (@Id)", parameters, cancellationToken: Token).ConfigureAwait(true);
+		StepResponse<JsonNode> count = await hooked.ExecuteScalarV2Async(
+			$"SELECT count(*) FROM {_table} WHERE id = @Id", parameters, cancellationToken: Token).ConfigureAwait(true);
+		StepResponse<JsonArray> text = await hooked.ExecuteQueryV2Async("SELECT @Id AS id", parameters, cancellationToken: Token).ConfigureAwait(true);
+
+		Assert.Equal(2L, count.Data!.GetValue<long>());
+		Assert.Equal($$"""[{"id":"{{ID}}"}]""", text.Data!.ToJsonString());
+	}
+
+	// The hook of the database guide
+	private static void TextTypedByTheServer(DatabaseOptions options)
+		=> options.ConfigureDbParameter = static parameter =>
+		{
+			if (parameter.Value is string)
+			{
+				((NpgsqlParameter)parameter).NpgsqlDbType = NpgsqlDbType.Unknown;
+			}
+		};
 
 	// Row 4 is in the second batch, so the first batch has run when it fails. Npgsql says which command of a batch failed only when its connection string asks
 	// for that, and without it the failure names the rows of the batch.
@@ -168,26 +202,6 @@ public sealed class DatabaseStepsBulkInsertTests : IClassFixture<PostgreSqlServe
 		Assert.Empty(await ReadAsync($"SELECT v FROM {_table}").ConfigureAwait(true));
 	}
 
-	[Fact]
-	public async Task BulkInsert_IntoATableThatDoesNotExist_Fails()
-	{
-		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(
-			() => CreateSteps().ExecuteBulkInsertV1Async(_table, ["v"], Keys("a", "b"), cancellationToken: Token)).ConfigureAwait(true);
-
-		Assert.Contains("nothing was inserted (PostgresException, SQLSTATE 42P01).", thrown.Message, StringComparison.Ordinal);
-	}
-
-	[Fact]
-	public async Task BulkInsert_WithAHostileTableName_LeavesTheDatabaseAlone()
-	{
-		await CreateTableAsync().ConfigureAwait(true);
-
-		await Assert.ThrowsAsync<StepFailureException>(() => CreateSteps().ExecuteBulkInsertV1Async(
-			$"{_table}\" (v) VALUES ('x'); DROP TABLE {_table}; --", ["v"], Keys("a"), cancellationToken: Token)).ConfigureAwait(true);
-
-		Assert.Empty(await ReadAsync($"SELECT v FROM {_table}").ConfigureAwait(true));
-	}
-
 	// The batch of the step, which the command hook does not reach, gets the time limit in whole seconds too.
 	[Theory]
 	[InlineData(500, 1)]
@@ -209,6 +223,26 @@ public sealed class DatabaseStepsBulkInsertTests : IClassFixture<PostgreSqlServe
 
 		await Assert.ThrowsAsync<StepFailureException>(() => CreateSteps(static options => options.CommandTimeout = TimeSpan.FromSeconds(-5))
 			.ExecuteBulkInsertV1Async(_table, ["v"], Keys("a"), cancellationToken: Token)).ConfigureAwait(true);
+
+		Assert.Empty(await ReadAsync($"SELECT v FROM {_table}").ConfigureAwait(true));
+	}
+
+	[Fact]
+	public async Task BulkInsert_IntoATableThatDoesNotExist_Fails()
+	{
+		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(
+			() => CreateSteps().ExecuteBulkInsertV1Async(_table, ["v"], Keys("a", "b"), cancellationToken: Token)).ConfigureAwait(true);
+
+		Assert.Contains("nothing was inserted (PostgresException, SQLSTATE 42P01).", thrown.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task BulkInsert_WithAHostileTableName_LeavesTheDatabaseAlone()
+	{
+		await CreateTableAsync().ConfigureAwait(true);
+
+		await Assert.ThrowsAsync<StepFailureException>(() => CreateSteps().ExecuteBulkInsertV1Async(
+			$"{_table}\" (v) VALUES ('x'); DROP TABLE {_table}; --", ["v"], Keys("a"), cancellationToken: Token)).ConfigureAwait(true);
 
 		Assert.Empty(await ReadAsync($"SELECT v FROM {_table}").ConfigureAwait(true));
 	}
