@@ -437,6 +437,7 @@
   </Folder>
   <Folder Name="/test/nettiller/Protocol/NetConf/">
     <Project Path="test/nettiller/Protocol/NetConf/DTFx/Activities/NetTiller.Protocol.NetConf.DTFx.Activities.Tests.csproj" />
+    <Project Path="test/nettiller/Protocol/NetConf/Live/NetTiller.Protocol.NetConf.Live.Tests.csproj" />
     <Project Path="test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj" />
     <Project Path="test/nettiller/Protocol/NetConf/Workflow/Steps/NetTiller.Protocol.NetConf.Workflow.Steps.Tests.csproj" />
   </Folder>

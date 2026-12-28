@@ -822,6 +822,7 @@ jobs:
             test/nettiller/Management/Compliance/DTFx/Activities/NetTiller.Management.Compliance.DTFx.Activities.Tests.csproj
             test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
             test/nettiller/Protocol/NetConf/DTFx/Activities/NetTiller.Protocol.NetConf.DTFx.Activities.Tests.csproj
+            test/nettiller/Protocol/NetConf/Live/NetTiller.Protocol.NetConf.Live.Tests.csproj
             test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj
             test/nettiller/Protocol/NetConf/Workflow/Steps/NetTiller.Protocol.NetConf.Workflow.Steps.Tests.csproj
             test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj
@@ -2622,6 +2623,15 @@ jobs:
           project: test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj
           name: nettiller-restconf-workflow-steps
           coverage: true
+
+      # The smoke class needs a container and an image that CI never pulls: the step runs the trait guard alone.
+      - name: NetTiller.Protocol.NetConf.Live.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/NetConf/Live/NetTiller.Protocol.NetConf.Live.Tests.csproj
+          filter: --filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab
+          name: nettiller-netconf-live
 
       - name: NetTiller.Protocol.RestConf.DTFx.Activities.Tests
         if: ${{ !cancelled() }}

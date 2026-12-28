@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.Protocol.NetConf.Live.Tests
+	Smoke tests of the NETCONF over TLS client against a real server in a container (Netopeer2), through the public API of the package. No image is ever pulled: an absent image is a skip with
+	instructions. CI runs only what needs no container.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Test-only: the configuration, injection and logging libraries a host registers the client with. -->
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Testcontainers" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\Protocol\NetConf\NetTiller.Protocol.NetConf.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\Testing\NetTiller.Testing.csproj" />
+		<!-- The Docker engine probe. -->
+		<ProjectReference Include="..\..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+</Project>

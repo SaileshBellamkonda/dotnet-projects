@@ -511,9 +511,8 @@ takes for a server that announces none. Clixon does not implement YANG Patch, so
 
 ### The NETCONF test tiers (`test/nettiller/Protocol/NetConf`)
 
-The NETCONF package has no integration project and no tests against a real server or device. Its test project holds two
-tiers, neither of which needs Docker, a lab or an external process, and no test carries a `Category` trait that excludes it
-from the default run.
+The NETCONF package has no integration project. Its test project holds two tiers, neither of which needs Docker, a lab or
+an external process, and no test carries a `Category` trait that excludes it from the default run.
 
 | Tier | Where | What stands in for the device | Network |
 |---|---|---|---|
@@ -522,3 +521,21 @@ from the default run.
 
 The doubles are described under [NETCONF doubles](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles).
 The workflow and Durable Task layers have no integration tier: their test projects run against fakes in the process.
+
+**Smoke tests against a real server** are a project of their own, `NetTiller.Protocol.NetConf.Live.Tests` (`Live/`), which
+uses the public API over pinned TLS: probe, capabilities, a read, and a confirmed commit of one leaf that is planned as a
+dry run, applied, read back and confirmed. CI runs only its trait guard. No image is pulled; without a Docker engine or
+without the image in the local image store the class is skipped with the instructions.
+
+| Class | Target | Traits | Image (variable that replaces it) |
+|---|---|---|---|
+| `Netopeer2NetConfLiveTests` | A Netopeer2 server, one container that Testcontainers starts, with certificates made for the run | `Category=Docker`, `Category=ContainerLab`, `Lab=Netopeer2` | `sysrepo/netopeer2`, by digest (`NETTILLER_IT_NETOPEER2_IMAGE`) |
+
+```bash
+dotnet test --project test/nettiller/Protocol/NetConf/Live/NetTiller.Protocol.NetConf.Live.Tests.csproj
+```
+
+The class has **not been run** against the image. The image holds the built server without a prepared datastore, so the
+fixture runs the server's setup script, installs a module of its own for the write rows and merges a TLS listen
+configuration before it starts the server. The row that waits for a confirmed commit to expire runs only with
+`NETTILLER_IT_NETCONF_REVERT=true`.
