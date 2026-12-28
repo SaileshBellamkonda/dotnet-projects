@@ -1,9 +1,13 @@
 # Berth tests on a push to a branch on which build-and-publish.yml does not run. On main, the release branches and pull
 # requests, the test-berth job of build-and-publish.yml runs the tests of the docker job and the same skip check; the jobs
 # of the other runtimes (nerdctl, wslc, wsl, windows), of the choice between them (selection) and of a network across two
-# engines (network) run here only. The nerdctl, wslc and wsl jobs have two legs: core runs the tests of the library,
-# modules those of the PostgreSql and Redis modules, which have their own leg so that neither run has to share the 30
-# minutes of a job.
+# engines (network) run here only. The nerdctl and wsl jobs have two legs: core runs the tests of the library, modules
+# those of the PostgreSql and Redis modules, which have their own leg so that neither run has to share the 30 minutes of
+# a job. On wslc the tests of the library run in the wslc job and those of the modules in the legs of wslc-modules.
+#
+# A hosted Windows job that starts WSL2 can freeze its VM. Then no step ends, not by its own limit either, no log is
+# kept, and the job is cancelled some minutes after its limit: run it again. A test that hangs on a runner that still
+# answers is stopped by the deadline of its step, which lists the processes first.
 name: Berth
 
 on:
@@ -203,14 +207,9 @@ jobs:
           if-no-files-found: ignore
 
   wslc:
-    name: Berth (wslc, Windows, ${{ matrix.suite }})
+    name: Berth (wslc, Windows)
     runs-on: windows-2025
-    # A hosted Windows job that starts WSL2 can freeze its VM; the timeout ends such a job, which is then run again.
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [core, modules]
     env:
       # The library picks the runtime from this variable, and the tests skip what wslc cannot do.
       BERTH_RUNTIME: wslc
@@ -240,64 +239,19 @@ jobs:
         run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'ryuk.disabled=true', 'wait.strategy.timeout=00:05:00'
 
       - name: Build
-        if: matrix.suite == 'core'
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
 
-      - name: Build the module tests
-        if: matrix.suite == 'modules'
-        shell: bash
-        run: |
-          dotnet build test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
-          dotnet build test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
-
-      # A hung wslc command names neither itself nor its test. A process that outlives the step writes down the command lines
-      # while they still run; the tests take about three minutes.
-      - name: Watch for a hung test run
-        shell: pwsh
-        run: |
-          $script = Join-Path $env:RUNNER_TEMP 'watch.ps1'
-          Set-Content -Path $script -Value @'
-          Start-Sleep -Seconds 480
-          Get-CimInstance Win32_Process -Filter "Name='wslc.exe' OR Name='GoldBull.Berth.Tests.exe'" |
-            ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) started=$($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" } |
-            Set-Content -Path (Join-Path $env:RUNNER_TEMP 'hung-processes.txt')
-          '@
-          Start-Process -FilePath pwsh -ArgumentList '-NoProfile', '-NonInteractive', '-File', "`"$script`"" -WindowStyle Hidden
-
       # The tests of the Docker category drive a Docker engine themselves, and this runner's engine runs Windows containers.
+      # Detached, so that a wslc command that the tests leave behind cannot hold the step open. A complete run takes about
+      # three minutes.
       - name: Test Berth
-        if: matrix.suite == 'core'
         timeout-minutes: 12
-        uses: ./.github/actions/dotnet-test
+        uses: ./.github/actions/dotnet-test-detached
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-wslc
-          filter: --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --timeout 10m --output Detailed
-
-      - name: Test the PostgreSql module
-        if: ${{ !cancelled() && matrix.suite == 'modules' }}
-        timeout-minutes: 10
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
-          name: berth-wslc-postgresql
-          filter: --long-running 120 --xunit-diagnostics on --timeout 8m --output Detailed
-
-      - name: Test the Redis module
-        if: ${{ !cancelled() && matrix.suite == 'modules' }}
-        timeout-minutes: 10
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
-          name: berth-wslc-redis
-          filter: --long-running 120 --xunit-diagnostics on --timeout 8m --output Detailed
-
-      - name: Show the processes of a hung test run
-        if: always()
-        shell: pwsh
-        run: |
-          $log = Join-Path $env:RUNNER_TEMP 'hung-processes.txt'
-          if (Test-Path $log) { Get-Content -Path $log } else { 'The tests ended before the watcher looked.' }
+          filter: --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 10
 
       - name: Check the skipped tests
         if: ${{ !cancelled() }}
@@ -308,7 +262,117 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: test-results-berth-wslc-${{ matrix.suite }}
+          name: test-results-berth-wslc
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The tests of the modules on wslc, in legs that each take well under the job's limit. The projects of a leg run one
+  # after the other, and the containers and images of one are removed before the next. A module whose image CI may not run
+  # is in no leg (test/architecture, CiJobRules).
+  wslc-modules:
+    name: Berth (wslc modules, Windows, ${{ matrix.leg }})
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: databases
+            projects: >-
+              test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
+              test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
+              test/berth/XunitV3/Berth.XunitV3.Tests.csproj
+              test/berth/Modules/FirebirdSql/Berth.Modules.FirebirdSql.Tests.csproj
+              test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj
+          - leg: relational
+            projects: >-
+              test/berth/Modules/MySql/Berth.Modules.MySql.Tests.csproj
+              test/berth/Modules/MariaDb/Berth.Modules.MariaDb.Tests.csproj
+              test/berth/Modules/MsSql/Berth.Modules.MsSql.Tests.csproj
+              test/berth/Modules/Oracle/Berth.Modules.Oracle.Tests.csproj
+          - leg: document
+            projects: >-
+              test/berth/Modules/MongoDb/Berth.Modules.MongoDb.Tests.csproj
+              test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
+              test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj
+              test/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.Tests.csproj
+          - leg: search
+            projects: >-
+              test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj
+              test/berth/Modules/OpenSearch/Berth.Modules.OpenSearch.Tests.csproj
+              test/berth/Modules/Typesense/Berth.Modules.Typesense.Tests.csproj
+              test/berth/Modules/Qdrant/Berth.Modules.Qdrant.Tests.csproj
+          - leg: search-2
+            projects: >-
+              test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj
+              test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj
+          - leg: messaging
+            projects: >-
+              test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
+              test/berth/Modules/RabbitMq/Berth.Modules.RabbitMq.Tests.csproj
+              test/berth/Modules/Kafka/Berth.Modules.Kafka.Tests.csproj
+              test/berth/Modules/Redpanda/Berth.Modules.Redpanda.Tests.csproj
+          - leg: messaging-2
+            projects: >-
+              test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj
+              test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj
+    env:
+      BERTH_RUNTIME: wslc
+      WSL_UTF8: '1'
+      TEST_PROJECTS: ${{ matrix.projects }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Require wslc
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --version
+          wslc version
+          wslc run --rm alpine:3.20.0 echo ready
+
+      # As the wslc job.
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'ryuk.disabled=true', 'wait.strategy.timeout=00:05:00'
+
+      - name: Build the module tests
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          foreach ($project in ($env:TEST_PROJECTS -split '\s+' | Where-Object { $_ })) {
+            dotnet build $project -c Release -p:ContinuousIntegrationBuild=true
+          }
+
+      # A project has 10 minutes and all of them 20, so the step ends itself before its limit and the job's.
+      - name: Test the modules
+        timeout-minutes: 23
+        uses: ./.github/actions/dotnet-test-detached
+        with:
+          project: ${{ matrix.projects }}
+          name: berth-wslc-${{ matrix.leg }}
+          filter: --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 10
+          total-minutes: 20
+          prune: wslc
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime wslc
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-wslc-modules-${{ matrix.leg }}
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
@@ -357,23 +421,9 @@ jobs:
           dotnet build test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
           dotnet build test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
 
-      # A hung command names neither itself nor its test. A process that outlives the step writes down the command lines
-      # while they still run.
-      - name: Watch for a hung test run
-        shell: pwsh
-        run: |
-          $script = Join-Path $env:RUNNER_TEMP 'watch.ps1'
-          Set-Content -Path $script -Value @'
-          Start-Sleep -Seconds 1020
-          Get-CimInstance Win32_Process -Filter "Name='wsl.exe' OR Name='GoldBull.Berth.Tests.exe'" |
-            ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) started=$($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" } |
-            Set-Content -Path (Join-Path $env:RUNNER_TEMP 'hung-processes.txt')
-          '@
-          Start-Process -FilePath pwsh -ArgumentList '-NoProfile', '-NonInteractive', '-File', "`"$script`"" -WindowStyle Hidden
-
       # The tests of the Docker category drive the Docker engine of the host, and this runner's engine runs Windows
       # containers. A complete run takes 12 to 16 minutes, as runners differ in what a call through wsl.exe costs. The
-      # limits end one after the other below the job's 30 minutes: the tests at 20, the action at 22, the step at 24.
+      # limits end one after the other below the job's 30 minutes: the action stops the tests at 22, the step ends at 24.
       - name: Test Berth
         if: matrix.suite == 'core'
         timeout-minutes: 24
@@ -381,7 +431,7 @@ jobs:
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-wsl
-          filter: --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --timeout 20m --output Detailed
+          filter: --filter-not-trait Category=Docker --long-running 120 --xunit-diagnostics on --output Detailed
           deadline-minutes: 22
 
       - name: Test the PostgreSql module
@@ -391,7 +441,7 @@ jobs:
         with:
           project: test/berth/Modules/PostgreSql/Berth.Modules.PostgreSql.Tests.csproj
           name: berth-wsl-postgresql
-          filter: --long-running 120 --xunit-diagnostics on --timeout 8m --output Detailed
+          filter: --long-running 120 --xunit-diagnostics on --output Detailed
           deadline-minutes: 9
 
       - name: Test the Redis module
@@ -401,15 +451,8 @@ jobs:
         with:
           project: test/berth/Modules/Redis/Berth.Modules.Redis.Tests.csproj
           name: berth-wsl-redis
-          filter: --long-running 120 --xunit-diagnostics on --timeout 8m --output Detailed
+          filter: --long-running 120 --xunit-diagnostics on --output Detailed
           deadline-minutes: 9
-
-      - name: Show the processes of a hung test run
-        if: always()
-        shell: pwsh
-        run: |
-          $log = Join-Path $env:RUNNER_TEMP 'hung-processes.txt'
-          if (Test-Path $log) { Get-Content -Path $log } else { 'The tests ended before the watcher looked.' }
 
       # Only shows what the library made, so it never fails the job.
       - name: Show the distribution and the log of its Docker
@@ -476,18 +519,6 @@ jobs:
       - name: Build
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
 
-      - name: Watch for a hung test run
-        shell: pwsh
-        run: |
-          $script = Join-Path $env:RUNNER_TEMP 'watch.ps1'
-          Set-Content -Path $script -Value @'
-          Start-Sleep -Seconds 540
-          Get-CimInstance Win32_Process -Filter "Name='wslc.exe' OR Name='wsl.exe' OR Name='powershell.exe' OR Name='GoldBull.Berth.Tests.exe'" |
-            ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) started=$($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" } |
-            Set-Content -Path (Join-Path $env:RUNNER_TEMP 'hung-processes.txt')
-          '@
-          Start-Process -FilePath pwsh -ArgumentList '-NoProfile', '-NonInteractive', '-File', "`"$script`"" -WindowStyle Hidden
-
       # As the wsl job, detached: this test leaves the wsl.exe that keeps Docker running.
       - name: Test the choice, the routing and the cleanup after a kill
         timeout-minutes: 16
@@ -497,7 +528,7 @@ jobs:
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-selection
-          filter: --filter-method GoldBull.Berth.Tests.Runtimes.Selection.WindowsHostTest.ChoosesRoutesAndCleansUpAfterAKill --explicit only --long-running 120 --xunit-diagnostics on --timeout 12m --output Detailed
+          filter: --filter-method GoldBull.Berth.Tests.Runtimes.Selection.WindowsHostTest.ChoosesRoutesAndCleansUpAfterAKill --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
           deadline-minutes: 14
 
       - name: Show what the test saw
@@ -506,8 +537,6 @@ jobs:
         run: |
           $report = Join-Path $env:RUNNER_TEMP 'host-report.txt'
           if (Test-Path $report) { Get-Content -Path $report } else { 'The test wrote no report.' }
-          $log = Join-Path $env:RUNNER_TEMP 'hung-processes.txt'
-          if (Test-Path $log) { 'Processes of a hung run:'; Get-Content -Path $log }
 
       # Only shows the state of both engines, so it never fails the job.
       - name: Show the engines
@@ -569,6 +598,26 @@ jobs:
         with:
           global-json-file: global.json
 
+      # The service of the runner's engine is at times not running yet when a job starts.
+      - name: Start the Docker service
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $service = Get-Service -Name docker
+          "The Docker service is $($service.Status)."
+          if ($service.Status -eq 'Stopped') { Start-Service -InputObject $service }
+          $service.WaitForStatus('Running', [TimeSpan]::FromMinutes(2))
+          # The engine answers a little after its service runs.
+          $deadline = [DateTime]::UtcNow.AddMinutes(2)
+          do {
+            docker version *> $null
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds 5
+          } while ([DateTime]::UtcNow -lt $deadline)
+          docker version
+          exit $LASTEXITCODE
+
       - name: Require WSL and a Docker engine for Windows containers
         shell: pwsh
         run: |
@@ -598,7 +647,7 @@ jobs:
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-network-${{ matrix.linux }}
-          filter: --filter-method GoldBull.Berth.Tests.Networking.CrossEngineNetworkTest.${{ matrix.test }} --explicit only --long-running 120 --xunit-diagnostics on --timeout 16m --output Detailed
+          filter: --filter-method GoldBull.Berth.Tests.Networking.CrossEngineNetworkTest.${{ matrix.test }} --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
           deadline-minutes: 18
 
       # Only after the test above passed: it left the Windows image, and the two together stay within the job's limit.
@@ -610,7 +659,7 @@ jobs:
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-compose-${{ matrix.linux }}
-          filter: --filter-method GoldBull.Berth.Tests.Compose.MixedComposeTest.${{ matrix.compose }} --explicit only --long-running 120 --xunit-diagnostics on --timeout 8m --output Detailed
+          filter: --filter-method GoldBull.Berth.Tests.Compose.MixedComposeTest.${{ matrix.compose }} --explicit only --long-running 120 --xunit-diagnostics on --output Detailed
           deadline-minutes: 9
 
       - name: Show what the tests saw
@@ -689,6 +738,26 @@ jobs:
         with:
           global-json-file: global.json
 
+      # The service of the runner's engine is at times not running yet when a job starts.
+      - name: Start the Docker service
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $service = Get-Service -Name docker
+          "The Docker service is $($service.Status)."
+          if ($service.Status -eq 'Stopped') { Start-Service -InputObject $service }
+          $service.WaitForStatus('Running', [TimeSpan]::FromMinutes(2))
+          # The engine answers a little after its service runs.
+          $deadline = [DateTime]::UtcNow.AddMinutes(2)
+          do {
+            docker version *> $null
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds 5
+          } while ([DateTime]::UtcNow -lt $deadline)
+          docker version
+          exit $LASTEXITCODE
+
       - name: Require a Docker engine for Windows containers
         shell: pwsh
         run: |
@@ -708,33 +777,15 @@ jobs:
       - name: Build
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
 
-      - name: Watch for a hung test run
-        shell: pwsh
-        run: |
-          $script = Join-Path $env:RUNNER_TEMP 'watch.ps1'
-          Set-Content -Path $script -Value @'
-          Start-Sleep -Seconds 540
-          Get-CimInstance Win32_Process -Filter "Name='docker.exe' OR Name='GoldBull.Berth.Tests.exe'" |
-            ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) started=$($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" } |
-            Set-Content -Path (Join-Path $env:RUNNER_TEMP 'hung-processes.txt')
-          '@
-          Start-Process -FilePath pwsh -ArgumentList '-NoProfile', '-NonInteractive', '-File', "`"$script`"" -WindowStyle Hidden
-
       # A run that selects no test fails.
       - name: Test Berth
         timeout-minutes: 15
-        uses: ./.github/actions/dotnet-test
+        uses: ./.github/actions/dotnet-test-detached
         with:
           project: test/berth/Core/Berth.Tests.csproj
           name: berth-windows
-          filter: --filter-trait DockerPlatform=Windows --long-running 120 --xunit-diagnostics on --timeout 10m --output Detailed
-
-      - name: Show the processes of a hung test run
-        if: always()
-        shell: pwsh
-        run: |
-          $log = Join-Path $env:RUNNER_TEMP 'hung-processes.txt'
-          if (Test-Path $log) { Get-Content -Path $log } else { 'The tests ended before the watcher looked.' }
+          filter: --filter-trait DockerPlatform=Windows --long-running 120 --xunit-diagnostics on --output Detailed
+          deadline-minutes: 13
 
       - name: Show the containers left on the engine
         if: always()

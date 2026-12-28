@@ -237,8 +237,8 @@ numbers. The last row, `aot-smoke`, is listed for completeness; no test pins it.
 
 The `wslc` job of `berth.yml` runs the same project on `windows-2025` with `BERTH_RUNTIME=wslc` and the resource reaper
 off. It leaves out the `Category=Docker` tests, which drive a Docker engine themselves, and tests that need something
-`wslc` lacks skip. Its test step has a 12-minute limit, and a later step shows the command lines of the processes a
-hung run left.
+`wslc` lacks skip. The legs of its `wslc-modules` job run the module tests the same way. The test steps of the Windows
+runners have a deadline, at which they list the command lines of the processes of a hung run and stop it.
 
 Every job runs `scripts/pwsh/Test-ExpectedSkips.ps1` after the tests. It fails on a skipped test that
 `test/berth/expected-skips.txt` does not name for the runtime of the run, one `test name | runtime | reason` line per
