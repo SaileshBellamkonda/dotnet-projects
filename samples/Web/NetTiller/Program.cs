@@ -49,6 +49,13 @@ internal sealed class Program
 			_ = defaultDomain.UseRestConfProtocol("NetTiller:RestConf", validateOptionsOnStart: true).ConfigureGovernance(static governance => governance.AddSessionWriteGate<RestConfWriteGate>());
 		}
 
+		// NETCONF over TLS is off unless Sample:NetConf:Enabled is set, in the same way: options in "NetTiller:NetConf", and the approval and write policy of the sample.
+		bool netConf = builder.Configuration.GetValue<bool>($"{SampleOptions.SECTION_NAME}:NetConf:Enabled");
+		if (netConf)
+		{
+			_ = defaultDomain.UseNetConfProtocol("NetTiller:NetConf", validateOptionsOnStart: true).ConfigureGovernance(static governance => governance.AddApprovalHook<NetConfChangeControl>().AddSessionWriteGate<NetConfChangeControl>());
+		}
+
 		WebApplication app = builder.Build();
 
 		// /health runs every registered check. Liveness runs the tagged engine check only (is the engine able to run an operation), readiness runs the rest.
@@ -59,6 +66,11 @@ internal sealed class Program
 		if (restConf)
 		{
 			_ = app.MapRestConfEndpoints();
+		}
+
+		if (netConf)
+		{
+			_ = app.MapNetConfEndpoints();
 		}
 
 		await app.RunAsync().ConfigureAwait(false);
