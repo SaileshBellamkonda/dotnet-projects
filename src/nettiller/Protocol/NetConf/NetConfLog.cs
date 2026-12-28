@@ -24,6 +24,8 @@ internal static partial class NetConfLog
 
 	internal const int UNTRUSTED_SERVER_ALLOWED = 7102;
 
+	internal const int DEVICE_TYPE_UNKNOWN = 7103;
+
 	internal static LogEventRange Block { get; } = new("Protocol (NETCONF)", FIRST, LAST);
 
 	[LocalizedLoggerMessage(LOCK_NOT_RELEASED, LogLevel.Warning, "A NETCONF session is closed with a lock that was not released; closing it releases the lock.", EventName = "NetConfLockNotReleased")]
@@ -38,4 +40,7 @@ internal static partial class NetConfLog
 		"A NETCONF server is accepted without any check of its certificate, because Tls.AllowUntrustedServerCertificate is set.",
 		EventName = "NetConfUntrustedServerCertificateAllowed")]
 	internal static partial void UntrustedServerCertificateAllowed(ILogger logger);
+
+	[LocalizedLoggerMessage(DEVICE_TYPE_UNKNOWN, LogLevel.Warning, "The NETCONF device named no module or could not be read, so the device type is unknown.", EventName = "NetConfDeviceTypeUnknown")]
+	internal static partial void DeviceTypeUnknown(ILogger logger);
 }

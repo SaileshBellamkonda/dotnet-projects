@@ -18,6 +18,9 @@ internal static class NetConfOperations
 
 	internal const string CAPABILITIES = "netconf.capabilities";
 
+	internal const string DETECT = "netconf.detect";
+
+	/// <summary>The close of a session.</summary>
 	internal const string CLOSE_SESSION = "netconf.close-session";
 
 	internal const string KILL_SESSION = "netconf.kill-session";
@@ -52,6 +55,8 @@ internal static class NetConfOperations
 	internal static DeviceOperationSpec GetConfig(NetConfDatastore source, NetConfFilter? filter) => Read(GET_CONFIG, NetConfIntentText.Read("get-config", source, filter));
 
 	internal static DeviceOperationSpec Capabilities() => Read(CAPABILITIES, "netconf capabilities");
+
+	internal static DeviceOperationSpec Detect() => Read(DETECT, "netconf detect the device type");
 
 	internal static DeviceOperationSpec CloseSession() => Read(CLOSE_SESSION, "netconf close-session");
 

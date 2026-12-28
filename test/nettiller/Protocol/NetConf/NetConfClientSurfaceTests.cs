@@ -11,7 +11,7 @@ namespace GoldBull.NetTiller.Protocol.NetConf;
 /// Tests of the public surface of the NETCONF client. The surface tests pin the public types and members, so that a change of the API shows up as a change of this file.
 /// </summary>
 /// <remarks>
-/// A skipped test calls a member whose body is not written yet; its comment states the behaviour it has to assert once it is. The host is in the reserved <c>invalid</c> domain.
+/// The host is in the reserved <c>invalid</c> domain.
 /// </remarks>
 public sealed class NetConfClientSurfaceTests
 {
@@ -68,7 +68,7 @@ public sealed class NetConfClientSurfaceTests
 		"NetConfExceptionExtensions",
 		"NetConfFilter: Namespaces, Subtree, XPath",
 		"NetConfModule: Name, Namespace, Revision",
-		"NetConfOptions: HelloTimeout, MaxConfirmTimeout, MaxMessageBytes, RequestTimeout, SessionIdleTimeout, Tls",
+		"NetConfOptions: DetectionModules, HelloTimeout, MaxConfirmTimeout, MaxMessageBytes, RequestTimeout, SessionIdleTimeout, Tls",
 		"NetConfResult: Errors, PersistId, PlannedText, Truncated, Xml",
 		"NetConfRpcError: AppTag, Message, Path, Severity, Tag, Type",
 		"NetConfTestOption: TestThenSet, Set, TestOnly",
@@ -330,7 +330,7 @@ public sealed class NetConfClientSurfaceTests
 	}
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.DetectDeviceTypeAsync: the result holds the proposed device type.</summary>
-	[Fact(Skip = "The NETCONF client does not detect the device type yet.")]
+	[Fact]
 	public async Task Client_DetectDeviceTypeAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -338,7 +338,10 @@ public sealed class NetConfClientSurfaceTests
 		INetConfClient client = provider.GetRequiredService<INetConfClient>();
 
 		// Act. Final behaviour: the result holds the proposed device type.
-		await client.DetectDeviceTypeAsync(_target, Token);
+		DeviceTypeDetectionResult result = await client.DetectDeviceTypeAsync(_target, Token);
+
+		// The device of the loopback profile names no module.
+		Assert.Null(result.BestMatch);
 	}
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.OpenAsync: a held session with the capabilities of the device is returned.</summary>

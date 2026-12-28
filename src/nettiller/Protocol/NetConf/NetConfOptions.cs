@@ -53,4 +53,9 @@ public sealed class NetConfOptions
 	/// <summary>Gets the TLS settings of the connections of the credential domain.</summary>
 	/// <value>A new instance with its defaults; configuration binds into it.</value>
 	public NetConfTlsOptions Tls { get; } = new();
+
+	/// <summary>Gets the table that the detection of the device type reads: the name of a YANG module, and the device type of a device that has it.</summary>
+	/// <value>Module names mapped to device types. It starts with the rows that the package ships, of which there are none.</value>
+	/// <remarks>Module names are compared by their exact characters. A device that names modules, none of them in the table, is detected as <c>endpoint_only</c>.</remarks>
+	public IDictionary<string, string> DetectionModules { get; } = new Dictionary<string, string>(NetConfDetectionTable.Shipped, StringComparer.Ordinal);
 }

@@ -23,6 +23,7 @@ public sealed class NetConfLogBlockTests : IDisposable
 		(7100, "NetConfLockNotReleased", LogLevel.Warning),
 		(7101, "NetConfCleanupFailed", LogLevel.Warning),
 		(7102, "NetConfUntrustedServerCertificateAllowed", LogLevel.Warning),
+		(7103, "NetConfDeviceTypeUnknown", LogLevel.Warning),
 	];
 
 	private readonly NetConfTranscriptFolder _folder = new();

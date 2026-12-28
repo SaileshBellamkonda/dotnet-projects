@@ -370,7 +370,7 @@ reserves the block it logs in.
 | 5000-5999 | Detection and parsing | NetTiller.Core | none |
 | 6000-6999 | Leases and pools | NetTiller.Core | 6000, 6001, 6002, 6100, 6101, 6102, 6103, 6104, 6105 |
 | 7000-7099 | Reserved for packages | - | none |
-| 7100-7199 | Protocol (NETCONF), in a row reserved for packages | NetTiller.Protocol.NetConf | 7100, 7101, 7102 |
+| 7100-7199 | Protocol (NETCONF), in a row reserved for packages | NetTiller.Protocol.NetConf | 7100, 7101, 7102, 7103 |
 | 7200-7299 | Protocol (RESTCONF), in a row reserved for packages | NetTiller.Protocol.RestConf | 7200, 7201, 7202, 7203, 7204, 7205, 7206, 7207, 7208, 7209 |
 | 7300-7999 | Reserved for packages | - | none |
 | 8000-8999 | Getters, state and candidates | NetTiller.Core | none |
