@@ -30,5 +30,9 @@
   href: transform.md
 - name: Cryptography and signed webhooks
   href: crypto-and-webhook-send.md
+- name: Working with files
+  href: files.md
+- name: Running programs
+  href: script.md
 - name: Store and observability
   href: store-and-observability.md

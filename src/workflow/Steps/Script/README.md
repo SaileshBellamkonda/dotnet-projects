@@ -40,3 +40,7 @@ A request names a command, never a program, and no shell is used.
 Keep program files and working folders out of every folder that a step or another user can write to. A program that lies
 below a working root, directly or through a link, is refused. This is a check of paths, not a sandbox: someone who can
 write to the folder of a program, or to a working folder between the check and the start, can still replace what runs.
+
+## Guide
+
+[Running programs from a workflow](https://saileshbellamkonda.github.io/dotnet-projects/workflow/script.html)

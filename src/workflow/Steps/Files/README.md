@@ -90,3 +90,7 @@ there, and `Delete` ignores a missing path unless told not to. `Archive` and `Ex
 
 The format follows the name of the source (`.zip`, `.tar`, `.tar.gz`, `.tgz`, `.gz`) unless the request gives it. For
 gzip the destination is a file, for the others a folder.
+
+## Guide
+
+[Working with files in a workflow](https://saileshbellamkonda.github.io/dotnet-projects/workflow/files.html)
