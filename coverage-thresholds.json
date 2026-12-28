@@ -1887,6 +1887,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Script": {
+      "root": "src/workflow/Steps/Script",
+      "feeds": [
+        "workflow-steps-script"
+      ],
+      "line": 0.0,
+      "branch": null,
+      "folders": {
+        "(root)": {
+          "line": 0.0,
+          "branch": null
+        },
+        "Internal": {
+          "line": 0.0,
+          "branch": null
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Ssh": {
       "root": "src/workflow/Steps/Ssh",
       "feeds": [

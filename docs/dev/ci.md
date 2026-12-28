@@ -538,6 +538,7 @@ do not add a Docker-backed figure to the gate.
 | `workflow-steps-files` | `test-workflow` | `Workflow.Steps.Files.Tests` | the whole project |
 | `workflow-steps-http` | `test-workflow` | `Workflow.Steps.Http.Tests` | the whole project |
 | `workflow-steps-mail` | `test-workflow` | `Workflow.Steps.Mail.Tests` | the whole project |
+| `workflow-steps-script` | `test-workflow` | `Workflow.Steps.Script.Tests` | the whole project |
 | `workflow-steps-ssh` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | the whole project |
 | `workflow-steps-transform` | `test-workflow` | `Workflow.Steps.Transform.Tests` | the whole project |
 | `workflow-steps-webhook` | `test-workflow` | `Workflow.Steps.Webhook.Tests` | the whole project |
@@ -701,6 +702,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-files test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj
   leg workflow-steps-http test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
   leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
+  leg workflow-steps-script test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
   leg workflow-steps-ssh test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
   leg workflow-steps-transform test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
   leg workflow-steps-webhook test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj
