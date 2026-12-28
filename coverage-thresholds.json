@@ -1818,7 +1818,8 @@
     "GoldBull.Workflow.Steps.Data": {
       "root": "src/workflow/Steps/Data",
       "feeds": [
-        "workflow-steps-data"
+        "workflow-steps-data-hermetic",
+        "workflow-steps-data-docker"
       ],
       "line": 55.7,
       "branch": 30.4,

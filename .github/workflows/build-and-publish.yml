@@ -1316,12 +1316,22 @@ jobs:
           name: workflow-steps-crypto
           coverage: true
 
-      - name: Workflow.Steps.Data.Tests
+      - name: Workflow.Steps.Data.Tests (hermetic)
         if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
         with:
           project: test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
-          name: workflow-steps-data
+          filter: --filter-not-trait Category=Docker
+          name: workflow-steps-data-hermetic
+          coverage: true
+
+      - name: Workflow.Steps.Data.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Data/Workflow.Steps.Data.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: workflow-steps-data-docker
           coverage: true
 
       - name: Workflow.Steps.Files.Tests
