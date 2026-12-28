@@ -396,19 +396,25 @@ internal sealed class SftpSteps : ISftpSteps
 	/// <param name="allowedRoots"><see cref="SshOptions.AllowedLocalRoots"/>.</param>
 	/// <param name="intent">Whether the transfer reads or writes the file.</param>
 	/// <returns>The canonical path, with links followed, that the transfer may open.</returns>
-	/// <exception cref="StepFailureException">Thrown when the path is not allowed.</exception>
+	/// <exception cref="StepFailureException">Thrown when the path is not allowed, or names a folder or a root that a download would write to.</exception>
 	internal static string ResolveLocalPath(string localPath, IList<string> allowedRoots, ConfinedPathIntent intent)
 	{
 		// A blank entry names no directory, so it allows nothing.
 		ConfinedPathResolver resolver = new(allowedRoots.Where(static root => !string.IsNullOrWhiteSpace(root)));
+		string resolved;
 		try
 		{
-			return resolver.Resolve(localPath, intent);
+			resolved = resolver.Resolve(localPath, intent);
 		}
 		catch (ConfinedPathException refusal)
 		{
 			throw new StepFailureException(SshFailureMessages.LocalPathRejected(localPath, refusal), failureDetails: null);
 		}
+
+		// A download writes its temporary file beside the target, which for a root is outside every root
+		return intent == ConfinedPathIntent.Write && (resolver.IsRoot(resolved) || Directory.Exists(resolved))
+			? throw new StepFailureException($"LocalPath '{localPath}' is not allowed: it is a folder or a configured root, where no file is written.", failureDetails: null)
+			: resolved;
 	}
 
 	/// <summary>Builds the failure of an inline download whose file is larger than <see cref="SshOptions.MaxInlineTransferBytes"/>.</summary>

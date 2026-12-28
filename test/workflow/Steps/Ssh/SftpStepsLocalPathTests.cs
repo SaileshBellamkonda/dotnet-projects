@@ -102,6 +102,44 @@ public sealed class SftpStepsLocalPathTests
 		}
 	}
 
+	/// <summary>
+	/// A download writes a temporary file beside its target, which for an allowed root, there or missing, is outside every root.
+	/// </summary>
+	/// <param name="path">What the local path names.</param>
+	[Theory]
+	[InlineData("the root")]
+	[InlineData("a missing root")]
+	[InlineData("a folder")]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task DownloadV1Async_ToARootOrAFolder_FailsBeforeConnecting(string path)
+	{
+		DirectoryInfo directory = Directory.CreateTempSubdirectory("sftp-steps-path-");
+		try
+		{
+			string root = Path.Combine(directory.FullName, "root");
+			if (path != "a missing root")
+			{
+				Directory.CreateDirectory(root);
+			}
+
+			string localPath = path == "a folder" ? Directory.CreateDirectory(Path.Combine(root, "folder")).FullName : root;
+			SshOptions options = new();
+			options.AllowedLocalRoots.Add(root);
+			SftpSteps steps = new(options, logger: null, meterFactory: null);
+
+			StepFailureException exception = await Assert
+				.ThrowsAsync<StepFailureException>(
+					() => steps.DownloadV1Async(new SftpDownloadRequestV1("remote/path.txt", LocalPath: localPath), TestContext.Current.CancellationToken))
+				.ConfigureAwait(true);
+
+			Assert.Equal($"LocalPath '{localPath}' is not allowed: it is a folder or a configured root, where no file is written.", exception.Message);
+		}
+		finally
+		{
+			directory.Delete(recursive: true);
+		}
+	}
+
 	private static string Link(string link, string target)
 	{
 		try
