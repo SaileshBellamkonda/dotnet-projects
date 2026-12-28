@@ -21,7 +21,7 @@ namespace GoldBull.NetTiller.Protocol.NetConf.Workflow;
 /// </para>
 /// <para>
 /// <b>Delivering a step again.</b> The engine can deliver a step more than once. <c>NetConf/GetCapabilities</c>, <c>NetConf/Get</c>, <c>NetConf/GetConfig</c> and <c>NetConf/DiscardChanges</c> are safe to repeat.
-/// <c>NetConf/ApplyChange</c>, <c>NetConf/ApplyConfirmed</c> and <c>NetConf/ConfirmCommit</c> are safe only as far as the remarks of their requests say.
+/// <c>NetConf/ApplyChange</c>, <c>NetConf/ApplyConfirmed</c>, <c>NetConf/ConfirmCommit</c> and <c>NetConf/CancelCommit</c> are safe only as far as the remarks of their requests say.
 /// </para>
 /// </remarks>
 public interface INetConfSteps
@@ -80,6 +80,15 @@ public interface INetConfSteps
 	/// <returns>A task that returns the outcome.</returns>
 	[Step(Name = NetConfStepConstants.STEP_NETCONF_CONFIRM_COMMIT_NAME, Version = NetConfStepConstants.STEP_NETCONF_CONFIRM_COMMIT_VERSION)]
 	Task<NetConfConfirmCommitStepResultV1> ConfirmCommitAsync(NetConfConfirmCommitStepRequestV1 request, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Cancels a pending confirmed commit, so that the device reverts at once.
+	/// </summary>
+	/// <param name="request">The request.</param>
+	/// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
+	/// <returns>A task that returns the outcome.</returns>
+	[Step(Name = NetConfStepConstants.STEP_NETCONF_CANCEL_COMMIT_NAME, Version = NetConfStepConstants.STEP_NETCONF_CANCEL_COMMIT_VERSION)]
+	Task<NetConfCancelCommitStepResultV1> CancelCommitAsync(NetConfCancelCommitStepRequestV1 request, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Resets the candidate datastore to the running configuration.

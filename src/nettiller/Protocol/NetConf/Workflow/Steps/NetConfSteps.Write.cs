@@ -132,6 +132,50 @@ internal sealed partial class NetConfSteps
 	}
 
 	/// <inheritdoc/>
+	public async Task<NetConfCancelCommitStepResultV1> CancelCommitAsync(NetConfCancelCommitStepRequestV1 request, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+
+		DeviceStepRunner runner = _context.Runner;
+		string step = NetConfStepConstants.STEP_NETCONF_CANCEL_COMMIT_NAME;
+		DeviceTarget target = runner.ResolveTarget(request.Connection);
+		Refuse(runner, step, target, request.PersistId is { } id && PersistId().IsMatch(id) ? null : PERSIST_ID_REFUSED);
+
+		IReadOnlyList<XElement>? cancelled = null;
+		if (request.CancelledConfigXml is not null)
+		{
+			IReadOnlyList<XElement>? parsed = NetConfData.Parse(request.CancelledConfigXml, NetConfStepConstants.MAX_CONFIG_LENGTH);
+			Refuse(runner, step, target, parsed is null ? CONFIG_REFUSED : null);
+			cancelled = NetConfData.Unwrap(parsed!);
+		}
+
+		return await runner.RunAsync(
+			step,
+			target,
+			async token =>
+			{
+				try
+				{
+					NetConfResult result = await Guard(runner, step, target, () => _client.CancelCommitAsync(target, request.PersistId, cancellationToken: token)).ConfigureAwait(false);
+					return new NetConfCancelCommitStepResultV1(result.PlannedText is null) { Warnings = Warnings(runner, result) };
+				}
+				catch (DeviceConfigException) when (cancelled is not null && NetConfData.CanBeProven(cancelled))
+				{
+					// A token that is gone says nothing about what happened to the commit; only a reply that lacks the data proves that the change is not in effect.
+					string? running = await ReadRunningAsync(runner, step, target, cancelled, token).ConfigureAwait(false);
+					if (running is not null && !NetConfData.Holds(running, cancelled))
+					{
+						return new NetConfCancelCommitStepResultV1(false) { AlreadyCancelled = true };
+					}
+
+					throw;
+				}
+			},
+			_writes,
+			cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc/>
 	public async Task<NetConfDiscardChangesStepResultV1> DiscardChangesAsync(NetConfDiscardChangesStepRequestV1 request, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
@@ -176,11 +220,14 @@ internal sealed partial class NetConfSteps
 	}
 
 	// The read is of the running configuration: what a change left there is what it did, whichever datastore it edited.
-	private async Task<bool> HoldsAsync(DeviceStepRunner runner, string step, DeviceTarget target, IReadOnlyList<XElement> elements, CancellationToken cancellationToken)
+	private async Task<bool> HoldsAsync(DeviceStepRunner runner, string step, DeviceTarget target, IReadOnlyList<XElement> elements, CancellationToken cancellationToken) =>
+		NetConfData.Holds(await ReadRunningAsync(runner, step, target, elements, cancellationToken).ConfigureAwait(false), elements);
+
+	private async Task<string?> ReadRunningAsync(DeviceStepRunner runner, string step, DeviceTarget target, IReadOnlyList<XElement> elements, CancellationToken cancellationToken)
 	{
 		NetConfFilter filter = new() { Subtree = NetConfData.FilterOf(elements) };
 		NetConfResult held = await Guard(runner, step, target, () => _client.GetConfigAsync(target, NetConfDatastore.Running, filter, cancellationToken)).ConfigureAwait(false);
-		return NetConfData.Holds(held.Xml, elements);
+		return held.Xml;
 	}
 
 	private static NetConfEditRequest Edit(string config, NetConfStepDatastore target, NetConfStepDefaultOperation operation, bool validate, bool dryRun) => new()

@@ -19,7 +19,7 @@ public sealed class NetConfStepsRegistrationTests
 
 	private const string MISSING_PROTOCOL = "The NetTiller feature 'netconf-tls' of the seam 'management-capability' is required and is not registered. Call the verb of the package that supplies it, or remove the package that requires it.";
 
-	private static readonly string[] _names = ["NetConf/ApplyChange", "NetConf/ApplyConfirmed", "NetConf/ConfirmCommit", "NetConf/DiscardChanges", "NetConf/Get", "NetConf/GetCapabilities", "NetConf/GetConfig"];
+	private static readonly string[] _names = ["NetConf/ApplyChange", "NetConf/ApplyConfirmed", "NetConf/CancelCommit", "NetConf/ConfirmCommit", "NetConf/DiscardChanges", "NetConf/Get", "NetConf/GetCapabilities", "NetConf/GetConfig"];
 
 	private static string[] StartUpFailures(ServiceCollection services)
 	{
@@ -251,9 +251,9 @@ public sealed class NetConfStepsRegistrationTests
 		_ = builder.AddNetTillerNetConfSteps("east");
 
 		// Assert
-		Assert.Equal(14, builder.OwnedSteps.Count);
-		Assert.Equal(7, builder.OwnedSteps.Count(static step => step.Name.StartsWith("east/", StringComparison.Ordinal)));
-		Assert.Equal(7, builder.OwnedSteps.Count(static step => step.Name.StartsWith("west/", StringComparison.Ordinal)));
+		Assert.Equal(16, builder.OwnedSteps.Count);
+		Assert.Equal(8, builder.OwnedSteps.Count(static step => step.Name.StartsWith("east/", StringComparison.Ordinal)));
+		Assert.Equal(8, builder.OwnedSteps.Count(static step => step.Name.StartsWith("west/", StringComparison.Ordinal)));
 	}
 
 	/// <summary>
@@ -357,7 +357,7 @@ public sealed class NetConfStepsRegistrationTests
 
 		// Assert
 		Assert.Equal("The pack 'NetConf' is registered by the package 'GoldBull.NetTiller.Protocol.NetConf' and cannot also be registered by the package 'Other.Package.Steps'.", refused.Message);
-		Assert.Equal(7, builder.OwnedSteps.Count);
+		Assert.Equal(8, builder.OwnedSteps.Count);
 	}
 
 	/// <summary>

@@ -139,13 +139,35 @@ internal sealed partial class NetConfActivities
 		DeviceTarget target = runner.ResolveTarget(request.Connection);
 		Refuse(runner, activity, target, request.PersistId is { } id && PersistId().IsMatch(id) ? null : PERSIST_ID_REFUSED);
 
+		IReadOnlyList<XElement>? cancelled = null;
+		if (request.CancelledConfigXml is not null)
+		{
+			IReadOnlyList<XElement>? parsed = NetConfData.Parse(request.CancelledConfigXml, NetConfActivityConstants.MAX_CONFIG_LENGTH);
+			Refuse(runner, activity, target, parsed is null ? CONFIG_REFUSED : null);
+			cancelled = NetConfData.Unwrap(parsed!);
+		}
+
 		return await runner.RunAsync(
 			activity,
 			target,
 			async token =>
 			{
-				NetConfResult result = await Guard(runner, activity, target, () => _client.CancelCommitAsync(target, request.PersistId, cancellationToken: token)).ConfigureAwait(false);
-				return new NetConfCancelCommitActivityResultV1(result.PlannedText is null) { Warnings = Warnings(runner, result) };
+				try
+				{
+					NetConfResult result = await Guard(runner, activity, target, () => _client.CancelCommitAsync(target, request.PersistId, cancellationToken: token)).ConfigureAwait(false);
+					return new NetConfCancelCommitActivityResultV1(result.PlannedText is null) { Warnings = Warnings(runner, result) };
+				}
+				catch (DeviceConfigException) when (cancelled is not null && NetConfData.CanBeProven(cancelled))
+				{
+					// A token that is gone says nothing about what happened to the commit; only a reply that lacks the data proves that the change is not in effect.
+					string? running = await ReadRunningAsync(runner, activity, target, cancelled, token).ConfigureAwait(false);
+					if (running is not null && !NetConfData.Holds(running, cancelled))
+					{
+						return new NetConfCancelCommitActivityResultV1(false) { AlreadyCancelled = true };
+					}
+
+					throw;
+				}
 			},
 			_writes).ConfigureAwait(false);
 	}
@@ -194,11 +216,14 @@ internal sealed partial class NetConfActivities
 	}
 
 	// The read is of the running configuration: what a change left there is what it did, whichever datastore it edited.
-	private async Task<bool> HoldsAsync(DeviceActivityRunner runner, string activity, DeviceTarget target, IReadOnlyList<XElement> elements, CancellationToken cancellationToken)
+	private async Task<bool> HoldsAsync(DeviceActivityRunner runner, string activity, DeviceTarget target, IReadOnlyList<XElement> elements, CancellationToken cancellationToken) =>
+		NetConfData.Holds(await ReadRunningAsync(runner, activity, target, elements, cancellationToken).ConfigureAwait(false), elements);
+
+	private async Task<string?> ReadRunningAsync(DeviceActivityRunner runner, string activity, DeviceTarget target, IReadOnlyList<XElement> elements, CancellationToken cancellationToken)
 	{
 		NetConfFilter filter = new() { Subtree = NetConfData.FilterOf(elements) };
 		NetConfResult held = await Guard(runner, activity, target, () => _client.GetConfigAsync(target, NetConfDatastore.Running, filter, cancellationToken)).ConfigureAwait(false);
-		return NetConfData.Holds(held.Xml, elements);
+		return held.Xml;
 	}
 
 	private static NetConfEditRequest Edit(string config, NetConfActivityDatastore target, NetConfActivityDefaultOperation operation, bool validate, bool dryRun) => new()

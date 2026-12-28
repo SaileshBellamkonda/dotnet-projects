@@ -224,7 +224,7 @@ package `GoldBull.NetTiller.Protocol.NetConf.DTFx.Activities`. The interface `IN
 records (`NetConf<Verb>ActivityRequestV1`, `NetConf<Verb>ActivityResultV1`) and the `NetConfActivityConstants` names are in
 `GoldBull.NetTiller.Protocol.NetConf.DTFx.Abstractions`. The verb requires `UseNetConfProtocol` on the credential domain of
 the same service key and needs no session protocol. Every activity is `Version = "V1"`. The records have the members, limits
-and JSON of the step records; `NetConf/CancelCommit` is the one activity that has no step.
+and JSON of the step records.
 
 | Activity | Access | Changes the device | Idempotent on redelivery | Notes |
 |---|---|---|---|---|
@@ -234,7 +234,7 @@ and JSON of the step records; `NetConf/CancelCommit` is the one activity that ha
 | `NetConf/ApplyChange` | Write | Yes | **Conditional** | As the step: a `create` is read first and reports `AlreadyApplied` when the data is there; a `delete` of data that is gone is refused. |
 | `NetConf/ApplyConfirmed` | Write | Yes | Yes, while the commit is pending or reverted | A commit that the device reverts unless it is confirmed in time. |
 | `NetConf/ConfirmCommit` | Write | Yes | With `ExpectedConfigXml` | Confirms the commit that the persist id names. |
-| `NetConf/CancelCommit` | Write | Yes | **No** | Cancels the pending commit, so that the device reverts at once. A second delivery is refused. |
+| `NetConf/CancelCommit` | Write | Yes | With `CancelledConfigXml` | Cancels the pending commit, so that the device reverts at once. A second delivery is refused unless `CancelledConfigXml` shows that the change is not in effect. |
 | `NetConf/DiscardChanges` | Write | Yes | Yes | Resets the candidate datastore to the running configuration. |
 
 - **Limits and failures.** As for the steps: the configuration is at most 262,144 characters and a filter at most 65,536;

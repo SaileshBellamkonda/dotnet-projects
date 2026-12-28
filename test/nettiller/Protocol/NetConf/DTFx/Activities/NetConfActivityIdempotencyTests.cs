@@ -273,4 +273,47 @@ public sealed class NetConfActivityIdempotencyTests
 		// Assert
 		Assert.Equal(["discard-changes", "discard-changes"], client.Calls);
 	}
+
+	private static NetConfFakeClient RefusingCancel(string? data) => new()
+	{
+		Answer = (name, _) => name == "cancel-commit"
+			? Task.FromException<NetConfResult>(new DeviceConfigException("invalid-value"))
+			: Task.FromResult(new NetConfResult { Xml = data }),
+	};
+
+	// The commit that was cancelled, or reverted by its timeout, has no token any more; the running configuration does not hold the change.
+	[Theory(Timeout = 30_000)]
+	[InlineData("<a xmlns=\"urn:x\"><b>9</b></a>")]
+	[InlineData(null)]
+	public async Task CancelCommitAsync_ForARefusedCancelWhenTheChangeIsNotThere_Succeeds(string? held)
+	{
+		// Arrange
+		NetConfFakeClient client = RefusingCancel(held is null ? "<data xmlns=\"urn:ietf:params:xml:ns:netconf:base:1.0\"/>" : Data(held));
+		await using ServiceProvider provider = NetConfActivityHost.Build(client);
+
+		// Act
+		NetConfCancelCommitActivityResultV1 result = await NetConfActivityHost.Activities(provider).CancelCommitAsync(new NetConfCancelCommitActivityRequestV1(PERSIST) { CancelledConfigXml = NetConfActivityTests.CONFIG }).WaitAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.True(result is { AlreadyCancelled: true, Executed: false });
+		Assert.Equal(["cancel-commit", "get-config Running"], client.Calls);
+	}
+
+	// A change that is there was confirmed or is still pending under another id: a refusal of the cancel is never a success then.
+	[Theory(Timeout = 30_000)]
+	[InlineData("<a xmlns=\"urn:x\"><b>1</b></a>", NetConfActivityTests.CONFIG)]
+	[InlineData("<a xmlns=\"urn:x\"><b>9</b></a>", "<a xmlns=\"urn:x\" xmlns:nc=\"urn:ietf:params:xml:ns:netconf:base:1.0\"><b nc:operation=\"delete\">1</b></a>")]
+	[InlineData("<a xmlns=\"urn:x\"><b>9</b></a>", null)]
+	[InlineData(null, NetConfActivityTests.CONFIG)]
+	public async Task CancelCommitAsync_ForARefusedCancelThatTheReadCannotProve_Fails(string? held, string? cancelled)
+	{
+		// Arrange
+		await using ServiceProvider provider = NetConfActivityHost.Build(RefusingCancel(held is null ? null : Data(held)));
+
+		// Act
+		(_, string code) = await NetConfActivityHost.FailureOfAsync(() => NetConfActivityHost.Activities(provider).CancelCommitAsync(new NetConfCancelCommitActivityRequestV1(PERSIST) { CancelledConfigXml = cancelled }).WaitAsync(TestContext.Current.CancellationToken));
+
+		// Assert
+		Assert.Equal(DeviceErrorCodes.CONFIG_REJECTED, code);
+	}
 }

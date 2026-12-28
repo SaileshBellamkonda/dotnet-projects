@@ -6,8 +6,8 @@ referencing their implementation.
 
 ## Contents
 
-- `INetConfSteps`: the seven steps `NetConf/GetCapabilities`, `NetConf/Get`, `NetConf/GetConfig`, `NetConf/ApplyChange`,
-  `NetConf/ApplyConfirmed`, `NetConf/ConfirmCommit` and `NetConf/DiscardChanges`, all at version `V1`.
+- `INetConfSteps`: the eight steps `NetConf/GetCapabilities`, `NetConf/Get`, `NetConf/GetConfig`, `NetConf/ApplyChange`,
+  `NetConf/ApplyConfirmed`, `NetConf/ConfirmCommit`, `NetConf/CancelCommit` and `NetConf/DiscardChanges`, all at version `V1`.
 - `NetConfStepConstants`: their names, versions and limits.
 - A request and a result record for each step (`NetConfGetStepRequestV1`, `NetConfGetStepResultV1` and so on), the
   `NetConfStepModuleV1` and `NetConfStepWarningV1` parts of the results, and the `NetConfStepDatastore` and

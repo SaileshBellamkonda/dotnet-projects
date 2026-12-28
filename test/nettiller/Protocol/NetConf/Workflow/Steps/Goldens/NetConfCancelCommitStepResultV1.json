@@ -6,6 +6,7 @@
       "message": "Message"
     }
   ],
+  "alreadyCancelled": true,
   "additionalData": {
     "AdditionalDataKey": "AdditionalDataValue"
   }

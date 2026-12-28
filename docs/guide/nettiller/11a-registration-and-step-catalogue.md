@@ -502,7 +502,7 @@ Behaviour worth knowing:
 - **A repeatable create.** `RestConf/Post` is not safe to deliver again. A workflow that needs a create that survives a
   repeat reads the resource with `RestConf/Get` and writes it with `RestConf/Put`.
 
-**The NETCONF pack.** A host that wants typed access to the datastores of a device over NETCONF adds the seven steps of the
+**The NETCONF pack.** A host that wants typed access to the datastores of a device over NETCONF adds the eight steps of the
 pack `NetConf` with `AddNetTillerNetConfSteps(string? serviceKey = null)` on the worker builder, from the package
 `GoldBull.NetTiller.Protocol.NetConf.Workflow.Steps`. The step interface `INetConfSteps`, the request and result records and
 the `NetConfStepConstants` names are in `GoldBull.NetTiller.Protocol.NetConf.Workflow.Abstractions`, which a client that only
@@ -518,6 +518,7 @@ takes one request record (`NetConf<Verb>StepRequestV1`) and returns one result r
 | `NetConf/ApplyChange` | Write | Yes | **Conditional** | Lock, edit, validate when asked, commit and unlock in one session. A `delete` of data that is gone and a `create` of data that exists are refused. |
 | `NetConf/ApplyConfirmed` | Write | Yes | Yes, while the commit is pending or reverted | A commit that the device reverts unless it is confirmed in time. |
 | `NetConf/ConfirmCommit` | Write | Yes | **Conditional** | A second delivery is refused unless `ExpectedConfigXml` lets the step see that the change is in place. |
+| `NetConf/CancelCommit` | Write | Yes | **Conditional** | Cancels the pending commit, so that the device reverts at once. A second delivery is refused unless `CancelledConfigXml` lets the step see that the change is not in effect. |
 | `NetConf/DiscardChanges` | Write | Yes | Yes | Resets the candidate datastore, including what other sessions left in it. |
 
 Behaviour worth knowing:
@@ -542,12 +543,16 @@ Behaviour worth knowing:
   a follow-up commit that names the id (RFC 6241 section 8.4.1): nothing is reverted, the timer restarts and the result holds
   the same id. After a revert the step applies the change again. Two calls with an equal request in one execution are one
   change.
-- **Why the history holds the persist id.** `ConfirmCommit` runs in another step and needs it, and the engine passes values
-  between steps through the history. Anyone who can read the history can confirm or continue that one commit until it ends.
+- **Why the history holds the persist id.** `ConfirmCommit` and `CancelCommit` run in other steps and need it, and the engine passes values
+  between steps through the history. Anyone who can read the history can confirm, cancel or continue that one commit until it ends.
   Logs and recordings mask the id.
 - **A repeated `ConfirmCommit`.** A commit that was confirmed already has no id any more and the device refuses it. With
   `ExpectedConfigXml` (the configuration of the confirmed commit) the step reads the running configuration and succeeds with
   `AlreadyConfirmed = true` when it is there.
+- **A repeated `CancelCommit`.** A cancelled commit has no id any more and the device refuses it, as it refuses the id of a
+  commit that was confirmed. With `CancelledConfigXml` (the configuration of the cancelled commit) the step reads the running
+  configuration and succeeds with `AlreadyCancelled = true` when the data is not there; a change that uses `delete`, `remove`
+  or `replace` cannot be proven this way.
 - **Output size.** Data is returned whole or the step fails with `[NT:OutputLimitExceeded]`.
 - **Device data.** The steps scrub the secrets of the credential domain, and nothing else
   ([section 11.8](11b-conventions-failures-and-options.md#118-secret-and-output-hygiene)). A secret that the device holds in

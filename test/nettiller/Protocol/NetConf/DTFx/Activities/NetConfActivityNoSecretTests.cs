@@ -64,7 +64,7 @@ public sealed class NetConfActivityNoSecretTests
 			new NetConfApplyConfirmedActivityResultV1(true, true, DEVICE_TEXT) { PlannedText = DEVICE_TEXT },
 			new NetConfConfirmCommitActivityResultV1(true, true) { Warnings = [new NetConfActivityWarningV1(DEVICE_TEXT, DEVICE_TEXT)] },
 			new NetConfDiscardChangesActivityResultV1(true),
-			new NetConfCancelCommitActivityRequestV1(DEVICE_TEXT),
+			new NetConfCancelCommitActivityRequestV1(DEVICE_TEXT) { CancelledConfigXml = DEVICE_TEXT },
 			new NetConfCancelCommitActivityResultV1(true) { Warnings = [new NetConfActivityWarningV1(DEVICE_TEXT, DEVICE_TEXT)] },
 			new NetConfApplyWithVerificationInputV1(DEVICE_TEXT) { ExpectedConfigXml = DEVICE_TEXT, IdempotencyKey = DEVICE_TEXT },
 			new NetConfActivityWarningV1(DEVICE_TEXT, DEVICE_TEXT),
@@ -100,7 +100,7 @@ public sealed class NetConfActivityNoSecretTests
 		Assert.Contains("NameLength = 0", new NetConfActivityModuleV1(null!).ToString(), StringComparison.Ordinal);
 		Assert.Contains("MessageLength = 0", new NetConfActivityWarningV1().ToString(), StringComparison.Ordinal);
 		Assert.Contains("ExpectedConfigLength = 0", new NetConfConfirmCommitActivityRequestV1("p").ToString(), StringComparison.Ordinal);
-		Assert.Contains("PersistIdLength = 0", new NetConfCancelCommitActivityRequestV1(null!).ToString(), StringComparison.Ordinal);
+		Assert.Contains("PersistIdLength = 0, CancelledConfigLength = 0", new NetConfCancelCommitActivityRequestV1(null!).ToString(), StringComparison.Ordinal);
 		Assert.Contains("Warnings = 0", new NetConfCancelCommitActivityResultV1(true) { Warnings = null! }.ToString(), StringComparison.Ordinal);
 		Assert.Contains("ConfigLength = 0", new NetConfApplyWithVerificationInputV1(null!).ToString(), StringComparison.Ordinal);
 		Assert.Contains("Outcome = Cancelled", new NetConfApplyWithVerificationResultV1(NetConfApplyWithVerificationOutcome.Cancelled).ToString(), StringComparison.Ordinal);

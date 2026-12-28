@@ -53,6 +53,12 @@ public static class NetConfStepConstants
 	/// <summary>The version of the <c>NetConf/ConfirmCommit</c> step.</summary>
 	public const string STEP_NETCONF_CONFIRM_COMMIT_VERSION = "V1";
 
+	/// <summary>The name of the step: cancels a pending confirmed commit.</summary>
+	public const string STEP_NETCONF_CANCEL_COMMIT_NAME = "NetConf/CancelCommit";
+
+	/// <summary>The version of the <c>NetConf/CancelCommit</c> step.</summary>
+	public const string STEP_NETCONF_CANCEL_COMMIT_VERSION = "V1";
+
 	/// <summary>The name of the step: resets the candidate datastore to the running configuration.</summary>
 	public const string STEP_NETCONF_DISCARD_CHANGES_NAME = "NetConf/DiscardChanges";
 

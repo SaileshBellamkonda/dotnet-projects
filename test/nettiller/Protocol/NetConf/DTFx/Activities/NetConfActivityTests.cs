@@ -117,7 +117,7 @@ public sealed class NetConfActivityTests
 		// Assert
 		Assert.Equal(["cancel-commit"], client.Calls);
 		Assert.Equal([PERSIST], client.PersistIds);
-		Assert.True(result.Executed);
+		Assert.True(result is { Executed: true, AlreadyCancelled: false });
 		Assert.Equal("partial", Assert.Single(result.Warnings).Tag);
 	}
 
@@ -126,6 +126,7 @@ public sealed class NetConfActivityTests
 		"apply-change" => static activities => activities.ApplyChangeAsync(new NetConfApplyChangeActivityRequestV1(CONFIG)).WaitAsync(TestContext.Current.CancellationToken),
 		"apply-confirmed" => static activities => activities.ApplyConfirmedAsync(new NetConfApplyConfirmedActivityRequestV1(CONFIG)).WaitAsync(TestContext.Current.CancellationToken),
 		"confirm-commit" => static activities => activities.ConfirmCommitAsync(new NetConfConfirmCommitActivityRequestV1(PERSIST)).WaitAsync(TestContext.Current.CancellationToken),
+		"cancel-commit" => static activities => activities.CancelCommitAsync(new NetConfCancelCommitActivityRequestV1(PERSIST)).WaitAsync(TestContext.Current.CancellationToken),
 		_ => static activities => activities.DiscardChangesAsync(new NetConfDiscardChangesActivityRequestV1()).WaitAsync(TestContext.Current.CancellationToken),
 	};
 
@@ -133,6 +134,7 @@ public sealed class NetConfActivityTests
 	[InlineData("apply-change")]
 	[InlineData("apply-confirmed")]
 	[InlineData("confirm-commit")]
+	[InlineData("cancel-commit")]
 	[InlineData("discard-changes")]
 	public async Task WriteActivities_AfterTheFirstWrite_CarryTheUnknownRollbackToken(string verb)
 	{
@@ -152,6 +154,7 @@ public sealed class NetConfActivityTests
 	[InlineData("apply-change")]
 	[InlineData("apply-confirmed")]
 	[InlineData("confirm-commit")]
+	[InlineData("cancel-commit")]
 	[InlineData("discard-changes")]
 	public async Task WriteActivities_ForALockThatAnotherSessionHolds_AreDeviceBusyWithNoRollback(string verb)
 	{
@@ -221,7 +224,7 @@ public sealed class NetConfActivityTests
 		Assert.Empty(client.Calls);
 	}
 
-	public static TheoryData<string> Refused { get; } = ["datastore", "operation", "confirm-timeout", "too-long", "persist-null", "persist-short", "persist-characters", "cancel-null", "cancel-short"];
+	public static TheoryData<string> Refused { get; } = ["datastore", "operation", "confirm-timeout", "too-long", "persist-null", "persist-short", "persist-characters", "cancel-null", "cancel-short", "cancel-config"];
 
 	[Theory(Timeout = 30_000)]
 	[MemberData(nameof(Refused))]
@@ -240,6 +243,7 @@ public sealed class NetConfActivityTests
 			"persist-null" => () => activities.ConfirmCommitAsync(new NetConfConfirmCommitActivityRequestV1(null!)).WaitAsync(TestContext.Current.CancellationToken),
 			"cancel-null" => () => activities.CancelCommitAsync(new NetConfCancelCommitActivityRequestV1(null!)).WaitAsync(TestContext.Current.CancellationToken),
 			"cancel-short" => () => activities.CancelCommitAsync(new NetConfCancelCommitActivityRequestV1("short")).WaitAsync(TestContext.Current.CancellationToken),
+			"cancel-config" => () => activities.CancelCommitAsync(new NetConfCancelCommitActivityRequestV1(PERSIST) { CancelledConfigXml = "<a" }).WaitAsync(TestContext.Current.CancellationToken),
 			"persist-short" => () => activities.ConfirmCommitAsync(new NetConfConfirmCommitActivityRequestV1("short")).WaitAsync(TestContext.Current.CancellationToken),
 			_ => () => activities.ConfirmCommitAsync(new NetConfConfirmCommitActivityRequestV1("abcdefghijklmno pqr")).WaitAsync(TestContext.Current.CancellationToken),
 		};

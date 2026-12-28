@@ -9,9 +9,9 @@ services.AddNetTiller(options => { options.Host = "device.example.com"; /* accou
 services.AddWorkflowWorker(worker => worker.AddNetTillerNetConfSteps());
 ```
 
-The verb registers the seven steps of `GoldBull.NetTiller.Protocol.NetConf.Workflow.Abstractions` (`NetConf/GetCapabilities`,
-`NetConf/Get`, `NetConf/GetConfig`, `NetConf/ApplyChange`, `NetConf/ApplyConfirmed`, `NetConf/ConfirmCommit` and
-`NetConf/DiscardChanges`) once for a credential domain (pass the service key of a keyed domain to prefix the names and
+The verb registers the eight steps of `GoldBull.NetTiller.Protocol.NetConf.Workflow.Abstractions` (`NetConf/GetCapabilities`,
+`NetConf/Get`, `NetConf/GetConfig`, `NetConf/ApplyChange`, `NetConf/ApplyConfirmed`, `NetConf/ConfirmCommit`,
+`NetConf/CancelCommit` and `NetConf/DiscardChanges`) once for a credential domain (pass the service key of a keyed domain to prefix the names and
 select the domain's client). It requires that the domain selected the NETCONF over TLS protocol: a host that did not fails at
 start-up with the message of the feature requirement, whatever the order of the calls. A domain needs no session protocol (SSH,
 Telnet) for these steps.

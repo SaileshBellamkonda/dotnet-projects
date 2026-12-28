@@ -64,6 +64,8 @@ public sealed class NetConfStepNoSecretTests
 			new NetConfApplyConfirmedStepResultV1(true, true, DEVICE_TEXT) { PlannedText = DEVICE_TEXT },
 			new NetConfConfirmCommitStepResultV1(true, true) { Warnings = [new NetConfStepWarningV1(DEVICE_TEXT, DEVICE_TEXT)] },
 			new NetConfDiscardChangesStepResultV1(true),
+			new NetConfCancelCommitStepRequestV1(DEVICE_TEXT) { CancelledConfigXml = DEVICE_TEXT },
+			new NetConfCancelCommitStepResultV1(true) { Warnings = [new NetConfStepWarningV1(DEVICE_TEXT, DEVICE_TEXT)] },
 			new NetConfStepWarningV1(DEVICE_TEXT, DEVICE_TEXT),
 			new NetConfStepModuleV1(DEVICE_TEXT, DEVICE_TEXT, DEVICE_TEXT),
 		];
@@ -97,6 +99,8 @@ public sealed class NetConfStepNoSecretTests
 		Assert.Contains("NameLength = 0", new NetConfStepModuleV1(null!).ToString(), StringComparison.Ordinal);
 		Assert.Contains("MessageLength = 0", new NetConfStepWarningV1().ToString(), StringComparison.Ordinal);
 		Assert.Contains("ExpectedConfigLength = 0", new NetConfConfirmCommitStepRequestV1("p").ToString(), StringComparison.Ordinal);
+		Assert.Contains("PersistIdLength = 0, CancelledConfigLength = 0", new NetConfCancelCommitStepRequestV1(null!).ToString(), StringComparison.Ordinal);
+		Assert.Contains("Warnings = 0", new NetConfCancelCommitStepResultV1(true) { Warnings = null! }.ToString(), StringComparison.Ordinal);
 		Assert.Contains("Capabilities = 0, Modules = 0", new NetConfGetCapabilitiesStepResultV1 { Capabilities = null!, Modules = null! }.ToString(), StringComparison.Ordinal);
 		Assert.Contains("Warnings = 0", new NetConfApplyChangeStepResultV1(true, true) { Warnings = null! }.ToString(), StringComparison.Ordinal);
 		Assert.Contains("Warnings = 0", new NetConfApplyConfirmedStepResultV1(true, true) { Warnings = null! }.ToString(), StringComparison.Ordinal);

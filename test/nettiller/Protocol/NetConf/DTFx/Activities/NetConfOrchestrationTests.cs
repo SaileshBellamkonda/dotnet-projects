@@ -133,6 +133,16 @@ public sealed class NetConfOrchestrationTests
 		Assert.Equal("cancel-commit", client.Calls[^1]);
 	}
 
+	/// <summary>A device that refuses the cancel, as it does for a commit that is gone already, and does not hold the change has reverted it.</summary>
+	[Fact(Timeout = 90_000)]
+	public async Task Apply_WhenTheCancelIsRefusedAndTheChangeIsNotThere_IsCancelled()
+	{
+		(NetConfOrchestrationRun run, NetConfFakeClient client) = await RunAsync(Device("""<system xmlns="urn:x"><name>old</name></system>""", "cancel-commit", new DeviceConfigException("invalid-value")), TestContext.Current.CancellationToken);
+
+		Assert.Equal((NetConfApplyWithVerificationOutcome.Cancelled, null, null), (run.Result!.Outcome, run.Result.Code, run.Result.CancelCode));
+		Assert.Equal(["apply-confirmed", "get-config Running", "cancel-commit", "get-config Running"], client.Calls);
+	}
+
 	/// <summary>A cancel or a confirmation that fails leaves the commit to its timeout, and the result says which call failed.</summary>
 	/// <param name="failing">The call that fails.</param>
 	/// <param name="held">The value that the read-back shows.</param>

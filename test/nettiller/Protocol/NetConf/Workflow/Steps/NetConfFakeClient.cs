@@ -72,7 +72,11 @@ internal sealed class NetConfFakeClient : INetConfClient
 
 	public Task<NetConfResult> DiscardChangesAsync(DeviceTarget target, bool dryRun = false, CancellationToken cancellationToken = default) => Call("discard-changes", target, cancellationToken);
 
-	public Task<NetConfResult> CancelCommitAsync(DeviceTarget target, string persistId, bool dryRun = false, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+	public Task<NetConfResult> CancelCommitAsync(DeviceTarget target, string persistId, bool dryRun = false, CancellationToken cancellationToken = default)
+	{
+		PersistIds.Add(persistId);
+		return Call("cancel-commit", target, cancellationToken);
+	}
 
 	public Task<NetConfResult> CopyConfigAsync(DeviceTarget target, NetConfDatastore source, NetConfDatastore destination, bool dryRun = false, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

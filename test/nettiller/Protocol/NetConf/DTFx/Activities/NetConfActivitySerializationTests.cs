@@ -112,7 +112,7 @@ public sealed class NetConfActivitySerializationTests
 			(new NetConfConfirmCommitActivityRequestV1("abcdefghijklmnop"), """{"persistId":"abcdefghijklmnop","additionalData":{}}"""),
 			(new NetConfDiscardChangesActivityRequestV1(), """{"additionalData":{}}"""),
 			(new NetConfCancelCommitActivityRequestV1("abcdefghijklmnop"), """{"persistId":"abcdefghijklmnop","additionalData":{}}"""),
-			(new NetConfCancelCommitActivityResultV1(true), """{"executed":true,"warnings":[],"additionalData":{}}"""),
+			(new NetConfCancelCommitActivityResultV1(true), """{"executed":true,"warnings":[],"alreadyCancelled":false,"additionalData":{}}"""),
 			(new NetConfGetActivityResultV1(), """{"truncated":false,"additionalData":{}}"""),
 			(new NetConfApplyChangeActivityResultV1(true, true), """{"committed":true,"executed":true,"warnings":[],"alreadyApplied":false,"additionalData":{}}"""),
 			(new NetConfApplyConfirmedActivityResultV1(true, true), """{"committed":true,"executed":true,"warnings":[],"additionalData":{}}"""),

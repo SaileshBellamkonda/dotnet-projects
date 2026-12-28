@@ -23,11 +23,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- The golden files of the records that no step has. -->
-		<None Update="Goldens\**" CopyToOutputDirectory="PreserveNewest" />
-	</ItemGroup>
-
-	<ItemGroup>
 		<!-- The failure cases that both layers of the pack must report with the same code: one data file that the workflow test project owns, linked here, so the two sets of theories read the same rows without a project reference. -->
 		<None Include="..\..\Workflow\Steps\Parity\*.json" Link="Parity\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>

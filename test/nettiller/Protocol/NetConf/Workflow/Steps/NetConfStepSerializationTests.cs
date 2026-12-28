@@ -110,11 +110,13 @@ public sealed class NetConfStepSerializationTests
 			(new NetConfApplyChangeStepRequestV1("<a xmlns=\"urn:x\"/>"), """{"configXml":"<a xmlns=\"urn:x\"/>","target":"Candidate","defaultOperation":"Merge","validate":false,"saveToStartup":false,"dryRun":false,"additionalData":{}}"""),
 			(new NetConfApplyConfirmedStepRequestV1("<a xmlns=\"urn:x\"/>"), """{"configXml":"<a xmlns=\"urn:x\"/>","defaultOperation":"Merge","validate":false,"confirmTimeoutSeconds":120,"dryRun":false,"additionalData":{}}"""),
 			(new NetConfConfirmCommitStepRequestV1("abcdefghijklmnop"), """{"persistId":"abcdefghijklmnop","additionalData":{}}"""),
+			(new NetConfCancelCommitStepRequestV1("abcdefghijklmnop"), """{"persistId":"abcdefghijklmnop","additionalData":{}}"""),
 			(new NetConfDiscardChangesStepRequestV1(), """{"additionalData":{}}"""),
 			(new NetConfGetStepResultV1(), """{"truncated":false,"additionalData":{}}"""),
 			(new NetConfApplyChangeStepResultV1(true, true), """{"committed":true,"executed":true,"warnings":[],"alreadyApplied":false,"additionalData":{}}"""),
 			(new NetConfApplyConfirmedStepResultV1(true, true), """{"committed":true,"executed":true,"warnings":[],"additionalData":{}}"""),
 			(new NetConfConfirmCommitStepResultV1(true, true), """{"committed":true,"executed":true,"warnings":[],"alreadyConfirmed":false,"additionalData":{}}"""),
+			(new NetConfCancelCommitStepResultV1(true), """{"executed":true,"warnings":[],"alreadyCancelled":false,"additionalData":{}}"""),
 			(new NetConfDiscardChangesStepResultV1(true), """{"executed":true,"warnings":[],"additionalData":{}}"""),
 		];
 

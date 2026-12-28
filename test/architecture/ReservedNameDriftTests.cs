@@ -92,6 +92,7 @@ public partial class ReservedNameDriftTests
 		("Step", "NetConf/ApplyConfirmed"),
 		("Step", "NetConf/ConfirmCommit"),
 		("Step", "NetConf/DiscardChanges"),
+		("Step", "NetConf/CancelCommit"),
 		("Activity", "NetConf/GetCapabilities"),
 		("Activity", "NetConf/Get"),
 		("Activity", "NetConf/GetConfig"),

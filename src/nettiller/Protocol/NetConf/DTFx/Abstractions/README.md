@@ -11,7 +11,7 @@ these activities, without referencing their implementation.
   `V1`.
 - `NetConfActivityConstants`: their names, versions and limits.
 - A request and a result record for each activity. Their members and JSON form are those of the workflow steps of the pack;
-  only the names differ. `CancelCommit` has no step.
+  only the names differ.
 
 ## Dependencies
 

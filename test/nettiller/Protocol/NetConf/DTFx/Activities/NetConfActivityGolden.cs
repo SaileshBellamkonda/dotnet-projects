@@ -93,13 +93,10 @@ internal static class NetConfActivityGolden
 		return (value, stored);
 	}
 
-	// Only the cancel has no step twin, so its two golden files are this project's own.
-	private static string PathOf(string name) => Path.Combine(name.StartsWith("NetConfCancelCommit", StringComparison.Ordinal) ? OwnFolder : Folder, name + ".json");
+	private static string PathOf(string name) => Path.Combine(Folder, name + ".json");
 
-	private static string OwnFolder { get; } = Path.Combine(AppContext.BaseDirectory, "Goldens");
-
-	/// <summary>Gets the names of the contract types that have a golden file, a step file or one of this project.</summary>
+	/// <summary>Gets the names of the contract types that have a golden file, the step file of the same verb.</summary>
 	/// <returns>The type names.</returns>
 	internal static IEnumerable<string> TypeNamesOfFiles() =>
-		new[] { Folder, OwnFolder }.SelectMany(static folder => Directory.GetFiles(folder, "*.json")).Select(static path => TypeNameOf(Path.GetFileNameWithoutExtension(path)));
+		Directory.GetFiles(Folder, "*.json").Select(static path => TypeNameOf(Path.GetFileNameWithoutExtension(path)));
 }

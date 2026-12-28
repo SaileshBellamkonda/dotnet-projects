@@ -24,6 +24,7 @@ public sealed class NetConfStepContractTests
 	[InlineData("NetConf/ApplyChange", NetConfStepConstants.STEP_NETCONF_APPLY_CHANGE_NAME, NetConfStepConstants.STEP_NETCONF_APPLY_CHANGE_VERSION)]
 	[InlineData("NetConf/ApplyConfirmed", NetConfStepConstants.STEP_NETCONF_APPLY_CONFIRMED_NAME, NetConfStepConstants.STEP_NETCONF_APPLY_CONFIRMED_VERSION)]
 	[InlineData("NetConf/ConfirmCommit", NetConfStepConstants.STEP_NETCONF_CONFIRM_COMMIT_NAME, NetConfStepConstants.STEP_NETCONF_CONFIRM_COMMIT_VERSION)]
+	[InlineData("NetConf/CancelCommit", NetConfStepConstants.STEP_NETCONF_CANCEL_COMMIT_NAME, NetConfStepConstants.STEP_NETCONF_CANCEL_COMMIT_VERSION)]
 	[InlineData("NetConf/DiscardChanges", NetConfStepConstants.STEP_NETCONF_DISCARD_CHANGES_NAME, NetConfStepConstants.STEP_NETCONF_DISCARD_CHANGES_VERSION)]
 	public void Constants_HoldTheFixedNamesAndVersions_AndPassTheNamePolicy(string name, string constant, string version)
 	{
@@ -57,6 +58,7 @@ public sealed class NetConfStepContractTests
 			("ApplyChangeAsync", "NetConf/ApplyChange", typeof(NetConfApplyChangeStepRequestV1), typeof(NetConfApplyChangeStepResultV1)),
 			("ApplyConfirmedAsync", "NetConf/ApplyConfirmed", typeof(NetConfApplyConfirmedStepRequestV1), typeof(NetConfApplyConfirmedStepResultV1)),
 			("ConfirmCommitAsync", "NetConf/ConfirmCommit", typeof(NetConfConfirmCommitStepRequestV1), typeof(NetConfConfirmCommitStepResultV1)),
+			("CancelCommitAsync", "NetConf/CancelCommit", typeof(NetConfCancelCommitStepRequestV1), typeof(NetConfCancelCommitStepResultV1)),
 			("DiscardChangesAsync", "NetConf/DiscardChanges", typeof(NetConfDiscardChangesStepRequestV1), typeof(NetConfDiscardChangesStepResultV1)),
 		];
 
@@ -89,6 +91,8 @@ public sealed class NetConfStepContractTests
 	[InlineData(typeof(NetConfApplyConfirmedStepRequestV1), "AdditionalData,ConfigXml,ConfirmTimeoutSeconds,Connection,DefaultOperation,DryRun,IdempotencyKey,Validate")]
 	[InlineData(typeof(NetConfConfirmCommitStepRequestV1), "AdditionalData,Connection,ExpectedConfigXml,PersistId")]
 	[InlineData(typeof(NetConfDiscardChangesStepRequestV1), "AdditionalData,Connection")]
+	[InlineData(typeof(NetConfCancelCommitStepRequestV1), "AdditionalData,CancelledConfigXml,Connection,PersistId")]
+	[InlineData(typeof(NetConfCancelCommitStepResultV1), "AdditionalData,AlreadyCancelled,Executed,Warnings")]
 	[InlineData(typeof(NetConfGetCapabilitiesStepResultV1), "AdditionalData,Capabilities,Modules,SupportsCandidate,SupportsConfirmedCommit,SupportsRollbackOnError,SupportsStartup,SupportsValidate,SupportsWritableRunning,SupportsXPath,Truncated")]
 	[InlineData(typeof(NetConfGetStepResultV1), "AdditionalData,Data,Truncated")]
 	[InlineData(typeof(NetConfGetConfigStepResultV1), "AdditionalData,Data,Truncated")]
@@ -112,12 +116,12 @@ public sealed class NetConfStepContractTests
 	}
 
 	[Fact]
-	public void Contract_HoldsTheSevenPairsTheTwoItemRecordsAndTheTwoEnums()
+	public void Contract_HoldsTheEightPairsTheTwoItemRecordsAndTheTwoEnums()
 	{
 		// Assert
-		Assert.Equal(7, NetConfStepContracts.Requests.Count);
-		Assert.Equal(7, NetConfStepContracts.Results.Count);
-		Assert.Equal(18, NetConfStepContracts.Types.Count);
+		Assert.Equal(8, NetConfStepContracts.Requests.Count);
+		Assert.Equal(8, NetConfStepContracts.Results.Count);
+		Assert.Equal(20, NetConfStepContracts.Types.Count);
 	}
 
 	[Fact]

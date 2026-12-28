@@ -10,18 +10,24 @@ namespace GoldBull.NetTiller.Protocol.NetConf.DTFx;
 /// <summary>
 /// Represents the outcome of <see cref="NetConfCancelCommitActivityRequestV1"/>.
 /// </summary>
-/// <param name="Executed">Whether the cancel reached the device.</param>
+/// <param name="Executed"><see langword="true"/> when the device carried the cancel out; <see langword="false"/> for a delivery that changed nothing.</param>
 /// <seealso cref="NetConfCancelCommitActivityRequestV1"/>
 public sealed record NetConfCancelCommitActivityResultV1(bool Executed) : BaseResult
 {
 	/// <summary>
 	/// Gets the warnings of the device.
 	/// </summary>
-	/// <value>Empty by default.</value>
+	/// <value>The warnings, empty when there are none.</value>
 	public IReadOnlyList<NetConfActivityWarningV1> Warnings { get; init; } = [];
 
 	/// <summary>
-	/// Returns a string that describes the result and holds no device text.
+	/// Gets whether the commit was gone before this delivery and the change is not in effect.
+	/// </summary>
+	/// <value><see langword="true"/> when the device refused the token and the running configuration does not hold the cancelled data.</value>
+	public bool AlreadyCancelled { get; init; }
+
+	/// <summary>
+	/// Returns the sizes and the settings of the record, never its texts, which can hold device data.
 	/// </summary>
 	/// <returns>The description.</returns>
 	public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"NetConfCancelCommitActivityResultV1 {{ Executed = {Executed}, Warnings = {Warnings?.Count ?? 0} }}");

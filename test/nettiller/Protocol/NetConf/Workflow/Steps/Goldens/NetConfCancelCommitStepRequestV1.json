@@ -6,6 +6,7 @@
     "deviceType": "DeviceType",
     "enterSequence": "EnterSequence"
   },
+  "cancelledConfigXml": "CancelledConfigXml",
   "additionalData": {
     "AdditionalDataKey": "AdditionalDataValue"
   }

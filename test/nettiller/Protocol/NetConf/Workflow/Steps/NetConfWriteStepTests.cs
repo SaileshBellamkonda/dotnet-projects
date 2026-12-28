@@ -104,11 +104,29 @@ public sealed class NetConfWriteStepTests
 		Assert.True(discarded.Executed);
 	}
 
+	[Fact(Timeout = 30_000)]
+	public async Task CancelCommitAsync_SendsThePersistId()
+	{
+		// Arrange
+		NetConfFakeClient client = new() { Answer = (_, _) => Task.FromResult(new NetConfResult { Errors = [new() { Tag = "partial", Severity = NetConfErrorSeverity.Warning }] }) };
+		await using ServiceProvider provider = NetConfStepHost.Build(client);
+
+		// Act
+		NetConfCancelCommitStepResultV1 result = await NetConfStepHost.Steps(provider).CancelCommitAsync(new NetConfCancelCommitStepRequestV1(PERSIST), TestContext.Current.CancellationToken);
+
+		// Assert
+		Assert.Equal(["cancel-commit"], client.Calls);
+		Assert.Equal([PERSIST], client.PersistIds);
+		Assert.True(result is { Executed: true, AlreadyCancelled: false });
+		Assert.Equal("partial", Assert.Single(result.Warnings).Tag);
+	}
+
 	private static Func<INetConfSteps, CancellationToken, Task> Verb(string verb) => verb switch
 	{
 		"apply-change" => static (steps, token) => steps.ApplyChangeAsync(new NetConfApplyChangeStepRequestV1(CONFIG), token),
 		"apply-confirmed" => static (steps, token) => steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG), cancellationToken: token),
 		"confirm-commit" => static (steps, token) => steps.ConfirmCommitAsync(new NetConfConfirmCommitStepRequestV1(PERSIST), token),
+		"cancel-commit" => static (steps, token) => steps.CancelCommitAsync(new NetConfCancelCommitStepRequestV1(PERSIST), token),
 		_ => static (steps, token) => steps.DiscardChangesAsync(new NetConfDiscardChangesStepRequestV1(), token),
 	};
 
@@ -116,6 +134,7 @@ public sealed class NetConfWriteStepTests
 	[InlineData("apply-change")]
 	[InlineData("apply-confirmed")]
 	[InlineData("confirm-commit")]
+	[InlineData("cancel-commit")]
 	[InlineData("discard-changes")]
 	public async Task WriteSteps_AfterTheFirstWrite_CarryTheUnknownRollbackToken(string verb)
 	{
@@ -204,7 +223,7 @@ public sealed class NetConfWriteStepTests
 		Assert.Empty(client.Calls);
 	}
 
-	public static TheoryData<string> Refused { get; } = ["datastore", "operation", "confirm-timeout", "too-long", "persist-null", "persist-short", "persist-characters"];
+	public static TheoryData<string> Refused { get; } = ["datastore", "operation", "confirm-timeout", "too-long", "persist-null", "persist-short", "persist-characters", "cancel-null", "cancel-short", "cancel-config"];
 
 	[Theory(Timeout = 30_000)]
 	[MemberData(nameof(Refused))]
@@ -222,6 +241,9 @@ public sealed class NetConfWriteStepTests
 			"confirm-timeout" => () => steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG) { ConfirmTimeoutSeconds = 0 }, cancellationToken: token),
 			"too-long" => () => steps.ApplyChangeAsync(new NetConfApplyChangeStepRequestV1($"<a xmlns=\"urn:x\">{new string('x', NetConfStepConstants.MAX_CONFIG_LENGTH)}</a>"), token),
 			"persist-null" => () => steps.ConfirmCommitAsync(new NetConfConfirmCommitStepRequestV1(null!), token),
+			"cancel-null" => () => steps.CancelCommitAsync(new NetConfCancelCommitStepRequestV1(null!), token),
+			"cancel-short" => () => steps.CancelCommitAsync(new NetConfCancelCommitStepRequestV1("short"), token),
+			"cancel-config" => () => steps.CancelCommitAsync(new NetConfCancelCommitStepRequestV1(PERSIST) { CancelledConfigXml = "<a" }, token),
 			"persist-short" => () => steps.ConfirmCommitAsync(new NetConfConfirmCommitStepRequestV1("short"), token),
 			_ => () => steps.ConfirmCommitAsync(new NetConfConfirmCommitStepRequestV1("abcdefghijklmno pqr"), token),
 		};

@@ -76,7 +76,7 @@ internal sealed class ApplyWithVerificationOrchestration : OrchestrationBase<Net
 				return new(NetConfApplyWithVerificationOutcome.Confirmed);
 			}
 
-			_ = await activities.CancelCommitAsync(new NetConfCancelCommitActivityRequestV1(persistId, input.Connection)).ConfigureAwait(true);
+			_ = await activities.CancelCommitAsync(new NetConfCancelCommitActivityRequestV1(persistId, input.Connection) { CancelledConfigXml = input.ExpectedConfigXml ?? input.ConfigXml }).ConfigureAwait(true);
 			return new(NetConfApplyWithVerificationOutcome.Cancelled, readFailure);
 		}
 		catch (DurableTaskFailedException exception)

@@ -246,7 +246,7 @@ with `/` is an `ArgumentException`, and `ActivityTimeout` is at most 24 hours.
   exist. The name policy accepts such a pack, and a clash of names is found as the table of
   [section 18.7](#187-refusals-and-clashes) describes. The names of the RESTCONF pack (`RestConf/Get` and the other
   five, as steps and as activities) are in the same position: `RestConf` is not a reserved pack name, and the test that
-  guards the reserved names accepts these six names by their exact names. The names of the NETCONF pack (seven steps and
+  guards the reserved names accepts these six names by their exact names. The names of the NETCONF pack (eight steps and
   eight activities) are in the same position.
 
 ### 18.9 Worked example
