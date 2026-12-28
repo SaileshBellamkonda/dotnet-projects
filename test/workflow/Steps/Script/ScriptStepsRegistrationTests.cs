@@ -1,0 +1,135 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Diagnostics.CodeAnalysis;
+
+using Microsoft.Extensions.Options;
+
+namespace GoldBull.Workflow.Steps.Script;
+
+/// <summary>Tests of <c>AddScriptSteps</c>: keyed and unkeyed registration, the defaults and the validation when the host starts.</summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+public sealed class ScriptStepsRegistrationTests
+{
+	private const string SERVICE_KEY = "tenant-a";
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData("   ")]
+	public void AddScriptSteps_WithoutAServiceKey_RegistersAnUnkeyedService(string? serviceKey)
+	{
+		using ServiceProvider provider = Register(serviceKey);
+
+		Assert.NotNull(provider.GetRequiredService<IScriptSteps>());
+		Assert.Null(provider.GetKeyedService<IScriptSteps>(SERVICE_KEY));
+	}
+
+	[Fact]
+	public void AddScriptSteps_WithAServiceKey_RegistersAKeyedService()
+	{
+		using ServiceProvider provider = Register(SERVICE_KEY);
+
+		Assert.NotNull(provider.GetRequiredKeyedService<IScriptSteps>(SERVICE_KEY));
+		Assert.Null(provider.GetService<IScriptSteps>());
+	}
+
+	[Fact]
+	public void ScriptStepOptions_Defaults_AllowNothing()
+	{
+		ScriptStepOptions options = new();
+		ScriptCommandOptions command = new();
+
+		Assert.Empty(options.Commands);
+		Assert.Empty(options.AllowedWorkingRoots);
+		Assert.Empty(options.InheritedEnvironment);
+		Assert.Equal(TimeSpan.FromMinutes(5), options.DefaultTimeout);
+		Assert.Equal(TimeSpan.FromHours(1), options.MaxTimeout);
+		Assert.Equal(65_536, options.MaxOutputLength);
+		Assert.False(command.AllowArguments);
+		Assert.Null(command.ArgumentPattern);
+		Assert.Empty(command.FixedArguments);
+		Assert.Empty(command.AllowedEnvironment);
+	}
+
+	[Theory]
+	[InlineData("default")]
+	[InlineData("maximum")]
+	[InlineData("endless")]
+	[InlineData("output")]
+	[InlineData("root")]
+	public void AddScriptSteps_UnusableOptions_FailAtStart(string broken)
+		=> AssertFailsAtStart(options =>
+		{
+			switch (broken)
+			{
+				case "default":
+					options.DefaultTimeout = TimeSpan.Zero;
+					break;
+				case "maximum":
+					options.MaxTimeout = TimeSpan.FromMinutes(1);
+					break;
+				case "endless":
+					options.MaxTimeout = TimeSpan.MaxValue;
+					break;
+				case "output":
+					options.MaxOutputLength = 0;
+					break;
+				default:
+					options.AllowedWorkingRoots.Add("relative");
+					break;
+			}
+		});
+
+	/// <summary>
+	/// Windows hands a batch file to a shell, which reads the arguments as commands. It drops trailing dots and spaces from a
+	/// file name, so those names are batch files too. A program is named by its absolute path.
+	/// </summary>
+	[Theory]
+	[InlineData("tool.bat")]
+	[InlineData("tool.CMD")]
+	[InlineData("tool.cmd.")]
+	[InlineData("tool.bat ")]
+	[InlineData("tool.cmd . .")]
+	public void AddScriptSteps_BatchFileCommand_FailsAtStart(string name)
+		=> AssertFailsAtStart(options => options.Commands["batch"] = ScriptStepsHost.Command(Path.Join(Path.GetTempPath(), name)));
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("tool")]
+	[InlineData("bin/tool")]
+	public void AddScriptSteps_CommandWithoutAnAbsolutePath_FailsAtStart(string fileName)
+		=> AssertFailsAtStart(options => options.Commands["relative"] = ScriptStepsHost.Command(fileName));
+
+	/// <summary>The second pattern is valid only inside the group that anchors it, where it would accept every argument.</summary>
+	[Theory]
+	[InlineData("[a-z")]
+	[InlineData("a)|(?:.*")]
+	public void AddScriptSteps_UnusableArgumentPattern_FailsAtStart(string pattern)
+		=> AssertFailsAtStart(options =>
+		{
+			ScriptCommandOptions command = ScriptStepsHost.Command(ScriptStepsHost.Shell);
+			command.ArgumentPattern = pattern;
+			options.Commands["pattern"] = command;
+		});
+
+	private static void AssertFailsAtStart(Action<ScriptStepOptions> configure)
+	{
+		using ServiceProvider provider = Register(SERVICE_KEY, configure);
+
+		Assert.Throws<OptionsValidationException>(provider.GetRequiredService<IStartupValidator>().Validate);
+	}
+
+	private static ServiceProvider Register(string? serviceKey, Action<ScriptStepOptions>? configure = null)
+	{
+		ServiceCollection services = [];
+		if (configure is not null)
+		{
+			services.Configure(serviceKey, configure);
+		}
+
+		new RecordingStepWorkerBuilder(services).AddScriptSteps(serviceKey);
+		return services.BuildServiceProvider();
+	}
+}
