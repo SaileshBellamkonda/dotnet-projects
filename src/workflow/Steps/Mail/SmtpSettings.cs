@@ -109,4 +109,12 @@ public sealed class SmtpSettings
 	/// only on the synchronous <c>Send</c> overloads this step never calls.
 	/// </remarks>
 	public TimeSpan? SendTimeout { get; set; }
+
+	/// <summary>Gets the folders an attachment may be read from.</summary>
+	/// <value>Absolute paths. With none, an attachment cannot name a file.</value>
+	public IList<string> AllowedRoots { get; } = [];
+
+	/// <summary>Gets or sets the largest size of the attachments of one message together.</summary>
+	/// <value>Bytes of the content before it is encoded, 10 MiB by default. A larger message fails the step before any connection.</value>
+	public long MaxAttachmentBytes { get; set; } = 10_485_760;
 }

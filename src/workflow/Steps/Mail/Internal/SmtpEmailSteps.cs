@@ -158,6 +158,10 @@ internal sealed class SmtpEmailSteps : IEmailSteps
 	}
 
 	/// <inheritdoc/>
+	public Task<EmailNotificationResultV2> SendEmailV2Async(EmailNotificationDataV2 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
+		=> throw new NotImplementedException();
+
+	/// <inheritdoc/>
 	public Task<string> EmailDataToTextV1Async(EmailNotificationDataV1 request)
 	{
 		_activeEmailToTextV1.Add(1);
@@ -231,7 +235,7 @@ internal sealed class SmtpEmailSteps : IEmailSteps
 	/// <exception cref="OperationCanceledException">
 	/// Thrown, unwrapped, when the <paramref name="cancellationToken"/> is canceled, so the dispatcher can tell an abort or attempt timeout from a step failure.
 	/// </exception>
-	public async Task SendEmailV1Async(EmailNotificationDataV1 request, CancellationToken cancellationToken = default)
+	public async Task SendEmailV1Async(EmailNotificationDataV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		_activeSendEmailV1.Add(1);
 		_sendEmailRunCountV1.Add(1);
