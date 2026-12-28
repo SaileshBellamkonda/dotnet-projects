@@ -74,7 +74,7 @@ internal static class ExportWriter
 	private static async Task<long> WriteCsvAsync(DbDataReader reader, string[] names, Stream target, CancellationToken cancellationToken)
 	{
 		// The text of a type this writer does not know may follow the culture. The change ends with this method.
-		CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+		CultureInfo.CurrentCulture = ValueText.ProviderCulture;
 
 		// Not disposed: that would write what is left in it after a failure
 		StreamWriter text = new(target, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), BUFFER_SIZE, leaveOpen: true);
@@ -129,7 +129,7 @@ internal static class ExportWriter
 
 	private static async Task<long> WriteJsonLinesAsync(DbDataReader reader, string[] names, Stream target, CancellationToken cancellationToken)
 	{
-		CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+		CultureInfo.CurrentCulture = ValueText.ProviderCulture;
 
 		HashSet<string> distinct = new(StringComparer.Ordinal);
 		for (int column = 0; column < names.Length; column++)

@@ -66,6 +66,17 @@ public sealed class DatabaseStepsFormTests : IClassFixture<PostgreSqlServerFixtu
 	[InlineData("TIMESTAMP '-infinity'", "\"0001-01-01T00:00:00\"")]
 	[InlineData("TIMESTAMPTZ 'infinity'", "\"9999-12-31T23:59:59.9999999\"")]
 	[InlineData("TIMESTAMPTZ '-infinity'", "\"0001-01-01T00:00:00\"")]
+	// JSON has no number for these, so they are the text that Export writes.
+	[InlineData("'NaN'::float8", "\"NaN\"")]
+	[InlineData("'Infinity'::float8", "\"Infinity\"")]
+	[InlineData("'-Infinity'::real", "\"-Infinity\"")]
+	[InlineData("ARRAY['NaN'::real, 1.5]", "[\"NaN\",1.5]")]
+	// The dates and times of a range are written year first.
+	[InlineData("daterange('2026-03-04', '2026-03-06')", "\"[2026-03-04,2026-03-06)\"")]
+	[InlineData("daterange(NULL, '2026-03-06')", "\"(,2026-03-06)\"")]
+	[InlineData("tsrange('2026-03-04 05:06:07.5', '2026-03-05')", "\"[2026-03-04 05:06:07.5,2026-03-05 00:00:00)\"")]
+	[InlineData("tstzrange('2026-03-04 05:06:07+02', '2026-03-05 00:00:00+00')", "\"[2026-03-04 03:06:07Z,2026-03-05 00:00:00Z)\"")]
+	[InlineData("ARRAY[daterange('2026-03-04', '2026-03-06')]", "[\"[2026-03-04,2026-03-06)\"]")]
 	public async Task QueryAndScalar_OfAValue_ReturnItsForm(string value, string expected)
 	{
 		DatabaseSteps steps = await CreateStepsAsync().ConfigureAwait(true);
@@ -94,7 +105,7 @@ public sealed class DatabaseStepsFormTests : IClassFixture<PostgreSqlServerFixtu
 		StepResponse<JsonNode> scalar = await steps.ExecuteScalarV2Async("SELECT numrange(1.5, 2.5)", cancellationToken: Token).ConfigureAwait(true);
 
 		AssertSameJson(
-			"""[{"day":"2026-03-04","at":"05:06:07.5000000","took":"1.00:00:00.5000000","local":"2026-03-04T05:06:07.5","span":"[1.5,2.5)","spans":["[-1.5,2.5)"],"period":"[03/04/2026,03/06/2026)","d":1.5}]""",
+			"""[{"day":"2026-03-04","at":"05:06:07.5000000","took":"1.00:00:00.5000000","local":"2026-03-04T05:06:07.5","span":"[1.5,2.5)","spans":["[-1.5,2.5)"],"period":"[2026-03-04,2026-03-06)","d":1.5}]""",
 			rows.Data);
 		AssertSameJson("\"[1.5,2.5)\"", scalar.Data);
 		Assert.Equal(culture, CultureInfo.CurrentCulture.Name);
@@ -107,7 +118,8 @@ public sealed class DatabaseStepsFormTests : IClassFixture<PostgreSqlServerFixtu
 			DATE '2026-03-04' AS day, TIME '05:06:07.5' AS at, INTERVAL '-400 days -00:00:00.000001' AS took, B'0101'::bit(4) AS bits,
 			B'1'::varbit AS vary, 'a=>1, b=>NULL'::hstore AS map, ARRAY[DATE 'infinity', NULL] AS days, ARRAY[TIME '05:06'] AS times,
 			ARRAY[INTERVAL '3 days'] AS spans, ARRAY[B'10'::varbit] AS strings, ARRAY['a=>1'::hstore] AS maps, numrange(1.5, 2.5) AS span,
-			daterange('2026-03-04', '2026-03-06') AS period
+			daterange('2026-03-04', '2026-03-06') AS period, tstzrange('2026-03-04 05:06:07+02', NULL) AS since, 'NaN'::float8 AS nan,
+			ARRAY['-Infinity'::real] AS lows
 			""";
 		DatabaseSteps steps = await CreateStepsAsync().ConfigureAwait(true);
 		string path = _folder.File("out");

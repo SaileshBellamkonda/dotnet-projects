@@ -13,6 +13,12 @@ namespace GoldBull.Workflow.Steps.Data.Internal;
 /// </summary>
 internal static class ValueText
 {
+	/// <summary>
+	/// Gets the culture to set while a type of a provider, such as a range of PostgreSQL, writes its text: the invariant one with dates and times year
+	/// first, and a <c>Z</c> or an offset on a time that has one.
+	/// </summary>
+	public static CultureInfo ProviderCulture { get; } = CreateProviderCulture();
+
 	/// <summary>Gets a date as <c>yyyy-MM-dd</c>.</summary>
 	public static string Of(DateOnly value) => value.ToString("O", CultureInfo.InvariantCulture);
 
@@ -30,4 +36,13 @@ internal static class ValueText
 			chars[index] = bits[index] ? '1' : '0';
 		}
 	});
+
+	private static CultureInfo CreateProviderCulture()
+	{
+		CultureInfo culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+		culture.DateTimeFormat.ShortDatePattern = "yyyy'-'MM'-'dd";
+		culture.DateTimeFormat.ShortTimePattern = "HH':'mm':'ss.FFFFFFF";
+		culture.DateTimeFormat.LongTimePattern = "HH':'mm':'ss.FFFFFFFK";
+		return CultureInfo.ReadOnly(culture);
+	}
 }

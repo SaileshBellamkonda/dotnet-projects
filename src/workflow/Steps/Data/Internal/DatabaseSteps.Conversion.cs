@@ -172,8 +172,9 @@ internal sealed partial class DatabaseSteps
 	/// </para>
 	/// <para>
 	/// Binary columns become base64 text. An array or another list becomes a JSON array, and a key and value type a JSON object, whose values are converted by
-	/// this method. Dates, times, durations and bit strings have the text of <see cref="ValueText"/>. Any type outside the switch becomes its invariant-culture
-	/// string form, so an unexpected provider type degrades to readable JSON rather than throwing mid-result-set.
+	/// this method. Dates, times, durations and bit strings have the text of <see cref="ValueText"/>, and a <see cref="float"/> or <see cref="double"/> that is
+	/// not finite is text. Any type outside the switch becomes its string form under <see cref="ValueText.ProviderCulture"/>, so an unexpected provider type
+	/// degrades to readable JSON rather than throwing mid-result-set.
 	/// </para>
 	/// </remarks>
 	private static JsonNode? ToJsonNode(object? value) => value switch
@@ -188,8 +189,8 @@ internal sealed partial class DatabaseSteps
 		uint typed => JsonValue.Create(typed),
 		long typed => JsonValue.Create(typed),
 		ulong typed => JsonValue.Create(typed),
-		float typed => JsonValue.Create(typed),
-		double typed => JsonValue.Create(typed),
+		float typed => float.IsFinite(typed) ? JsonValue.Create(typed) : JsonValue.Create(typed.ToString(CultureInfo.InvariantCulture)),
+		double typed => double.IsFinite(typed) ? JsonValue.Create(typed) : JsonValue.Create(typed.ToString(CultureInfo.InvariantCulture)),
 		decimal typed => JsonValue.Create(typed),
 		char typed => JsonValue.Create(typed),
 		string typed => JsonValue.Create(typed),
@@ -205,17 +206,17 @@ internal sealed partial class DatabaseSteps
 		Array { Rank: > 1 } grid => ToJsonArray(grid, grid.GetEnumerator(), dimension: 0),
 		IList items => new JsonArray([.. items.Cast<object?>().Select(ToJsonNode)]),
 		IDictionary members => ToJsonObject(members),
-		_ => JsonValue.Create(TextUnderInvariantCulture(value)),
+		_ => JsonValue.Create(TextOfProviderType(value)),
 	};
 
 	// The text of a provider type, such as a range of PostgreSQL, reads the current culture
-	private static string? TextUnderInvariantCulture(object value)
+	private static string? TextOfProviderType(object value)
 	{
 		CultureInfo culture = CultureInfo.CurrentCulture;
-		CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+		CultureInfo.CurrentCulture = ValueText.ProviderCulture;
 		try
 		{
-			return Convert.ToString(value, CultureInfo.InvariantCulture);
+			return Convert.ToString(value, ValueText.ProviderCulture);
 		}
 		finally
 		{

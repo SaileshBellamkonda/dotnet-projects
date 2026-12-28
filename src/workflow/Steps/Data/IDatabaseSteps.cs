@@ -110,7 +110,8 @@ public interface IDatabaseSteps
 	/// <remarks>
 	/// This method is ideal for SELECT queries that return multiple rows of data.
 	/// The results are serialized to JSON for compatibility with workflow state persistence. An array column becomes a JSON array and a key and value column a
-	/// JSON object. Dates, times, durations and bit strings are written as <see cref="ExecuteExportV1Async"/> writes them, the same under every culture.
+	/// JSON object. Dates, times, durations and bit strings are written as <see cref="ExecuteExportV1Async"/> writes them, the same under every culture, and a
+	/// floating point number that is NaN or infinite is the text <c>NaN</c>, <c>Infinity</c> or <c>-Infinity</c>.
 	/// The whole result is buffered in memory as the <see cref="JsonArray"/>; <see cref="DatabaseOptions.MaxRows"/> is the bound,
 	/// and a query that returns more rows fails the step.
 	/// Use parameterized queries to prevent SQL injection vulnerabilities.
@@ -368,8 +369,8 @@ public interface IDatabaseSteps
 	/// </para>
 	/// <para>
 	/// Values are written the same way under every culture: numbers with a period and their scale, dates and times in ISO 8601, durations as
-	/// <c>[-][d.]hh:mm:ss[.fffffff]</c>, binary as Base64, arrays as JSON, and a type the step does not know, such as a range, as the text it gives under the
-	/// invariant culture. A value that the provider cannot turn into a .NET value fails the step. In CSV a null is an empty field, and text and column names that a spreadsheet could
+	/// <c>[-][d.]hh:mm:ss[.fffffff]</c>, binary as Base64, arrays as JSON, and a type the step does not know, such as a range, as its own text with dates and
+	/// times year first. A value that the provider cannot turn into a .NET value fails the step. In CSV a null is an empty field, and text and column names that a spreadsheet could
 	/// run as a formula get an apostrophe in front; what the step formats itself, such as a negative number, does not. In JSON lines a null is <c>null</c>,
 	/// numbers and booleans are JSON values, every column name has to be different, and JSON text of the database stays a string.
 	/// </para>

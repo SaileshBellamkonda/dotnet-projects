@@ -107,14 +107,16 @@ nested arrays. A key and value type, such as `hstore`, becomes a JSON object. Th
 | Duration | `[-][d.]hh:mm:ss[.fffffff]` | `-1.02:03:04` |
 | Timestamp | ISO 8601, with `Z` or an offset where the value has one | `2026-03-04T03:06:07.5Z` |
 | Bit string | Its digits | `1010` |
+| `float` or `double` that JSON has no number for | `NaN`, `Infinity` or `-Infinity` | `NaN` |
 
 `Export` writes the same text, except that it always writes seven digits of the second in a timestamp. Npgsql gives a
 `bit(1)` as a boolean. It reads `infinity` and `-infinity` of a date or timestamp as the largest and smallest value of
 .NET, in the years 9999 and 1, and writes no `Z` for them.
 
-Any other value becomes its text under the invariant culture, such as `[1.5,2.5)` for a numeric range. A range of dates
-has its bounds month first, as in `[03/04/2026,03/06/2026)`, and a type without a text of its own gives only the name of
-its type. Cast such a column in the SQL, for example to text or JSON.
+Any other value becomes its own text, which does not depend on the culture of the worker, with dates and times year
+first. A numeric range is `[1.5,2.5)`, a date range `[2026-03-04,2026-03-06)`, and a timestamp with time zone range
+`[2026-03-04 03:06:07Z,)`. A type without a text of its own gives only the name of its type. Cast such a column in the
+SQL, for example to text or JSON.
 
 Npgsql reads a null out of an array of numbers, booleans, UUIDs or timestamps only when the connection string sets
 `Array Nullability Mode` to `PerInstance` or `Always`. Without it the step fails.
