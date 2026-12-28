@@ -1,8 +1,9 @@
 # Berth tests on a push to a branch on which build-and-publish.yml does not run. On main, the release branches and pull
 # requests, the test-berth job of build-and-publish.yml runs the tests of the docker job and the same skip check; the jobs
-# of the other runtimes (nerdctl, wslc, wsl, windows) and of the choice between them (selection) run here only. The
-# nerdctl, wslc and wsl jobs have two legs: core runs the tests of the library, modules those of the PostgreSql and Redis
-# modules, which have their own leg so that neither run has to share the 30 minutes of a job.
+# of the other runtimes (nerdctl, wslc, wsl, windows), of the choice between them (selection) and of a network across two
+# engines (network) run here only. The nerdctl, wslc and wsl jobs have two legs: core runs the tests of the library,
+# modules those of the PostgreSql and Redis modules, which have their own leg so that neither run has to share the 30
+# minutes of a job.
 name: Berth
 
 on:
@@ -534,6 +535,114 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-results-berth-selection
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Linux containers on wslc or wsl and a Windows container on one network call each other by name, through the stand-ins,
+  # the relay and the firewall rule that the library makes. The test names the runtime of every container and is explicit,
+  # so no other job runs it. The Windows stand-in and service use one servercore image, whose pull takes about 5 minutes.
+  network:
+    name: Berth (network, ${{ matrix.linux }}, Windows)
+    runs-on: windows-2025
+    # As the wslc job: a hosted Windows job that starts WSL2 can freeze its VM.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - linux: wslc
+            test: WslcAndWindowsContainersReachEachOtherByName
+          - linux: wsl
+            test: WslAndWindowsContainersReachEachOtherByName
+    env:
+      WSL_UTF8: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Require WSL and a Docker engine for Windows containers
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --version
+          docker version
+          if ('${{ matrix.linux }}' -eq 'wslc') { wslc run --rm alpine:3.20.0 echo ready }
+
+      - name: Configure the tests
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $HOME '.testcontainers.properties') -Value 'wait.strategy.timeout=00:05:00'
+
+      - name: Build
+        run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
+
+      # Detached, as the wsl job: the tests may leave the wsl.exe that keeps Docker running.
+      - name: Call Linux from Windows and Windows from Linux
+        timeout-minutes: 20
+        uses: ./.github/actions/dotnet-test-detached
+        env:
+          BERTH_NETWORK_REPORT: ${{ runner.temp }}\network-report.txt
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-network-${{ matrix.linux }}
+          filter: --filter-method GoldBull.Berth.Tests.Networking.CrossEngineNetworkTest.${{ matrix.test }} --explicit only --long-running 120 --xunit-diagnostics on --timeout 16m --output Detailed
+          deadline-minutes: 18
+
+      - name: Show what the test saw
+        if: always()
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'network-report.txt'
+          if (Test-Path $report) { Get-Content -Path $report } else { 'The test wrote no report.' }
+
+      # What is left when the test did not end by itself, and the rule, which stays. It never fails the job.
+      - name: Show the host and the engines
+        if: always()
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction
+          Get-NetFirewallRule -Name 'GoldBull.Berth-NAT-*' -ErrorAction SilentlyContinue | ForEach-Object {
+            $_ | Format-List Name, Enabled, Direction, Action, Profile
+            $_ | Get-NetFirewallAddressFilter | Format-List LocalAddress, RemoteAddress
+            $_ | Get-NetFirewallPortFilter | Format-List Protocol, LocalPort
+          }
+          Get-NetAdapter | Format-Table Name, Status
+          Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress, PrefixLength
+          docker ps --all --no-trunc
+          docker network ls
+          foreach ($id in (docker ps --all --quiet)) { "== windows logs $id"; docker logs --tail 50 $id }
+          if ('${{ matrix.linux }}' -eq 'wslc') {
+            wslc list --all
+            wslc network ls
+            foreach ($id in (wslc list --all --quiet)) { "== wslc logs $id"; wslc logs $id }
+          }
+          foreach ($name in (wsl --list --quiet | Where-Object { $_ -like 'berth-*' })) {
+            wsl --distribution $name --user root --exec /usr/bin/docker ps --all
+            wsl --distribution $name --user root --exec /usr/bin/docker network ls
+            foreach ($id in (wsl --distribution $name --user root --exec /usr/bin/docker ps --all --quiet)) {
+              "== wsl logs $id"
+              wsl --distribution $name --user root --exec /usr/bin/docker logs --tail 50 $id
+            }
+            wsl --distribution $name --user root --exec /usr/bin/tail -n 50 /var/log/dockerd.log
+          }
+          exit 0
+
+      - name: Check the skipped tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/pwsh/Test-ExpectedSkips.ps1 -Runtime ${{ matrix.linux }}
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-berth-network-${{ matrix.linux }}
           path: artifacts/test-results
           retention-days: 7
           if-no-files-found: ignore
