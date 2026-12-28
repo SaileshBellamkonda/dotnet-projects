@@ -1929,7 +1929,8 @@
     "GoldBull.Workflow.Steps.Ssh": {
       "root": "src/workflow/Steps/Ssh",
       "feeds": [
-        "workflow-steps-ssh"
+        "workflow-steps-ssh-hermetic",
+        "workflow-steps-ssh-docker"
       ],
       "line": 61.0,
       "branch": 57.1,

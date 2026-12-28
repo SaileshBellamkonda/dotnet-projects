@@ -1423,12 +1423,22 @@ jobs:
           name: workflow-steps-script
           coverage: true
 
-      - name: Workflow.Steps.Ssh.Tests
+      - name: Workflow.Steps.Ssh.Tests (hermetic)
         if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
         with:
           project: test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
-          name: workflow-steps-ssh
+          filter: --filter-not-trait Category=Docker
+          name: workflow-steps-ssh-hermetic
+          coverage: true
+
+      - name: Workflow.Steps.Ssh.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: workflow-steps-ssh-docker
           coverage: true
 
       - name: Workflow.Steps.Transform.Tests
