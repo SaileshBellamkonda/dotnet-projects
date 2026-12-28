@@ -23,6 +23,9 @@ namespace GoldBull.Berth.Tests.Runtimes.Wslc;
 /// </summary>
 public sealed class WslcContainerCommandsTest
 {
+	// What a command prints when two uses of the session's channel meet.
+	private const string SessionFailure = "Catastrophic failure\nError code: E_UNEXPECTED";
+
 	/// <summary>
 	/// The simple operations name their command and the container.
 	/// </summary>
@@ -42,6 +45,65 @@ public sealed class WslcContainerCommandsTest
 		string[] commands = Commands(runner);
 
 		Assert.Equal(["start c", "stop c", "rm --force --volumes c", "cp - c:/tmp"], commands);
+	}
+
+	/// <summary>
+	/// A start that the session of <c>wslc</c> failed, and that left the container new, is run again.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task StartIsRunAgainAfterAFailureOfTheSession()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Failure(SessionFailure), FakeCliRunner.Success(Inspection("created")), FakeCliRunner.Success("c\n"));
+
+		await new WslcRuntime(runner).Containers.StartAsync("c", TestContext.Current.CancellationToken);
+
+		Assert.Equal(["start c", "inspect --type container c", "start c"], Commands(runner));
+	}
+
+	/// <summary>
+	/// A start that keeps failing fails with the error of its last attempt.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task StartGivesUpAfterThreeAttempts()
+	{
+		CliResult failed = FakeCliRunner.Failure(SessionFailure);
+		CliResult created = FakeCliRunner.Success(Inspection("created"));
+		FakeCliRunner runner = new(failed, created, failed, created, failed);
+
+		Models.DockerApiException exception = await Assert.ThrowsAsync<Models.DockerApiException>(() => new WslcRuntime(runner).Containers.StartAsync("c", TestContext.Current.CancellationToken));
+
+		Assert.Contains("E_UNEXPECTED", exception.ResponseBody, StringComparison.Ordinal);
+		Assert.Equal(5, runner.Commands.Count);
+	}
+
+	/// <summary>
+	/// A container that ran is not started a second time.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task StartIsNotRunAgainForAContainerThatRan()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Failure(SessionFailure), FakeCliRunner.Success(Inspection("exited")));
+
+		await Assert.ThrowsAsync<Models.DockerApiException>(() => new WslcRuntime(runner).Containers.StartAsync("c", TestContext.Current.CancellationToken));
+
+		Assert.Equal(["start c", "inspect --type container c"], Commands(runner));
+	}
+
+	/// <summary>
+	/// Another failure of a start is reported at once.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task StartFailsAtOnceForAnotherError()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Failure("Port is taken.\nError code: E_FAIL"));
+
+		await Assert.ThrowsAsync<Models.DockerApiException>(() => new WslcRuntime(runner).Containers.StartAsync("c", TestContext.Current.CancellationToken));
+
+		Assert.Equal(["start c"], Commands(runner));
 	}
 
 	/// <summary>
@@ -324,4 +386,7 @@ public sealed class WslcContainerCommandsTest
 
 	private static string[] Commands(FakeCliRunner runner)
 		=> [.. runner.Commands.Select(static command => string.Join(' ', command.Arguments))];
+
+	private static string Inspection(string status)
+		=> Recorded.Text("inspect-exited.json").Replace("\"exited\"", $"\"{status}\"", StringComparison.Ordinal);
 }

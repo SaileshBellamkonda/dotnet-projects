@@ -26,10 +26,14 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 {
 	private const string Executable = WslcCli.Executable;
 
+	private const int StartAttempts = 3;
+
 	// Without the type, inspect also answers with an image, network or volume of the same name.
 	private static readonly string[] Inspect = ["inspect", "--type", "container"];
 
 	private static readonly TimeSpan StartPollInterval = TimeSpan.FromMilliseconds(50);
+
+	private static readonly TimeSpan StartRetryDelay = TimeSpan.FromMilliseconds(500);
 
 	private static readonly TimeSpan WaitPollInterval = TimeSpan.FromMilliseconds(200);
 
@@ -75,7 +79,40 @@ internal sealed class WslcContainerCommands(IContainerRuntime runtime, ICliRunne
 	}
 
 	/// <inheritdoc />
-	public Task StartAsync(string id, CancellationToken cancellationToken = default) => RunAsync(["start", id], cancellationToken);
+	/// <remarks>
+	/// Up to version 3.0.5, <c>wslc</c> mounts a folder of Windows, when a container with such a mount starts, over the
+	/// channel on which its session does other work too, without the lock of that channel
+	/// (https://github.com/microsoft/WSL/pull/42243). Where two uses meet, one of them fails with <c>E_UNEXPECTED</c>;
+	/// commands that run at the same time, of this process or of another, can meet so. A new container that such a failure
+	/// left unstarted is started again.
+	/// </remarks>
+	public async Task StartAsync(string id, CancellationToken cancellationToken = default)
+	{
+		for (int attempt = 1; ; attempt++)
+		{
+			try
+			{
+				await RunAsync(["start", id], cancellationToken)
+					.ConfigureAwait(false);
+
+				return;
+			}
+			catch (Models.DockerApiException exception) when (attempt < StartAttempts && exception.ResponseBody?.Contains("Error code: E_UNEXPECTED", StringComparison.Ordinal) == true)
+			{
+				Models.State? state = await FindStateAsync(id, cancellationToken)
+					.ConfigureAwait(false);
+
+				// A container that ran, however briefly, must not run a second time.
+				if (state?.Status != "created")
+				{
+					throw;
+				}
+
+				await Task.Delay(StartRetryDelay, cancellationToken)
+					.ConfigureAwait(false);
+			}
+		}
+	}
 
 	/// <inheritdoc />
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned copy task disposes the source.")]
