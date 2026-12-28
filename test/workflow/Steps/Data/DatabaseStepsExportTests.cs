@@ -116,6 +116,15 @@ public sealed class DatabaseStepsExportTests : IClassFixture<PostgreSqlServerFix
 			await ReadAsync().ConfigureAwait(true));
 	}
 
+	// Lower bounds other than 1 are part of a PostgreSQL array, and JSON has no place for them.
+	[Fact]
+	public async Task Export_OfAnArrayWithOtherLowerBounds_WritesAJsonArray()
+	{
+		await ExportAsync("SELECT '[0:1]={1,2}'::int[] AS a, '[-1:0][5:6]={{1,2},{3,4}}'::int[] AS grid", DatabaseExportFormat.JsonLines).ConfigureAwait(true);
+
+		Assert.Equal("""{"a":[1,2],"grid":[[1,2],[3,4]]}""" + "\n", await ReadAsync().ConfigureAwait(true));
+	}
+
 	// Npgsql reads a null out of an array when its connection string asks for that.
 	[Fact]
 	public async Task Export_OfAnArrayWithANull_WritesItWhereNpgsqlReadsOne()

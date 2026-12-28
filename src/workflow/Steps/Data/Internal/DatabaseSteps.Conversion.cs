@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections;
+
 namespace GoldBull.Workflow.Steps.Data.Internal;
 
 internal sealed partial class DatabaseSteps
@@ -169,8 +171,8 @@ internal sealed partial class DatabaseSteps
 	/// overload that is safe under trimming.
 	/// </para>
 	/// <para>
-	/// Binary columns become base64 text and any type outside the switch becomes its invariant-culture string
-	/// form, so an unexpected provider type degrades to readable JSON rather than throwing mid-result-set.
+	/// Binary columns become base64 text. An array or another list becomes a JSON array whose elements are converted by this method. Any type outside the
+	/// switch becomes its invariant-culture string form, so an unexpected provider type degrades to readable JSON rather than throwing mid-result-set.
 	/// </para>
 	/// </remarks>
 	private static JsonNode? ToJsonNode(object? value) => value switch
@@ -195,6 +197,29 @@ internal sealed partial class DatabaseSteps
 		DateTimeOffset typed => JsonValue.Create(typed),
 		byte[] typed => JsonValue.Create(Convert.ToBase64String(typed)),
 		JsonElement typed => JsonNode.Parse(typed.GetRawText()),
+		Array { Rank: > 1 } grid => ToJsonArray(grid, grid.GetEnumerator(), dimension: 0),
+		IList items => new JsonArray([.. items.Cast<object?>().Select(ToJsonNode)]),
 		_ => JsonValue.Create(Convert.ToString(value, CultureInfo.InvariantCulture)),
 	};
+
+	/// <summary>Converts one dimension of an array of several into a JSON array of the dimensions below it.</summary>
+	/// <remarks>The cells are taken in the order of the array, the last index fastest, so the lower bounds of the array do not matter.</remarks>
+	private static JsonArray ToJsonArray(Array grid, IEnumerator cells, int dimension)
+	{
+		JsonArray array = [];
+		for (int index = 0; index < grid.GetLength(dimension); index++)
+		{
+			if (dimension < grid.Rank - 1)
+			{
+				array.Add((JsonNode)ToJsonArray(grid, cells, dimension + 1));
+			}
+			else
+			{
+				cells.MoveNext();
+				array.Add(ToJsonNode(cells.Current));
+			}
+		}
+
+		return array;
+	}
 }

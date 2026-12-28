@@ -109,7 +109,7 @@ public interface IDatabaseSteps
 	/// </returns>
 	/// <remarks>
 	/// This method is ideal for SELECT queries that return multiple rows of data.
-	/// The results are serialized to JSON for compatibility with workflow state persistence.
+	/// The results are serialized to JSON for compatibility with workflow state persistence. An array column becomes a JSON array.
 	/// The whole result is buffered in memory as the <see cref="JsonArray"/>; <see cref="DatabaseOptions.MaxRows"/> is the bound,
 	/// and a query that returns more rows fails the step.
 	/// Use parameterized queries to prevent SQL injection vulnerabilities.
@@ -202,7 +202,7 @@ public interface IDatabaseSteps
 	///   <item>Single value lookups (SELECT Name WHERE Id = @Id)</item>
 	///   <item>Identity or sequence value retrieval</item>
 	/// </list>
-	/// The result is serialized as a JsonNode for compatibility with workflow state.
+	/// The result is serialized as a JsonNode for compatibility with workflow state. An array becomes a JSON array.
 	/// </remarks>
 	/// <example>
 	/// <code>

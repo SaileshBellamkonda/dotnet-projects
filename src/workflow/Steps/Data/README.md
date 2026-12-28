@@ -51,6 +51,8 @@ With `AddDatabaseSteps("Reports")`, configure the options under that name and ca
 | `Database/BulkInsert` | Inserts rows into one table in one transaction. |
 | `Database/Export` | Writes the result of a query to a CSV or JSON lines file on the worker. |
 
+An array column in a `Query` or `Scalar` result becomes a JSON array.
+
 **The SQL text is trusted input.** Only parameter values are protected, so never build a command from workflow input.
 
 Parameter values, rows and query results are kept in the workflow history, so they must hold no secret.

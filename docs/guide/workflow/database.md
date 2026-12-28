@@ -93,8 +93,13 @@ All three take an optional `CommandType`, `Text` by default.
 - `Scalar` returns `null` for no row and for a database null.
 
 In a `Query` or `Scalar` result, numbers, booleans, text, UUIDs and timestamps become JSON values and binary becomes
-Base64. Any other value becomes its text under the invariant culture, which for an array is only the name of its type.
-Cast such a column in the SQL, for example to text or JSON.
+Base64. An array becomes a JSON array whose elements are converted in the same way, and an array of several dimensions
+becomes nested arrays. Any other value becomes its text under the invariant culture, which for a type without a text of
+its own, such as a PostgreSQL bit string, is only the name of its type. Cast such a column in the SQL, for example to
+text or JSON.
+
+Npgsql reads a null out of an array of numbers, booleans, UUIDs or timestamps only when the connection string sets
+`Array Nullability Mode` to `PerInstance` or `Always`. Without it the step fails.
 
 ## 3. Transaction
 
