@@ -84,6 +84,12 @@
 		<PackageVersion Include="Lumeo.CodeEditor" Version="$(NuGet_Lumeo_Version)" />
 		<PackageVersion Include="Lumeo.Flow" Version="$(NuGet_Lumeo_Version)" />
 		<PackageVersion Include="Lumeo.Icons.MaterialSymbols" Version="$(NuGet_Lumeo_Version)" />
+		<!--
+			The MailKit sender of the workflow mail steps (MIT, and so are MimeKit.Core, which it brings, and System.Formats.Asn1,
+			which targets before .NET 10 take as a package; licenses verified in the restored packages 2026-12-28). Do not
+			reference MimeKit instead of MimeKit.Core: it adds cryptography dependencies.
+		-->
+		<PackageVersion Include="MailKit" Version="5.2.0" />
 		<PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
 		<PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="$(NuGet_Microsoft_AspNetCore_Version)" />
 		<PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="$(NuGet_Microsoft_AspNetCore_Version)" />

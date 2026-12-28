@@ -39,6 +39,7 @@
 		<PackageReference Include="Lumeo.CodeEditor" />
 		<PackageReference Include="Lumeo.Flow" />
 		<PackageReference Include="Lumeo.Icons.MaterialSymbols" />
+		<PackageReference Include="MailKit" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />

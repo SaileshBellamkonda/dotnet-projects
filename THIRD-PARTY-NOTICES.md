@@ -1415,6 +1415,15 @@ Polly.Core, Polly.Extensions and Polly.RateLimiting. They are NuGet dependencies
 a package of this repository. They are licensed under the BSD 3-Clause License, which their NuGet packages declare; the
 license text is in the upstream repository.
 
+## MailKit (repository only, not packaged)
+
+The MailKit sender of the workflow mail steps uses the library MailKit (https://github.com/jstedfast/MailKit), which
+depends on the library MimeKit (https://github.com/jstedfast/MimeKit), as the package MimeKit.Core, both Copyright (c)
+.NET Foundation and Contributors. For target frameworks that do not include it, they also use the package
+System.Formats.Asn1 (https://github.com/dotnet/dotnet), Copyright (c) Microsoft Corporation. All three are NuGet
+dependencies, and none of their files is copied into a package of this repository. They are licensed under the MIT
+License, which their NuGet packages declare; the license text is in the upstream repositories.
+
 ## ntc-templates test fixtures (repository only, not packaged)
 
 The directory test/nettiller/Templates/TextExtract/Fixtures holds 112 .raw device-output files and 112 .yml expected-record files copied
