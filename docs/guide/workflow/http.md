@@ -152,6 +152,8 @@ configured root and, without `Overwrite`, an existing file are refused. All of t
 The body goes into a temporary file beside the target, readable by the worker's account only, which replaces the target
 when it is complete. A failed download removes it and leaves an existing file as it was; a worker that is killed can leave
 it behind. On Linux and macOS a replaced file keeps its permission bits, and a new file gets the usual ones of its folder.
+Only the permission bits are kept: the new file has the owner and the group that any new file of the worker gets there, and
+none of the access lists of the file it replaces.
 
 `AllowedRoots` covers reading and writing, and whoever controls the input of the workflow picks the path. Allow only
 folders that hold nothing but the files these steps move. The file exists on the worker that ran the step only, so a later
