@@ -227,6 +227,8 @@ public sealed partial class ContributedNamesTests
 	[InlineData("TRANSFORM")]
 	[InlineData("Files")]
 	[InlineData("files")]
+	[InlineData("Ftp")]
+	[InlineData("FTP")]
 	[InlineData("Script")]
 	[InlineData("SCRIPT")]
 	[InlineData("Crypto")]

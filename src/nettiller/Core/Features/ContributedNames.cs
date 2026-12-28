@@ -62,6 +62,7 @@ public static class ContributedNames
 		"OpsRotaPlus",
 		"Transform",
 		"Files",
+		"Ftp",
 		"Script",
 		"Crypto",
 		"Webhook",
