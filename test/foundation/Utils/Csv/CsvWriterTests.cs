@@ -41,12 +41,38 @@ public sealed class CsvWriterTests
 	[InlineData("\tx", "\"'\tx\"")]
 	[InlineData("\rx", "\"'\rx\"")]
 	[InlineData("=HYPERLINK(\"u\",\"v\")", "\"'=HYPERLINK(\"\"u\"\",\"\"v\"\")\"")]
+	// A leading line feed and the full-width forms of = + - @ start a formula too (OWASP, CSV injection)
+	[InlineData("\nx", "\"'\nx\"")]
+	[InlineData("\uFF1D1", "'\uFF1D1")]
+	[InlineData("\uFF0B1", "'\uFF0B1")]
+	[InlineData("\uFF0D1", "'\uFF0D1")]
+	[InlineData("\uFF20x", "'\uFF20x")]
 	[InlineData("a=1", "a=1")]
 	public async Task WriteRow_FormulaText_IsPrefixed(string field, string expected)
 	{
 		string content = await WriteAsync(new(), [field]).ConfigureAwait(true);
 
 		Assert.Equal(expected + "\r\n", content);
+	}
+
+	/// <summary>
+	/// Verifies that with formula escaping a field holding a character that some spreadsheet splits on is quoted, whatever
+	/// the delimiter: split there, the rest of the field would start a cell of its own, which may be a formula.
+	/// </summary>
+	/// <param name="delimiter">The delimiter of the writer.</param>
+	/// <param name="field">The field.</param>
+	[Theory]
+	[InlineData(',', "a;=1")]
+	[InlineData(',', "a\t=1")]
+	[InlineData(';', "a,=1")]
+	[InlineData('\t', "a;=1")]
+	public async Task WriteRow_ACharacterThatSplitsElsewhere_IsQuotedWhenFormulasAreEscaped(char delimiter, string field)
+	{
+		string escaped = await WriteAsync(new() { Delimiter = delimiter }, [field]).ConfigureAwait(true);
+		string asGiven = await WriteAsync(new() { Delimiter = delimiter, EscapeFormulas = false }, [field]).ConfigureAwait(true);
+
+		Assert.Equal($"\"{field}\"\r\n", escaped);
+		Assert.Equal(field + "\r\n", asGiven);
 	}
 
 	/// <summary>Verifies that without escaping the text is written as it is.</summary>

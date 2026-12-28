@@ -11,7 +11,9 @@ namespace GoldBull.Utils.Csv;
 /// <remarks>
 /// <para>
 /// Every row ends with CRLF. A field is quoted when it holds the delimiter, a quotation mark or a line break, or starts
-/// or ends with a space or a tab. A row past a limit is refused before any of it is built or written.
+/// or ends with a space or a tab. With formula escaping, a comma, a semicolon or a tab gets a field quoted too, whatever
+/// the delimiter, as a spreadsheet may split on any of them. A row past a limit is refused before any of it is built or
+/// written.
 /// </para>
 /// <para>
 /// The writer neither flushes nor disposes the target and is not safe for concurrent use. After a failed or cancelled
@@ -22,7 +24,8 @@ public sealed class CsvWriter
 {
 	private const char FormulaPrefix = '\'';
 
-	private static readonly SearchValues<char> FormulaStarts = SearchValues.Create("=+-@\t\r");
+	// The last four are the full-width forms of = + - @, which a spreadsheet may take for them
+	private static readonly SearchValues<char> FormulaStarts = SearchValues.Create("=+-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20");
 
 	private readonly TextWriter _writer;
 	private readonly CsvWriterOptions _options;
@@ -45,7 +48,8 @@ public sealed class CsvWriter
 		_writer = writer;
 		_options = options ?? new();
 		_options.Validate();
-		_quoted = SearchValues.Create([_options.Delimiter, '"', '\r', '\n']);
+		ReadOnlySpan<char> splitting = _options.EscapeFormulas ? ",;\t" : "";
+		_quoted = SearchValues.Create([_options.Delimiter, '"', '\r', '\n', .. splitting]);
 	}
 
 	/// <summary>Writes one row.</summary>
