@@ -228,6 +228,12 @@ internal sealed partial class FakeFtpsServer : IAsyncDisposable
 				case "PASV":
 					passive?.Stop();
 					passive = new TcpListener(IPAddress.Loopback, 0);
+					if (PieceDelay > TimeSpan.Zero)
+					{
+						// Otherwise the whole upload can sit in buffers, and the reply that ends it comes long after the client's last write
+						passive.Server.ReceiveBufferSize = PIECE_BYTES / 16;
+					}
+
 					passive.Start();
 					int port = ((IPEndPoint)passive.LocalEndpoint).Port;
 					await ReplyAsync(control, $"227 Entering Passive Mode ({PassiveAddress},{port / 256},{port % 256})").ConfigureAwait(false);
