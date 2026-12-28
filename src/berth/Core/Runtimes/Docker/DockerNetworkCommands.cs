@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -35,6 +37,29 @@ internal sealed class DockerNetworkCommands(ICliRunner runner) : IRuntimeNetwork
 			.ConfigureAwait(false);
 
 		return DockerJson.ParseNetwork(DockerCli.Lines(result.OutputText)[0]);
+	}
+
+	/// <inheritdoc />
+	public async Task<(IPAddress Gateway, IPNetwork Subnet)> GetAddressAsync(string id, CancellationToken cancellationToken = default)
+	{
+		CliResult result = await DockerCli.RunAsync(runner, ["network", "inspect", "--format", "{{json .IPAM.Config}}", id], CliResource.Network, cancellationToken)
+			.ConfigureAwait(false);
+
+		using JsonDocument document = JsonDocument.Parse(result.OutputText);
+
+		if (document.RootElement.ValueKind == JsonValueKind.Array)
+		{
+			foreach (JsonElement config in document.RootElement.EnumerateArray())
+			{
+				if (IPAddress.TryParse(DockerJson.String(config, "Gateway"), out IPAddress? gateway)
+					&& IPNetwork.TryParse(DockerJson.String(config, "Subnet"), out IPNetwork subnet))
+				{
+					return (gateway, subnet);
+				}
+			}
+		}
+
+		throw new InvalidOperationException($"The network '{id}' reports no gateway and subnet: {result.OutputText.Trim()}");
 	}
 
 	/// <inheritdoc />

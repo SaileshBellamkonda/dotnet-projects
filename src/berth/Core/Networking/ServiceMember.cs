@@ -17,19 +17,22 @@ namespace GoldBull.Berth.Networking;
 /// <param name="Runtime">The engine the container runs on.</param>
 /// <param name="Names">The names other containers of the network call it by.</param>
 /// <param name="Ports">The published ports.</param>
-internal sealed record ServiceMember(string Id, IContainerRuntime Runtime, IReadOnlyList<string> Names, IReadOnlyList<ServicePort> Ports)
+/// <param name="Address">The address of the container on the network, when the engine reports one.</param>
+internal sealed record ServiceMember(string Id, IContainerRuntime Runtime, IReadOnlyList<string> Names, IReadOnlyList<ServicePort> Ports, string? Address = null)
 {
 	/// <summary>
 	/// Describes a started container, whose published ports the engine has assigned.
 	/// </summary>
 	/// <param name="runtime">The engine the container runs on.</param>
 	/// <param name="container">What the engine reports about the container.</param>
+	/// <param name="network">The name of the network.</param>
 	/// <param name="aliases">The network aliases the container was created with.</param>
 	/// <returns>The member.</returns>
-	public static ServiceMember From(IContainerRuntime runtime, ContainerInspectResponse container, IEnumerable<string> aliases)
+	public static ServiceMember From(IContainerRuntime runtime, ContainerInspectResponse container, string network, IEnumerable<string> aliases)
 	{
 		ArgumentNullException.ThrowIfNull(runtime);
 		ArgumentNullException.ThrowIfNull(container);
+		ArgumentException.ThrowIfNullOrEmpty(network);
 		ArgumentNullException.ThrowIfNull(aliases);
 		ArgumentException.ThrowIfNullOrEmpty(container.ID, nameof(container));
 
@@ -53,6 +56,10 @@ internal sealed record ServiceMember(string Id, IContainerRuntime Runtime, IRead
 			}
 		}
 
-		return new ServiceMember(container.ID, runtime, names, [.. ports.OrderBy(static port => port.ContainerPort)]);
+		string? address = container.NetworkSettings?.Networks is { } networks && networks.TryGetValue(network, out EndpointSettings? endpoint)
+			? endpoint.IPAddress
+			: null;
+
+		return new ServiceMember(container.ID, runtime, names, [.. ports.OrderBy(static port => port.ContainerPort)], address);
 	}
 }

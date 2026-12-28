@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -14,7 +16,7 @@ namespace GoldBull.Berth.Tests.Networking;
 /// <summary>
 /// An engine that only records the containers it is asked to create, start and remove.
 /// </summary>
-internal sealed class FakeEngine(string name) : IContainerRuntime, IRuntimeContainerOperations
+internal sealed class FakeEngine(string name) : IContainerRuntime, IRuntimeContainerOperations, IRuntimeImageOperations, IRuntimeNetworkOperations
 {
 	private int _next;
 
@@ -27,17 +29,23 @@ internal sealed class FakeEngine(string name) : IContainerRuntime, IRuntimeConta
 
 	public bool FailStart { get; set; }
 
+	/// <summary>Gets the images that were pulled; an image that was pulled is present.</summary>
+	public List<string> Pulled { get; } = [];
+
+	/// <summary>Gets or sets what every container has written.</summary>
+	public string Logs { get; set; } = string.Empty;
+
 	public string Name => name;
 
 	public RuntimeCapabilities Capabilities => RuntimeCapabilities.None;
 
-	public Uri? EngineEndpoint => null;
+	public Uri? EngineEndpoint { get; set; }
 
 	public IRuntimeContainerOperations Containers => this;
 
-	public IRuntimeImageOperations Images => throw new NotSupportedException();
+	public IRuntimeImageOperations Images => this;
 
-	public IRuntimeNetworkOperations Networks => throw new NotSupportedException();
+	public IRuntimeNetworkOperations Networks => this;
 
 	public IRuntimeVolumeOperations Volumes => throw new NotSupportedException();
 
@@ -92,9 +100,41 @@ internal sealed class FakeEngine(string name) : IContainerRuntime, IRuntimeConta
 
 	public Task<ExecResult> ExecAsync(string id, IReadOnlyList<string> command, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-	public Task ReadLogsAsync(string id, ContainerLogsRequest request, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+	public Task ReadLogsAsync(string id, ContainerLogsRequest request, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
+	{
+		standardOutput.Write(Encoding.UTF8.GetBytes(Logs));
+		return Task.CompletedTask;
+	}
 
 	public Task CopyToAsync(string id, string directory, Stream archive, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
 	public Task<Stream> CopyFromAsync(string id, string path, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task<(IPAddress Gateway, IPNetwork Subnet)> GetAddressAsync(string id, CancellationToken cancellationToken = default)
+		=> Task.FromResult((IPAddress.Parse("172.20.0.1"), IPNetwork.Parse("172.20.0.0/20")));
+
+	Task<ImageInspectResponse> IRuntimeImageOperations.InspectAsync(string reference, CancellationToken cancellationToken)
+		=> Pulled.Contains(reference)
+			? Task.FromResult(new ImageInspectResponse())
+			: throw new DockerImageNotFoundException(HttpStatusCode.NotFound, "No such image.");
+
+	public Task PullAsync(ImagesCreateParameters parameters, AuthConfig? authConfig, IProgress<JSONMessage>? progress, CancellationToken cancellationToken = default)
+	{
+		Pulled.Add(parameters.FromImage!);
+		return Task.CompletedTask;
+	}
+
+	Task<IReadOnlyList<ImagesListResponse>> IRuntimeImageOperations.ListAsync(FilterByProperty? filters, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+	public Task DeleteAsync(string reference, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task BuildAsync(ImageBuildRequest request, IProgress<JSONMessage>? progress, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	Task<IReadOnlyList<NetworkResponse>> IRuntimeNetworkOperations.ListAsync(FilterByProperty? filters, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+	Task<NetworkResponse> IRuntimeNetworkOperations.InspectAsync(string id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+	public Task<string> CreateAsync(NetworksCreateParameters parameters, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+	public Task ConnectAsync(string networkId, string containerId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 }

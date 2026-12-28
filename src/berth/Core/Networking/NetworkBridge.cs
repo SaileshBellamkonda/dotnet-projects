@@ -3,7 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -14,16 +16,21 @@ namespace GoldBull.Berth.Networking;
 
 /// <summary>
 /// Joins the parts that a network has on several engines: each service that publishes ports gets a stand-in, under the
-/// same names and ports, on every other engine that has members of the network. Only TCP is forwarded.
+/// same names and ports, on every other engine that has members of the network and that a route connects it to. Only TCP
+/// is forwarded.
 /// </summary>
 /// <remarks>The network has to exist on an engine before a member of that engine joins.</remarks>
 internal sealed class NetworkBridge : IAsyncDisposable
 {
+	private static readonly TimeSpan ReadyTimeout = TimeSpan.FromMinutes(2);
+
+	private static readonly TimeSpan ReadyInterval = TimeSpan.FromMilliseconds(500);
+
 	private readonly SemaphoreSlim _gate = new(1, 1);
 
 	private readonly List<ServiceMember> _members = [];
 
-	private readonly Dictionary<(string Member, string Engine), (IContainerRuntime Runtime, string Container)> _standIns = [];
+	private readonly Dictionary<(string Member, string Engine), (IContainerRuntime Runtime, string Container, IAsyncDisposable? Resources)> _standIns = [];
 
 	private readonly string _network;
 
@@ -69,10 +76,17 @@ internal sealed class NetworkBridge : IAsyncDisposable
 			await RemoveMemberAsync(member.Id)
 				.ConfigureAwait(false);
 
-			foreach (ServiceMember other in _members.Where(other => other.Runtime.Name != member.Runtime.Name))
+			foreach (ServiceMember other in _members)
 			{
-				ThrowIfNotForwardable(member);
-				ThrowIfNotForwardable(other);
+				if (_route.Connects(member.Runtime, other.Runtime))
+				{
+					ThrowIfNotForwardable(member);
+				}
+
+				if (_route.Connects(other.Runtime, member.Runtime))
+				{
+					ThrowIfNotForwardable(other);
+				}
 			}
 
 			_members.Add(member);
@@ -83,7 +97,7 @@ internal sealed class NetworkBridge : IAsyncDisposable
 			{
 				foreach (IContainerRuntime engine in engines)
 				{
-					if (engine.Name != service.Runtime.Name && !_standIns.ContainsKey((service.Id, engine.Name)))
+					if (engine.Name != service.Runtime.Name && _route.Connects(service.Runtime, engine) && !_standIns.ContainsKey((service.Id, engine.Name)))
 					{
 						await CreateStandInAsync(service, engine, cancellationToken)
 							.ConfigureAwait(false);
@@ -173,8 +187,12 @@ internal sealed class NetworkBridge : IAsyncDisposable
 
 	private async Task CreateStandInAsync(ServiceMember service, IContainerRuntime engine, CancellationToken cancellationToken)
 	{
-		CreateContainerParameters parameters = await _route.CreateStandInAsync(service, engine, cancellationToken)
+		StandIn standIn = await _route.CreateStandInAsync(service, engine, _network, cancellationToken)
 			.ConfigureAwait(false);
+
+		CreateContainerParameters parameters = standIn.Parameters;
+		bool started = false;
+		string? id = null;
 
 		parameters.NetworkingConfig = new NetworkingConfig
 		{
@@ -194,26 +212,66 @@ internal sealed class NetworkBridge : IAsyncDisposable
 			parameters.Labels[key] = value;
 		}
 
-		string id = await engine.Containers.CreateAsync(parameters, cancellationToken)
-			.ConfigureAwait(false);
-
-		bool started = false;
-
 		try
 		{
+			id = await engine.Containers.CreateAsync(parameters, cancellationToken)
+				.ConfigureAwait(false);
+
 			await engine.Containers.StartAsync(id, cancellationToken)
 				.ConfigureAwait(false);
 
+			if (standIn.ReadyMessage is { } message)
+			{
+				await WaitForMessageAsync(engine, id, message, cancellationToken)
+					.ConfigureAwait(false);
+			}
+
 			started = true;
-			_standIns.Add((service.Id, engine.Name), (engine, id));
+			_standIns.Add((service.Id, engine.Name), (engine, id, standIn.Resources));
 		}
 		finally
 		{
 			if (!started)
 			{
-				await RemoveContainerAsync(engine, id)
-					.ConfigureAwait(false);
+				if (id is not null)
+				{
+					await RemoveContainerAsync(engine, id)
+						.ConfigureAwait(false);
+				}
+
+				if (standIn.Resources is not null)
+				{
+					await standIn.Resources.DisposeAsync()
+						.ConfigureAwait(false);
+				}
 			}
+		}
+	}
+
+	private static async Task WaitForMessageAsync(IContainerRuntime engine, string id, string message, CancellationToken cancellationToken)
+	{
+		long deadline = Environment.TickCount64 + (long)ReadyTimeout.TotalMilliseconds;
+
+		while (true)
+		{
+			using MemoryStream output = new();
+			using MemoryStream error = new();
+
+			await engine.Containers.ReadLogsAsync(id, new ContainerLogsRequest(), output, error, cancellationToken)
+				.ConfigureAwait(false);
+
+			if (Encoding.UTF8.GetString(output.ToArray()).Contains(message, StringComparison.Ordinal))
+			{
+				return;
+			}
+
+			if (Environment.TickCount64 >= deadline)
+			{
+				throw new TimeoutException($"The stand-in '{id}' on the '{engine.Name}' runtime did not become ready: {Encoding.UTF8.GetString(error.ToArray())}");
+			}
+
+			await Task.Delay(ReadyInterval, cancellationToken)
+				.ConfigureAwait(false);
 		}
 	}
 
@@ -234,10 +292,16 @@ internal sealed class NetworkBridge : IAsyncDisposable
 	{
 		foreach ((string Member, string Engine) key in _standIns.Keys.Where(selected).ToArray())
 		{
-			(IContainerRuntime runtime, string container) = _standIns[key];
+			(IContainerRuntime runtime, string container, IAsyncDisposable? resources) = _standIns[key];
 
 			await RemoveContainerAsync(runtime, container)
 				.ConfigureAwait(false);
+
+			if (resources is not null)
+			{
+				await resources.DisposeAsync()
+					.ConfigureAwait(false);
+			}
 
 			_ = _standIns.Remove(key);
 		}

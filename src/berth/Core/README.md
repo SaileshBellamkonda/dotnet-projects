@@ -15,3 +15,21 @@ await container.StartAsync(cancellationToken);
 
 Containers run on a Docker engine, which the package drives with the `docker` command line, so `docker` has to be
 installed.
+
+## Networks across Linux and Windows containers
+
+On a Windows machine, Linux containers (`wslc` or `wsl`) and Windows containers that share a network reach each other by
+name and port over TCP, when the target port is published. The package forwards the connections through stand-in
+containers.
+
+When a Windows container needs a Linux service, the package adds one inbound firewall rule limited to the NAT subnet.
+Without elevation it fails with an error that holds the command to add the rule.
+
+The Windows stand-in runs on `mcr.microsoft.com/windows/servercore`, under the
+[Supplemental License for Windows Container Base Images](https://learn.microsoft.com/virtualization/windowscontainers/images-eula).
+By using the image you accept its terms:
+
+- It may only be used with a validly licensed host of the corresponding version and edition: Windows Server Standard or
+  Datacenter, Windows 10 client or Windows 10 IoT.
+- On a client host, any number of containers may run for test or development purposes only; production use is not
+  allowed.

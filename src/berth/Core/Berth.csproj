@@ -11,6 +11,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<EmbeddedResource Include="Networking\StandInForwarder.txt" LogicalName="Berth/StandInForwarder" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Berth.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>
 </Project>

@@ -20,11 +20,13 @@ public sealed class NetworkBridgeTest : IAsyncLifetime
 
 	private readonly FakeEngine _windows = new("windows");
 
+	private readonly Route _route = new();
+
 	private readonly NetworkBridge _bridge;
 
 	public NetworkBridgeTest()
 	{
-		_bridge = new NetworkBridge("net", new Route(), new Dictionary<string, string> { { "session", "1" } });
+		_bridge = new NetworkBridge("net", _route, new Dictionary<string, string> { { "session", "1" } });
 	}
 
 	public ValueTask InitializeAsync() => ValueTask.CompletedTask;
@@ -38,6 +40,53 @@ public sealed class NetworkBridgeTest : IAsyncLifetime
 		await JoinAsync(Member("b", _linux, ["web"], Tcp(80)));
 
 		Assert.Empty(_linux.Existing);
+	}
+
+	[Fact]
+	public async Task EnginesWithoutARouteGetNoStandIn()
+	{
+		_route.Unconnected = true;
+
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432), new ServicePort(53, "udp", 50053)));
+		await JoinAsync(Member("b", _windows, ["web"], Tcp(80)));
+
+		Assert.Empty(_linux.Existing);
+		Assert.Empty(_windows.Existing);
+	}
+
+	[Fact]
+	public async Task WhatRunsForAStandInEndsWithIt()
+	{
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _windows, ["web"], Tcp(80)));
+
+		await _bridge.LeaveAsync("a", TestContext.Current.CancellationToken);
+
+		Assert.All(_route.Created, static resources => Assert.True(resources.Disposed));
+	}
+
+	[Fact]
+	public async Task WhatRunsForAStandInThatDoesNotStartEnds()
+	{
+		_windows.FailStart = true;
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+
+		_ = await Assert.ThrowsAsync<InvalidOperationException>(() => JoinAsync(Member("b", _windows, ["web"], Tcp(80))));
+
+		Assert.True(Assert.Single(_route.Created).Disposed);
+		Assert.Empty(_windows.Existing);
+	}
+
+	[Fact]
+	public async Task AStandInIsAwaitedUntilItSaysItListens()
+	{
+		_route.ReadyMessage = "listening";
+		_linux.Logs = _windows.Logs = "listening";
+
+		await JoinAsync(Member("a", _linux, ["db"], Tcp(5432)));
+		await JoinAsync(Member("b", _windows, ["web"], Tcp(80)));
+
+		Assert.Single(_windows.Started);
 	}
 
 	[Fact]
@@ -171,9 +220,32 @@ public sealed class NetworkBridgeTest : IAsyncLifetime
 
 	private Task JoinAsync(ServiceMember member) => _bridge.JoinAsync(member, TestContext.Current.CancellationToken);
 
+	private sealed class Resources : IAsyncDisposable
+	{
+		public bool Disposed { get; private set; }
+
+		public ValueTask DisposeAsync()
+		{
+			Disposed = true;
+			return ValueTask.CompletedTask;
+		}
+	}
+
 	private sealed class Route : IStandInRoute
 	{
-		public Task<CreateContainerParameters> CreateStandInAsync(ServiceMember service, IContainerRuntime engine, CancellationToken cancellationToken = default)
-			=> Task.FromResult(new CreateContainerParameters { Image = $"stand-in-for-{service.Id}-on-{engine.Name}" });
+		public List<Resources> Created { get; } = [];
+
+		public bool Unconnected { get; set; }
+
+		public string? ReadyMessage { get; set; }
+
+		public bool Connects(IContainerRuntime service, IContainerRuntime engine) => !Unconnected && service.Name != engine.Name;
+
+		public Task<StandIn> CreateStandInAsync(ServiceMember service, IContainerRuntime engine, string network, CancellationToken cancellationToken = default)
+		{
+			Resources resources = new();
+			Created.Add(resources);
+			return Task.FromResult(new StandIn(new CreateContainerParameters { Image = $"stand-in-for-{service.Id}-on-{engine.Name}" }, resources, ReadyMessage));
+		}
 	}
 }

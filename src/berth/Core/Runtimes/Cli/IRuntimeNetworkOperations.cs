@@ -1,6 +1,8 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -49,6 +51,16 @@ internal interface IRuntimeNetworkOperations
 	/// <returns>A <see cref="Task" /> that completes when the network is gone.</returns>
 	/// <exception cref="Models.DockerApiException">The command failed.</exception>
 	Task DeleteAsync(string id, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Gets the gateway and the subnet of a network.
+	/// </summary>
+	/// <param name="id">The network ID or name.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}" /> that returns the gateway and the subnet.</returns>
+	/// <exception cref="NotSupportedException">The runtime does not report them.</exception>
+	Task<(IPAddress Gateway, IPNetwork Subnet)> GetAddressAsync(string id, CancellationToken cancellationToken = default)
+		=> throw new NotSupportedException("This runtime does not report the addresses of a network.");
 
 	/// <summary>
 	/// Connects a container to a network.

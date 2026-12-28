@@ -1,0 +1,251 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+using GoldBull.Berth.Models;
+using GoldBull.Berth.Runtimes.Cli;
+using GoldBull.Berth.Runtimes.Windows;
+using GoldBull.Berth.Runtimes.Wsl;
+using GoldBull.Berth.Runtimes.Wslc;
+
+using Microsoft.Extensions.Logging;
+
+namespace GoldBull.Berth.Networking;
+
+/// <summary>
+/// Connects the Windows engine with the Linux engines of the same machine through the Windows host.
+/// </summary>
+/// <remarks>
+/// A Linux stand-in reaches a Windows service at its container address from <c>wslc</c>, and at the published port of the
+/// host from <c>wsl</c>. A Windows stand-in reaches a Linux service, whose port is published on the loopback address,
+/// through a relay of this process that listens on the gateway address of the NAT network only.
+/// </remarks>
+internal sealed partial class HostRoute : IStandInRoute
+{
+	private readonly ILogger _logger;
+
+	private readonly WindowsFirewall _firewall;
+
+	private readonly Func<IPAddress?> _getHostAddress;
+
+	private readonly Func<IPAddress, IPEndPoint, (int Port, IAsyncDisposable Relay)> _startRelay;
+
+	private readonly Func<string> _getWindowsTag;
+
+	private readonly Func<string?> _getWslcBinding;
+
+	public HostRoute(
+		ILogger logger,
+		WindowsFirewall firewall,
+		Func<IPAddress?> getHostAddress,
+		Func<IPAddress, IPEndPoint, (int Port, IAsyncDisposable Relay)> startRelay,
+		Func<string> getWindowsTag,
+		Func<string?> getWslcBinding)
+	{
+		ArgumentNullException.ThrowIfNull(logger);
+		ArgumentNullException.ThrowIfNull(firewall);
+		ArgumentNullException.ThrowIfNull(getHostAddress);
+		ArgumentNullException.ThrowIfNull(startRelay);
+		ArgumentNullException.ThrowIfNull(getWindowsTag);
+		ArgumentNullException.ThrowIfNull(getWslcBinding);
+
+		_logger = logger;
+		_firewall = firewall;
+		_getHostAddress = getHostAddress;
+		_startRelay = startRelay;
+		_getWindowsTag = getWindowsTag;
+		_getWslcBinding = getWslcBinding;
+	}
+
+	/// <summary>
+	/// Creates the route of this machine.
+	/// </summary>
+	/// <param name="logger">The logger.</param>
+	/// <returns>The route.</returns>
+	public static HostRoute Create(ILogger logger)
+		=> new(
+			logger,
+			new WindowsFirewall(new CliRunner()),
+			FindHostAddress,
+			static (address, target) =>
+			{
+				TcpRelay relay = TcpRelay.Start(address, WindowsFirewall.FirstPort, WindowsFirewall.PortCount, target);
+				return (relay.Port, relay);
+			},
+			static () => WindowsHostImage.TagFor(Environment.OSVersion.Version),
+			static () => WslcSettings.ReadDefaultBindingAddress(WslcSettings.DefaultPath));
+
+	/// <inheritdoc />
+	public bool Connects(IContainerRuntime service, IContainerRuntime engine)
+	{
+		ArgumentNullException.ThrowIfNull(service);
+		ArgumentNullException.ThrowIfNull(engine);
+
+		return (IsLocalWindows(service) && IsLinux(engine)) || (IsLinux(service) && IsLocalWindows(engine));
+	}
+
+	/// <inheritdoc />
+	public async Task<StandIn> CreateStandInAsync(ServiceMember service, IContainerRuntime engine, string network, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(service);
+		ArgumentNullException.ThrowIfNull(engine);
+		ArgumentException.ThrowIfNullOrEmpty(network);
+
+		return engine.Name == WindowsRuntime.RuntimeName
+			? await CreateWindowsStandInAsync(service, engine, network, cancellationToken).ConfigureAwait(false)
+			: await CreateLinuxStandInAsync(service, engine, cancellationToken).ConfigureAwait(false);
+	}
+
+	private static bool IsLinux(IContainerRuntime runtime) => runtime.Name is WslcRuntime.RuntimeName or WslRuntime.RuntimeName;
+
+	// The routes go through this machine, so a Windows engine elsewhere has none.
+	private static bool IsLocalWindows(IContainerRuntime runtime)
+		=> runtime.Name == WindowsRuntime.RuntimeName && runtime.EngineEndpoint is null or { Scheme: "npipe" };
+
+	private static IPAddress? FindHostAddress()
+		=> NetworkInterface.GetAllNetworkInterfaces()
+			.Where(static adapter => adapter.OperationalStatus == OperationalStatus.Up
+				&& adapter.NetworkInterfaceType != NetworkInterfaceType.Loopback
+				&& !adapter.Name.StartsWith("vEthernet", StringComparison.OrdinalIgnoreCase))
+			.Select(static adapter => adapter.GetIPProperties())
+			.Where(static properties => properties.GatewayAddresses.Any(static gateway => gateway.Address.AddressFamily == AddressFamily.InterNetwork && !gateway.Address.Equals(IPAddress.Any)))
+			.SelectMany(static properties => properties.UnicastAddresses)
+			.Select(static unicast => unicast.Address)
+			.FirstOrDefault(static address => address.AddressFamily == AddressFamily.InterNetwork);
+
+	private static async Task PullIfMissingAsync(IContainerRuntime engine, string image, CancellationToken cancellationToken)
+	{
+		try
+		{
+			_ = await engine.Images.InspectAsync(image, cancellationToken)
+				.ConfigureAwait(false);
+		}
+		catch (DockerImageNotFoundException)
+		{
+			await engine.Images.PullAsync(new ImagesCreateParameters { FromImage = image }, null, null, cancellationToken)
+				.ConfigureAwait(false);
+		}
+	}
+
+	private async Task<StandIn> CreateLinuxStandInAsync(ServiceMember service, IContainerRuntime engine, CancellationToken cancellationToken)
+	{
+		IEnumerable<(ushort, string, ushort)> forwards;
+
+		if (engine.Name == WslcRuntime.RuntimeName)
+		{
+			string address = IPAddress.TryParse(service.Address, out IPAddress? parsed)
+				? parsed.ToString()
+				: throw new InvalidOperationException($"The Windows engine reports no address of the container '{service.Id}' on the network.");
+
+			forwards = service.Ports.Select(port => (port.ContainerPort, address, port.ContainerPort));
+		}
+		else
+		{
+			string host = _getHostAddress()?.ToString()
+				?? throw new InvalidOperationException("This machine has no network adapter with a gateway, through which the 'wsl' runtime could reach a Windows container.");
+
+			forwards = service.Ports.Select(port => (port.ContainerPort, host, port.HostPort));
+		}
+
+		await PullIfMissingAsync(engine, StandInCommands.LinuxImage, cancellationToken)
+			.ConfigureAwait(false);
+
+		return new StandIn(new CreateContainerParameters
+		{
+			Image = StandInCommands.LinuxImage,
+			Entrypoint = ["/bin/sh", "-c"],
+			Cmd = [StandInCommands.Linux(forwards)],
+		});
+	}
+
+	private async Task<StandIn> CreateWindowsStandInAsync(ServiceMember service, IContainerRuntime engine, string network, CancellationToken cancellationToken)
+	{
+		(IPAddress gateway, IPNetwork subnet) = await engine.Networks.GetAddressAsync(network, cancellationToken)
+			.ConfigureAwait(false);
+
+		string image = StandInCommands.WindowsImage(_getWindowsTag());
+
+		await PullIfMissingAsync(engine, image, cancellationToken)
+			.ConfigureAwait(false);
+
+		await _firewall.AllowAsync(gateway, subnet, cancellationToken)
+			.ConfigureAwait(false);
+
+		if (service.Runtime.Name == WslcRuntime.RuntimeName && _getWslcBinding() is { } binding && !(IPAddress.TryParse(binding, out IPAddress? bound) && IPAddress.IsLoopback(bound)))
+		{
+			LogWideBinding(_logger, binding);
+		}
+
+		(IAsyncDisposable relays, List<(ushort, string, ushort)> forwards) = await StartRelaysAsync(service, gateway)
+			.ConfigureAwait(false);
+
+		string script = StandInCommands.Windows(forwards);
+
+		return new StandIn(
+			new CreateContainerParameters
+			{
+				Image = image,
+				Cmd = ["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(Encoding.Unicode.GetBytes(script))],
+			},
+			relays,
+			StandInCommands.ReadyMessage);
+	}
+
+	// One relay for each published port, listening on the gateway address only.
+	private async Task<(IAsyncDisposable Relays, List<(ushort, string, ushort)> Forwards)> StartRelaysAsync(ServiceMember service, IPAddress gateway)
+	{
+		Relays relays = new();
+		List<(ushort, string, ushort)> forwards = [];
+		bool started = false;
+
+		try
+		{
+			foreach (ServicePort port in service.Ports)
+			{
+				(int relayPort, IAsyncDisposable relay) = _startRelay(gateway, new IPEndPoint(IPAddress.Loopback, port.HostPort));
+				relays.Add(relay);
+				forwards.Add((port.ContainerPort, gateway.ToString(), (ushort)relayPort));
+			}
+
+			started = true;
+			return (relays, forwards);
+		}
+		finally
+		{
+			if (!started)
+			{
+				await relays.DisposeAsync()
+					.ConfigureAwait(false);
+			}
+		}
+	}
+
+	[LoggerMessage(Level = LogLevel.Warning, Message = "The wslc settings publish ports on {Address}, so services of test containers can be reached from other machines; remove defaultBindingAddress to keep them on this machine")]
+	private static partial void LogWideBinding(ILogger logger, string address);
+
+	private sealed class Relays : IAsyncDisposable
+	{
+		private readonly List<IAsyncDisposable> _relays = [];
+
+		public void Add(IAsyncDisposable relay) => _relays.Add(relay);
+
+		public async ValueTask DisposeAsync()
+		{
+			foreach (IAsyncDisposable relay in _relays)
+			{
+				await relay.DisposeAsync()
+					.ConfigureAwait(false);
+			}
+
+			_relays.Clear();
+		}
+	}
+}

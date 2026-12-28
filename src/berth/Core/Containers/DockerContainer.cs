@@ -18,6 +18,7 @@ namespace GoldBull.Berth.Containers
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Images;
 	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Networking;
 	using GoldBull.Berth.Networks;
 	using GoldBull.Berth.Runtimes.Cli;
 	using GoldBull.Berth.Runtimes.Selection;
@@ -581,13 +582,22 @@ namespace GoldBull.Berth.Containers
 		/// <summary>
 		/// Chooses the engine of a container that is about to be created, and brings there what the container uses.
 		/// </summary>
-		/// <remarks>Only a container of the <c>wslc</c> runtime is concerned.</remarks>
+		/// <remarks>
+		/// Only a container of the <c>wslc</c> runtime moves. A network that the Windows engine shares with another engine
+		/// is made on both.
+		/// </remarks>
 		/// <param name="ct">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
 		/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
 		private protected virtual async Task RouteAsync(CancellationToken ct)
 		{
 			if (_configuredRuntime.Name != WslcRuntime.RuntimeName)
 			{
+				foreach (var network in _configuration.Networks.OfType<DockerNetwork>().Where(network => network.IsSharedWithWindows(_runtime)))
+				{
+					await network.ClaimAsync(_runtime, ct)
+						.ConfigureAwait(false);
+				}
+
 				return;
 			}
 
@@ -619,6 +629,26 @@ namespace GoldBull.Berth.Containers
 
 			await RuntimeRouting.MoveImageAsync(_configuration.Image.FullName, runtime, ct)
 				.ConfigureAwait(false);
+		}
+
+		private async Task JoinNetworksAsync(CancellationToken ct)
+		{
+			foreach (var network in _configuration.Networks.OfType<DockerNetwork>())
+			{
+				var member = ServiceMember.From(_runtime, _container, network.Name, _configuration.NetworkAliases);
+
+				await network.JoinAsync(member, ct)
+					.ConfigureAwait(false);
+			}
+		}
+
+		private async Task LeaveNetworksAsync(CancellationToken ct)
+		{
+			foreach (var network in _configuration.Networks.OfType<DockerNetwork>())
+			{
+				await network.LeaveAsync(_container.ID!, ct)
+					.ConfigureAwait(false);
+			}
 		}
 
 		/// <summary>
@@ -678,6 +708,9 @@ namespace GoldBull.Berth.Containers
 			await DisposeAttachedStreamAsync()
 				.ConfigureAwait(false);
 
+			await LeaveNetworksAsync(ct)
+				.ConfigureAwait(false);
+
 			await _client.RemoveAsync(_container.ID!, ct)
 				.ConfigureAwait(false);
 
@@ -709,6 +742,10 @@ namespace GoldBull.Berth.Containers
 				.ConfigureAwait(false);
 
 			_ = await CheckReadinessAsync(new[] { portBindingsMapped }, ct)
+				.ConfigureAwait(false);
+
+			// Before the wait strategies, which may need a service of another engine.
+			await JoinNetworksAsync(ct)
 				.ConfigureAwait(false);
 
 			Starting?.Invoke(this, EventArgs.Empty);
@@ -751,6 +788,9 @@ namespace GoldBull.Berth.Containers
 			}
 
 			Stopping?.Invoke(this, EventArgs.Empty);
+
+			await LeaveNetworksAsync(ct)
+				.ConfigureAwait(false);
 
 			await _client.StopAsync(_container.ID!, ct)
 				.ConfigureAwait(false);

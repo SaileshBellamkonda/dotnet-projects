@@ -16,8 +16,10 @@ namespace GoldBull.Berth.Networks
 	using GoldBull.Berth.Clients;
 	using GoldBull.Berth.Configurations;
 	using GoldBull.Berth.Models;
+	using GoldBull.Berth.Networking;
 	using GoldBull.Berth.Runtimes.Cli;
 	using GoldBull.Berth.Runtimes.Selection;
+	using GoldBull.Berth.Runtimes.Windows;
 
 	using JetBrains.Annotations;
 
@@ -32,6 +34,12 @@ namespace GoldBull.Berth.Networks
 		private readonly Dictionary<string, IContainerRuntime> _mirrors = new(StringComparer.Ordinal);
 
 		private readonly INetworkConfiguration _configuration;
+
+		private readonly Lock _bridgeLock = new();
+
+		private readonly SemaphoreSlim _claimLock = new(1, 1);
+
+		private NetworkBridge? _bridge;
 
 		private NetworkResponse _network = new NetworkResponse();
 
@@ -84,7 +92,73 @@ namespace GoldBull.Berth.Networks
 			using var disposable = await AcquireLockAsync(cancellationToken)
 				.ConfigureAwait(false);
 
-			if (runtime.Name == _runtime.Name || _mirrors.ContainsKey(runtime.Name))
+			if (runtime.Name == _runtime.Name)
+			{
+				return;
+			}
+
+			// Containers that start together must not both make the copy.
+			await _claimLock.WaitAsync(cancellationToken)
+				.ConfigureAwait(false);
+
+			try
+			{
+				await MirrorAsync(runtime, cancellationToken)
+					.ConfigureAwait(false);
+			}
+			finally
+			{
+				_ = _claimLock.Release();
+			}
+		}
+
+		/// <summary>
+		/// Tells whether a container of another engine shares the network across the Windows engine.
+		/// </summary>
+		/// <param name="runtime">The engine of the container.</param>
+		/// <returns><see langword="true" /> when the two differ and one of them is the Windows engine.</returns>
+		internal bool IsSharedWithWindows(IContainerRuntime runtime)
+			=> runtime.Name != _runtime.Name && (runtime.Name == WindowsRuntime.RuntimeName || _runtime.Name == WindowsRuntime.RuntimeName);
+
+		/// <summary>
+		/// Lets the containers of other engines reach a started container, and it them.
+		/// </summary>
+		/// <param name="member">The container.</param>
+		/// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+		/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
+		internal Task JoinAsync(ServiceMember member, CancellationToken cancellationToken = default)
+		{
+			NetworkBridge bridge;
+
+			lock (_bridgeLock)
+			{
+				bridge = _bridge ??= new NetworkBridge(Name, HostRoute.Create(_configuration.Logger), _configuration.Labels);
+			}
+
+			return bridge.JoinAsync(member, cancellationToken);
+		}
+
+		/// <summary>
+		/// Removes the stand-ins of a container that stops.
+		/// </summary>
+		/// <param name="id">The container id.</param>
+		/// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
+		/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
+		internal Task LeaveAsync(string id, CancellationToken cancellationToken = default)
+		{
+			NetworkBridge? bridge;
+
+			lock (_bridgeLock)
+			{
+				bridge = _bridge;
+			}
+
+			return bridge?.LeaveAsync(id, cancellationToken) ?? Task.CompletedTask;
+		}
+
+		private async Task MirrorAsync(IContainerRuntime runtime, CancellationToken cancellationToken)
+		{
+			if (_mirrors.ContainsKey(runtime.Name))
 			{
 				return;
 			}
@@ -99,7 +173,7 @@ namespace GoldBull.Berth.Networks
 				await SessionCleanup.StartAsync(_configuration.SessionId, runtime, _configuration.Logger, cancellationToken)
 					.ConfigureAwait(false);
 
-				_ = await new TestcontainersClient(runtime, _configuration.Logger).Network.CreateAsync(_configuration, cancellationToken)
+				_ = await new TestcontainersClient(runtime, _configuration.Logger).Network.CreateAsync(ConfigurationFor(runtime), cancellationToken)
 					.ConfigureAwait(false);
 
 				_mirrors.Add(runtime.Name, runtime);
@@ -120,8 +194,22 @@ namespace GoldBull.Berth.Networks
 					.ConfigureAwait(false);
 			}
 
+			_claimLock.Dispose();
+
 			await base.DisposeAsyncCore()
 				.ConfigureAwait(false);
+		}
+
+		// The driver that translates addresses is "nat" on the Windows engine and "bridge" on the others.
+		private INetworkConfiguration ConfigurationFor(IContainerRuntime runtime)
+		{
+			var (from, to) = runtime.Name == WindowsRuntime.RuntimeName
+				? (NetworkDriver.Bridge, NetworkDriver.Nat)
+				: (NetworkDriver.Nat, NetworkDriver.Bridge);
+
+			return _configuration.Driver.Equals(from)
+				? new NetworkConfiguration(_configuration, new NetworkConfiguration(driver: to))
+				: _configuration;
 		}
 
 		/// <inheritdoc />
@@ -191,6 +279,21 @@ namespace GoldBull.Berth.Networks
 			if (!Exists())
 			{
 				return;
+			}
+
+			NetworkBridge? bridge;
+
+			lock (_bridgeLock)
+			{
+				bridge = _bridge;
+				_bridge = null;
+			}
+
+			// The stand-ins are members of the network, which can only be deleted without them.
+			if (bridge is not null)
+			{
+				await bridge.DisposeAsync()
+					.ConfigureAwait(false);
 			}
 
 			foreach (var runtime in _mirrors.Values)

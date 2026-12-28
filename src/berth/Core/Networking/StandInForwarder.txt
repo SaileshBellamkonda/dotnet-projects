@@ -1,0 +1,46 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Threading.Tasks;
+
+public static class Forwarder
+{
+	public static async Task Listen(TcpListener listener, string host, int port)
+	{
+		while (true)
+		{
+			Forward(await listener.AcceptTcpClientAsync(), host, port);
+		}
+	}
+
+	static async void Forward(TcpClient client, string host, int port)
+	{
+		using (client)
+		using (var target = new TcpClient())
+		{
+			try
+			{
+				await target.ConnectAsync(host, port);
+				// GetStream fails once a socket was shut down, so both streams are taken first.
+				var clientStream = client.GetStream();
+				var targetStream = target.GetStream();
+				await Task.WhenAll(Copy(clientStream, targetStream, target.Client), Copy(targetStream, clientStream, client.Client));
+			}
+			catch { }
+		}
+	}
+
+	static async Task Copy(NetworkStream from, NetworkStream to, Socket toSocket)
+	{
+		try
+		{
+			await from.CopyToAsync(to);
+			toSocket.Shutdown(SocketShutdown.Send);
+		}
+		catch
+		{
+			from.Close();
+			to.Close();
+		}
+	}
+}
+
