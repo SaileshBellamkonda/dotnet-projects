@@ -44,9 +44,9 @@ internal sealed class TestCertificates : IDisposable
 	internal X509Certificate2 Authority(string name, X509Certificate2? issuer = null, X509Certificate2? claiming = null, Uri? lookup = null) =>
 		Make(name, issuer, authority: true, expired: false, usage: null, claiming, lookup);
 
-	internal X509Certificate2 Server(string host, X509Certificate2 issuer, bool expired = false, string usage = SERVER_USAGE, Uri? lookup = null) => Make(host, issuer, authority: false, expired, usage, lookup: lookup);
+	internal X509Certificate2 Server(string host, X509Certificate2 issuer, bool expired = false, string usage = SERVER_USAGE, Uri? lookup = null, bool commonNameOnly = false) => Make(host, issuer, authority: false, expired, usage, lookup: lookup, commonNameOnly: commonNameOnly);
 
-	private X509Certificate2 Make(string name, X509Certificate2? issuer, bool authority, bool expired, string? usage, X509Certificate2? claiming = null, Uri? lookup = null)
+	private X509Certificate2 Make(string name, X509Certificate2? issuer, bool authority, bool expired, string? usage, X509Certificate2? claiming = null, Uri? lookup = null, bool commonNameOnly = false)
 	{
 		using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 		CertificateRequest request = new($"CN={name}", key, HashAlgorithmName.SHA256);
@@ -69,7 +69,11 @@ internal sealed class TestCertificates : IDisposable
 				names.AddDnsName(name);
 			}
 
-			request.CertificateExtensions.Add(names.Build());
+			if (!commonNameOnly)
+			{
+				request.CertificateExtensions.Add(names.Build());
+			}
+
 			request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid(usage!)], critical: false));
 		}
 

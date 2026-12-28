@@ -19,7 +19,7 @@ public sealed class RestConfTlsOptions
 	/// <value>Empty by default. It has to be empty with <see cref="RestConfTrustMode.System"/> and must not be empty otherwise.</value>
 	/// <remarks>
 	/// A pin on the certificate of the server identifies its key, so its host name and validity period are not judged. A pin on an issuer needs the server to send that certificate (many servers leave their root out, so pin an intermediate or the server itself), a verified path from the certificate of the server to it,
-	/// a validity period that holds now and the host name of the device.
+	/// a validity period that holds now, the host name of the device and, with <see cref="CheckRevocation"/>, no revocation.
 	/// </remarks>
 	public IList<string> ServerCertificatePins { get; } = [];
 
@@ -29,7 +29,11 @@ public sealed class RestConfTlsOptions
 	public bool AllowUntrustedServerCertificate { get; set; }
 
 	/// <summary>Gets or sets a value indicating whether the revocation of a certificate is checked.</summary>
-	/// <value><see langword="false"/> by default, because a management network often cannot reach the responder, and then a check fails every connection.</value>
-	/// <remarks>It is part of the validation of the platform, so it has no effect with <see cref="RestConfTrustMode.PinnedOnly"/>.</remarks>
-	public bool CheckRevocation { get; set; }
+	/// <value><see langword="true"/> by default.</value>
+	/// <remarks>
+	/// A status that cannot be learned refuses the server: a certificate that names no revocation list or responder, and one whose list or responder does not answer within 10 seconds. It applies to the validation of the platform and
+	/// to the path under a pinned issuer, and not to a pin on the certificate of the server.
+	/// The platform asks only on a path that ends at a root, so under a pinned issuer the root has to be sent by the server or be in the certificate store.
+	/// </remarks>
+	public bool CheckRevocation { get; set; } = true;
 }

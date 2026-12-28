@@ -118,7 +118,7 @@ reported at once, with the name of the option and never its value.
 | `Tls.TrustMode` | `System` | `System`, `PinnedOnly` or `SystemAndPinned`. |
 | `Tls.ServerCertificatePins` | empty | Empty with `System`, at least one with the other two modes. Each pin is the canonical base64 text of 32 bytes. |
 | `Tls.AllowUntrustedServerCertificate` | `false` | Allowed with `System` only. |
-| `Tls.CheckRevocation` | `false` | Part of the platform validation, so it does nothing with `PinnedOnly`. |
+| `Tls.CheckRevocation` | `true` | A status that cannot be learned refuses the server; see [section 19.3](#193-tls-trust-modes-and-pins). Not used for a pin on the server certificate. |
 
 A call reaches the host of its `DeviceTarget`, on the port of the target, else the port that the platform of the device states
 ([section 19.9](#199-device-types-hints-and-detection)), else 443. A host that is not a host name or an address is refused before
@@ -132,7 +132,7 @@ certificate of the server:
 
 | `TrustMode` | The server is trusted when |
 |---|---|
-| `System` (default) | The platform validates the chain to a trusted root, the validity period and the host name. A server that nothing vouches for, such as a self-signed one, fails closed. |
+| `System` (default) | The platform validates the chain to a trusted root, the validity period, revocation and the host name. A server that nothing vouches for, such as a self-signed one, fails closed. |
 | `PinnedOnly` | A pin matches. The trust store of the platform is not asked. |
 | `SystemAndPinned` | The platform validation succeeds **and** a pin matches. |
 
@@ -145,7 +145,17 @@ renewed certificate with the same key keeps its pin.
   it (signatures, validity periods, basic constraints and the server-authentication usage), and then the server certificate
   must name the host of the device. A .NET server never sends its self-signed root, and many servers leave their root out,
   so a pin on a root does not work against them. **Pin an intermediate, or the server certificate itself.**
-- **`CheckRevocation`** does nothing with `PinnedOnly`, because the revocation check belongs to the platform validation.
+- **The host name** has to be in the subject alternative names of the certificate, as a DNS name or an IP address. A name in
+  the Common Name of the subject only is refused. Only a pin on the server certificate skips the name.
+- **`CheckRevocation`** is on by default (RFC 7589 section 5, RFC 5280 section 6.1.3). A revoked certificate is refused, and
+  so is one whose status cannot be learned: it names no revocation list and no responder, or the one that it names does not
+  answer within 10 seconds. The client asks those addresses over the network of the process, so it has to reach them. A pin
+  on the server certificate itself needs no check.
+- **A private authority** has to publish revocation lists or run a responder, and name them in the certificates that it
+  issues, its intermediates included; many lab and appliance authorities do neither, and their servers are then refused.
+  Under a pin on an issuer the client can check only when it has the root as well: sent by the server, or in the certificate
+  store of the system. Without it the server is refused. For such a device pin the server certificate itself, or set
+  `CheckRevocation` to `false` and keep revocation by other means.
 - **`AllowUntrustedServerCertificate`** accepts any certificate, and the credential of the call goes to whoever answers. It
   is allowed with `System` only (a pin that nothing reads, or a mode with nothing to compare with, would look like a
   protection that is not there), it is off by default, and each connection logs warning 7202 with the endpoint. RFC 8040

@@ -47,7 +47,7 @@ public sealed class RestConfHttpExchangePinTests
 		_ = await Assert.ThrowsAsync<DeviceHostKeyException>(() => SendAsync("localhost", "localhost", intermediate: false));
 
 	/// <summary>
-	/// Verifies that the judgement of a pin asks no address that a certificate names, for the issuer that the server leaves out or for revocation, also with <see cref="RestConfTlsOptions.CheckRevocation"/> set.
+	/// Verifies that the judgement of a pin asks no address that a certificate names for the issuer that the server leaves out.
 	/// </summary>
 	[Fact]
 	public async Task APinnedServer_WhoseCertificatesNameAnAddress_IsJudgedWithoutAskingIt()
@@ -62,8 +62,23 @@ public sealed class RestConfHttpExchangePinTests
 		Assert.False(named.Pending());
 	}
 
+	/// <summary>
+	/// Verifies that with the revocation check a pin on an issuer whose root is not at hand accepts nothing, and asks no address: the status cannot be learned.
+	/// </summary>
+	[Fact]
+	public async Task APinOnAnIssuerWithoutItsRoot_IsARejectedIdentity_WithTheRevocationCheck()
+	{
+		using TcpListener named = new(IPAddress.Loopback, 0);
+		named.Start();
+		Uri address = new($"http://127.0.0.1:{((IPEndPoint)named.LocalEndpoint).Port}/named");
+
+		_ = await Assert.ThrowsAsync<DeviceHostKeyException>(() => SendAsync("localhost", "localhost", intermediate: true, address, checkRevocation: true));
+
+		Assert.False(named.Pending());
+	}
+
 	// The server sends its certificate and the issuer; the client pins the issuer only.
-	private static async Task<RestConfMessage> SendAsync(string host, string named, bool intermediate, Uri? lookup = null)
+	private static async Task<RestConfMessage> SendAsync(string host, string named, bool intermediate, Uri? lookup = null, bool checkRevocation = false)
 	{
 		using TestCertificates certificates = new();
 		X509Certificate2 root = certificates.Authority("root");
@@ -78,7 +93,7 @@ public sealed class RestConfHttpExchangePinTests
 		RestConfOptions options = new();
 		options.Tls.TrustMode = RestConfTrustMode.PinnedOnly;
 		options.Tls.ServerCertificatePins.Add(TestCertificates.Pin(issuer));
-		options.Tls.CheckRevocation = lookup is not null;
+		options.Tls.CheckRevocation = checkRevocation;
 		using RestConfHttpExchange exchange = new(options, TimeProvider.System);
 		RestConfMessage request = new()
 		{
