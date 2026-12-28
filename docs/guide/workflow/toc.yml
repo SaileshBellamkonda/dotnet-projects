@@ -28,6 +28,8 @@
   href: database.md
 - name: HTTP requests
   href: http.md
+- name: Sending and reading mail
+  href: mail.md
 - name: Data transforms
   href: transform.md
 - name: Cryptography and signed webhooks

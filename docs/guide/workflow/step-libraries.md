@@ -33,8 +33,9 @@ Data, Http, Mail and SSH are each a single merged project, `Workflow.Steps.{X}` 
 `[Step(Name = "...", Version = "...")]` plus their request/response DTOs, `internal sealed` implementation class(es)
 under `Internal/` wrapping whatever external dependency the library integrates (`DbProviderFactory`, `SmtpClient`,
 this repo's generic JSON `HttpClient` wrapper, `SSH.NET`), and the DI extension, all in one project, referencing
-`Workflow` (the engine) directly. Http and SSH have two interfaces in their one project
-(`IJsonHttpSteps`/`IHttpSteps`, see [§3](#3-http), and `ISshSteps`/`ISftpSteps`, see [§6](#6-ssh)); ServiceNow and NetTiller are the exceptions to the merged-project
+`Workflow` (the engine) directly. Mail has a second project for [MailKit](#4-mail). Http and SSH have two interfaces in
+their one project (`IJsonHttpSteps`/`IHttpSteps`, see [§3](#3-http), and `ISshSteps`/`ISftpSteps`, see
+[§6](#6-ssh)); ServiceNow and NetTiller are the exceptions to the merged-project
 shape itself, each needing a sanctioned cross-product edge from its own product back to the workflow engine.
 ServiceNow splits across two projects, `ServiceNow.Workflow.Abstractions` (contracts) and `ServiceNow.Workflow`
 (implementation); see [§5](#5-servicenow). NetTiller splits across three, because its workflow layer separates
@@ -179,11 +180,21 @@ JsonHttpResponseV1 response = await http.PostV1Async(new JsonHttpRequestV1(
 
 ## 4. Mail
 
-**`Workflow.Steps.Mail`** (`GoldBull.Workflow.Steps.Mail`, under `src/workflow/Steps/Mail/`) is a single project
-combining the contract and the implementation. It defines `IEmailSteps`
-(`src/workflow/Steps/Mail/IEmailSteps.cs`): `SendEmailV1Async(EmailNotificationDataV1)` and
+[Sending and reading mail](mail.md) covers both mail packages: the send steps, OAuth2, attachments, the mailbox steps
+and their limits.
+
+**`Workflow.Steps.Mail`** (`GoldBull.Workflow.Steps.Mail`, under `src/workflow/Steps/Mail/`) combines the contract and
+the implementation. It defines `IEmailSteps`
+(`src/workflow/Steps/Mail/IEmailSteps.cs`): `SendEmailV1Async(EmailNotificationDataV1)`,
+`SendEmailV2Async(EmailNotificationDataV2)` and
 `EmailDataToTextV1Async(EmailNotificationDataV1)` (renders the same data as plain text, for audit logging/preview).
-`EmailNotificationDataV1` carries `From`, `To`, `Subject`, optional `Body`/`IsBodyHtml`, `Cc`, `ReplyTo`.
+`EmailNotificationDataV1` carries `From`, `To`, `Subject`, optional `Body`/`IsBodyHtml`, `Cc`, `ReplyTo`; `V2` adds
+`Bcc`, `Attachments` and `MessageId`.
+
+**`Workflow.Steps.Mail.MailKit`** (`GoldBull.Workflow.Steps.Mail.MailKit`, under `src/workflow/Steps/Mail/MailKit/`)
+sends the same steps through MailKit, registered with `AddMailKitEmailSteps` in place of `AddSmtpEmailSteps`, and adds
+`IMailboxSteps` (`Email/Search`, `Email/Read`, `Email/SaveAttachment`, `Email/Move`), registered with
+`AddMailKitMailboxSteps`.
 
 It implements the interface in `SmtpEmailSteps` (`src/workflow/Steps/Mail/Internal/SmtpEmailSteps.cs`), built on
 `System.Net.Mail.SmtpClient`, configured by `SmtpSettings` (`Host`, `Port`, `UseSSL`, optional `Credential`, falling
@@ -193,7 +204,7 @@ failure, and an `InvalidOperationException` from `SmtpEmailSteps`), so credentia
 unauthenticated relay (no `Credential`, for example port 25 inside a trusted network) may stay without TLS. HTML bodies are converted to plain text via
 `UnDotNet.HtmlToText` for `EmailDataToTextV1Async`.
 
-An address that appears twice in `To`, `Cc` or `ReplyTo`, in any letter case, is added to that list once. A failed send
+An address that appears twice in `To`, `Cc`, `Bcc` or `ReplyTo`, in any letter case, is added to that list once. A failed send
 counts on the `step.send_email.failures` counter; a canceled step does not.
 
 Register with `AddSmtpEmailSteps(string? serviceKey = null)`
