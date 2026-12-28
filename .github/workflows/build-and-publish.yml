@@ -152,6 +152,14 @@ jobs:
           project: test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj
           name: nettiller-restconf-windows
 
+      # Certificate handling and TLS of Windows differ from the OpenSSL stack of the Linux legs.
+      - name: NetTiller.Protocol.NetConf.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj
+          name: nettiller-netconf-windows
+
       # The SSH libraries are supported on Windows as well as Linux. Cases that are not implemented yet are left out.
       - name: Ssh.Abstractions.Tests (Windows)
         if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
@@ -2578,7 +2586,6 @@ jobs:
         uses: ./.github/actions/dotnet-test
         with:
           project: test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj
-          filter: --filter-not-trait Category=Pending
           name: nettiller-netconf
           coverage: true
 

@@ -982,12 +982,12 @@
       "feeds": [
         "nettiller-netconf"
       ],
-      "line": 90.0,
-      "branch": 90.0,
+      "line": 94.7,
+      "branch": 90.7,
       "folders": {
         "(root)": {
-          "line": 90.0,
-          "branch": 90.0
+          "line": 94.7,
+          "branch": 90.7
         }
       }
     },
