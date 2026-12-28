@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using GoldBull.Berth.Compose;
+using GoldBull.Berth.Configurations;
 using GoldBull.Berth.Containers;
 using GoldBull.Berth.Models;
 using GoldBull.Berth.Networks;
@@ -151,9 +152,61 @@ public sealed class ComposeDeploymentTest
 		Assert.Equal(["remove db", "remove p_default", "remove p_data"], _resources.Events);
 	}
 
-	private async Task StartAsync(ComposeProject project)
+	[Fact]
+	public async Task AScaledServiceRunsAsOftenAsAskedAndItsDependentsWaitForAll()
 	{
-		ComposeDeployment deployment = new(project, _resources, static _ => "wsl");
+		ComposeProject project = ComposeServices.Project(ComposeServices.Service("web").DependsOn("api"), ComposeServices.Service("api"));
+
+		await StartAsync(project, new ComposeConfiguration(scaledServices: new Dictionary<string, ushort> { ["api"] = 2 }));
+
+		Assert.Equal(["api-1", "api-2", "web-1"], _resources.Instances.Select(static plan => $"{plan.Service.Name}-{plan.Instance}"));
+		Assert.Equal(["start api", "start api", "start web"], _resources.Events.Where(static entry => entry.StartsWith("start", StringComparison.Ordinal)));
+	}
+
+	[Fact]
+	public async Task OnlyChosenServicesAndWhatTheyDependOnStart()
+	{
+		ComposeProject project = ComposeServices.Project(
+			ComposeServices.Service("web").DependsOn("api"),
+			ComposeServices.Service("api"),
+			ComposeServices.Service("other"));
+
+		await StartAsync(project, new ComposeConfiguration(services: ["web"]));
+
+		Assert.Equal(["api", "web"], _resources.Plans.Keys.Order(StringComparer.Ordinal));
+	}
+
+	[Fact]
+	public async Task AnExposedPortIsPublishedAndAwaitedOnItsInstanceOnly()
+	{
+		ComposeConfiguration options = new(
+			scaledServices: new Dictionary<string, ushort> { ["web"] = 2 },
+			exposedServices: [new ComposeExposedService("web", 2, 80)]);
+
+		await StartAsync(ComposeServices.Project(ComposeServices.Service("web")), options);
+
+		Assert.Empty(_resources.Instances[0].Ports);
+		Assert.Equal([new ComposePort(80, "tcp")], _resources.Instances[1].Ports);
+		Assert.Equal([(ushort)80], _resources.Instances[1].AwaitPorts);
+	}
+
+	[Theory]
+	[InlineData("aap", 1)]
+	[InlineData("web", 2)]
+	public async Task AnUnknownServiceOfTheBuilderFailsBeforeAnythingIsMade(string name, int instance)
+	{
+		ComposeConfiguration options = new(exposedServices: [new ComposeExposedService(name, (ushort)instance, 80)]);
+
+		ComposeServiceNotFoundException exception = await Assert.ThrowsAsync<ComposeServiceNotFoundException>(
+			() => StartAsync(ComposeServices.Project(ComposeServices.Service("web")), options));
+
+		Assert.Contains($"'{name}-{instance}'", exception.Message, StringComparison.Ordinal);
+		Assert.Empty(_resources.Events);
+	}
+
+	private async Task StartAsync(ComposeProject project, ComposeConfiguration? options = null)
+	{
+		ComposeDeployment deployment = new(project, _resources, static _ => "wsl", options);
 		await using ConfiguredAsyncDisposable scope = deployment.ConfigureAwait(true);
 
 		await deployment.StartAsync(TestContext.Current.CancellationToken)
@@ -165,6 +218,8 @@ public sealed class ComposeDeploymentTest
 		public List<string> Events { get; } = [];
 
 		public Dictionary<string, ComposeServicePlan> Plans { get; } = [];
+
+		public List<ComposeServicePlan> Instances { get; } = [];
 
 		public string? FailingService { get; set; }
 
@@ -198,6 +253,7 @@ public sealed class ComposeDeploymentTest
 		{
 			string name = plan.Service.Name;
 			Plans[name] = plan;
+			Instances.Add(plan);
 
 			Mock<IContainer> mock = new();
 			mock.Setup(container => container.StartAsync(It.IsAny<CancellationToken>()))
@@ -206,6 +262,8 @@ public sealed class ComposeDeploymentTest
 					Events.Add($"start {name}");
 					return name == FailingService ? Task.FromException(new InvalidOperationException("unhealthy")) : Task.CompletedTask;
 				});
+			mock.SetupGet(container => container.State)
+				.Returns(() => name == "init" ? TestcontainersStates.Exited : TestcontainersStates.Running);
 			mock.Setup(container => container.GetExitCodeAsync(It.IsAny<CancellationToken>()))
 				.ReturnsAsync(() => ExitCode);
 			mock.Setup(container => container.GetLogsAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))

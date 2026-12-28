@@ -29,14 +29,6 @@ namespace GoldBull.Berth.Tests.Unit
 				""".Replace("\t", "  ", StringComparison.Ordinal));
 		}
 
-		public static bool IsNotWindows
-		{
-			get
-			{
-				return !OperatingSystem.IsWindows();
-			}
-		}
-
 		[Fact]
 		public void BuildsWhenComposeFilesInDifferentDirectoriesShareTheirName()
 		{
@@ -49,7 +41,7 @@ namespace GoldBull.Berth.Tests.Unit
 			File.Copy(ComposeFilePath, composeFilePath);
 
 			// When
-			var exception = Record.Exception(() => new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(ComposeFilePath, composeFilePath).Build());
+			var exception = Record.Exception(() => new ComposeBuilder().WithComposeFile(ComposeFilePath, composeFilePath).Build());
 
 			// Then
 			Assert.Null(exception);
@@ -59,7 +51,7 @@ namespace GoldBull.Berth.Tests.Unit
 		public void ThrowsArgumentExceptionWhenComposeFileIsNotSet()
 		{
 			// Given
-			var composeBuilder = new ComposeBuilder(CommonImages.DockerCli);
+			var composeBuilder = new ComposeBuilder();
 
 			// When
 			var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
@@ -71,34 +63,7 @@ namespace GoldBull.Berth.Tests.Unit
 		[Fact]
 		public void ThrowsFileNotFoundExceptionWhenComposeFileDoesNotExist()
 		{
-			Assert.Throws<FileNotFoundException>(() => new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(Path.Combine(TestSession.TempDirectoryPath, "not-found.yml")).Build());
-		}
-
-		[Fact(SkipUnless = nameof(IsNotWindows), Skip = "A Windows path cannot contain the path separator characters.")]
-		public void ThrowsArgumentExceptionWhenComposeFilePathContainsEveryPathSeparator()
-		{
-			// Given
-			// Docker Compose separates the Docker Compose file paths in COMPOSE_FILE with a
-			// path separator character. A path that contains every supported separator
-			// cannot be passed to Docker Compose.
-			var composeFilePath = Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D") + ":;|,", Path.GetFileName(ComposeFilePath));
-
-			_ = Directory.CreateDirectory(Path.GetDirectoryName(composeFilePath)!);
-			File.Copy(ComposeFilePath, composeFilePath);
-
-			var composeBuilder = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(composeFilePath);
-
-			// When
-			var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
-
-			// Then
-			Assert.StartsWith("The Docker Compose file paths contain every supported path separator character", exception.Message, StringComparison.Ordinal);
-		}
-
-		[Fact]
-		public void ThrowsFileNotFoundExceptionWhenFileCopyInclusionDoesNotExist()
-		{
-			Assert.Throws<FileNotFoundException>(() => new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(ComposeFilePath).WithCopyFilesInContainer("not-found.txt").Build());
+			Assert.Throws<FileNotFoundException>(() => new ComposeBuilder().WithComposeFile(Path.Combine(TestSession.TempDirectoryPath, "not-found.yml")).Build());
 		}
 
 		[Fact]
@@ -108,7 +73,7 @@ namespace GoldBull.Berth.Tests.Unit
 			const string projectNamePrefix = "unit-test";
 
 			// When
-			var composeContainer = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(ComposeFilePath).WithProjectNamePrefix(projectNamePrefix).Build();
+			var composeContainer = new ComposeBuilder().WithComposeFile(ComposeFilePath).WithProjectNamePrefix(projectNamePrefix).Build();
 
 			// Then
 			Assert.StartsWith(projectNamePrefix + "-", composeContainer.ProjectName, StringComparison.Ordinal);
@@ -123,7 +88,7 @@ namespace GoldBull.Berth.Tests.Unit
 		public void ThrowsArgumentExceptionWhenProjectNamePrefixIsInvalid(string projectNamePrefix)
 		{
 			// Given
-			var composeBuilder = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(ComposeFilePath).WithProjectNamePrefix(projectNamePrefix);
+			var composeBuilder = new ComposeBuilder().WithComposeFile(ComposeFilePath).WithProjectNamePrefix(projectNamePrefix);
 
 			// When
 			var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
@@ -137,7 +102,7 @@ namespace GoldBull.Berth.Tests.Unit
 		{
 			// Given
 			var projectNamePrefix = new string('a', 55);
-			var composeBuilder = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(ComposeFilePath).WithProjectNamePrefix(projectNamePrefix);
+			var composeBuilder = new ComposeBuilder().WithComposeFile(ComposeFilePath).WithProjectNamePrefix(projectNamePrefix);
 
 			// When
 			var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
@@ -146,26 +111,11 @@ namespace GoldBull.Berth.Tests.Unit
 			Assert.StartsWith("The Docker Compose project name prefix must not exceed", exception.Message, StringComparison.Ordinal);
 		}
 
-		[Theory]
-		[InlineData("--detach=false")]
-		[InlineData("-d=false")]
-		public void ThrowsArgumentExceptionWhenComposeUpOptionIsNotDetached(string upOption)
-		{
-			// Given
-			var composeBuilder = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(ComposeFilePath).WithComposeUpOption(upOption);
-
-			// When
-			var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
-
-			// Then
-			Assert.StartsWith("The Docker Compose services always start detached", exception.Message, StringComparison.Ordinal);
-		}
-
 		[Fact]
 		public void ThrowsArgumentExceptionWhenReuseIsEnabled()
 		{
 			// Given
-			var composeBuilder = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(ComposeFilePath).WithReuse(true);
+			var composeBuilder = new ComposeBuilder().WithComposeFile(ComposeFilePath).WithReuse(true);
 
 			// When
 			var exception = Assert.Throws<ArgumentException>(composeBuilder.Build);
@@ -178,7 +128,7 @@ namespace GoldBull.Berth.Tests.Unit
 		public void ThrowsComposeServiceNotExposedExceptionWhenServiceIsNotExposed()
 		{
 			// Given
-			var composeContainer = new ComposeBuilder(CommonImages.DockerCli).WithComposeFile(ComposeFilePath).Build();
+			var composeContainer = new ComposeBuilder().WithComposeFile(ComposeFilePath).Build();
 
 			// When
 			var exception = Assert.Throws<ComposeServiceNotExposedException>(() => composeContainer.GetServicePort("web", 80));

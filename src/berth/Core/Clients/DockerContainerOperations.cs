@@ -154,21 +154,6 @@ namespace GoldBull.Berth.Clients
 			return AttachedStream.Follow(Runtime.Containers, id, OutputSince(container.State), outputConsumer, Logger);
 		}
 
-		public async Task<IAsyncDisposable?> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
-		{
-			if (!outputConsumer.Enabled)
-			{
-				return null;
-			}
-
-			var container = await Runtime.Containers.InspectAsync(id, ct)
-				.ConfigureAwait(false);
-
-			Logger.AttachToDockerContainer(id, outputConsumer.GetType());
-
-			return AttachedStream.Follow(Runtime.Containers, id, OutputSince(container.State), outputConsumer, Logger);
-		}
-
 		// The state is the one before the start: a running container only adds what it writes from now on, and one that
 		// ran before what follows its last end. Neither depends on the clock of this host.
 		private static ContainerLogsRequest OutputSince(State? state)

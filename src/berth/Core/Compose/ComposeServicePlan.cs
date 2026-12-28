@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 
+using GoldBull.Berth.Configurations;
 using GoldBull.Berth.Containers;
 using GoldBull.Berth.Networks;
 using GoldBull.Berth.Volumes;
@@ -16,6 +17,9 @@ internal sealed record ComposeServicePlan
 	public required ComposeService Service { get; init; }
 
 	public required string Project { get; init; }
+
+	/// <summary>Gets the number of the container within the service, from 1.</summary>
+	public ushort Instance { get; init; } = 1;
 
 	public required string Runtime { get; init; }
 
@@ -36,6 +40,12 @@ internal sealed record ComposeServicePlan
 
 	/// <summary>Gets whether a dependent waits until the service has ended.</summary>
 	public bool AwaitCompleted { get; init; }
+
+	/// <summary>Gets the ports on which something has to listen.</summary>
+	public IReadOnlyList<ushort> AwaitPorts { get; init; } = [];
+
+	/// <summary>Gets what else tells that the service is ready.</summary>
+	public IReadOnlyList<IWaitForContainerOS> Waits { get; init; } = [];
 }
 
 /// <summary>

@@ -500,8 +500,8 @@ namespace GoldBull.Berth.Containers
 						.ConfigureAwait(false);
 				}
 
-				// Derived types such as ComposeServiceContainer neither stop nor delete
-				// the container because another component owns its lifecycle. Detach
+				// A derived type may neither stop nor delete the container because
+				// another component owns its lifecycle. Detach
 				// from its stdout and stderr either way. This instance opened the
 				// connection and closes it.
 				await DisposeAttachedStreamAsync()
@@ -678,17 +678,6 @@ namespace GoldBull.Berth.Containers
 		protected virtual async Task UnsafeStartContainerAsync(CancellationToken ct = default)
 		{
 			_attachedStream = await _client.StartAsync(_container.ID!, _configuration.OutputConsumer, ct)
-				.ConfigureAwait(false);
-		}
-
-		/// <summary>
-		/// Copies the output of a container that is already started to the output consumer.
-		/// </summary>
-		/// <param name="ct">Cancellation token.</param>
-		/// <returns>Task that completes when the output is followed.</returns>
-		private protected async Task UnsafeFollowOutputAsync(CancellationToken ct)
-		{
-			_attachedStream = await _client.FollowOutputAsync(_container.ID!, _configuration.OutputConsumer, ct)
 				.ConfigureAwait(false);
 		}
 

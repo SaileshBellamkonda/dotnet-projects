@@ -21,7 +21,7 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 
 	public ComposeContainerExampleTest()
 	{
-		RuntimeSkips.IfNoEngineSocket();
+		RuntimeSkips.IfNoNetworkAliases();
 
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
@@ -44,7 +44,7 @@ public sealed class ComposeContainerExampleTest : IAsyncLifetime
 		var workerServiceIsReady = Wait.ForUnixContainer()
 			.UntilMessageIsLogged("Ready");
 
-		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
+		_composeContainer = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
 			.WithExposedService(WebServiceName, WebServicePort, webServiceIsReady)
 			.WaitingFor(WorkerServiceName, workerServiceIsReady)

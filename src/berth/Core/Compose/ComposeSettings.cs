@@ -65,6 +65,7 @@ internal static class ComposeSettings
 
 		parameters.Labels[ComposeContainer.ComposeProjectLabel] = plan.Project;
 		parameters.Labels[ComposeContainer.ComposeServiceLabel] = service.Name;
+		parameters.Labels[ComposeContainer.ComposeContainerNumberLabel] = plan.Instance.ToString(CultureInfo.InvariantCulture);
 
 		parameters.HostConfig ??= new HostConfig();
 

@@ -18,8 +18,8 @@ namespace GoldBull.Berth.Compose;
 /// <summary>
 /// Makes the resources of a project with the builders.
 /// </summary>
-/// <param name="logger">The logger.</param>
-internal sealed partial class ComposeResources(ILogger logger) : IComposeResources
+/// <param name="configuration">The configuration of the project, whose labels, logger and modifiers every resource takes.</param>
+internal sealed partial class ComposeResources(ComposeConfiguration configuration) : IComposeResources
 {
 	/// <inheritdoc />
 	public INetwork CreateNetwork(ComposeResource network, string runtime, bool windows)
@@ -29,7 +29,8 @@ internal sealed partial class ComposeResources(ILogger logger) : IComposeResourc
 		NetworkBuilder builder = new NetworkBuilder()
 			.WithName(network.Name)
 			.WithRuntime(runtime)
-			.WithLogger(logger);
+			.WithLogger(configuration.Logger)
+			.WithLabel(configuration.Labels);
 
 		// A driver of a file is meant for its Linux services; the Windows engine has "nat" of its own.
 		if (windows)
@@ -65,7 +66,8 @@ internal sealed partial class ComposeResources(ILogger logger) : IComposeResourc
 		VolumeBuilder builder = new VolumeBuilder()
 			.WithName(volume.Name)
 			.WithRuntime(runtime)
-			.WithLogger(logger);
+			.WithLogger(configuration.Logger)
+			.WithLabel(configuration.Labels);
 
 		return volume.Labels.Aggregate(builder, static (current, label) => current.WithLabel(label.Key, label.Value)).Build();
 	}
@@ -81,7 +83,7 @@ internal sealed partial class ComposeResources(ILogger logger) : IComposeResourc
 
 		if (service.Restart is not (null or "no"))
 		{
-			LogNoRestart(logger, service.Name, service.Restart);
+			LogNoRestart(configuration.Logger, service.Name, service.Restart);
 		}
 
 		// The image is pulled for the platform it is created for.
@@ -91,9 +93,13 @@ internal sealed partial class ComposeResources(ILogger logger) : IComposeResourc
 
 		ContainerBuilder builder = new ContainerBuilder(image)
 			.WithRuntime(plan.Runtime)
-			.WithLogger(logger)
-			.WithName($"{plan.Project}-{service.Name}-1")
+			.WithLogger(configuration.Logger)
+			.WithLabel(configuration.Labels)
+			.WithName($"{plan.Project}-{service.Name}-{plan.Instance}")
 			.WithCreateParameterModifier(parameters => ComposeSettings.Apply(parameters, plan));
+
+		// After the service, so that a modifier of the user has the last word.
+		builder = (configuration.ParameterModifiers ?? []).Aggregate(builder, static (current, modifier) => current.WithCreateParameterModifier(modifier));
 
 		builder = networks.Aggregate(builder, static (current, network) => current.WithNetwork(network));
 		builder = plan.ExternalNetworks.Aggregate(builder, static (current, network) => current.WithNetwork(network));
@@ -120,6 +126,14 @@ internal sealed partial class ComposeResources(ILogger logger) : IComposeResourc
 			// Checked once per turn only, so that the end of the container is not an error of the start.
 			builder = builder.WithWaitStrategy(wait.AddCustomWaitStrategy(new UntilComposeServiceHasEnded(), static strategy => strategy.WithMode(WaitStrategyMode.OneShot)));
 		}
+
+		if (plan.AwaitPorts.Count > 0)
+		{
+			IWaitForContainerOS listening = windows ? Wait.ForWindowsContainer() : Wait.ForUnixContainer();
+			builder = builder.WithWaitStrategy(plan.AwaitPorts.Aggregate(listening, static (current, port) => current.UntilInternalTcpPortIsAvailable(port)));
+		}
+
+		builder = plan.Waits.Aggregate(builder, static (current, waitStrategy) => current.WithWaitStrategy(waitStrategy));
 
 		return builder.Build();
 	}

@@ -1,11 +1,13 @@
 #nullable enable
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
+using GoldBull.Berth.Configurations;
 using GoldBull.Berth.Containers;
 using GoldBull.Berth.Models;
 using GoldBull.Berth.Networks;
@@ -32,13 +34,21 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 
 	private readonly Func<IReadOnlyList<CreateContainerParameters>, string> _selectLinuxRuntime;
 
-	private readonly Dictionary<string, IContainer> _services = new(StringComparer.Ordinal);
+	private readonly ComposeConfiguration _options;
+
+	private readonly Dictionary<(string Service, ushort Instance), IContainer> _services = [];
+
+	private readonly ConcurrentDictionary<string, Exception> _failures = new(StringComparer.Ordinal);
 
 	private readonly Dictionary<(string Network, bool Windows), INetwork> _networks = [];
 
 	private readonly Dictionary<(string Volume, string Runtime), IVolume> _volumes = [];
 
-	public ComposeDeployment(ComposeProject project, IComposeResources resources, Func<IReadOnlyList<CreateContainerParameters>, string> selectLinuxRuntime)
+	public ComposeDeployment(
+		ComposeProject project,
+		IComposeResources resources,
+		Func<IReadOnlyList<CreateContainerParameters>, string> selectLinuxRuntime,
+		ComposeConfiguration? options = null)
 	{
 		ArgumentNullException.ThrowIfNull(project);
 		ArgumentNullException.ThrowIfNull(resources);
@@ -47,32 +57,38 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 		_project = project;
 		_resources = resources;
 		_selectLinuxRuntime = selectLinuxRuntime;
+		_options = options ?? new ComposeConfiguration();
 	}
 
 	/// <summary>
 	/// Creates the deployment of a project on the engines of this machine.
 	/// </summary>
 	/// <param name="project">The project.</param>
-	/// <param name="runtime">The configured engine of the Linux services, or <see langword="null" /> for the one of this host.</param>
-	/// <param name="logger">The logger.</param>
+	/// <param name="configuration">What the builder was told.</param>
 	/// <returns>The deployment.</returns>
-	public static ComposeDeployment Create(ComposeProject project, string? runtime, ILogger logger)
-		=> new(
+	public static ComposeDeployment Create(ComposeProject project, ComposeConfiguration configuration)
+	{
+		ArgumentNullException.ThrowIfNull(configuration);
+
+		return new ComposeDeployment(
 			project,
-			new ComposeResources(logger),
-			services => ComposeSettings.SelectLinuxRuntime(services, RuntimeProvider.Get(runtime), RuntimeProvider.Get, RuntimeProvider.GetUnavailableReason, logger));
+			new ComposeResources(configuration),
+			services => ComposeSettings.SelectLinuxRuntime(services, RuntimeProvider.Get(configuration.Runtime), RuntimeProvider.Get, RuntimeProvider.GetUnavailableReason, configuration.Logger),
+			configuration);
+	}
 
 	/// <summary>
-	/// Gets the containers by the name of their service.
+	/// Gets the containers by the name of their service and their number within it.
 	/// </summary>
-	public IReadOnlyDictionary<string, IContainer> Services => _services;
+	public IReadOnlyDictionary<(string Service, ushort Instance), IContainer> Services => _services;
 
 	/// <summary>
 	/// Makes the networks, the volumes and the containers and starts them in the order of their dependencies.
 	/// </summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task" /> that completes when every service has started.</returns>
-	/// <exception cref="ComposeServiceFailedException">A dependency did not become what another service waits for.</exception>
+	/// <exception cref="ComposeServiceFailedException">A service did not start.</exception>
+	/// <exception cref="ComposeServiceNotFoundException">A service that the options name is not part of the project.</exception>
 	public async Task StartAsync(CancellationToken cancellationToken = default)
 	{
 		IReadOnlyList<ComposeService> ordered = Order();
@@ -98,7 +114,7 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 				.ConfigureAwait(false);
 		}
 
-		Dictionary<string, Task> started = new(StringComparer.Ordinal);
+		Dictionary<string, Task<bool>> started = new(StringComparer.Ordinal);
 
 		foreach (ComposeService service in ordered)
 		{
@@ -107,6 +123,11 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 
 		await Task.WhenAll(started.Values)
 			.ConfigureAwait(false);
+
+		if (!_failures.IsEmpty)
+		{
+			throw new ComposeServiceFailedException(_project.Name, _failures.OrderBy(static failure => failure.Key, StringComparer.Ordinal));
+		}
 	}
 
 	/// <inheritdoc />
@@ -154,9 +175,28 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 		HashSet<string> visited = new(StringComparer.Ordinal);
 		HashSet<string> path = new(StringComparer.Ordinal);
 
-		foreach (ComposeService service in _project.Services.Values)
+		string[] requested = [.. _options.Services ?? []];
+
+		ThrowIfUnknown(requested.Concat(_options.ScaledServices?.Keys ?? []));
+
+		// Without a choice every service starts; a chosen one brings what it depends on.
+		foreach (ComposeService service in requested.Length == 0
+			? _project.Services.Values
+			: requested.Concat(_options.ScaledServices?.Keys ?? []).Select(name => _project.Services[name]))
 		{
 			Visit(service);
+		}
+
+		IEnumerable<(string Service, ushort Instance)> named = (_options.ExposedServices ?? [])
+			.Select(static exposed => (exposed.ServiceName, exposed.Instance))
+			.Concat((_options.ServiceReadiness ?? []).Select(static readiness => (readiness.ServiceName, readiness.Instance)));
+
+		foreach ((string name, ushort instance) in named)
+		{
+			if (!visited.Contains(name) || instance > Count(name))
+			{
+				throw new ComposeServiceNotFoundException(ComposeServiceName.GetDisplayName(name, instance), _project.Name);
+			}
 		}
 
 		return ordered;
@@ -190,6 +230,17 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 			ordered.Add(service);
 		}
 	}
+
+	private void ThrowIfUnknown(IEnumerable<string> names)
+	{
+		if (names.FirstOrDefault(name => !_project.Services.ContainsKey(name)) is { } unknown)
+		{
+			throw new ComposeServiceNotFoundException(ComposeServiceName.GetDisplayName(unknown, ComposeServiceName.FirstInstance), _project.Name);
+		}
+	}
+
+	private ushort Count(string name)
+		=> _options.ScaledServices is { } scaled && scaled.TryGetValue(name, out ushort count) ? count : ComposeServiceName.FirstInstance;
 
 	private void CreateService(ComposeService service, string linuxRuntime)
 	{
@@ -255,7 +306,35 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 			AwaitCompleted = dependents.Any(static dependency => dependency.Condition == ComposeCondition.CompletedSuccessfully),
 		};
 
-		_services.Add(service.Name, _resources.CreateContainer(plan, networks));
+		for (ushort instance = ComposeServiceName.FirstInstance; instance <= Count(service.Name); instance++)
+		{
+			_services.Add((service.Name, instance), _resources.CreateContainer(Instance(plan, instance), networks));
+		}
+	}
+
+	// A port that the builder exposes is published too and awaited, and readiness belongs to one instance.
+	private ComposeServicePlan Instance(ComposeServicePlan plan, ushort instance)
+	{
+		ushort[] exposed =
+		[
+			.. (_options.ExposedServices ?? [])
+				.Where(service => service.ServiceName == plan.Service.Name && service.Instance == instance)
+				.Select(static service => service.Port)
+				.Distinct(),
+		];
+
+		return plan with
+		{
+			Instance = instance,
+			Ports = [.. plan.Ports, .. exposed.Select(static port => new ComposePort(port, "tcp")).Where(port => !plan.Ports.Any(published => ComposeSettings.Key(published) == ComposeSettings.Key(port)))],
+			AwaitPorts = exposed,
+			Waits =
+			[
+				.. (_options.ServiceReadiness ?? [])
+					.Where(readiness => readiness.ServiceName == plan.Service.Name && readiness.Instance == instance)
+					.Select(static readiness => readiness.WaitStrategy),
+			],
+		};
 	}
 
 	// A named volume is one per engine: two engines cannot share the data.
@@ -278,61 +357,74 @@ internal sealed class ComposeDeployment : IAsyncDisposable
 		return mount with { Source = volume.Name };
 	}
 
-	private async Task StartServiceAsync(ComposeService service, Dictionary<string, Task> started, CancellationToken cancellationToken)
+	// Tells whether every instance started. A service whose dependency did not is not started and reports nothing.
+	private async Task<bool> StartServiceAsync(ComposeService service, Dictionary<string, Task<bool>> started, CancellationToken cancellationToken)
 	{
 		foreach ((string name, ComposeDependency dependency) in service.DependsOn)
 		{
-			if (!started.TryGetValue(name, out Task? start))
+			if (started.TryGetValue(name, out Task<bool>? start) && !await start.ConfigureAwait(false) && dependency.Required)
 			{
-				continue;
-			}
-
-			await start
-				.ConfigureAwait(false);
-
-			if (dependency.Condition == ComposeCondition.CompletedSuccessfully && dependency.Required)
-			{
-				await ThrowIfFailedAsync(name, cancellationToken)
-					.ConfigureAwait(false);
+				return false;
 			}
 		}
 
-		IContainer container = _services[service.Name];
+		bool[] instances = await Task.WhenAll(Enumerable.Range(ComposeServiceName.FirstInstance, Count(service.Name))
+				.Select(instance => StartInstanceAsync(service.Name, (ushort)instance, cancellationToken)))
+			.ConfigureAwait(false);
+
+		return instances.All(static succeeded => succeeded);
+	}
+
+	private async Task<bool> StartInstanceAsync(string service, ushort instance, CancellationToken cancellationToken)
+	{
+		IContainer container = _services[(service, instance)];
+		Exception failure;
 
 		try
 		{
 			await container.StartAsync(cancellationToken)
 				.ConfigureAwait(false);
+
+			long exitCode = container.State == TestcontainersStates.Exited
+				? await container.GetExitCodeAsync(cancellationToken).ConfigureAwait(false)
+				: 0;
+
+			if (exitCode == 0)
+			{
+				return true;
+			}
+
+			(string output, string error) = await container.GetLogsAsync(ct: cancellationToken)
+				.ConfigureAwait(false);
+
+			failure = new ContainerNotRunningException(container.Id, output, error, exitCode, null);
 		}
-		catch (Exception exception) when (exception is not OperationCanceledException && IsAwaited(service.Name))
+#pragma warning disable CA1031 // Every failure of a service is reported together with the others.
+		catch (Exception exception) when (exception is not OperationCanceledException)
+#pragma warning restore CA1031
 		{
-			throw await FailureAsync(service.Name, "did not become what another service waits for", exception, cancellationToken)
+			failure = exception as ContainerNotRunningException ?? await WithLogAsync(container, exception, cancellationToken)
 				.ConfigureAwait(false);
 		}
+
+		_failures[ComposeServiceName.GetDisplayName(service, instance)] = failure;
+		return false;
 	}
 
-	private bool IsAwaited(string name)
-		=> _project.Services.Values.Any(other => other.DependsOn.TryGetValue(name, out ComposeDependency? dependency) && dependency.Condition != ComposeCondition.Started);
-
-	private async Task ThrowIfFailedAsync(string name, CancellationToken cancellationToken)
+	private static async Task<Exception> WithLogAsync(IContainer container, Exception exception, CancellationToken cancellationToken)
 	{
-		long exitCode = await _services[name].GetExitCodeAsync(cancellationToken)
-			.ConfigureAwait(false);
-
-		if (exitCode != 0)
+		try
 		{
-			throw await FailureAsync(name, $"ended with exit code {exitCode}", null, cancellationToken)
+			(string output, string error) = await container.GetLogsAsync(ct: cancellationToken)
 				.ConfigureAwait(false);
+
+			return new InvalidOperationException($"{exception.Message}{Environment.NewLine}Its log:{Environment.NewLine}{output}{error}", exception);
 		}
-	}
-
-	private async Task<ComposeServiceFailedException> FailureAsync(string name, string what, Exception? exception, CancellationToken cancellationToken)
-	{
-		(string output, string error) = await _services[name].GetLogsAsync(ct: cancellationToken)
-			.ConfigureAwait(false);
-
-		InvalidOperationException failure = new($"The compose service '{name}' {what}. Its log:{Environment.NewLine}{output}{error}", exception);
-
-		return new ComposeServiceFailedException(_project.Name, [new KeyValuePair<string, Exception>(name, failure)]);
+#pragma warning disable CA1031 // A container that was never made has no log; the failure itself is what matters.
+		catch (Exception logFailure) when (logFailure is not OperationCanceledException)
+#pragma warning restore CA1031
+		{
+			return exception;
+		}
 	}
 }

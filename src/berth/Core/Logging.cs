@@ -124,15 +124,6 @@ namespace GoldBull.Berth
 		[LoggerMessage(Level = LogLevel.Information, Message = "Add file to tar archive: Source file: \"{Source}\", Target file: \"{Target}\", UID: {Uid}, GID: {Gid}, Mode: {Mode}")]
 		private static partial void AddFileToTarArchiveCore(ILogger logger, string source, string target, int uid, int gid, string mode);
 
-		[LoggerMessage(Level = LogLevel.Warning, Message = "Cannot resolve Compose service images for project {ProjectName}")]
-		private static partial void CanNotResolveComposeServiceImagesCore(ILogger logger, string projectName, Exception exception);
-
-		[LoggerMessage(Level = LogLevel.Warning, Message = "Cannot pull Compose service image {FullName}")]
-		private static partial void CanNotPullComposeServiceImageCore(ILogger logger, string fullName, Exception exception);
-
-		[LoggerMessage(Level = LogLevel.Warning, Message = "Cannot clean up Compose project {ProjectName}")]
-		private static partial void CanNotCleanUpComposeProjectCore(ILogger logger, string projectName, Exception exception);
-
 		[LoggerMessage(Level = LogLevel.Information, Message = "Docker config \"{DockerConfigFilePath}\" not found")]
 		private static partial void DockerConfigFileNotFoundCore(ILogger logger, string dockerConfigFilePath);
 
@@ -318,21 +309,6 @@ namespace GoldBull.Berth
 		public static void AddFileToTarArchive(this ILogger logger, string source, string target, int uid, int gid, string mode)
 		{
 			AddFileToTarArchiveCore(logger, source, target, uid, gid, mode);
-		}
-
-		public static void CanNotResolveComposeServiceImages(this ILogger logger, string projectName, Exception e)
-		{
-			CanNotResolveComposeServiceImagesCore(logger, projectName, e);
-		}
-
-		public static void CanNotPullComposeServiceImage(this ILogger logger, string fullName, Exception e)
-		{
-			CanNotPullComposeServiceImageCore(logger, fullName, e);
-		}
-
-		public static void CanNotCleanUpComposeProject(this ILogger logger, string projectName, Exception e)
-		{
-			CanNotCleanUpComposeProjectCore(logger, projectName, e);
 		}
 
 		public static void DockerConfigFileNotFound(this ILogger logger, string dockerConfigFilePath)
