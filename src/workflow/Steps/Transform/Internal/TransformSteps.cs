@@ -23,7 +23,14 @@ internal sealed partial class TransformSteps(
 	// How far the names and values of a table may grow past the input limit, as each row object repeats the column names
 	private const long TABLE_GROWTH = 8;
 
+	private const UnixFileMode PERMISSION_BITS =
+		UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+		| UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+		| UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
+
 	private readonly Meter _meter = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
+
+	private readonly ConfinedPathResolver _resolver = new(options.AllowedRoots);
 
 	/// <inheritdoc/>
 	public Task<TransformParseResultV1> ParseV1Async(TransformParseRequestV1 request, CancellationToken cancellationToken = default)
@@ -45,7 +52,9 @@ internal sealed partial class TransformSteps(
 				request.Csv,
 				request.XmlRootName,
 				request.Indented,
-				Resolve(request.DestinationPath, ConfinedPathIntent.Write),
+				request.DestinationPath,
+				ResolveDestination(request.DestinationPath),
+				sourceMode: null,
 				cancellationToken),
 			cancellationToken);
 	}
@@ -109,7 +118,7 @@ internal sealed partial class TransformSteps(
 		string? sourcePath = Resolve(request.Source.LocalPath, ConfinedPathIntent.Read);
 
 		long tableLimit = TABLE_GROWTH * options.MaxInputBytes;
-		JsonNode? value = await ReadAsync(
+		(JsonNode? value, _) = await ReadAsync(
 			request.Format,
 			request.Source,
 			sourcePath,
@@ -150,9 +159,9 @@ internal sealed partial class TransformSteps(
 	private async Task<TransformFormatResultV1> ConvertAsync(TransformConvertRequestV1 request, CancellationToken cancellationToken)
 	{
 		string? sourcePath = Resolve(request.Source.LocalPath, ConfinedPathIntent.Read);
-		string? destination = Resolve(request.DestinationPath, ConfinedPathIntent.Write);
+		string? destination = ResolveDestination(request.DestinationPath);
 
-		JsonNode? value = await ReadAsync(
+		(JsonNode? value, UnixFileMode? sourceMode) = await ReadAsync(
 			request.From,
 			request.Source,
 			sourcePath,
@@ -164,10 +173,19 @@ internal sealed partial class TransformSteps(
 			value = Rows(value);
 		}
 
-		return await WriteAsync(request.To, value, request.Csv, request.XmlRootName, indented: false, destination, cancellationToken).ConfigureAwait(false);
+		return await WriteAsync(
+			request.To,
+			value,
+			request.Csv,
+			request.XmlRootName,
+			indented: false,
+			request.DestinationPath,
+			destination,
+			sourceMode,
+			cancellationToken).ConfigureAwait(false);
 	}
 
-	private async Task<JsonNode?> ReadAsync(
+	private async Task<(JsonNode? Value, UnixFileMode? SourceMode)> ReadAsync(
 		TransformFormat format,
 		FileContentV1 content,
 		string? path,
@@ -176,13 +194,14 @@ internal sealed partial class TransformSteps(
 		CancellationToken cancellationToken)
 	{
 		TransformSource source = await TransformSource.ReadAsync(content, path, options.MaxInputBytes, cancellationToken).ConfigureAwait(false);
-		return format switch
+		JsonNode? value = format switch
 		{
 			TransformFormat.Csv => await CsvJson.ReadAsync(source.GetText(), csv ?? new CsvOptionsV1(), tableLimit, cancellationToken).ConfigureAwait(false),
 			TransformFormat.Xml => XmlJsonReader.Read(source.CreateXmlReader, cancellationToken),
 			TransformFormat.Json => JsonText.Read(source.GetText()),
 			_ => throw UnknownFormat(),
 		};
+		return (value, source.Mode);
 	}
 
 	// The whole result is made in memory, so that one past the limit leaves no file and no changed file behind
@@ -192,7 +211,9 @@ internal sealed partial class TransformSteps(
 		CsvOptionsV1? csv,
 		string? xmlRootName,
 		bool indented,
+		string? requested,
 		string? destination,
+		UnixFileMode? sourceMode,
 		CancellationToken cancellationToken)
 	{
 		using MemoryStream buffer = new();
@@ -220,21 +241,55 @@ internal sealed partial class TransformSteps(
 		}
 
 		byte[] bytes = buffer.ToArray();
-		if (destination is null)
+		if (requested is null || destination is null)
 		{
 			return new TransformFormatResultV1(Encoding.UTF8.GetString(bytes), null, bytes.Length);
 		}
 
-		_ = await AtomicFileWriter.WriteAsync(
-			destination,
-			overwrite: true,
-			(stream, token) => stream.WriteAsync(bytes, token).AsTask(),
-			cancellationToken).ConfigureAwait(false);
+		await StoreAsync(requested, destination, bytes, sourceMode, cancellationToken).ConfigureAwait(false);
 		return new TransformFormatResultV1(null, destination, bytes.Length);
 	}
 
+	// The path is resolved again once the temporary file exists, so that a folder that became a link since the first check
+	// receives no content
+	private Task<long> StoreAsync(string requested, string destination, byte[] bytes, UnixFileMode? sourceMode, CancellationToken cancellationToken)
+	{
+		async Task WriteCheckedAsync(Stream stream, CancellationToken token)
+		{
+			if (!string.Equals(ResolveDestination(requested), destination, StringComparison.Ordinal))
+			{
+				throw Refusal.Because($"'{destination}' changed while the step ran.");
+			}
+
+			await stream.WriteAsync(bytes, token).ConfigureAwait(false);
+		}
+
+		UnixFileMode? replaced = !OperatingSystem.IsWindows() && File.Exists(destination) ? File.GetUnixFileMode(destination) : null;
+		if (sourceMode is null && replaced is null)
+		{
+			return AtomicFileWriter.WriteAsync(destination, overwrite: true, WriteCheckedAsync, cancellationToken);
+		}
+
+		// The result takes no permission that the source did not give and the replaced file did not have
+		return AtomicFileWriter.WriteAsync(
+			destination,
+			overwrite: true,
+			newFile => (replaced ?? newFile) & (sourceMode ?? PERMISSION_BITS) & PERMISSION_BITS,
+			WriteCheckedAsync,
+			cancellationToken);
+	}
+
 	private string? Resolve(string? path, ConfinedPathIntent intent)
-		=> path is null ? null : new ConfinedPathResolver(options.AllowedRoots).Resolve(path, intent);
+		=> path is null ? null : _resolver.Resolve(path, intent);
+
+	// The temporary file of a write lies beside its target, which for a root is outside every root
+	private string? ResolveDestination(string? path)
+	{
+		string? destination = Resolve(path, ConfinedPathIntent.Write);
+		return destination is null || !(Directory.Exists(destination) || _resolver.IsRoot(destination))
+			? destination
+			: throw Refusal.Because($"'{destination}' is a folder or a configured root, where no file is written.");
+	}
 
 	// The rows of XML are the occurrences of the one element below the root
 	private static JsonArray Rows(JsonNode? document)

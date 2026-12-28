@@ -148,7 +148,7 @@ public sealed class TransformTemplateTests
 		await Assert.ThrowsAsync<StepFailureException>(() => host.FillAsync(template, json)).ConfigureAwait(true);
 	}
 
-	// Each expression costs an evaluation of up to the whole work limit of the engine, so their number is limited; a repeat costs none.
+	// Each different expression is parsed and kept, so their number is limited; a repeat costs none.
 	[Theory]
 	[InlineData(1_000, true)]
 	[InlineData(1_001, false)]
@@ -165,6 +165,20 @@ public sealed class TransformTemplateTests
 		{
 			await Assert.ThrowsAsync<StepFailureException>(() => host.FillAsync(template, "{}")).ConfigureAwait(true);
 		}
+	}
+
+	// Each placeholder alone stays within the engine's limit of 1,000,000 work units; together they do not
+	[Fact]
+	public async Task Template_PlaceholdersThatTogetherNeedTooMuchWork_Fail()
+	{
+		using TransformStepsHost host = new();
+		string json = $$"""{"a":[{{string.Join(',', Enumerable.Range(0, 100_000).Select(static _ => "1"))}}]}""";
+
+		Assert.Equal("100000", await host.FillAsync("{{ length(a[?@ > `0`]) }}", json).ConfigureAwait(true));
+		string template = string.Concat(Enumerable.Range(0, 20).Select(static index => $"{{{{ length(a[?@ > `{-index}`]) }}}}"));
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.FillAsync(template, json)).ConfigureAwait(true);
+
+		Assert.Contains("LimitExceeded", failure.Message, StringComparison.Ordinal);
 	}
 
 	[Fact]

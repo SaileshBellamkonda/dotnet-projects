@@ -13,7 +13,7 @@ namespace GoldBull.Workflow.Steps.Transform.Internal;
 /// <summary>Fills the <c>{{ expression }}</c> placeholders of a template. Nothing else in a template has a meaning.</summary>
 internal static class TemplateText
 {
-	// Each different expression is one evaluation, which the engine lets do up to its whole work limit
+	// Bounds what is parsed and kept; the work of the evaluations is bounded by the one session that they share
 	private const int MAX_EXPRESSIONS = 1_000;
 
 	/// <summary>Puts the values of the expressions into a template.</summary>
@@ -40,6 +40,7 @@ internal static class TemplateText
 
 		StringBuilder text = new();
 		long size = 0;
+		JmesPathEvaluationSession session = new(data);
 
 		// Every value kept here has been added to the text, so together they are no larger than the result may be
 		Dictionary<string, string> values = new(StringComparer.Ordinal);
@@ -68,7 +69,7 @@ internal static class TemplateText
 					throw Refusal.Because($"The template holds more than {MAX_EXPRESSIONS} different placeholders.");
 				}
 
-				value = Escape(Evaluate(engine, expression, data, maxBytes - size), escaping);
+				value = Escape(Evaluate(engine, expression, session, maxBytes - size), escaping);
 				values.Add(expression, value);
 			}
 
@@ -132,12 +133,12 @@ internal static class TemplateText
 	}
 
 	// Refused before it is escaped, which only makes it longer
-	private static string Evaluate(IJmesPathEngine engine, string expression, JsonElement data, long room)
+	private static string Evaluate(IJmesPathEngine engine, string expression, JmesPathEvaluationSession session, long room)
 	{
 		JsonNode? value;
 		try
 		{
-			value = engine.Parse(expression).Evaluate(data);
+			value = session.Evaluate(engine.Parse(expression));
 		}
 		catch (JmesPathException exception)
 		{

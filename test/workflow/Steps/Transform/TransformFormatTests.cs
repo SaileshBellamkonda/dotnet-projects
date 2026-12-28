@@ -190,4 +190,84 @@ public sealed class TransformFormatTests
 
 		Assert.Empty(Directory.GetFileSystemEntries(host.Outside));
 	}
+
+	// A result takes no permission that the file it replaces or the file it comes from did not give
+	[Theory]
+	[InlineData(null, "600", "600")]
+	[InlineData("600", null, "600")]
+	[InlineData("644", "600", "600")]
+	[InlineData("640", "604", "600")]
+	public async Task Convert_ToAFile_GivesNoMoreThanSourceAndReplacedFileAllowed(string? source, string? replaced, string expected)
+	{
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.Skip("Windows has no Unix permissions.");
+			return;
+		}
+
+		using TransformStepsHost host = new();
+		string destination = Path.Join(host.Root, "out.json");
+		FileContentV1 content = new("[1]", null);
+		if (source is not null)
+		{
+			string from = host.WriteFile("in.json", "[1]");
+			File.SetUnixFileMode(from, (UnixFileMode)Convert.ToInt32(source, 8));
+			content = new FileContentV1(null, from);
+		}
+
+		if (replaced is not null)
+		{
+			File.SetUnixFileMode(host.WriteFile("out.json", "old"), (UnixFileMode)Convert.ToInt32(replaced, 8));
+		}
+
+		await host.Steps.ConvertV1Async(
+			new TransformConvertRequestV1(TransformFormat.Json, TransformFormat.Json, content, DestinationPath: destination),
+			TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.Equal((UnixFileMode)Convert.ToInt32(expected, 8), File.GetUnixFileMode(destination));
+	}
+
+	[Fact]
+	public async Task Format_OverAPrivateFile_KeepsItPrivate()
+	{
+		if (OperatingSystem.IsWindows())
+		{
+			Assert.Skip("Windows has no Unix permissions.");
+			return;
+		}
+
+		using TransformStepsHost host = new();
+		string path = host.WriteFile("out.json", "old");
+		File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+
+		await host.FormatAsync(TransformFormat.Json, "1", destination: path).ConfigureAwait(true);
+
+		Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
+	}
+
+	// The temporary file of a write lies beside its target, which for a root is outside every root
+	[Theory]
+	[InlineData("missing-root")]
+	[InlineData("root")]
+	[InlineData("folder")]
+	public async Task Format_ToARootOrAFolder_FailsBeforeAnythingIsWritten(string kind)
+	{
+		using TransformStepsHost host = new(static options =>
+			options.AllowedRoots.Add(Path.Join(Path.GetDirectoryName(options.AllowedRoots[0]), "missing")));
+		string parent = Path.GetDirectoryName(host.Root)!;
+		string path = kind switch
+		{
+			"missing-root" => Path.Join(parent, "missing"),
+			"root" => host.Root,
+			_ => Directory.CreateDirectory(Path.Join(host.Root, "folder")).FullName,
+		};
+
+		StepFailureException failure = await Assert
+			.ThrowsAsync<StepFailureException>(() => host.FormatAsync(TransformFormat.Json, "1", destination: path))
+			.ConfigureAwait(true);
+
+		Assert.Contains("is a folder or a configured root", failure.Message, StringComparison.Ordinal);
+		Assert.False(File.Exists(path));
+		Assert.Equal(["allowed", "outside"], Directory.EnumerateFileSystemEntries(parent).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+	}
 }

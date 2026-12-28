@@ -16,11 +16,15 @@ internal sealed class TransformSource
 	private readonly string? _text;
 	private readonly byte[] _bytes;
 
-	private TransformSource(string? text, byte[] bytes)
+	private TransformSource(string? text, byte[] bytes, UnixFileMode? mode)
 	{
 		_text = text;
 		_bytes = bytes;
+		Mode = mode;
 	}
+
+	/// <summary>Gets the Unix permissions of the file that was read, or <see langword="null"/> for text and on Windows.</summary>
+	public UnixFileMode? Mode { get; }
 
 	/// <summary>Takes the text of a source, or reads its file.</summary>
 	/// <param name="source">The source of the request.</param>
@@ -34,7 +38,7 @@ internal sealed class TransformSource
 		if (path is null)
 		{
 			string text = source.Text!;
-			return text.Length <= maxBytes && Encoding.UTF8.GetByteCount(text) <= maxBytes ? new(text, []) : throw TooLarge(maxBytes);
+			return text.Length <= maxBytes && Encoding.UTF8.GetByteCount(text) <= maxBytes ? new(text, [], mode: null) : throw TooLarge(maxBytes);
 		}
 
 		FileStream file = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 81_920, useAsync: true);
@@ -57,7 +61,8 @@ internal sealed class TransformSource
 				throw TooLarge(maxBytes);
 			}
 
-			return new(null, content.ToArray());
+			UnixFileMode? mode = OperatingSystem.IsWindows() ? null : File.GetUnixFileMode(file.SafeFileHandle);
+			return new(null, content.ToArray(), mode);
 		}
 	}
 
