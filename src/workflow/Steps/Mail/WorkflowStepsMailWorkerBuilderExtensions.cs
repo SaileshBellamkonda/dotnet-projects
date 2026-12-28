@@ -83,6 +83,7 @@ public static class WorkflowStepsMailWorkerBuilderExtensions
 		// Ensure the builder argument is not null
 		ArgumentNullException.ThrowIfNull(builder);
 
+		EmailSenderRegistration.Claim(builder.Services, serviceKey, nameof(AddSmtpEmailSteps));
 		SmtpSettingsRegistration.Add(builder.Services, serviceKey);
 
 		// A null key is the unkeyed registration.

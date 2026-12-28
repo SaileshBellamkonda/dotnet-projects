@@ -27,7 +27,23 @@ builder.Services.Configure<SmtpSettings>(settings =>
 builder.Services.AddWorkflowWorker(worker => worker.AddMailKitEmailSteps());
 ```
 
-Register this sender or `AddSmtpEmailSteps` under a service key, not both.
+A service key takes this sender or `AddSmtpEmailSteps`; registering both under one key throws.
+
+## Signing in with OAuth2
+
+Name a connection with `Auth:Kind` `OAuth2` to sign in with its access token (`XOAUTH2`) instead of a password:
+
+```csharp
+builder.Services.AddConnections(builder.Configuration);
+builder.Services.Configure<MailKitEmailOptions>(options =>
+{
+    options.OAuth2Connection = "mail";
+    options.UserName = "workflows@example.com";
+});
+```
+
+`UseSSL` has to be `true` and `Credential` left out; the host does not start otherwise. A token the server refuses is
+replaced once.
 
 ## Where it differs from the SmtpClient sender
 

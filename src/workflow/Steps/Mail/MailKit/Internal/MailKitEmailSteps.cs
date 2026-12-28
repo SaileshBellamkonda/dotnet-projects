@@ -24,7 +24,7 @@ namespace GoldBull.Workflow.Steps.Mail.Internal;
 /// </para>
 /// <para>
 /// The certificate of the server is judged by MailKit and the system. Nothing here overrides that, and no protocol log is written,
-/// which would hold the credential.
+/// which would hold the credential or the access token.
 /// </para>
 /// </remarks>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Created by the registration.")]
@@ -34,6 +34,7 @@ internal sealed class MailKitEmailSteps : IEmailSteps
 	private static readonly TimeSpan _quitTimeout = TimeSpan.FromSeconds(5);
 
 	private readonly SmtpSettings _settings;
+	private readonly Func<string?, CancellationToken, Task<OAuth2SignIn>>? _oauth2SignIn;
 	private readonly ILogger<MailKitEmailSteps>? _logger;
 	private readonly EmailSendInstruments _sendV1;
 	private readonly EmailSendInstruments _sendV2;
@@ -43,12 +44,22 @@ internal sealed class MailKitEmailSteps : IEmailSteps
 
 	/// <summary>Initializes a new instance of the <see cref="MailKitEmailSteps"/> class.</summary>
 	/// <param name="smtpSettings">The server to send to.</param>
+	/// <param name="options">What the sender does beyond the settings.</param>
+	/// <param name="connections">The connections of the host, or <see langword="null"/> when it has none.</param>
+	/// <param name="tokens">Gets the access token of a connection, or <see langword="null"/> without the connection services.</param>
 	/// <param name="logger">The logger of the failures, or <see langword="null"/>.</param>
 	/// <param name="meterFactory">The meter factory of the host, or <see langword="null"/>.</param>
-	/// <exception cref="InvalidOperationException">The settings hold a credential while <see cref="SmtpSettings.UseSSL"/> is <see langword="false"/>.</exception>
-	public MailKitEmailSteps(SmtpSettings smtpSettings, ILogger<MailKitEmailSteps>? logger, IMeterFactory? meterFactory)
+	/// <exception cref="InvalidOperationException">
+	/// The settings hold a credential while <see cref="SmtpSettings.UseSSL"/> is <see langword="false"/>, or <paramref name="options"/> name a connection that
+	/// cannot be used: see <see cref="MailKitEmailOptionsValidator"/>.
+	/// </exception>
+	public MailKitEmailSteps(
+		SmtpSettings smtpSettings, MailKitEmailOptions options, IConnectionSource? connections, IConnectionAccessTokenProvider? tokens,
+		ILogger<MailKitEmailSteps>? logger, IMeterFactory? meterFactory)
 	{
 		SmtpSettingsValidator.ThrowIfCredentialWithoutTls(smtpSettings);
+		_oauth2SignIn = SignInOfConnection(smtpSettings, options, connections, tokens);
+		Connect = ConnectToServerAsync;
 		_settings = smtpSettings;
 		_logger = logger;
 		_sendV1 = new EmailSendInstruments(meterFactory, "V1");
@@ -57,6 +68,13 @@ internal sealed class MailKitEmailSteps : IEmailSteps
 		_textRuns = _textMeter.CreateCounter<long>("step.email_to_text.runs");
 		_textActive = _textMeter.CreateUpDownCounter<long>("step.email_to_text.active");
 	}
+
+	/// <summary>Gets how a client reaches the server.</summary>
+	/// <remarks>
+	/// The tests replace it, to reach the sign-in without a certificate that a client trusts. Nothing else may: it is what
+	/// requires <c>STARTTLS</c>.
+	/// </remarks>
+	internal Func<SmtpClient, CancellationToken, Task> Connect { get; init; }
 
 	/// <inheritdoc/>
 	public Task SendEmailV1Async(EmailNotificationDataV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
@@ -67,12 +85,13 @@ internal sealed class MailKitEmailSteps : IEmailSteps
 			new EmailNotificationDataV2(request.From, request.To, request.Subject, request.Body, request.IsBodyHtml, request.Cc, request.ReplyTo),
 			_sendV1,
 			wholeEntries: false,
+			context?.StepName,
 			cancellationToken);
 	}
 
 	/// <inheritdoc/>
 	public Task<EmailNotificationResultV2> SendEmailV2Async(EmailNotificationDataV2 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> SendAsync(request, _sendV2, wholeEntries: true, cancellationToken);
+		=> SendAsync(request, _sendV2, wholeEntries: true, context?.StepName, cancellationToken);
 
 	/// <inheritdoc/>
 	public Task<string> EmailDataToTextV1Async(EmailNotificationDataV1 request)
@@ -90,8 +109,9 @@ internal sealed class MailKitEmailSteps : IEmailSteps
 	}
 
 	private async Task<EmailNotificationResultV2> SendAsync(
-		EmailNotificationDataV2 request, EmailSendInstruments instruments, bool wholeEntries, CancellationToken cancellationToken)
+		EmailNotificationDataV2 request, EmailSendInstruments instruments, bool wholeEntries, string? stepName, CancellationToken cancellationToken)
 	{
+		OAuth2SignIn? signIn = null;
 		instruments.Active.Add(1);
 		instruments.Runs.Add(1);
 		try
@@ -117,8 +137,11 @@ internal sealed class MailKitEmailSteps : IEmailSteps
 			message.Headers.Replace(HeaderId.MessageId, draft.MessageId);
 			message.Body = Body(request, draft.Attachments);
 
+			// The connection is looked up and its token got before the server is contacted
+			signIn = _oauth2SignIn is null ? null : await _oauth2SignIn(stepName, timeoutSource.Token).ConfigureAwait(false);
+
 			// The blind copies are in the envelope only
-			await DeliverAsync(message, sender, [.. to, .. cc, .. bcc], timeoutSource.Token).ConfigureAwait(false);
+			await DeliverAsync(message, sender, [.. to, .. cc, .. bcc], signIn, timeoutSource.Token).ConfigureAwait(false);
 			return new EmailNotificationResultV2(draft.MessageId);
 		}
 		// The token of the step is the signal of the dispatcher; SendTimeout stays a failure of the step
@@ -129,7 +152,7 @@ internal sealed class MailKitEmailSteps : IEmailSteps
 		catch (Exception exception)
 		{
 			instruments.Failures.Add(1);
-			StepFailureException failure = EmailSendFailure.Create(exception, _settings.Credential);
+			StepFailureException failure = EmailSendFailure.Create(exception, _settings.Credential, signIn?.Secrets);
 			_logger?.LogException(failure.Message, failure);
 			throw failure;
 		}
@@ -139,14 +162,17 @@ internal sealed class MailKitEmailSteps : IEmailSteps
 		}
 	}
 
-	private async Task DeliverAsync(MimeMessage message, MailboxAddress sender, MailboxAddress[] recipients, CancellationToken cancellationToken)
+	private async Task DeliverAsync(
+		MimeMessage message, MailboxAddress sender, MailboxAddress[] recipients, OAuth2SignIn? signIn, CancellationToken cancellationToken)
 	{
 		using SmtpClient client = new();
 
-		// Never Auto and never StartTlsWhenAvailable: a server that offers no STARTTLS gets nothing while UseSSL is set
-		SecureSocketOptions security = _settings.UseSSL ? SecureSocketOptions.StartTls : SecureSocketOptions.None;
-		await client.ConnectAsync(_settings.Host, _settings.Port, security, cancellationToken).ConfigureAwait(false);
-		if (_settings.Credential is { } credential && (!string.IsNullOrEmpty(credential.UserName) || !string.IsNullOrEmpty(credential.Password)))
+		await Connect(client, cancellationToken).ConfigureAwait(false);
+		if (signIn is not null)
+		{
+			await signIn.AuthenticateAsync(client, Connect, cancellationToken).ConfigureAwait(false);
+		}
+		else if (_settings.Credential is { } credential && (!string.IsNullOrEmpty(credential.UserName) || !string.IsNullOrEmpty(credential.Password)))
 		{
 			await client.AuthenticateAsync(credential, cancellationToken).ConfigureAwait(false);
 		}
@@ -158,6 +184,40 @@ internal sealed class MailKitEmailSteps : IEmailSteps
 		using CancellationTokenSource quit = new(_quitTimeout);
 		await client.DisconnectAsync(quit: true, quit.Token).ConfigureAwait(false);
 	}
+
+	// What a send does to sign in with a connection, or null without one
+	private static Func<string?, CancellationToken, Task<OAuth2SignIn>>? SignInOfConnection(
+		SmtpSettings settings, MailKitEmailOptions options, IConnectionSource? connections, IConnectionAccessTokenProvider? tokens)
+	{
+		if (string.IsNullOrWhiteSpace(options.OAuth2Connection))
+		{
+			return null;
+		}
+
+		if (MailKitEmailOptionsValidator.FindProblem(settings, options) is { } problem)
+		{
+			throw new InvalidOperationException(problem);
+		}
+
+		if (connections is null || tokens is null)
+		{
+			throw new InvalidOperationException(MailKitEmailOptionsValidator.NO_CONNECTION_SERVICES);
+		}
+
+		string name = options.OAuth2Connection;
+		string userName = options.UserName!;
+		return async (stepName, cancellationToken) =>
+		{
+			ConnectionDefinition connection = await connections.GetForStepAsync(name, stepName, cancellationToken).ConfigureAwait(false);
+			OAuth2SignIn signIn = new(tokens, connection, userName);
+			await signIn.FetchTokenAsync(rejectedToken: null, cancellationToken).ConfigureAwait(false);
+			return signIn;
+		};
+	}
+
+	// Never Auto and never StartTlsWhenAvailable: a server that offers no STARTTLS gets nothing while UseSSL is set
+	private Task ConnectToServerAsync(SmtpClient client, CancellationToken cancellationToken)
+		=> client.ConnectAsync(_settings.Host, _settings.Port, _settings.UseSSL ? SecureSocketOptions.StartTls : SecureSocketOptions.None, cancellationToken);
 
 	// Read as the SmtpClient sender reads them, so that one entry holds the same addresses with both
 	private static MailboxAddress[] Mailboxes(IReadOnlyList<string> entries)

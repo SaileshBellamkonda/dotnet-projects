@@ -44,6 +44,9 @@ internal sealed class SmtpTestServer : IAsyncDisposable
 	private readonly bool _offerStartTls;
 	private readonly X509Certificate2? _certificate;
 	private readonly SmtpGoodbye _goodbye;
+	private readonly IReadOnlyCollection<string>? _acceptedTokens;
+	private readonly bool _challengeRefusedToken;
+	private readonly bool _hangUpAfterRefusal;
 	private readonly Task _acceptLoop;
 
 	/// <summary>Starts listening.</summary>
@@ -55,13 +58,23 @@ internal sealed class SmtpTestServer : IAsyncDisposable
 	/// <param name="offerStartTls">Whether the answer to <c>EHLO</c> offers <c>STARTTLS</c>. Without a certificate the command is then refused.</param>
 	/// <param name="certificate">The certificate of the TLS layer that <c>STARTTLS</c> starts.</param>
 	/// <param name="goodbye">What happens once a message is accepted.</param>
+	/// <param name="acceptedTokens">The access tokens <c>AUTH XOAUTH2</c> takes. Without them the mechanism is not offered.</param>
+	/// <param name="challengeRefusedToken">
+	/// Whether a refused token is first answered with a challenge that holds the error, as Gmail and Exchange Online do.
+	/// </param>
+	/// <param name="hangUpAfterRefusal">Whether the connection is closed once a token is refused.</param>
 	public SmtpTestServer(bool rejectRecipients = false, bool silent = false, bool offerSignIn = false, string greeting = "220 smtp.test ready",
-		string? rejectedRecipient = null, bool offerStartTls = false, X509Certificate2? certificate = null, SmtpGoodbye goodbye = SmtpGoodbye.Answered)
+		string? rejectedRecipient = null, bool offerStartTls = false, X509Certificate2? certificate = null, SmtpGoodbye goodbye = SmtpGoodbye.Answered,
+		IReadOnlyCollection<string>? acceptedTokens = null, bool challengeRefusedToken = false,
+		bool hangUpAfterRefusal = false)
 	{
 		_rejectedRecipient = rejectedRecipient;
 		_offerStartTls = offerStartTls;
 		_certificate = certificate;
 		_goodbye = goodbye;
+		_acceptedTokens = acceptedTokens;
+		_challengeRefusedToken = challengeRefusedToken;
+		_hangUpAfterRefusal = hangUpAfterRefusal;
 		_rejectRecipients = rejectRecipients;
 		_silent = silent;
 		_offerSignIn = offerSignIn;
@@ -202,7 +215,8 @@ internal sealed class SmtpTestServer : IAsyncDisposable
 			string reply = "250 OK";
 			if (line.StartsWith("EHLO", StringComparison.OrdinalIgnoreCase))
 			{
-				string[] offers = [.. _offerStartTls ? ["STARTTLS"] : Array.Empty<string>(), .. _offerSignIn ? ["AUTH PLAIN LOGIN"] : Array.Empty<string>()];
+				string signIn = _acceptedTokens is null ? "AUTH PLAIN LOGIN" : "AUTH PLAIN LOGIN XOAUTH2";
+				string[] offers = [.. _offerStartTls ? ["STARTTLS"] : Array.Empty<string>(), .. _offerSignIn || _acceptedTokens is not null ? [signIn] : Array.Empty<string>()];
 				reply = offers.Length == 0 ? "250 smtp.test" : $"250-smtp.test\r\n250 {string.Join("\r\n250 ", offers)}";
 			}
 			else if (line.StartsWith("STARTTLS", StringComparison.OrdinalIgnoreCase))
@@ -234,6 +248,29 @@ internal sealed class SmtpTestServer : IAsyncDisposable
 			{
 				data = [];
 				reply = "354 End with <CRLF>.<CRLF>";
+			}
+			else if (line.StartsWith("AUTH XOAUTH2 ", StringComparison.OrdinalIgnoreCase))
+			{
+				// "user=name^Aauth=Bearer token^A^A" in Base64
+				string response = line["AUTH XOAUTH2 ".Length..];
+				string token = Encoding.UTF8.GetString(Convert.FromBase64String(response)).Split("auth=Bearer ")[1].TrimEnd('\u0001');
+				reply = "235 OK";
+				if (_acceptedTokens?.Contains(token) != true)
+				{
+					if (_challengeRefusedToken)
+					{
+						await writer.WriteLineAsync("334 " + Convert.ToBase64String("{\"status\":\"401\"}"u8)).ConfigureAwait(false);
+						_commands.Enqueue(await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false) ?? string.Empty);
+					}
+
+					// Repeats what it was sent, as a careless server might
+					reply = $"535 5.7.3 Refused {response} {token}";
+					if (_hangUpAfterRefusal)
+					{
+						await writer.WriteLineAsync(reply).ConfigureAwait(false);
+						return false;
+					}
+				}
 			}
 			else if (line.StartsWith("AUTH", StringComparison.OrdinalIgnoreCase))
 			{
