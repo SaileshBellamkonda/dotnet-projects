@@ -140,6 +140,19 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 	}
 
 	/// <inheritdoc />
+	/// <remarks>
+	/// <para>
+	/// The container is ready when the administrator exists, the health endpoint answers and the server accepts the host.
+	/// </para>
+	/// <para>
+	/// A realm with <c>sslRequired=external</c>, the default, demands HTTPS from an address that Keycloak does not take
+	/// for local. Before Keycloak 26 a link-local address is not local, and an engine can forward a published port from
+	/// one. Where the server refuses the host for that reason, each such realm is set to <c>sslRequired=none</c> with the
+	/// administration CLI inside the container, so that the host is served as it is where the engine forwards from a
+	/// private address. A realm that demands HTTPS from every address is not changed. Custom wait strategies replace this
+	/// step.
+	/// </para>
+	/// </remarks>
 	public override KeycloakContainer Build()
 	{
 		Validate();
@@ -154,7 +167,8 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 		var waitStrategy = Wait.ForUnixContainer()
 			.UntilMessageIsLogged("Added user '[^']+' to realm '[^']+'|Created temporary admin user with username \\S+")
 			.UntilHttpRequestIsSucceeded(request =>
-				request.ForPath("/health/ready").ForPort(isMajorVersionGreaterOrEqual25 ? KeycloakHealthPort : KeycloakPort));
+				request.ForPath("/health/ready").ForPort(isMajorVersionGreaterOrEqual25 ? KeycloakHealthPort : KeycloakPort))
+			.AddCustomWaitStrategy(new WaitUntil());
 
 		var keycloakBuilder = DockerResourceConfiguration.WaitStrategies.Count() > 1 ? this : WithWaitStrategy(waitStrategy);
 		return new KeycloakContainer(keycloakBuilder.DockerResourceConfiguration);
@@ -203,5 +217,84 @@ public sealed class KeycloakBuilder : ContainerBuilder<KeycloakBuilder, Keycloak
 	protected override KeycloakBuilder Merge(KeycloakConfiguration oldValue, KeycloakConfiguration newValue)
 	{
 		return new KeycloakBuilder(new KeycloakConfiguration(oldValue, newValue));
+	}
+
+	/// <summary>
+	/// Waits until the server accepts the host, and lets it in where it demands HTTPS from the host's address.
+	/// </summary>
+	private sealed class WaitUntil : IWaitUntil
+	{
+		private const string AdminCli = "/opt/keycloak/bin/kcadm.sh";
+
+		private const string AdminCliConfiguration = "/tmp/kcadm.config";
+
+		// The library logs the command of every exec, so the command names the variables that hold the administrator, which
+		// the builder sets for every version, and the shell in the container reads them. The CLI reaches the server over
+		// the loopback address of the container, which never needs HTTPS.
+		private static readonly string[] LogIn =
+		[
+			"/bin/sh",
+			"-c",
+			AdminCli + " config credentials --config " + AdminCliConfiguration + " --server http://localhost:" + KeycloakPort.ToString(CultureInfo.InvariantCulture)
+				+ " --realm master --user \"$KEYCLOAK_ADMIN\" --password \"$KEYCLOAK_ADMIN_PASSWORD\"",
+		];
+
+		/// <inheritdoc />
+		public async Task<bool> UntilAsync(IContainer container)
+		{
+			HttpStatusCode? status = null;
+
+			var request = new HttpWaitStrategy()
+				.ForPath("/realms/master/.well-known/openid-configuration")
+				.ForPort(KeycloakPort)
+				.ForStatusCodeMatching(statusCode =>
+				{
+					status = statusCode;
+					return true;
+				});
+
+			if (!await request.UntilAsync(container)
+				.ConfigureAwait(false))
+			{
+				return false;
+			}
+
+			if (status == HttpStatusCode.Forbidden)
+			{
+				await AcceptHostAsync(container)
+					.ConfigureAwait(false);
+			}
+
+			return true;
+		}
+
+		private static async Task AcceptHostAsync(IContainer container)
+		{
+			_ = await container.ExecAsync(LogIn)
+				.ThrowOnFailure()
+				.ConfigureAwait(false);
+
+			var listing = await RunAsync(container, "get", "realms", "--fields", "realm,sslRequired")
+				.ConfigureAwait(false);
+
+			using var realms = JsonDocument.Parse(listing.Stdout);
+
+			foreach (var realm in realms.RootElement.EnumerateArray())
+			{
+				if (!"external".Equals(realm.GetProperty("sslRequired").GetString(), StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+
+				_ = await RunAsync(container, "update", "realms/" + Uri.EscapeDataString(realm.GetProperty("realm").GetString()!), "-s", "sslRequired=NONE")
+					.ConfigureAwait(false);
+			}
+		}
+
+		private static Task<ExecResult> RunAsync(IContainer container, params string[] arguments)
+		{
+			return container.ExecAsync([AdminCli, .. arguments, "--config", AdminCliConfiguration])
+				.ThrowOnFailure();
+		}
 	}
 }

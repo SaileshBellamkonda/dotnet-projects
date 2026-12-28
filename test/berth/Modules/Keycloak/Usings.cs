@@ -12,4 +12,6 @@ global using JetBrains.Annotations;
 
 global using Keycloak.Net;
 
+global using Microsoft.Extensions.Logging.Testing;
+
 global using Xunit;

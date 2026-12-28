@@ -3,6 +3,7 @@
 	<ItemGroup>
 		<PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
 		<PackageReference Include="Keycloak.Net.Core" />
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
 	</ItemGroup>
 
 	<ItemGroup>

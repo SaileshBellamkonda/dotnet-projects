@@ -10,9 +10,15 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 {
 	private readonly KeycloakContainer _keycloakContainer;
 
-	private KeycloakContainerTest(KeycloakContainer keycloakContainer)
+	private readonly string _username;
+
+	private readonly string _password;
+
+	private KeycloakContainerTest(KeycloakContainer keycloakContainer, string username = KeycloakBuilder.DefaultUsername, string password = KeycloakBuilder.DefaultPassword)
 	{
 		_keycloakContainer = keycloakContainer;
+		_username = username;
+		_password = password;
 	}
 
 	public async ValueTask InitializeAsync()
@@ -51,7 +57,7 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 	public async Task MasterRealmIsEnabled()
 	{
 		// Given
-		var keycloakClient = new KeycloakClient(_keycloakContainer.GetBaseAddress(), KeycloakBuilder.DefaultUsername, KeycloakBuilder.DefaultPassword);
+		var keycloakClient = new KeycloakClient(_keycloakContainer.GetBaseAddress(), _username, _password);
 
 		// When
 		var masterRealm = await keycloakClient.GetRealmAsync("master", TestContext.Current.CancellationToken)
@@ -59,6 +65,11 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 
 		// Then
 		Assert.True(masterRealm.Enabled);
+		AssertStartLoggedNoSecret();
+	}
+
+	protected virtual void AssertStartLoggedNoSecret()
+	{
 	}
 
 	protected virtual ValueTask DisposeAsyncCore()
@@ -75,12 +86,32 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 		}
 	}
 
+	// An administrator of its own, with characters that a shell would expand, where the start may have to log in inside the
+	// container: before version 26, on an engine that forwards from an address that the server takes for external.
 	[UsedImplicitly]
 	public sealed class KeycloakV25Configuration : KeycloakContainerTest
 	{
+		private const string Username = "keeper";
+
+		private const string Password = "not in $HOME logs";
+
+		private readonly FakeLogger _logger;
+
 		public KeycloakV25Configuration()
-			: base(new KeycloakBuilder(TestSession.GetImageFromDockerfile(stage: "v25_0_6")).Build())
+			: this(new FakeLogger())
 		{
+		}
+
+		private KeycloakV25Configuration(FakeLogger logger)
+			: base(new KeycloakBuilder(TestSession.GetImageFromDockerfile(stage: "v25_0_6")).WithUsername(Username).WithPassword(Password).WithLogger(logger).Build(), Username, Password)
+		{
+			_logger = logger;
+		}
+
+		protected override void AssertStartLoggedNoSecret()
+		{
+			// The library logs the command of every exec.
+			Assert.DoesNotContain(_logger.Collector.GetSnapshot(), record => record.Message.Contains(Password, StringComparison.Ordinal));
 		}
 	}
 
@@ -114,6 +145,24 @@ public abstract class KeycloakContainerTest : IAsyncLifetime
 
 			// Then
 			Assert.Collection(realms, realm => Assert.True(realm.Enabled), realm => Assert.True(realm.Enabled));
+		}
+
+		// An imported realm demands HTTPS from an external address by default, as the master realm does. Where the engine
+		// forwards from an address that the server takes for external, the start has to accept the host there too.
+		[Fact]
+		[Trait(nameof(DockerCli.DockerPlatform), nameof(DockerCli.DockerPlatform.Linux))]
+		public async Task ImportedRealmAcceptsTheHost()
+		{
+			// Given
+			using var httpClient = new HttpClient();
+			httpClient.BaseAddress = new Uri(_keycloakContainer.GetBaseAddress());
+
+			// When
+			using var httpResponse = await httpClient.GetAsync(new Uri("/realms/test-realm/.well-known/openid-configuration", UriKind.Relative), TestContext.Current.CancellationToken)
+				.ConfigureAwait(true);
+
+			// Then
+			Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
 		}
 	}
 }
