@@ -21,8 +21,8 @@ public sealed class NetConfTlsOptions
 	/// <summary>Gets the pins: the SHA-256 of the subject public key info of a certificate, in base64.</summary>
 	/// <value>Empty by default, at most 16. It has to be empty with <see cref="NetConfTrustMode.System"/> and must not be empty otherwise.</value>
 	/// <remarks>
-	/// A pin on the certificate of the server identifies its key, so its host name and validity period are not judged. A pin on an authority needs the server to send that certificate, a verified path from the certificate of the server to it,
-	/// a validity period that holds now and the host name of the device. With <see cref="CheckRevocation"/>, a pinned intermediate authority also needs the server to send the root above it, because no revocation list is fetched for a path without one.
+	/// A pin on the certificate of the server identifies its key, so its host name and validity period are not judged. A pin on an authority needs that certificate, sent by the server or in the certificate store of the system, a verified path from the certificate of the server to it,
+	/// a validity period that holds now and the host name of the device. With <see cref="CheckRevocation"/>, a pinned intermediate authority also needs the root above it, sent or in that store, because no revocation list is fetched for a path without one.
 	/// </remarks>
 	public IList<string> ServerCertificatePins { get; } = [];
 

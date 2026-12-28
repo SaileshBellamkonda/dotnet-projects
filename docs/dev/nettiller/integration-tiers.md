@@ -414,16 +414,16 @@ DOCKER_HOST=unix:///nonexistent.sock dotnet test --project test/nettiller/Integr
 
 `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`) is a console program that wires the libraries the
 way an application does and drives them against a scripted Telnet device that the host itself serves on the loopback
-interface (no external process, no Docker). It references exactly twelve NetTiller projects: `NetTiller.Core`, the umbrella
-`NetTiller.Drivers`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
+interface (no external process, no Docker). It references exactly thirteen NetTiller projects: `NetTiller.Core`, the umbrella
+`NetTiller.Drivers`, `NetTiller.Protocol.NetConf`, `NetTiller.Protocol.RestConf`, `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`,
 `NetTiller.Health`, `NetTiller.Leasing.InMemory`, `NetTiller.Resilience` and the four `NetTiller.Governance` projects. It reaches the vendor driver projects only through the
 umbrella verbs (`AddDefaultDrivers`, `AddDefaultTemplates`), and the experimental Huawei package,
 which no umbrella verb adds, through its own verbs, and registers the governance projects through their
 individual verbs (`AddPolicyEngine`, `AddHashChainedAudit` with a file destination, `AddCallbackApproval`,
 `AddDangerousCommandLists`).
 
-It has 18 steps: `drivers`, `options`, `commands`, `config`, `detect`, `text`, `parsers`, `structured`, `embedded`,
-`health`, `telemetry`, `features`, `seams`, `lease`, `files`, `restconf`, `transcripts` and `ssh`. They cover the code paths
+It has 19 steps: `drivers`, `options`, `commands`, `config`, `detect`, `text`, `parsers`, `structured`, `embedded`,
+`health`, `telemetry`, `features`, `seams`, `lease`, `files`, `restconf`, `netconf`, `transcripts` and `ssh`. They cover the code paths
 that are risky under trimming and ahead-of-time compilation: dependency injection of the client and the protocol verbs, options
 bound by the source-generated binder and validated by the source-generated validators, the driver registry, regular
 expressions, the transcript sink, health checks, the structured parser chain, the comparison and snapshot of structured
@@ -465,6 +465,8 @@ dotnet publish test/nettiller/Integration/AotSmoke -c Release -f net10.0 -r linu
 artifacts/aot-smoke/GoldBull.NetTiller.Integration.AotSmoke expect-native > actual.txt
 diff --strip-trailing-cr test/nettiller/Integration/AotSmoke/expected-output.txt actual.txt
 ```
+The `netconf` step exchanges the hello, reads a configuration and runs a confirmed commit with its confirmation through a
+pair of pipes that replaces the TLS connector, so it opens no socket.
 
 The findings about native AOT are in [section 15.8](../../guide/nettiller/15-known-limitations.md#158-native-aot-and-trimming).
 
@@ -506,3 +508,17 @@ run**. The Clixon server has only what the tests need on top of the example: a T
 and the certificates of the run. As the example ships it, it closes a TLS connection that offers no ALPN, so the client names
 `http/1.1` there, and it answers the read of its capabilities with status 400 and the tag `unknown-element`, which the client
 takes for a server that announces none. Clixon does not implement YANG Patch, so that row skips.
+
+### The NETCONF test tiers (`test/nettiller/Protocol/NetConf`)
+
+The NETCONF package has no integration project and no tests against a real server or device. Its test project holds two
+tiers, neither of which needs Docker, a lab or an external process, and no test carries a `Category` trait that excludes it
+from the default run.
+
+| Tier | Where | What stands in for the device | Network |
+|---|---|---|---|
+| In memory | `Loopback/` and the `NetConf*Tests` of the project | `NetConfLoopbackServer` behind `NetConfLoopbackConnector` | None. This is also how the endpoint contract runs, with `NetConfContractHarness`. |
+| TLS | `Loopback/NetConfTlsLoopbackFixture.cs` | The same server on a TLS listener, with a client certificate | Loopback sockets on a free port. |
+
+The doubles are described under [NETCONF doubles](testing.md#132-test-doubles-nettillertestkit-and-testnettillercoretestdoubles).
+The workflow and Durable Task layers have no integration tier: their test projects run against fakes in the process.

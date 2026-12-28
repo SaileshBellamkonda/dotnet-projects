@@ -3,12 +3,12 @@
 ## 2. Projects, packages and layering
 
 NetTiller is a product of this repository (`src/nettiller/`): a project's tier follows from its path and name and is never
-declared (`docs/dev/architecture.md#tiers`). It has 51 projects, all packable: the 48 of the table below (the four engine layers of the RESTCONF package share one row)
+declared (`docs/dev/architecture.md#tiers`). It has 57 projects, all packable: the 54 of the table below (the four engine layers of the RESTCONF package share one row, as do the five of the NETCONF package)
 and the three of the Durable Task layer. The package ID, assembly name and root namespace of a project are
 `GoldBull.<project name>`; `NetTiller.Workflow.Abstractions` trims `.Abstractions` and uses the namespace
 `GoldBull.NetTiller.Workflow` (its package ID stays `GoldBull.NetTiller.Workflow.Abstractions`). `NetTiller.Workflow.Abstractions` is a Contract-tier project, like the other `.Abstractions` projects of the table, and every other project of the
-table is a Library-tier project. 34 of the 48 are built AOT-compatible (`IsAotCompatible=true`); `NetTiller.ContainerLab`,
-the three projects of the workflow layer, the four engine layers of the RESTCONF package and the six engine layers of the compliance pack are not ([section 15.8](15-known-limitations.md#158-native-aot-and-trimming)).
+table is a Library-tier project. 35 of the 54 are built AOT-compatible (`IsAotCompatible=true`); `NetTiller.ContainerLab`,
+the three projects of the workflow layer, the engine layers of the RESTCONF and NETCONF packages and the six engine layers of the compliance pack are not ([section 15.8](15-known-limitations.md#158-native-aot-and-trimming)).
 
 | Project | Path under `src/nettiller` | Purpose | Depends on |
 |---|---|---|---|
@@ -18,6 +18,8 @@ the three projects of the workflow layer, the four engine layers of the RESTCONF
 | `NetTiller.Protocol.Telnet` | `Protocol/Telnet` | The Telnet transport: an RFC 854/855 codec that refuses every option, bounded parsing of untrusted negotiation bytes, XON/XOFF of the device honoured as flow control for the writes, off until `TelnetOptions.Allow`. | `NetTiller.Core` |
 | `NetTiller.Protocol.RestConf` | `Protocol/RestConf` | The RESTCONF (RFC 8040) client, the first endpoint protocol ([chapter 19](19-restconf.md)): typed `IRestConfClient` verbs over HTTPS with certificate, bearer or basic authentication, pinned or system trust, and YANG Patch (RFC 8072). It is carried by `System.Net.Http` and registers through `UseRestConfProtocol`. | `NetTiller.Core` |
 | `NetTiller.Protocol.RestConf.Workflow.Abstractions`, `.Workflow.Steps`, `.DTFx.Abstractions`, `.DTFx.Activities` | `Protocol/RestConf/Workflow`, `Protocol/RestConf/DTFx` | The step and activity layers of the RESTCONF package (satellites, [section 18](18-satellite-authoring.md#18-satellite-authoring-guide)): the `RestConf/*` steps and the RESTCONF Durable Task activities. | `NetTiller.Protocol.RestConf`, the engine layers they extend |
+| `NetTiller.Protocol.NetConf` | `Protocol/NetConf` | The NETCONF (RFC 6241) client over TLS ([chapter 22](22-netconf.md)): typed `INetConfClient` operations, transactions and confirmed commit, registered through `UseNetConfProtocol`. It is carried by `System.Net.Security`. | `NetTiller.Core` |
+| `NetTiller.Protocol.NetConf.Workflow.Abstractions`, `.Workflow.Steps`, `.DTFx.Abstractions`, `.DTFx.Activities`, `.DTFx` | `Protocol/NetConf/Workflow`, `Protocol/NetConf/DTFx` | The step, activity and orchestration layers of the NETCONF package: the `NetConf/*` steps and activities and `NetConf/ApplyWithVerification`. | `NetTiller.Protocol.NetConf` (the steps and activities), the engine layers they extend |
 | `NetTiller.Templates.TextExtract` | `Templates/TextExtract` | The template engine: the output parser that runs TextExtract templates from a directory, from template providers and from template packs, the verbs `UseTextExtractTemplates` and `AddTemplateProvider`, and the template suggester. It embeds no template. | `TextExtract` (foundation), `NetTiller.Core`, DI abstractions |
 | `NetTiller.Drivers.<Vendor>` (11 projects) | `Drivers/<Vendor>` | `Arista`, `Cisco`, `Fortinet`, `Frr`, `Huawei` (experimental), `Juniper`, `Linux`, `MikroTik`, `Nokia`, `PaloAlto`, `Vyos`: the platform descriptors and drivers of one vendor, their port-state profiles and rules, and, except for `Frr` and `Nokia`, its templates ([the verbs](#vendor-driver-and-template-verbs)). | `NetTiller.Core`, `NetTiller.Profiles` |
 | `NetTiller.Drivers` | `Drivers` | The umbrella package: verbs that add or remove the drivers and templates of every vendor at once ([The umbrella package](#the-umbrella-package)). | `NetTiller.Core`, the 11 vendor projects |
@@ -59,14 +61,15 @@ each other (`ProductArchitectureRuleTests`). A pack outside this repository adds
 (`NetTiller.<Pack>.Workflow.*`, `NetTiller.<Pack>.DTFx.*`) on the facade of `NetTiller.Workflow.Steps` and
 `NetTiller.DTFx.Activities`; see [section 18](18-satellite-authoring.md#18-satellite-authoring-guide).
 
-The 53 projects under `test/nettiller` mirror the sources:
+The 56 projects under `test/nettiller` mirror the sources:
 
-- one project each for `NetTiller.Core`, the profiles package, the three protocol packages, the template package,
+- one project each for `NetTiller.Core`, the profiles package, the four protocol packages, the template package,
   `NetTiller.ContainerLab`, `NetTiller.Health`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Testing`
   (replay, fake device, the decorators with the recording transport and `AddRecording`, the contract scenario sets), the
   four governance packages, the workflow layer (`NetTiller.Workflow.Tests`, `NetTiller.Workflow.Steps.Tests`) and the
   Durable Task layer (`NetTiller.DTFx.Tests`, `NetTiller.DTFx.Activities.Tests`), and the step and activity layers of the
-  RESTCONF package (`NetTiller.Protocol.RestConf.Workflow.Steps.Tests`, `NetTiller.Protocol.RestConf.DTFx.Activities.Tests`);
+  RESTCONF package (`NetTiller.Protocol.RestConf.Workflow.Steps.Tests`, `NetTiller.Protocol.RestConf.DTFx.Activities.Tests`) and of the
+  NETCONF package (`NetTiller.Protocol.NetConf.Workflow.Steps.Tests`, `NetTiller.Protocol.NetConf.DTFx.Activities.Tests`);
 - three inventory test projects: the package and its NetBox and Nautobot sources (`NetTiller.Inventory*.Tests`);
 - six Management test projects: the archive and its PostgreSQL store, the compliance package and its baselines, and the
   compliance steps and activities (`NetTiller.Management.*.Tests`);
@@ -275,10 +278,10 @@ registration order). The ids are public constants of `FeatureSeams`, and a verb 
 | Capability provider | `capability-provider` | multi | `AddCapabilityProvider<TCapability, TProvider>` | the whole container |
 | Health check | `health-check` | multi | `AddHealthChecks`, `RemoveHealthChecks` (the checks of the engine) and `AddFeatureHealthCheck<T>` (the catalog check), all of `NetTiller.Health` | the credential domain for the engine checks, the whole container for the catalog check |
 | Transport decorator | `transport-decorator` | ordered | `AddRecording`, `AddFaultInjection` (`NetTiller.Testing`) | the credential domain |
-| Management capability | `management-capability` | multi | `AddEndpointProtocol`, `UpdateEndpointProtocol`, `RemoveEndpointProtocol` (the last two experimental, `GBNP0003`); `NetTiller.Protocol.RestConf` ships the one endpoint protocol (`UseRestConfProtocol` adds it) | the credential domain of the builder |
+| Management capability | `management-capability` | multi | `AddEndpointProtocol`, `UpdateEndpointProtocol`, `RemoveEndpointProtocol` (the last two experimental, `GBNP0003`); `NetTiller.Protocol.RestConf` (`UseRestConfProtocol`) and `NetTiller.Protocol.NetConf` (`UseNetConfProtocol`) ship an endpoint protocol each | the credential domain of the builder |
 
 The seams of the lease store, the session write gate and the connection guard are open to packages; the only lease store
-that ships is the in-memory one, and the one management protocol that ships is RESTCONF.
+that ships is the in-memory one, and the management protocols that ship are RESTCONF and NETCONF.
 
 #### Vendor driver and template verbs
 

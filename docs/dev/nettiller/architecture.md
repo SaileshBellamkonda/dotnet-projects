@@ -21,7 +21,8 @@ sanctioned cross-product exceptions ([the sanctioned cross-product exceptions](.
 Durable Task layer is built the same way on the Durable Task base library. A protocol pack follows the same pattern: the
 RESTCONF package `NetTiller.Protocol.RestConf` is a standalone project, and its engine-facing layers are projects below its
 folder, `Workflow/Abstractions`, `Workflow/Steps`, `DTFx/Abstractions` and `DTFx/Activities`, which the package never
-references.
+references. The NETCONF package `NetTiller.Protocol.NetConf` is laid out the same way and has a fifth project, the
+orchestrations in `DTFx`.
 
 Namespaces follow the project names (`GoldBull.NetTiller.Core`, `GoldBull.NetTiller.Protocol.Ssh`, ...). The
 sub-namespaces of `NetTiller.Core` come from its top-level folders; the folders that hold only internal types (`Engine`,
@@ -37,10 +38,10 @@ Guarantee: no standalone NetTiller project references the workflow engine (`Work
 Durable Task project (`DTFx`, `DTFx.*` or any project with a `.DTFx` segment), a package of the workflow engine or the
 Durable Task stack (`GoldBull.Workflow*`, `GoldBull.DTFx*`, `DurableTask`, `LLL.`), ASP.NET Core, or the concrete
 `Microsoft.Extensions.Hosting` packages, directly or transitively. The standalone projects are all projects under
-`src/nettiller` outside the `Workflow` and `DTFx` layers (35 today: the core, profiles, the three protocol packages, the
+`src/nettiller` outside the `Workflow` and `DTFx` layers (36 today: the core, profiles, the four protocol packages, the
 template engine, the 11 vendor packages and the umbrella, health, inventory and its Nautobot and NetBox sources, resilience,
 both lease stores, the configuration archive, its PostgreSQL store, compliance and its baseline rules, the four
-governance packages, testing and ContainerLab). The `Workflow` and `DTFx` projects of the RESTCONF pack are not among them. The list is derived from the project files, so a new package is held to the rules without
+governance packages, testing and ContainerLab). The `Workflow` and `DTFx` projects of the RESTCONF and NETCONF packs are not among them. The list is derived from the project files, so a new package is held to the rules without
 anyone editing a list, and a rule requires that a project's folder and name agree on whether it belongs to an engine
 layer (`Workflow` or `DTFx`).
 
@@ -68,11 +69,11 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   [section 18](../../guide/nettiller/18-satellite-authoring.md#18-satellite-authoring-guide)); `NetTiller.Workflow.Steps` and `NetTiller.DTFx.Activities` reference no
   protocol package;
 - a standalone project other than `NetTiller.Protocol.Ssh`, or a project it reaches, declares `SSH.NET`, or
-  `NetTiller.Protocol.Telnet` declares a package, or `NetTiller.Protocol.RestConf` declares a package or sets
-  `IsAotCompatible` to anything but `true` (it keeps the claim that the root build file gives every project, so the trim
+  `NetTiller.Protocol.Telnet` declares a package, or `NetTiller.Protocol.RestConf` or `NetTiller.Protocol.NetConf`
+  declares a package or sets `IsAotCompatible` to anything but `true` (each keeps the claim that the root build file gives every project, so the trim
   and native-AOT analyzers run over it);
 - the test project of a protocol package references anything but that package and the shared test library
-  `NetTiller.TestKit` (the RESTCONF one may also reference `NetTiller.Testing`), or its closure holds a workflow or
+  `NetTiller.TestKit` (the RESTCONF and NETCONF ones may also reference `NetTiller.Testing`), or its closure holds a workflow or
   Durable Task project or package;
 - the workflow layers or the Durable Task layers of the RESTCONF pack leave their seam. Workflow side:
   `NetTiller.Protocol.RestConf.Workflow.Abstractions` references `NetTiller.Workflow.Abstractions` and may reference
@@ -83,6 +84,10 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   `NetTiller.Protocol.RestConf`, `NetTiller.DTFx.Activities`, `NetTiller.DTFx.Abstractions`, `NetTiller.Core` and
   `DTFx.Core`. None of the four reaches a project with a segment of the other engine or another protocol package, and
   the two Abstractions projects reach neither `NetTiller.Core` nor `NetTiller.Protocol.RestConf`;
+- the layers of the NETCONF pack leave the same seam, with `NetTiller.Protocol.NetConf` in place of the RESTCONF package:
+  the two Abstractions, `.Workflow.Steps` and `.DTFx.Activities` projects have the references of the list above, and
+  `NetTiller.Protocol.NetConf.DTFx`, the orchestrations, references exactly `NetTiller.Protocol.NetConf.DTFx.Abstractions`
+  and `DTFx.Core` and reaches neither `NetTiller.Core` nor the package;
 - a package breaks its [weight budget](../../guide/nettiller/02c-third-party-package-and-standalone-guarantee.md#package-weights);
 - a body of the workflow or Durable Task layers, built in or of a pack, reaches `NetTiller.Core`, the profiles package, a
   protocol package, the core of a pack, a template package or a step or activity layer, directly or through any chain of
@@ -109,7 +114,7 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   declared by a shipped project.
 
 A second rule set pins the native-AOT smoke host (`NetTillerAotSmokeRuleTests`): it references exactly `NetTiller.Core`,
-`NetTiller.Drivers`, `NetTiller.Health`, `NetTiller.Leasing.InMemory`, `NetTiller.Protocol.RestConf`,
+`NetTiller.Drivers`, `NetTiller.Health`, `NetTiller.Leasing.InMemory`, `NetTiller.Protocol.NetConf`, `NetTiller.Protocol.RestConf`,
 `NetTiller.Protocol.Ssh`, `NetTiller.Protocol.Telnet`, `NetTiller.Resilience` and the four governance packages; it reaches the vendor packages only
 through the umbrella and calls no vendor verb; nothing it reaches is a workflow, Durable Task or template-parsing
 project; and it is published native with warnings fatal ([section 13.8](integration-tiers.md#138-the-native-aot-smoke-host)). Two
@@ -139,10 +144,10 @@ reference rule between protocol packages is unchanged: each references `NetTille
 The purity words include `gnoi` and `grpc`, so the core names neither: a management protocol belongs to a protocol
 package.
 
-SSH and Telnet are session transports; a protocol package that is not one, RESTCONF today, is an endpoint protocol, and
+SSH and Telnet are session transports; a protocol package that is not one, RESTCONF and NETCONF today, is an endpoint protocol, and
 three more rules apply to it: a public `Use...Protocol` verb reaches `AddEndpointProtocol` with the owner constant of the
 package (`EndpointRegistrationRuleTests`); its log event ids lie in a block of its own inside 7000 to 7399, which is 7200 to
-7299 for RESTCONF (`ProtocolLogRangeRuleTests`); and a type that can put bytes on the wire is named only in a class whose
+7299 for RESTCONF and 7100 to 7199 for NETCONF (`ProtocolLogRangeRuleTests`); and a type that can put bytes on the wire is named only in a class whose
 name ends in `Exchange`, `Connection` or `Connector`, in a package that names `IDeviceOperationRunner` and calls `RunAsync`
 (`GovernedOperationRuleTests`).
 

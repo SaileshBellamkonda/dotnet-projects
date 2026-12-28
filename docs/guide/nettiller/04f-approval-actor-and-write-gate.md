@@ -238,8 +238,9 @@ them carries a command, a pattern, a host value or the text of a hook. The excep
 The [device operation runner](04e-sessions-leases-and-filters.md#endpoint-leases) governs a typed operation of a
 management protocol with the same seams as a command-line call. The context has the kind `Management`, the
 `OperationName`, the `Access`, the `Protocol` and `IsDryRun`, and `CommandCount` is the `ItemCount` of the spec.
-RESTCONF is the one protocol package that ships, and
-[section 19.6](19-restconf.md#196-what-policy-approval-the-write-gate-and-the-audit-see) lists the name, the access and the intent text of each of its operations.
+For RESTCONF,
+[section 19.6](19-restconf.md#196-what-policy-approval-the-write-gate-and-the-audit-see) lists the name, the access and the intent text of each operation; for NETCONF,
+[section 22.8](22-netconf.md#228-what-policy-approval-the-write-gate-and-the-audit-see) does.
 
 | Feature | What it does with a typed operation |
 |---|---|

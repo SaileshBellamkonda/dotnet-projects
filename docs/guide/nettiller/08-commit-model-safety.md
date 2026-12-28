@@ -37,6 +37,13 @@ The trial commit and the check are reachable only through `CommitRequest`
 ([section 8.2](#82-commitafter-and-committimeout)). Behaviour of each commit dialog that the tables do not show
 (questions, success markers, jobs) is in [section 7.1](07b-platform-notes-and-experimental-drivers.md#71-platform-notes-and-quirks).
 
+**NETCONF** has no platform descriptor for its commit: the capabilities of each device decide. With `:candidate`, a change
+edits the candidate and commits it, which every session shares; with `:confirmed-commit:1.1` it can be a commit that the
+device reverts unless it is confirmed; without a candidate, an edit of the running datastore takes effect at once. The
+NETCONF client runs the lock, the edit and the commit as one call, and saves to startup when the request asks
+([section 22.5](22-netconf.md#225-changing-the-configuration) and [section 22.6](22-netconf.md#226-confirmed-commit)). The
+guard rules below are those of the command line.
+
 ### 8.1 The guard rule
 
 **Rule.** A configuration request that could not leave the change on the device, or that asks for something the
