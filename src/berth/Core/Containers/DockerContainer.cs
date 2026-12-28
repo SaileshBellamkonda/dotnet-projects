@@ -760,6 +760,9 @@ namespace GoldBull.Berth.Containers
 
 			Logger.CompleteReadinessCheck(_container.ID!);
 
+			await DrainEndedOutputAsync(ct)
+				.ConfigureAwait(false);
+
 			StartedTime = DateTime.TryParse(_container.State!.StartedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var startedTime) ? startedTime : DateTime.UtcNow;
 
 			if (_configuration.ConnectionStringProviderFactory != null)
@@ -896,6 +899,41 @@ namespace GoldBull.Berth.Containers
 		protected override bool Exists()
 		{
 			return ContainerHasBeenCreatedStates.HasFlag(State);
+		}
+
+		/// <summary>
+		/// Awaits the rest of the output of a container that has ended.
+		/// </summary>
+		/// <remarks>
+		/// The wait strategies read the log of the container on their own, so they can pass before the consumer has
+		/// received anything.
+		/// </remarks>
+		/// <param name="ct">Cancellation token.</param>
+		/// <returns>Task that completes when the output of an ended container has arrived.</returns>
+		private async Task DrainEndedOutputAsync(CancellationToken ct)
+		{
+			if (_attachedStream is not AttachedStream)
+			{
+				return;
+			}
+
+			State? state;
+
+			try
+			{
+				state = (await _client.Container.ByIdAsync(_container.ID!, ct)
+					.ConfigureAwait(false)).State;
+			}
+			catch (DockerContainerNotFoundException)
+			{
+				state = null;
+			}
+
+			if (AttachedStream.HasEnded(state))
+			{
+				await DisposeAttachedStreamAsync(drain: true)
+					.ConfigureAwait(false);
+			}
 		}
 
 		/// <summary>

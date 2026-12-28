@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using GoldBull.Berth.Clients;
+using GoldBull.Berth.Models;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -33,4 +34,12 @@ public sealed class AttachedStreamTest
 
 		Assert.True(copy.IsCompletedSuccessfully);
 	}
+
+	[Theory]
+	[InlineData("running", false)]
+	[InlineData("paused", false)]
+	[InlineData("exited", true)]
+	[InlineData("dead", true)]
+	public void OutputIsAwaitedToItsEndOfAContainerThatRunsNoMore(string status, bool ended)
+		=> Assert.Equal(ended, AttachedStream.HasEnded(new State { Status = status }));
 }

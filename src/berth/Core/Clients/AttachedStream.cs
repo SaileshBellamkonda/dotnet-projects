@@ -11,6 +11,7 @@ namespace GoldBull.Berth.Clients
 	using System.Threading.Tasks;
 
 	using GoldBull.Berth.Configurations;
+	using GoldBull.Berth.Models;
 	using GoldBull.Berth.Runtimes.Cli;
 
 	using Microsoft.Extensions.Logging;
@@ -85,6 +86,13 @@ namespace GoldBull.Berth.Clients
 			var cts = new CancellationTokenSource();
 			return new AttachedStream(containers.ReadLogsAsync(id, request, outputConsumer.Stdout, outputConsumer.Stderr, cts.Token), cts, id, logger);
 		}
+
+		/// <summary>
+		/// Tells whether a container writes no more, so that its output can be copied to the end.
+		/// </summary>
+		/// <param name="state">The state of the container, or <see langword="null" /> when it is gone.</param>
+		/// <returns><see langword="true" /> unless the container runs.</returns>
+		public static bool HasEnded(State? state) => state?.Status is not ("running" or "paused" or "restarting");
 
 		/// <summary>
 		/// Stops copying after the remaining output of a stopped container has arrived.

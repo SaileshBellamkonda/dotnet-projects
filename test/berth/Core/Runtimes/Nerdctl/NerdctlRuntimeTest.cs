@@ -392,6 +392,43 @@ public sealed class NerdctlRuntimeTest
 			},
 		};
 
+	/// <summary>
+	/// The output of an attached start comes from the log of the container, which is complete when it ends.
+	/// </summary>
+	/// <param name="before">The state and the end of the container before the start.</param>
+	/// <param name="logs">The options of <c>logs</c> between <c>--follow</c> and the id.</param>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Theory]
+	[InlineData("created 0001-01-01T00:00:00Z", "")]
+	[InlineData("running 0001-01-01T00:00:00Z", "--tail 0")]
+	[InlineData("exited 2026-01-01T00:00:00Z", "--since 1767225600")]
+	public async Task AnAttachedStartFollowsTheLog(string before, string logs)
+	{
+		_nerdctl.Output = before;
+
+		_ = await new NerdctlRunner(_nerdctl, static _ => 40000).RunAsync(new CliCommand("docker", ["start", "--attach", "id"]), Stream.Null, Stream.Null, TestContext.Current.CancellationToken);
+
+		Assert.Equal(["container", "start", "logs"], _nerdctl.Commands.Select(static command => command.Arguments[0]));
+		Assert.Equal(["start", "id"], _nerdctl.Commands[1].Arguments);
+		string followed = string.Join(' ', _nerdctl.Commands[2].Arguments.Where(static argument => argument != "--timestamps"));
+		Assert.Equal(string.Join(' ', new[] { "logs", "--follow", logs, "id" }.Where(static part => part.Length > 0)), followed);
+	}
+
+	/// <summary>
+	/// A start that fails is not followed by its log.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task AFailedAttachedStartKeepsItsExitCode()
+	{
+		_nerdctl.ExitCode = 1;
+
+		int exitCode = await new NerdctlRunner(_nerdctl, static _ => 40000).RunAsync(new CliCommand("docker", ["start", "--attach", "id"]), Stream.Null, Stream.Null, TestContext.Current.CancellationToken);
+
+		Assert.Equal(1, exitCode);
+		Assert.DoesNotContain(_nerdctl.Commands, static command => command.Arguments[0] == "logs");
+	}
+
 	private sealed class Fake : ICliRunner
 	{
 		public List<CliCommand> Commands { get; } = [];

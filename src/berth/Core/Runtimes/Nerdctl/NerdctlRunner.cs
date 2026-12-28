@@ -77,6 +77,9 @@ internal sealed partial class NerdctlRunner(ICliRunner runner, Func<ProtocolType
 			case ["build", ..]:
 				return await BuildAsync(command, arguments, standardOutput, standardError, cancellationToken)
 					.ConfigureAwait(false);
+			case ["start", "--attach", var id]:
+				return await StartAttachedAsync(command, id, standardOutput, standardError, cancellationToken)
+					.ConfigureAwait(false);
 			case ["network", "ls", ..]:
 				_ = arguments.Remove("--no-trunc");
 				break;
@@ -184,6 +187,43 @@ internal sealed partial class NerdctlRunner(ICliRunner runner, Func<ProtocolType
 		{
 			_ = turn.Release();
 		}
+	}
+
+	// "nerdctl start --attach" returns when the container ends, without waiting for what it still copies, so the output of
+	// a short run is lost. The log of the container is complete, so it is started and its log followed instead.
+	private async Task<int> StartAttachedAsync(CliCommand command, string id, Stream standardOutput, Stream standardError, CancellationToken cancellationToken)
+	{
+		CliResult before = await runner.CaptureAsync(command with { Arguments = ["container", "inspect", "--format", "{{.State.Status}} {{.State.FinishedAt}}", id] }, cancellationToken)
+			.ConfigureAwait(false);
+
+		string[] state = before.ExitCode == 0 ? before.OutputText.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [];
+
+		int exitCode = await runner.RunAsync(command with { Arguments = ["start", id] }, Stream.Null, standardError, cancellationToken)
+			.ConfigureAwait(false);
+
+		if (exitCode != 0)
+		{
+			return exitCode;
+		}
+
+		List<string> logs = ["logs", "--follow"];
+
+		if (state is ["running", ..])
+		{
+			// Only what is written from now on, as attaching does.
+			logs.AddRange(["--tail", "0"]);
+		}
+		else if (state is [_, var finished] && DateTimeOffset.TryParse(finished, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset ended) && ended.Year > 1)
+		{
+			// A container that ran before adds what follows its last end.
+			decimal seconds = (decimal)(ended - DateTimeOffset.UnixEpoch).Ticks / TimeSpan.TicksPerSecond;
+			logs.AddRange(["--since", seconds.ToString(CultureInfo.InvariantCulture)]);
+		}
+
+		logs.Add(id);
+
+		return await RunAsync(command with { Arguments = logs }, standardOutput, standardError, cancellationToken)
+			.ConfigureAwait(false);
 	}
 
 	private async Task<int> StopAsync(CliCommand command, string id, Stream standardOutput, Stream standardError, CancellationToken cancellationToken)
