@@ -87,10 +87,20 @@ public interface IFilesSteps
 	Task<FileHashResultV1> HashV1Async(FileHashRequestV1 request, CancellationToken cancellationToken = default);
 
 	/// <summary>Packs files into an archive.</summary>
+	/// <remarks>
+	/// <para>
+	/// A file is stored under its name and a folder under its name with its content. Links inside a folder are left out. The
+	/// destination must not be a source or lie inside one.
+	/// </para>
+	/// <para>
+	/// Files and folders both count as entries, <c>EntryCount</c> counts the files. The contents together and the archive itself
+	/// stay within the file limit. The archive gets no Unix permission that one of its sources does not give.
+	/// </para>
+	/// </remarks>
 	/// <param name="request">What to pack, and where.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the archive, its entry count and size.</returns>
-	/// <exception cref="StepFailureException">A path is refused, the sources do not suit the format, a limit is passed, or the destination exists and may not be replaced.</exception>
+	/// <exception cref="StepFailureException">A path is refused, the sources do not suit the format or share a name, a name holds a backslash or a colon, a limit is passed, or the destination is part of a source or exists and may not be replaced.</exception>
 	[Step(Name = "Files/Archive", Version = "V1", Label = "Pack files",
 		Description = "Packs files and folders into a zip, tar, tar.gz or gzip file.", ConnectionsMarked = true)]
 	Task<FileArchiveResultV1> ArchiveV1Async(FileArchiveRequestV1 request, CancellationToken cancellationToken = default);

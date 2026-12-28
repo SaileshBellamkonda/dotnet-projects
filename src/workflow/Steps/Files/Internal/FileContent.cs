@@ -120,6 +120,18 @@ internal static class FileContent
 	public static UnixFileMode? ModeOf(string path)
 		=> OperatingSystem.IsWindows() ? null : File.GetUnixFileMode(path) & PERMISSION_BITS;
 
+	/// <summary>Narrows the permissions of a new file to those that its content allows, before any content is in it.</summary>
+	/// <param name="target">The new file.</param>
+	/// <param name="replaced">The permissions of the file that it replaces, if it replaces one.</param>
+	/// <param name="content">The permissions that every source of the content allows.</param>
+	public static void Restrict(Stream target, UnixFileMode? replaced, UnixFileMode? content)
+	{
+		if (!OperatingSystem.IsWindows() && content is { } allowed && target is FileStream file)
+		{
+			SetMode(target, (replaced ?? File.GetUnixFileMode(file.SafeFileHandle)) & allowed);
+		}
+	}
+
 	/// <summary>Gives a new file the permissions of the one it stands in for, before any content is in it.</summary>
 	public static void SetMode(Stream target, UnixFileMode? mode)
 	{

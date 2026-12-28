@@ -71,7 +71,10 @@ internal sealed partial class FilesSteps(
 
 	/// <inheritdoc/>
 	public Task<FileArchiveResultV1> ArchiveV1Async(FileArchiveRequestV1 request, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
+	{
+		ArgumentNullException.ThrowIfNull(request);
+		return RunAsync("Files/Archive", "files_archive", () => ArchiveAsync(request, cancellationToken), cancellationToken);
+	}
 
 	/// <inheritdoc/>
 	public Task<FileExtractResultV1> ExtractV1Async(FileExtractRequestV1 request, CancellationToken cancellationToken = default)

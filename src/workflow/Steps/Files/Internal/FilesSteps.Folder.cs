@@ -111,7 +111,7 @@ internal sealed partial class FilesSteps
 	// through a link. Ignoring case on every platform can only refuse more.
 	private void RequireNoRoot(string path)
 	{
-		string place = Path.GetDirectoryName(path) is { } parent ? Path.Join(RealPath(parent), Path.GetFileName(path)) : path;
+		string place = Place(path);
 		foreach (string root in options.AllowedRoots.Concat(options.ReadOnlyRoots))
 		{
 			string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
@@ -121,6 +121,10 @@ internal sealed partial class FilesSteps
 			}
 		}
 	}
+
+	// The real place of a path whose last part is taken as it is named
+	private static string Place(string path)
+		=> Path.GetDirectoryName(path) is { } parent ? Path.Join(RealPath(parent), Path.GetFileName(path)) : path;
 
 	private static bool Holds(string folder, string path)
 		=> path.StartsWith(folder, StringComparison.OrdinalIgnoreCase)
