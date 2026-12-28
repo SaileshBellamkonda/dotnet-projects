@@ -144,6 +144,14 @@ jobs:
           filter: --filter-class *LocalPathGuard*
           name: nettiller-core-pathguard-windows
 
+      # The TLS stack of Windows differs, for client certificates above all.
+      - name: NetTiller.Protocol.RestConf.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj
+          name: nettiller-restconf-windows
+
       # The SSH libraries are supported on Windows as well as Linux. Cases that are not implemented yet are left out.
       - name: Ssh.Abstractions.Tests (Windows)
         if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
