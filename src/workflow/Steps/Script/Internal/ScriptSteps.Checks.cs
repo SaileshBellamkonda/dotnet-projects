@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 namespace GoldBull.Workflow.Steps.Script.Internal;
@@ -32,6 +33,7 @@ internal sealed partial class ScriptSteps
 		}
 
 		Regex? pattern = command.ArgumentPattern is { } text ? Anchored(text) : null;
+		long started = Stopwatch.GetTimestamp();
 		for (int index = 0; index < added.Length; index++)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
@@ -55,6 +57,12 @@ internal sealed partial class ScriptSteps
 			catch (RegexMatchTimeoutException)
 			{
 				throw Refuse($"Argument {index} took too long to check against the pattern of the command '{name}'.");
+			}
+
+			// All arguments share this time, or many slow ones would add up
+			if (Stopwatch.GetElapsedTime(started) > _patternTimeout)
+			{
+				throw Refuse($"The arguments took too long to check against the pattern of the command '{name}'.");
 			}
 		}
 
@@ -136,7 +144,13 @@ internal sealed partial class ScriptSteps
 	private string CheckFolders(string name, ScriptCommandOptions command, string? requested)
 	{
 		string program = Path.GetFullPath(command.FileName);
-		ThrowIfInWorkingRoot(name, program);
+		ThrowIfInWorkingRoot(program, $"The program of the command '{name}'");
+
+		// A script that an interpreter gets this way runs like a program
+		foreach (string argument in command.FixedArguments.Where(static argument => Path.IsPathFullyQualified(argument)))
+		{
+			ThrowIfInWorkingRoot(Path.GetFullPath(argument), $"A file that a fixed argument of the command '{name}' names");
+		}
 
 		// Not the current folder of the worker, which a workflow may be able to write to. Who can write to the folder of the
 		// program can replace the program already.
@@ -163,9 +177,9 @@ internal sealed partial class ScriptSteps
 		return Directory.Exists(folder) ? folder : throw Refuse("The working folder does not exist or is no folder.");
 	}
 
-	// Programs write below the working roots, so a program there could be replaced. Both the names and where their links
-	// lead are compared.
-	private void ThrowIfInWorkingRoot(string name, string program)
+	// Programs write below the working roots, so a file there could be replaced. Both the names and where their links lead
+	// are compared.
+	private void ThrowIfInWorkingRoot(string file, string subject)
 	{
 		if (options.AllowedWorkingRoots.Count == 0)
 		{
@@ -174,20 +188,20 @@ internal sealed partial class ScriptSteps
 
 		try
 		{
-			string[] programs = [program, FollowLinks(program)];
+			string[] names = [file, FollowLinks(file)];
 			foreach (string configured in options.AllowedWorkingRoots)
 			{
 				string root = Path.GetFullPath(configured);
 				string target = FollowLinks(root);
-				if (programs.Any(path => IsBelow(path, root) || IsBelow(path, target)))
+				if (names.Any(path => IsBelow(path, root) || IsBelow(path, target)))
 				{
-					throw Refuse($"The program of the command '{name}' lies below a working root.");
+					throw Refuse($"{subject} lies below a working root.");
 				}
 			}
 		}
 		catch (ConfinedPathException exception)
 		{
-			throw Refuse($"The program of the command '{name}' cannot be checked ({exception.Reason}).");
+			throw Refuse($"{subject} cannot be checked ({exception.Reason}).");
 		}
 	}
 }

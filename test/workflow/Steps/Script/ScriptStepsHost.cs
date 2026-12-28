@@ -39,6 +39,7 @@ internal sealed class ScriptStepsHost : IDisposable
 			// Takes any script, so that a test can say what the program does
 			ScriptCommandOptions shell = Command(Shell, "-c");
 			shell.AllowArguments = true;
+			shell.AllowStandardInput = true;
 			options.Commands["shell"] = shell;
 
 			// Prints the whole environment of the program

@@ -5,6 +5,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 
+using GoldBull.Workflow.Steps.Script.Internal;
+
 using Microsoft.Extensions.Options;
 
 namespace GoldBull.Workflow.Steps.Script;
@@ -48,6 +50,7 @@ public sealed class ScriptStepsRegistrationTests
 		Assert.Equal(TimeSpan.FromHours(1), options.MaxTimeout);
 		Assert.Equal(65_536, options.MaxOutputLength);
 		Assert.False(command.AllowArguments);
+		Assert.False(command.AllowStandardInput);
 		Assert.Null(command.ArgumentPattern);
 		Assert.Empty(command.FixedArguments);
 		Assert.Empty(command.AllowedEnvironment);
@@ -113,6 +116,52 @@ public sealed class ScriptStepsRegistrationTests
 			command.ArgumentPattern = pattern;
 			options.Commands["pattern"] = command;
 		});
+
+	/// <summary>
+	/// These variables make the loader or bash run code of a file they name, so a request that sets one runs what it likes.
+	/// </summary>
+	[Theory]
+	[InlineData("LD_PRELOAD")]
+	[InlineData("LD_LIBRARY_PATH")]
+	[InlineData("LD_AUDIT")]
+	[InlineData("DYLD_INSERT_LIBRARIES")]
+	[InlineData("BASH_ENV")]
+	public void AddScriptSteps_LoaderVariableAllowed_FailsAtStart(string variable)
+		=> AssertFailsAtStart(options =>
+		{
+			ScriptCommandOptions command = ScriptStepsHost.Command(ScriptStepsHost.Shell);
+			command.AllowedEnvironment.Add(variable);
+			options.Commands["loader"] = command;
+		});
+
+	/// <summary>
+	/// Other variables that decide what a program loads or runs have uses, so the host starts and says so in the log. An
+	/// ordinary name draws no warning.
+	/// </summary>
+	[Theory]
+	[InlineData("PATH", true)]
+	[InlineData("NODE_OPTIONS", true)]
+	[InlineData("PYTHONPATH", true)]
+	[InlineData("DOTNET_STARTUP_HOOKS", true)]
+	[InlineData("REPORT_REGION", false)]
+	public void AddScriptSteps_VariableThatLoadsCodeAllowed_IsWarnedAbout(string variable, bool warned)
+	{
+		RecordingLogger logger = new();
+		using ScriptStepsHost host = new(
+			options => options.Commands["shell"].AllowedEnvironment.Add(variable),
+			services => services.AddSingleton<ILogger<ScriptSteps>>(logger));
+
+		if (warned)
+		{
+			string entry = Assert.Single(logger.Entries);
+			Assert.Contains(variable, entry, StringComparison.Ordinal);
+			Assert.Contains("'shell'", entry, StringComparison.Ordinal);
+		}
+		else
+		{
+			Assert.Empty(logger.Entries);
+		}
+	}
 
 	private static void AssertFailsAtStart(Action<ScriptStepOptions> configure)
 	{

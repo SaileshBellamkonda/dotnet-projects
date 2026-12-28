@@ -3,7 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Workflow.Steps.Script.Internal;
@@ -190,7 +189,11 @@ public sealed class ScriptSafetyTests : IDisposable
 		ScriptStepsHost.SkipOnWindows();
 		RecordingLogger logger = new();
 		using ScriptStepsHost host = new(
-			static options => options.Commands["shell"].AllowedEnvironment.Add("GB_TEST_ALLOWED"),
+			static options =>
+			{
+				options.Commands["shell"].AllowedEnvironment.Add("GB_TEST_ALLOWED");
+				options.Commands["words"].AllowStandardInput = true;
+			},
 			services => services.AddSingleton<ILogger<ScriptSteps>>(logger));
 		Dictionary<string, string> variables = new() { ["GB_TEST_ALLOWED"] = "value-secret" };
 		ScriptRunRequestV1 failing = new(
@@ -225,6 +228,77 @@ public sealed class ScriptSafetyTests : IDisposable
 		Assert.Contains("takes no arguments", failure.Message, StringComparison.Ordinal);
 	}
 
+	/// <summary>
+	/// A script named by a fixed argument is run like a program, so it may not lie where programs write: in a root, linked
+	/// from a root to outside, or linked from outside into a root.
+	/// </summary>
+	[Theory]
+	[InlineData("inside")]
+	[InlineData("linkOut")]
+	[InlineData("linkIn")]
+	public async Task RunV1Async_FixedArgumentBelowAWorkingRoot_IsRefused(string placed)
+	{
+		ScriptStepsHost.SkipOnWindows();
+		string script = string.Empty;
+		using ScriptStepsHost host = new(options =>
+		{
+			string root = options.AllowedWorkingRoots[0];
+			script = placed == "linkIn" ? Path.Join(Path.GetDirectoryName(root), "outside", "script") : Path.Join(root, "script");
+			options.Commands["placed"] = ScriptStepsHost.Command(ScriptStepsHost.Shell, script);
+		});
+		string content = $"printf ran > '{host.Marker}'";
+		string target = placed switch
+		{
+			"linkOut" => Path.Join(host.Outside, "target"),
+			"linkIn" => Path.Join(host.Root, "target"),
+			_ => script,
+		};
+		await File.WriteAllTextAsync(target, content, TestContext.Current.CancellationToken).ConfigureAwait(true);
+		if (target != script)
+		{
+			_ = File.CreateSymbolicLink(script, target);
+		}
+
+		StepFailureException failure = await AssertRefusedAsync(host, new ScriptRunRequestV1("placed")).ConfigureAwait(true);
+
+		Assert.Contains("working root", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain(script, failure.Message, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Every argument here matches, each after much backtracking and well within the time of one match. Together they take
+	/// far longer than the one second that all arguments of a request have.
+	/// </summary>
+	[Fact]
+	public async Task RunV1Async_ArgumentsThatTogetherTakeTooLong_AreRefused()
+	{
+		using ScriptStepsHost host = new(static options => options.Commands["words"].ArgumentPattern = @"(?:(?:a|aa)+!|a+\?)");
+		string[] arguments = [.. Enumerable.Repeat(new string('a', 26) + "?", 1000)];
+
+		StepFailureException failure = await AssertRefusedAsync(host, new ScriptRunRequestV1("words", arguments)).ConfigureAwait(true);
+
+		Assert.Contains("took too long", failure.Message, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// A program that refuses to be killed still runs, so the failure must not read as if it never started: that would invite
+	/// a second run.
+	/// </summary>
+	[Fact]
+	public async Task RunV1Async_ProgramThatCannotBeEnded_SaysSo()
+	{
+		ScriptStepOptions options = new();
+		options.Commands["fixed"] = ScriptStepsHost.Command(ScriptStepsHost.Shell);
+		ScriptSteps steps = new(options) { RunProgram = static (_, _) => Task.FromException<ProcessRunResult>(new ProcessNotEndedException(4711)) };
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => steps.RunV1Async(new ScriptRunRequestV1("fixed"), TestContext.Current.CancellationToken)).ConfigureAwait(true);
+
+		Assert.Contains("could not be ended", failure.Message, StringComparison.Ordinal);
+		Assert.Contains("4711", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("started", failure.Message, StringComparison.Ordinal);
+	}
+
 	public void Dispose() => _host.Dispose();
 
 	/// <summary>Runs a request that must fail without the marker program having written its file.</summary>
@@ -233,18 +307,5 @@ public sealed class ScriptSafetyTests : IDisposable
 		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync(request)).ConfigureAwait(true);
 		Assert.False(File.Exists(host.Marker));
 		return failure;
-	}
-
-	private sealed class RecordingLogger : ILogger<ScriptSteps>
-	{
-		public ConcurrentQueue<string> Entries { get; } = new();
-
-		public IDisposable? BeginScope<TState>(TState state)
-			where TState : notnull => null;
-
-		public bool IsEnabled(LogLevel logLevel) => true;
-
-		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-			=> Entries.Enqueue($"{formatter(state, exception)} {exception}");
 	}
 }

@@ -43,6 +43,17 @@ public sealed class ScriptRefusalTests : IDisposable
 	public async Task RunV1Async_ArgumentOutsideThePattern_IsRefused(string argument)
 		=> await AssertRefusedAsync(new ScriptRunRequestV1("words", ["fine", argument])).ConfigureAwait(true);
 
+	/// <summary>A shell or an interpreter runs what it reads from its input, so a command takes none unless it says so.</summary>
+	[Theory]
+	[InlineData("echo")]
+	[InlineData("")]
+	public async Task RunV1Async_StandardInputWhileNotAllowed_IsRefused(string input)
+	{
+		StepFailureException failure = await AssertRefusedAsync(new ScriptRunRequestV1("fixed", StandardInput: input)).ConfigureAwait(true);
+
+		Assert.Contains("standard input", failure.Message, StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public async Task RunV1Async_NullArgument_IsRefused()
 		=> await AssertRefusedAsync(new ScriptRunRequestV1("words", [null!])).ConfigureAwait(true);

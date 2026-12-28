@@ -10,7 +10,10 @@ namespace GoldBull.Workflow.Steps.Script;
 /// <param name="Arguments">
 /// Arguments added after the fixed ones of the command, each passed as it is. The command has to allow them.
 /// </param>
-/// <param name="StandardInput">The text written to the standard input of the program, or <see langword="null"/> for none.</param>
+/// <param name="StandardInput">
+/// The text written to the standard input of the program, or <see langword="null"/> for none. The command has to allow it.
+/// The workflow history keeps the request, so it must hold no secret.
+/// </param>
 /// <param name="WorkingDirectory">
 /// A folder below one of the allowed working roots, or <see langword="null"/> for the folder that holds the program.
 /// </param>

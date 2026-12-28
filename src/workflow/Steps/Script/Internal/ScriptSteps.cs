@@ -22,6 +22,10 @@ internal sealed partial class ScriptSteps(
 
 	private readonly Meter _meter = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
 
+	/// <summary>Gets what runs the program.</summary>
+	/// <value><see cref="ProcessRunner"/>; a test replaces it for what a real program of the worker cannot be made to do.</value>
+	internal Func<ProcessRunRequest, CancellationToken, Task<ProcessRunResult>> RunProgram { get; init; } = ProcessRunner.RunAsync;
+
 	/// <inheritdoc/>
 	public async Task<ScriptRunResultV1> RunV1Async(ScriptRunRequestV1 request, CancellationToken cancellationToken = default)
 	{
@@ -69,6 +73,11 @@ internal sealed partial class ScriptSteps(
 		(string name, ScriptCommandOptions command) = FindCommand(request.Command);
 		int[] successExitCodes = request.SuccessExitCodes is { } codes ? [.. codes] : throw Refuse("SuccessExitCodes must not be null.");
 		TimeSpan timeout = CheckTimeout(request.Timeout);
+		if (request.StandardInput is not null && !command.AllowStandardInput)
+		{
+			throw Refuse($"The command '{name}' takes no standard input.");
+		}
+
 		ProcessRunRequest process = new()
 		{
 			FileName = command.FileName,
@@ -83,11 +92,17 @@ internal sealed partial class ScriptSteps(
 		ProcessRunResult result;
 		try
 		{
-			result = await ProcessRunner.RunAsync(process, cancellationToken).ConfigureAwait(false);
+			result = await RunProgram(process, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Win32Exception exception)
 		{
+			// The runner throws this for the start only
 			throw Refuse($"The program of the command '{name}' cannot be started (system error {exception.NativeErrorCode}).");
+		}
+		catch (ProcessNotEndedException exception)
+		{
+			// It runs on, so the failure must not invite a second run
+			throw Refuse($"The program of the command '{name}' could not be ended and may still be running (process {exception.ProcessId}).");
 		}
 
 		if (result.TimedOut)
@@ -103,6 +118,9 @@ internal sealed partial class ScriptSteps(
 
 		return new ScriptRunResultV1(result.ExitCode, result.StandardOutput, result.StandardError, result.Truncated, result.Duration);
 	}
+
+	[LoggerMessage(EventId = 2202, Level = LogLevel.Warning, Message = "The Script command '{Command}' lets a request set {Variable}, which can change what its program loads or runs.")]
+	internal static partial void LogRiskyVariable(ILogger logger, string command, string variable);
 
 	[LoggerMessage(EventId = 2201, Level = LogLevel.Warning, Message = "{Step} failed: {Error}")]
 	private static partial void LogFailedStep(ILogger logger, string step, string error);
