@@ -64,6 +64,7 @@
     <Project Path="src/workflow/Steps/Files/Workflow.Steps.Files.csproj" />
     <Project Path="src/workflow/Steps/Http/Workflow.Steps.Http.csproj" />
     <Project Path="src/workflow/Steps/Mail/Workflow.Steps.Mail.csproj" />
+    <Project Path="src/workflow/Steps/Script/Workflow.Steps.Script.csproj" />
     <Project Path="src/workflow/Steps/Ssh/Workflow.Steps.Ssh.csproj" />
     <Project Path="src/workflow/Steps/Transform/Workflow.Steps.Transform.csproj" />
     <Project Path="src/workflow/Steps/Webhook/Workflow.Steps.Webhook.csproj" />
@@ -585,6 +586,7 @@
     <Project Path="test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj" />
     <Project Path="test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj" />
     <Project Path="test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj" />
     <Project Path="test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj" />
     <Project Path="test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj" />
     <Project Path="test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj" />
