@@ -11,11 +11,13 @@ namespace GoldBull.Workflow.Steps.Ftp;
 /// <param name="IsDirectory">Whether it is a folder.</param>
 /// <param name="IsLink">Whether it is a symbolic link.</param>
 /// <param name="Size">The size in bytes, 0 for a folder or a link.</param>
-/// <param name="ModifiedAt">When it was last written, as far as the server says.</param>
+/// <param name="ModifiedAt">
+/// When it was last written, or <see langword="null"/> when the server gives no exact time, as one without MLSD does.
+/// </param>
 public record FtpEntryV1(
 	string Name,
 	string FullPath,
 	bool IsDirectory,
 	bool IsLink,
 	long Size,
-	DateTimeOffset ModifiedAt);
+	DateTimeOffset? ModifiedAt);

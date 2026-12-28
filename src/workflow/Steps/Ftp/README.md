@@ -37,6 +37,30 @@ After an upload the server is asked for the size of the file, and the step fails
 offer `SIZE`, or refuses it, is believed when it confirms the transfer. A file of the wrong size stays on the server: a retry overwrites it,
 unless the request sets `Overwrite` to `false`, in which case the retry is refused.
 
+## Files and folders
+
+- Paths are those of the server; a relative one is read from the folder the sign-in leads to. A path with a control character is refused, and so
+  is a new name that begins or ends with a space, which pure-ftpd stores as an underscore.
+- `Ftp/List` returns at most `MaxListEntries` entries, reads at most `MaxListVisitedEntries` from the server, says when it left entries out, and
+  never enters a link.
+- `Ftp/Move` and `Ftp/Delete` act on a link itself, never on what it leads to. Links on the way to a path are followed. `Ftp/Move` replaces
+  nothing unless the request sets `Overwrite`.
+- A recursive delete is off by default and deletes nothing when the tree holds more than `MaxDeleteEntries` entries.
+- An upload does not look for a link at its destination: pure-ftpd refuses one, vsftpd writes to the file it leads to.
+- A server without `MLSD` is listed with `LIST`. Only the form of `ls -l` is read there, entries have no time, and `Ftp/Move`, `Ftp/Delete`,
+  `Ftp/Exists` and `Ftp/CreateDirectory` may read a folder to find one entry, up to `MaxListVisitedEntries`.
+
+### What FTP cannot guarantee
+
+FTP names every entry by its path and has no command that leaves the links on the way alone. The steps enter a folder, ask the server what it is
+called, and act on entries by their name in it. Keep in mind where others can write on the server:
+
+- The check rests on the server naming the target of a link in its answer to `PWD` and staying in the folder it entered. pure-ftpd and vsftpd
+  do. On a server that does not, a folder swapped for a link during a step takes the step with it, and a link that the server also lists as a
+  folder is deleted into.
+- `Ftp/Move` to another folder names that folder by its path: a link swapped in between the check and the rename is followed. Most servers
+  also rename onto a file, so one that appears at the destination in that moment is replaced even without `Overwrite`.
+
 ## TLS
 
 - A server certificate is accepted when the operating system trusts it for the name in `Host`, its revocation included, or when its SHA-256

@@ -22,27 +22,6 @@ internal sealed partial class FtpSteps(
 	private readonly Counter<long> _failures = MeterOf(meterFactory).CreateCounter<long>("step.ftp.failures");
 	private readonly Histogram<long> _bytes = MeterOf(meterFactory).CreateHistogram<long>("step.ftp.bytes", "By");
 
-	/// <inheritdoc/>
-	public Task<FtpListResultV1> ListV1Async(FtpListRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<FtpExistsResultV1> ExistsV1Async(FtpExistsRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<FtpMoveResultV1> MoveV1Async(FtpMoveRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<FtpDeleteResultV1> DeleteV1Async(FtpDeleteRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<FtpCreateDirectoryResultV1> CreateDirectoryV1Async(
-		FtpCreateDirectoryRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
 	// Checks the request, looks the connection up, signs in and does the work; every failure leaves through one place
 	private async Task<TResult> RunAsync<TResult>(
 		string connectionName,

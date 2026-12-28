@@ -9,7 +9,9 @@ namespace GoldBull.Workflow.Steps.Ftp;
 /// <param name="Exists">Whether something is there.</param>
 /// <param name="IsDirectory">Whether it is a folder.</param>
 /// <param name="Size">The size in bytes of a file.</param>
-/// <param name="ModifiedAt">When it was last written, or <see langword="null"/> when nothing is there.</param>
+/// <param name="ModifiedAt">
+/// When it was last written, or <see langword="null"/> when nothing is there or the server gives no exact time.
+/// </param>
 public record FtpExistsResultV1(
 	bool Exists,
 	bool IsDirectory = false,

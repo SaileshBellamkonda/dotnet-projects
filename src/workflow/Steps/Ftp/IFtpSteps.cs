@@ -14,6 +14,21 @@ namespace GoldBull.Workflow.Steps.Ftp;
 /// system trusts it, or when its SHA-256 thumbprint is the one of the connection.
 /// </para>
 /// <para>
+/// A relative path is read from the folder the server puts the session in. A path with a control character is refused, and so is a new name that
+/// begins or ends with a space: some servers, pure-ftpd among them, store an underscore instead.
+/// </para>
+/// <para>
+/// FTP has no command that acts on an entry without following the links on the way to it. <c>List</c>, <c>Move</c> and <c>Delete</c> therefore
+/// enter a folder, ask the server what that folder is called and act on entries by their name in it, so that a folder swapped for a link is
+/// noticed. This holds where the server names the target of a link in its answer to <c>PWD</c> and stays in the folder it entered, as
+/// pure-ftpd and vsftpd do. On a server that does neither, a link that it also lists as a folder is taken for the folder.
+/// </para>
+/// <para>
+/// Folders are listed with <c>MLSD</c>, and with <c>LIST</c> on a server without it. There only the form of <c>ls -l</c> is read, no times are
+/// known, and a single entry is found by reading its folder, up to <see cref="FtpStepOptions.MaxListVisitedEntries"/> entries. A listing is
+/// read one line at a time, and given up past 8 KiB in a line or 64 MiB in all.
+/// </para>
+/// <para>
 /// With a service key the step names are prefixed with it, for example <c>Partner/Ftp/Upload</c>.
 /// </para>
 /// </remarks>
@@ -33,7 +48,8 @@ public interface IFtpSteps
 	/// <remarks>
 	/// After the transfer the server is asked for the size of the file. A server that does not offer SIZE, or refuses it, is believed when it
 	/// confirms the transfer. A file of the wrong size stays on the server: a retry overwrites it, and is refused where
-	/// <see cref="FtpUploadRequestV1.Overwrite"/> is <see langword="false"/>.
+	/// <see cref="FtpUploadRequestV1.Overwrite"/> is <see langword="false"/>. A link at the destination is not looked for: the server decides
+	/// what becomes of it, and vsftpd writes to the file it leads to.
 	/// </remarks>
 	[Step(Name = "Ftp/Upload", Version = "V1", Label = "Upload a file over FTPS",
 		Description = "Uploads a file of the worker, or small inline content, to an FTPS server.", ConnectionsMarked = true)]
@@ -78,7 +94,7 @@ public interface IFtpSteps
 	/// The context of the run, which the engine supplies; a workflow leaves it out. Its step name is what the connection is asked to admit.
 	/// </param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
-	/// <returns>A <see cref="Task{TResult}"/> that returns whether something is there and, if so, what.</returns>
+	/// <returns>A <see cref="Task{TResult}"/> that returns whether something is there and, if so, what. Links are followed.</returns>
 	/// <exception cref="StepFailureException">The connection cannot be used, or the server refuses to say.</exception>
 	[Step(Name = "Ftp/Exists", Version = "V1", Label = "Test an FTPS path",
 		Description = "Says whether a path of an FTPS server leads to a file or a folder.", ConnectionsMarked = true)]
@@ -92,7 +108,13 @@ public interface IFtpSteps
 	/// </para>
 	/// <para>
 	/// Without <see cref="FtpMoveRequestV1.Overwrite"/> anything at the destination fails the step. With it, a file or a link there is renamed
-	/// aside, the source takes its place and the old one is removed, so a failed move leaves the destination as it was. A folder is never replaced.
+	/// aside under a name that begins with <c>.replaced-</c>, the source takes its place and the old one is removed, so a failed move leaves the
+	/// destination as it was. A link is replaced itself, never what it leads to. A folder is never replaced.
+	/// </para>
+	/// <para>
+	/// Links on the way to either path are followed. The rename follows none at the source. Where the destination is in another folder, the
+	/// server resolves that folder once more when it renames: a link swapped in after the last check takes the file with it. Most servers also
+	/// rename onto a file, so one that appears at the destination in that moment is replaced even without <c>Overwrite</c>.
 	/// </para>
 	/// </remarks>
 	/// <param name="request">The connection, the source and the destination.</param>
@@ -112,7 +134,8 @@ public interface IFtpSteps
 	/// <summary>Deletes a file, a link or a folder on the server.</summary>
 	/// <remarks>
 	/// <para>
-	/// A link is removed itself, never what it leads to, also inside a folder that is deleted with its content.
+	/// A link is removed itself, never what it leads to, also inside a folder that is deleted with its content. Links on the way to the path are
+	/// followed. Before each removal the server is asked again which folder the session is in, and the entry is removed by its name in it.
 	/// </para>
 	/// <para>
 	/// A recursive delete reads the whole tree first and deletes nothing when it holds more than <see cref="FtpStepOptions.MaxDeleteEntries"/>
@@ -134,7 +157,7 @@ public interface IFtpSteps
 	Task<FtpDeleteResultV1> DeleteV1Async(FtpDeleteRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default);
 
 	/// <summary>Creates a folder on the server, with the folders above it that are missing.</summary>
-	/// <remarks>A folder that is there is left as it is, so the step may run again.</remarks>
+	/// <remarks>A folder that is there, also behind a link, is left as it is, so the step may run again.</remarks>
 	/// <param name="request">The connection and the folder.</param>
 	/// <param name="context">
 	/// The context of the run, which the engine supplies; a workflow leaves it out. Its step name is what the connection is asked to admit.

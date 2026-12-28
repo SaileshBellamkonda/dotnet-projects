@@ -16,12 +16,14 @@ namespace GoldBull.Workflow.Steps.Ftp;
 
 /// <summary>
 /// An FTP server on the loopback interface that does what a hostile or a poor server would, so that the real client is tested against it.
+/// It holds a tree with links, in which it behaves as pure-ftpd does.
 /// </summary>
-internal sealed class FakeFtpsServer : IAsyncDisposable
+internal sealed partial class FakeFtpsServer : IAsyncDisposable
 {
 	private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
 	private readonly CancellationTokenSource _stop = new();
 	private readonly Task _sessions;
+	private bool _disposed;
 
 	public FakeFtpsServer()
 	{
@@ -90,6 +92,12 @@ internal sealed class FakeFtpsServer : IAsyncDisposable
 
 	public async ValueTask DisposeAsync()
 	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
 		await _stop.CancelAsync().ConfigureAwait(false);
 		_listener.Stop();
 		await _sessions.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -166,6 +174,7 @@ internal sealed class FakeFtpsServer : IAsyncDisposable
 		}
 
 		await ReplyAsync(control, "220 ready").ConfigureAwait(false);
+		_current = "/";
 		while (await ReadLineAsync(control).ConfigureAwait(false) is { } command)
 		{
 			Commands.Enqueue((command, encrypted));
@@ -194,18 +203,6 @@ internal sealed class FakeFtpsServer : IAsyncDisposable
 					await ReplyAsync(control, "211-Features\r\n" + (KnowsMlst ? " MLST type*;size*;modify*;\r\n" : string.Empty) + (KnowsSize ? " SIZE\r\n" : string.Empty) + "211 End")
 						.ConfigureAwait(false);
 					break;
-				case "PWD":
-					await ReplyAsync(control, "257 \"/\"").ConfigureAwait(false);
-					break;
-				case "MLST" when Files.TryGetValue(argument, out byte[]? found):
-					await ReplyAsync(control, $"250-Listing\r\n type=file;size={found.Length};modify=20260304050607; {argument}\r\n250 End").ConfigureAwait(false);
-					break;
-				case "SIZE" when Files.TryGetValue(argument, out byte[]? sized):
-					await ReplyAsync(control, SizeReply ?? $"213 {sized.Length}").ConfigureAwait(false);
-					break;
-				case "MLST" or "SIZE" or "CWD":
-					await ReplyAsync(control, "550 no such file").ConfigureAwait(false);
-					break;
 				case "PASV":
 					passive?.Stop();
 					passive = new TcpListener(IPAddress.Loopback, 0);
@@ -214,14 +211,19 @@ internal sealed class FakeFtpsServer : IAsyncDisposable
 					await ReplyAsync(control, $"227 Entering Passive Mode ({PassiveAddress},{port / 256},{port % 256})").ConfigureAwait(false);
 					break;
 				case "RETR" or "STOR" when passive is not null:
-					await TransferAsync(control, passive, command.StartsWith("RETR", StringComparison.Ordinal), argument, protectedData).ConfigureAwait(false);
+					bool download = command.StartsWith("RETR", StringComparison.Ordinal);
+					await DataAsync(control, passive, protectedData, (data, token) => CarryAsync(data, download, Resolve(argument), token)).ConfigureAwait(false);
+					break;
+				case "MLSD" or "LIST" when passive is not null:
+					bool facts = command.StartsWith("MLSD", StringComparison.Ordinal);
+					await DataAsync(control, passive, protectedData, (data, token) => ListAsync(data, facts, token)).ConfigureAwait(false);
 					break;
 				case "QUIT":
 					await ReplyAsync(control, "221 bye").ConfigureAwait(false);
 					passive?.Stop();
 					return;
 				default:
-					await ReplyAsync(control, "502 no").ConfigureAwait(false);
+					await ReplyAsync(control, Answer(command.Split(' ')[0], argument)).ConfigureAwait(false);
 					break;
 			}
 		}
@@ -229,10 +231,10 @@ internal sealed class FakeFtpsServer : IAsyncDisposable
 		passive?.Stop();
 	}
 
-	private async Task TransferAsync(Stream control, TcpListener passive, bool download, string path, bool protectedData)
+	private async Task DataAsync(Stream control, TcpListener passive, bool protectedData, Func<Stream, CancellationToken, Task> carry)
 	{
 		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-		limit.CancelAfter(TimeSpan.FromSeconds(10));
+		limit.CancelAfter(TimeSpan.FromSeconds(20));
 		using TcpClient data = await passive.AcceptTcpClientAsync(limit.Token).ConfigureAwait(false);
 		await ReplyAsync(control, "150 opening").ConfigureAwait(false);
 		Stream stream = protectedData
@@ -241,20 +243,25 @@ internal sealed class FakeFtpsServer : IAsyncDisposable
 		DataProtocol = (stream as SslStream)?.SslProtocol;
 		await using (stream.ConfigureAwait(false))
 		{
-			if (download)
-			{
-				byte[] content = Files[path];
-				await stream.WriteAsync(content.AsMemory(0, BytesSent ?? content.Length), limit.Token).ConfigureAwait(false);
-			}
-			else
-			{
-				using MemoryStream received = new();
-				await stream.CopyToAsync(received, limit.Token).ConfigureAwait(false);
-				Files[path] = received.ToArray();
-				BytesReceived += received.Length;
-			}
+			await carry(stream, limit.Token).ConfigureAwait(false);
 		}
 
 		await ReplyAsync(control, TransferReply).ConfigureAwait(false);
+	}
+
+	private async Task CarryAsync(Stream data, bool download, string path, CancellationToken cancellationToken)
+	{
+		if (download)
+		{
+			byte[] content = Files[path];
+			await data.WriteAsync(content.AsMemory(0, BytesSent ?? content.Length), cancellationToken).ConfigureAwait(false);
+		}
+		else
+		{
+			using MemoryStream received = new();
+			await data.CopyToAsync(received, cancellationToken).ConfigureAwait(false);
+			Files[path] = received.ToArray();
+			BytesReceived += received.Length;
+		}
 	}
 }

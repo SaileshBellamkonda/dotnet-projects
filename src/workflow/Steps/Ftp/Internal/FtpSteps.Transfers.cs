@@ -39,6 +39,7 @@ internal sealed partial class FtpSteps
 	private Func<IFtpConnection, CancellationToken, Task<FtpTransferResultV1>> Upload(FtpUploadRequestV1 request)
 	{
 		RequirePath(request.RemotePath);
+		RequireNewName(request.RemotePath[(request.RemotePath.LastIndexOf('/') + 1)..], request.RemotePath);
 		bool fromFile = !string.IsNullOrWhiteSpace(request.LocalPath);
 		if (fromFile == (request.InlineContentBase64 is not null))
 		{
@@ -69,7 +70,7 @@ internal sealed partial class FtpSteps
 		return async (session, cancellationToken) =>
 		{
 			long started = Stopwatch.GetTimestamp();
-			if (!request.Overwrite && await session.FindAsync(request.RemotePath, cancellationToken).ConfigureAwait(false) is not null)
+			if (!request.Overwrite && await session.FindAsync(request.RemotePath, options.MaxListVisitedEntries, cancellationToken).ConfigureAwait(false) is not null)
 			{
 				throw Refused($"'{request.RemotePath}' exists on the server and may not be replaced.");
 			}
@@ -126,7 +127,7 @@ internal sealed partial class FtpSteps
 		return async (session, cancellationToken) =>
 		{
 			long started = Stopwatch.GetTimestamp();
-			FtpRemoteEntry entry = await session.FindAsync(request.RemotePath, cancellationToken).ConfigureAwait(false)
+			FtpRemoteEntry entry = await session.FindAsync(request.RemotePath, options.MaxListVisitedEntries, cancellationToken).ConfigureAwait(false)
 				?? throw Refused($"There is no file at '{request.RemotePath}' on the server.");
 			if (entry.IsDirectory)
 			{
@@ -254,24 +255,37 @@ internal sealed partial class FtpSteps
 		return content.LongLength <= limit ? content : throw tooLarge;
 	}
 
+	// What every path of a request has to be, before anything is sent
 	private static void RequirePath(string remotePath)
 	{
 		if (string.IsNullOrWhiteSpace(remotePath))
 		{
-			throw Refused("RemotePath is required.");
+			throw Refused("A remote path is required.");
+		}
+
+		if (remotePath.Length > MAX_PATH_LENGTH)
+		{
+			throw Refused($"A remote path is longer than {MAX_PATH_LENGTH} characters.");
+		}
+
+		// A line break would end the command and start another
+		if (remotePath.Any(char.IsControl))
+		{
+			throw Refused("A remote path holds a control character.");
 		}
 	}
 
 	// Creates the folders above a file that are missing
-	private static async Task CreateParentsAsync(IFtpConnection session, string remotePath, CancellationToken cancellationToken)
+	private async Task CreateParentsAsync(IFtpConnection session, string remotePath, CancellationToken cancellationToken)
 	{
 		string path = remotePath.Replace('\\', '/');
 		for (int end = path.IndexOf('/', 1); end > 0; end = path.IndexOf('/', end + 1))
 		{
 			string folder = path[..end];
-			FtpRemoteEntry? entry = await session.FindAsync(folder, cancellationToken).ConfigureAwait(false);
+			FtpRemoteEntry? entry = await session.FindAsync(folder, options.MaxListVisitedEntries, cancellationToken).ConfigureAwait(false);
 			if (entry is null)
 			{
+				RequireNewName(folder[(folder.LastIndexOf('/') + 1)..], remotePath);
 				await session.CreateDirectoryAsync(folder, cancellationToken).ConfigureAwait(false);
 			}
 			else if (!entry.IsDirectory)

@@ -6,16 +6,14 @@
 namespace GoldBull.Workflow.Steps.Ftp.Internal;
 
 /// <summary>One entry as a server described it.</summary>
-/// <param name="Name">The last part of <paramref name="FullName"/>.</param>
-/// <param name="FullName">The path on the server.</param>
+/// <param name="Name">The name in its folder.</param>
 /// <param name="IsDirectory">Whether it is a folder.</param>
 /// <param name="IsLink">Whether it is a symbolic link.</param>
 /// <param name="Size">The size in bytes.</param>
-/// <param name="LastWriteTimeUtc">When it was last written, in UTC.</param>
+/// <param name="ModifiedUtc">When it was last written, in UTC, or <see langword="null"/> when the server gave no exact time.</param>
 internal sealed record FtpRemoteEntry(
 	string Name,
-	string FullName,
 	bool IsDirectory,
 	bool IsLink,
 	long Size,
-	DateTime LastWriteTimeUtc);
+	DateTime? ModifiedUtc);

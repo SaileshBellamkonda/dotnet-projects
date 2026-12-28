@@ -14,15 +14,22 @@ namespace GoldBull.Workflow.Steps.Ftp.Internal;
 internal sealed class BoundedFtpClient(FtpConnectionSettings settings, FtpConfig config)
 	: AsyncFtpClient(settings.Host, settings.UserName, settings.Password, settings.Port, config)
 {
-	// Replies to the sign-in and to the commands of a step; thousands of commands stay well below it
-	private const long CONTROL_BYTES = 4 * 1024 * 1024;
+	// What the server may send before the next command: a greeting or one reply
+	private const long REPLY_BYTES = 1024 * 1024;
+
+	/// <summary>Sends a command that answers with a listing on a data connection, which the caller reads.</summary>
+	/// <param name="command">The command.</param>
+	/// <param name="cancellationToken">The token of the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the data connection.</returns>
+	public Task<FtpDataStream> OpenListingAsync(string command, CancellationToken cancellationToken)
+		=> OpenDataStreamAsync(command, restart: 0, cancellationToken);
 
 	/// <inheritdoc/>
 	public override Task Connect(bool reConnect, CancellationToken token = default)
 	{
 		if (m_stream is null)
 		{
-			BoundedControlStream stream = new(this, CONTROL_BYTES);
+			BoundedControlStream stream = new(this, REPLY_BYTES);
 
 			// The base client attaches this only to a stream it makes itself. Without it the pin and the data connections would not work
 			stream.ValidateCertificate += FireValidateCertficate;
