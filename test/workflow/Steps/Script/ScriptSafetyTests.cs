@@ -1,0 +1,250 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
+
+using GoldBull.Workflow.Steps.Script.Internal;
+
+namespace GoldBull.Workflow.Steps.Script;
+
+/// <summary>Limits of a request, the places a program may be and run in, and what a failure and a log entry must not repeat.</summary>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+public sealed class ScriptSafetyTests : IDisposable
+{
+	private const string VARIABLE = "GB_IDEMPOTENCY_KEY";
+
+	private readonly ScriptStepsHost _host = new();
+
+	[Fact]
+	public async Task RunV1Async_TimeoutAboveTheMaximum_IsRefused()
+		=> await AssertRefusedAsync(_host, new ScriptRunRequestV1("fixed", Timeout: TimeSpan.FromHours(1) + TimeSpan.FromSeconds(1)))
+			.ConfigureAwait(true);
+
+	[Fact]
+	public async Task RunV1Async_TimeoutAtTheMaximum_Runs()
+	{
+		ScriptStepsHost.SkipOnWindows();
+
+		ScriptRunResultV1 result = await _host.RunAsync(new ScriptRunRequestV1("fixed", Timeout: TimeSpan.FromHours(1))).ConfigureAwait(true);
+
+		Assert.Equal(0, result.ExitCode);
+	}
+
+	/// <summary>The system would cut the argument at the null character, so the program would not get what was checked.</summary>
+	[Fact]
+	public async Task RunV1Async_ArgumentWithANullCharacter_IsRefused()
+	{
+		StepFailureException failure = await AssertRefusedAsync(_host, new ScriptRunRequestV1("shell", ["exit 0", "a\0b"])).ConfigureAwait(true);
+
+		Assert.Contains("null character", failure.Message, StringComparison.Ordinal);
+	}
+
+	/// <summary>A pattern that backtracks for ever on some input ends after its timeout.</summary>
+	[Fact]
+	public async Task RunV1Async_PatternThatTakesTooLong_IsRefused()
+	{
+		using ScriptStepsHost host = new(static options => options.Commands["words"].ArgumentPattern = "(a|aa)+");
+		string argument = new string('a', 64) + "!";
+
+		StepFailureException failure = await AssertRefusedAsync(host, new ScriptRunRequestV1("words", [argument])).ConfigureAwait(true);
+
+		Assert.Contains("took too long", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("aaaa", failure.Message, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData("a\0b")]
+	public async Task RunV1Async_UnusableVariableValue_IsRefused(string? value)
+		=> await AssertRefusedAsync(
+			_host,
+			new ScriptRunRequestV1("environment", Environment: new Dictionary<string, string> { ["GB_TEST_ALLOWED"] = value! }))
+			.ConfigureAwait(true);
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("  ")]
+	[InlineData("a\nb")]
+	[InlineData("a\0b")]
+	public async Task RunV1Async_UnusableIdempotencyKey_IsRefused(string key)
+		=> await AssertRefusedAsync(_host, new ScriptRunRequestV1("fixed") { IdempotencyKey = key }).ConfigureAwait(true);
+
+	[Fact]
+	public async Task RunV1Async_SuccessExitCodesNull_IsRefused()
+		=> await AssertRefusedAsync(_host, new ScriptRunRequestV1("fixed") { SuccessExitCodes = null! }).ConfigureAwait(true);
+
+	/// <summary>Only the key of a request sets its variable: not the worker, and not a command that lists the name.</summary>
+	[Fact]
+	public async Task RunV1Async_IdempotencyVariable_ComesFromTheKeyOnly()
+	{
+		ScriptStepsHost.SkipOnWindows();
+		using ScriptStepsHost host = new(static options =>
+		{
+			options.InheritedEnvironment.Add(VARIABLE);
+			options.Commands["environment"].AllowedEnvironment.Add(VARIABLE);
+		});
+		Environment.SetEnvironmentVariable(VARIABLE, "of the worker");
+		try
+		{
+			ScriptRunResultV1 result = await host.RunAsync(new ScriptRunRequestV1("environment")).ConfigureAwait(true);
+
+			Assert.Empty(result.StandardOutput);
+			_ = await AssertRefusedAsync(
+				host,
+				new ScriptRunRequestV1("environment", Environment: new Dictionary<string, string> { [VARIABLE] = "forged" }))
+				.ConfigureAwait(true);
+		}
+		finally
+		{
+			Environment.SetEnvironmentVariable(VARIABLE, null);
+		}
+	}
+
+	[Fact]
+	public async Task RunV1Async_RequestVariable_WinsOverTheInheritedOne()
+	{
+		ScriptStepsHost.SkipOnWindows();
+		string name = $"GB_TEST_BOTH_{Guid.NewGuid():N}";
+		Environment.SetEnvironmentVariable(name, "of the worker");
+		using ScriptStepsHost host = new(options =>
+		{
+			options.InheritedEnvironment.Add(name);
+			options.Commands["environment"].AllowedEnvironment.Add(name);
+		});
+
+		ScriptRunResultV1 result = await host.RunAsync(
+			new ScriptRunRequestV1("environment", Environment: new Dictionary<string, string> { [name] = "of the request" })).ConfigureAwait(true);
+
+		Assert.Equal($"{name}=of the request\n", result.StandardOutput);
+	}
+
+	/// <summary>The current folder of the worker may be one that a workflow can write to, so a program does not run there.</summary>
+	[Fact]
+	public async Task RunV1Async_WithoutAWorkingFolder_RunsInTheFolderOfTheProgram()
+	{
+		ScriptStepsHost.SkipOnWindows();
+
+		ScriptRunResultV1 result = await _host.RunAsync("shell", "pwd -P").ConfigureAwait(true);
+
+		string folder = Directory.ResolveLinkTarget("/bin", returnFinalTarget: true)?.FullName ?? "/bin";
+		Assert.Equal($"{folder}\n", result.StandardOutput);
+	}
+
+	[Fact]
+	public async Task RunV1Async_WorkingFolderThatIsAFile_IsRefused()
+	{
+		string file = Path.Join(_host.Root, "file");
+		await File.WriteAllTextAsync(file, "content", TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		await AssertRefusedAsync(_host, new ScriptRunRequestV1("fixed", WorkingDirectory: file)).ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Programs write below a working root, so a program there could be replaced: a link in a root that leads out, and a
+	/// link outside that leads into one.
+	/// </summary>
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task RunV1Async_ProgramBelowAWorkingRoot_IsRefused(bool linkInTheRoot)
+	{
+		string program = string.Empty;
+		using ScriptStepsHost host = new(options =>
+		{
+			string root = options.AllowedWorkingRoots[0];
+			program = linkInTheRoot
+				? Path.Join(root, "tool")
+				: Path.Join(Path.GetDirectoryName(root), "outside", "tool");
+			options.Commands["placed"] = ScriptStepsHost.Command(program);
+		});
+		try
+		{
+			string inRoot = Path.Join(host.Root, "tool");
+			if (linkInTheRoot)
+			{
+				_ = File.CreateSymbolicLink(inRoot, ScriptStepsHost.Shell);
+			}
+			else
+			{
+				await File.WriteAllTextAsync(inRoot, "content", TestContext.Current.CancellationToken).ConfigureAwait(true);
+				_ = File.CreateSymbolicLink(program, inRoot);
+			}
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			Assert.Skip("This environment does not permit creating symbolic links.");
+		}
+
+		StepFailureException failure = await AssertRefusedAsync(host, new ScriptRunRequestV1("placed")).ConfigureAwait(true);
+
+		Assert.Contains("working root", failure.Message, StringComparison.Ordinal);
+	}
+
+	/// <summary>A refused and a failed run name the command and the exit code, never what went in or came out.</summary>
+	[Fact]
+	public async Task RunV1Async_FailureAndLog_RepeatNoInputAndNoOutput()
+	{
+		ScriptStepsHost.SkipOnWindows();
+		RecordingLogger logger = new();
+		using ScriptStepsHost host = new(
+			static options => options.Commands["shell"].AllowedEnvironment.Add("GB_TEST_ALLOWED"),
+			services => services.AddSingleton<ILogger<ScriptSteps>>(logger));
+		Dictionary<string, string> variables = new() { ["GB_TEST_ALLOWED"] = "value-secret" };
+		ScriptRunRequestV1 failing = new(
+			"shell", ["echo out-secret; echo err-secret >&2; exit 3", "argument-secret"], StandardInput: "input-secret", Environment: variables);
+		ScriptRunRequestV1 refused = new("words", ["ARGUMENT-SECRET"], StandardInput: "input-secret");
+
+		StepFailureException first = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync(failing)).ConfigureAwait(true);
+		StepFailureException second = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync(refused)).ConfigureAwait(true);
+
+		Assert.Contains("exit code 3", first.Message, StringComparison.Ordinal);
+		Assert.Null(first.InnerException);
+		Assert.Equal(2, logger.Entries.Count);
+		foreach (string text in logger.Entries.Append(first.Message).Append(second.Message))
+		{
+			Assert.DoesNotContain("secret", text, StringComparison.OrdinalIgnoreCase);
+		}
+	}
+
+	[Fact]
+	public async Task RunV1Async_KeyedRegistration_ReadsItsOwnOptions()
+	{
+		ServiceCollection services = [];
+		services.Configure<ScriptStepOptions>("tenant-a", static options => options.Commands["own"] = ScriptStepsHost.Command(ScriptStepsHost.Shell));
+		new RecordingStepWorkerBuilder(services).AddScriptSteps("tenant-a");
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		IScriptSteps steps = provider.GetRequiredKeyedService<IScriptSteps>("tenant-a");
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => steps.RunV1Async(new ScriptRunRequestV1("own", ["one"]), TestContext.Current.CancellationToken)).ConfigureAwait(true);
+
+		// Refused for its arguments, so the command was found
+		Assert.Contains("takes no arguments", failure.Message, StringComparison.Ordinal);
+	}
+
+	public void Dispose() => _host.Dispose();
+
+	/// <summary>Runs a request that must fail without the marker program having written its file.</summary>
+	private static async Task<StepFailureException> AssertRefusedAsync(ScriptStepsHost host, ScriptRunRequestV1 request)
+	{
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => host.RunAsync(request)).ConfigureAwait(true);
+		Assert.False(File.Exists(host.Marker));
+		return failure;
+	}
+
+	private sealed class RecordingLogger : ILogger<ScriptSteps>
+	{
+		public ConcurrentQueue<string> Entries { get; } = new();
+
+		public IDisposable? BeginScope<TState>(TState state)
+			where TState : notnull => null;
+
+		public bool IsEnabled(LogLevel logLevel) => true;
+
+		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+			=> Entries.Enqueue($"{formatter(state, exception)} {exception}");
+	}
+}

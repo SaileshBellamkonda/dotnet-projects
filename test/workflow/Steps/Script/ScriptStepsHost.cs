@@ -16,7 +16,7 @@ internal sealed class ScriptStepsHost : IDisposable
 	private readonly DirectoryInfo _temporary = Directory.CreateTempSubdirectory("script-steps-");
 	private readonly ServiceProvider _provider;
 
-	public ScriptStepsHost(Action<ScriptStepOptions>? configure = null)
+	public ScriptStepsHost(Action<ScriptStepOptions>? configure = null, Action<IServiceCollection>? register = null)
 	{
 		Root = Directory.CreateDirectory(Path.Join(_temporary.FullName, "work")).FullName;
 		Outside = Directory.CreateDirectory(Path.Join(_temporary.FullName, "outside")).FullName;
@@ -48,6 +48,7 @@ internal sealed class ScriptStepsHost : IDisposable
 
 			configure?.Invoke(options);
 		});
+		register?.Invoke(services);
 		new RecordingStepWorkerBuilder(services).AddScriptSteps();
 		_provider = services.BuildServiceProvider();
 

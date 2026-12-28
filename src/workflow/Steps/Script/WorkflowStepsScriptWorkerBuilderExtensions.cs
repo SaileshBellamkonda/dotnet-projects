@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
 using System.Text.RegularExpressions;
 
 using GoldBull.Workflow.Steps.Script.Internal;
@@ -45,7 +46,10 @@ public static class WorkflowStepsScriptWorkerBuilderExtensions
 			.Validate(static options => options.Commands.Values.All(static command => IsPattern(command.ArgumentPattern)), "ScriptCommandOptions.ArgumentPattern must be a regular expression.")
 			.ValidateOnStart();
 
-		builder.Services.TryAddKeyedTransient<IScriptSteps>(key, static (_, _) => new ScriptSteps());
+		builder.Services.TryAddKeyedTransient<IScriptSteps>(key, (provider, _) => new ScriptSteps(
+			provider.GetRequiredService<IOptionsMonitor<ScriptStepOptions>>().Get(optionsName),
+			provider.GetService<ILogger<ScriptSteps>>(),
+			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IScriptSteps>(serviceKey);
 	}
@@ -69,7 +73,7 @@ public static class WorkflowStepsScriptWorkerBuilderExtensions
 		try
 		{
 			_ = new Regex(pattern, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-			_ = new Regex($@"\A(?:{pattern})\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+			_ = ScriptSteps.Anchored(pattern);
 			return true;
 		}
 		catch (ArgumentException)

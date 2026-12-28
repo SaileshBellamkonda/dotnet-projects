@@ -9,7 +9,10 @@ namespace GoldBull.Workflow.Steps.Script;
 public sealed class ScriptCommandOptions
 {
 	/// <summary>Gets or sets the program.</summary>
-	/// <value>An absolute path. A batch file (<c>.bat</c>, <c>.cmd</c>) is refused.</value>
+	/// <value>
+	/// An absolute path. A batch file (<c>.bat</c>, <c>.cmd</c>) is refused, and so is a program that lies below a working
+	/// root, directly or through a link.
+	/// </value>
 	public string FileName { get; set; } = string.Empty;
 
 	/// <summary>Gets the arguments that every run passes first.</summary>

@@ -11,9 +11,14 @@ namespace GoldBull.Workflow.Steps.Script;
 /// Arguments added after the fixed ones of the command, each passed as it is. The command has to allow them.
 /// </param>
 /// <param name="StandardInput">The text written to the standard input of the program, or <see langword="null"/> for none.</param>
-/// <param name="WorkingDirectory">A folder below one of the allowed working roots, or <see langword="null"/>.</param>
+/// <param name="WorkingDirectory">
+/// A folder below one of the allowed working roots, or <see langword="null"/> for the folder that holds the program.
+/// </param>
 /// <param name="Environment">Variables of the program. The command has to allow each name.</param>
-/// <param name="Timeout">How long the program may run, or <see langword="null"/> for the configured default.</param>
+/// <param name="Timeout">
+/// How long the program may run, or <see langword="null"/> for the configured default. More than
+/// <see cref="ScriptStepOptions.MaxTimeout"/> is refused.
+/// </param>
 public sealed record ScriptRunRequestV1(
 	string Command,
 	IReadOnlyList<string>? Arguments = null,
@@ -31,6 +36,9 @@ public sealed record ScriptRunRequestV1(
 	public bool FailOnExitCode { get; init; } = true;
 
 	/// <summary>Gets the key by which a program can recognize a repeated run.</summary>
-	/// <value>Passed to the program as <c>GB_IDEMPOTENCY_KEY</c>, or <see langword="null"/> for none.</value>
+	/// <value>
+	/// Passed to the program as <c>GB_IDEMPOTENCY_KEY</c>, or <see langword="null"/> for none. A blank key and a control
+	/// character are refused. Nothing else sets the variable.
+	/// </value>
 	public string? IdempotencyKey { get; init; }
 }
