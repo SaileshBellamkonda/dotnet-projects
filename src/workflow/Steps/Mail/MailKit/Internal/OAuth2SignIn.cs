@@ -3,12 +3,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using MailKit.Net.Smtp;
+using MailKit;
 using MailKit.Security;
 
 namespace GoldBull.Workflow.Steps.Mail.Internal;
 
-/// <summary>Signs one send in with <c>XOAUTH2</c> and the access token of a connection.</summary>
+/// <summary>Signs one send or mailbox step in with <c>XOAUTH2</c> and the access token of a connection.</summary>
 /// <param name="tokens">Gets the access token.</param>
 /// <param name="connection">The connection, which the step has been allowed to use.</param>
 /// <param name="userName">The account that signs in.</param>
@@ -17,7 +17,7 @@ internal sealed class OAuth2SignIn(IConnectionAccessTokenProvider tokens, Connec
 	private readonly List<string> _secrets = [];
 	private string _token = string.Empty;
 
-	/// <summary>Gets every form in which a server could repeat a token of this send, to take them out of a failure.</summary>
+	/// <summary>Gets every form in which a server could repeat a token of this sign-in, to take them out of a failure.</summary>
 	public IReadOnlyList<string> Secrets => _secrets;
 
 	/// <summary>Gets a token, before the server is contacted.</summary>
@@ -36,10 +36,12 @@ internal sealed class OAuth2SignIn(IConnectionAccessTokenProvider tokens, Connec
 	/// <summary>Signs a connected client in, and once more with a new token when the server refuses the first.</summary>
 	/// <param name="client">The connected client.</param>
 	/// <param name="connect">Connects the client again for the second token.</param>
+	/// <typeparam name="TClient">The kind of mail client: SMTP and IMAP sign in the same way.</typeparam>
 	/// <param name="cancellationToken">A token that cancels the sign-in.</param>
 	/// <returns>A task that completes when the client is signed in.</returns>
 	/// <exception cref="AuthenticationException">The server refused the second token.</exception>
-	public async Task AuthenticateAsync(SmtpClient client, Func<SmtpClient, CancellationToken, Task> connect, CancellationToken cancellationToken)
+	public async Task AuthenticateAsync<TClient>(TClient client, Func<TClient, CancellationToken, Task> connect, CancellationToken cancellationToken)
+		where TClient : IMailService
 	{
 		try
 		{

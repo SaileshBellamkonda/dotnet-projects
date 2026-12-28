@@ -2,11 +2,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Testcontainers" />
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\..\src\foundation\Connections\Connections.csproj" />
 		<ProjectReference Include="..\..\..\..\..\src\workflow\Steps\Mail\MailKit\Workflow.Steps.Mail.MailKit.csproj" />
 		<ProjectReference Include="..\..\Testing\Workflow.Steps.Testing.csproj" />
 		<ProjectReference Include="..\Testing\Workflow.Steps.Mail.Testing.csproj" />
+		<!-- DockerEngineProbe: the container tests skip where no engine answers. -->
+		<ProjectReference Include="..\..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="DotNet.Testcontainers.Builders" />
+		<Using Include="DotNet.Testcontainers.Containers" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
 	</ItemGroup>
 </Project>

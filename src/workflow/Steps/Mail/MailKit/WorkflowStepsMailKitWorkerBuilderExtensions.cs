@@ -8,7 +8,7 @@ using GoldBull.Workflow.Steps.Mail.Internal;
 
 namespace GoldBull.Workflow.Steps.Mail;
 
-/// <summary>Registers the email steps that send through MailKit.</summary>
+/// <summary>Registers the email steps that send through MailKit, and the steps that find and read messages.</summary>
 public static class WorkflowStepsMailKitWorkerBuilderExtensions
 {
 	/// <summary>Registers <see cref="IEmailSteps"/> with a sender built on MailKit, under the step names of <c>AddSmtpEmailSteps</c>.</summary>
@@ -67,5 +67,51 @@ public static class WorkflowStepsMailKitWorkerBuilderExtensions
 			provider.GetService<IMeterFactory>()));
 
 		return builder.AddAnnotatedStepsFromInterface<IEmailSteps>(serviceKey);
+	}
+
+	/// <summary>Registers <see cref="IMailboxSteps"/>, which finds and reads messages over IMAP, and the tester of the connection type <c>imap</c>.</summary>
+	/// <param name="builder">The builder of the worker.</param>
+	/// <param name="serviceKey">The service key of this registration, or <see langword="null"/> for the default one.</param>
+	/// <returns><paramref name="builder"/>, for further calls.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> is <see langword="null"/>.</exception>
+	/// <exception cref="OptionsValidationException">
+	/// Thrown when the host starts or the steps are resolved and a limit of <see cref="MailKitMailboxOptions"/> cannot be used, or the host has no
+	/// connection services.
+	/// </exception>
+	/// <remarks>
+	/// <para>
+	/// The host registers the connection services with <c>AddConnections</c>, and every mailbox is a connection of type <c>imap</c>: see
+	/// <see cref="IMailboxSteps"/>. The registration does not depend on who sends: it goes with <c>AddSmtpEmailSteps</c>,
+	/// with <see cref="AddMailKitEmailSteps"/> or with neither.
+	/// </para>
+	/// </remarks>
+	public static IWorkflowWorkerBuilder AddMailKitMailboxSteps(this IWorkflowWorkerBuilder builder, string? serviceKey = null)
+	{
+		ArgumentNullException.ThrowIfNull(builder);
+
+		// A null key is the unkeyed registration.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+
+		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<MailKitMailboxOptions>, MailKitMailboxOptionsValidator>());
+		_ = builder.Services.AddOptions<MailKitMailboxOptions>(key ?? Microsoft.Extensions.Options.Options.DefaultName).ValidateOnStart();
+		builder.Services.TryAddSingleton(static provider => new ImapConnector(
+			provider.GetRequiredService<IConnectionSecrets>(), provider.GetRequiredService<IConnectionAccessTokenProvider>()));
+		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IConnectionTester, ImapConnectionTester>(static provider => new ImapConnectionTester(
+			provider.GetRequiredService<ImapConnector>(), provider.GetService<TimeProvider>() ?? TimeProvider.System)));
+		builder.Services.TryAddKeyedTransient<IMailboxSteps>(key, (provider, _) =>
+		{
+			// Read first: a host without the connection services gets the failure of the validator, which says what to call
+			MailKitMailboxOptions options = provider.GetRequiredService<IOptionsMonitor<MailKitMailboxOptions>>()
+				.Get(key ?? Microsoft.Extensions.Options.Options.DefaultName);
+			return new MailKitMailboxSteps(
+				provider.GetRequiredService<IConnectionSource>(),
+				provider.GetRequiredService<IConnectionRedactor>(),
+				provider.GetRequiredService<ImapConnector>(),
+				options,
+				provider.GetService<ILogger<MailKitMailboxSteps>>(),
+				provider.GetService<IMeterFactory>());
+		});
+
+		return builder.AddAnnotatedStepsFromInterface<IMailboxSteps>(serviceKey);
 	}
 }

@@ -18,7 +18,7 @@ public sealed class MailKitStepMarkTests
 		limit.CancelAfter(TimeSpan.FromSeconds(30));
 
 		IReadOnlyList<string> violations = await StepMarkRules.FindAsync(
-			static builder => builder.AddMailKitEmailSteps(), cancellationToken: limit.Token).ConfigureAwait(true);
+			static builder => builder.AddMailKitEmailSteps().AddMailKitMailboxSteps(), cancellationToken: limit.Token).ConfigureAwait(true);
 
 		Assert.Empty(violations);
 	}

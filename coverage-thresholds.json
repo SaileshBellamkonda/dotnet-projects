@@ -1892,7 +1892,8 @@
     "GoldBull.Workflow.Steps.Mail.MailKit": {
       "root": "src/workflow/Steps/Mail/MailKit",
       "feeds": [
-        "workflow-steps-mail-mailkit"
+        "workflow-steps-mail-mailkit-hermetic",
+        "workflow-steps-mail-mailkit-docker"
       ],
       "line": 96.6,
       "branch": 81.5,

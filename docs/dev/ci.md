@@ -467,7 +467,8 @@ These are not gated:
 The assemblies of this table that appear in a report are named under `ignoredPackages`. The run fails when a minimum is
 missed. The minimums outside NetTiller were first measured without the Docker tiers, except `GoldBull.PostgreSQL`, which
 is mostly tested in its Docker tier and is fed by both of its legs. `GoldBull.Workflow.Steps.Data` is fed by both of its
-legs too, since its transaction step is tested against PostgreSQL. The `workflow-api` and `workflow-store-http` legs run
+legs too, since its transaction step is tested against PostgreSQL, and so is `GoldBull.Workflow.Steps.Mail.MailKit`,
+whose mailbox steps are tested against an IMAP server. The `workflow-api` and `workflow-store-http` legs run
 their whole project in CI, `Docker` classes included, and so does `apps-cli-database`, whose minimums were measured
 with them and leave a few points of room. The other legs, the integration projects and the ContainerLab tiers
 do not add a Docker-backed figure to the gate.
@@ -540,7 +541,8 @@ do not add a Docker-backed figure to the gate.
 | `workflow-steps-files` | `test-workflow` | `Workflow.Steps.Files.Tests` | the whole project |
 | `workflow-steps-http` | `test-workflow` | `Workflow.Steps.Http.Tests` | the whole project |
 | `workflow-steps-mail` | `test-workflow` | `Workflow.Steps.Mail.Tests` | the whole project |
-| `workflow-steps-mail-mailkit` | `test-workflow` | `Workflow.Steps.Mail.MailKit.Tests` | the whole project |
+| `workflow-steps-mail-mailkit-hermetic` | `test-workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-mail-mailkit-docker` | `test-workflow` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-script` | `test-workflow` | `Workflow.Steps.Script.Tests` | the whole project |
 | `workflow-steps-ssh` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | the whole project |
 | `workflow-steps-transform` | `test-workflow` | `Workflow.Steps.Transform.Tests` | the whole project |
@@ -635,7 +637,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   CI and need a Docker engine for their `Docker` classes; without one, add `--filter-not-trait Category=Docker` to those
   lines (`GoldBull.Apps.Cli.Database` then misses its minimum).
   `postgresql-docker` needs the engine too, and without it `GoldBull.PostgreSQL` misses its minimum.
-  `workflow-steps-data-docker` needs it as well.
+  `workflow-steps-data-docker` and `workflow-steps-mail-mailkit-docker` need it as well.
 
   ```bash
   dotnet build dotnet-projects.linux.slnf -c Release
@@ -707,7 +709,8 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-files test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj
   leg workflow-steps-http test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
   leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
-  leg workflow-steps-mail-mailkit test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj
+  leg workflow-steps-mail-mailkit-hermetic test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-mail-mailkit-docker test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-script test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
   leg workflow-steps-ssh test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
   leg workflow-steps-transform test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
