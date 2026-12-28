@@ -25,10 +25,13 @@ internal sealed partial class DatabaseSteps
 		}
 		catch (Exception ex)
 		{
-			string state = ex is DbException { SqlState: { } sqlState } ? $", SQLSTATE {sqlState}" : string.Empty;
-			StepFailureException failure = new($"The database connection could not be opened ({ex.GetType().Name}{state}).", failureDetails: null);
+			StepFailureException failure = new($"The database connection could not be opened ({DescribeWithoutText(ex)}).", failureDetails: null);
 			_logger.LogException(failure.Message, failure);
 			throw failure;
 		}
 	}
+
+	/// <summary>Describes an error of a provider by its type and SQL state, which hold none of the text it was given.</summary>
+	private static string DescribeWithoutText(Exception exception)
+		=> exception is DbException { SqlState: { } sqlState } ? $"{exception.GetType().Name}, SQLSTATE {sqlState}" : exception.GetType().Name;
 }

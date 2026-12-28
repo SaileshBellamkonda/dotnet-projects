@@ -6,7 +6,7 @@
 namespace GoldBull.Workflow.Steps.Data.Internal;
 
 /// <summary>
-/// Provides database step implementations for workflows, supporting parameterized query, non-query, scalar and transaction execution.
+/// Provides database step implementations for workflows, supporting parameterized query, non-query, scalar, transaction and bulk insert execution.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -27,7 +27,7 @@ namespace GoldBull.Workflow.Steps.Data.Internal;
 /// Exception handling:
 /// All database exceptions are caught, logged, and re-thrown as <see cref="StepFailureException"/> to enable workflow
 /// error handling and retry policies. The message of a failed command is kept. A failure to open the connection holds only the type and the SQL state
-/// of the provider's error, since its message can quote the connection string.
+/// of the provider's error, since its message can quote the connection string, and so does a failed bulk insert, since the message can quote row values.
 /// </para>
 /// <para>
 /// Telemetry:
@@ -130,6 +130,22 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	/// A <see cref="Histogram{T}"/> of <see langword="double"/> measuring durations in milliseconds.
 	/// </value>
 	private readonly Histogram<double> _transactionDurationV1;
+
+	/// <summary>
+	/// Gets the up-down counter for tracking the number of active bulk inserts.
+	/// </summary>
+	/// <value>
+	/// An <see cref="UpDownCounter{T}"/> of <see langword="long"/> tracking concurrent bulk inserts.
+	/// </value>
+	private readonly UpDownCounter<long> _bulkInsertCountV1;
+
+	/// <summary>
+	/// Gets the histogram for recording bulk insert durations.
+	/// </summary>
+	/// <value>
+	/// A <see cref="Histogram{T}"/> of <see langword="double"/> measuring durations in milliseconds.
+	/// </value>
+	private readonly Histogram<double> _bulkInsertDurationV1;
 	#endregion
 
 	/// <summary>
@@ -154,7 +170,7 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	/// <param name="databaseOptions">The database configuration options containing provider and connection settings.</param>
 	/// <param name="logger">The logger instance for recording operation details and errors.</param>
 	/// <param name="meterFactory">The optional meter factory for creating custom telemetry metrics. If <see langword="null"/>, uses <see cref="WorkflowInfrastructureMeter.Instance"/>.</param>
-	/// <exception cref="ArgumentOutOfRangeException">Thrown when <see cref="DatabaseOptions.MaxRows"/> is below 1.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when <see cref="DatabaseOptions.MaxRows"/> or <see cref="DatabaseOptions.MaxBulkRows"/> is below 1.</exception>
 	/// <remarks>
 	/// <para>
 	/// This constructor initializes the telemetry infrastructure by creating OpenTelemetry counters and histograms for tracking
@@ -171,6 +187,8 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	///   <item>step.db.execute.scalar.duration - Histogram for scalar durations in milliseconds</item>
 	///   <item>step.db.execute.transaction.active - UpDownCounter for active transactions</item>
 	///   <item>step.db.execute.transaction.duration - Histogram for transaction durations in milliseconds</item>
+	///   <item>step.db.execute.bulk_insert.active - UpDownCounter for active bulk inserts</item>
+	///   <item>step.db.execute.bulk_insert.duration - Histogram for bulk insert durations in milliseconds</item>
 	/// </list>
 	/// </para>
 	/// </remarks>
@@ -182,6 +200,11 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 		if (databaseOptions.MaxRows is < 1)
 		{
 			throw new ArgumentOutOfRangeException(nameof(databaseOptions), databaseOptions.MaxRows, "DatabaseOptions.MaxRows must be at least 1, or null for no limit.");
+		}
+
+		if (databaseOptions.MaxBulkRows is < 1)
+		{
+			throw new ArgumentOutOfRangeException(nameof(databaseOptions), databaseOptions.MaxBulkRows, "DatabaseOptions.MaxBulkRows must be at least 1, or null for no limit.");
 		}
 
 		_databaseOptions = databaseOptions;
@@ -197,6 +220,8 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 		_scalarDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.scalar.duration", "ms");
 		_transactionCountV1 = _meterV1.CreateUpDownCounter<long>("step.db.execute.transaction.active");
 		_transactionDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.transaction.duration", "ms");
+		_bulkInsertCountV1 = _meterV1.CreateUpDownCounter<long>("step.db.execute.bulk_insert.active");
+		_bulkInsertDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.bulk_insert.duration", "ms");
 	}
 
 	/// <summary>

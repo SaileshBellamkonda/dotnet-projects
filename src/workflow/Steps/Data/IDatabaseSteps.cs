@@ -271,4 +271,62 @@ public interface IDatabaseSteps
 	Task<StepResponse<DatabaseTransactionResultV1>> ExecuteTransactionV1Async(IReadOnlyList<DatabaseStatementV1> statements,
 		IsolationLevel? isolation = null,
 		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Inserts rows into one table in one database transaction: all rows are inserted, or none is.
+	/// </summary>
+	/// <param name="table">
+	/// The name of the table, with an optional schema before a dot. Each part is an ASCII letter or underscore followed by letters, digits and underscores, at most
+	/// 63 characters.
+	/// </param>
+	/// <param name="columns">The names of the columns, each of the same form as a part of <paramref name="table"/> and named once.</param>
+	/// <param name="rows">The rows, each an array with one value for each column, in the order of <paramref name="columns"/>.</param>
+	/// <param name="batchSize">The number of rows sent to the database at a time, at least 1.</param>
+	/// <param name="cancellationToken">A token honored by the connection open, the inserts and the commit, in addition to <see cref="DatabaseOptions.CommandTimeout"/>, which applies to each batch.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns a <see cref="StepResponse{T}"/> with the number of rows inserted.</returns>
+	/// <remarks>
+	/// <para>
+	/// The names are quoted by the <see cref="DbCommandBuilder"/> of the provider, so they are matched as they are written: PostgreSQL keeps a name that was
+	/// created without quotes in lower case. A provider without a command builder cannot run this step. The table name decides where the rows go, so the rights
+	/// of the configured connection are what bounds a name that comes from the input of a run.
+	/// </para>
+	/// <para>
+	/// The values are bound as parameters named <c>@p0</c> onwards, one command for each row, so the parameter limit of a provider applies to the columns and not
+	/// to the rows. The commands are sent in a <see cref="DbBatch"/> where the provider has one and <see cref="DatabaseOptions.ConfigureDbCommand"/> is not set,
+	/// since that hook cannot reach the commands of a batch; otherwise they run one by one.
+	/// </para>
+	/// <para>
+	/// A value is bound as the other steps bind a parameter: text as text, a whole number as <see cref="long"/> and any other number as <see cref="double"/>. A
+	/// database that does not turn text into the type of a column by itself, as PostgreSQL does not for dates or UUIDs, needs the type set with
+	/// <see cref="DatabaseOptions.ConfigureDbParameter"/>.
+	/// </para>
+	/// <para>
+	/// The rows are step input and are kept in the workflow history, so they must hold no secret. A failure holds the number of the row, the type of the
+	/// provider's error and its SQL state, but not its message or the exception, since they can quote row values. For a batch whose provider does not say which
+	/// command failed, the failure names the rows of the batch; Npgsql says it when the connection string sets <c>Include Failed Batched Command=true</c>.
+	/// </para>
+	/// <para>
+	/// A step runs at least once: it can run again after the transaction committed. A unique constraint on the table makes a second run fail instead of
+	/// inserting the rows again.
+	/// </para>
+	/// </remarks>
+	/// <example>
+	/// <code>
+	/// StepResponse&lt;DatabaseBulkInsertResultV1&gt; response = await db.ExecuteBulkInsertV1Async(
+	///     "sales.order_lines",
+	///     ["order_id", "sku", "quantity"],
+	///     [new JsonArray(17, "A-1", 2), new JsonArray(17, "B-4", 1)]);
+	/// </code>
+	/// </example>
+	/// <exception cref="StepFailureException">
+	/// A name is not allowed, a column is named twice, a row does not fit the columns, there are more rows than <see cref="DatabaseOptions.MaxBulkRows"/>, the
+	/// batch size is below 1, the provider has no command builder, the connection cannot be opened, or an insert or the commit fails.
+	/// </exception>
+	[Step(Name = "Database/BulkInsert", Version = "V1", Label = "Insert many rows", ConnectionsMarked = true,
+		Description = "Inserts rows into a table in one database transaction, so that all rows are inserted or none is.")]
+	Task<StepResponse<DatabaseBulkInsertResultV1>> ExecuteBulkInsertV1Async(string table,
+		IReadOnlyList<string> columns,
+		JsonArray rows,
+		int batchSize = 500,
+		CancellationToken cancellationToken = default);
 }

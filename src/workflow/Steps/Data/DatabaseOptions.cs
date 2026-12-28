@@ -70,4 +70,18 @@ public sealed class DatabaseOptions
 	/// </para>
 	/// </remarks>
 	public int? MaxRows { get; set; } = DEFAULT_MAX_ROWS;
+
+	/// <summary>The most rows a bulk insert takes when the host does not set <see cref="MaxBulkRows"/>.</summary>
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Public constants of this repository are upper case.")]
+	public const int DEFAULT_MAX_BULK_ROWS = 100_000;
+
+	/// <summary>
+	/// Gets or sets the largest number of rows one bulk insert may take, or <see langword="null"/> for no limit.
+	/// </summary>
+	/// <value>An <see langword="int"/> of at least 1, or <see langword="null"/> for no limit. Defaults to <see cref="DEFAULT_MAX_BULK_ROWS"/> (100000).</value>
+	/// <remarks>
+	/// The rows of a bulk insert are step input, which is kept in the workflow history, and they are all inserted in one transaction. A step with more rows fails
+	/// before it connects. A value below 1 is refused when the steps are created.
+	/// </remarks>
+	public int? MaxBulkRows { get; set; } = DEFAULT_MAX_BULK_ROWS;
 }
