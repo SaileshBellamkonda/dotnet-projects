@@ -30,6 +30,11 @@ public sealed record DeviceEndpointRequest
 	/// <summary>Gets a value indicating whether the call goes on when the lease store fails, which is for probes only.</summary>
 	public bool FailOpenOnLeaseStoreFailure { get; init; }
 
+	/// <summary>Gets how long the connection of this request may stay idle in the pool, in place of <see cref="EndpointPoolOptions.PoolIdleTimeout"/>.</summary>
+	/// <value>From one second to 24 hours, or <see langword="null"/> (the default) for the time of the pool options. It has an effect with <see cref="Reuse"/> only.</value>
+	/// <remarks>The time of the request that last used the connection counts, and a request that asks for a shorter one is not served a connection that has been idle for longer.</remarks>
+	public TimeSpan? IdleTimeout { get; init; }
+
 	/// <summary>Lists what breaks a rule of the members. Each text begins with the name of the member and quotes no value.</summary>
 	/// <returns>The problems, empty when the request is usable.</returns>
 	internal IReadOnlyList<string> Validate()
@@ -53,6 +58,11 @@ public sealed record DeviceEndpointRequest
 		if (PoolGroup is not null && !ProtocolKeys.IsValid(PoolGroup))
 		{
 			problems.Add($"{nameof(PoolGroup)} is not 1 to 32 lower-case ASCII letters, digits or hyphens that start with a letter.");
+		}
+
+		if (IdleTimeout is { } idle && (idle < TimeSpan.FromSeconds(1) || idle > TimeSpan.FromDays(1)))
+		{
+			problems.Add($"{nameof(IdleTimeout)} is not from one second to 24 hours.");
 		}
 
 		if (Reuse && Descriptor.GuardEveryOperation)
