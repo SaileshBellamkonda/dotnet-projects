@@ -55,4 +55,37 @@ public interface IHttpSteps
 	[Step(Name = "Http/Upload", Version = "V1", Label = "Upload a file over HTTP",
 		Description = "Sends a file from below an allowed folder to the service of a named connection.", ConnectionsMarked = true)]
 	Task<HttpResultV1> UploadV1Async(HttpUploadRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default);
+
+	/// <summary>Posts one GraphQL query or mutation to the service of a connection and returns its answer.</summary>
+	/// <param name="request">The operation, and through which connection to send it.</param>
+	/// <param name="context">
+	/// The context of the run, which the engine supplies; a workflow leaves it out. Its step name is what the connection is asked to admit.
+	/// </param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the request.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the status, the headers, the data and the errors, without the secrets of the connection.</returns>
+	/// <exception cref="StepFailureException">
+	/// A header or a limit of <paramref name="request"/> cannot be used (nothing is sent), the connection cannot be used, the path is refused, the service
+	/// cannot be reached, the answer is larger than a limit or is no GraphQL answer, or it holds errors and <see cref="HttpGraphQLRequestV1.AllowErrors"/>
+	/// is not set. The failure for errors holds their number and the first message, without the secrets of the connection.
+	/// </exception>
+	[Step(Name = "Http/GraphQL", Version = "V1", Label = "Send a GraphQL request",
+		Description = "Posts a query or a mutation to the GraphQL service of a named connection.", ConnectionsMarked = true)]
+	Task<HttpGraphQLResultV1> GraphQLV1Async(HttpGraphQLRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default);
+
+	/// <summary>Posts one SOAP 1.1 or 1.2 envelope to the service of a connection and returns the reply.</summary>
+	/// <param name="request">The content of the envelope, and through which connection to send it.</param>
+	/// <param name="context">
+	/// The context of the run, which the engine supplies; a workflow leaves it out. Its step name is what the connection is asked to admit.
+	/// </param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the request.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the status, the headers and the body or the fault, without the secrets of the connection.</returns>
+	/// <exception cref="StepFailureException">
+	/// The XML, an action, a header or a limit of <paramref name="request"/> cannot be used (nothing is sent), the connection cannot be used, the path is
+	/// refused, the service cannot be reached, the reply is larger than a limit, is no SOAP envelope or holds a document type definition, or it is a fault
+	/// or an error status and <see cref="HttpSoapRequestV1.FailOnError"/> is set. The failure for a fault holds its code and reason, without the secrets
+	/// of the connection.
+	/// </exception>
+	[Step(Name = "Http/Soap", Version = "V1", Label = "Call a SOAP service",
+		Description = "Posts a SOAP envelope to the service of a named connection.", ConnectionsMarked = true)]
+	Task<HttpSoapResultV1> SoapV1Async(HttpSoapRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default);
 }

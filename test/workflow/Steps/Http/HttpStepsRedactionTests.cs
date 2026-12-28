@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace GoldBull.Workflow.Steps.Http;
 
-/// <summary>Covers that a secret of the connection, sent back by the service, never leaves <c>Http/Send</c>, <c>Http/Download</c> or <c>Http/Upload</c>.</summary>
+/// <summary>Covers that a secret of the connection, sent back by the service, never leaves an <c>Http</c> connection step.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class HttpStepsRedactionTests
 {
@@ -198,6 +198,135 @@ public sealed class HttpStepsRedactionTests
 		Assert.Contains(_logs, static entry => entry.Contains("[redacted]", StringComparison.Ordinal));
 		AssertNotLogged(PLAIN);
 	}
+
+	// The error messages, their extensions, the data and the headers are all text of the service. The token is written escaped, as JSON has it.
+	[Fact]
+	public async Task ASecretInAGraphQLErrorOrData_IsRedacted()
+	{
+		string body = "{\"data\":{\"echo\":\"" + ESCAPED + "\"},\"errors\":[{\"message\":\"bad token " + ESCAPED + "\",\"path\":[\"" + ESCAPED
+			+ "\"],\"extensions\":{\"" + ESCAPED + "\":\"" + ESCAPED + "\"}}]}";
+		using HttpStepsServer server = new(HttpStepsServer.Response("200 OK", "application/json", body));
+		await using ServiceProvider services = Host(server.Address, TOKEN);
+
+		HttpGraphQLResultV1 result = await HttpStepsPipeline.GraphQLAsync(
+			services, new HttpGraphQLRequestV1("crm", "{ a }") { AllowErrors = true }, Cancel).ConfigureAwait(true);
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => HttpStepsPipeline.GraphQLAsync(services, new HttpGraphQLRequestV1("crm", "{ a }"), Cancel)).ConfigureAwait(true);
+
+		Assert.Equal("""{"echo":"[redacted]"}""", result.Data!.ToJsonString());
+		Assert.Equal("bad token [redacted]", result.Errors[0].Message);
+		Assert.Equal("""["[redacted]"]""", result.Errors[0].Path!.ToJsonString());
+		Assert.Equal("""{"[redacted]":"[redacted]"}""", result.Errors[0].Extensions!.ToJsonString());
+		Assert.Contains("bad token [redacted]", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("zq9", failure.ToString(), StringComparison.Ordinal);
+		AssertNotLogged("zq9");
+	}
+
+	// The message is redacted before it is cut, so that the cut cannot keep half of a secret.
+	[Fact]
+	public async Task ASecretAcrossTheCutOfAGraphQLErrorMessage_LeavesNoPartOfItBehind()
+	{
+		using HttpStepsServer server = new(HttpStepsServer.Response(
+			"200 OK", "application/json", "{\"errors\":[{\"message\":\"" + new string('a', 495) + PLAIN + "\"}]}"));
+		await using ServiceProvider services = Host(server.Address, PLAIN);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => HttpStepsPipeline.GraphQLAsync(services, new HttpGraphQLRequestV1("crm", "{ a }"), Cancel)).ConfigureAwait(true);
+
+		Assert.DoesNotContain(PLAIN[..4], failure.ToString(), StringComparison.Ordinal);
+	}
+
+	// XML can write a secret with character references or split it with CDATA, which a search of the raw reply would not find.
+	[Theory]
+	[InlineData("zq9secret&#x76;alue")]
+	[InlineData("zq9<![CDATA[secret]]>value")]
+	[InlineData("zq9<!-- -->secretvalue")]
+	public async Task ASecretInASoapFault_IsRedacted(string written)
+	{
+		using HttpStepsServer server = new(HttpStepsServer.Response("500 Internal Server Error", "text/xml", Fault(
+			$"<faultcode>{written}</faultcode><faultstring>token {written}</faultstring><faultactor>{written}</faultactor>"
+			+ $"<detail><d a=\"{PLAIN}\">{written}</d></detail>"), "X-Echo: " + PLAIN));
+		await using ServiceProvider services = Host(server.Address, PLAIN);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => HttpStepsPipeline.SoapAsync(services, new HttpSoapRequestV1("crm", "soap", "<a/>"), Cancel)).ConfigureAwait(true);
+		HttpSoapResultV1 result = await HttpStepsPipeline.SoapAsync(
+			services, new HttpSoapRequestV1("crm", "soap", "<a/>") { FailOnError = false }, Cancel).ConfigureAwait(true);
+
+		Assert.Contains("token [redacted]", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("zq9", failure.ToString(), StringComparison.Ordinal);
+		Assert.Equal("[redacted]", result.Fault!.Code);
+		Assert.Equal("token [redacted]", result.Fault.Reason);
+		Assert.Equal("[redacted]", result.Fault.Role);
+		Assert.Equal("<d a=\"[redacted]\">[redacted]</d>", result.Fault.Detail);
+		Assert.Equal("[redacted]", result.Headers["X-Echo"]);
+		AssertNotLogged("zq9");
+	}
+
+	[Fact]
+	public async Task AnEscapedSecretInASoapBody_IsRedacted()
+	{
+		using HttpStepsServer server = new(HttpStepsServer.Response("200 OK", "text/xml", Envelope("<a b=\"zq9&lt;se&amp;ret\">is zq9&lt;se&amp;ret</a>")));
+		await using ServiceProvider services = Host(server.Address, "zq9<se&ret");
+
+		HttpSoapResultV1 result = await HttpStepsPipeline.SoapAsync(services, new HttpSoapRequestV1("crm", "soap", "<a/>"), Cancel).ConfigureAwait(true);
+
+		Assert.Equal("<a b=\"[redacted]\">is [redacted]</a>", result.Body);
+	}
+
+	// The namespace of the envelope is the standard's, so a secret that is a word of it does not stop every reply.
+	[Fact]
+	public async Task ASecretThatIsAWordOfTheEnvelopeNamespace_DoesNotRefuseTheReply()
+	{
+		using HttpStepsServer server = new(HttpStepsServer.Response("200 OK", "text/xml", Envelope("<a>is xmlsoap</a>")));
+		await using ServiceProvider services = Host(server.Address, "xmlsoap");
+
+		HttpSoapResultV1 result = await HttpStepsPipeline.SoapAsync(services, new HttpSoapRequestV1("crm", "soap", "<a/>"), Cancel).ConfigureAwait(true);
+
+		Assert.Equal("<a>is [redacted]</a>", result.Body);
+	}
+
+	// A name cannot hold the replacement, so a reply that quotes a secret in one is not returned.
+	[Theory]
+	[InlineData("<zq9secretvalue/>")]
+	[InlineData("<a zq9secretvalue=\"1\"/>")]
+	[InlineData("<a xmlns=\"urn:zq9secretvalue\"/>")]
+	[InlineData("<zq9secretvalue:a xmlns:zq9secretvalue=\"urn:x\"/>")]
+	public async Task ASecretInANameOfASoapReply_FailsTheStep(string element)
+	{
+		using HttpStepsServer server = new(HttpStepsServer.Response("200 OK", "text/xml", Envelope(element)));
+		await using ServiceProvider services = Host(server.Address, PLAIN);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => HttpStepsPipeline.SoapAsync(services, new HttpSoapRequestV1("crm", "soap", "<a/>"), Cancel)).ConfigureAwait(true);
+
+		Assert.DoesNotContain(PLAIN, failure.ToString(), StringComparison.Ordinal);
+		AssertNotLogged(PLAIN);
+	}
+
+	[Theory]
+	[InlineData("HTTP/1.1 200 OK\r\nBad Header " + PLAIN + "\r\n\r\n")]
+	[InlineData("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n" + PLAIN + "\r\n")]
+	public async Task AFailureOfTheTransportOfAGraphQLOrSoapCall_IsLoggedRedacted(string response)
+	{
+		using HttpStepsServer server = new(response);
+		await using ServiceProvider services = Host(server.Address, PLAIN);
+
+		ConnectionException graphQL = await HttpStepsHost.FailsWithAsync<ConnectionException>(
+			() => HttpStepsPipeline.GraphQLAsync(services, new HttpGraphQLRequestV1("crm", "{ a }"), Cancel)).ConfigureAwait(true);
+		ConnectionException soap = await HttpStepsHost.FailsWithAsync<ConnectionException>(
+			() => HttpStepsPipeline.SoapAsync(services, new HttpSoapRequestV1("crm", "soap", "<a/>"), Cancel)).ConfigureAwait(true);
+
+		Assert.Null(graphQL.InnerException);
+		Assert.Null(soap.InnerException);
+		Assert.Contains(_logs, static entry => entry.Contains("Http/GraphQL", StringComparison.Ordinal));
+		Assert.Contains(_logs, static entry => entry.Contains("Http/Soap", StringComparison.Ordinal));
+		AssertNotLogged(PLAIN);
+	}
+
+	private static string Envelope(string body) => $"<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body>{body}</s:Body></s:Envelope>";
+
+	private static string Fault(string content) => Envelope($"<s:Fault>{content}</s:Fault>");
 
 	private void AssertNotLogged(string secret) => Assert.DoesNotContain(_logs, entry => entry.Contains(secret, StringComparison.Ordinal));
 

@@ -133,7 +133,8 @@ public sealed class HttpStepsResultTests
 			new StepMarkExpectations
 			{
 				Unmarked = ["json/JsonHttpGet@V1", "json/JsonHttpPost@V1", "json/JsonHttpPut@V1", "json/JsonHttpPatch@V1", "json/JsonHttpDelete@V1"],
-				Connections = ["api/Http/Send@V1:request.connection", "api/Http/Download@V1:request.connection", "api/Http/Upload@V1:request.connection"],
+				Connections = ["api/Http/Send@V1:request.connection", "api/Http/Download@V1:request.connection", "api/Http/Upload@V1:request.connection",
+					"api/Http/GraphQL@V1:request.connection", "api/Http/Soap@V1:request.connection"],
 				NotSecret = [],
 			},
 			Cancel).ConfigureAwait(true);

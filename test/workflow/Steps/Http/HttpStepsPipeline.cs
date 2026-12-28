@@ -45,5 +45,11 @@ internal static class HttpStepsPipeline
 	public static Task<HttpResultV1> UploadAsync(ServiceProvider services, HttpUploadRequestV1 request, CancellationToken cancellationToken)
 		=> services.GetRequiredKeyedService<IHttpSteps>("api").UploadV1Async(request, Context("api/Http/Upload"), cancellationToken);
 
+	public static Task<HttpGraphQLResultV1> GraphQLAsync(ServiceProvider services, HttpGraphQLRequestV1 request, CancellationToken cancellationToken)
+		=> services.GetRequiredKeyedService<IHttpSteps>("api").GraphQLV1Async(request, Context("api/Http/GraphQL"), cancellationToken);
+
+	public static Task<HttpSoapResultV1> SoapAsync(ServiceProvider services, HttpSoapRequestV1 request, CancellationToken cancellationToken)
+		=> services.GetRequiredKeyedService<IHttpSteps>("api").SoapV1Async(request, Context("api/Http/Soap"), cancellationToken);
+
 	private static StepRunContext Context(string step) => new() { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = step };
 }

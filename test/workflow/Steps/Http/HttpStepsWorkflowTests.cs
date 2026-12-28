@@ -56,8 +56,67 @@ public sealed class HttpStepsWorkflowTests
 		Assert.DoesNotContain(history, entry => entry.Payload.Contains(TOKEN, StringComparison.Ordinal));
 	}
 
+	// The results are records of their own, which the history has to write and read back.
+	[Fact]
+	public async Task AWorkflow_ReadsBackTheResultsOfGraphQLAndSoap()
+	{
+		using CancellationTokenSource limit = new(TimeSpan.FromSeconds(60));
+		using HttpStepsServer graphQL = new(HttpStepsServer.Response("200 OK", "application/json", "{\"data\":{\"a\":1},\"errors\":[{\"message\":\"partly\",\"path\":[\"a\",0]}]}"));
+		using HttpStepsServer soap = new(HttpStepsServer.Response("500 Internal Server Error", "text/xml",
+			"<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body><s:Fault><faultcode>s:Server</faultcode><faultstring>locked</faultstring></s:Fault></s:Body></s:Envelope>"));
+		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+		{
+			["Connections:graph:Type"] = "http",
+			["Connections:graph:BaseAddress"] = graphQL.Address,
+			["Connections:graph:Network:AllowLoopback"] = "true",
+			["Connections:graph:AllowedSteps:0"] = "api/Http/GraphQL",
+			["Connections:soap:Type"] = "http",
+			["Connections:soap:BaseAddress"] = soap.Address,
+			["Connections:soap:Network:AllowLoopback"] = "true",
+			["Connections:soap:AllowedSteps:0"] = "api/Http/Soap",
+		}).Build();
+		ServiceCollection services = new();
+		services.AddConnections(configuration);
+		services.AddInMemoryWorkflowStore(static options => options.HubName = "default");
+		services.AddWorkflowWorker(static builder => builder.AddHttpSteps("api").AddAnnotatedWorkflowsFrom(typeof(QueryWorkflow)));
+		services.AddWorkflowClient();
+		await using ServiceProvider provider = services.BuildServiceProvider();
+		WorkflowWorker worker = provider.GetRequiredService<WorkflowWorker>();
+		WorkflowClient client = provider.GetRequiredService<WorkflowClient>();
+		await worker.StartAsync(limit.Token).ConfigureAwait(true);
+
+		WorkflowInstanceId started = await client.StartWorkflowAsync("Http/QueryTest", "V1", new SendInput(), limit.Token).ConfigureAwait(true);
+		WorkflowSnapshot? state = await client.WaitForCompletionAsync(started.InstanceId, executionId: null, TimeSpan.FromSeconds(30), limit.Token).ConfigureAwait(true);
+		await worker.StopAsync(forced: true, limit.Token).ConfigureAwait(true);
+
+		Assert.NotNull(state);
+		Assert.Equal(WorkflowStatus.Completed, state.Status);
+		Assert.Contains("partly|2|1|s:Server|locked", state.Output, StringComparison.Ordinal);
+	}
+
 	[SuppressMessage("Performance", "CA1812", Justification = "Deserialized by the engine.")]
 	private sealed record SendInput : BaseInput;
+
+	private sealed record QueryResult : BaseResult
+	{
+		public string? Seen { get; init; }
+	}
+
+	[SuppressMessage("Performance", "CA1812", Justification = "Found by reflection over its attribute.")]
+	[Workflow(Name = "Http/QueryTest", Version = "V1")]
+	private sealed class QueryWorkflow : WorkflowBase<SendInput, QueryResult>
+	{
+		protected override async Task<QueryResult> ExecuteAsync(WorkflowRunContext context, SendInput input)
+		{
+			IHttpSteps http = context.CreateClient<IHttpSteps>("api");
+			HttpGraphQLResultV1 graph = await http.GraphQLV1Async(new HttpGraphQLRequestV1("graph", "{ a }") { AllowErrors = true }).ConfigureAwait(true);
+			HttpSoapResultV1 fault = await http.SoapV1Async(new HttpSoapRequestV1("soap", "x", "<a/>") { FailOnError = false }).ConfigureAwait(true);
+			return new QueryResult
+			{
+				Seen = $"{graph.Errors[0].Message}|{graph.Errors[0].Path!.AsArray().Count}|{graph.Data!["a"]!.GetValue<int>()}|{fault.Fault!.Code}|{fault.Fault.Reason}",
+			};
+		}
+	}
 
 	private sealed record SendResult : BaseResult
 	{

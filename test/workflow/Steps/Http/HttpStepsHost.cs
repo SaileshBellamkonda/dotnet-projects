@@ -67,6 +67,18 @@ internal sealed class HttpStepsHost : IDisposable, IConnectionSource, IConnectio
 			new StepRunContext { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = "api/Http/Upload" },
 			cancellationToken);
 
+	public Task<HttpGraphQLResultV1> GraphQLAsync(HttpGraphQLRequestV1 request, CancellationToken cancellationToken = default)
+		=> _services.GetRequiredKeyedService<IHttpSteps>("api").GraphQLV1Async(
+			request,
+			new StepRunContext { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = "api/Http/GraphQL" },
+			cancellationToken);
+
+	public Task<HttpSoapResultV1> SoapAsync(HttpSoapRequestV1 request, CancellationToken cancellationToken = default)
+		=> _services.GetRequiredKeyedService<IHttpSteps>("api").SoapV1Async(
+			request,
+			new StepRunContext { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = "api/Http/Soap" },
+			cancellationToken);
+
 	public ValueTask<ConnectionDefinition?> GetAsync(string name, CancellationToken cancellationToken)
 		=> ValueTask.FromResult<ConnectionDefinition?>(new ConnectionDefinition { Name = name, Type = "http" });
 

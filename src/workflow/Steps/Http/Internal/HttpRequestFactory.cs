@@ -197,7 +197,12 @@ internal static class HttpRequestFactory
 		return body.Form is not null ? new FormUrlEncodedContent(body.Form) : Multipart(body.Parts!, options);
 	}
 
-	private static ByteArrayContent Text(string text, string contentType)
+	/// <summary>Builds a body of UTF-8 text.</summary>
+	/// <param name="text">The text.</param>
+	/// <param name="contentType">The content type as written.</param>
+	/// <returns>The body.</returns>
+	/// <exception cref="ArgumentException">The content type is not one.</exception>
+	public static ByteArrayContent Text(string text, string contentType)
 	{
 		MediaTypeHeaderValue type = ContentType(contentType);
 		ByteArrayContent content = new(Encoding.UTF8.GetBytes(text));

@@ -22,6 +22,8 @@ internal sealed partial class HttpSteps(
 	ILogger<HttpSteps>? logger,
 	IMeterFactory? meterFactory = null) : IHttpSteps
 {
+	private const int MAX_FAILURE_TEXT = 500;
+
 	private readonly Meter _meter = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
 
 	/// <inheritdoc />
@@ -52,14 +54,29 @@ internal sealed partial class HttpSteps(
 		return (connection, client, ConnectionRequestUri.Create(connection.Name, client.BaseAddress!, pathAndQuery));
 	}
 
-	// Sends a request whose answer is kept in the history, so it is taken into memory up to the inline limit
-	private async Task<HttpResultV1> ExchangeAsync(
+	private Task<HttpResultV1> ExchangeAsync(
 		string step, HttpClient client, ConnectionDefinition connection, HttpRequestMessage message, bool failOnError, CancellationToken cancellationToken)
+		=> AnswerAsync(
+			step, client, connection, message, failOnError, readErrorBody: false,
+			(response, body, redaction) => HttpResultReader.Read(response, body, connection, redaction), cancellationToken);
+
+	// Sends a request whose answer is kept in the history, so it is taken into memory up to the inline limit.
+	// With readErrorBody the body of an error answer is read too, except of a refused login
+	private async Task<TResult> AnswerAsync<TResult>(
+		string step,
+		HttpClient client,
+		ConnectionDefinition connection,
+		HttpRequestMessage message,
+		bool failOnError,
+		bool readErrorBody,
+		Func<HttpResponseMessage, byte[], IConnectionRedaction, TResult> read,
+		CancellationToken cancellationToken)
 	{
 		try
 		{
 			using HttpResponseMessage response = await client.SendAsync(message, cancellationToken).ConfigureAwait(false);
-			if (failOnError && !response.IsSuccessStatusCode)
+			bool failed = failOnError && !response.IsSuccessStatusCode;
+			if (failed && (!readErrorBody || (int)response.StatusCode is 401 or 403))
 			{
 				throw ErrorAnswer(connection, response);
 			}
@@ -68,11 +85,13 @@ internal sealed partial class HttpSteps(
 			if (body.Length > options.MaxInlineBytes)
 			{
 				// Failed whole, not cut: a cut could keep half of a secret that the redaction would no longer find.
-				throw new ConnectionException(connection.Name, ConnectionFailureReason.ResponseTooLarge) { StatusCode = (int)response.StatusCode };
+				throw failed
+					? ErrorAnswer(connection, response)
+					: new ConnectionException(connection.Name, ConnectionFailureReason.ResponseTooLarge) { StatusCode = (int)response.StatusCode };
 			}
 
 			IConnectionRedaction redaction = await redactor.CreateAsync(connection, message, cancellationToken).ConfigureAwait(false);
-			return HttpResultReader.Read(response, body, connection, redaction);
+			return read(response, body, redaction);
 		}
 		catch (Exception exception) when (IsTransportFailure(exception))
 		{
@@ -144,6 +163,18 @@ internal sealed partial class HttpSteps(
 	}
 
 	private static StepFailureException Refused(string message) => new(message, (FailureDetails?)null);
+
+	// Text of a service in a failure is kept short. It is redacted before it comes here
+	private static string Cut(string text)
+	{
+		if (text.Length <= MAX_FAILURE_TEXT)
+		{
+			return text;
+		}
+
+		int length = char.IsHighSurrogate(text[MAX_FAILURE_TEXT - 1]) ? MAX_FAILURE_TEXT - 1 : MAX_FAILURE_TEXT;
+		return text[..length] + "...";
+	}
 
 	private static string Messages(Exception exception)
 	{

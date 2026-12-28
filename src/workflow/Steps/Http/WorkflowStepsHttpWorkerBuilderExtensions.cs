@@ -164,7 +164,7 @@ public static class WorkflowStepsHttpWorkerBuilderExtensions
 	/// <param name="builder">The <see cref="IWorkflowWorkerBuilder"/> to add the steps to.</param>
 	/// <param name="serviceKey">
 	/// The key the steps and their <see cref="HttpStepOptions"/> are registered under; the step names are <c>{serviceKey}/Http/Send</c>,
-	/// <c>{serviceKey}/Http/Download</c> and <c>{serviceKey}/Http/Upload</c>.
+	/// <c>{serviceKey}/Http/Download</c>, <c>{serviceKey}/Http/Upload</c>, <c>{serviceKey}/Http/GraphQL</c> and <c>{serviceKey}/Http/Soap</c>.
 	/// </param>
 	/// <returns>The builder.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> is <see langword="null"/>.</exception>
