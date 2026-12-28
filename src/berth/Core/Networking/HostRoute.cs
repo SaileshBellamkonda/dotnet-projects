@@ -36,6 +36,8 @@ internal sealed partial class HostRoute : IStandInRoute
 
 	private readonly Func<IPAddress?> _getHostAddress;
 
+	private readonly Func<IPAddress, int?> _getPrefixLength;
+
 	private readonly Func<IPAddress, IPEndPoint, (int Port, IAsyncDisposable Relay)> _startRelay;
 
 	private readonly Func<string> _getWindowsTag;
@@ -46,6 +48,7 @@ internal sealed partial class HostRoute : IStandInRoute
 		ILogger logger,
 		WindowsFirewall firewall,
 		Func<IPAddress?> getHostAddress,
+		Func<IPAddress, int?> getPrefixLength,
 		Func<IPAddress, IPEndPoint, (int Port, IAsyncDisposable Relay)> startRelay,
 		Func<string> getWindowsTag,
 		Func<string?> getWslcBinding)
@@ -53,6 +56,7 @@ internal sealed partial class HostRoute : IStandInRoute
 		ArgumentNullException.ThrowIfNull(logger);
 		ArgumentNullException.ThrowIfNull(firewall);
 		ArgumentNullException.ThrowIfNull(getHostAddress);
+		ArgumentNullException.ThrowIfNull(getPrefixLength);
 		ArgumentNullException.ThrowIfNull(startRelay);
 		ArgumentNullException.ThrowIfNull(getWindowsTag);
 		ArgumentNullException.ThrowIfNull(getWslcBinding);
@@ -60,6 +64,7 @@ internal sealed partial class HostRoute : IStandInRoute
 		_logger = logger;
 		_firewall = firewall;
 		_getHostAddress = getHostAddress;
+		_getPrefixLength = getPrefixLength;
 		_startRelay = startRelay;
 		_getWindowsTag = getWindowsTag;
 		_getWslcBinding = getWslcBinding;
@@ -75,6 +80,7 @@ internal sealed partial class HostRoute : IStandInRoute
 			logger,
 			new WindowsFirewall(new CliRunner()),
 			FindHostAddress,
+			FindPrefixLength,
 			static (address, target) =>
 			{
 				TcpRelay relay = TcpRelay.Start(address, WindowsFirewall.FirstPort, WindowsFirewall.PortCount, target);
@@ -120,6 +126,11 @@ internal sealed partial class HostRoute : IStandInRoute
 			.SelectMany(static properties => properties.UnicastAddresses)
 			.Select(static unicast => unicast.Address)
 			.FirstOrDefault(static address => address.AddressFamily == AddressFamily.InterNetwork);
+
+	private static int? FindPrefixLength(IPAddress address)
+		=> NetworkInterface.GetAllNetworkInterfaces()
+			.SelectMany(static adapter => adapter.GetIPProperties().UnicastAddresses)
+			.FirstOrDefault(unicast => unicast.Address.Equals(address))?.PrefixLength;
 
 	private static async Task PullIfMissingAsync(IContainerRuntime engine, string image, CancellationToken cancellationToken)
 	{
@@ -168,8 +179,10 @@ internal sealed partial class HostRoute : IStandInRoute
 
 	private async Task<StandIn> CreateWindowsStandInAsync(ServiceMember service, IContainerRuntime engine, string network, CancellationToken cancellationToken)
 	{
-		(IPAddress gateway, IPNetwork subnet) = await engine.Networks.GetAddressAsync(network, cancellationToken)
+		(IPAddress gateway, IPNetwork reported) = await engine.Networks.GetAddressAsync(network, cancellationToken)
 			.ConfigureAwait(false);
+
+		IPNetwork subnet = SubnetOf(gateway, reported, network);
 
 		string image = StandInCommands.WindowsImage(_getWindowsTag());
 
@@ -197,6 +210,29 @@ internal sealed partial class HostRoute : IStandInRoute
 			},
 			relays,
 			StandInCommands.ReadyMessage);
+	}
+
+	// The Windows engine reports 0.0.0.0/0 for a network made without a subnet, which a firewall rule would take as no
+	// address at all, so the host's adapter on the network tells the subnet.
+	private IPNetwork SubnetOf(IPAddress gateway, IPNetwork reported, string network)
+	{
+		if (reported.PrefixLength > 0)
+		{
+			return reported;
+		}
+
+		int length = _getPrefixLength(gateway) is int found and > 0
+			? found
+			: throw new InvalidOperationException($"The Windows engine reports no subnet of the network '{network}', and no adapter of this machine tells the one of its gateway {gateway}.");
+
+		byte[] address = gateway.GetAddressBytes();
+
+		for (int bit = length; bit < address.Length * 8; bit++)
+		{
+			address[bit / 8] &= (byte)~(0x80 >> (bit % 8));
+		}
+
+		return new IPNetwork(new IPAddress(address), length);
 	}
 
 	// One relay for each published port, listening on the gateway address only.

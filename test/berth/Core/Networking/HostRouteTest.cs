@@ -21,12 +21,15 @@ public sealed class HostRouteTest
 
 	private readonly HostRoute _route;
 
+	private int? _prefixLength;
+
 	public HostRouteTest()
 	{
 		_route = new HostRoute(
 			NullLogger.Instance,
 			new WindowsFirewall(_powershell),
 			static () => IPAddress.Parse("10.1.0.4"),
+			_ => _prefixLength,
 			(address, target) =>
 			{
 				_relays.Add((address, target));
@@ -89,6 +92,34 @@ public sealed class HostRouteTest
 		Assert.Single(_powershell.Commands);
 		Assert.Equal(StandInCommands.ReadyMessage, standIn.ReadyMessage);
 		Assert.NotNull(standIn.Resources);
+	}
+
+	[Fact]
+	public async Task ASubnetTheEngineDoesNotReportIsTakenFromTheAdapterOfTheHost()
+	{
+		FakeEngine windows = new("windows") { Gateway = IPAddress.Parse("172.27.79.1"), Subnet = IPNetwork.Parse("0.0.0.0/0") };
+		_prefixLength = 20;
+
+		_ = await _route.CreateStandInAsync(Service(new FakeEngine("wsl")), windows, "net", TestContext.Current.CancellationToken);
+
+		CliCommand rule = Assert.Single(_powershell.Commands);
+		Assert.Contains("-LocalAddress 172.27.79.1 -RemoteAddress 172.27.64.0/20 ", rule.Arguments[^1], StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData(0)]
+	public async Task WithoutASubnetNeitherARuleNorARelayIsMade(int? prefixLength)
+	{
+		FakeEngine windows = new("windows") { Subnet = IPNetwork.Parse("0.0.0.0/0") };
+		_prefixLength = prefixLength;
+
+		InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => _route.CreateStandInAsync(Service(new FakeEngine("wsl")), windows, "net", TestContext.Current.CancellationToken));
+
+		Assert.Contains("172.20.0.1", exception.Message, StringComparison.Ordinal);
+		Assert.Empty(_powershell.Commands);
+		Assert.Empty(_relays);
 	}
 
 	[Theory]

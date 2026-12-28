@@ -110,8 +110,12 @@ internal sealed class FakeEngine(string name) : IContainerRuntime, IRuntimeConta
 
 	public Task<Stream> CopyFromAsync(string id, string path, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
+	public IPAddress Gateway { get; init; } = IPAddress.Parse("172.20.0.1");
+
+	public IPNetwork Subnet { get; init; } = IPNetwork.Parse("172.20.0.0/20");
+
 	public Task<(IPAddress Gateway, IPNetwork Subnet)> GetAddressAsync(string id, CancellationToken cancellationToken = default)
-		=> Task.FromResult((IPAddress.Parse("172.20.0.1"), IPNetwork.Parse("172.20.0.0/20")));
+		=> Task.FromResult((Gateway, Subnet));
 
 	Task<ImageInspectResponse> IRuntimeImageOperations.InspectAsync(string reference, CancellationToken cancellationToken)
 		=> Pulled.Contains(reference)

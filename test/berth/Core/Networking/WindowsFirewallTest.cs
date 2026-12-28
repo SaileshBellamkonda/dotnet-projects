@@ -36,6 +36,17 @@ public sealed class WindowsFirewallTest
 		Assert.Contains("-RemoteAddress 172.20.0.0/20", exception.Message, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public async Task ARuleForEveryNetworkIsRefused()
+	{
+		FakeCliRunner runner = new(FakeCliRunner.Success(string.Empty));
+
+		await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+			() => new WindowsFirewall(runner).AllowAsync(IPAddress.Parse("172.20.0.1"), IPNetwork.Parse("0.0.0.0/0"), TestContext.Current.CancellationToken));
+
+		Assert.Empty(runner.Commands);
+	}
+
 	private static Task AllowAsync(FakeCliRunner runner)
 		=> new WindowsFirewall(runner).AllowAsync(IPAddress.Parse("172.20.0.1"), IPNetwork.Parse("172.20.0.0/20"), TestContext.Current.CancellationToken);
 }

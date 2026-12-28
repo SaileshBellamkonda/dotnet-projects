@@ -37,6 +37,9 @@ internal sealed class WindowsFirewall(ICliRunner runner)
 	{
 		ArgumentNullException.ThrowIfNull(gateway);
 
+		// A rule for 0.0.0.0/0 matches no address: Windows stores it as the single address 0.0.0.0.
+		ArgumentOutOfRangeException.ThrowIfZero(subnet.PrefixLength, nameof(subnet));
+
 		// Both values are parsed addresses, so neither can add to the command.
 		string name = string.Create(CultureInfo.InvariantCulture, $"GoldBull.Berth-NAT-{subnet.BaseAddress}-{subnet.PrefixLength}");
 		string add = string.Create(CultureInfo.InvariantCulture, $"New-NetFirewallRule -Name '{name}' -DisplayName '{name}' -Direction Inbound -Action Allow -Protocol TCP -LocalAddress {gateway} -RemoteAddress {subnet} -LocalPort {FirstPort}-{FirstPort + PortCount - 1}");

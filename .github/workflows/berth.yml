@@ -581,6 +581,11 @@ jobs:
       - name: Build
         run: dotnet build test/berth/Core/Berth.Tests.csproj -c Release -p:ContinuousIntegrationBuild=true
 
+      # So that a connection that the firewall drops shows in the diagnostics.
+      - name: Log what the firewall blocks
+        shell: pwsh
+        run: Set-NetFirewallProfile -All -LogBlocked True -LogMaxSizeKilobytes 32767
+
       # Detached, as the wsl job: the tests may leave the wsl.exe that keeps Docker running.
       - name: Call Linux from Windows and Windows from Linux
         timeout-minutes: 20
@@ -612,6 +617,9 @@ jobs:
             $_ | Get-NetFirewallAddressFilter | Format-List LocalAddress, RemoteAddress
             $_ | Get-NetFirewallPortFilter | Format-List Protocol, LocalPort
           }
+          'Blocked connections to the ports of the relays:'
+          $blocked = Join-Path $env:SystemRoot 'System32\LogFiles\Firewall\pfirewall.log'
+          if (Test-Path $blocked) { Select-String -Path $blocked -Pattern ' DROP TCP \S+ \S+ \d+ 428\d\d ' | Select-Object -Last 20 | ForEach-Object Line }
           Get-NetAdapter | Format-Table Name, Status
           Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress, PrefixLength
           docker ps --all --no-trunc
