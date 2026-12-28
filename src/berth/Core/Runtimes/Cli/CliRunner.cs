@@ -37,6 +37,20 @@ internal sealed class CliRunner(string? temporaryFolder = null) : ICliRunner
 		ArgumentNullException.ThrowIfNull(standardError);
 		cancellationToken.ThrowIfCancellationRequested();
 
+		long traced = CliEventSource.Log.Start(command.FileName, command.Arguments);
+		try
+		{
+			return await RunCommandAsync(command, traced, standardOutput, standardError, cancellationToken)
+				.ConfigureAwait(false);
+		}
+		finally
+		{
+			CliEventSource.Log.Completed(traced);
+		}
+	}
+
+	private async Task<int> RunCommandAsync(CliCommand command, long traced, Stream standardOutput, Stream standardError, CancellationToken cancellationToken)
+	{
 		if (command.InputFromFile)
 		{
 			if (command.Environment is { Count: > 0 })
@@ -54,12 +68,14 @@ internal sealed class CliRunner(string? temporaryFolder = null) : ICliRunner
 			process.Start();
 		}
 
+		// A task of its own: tasks that have completed already may be one and the same object.
+		Task exited = ExitAsync();
 		List<Task> pending =
 		[
 			WriteInputAsync(process.StandardInput.BaseStream, command.StandardInput, cancellationToken),
 			process.StandardOutput.BaseStream.CopyToAsync(standardOutput, cancellationToken),
 			process.StandardError.BaseStream.CopyToAsync(standardError, cancellationToken),
-			process.WaitForExitAsync(cancellationToken),
+			exited,
 		];
 
 		try
@@ -83,6 +99,11 @@ internal sealed class CliRunner(string? temporaryFolder = null) : ICliRunner
 			await process.WaitForExitAsync(CancellationToken.None)
 				.ConfigureAwait(false);
 
+			if (!exited.IsCompletedSuccessfully)
+			{
+				CliEventSource.Log.Exited(traced, process.ExitCode);
+			}
+
 			// The streams belong to the caller again when this method returns.
 			await Task.WhenAll(pending)
 				.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -92,6 +113,13 @@ internal sealed class CliRunner(string? temporaryFolder = null) : ICliRunner
 		}
 
 		return process.ExitCode;
+
+		async Task ExitAsync()
+		{
+			await process.WaitForExitAsync(cancellationToken)
+				.ConfigureAwait(false);
+			CliEventSource.Log.Exited(traced, process.ExitCode);
+		}
 	}
 
 	private static ProcessStartInfo CreateStartInfo(CliCommand command)

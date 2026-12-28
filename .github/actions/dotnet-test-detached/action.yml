@@ -1,8 +1,8 @@
 # dotnet test on a Windows runner, kept apart from its step. A program that the tests leave behind, such as the wsl.exe
 # that keeps the Docker of a distribution running, can inherit the output of a test step and hold the step open until the
 # job is cancelled, which keeps no log. Here the tests run in a process that inherits nothing of the step and write into a
-# file, which the step prints while they run. After deadline-minutes the step lists the processes of the run, stops the
-# tests and fails, so the steps after it still run. The deadline is the time limit of the tests: a --timeout of the tests
+# file, which the step prints while they run. After deadline-minutes the step lists the processes of the run and the
+# commands the library had not finished, stops the tests and fails, so the steps after it still run. The deadline is the time limit of the tests: a --timeout of the tests
 # below it would end them without the list.
 # A runner whose VM stops responding runs neither this nor any step limit; only the job limit ends such a job.
 name: dotnet test, detached (Windows)
@@ -72,6 +72,8 @@ runs:
           }
           $log = Join-Path $env:RUNNER_TEMP "$env:RESULT_NAME.log"
           $exit = Join-Path $env:RUNNER_TEMP "$env:RESULT_NAME.exit"
+          # The Berth tests write the commands of the library here, each with the test or fixture that ran it.
+          $env:BERTH_TEST_CLI_TRACE = Join-Path $env:RUNNER_TEMP "$env:RESULT_NAME.trace"
           if ([DateTime]::UtcNow -ge $end) {
             Write-Host "::error::$project did not run: the projects before it used all $env:TOTAL_MINUTES minutes."
             $failed += $project
@@ -93,6 +95,16 @@ runs:
             Write-Host "::error::The tests of $project did not end in time and were stopped."
             Get-CimInstance Win32_Process -Filter "Name='dotnet.exe' OR Name LIKE 'GoldBull.Berth%' OR Name='wsl.exe' OR Name='wslc.exe' OR Name='docker.exe' OR Name='powershell.exe'" |
               ForEach-Object { "$($_.ProcessId) parent=$($_.ParentProcessId) started=$($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" }
+            $trace = @(Get-Content -Path $env:BERTH_TEST_CLI_TRACE -ErrorAction SilentlyContinue)
+            $completed = @{}
+            foreach ($line in $trace) {
+              $part = $line -split ' '
+              if ($part[2] -eq 'Completed') { $completed[$part[1]] = $true }
+            }
+            'Commands of the library that had not ended; with an Exited line the program ended and its output did not:'
+            $trace | Where-Object { -not $completed[($_ -split ' ')[1]] }
+            'The last commands of the library:'
+            $trace | Select-Object -Last 30
             taskkill /T /F /PID $tests.Id
             Show-NewLines
             $failed += $project

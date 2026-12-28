@@ -1,10 +1,12 @@
 #nullable enable
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.Tracing;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -310,6 +312,27 @@ public sealed class CliRunnerTest : IDisposable
 		await Assert.ThrowsAsync<Win32Exception>(() => _runner.CaptureAsync(command, TestContext.Current.CancellationToken));
 	}
 
+	/// <summary>
+	/// A run writes the events that trace a hung run, and names no more of the command than its first arguments.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task RunWritesItsEventsWithoutTheLaterArguments()
+	{
+		string marker = Guid.NewGuid().ToString("N");
+		CliCommand command = OperatingSystem.IsWindows()
+			? new CliCommand("cmd.exe", ["/c", "rem", marker, "secret"])
+			: new CliCommand("/bin/sh", ["-c", ":", marker, "secret"]);
+		using CommandEvents events = new();
+
+		CliResult result = await _runner.CaptureAsync(command, TestContext.Current.CancellationToken);
+
+		(string Name, long Command, string Text) starting = Assert.Single(events.Written, written => written.Text.Contains(marker, StringComparison.Ordinal));
+		Assert.Equal(0, result.ExitCode);
+		Assert.DoesNotContain("secret", starting.Text, StringComparison.Ordinal);
+		Assert.Equal(["Starting", "Exited", "Completed"], events.Written.Where(written => written.Command == starting.Command).Select(static written => written.Name));
+	}
+
 	private CliCommand Shell(string posixScript, string powerShellScript, params string[] arguments)
 	{
 		if (!OperatingSystem.IsWindows())
@@ -367,6 +390,30 @@ public sealed class CliRunnerTest : IDisposable
 		catch (ArgumentException)
 		{
 			// The process is gone.
+		}
+	}
+
+	// The events of the runners of the whole process, those of other tests included.
+	private sealed class CommandEvents : EventListener
+	{
+		private readonly ConcurrentQueue<(string Name, long Command, string Text)> _written = new();
+
+		public IEnumerable<(string Name, long Command, string Text)> Written => _written;
+
+		protected override void OnEventSourceCreated(EventSource eventSource)
+		{
+			if (CliEventSource.SourceName.Equals(eventSource.Name, StringComparison.Ordinal))
+			{
+				EnableEvents(eventSource, EventLevel.Informational);
+			}
+		}
+
+		protected override void OnEventWritten(EventWrittenEventArgs eventData)
+		{
+			if (eventData.EventId != 0 && eventData.Payload is { Count: > 0 } payload)
+			{
+				_written.Enqueue((eventData.EventName!, (long)payload[0]!, payload.Count > 1 ? $"{payload[1]}" : string.Empty));
+			}
 		}
 	}
 
