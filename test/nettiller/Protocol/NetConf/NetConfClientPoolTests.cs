@@ -49,6 +49,30 @@ public sealed class NetConfClientPoolTests
 		Assert.Equal(2, connector.Server.ConnectionsOpened);
 	}
 
+	/// <summary><c>SessionIdleTimeout</c> of the domain, not the idle time of the pool options, says how long a session waits for the next call.</summary>
+	/// <param name="idle">The option in seconds.</param>
+	/// <param name="pause">The pause between the calls in seconds.</param>
+	/// <param name="connections">The connections for the two calls.</param>
+	[Theory]
+	[InlineData(600, 300, 1)]
+	[InlineData(5, 10, 2)]
+	public async Task SessionIdleTimeout_SaysHowLongASessionWaits(int idle, int pause, int connections)
+	{
+		ManualTimeProvider time = new();
+		await using NetConfLoopbackConnector connector = Connector();
+		ServiceCollection services = new();
+		_ = services.AddSingleton<TimeProvider>(time).AddSingleton<INetConfConnector>(connector);
+		_ = services.AddNetTiller(static options => options.DeviceType = "generic").UseNetConfProtocol(options => options.SessionIdleTimeout = TimeSpan.FromSeconds(idle));
+		await using ServiceProvider provider = services.BuildServiceProvider();
+		INetConfClient client = provider.GetRequiredService<INetConfClient>();
+
+		_ = await client.GetAsync(_target, cancellationToken: Token);
+		time.Advance(TimeSpan.FromSeconds(pause));
+		_ = await client.GetAsync(_target, cancellationToken: Token);
+
+		Assert.Equal(connections, connector.Server.ConnectionsOpened);
+	}
+
 	/// <summary>A session that a call broke is closed.</summary>
 	[Fact]
 	public async Task ABrokenSession_IsNotReused()

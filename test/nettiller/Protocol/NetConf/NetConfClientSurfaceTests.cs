@@ -62,13 +62,13 @@ public sealed class NetConfClientSurfaceTests
 		"NetConfCapabilities: Capabilities, Models, SessionId, SupportsBase11, SupportsCandidate, SupportsConfirmedCommit, SupportsRollbackOnError, SupportsStartup, SupportsUrl, SupportsValidate, SupportsWritableRunning, SupportsXPath, Truncated",
 		"NetConfDatastore: Running, Candidate, Startup",
 		"NetConfDefaultOperation: Merge, Replace, None",
-		"NetConfEditRequest: ConfigXml, DefaultOperation, DryRun, ErrorOption, SaveToStartup, Target, TestOption, Validate",
+		"NetConfEditRequest: ConfigXml, DefaultOperation, DryRun, ErrorOption, PersistToken, SaveToStartup, Target, TestOption, Validate",
 		"NetConfErrorOption: StopOnError, ContinueOnError, RollbackOnError",
 		"NetConfErrorSeverity: Error, Warning",
 		"NetConfExceptionExtensions",
 		"NetConfFilter: Namespaces, Subtree, XPath",
 		"NetConfModule: Name, Namespace, Revision",
-		"NetConfOptions: HelloTimeout, MaxMessageBytes, RequestTimeout, SessionIdleTimeout",
+		"NetConfOptions: HelloTimeout, MaxConfirmTimeout, MaxMessageBytes, RequestTimeout, SessionIdleTimeout",
 		"NetConfResult: Errors, PersistId, PlannedText, Truncated, Xml",
 		"NetConfRpcError: AppTag, Message, Path, Severity, Tag, Type",
 		"NetConfTestOption: TestThenSet, Set, TestOnly",
@@ -99,10 +99,10 @@ public sealed class NetConfClientSurfaceTests
 		.Order(StringComparer.Ordinal);
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connector holds nothing but in-memory pipes.")]
-	private static ServiceProvider Provider()
+	private static ServiceProvider Provider(NetConfLoopbackConnector? connector = null)
 	{
 		ServiceCollection services = new();
-		_ = services.AddSingleton<INetConfConnector>(new NetConfLoopbackConnector()).AddNetTillerWithDefaultDrivers().UseNetConfProtocol();
+		_ = services.AddSingleton<INetConfConnector>(connector ?? new NetConfLoopbackConnector()).AddNetTillerWithDefaultDrivers().UseNetConfProtocol();
 		return services.BuildServiceProvider();
 	}
 
@@ -205,7 +205,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.ApplyChangeAsync: the change is committed and the lock is released.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_ApplyChangeAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -218,7 +217,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.ApplyConfirmedAsync: the result holds a persist token and the device reverts after the timeout.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_ApplyConfirmedAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -231,12 +229,12 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.ConfirmCommitAsync: the change stays.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_ConfirmCommitAsync_DoesWhatItSays()
 	{
 		// Arrange
 		await using ServiceProvider provider = Provider();
 		INetConfClient client = provider.GetRequiredService<INetConfClient>();
+		_ = await client.ApplyConfirmedAsync(_target, Change with { PersistToken = PERSIST_ID }, cancellationToken: Token);
 
 		// Act. Final behaviour: the change stays.
 		await client.ConfirmCommitAsync(_target, PERSIST_ID, cancellationToken: Token);
@@ -244,12 +242,12 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.CancelCommitAsync: the change is reverted.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_CancelCommitAsync_DoesWhatItSays()
 	{
 		// Arrange
 		await using ServiceProvider provider = Provider();
 		INetConfClient client = provider.GetRequiredService<INetConfClient>();
+		_ = await client.ApplyConfirmedAsync(_target, Change with { PersistToken = PERSIST_ID }, cancellationToken: Token);
 
 		// Act. Final behaviour: the change is reverted.
 		await client.CancelCommitAsync(_target, PERSIST_ID, cancellationToken: Token);
@@ -257,7 +255,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.DiscardChangesAsync: the candidate equals the running configuration.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_DiscardChangesAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -270,7 +267,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.CopyConfigAsync: the destination equals the source.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_CopyConfigAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -283,7 +279,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.DeleteConfigAsync: the startup datastore is deleted.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_DeleteConfigAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -296,7 +291,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.ValidateAsync: a valid datastore succeeds and an invalid one fails.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_ValidateAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -309,15 +303,16 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.KillSessionAsync: the other session is closed.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_KillSessionAsync_DoesWhatItSays()
 	{
-		// Arrange
-		await using ServiceProvider provider = Provider();
+		// Arrange: the other session is not one of the client, which has a single session slot per device.
+		await using NetConfLoopbackConnector connector = new();
+		await using ServiceProvider provider = Provider(connector);
 		INetConfClient client = provider.GetRequiredService<INetConfClient>();
+		await using NetConfSession other = await NetConfTestCapabilities.OpenAsync(connector);
 
 		// Act. Final behaviour: the other session is closed.
-		await client.KillSessionAsync(_target, 7, cancellationToken: Token);
+		await client.KillSessionAsync(_target, other.SessionId, cancellationToken: Token);
 	}
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.ProbeAsync: the result says that the device was reached.</summary>
@@ -385,7 +380,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfSession"/>.LockAsync: the datastore is locked, and another holder fails the call as busy.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Session_LockAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -398,12 +392,13 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfSession"/>.UnlockAsync: the lock is released.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Session_UnlockAsync_DoesWhatItSays()
 	{
 		// Arrange
 		await using ServiceProvider provider = Provider();
 		await using INetConfSession session = await provider.GetRequiredService<INetConfClient>().OpenAsync(_target, Token);
+
+		await session.LockAsync(NetConfDatastore.Candidate, Token);
 
 		// Act. Final behaviour: the lock is released.
 		await session.UnlockAsync(NetConfDatastore.Candidate, Token);
@@ -411,7 +406,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfSession"/>.EditConfigAsync: the datastore holds the change.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Session_EditConfigAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -424,7 +418,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfSession"/>.ValidateAsync: a valid datastore succeeds.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Session_ValidateAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -437,7 +430,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfSession"/>.CommitAsync: the running configuration holds the candidate.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Session_CommitAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -450,7 +442,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfSession"/>.DiscardChangesAsync: the candidate equals the running configuration.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Session_DiscardChangesAsync_DoesWhatItSays()
 	{
 		// Arrange

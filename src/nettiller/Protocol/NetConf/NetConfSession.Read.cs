@@ -24,61 +24,18 @@ internal sealed partial class NetConfSession
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the data element and the warnings.</returns>
 	/// <exception cref="DeviceUnsupportedException">The server did not advertise the datastore or what the filter needs; nothing is sent.</exception>
-	internal Task<NetConfResult> GetConfigAsync(NetConfDatastore source, NetConfFilter? filter = null, CancellationToken cancellationToken = default)
+	internal async Task<NetConfResult> GetConfigAsync(NetConfDatastore source, NetConfFilter? filter = null, CancellationToken cancellationToken = default)
 	{
-		// Sections 8.3 and 8.7: candidate and startup exist only with their capability.
-		bool advertised = source switch
-		{
-			NetConfDatastore.Candidate => Capabilities.SupportsCandidate,
-			NetConfDatastore.Startup => Capabilities.SupportsStartup,
-			_ => true,
-		};
-
-		return advertised
-			? ReadAsync("get-config", source.ElementName(), filter, cancellationToken)
-			: Task.FromException<NetConfResult>(new DeviceUnsupportedException("The NETCONF server does not have the datastore."));
-	}
-
-	/// <summary>Ends another session.</summary>
-	/// <param name="sessionId">The id of the other session.</param>
-	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="Task"/> that ends when the server has ended the session.</returns>
-	internal async Task KillSessionAsync(uint sessionId, CancellationToken cancellationToken = default)
-	{
-		ArgumentOutOfRangeException.ThrowIfZero(sessionId);
-
-		NetConfReply reply = await SendRpcAsync(
-			writer =>
-			{
-				writer.WriteStartElement("kill-session", NetConfNamespaces.BASE);
-				writer.WriteElementString("session-id", NetConfNamespaces.BASE, sessionId.ToString(CultureInfo.InvariantCulture));
-				writer.WriteEndElement();
-			},
-			changes: true,
-			cancellationToken).ConfigureAwait(false);
-
-		ThrowIfRefused(reply, "kill-session");
-		if (!reply.Ok && reply.Errors.Count == 0)
-		{
-			await BreakAsync().ConfigureAwait(false);
-			throw new DeviceProtocolException("The reply of the NETCONF server to kill-session holds neither ok nor an error.");
-		}
-	}
-
-	private static void ThrowIfRefused(NetConfReply reply, string what)
-	{
-		if (reply.Errors.Any(static error => error.Severity == NetConfErrorSeverity.Error))
-		{
-			throw NetConfErrorMapper.Map(reply.Errors, what);
-		}
+		NetConfCapabilityGate.RequireDatastore(Capabilities, source);
+		return await ReadAsync("get-config", source.ElementName(), filter, cancellationToken).ConfigureAwait(false);
 	}
 
 	private async Task<NetConfResult> ReadAsync(string operation, string? source, NetConfFilter? filter, CancellationToken cancellationToken)
 	{
 		filter?.Validate(_options.MaxMessageBytes);
-		if (filter?.XPath is not null && !Capabilities.SupportsXPath)
+		if (filter?.XPath is not null)
 		{
-			throw new DeviceUnsupportedException("The NETCONF server does not take XPath filters.");
+			NetConfCapabilityGate.RequireXPath(Capabilities);
 		}
 
 		NetConfReply reply = await SendRpcAsync(
@@ -98,7 +55,11 @@ internal sealed partial class NetConfSession
 			changes: false,
 			cancellationToken).ConfigureAwait(false);
 
-		ThrowIfRefused(reply, operation);
+		if (reply.Errors.Any(static error => error.Severity == NetConfErrorSeverity.Error))
+		{
+			throw NetConfErrorMapper.Map(reply.Errors, operation);
+		}
+
 		if (reply.Data is null)
 		{
 			await BreakAsync().ConfigureAwait(false);

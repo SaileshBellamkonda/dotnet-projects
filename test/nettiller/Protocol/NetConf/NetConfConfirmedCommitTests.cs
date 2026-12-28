@@ -1,0 +1,138 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using GoldBull.NetTiller.Protocol.NetConf.Loopback;
+
+using static GoldBull.NetTiller.Protocol.NetConf.NetConfTestCapabilities;
+
+namespace GoldBull.NetTiller.Protocol.NetConf;
+
+/// <summary>Tests of the confirmed commit with a persist token (RFC 6241 section 8.4) on the clock of the device.</summary>
+public sealed class NetConfConfirmedCommitTests
+{
+	private static readonly DeviceTarget _target = new("device.invalid") { DeviceType = "generic", Credentials = new("netops") { ClientCertificatePem = "c", ClientCertificateKeyPem = "k" } };
+
+	private static readonly ListLoggerProvider _unread = new();
+
+	private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+	private static NetConfEditRequest Change => new() { ConfigXml = CHANGE };
+
+	private static ServiceProvider Provider(NetConfLoopbackConnector connector, ListLoggerProvider? log = null)
+	{
+		ServiceCollection services = new();
+		_ = services.AddSingleton<INetConfConnector>(connector).AddLogging(log ?? _unread);
+		_ = services.AddNetTiller(static options => options.DeviceType = "generic").UseNetConfProtocol();
+		return services.BuildServiceProvider();
+	}
+
+	private static string Running(NetConfLoopbackConnector connector) => connector.Server.Datastores.Read("running");
+
+	/// <summary>Confirmed in time from another session, the change stays; the confirmation locks the candidate around its commit.</summary>
+	[Fact]
+	public async Task ConfirmInTime()
+	{
+		await using NetConfLoopbackConnector connector = Connector();
+		await using ServiceProvider provider = Provider(connector);
+		INetConfClient client = provider.GetRequiredService<INetConfClient>();
+
+		NetConfResult applied = await client.ApplyConfirmedAsync(_target, Change, cancellationToken: Token);
+		connector.Clock.Advance(TimeSpan.FromSeconds(599));
+		_ = await client.ConfirmCommitAsync(_target, applied.PersistId!, cancellationToken: Token);
+		connector.Clock.Advance(TimeSpan.FromHours(1));
+
+		Assert.Contains("new", Running(connector), StringComparison.Ordinal);
+		Assert.Equal(["lock", "edit-config", "commit", "unlock", "close-session", "lock", "commit", "unlock", "close-session"], Operations(connector.Server));
+		Assert.Contains(connector.Server.Log, static entry => entry.Text.Contains("confirm-timeout>600<", StringComparison.Ordinal));
+	}
+
+	/// <summary>Not confirmed, the device reverts at the timeout the caller chose.</summary>
+	[Fact]
+	public async Task NotConfirmed_Reverts()
+	{
+		await using NetConfLoopbackConnector connector = Connector();
+		await using ServiceProvider provider = Provider(connector);
+
+		_ = await provider.GetRequiredService<INetConfClient>().ApplyConfirmedAsync(_target, Change, TimeSpan.FromSeconds(30), Token);
+		connector.Clock.Advance(TimeSpan.FromSeconds(30));
+
+		Assert.DoesNotContain("new", Running(connector), StringComparison.Ordinal);
+	}
+
+	/// <summary>A token of the caller is used; a wrong one is refused and a cancel reverts at once.</summary>
+	[Fact]
+	public async Task WrongTokenAndCancel()
+	{
+		const string TOKEN = "caller-token-0123456789";
+		await using NetConfLoopbackConnector connector = Connector();
+		await using ServiceProvider provider = Provider(connector);
+		INetConfClient client = provider.GetRequiredService<INetConfClient>();
+
+		Assert.Equal(TOKEN, (await client.ApplyConfirmedAsync(_target, Change with { PersistToken = TOKEN }, cancellationToken: Token)).PersistId);
+		_ = await Assert.ThrowsAsync<DeviceConfigException>(() => client.ConfirmCommitAsync(_target, "another-token-0123456789", cancellationToken: Token));
+		_ = await Assert.ThrowsAsync<DeviceConfigException>(() => client.CancelCommitAsync(_target, "another-token-0123456789", cancellationToken: Token));
+		Assert.Contains("new", Running(connector), StringComparison.Ordinal);
+		_ = await client.CancelCommitAsync(_target, TOKEN, cancellationToken: Token);
+
+		Assert.DoesNotContain("new", Running(connector), StringComparison.Ordinal);
+	}
+
+	/// <summary>A lost reply of the confirmed commit leaves the outcome unknown, and the failure holds the token to confirm with.</summary>
+	[Fact]
+	public async Task ALostReply_HandsOutTheToken()
+	{
+		await using NetConfLoopbackConnector connector = Connector();
+		connector.Server.ChannelFaults = ChannelFaultPlan.Empty.CloseMidMessage(4, 5);
+		await using ServiceProvider provider = Provider(connector);
+
+		DeviceCommitOutcomeUnknownException failure = await Assert.ThrowsAsync<DeviceCommitOutcomeUnknownException>(
+			() => provider.GetRequiredService<INetConfClient>().ApplyConfirmedAsync(_target, Change, cancellationToken: Token));
+
+		string token = failure.GetNetConfPersistId()!;
+		Assert.NotEmpty(token);
+		Assert.DoesNotContain(token, failure.ToString(), StringComparison.Ordinal);
+	}
+
+	/// <summary>A held session confirms its own commit without persist; disposed before that, the device reverts.</summary>
+	/// <param name="confirm">Whether the session confirms.</param>
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task AHeldSession_ConfirmsItsOwnCommit(bool confirm)
+	{
+		await using NetConfLoopbackConnector connector = Connector();
+		await using ServiceProvider provider = Provider(connector);
+
+		await using (INetConfSession session = await provider.GetRequiredService<INetConfClient>().OpenAsync(_target, Token))
+		{
+			_ = await session.EditConfigAsync(Change, Token);
+			_ = await session.CommitAsync(TimeSpan.FromSeconds(60), Token);
+			if (confirm)
+			{
+				_ = await session.CommitAsync(cancellationToken: Token);
+			}
+		}
+
+		Assert.Equal(confirm, Running(connector).Contains("new", StringComparison.Ordinal));
+	}
+
+	/// <summary>A timeout out of range, a save with a confirmed commit and a running target are refused without traffic.</summary>
+	[Fact]
+	public async Task BadRequests_ConnectNothing()
+	{
+		await using NetConfLoopbackConnector connector = Connector();
+		await using ServiceProvider provider = Provider(connector);
+		INetConfClient client = provider.GetRequiredService<INetConfClient>();
+
+		_ = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.ApplyConfirmedAsync(_target, Change, TimeSpan.Zero, Token));
+		_ = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.ApplyConfirmedAsync(_target, Change, TimeSpan.FromMilliseconds(1500), Token));
+		_ = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.ApplyConfirmedAsync(_target, Change, TimeSpan.FromHours(2), Token));
+		_ = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => client.ApplyConfirmedAsync(_target, Change with { SaveToStartup = true }, cancellationToken: Token));
+		_ = await Assert.ThrowsAsync<DeviceUnsupportedException>(() => client.ApplyConfirmedAsync(_target, Change with { Target = NetConfDatastore.Running }, cancellationToken: Token));
+		_ = await Assert.ThrowsAsync<ArgumentException>(() => client.ConfirmCommitAsync(_target, "short", cancellationToken: Token));
+
+		Assert.Equal(0, connector.Server.ConnectionsOpened);
+	}
+}

@@ -14,6 +14,9 @@ internal sealed partial class NetConfClient
 	/// <param name="filter">The filter.</param>
 	internal void Check(NetConfFilter? filter) => filter?.Validate(Options.MaxMessageBytes);
 
+	/// <summary>Checks an edit before the device is contacted.</summary>
+	internal NetConfEdit Prepare(NetConfEditRequest request) => NetConfEditBuilder.Prepare(request, Options.MaxMessageBytes);
+
 	/// <inheritdoc/>
 	public Task<NetConfResult> GetAsync(DeviceTarget target, NetConfFilter? filter = null, CancellationToken cancellationToken = default)
 	{
@@ -36,7 +39,7 @@ internal sealed partial class NetConfClient
 	private async Task<T> RunAsync<T>(DeviceTarget target, DeviceOperationSpec spec, Func<NetConfSession, CancellationToken, Task<T>> work, CancellationToken cancellationToken)
 	{
 		DeviceOperationOutcome<T> outcome = await Runner.RunAsync(
-			CreateEndpointRequest(target) with { Reuse = true },
+			CreateEndpointRequest(target) with { Reuse = true, IdleTimeout = Options.SessionIdleTimeout },
 			spec,
 			async (scope, token) => await work(scope.Connection<NetConfConnection>().Session, token).ConfigureAwait(false),
 			cancellationToken).ConfigureAwait(false);

@@ -37,6 +37,15 @@ internal sealed class NetConfOptionsValidator : IValidateOptions<NetConfOptions>
 		}
 
 		ValidateTimeout(options.SessionIdleTimeout, nameof(options.SessionIdleTimeout), prefix, failures);
+		if (options.SessionIdleTimeout > TimeSpan.Zero && options.SessionIdleTimeout < TimeSpan.FromSeconds(1))
+		{
+			failures.Add($"{prefix}SessionIdleTimeout must be at least one second.");
+		}
+
+		if (options.MaxConfirmTimeout < TimeSpan.FromSeconds(1) || options.MaxConfirmTimeout > TimeSpan.FromDays(1))
+		{
+			failures.Add($"{prefix}MaxConfirmTimeout must be from one second to 24 hours.");
+		}
 
 		return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
 	}

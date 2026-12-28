@@ -192,7 +192,7 @@ credential domain. The options are named after the service key of the domain. A 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `Capacity` | empty | Concurrent leases of one endpoint protocol per device identity, by the key of the protocol (compared ignoring case); each value is at least 1. A protocol without an entry has the default capacity of its descriptor. A shared lease store fixes the capacity of a key with the first live claim, so processes that are configured differently get the first one until its rows expire. |
-| `PoolIdleTimeout` | 1 min | How long an endpoint lease that is kept for reuse may stay idle (1 s to 24 h). |
+| `PoolIdleTimeout` | 1 min | How long an endpoint lease that is kept for reuse may stay idle (1 s to 24 h). A protocol can give its requests a time of their own (`DeviceEndpointRequest.IdleTimeout`), which then counts instead. |
 
 `NetTillerOptions.MaxConcurrentSessionsPerDevice` bounds the concurrent command-line sessions plus the leases of the
 endpoint protocols that declare the lease group `session`, per device identity, per process or per lease store. It does

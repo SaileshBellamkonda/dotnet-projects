@@ -43,6 +43,10 @@ public sealed class NetConfOptions
 	public int MaxMessageBytes { get; set; } = DEFAULT_MAX_MESSAGE_BYTES;
 
 	/// <summary>Gets or sets the time an idle session is kept for reuse.</summary>
-	/// <value>5 minutes by default; more than zero and at most one hour.</value>
+	/// <value>5 minutes by default; from one second to one hour. It takes the place of the idle time of the endpoint pool options.</value>
 	public TimeSpan SessionIdleTimeout { get; set; } = TimeSpan.FromMinutes(5);
+
+	/// <summary>Gets or sets the longest timeout that a confirmed commit may ask for.</summary>
+	/// <value>One hour by default; from one second to 24 hours.</value>
+	public TimeSpan MaxConfirmTimeout { get; set; } = TimeSpan.FromHours(1);
 }

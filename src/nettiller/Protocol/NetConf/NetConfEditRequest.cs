@@ -48,6 +48,10 @@ public sealed record NetConfEditRequest
 	/// <value><see langword="true"/> sends nothing and returns the plan in <see cref="NetConfResult.PlannedText"/>.</value>
 	public bool DryRun { get; init; }
 
+	/// <summary>Gets the persist token of a confirmed commit, chosen by the caller.</summary>
+	/// <value>16 to 256 ASCII letters, digits, <c>.</c>, <c>_</c>, <c>~</c> or <c>-</c>, hard to guess; <see langword="null"/> (the default) for one that the client makes. Only a confirmed commit uses it.</value>
+	public string? PersistToken { get; init; }
+
 	/// <inheritdoc/>
 	public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"NetConfEditRequest {{ Target = {Target}, Length = {ConfigXml.Length}, DryRun = {DryRun} }}");
 }

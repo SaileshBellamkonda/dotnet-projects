@@ -87,9 +87,13 @@ internal sealed class NetConfContractHarness : IEndpointContractHarness
 	public Func<DeviceOperationScope, CancellationToken, ValueTask<string>> ReadWork { get; } =
 		static async (scope, token) => (await scope.Connection<NetConfConnection>().Session.GetAsync(cancellationToken: token)).Xml!;
 
-	// The work changes the device over the session of the lease, which the package does not do yet.
-
-	public Func<DeviceOperationScope, CancellationToken, ValueTask<string>> WriteWork { get; } = static (_, _) => throw new NotImplementedException();
+	public Func<DeviceOperationScope, CancellationToken, ValueTask<string>> WriteWork { get; } = static async (scope, token) =>
+	{
+		NetConfEditRequest request = new() { ConfigXml = "<system xmlns=\"urn:example\"/>" };
+		NetConfResult result = await NetConfTransaction.RunAsync(
+			scope.Connection<NetConfConnection>().Session, request, NetConfEditBuilder.Prepare(request, request.ConfigXml.Length * 2), confirmed: null, scope.NoteWriteSent, scope.Logger, token);
+		return $"netconf-canary-result-{result.Errors.Count}";
+	};
 
 	private DeviceCredentials Credentials { get; } = new("netops") { ClientCertificatePem = "netconf-canary-certificate", ClientCertificateKeyPem = "netconf-canary-key" };
 

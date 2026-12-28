@@ -68,6 +68,19 @@ public sealed class NetConfOptionsValidatorTests
 	}
 
 	/// <summary>
+	/// Verifies that the idle time of a session is at least one second, the least that the pool takes.
+	/// </summary>
+	[Fact]
+	public void Validate_OfASessionIdleTimeoutUnderASecond_Fails()
+	{
+		// Act
+		ValidateOptionsResult result = Validate(new() { SessionIdleTimeout = TimeSpan.FromMilliseconds(999) });
+
+		// Assert
+		Assert.StartsWith(nameof(NetConfOptions.SessionIdleTimeout), Assert.Single(result.Failures!), StringComparison.Ordinal);
+	}
+
+	/// <summary>
 	/// Verifies that the size of a message has to be positive and at most the ceiling.
 	/// </summary>
 	/// <param name="bytes">The size.</param>

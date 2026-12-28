@@ -30,12 +30,16 @@ internal sealed partial class NetConfSession
 	/// <exception cref="DeviceProtocolException">The message that came is not the reply to the request.</exception>
 	/// <exception cref="DeviceConnectionException">The session is broken, or the stream failed or ended.</exception>
 	/// <exception cref="DeviceOutputLimitExceededException">The reply is longer than the limit.</exception>
-	internal async Task<NetConfReply> SendRpcAsync(Action<XmlWriter> operation, bool changes = false, CancellationToken cancellationToken = default)
+	internal Task<NetConfReply> SendRpcAsync(Action<XmlWriter> operation, bool changes = false, CancellationToken cancellationToken = default) =>
+		SendRpcAsync(operation, changes, writing: null, cancellationToken);
+
+	// writing runs immediately before the first byte of an operation that changes the device.
+	private async Task<NetConfReply> SendRpcAsync(Action<XmlWriter> operation, bool changes, Action? writing, CancellationToken cancellationToken)
 	{
 		await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
 		try
 		{
-			return await ExchangeRpcAsync(operation, changes, _options.RequestTimeout, cancellationToken).ConfigureAwait(false);
+			return await ExchangeRpcAsync(operation, changes, writing, _options.RequestTimeout, cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -53,7 +57,7 @@ internal sealed partial class NetConfSession
 			try
 			{
 				TimeSpan bound = _options.RequestTimeout < _closeBound ? _options.RequestTimeout : _closeBound;
-				_ = await ExchangeRpcAsync(static writer => WriteElement(writer, "close-session"), changes: false, bound, CancellationToken.None).ConfigureAwait(false);
+				_ = await ExchangeRpcAsync(static writer => WriteElement(writer, "close-session"), changes: false, writing: null, bound, CancellationToken.None).ConfigureAwait(false);
 			}
 			catch (NetTillerException)
 			{
@@ -75,7 +79,7 @@ internal sealed partial class NetConfSession
 		writer.WriteEndElement();
 	}
 
-	private async Task<NetConfReply> ExchangeRpcAsync(Action<XmlWriter> operation, bool changes, TimeSpan bound, CancellationToken cancellationToken)
+	private async Task<NetConfReply> ExchangeRpcAsync(Action<XmlWriter> operation, bool changes, Action? writing, TimeSpan bound, CancellationToken cancellationToken)
 	{
 		ThrowIfBroken();
 		string messageId = _messageIds.Next();
@@ -92,6 +96,7 @@ internal sealed partial class NetConfSession
 		bool answered = false;
 		try
 		{
+			writing?.Invoke();
 			await SendAsync(request, limit.Token).ConfigureAwait(false);
 			NetConfReply reply = NetConfReply.Parse(await ReceiveAsync(limit.Token).ConfigureAwait(false), _options.MaxMessageBytes);
 			if (reply.MessageId != messageId)

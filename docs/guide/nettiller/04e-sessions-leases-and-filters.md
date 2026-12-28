@@ -377,8 +377,8 @@ with the same identity, protocol, device type, group and credential fingerprint.
 capacity 4, and a lease it opens is never pooled ([section 19.7](19-restconf.md#197-leases-and-capacity)).
 
 - ⚠️ The pool key does not include the connect delegate. A caller can get a connection that another delegate opened.
-- ⚠️ A pooled connection has no maximum lifetime. It closes when it has been idle for `PoolIdleTimeout`, is no longer
-  alive or loses its lease.
+- ⚠️ A pooled connection has no maximum lifetime. It closes when it has been idle for `PoolIdleTimeout`, or for the
+  `IdleTimeout` of the request that last used it, is no longer alive or loses its lease.
 - ℹ️ An idle connection still holds its slot. A request that needs the slot closes it first. The pool keeps at most 256
   idle connections.
 - ℹ️ Idle pooled command-line sessions and idle endpoint connections give up their slots to each other, in any credential

@@ -23,6 +23,8 @@ public static class NetConfExceptionExtensions
 {
 	private static readonly ConditionalWeakTable<Exception, IReadOnlyList<NetConfRpcError>> _errors = new();
 
+	private static readonly ConditionalWeakTable<Exception, string> _persistIds = new();
+
 	/// <summary>Gets the errors and warnings of the reply that caused a failure.</summary>
 	/// <param name="exception">The failure.</param>
 	/// <returns>The errors, or an empty list when the failure is not one of a reply.</returns>
@@ -40,5 +42,17 @@ public static class NetConfExceptionExtensions
 	public static uint? GetNetConfLockOwner(this Exception exception) =>
 		exception.GetNetConfErrors().FirstOrDefault(static error => error.Tag == "lock-denied")?.LockOwner;
 
+	/// <summary>Gets the persist token of a confirmed commit whose outcome is unknown.</summary>
+	/// <param name="exception">The failure.</param>
+	/// <returns>The token to confirm or cancel the commit with, or <see langword="null"/>. Without a confirmation the device reverts at the timeout.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="exception"/> is <see langword="null"/>.</exception>
+	public static string? GetNetConfPersistId(this Exception exception)
+	{
+		ArgumentNullException.ThrowIfNull(exception);
+		return _persistIds.TryGetValue(exception, out string? token) ? token : null;
+	}
+
 	internal static void Keep(Exception exception, IReadOnlyList<NetConfRpcError> errors) => _errors.AddOrUpdate(exception, errors);
+
+	internal static void KeepPersistId(Exception exception, string token) => _persistIds.AddOrUpdate(exception, token);
 }

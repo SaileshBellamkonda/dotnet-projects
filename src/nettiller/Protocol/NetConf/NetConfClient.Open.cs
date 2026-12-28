@@ -43,6 +43,6 @@ internal sealed partial class NetConfClient
 
 		Stream stream = await connector.ConnectAsync(context, cancellationToken).ConfigureAwait(false);
 		NetConfSession session = await NetConfSession.OpenAsync(stream, Options, context.TimeProvider, cancellationToken).ConfigureAwait(false);
-		return new DeviceEndpointConnection(new NetConfConnection(session), session.Capabilities.ToEndpointInfo());
+		return new DeviceEndpointConnection(new NetConfConnection(session, context.Logger), session.Capabilities.ToEndpointInfo());
 	}
 }

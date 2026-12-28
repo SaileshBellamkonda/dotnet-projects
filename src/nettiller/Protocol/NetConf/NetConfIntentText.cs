@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml;
 
@@ -28,6 +29,17 @@ internal static partial class NetConfIntentText
 	/// <returns>The text.</returns>
 	internal static string Read(string verb, NetConfDatastore datastore, NetConfFilter? filter) =>
 		$"netconf {verb} {datastore.ElementName()} {Target(filter)}";
+
+	/// <summary>Makes the text of an edit: the datastore and at most 8 names of its top elements.</summary>
+	internal static string Edit(NetConfDatastore datastore, IReadOnlyList<string> names)
+	{
+		IEnumerable<string> shown = names.Take(MAX_NAMES).Select(Cut);
+		return $"netconf edit-config {datastore.ElementName()} {string.Join(',', names.Count > MAX_NAMES ? shown.Append(ALL) : shown)}";
+	}
+
+	/// <summary>Makes the text of a commit: a confirmed one says its timeout, never its token.</summary>
+	internal static string Commit(TimeSpan? confirmTimeout) =>
+		confirmTimeout is { } timeout ? string.Create(CultureInfo.InvariantCulture, $"netconf commit confirmed timeout={(long)timeout.TotalSeconds}") : "netconf commit";
 
 	private static string Target(NetConfFilter? filter)
 	{
