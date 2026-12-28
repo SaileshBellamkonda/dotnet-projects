@@ -63,6 +63,12 @@
 			version bands above satisfy. Duende.BFF is commercial and must not be used.
 		-->
 		<PackageVersion Include="Duende.AccessTokenManagement.OpenIdConnect" Version="4.3.0" />
+		<!--
+			The FTP and FTPS client of the workflow FTP steps (MIT, no package dependencies; license verified in the restored
+			package 2026-12-28). Stay at 55.1.0 or later: earlier versions accept any certificate on FTPS data connections
+			(GHSA-7vvr-w3q4-373p).
+		-->
+		<PackageVersion Include="FluentFTP" Version="55.1.0" />
 		<PackageVersion Include="Google.Apis.Gmail.v1" Version="1.79.0.4352" />
 		<PackageVersion Include="Google.Protobuf" Version="3.37.0" />
 		<PackageVersion Include="Grpc.AspNetCore" Version="$(NuGet_Grpc_Version)" />

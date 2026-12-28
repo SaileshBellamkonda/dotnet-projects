@@ -1424,6 +1424,13 @@ System.Formats.Asn1 (https://github.com/dotnet/dotnet), Copyright (c) Microsoft 
 dependencies, and none of their files is copied into a package of this repository. They are licensed under the MIT
 License, which their NuGet packages declare; the license text is in the upstream repositories.
 
+## FluentFTP (repository only, not packaged)
+
+The workflow FTP steps use the library FluentFTP (https://github.com/robinrodricks/FluentFTP), Copyright (c) 2015 Robin
+Rodricks and FluentFTP Contributors. It is a NuGet dependency with no package dependencies of its own, and none of its
+files is copied into a package of this repository. It is licensed under the MIT License, which its NuGet package declares
+and whose text it carries.
+
 ## ntc-templates test fixtures (repository only, not packaged)
 
 The directory test/nettiller/Templates/TextExtract/Fixtures holds 112 .raw device-output files and 112 .yml expected-record files copied
