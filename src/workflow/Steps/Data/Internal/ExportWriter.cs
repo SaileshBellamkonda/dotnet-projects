@@ -311,17 +311,13 @@ internal static class ExportWriter
 		byte or sbyte or short or ushort or int or uint or long or ulong or decimal or BigInteger => new Value(Kind.Json, Invariant((IFormattable)value)),
 		double typed => new Value(double.IsFinite(typed) ? Kind.Json : Kind.Formatted, Invariant(typed)),
 		float typed => new Value(float.IsFinite(typed) ? Kind.Json : Kind.Formatted, Invariant(typed)),
-		DateTime or DateTimeOffset or DateOnly or TimeOnly => new Value(Kind.Formatted, ((IFormattable)value).ToString("O", CultureInfo.InvariantCulture)),
-		TimeSpan typed => new Value(Kind.Formatted, typed.ToString("c", CultureInfo.InvariantCulture)),
+		DateTime or DateTimeOffset => new Value(Kind.Formatted, ((IFormattable)value).ToString("O", CultureInfo.InvariantCulture)),
+		DateOnly typed => new Value(Kind.Formatted, ValueText.Of(typed)),
+		TimeOnly typed => new Value(Kind.Formatted, ValueText.Of(typed)),
+		TimeSpan typed => new Value(Kind.Formatted, ValueText.Of(typed)),
 		Guid typed => new Value(Kind.Formatted, typed.ToString()),
 		byte[] typed => new Value(Kind.Formatted, Convert.ToBase64String(typed)),
-		BitArray typed => new Value(Kind.Formatted, string.Create(typed.Length, typed, static (chars, bits) =>
-		{
-			for (int index = 0; index < chars.Length; index++)
-			{
-				chars[index] = bits[index] ? '1' : '0';
-			}
-		})),
+		BitArray typed => new Value(Kind.Formatted, ValueText.Of(typed)),
 		Array or IList or IDictionary or JsonElement or JsonDocument or JsonNode => new Value(Kind.Json, ToJson(value)),
 		_ => Other(value),
 	};

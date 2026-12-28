@@ -171,8 +171,9 @@ internal sealed partial class DatabaseSteps
 	/// overload that is safe under trimming.
 	/// </para>
 	/// <para>
-	/// Binary columns become base64 text. An array or another list becomes a JSON array whose elements are converted by this method. Any type outside the
-	/// switch becomes its invariant-culture string form, so an unexpected provider type degrades to readable JSON rather than throwing mid-result-set.
+	/// Binary columns become base64 text. An array or another list becomes a JSON array, and a key and value type a JSON object, whose values are converted by
+	/// this method. Dates, times, durations and bit strings have the text of <see cref="ValueText"/>. Any type outside the switch becomes its invariant-culture
+	/// string form, so an unexpected provider type degrades to readable JSON rather than throwing mid-result-set.
 	/// </para>
 	/// </remarks>
 	private static JsonNode? ToJsonNode(object? value) => value switch
@@ -195,12 +196,43 @@ internal sealed partial class DatabaseSteps
 		Guid typed => JsonValue.Create(typed),
 		DateTime typed => JsonValue.Create(typed),
 		DateTimeOffset typed => JsonValue.Create(typed),
+		DateOnly typed => JsonValue.Create(ValueText.Of(typed)),
+		TimeOnly typed => JsonValue.Create(ValueText.Of(typed)),
+		TimeSpan typed => JsonValue.Create(ValueText.Of(typed)),
+		BitArray typed => JsonValue.Create(ValueText.Of(typed)),
 		byte[] typed => JsonValue.Create(Convert.ToBase64String(typed)),
 		JsonElement typed => JsonNode.Parse(typed.GetRawText()),
 		Array { Rank: > 1 } grid => ToJsonArray(grid, grid.GetEnumerator(), dimension: 0),
 		IList items => new JsonArray([.. items.Cast<object?>().Select(ToJsonNode)]),
-		_ => JsonValue.Create(Convert.ToString(value, CultureInfo.InvariantCulture)),
+		IDictionary members => ToJsonObject(members),
+		_ => JsonValue.Create(TextUnderInvariantCulture(value)),
 	};
+
+	// The text of a provider type, such as a range of PostgreSQL, reads the current culture
+	private static string? TextUnderInvariantCulture(object value)
+	{
+		CultureInfo culture = CultureInfo.CurrentCulture;
+		CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+		try
+		{
+			return Convert.ToString(value, CultureInfo.InvariantCulture);
+		}
+		finally
+		{
+			CultureInfo.CurrentCulture = culture;
+		}
+	}
+
+	private static JsonObject ToJsonObject(IDictionary members)
+	{
+		JsonObject result = [];
+		foreach (DictionaryEntry member in members)
+		{
+			result.Add(Convert.ToString(member.Key, CultureInfo.InvariantCulture) ?? string.Empty, ToJsonNode(member.Value));
+		}
+
+		return result;
+	}
 
 	/// <summary>Converts one dimension of an array of several into a JSON array of the dimensions below it.</summary>
 	/// <remarks>The cells are taken in the order of the array, the last index fastest, so the lower bounds of the array do not matter.</remarks>
