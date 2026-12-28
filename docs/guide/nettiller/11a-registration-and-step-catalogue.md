@@ -502,6 +502,55 @@ Behaviour worth knowing:
 - **A repeatable create.** `RestConf/Post` is not safe to deliver again. A workflow that needs a create that survives a
   repeat reads the resource with `RestConf/Get` and writes it with `RestConf/Put`.
 
+**The NETCONF pack.** A host that wants typed access to the datastores of a device over NETCONF adds the seven steps of the
+pack `NetConf` with `AddNetTillerNetConfSteps(string? serviceKey = null)` on the worker builder, from the package
+`GoldBull.NetTiller.Protocol.NetConf.Workflow.Steps`. The step interface `INetConfSteps`, the request and result records and
+the `NetConfStepConstants` names are in `GoldBull.NetTiller.Protocol.NetConf.Workflow.Abstractions`, which a client that only
+starts workflows references alone. The verb requires `UseNetConfProtocol` (NETCONF over TLS) on the credential domain of the
+same service key, checked when the options are validated, and needs no session protocol. Every step is `Version = "V1"` and
+takes one request record (`NetConf<Verb>StepRequestV1`) and returns one result record (`NetConf<Verb>StepResultV1`).
+
+| Step | Access | Changes the device | Idempotent on redelivery | Notes |
+|---|---|---|---|---|
+| `NetConf/GetCapabilities` | Read | No | Yes | Capability URIs, data models and the capability flags. `Truncated` is `true` when the client cut one of the lists. |
+| `NetConf/Get` | Read | No | Yes | The running configuration and the state data, with an optional subtree filter. |
+| `NetConf/GetConfig` | Read | No | Yes | One datastore, with an optional subtree filter. |
+| `NetConf/ApplyChange` | Write | Yes | **Conditional** | Lock, edit, validate when asked, commit and unlock in one session. A `delete` of data that is gone and a `create` of data that exists are refused. |
+| `NetConf/ApplyConfirmed` | Write | Yes | **No** | A commit that the device reverts unless it is confirmed in time. |
+| `NetConf/ConfirmCommit` | Write | Yes | **Conditional** | A second delivery is refused unless `ExpectedConfigXml` lets the step see that the change is in place. |
+| `NetConf/DiscardChanges` | Write | Yes | Yes | Resets the candidate datastore, including what other sessions left in it. |
+
+Behaviour worth knowing:
+
+- **One transaction, one step.** A lock does not outlive the session that holds it, so no lock is taken in one step and
+  released in another.
+- **Requests.** `ConfigXml` holds elements in their namespaces (or a `config` element that holds them), with `operation`
+  attributes of the NETCONF base namespace where wanted, at most 262,144 characters. `FilterXml` is the content of a subtree
+  filter, at most 65,536 characters. A request the step cannot use (a document that is not well-formed, a document type
+  declaration, a wrong datastore or persist id) fails with `[NT:Unsupported]` before anything is sent. No request has a member
+  for a credential, but every request is kept verbatim in the workflow history: never put a secret in one.
+- **Port.** Leave the port of `Connection` empty to use 6513. A port that differs from the default port of the session protocol
+  of the domain counts as an override ([section 11.6](11b-conventions-failures-and-options.md#116-request-override-policy)).
+- **A create.** A request that holds `operation="create"` must carry `IdempotencyKey`. `ApplyChange` then reads the running
+  configuration first and succeeds with `AlreadyApplied = true`, without an edit, when what the request creates is there and
+  equal. The check is narrow: a request that also deletes, removes or replaces, or that saves to startup, is never skipped.
+- **A confirmed commit.** `ApplyConfirmed` returns the persist id in `PersistId`; `ConfirmCommit` takes it. The default
+  confirm timeout is 120 seconds. A workflow that fails between the two steps needs no rollback: the device reverts by itself.
+  Treat the persist id as a secret; it is in the workflow history.
+- **A repeated `ApplyConfirmed`.** While the first commit is pending, the device refuses the lock of the second delivery
+  (`DeviceBusy`). The engine retries until the first commit reverts, then applies again with a new id, so the configuration
+  flaps and the first id is lost. Keep the confirm timeout short.
+- **A repeated `ConfirmCommit`.** A commit that was confirmed already has no id any more and the device refuses it. With
+  `ExpectedConfigXml` (the configuration of the confirmed commit) the step reads the running configuration and succeeds with
+  `AlreadyConfirmed = true` when it is there.
+- **Output size.** Data is returned whole or the step fails with `[NT:OutputLimitExceeded]`.
+- **Device data.** The steps scrub the secrets of the credential domain, and nothing else
+  ([section 11.8](11b-conventions-failures-and-options.md#118-secret-and-output-hygiene)). A secret that the device holds in
+  the data it returns is not redacted.
+- **Failures.** A lock that another session holds is `DeviceBusy`, a rejected change is `ConfigRejected`, a refused access is
+  `AuthorizationDenied`, a reply that breaks the protocol is `ProtocolError`, and a commit whose reply was lost is
+  `CommitOutcomeUnknown` ([section 11.4](11b-conventions-failures-and-options.md#114-failure-taxonomy)).
+
 ### 11.3 DTO conventions
 
 Moved to [Workflow steps: DTO conventions, failures, options and hygiene](11b-conventions-failures-and-options.md#113-dto-conventions).

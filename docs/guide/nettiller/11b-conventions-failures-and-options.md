@@ -99,7 +99,12 @@ Which failures carry a token follows the operation. Only the steps that can chan
   device untouched, as a refusal of the device does. The refusals of the step itself (request checks, a request that the
   client refuses before it connects) carry no token. A failure of a `Post` or a `Patch` after the request was sent that does
   not prove a refusal is reported as `UnknownAfterChange` and carries the token.
-- The other steps never change the device and write no token; so do `RestConf/Get` and `RestConf/GetCapabilities`.
+- **NetConf/ApplyChange, ApplyConfirmed, ConfirmCommit and DiscardChanges** (the NETCONF pack,
+  [section 11.2](11a-registration-and-step-catalogue.md#112-step-catalogue)) declare `ChangesDevice = true`, so a failure after
+  the first write carries `[NT:Rollback=Unknown]` unless the library says that the failure left the device untouched, as a
+  refused lock does. `ApplyConfirmed` also declares a requested commit, so a deadline that elapses is `CommitOutcomeUnknown`.
+- The other steps never change the device and write no token; so do `RestConf/Get`, `RestConf/GetCapabilities`,
+  `NetConf/GetCapabilities`, `NetConf/Get` and `NetConf/GetConfig`.
 
 The answer comes from the failure data of the library exception, never from message text.
 
