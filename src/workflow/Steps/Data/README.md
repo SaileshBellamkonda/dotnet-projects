@@ -55,6 +55,36 @@ With `AddDatabaseSteps("Reports")`, configure the options under that name and ca
 
 Parameter values, rows and query results are kept in the workflow history, so they must hold no secret.
 
+## Numbers
+
+A parameter or a row value that comes from the input of a step is bound like this:
+
+| Input | Bound as |
+|-------|----------|
+| A whole number that fits a 64-bit integer, such as `42` | `long` |
+| A fraction, a number with an exponent or a larger whole number, such as `12.50` or `1e5` | `decimal` |
+| A number past the range of `decimal`, or so small that `decimal` would cut it, such as `1e300` or `1e-30` | `double` |
+
+A list takes one type for all its numbers. A .NET value that a caller in the same process puts into the dictionary keeps
+its type.
+
+On PostgreSQL a `decimal` is `numeric`: it keeps every digit in a `numeric` column and compares with `double precision`
+and `real` columns. A query that returns a parameter returns it as `numeric`, and arithmetic with it is `numeric`. A
+list is `numeric[]`, which needs a cast where the other side is a `double precision[]`, as in `values @> @xs::float8[]`.
+
+SQLite has no decimal type, and `Microsoft.Data.Sqlite` binds a `decimal` as text. A column converts it by its type, but
+in an expression it compares greater than every number. Turn it back into a number in the parameter hook:
+
+```csharp
+options.ConfigureDbParameter = parameter =>
+{
+    if (parameter.Value is decimal fraction)
+    {
+        parameter.Value = (double)fraction;
+    }
+};
+```
+
 ## Transaction
 
 ```csharp

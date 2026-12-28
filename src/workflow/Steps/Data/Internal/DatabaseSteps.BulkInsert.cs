@@ -248,27 +248,10 @@ internal sealed partial class DatabaseSteps
 		{
 			DbParameter dbParameter = load.Factory.CreateParameter()!;
 			dbParameter.ParameterName = string.Create(CultureInfo.InvariantCulture, $"p{column}");
-			dbParameter.Value = ConvertCell(row[column]) ?? DBNull.Value;
+			dbParameter.Value = ConvertJsonElement(ElementOf(row[column])) ?? DBNull.Value;
 			_databaseOptions.ConfigureDbParameter?.Invoke(dbParameter);
 			parameters.Add(dbParameter);
 		}
-	}
-
-	/// <summary>Converts a value of a row as <see cref="ConvertJsonElement"/> does, so a step called directly binds what a dispatched one binds.</summary>
-	private static object? ConvertCell(JsonNode? cell)
-	{
-		if (cell is null)
-		{
-			return null;
-		}
-
-		if (cell is JsonValue value && value.TryGetValue(out JsonElement element))
-		{
-			return ConvertJsonElement(element);
-		}
-
-		using JsonDocument document = JsonDocument.Parse(cell.ToJsonString());
-		return ConvertJsonElement(document.RootElement);
 	}
 
 	/// <summary>One bulk insert in progress, and what its failure says about where it stopped.</summary>

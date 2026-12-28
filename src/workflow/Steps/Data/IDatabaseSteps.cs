@@ -26,6 +26,13 @@ namespace GoldBull.Workflow.Steps.Data;
 /// </list>
 /// </para>
 /// <para>
+/// Numbers of a parameter or a row that come from JSON, as the input of a dispatched step does, are bound this way: a whole number in the range of
+/// <see cref="long"/>, written without a period or an exponent, as <see cref="long"/>; any other number as <see cref="decimal"/>, so that a fraction keeps its
+/// digits. Only a number that <see cref="decimal"/> cannot hold as exactly as a <see cref="double"/>, one past its range or one so small that it would be cut,
+/// is bound as <see cref="double"/>. A list takes one of these types for all its numbers. A provider decides what a <see cref="decimal"/> is to its database:
+/// <c>numeric</c> for Npgsql, and text for Microsoft.Data.Sqlite, which <see cref="DatabaseOptions.ConfigureDbParameter"/> can turn back into a number.
+/// </para>
+/// <para>
 /// Security considerations: the command text and its command type come from the step input and are trusted. Whoever can start a
 /// workflow that runs these steps runs that text, and any stored procedure, with the rights of the configured connection, and a
 /// result is not limited in rows before it goes into the workflow history. Only parameter values are kept out of the text.
@@ -296,7 +303,7 @@ public interface IDatabaseSteps
 	/// since that hook cannot reach the commands of a batch; otherwise they run one by one.
 	/// </para>
 	/// <para>
-	/// A value is bound as the other steps bind a parameter: text as text, a whole number as <see cref="long"/> and any other number as <see cref="double"/>. A
+	/// A value is bound as the other steps bind a parameter: text as text and a number as the remarks of this interface say. A
 	/// database that does not turn text into the type of a column by itself, as PostgreSQL does not for dates or UUIDs, needs the type set with
 	/// <see cref="DatabaseOptions.ConfigureDbParameter"/>.
 	/// </para>
