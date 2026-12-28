@@ -115,11 +115,12 @@ internal static class SoapEnvelope
 	}
 
 	/// <summary>Reads the fault of an envelope.</summary>
-	/// <param name="envelope">The envelope.</param>
+	/// <param name="envelope">The envelope, redacted with <see cref="TryRedact"/>.</param>
+	/// <param name="redaction">Takes the secrets out of a value that child elements split.</param>
 	/// <param name="maxLength">The most characters of the detail.</param>
 	/// <param name="tooLarge">Makes the failure for a result above a limit.</param>
 	/// <returns>The fault, or <see langword="null"/> when the body holds none.</returns>
-	public static HttpSoapFaultV1? Fault(XElement envelope, int maxLength, Func<Exception> tooLarge)
+	public static HttpSoapFaultV1? Fault(XElement envelope, IConnectionRedaction redaction, int maxLength, Func<Exception> tooLarge)
 	{
 		XNamespace soap = envelope.Name.Namespace;
 		if (envelope.Element(soap + "Body")!.Element(soap + "Fault") is not { } fault)
@@ -132,10 +133,14 @@ internal static class SoapEnvelope
 		XElement? reason = isSoap11 ? fault.Element("faultstring") : fault.Element(soap + "Reason")?.Element(soap + "Text");
 		XElement? role = isSoap11 ? fault.Element("faultactor") : fault.Element(soap + "Role");
 		XElement? detail = fault.Element(isSoap11 ? "detail" : soap + "Detail");
+
+		// The value of an element joins the text around its child elements, which can put a secret together again
+		string? Value(XElement? element) => element is { HasElements: true } ? redaction.Redact(element.Value) : element?.Value;
+
 		return new HttpSoapFaultV1(
-			code?.Value.Trim() ?? string.Empty,
-			reason?.Value ?? string.Empty,
-			role?.Value.Trim(),
+			Value(code)?.Trim() ?? string.Empty,
+			Value(reason) ?? string.Empty,
+			Value(role)?.Trim(),
 			detail is null ? null : Write(detail, detail.Nodes(), soap, maxLength, tooLarge));
 	}
 

@@ -263,6 +263,28 @@ public sealed class HttpStepsRedactionTests
 		AssertNotLogged("zq9");
 	}
 
+	// The value of a fault element joins the text around its child elements, so a secret can be whole only after the join.
+	[Theory]
+	[InlineData("<faultcode>zq9<b/>secretvalue</faultcode><faultstring>token zq9secret<b/>value</faultstring><faultactor>zq9<b>secret</b>value</faultactor>")]
+	[InlineData("<s:Code><s:Value>zq9<b/>secretvalue</s:Value></s:Code><s:Reason><s:Text>token zq9secret<b/>value</s:Text></s:Reason>"
+		+ "<s:Role>zq9<b>secret</b>value</s:Role>", "http://www.w3.org/2003/05/soap-envelope")]
+	public async Task ASecretSplitByChildElementsOfASoapFault_IsRedacted(string content, string envelope = "http://schemas.xmlsoap.org/soap/envelope/")
+	{
+		using HttpStepsServer server = new(HttpStepsServer.Response(
+			"500 Internal Server Error", "text/xml", $"<s:Envelope xmlns:s=\"{envelope}\"><s:Body><s:Fault>{content}</s:Fault></s:Body></s:Envelope>"));
+		await using ServiceProvider services = Host(server.Address, PLAIN);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => HttpStepsPipeline.SoapAsync(services, new HttpSoapRequestV1("crm", "soap", "<a/>"), Cancel)).ConfigureAwait(true);
+		HttpSoapResultV1 result = await HttpStepsPipeline.SoapAsync(
+			services, new HttpSoapRequestV1("crm", "soap", "<a/>") { FailOnError = false }, Cancel).ConfigureAwait(true);
+
+		Assert.Equal(new HttpSoapFaultV1("[redacted]", "token [redacted]", "[redacted]"), result.Fault);
+		Assert.Contains("token [redacted]", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("zq9", failure.ToString(), StringComparison.Ordinal);
+		AssertNotLogged("zq9");
+	}
+
 	[Fact]
 	public async Task AnEscapedSecretInASoapBody_IsRedacted()
 	{

@@ -105,10 +105,10 @@ internal sealed partial class HttpSteps
 
 		Exception TooLarge() => new ConnectionException(connection.Name, ConnectionFailureReason.ResponseTooLarge) { StatusCode = status };
 
-		HttpSoapFaultV1? fault = SoapEnvelope.Fault(envelope, options.MaxInlineBytes, TooLarge);
+		HttpSoapFaultV1? fault = SoapEnvelope.Fault(envelope, redaction, options.MaxInlineBytes, TooLarge);
 		if (fault is not null && request.FailOnError)
 		{
-			// Redacted as a tree, so the cut cannot keep half of a secret
+			// Redacted as it was read, so the cut cannot keep half of a secret
 			throw Refused(
 				$"Http/Soap: the service of the connection '{connection.Name}' answered with a fault (status {status}): {Cut(fault.Code)}: {Cut(fault.Reason)}");
 		}
