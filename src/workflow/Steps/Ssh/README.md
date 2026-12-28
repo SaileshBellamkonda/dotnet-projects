@@ -1,7 +1,7 @@
 # GoldBull.Workflow.Steps.Ssh
 
-Ready-made workflow steps to run commands and scripts on a remote host over SSH, test a connection, and upload or
-download files over SFTP. Built on SSH.NET.
+Ready-made workflow steps to run commands and scripts on a remote host over SSH, test a connection, and upload,
+download, list or look for files over SFTP. Built on SSH.NET.
 
 ## Install
 
@@ -36,6 +36,10 @@ SshCommandResultV1 result = await ssh.ExecuteCommandV1Async(
 - Local file paths for SFTP are refused until you add directories to `AllowedLocalRoots`.
 - A request cannot redirect to another host unless `AllowRequestConnectionOverride` is `true`.
 - Command output is truncated at `MaxOutputLength` characters, and results are stored in the workflow history.
+- `Sftp/List` returns at most `MaxListEntries` entries, reads at most `MaxListVisitedEntries` from the server, says
+  when it left entries out, and never follows a link into another folder.
+- SSH.NET takes one reply of a server whole, whatever size the reply states, so connect only to servers whose host
+  key you trust.
 
 With `AddSshSteps("Bastion")`, configure the options under that name and call
 `context.CreateClient<ISshSteps>("Bastion")`.

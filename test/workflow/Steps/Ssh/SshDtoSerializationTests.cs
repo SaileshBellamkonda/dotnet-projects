@@ -32,6 +32,39 @@ public sealed class SshDtoSerializationTests
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void SftpListRecords_RoundTrip()
+	{
+		SftpListRequestV1 request = new("in", "*.csv", Recursive: true, MaxEntries: 5, new SshConnectionOverrideV1("jump.test", 2222));
+		SftpListResultV1 result = new([new SftpEntryV1("a.csv", "in/a.csv", IsDirectory: false, IsLink: true, 12, DateTimeOffset.UnixEpoch)], Truncated: true);
+
+		SftpListRequestV1 sent = RoundTrip(request);
+		SftpListResultV1 read = RoundTrip(result);
+
+		Assert.Equal(
+			(request.RemotePath, request.Pattern, request.Recursive, request.MaxEntries, request.Connection),
+			(sent.RemotePath, sent.Pattern, sent.Recursive, sent.MaxEntries, sent.Connection));
+		Assert.Equal(result.Entries, read.Entries);
+		Assert.True(read.Truncated);
+	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void SftpExistsRecords_RoundTrip()
+	{
+		SftpExistsRequestV1 request = new("in/a.csv", new SshConnectionOverrideV1(Port: 2222));
+		SftpExistsResultV1 result = new(Exists: true, IsDirectory: true, 0, DateTimeOffset.UnixEpoch);
+
+		SftpExistsRequestV1 sent = RoundTrip(request);
+		SftpExistsResultV1 read = RoundTrip(result);
+
+		Assert.Equal((request.RemotePath, request.Connection), (sent.RemotePath, sent.Connection));
+		Assert.Equal(
+			(result.Exists, result.IsDirectory, result.Size, result.ModifiedAt),
+			(read.Exists, read.IsDirectory, read.Size, read.ModifiedAt));
+	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void SshCommandRequestV1_RoundTrips()
 	{
 		// Arrange

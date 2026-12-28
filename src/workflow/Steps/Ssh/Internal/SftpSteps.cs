@@ -6,7 +6,7 @@
 namespace GoldBull.Workflow.Steps.Ssh.Internal;
 
 /// <summary>
-/// Provides SFTP file transfer step implementations for workflows, backed by SSH.NET.
+/// Provides SFTP file transfer, listing and existence test step implementations for workflows, backed by SSH.NET.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -24,9 +24,12 @@ namespace GoldBull.Workflow.Steps.Ssh.Internal;
 /// <seealso cref="SshOptions"/>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
 	Justification = "This class is instantiated via reflection by the Workflow runtime and used as the implementation of ISftpSteps, so it is not actually unused.")]
-internal sealed class SftpSteps : ISftpSteps
+internal sealed partial class SftpSteps : ISftpSteps
 {
 	private const int STREAM_BUFFER_SIZE = 81_920;
+
+	// A failure is kept in the workflow history, and its text can come from the server
+	private const int MAX_FAILURE_LENGTH = 2_048;
 
 	private const UnixFileMode PERMISSION_BITS =
 		UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
@@ -49,6 +52,16 @@ internal sealed class SftpSteps : ISftpSteps
 	private readonly UpDownCounter<long> _activeDownloadV1;
 	private readonly Histogram<double> _downloadDurationV1;
 	private readonly Histogram<long> _downloadBytesV1;
+
+	private readonly Counter<long> _listCountV1;
+	private readonly Counter<long> _listFailureCountV1;
+	private readonly UpDownCounter<long> _activeListV1;
+	private readonly Histogram<double> _listDurationV1;
+
+	private readonly Counter<long> _existsCountV1;
+	private readonly Counter<long> _existsFailureCountV1;
+	private readonly UpDownCounter<long> _activeExistsV1;
+	private readonly Histogram<double> _existsDurationV1;
 	#endregion
 
 	private readonly SshOptions _sshOptions;
@@ -81,34 +94,42 @@ internal sealed class SftpSteps : ISftpSteps
 		_activeDownloadV1 = _meterV1.CreateUpDownCounter<long>("step.sftp.download.active");
 		_downloadDurationV1 = _meterV1.CreateHistogram<double>("step.sftp.download.duration", "ms");
 		_downloadBytesV1 = _meterV1.CreateHistogram<long>("step.sftp.download.bytes", "By");
+
+		_listCountV1 = _meterV1.CreateCounter<long>("step.sftp.list.runs");
+		_listFailureCountV1 = _meterV1.CreateCounter<long>("step.sftp.list.failures");
+		_activeListV1 = _meterV1.CreateUpDownCounter<long>("step.sftp.list.active");
+		_listDurationV1 = _meterV1.CreateHistogram<double>("step.sftp.list.duration", "ms");
+
+		_existsCountV1 = _meterV1.CreateCounter<long>("step.sftp.exists.runs");
+		_existsFailureCountV1 = _meterV1.CreateCounter<long>("step.sftp.exists.failures");
+		_activeExistsV1 = _meterV1.CreateUpDownCounter<long>("step.sftp.exists.active");
+		_existsDurationV1 = _meterV1.CreateHistogram<double>("step.sftp.exists.duration", "ms");
 	}
 
 	/// <summary>
-	/// Resolves a connection, connects an <see cref="SftpClient"/>, runs <paramref name="operation"/>, and records telemetry.
+	/// Resolves a connection, runs <paramref name="operation"/> with it, and records telemetry.
 	/// </summary>
 	/// <param name="connection">The per-request connection override, if any.</param>
-	/// <param name="operation">The transfer operation to run against the connected client.</param>
+	/// <param name="operation">Connects with the resolved connection and does the work of the step.</param>
 	/// <param name="runCounter">The counter incremented once per invocation.</param>
 	/// <param name="failureCounter">The counter incremented once per failed invocation.</param>
 	/// <param name="activeCounter">The up-down counter tracking concurrently active invocations.</param>
 	/// <param name="durationHistogram">The histogram recording invocation duration in milliseconds.</param>
-	/// <param name="bytesHistogram">The histogram recording bytes transferred.</param>
-	/// <param name="cancellationToken">The token of the step, observed by the connect.</param>
+	/// <param name="cancellationToken">The token of the step.</param>
 	/// <returns>The result of <paramref name="operation"/>.</returns>
 	/// <exception cref="StepFailureException">
-	/// Thrown when connection resolution fails, when the connection or transfer fails, or when <paramref name="operation"/> itself raises one.
+	/// Thrown when connection resolution fails, when the connection or the operation fails, or when <paramref name="operation"/> itself raises one.
 	/// </exception>
 	/// <exception cref="OperationCanceledException">Thrown, unwrapped, when <paramref name="cancellationToken"/> is canceled.</exception>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
 		Justification = "General exception handling is required so every SSH.NET and filesystem failure mode is converted to a StepFailureException for workflow error handling.")]
-	private async Task<SftpTransferResultV1> ExecuteAsync(
+	private async Task<TResult> ExecuteAsync<TResult>(
 		SshConnectionOverrideV1? connection,
-		Func<SftpClient, Task<SftpTransferResultV1>> operation,
+		Func<SshConnectionContext, Task<TResult>> operation,
 		Counter<long> runCounter,
 		Counter<long> failureCounter,
 		UpDownCounter<long> activeCounter,
 		Histogram<double> durationHistogram,
-		Histogram<long> bytesHistogram,
 		CancellationToken cancellationToken)
 	{
 		activeCounter.Add(1);
@@ -119,26 +140,7 @@ internal sealed class SftpSteps : ISftpSteps
 		try
 		{
 			context = SshConnectionFactory.Create(_sshOptions, connection, _logger);
-
-			using SftpClient client = new(context.ConnectionInfo)
-			{
-				OperationTimeout = _sshOptions.SftpOperationTimeout,
-			};
-			client.KeepAliveInterval = _sshOptions.KeepAliveInterval;
-			client.HostKeyReceived += context.OnHostKeyReceived;
-			SftpTransferResultV1 result;
-			try
-			{
-				await client.ConnectAsync(cancellationToken).ConfigureAwait(false);
-				result = await operation(client).ConfigureAwait(false);
-			}
-			finally
-			{
-				client.HostKeyReceived -= context.OnHostKeyReceived;
-			}
-
-			bytesHistogram.Record(result.ByteCount);
-			return result;
+			return await operation(context).ConfigureAwait(false);
 		}
 		catch (SshConnectionException ex) when (context?.HostKeyRejectionReason is not null)
 		{
@@ -160,8 +162,7 @@ internal sealed class SftpSteps : ISftpSteps
 		catch (Exception ex)
 		{
 			failureCounter.Add(1);
-			_logger?.LogException(ex.Message, ex);
-			throw new StepFailureException(ex.Message, ex);
+			throw Failure(ex);
 		}
 		finally
 		{
@@ -169,6 +170,64 @@ internal sealed class SftpSteps : ISftpSteps
 			activeCounter.Add(-1);
 			durationHistogram.Record(Stopwatch.GetElapsedTime(startTimestamp, Stopwatch.GetTimestamp()).TotalMilliseconds);
 		}
+	}
+
+	// A server knows the password it was sent and writes its own error text, so that text is checked before it is kept or logged
+	private StepFailureException Failure(Exception error)
+	{
+		string message = error.Message;
+		string details = error.ToString();
+		bool holdsSecret = false;
+		foreach (string? secret in (string?[])[_sshOptions.Password, _sshOptions.PrivateKeyPassphrase, _sshOptions.PrivateKey])
+		{
+			if (!string.IsNullOrEmpty(secret) && details.Contains(secret, StringComparison.Ordinal))
+			{
+				holdsSecret = true;
+				message = message.Replace(secret, "***", StringComparison.Ordinal);
+			}
+		}
+
+		if (!holdsSecret && message.Length <= MAX_FAILURE_LENGTH)
+		{
+			_logger?.LogException(message, error);
+			return new StepFailureException(message, error);
+		}
+
+		// The exception itself would carry the text on, so it is left behind
+		message = message.Length > MAX_FAILURE_LENGTH ? message[..MAX_FAILURE_LENGTH] : message;
+		if (_logger is not null)
+		{
+			LogSftpFailure(_logger, message);
+		}
+
+		return new StepFailureException(message, failureDetails: null);
+	}
+
+	[LoggerMessage(LogLevel.Error, "SFTP step failed: {reason}")]
+	private static partial void LogSftpFailure(ILogger logger, string reason);
+
+	private SftpClient CreateClient(SshConnectionContext context)
+	{
+		SftpClient client = new(context.ConnectionInfo)
+		{
+			OperationTimeout = _sshOptions.SftpOperationTimeout,
+		};
+		client.KeepAliveInterval = _sshOptions.KeepAliveInterval;
+		client.HostKeyReceived += context.OnHostKeyReceived;
+		return client;
+	}
+
+	private async Task<SftpTransferResultV1> TransferAsync(
+		SshConnectionContext context,
+		Func<SftpClient, Task<SftpTransferResultV1>> transfer,
+		Histogram<long> bytesHistogram,
+		CancellationToken cancellationToken)
+	{
+		using SftpClient client = CreateClient(context);
+		await client.ConnectAsync(cancellationToken).ConfigureAwait(false);
+		SftpTransferResultV1 result = await transfer(client).ConfigureAwait(false);
+		bytesHistogram.Record(result.ByteCount);
+		return result;
 	}
 
 	/// <inheritdoc/>
@@ -206,8 +265,12 @@ internal sealed class SftpSteps : ISftpSteps
 
 		return ExecuteAsync(
 			request.Connection,
-			client => hasLocalPath ? UploadFromLocalPathAsync(client, request, cancellationToken) : UploadFromInlineContentAsync(client, request, cancellationToken),
-			_uploadCountV1, _uploadFailureCountV1, _activeUploadV1, _uploadDurationV1, _uploadBytesV1, cancellationToken);
+			context => TransferAsync(
+				context,
+				client => hasLocalPath ? UploadFromLocalPathAsync(client, request, cancellationToken) : UploadFromInlineContentAsync(client, request, cancellationToken),
+				_uploadBytesV1,
+				cancellationToken),
+			_uploadCountV1, _uploadFailureCountV1, _activeUploadV1, _uploadDurationV1, cancellationToken);
 	}
 
 	private static async Task<SftpTransferResultV1> UploadFromLocalPathAsync(SftpClient client, SftpUploadRequestV1 request, CancellationToken cancellationToken)
@@ -326,8 +389,12 @@ internal sealed class SftpSteps : ISftpSteps
 
 		return ExecuteAsync(
 			request.Connection,
-			client => hasLocalPath ? DownloadToLocalPathAsync(client, request, cancellationToken) : DownloadInlineAsync(client, request, cancellationToken),
-			_downloadCountV1, _downloadFailureCountV1, _activeDownloadV1, _downloadDurationV1, _downloadBytesV1, cancellationToken);
+			context => TransferAsync(
+				context,
+				client => hasLocalPath ? DownloadToLocalPathAsync(client, request, cancellationToken) : DownloadInlineAsync(client, request, cancellationToken),
+				_downloadBytesV1,
+				cancellationToken),
+			_downloadCountV1, _downloadFailureCountV1, _activeDownloadV1, _downloadDurationV1, cancellationToken);
 	}
 
 	private async Task<SftpTransferResultV1> DownloadToLocalPathAsync(SftpClient client, SftpDownloadRequestV1 request, CancellationToken cancellationToken)

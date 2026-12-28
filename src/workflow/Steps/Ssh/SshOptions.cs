@@ -111,6 +111,18 @@ public sealed class SshOptions
 	/// </remarks>
 	public long MaxInlineTransferBytes { get; set; } = 65_536;
 
+	/// <summary>Gets or sets the most entries <c>Sftp/List</c> returns.</summary>
+	/// <value>An <see langword="int"/> greater than zero. Defaults to 1,000.</value>
+	public int MaxListEntries { get; set; } = 1_000;
+
+	/// <summary>Gets or sets the most entries <c>Sftp/List</c> reads from the server, matching its pattern or not.</summary>
+	/// <value>An <see langword="int"/> greater than zero. Defaults to 100,000.</value>
+	/// <remarks>
+	/// The <c>.</c> and <c>..</c> entries that a server sends for each folder count too. The limit acts on entries as they arrive: SSH.NET
+	/// takes one reply of the server whole, whatever size it states, as it does for a download.
+	/// </remarks>
+	public int MaxListVisitedEntries { get; set; } = 100_000;
+
 	/// <summary>Gets the filesystem directories an SFTP transfer's <c>LocalPath</c> is confined to.</summary>
 	/// <value>
 	/// A list of absolute directory paths. Always initialized to an empty list, never <see langword="null"/>.
