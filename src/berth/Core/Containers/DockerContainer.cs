@@ -635,7 +635,7 @@ namespace GoldBull.Berth.Containers
 		{
 			foreach (var network in _configuration.Networks.OfType<DockerNetwork>())
 			{
-				var member = ServiceMember.From(_runtime, _container, network.Name, _configuration.NetworkAliases);
+				var member = ServiceMember.From(_runtime, _container, _configuration.NetworkAliases);
 
 				await network.JoinAsync(member, ct)
 					.ConfigureAwait(false);
