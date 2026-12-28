@@ -11,7 +11,7 @@ namespace GoldBull.Workflow.Steps.Files;
 
 /// <summary>Every published Files step declares its marks, so that a definition may call it.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class FileStepMarkTests
+public sealed class FilesStepMarkTests
 {
 	[Fact]
 	public async Task TheLibrary_GivesNoMarkViolation()
@@ -20,7 +20,7 @@ public sealed class FileStepMarkTests
 		limit.CancelAfter(TimeSpan.FromSeconds(30));
 
 		IReadOnlyList<string> violations = await StepMarkRules.FindAsync(
-			static builder => builder.AddFileSteps(), cancellationToken: limit.Token).ConfigureAwait(true);
+			static builder => builder.AddFilesSteps(), cancellationToken: limit.Token).ConfigureAwait(true);
 
 		Assert.Empty(violations);
 	}

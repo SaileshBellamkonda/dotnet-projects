@@ -8,12 +8,12 @@ using Microsoft.Extensions.Options;
 namespace GoldBull.Workflow.Steps.Files;
 
 /// <summary>The Files steps as a host registers them, with one allowed and one read-only folder below a temporary folder.</summary>
-internal sealed class FileStepsHost : IDisposable
+internal sealed class FilesStepsHost : IDisposable
 {
 	private readonly DirectoryInfo _temporary = Directory.CreateTempSubdirectory("files-steps-");
 	private readonly ServiceProvider _provider;
 
-	public FileStepsHost(Action<FileStepOptions>? configure = null)
+	public FilesStepsHost(Action<FileStepOptions>? configure = null)
 	{
 		Root = Directory.CreateDirectory(Path.Join(_temporary.FullName, "allowed")).FullName;
 		ReadOnly = Directory.CreateDirectory(Path.Join(_temporary.FullName, "readonly")).FullName;
@@ -26,15 +26,15 @@ internal sealed class FileStepsHost : IDisposable
 			options.ReadOnlyRoots.Add(ReadOnly);
 			configure?.Invoke(options);
 		});
-		new RecordingStepWorkerBuilder(services).AddFileSteps();
+		new RecordingStepWorkerBuilder(services).AddFilesSteps();
 		_provider = services.BuildServiceProvider();
 
 		// A test may name a folder while it configures, so the options are made here and not at the first step
 		_ = _provider.GetRequiredService<IOptionsMonitor<FileStepOptions>>().Get(Microsoft.Extensions.Options.Options.DefaultName);
-		Steps = _provider.GetRequiredService<IFileSteps>();
+		Steps = _provider.GetRequiredService<IFilesSteps>();
 	}
 
-	public IFileSteps Steps { get; }
+	public IFilesSteps Steps { get; }
 
 	/// <summary>Gets the allowed root.</summary>
 	public string Root { get; }

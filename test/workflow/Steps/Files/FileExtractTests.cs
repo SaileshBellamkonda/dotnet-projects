@@ -24,7 +24,7 @@ public sealed class FileExtractTests
 	[InlineData("data.tgz", FileArchiveFormat.TarGz)]
 	public async Task Extract_TakesTheFormatFromTheName_AndWritesTheFiles(string name, FileArchiveFormat format)
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 		string source = Build(host, name, format, ("a.txt", "one"), ("sub/b.txt", "two"));
 		string destination = Path.Join(host.Root, "out");
 
@@ -33,14 +33,14 @@ public sealed class FileExtractTests
 		Assert.Equal(destination, result.Destination);
 		Assert.Equal(2, result.EntryCount);
 		Assert.Equal(6, result.ByteCount);
-		Assert.Equal("one", await FileStepsHost.TextAsync(Path.Join(destination, "a.txt")).ConfigureAwait(true));
-		Assert.Equal("two", await FileStepsHost.TextAsync(Path.Join(destination, "sub", "b.txt")).ConfigureAwait(true));
+		Assert.Equal("one", await FilesStepsHost.TextAsync(Path.Join(destination, "a.txt")).ConfigureAwait(true));
+		Assert.Equal("two", await FilesStepsHost.TextAsync(Path.Join(destination, "sub", "b.txt")).ConfigureAwait(true));
 	}
 
 	[Fact]
 	public async Task Extract_GZip_WritesTheDestinationFile()
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 		string source = BuildGZip(host, "a.txt.gz", "one"u8.ToArray());
 		string destination = Path.Join(host.Root, "a.txt");
 
@@ -48,13 +48,13 @@ public sealed class FileExtractTests
 
 		Assert.Equal(1, result.EntryCount);
 		Assert.Equal(3, result.ByteCount);
-		Assert.Equal("one", await FileStepsHost.TextAsync(destination).ConfigureAwait(true));
+		Assert.Equal("one", await FilesStepsHost.TextAsync(destination).ConfigureAwait(true));
 	}
 
 	[Fact]
 	public async Task Extract_UnknownNameWithoutAFormat_Fails()
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 		string source = Build(host, "data.bin", FileArchiveFormat.Zip, ("a.txt", "one"));
 
 		await FailsWithoutOutputAsync(host, source, Path.Join(host.Root, "out")).ConfigureAwait(true);
@@ -63,8 +63,8 @@ public sealed class FileExtractTests
 	[Fact]
 	public async Task Extract_WhatIsNotOfTheFormat_Fails()
 	{
-		using FileStepsHost host = new();
-		string source = FileStepsHost.Put(host.Root, "data.zip", "this is not a zip file");
+		using FilesStepsHost host = new();
+		string source = FilesStepsHost.Put(host.Root, "data.zip", "this is not a zip file");
 
 		await FailsWithoutOutputAsync(host, source, Path.Join(host.Root, "out")).ConfigureAwait(true);
 	}
@@ -73,7 +73,7 @@ public sealed class FileExtractTests
 	[MemberData(nameof(HostileNames))]
 	public async Task Extract_AnEntryNameThatIsNotAllowed_FailsAndLeavesNothing(FileArchiveFormat format, string entry)
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 		string source = Build(host, "data.bin", format, ("good.txt", "one"), (entry, "evil"));
 
 		await FailsWithoutOutputAsync(host, source, Path.Join(host.Root, "out"), format).ConfigureAwait(true);
@@ -88,7 +88,7 @@ public sealed class FileExtractTests
 	[InlineData(TarEntryType.Fifo)]
 	public async Task Extract_ATarLinkOrDevice_FailsAndLeavesNothing(TarEntryType type)
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 		string source = Path.Join(host.Root, "data.tar");
 		using (TarWriter tar = new(File.Create(source)))
 		{
@@ -108,7 +108,7 @@ public sealed class FileExtractTests
 	[Fact]
 	public async Task Extract_AZipLink_FailsAndLeavesNothing()
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 		string source = Path.Join(host.Root, "data.zip");
 		using (ZipArchive zip = new(File.Create(source), ZipArchiveMode.Create))
 		{
@@ -129,7 +129,7 @@ public sealed class FileExtractTests
 	[InlineData(FileArchiveFormat.TarGz)]
 	public async Task Extract_TooManyEntries_FailsAndLeavesNothing(FileArchiveFormat format)
 	{
-		using FileStepsHost host = new(options => options.MaxArchiveEntries = 2);
+		using FilesStepsHost host = new(options => options.MaxArchiveEntries = 2);
 		string source = Build(host, "data.bin", format, ("a", "1"), ("b", "2"), ("c", "3"));
 
 		await FailsWithoutOutputAsync(host, source, Path.Join(host.Root, "out"), format).ConfigureAwait(true);
@@ -141,7 +141,7 @@ public sealed class FileExtractTests
 	[InlineData(FileArchiveFormat.TarGz)]
 	public async Task Extract_PastTheExpandedLimit_FailsAndLeavesNothing(FileArchiveFormat format)
 	{
-		using FileStepsHost host = new(options => options.MaxExtractedBytes = 1_000);
+		using FilesStepsHost host = new(options => options.MaxExtractedBytes = 1_000);
 		string text = new('a', 600);
 		string source = Build(host, "data.bin", format, ("a", text), ("b", text));
 
@@ -151,7 +151,7 @@ public sealed class FileExtractTests
 	[Fact]
 	public async Task Extract_AGZipBomb_FailsAndLeavesNothing()
 	{
-		using FileStepsHost host = new(options => options.MaxExtractedBytes = 1_000);
+		using FilesStepsHost host = new(options => options.MaxExtractedBytes = 1_000);
 		string source = BuildGZip(host, "zeros.gz", new byte[4 * 1_048_576]);
 
 		await FailsWithoutOutputAsync(host, source, Path.Join(host.Root, "zeros")).ConfigureAwait(true);
@@ -160,29 +160,29 @@ public sealed class FileExtractTests
 	[Fact]
 	public async Task Extract_IntoAnExistingFolder_NeedsOverwrite_AndDeletesNothingElse()
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 		string source = Build(host, "data.zip", FileArchiveFormat.Zip, ("a.txt", "new"));
 		string destination = Path.Join(host.Root, "out");
-		string existing = FileStepsHost.Put(destination, "a.txt", "old");
-		string other = FileStepsHost.Put(destination, "other.txt", "other");
+		string existing = FilesStepsHost.Put(destination, "a.txt", "old");
+		string other = FilesStepsHost.Put(destination, "other.txt", "other");
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.ExtractAsync(source, destination)).ConfigureAwait(true);
-		Assert.Equal("old", await FileStepsHost.TextAsync(existing).ConfigureAwait(true));
+		Assert.Equal("old", await FilesStepsHost.TextAsync(existing).ConfigureAwait(true));
 
 		await host.ExtractAsync(source, destination, overwrite: true).ConfigureAwait(true);
 		await host.ExtractAsync(source, destination, overwrite: true).ConfigureAwait(true);
 
-		Assert.Equal("new", await FileStepsHost.TextAsync(existing).ConfigureAwait(true));
-		Assert.Equal("other", await FileStepsHost.TextAsync(other).ConfigureAwait(true));
+		Assert.Equal("new", await FilesStepsHost.TextAsync(existing).ConfigureAwait(true));
+		Assert.Equal("other", await FilesStepsHost.TextAsync(other).ConfigureAwait(true));
 	}
 
 	[Fact]
 	public async Task Extract_ThroughALinkedFolderInTheDestination_WritesNothingOutside()
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 		string source = Build(host, "data.zip", FileArchiveFormat.Zip, ("sub/a.txt", "evil"));
 		string destination = Directory.CreateDirectory(Path.Join(host.Root, "out")).FullName;
-		FileStepsHost.LinkFolder(Path.Join(destination, "sub"), host.Outside);
+		FilesStepsHost.LinkFolder(Path.Join(destination, "sub"), host.Outside);
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.ExtractAsync(source, destination, overwrite: true)).ConfigureAwait(true);
 
@@ -192,15 +192,15 @@ public sealed class FileExtractTests
 	[Fact]
 	public async Task Extract_OntoALinkedFileInTheDestination_DoesNotChangeItsTarget()
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 		string source = Build(host, "data.zip", FileArchiveFormat.Zip, ("a.txt", "evil"));
 		string destination = Directory.CreateDirectory(Path.Join(host.Root, "out")).FullName;
-		string target = FileStepsHost.Put(host.Outside, "a.txt", "kept");
-		FileStepsHost.LinkFile(Path.Join(destination, "a.txt"), target);
+		string target = FilesStepsHost.Put(host.Outside, "a.txt", "kept");
+		FilesStepsHost.LinkFile(Path.Join(destination, "a.txt"), target);
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.ExtractAsync(source, destination, overwrite: true)).ConfigureAwait(true);
 
-		Assert.Equal("kept", await FileStepsHost.TextAsync(target).ConfigureAwait(true));
+		Assert.Equal("kept", await FilesStepsHost.TextAsync(target).ConfigureAwait(true));
 		Assert.Single(Directory.EnumerateFileSystemEntries(host.Outside));
 	}
 
@@ -208,17 +208,17 @@ public sealed class FileExtractTests
 	public async Task Extract_OverAReadOnlyRootInTheDestination_DoesNotChangeIt()
 	{
 		string locked = string.Empty;
-		using FileStepsHost host = new(options =>
+		using FilesStepsHost host = new(options =>
 		{
 			locked = Path.Join(options.AllowedRoots[0], "out", "locked");
 			options.ReadOnlyRoots.Add(locked);
 		});
 		string source = Build(host, "data.zip", FileArchiveFormat.Zip, ("locked/a.txt", "evil"));
-		string kept = FileStepsHost.Put(locked, "a.txt", "kept");
+		string kept = FilesStepsHost.Put(locked, "a.txt", "kept");
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.ExtractAsync(source, Path.Join(host.Root, "out"), overwrite: true)).ConfigureAwait(true);
 
-		Assert.Equal("kept", await FileStepsHost.TextAsync(kept).ConfigureAwait(true));
+		Assert.Equal("kept", await FilesStepsHost.TextAsync(kept).ConfigureAwait(true));
 	}
 
 	[Theory]
@@ -227,7 +227,7 @@ public sealed class FileExtractTests
 	[InlineData("readonly")]
 	public async Task Extract_WithAPathThatMayNotBeUsed_Fails(string wrong)
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 		string source = Build(host, "data.zip", FileArchiveFormat.Zip, ("a.txt", "one"));
 		if (wrong is "source")
 		{
@@ -255,7 +255,7 @@ public sealed class FileExtractTests
 		return cases;
 	}
 
-	private static async Task FailsWithoutOutputAsync(FileStepsHost host, string source, string destination, FileArchiveFormat? format = null)
+	private static async Task FailsWithoutOutputAsync(FilesStepsHost host, string source, string destination, FileArchiveFormat? format = null)
 	{
 		string[] before = host.Snapshot();
 
@@ -266,7 +266,7 @@ public sealed class FileExtractTests
 
 	// The writers of .NET keep an entry name as it is given, which a hostile archive needs
 	[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "A small fixture built or read on the test thread.")]
-	private static string Build(FileStepsHost host, string name, FileArchiveFormat format, params (string Name, string Text)[] entries)
+	private static string Build(FilesStepsHost host, string name, FileArchiveFormat format, params (string Name, string Text)[] entries)
 	{
 		string path = Path.Join(host.Root, name);
 		using FileStream file = File.Create(path);
@@ -294,7 +294,7 @@ public sealed class FileExtractTests
 	}
 
 	[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "A small fixture built or read on the test thread.")]
-	private static string BuildGZip(FileStepsHost host, string name, byte[] content)
+	private static string BuildGZip(FilesStepsHost host, string name, byte[] content)
 	{
 		string path = Path.Join(host.Root, name);
 		using GZipStream gzip = new(File.Create(path), CompressionMode.Compress);

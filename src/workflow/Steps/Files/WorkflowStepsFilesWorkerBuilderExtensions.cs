@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.Metrics;
+
 using GoldBull.Workflow.Steps.Files.Internal;
 
 namespace GoldBull.Workflow.Steps.Files;
@@ -10,7 +12,7 @@ namespace GoldBull.Workflow.Steps.Files;
 /// <summary>Extension methods that register the Files steps in Workflow.</summary>
 public static class WorkflowStepsFilesWorkerBuilderExtensions
 {
-	/// <summary>Registers <see cref="IFileSteps"/> and its steps with the Workflow worker builder.</summary>
+	/// <summary>Registers <see cref="IFilesSteps"/> and its steps with the Workflow worker builder.</summary>
 	/// <param name="builder">The <see cref="IWorkflowWorkerBuilder"/> to configure.</param>
 	/// <param name="serviceKey">
 	/// The service key, which also names the <see cref="FileStepOptions"/> and prefixes the step names; <see langword="null"/> or blank for the
@@ -19,7 +21,7 @@ public static class WorkflowStepsFilesWorkerBuilderExtensions
 	/// <returns>The <see cref="IWorkflowWorkerBuilder"/> for method chaining.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> is <see langword="null"/>.</exception>
 	/// <exception cref="OptionsValidationException">Thrown when the host starts and a limit is not positive or a root is not an absolute path.</exception>
-	public static IWorkflowWorkerBuilder AddFileSteps(this IWorkflowWorkerBuilder builder, string? serviceKey = null)
+	public static IWorkflowWorkerBuilder AddFilesSteps(this IWorkflowWorkerBuilder builder, string? serviceKey = null)
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
@@ -36,8 +38,11 @@ public static class WorkflowStepsFilesWorkerBuilderExtensions
 			.Validate(static options => options.ReadOnlyRoots.All(static root => Path.IsPathFullyQualified(root)), "FileStepOptions.ReadOnlyRoots must hold absolute paths.")
 			.ValidateOnStart();
 
-		builder.Services.TryAddKeyedTransient<IFileSteps>(key, static (_, _) => new FileSteps());
+		builder.Services.TryAddKeyedTransient<IFilesSteps>(key, (provider, _) => new FilesSteps(
+			provider.GetRequiredService<IOptionsMonitor<FileStepOptions>>().Get(optionsName),
+			provider.GetService<ILogger<FilesSteps>>(),
+			provider.GetService<IMeterFactory>()));
 
-		return builder.AddAnnotatedStepsFromInterface<IFileSteps>(serviceKey);
+		return builder.AddAnnotatedStepsFromInterface<IFilesSteps>(serviceKey);
 	}
 }

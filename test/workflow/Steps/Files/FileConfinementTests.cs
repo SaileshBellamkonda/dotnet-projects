@@ -18,41 +18,41 @@ public sealed class FileConfinementTests
 	[MemberData(nameof(Refused))]
 	public async Task APathOutsideTheRoots_IsRefused(string operation, string route)
 	{
-		using FileStepsHost host = new();
-		string outsideFile = FileStepsHost.Put(host.Outside, "secret.txt");
+		using FilesStepsHost host = new();
+		string outsideFile = FilesStepsHost.Put(host.Outside, "secret.txt");
 		string target = operation is "list" ? host.Outside : outsideFile;
 		string path = route switch
 		{
 			"outside" => target,
 			"traversal" => Path.Join(host.Root, "..", Path.GetRelativePath(Path.GetDirectoryName(host.Root)!, target)),
 			"relative" => Path.Join("outside", "secret.txt"),
-			_ => Path.Join(FileStepsHost.LinkFolder(Path.Join(host.Root, "link"), host.Outside), operation is "list" ? "." : "secret.txt"),
+			_ => Path.Join(FilesStepsHost.LinkFolder(Path.Join(host.Root, "link"), host.Outside), operation is "list" ? "." : "secret.txt"),
 		};
-		string own = FileStepsHost.Put(host.Root, "own.txt", "own");
+		string own = FilesStepsHost.Put(host.Root, "own.txt", "own");
 		string[] before = host.Snapshot();
 
 		await Assert.ThrowsAsync<StepFailureException>(() => RunAsync(host, operation, path, own)).ConfigureAwait(true);
 
 		Assert.Equal(before, host.Snapshot());
-		Assert.Equal("content", await FileStepsHost.TextAsync(outsideFile).ConfigureAwait(true));
-		Assert.Equal("own", await FileStepsHost.TextAsync(own).ConfigureAwait(true));
+		Assert.Equal("content", await FilesStepsHost.TextAsync(outsideFile).ConfigureAwait(true));
+		Assert.Equal("own", await FilesStepsHost.TextAsync(own).ConfigureAwait(true));
 	}
 
 	[Theory]
 	[MemberData(nameof(Operations))]
 	public async Task WithoutAnyRoot_EveryPathIsRefused(string operation)
 	{
-		using FileStepsHost host = new(options =>
+		using FilesStepsHost host = new(options =>
 		{
 			options.AllowedRoots.Clear();
 			options.ReadOnlyRoots.Clear();
 		});
-		string file = FileStepsHost.Put(host.Root, "a.txt");
+		string file = FilesStepsHost.Put(host.Root, "a.txt");
 		string path = operation is "list" ? host.Root : file;
 
 		await Assert.ThrowsAsync<StepFailureException>(() => RunAsync(host, operation, path, file)).ConfigureAwait(true);
 
-		Assert.Equal("content", await FileStepsHost.TextAsync(file).ConfigureAwait(true));
+		Assert.Equal("content", await FilesStepsHost.TextAsync(file).ConfigureAwait(true));
 	}
 
 	[Theory]
@@ -63,30 +63,30 @@ public sealed class FileConfinementTests
 	[InlineData("delete")]
 	public async Task AReadOnlyRoot_IsNotChanged(string operation)
 	{
-		using FileStepsHost host = new();
-		string locked = FileStepsHost.Put(host.ReadOnly, "locked.txt", "locked");
-		string own = FileStepsHost.Put(host.Root, "own.txt", "own");
+		using FilesStepsHost host = new();
+		string locked = FilesStepsHost.Put(host.ReadOnly, "locked.txt", "locked");
+		string own = FilesStepsHost.Put(host.Root, "own.txt", "own");
 		string[] before = host.Snapshot();
 
 		await Assert.ThrowsAsync<StepFailureException>(() => RunAsync(host, operation, locked, own)).ConfigureAwait(true);
 
 		Assert.Equal(before, host.Snapshot());
-		Assert.Equal("locked", await FileStepsHost.TextAsync(locked).ConfigureAwait(true));
-		Assert.Equal("own", await FileStepsHost.TextAsync(own).ConfigureAwait(true));
+		Assert.Equal("locked", await FilesStepsHost.TextAsync(locked).ConfigureAwait(true));
+		Assert.Equal("own", await FilesStepsHost.TextAsync(own).ConfigureAwait(true));
 	}
 
 	[Fact]
 	public async Task AReadOnlyRoot_CanBeReadListedHashedAndCopiedFrom()
 	{
-		using FileStepsHost host = new();
-		string locked = FileStepsHost.Put(host.ReadOnly, "locked.txt", "locked");
+		using FilesStepsHost host = new();
+		string locked = FilesStepsHost.Put(host.ReadOnly, "locked.txt", "locked");
 
 		Assert.Equal("locked", (await host.ReadAsync(locked).ConfigureAwait(true)).Content);
 		Assert.Single((await host.ListAsync(host.ReadOnly).ConfigureAwait(true)).Entries);
 		Assert.Equal(6, (await host.HashAsync(locked).ConfigureAwait(true)).ByteCount);
 		await host.CopyAsync(locked, Path.Join(host.Root, "copy.txt")).ConfigureAwait(true);
 
-		Assert.Equal("locked", await FileStepsHost.TextAsync(Path.Join(host.Root, "copy.txt")).ConfigureAwait(true));
+		Assert.Equal("locked", await FilesStepsHost.TextAsync(Path.Join(host.Root, "copy.txt")).ConfigureAwait(true));
 	}
 
 	public static TheoryData<string> Operations() => new(_operations);
@@ -108,7 +108,7 @@ public sealed class FileConfinementTests
 	private static readonly string[] _operations = ["read", "write", "copyFrom", "copyTo", "moveFrom", "moveTo", "delete", "list", "hash"];
 
 	// The path under test is one side of the operation, and a file in the allowed root the other
-	private static Task RunAsync(FileStepsHost host, string operation, string path, string own) => operation switch
+	private static Task RunAsync(FilesStepsHost host, string operation, string path, string own) => operation switch
 	{
 		"read" => host.ReadAsync(path),
 		"write" => host.WriteAsync(path, "changed", overwrite: true),

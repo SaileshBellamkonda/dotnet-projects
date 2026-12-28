@@ -9,30 +9,30 @@ using Microsoft.Extensions.Options;
 
 namespace GoldBull.Workflow.Steps.Files;
 
-/// <summary>Tests of <c>AddFileSteps</c>: keyed and unkeyed registration, the defaults and the validation when the host starts.</summary>
+/// <summary>Tests of <c>AddFilesSteps</c>: keyed and unkeyed registration, the defaults and the validation when the host starts.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class FileStepsRegistrationTests
+public sealed class FilesStepsRegistrationTests
 {
 	private const string SERVICE_KEY = "tenant-a";
 
 	[Theory]
 	[InlineData(null)]
 	[InlineData("   ")]
-	public void AddFileSteps_WithoutAServiceKey_RegistersAnUnkeyedService(string? serviceKey)
+	public void AddFilesSteps_WithoutAServiceKey_RegistersAnUnkeyedService(string? serviceKey)
 	{
 		using ServiceProvider provider = Register(serviceKey);
 
-		Assert.NotNull(provider.GetRequiredService<IFileSteps>());
-		Assert.Null(provider.GetKeyedService<IFileSteps>(SERVICE_KEY));
+		Assert.NotNull(provider.GetRequiredService<IFilesSteps>());
+		Assert.Null(provider.GetKeyedService<IFilesSteps>(SERVICE_KEY));
 	}
 
 	[Fact]
-	public void AddFileSteps_WithAServiceKey_RegistersAKeyedService()
+	public void AddFilesSteps_WithAServiceKey_RegistersAKeyedService()
 	{
 		using ServiceProvider provider = Register(SERVICE_KEY);
 
-		Assert.NotNull(provider.GetRequiredKeyedService<IFileSteps>(SERVICE_KEY));
-		Assert.Null(provider.GetService<IFileSteps>());
+		Assert.NotNull(provider.GetRequiredKeyedService<IFilesSteps>(SERVICE_KEY));
+		Assert.Null(provider.GetService<IFilesSteps>());
 	}
 
 	[Fact]
@@ -57,7 +57,7 @@ public sealed class FileStepsRegistrationTests
 	[InlineData("extracted")]
 	[InlineData("allowed")]
 	[InlineData("readonly")]
-	public void AddFileSteps_UnusableOptions_FailAtStart(string broken)
+	public void AddFilesSteps_UnusableOptions_FailAtStart(string broken)
 	{
 		using ServiceProvider provider = Register(SERVICE_KEY, options =>
 		{
@@ -98,7 +98,7 @@ public sealed class FileStepsRegistrationTests
 			services.Configure(serviceKey, configure);
 		}
 
-		new RecordingStepWorkerBuilder(services).AddFileSteps(serviceKey);
+		new RecordingStepWorkerBuilder(services).AddFilesSteps(serviceKey);
 		return services.BuildServiceProvider();
 	}
 }

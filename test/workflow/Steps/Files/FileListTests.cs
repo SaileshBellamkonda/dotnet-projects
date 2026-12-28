@@ -14,9 +14,9 @@ public sealed class FileListTests
 	[Fact]
 	public async Task List_GivesTheEntriesOfTheFolder()
 	{
-		using FileStepsHost host = new();
-		string file = FileStepsHost.Put(host.Root, "a.txt", "abc");
-		FileStepsHost.Put(host.Root, Path.Join("sub", "b.txt"));
+		using FilesStepsHost host = new();
+		string file = FilesStepsHost.Put(host.Root, "a.txt", "abc");
+		FilesStepsHost.Put(host.Root, Path.Join("sub", "b.txt"));
 
 		FileListResultV1 result = await host.ListAsync(host.Root).ConfigureAwait(true);
 
@@ -38,10 +38,10 @@ public sealed class FileListTests
 	public async Task List_FollowsPatternAndRecursion(bool recursive, string? pattern, string names)
 	{
 		ArgumentNullException.ThrowIfNull(names);
-		using FileStepsHost host = new();
-		FileStepsHost.Put(host.Root, "a.txt");
-		FileStepsHost.Put(host.Root, "c.log");
-		FileStepsHost.Put(host.Root, Path.Join("sub", "b.txt"));
+		using FilesStepsHost host = new();
+		FilesStepsHost.Put(host.Root, "a.txt");
+		FilesStepsHost.Put(host.Root, "c.log");
+		FilesStepsHost.Put(host.Root, Path.Join("sub", "b.txt"));
 
 		FileListResultV1 result = await host.ListAsync(host.Root, pattern, recursive).ConfigureAwait(true);
 
@@ -55,10 +55,10 @@ public sealed class FileListTests
 	[InlineData(3, 1, 1, true)]
 	public async Task List_StopsAtTheLimit(int limit, int? maxEntries, int count, bool truncated)
 	{
-		using FileStepsHost host = new(options => options.MaxListEntries = limit);
+		using FilesStepsHost host = new(options => options.MaxListEntries = limit);
 		foreach (string name in new[] { "a", "b", "c" })
 		{
-			FileStepsHost.Put(host.Root, name);
+			FilesStepsHost.Put(host.Root, name);
 		}
 
 		FileListResultV1 result = await host.ListAsync(host.Root, maxEntries: maxEntries).ConfigureAwait(true);
@@ -73,8 +73,8 @@ public sealed class FileListTests
 	[InlineData(".", 0)]
 	public async Task List_WithARequestThatCannotBeRun_Fails(string name, int? maxEntries)
 	{
-		using FileStepsHost host = new();
-		FileStepsHost.Put(host.Root, "a.txt");
+		using FilesStepsHost host = new();
+		FilesStepsHost.Put(host.Root, "a.txt");
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.ListAsync(Path.Join(host.Root, name), maxEntries: maxEntries)).ConfigureAwait(true);
 	}
@@ -82,9 +82,9 @@ public sealed class FileListTests
 	[Fact]
 	public async Task List_Recursive_DoesNotEnterALinkedFolder()
 	{
-		using FileStepsHost host = new();
-		FileStepsHost.Put(host.Outside, "secret.txt");
-		FileStepsHost.LinkFolder(Path.Join(host.Root, "link"), host.Outside);
+		using FilesStepsHost host = new();
+		FilesStepsHost.Put(host.Outside, "secret.txt");
+		FilesStepsHost.LinkFolder(Path.Join(host.Root, "link"), host.Outside);
 
 		FileListResultV1 result = await host.ListAsync(host.Root, recursive: true).ConfigureAwait(true);
 

@@ -6,27 +6,33 @@
 namespace GoldBull.Workflow.Steps.Files;
 
 /// <summary>Workflow steps that work on the files of a worker, below configured roots.</summary>
-public interface IFileSteps
+public interface IFilesSteps
 {
 	/// <summary>Reads a file.</summary>
+	/// <remarks>The content goes into the workflow history. A byte order mark is left out of the text; the size and digest are those of the file.</remarks>
 	/// <param name="request">What to read.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the content, size and digest.</returns>
-	/// <exception cref="StepFailureException">The path is refused, the file cannot be read, it is larger than the inline limit, or it is not UTF-8 text and Base64 was not asked for.</exception>
+	/// <exception cref="StepFailureException">The path is refused, the file cannot be read, it is larger than the inline or file limit, or it is not UTF-8 text and Base64 was not asked for.</exception>
 	[Step(Name = "Files/Read", Version = "V1", Label = "Read a file",
 		Description = "Returns the content of a small file as text or Base64.", ConnectionsMarked = true)]
 	Task<FileReadResultV1> ReadV1Async(FileReadRequestV1 request, CancellationToken cancellationToken = default);
 
 	/// <summary>Writes a file.</summary>
+	/// <remarks>
+	/// The folder has to exist. A file that already holds the content is left as it is, also without <c>Overwrite</c>, so the step may run
+	/// again. A replaced file keeps its Unix permissions.
+	/// </remarks>
 	/// <param name="request">What to write, and where.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the path, size and digest.</returns>
-	/// <exception cref="StepFailureException">The path is refused, not exactly one content is given, the content passes the limit, or the file exists and may not be replaced.</exception>
+	/// <exception cref="StepFailureException">The path is refused, not exactly one content is given, the content passes the limit, or the file holds other content and may not be replaced.</exception>
 	[Step(Name = "Files/Write", Version = "V1", Label = "Write a file",
 		Description = "Writes text or Base64 bytes to a file, all or nothing.", ConnectionsMarked = true)]
 	Task<FileWriteResultV1> WriteV1Async(FileWriteRequestV1 request, CancellationToken cancellationToken = default);
 
 	/// <summary>Copies a file.</summary>
+	/// <remarks>Takes a file, not a folder. The destination gets the Unix permissions of the source and appears only when it is complete.</remarks>
 	/// <param name="request">The source and the destination.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the destination and whether it already held the content.</returns>
@@ -36,15 +42,20 @@ public interface IFileSteps
 	Task<FileTransferResultV1> CopyV1Async(FileTransferRequestV1 request, CancellationToken cancellationToken = default);
 
 	/// <summary>Moves a file.</summary>
+	/// <remarks>
+	/// Takes a file, not a folder or a link. The content is copied and the source is removed once the destination is complete; the
+	/// destination gets the Unix permissions of the source. A run that finds the source gone and the destination there succeeds.
+	/// </remarks>
 	/// <param name="request">The source and the destination.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the destination and whether the move was already done.</returns>
-	/// <exception cref="StepFailureException">A path is refused, neither file exists, or the destination holds other content and may not be replaced.</exception>
+	/// <exception cref="StepFailureException">A path is refused, neither file exists, the source is a link or passes the limit, both paths name one file, or the destination holds other content and may not be replaced.</exception>
 	[Step(Name = "Files/Move", Version = "V1", Label = "Move a file",
 		Description = "Moves or renames a file.", ConnectionsMarked = true)]
 	Task<FileTransferResultV1> MoveV1Async(FileTransferRequestV1 request, CancellationToken cancellationToken = default);
 
 	/// <summary>Deletes a file or folder.</summary>
+	/// <remarks>A link is removed, never what it leads to. A configured root, and a folder that holds one, is never removed.</remarks>
 	/// <param name="request">What to delete.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns whether something was deleted.</returns>
@@ -54,6 +65,10 @@ public interface IFileSteps
 	Task<FileDeleteResultV1> DeleteV1Async(FileDeleteRequestV1 request, CancellationToken cancellationToken = default);
 
 	/// <summary>Lists a folder.</summary>
+	/// <remarks>
+	/// <c>Pattern</c> matches names, with <c>*</c> and <c>?</c>. A link is listed with size 0 and not entered. The order is that of the
+	/// file system.
+	/// </remarks>
 	/// <param name="request">Which folder, and how.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> that cancels the step.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the entries and whether there are more.</returns>

@@ -5,7 +5,7 @@
 
 namespace GoldBull.Workflow.Steps.Files;
 
-/// <summary>The options of the Files steps, named by the service key of <c>AddFileSteps</c>.</summary>
+/// <summary>The options of the Files steps, named by the service key of <c>AddFilesSteps</c>.</summary>
 public sealed class FileStepOptions
 {
 	/// <summary>Gets the folders whose files the steps may read and change.</summary>

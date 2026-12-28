@@ -15,7 +15,7 @@ dotnet add package GoldBull.Workflow.Steps.Files
 using GoldBull.Workflow.Steps.Files;
 
 builder.Services.Configure<FileStepOptions>(options => options.AllowedRoots.Add("/srv/workflow-data"));
-builder.Services.AddWorkflowWorker(worker => worker.AddFileSteps());
+builder.Services.AddWorkflowWorker(worker => worker.AddFilesSteps());
 ```
 
 `AllowedRoots` holds the folders that the steps may read and change, `ReadOnlyRoots` those they may only read. With

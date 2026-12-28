@@ -17,8 +17,8 @@ public sealed class FileDeleteTests
 	[Fact]
 	public async Task Delete_AFile_AndARepeatDeletesNothing()
 	{
-		using FileStepsHost host = new();
-		string path = FileStepsHost.Put(host.Root, "a.txt");
+		using FilesStepsHost host = new();
+		string path = FilesStepsHost.Put(host.Root, "a.txt");
 
 		Assert.True((await host.DeleteAsync(path).ConfigureAwait(true)).Deleted);
 		Assert.False((await host.DeleteAsync(path).ConfigureAwait(true)).Deleted);
@@ -28,7 +28,7 @@ public sealed class FileDeleteTests
 	[Fact]
 	public async Task Delete_WhatIsMissing_FailsWhenThatIsNotIgnored()
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.DeleteAsync(Path.Join(host.Root, "a.txt"), ignoreMissing: false)).ConfigureAwait(true);
 	}
@@ -36,9 +36,9 @@ public sealed class FileDeleteTests
 	[Fact]
 	public async Task Delete_AFolderWithContent_NeedsRecursive()
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 		string folder = Path.Join(host.Root, "folder");
-		string inner = FileStepsHost.Put(folder, "a.txt");
+		string inner = FilesStepsHost.Put(folder, "a.txt");
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.DeleteAsync(folder)).ConfigureAwait(true);
 		Assert.True(File.Exists(inner));
@@ -54,8 +54,8 @@ public sealed class FileDeleteTests
 	[InlineData("/sub/..", true)]
 	public async Task Delete_ARootItself_Fails(string suffix, bool recursive)
 	{
-		using FileStepsHost host = new();
-		string inner = FileStepsHost.Put(host.Root, Path.Join("sub", "a.txt"));
+		using FilesStepsHost host = new();
+		string inner = FilesStepsHost.Put(host.Root, Path.Join("sub", "a.txt"));
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.DeleteAsync(host.Root + suffix, recursive)).ConfigureAwait(true);
 
@@ -67,12 +67,12 @@ public sealed class FileDeleteTests
 	public async Task Delete_ANestedRoot_Fails()
 	{
 		string nested = string.Empty;
-		using FileStepsHost host = new(options =>
+		using FilesStepsHost host = new(options =>
 		{
 			nested = Path.Join(options.AllowedRoots[0], "nested");
 			options.AllowedRoots.Add(nested);
 		});
-		string inner = FileStepsHost.Put(nested, "a.txt");
+		string inner = FilesStepsHost.Put(nested, "a.txt");
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.DeleteAsync(nested, recursive: true)).ConfigureAwait(true);
 		await Assert.ThrowsAsync<StepFailureException>(() => host.DeleteAsync(host.Root, recursive: true)).ConfigureAwait(true);
@@ -86,12 +86,12 @@ public sealed class FileDeleteTests
 	public async Task AFolderThatHoldsAReadOnlyRoot_IsNotRemoved(string operation)
 	{
 		string locked = string.Empty;
-		using FileStepsHost host = new(options =>
+		using FilesStepsHost host = new(options =>
 		{
 			locked = Path.Join(options.AllowedRoots[0], "folder", "locked");
 			options.ReadOnlyRoots.Add(locked);
 		});
-		string inner = FileStepsHost.Put(locked, "a.txt");
+		string inner = FilesStepsHost.Put(locked, "a.txt");
 		string folder = Path.Join(host.Root, "folder");
 
 		await Assert.ThrowsAsync<StepFailureException>(() => operation is "delete"
@@ -104,9 +104,9 @@ public sealed class FileDeleteTests
 	[Fact]
 	public async Task Delete_ALinkToAFile_RemovesTheLinkOnly()
 	{
-		using FileStepsHost host = new();
-		string target = FileStepsHost.Put(host.Outside, "a.txt");
-		string link = FileStepsHost.LinkFile(Path.Join(host.Root, "link"), target);
+		using FilesStepsHost host = new();
+		string target = FilesStepsHost.Put(host.Outside, "a.txt");
+		string link = FilesStepsHost.LinkFile(Path.Join(host.Root, "link"), target);
 
 		Assert.True((await host.DeleteAsync(link).ConfigureAwait(true)).Deleted);
 
@@ -119,9 +119,9 @@ public sealed class FileDeleteTests
 	[InlineData(true)]
 	public async Task Delete_ALinkToAFolder_RemovesTheLinkOnly(bool recursive)
 	{
-		using FileStepsHost host = new();
-		string target = FileStepsHost.Put(host.Outside, "a.txt");
-		string link = FileStepsHost.LinkFolder(Path.Join(host.Root, "link"), host.Outside);
+		using FilesStepsHost host = new();
+		string target = FilesStepsHost.Put(host.Outside, "a.txt");
+		string link = FilesStepsHost.LinkFolder(Path.Join(host.Root, "link"), host.Outside);
 
 		Assert.True((await host.DeleteAsync(link, recursive).ConfigureAwait(true)).Deleted);
 
@@ -132,10 +132,10 @@ public sealed class FileDeleteTests
 	[Fact]
 	public async Task Delete_AFolderWithALinkOut_KeepsWhatTheLinkLeadsTo()
 	{
-		using FileStepsHost host = new();
-		string target = FileStepsHost.Put(host.Outside, "a.txt");
+		using FilesStepsHost host = new();
+		string target = FilesStepsHost.Put(host.Outside, "a.txt");
 		string folder = Directory.CreateDirectory(Path.Join(host.Root, "folder")).FullName;
-		FileStepsHost.LinkFolder(Path.Join(folder, "link"), host.Outside);
+		FilesStepsHost.LinkFolder(Path.Join(folder, "link"), host.Outside);
 
 		await host.DeleteAsync(folder, recursive: true).ConfigureAwait(true);
 

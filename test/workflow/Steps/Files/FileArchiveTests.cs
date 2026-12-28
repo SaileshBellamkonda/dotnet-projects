@@ -22,9 +22,9 @@ public sealed class FileArchiveTests
 	[InlineData(FileArchiveFormat.TarGz)]
 	public async Task Archive_FilesAndFolders_CanBeReadBack(FileArchiveFormat format)
 	{
-		using FileStepsHost host = new();
-		string file = FileStepsHost.Put(host.Root, "a.txt", "one");
-		FileStepsHost.Put(host.Root, Path.Join("data", "sub", "b.txt"), "two");
+		using FilesStepsHost host = new();
+		string file = FilesStepsHost.Put(host.Root, "a.txt", "one");
+		FilesStepsHost.Put(host.Root, Path.Join("data", "sub", "b.txt"), "two");
 		string destination = Path.Join(host.Root, "out.bin");
 
 		FileArchiveResultV1 result = await host.ArchiveAsync(format, destination, false, file, Path.Join(host.Root, "data")).ConfigureAwait(true);
@@ -39,10 +39,10 @@ public sealed class FileArchiveTests
 	[Fact]
 	public async Task Archive_GZip_CompressesOneFile()
 	{
-		using FileStepsHost host = new();
+		using FilesStepsHost host = new();
 		string destination = Path.Join(host.Root, "a.txt.gz");
 
-		FileArchiveResultV1 result = await host.ArchiveAsync(FileArchiveFormat.GZip, destination, false, FileStepsHost.Put(host.Root, "a.txt", "one")).ConfigureAwait(true);
+		FileArchiveResultV1 result = await host.ArchiveAsync(FileArchiveFormat.GZip, destination, false, FilesStepsHost.Put(host.Root, "a.txt", "one")).ConfigureAwait(true);
 
 		Assert.Equal(1, result.EntryCount);
 		using GZipStream stream = new(File.OpenRead(destination), CompressionMode.Decompress);
@@ -55,9 +55,9 @@ public sealed class FileArchiveTests
 	[InlineData("two")]
 	public async Task Archive_GZip_OfMoreThanOneFile_Fails(string sources)
 	{
-		using FileStepsHost host = new();
-		string first = FileStepsHost.Put(host.Root, Path.Join("data", "a.txt"));
-		string[] paths = sources is "folder" ? [Path.Join(host.Root, "data")] : [first, FileStepsHost.Put(host.Root, "b.txt")];
+		using FilesStepsHost host = new();
+		string first = FilesStepsHost.Put(host.Root, Path.Join("data", "a.txt"));
+		string[] paths = sources is "folder" ? [Path.Join(host.Root, "data")] : [first, FilesStepsHost.Put(host.Root, "b.txt")];
 		string[] before = host.Snapshot();
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.ArchiveAsync(FileArchiveFormat.GZip, Path.Join(host.Root, "out.gz"), false, paths)).ConfigureAwait(true);
@@ -70,12 +70,12 @@ public sealed class FileArchiveTests
 	[InlineData(FileArchiveFormat.Tar)]
 	public async Task Archive_OverAnExistingFile_NeedsOverwrite(FileArchiveFormat format)
 	{
-		using FileStepsHost host = new();
-		string file = FileStepsHost.Put(host.Root, "a.txt", "one");
-		string destination = FileStepsHost.Put(host.Root, "out.bin", "old");
+		using FilesStepsHost host = new();
+		string file = FilesStepsHost.Put(host.Root, "a.txt", "one");
+		string destination = FilesStepsHost.Put(host.Root, "out.bin", "old");
 
 		await Assert.ThrowsAsync<StepFailureException>(() => host.ArchiveAsync(format, destination, false, file)).ConfigureAwait(true);
-		Assert.Equal("old", await FileStepsHost.TextAsync(destination).ConfigureAwait(true));
+		Assert.Equal("old", await FilesStepsHost.TextAsync(destination).ConfigureAwait(true));
 
 		await host.ArchiveAsync(format, destination, true, file).ConfigureAwait(true);
 		await host.ArchiveAsync(format, destination, true, file).ConfigureAwait(true);
@@ -88,12 +88,12 @@ public sealed class FileArchiveTests
 	[InlineData(FileArchiveFormat.Tar)]
 	public async Task Archive_OfAFolder_LeavesOutWhatItsLinksLeadTo(FileArchiveFormat format)
 	{
-		using FileStepsHost host = new();
-		FileStepsHost.Put(host.Outside, "secret.txt", "secret");
+		using FilesStepsHost host = new();
+		FilesStepsHost.Put(host.Outside, "secret.txt", "secret");
 		string folder = Path.Join(host.Root, "data");
-		FileStepsHost.Put(folder, "a.txt", "one");
-		FileStepsHost.LinkFolder(Path.Join(folder, "link"), host.Outside);
-		FileStepsHost.LinkFile(Path.Join(folder, "secret"), Path.Join(host.Outside, "secret.txt"));
+		FilesStepsHost.Put(folder, "a.txt", "one");
+		FilesStepsHost.LinkFolder(Path.Join(folder, "link"), host.Outside);
+		FilesStepsHost.LinkFile(Path.Join(folder, "secret"), Path.Join(host.Outside, "secret.txt"));
 		string destination = Path.Join(host.Root, "out.bin");
 
 		Exception? exception = await Record.ExceptionAsync(() => host.ArchiveAsync(format, destination, false, folder)).ConfigureAwait(true);
@@ -111,7 +111,7 @@ public sealed class FileArchiveTests
 	[InlineData("bytes")]
 	public async Task Archive_PastALimit_FailsAndLeavesNothing(string limit)
 	{
-		using FileStepsHost host = new(options =>
+		using FilesStepsHost host = new(options =>
 		{
 			if (limit is "entries")
 			{
@@ -124,7 +124,7 @@ public sealed class FileArchiveTests
 		});
 		foreach (string name in new[] { "a", "b", "c" })
 		{
-			FileStepsHost.Put(host.Root, Path.Join("data", name), "0123456789");
+			FilesStepsHost.Put(host.Root, Path.Join("data", name), "0123456789");
 		}
 
 		string[] before = host.Snapshot();
@@ -143,11 +143,11 @@ public sealed class FileArchiveTests
 	[InlineData("none")]
 	public async Task Archive_WithAPathThatMayNotBeUsed_FailsAndWritesNothing(string wrong)
 	{
-		using FileStepsHost host = new();
-		string own = FileStepsHost.Put(host.Root, "a.txt");
+		using FilesStepsHost host = new();
+		string own = FilesStepsHost.Put(host.Root, "a.txt");
 		string[] sources = wrong switch
 		{
-			"source" => [own, FileStepsHost.Put(host.Outside, "secret.txt")],
+			"source" => [own, FilesStepsHost.Put(host.Outside, "secret.txt")],
 			"missing" => [own, Path.Join(host.Root, "missing.txt")],
 			"none" => [],
 			_ => [own],
