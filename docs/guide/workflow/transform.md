@@ -93,8 +93,9 @@ Rows end with CRLF.
 
 ### Formula escaping
 
-With `EscapeFormulas`, text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is written with an
-apostrophe in front. This also applies to the header row: an XML attribute becomes a member `@name`, so its column header
+With `EscapeFormulas`, text that starts with `=`, `+`, `-`, `@`, one of their full-width forms, a tab or a line break is
+written with an apostrophe in front, and a field that holds a comma, a semicolon or a tab is quoted whatever the
+delimiter. This also applies to the header row: an XML attribute becomes a member `@name`, so its column header
 is written as `'@name`.
 
 Numbers and booleans are left as they are. Values that come from CSV or XML are text, so `-5` converted to CSV is written
@@ -197,8 +198,8 @@ A step that would pass a limit fails. It returns no partial result and leaves th
 - If you raise `MaxInputBytes`, the limits of the CSV reader still apply: 1,048,576 characters in a field, 4,194,304 in a
   row and 1,000,000 rows.
 - Expressions run with the limits of the JMESPath engine: 8,192 characters, a depth of 64 and 1,000,000 work units for
-  one evaluation. Register `JmesPathOptions` with `AddJmesPath` to change them, see
-  [the JSON engines](../json/index.md).
+  one evaluation. All placeholders of a template share those work units. Register `JmesPathOptions` with `AddJmesPath` to
+  change the limits, see [the JSON engines](../json/index.md).
 - Inputs and results are kept in the workflow history. For larger data, give the source as a file and write the result to
   a file, within the limits above.
 
@@ -208,8 +209,10 @@ A step that would pass a limit fails. It returns no partial result and leaves th
   is refused. A refused path fails the step before anything is read or written.
 - CSV and JSON files hold UTF-8, with or without a byte order mark. An XML file is read in the encoding it declares.
   Files are written as UTF-8 without a byte order mark.
-- `DestinationPath` replaces a file that exists. Its folder has to exist. The new content goes to a temporary file first
-  and is then moved into place, so a failed step leaves no partial file. The new file gets the default permissions.
+- `DestinationPath` replaces a file that exists. Its folder has to exist, and a folder or a configured root is refused.
+  The new content goes to a temporary file first and is then moved into place, so a failed step leaves no partial file.
+- On Unix only the owner can read or write the temporary file. The result gets the permissions of a new file, without any
+  that the source file of `Convert` or the replaced file did not give.
 - Files are local to the worker that runs the step. A later step finds them only on the same worker or on a shared volume.
 
 ## 8. Failures and retries
