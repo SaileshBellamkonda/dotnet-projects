@@ -269,7 +269,8 @@ jobs:
 
   # The tests of the modules on wslc, in legs that each take well under the job's limit. The projects of a leg run one
   # after the other, and the containers and images of one are removed before the next. A module whose image CI may not run
-  # is in no leg (test/architecture, CiJobRules).
+  # is in no leg (test/architecture, CiJobRules). K3s needs a privileged container, which wslc cannot run, so the library
+  # runs it on wsl.
   wslc-modules:
     name: Berth (wslc modules, Windows, ${{ matrix.leg }})
     runs-on: windows-2025
@@ -297,6 +298,8 @@ jobs:
               test/berth/Modules/CouchDb/Berth.Modules.CouchDb.Tests.csproj
               test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj
               test/berth/Modules/ArangoDb/Berth.Modules.ArangoDb.Tests.csproj
+              test/berth/Modules/Neo4j/Berth.Modules.Neo4j.Tests.csproj
+              test/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.Tests.csproj
           - leg: search
             projects: >-
               test/berth/Modules/Elasticsearch/Berth.Modules.Elasticsearch.Tests.csproj
@@ -307,6 +310,7 @@ jobs:
             projects: >-
               test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj
               test/berth/Modules/Milvus/Berth.Modules.Milvus.Tests.csproj
+              test/berth/Modules/Weaviate/Berth.Modules.Weaviate.Tests.csproj
           - leg: messaging
             projects: >-
               test/berth/Modules/ActiveMq/Berth.Modules.ActiveMq.Tests.csproj
@@ -317,6 +321,53 @@ jobs:
             projects: >-
               test/berth/Modules/Pulsar/Berth.Modules.Pulsar.Tests.csproj
               test/berth/Modules/Nats/Berth.Modules.Nats.Tests.csproj
+              test/berth/Modules/Mosquitto/Berth.Modules.Mosquitto.Tests.csproj
+              test/berth/Modules/KurrentDb/Berth.Modules.KurrentDb.Tests.csproj
+              test/berth/Modules/Temporal/Berth.Modules.Temporal.Tests.csproj
+          - leg: analytics
+            projects: >-
+              test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj
+              test/berth/Modules/QuestDb/Berth.Modules.QuestDb.Tests.csproj
+              test/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.Tests.csproj
+              test/berth/Modules/Ollama/Berth.Modules.Ollama.Tests.csproj
+          - leg: cloud
+            projects: >-
+              test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj
+              test/berth/Modules/CosmosDb/Berth.Modules.CosmosDb.Tests.csproj
+              test/berth/Modules/LowkeyVault/Berth.Modules.LowkeyVault.Tests.csproj
+              test/berth/Modules/Floci/Berth.Modules.Floci.Tests.csproj
+          - leg: cloud-2
+            projects: >-
+              test/berth/Modules/Kusto/Berth.Modules.Kusto.Tests.csproj
+              test/berth/Modules/DynamoDb/Berth.Modules.DynamoDb.Tests.csproj
+              test/berth/Modules/LocalStack/Berth.Modules.LocalStack.Tests.csproj
+          - leg: google
+            projects: >-
+              test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj
+              test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj
+              test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj
+              test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj
+              test/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.Tests.csproj
+          - leg: tooling
+            projects: >-
+              test/berth/Modules/Grafana/Berth.Modules.Grafana.Tests.csproj
+              test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj
+              test/berth/Modules/Keycloak/Berth.Modules.Keycloak.Tests.csproj
+              test/berth/Modules/Toxiproxy/Berth.Modules.Toxiproxy.Tests.csproj
+              test/berth/Modules/Sftp/Berth.Modules.Sftp.Tests.csproj
+              test/berth/Modules/Mailpit/Berth.Modules.Mailpit.Tests.csproj
+              test/berth/Modules/Papercut/Berth.Modules.Papercut.Tests.csproj
+          - leg: sidecar
+            projects: >-
+              test/berth/Modules/EventHubs/Berth.Modules.EventHubs.Tests.csproj
+              test/berth/Modules/ServiceBus/Berth.Modules.ServiceBus.Tests.csproj
+              test/berth/Modules/Playwright/Berth.Modules.Playwright.Tests.csproj
+              test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj
+          - leg: privileged
+            projects: >-
+              test/berth/Modules/K3s/Berth.Modules.K3s.Tests.csproj
+              test/berth/Modules/Consul/Berth.Modules.Consul.Tests.csproj
+              test/berth/Modules/Vault/Berth.Modules.Vault.Tests.csproj
     env:
       BERTH_RUNTIME: wslc
       WSL_UTF8: '1'
