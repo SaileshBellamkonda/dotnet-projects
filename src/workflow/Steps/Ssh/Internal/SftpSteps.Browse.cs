@@ -7,7 +7,7 @@ using System.IO.Enumeration;
 
 namespace GoldBull.Workflow.Steps.Ssh.Internal;
 
-// The steps that only read. Names, types and sizes come from the server, so each is checked and every walk is bounded.
+// The steps that only read, and the connection they share with those that change. Names, types and sizes come from the server, so each is checked and every walk is bounded.
 internal sealed partial class SftpSteps
 {
 	// NAME_MAX is 255 bytes on the common file systems and PATH_MAX is 4096; both leave room for the unusual ones
@@ -15,20 +15,20 @@ internal sealed partial class SftpSteps
 	private const int MAX_PATH_LENGTH = 4_096;
 	private const int MAX_PATTERN_LENGTH = 1_024;
 
-	private readonly Func<SshConnectionContext, CancellationToken, Task<ISftpBrowser>>? _openBrowser;
+	private readonly Func<SshConnectionContext, CancellationToken, Task<ISftpConnection>>? _openConnection;
 
 	/// <summary>Initializes a new instance whose reading steps use a given connection to the server.</summary>
 	/// <param name="sshOptions">The SSH options.</param>
 	/// <param name="logger">The optional logger.</param>
 	/// <param name="meterFactory">The optional meter factory.</param>
-	/// <param name="openBrowser">Opens the connection, once it is resolved.</param>
+	/// <param name="openConnection">Opens the connection, once it is resolved.</param>
 	internal SftpSteps(
 		SshOptions sshOptions,
 		ILogger<SftpSteps>? logger,
 		IMeterFactory? meterFactory,
-		Func<SshConnectionContext, CancellationToken, Task<ISftpBrowser>> openBrowser)
+		Func<SshConnectionContext, CancellationToken, Task<ISftpConnection>> openConnection)
 		: this(sshOptions, logger, meterFactory)
-		=> _openBrowser = openBrowser;
+		=> _openConnection = openConnection;
 
 	/// <inheritdoc/>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <see langword="null"/>.</exception>
@@ -50,8 +50,8 @@ internal sealed partial class SftpSteps
 
 		return ExecuteAsync(
 			request.Connection,
-			context => BrowseAsync(context, server => ListAsync(server, request, cancellationToken), cancellationToken),
-			_listCountV1, _listFailureCountV1, _activeListV1, _listDurationV1, cancellationToken);
+			context => OnConnectionAsync(context, server => ListAsync(server, request, cancellationToken), cancellationToken),
+			_list, cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -65,8 +65,8 @@ internal sealed partial class SftpSteps
 
 		return ExecuteAsync(
 			request.Connection,
-			context => BrowseAsync(context, server => ExistsAsync(server, request.RemotePath, cancellationToken), cancellationToken),
-			_existsCountV1, _existsFailureCountV1, _activeExistsV1, _existsDurationV1, cancellationToken);
+			context => OnConnectionAsync(context, server => ExistsAsync(server, request.RemotePath, cancellationToken), cancellationToken),
+			_exists, cancellationToken);
 	}
 
 	private static void RequireRemotePath(string remotePath)
@@ -78,15 +78,15 @@ internal sealed partial class SftpSteps
 		}
 	}
 
-	private async Task<TResult> BrowseAsync<TResult>(
-		SshConnectionContext context, Func<ISftpBrowser, Task<TResult>> operation, CancellationToken cancellationToken)
+	private async Task<TResult> OnConnectionAsync<TResult>(
+		SshConnectionContext context, Func<ISftpConnection, Task<TResult>> operation, CancellationToken cancellationToken)
 	{
-		using ISftpBrowser server = await (_openBrowser ?? OpenBrowserAsync)(context, cancellationToken).ConfigureAwait(false);
+		using ISftpConnection server = await (_openConnection ?? OpenConnectionAsync)(context, cancellationToken).ConfigureAwait(false);
 		return await operation(server).ConfigureAwait(false);
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned browser owns the client and disposes it.")]
-	private async Task<ISftpBrowser> OpenBrowserAsync(SshConnectionContext context, CancellationToken cancellationToken)
+	private async Task<ISftpConnection> OpenConnectionAsync(SshConnectionContext context, CancellationToken cancellationToken)
 	{
 		SftpClient client = CreateClient(context);
 		try
@@ -99,15 +99,15 @@ internal sealed partial class SftpSteps
 			throw;
 		}
 
-		return new SftpClientBrowser(client);
+		return new SftpClientConnection(client);
 	}
 
-	private static async Task<SftpExistsResultV1> ExistsAsync(ISftpBrowser server, string path, CancellationToken cancellationToken)
+	private static async Task<SftpExistsResultV1> ExistsAsync(ISftpConnection server, string path, CancellationToken cancellationToken)
 		=> await server.FindAsync(path, cancellationToken).ConfigureAwait(false) is { } found
 			? new SftpExistsResultV1(Exists: true, found.IsDirectory, found.IsDirectory ? 0 : Math.Max(0, found.Size), Written(found))
 			: new SftpExistsResultV1(Exists: false);
 
-	private async Task<SftpListResultV1> ListAsync(ISftpBrowser server, SftpListRequestV1 request, CancellationToken cancellationToken)
+	private async Task<SftpListResultV1> ListAsync(ISftpConnection server, SftpListRequestV1 request, CancellationToken cancellationToken)
 	{
 		SftpRemoteEntry root = await server.FindAsync(request.RemotePath, cancellationToken).ConfigureAwait(false)
 			?? throw new StepFailureException($"Remote folder '{request.RemotePath}' does not exist.", failureDetails: null);
@@ -121,13 +121,15 @@ internal sealed partial class SftpSteps
 		int visited = 0;
 		bool leftOut = false;
 
+		string rootFolder = root.FullName.TrimEnd('/');
+
 		// A queued folder holds its own name only and shares the two names of its parent, so the queue stays small
 		Queue<(string Parent, string CanonicalParent, string Name)?> folders = new([null]);
 		while (folders.TryDequeue(out (string Parent, string CanonicalParent, string Name)? below))
 		{
 			string path = below is { } named ? $"{named.Parent}/{named.Name}" : request.RemotePath;
 			string prefix = below is null ? path.TrimEnd('/') : path;
-			string? expected = below is { } queued ? $"{queued.CanonicalParent}/{queued.Name}" : null;
+			string expected = below is { } queued ? $"{queued.CanonicalParent}/{queued.Name}" : rootFolder;
 			try
 			{
 				await foreach (SftpRemoteEntry entry in server.ListAsync(path, cancellationToken).ConfigureAwait(false))
@@ -138,11 +140,12 @@ internal sealed partial class SftpSteps
 					}
 
 					RequireName(entry.Name);
-					string canonical = entry.FullName[..Math.Max(0, entry.FullName.Length - entry.Name.Length - 1)];
+					string canonical = FolderOf(entry);
 
 					// The server resolves links before it lists: entries from elsewhere mean the folder became a link, which is not followed
-					if (expected is not null && !string.Equals(canonical, expected, StringComparison.Ordinal))
+					if (!string.Equals(canonical, expected, StringComparison.Ordinal))
 					{
+						RequireNoSlash(canonical, expected);
 						leftOut = true;
 						break;
 					}

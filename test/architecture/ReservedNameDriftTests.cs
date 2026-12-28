@@ -54,7 +54,7 @@ public partial class ReservedNameDriftTests
 	// contributed-step helpers, fail the name policy for third parties (a name that starts with a reserved word is refused).
 	private static readonly string[] _unenforcedWords = ["Ssh", "Sftp", "RestConf", "ManagementCompliance"];
 
-	// The names that exist before the policy: seven steps and five activities under two of the words the core cannot enforce, then the bare names that no pack leads, and the names of first-party packs whose own registration goes through the
+	// The names that exist before the policy: ten steps and five activities under two of the words the core cannot enforce, then the bare names that no pack leads, and the names of first-party packs whose own registration goes through the
 	// contributed-step and contributed-activity helpers (a pack is listed here exactly as the two words are, because the core cannot reserve its word): a protocol pack and the compliance pack.
 	private static readonly (string Kind, string Name)[] _grandfathered =
 	[
@@ -65,6 +65,9 @@ public partial class ReservedNameDriftTests
 		("Step", "Sftp/Download"),
 		("Step", "Sftp/List"),
 		("Step", "Sftp/Exists"),
+		("Step", "Sftp/Move"),
+		("Step", "Sftp/Delete"),
+		("Step", "Sftp/CreateDirectory"),
 		("Activity", "Ssh/ExecuteCommand"),
 		("Activity", "Ssh/ExecuteScript"),
 		("Activity", "Ssh/TestConnection"),

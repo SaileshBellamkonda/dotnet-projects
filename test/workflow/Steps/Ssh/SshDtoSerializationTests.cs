@@ -65,6 +65,23 @@ public sealed class SshDtoSerializationTests
 
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void SftpChangeRecords_RoundTrip()
+	{
+		SshConnectionOverrideV1 connection = new("jump.test", 2222);
+		SftpMoveRequestV1 move = RoundTrip(new SftpMoveRequestV1("a", "b", Overwrite: true, connection));
+		SftpDeleteRequestV1 delete = RoundTrip(new SftpDeleteRequestV1("a", Recursive: true, IgnoreMissing: false, connection));
+		SftpCreateDirectoryRequestV1 create = RoundTrip(new SftpCreateDirectoryRequestV1("a", connection));
+
+		Assert.Equal(("a", "b", true, connection), (move.Source, move.Destination, move.Overwrite, move.Connection));
+		Assert.Equal(("a", true, false, connection), (delete.RemotePath, delete.Recursive, delete.IgnoreMissing, delete.Connection));
+		Assert.Equal(("a", connection), (create.RemotePath, create.Connection));
+		Assert.Equal(("b", true), (RoundTrip(new SftpMoveResultV1("b", AlreadyDone: true)).Destination, RoundTrip(new SftpMoveResultV1("b", AlreadyDone: true)).AlreadyDone));
+		Assert.True(RoundTrip(new SftpDeleteResultV1(Deleted: true)).Deleted);
+		Assert.True(RoundTrip(new SftpCreateDirectoryResultV1(Created: true)).Created);
+	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public void SshCommandRequestV1_RoundTrips()
 	{
 		// Arrange

@@ -11,7 +11,7 @@ namespace GoldBull.Workflow.Steps.Ssh;
 
 /// <summary>Stands in for a connected SFTP server, so that a test decides what it says.</summary>
 /// <remarks>The canonical name of a folder is <see cref="ROOT"/> followed by the path it was asked for, unless a test says otherwise.</remarks>
-internal sealed class FakeSftpBrowser : ISftpBrowser
+internal sealed class FakeSftpConnection : ISftpConnection
 {
 	/// <summary>The folder a relative path starts from on the fake server.</summary>
 	internal const string ROOT = "/srv/";
@@ -37,15 +37,26 @@ internal sealed class FakeSftpBrowser : ISftpBrowser
 
 	/// <summary>Builds a file of a folder, or a folder or a link with the flags.</summary>
 	public static SftpRemoteEntry Entry(string folder, string name, long size = 0, bool isDirectory = false, bool isLink = false)
-		=> new(name, $"{ROOT}{folder}/{name}", isDirectory, isLink, size, WRITTEN);
+		=> new(name, $"{Canonical(folder)}/{name}", isDirectory, isLink, size, WRITTEN);
+
+	/// <summary>The canonical name of a path on this server.</summary>
+	public static string Canonical(string path) => $"{ROOT}{path.Trim('/')}".TrimEnd('/');
 
 	public static SftpRemoteEntry Directory(string folder, string name) => Entry(folder, name, 4096, isDirectory: true);
 
 	public Task<SftpRemoteEntry?> FindAsync(string path, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		return Failure is null ? Task.FromResult(Paths.GetValueOrDefault(path)) : Task.FromException<SftpRemoteEntry?>(Failure);
+		return Failure is null
+			? Task.FromResult(Paths.GetValueOrDefault(path) is { } found ? found with { FullName = Canonical(path) } : null)
+			: Task.FromException<SftpRemoteEntry?>(Failure);
 	}
+
+	public Task DeleteAsync(SftpRemoteEntry listed, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+	public Task RenameAsync(SftpRemoteEntry listed, string destination, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+	public Task CreateDirectoryAsync(string path, CancellationToken cancellationToken) => throw new NotSupportedException();
 
 	public async IAsyncEnumerable<SftpRemoteEntry> ListAsync(string path, [EnumeratorCancellation] CancellationToken cancellationToken)
 	{

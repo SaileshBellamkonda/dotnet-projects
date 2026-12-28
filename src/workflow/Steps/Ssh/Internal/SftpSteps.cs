@@ -6,7 +6,7 @@
 namespace GoldBull.Workflow.Steps.Ssh.Internal;
 
 /// <summary>
-/// Provides SFTP file transfer, listing and existence test step implementations for workflows, backed by SSH.NET.
+/// Provides the SFTP step implementations for workflows, backed by SSH.NET.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -41,27 +41,15 @@ internal sealed partial class SftpSteps : ISftpSteps
 	#endregion
 
 	#region Meter V1 Counters
-	private readonly Counter<long> _uploadCountV1;
-	private readonly Counter<long> _uploadFailureCountV1;
-	private readonly UpDownCounter<long> _activeUploadV1;
-	private readonly Histogram<double> _uploadDurationV1;
+	private readonly Instruments _upload;
 	private readonly Histogram<long> _uploadBytesV1;
-
-	private readonly Counter<long> _downloadCountV1;
-	private readonly Counter<long> _downloadFailureCountV1;
-	private readonly UpDownCounter<long> _activeDownloadV1;
-	private readonly Histogram<double> _downloadDurationV1;
+	private readonly Instruments _download;
 	private readonly Histogram<long> _downloadBytesV1;
-
-	private readonly Counter<long> _listCountV1;
-	private readonly Counter<long> _listFailureCountV1;
-	private readonly UpDownCounter<long> _activeListV1;
-	private readonly Histogram<double> _listDurationV1;
-
-	private readonly Counter<long> _existsCountV1;
-	private readonly Counter<long> _existsFailureCountV1;
-	private readonly UpDownCounter<long> _activeExistsV1;
-	private readonly Histogram<double> _existsDurationV1;
+	private readonly Instruments _list;
+	private readonly Instruments _exists;
+	private readonly Instruments _move;
+	private readonly Instruments _delete;
+	private readonly Instruments _createDirectory;
 	#endregion
 
 	private readonly SshOptions _sshOptions;
@@ -83,27 +71,15 @@ internal sealed partial class SftpSteps : ISftpSteps
 
 		_meterV1 = meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
 
-		_uploadCountV1 = _meterV1.CreateCounter<long>("step.sftp.upload.runs");
-		_uploadFailureCountV1 = _meterV1.CreateCounter<long>("step.sftp.upload.failures");
-		_activeUploadV1 = _meterV1.CreateUpDownCounter<long>("step.sftp.upload.active");
-		_uploadDurationV1 = _meterV1.CreateHistogram<double>("step.sftp.upload.duration", "ms");
+		_upload = Instruments.Create(_meterV1, "upload");
 		_uploadBytesV1 = _meterV1.CreateHistogram<long>("step.sftp.upload.bytes", "By");
-
-		_downloadCountV1 = _meterV1.CreateCounter<long>("step.sftp.download.runs");
-		_downloadFailureCountV1 = _meterV1.CreateCounter<long>("step.sftp.download.failures");
-		_activeDownloadV1 = _meterV1.CreateUpDownCounter<long>("step.sftp.download.active");
-		_downloadDurationV1 = _meterV1.CreateHistogram<double>("step.sftp.download.duration", "ms");
+		_download = Instruments.Create(_meterV1, "download");
 		_downloadBytesV1 = _meterV1.CreateHistogram<long>("step.sftp.download.bytes", "By");
-
-		_listCountV1 = _meterV1.CreateCounter<long>("step.sftp.list.runs");
-		_listFailureCountV1 = _meterV1.CreateCounter<long>("step.sftp.list.failures");
-		_activeListV1 = _meterV1.CreateUpDownCounter<long>("step.sftp.list.active");
-		_listDurationV1 = _meterV1.CreateHistogram<double>("step.sftp.list.duration", "ms");
-
-		_existsCountV1 = _meterV1.CreateCounter<long>("step.sftp.exists.runs");
-		_existsFailureCountV1 = _meterV1.CreateCounter<long>("step.sftp.exists.failures");
-		_activeExistsV1 = _meterV1.CreateUpDownCounter<long>("step.sftp.exists.active");
-		_existsDurationV1 = _meterV1.CreateHistogram<double>("step.sftp.exists.duration", "ms");
+		_list = Instruments.Create(_meterV1, "list");
+		_exists = Instruments.Create(_meterV1, "exists");
+		_move = Instruments.Create(_meterV1, "move");
+		_delete = Instruments.Create(_meterV1, "delete");
+		_createDirectory = Instruments.Create(_meterV1, "createdirectory");
 	}
 
 	/// <summary>
@@ -111,10 +87,7 @@ internal sealed partial class SftpSteps : ISftpSteps
 	/// </summary>
 	/// <param name="connection">The per-request connection override, if any.</param>
 	/// <param name="operation">Connects with the resolved connection and does the work of the step.</param>
-	/// <param name="runCounter">The counter incremented once per invocation.</param>
-	/// <param name="failureCounter">The counter incremented once per failed invocation.</param>
-	/// <param name="activeCounter">The up-down counter tracking concurrently active invocations.</param>
-	/// <param name="durationHistogram">The histogram recording invocation duration in milliseconds.</param>
+	/// <param name="instruments">What records the run.</param>
 	/// <param name="cancellationToken">The token of the step.</param>
 	/// <returns>The result of <paramref name="operation"/>.</returns>
 	/// <exception cref="StepFailureException">
@@ -126,14 +99,11 @@ internal sealed partial class SftpSteps : ISftpSteps
 	private async Task<TResult> ExecuteAsync<TResult>(
 		SshConnectionOverrideV1? connection,
 		Func<SshConnectionContext, Task<TResult>> operation,
-		Counter<long> runCounter,
-		Counter<long> failureCounter,
-		UpDownCounter<long> activeCounter,
-		Histogram<double> durationHistogram,
+		Instruments instruments,
 		CancellationToken cancellationToken)
 	{
-		activeCounter.Add(1);
-		runCounter.Add(1);
+		instruments.Active.Add(1);
+		instruments.Runs.Add(1);
 		long startTimestamp = Stopwatch.GetTimestamp();
 
 		SshConnectionContext? context = null;
@@ -144,13 +114,13 @@ internal sealed partial class SftpSteps : ISftpSteps
 		}
 		catch (SshConnectionException ex) when (context?.HostKeyRejectionReason is not null)
 		{
-			failureCounter.Add(1);
+			instruments.Failures.Add(1);
 			_logger?.LogException(context.HostKeyRejectionReason, ex);
 			throw new StepFailureException(context.HostKeyRejectionReason, ex);
 		}
 		catch (StepFailureException)
 		{
-			failureCounter.Add(1);
+			instruments.Failures.Add(1);
 			throw;
 		}
 		// A cancellation requested through the step's own token is the dispatcher's signal (a lost lease, a pump abort or an
@@ -161,14 +131,14 @@ internal sealed partial class SftpSteps : ISftpSteps
 		}
 		catch (Exception ex)
 		{
-			failureCounter.Add(1);
+			instruments.Failures.Add(1);
 			throw Failure(ex);
 		}
 		finally
 		{
 			context?.Dispose();
-			activeCounter.Add(-1);
-			durationHistogram.Record(Stopwatch.GetElapsedTime(startTimestamp, Stopwatch.GetTimestamp()).TotalMilliseconds);
+			instruments.Active.Add(-1);
+			instruments.Duration.Record(Stopwatch.GetElapsedTime(startTimestamp, Stopwatch.GetTimestamp()).TotalMilliseconds);
 		}
 	}
 
@@ -270,7 +240,7 @@ internal sealed partial class SftpSteps : ISftpSteps
 				client => hasLocalPath ? UploadFromLocalPathAsync(client, request, cancellationToken) : UploadFromInlineContentAsync(client, request, cancellationToken),
 				_uploadBytesV1,
 				cancellationToken),
-			_uploadCountV1, _uploadFailureCountV1, _activeUploadV1, _uploadDurationV1, cancellationToken);
+			_upload, cancellationToken);
 	}
 
 	private static async Task<SftpTransferResultV1> UploadFromLocalPathAsync(SftpClient client, SftpUploadRequestV1 request, CancellationToken cancellationToken)
@@ -394,7 +364,7 @@ internal sealed partial class SftpSteps : ISftpSteps
 				client => hasLocalPath ? DownloadToLocalPathAsync(client, request, cancellationToken) : DownloadInlineAsync(client, request, cancellationToken),
 				_downloadBytesV1,
 				cancellationToken),
-			_downloadCountV1, _downloadFailureCountV1, _activeDownloadV1, _downloadDurationV1, cancellationToken);
+			_download, cancellationToken);
 	}
 
 	private async Task<SftpTransferResultV1> DownloadToLocalPathAsync(SftpClient client, SftpDownloadRequestV1 request, CancellationToken cancellationToken)
@@ -566,5 +536,16 @@ internal sealed partial class SftpSteps : ISftpSteps
 				await client.CreateDirectoryAsync(path, cancellationToken).ConfigureAwait(false);
 			}
 		}
+	}
+
+	/// <summary>The counters and the duration of one operation.</summary>
+	private sealed record Instruments(Counter<long> Runs, Counter<long> Failures, UpDownCounter<long> Active, Histogram<double> Duration)
+	{
+		public static Instruments Create(Meter meter, string operation)
+			=> new(
+				meter.CreateCounter<long>($"step.sftp.{operation}.runs"),
+				meter.CreateCounter<long>($"step.sftp.{operation}.failures"),
+				meter.CreateUpDownCounter<long>($"step.sftp.{operation}.active"),
+				meter.CreateHistogram<double>($"step.sftp.{operation}.duration", "ms"));
 	}
 }

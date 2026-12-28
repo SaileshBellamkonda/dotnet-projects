@@ -115,13 +115,20 @@ public sealed class SshOptions
 	/// <value>An <see langword="int"/> greater than zero. Defaults to 1,000.</value>
 	public int MaxListEntries { get; set; } = 1_000;
 
-	/// <summary>Gets or sets the most entries <c>Sftp/List</c> reads from the server, matching its pattern or not.</summary>
+	/// <summary>Gets or sets the most entries an SFTP step reads from the server to list a folder or to find a name in one.</summary>
 	/// <value>An <see langword="int"/> greater than zero. Defaults to 100,000.</value>
 	/// <remarks>
-	/// The <c>.</c> and <c>..</c> entries that a server sends for each folder count too. The limit acts on entries as they arrive: SSH.NET
-	/// takes one reply of the server whole, whatever size it states, as it does for a download.
+	/// The <c>.</c> and <c>..</c> entries that a server sends for each folder count too. <c>Sftp/Move</c>, <c>Sftp/Delete</c> and
+	/// <c>Sftp/CreateDirectory</c> read a folder to find a name in it, so a name beyond this many entries is not found and the step fails.
+	/// The limit acts on entries as they arrive: SSH.NET takes one reply of the server whole, whatever size it states, as it does for a
+	/// download.
 	/// </remarks>
 	public int MaxListVisitedEntries { get; set; } = 100_000;
+
+	/// <summary>Gets or sets the most entries below a folder that a recursive <c>Sftp/Delete</c> removes.</summary>
+	/// <value>An <see langword="int"/> greater than zero. Defaults to 10,000.</value>
+	/// <remarks>Files, links and folders all count. They are counted before anything is deleted.</remarks>
+	public int MaxDeleteEntries { get; set; } = 10_000;
 
 	/// <summary>Gets the filesystem directories an SFTP transfer's <c>LocalPath</c> is confined to.</summary>
 	/// <value>

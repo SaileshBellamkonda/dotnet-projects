@@ -51,6 +51,7 @@ public sealed class SshOptionsStartupValidationTests
 	[Theory]
 	[InlineData(nameof(SshOptions.MaxListEntries), 0)]
 	[InlineData(nameof(SshOptions.MaxListVisitedEntries), -1)]
+	[InlineData(nameof(SshOptions.MaxDeleteEntries), 0)]
 	public void StartupValidation_WithAListLimitBelowOne_ThrowsOptionsValidationException(string option, int value)
 	{
 		using ServiceProvider provider = Register(serviceKey: null, options =>

@@ -160,16 +160,16 @@ public sealed class SftpStepsServerTests(SftpServerFixture server) : IClassFixtu
 	// The listing tells a sub folder that became a link by this: the server resolves a link before it names the entries
 	[Fact]
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The browser owns the client and disposes it.")]
-	public async Task Browser_LinkToAFolder_NamesEntriesBelowItsTarget()
+	public async Task Connection_LinkToAFolder_NamesEntriesBelowItsTarget()
 	{
 		using SshConnectionContext context = SshConnectionFactory.Create(server.RequireOptions(), overrides: null, logger: null);
 		SftpClient client = new(context.ConnectionInfo);
 		client.HostKeyReceived += context.OnHostKeyReceived;
-		using SftpClientBrowser browser = new(client);
+		using SftpClientConnection connection = new(client);
 		await client.ConnectAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
 
 		List<SftpRemoteEntry> entries = [];
-		await foreach (SftpRemoteEntry entry in browser.ListAsync("tree/data/to-outside", TestContext.Current.CancellationToken).ConfigureAwait(true))
+		await foreach (SftpRemoteEntry entry in connection.ListAsync("tree/data/to-outside", TestContext.Current.CancellationToken).ConfigureAwait(true))
 		{
 			entries.Add(entry);
 		}

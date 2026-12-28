@@ -17,26 +17,26 @@ public sealed class SftpStepsListTests : IDisposable
 	// Far more than any limit of these tests, so that a step that reads everything before it bounds is caught by the count
 	private const int MANY = 1_000_000;
 
-	private readonly FakeSftpBrowser _server = new();
+	private readonly FakeSftpConnection _server = new();
 	private readonly SshOptions _options = SftpStepsHost.Options();
 
-	public SftpStepsListTests() => _server.Paths["in"] = FakeSftpBrowser.Directory(".", "in");
+	public SftpStepsListTests() => _server.Paths["in"] = FakeSftpConnection.Directory(".", "in");
 
 	[Fact]
 	public async Task ListV1Async_ReturnsFilesFoldersAndLinks_WithoutTheDotEntries()
 	{
 		_server.Folder = static folder =>
 		[
-			FakeSftpBrowser.Directory(folder, "."),
-			FakeSftpBrowser.Directory(folder, ".."),
-			FakeSftpBrowser.Entry(folder, "a.csv", 12),
-			FakeSftpBrowser.Directory(folder, "old"),
-			FakeSftpBrowser.Entry(folder, "latest", 5, isLink: true),
+			FakeSftpConnection.Directory(folder, "."),
+			FakeSftpConnection.Directory(folder, ".."),
+			FakeSftpConnection.Entry(folder, "a.csv", 12),
+			FakeSftpConnection.Directory(folder, "old"),
+			FakeSftpConnection.Entry(folder, "latest", 5, isLink: true),
 		];
 
 		SftpListResultV1 result = await ListAsync(new SftpListRequestV1("in")).ConfigureAwait(true);
 
-		DateTimeOffset written = new(FakeSftpBrowser.WRITTEN);
+		DateTimeOffset written = new(FakeSftpConnection.WRITTEN);
 		Assert.Equal(
 			[
 				new SftpEntryV1("a.csv", "in/a.csv", IsDirectory: false, IsLink: false, 12, written),
@@ -55,8 +55,8 @@ public sealed class SftpStepsListTests : IDisposable
 	[InlineData("in//", "in/a")]
 	public async Task ListV1Async_JoinsTheFolderAndTheName_WithOneSlash(string folder, string expected)
 	{
-		_server.Paths[folder] = FakeSftpBrowser.Directory(".", "x");
-		_server.Folder = static listed => [FakeSftpBrowser.Entry(listed, "a")];
+		_server.Paths[folder] = FakeSftpConnection.Directory(".", "x");
+		_server.Folder = static listed => [FakeSftpConnection.Entry(listed, "a")];
 
 		SftpListResultV1 result = await ListAsync(new SftpListRequestV1(folder)).ConfigureAwait(true);
 
@@ -68,9 +68,9 @@ public sealed class SftpStepsListTests : IDisposable
 	{
 		_server.Folder = static folder =>
 		[
-			FakeSftpBrowser.Entry(folder, "a.csv"),
-			FakeSftpBrowser.Entry(folder, "b.CSV"),
-			FakeSftpBrowser.Entry(folder, "c.txt"),
+			FakeSftpConnection.Entry(folder, "a.csv"),
+			FakeSftpConnection.Entry(folder, "b.CSV"),
+			FakeSftpConnection.Entry(folder, "c.txt"),
 		];
 
 		SftpListResultV1 result = await ListAsync(new SftpListRequestV1("in", Pattern: "*.csv")).ConfigureAwait(true);
@@ -84,8 +84,8 @@ public sealed class SftpStepsListTests : IDisposable
 	{
 		_server.Folder = static folder => folder switch
 		{
-			"in" => [FakeSftpBrowser.Directory(folder, "sub"), FakeSftpBrowser.Entry(folder, "out", isLink: true), FakeSftpBrowser.Entry(folder, "both", isDirectory: true, isLink: true)],
-			"in/sub" => [FakeSftpBrowser.Entry(folder, "deep.txt", 3)],
+			"in" => [FakeSftpConnection.Directory(folder, "sub"), FakeSftpConnection.Entry(folder, "out", isLink: true), FakeSftpConnection.Entry(folder, "both", isDirectory: true, isLink: true)],
+			"in/sub" => [FakeSftpConnection.Entry(folder, "deep.txt", 3)],
 			_ => throw new InvalidOperationException($"'{folder}' must not be listed."),
 		};
 
@@ -99,7 +99,7 @@ public sealed class SftpStepsListTests : IDisposable
 	[Fact]
 	public async Task ListV1Async_NotRecursive_ListsOnlyTheFolder()
 	{
-		_server.Folder = static folder => [FakeSftpBrowser.Directory(folder, "sub")];
+		_server.Folder = static folder => [FakeSftpConnection.Directory(folder, "sub")];
 
 		_ = await ListAsync(new SftpListRequestV1("in")).ConfigureAwait(true);
 
@@ -111,8 +111,8 @@ public sealed class SftpStepsListTests : IDisposable
 	public async Task ListV1Async_Recursive_SubFolderThatBecameALink_IsLeftOutAndSaid()
 	{
 		_server.Folder = static folder => folder == "in"
-			? [FakeSftpBrowser.Directory(folder, "sub")]
-			: [FakeSftpBrowser.Entry("elsewhere", "passwd", 9), FakeSftpBrowser.Entry("elsewhere", "shadow", 9)];
+			? [FakeSftpConnection.Directory(folder, "sub")]
+			: [FakeSftpConnection.Entry("elsewhere", "passwd", 9), FakeSftpConnection.Entry("elsewhere", "shadow", 9)];
 
 		SftpListResultV1 result = await ListAsync(new SftpListRequestV1("in", Recursive: true)).ConfigureAwait(true);
 
@@ -125,7 +125,7 @@ public sealed class SftpStepsListTests : IDisposable
 	public async Task ListV1Async_Recursive_SubFolderThatIsGone_IsPassedOver()
 	{
 		_server.Folder = static folder => folder == "in"
-			? [FakeSftpBrowser.Directory(folder, "gone"), FakeSftpBrowser.Entry(folder, "kept")]
+			? [FakeSftpConnection.Directory(folder, "gone"), FakeSftpConnection.Entry(folder, "kept")]
 			: throw new SftpPathNotFoundException("No such file");
 
 		SftpListResultV1 result = await ListAsync(new SftpListRequestV1("in", Recursive: true)).ConfigureAwait(true);
@@ -141,7 +141,7 @@ public sealed class SftpStepsListTests : IDisposable
 	public async Task ListV1Async_MoreEntriesThanTheLimit_StopsReadingAtTheLimit(int configured, int? requested, int returned)
 	{
 		_options.MaxListEntries = configured;
-		_server.Folder = static folder => Enumerable.Range(0, MANY).Select(i => FakeSftpBrowser.Entry(folder, $"f{i}"));
+		_server.Folder = static folder => Enumerable.Range(0, MANY).Select(i => FakeSftpConnection.Entry(folder, $"f{i}"));
 
 		SftpListResultV1 result = await ListAsync(new SftpListRequestV1("in", MaxEntries: requested)).ConfigureAwait(true);
 
@@ -154,7 +154,7 @@ public sealed class SftpStepsListTests : IDisposable
 	public async Task ListV1Async_ExactlyTheLimit_IsNotTruncated()
 	{
 		_options.MaxListEntries = 2;
-		_server.Folder = static folder => [FakeSftpBrowser.Entry(folder, "a"), FakeSftpBrowser.Entry(folder, "b")];
+		_server.Folder = static folder => [FakeSftpConnection.Entry(folder, "a"), FakeSftpConnection.Entry(folder, "b")];
 
 		SftpListResultV1 result = await ListAsync(new SftpListRequestV1("in")).ConfigureAwait(true);
 
@@ -170,7 +170,7 @@ public sealed class SftpStepsListTests : IDisposable
 	public async Task ListV1Async_MoreVisitedEntriesThanTheLimit_StopsReading(string name)
 	{
 		_options.MaxListVisitedEntries = 10;
-		_server.Folder = folder => Enumerable.Repeat(FakeSftpBrowser.Entry(folder, name), MANY);
+		_server.Folder = folder => Enumerable.Repeat(FakeSftpConnection.Entry(folder, name), MANY);
 
 		SftpListResultV1 result = await ListAsync(new SftpListRequestV1("in", Pattern: "*.csv")).ConfigureAwait(true);
 
@@ -183,7 +183,7 @@ public sealed class SftpStepsListTests : IDisposable
 	public async Task ListV1Async_NameOfTheLongestLength_IsReturned()
 	{
 		string name = new('n', 1_024);
-		_server.Folder = folder => [FakeSftpBrowser.Entry(folder, name)];
+		_server.Folder = folder => [FakeSftpConnection.Entry(folder, name)];
 
 		SftpListResultV1 result = await ListAsync(new SftpListRequestV1("in")).ConfigureAwait(true);
 
@@ -210,9 +210,25 @@ public sealed class SftpStepsListTests : IDisposable
 	public async Task ListV1Async_NameWithANullCharacter_FailsAtOnce(string name)
 		=> await AssertNameRefusedAsync(name, "holds a null character").ConfigureAwait(true);
 
+	// SSH.NET takes the name after the last slash, so a name the server sent with one shows as an entry from below the folder
+	[Theory]
+	[InlineData("../../x")]
+	[InlineData("/etc/x")]
+	[InlineData("below/x")]
+	public async Task ListV1Async_EntryNamedBelowTheFolder_Fails(string sent)
+	{
+		_server.Folder = folder => [FakeSftpConnection.Entry(folder, "x") with { FullName = $"{FakeSftpConnection.Canonical(folder)}/{sent}" }];
+
+		StepFailureException failure = await Assert
+			.ThrowsAsync<StepFailureException>(() => ListAsync(new SftpListRequestV1("in")))
+			.ConfigureAwait(true);
+
+		Assert.Equal("The server returned a name that holds a slash.", failure.Message);
+	}
+
 	private async Task AssertNameRefusedAsync(string name, string reason)
 	{
-		_server.Folder = folder => Enumerable.Repeat(FakeSftpBrowser.Entry(folder, name), MANY);
+		_server.Folder = folder => Enumerable.Repeat(FakeSftpConnection.Entry(folder, name), MANY);
 
 		StepFailureException failure = await Assert
 			.ThrowsAsync<StepFailureException>(() => ListAsync(new SftpListRequestV1("in", Pattern: "x")))
@@ -228,7 +244,7 @@ public sealed class SftpStepsListTests : IDisposable
 	public async Task ListV1Async_Recursive_PathLongerThanTheLimit_Fails()
 	{
 		string name = new('d', 1_000);
-		_server.Folder = folder => [FakeSftpBrowser.Directory(folder, name)];
+		_server.Folder = folder => [FakeSftpConnection.Directory(folder, name)];
 
 		StepFailureException failure = await Assert
 			.ThrowsAsync<StepFailureException>(() => ListAsync(new SftpListRequestV1("in", Recursive: true)))
@@ -245,7 +261,7 @@ public sealed class SftpStepsListTests : IDisposable
 	{
 		if (isFile)
 		{
-			_server.Paths["file"] = FakeSftpBrowser.Entry(".", "file", 1);
+			_server.Paths["file"] = FakeSftpConnection.Entry(".", "file", 1);
 		}
 
 		StepFailureException failure = await Assert
@@ -304,7 +320,7 @@ public sealed class SftpStepsListTests : IDisposable
 		_server.Folder = folder => Enumerable.Range(0, MANY).Select(i =>
 		{
 			abort.Cancel();
-			return FakeSftpBrowser.Entry(folder, $"f{i}");
+			return FakeSftpConnection.Entry(folder, $"f{i}");
 		});
 
 		_ = await Assert

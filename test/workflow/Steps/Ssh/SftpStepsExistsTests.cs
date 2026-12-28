@@ -14,28 +14,28 @@ namespace GoldBull.Workflow.Steps.Ssh;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class SftpStepsExistsTests : IDisposable
 {
-	private readonly FakeSftpBrowser _server = new();
+	private readonly FakeSftpConnection _server = new();
 	private readonly SshOptions _options = SftpStepsHost.Options();
 
 	[Fact]
 	public async Task ExistsV1Async_File_SaysSizeAndTime()
 	{
-		_server.Paths["in/a.csv"] = FakeSftpBrowser.Entry("in", "a.csv", 12);
+		_server.Paths["in/a.csv"] = FakeSftpConnection.Entry("in", "a.csv", 12);
 
 		SftpExistsResultV1 result = await ExistsAsync("in/a.csv").ConfigureAwait(true);
 
-		Assert.Equal((true, false, 12, new DateTimeOffset(FakeSftpBrowser.WRITTEN)), Values(result));
+		Assert.Equal((true, false, 12, new DateTimeOffset(FakeSftpConnection.WRITTEN)), Values(result));
 		Assert.True(_server.Disposed);
 	}
 
 	[Fact]
 	public async Task ExistsV1Async_Folder_HasNoSize()
 	{
-		_server.Paths["in"] = FakeSftpBrowser.Directory(".", "in");
+		_server.Paths["in"] = FakeSftpConnection.Directory(".", "in");
 
 		SftpExistsResultV1 result = await ExistsAsync("in").ConfigureAwait(true);
 
-		Assert.Equal((true, true, 0, new DateTimeOffset(FakeSftpBrowser.WRITTEN)), Values(result));
+		Assert.Equal((true, true, 0, new DateTimeOffset(FakeSftpConnection.WRITTEN)), Values(result));
 	}
 
 	[Fact]

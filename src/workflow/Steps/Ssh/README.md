@@ -1,7 +1,7 @@
 # GoldBull.Workflow.Steps.Ssh
 
 Ready-made workflow steps to run commands and scripts on a remote host over SSH, test a connection, and upload,
-download, list or look for files over SFTP. Built on SSH.NET.
+download, list, look for, move, delete or create files and folders over SFTP. Built on SSH.NET.
 
 ## Install
 
@@ -38,6 +38,12 @@ SshCommandResultV1 result = await ssh.ExecuteCommandV1Async(
 - Command output is truncated at `MaxOutputLength` characters, and results are stored in the workflow history.
 - `Sftp/List` returns at most `MaxListEntries` entries, reads at most `MaxListVisitedEntries` from the server, says
   when it left entries out, and never follows a link into another folder.
+- `Sftp/Delete` and `Sftp/Move` act on a link itself, never on what it leads to. Links on the way to a path are
+  followed. Both refuse the root and a path with `.` or `..`.
+- A recursive delete is off by default and deletes nothing when the tree holds more than `MaxDeleteEntries` entries.
+  `Sftp/Move` replaces nothing unless the request sets `Overwrite`.
+- SFTP cannot hold a folder open: whoever can write on the server can still swap a folder for a link between a step's
+  last check and its change.
 - SSH.NET takes one reply of a server whole, whatever size the reply states, so connect only to servers whose host
   key you trust.
 

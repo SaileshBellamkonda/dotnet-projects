@@ -21,7 +21,7 @@ internal static class SftpStepsHost
 		HostKeyVerification = SshHostKeyVerificationMode.AcceptAny,
 	};
 
-	public static SftpSteps Over(SshOptions options, ISftpBrowser server, ILogger<SftpSteps>? logger = null)
+	public static SftpSteps Over(SshOptions options, ISftpConnection server, ILogger<SftpSteps>? logger = null)
 		=> new(options, logger, meterFactory: null, (_, _) => Task.FromResult(server));
 
 	/// <summary>Steps for a request that has to fail before any connection is opened.</summary>

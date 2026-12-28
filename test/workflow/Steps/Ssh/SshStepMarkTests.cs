@@ -30,6 +30,9 @@ public sealed class SshStepMarkTests
 				"Sftp/Download@V1",
 				"Sftp/List@V1",
 				"Sftp/Exists@V1",
+				"Sftp/Move@V1",
+				"Sftp/Delete@V1",
+				"Sftp/CreateDirectory@V1",
 			],
 		};
 

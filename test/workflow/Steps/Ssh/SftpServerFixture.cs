@@ -95,6 +95,19 @@ public sealed class SftpServerFixture : IAsyncLifetime
 		}
 	}
 
+	/// <summary>Runs a shell script below the home folder of the user, or skips the calling test when no Docker engine answers.</summary>
+	internal async Task<string> RunAsync(string script, CancellationToken cancellationToken)
+	{
+		if (_skipReason is not null)
+		{
+			Assert.Skip(_skipReason);
+		}
+
+		ExecResult result = await _container!.ExecAsync(["sh", "-c", "cd /config && " + script.ReplaceLineEndings("\n")], cancellationToken).ConfigureAwait(false);
+		Assert.True(result.ExitCode == 0, result.Stderr);
+		return result.Stdout.Trim();
+	}
+
 	/// <summary>Builds options that reach the server and trust only its host key, or skips the calling test when no Docker engine answers.</summary>
 	internal SshOptions RequireOptions()
 	{

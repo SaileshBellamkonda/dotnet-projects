@@ -39,7 +39,7 @@ public static class WorkflowStepsSshWorkerBuilderExtensions
 	/// <param name="serviceKey">Optional service key for keyed dependency injection, selecting a distinct <see cref="SshOptions"/> credential domain.</param>
 	/// <returns>The <see cref="IWorkflowWorkerBuilder"/> for method chaining.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> is <see langword="null"/>.</exception>
-	/// <exception cref="OptionsValidationException">Thrown when the host starts and the <see cref="SshOptions"/> of the registration have no <see cref="SshOptions.Username"/> or a list limit below one.</exception>
+	/// <exception cref="OptionsValidationException">Thrown when the host starts and the <see cref="SshOptions"/> of the registration have no <see cref="SshOptions.Username"/> or a list or delete limit below one.</exception>
 	/// <remarks>
 	/// The required <see cref="SshOptions.Username"/> of the options selected by <paramref name="serviceKey"/> is validated when the host starts
 	/// (<c>ValidateOnStart</c>), so a missing value fails the start instead of the first step run. The default registration reads
@@ -57,6 +57,7 @@ public static class WorkflowStepsSshWorkerBuilderExtensions
 			.Validate(static options => !string.IsNullOrWhiteSpace(options.Username), "SshOptions.Username is required.")
 			.Validate(static options => options.MaxListEntries > 0, "SshOptions.MaxListEntries must be greater than zero.")
 			.Validate(static options => options.MaxListVisitedEntries > 0, "SshOptions.MaxListVisitedEntries must be greater than zero.")
+			.Validate(static options => options.MaxDeleteEntries > 0, "SshOptions.MaxDeleteEntries must be greater than zero.")
 			.ValidateOnStart();
 
 		// A null key is the unkeyed registration.
