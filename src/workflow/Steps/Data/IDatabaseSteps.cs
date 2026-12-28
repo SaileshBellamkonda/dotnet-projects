@@ -216,4 +216,47 @@ public interface IDatabaseSteps
 		Dictionary<string, object?>? parameters = null,
 		CommandType commandType = CommandType.Text,
 		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Runs statements in one database transaction: they all commit, or none of them does.
+	/// </summary>
+	/// <param name="statements">The statements, which run in this order. There has to be at least one.</param>
+	/// <param name="isolation">The isolation level of the transaction, or <see langword="null"/> for the default of the database.</param>
+	/// <param name="cancellationToken">A token honored by the connection open, the statements and the commit, in addition to <see cref="DatabaseOptions.CommandTimeout"/>, which applies to each statement.</param>
+	/// <returns>
+	/// A <see cref="Task{TResult}"/> that returns a <see cref="StepResponse{T}"/> with the number of rows each statement changed, and whether the rest was skipped.
+	/// </returns>
+	/// <remarks>
+	/// <para>
+	/// The step returns no rows of a result, so <see cref="DatabaseOptions.MaxRows"/> does not apply to it.
+	/// </para>
+	/// <para>
+	/// A step runs at least once: it can run again after the transaction committed, for example when the worker stops before the result is recorded or the
+	/// connection is lost during the commit. To keep a second run from repeating the effect, make the first statement insert a business key with
+	/// <c>ON CONFLICT DO NOTHING</c> and set <see cref="DatabaseStatementV1.SkipRestIfNoRows"/> on it.
+	/// </para>
+	/// </remarks>
+	/// <example>
+	/// <code>
+	/// StepResponse&lt;DatabaseTransactionResultV1&gt; response = await db.ExecuteTransactionV1Async(
+	/// [
+	///     new DatabaseStatementV1(
+	///         "INSERT INTO payments (id) VALUES (@Id) ON CONFLICT DO NOTHING",
+	///         new Dictionary&lt;string, object?&gt; { [&quot;Id&quot;] = paymentId },
+	///         SkipRestIfNoRows: true),
+	///     new DatabaseStatementV1(
+	///         "UPDATE accounts SET balance = balance - @Amount WHERE id = @Account",
+	///         new Dictionary&lt;string, object?&gt; { [&quot;Amount&quot;] = amount, [&quot;Account&quot;] = account }),
+	/// ], IsolationLevel.Serializable);
+	/// </code>
+	/// </example>
+	/// <exception cref="StepFailureException">
+	/// There is no statement or one without a command, the connection cannot be opened, or a statement or the commit fails. A failure to open the connection
+	/// holds the type and the SQL state of the provider's error only, since its message can quote the connection string.
+	/// </exception>
+	[Step(Name = "Database/Transaction", Version = "V1", Label = "Run SQL statements in a transaction",
+		Description = "Runs SQL statements in one database transaction, so that all of them commit or none does.")]
+	Task<StepResponse<DatabaseTransactionResultV1>> ExecuteTransactionV1Async(IReadOnlyList<DatabaseStatementV1> statements,
+		IsolationLevel? isolation = null,
+		CancellationToken cancellationToken = default);
 }

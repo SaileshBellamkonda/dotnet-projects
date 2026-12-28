@@ -6,7 +6,7 @@
 namespace GoldBull.Workflow.Steps.Data.Internal;
 
 /// <summary>
-/// Provides database step implementations for workflows, supporting parameterized query, non-query, and scalar command execution.
+/// Provides database step implementations for workflows, supporting parameterized query, non-query, scalar and transaction execution.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -113,6 +113,22 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	/// A <see cref="Histogram{T}"/> of <see langword="double"/> measuring durations in milliseconds.
 	/// </value>
 	private readonly Histogram<double> _scalarDurationV1;
+
+	/// <summary>
+	/// Gets the up-down counter for tracking the number of active transactions.
+	/// </summary>
+	/// <value>
+	/// An <see cref="UpDownCounter{T}"/> of <see langword="long"/> tracking concurrent transactions.
+	/// </value>
+	private readonly UpDownCounter<long> _transactionCountV1;
+
+	/// <summary>
+	/// Gets the histogram for recording transaction durations.
+	/// </summary>
+	/// <value>
+	/// A <see cref="Histogram{T}"/> of <see langword="double"/> measuring durations in milliseconds.
+	/// </value>
+	private readonly Histogram<double> _transactionDurationV1;
 	#endregion
 
 	/// <summary>
@@ -152,6 +168,8 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 	///   <item>step.db.execute.query.duration - Histogram for query durations in milliseconds</item>
 	///   <item>step.db.execute.scalar.active - UpDownCounter for active scalar operations</item>
 	///   <item>step.db.execute.scalar.duration - Histogram for scalar durations in milliseconds</item>
+	///   <item>step.db.execute.transaction.active - UpDownCounter for active transactions</item>
+	///   <item>step.db.execute.transaction.duration - Histogram for transaction durations in milliseconds</item>
 	/// </list>
 	/// </para>
 	/// </remarks>
@@ -176,6 +194,8 @@ internal sealed partial class DatabaseSteps : IDatabaseSteps
 		_nonQueryDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.non_query.duration", "ms");
 		_queryDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.query.duration", "ms");
 		_scalarDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.scalar.duration", "ms");
+		_transactionCountV1 = _meterV1.CreateUpDownCounter<long>("step.db.execute.transaction.active");
+		_transactionDurationV1 = _meterV1.CreateHistogram<double>("step.db.execute.transaction.duration", "ms");
 	}
 
 	/// <summary>

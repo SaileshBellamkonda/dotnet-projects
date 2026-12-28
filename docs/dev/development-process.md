@@ -304,6 +304,7 @@ or build the image, and the variable that names another tag).
 | `PostgreSQL.Tests` (`test/foundation/PostgreSQL`) | A PostgreSQL container without a schema script (`PostgreSqlContainerFixture`) |
 | `Ui.ShellApp.Selenium.Tests` (`test/samples/Ui/ShellApp`) | A PostgreSQL container for the approval demo of the samples (`ShellApprovalTests`), which also needs Chrome; the other classes need no container |
 | `Workflow.Store.PostgreSQL.Tests` (`test/workflow/Store/PostgreSQL`) | One PostgreSQL container with the core and workflow schemas (`PostgreSqlContainerFixture`) |
+| `Workflow.Steps.Data.Tests` (`test/workflow/Steps/Data`) | A PostgreSQL container without a schema script (`PostgreSqlServerFixture`) for the transaction step |
 | `Workflow.Store.Http.Tests` (`test/workflow/Store/Http`) | A PostgreSQL container (`PostgreSqlContainerFixture`) behind an in-process workflow API |
 | `Workflow.Api.Tests` (`test/workflow/Api`) | A PostgreSQL container (`PostgreSqlContainerFixture`) for the round-trip classes of its `Integration/` folder |
 | `OpsRotaPlus.PostgreSQL.Tests` (`test/opsrotaplus/PostgreSQL`) | A PostgreSQL container with the OpsRotaPlus schema (`OpsRotaPlusPostgreSqlContainerFixture`) |
@@ -348,7 +349,7 @@ tier, as in the commands above.
 
 ### Testcontainers and Docker
 
-The PostgreSQL test projects (the foundation `PostgreSQL`, workflow store, workflow API, OpsRotaPlus, LogMgmt and sample agent projects) start a
+The PostgreSQL test projects (the foundation `PostgreSQL`, workflow store, workflow API, database steps, OpsRotaPlus, LogMgmt and sample agent projects) start a
 real `postgres:16-alpine` container via `Testcontainers.PostgreSql`, and need a working Docker daemon to do it. They
 follow the [Docker-backed test tiers](#docker-backed-test-tiers) rule: their container classes carry `Category=Docker`
 and their fixtures ask the engine first, so without a Docker engine those tests **skip** with the reason, and with an
