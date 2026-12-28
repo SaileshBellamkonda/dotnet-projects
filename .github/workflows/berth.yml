@@ -540,8 +540,9 @@ jobs:
           if-no-files-found: ignore
 
   # Linux containers on wslc or wsl and a Windows container on one network call each other by name, through the stand-ins,
-  # the relay and the firewall rule that the library makes. The test names the runtime of every container and is explicit,
-  # so no other job runs it. The Windows stand-in and service use one servercore image, whose pull takes about 5 minutes.
+  # the relay and the firewall rule that the library makes; then a compose file does the same with a Linux database and a
+  # Windows service that depends on it. The tests name the runtime of every container and are explicit, so no other job
+  # runs them. They share one job so that the servercore image, whose pull takes about 5 minutes, is pulled once.
   network:
     name: Berth (network, ${{ matrix.linux }}, Windows)
     runs-on: windows-2025
@@ -553,8 +554,10 @@ jobs:
         include:
           - linux: wslc
             test: WslcAndWindowsContainersReachEachOtherByName
+            compose: ALinuxDatabaseAndAWindowsServiceWorkTogetherOnWslc
           - linux: wsl
             test: WslAndWindowsContainersReachEachOtherByName
+            compose: ALinuxDatabaseAndAWindowsServiceWorkTogetherOnWsl
     env:
       WSL_UTF8: '1'
     steps:
@@ -598,14 +601,29 @@ jobs:
           filter: --filter-method GoldBull.Berth.Tests.Networking.CrossEngineNetworkTest.${{ matrix.test }} --explicit only --long-running 120 --xunit-diagnostics on --timeout 16m --output Detailed
           deadline-minutes: 18
 
-      - name: Show what the test saw
+      # Only after the test above passed: it left the Windows image, and the two together stay within the job's limit.
+      - name: Run a compose project of Linux and Windows services
+        timeout-minutes: 10
+        uses: ./.github/actions/dotnet-test-detached
+        env:
+          BERTH_NETWORK_REPORT: ${{ runner.temp }}\compose-report.txt
+        with:
+          project: test/berth/Core/Berth.Tests.csproj
+          name: berth-compose-${{ matrix.linux }}
+          filter: --filter-method GoldBull.Berth.Tests.Compose.MixedComposeTest.${{ matrix.compose }} --explicit only --long-running 120 --xunit-diagnostics on --timeout 8m --output Detailed
+          deadline-minutes: 9
+
+      - name: Show what the tests saw
         if: always()
         shell: pwsh
         run: |
-          $report = Join-Path $env:RUNNER_TEMP 'network-report.txt'
-          if (Test-Path $report) { Get-Content -Path $report } else { 'The test wrote no report.' }
+          foreach ($name in 'network-report.txt', 'compose-report.txt') {
+            "== $name"
+            $report = Join-Path $env:RUNNER_TEMP $name
+            if (Test-Path $report) { Get-Content -Path $report } else { 'No test wrote this report.' }
+          }
 
-      # What is left when the test did not end by itself, and the rule, which stays. It never fails the job.
+      # What is left when a test did not end by itself, and the rule, which stays. It never fails the job.
       - name: Show the host and the engines
         if: always()
         timeout-minutes: 3
