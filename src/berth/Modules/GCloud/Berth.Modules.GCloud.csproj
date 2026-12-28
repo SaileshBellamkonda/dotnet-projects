@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>The BigQuery, Bigtable, Firestore and Pub/Sub emulator modules of GoldBull.Berth in one package, as the GCloud module of Testcontainers for .NET has them.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../BigQuery/Berth.Modules.BigQuery.csproj" />
+		<ProjectReference Include="../Bigtable/Berth.Modules.Bigtable.csproj" />
+		<ProjectReference Include="../Firestore/Berth.Modules.Firestore.csproj" />
+		<ProjectReference Include="../PubSub/Berth.Modules.PubSub.csproj" />
+	</ItemGroup>
+</Project>

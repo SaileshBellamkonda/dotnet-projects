@@ -22,6 +22,11 @@
 		<PackageReference Include="Duende.AccessTokenManagement.OpenIdConnect" />
 		<PackageReference Include="FxSsh" />
 		<PackageReference Include="Google.Apis.Gmail.v1" />
+		<PackageReference Include="Google.Cloud.BigQuery.V2" />
+		<PackageReference Include="Google.Cloud.Bigtable.Admin.V2" />
+		<PackageReference Include="Google.Cloud.Firestore" />
+		<PackageReference Include="Google.Cloud.PubSub.V1" />
+		<PackageReference Include="Google.Cloud.Storage.V1" />
 		<PackageReference Include="Google.Protobuf" />
 		<PackageReference Include="Grpc.AspNetCore" />
 		<PackageReference Include="Grpc.Core.Api" />

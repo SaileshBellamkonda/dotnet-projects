@@ -21,6 +21,7 @@
   <Folder Name="/src/berth/">
     <Project Path="src/berth/Core/Berth.csproj" />
     <Project Path="src/berth/Modules/Floci/Berth.Modules.Floci.csproj" />
+    <Project Path="src/berth/Modules/GCloud/Berth.Modules.GCloud.csproj" />
     <Project Path="src/berth/Modules/Grafana/Berth.Modules.Grafana.csproj" />
     <Project Path="src/berth/Modules/InfluxDb/Berth.Modules.InfluxDb.csproj" />
     <Project Path="src/berth/Modules/JanusGraph/Berth.Modules.JanusGraph.csproj" />
@@ -49,6 +50,11 @@
     <Project Path="src/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.csproj" />
     <Project Path="src/berth/Modules/Azurite/Berth.Modules.Azurite.csproj" />
     <Project Path="src/berth/Modules/Chroma/Berth.Modules.Chroma.csproj" />
+    <Project Path="src/berth/Modules/BigQuery/Berth.Modules.BigQuery.csproj" />
+    <Project Path="src/berth/Modules/Bigtable/Berth.Modules.Bigtable.csproj" />
+    <Project Path="src/berth/Modules/Firestore/Berth.Modules.Firestore.csproj" />
+    <Project Path="src/berth/Modules/PubSub/Berth.Modules.PubSub.csproj" />
+    <Project Path="src/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.csproj" />
     <Project Path="src/berth/Modules/Cassandra/Berth.Modules.Cassandra.csproj" />
     <Project Path="src/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.csproj" />
     <Project Path="src/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.csproj" />
@@ -326,6 +332,11 @@
     <Project Path="test/berth/Modules/AspireDashboard/Berth.Modules.AspireDashboard.Tests.csproj" />
     <Project Path="test/berth/Modules/Azurite/Berth.Modules.Azurite.Tests.csproj" />
     <Project Path="test/berth/Modules/Chroma/Berth.Modules.Chroma.Tests.csproj" />
+    <Project Path="test/berth/Modules/BigQuery/Berth.Modules.BigQuery.Tests.csproj" />
+    <Project Path="test/berth/Modules/Bigtable/Berth.Modules.Bigtable.Tests.csproj" />
+    <Project Path="test/berth/Modules/Firestore/Berth.Modules.Firestore.Tests.csproj" />
+    <Project Path="test/berth/Modules/PubSub/Berth.Modules.PubSub.Tests.csproj" />
+    <Project Path="test/berth/Modules/FakeGcsServer/Berth.Modules.FakeGcsServer.Tests.csproj" />
     <Project Path="test/berth/Modules/Cassandra/Berth.Modules.Cassandra.Tests.csproj" />
     <Project Path="test/berth/Modules/ClickHouse/Berth.Modules.ClickHouse.Tests.csproj" />
     <Project Path="test/berth/Modules/CockroachDb/Berth.Modules.CockroachDb.Tests.csproj" />

@@ -1516,6 +1516,45 @@ The tests of the Berth Consul module use the NuGet package Consul (https://githu
 Apache License, Version 2.0. It depends on Newtonsoft.Json, under the MIT License. They are NuGet dependencies of a test
 project, and none of their files is part of a package of this repository.
 
+## Google Cloud BigQuery client (repository only, not packaged)
+
+The tests of the Berth BigQuery module use the NuGet package Google.Cloud.BigQuery.V2
+(https://github.com/googleapis/google-cloud-dotnet), under the Apache License, Version 2.0, the Google API packages it
+depends on, under the same license or the BSD 3-Clause License, and Newtonsoft.Json, under the MIT License. They are
+NuGet dependencies of a test project, and none of their files is part of a package of this
+repository.
+
+## Google Cloud Bigtable client (repository only, not packaged)
+
+The tests of the Berth Bigtable module use the NuGet package Google.Cloud.Bigtable.Admin.V2
+(https://github.com/googleapis/google-cloud-dotnet), under the Apache License, Version 2.0, and the packages it depends
+on: the Google API, gRPC and Protocol Buffers packages, under the same license or the BSD 3-Clause License, and
+Newtonsoft.Json and Microsoft packages, under the MIT License. They are NuGet dependencies of a test project, and none of their files is part of a package of this repository.
+
+## Google Cloud Firestore client (repository only, not packaged)
+
+The tests of the Berth Firestore module use the NuGet package Google.Cloud.Firestore
+(https://github.com/googleapis/google-cloud-dotnet), under the Apache License, Version 2.0, and the packages it depends
+on: the Google API, gRPC and Protocol Buffers packages, under the same license or the BSD 3-Clause License, and
+Newtonsoft.Json and Microsoft packages, under the MIT License. They are NuGet dependencies of a test project, and none
+of their files is part of a package of this repository.
+
+## Google Cloud Pub/Sub client (repository only, not packaged)
+
+The tests of the Berth PubSub module use the NuGet package Google.Cloud.PubSub.V1
+(https://github.com/googleapis/google-cloud-dotnet), under the Apache License, Version 2.0, and the packages it depends
+on: the Google API, gRPC and Protocol Buffers packages, under the same license or the BSD 3-Clause License, and
+Newtonsoft.Json and Microsoft packages, under the MIT License. They are NuGet dependencies of a test project, and none
+of their files is part of a package of this repository.
+
+## Google Cloud Storage client (repository only, not packaged)
+
+The tests of the Berth FakeGcsServer module use the NuGet package Google.Cloud.Storage.V1
+(https://github.com/googleapis/google-cloud-dotnet), under the Apache License, Version 2.0, and the packages it depends
+on: the Google API packages, under the same license or the BSD 3-Clause License, and Newtonsoft.Json
+and Microsoft packages, under the MIT License. They are NuGet dependencies of a test project, and none of their files is
+part of a package of this repository.
+
 ## VaultSharp (repository only, not packaged)
 
 The tests of the Berth Vault module use the NuGet package VaultSharp (https://github.com/rajanadar/VaultSharp), under the
