@@ -84,6 +84,77 @@ public sealed class FtpStepsBrowseTests
 		Assert.Equal(exists, result.ModifiedAt is not null);
 	}
 
+	[Fact]
+	public async Task List_WithAPatternThatIsTooLong_FailsBeforeConnecting()
+	{
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => ListAsync(new FtpListRequestV1(FtpStepsHost.NAME, "/in", new string('*', 1_025)))).ConfigureAwait(true);
+
+		Assert.Contains("Pattern", failure.Message, StringComparison.Ordinal);
+		Assert.Empty(_server.SignIns);
+	}
+
+	// What lies behind the link is not listed, and only a folder that is still there counts as left out
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task List_Recursive_WithAFolderThatChangesMeanwhile_DoesNotEnterIt(bool becomesALink)
+	{
+		_server.Listed = folder =>
+		{
+			if (folder != "/in")
+			{
+				return;
+			}
+
+			_server.Remove("/in/sub");
+			if (becomesALink)
+			{
+				_ = _server.Link("/in/sub", "/elsewhere");
+			}
+		};
+
+		FtpListResultV1 result = await ListAsync(new FtpListRequestV1(FtpStepsHost.NAME, "/in", Recursive: true)).ConfigureAwait(true);
+
+		Assert.DoesNotContain(result.Entries, static entry => entry.Name is "c.csv" or "d.csv");
+		Assert.Equal(becomesALink, result.Truncated);
+	}
+
+	[Fact]
+	public async Task List_WithDotEntries_LeavesThemOut()
+	{
+		_server.AlsoListed.AddRange([new(".", IsDirectory: true, IsLink: false, 0, null), new("..", IsDirectory: true, IsLink: false, 0, null)]);
+
+		FtpListResultV1 result = await ListAsync(new FtpListRequestV1(FtpStepsHost.NAME, "/elsewhere", Recursive: true)).ConfigureAwait(true);
+
+		Assert.Equal("d.csv", Assert.Single(result.Entries).Name);
+	}
+
+	[Theory]
+	[InlineData(0, "no name")]
+	[InlineData(1_025, "longer than 1024")]
+	public async Task List_WithANameThatNoFileSystemHas_Fails(int length, string reason)
+	{
+		_server.AlsoListed.Add(new(new string('n', length), IsDirectory: false, IsLink: false, 1, null));
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => ListAsync(new FtpListRequestV1(FtpStepsHost.NAME, "/in"))).ConfigureAwait(true);
+
+		Assert.Contains(reason, failure.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task List_WithAPathThatIsTooLong_Fails()
+	{
+		string deep = "/" + new string('d', 3_500);
+		_ = _server.File($"{deep}/{new string('f', 1_000)}");
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => ListAsync(new FtpListRequestV1(FtpStepsHost.NAME, deep))).ConfigureAwait(true);
+
+		Assert.Contains("path longer than", failure.Message, StringComparison.Ordinal);
+	}
+
 	private async Task<FtpListResultV1> ListAsync(FtpListRequestV1 request, Action<FtpStepOptions>? options = null)
 	{
 		using ServiceProvider provider = FtpStepsHost.Services(_server, options);

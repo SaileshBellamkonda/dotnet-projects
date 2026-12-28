@@ -52,7 +52,8 @@ internal static class FtpStepsHost
 		Action<FtpStepOptions>? options = null,
 		Dictionary<string, string?>? settings = null,
 		ILoggerFactory? log = null,
-		FtpSessionRules? rules = null)
+		FtpSessionRules? rules = null,
+		Action<IServiceCollection>? replace = null)
 	{
 		Dictionary<string, string?> configuration = settings ?? Connection();
 		ServiceCollection services = new();
@@ -85,6 +86,7 @@ internal static class FtpStepsHost
 			}));
 		}
 
+		replace?.Invoke(services);
 		return services.BuildServiceProvider();
 	}
 

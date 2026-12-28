@@ -70,6 +70,64 @@ public sealed class FtpFoldersTests
 		Assert.Equal((exists, folder, size), (result.Exists, result.IsDirectory, result.Size));
 	}
 
+	// MLST describes the link itself, so SIZE, which follows it, says what it leads to
+	[Theory]
+	[InlineData("/keep/d.csv", true, 4)]
+	[InlineData("/keep/gone.csv", false, 0)]
+	public async Task Exists_ALinkToNoFolder_AnswersForTheFileItLeadsTo(string target, bool exists, long size)
+	{
+		await using FakeFtpsServer server = Tree(described: true);
+		server.Links["/in/alias"] = target;
+		using ServiceProvider provider = Services(server);
+
+		FtpExistsResultV1 result = await provider.Steps().ExistsV1Async(new FtpExistsRequestV1(FtpStepsHost.NAME, "/in/alias"), cancellationToken: Token);
+
+		Assert.Equal((exists, false, size), (result.Exists, result.IsDirectory, result.Size));
+	}
+
+	[Fact]
+	public async Task Move_WhenTheServerRefusesToRenameTheSource_SendsNoDestination()
+	{
+		await using FakeFtpsServer server = Tree(described: true);
+		server.RefusedVerb = "RNFR";
+		using ServiceProvider provider = Services(server);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().MoveV1Async(
+			new FtpMoveRequestV1(FtpStepsHost.NAME, "/in/a.csv", "/keep/a.csv"), cancellationToken: Token));
+
+		Assert.Contains("550", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain("RNTO", server.Verbs);
+	}
+
+	// Every change depends on knowing the current folder, so a server that does not name it is not worked with
+	[Fact]
+	public async Task AServerThatDoesNotNameTheCurrentFolder_IsNotWorkedWith()
+	{
+		await using FakeFtpsServer server = Tree(described: true);
+		server.FolderReply = "257 you are somewhere";
+		using ServiceProvider provider = Services(server);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => DeleteAsync(provider, "/in"));
+
+		Assert.Contains("current one", failure.Message, StringComparison.Ordinal);
+		Assert.DoesNotContain(server.Verbs, static verb => verb is "DELE" or "RMD");
+	}
+
+	// The size that a server states is checked before the transfer, and the content is held to the limit all the same
+	[Fact]
+	public async Task Download_OfMoreThanTheServerStated_StopsAtTheLimit()
+	{
+		await using FakeFtpsServer server = Tree(described: false);
+		server.SizeReply = "213 1";
+		using ServiceProvider provider = Services(server, static options => options.MaxInlineBytes = 3);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().DownloadV1Async(
+			new FtpDownloadRequestV1(FtpStepsHost.NAME, "/keep/d.csv", ReturnInlineContent: true), cancellationToken: Token));
+
+		Assert.Contains("MaxInlineBytes", failure.Message, StringComparison.Ordinal);
+		Assert.Contains("RETR", server.Verbs);
+	}
+
 	// Without SIZE and MLST only the listing of the folder says whether a file is there
 	[Fact]
 	public async Task Exists_OnAServerWithoutSizeAndMlst_ReadsTheListing()

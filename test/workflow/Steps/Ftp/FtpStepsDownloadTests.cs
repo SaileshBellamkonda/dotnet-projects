@@ -126,6 +126,50 @@ public sealed class FtpStepsDownloadTests : IDisposable
 #pragma warning restore CA1416
 	}
 
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task Download_WithoutExactlyOneTarget_FailsBeforeConnecting(bool both)
+	{
+		using ServiceProvider provider = Services();
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().DownloadV1Async(
+			new FtpDownloadRequestV1(FtpStepsHost.NAME, "/out/report.csv", both ? _folder.PathOf("report.csv") : null, both), cancellationToken: Token))
+			.ConfigureAwait(true);
+
+		Assert.Contains("Exactly one", failure.Message, StringComparison.Ordinal);
+		Assert.Empty(_server.SignIns);
+	}
+
+	[Theory]
+	[InlineData("/out", "is a folder")]
+	[InlineData("/out/missing.csv", "no file")]
+	public async Task Download_OfWhatIsNoFile_Fails(string path, string reason)
+	{
+		using ServiceProvider provider = Services();
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().DownloadV1Async(
+			new FtpDownloadRequestV1(FtpStepsHost.NAME, path, _folder.PathOf("report.csv")), cancellationToken: Token)).ConfigureAwait(true);
+
+		Assert.Contains(reason, failure.Message, StringComparison.Ordinal);
+		Assert.Empty(Directory.EnumerateFileSystemEntries(_folder.Root));
+	}
+
+	[Fact]
+	public async Task Download_OntoALinkThatLeadsToItself_FailsBeforeConnecting()
+	{
+		Assert.SkipWhen(OperatingSystem.IsWindows(), "Creating a symbolic link needs a privilege on Windows.");
+		string local = _folder.PathOf("loop");
+		_ = File.CreateSymbolicLink(local, local);
+		using ServiceProvider provider = Services();
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().DownloadV1Async(
+			new FtpDownloadRequestV1(FtpStepsHost.NAME, "/out/report.csv", local), cancellationToken: Token)).ConfigureAwait(true);
+
+		Assert.Contains("symlinks", failure.Message, StringComparison.Ordinal);
+		Assert.Empty(_server.SignIns);
+	}
+
 	private ServiceProvider Services(Action<FtpStepOptions>? change = null) => FtpStepsHost.Services(_server, options =>
 	{
 		options.AllowedRoots.Add(_folder.Root);

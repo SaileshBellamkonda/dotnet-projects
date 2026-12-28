@@ -131,6 +131,76 @@ public sealed class FtpStepsUploadTests : IDisposable
 		Assert.False(_server.Holds("/in/big.bin"));
 	}
 
+	[Theory]
+	[InlineData("", "required")]
+	[InlineData("/in/a\tb", "control character")]
+	public async Task Upload_ToAPathThatCannotBeSent_FailsBeforeConnecting(string path, string reason)
+	{
+		await AssertRefusedBeforeConnectingAsync(new FtpUploadRequestV1(FtpStepsHost.NAME, path, InlineContentBase64: "aGVsbG8="), reason)
+			.ConfigureAwait(true);
+	}
+
+	[Fact]
+	public async Task Upload_ToAPathThatIsTooLong_FailsBeforeConnecting()
+	{
+		await AssertRefusedBeforeConnectingAsync(
+			new FtpUploadRequestV1(FtpStepsHost.NAME, "/in/" + new string('p', 4_096), InlineContentBase64: "aGVsbG8="), "longer than 4096")
+			.ConfigureAwait(true);
+	}
+
+	[Theory]
+	[InlineData("not base64!", 100, "not valid Base64")]
+	[InlineData("aGVsbG8gaGVsbG8gaGVsbG8=", 4, "larger than 4 bytes")]
+	public async Task Upload_InlineContentThatCannotBeTaken_FailsBeforeConnecting(string content, int limit, string reason)
+	{
+		await AssertRefusedBeforeConnectingAsync(
+			new FtpUploadRequestV1(FtpStepsHost.NAME, "/in/note.txt", InlineContentBase64: content),
+			reason,
+			options => options.MaxInlineBytes = limit).ConfigureAwait(true);
+	}
+
+	[Fact]
+	public async Task Upload_OfAFileThatIsNotThere_FailsBeforeConnecting()
+	{
+		await AssertRefusedBeforeConnectingAsync(
+			new FtpUploadRequestV1(FtpStepsHost.NAME, "/in/report.csv", _folder.PathOf("missing.csv")), "no file at LocalPath").ConfigureAwait(true);
+	}
+
+	[Fact]
+	public async Task Upload_OfALocalFileWithoutAnyAllowedRoot_SaysThatNoneIsConfigured()
+	{
+		string local = _folder.Write("report.csv", "a,b");
+
+		await AssertRefusedBeforeConnectingAsync(
+			new FtpUploadRequestV1(FtpStepsHost.NAME, "/in/report.csv", local), "no FtpStepOptions.AllowedRoots", static options => options.AllowedRoots.Clear())
+			.ConfigureAwait(true);
+	}
+
+	[Fact]
+	public async Task Upload_BelowAFileInPlaceOfAFolder_FailsAndSendsNothing()
+	{
+		_ = _server.File("/in/note.txt", "old");
+		using ServiceProvider provider = Services();
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(() => provider.Steps().UploadV1Async(
+			new FtpUploadRequestV1(FtpStepsHost.NAME, "/in/note.txt/below.txt", InlineContentBase64: "aGVsbG8=") { CreateRemoteDirectory = true },
+			cancellationToken: Token)).ConfigureAwait(true);
+
+		Assert.Contains("'/in/note.txt' is not a folder", failure.Message, StringComparison.Ordinal);
+		Assert.False(_server.Holds("/in/note.txt/below.txt"));
+	}
+
+	private async Task AssertRefusedBeforeConnectingAsync(FtpUploadRequestV1 request, string reason, Action<FtpStepOptions>? change = null)
+	{
+		using ServiceProvider provider = Services(change);
+
+		StepFailureException failure = await Assert.ThrowsAsync<StepFailureException>(
+			() => provider.Steps().UploadV1Async(request, cancellationToken: Token)).ConfigureAwait(true);
+
+		Assert.Contains(reason, failure.Message, StringComparison.Ordinal);
+		Assert.Empty(_server.SignIns);
+	}
+
 	private ServiceProvider Services(Action<FtpStepOptions>? change = null) => FtpStepsHost.Services(_server, options =>
 	{
 		options.AllowedRoots.Add(_folder.Root);

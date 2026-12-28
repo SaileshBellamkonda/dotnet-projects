@@ -42,6 +42,12 @@ internal sealed class FakeFtpConnection : IFtpConnection
 	/// <summary>Gets or sets which renames, from a name to a destination, the server refuses.</summary>
 	public Func<string, string, bool>? RefusesRename { get; set; }
 
+	/// <summary>Gets or sets what happens just before a folder is created.</summary>
+	public Action<string>? Creating { get; set; }
+
+	/// <summary>Gets entries that every listing returns after those of the folder, such as a server makes up.</summary>
+	public List<FtpRemoteEntry> AlsoListed { get; } = [];
+
 	public Task<IFtpConnection> ConnectAsync(FtpConnectionSettings settings, CancellationToken cancellationToken)
 	{
 		SignIns.Add(settings);
@@ -113,6 +119,11 @@ internal sealed class FakeFtpConnection : IFtpConnection
 		foreach ((string name, Node node) in _nodes.Where(entry => Parent(entry.Key) == folder).ToList())
 		{
 			yield return Entry(name, node);
+		}
+
+		foreach (FtpRemoteEntry entry in AlsoListed)
+		{
+			yield return entry;
 		}
 
 		Listed?.Invoke(folder);
@@ -189,6 +200,7 @@ internal sealed class FakeFtpConnection : IFtpConnection
 	public Task CreateDirectoryAsync(string path, CancellationToken cancellationToken)
 	{
 		Check(cancellationToken);
+		Creating?.Invoke(path);
 		string name = In(Resolve(Parent(Normal(path))), path[(path.LastIndexOf('/') + 1)..]);
 		RequireFolder(Parent(name));
 		if (_nodes.ContainsKey(name))

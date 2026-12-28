@@ -31,6 +31,12 @@ internal sealed partial class FakeFtpsServer
 	/// <summary>Gets or sets how many characters the answer to <c>PWD</c> carries beyond the folder.</summary>
 	public int Padding { get; set; }
 
+	/// <summary>Gets or sets a command that is refused whatever it names.</summary>
+	public string? RefusedVerb { get; set; }
+
+	/// <summary>Gets or sets the answer to <c>PWD</c>; <see langword="null"/> for one that names the current folder.</summary>
+	public string? FolderReply { get; set; }
+
 	private static string Name(string path) => path[(path.LastIndexOf('/') + 1)..];
 
 	private static string Parent(string path) => path.LastIndexOf('/') is > 0 and var slash ? path[..slash] : "/";
@@ -124,10 +130,15 @@ internal sealed partial class FakeFtpsServer
 			return "250 " + new string('a', 2 * 1024 * 1024);
 		}
 
+		if (verb == RefusedVerb)
+		{
+			return "550 refused";
+		}
+
 		switch (verb)
 		{
 			case "PWD":
-				return $"257 \"{_current.Replace("\"", "\"\"", StringComparison.Ordinal)}\" is the current folder{new string('.', Padding)}";
+				return FolderReply ?? $"257 \"{_current.Replace("\"", "\"\"", StringComparison.Ordinal)}\" is the current folder{new string('.', Padding)}";
 			case "CWD" when IsFolder(Resolve(argument)):
 				_current = Resolve(argument);
 				return "250 done";
