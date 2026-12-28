@@ -92,15 +92,6 @@ internal sealed partial class SmtpEmailSteps : IEmailSteps
 	private readonly UpDownCounter<long> _activeSendEmailV2;
 
 	/// <summary>
-	/// Gets the shared HTML-to-text conversion options used for all conversion operations.
-	/// </summary>
-	private static readonly HtmlToTextOptions _htmlToTextOptions = new()
-	{
-		Wordwrap = 1024,
-		PreserveNewlines = false
-	};
-
-	/// <summary>
 	/// Gets the SMTP server configuration settings.
 	/// </summary>
 	private readonly SmtpSettings _smtpSettings;
@@ -154,26 +145,6 @@ internal sealed partial class SmtpEmailSteps : IEmailSteps
 		_activeSendEmailV2 = _meterV2.CreateUpDownCounter<long>("step.send_email.active");
 	}
 
-	/// <summary>
-	/// Initializes static members of the <see cref="SmtpEmailSteps"/> class, configuring HTML-to-text conversion options.
-	/// </summary>
-	/// <remarks>
-	/// <para>
-	/// This static constructor configures the shared <see cref="_htmlToTextOptions"/> instance with formatting rules
-	/// for converting HTML email content to plain text, including paragraph formatting, horizontal rules, and table handling.
-	/// </para>
-	/// </remarks>
-	static SmtpEmailSteps()
-	{
-		_htmlToTextOptions.P.Options.LeadingLineBreaks = 1;
-		_htmlToTextOptions.P.Options.TrimEmptyLines = true;
-		_htmlToTextOptions.P.Options.TrailingLineBreaks = 0;
-		_htmlToTextOptions.Hr.Options.Length = 10;
-		_htmlToTextOptions.Hr.Options.LeadingLineBreaks = 1;
-		_htmlToTextOptions.Hr.Options.TrailingLineBreaks = 0;
-		_htmlToTextOptions.Table.Format = "dataTable";
-	}
-
 	/// <inheritdoc/>
 	public Task<string> EmailDataToTextV1Async(EmailNotificationDataV1 request)
 	{
@@ -181,27 +152,7 @@ internal sealed partial class SmtpEmailSteps : IEmailSteps
 		try
 		{
 			_emailToTextCountV1.Add(1);
-			StringBuilder stringBuilder = new();
-			// Add sender information
-			stringBuilder.AppendFormat(CultureInfo.CurrentCulture, "From: {0}\n", request.From);
-			// Add recipient information
-			stringBuilder.AppendFormat(CultureInfo.CurrentCulture, "To: {0}\n", string.Join(", ", request.To));
-			// Add CC information if present
-			if (request.Cc?.Any() == true)
-			{
-				stringBuilder.AppendFormat(CultureInfo.CurrentCulture, "CC: {0}\n", string.Join(", ", request.Cc));
-			}
-			// Add subject
-			stringBuilder.AppendFormat(CultureInfo.CurrentCulture, "Subject: {0}\n", request.Subject);
-			stringBuilder.AppendLine();
-			// Add body, converting HTML to text if necessary
-			if (!string.IsNullOrWhiteSpace(request.Body))
-			{
-				HtmlToTextConverter converter = new();
-				string message = request.IsBodyHtml ? converter.Convert(request.Body, _htmlToTextOptions) : request.Body;
-				stringBuilder.AppendLine(message);
-			}
-			return Task.FromResult(stringBuilder.ToString());
+			return Task.FromResult(EmailText.Format(request));
 		}
 		finally
 		{

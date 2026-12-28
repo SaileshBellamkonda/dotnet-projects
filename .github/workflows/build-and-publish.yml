@@ -682,6 +682,7 @@ jobs:
             test/workflow/Steps/Files/Workflow.Steps.Files.Tests.csproj
             test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
             test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
+            test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj
             test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
             test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
             test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
@@ -869,6 +870,7 @@ jobs:
             test/opsrotaplus/Notifications/Testing/OpsRotaPlus.Notifications.Testing.csproj
             test/servicenow/Testing/ServiceNow.Testing.csproj
             test/ssh/TestKit/Ssh.TestKit.csproj
+            test/workflow/Steps/Mail/Testing/Workflow.Steps.Mail.Testing.csproj
             test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj
           )
           # Libraries and programs that only SSH test projects use (not test projects either): carried by that archive alone.
@@ -1393,6 +1395,14 @@ jobs:
         with:
           project: test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
           name: workflow-steps-mail
+          coverage: true
+
+      - name: Workflow.Steps.Mail.MailKit.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj
+          name: workflow-steps-mail-mailkit
           coverage: true
 
       - name: Workflow.Steps.Script.Tests

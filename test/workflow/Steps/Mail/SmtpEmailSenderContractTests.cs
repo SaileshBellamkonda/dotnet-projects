@@ -9,5 +9,11 @@ namespace GoldBull.Workflow.Steps.Mail;
 public sealed class SmtpEmailSenderContractTests : EmailSenderContractTests
 {
 	/// <inheritdoc/>
+	protected override bool DeliversToTheOthersWhenARecipientIsRefused => true;
+
+	/// <inheritdoc/>
+	protected override bool NamesARecipientOnceForEachList => true;
+
+	/// <inheritdoc/>
 	protected override void AddEmailSteps(IWorkflowWorkerBuilder builder) => builder.AddSmtpEmailSteps();
 }

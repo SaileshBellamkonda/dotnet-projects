@@ -25,6 +25,7 @@
     "GoldBull.Utils",
     "GoldBull.Web.WorkflowApi",
     "GoldBull.Workflow.Api.Tests",
+    "GoldBull.Workflow.Steps.Mail.Testing",
     "GoldBull.Workflow.Steps.Testing",
     "GoldBull.Workflow.Store.ConformanceKit",
     "GoldBull.Workflow.Store.PostgreSQL",
@@ -1885,6 +1886,24 @@
         "Internal": {
           "line": 75.0,
           "branch": 59.4
+        }
+      }
+    },
+    "GoldBull.Workflow.Steps.Mail.MailKit": {
+      "root": "src/workflow/Steps/Mail/MailKit",
+      "feeds": [
+        "workflow-steps-mail-mailkit"
+      ],
+      "line": 96.6,
+      "branch": 81.5,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 49.0
+        },
+        "Internal": {
+          "line": 96.3,
+          "branch": 83.2
         }
       }
     },

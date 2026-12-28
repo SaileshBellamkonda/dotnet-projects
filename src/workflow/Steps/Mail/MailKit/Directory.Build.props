@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Purpose: gives the MailKit sender the namespace of the Mail package it stands beside, so that a host switches between
+	the two senders by the registration call alone.
+	Import Logic: imports the parent Directory.Build.props first.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>Workflow.Steps.Mail</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>
