@@ -92,7 +92,7 @@ public static class NetConfBuilderExtensions
 	private static INetTillerBuilder Add(INetTillerBuilder builder)
 	{
 		builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<NetConfOptions>, NetConfOptionsValidator>());
-		builder.Services.TryAddKeyedSingleton<INetConfClient, NetConfClient>(builder.Name);
+		builder.Services.TryAddKeyedSingleton<INetConfClient>(builder.Name, static (provider, key) => new NetConfClient(provider, (string?)key));
 
 		return builder.AddEndpointProtocol(OWNER, NetConfDescriptor.Instance);
 	}

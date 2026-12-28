@@ -21,8 +21,14 @@ internal sealed partial class NetConfSession : IAsyncDisposable
 
 	private readonly NetConfFrameReader _reader;
 
-	private NetConfSession(Stream stream, NetConfFrameReader reader, uint sessionId, NetConfCapabilities capabilities)
+	private readonly NetConfOptions _options;
+
+	private readonly TimeProvider _timeProvider;
+
+	private NetConfSession(Stream stream, NetConfFrameReader reader, uint sessionId, NetConfCapabilities capabilities, NetConfOptions options, TimeProvider timeProvider)
 	{
+		_options = options;
+		_timeProvider = timeProvider;
 		_stream = stream;
 		_reader = reader;
 		SessionId = sessionId;

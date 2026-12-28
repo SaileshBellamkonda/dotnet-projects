@@ -35,6 +35,8 @@ public sealed record NetConfRpcError
 	/// <value>The <c>error-message</c>.</value>
 	public string? Message { get; init; }
 
+	internal uint? LockOwner { get; init; }
+
 	/// <inheritdoc/>
 	public override string ToString() => $"NetConfRpcError {{ Severity = {Severity} }}";
 }

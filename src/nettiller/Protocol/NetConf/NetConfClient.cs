@@ -6,23 +6,8 @@
 namespace GoldBull.NetTiller.Protocol.NetConf;
 
 /// <summary>The NETCONF client of one credential domain.</summary>
-internal sealed class NetConfClient : INetConfClient
+internal sealed partial class NetConfClient(IServiceProvider services, string? domain) : INetConfClient
 {
-	/// <summary>Describes the NETCONF endpoint of a device to the operation runner, with the connect step of the client.</summary>
-	/// <param name="target">The device.</param>
-	/// <returns>The request.</returns>
-	[SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "The request is built from the services of the credential domain of the client.")]
-	internal DeviceEndpointRequest CreateEndpointRequest(DeviceTarget target) => throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<NetConfResult> GetAsync(DeviceTarget target, NetConfFilter? filter = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<NetConfResult> GetConfigAsync(DeviceTarget target, NetConfDatastore source, NetConfFilter? filter = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<NetConfCapabilities> GetCapabilitiesAsync(DeviceTarget target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
 	/// <inheritdoc/>
 	public Task<NetConfResult> ApplyChangeAsync(DeviceTarget target, NetConfEditRequest request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
 
@@ -51,11 +36,5 @@ internal sealed class NetConfClient : INetConfClient
 	public Task<NetConfResult> KillSessionAsync(DeviceTarget target, uint sessionId, bool dryRun = false, CancellationToken cancellationToken = default) => throw new NotImplementedException();
 
 	/// <inheritdoc/>
-	public Task<DeviceProbeResult> ProbeAsync(DeviceTarget target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-	/// <inheritdoc/>
 	public Task<DeviceTypeDetectionResult> DetectDeviceTypeAsync(DeviceTarget target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-
-	/// <inheritdoc/>
-	public Task<INetConfSession> OpenAsync(DeviceTarget target, CancellationToken cancellationToken = default) => throw new NotImplementedException();
 }

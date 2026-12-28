@@ -47,7 +47,7 @@ internal sealed partial class NetConfSession
 
 			reader.Framing = capabilities.SupportsBase11 ? NetConfFraming.Chunked : NetConfFraming.EndOfMessage;
 			open = true;
-			return new NetConfSession(stream, reader, sessionId, capabilities);
+			return new NetConfSession(stream, reader, sessionId, capabilities, options, timeProvider);
 		}
 		catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
 		{

@@ -15,19 +15,15 @@ public sealed class NetConfEndpointContractTests : EndpointContractTests
 	protected override ValueTask<IEndpointContractHarness> CreateHarnessAsync() => ValueTask.FromResult<IEndpointContractHarness>(new NetConfContractHarness());
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task Open_OnAFreeDevice_TakesOneSlotOfItsGroup() => base.Open_OnAFreeDevice_TakesOneSlotOfItsGroup();
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task Open_WhenTheGroupIsFull_WaitsThenFailsWithDeviceBusy() => base.Open_WhenTheGroupIsFull_WaitsThenFailsWithDeviceBusy();
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task Dispose_ReleasesTheSlot_AndNeverThrows() => base.Dispose_ReleasesTheSlot_AndNeverThrows();
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task LostLease_CancelsInFlightOperations() => base.LostLease_CancelsInFlightOperations();
 
 	/// <inheritdoc/>
@@ -35,19 +31,15 @@ public sealed class NetConfEndpointContractTests : EndpointContractTests
 	public override Task TwoProtocolsOfOneDevice_DoNotShareACapacity_UnlessTheGroupSaysSo() => base.TwoProtocolsOfOneDevice_DoNotShareACapacity_UnlessTheGroupSaysSo();
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task Reuse_ReusesTheConnection_ForTheSameCredential() => base.Reuse_ReusesTheConnection_ForTheSameCredential();
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task Reuse_NeverForAnotherCredential() => base.Reuse_NeverForAnotherCredential();
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task ConnectionGuard_Refusal_StopsBeforeAnyByteIsSent() => base.ConnectionGuard_Refusal_StopsBeforeAnyByteIsSent();
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task PolicyDeny_StopsBeforeAnyByteIsSent() => base.PolicyDeny_StopsBeforeAnyByteIsSent();
 
 	/// <inheritdoc/>
@@ -71,7 +63,6 @@ public sealed class NetConfEndpointContractTests : EndpointContractTests
 	public override Task DryRun_ReturnsPlannedText_AndTouchesNothing() => base.DryRun_ReturnsPlannedText_AndTouchesNothing();
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task ReadOperation_IsPolicyChecked_OnItsSummary() => base.ReadOperation_IsPolicyChecked_OnItsSummary();
 
 	/// <inheritdoc/>
@@ -99,7 +90,6 @@ public sealed class NetConfEndpointContractTests : EndpointContractTests
 	public override Task Operation_FeedsHealthCounters() => base.Operation_FeedsHealthCounters();
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task Failure_Classification_MatchesTheKindsOfTheException() => base.Failure_Classification_MatchesTheKindsOfTheException();
 
 	/// <inheritdoc/>
@@ -111,11 +101,9 @@ public sealed class NetConfEndpointContractTests : EndpointContractTests
 	public override Task AuthorizationDenied_DoesNotCountTowardLockout() => base.AuthorizationDenied_DoesNotCountTowardLockout();
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task Probe_FailOpenOnLeaseStoreFailure_ReturnsResult() => base.Probe_FailOpenOnLeaseStoreFailure_ReturnsResult();
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task Cancel_DuringWork_ReturnsWithinTheBound() => base.Cancel_DuringWork_ReturnsWithinTheBound();
 
 	/// <inheritdoc/>
@@ -135,7 +123,6 @@ public sealed class NetConfEndpointContractTests : EndpointContractTests
 	public override Task Transcript_WithoutRedaction_RecordsEnvelopeOnly() => base.Transcript_WithoutRedaction_RecordsEnvelopeOnly();
 
 	/// <inheritdoc/>
-	[Trait("Category", "Pending")]
 	public override Task CircuitBreaker_IsPerProtocol() => base.CircuitBreaker_IsPerProtocol();
 
 	/// <inheritdoc/>

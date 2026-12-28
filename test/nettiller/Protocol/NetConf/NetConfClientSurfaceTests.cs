@@ -21,7 +21,7 @@ public sealed class NetConfClientSurfaceTests
 
 	private const string CONFIG = "<system xmlns=\"urn:example\"><password>canary-password-1</password></system>";
 
-	private static readonly DeviceTarget _target = new("device.invalid") { DeviceType = "generic" };
+	private static readonly DeviceTarget _target = new("device.invalid") { DeviceType = "generic", Credentials = new("netops") { ClientCertificatePem = "certificate", ClientCertificateKeyPem = "key" } };
 
 	private static readonly string[] _clientMembers =
 	[
@@ -65,6 +65,7 @@ public sealed class NetConfClientSurfaceTests
 		"NetConfEditRequest: ConfigXml, DefaultOperation, DryRun, ErrorOption, SaveToStartup, Target, TestOption, Validate",
 		"NetConfErrorOption: StopOnError, ContinueOnError, RollbackOnError",
 		"NetConfErrorSeverity: Error, Warning",
+		"NetConfExceptionExtensions",
 		"NetConfFilter: Namespaces, Subtree, XPath",
 		"NetConfModule: Name, Namespace, Revision",
 		"NetConfOptions: HelloTimeout, MaxMessageBytes, RequestTimeout, SessionIdleTimeout",
@@ -97,10 +98,11 @@ public sealed class NetConfClientSurfaceTests
 		.Select(static method => $"{Name(method.ReturnType)} {method.Name}({string.Join(", ", method.GetParameters().Select(static parameter => Name(parameter.ParameterType)))})")
 		.Order(StringComparer.Ordinal);
 
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The connector holds nothing but in-memory pipes.")]
 	private static ServiceProvider Provider()
 	{
 		ServiceCollection services = new();
-		_ = services.AddNetTillerWithDefaultDrivers().UseNetConfProtocol();
+		_ = services.AddSingleton<INetConfConnector>(new NetConfLoopbackConnector()).AddNetTillerWithDefaultDrivers().UseNetConfProtocol();
 		return services.BuildServiceProvider();
 	}
 
@@ -167,7 +169,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.GetAsync: the data element of the reply, filtered, is returned.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_GetAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -175,12 +176,11 @@ public sealed class NetConfClientSurfaceTests
 		INetConfClient client = provider.GetRequiredService<INetConfClient>();
 
 		// Act. Final behaviour: the data element of the reply, filtered, is returned.
-		await client.GetAsync(_target, Filter, Token);
+		Assert.NotNull((await client.GetAsync(_target, Filter, Token)).Xml);
 	}
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.GetConfigAsync: the configuration of the datastore is returned.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_GetConfigAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -188,12 +188,11 @@ public sealed class NetConfClientSurfaceTests
 		INetConfClient client = provider.GetRequiredService<INetConfClient>();
 
 		// Act. Final behaviour: the configuration of the datastore is returned.
-		await client.GetConfigAsync(_target, NetConfDatastore.Running, Filter, Token);
+		Assert.NotNull((await client.GetConfigAsync(_target, NetConfDatastore.Running, Filter, Token)).Xml);
 	}
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.GetCapabilitiesAsync: the capabilities of the server hello are returned.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_GetCapabilitiesAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -201,7 +200,7 @@ public sealed class NetConfClientSurfaceTests
 		INetConfClient client = provider.GetRequiredService<INetConfClient>();
 
 		// Act. Final behaviour: the capabilities of the server hello are returned.
-		await client.GetCapabilitiesAsync(_target, Token);
+		Assert.True((await client.GetCapabilitiesAsync(_target, Token)).SupportsBase11);
 	}
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.ApplyChangeAsync: the change is committed and the lock is released.</summary>
@@ -323,7 +322,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.ProbeAsync: the result says that the device was reached.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_ProbeAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -331,7 +329,7 @@ public sealed class NetConfClientSurfaceTests
 		INetConfClient client = provider.GetRequiredService<INetConfClient>();
 
 		// Act. Final behaviour: the result says that the device was reached.
-		await client.ProbeAsync(_target, Token);
+		Assert.True((await client.ProbeAsync(_target, Token)).Connected);
 	}
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.DetectDeviceTypeAsync: the result holds the proposed device type.</summary>
@@ -349,7 +347,6 @@ public sealed class NetConfClientSurfaceTests
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.OpenAsync: a held session with the capabilities of the device is returned.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Client_OpenAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -358,11 +355,12 @@ public sealed class NetConfClientSurfaceTests
 
 		// Act. Final behaviour: a held session with the capabilities of the device is returned.
 		await using INetConfSession session = await client.OpenAsync(_target, Token);
+
+		Assert.True(session.Capabilities.SupportsBase11);
 	}
 
 	/// <summary>Verifies <see cref="INetConfSession"/>.GetAsync: the data is returned.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Session_GetAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -370,12 +368,11 @@ public sealed class NetConfClientSurfaceTests
 		await using INetConfSession session = await provider.GetRequiredService<INetConfClient>().OpenAsync(_target, Token);
 
 		// Act. Final behaviour: the data is returned.
-		await session.GetAsync(Filter, Token);
+		Assert.NotNull((await session.GetAsync(Filter, Token)).Xml);
 	}
 
 	/// <summary>Verifies <see cref="INetConfSession"/>.GetConfigAsync: the configuration is returned.</summary>
 	[Fact]
-	[Trait("Category", "Pending")]
 	public async Task Session_GetConfigAsync_DoesWhatItSays()
 	{
 		// Arrange
@@ -383,7 +380,7 @@ public sealed class NetConfClientSurfaceTests
 		await using INetConfSession session = await provider.GetRequiredService<INetConfClient>().OpenAsync(_target, Token);
 
 		// Act. Final behaviour: the configuration is returned.
-		await session.GetConfigAsync(NetConfDatastore.Candidate, Filter, Token);
+		Assert.NotNull((await session.GetConfigAsync(NetConfDatastore.Candidate, Filter, Token)).Xml);
 	}
 
 	/// <summary>Verifies <see cref="INetConfSession"/>.LockAsync: the datastore is locked, and another holder fails the call as busy.</summary>

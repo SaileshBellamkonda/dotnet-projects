@@ -18,3 +18,16 @@ public enum NetConfDatastore
 	/// <summary>The startup configuration, of a device with the <c>:startup</c> capability.</summary>
 	Startup = 2,
 }
+
+/// <summary>The names of the datastores on the wire.</summary>
+internal static class NetConfDatastoreNames
+{
+	/// <summary>Gets the name of the element of a datastore.</summary>
+	internal static string ElementName(this NetConfDatastore datastore) => datastore switch
+	{
+		NetConfDatastore.Running => "running",
+		NetConfDatastore.Candidate => "candidate",
+		NetConfDatastore.Startup => "startup",
+		_ => throw new ArgumentOutOfRangeException(nameof(datastore), datastore, "The value is no datastore."),
+	};
+}
