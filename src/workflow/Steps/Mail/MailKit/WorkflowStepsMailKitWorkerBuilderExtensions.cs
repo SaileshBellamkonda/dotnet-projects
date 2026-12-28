@@ -8,7 +8,7 @@ using GoldBull.Workflow.Steps.Mail.Internal;
 
 namespace GoldBull.Workflow.Steps.Mail;
 
-/// <summary>Registers the email steps that send through MailKit, and the steps that find and read messages.</summary>
+/// <summary>Registers the email steps that send through MailKit, and the steps that work on a mailbox.</summary>
 public static class WorkflowStepsMailKitWorkerBuilderExtensions
 {
 	/// <summary>Registers <see cref="IEmailSteps"/> with a sender built on MailKit, under the step names of <c>AddSmtpEmailSteps</c>.</summary>
@@ -69,7 +69,10 @@ public static class WorkflowStepsMailKitWorkerBuilderExtensions
 		return builder.AddAnnotatedStepsFromInterface<IEmailSteps>(serviceKey);
 	}
 
-	/// <summary>Registers <see cref="IMailboxSteps"/>, which finds and reads messages over IMAP, and the tester of the connection type <c>imap</c>.</summary>
+	/// <summary>
+	/// Registers <see cref="IMailboxSteps"/>, which finds, reads and moves messages over IMAP and saves their attachments, and the tester of the connection
+	/// type <c>imap</c>.
+	/// </summary>
 	/// <param name="builder">The builder of the worker.</param>
 	/// <param name="serviceKey">The service key of this registration, or <see langword="null"/> for the default one.</param>
 	/// <returns><paramref name="builder"/>, for further calls.</returns>

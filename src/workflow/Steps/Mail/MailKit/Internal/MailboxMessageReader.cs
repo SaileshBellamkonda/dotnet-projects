@@ -40,19 +40,7 @@ internal static class MailboxMessageReader
 			content.SetLength(maxBytes);
 		}
 
-		content.Position = 0;
-		ParserOptions parser = ParserOptions.Default.Clone();
-		parser.MaxMimeDepth = MAX_NESTING;
-
-		MimeMessage message;
-		try
-		{
-			message = await MimeMessage.LoadAsync(parser, content, cancellationToken).ConfigureAwait(false);
-		}
-		catch (FormatException)
-		{
-			throw new StepFailureException("The message cannot be read as MIME.", (FailureDetails?)null);
-		}
+		MimeMessage message = await ParseAsync(content, cancellationToken).ConfigureAwait(false);
 
 		using (message)
 		{
@@ -79,14 +67,41 @@ internal static class MailboxMessageReader
 				cut || body?.Length > maxBodyCharacters,
 				cut,
 				[
-					.. message.Attachments.Take(MAX_ENTRIES).Select(static part => new MailboxAttachmentV1(
-						FileName(part) is { } name ? Cut(name, MAX_FILE_NAME) : null,
-						Cut(part.ContentType.MimeType, MAX_MEDIA_TYPE))),
+					.. message.Attachments.Take(MAX_ENTRIES).Select(static part =>
+					{
+						(string? name, string mediaType) = Describe(part);
+						return new MailboxAttachmentV1(name, mediaType);
+					}),
 				]);
 		}
 	}
 
-	private static string? FileName(MimeEntity part) => part.ContentDisposition?.FileName ?? part.ContentType.Name;
+	/// <summary>Parses a message with a bound on how deeply its parts are nested.</summary>
+	/// <param name="content">The bytes of the message, or of its start.</param>
+	/// <param name="cancellationToken">A token that cancels the parsing.</param>
+	/// <returns>A task that returns the message, which the caller disposes.</returns>
+	/// <exception cref="StepFailureException">The bytes cannot be read as a message.</exception>
+	public static async Task<MimeMessage> ParseAsync(Stream content, CancellationToken cancellationToken)
+	{
+		content.Position = 0;
+		ParserOptions parser = ParserOptions.Default.Clone();
+		parser.MaxMimeDepth = MAX_NESTING;
+		try
+		{
+			return await MimeMessage.LoadAsync(parser, content, cancellationToken).ConfigureAwait(false);
+		}
+		catch (FormatException)
+		{
+			throw new StepFailureException("The message cannot be read as MIME.", (FailureDetails?)null);
+		}
+	}
+
+	/// <summary>Reads what the sender says about an attachment, cut as the results return it.</summary>
+	/// <param name="part">The attachment.</param>
+	/// <returns>The file name, or <see langword="null"/> when there is none, and the media type.</returns>
+	public static (string? Name, string MediaType) Describe(MimeEntity part)
+		=> ((part.ContentDisposition?.FileName ?? part.ContentType.Name) is { } name ? Cut(name, MAX_FILE_NAME) : null,
+			Cut(part.ContentType.MimeType, MAX_MEDIA_TYPE));
 
 	private static string[] Addresses(InternetAddressList addresses)
 		=> [.. addresses.Take(MAX_ENTRIES).Select(static address => Cut(address.ToString(), MAX_ADDRESS))];

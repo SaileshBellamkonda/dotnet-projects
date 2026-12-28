@@ -5,7 +5,7 @@
 
 namespace GoldBull.Workflow.Steps.Mail;
 
-/// <summary>The limits of the mailbox steps of <c>AddMailKitMailboxSteps</c>.</summary>
+/// <summary>The limits of the mailbox steps of <c>AddMailKitMailboxSteps</c>, and where they may write.</summary>
 /// <remarks>
 /// <para>
 /// Configure the options under the service key of the registration. A step also stops when the server sends more than
@@ -14,6 +14,10 @@ namespace GoldBull.Workflow.Steps.Mail;
 /// </remarks>
 public sealed class MailKitMailboxOptions
 {
+	/// <summary>Gets the folders an attachment may be written below.</summary>
+	/// <value>Absolute paths. With none, no attachment can be saved.</value>
+	public IList<string> AllowedRoots { get; } = [];
+
 	/// <summary>Gets or sets the most UIDs a search returns.</summary>
 	/// <value>From 1 to 10,000. The default is 100.</value>
 	public int MaxSearchResults { get; set; } = 100;

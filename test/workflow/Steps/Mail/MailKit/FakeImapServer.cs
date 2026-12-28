@@ -37,6 +37,9 @@ internal sealed class FakeImapServer : IAsyncDisposable
 
 	public uint UidValidity { get; set; } = 7;
 
+	/// <summary>Gets or sets whether a folder that is selected for changes opens read-only.</summary>
+	public bool ReadOnly { get; set; }
+
 	/// <summary>Gets or sets what answers a command instead of the server; it returns <see langword="false"/> to leave the command to the server.</summary>
 	public Func<Command, Task<bool>>? Handle { get; set; }
 
@@ -142,13 +145,14 @@ internal sealed class FakeImapServer : IAsyncDisposable
 				_ = await command.ReadLineAsync().ConfigureAwait(false);
 				break;
 			case "LIST":
-				await command.WriteAsync(command.Line.EndsWith("\"\"", StringComparison.Ordinal)
-					? "* LIST (\\Noselect) \"/\" \"\"\r\n"
-					: "* LIST () \"/\" \"INBOX\"\r\n").ConfigureAwait(false);
+				string listed = command.Line.EndsWith("\"\"", StringComparison.Ordinal) ? "(\\Noselect) \"/\" \"\""
+					: command.Line.Contains("Archive", StringComparison.Ordinal) ? "() \"/\" \"Archive\""
+					: "() \"/\" \"INBOX\"";
+				await command.WriteAsync($"* LIST {listed}\r\n").ConfigureAwait(false);
 				break;
-			case "EXAMINE":
+			case "EXAMINE" or "SELECT":
 				await command.WriteAsync($"* 1 EXISTS\r\n* OK [UIDVALIDITY {UidValidity}] valid\r\n").ConfigureAwait(false);
-				status = "OK [READ-ONLY] done";
+				status = command.Name == "EXAMINE" || ReadOnly ? "OK [READ-ONLY] done" : "OK [READ-WRITE] done";
 				break;
 			case "SEARCH":
 				await command.WriteAsync("* SEARCH 3 4\r\n").ConfigureAwait(false);

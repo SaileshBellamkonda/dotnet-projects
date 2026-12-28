@@ -22,6 +22,11 @@ internal sealed class MailKitMailboxOptionsValidator(IServiceProviderIsService s
 			failures.Add("The mailbox steps need the connection services: call AddConnections.");
 		}
 
+		if (!options.AllowedRoots.All(static root => Path.IsPathFullyQualified(root)))
+		{
+			failures.Add("MailKitMailboxOptions.AllowedRoots must hold absolute paths.");
+		}
+
 		if (options.MaxSearchResults is < 1 or > MOST_SEARCH_RESULTS)
 		{
 			failures.Add($"MailKitMailboxOptions.MaxSearchResults has to be from 1 to {MOST_SEARCH_RESULTS}.");

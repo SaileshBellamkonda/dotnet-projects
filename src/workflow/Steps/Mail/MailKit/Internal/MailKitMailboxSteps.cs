@@ -20,7 +20,7 @@ namespace GoldBull.Workflow.Steps.Mail.Internal;
 /// <param name="meterFactory">The meter factory of the host, or <see langword="null"/>.</param>
 /// <remarks>Each step has a session of its own, and everything the server may send in it is bounded.</remarks>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Created by the registration.")]
-internal sealed class MailKitMailboxSteps(
+internal sealed partial class MailKitMailboxSteps(
 	IConnectionSource connections, IConnectionRedactor redactor, ImapConnector connector, MailKitMailboxOptions options,
 	ILogger<MailKitMailboxSteps>? logger, IMeterFactory? meterFactory) : IMailboxSteps
 {
@@ -58,7 +58,8 @@ internal sealed class MailKitMailboxSteps(
 				}
 			},
 			request.Folder,
-			(folder, token) => SearchAsync(folder, request, token),
+			FolderAccess.ReadOnly,
+			(_, folder, token) => SearchAsync(folder, request, token),
 			cancellationToken);
 	}
 
@@ -73,18 +74,15 @@ internal sealed class MailKitMailboxSteps(
 			() =>
 			{
 				Check(request.Folder);
-				if (request.Uid == 0 || request.UidValidity == 0)
-				{
-					throw Refused("A UID and its UID validity are positive numbers, as a search returns them.");
-				}
-
+				CheckUid(request.Uid, request.UidValidity);
 				if (request.MaxBodyCharacters < 1)
 				{
 					throw Refused("MaxBodyCharacters has to be positive.");
 				}
 			},
 			request.Folder,
-			(folder, token) => ReadAsync(folder, request, token),
+			FolderAccess.ReadOnly,
+			(_, folder, token) => ReadAsync(folder, request, token),
 			cancellationToken);
 	}
 
@@ -93,7 +91,8 @@ internal sealed class MailKitMailboxSteps(
 		StepRunContext? context,
 		Action check,
 		string folderName,
-		Func<IMailFolder, CancellationToken, Task<TResult>> work,
+		FolderAccess access,
+		Func<ImapClient, IMailFolder, CancellationToken, Task<TResult>> work,
 		CancellationToken cancellationToken)
 	{
 		TagList tags = new() { { "step.name", context?.StepName } };
@@ -111,8 +110,9 @@ internal sealed class MailKitMailboxSteps(
 			ImapClient client = await connector.OpenAsync(connection, limit, secretForms, timeout.Token).ConfigureAwait(false);
 			await using ConfiguredAsyncDisposable clientScope = client.ConfigureAwait(false);
 
-			IMailFolder folder = await OpenAsync(client, folderName, timeout.Token).ConfigureAwait(false);
-			TResult result = await work(folder, timeout.Token).ConfigureAwait(false);
+			IMailFolder folder = await FindAsync(client, folderName, timeout.Token).ConfigureAwait(false);
+			_ = await folder.OpenAsync(access, timeout.Token).ConfigureAwait(false);
+			TResult result = await work(client, folder, timeout.Token).ConfigureAwait(false);
 			await ImapConnector.CloseAsync(client).ConfigureAwait(false);
 			return result;
 		}
@@ -133,13 +133,11 @@ internal sealed class MailKitMailboxSteps(
 	private static Meter MeterOf(IMeterFactory? meterFactory)
 		=> meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance;
 
-	// Read-only, so that no step marks a message as seen
-	private static async Task<IMailFolder> OpenAsync(ImapClient client, string name, CancellationToken cancellationToken)
+	private static async Task<IMailFolder> FindAsync(ImapClient client, string name, CancellationToken cancellationToken)
 	{
-		IMailFolder folder;
 		try
 		{
-			folder = string.Equals(name, "INBOX", StringComparison.OrdinalIgnoreCase)
+			return string.Equals(name, "INBOX", StringComparison.OrdinalIgnoreCase)
 				? client.Inbox!
 				: await client.GetFolderAsync(name, cancellationToken).ConfigureAwait(false);
 		}
@@ -147,9 +145,6 @@ internal sealed class MailKitMailboxSteps(
 		{
 			throw Refused($"The mailbox has no folder '{name}'.");
 		}
-
-		_ = await folder.OpenAsync(FolderAccess.ReadOnly, cancellationToken).ConfigureAwait(false);
-		return folder;
 	}
 
 	private async Task<MailboxSearchResultV1> SearchAsync(IMailFolder folder, MailboxSearchRequestV1 request, CancellationToken cancellationToken)
@@ -177,32 +172,46 @@ internal sealed class MailKitMailboxSteps(
 
 	private async Task<MailboxMessageV1> ReadAsync(IMailFolder folder, MailboxReadRequestV1 request, CancellationToken cancellationToken)
 	{
-		if (folder.UidValidity != request.UidValidity)
-		{
-			throw Refused(
-				$"The UID validity of the folder is {folder.UidValidity}, not {request.UidValidity}: the UID {request.Uid} may name another message now.");
-		}
-
-		int maxBytes = options.MaxMessageBytes;
-		Stream content;
-		try
-		{
-			// One byte more than is used says whether there is more
-			content = await folder.GetStreamAsync(new UniqueId(request.Uid), 0, maxBytes + 1L, cancellationToken).ConfigureAwait(false);
-		}
-		catch (MessageNotFoundException)
-		{
-			throw Refused($"The folder has no message with the UID {request.Uid}.");
-		}
-
+		CheckValidity(folder, request.Uid, request.UidValidity);
+		Stream content = await FetchAsync(folder, request.Uid, cancellationToken).ConfigureAwait(false);
 		await using ConfiguredAsyncDisposable contentScope = content.ConfigureAwait(false);
 		return await MailboxMessageReader.ReadAsync(
 			content,
-			maxBytes,
+			options.MaxMessageBytes,
 			Math.Min(request.MaxBodyCharacters ?? options.MaxBodyCharacters, options.MaxBodyCharacters),
 			request.Uid,
 			request.UidValidity,
 			cancellationToken).ConfigureAwait(false);
+	}
+
+	// The start of the message, up to one byte more than is used, which says whether there is more
+	private async Task<Stream> FetchAsync(IMailFolder folder, uint uid, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await folder.GetStreamAsync(new UniqueId(uid), 0, options.MaxMessageBytes + 1L, cancellationToken).ConfigureAwait(false);
+		}
+		catch (MessageNotFoundException)
+		{
+			throw Refused($"The folder has no message with the UID {uid}.");
+		}
+	}
+
+	// A UID names a message only together with the UID validity it was found under
+	private static void CheckValidity(IMailFolder folder, uint uid, uint uidValidity)
+	{
+		if (folder.UidValidity != uidValidity)
+		{
+			throw Refused($"The UID validity of the folder is {folder.UidValidity}, not {uidValidity}: the UID {uid} may name another message now.");
+		}
+	}
+
+	private static void CheckUid(uint uid, uint uidValidity)
+	{
+		if (uid == 0 || uidValidity == 0)
+		{
+			throw Refused("A UID and its UID validity are positive numbers, as a search returns them.");
+		}
 	}
 
 	private static SearchQuery Query(MailboxSearchRequestV1 request)

@@ -5,7 +5,7 @@
 
 namespace GoldBull.Workflow.Steps.Mail;
 
-/// <summary>Defines the steps that find and read the messages of a mailbox over IMAP.</summary>
+/// <summary>Defines the steps that find, read and move the messages of a mailbox over IMAP, and save their attachments.</summary>
 /// <remarks>
 /// <para>
 /// A step takes the name of a connection of type <c>imap</c>, which holds the server and the sign-in: <c>Host</c>, <c>Port</c> (993, or 143 with
@@ -13,8 +13,8 @@ namespace GoldBull.Workflow.Steps.Mail;
 /// <c>Auth:Kind</c> <c>OAuth2</c> with the settings of that kind. The connection is always encrypted and the certificate of the server has to be trusted.
 /// </para>
 /// <para>
-/// The steps open the folder read-only, so nothing in the mailbox changes. What a message holds was written by its sender: treat every value as
-/// untrusted input.
+/// Only <c>Email/Move</c> changes the mailbox; the other steps open the folder read-only. What a message holds was written by its sender: treat every
+/// value as untrusted input.
 /// </para>
 /// </remarks>
 public interface IMailboxSteps
@@ -48,4 +48,53 @@ public interface IMailboxSteps
 	[Step(Name = "Email/Read", Version = "V1", Label = "Read a message",
 		Description = "Returns the addresses, the subject, the text and the attachment names of one message of an IMAP folder.", ConnectionsMarked = true)]
 	Task<MailboxMessageV1> ReadV1Async(MailboxReadRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default);
+
+	/// <summary>Writes one attachment of a message to a file below <see cref="MailKitMailboxOptions.AllowedRoots"/>.</summary>
+	/// <param name="request">The connection, the message, the attachment and the file.</param>
+	/// <param name="context">
+	/// The context of the run, which the engine supplies; a workflow leaves it out. Its step name is what the connection is asked to admit.
+	/// </param>
+	/// <param name="cancellationToken">A token combined with <see cref="MailKitMailboxOptions.Timeout"/>, so either one ends the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the file that was written, its size and its SHA-256.</returns>
+	/// <exception cref="StepFailureException">
+	/// The local path is refused (before any connection) or has another file that may not be replaced, the message is larger than
+	/// <see cref="MailKitMailboxOptions.MaxMessageBytes"/> or has no such attachment, or for one of the reasons of <see cref="ReadV1Async"/>.
+	/// </exception>
+	/// <remarks>
+	/// <para>
+	/// The file is written whole or not at all, and a replaced file keeps its permissions. The file name the sender gave plays no part in where the file
+	/// goes. A step that runs again and finds the file with the same content succeeds, also without <see cref="MailboxSaveAttachmentRequestV1.Overwrite"/>.
+	/// </para>
+	/// </remarks>
+	[Step(Name = "Email/SaveAttachment", Version = "V1", Label = "Save an attachment",
+		Description = "Writes one attachment of a message of an IMAP folder to a file below the allowed folders.", ConnectionsMarked = true)]
+	Task<MailboxSaveAttachmentResultV1> SaveAttachmentV1Async(
+		MailboxSaveAttachmentRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default);
+
+	/// <summary>Moves one message to another folder of the mailbox.</summary>
+	/// <param name="request">The connection, the message and the folder it goes to.</param>
+	/// <param name="context">
+	/// The context of the run, which the engine supplies; a workflow leaves it out. Its step name is what the connection is asked to admit.
+	/// </param>
+	/// <param name="cancellationToken">A token combined with <see cref="MailKitMailboxOptions.Timeout"/>, so either one ends the step.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the UID in the destination, or that the message had left the folder already.</returns>
+	/// <exception cref="StepFailureException">
+	/// A value of <paramref name="request"/> cannot be used, the UID validity of the folder is not the one of the request, a folder does not exist, the
+	/// server offers neither <c>MOVE</c> nor <c>UIDPLUS</c>, or it cannot be reached or refuses the sign-in or a command.
+	/// </exception>
+	/// <remarks>
+	/// <para>
+	/// The step is safe to run again: when the folder, with the same UID validity, no longer holds the UID, it succeeds with
+	/// <see cref="MailboxMoveResultV1.AlreadyDone"/>, also when the message was deleted or moved by somebody else.
+	/// </para>
+	/// <para>
+	/// A server with <c>MOVE</c> moves the message in one command. Without it, a server with <c>UIDPLUS</c> is told to copy the message, mark it as
+	/// deleted and expunge that UID only; a step that fails between these leaves the message in both folders, and running it again can leave two copies
+	/// in the destination, never none. A server with neither is refused before anything changes, because it can only expunge every deleted message of the
+	/// folder.
+	/// </para>
+	/// </remarks>
+	[Step(Name = "Email/Move", Version = "V1", Label = "Move a message",
+		Description = "Moves one message of an IMAP folder to another folder. Running it again succeeds.", ConnectionsMarked = true)]
+	Task<MailboxMoveResultV1> MoveV1Async(MailboxMoveRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default);
 }

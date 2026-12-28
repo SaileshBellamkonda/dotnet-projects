@@ -14,7 +14,7 @@ namespace GoldBull.Workflow.Steps.Mail;
 /// <summary>Search and read against a real IMAP server.</summary>
 [Trait("Category", "Docker")]
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public sealed class MailboxStepsGreenMailTests(GreenMailFixture greenMail) : IClassFixture<GreenMailFixture>
+public sealed partial class MailboxStepsGreenMailTests(GreenMailFixture greenMail) : IClassFixture<GreenMailFixture>
 {
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
