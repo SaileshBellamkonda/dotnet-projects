@@ -15,7 +15,7 @@ namespace GoldBull.NetTiller.Protocol.NetConf;
 /// sends and receives.
 /// </para>
 /// </remarks>
-internal sealed partial class NetConfSession : IAsyncDisposable
+internal sealed partial class NetConfSession : IAsyncDisposable, INetConfExchange
 {
 	private readonly Stream _stream;
 
@@ -25,8 +25,15 @@ internal sealed partial class NetConfSession : IAsyncDisposable
 
 	private readonly TimeProvider _timeProvider;
 
-	private NetConfSession(Stream stream, NetConfFrameReader reader, uint sessionId, NetConfCapabilities capabilities, NetConfOptions options, TimeProvider timeProvider)
+	private readonly INetConfExchange _exchange;
+
+	// The persist tokens that this session has sent, which no transcript may hold.
+	private readonly HashSet<string> _secretTokens = new(StringComparer.Ordinal);
+
+	private NetConfSession(
+		Stream stream, NetConfFrameReader reader, uint sessionId, NetConfCapabilities capabilities, NetConfOptions options, TimeProvider timeProvider, INetConfExchange? exchange = null)
 	{
+		_exchange = exchange ?? this;
 		_options = options;
 		_timeProvider = timeProvider;
 		_stream = stream;
@@ -34,6 +41,15 @@ internal sealed partial class NetConfSession : IAsyncDisposable
 		SessionId = sessionId;
 		Capabilities = capabilities;
 	}
+
+	/// <summary>Makes a session whose requests are answered by an exchange instead of a stream, as a replay of a recording does.</summary>
+	/// <param name="exchange">What answers.</param>
+	/// <param name="capabilities">What the recorded server said it can do.</param>
+	/// <param name="options">The limits.</param>
+	/// <param name="timeProvider">The clock.</param>
+	/// <returns>The session.</returns>
+	internal static NetConfSession Over(INetConfExchange exchange, NetConfCapabilities capabilities, NetConfOptions options, TimeProvider timeProvider) =>
+		new(Stream.Null, new NetConfFrameReader(Stream.Null, options.MaxMessageBytes), sessionId: 1, capabilities, options, timeProvider, exchange);
 
 	/// <summary>Gets the framing that the <c>hello</c> exchange settled.</summary>
 	internal NetConfFraming Framing => _reader.Framing;
@@ -96,6 +112,13 @@ internal sealed partial class NetConfSession : IAsyncDisposable
 				await BreakAsync().ConfigureAwait(false);
 			}
 		}
+	}
+
+	/// <inheritdoc/>
+	async Task<byte[]> INetConfExchange.SendAsync(ReadOnlyMemory<byte> request, CancellationToken cancellationToken)
+	{
+		await SendAsync(request, cancellationToken).ConfigureAwait(false);
+		return await ReceiveAsync(cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Disposes the stream of the session.</summary>

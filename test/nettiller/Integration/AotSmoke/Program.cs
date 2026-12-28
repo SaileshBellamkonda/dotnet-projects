@@ -37,6 +37,7 @@ SmokeStep[] steps =
 	new("lease", LeaseStep.RunAsync),
 	new("files", FilesStep.RunAsync),
 	new("restconf", RestConfStep.RunAsync),
+	new("netconf", NetConfStep.RunAsync),
 	new("transcripts", TranscriptStep.RunAsync),
 	new("ssh", SshStep.RunAsync),
 ];

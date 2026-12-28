@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
+
 using GoldBull.NetTiller.Core.Operations;
 
 namespace GoldBull.NetTiller.Protocol.NetConf;
@@ -13,6 +15,9 @@ namespace GoldBull.NetTiller.Protocol.NetConf;
 /// <param name="lease">The lease, which the session owns.</param>
 internal sealed class NetConfHeldSession(NetConfClient client, IDeviceOperationRunner runner, DeviceEndpointLease lease) : INetConfSession
 {
+	// One transcript serves the whole lease, so the hello is recorded in it once.
+	private readonly StrongBox<bool> _helloRecorded = new();
+
 	/// <inheritdoc/>
 	public NetConfCapabilities Capabilities { get; } = lease.Connection<NetConfConnection>().Session.Capabilities;
 
@@ -94,7 +99,11 @@ internal sealed class NetConfHeldSession(NetConfClient client, IDeviceOperationR
 		DeviceOperationOutcome<NetConfResult> outcome = await runner.RunAsync(
 			lease,
 			spec,
-			async (scope, token) => await work(scope, scope.Connection<NetConfConnection>().Session, token).ConfigureAwait(false),
+			async (scope, token) =>
+			{
+				using NetConfTranscriptRecorder.Recording recording = NetConfTranscriptRecorder.Use(scope, _helloRecorded);
+				return await work(scope, scope.Connection<NetConfConnection>().Session, token).ConfigureAwait(false);
+			},
 			cancellationToken).ConfigureAwait(false);
 
 		return outcome.Executed ? outcome.Value! : new() { PlannedText = outcome.PlannedText };
@@ -105,7 +114,11 @@ internal sealed class NetConfHeldSession(NetConfClient client, IDeviceOperationR
 		DeviceOperationOutcome<NetConfResult> outcome = await runner.RunAsync(
 			lease,
 			spec,
-			async (scope, token) => await work(scope.Connection<NetConfConnection>().Session, token).ConfigureAwait(false),
+			async (scope, token) =>
+			{
+				using NetConfTranscriptRecorder.Recording recording = NetConfTranscriptRecorder.Use(scope, _helloRecorded);
+				return await work(scope.Connection<NetConfConnection>().Session, token).ConfigureAwait(false);
+			},
 			cancellationToken).ConfigureAwait(false);
 
 		return outcome.Value!;

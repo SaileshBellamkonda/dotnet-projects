@@ -11,7 +11,7 @@ namespace GoldBull.NetTiller.Protocol.NetConf;
 /// Tests of the public surface of the NETCONF client. The surface tests pin the public types and members, so that a change of the API shows up as a change of this file.
 /// </summary>
 /// <remarks>
-/// The tests with the trait <c>Category=Pending</c> call a member whose body is not written yet; their comment states the behaviour they have to assert once it is. The host is in the reserved <c>invalid</c> domain.
+/// A skipped test calls a member whose body is not written yet; its comment states the behaviour it has to assert once it is. The host is in the reserved <c>invalid</c> domain.
 /// </remarks>
 public sealed class NetConfClientSurfaceTests
 {
@@ -330,8 +330,7 @@ public sealed class NetConfClientSurfaceTests
 	}
 
 	/// <summary>Verifies <see cref="INetConfClient"/>.DetectDeviceTypeAsync: the result holds the proposed device type.</summary>
-	[Fact]
-	[Trait("Category", "Pending")]
+	[Fact(Skip = "The NETCONF client does not detect the device type yet.")]
 	public async Task Client_DetectDeviceTypeAsync_DoesWhatItSays()
 	{
 		// Arrange

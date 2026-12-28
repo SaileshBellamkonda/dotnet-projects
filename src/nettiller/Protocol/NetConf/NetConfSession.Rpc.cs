@@ -91,14 +91,18 @@ internal sealed partial class NetConfSession
 			throw new DeviceProtocolException(UNASKED);
 		}
 
+		NetConfTranscriptRecorder? transcript = NetConfTranscriptRecorder.Current;
+		transcript?.Request(messageId, request, Capabilities, _secretTokens, _options.MaxMessageBytes);
+
 		using CancellationTokenSource timeout = new(bound, _timeProvider);
 		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
 		bool answered = false;
 		try
 		{
 			writing?.Invoke();
-			await SendAsync(request, limit.Token).ConfigureAwait(false);
-			NetConfReply reply = NetConfReply.Parse(await ReceiveAsync(limit.Token).ConfigureAwait(false), _options.MaxMessageBytes);
+			byte[] message = await _exchange.SendAsync(request, limit.Token).ConfigureAwait(false);
+			transcript?.Reply(messageId, message, _secretTokens, _options.MaxMessageBytes);
+			NetConfReply reply = NetConfReply.Parse(message, _options.MaxMessageBytes);
 			if (reply.MessageId != messageId)
 			{
 				throw new DeviceProtocolException(UNASKED);
@@ -110,7 +114,14 @@ internal sealed partial class NetConfSession
 		catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
 		{
 			DeviceStateImpact impact = changes ? DeviceStateImpact.Unknown : DeviceStateImpact.None;
-			throw new DeviceReadTimeoutException("The NETCONF server did not reply in time.") { DeviceStateImpact = impact };
+			DeviceReadTimeoutException late = new("The NETCONF server did not reply in time.") { DeviceStateImpact = impact };
+			transcript?.Failed(messageId, late.FailureKind);
+			throw late;
+		}
+		catch (NetTillerException ex)
+		{
+			transcript?.Failed(messageId, ex.FailureKind);
+			throw;
 		}
 		finally
 		{

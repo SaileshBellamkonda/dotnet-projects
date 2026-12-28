@@ -106,7 +106,7 @@ public sealed class NetConfProtocolVerbTests
 		Assert.Equal(1, descriptor.DefaultCapacity);
 		Assert.False(descriptor.GuardEveryOperation);
 		Assert.True(descriptor.SupportsDeviceDetection);
-		Assert.False(descriptor.PayloadRedaction);
+		Assert.True(descriptor.PayloadRedaction);
 		Assert.Equal(["netconf.kill-session", "netconf.delete-config", "netconf.discard-changes", "netconf.copy-config"], descriptor.DangerousOperations);
 	}
 

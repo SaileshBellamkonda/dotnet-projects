@@ -41,7 +41,11 @@ internal sealed partial class NetConfClient
 		DeviceOperationOutcome<T> outcome = await Runner.RunAsync(
 			CreateEndpointRequest(target) with { Reuse = true, IdleTimeout = Options.SessionIdleTimeout },
 			spec,
-			async (scope, token) => await work(scope.Connection<NetConfConnection>().Session, token).ConfigureAwait(false),
+			async (scope, token) =>
+			{
+				using NetConfTranscriptRecorder.Recording recording = NetConfTranscriptRecorder.Use(scope);
+				return await work(scope.Connection<NetConfConnection>().Session, token).ConfigureAwait(false);
+			},
 			cancellationToken).ConfigureAwait(false);
 
 		return outcome.Value!;

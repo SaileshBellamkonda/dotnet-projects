@@ -63,7 +63,7 @@ public sealed record NetConfFilter
 				}
 			}
 		}
-		else if (XPath!.Length is 0 or > MAX_XPATH_LENGTH || XPath.Any(char.IsControl) || Namespaces.Count > MAX_NAMESPACES || !Namespaces.All(IsDeclaration))
+		else if (XPath!.Length is 0 or > MAX_XPATH_LENGTH || XPath.Any(char.IsControl) || !IsXmlText(XPath) || Namespaces.Count > MAX_NAMESPACES || !Namespaces.All(IsDeclaration))
 		{
 			throw new DeviceUnsupportedException("The XPath expression or a namespace of the NETCONF filter is not acceptable.");
 		}
@@ -99,9 +99,23 @@ public sealed record NetConfFilter
 		writer.WriteEndElement();
 	}
 
+	// A lone surrogate, U+FFFE or U+FFFF cannot be written to XML.
+	private static bool IsXmlText(string value)
+	{
+		try
+		{
+			_ = XmlConvert.VerifyXmlChars(value);
+			return true;
+		}
+		catch (XmlException)
+		{
+			return false;
+		}
+	}
+
 	private static bool IsDeclaration(KeyValuePair<string, string> entry)
 	{
-		if (entry.Key.StartsWith("xml", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(entry.Value) || entry.Value.Any(char.IsControl))
+		if (entry.Key.StartsWith("xml", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(entry.Value) || entry.Value.Any(char.IsControl) || !IsXmlText(entry.Value))
 		{
 			return false;
 		}

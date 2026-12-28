@@ -464,6 +464,10 @@ device saw: PUT /restconf/data/ietf-interfaces:interfaces/interface=eth0 applica
 device saw: GET /restconf/data/ietf-interfaces:interfaces/interface=eth9 - body 0 authorized yes
 ok every request carried credentials
 ok no log entry carries the password
+== netconf
+ok the configuration holds the host name
+a persist token is given: yes
+peer saw: get-config close-session lock edit-config commit unlock close-session lock commit unlock close-session
 == transcripts
 ok the sessions of the default domain left transcripts
 ok every transcript starts with its header

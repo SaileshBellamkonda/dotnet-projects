@@ -30,7 +30,7 @@ internal static class NetConfDescriptor
 		DefaultCapacity = DEFAULT_CAPACITY,
 		GuardEveryOperation = false,
 		SupportsDeviceDetection = true,
-		PayloadRedaction = false,
+		PayloadRedaction = true,
 
 		// Each discards or replaces configuration, or ends the session of someone else. A copy to running is in it, so the name is.
 		DangerousOperations = [NetConfOperations.KILL_SESSION, NetConfOperations.DELETE_CONFIG, NetConfOperations.DISCARD_CHANGES, NetConfOperations.COPY_CONFIG],
