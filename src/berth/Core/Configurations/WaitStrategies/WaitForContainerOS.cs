@@ -101,6 +101,17 @@ namespace GoldBull.Berth.Configurations
 			return AddCustomWaitStrategy(new UntilDatabaseIsAvailable(dbProviderFactory), waitStrategyModifier);
 		}
 
+		/// <summary>
+		/// Adds strategies that were built apart, each of which keeps its own settings.
+		/// </summary>
+		/// <param name="waitStrategies">The strategies.</param>
+		/// <returns>This instance.</returns>
+		public IWaitForContainerOS Add(IEnumerable<WaitStrategy> waitStrategies)
+		{
+			_waitStrategies.AddRange(waitStrategies);
+			return this;
+		}
+
 		/// <inheritdoc />
 		public IEnumerable<WaitStrategy> Build()
 		{

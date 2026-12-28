@@ -5,7 +5,6 @@
 
 # Skipped on WSL only.
 GoldBull.Berth.Tests.Unit.TestcontainersContainerTest+WithConfiguration.StaticPortBinding | docker | On WSL with the engine in another distribution (Rancher Desktop), a published host port that the test process bound before gets no connection.
-GoldBull.Berth.Tests.ComposeContainerFileCopyInclusionTest.CopiesIncludedFilesOnly | docker | On WSL with Rancher Desktop, copying into a container with bind mounts fails now and then with "device or resource busy".
 
 # Skipped when the engine runs no Windows containers.
 GoldBull.Berth.Tests.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | docker | Docker Windows engine is not available.
@@ -21,7 +20,6 @@ GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+Vo
 GoldBull.Berth.Tests.Unit.DockerConfigTests+DockerContextConfigurationTests.ReturnsActiveEndpointWhenDockerContextIsUnset | docker | The Docker CLI does not know about the properties file.
 
 # Skipped on Windows only.
-GoldBull.Berth.Tests.Unit.ComposeBuilderTest.ThrowsArgumentExceptionWhenComposeFilePathContainsEveryPathSeparator | docker | A Windows path cannot contain the path separator characters.
 GoldBull.Berth.Tests.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsArePrivate | docker | Windows has no Unix file modes.
 GoldBull.Berth.Tests.Runtimes.Docker.DockerContainerCommandsTest.CopiedArchiveIsPrivate | docker | Windows has no Unix file modes.
 
@@ -41,25 +39,6 @@ GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.MountsBuildSecret | wslc | 
 GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.MountsBuildSecretFromFile | wslc | The test mounts the engine socket, which wslc cannot do.
 GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.RemovesDockerCliContainerWhenCleanUpIsDisabled | wslc | The test mounts the engine socket, which wslc cannot do.
 GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.ThrowsWhenBuildFails | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerExampleTest.EstablishesConnectionToExposedService | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerExampleTest.ReadsLogsOfNonExposedService | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.StartsWhenServiceRanToCompletion | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.ThrowsWhenMultipleServicesExitedUnsuccessfully | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.ThrowsWhenServiceExitedUnsuccessfully | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerFileCopyInclusionTest.CopiesIncludedFilesOnly | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerOptionTest.AddsOptionsToComposeUpAndDownCommand | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerPathSeparatorTest.StartsWhenComposeFilePathContainsPathSeparator | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerPullTest.StartsWhenImageCannotBePulled | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerRelativeBindMountTest.ResolvesRelativeBindMountToTestHostPath | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.EstablishesConnectionToEachServiceInstance(instance: 1) | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.EstablishesConnectionToEachServiceInstance(instance: 2) | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.ResolvesEachServiceInstanceIndividually | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.ResolvesServiceNameToFirstInstance | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerServiceNameWithInstanceSuffixTest.ResolvesServiceNameThatEndsWithInstanceNumber | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerServiceNotFoundTest.ThrowsWhenWaitStrategyReferencesUnknownService | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerTest.EstablishesConnectionToExposedService | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerTest.ReturnsServiceContainer | wslc | The test mounts the engine socket, which wslc cannot do.
-GoldBull.Berth.Tests.ComposeContainerWaitingForTest.WaitsForServiceWithoutExposedPort | wslc | The test mounts the engine socket, which wslc cannot do.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException | wslc | The resource reaper is turned off, because it mounts the engine socket.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException | wslc | The resource reaper is turned off, because it mounts the engine socket.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException | wslc | The resource reaper is turned off, because it mounts the engine socket.
@@ -73,7 +52,6 @@ GoldBull.Berth.Tests.Unit.ImageFromDockerfileTest.BuildsImageForPlatform | wslc 
 GoldBull.Berth.Tests.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | wslc | wslc runs no Windows containers.
 GoldBull.Berth.Tests.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | wslc | wslc runs no Windows containers.
 GoldBull.Berth.Tests.WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning | wslc | wslc runs no Windows containers.
-GoldBull.Berth.Tests.Unit.ComposeBuilderTest.ThrowsArgumentExceptionWhenComposeFilePathContainsEveryPathSeparator | wslc | Windows: a path cannot contain the path separator characters.
 GoldBull.Berth.Tests.Runtimes.Docker.DockerContainerCommandsTest.CopiedArchiveIsPrivate | wslc | Windows has no Unix file modes.
 GoldBull.Berth.Tests.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsArePrivate | wslc | Windows has no Unix file modes.
 
@@ -81,7 +59,6 @@ GoldBull.Berth.Tests.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsAre
 GoldBull.Berth.Tests.WindowsContainerTest+UntilCommandIsCompleted.ContainerIsRunning | wsl | wsl runs no Windows containers.
 GoldBull.Berth.Tests.WindowsContainerTest+UntilInternalTcpPortIsAvailable.ContainerIsRunning | wsl | wsl runs no Windows containers.
 GoldBull.Berth.Tests.WindowsContainerTest+UntilExternalTcpPortIsAvailable.ContainerIsRunning | wsl | wsl runs no Windows containers.
-GoldBull.Berth.Tests.Unit.ComposeBuilderTest.ThrowsArgumentExceptionWhenComposeFilePathContainsEveryPathSeparator | wsl | Windows: a path cannot contain the path separator characters.
 GoldBull.Berth.Tests.Runtimes.Docker.DockerContainerCommandsTest.CopiedArchiveIsPrivate | wsl | Windows has no Unix file modes.
 GoldBull.Berth.Tests.Runtimes.Docker.DockerImageCommandsTest.FilesWithSecretsArePrivate | wsl | Windows has no Unix file modes.
 
@@ -98,25 +75,22 @@ GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.MountsBuildSecret | nerdctl
 GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.MountsBuildSecretFromFile | nerdctl | The test mounts the engine socket, which nerdctl does not have.
 GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.RemovesDockerCliContainerWhenCleanUpIsDisabled | nerdctl | The test mounts the engine socket, which nerdctl does not have.
 GoldBull.Berth.Tests.BuildKitImageFromDockerfileTest.ThrowsWhenBuildFails | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerExampleTest.EstablishesConnectionToExposedService | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerExampleTest.ReadsLogsOfNonExposedService | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.StartsWhenServiceRanToCompletion | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.ThrowsWhenMultipleServicesExitedUnsuccessfully | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.ThrowsWhenServiceExitedUnsuccessfully | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerFileCopyInclusionTest.CopiesIncludedFilesOnly | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerOptionTest.AddsOptionsToComposeUpAndDownCommand | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerPathSeparatorTest.StartsWhenComposeFilePathContainsPathSeparator | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerPullTest.StartsWhenImageCannotBePulled | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerRelativeBindMountTest.ResolvesRelativeBindMountToTestHostPath | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.EstablishesConnectionToEachServiceInstance(instance: 1) | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.EstablishesConnectionToEachServiceInstance(instance: 2) | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.ResolvesEachServiceInstanceIndividually | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.ResolvesServiceNameToFirstInstance | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerServiceNameWithInstanceSuffixTest.ResolvesServiceNameThatEndsWithInstanceNumber | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerServiceNotFoundTest.ThrowsWhenWaitStrategyReferencesUnknownService | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerTest.EstablishesConnectionToExposedService | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerTest.ReturnsServiceContainer | nerdctl | The test mounts the engine socket, which nerdctl does not have.
-GoldBull.Berth.Tests.ComposeContainerWaitingForTest.WaitsForServiceWithoutExposedPort | nerdctl | The test mounts the engine socket, which nerdctl does not have.
+GoldBull.Berth.Tests.ComposeContainerExampleTest.EstablishesConnectionToExposedService | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerExampleTest.ReadsLogsOfNonExposedService | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.StartsWhenServiceRanToCompletion | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.ThrowsWhenMultipleServicesExitedUnsuccessfully | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerExitedServiceTest.ThrowsWhenServiceExitedUnsuccessfully | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerPathSeparatorTest.StartsWhenComposeFilePathContainsPathSeparator | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerRelativeBindMountTest.ResolvesRelativeBindMountToTestHostPath | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.EstablishesConnectionToEachServiceInstance(instance: 1) | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.EstablishesConnectionToEachServiceInstance(instance: 2) | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.ResolvesEachServiceInstanceIndividually | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerScaledServiceTest.ResolvesServiceNameToFirstInstance | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerServiceNameWithInstanceSuffixTest.ResolvesServiceNameThatEndsWithInstanceNumber | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerServiceNotFoundTest.ThrowsWhenWaitStrategyReferencesUnknownService | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerTest.EstablishesConnectionToExposedService | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerTest.ReturnsServiceContainer | nerdctl | nerdctl has no network aliases.
+GoldBull.Berth.Tests.ComposeContainerWaitingForTest.WaitsForServiceWithoutExposedPort | nerdctl | nerdctl has no network aliases.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+ContainerBuilderTest.EnabledCleanUpThrowsException | nerdctl | The resource reaper is turned off, because it mounts the engine socket.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+NetworkBuilderTest.EnabledCleanUpThrowsException | nerdctl | The resource reaper is turned off, because it mounts the engine socket.
 GoldBull.Berth.Tests.ReusableResourceTest+UnsupportedBuilderConfigurationTest+VolumeBuilderTest.EnabledCleanUpThrowsException | nerdctl | The resource reaper is turned off, because it mounts the engine socket.

@@ -13,9 +13,11 @@ namespace GoldBull.Berth.Configurations
 
 	using JetBrains.Annotations;
 
-	/// <inheritdoc cref="ContainerConfiguration" />
+	/// <summary>
+	/// The configuration of a compose project.
+	/// </summary>
 	[PublicAPI]
-	public sealed class ComposeConfiguration : ContainerConfiguration
+	public sealed class ComposeConfiguration : ResourceConfiguration<CreateContainerParameters>
 	{
 		// A builder fills the members that are not nullable when it initializes, merges and validates the
 		// configuration. A bare instance holds null there and is only the input of a merge.
@@ -23,17 +25,14 @@ namespace GoldBull.Berth.Configurations
 		/// <summary>
 		/// Initializes a new instance of the <see cref="ComposeConfiguration" /> class.
 		/// </summary>
-		/// <param name="composeFiles">A list of Docker Compose files.</param>
-		/// <param name="projectName">The Docker Compose project name.</param>
-		/// <param name="projectNamePrefix">The Docker Compose project name prefix.</param>
-		/// <param name="services">A list of Docker Compose services to start.</param>
-		/// <param name="scaledServices">A dictionary of Docker Compose services and the number of containers they run.</param>
-		/// <param name="exposedServices">A list of exposed Docker Compose service ports.</param>
-		/// <param name="serviceReadiness">A list that indicates the readiness of the Docker Compose services.</param>
-		/// <param name="fileCopyInclusions">A list of files and directories to copy into the container.</param>
-		/// <param name="upOptions">A list of options that are added to the Docker Compose up command.</param>
-		/// <param name="downOptions">A list of options that are added to the Docker Compose down command.</param>
-		/// <param name="pull">A value indicating whether the Docker Compose images are pulled before the services start or not.</param>
+		/// <param name="composeFiles">The compose files.</param>
+		/// <param name="projectName">The project name.</param>
+		/// <param name="projectNamePrefix">The project name prefix.</param>
+		/// <param name="services">The services to start.</param>
+		/// <param name="scaledServices">The services and the number of containers they run.</param>
+		/// <param name="exposedServices">The service ports the test host reaches.</param>
+		/// <param name="serviceReadiness">What tells that a service is ready.</param>
+		/// <param name="environment">The variables for the substitution in the compose files.</param>
 		public ComposeConfiguration(
 			IEnumerable<string>? composeFiles = null,
 			string? projectName = null,
@@ -42,10 +41,7 @@ namespace GoldBull.Berth.Configurations
 			IReadOnlyDictionary<string, ushort>? scaledServices = null,
 			IEnumerable<ComposeExposedService>? exposedServices = null,
 			IEnumerable<ComposeServiceReadiness>? serviceReadiness = null,
-			IEnumerable<string>? fileCopyInclusions = null,
-			IEnumerable<string>? upOptions = null,
-			IEnumerable<string>? downOptions = null,
-			bool? pull = null)
+			IReadOnlyDictionary<string, string>? environment = null)
 		{
 			ComposeFiles = composeFiles!;
 			ProjectName = projectName!;
@@ -54,48 +50,33 @@ namespace GoldBull.Berth.Configurations
 			ScaledServices = scaledServices!;
 			ExposedServices = exposedServices!;
 			ServiceReadiness = serviceReadiness!;
-			FileCopyInclusions = fileCopyInclusions!;
-			UpOptions = upOptions!;
-			DownOptions = downOptions!;
-			Pull = pull;
+			Environment = environment!;
 		}
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="ComposeConfiguration" /> class.
 		/// </summary>
-		/// <param name="resourceConfiguration">The Docker resource configuration.</param>
+		/// <param name="resourceConfiguration">The resource configuration.</param>
 		public ComposeConfiguration(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
 			: base(resourceConfiguration)
 		{
-			// Passes the configuration upwards to the base implementations to create an updated immutable copy.
 		}
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="ComposeConfiguration" /> class.
 		/// </summary>
-		/// <param name="resourceConfiguration">The Docker resource configuration.</param>
-		public ComposeConfiguration(IContainerConfiguration resourceConfiguration)
-			: base(resourceConfiguration)
-		{
-			// Passes the configuration upwards to the base implementations to create an updated immutable copy.
-		}
-
-		/// <summary>
-		/// Initializes a new instance of the <see cref="ComposeConfiguration" /> class.
-		/// </summary>
-		/// <param name="resourceConfiguration">The Docker resource configuration.</param>
+		/// <param name="resourceConfiguration">The resource configuration.</param>
 		public ComposeConfiguration(ComposeConfiguration resourceConfiguration)
 			: this(new ComposeConfiguration(), resourceConfiguration)
 		{
-			// Passes the configuration upwards to the base implementations to create an updated immutable copy.
 		}
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="ComposeConfiguration" /> class.
 		/// </summary>
-		/// <param name="oldValue">The old Docker resource configuration.</param>
-		/// <param name="newValue">The new Docker resource configuration.</param>
-		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the builder calls this constructor, with its own configurations.")]
+		/// <param name="oldValue">The old resource configuration.</param>
+		/// <param name="newValue">The new resource configuration.</param>
+		[SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Only the builder calls this, with its own configurations.")]
 		public ComposeConfiguration(ComposeConfiguration oldValue, ComposeConfiguration newValue)
 			: base(oldValue, newValue)
 		{
@@ -106,67 +87,47 @@ namespace GoldBull.Berth.Configurations
 			ScaledServices = BuildConfiguration.Combine(oldValue.ScaledServices, newValue.ScaledServices);
 			ExposedServices = BuildConfiguration.Combine(oldValue.ExposedServices, newValue.ExposedServices);
 			ServiceReadiness = BuildConfiguration.Combine(oldValue.ServiceReadiness, newValue.ServiceReadiness);
-			FileCopyInclusions = BuildConfiguration.Combine(oldValue.FileCopyInclusions, newValue.FileCopyInclusions);
-			UpOptions = BuildConfiguration.Combine(oldValue.UpOptions, newValue.UpOptions);
-			DownOptions = BuildConfiguration.Combine(oldValue.DownOptions, newValue.DownOptions);
-			Pull = BuildConfiguration.Combine(oldValue.Pull, newValue.Pull);
+			Environment = BuildConfiguration.Combine(oldValue.Environment, newValue.Environment);
 		}
 
 		/// <summary>
-		/// Gets a list of Docker Compose files.
+		/// Gets the compose files.
 		/// </summary>
 		public IEnumerable<string> ComposeFiles { get; } = null!;
 
 		/// <summary>
-		/// Gets the Docker Compose project name.
+		/// Gets the project name.
 		/// </summary>
 		public string ProjectName { get; } = null!;
 
 		/// <summary>
-		/// Gets the Docker Compose project name prefix.
+		/// Gets the project name prefix.
 		/// </summary>
 		public string? ProjectNamePrefix { get; }
 
 		/// <summary>
-		/// Gets a list of Docker Compose services to start.
+		/// Gets the services to start; empty means every service.
 		/// </summary>
 		public IEnumerable<string> Services { get; } = null!;
 
 		/// <summary>
-		/// Gets a dictionary of Docker Compose services and the number of containers they run.
+		/// Gets the services and the number of containers they run.
 		/// </summary>
 		public IReadOnlyDictionary<string, ushort> ScaledServices { get; } = null!;
 
 		/// <summary>
-		/// Gets a list of exposed Docker Compose service ports.
+		/// Gets the service ports the test host reaches.
 		/// </summary>
 		public IEnumerable<ComposeExposedService> ExposedServices { get; } = null!;
 
 		/// <summary>
-		/// Gets a list that indicates the readiness of the Docker Compose services.
+		/// Gets what tells that a service is ready.
 		/// </summary>
 		public IEnumerable<ComposeServiceReadiness> ServiceReadiness { get; } = null!;
 
 		/// <summary>
-		/// Gets a list of files and directories to copy into the container, relative to
-		/// the directory of the first Docker Compose file.
+		/// Gets the variables for the substitution in the compose files.
 		/// </summary>
-		public IEnumerable<string> FileCopyInclusions { get; } = null!;
-
-		/// <summary>
-		/// Gets a list of options that are added to the Docker Compose up command.
-		/// </summary>
-		public IEnumerable<string> UpOptions { get; } = null!;
-
-		/// <summary>
-		/// Gets a list of options that are added to the Docker Compose down command.
-		/// </summary>
-		public IEnumerable<string> DownOptions { get; } = null!;
-
-		/// <summary>
-		/// Gets a value indicating whether the Docker Compose images are pulled before
-		/// the services start or not.
-		/// </summary>
-		public bool? Pull { get; }
+		public IReadOnlyDictionary<string, string> Environment { get; } = null!;
 	}
 }

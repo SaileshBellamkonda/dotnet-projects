@@ -217,12 +217,6 @@ namespace GoldBull.Berth.Clients
 		}
 
 		/// <inheritdoc />
-		public Task<IAsyncDisposable?> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default)
-		{
-			return Container.FollowOutputAsync(id, outputConsumer, ct);
-		}
-
-		/// <inheritdoc />
 		public Task<ExecResult> ExecAsync(string id, IList<string> command, CancellationToken ct = default)
 		{
 			return Container.ExecAsync(id, command, ct);

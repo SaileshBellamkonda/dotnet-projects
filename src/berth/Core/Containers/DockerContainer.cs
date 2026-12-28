@@ -500,8 +500,8 @@ namespace GoldBull.Berth.Containers
 						.ConfigureAwait(false);
 				}
 
-				// Derived types such as ComposeServiceContainer neither stop nor delete
-				// the container because another component owns its lifecycle. Detach
+				// A derived type may neither stop nor delete the container because
+				// another component owns its lifecycle. Detach
 				// from its stdout and stderr either way. This instance opened the
 				// connection and closes it.
 				await DisposeAttachedStreamAsync()
@@ -651,6 +651,16 @@ namespace GoldBull.Berth.Containers
 			}
 		}
 
+		// Joins without names and ports, which the engine knows of a started container only.
+		private async Task ExpectOnNetworksAsync(CancellationToken ct)
+		{
+			foreach (var network in _configuration.Networks.OfType<DockerNetwork>())
+			{
+				await network.JoinAsync(new ServiceMember(_container.ID!, _runtime, [], []), ct)
+					.ConfigureAwait(false);
+			}
+		}
+
 		/// <summary>
 		/// Creates the container and returns its id.
 		/// </summary>
@@ -678,17 +688,6 @@ namespace GoldBull.Berth.Containers
 		protected virtual async Task UnsafeStartContainerAsync(CancellationToken ct = default)
 		{
 			_attachedStream = await _client.StartAsync(_container.ID!, _configuration.OutputConsumer, ct)
-				.ConfigureAwait(false);
-		}
-
-		/// <summary>
-		/// Copies the output of a container that is already started to the output consumer.
-		/// </summary>
-		/// <param name="ct">Cancellation token.</param>
-		/// <returns>Task that completes when the output is followed.</returns>
-		private protected async Task UnsafeFollowOutputAsync(CancellationToken ct)
-		{
-			_attachedStream = await _client.FollowOutputAsync(_container.ID!, _configuration.OutputConsumer, ct)
 				.ConfigureAwait(false);
 		}
 
@@ -737,6 +736,10 @@ namespace GoldBull.Berth.Containers
 				.ConfigureAwait(false);
 
 			WaitStrategy portBindingsMapped = new WaitUntilPortBindingsMapped(this);
+
+			// What runs on other engines of its networks is reachable from the first instruction of the container.
+			await ExpectOnNetworksAsync(ct)
+				.ConfigureAwait(false);
 
 			await UnsafeStartContainerAsync(ct)
 				.ConfigureAwait(false);

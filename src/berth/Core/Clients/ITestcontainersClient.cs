@@ -122,18 +122,6 @@ namespace GoldBull.Berth.Clients
 		Task<IAsyncDisposable?> StartAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
 
 		/// <summary>
-		/// Copies the output of a container that something else started to the <see cref="IOutputConsumer" />.
-		/// </summary>
-		/// <param name="id">The container id.</param>
-		/// <param name="outputConsumer">The stdout and stderr consumer.</param>
-		/// <param name="ct">Cancellation token.</param>
-		/// <returns>
-		/// Task that completes when the output is followed. The result ends the copying when disposed,
-		/// or is <c>null</c> if the output consumer is disabled.
-		/// </returns>
-		Task<IAsyncDisposable?> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
-
-		/// <summary>
 		/// Executes a command in the container.
 		/// </summary>
 		/// <param name="id">The container id.</param>

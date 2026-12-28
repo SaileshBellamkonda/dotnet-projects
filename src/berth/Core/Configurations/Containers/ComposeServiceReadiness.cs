@@ -20,12 +20,12 @@ namespace GoldBull.Berth.Configurations
 		/// </summary>
 		/// <param name="serviceName">The Docker Compose service name.</param>
 		/// <param name="instance">The number of the container within the Docker Compose service.</param>
-		/// <param name="waitStrategies">The wait strategies that indicate the readiness of the service.</param>
-		public ComposeServiceReadiness(string serviceName, ushort instance, IEnumerable<WaitStrategy> waitStrategies)
+		/// <param name="waitStrategy">What tells that the service is ready.</param>
+		public ComposeServiceReadiness(string serviceName, ushort instance, IWaitForContainerOS waitStrategy)
 		{
 			ServiceName = serviceName;
 			Instance = instance;
-			WaitStrategies = waitStrategies;
+			WaitStrategy = waitStrategy;
 		}
 
 		/// <summary>
@@ -39,8 +39,8 @@ namespace GoldBull.Berth.Configurations
 		public ushort Instance { get; }
 
 		/// <summary>
-		/// Gets the wait strategies that indicate the readiness of the service.
+		/// Gets what tells that the service is ready.
 		/// </summary>
-		public IEnumerable<WaitStrategy> WaitStrategies { get; }
+		public IWaitForContainerOS WaitStrategy { get; }
 	}
 }

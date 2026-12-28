@@ -64,6 +64,10 @@ internal sealed class NetworkBridge : IAsyncDisposable
 	/// <param name="cancellationToken">A <see cref="CancellationToken" /> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task" /> that represents the asynchronous operation.</returns>
 	/// <exception cref="NotSupportedException">A port that would have to be forwarded is not a TCP port.</exception>
+	/// <remarks>
+	/// A member without names and ports is a container that has not started yet: the stand-ins it needs exist and listen
+	/// when the call returns. It changes nothing for a container that is a member already.
+	/// </remarks>
 	public async Task JoinAsync(ServiceMember member, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(member);
@@ -73,7 +77,13 @@ internal sealed class NetworkBridge : IAsyncDisposable
 
 		try
 		{
-			await RemoveMemberAsync(member.Id)
+			if (member.Names.Count == 0 && member.Ports.Count == 0 && _members.Any(item => item.Id == member.Id))
+			{
+				return;
+			}
+
+			// The stand-ins on the engine of the member stay: it may already call other services through them.
+			await RemoveMemberAsync(member.Id, member.Runtime.Name)
 				.ConfigureAwait(false);
 
 			foreach (ServiceMember other in _members)
@@ -275,7 +285,7 @@ internal sealed class NetworkBridge : IAsyncDisposable
 		}
 	}
 
-	private async Task RemoveMemberAsync(string id)
+	private async Task RemoveMemberAsync(string id, string? staying = null)
 	{
 		if (_members.RemoveAll(member => member.Id == id) == 0)
 		{
@@ -283,6 +293,11 @@ internal sealed class NetworkBridge : IAsyncDisposable
 		}
 
 		HashSet<string> engines = new(_members.Select(static member => member.Runtime.Name), StringComparer.Ordinal);
+
+		if (staying is not null)
+		{
+			_ = engines.Add(staying);
+		}
 
 		await RemoveStandInsAsync(key => key.Member == id || !engines.Contains(key.Engine))
 			.ConfigureAwait(false);

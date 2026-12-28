@@ -19,7 +19,7 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 
 	public ComposeContainerTest()
 	{
-		RuntimeSkips.IfNoEngineSocket();
+		RuntimeSkips.IfNoNetworkAliases();
 
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
@@ -35,7 +35,7 @@ public sealed class ComposeContainerTest : IAsyncLifetime
 						- "{ServicePort}"
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
-		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
+		_composeContainer = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
 			.WithExposedService(ServiceName, ServicePort, Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
 				request.ForPath("/").ForPort(ServicePort)))
@@ -96,7 +96,7 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 
 	public ComposeContainerScaledServiceTest()
 	{
-		RuntimeSkips.IfNoEngineSocket();
+		RuntimeSkips.IfNoNetworkAliases();
 
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
@@ -108,7 +108,7 @@ public sealed class ComposeContainerScaledServiceTest : IAsyncLifetime
 					image: "{CommonImages.Nginx.FullName}"
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
-		var composeBuilder = new ComposeBuilder(CommonImages.DockerCli)
+		var composeBuilder = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
 			.WithScaledService(ServiceName, Instances);
 
@@ -193,7 +193,7 @@ public sealed class ComposeContainerServiceNameWithInstanceSuffixTest : IAsyncLi
 
 	public ComposeContainerServiceNameWithInstanceSuffixTest()
 	{
-		RuntimeSkips.IfNoEngineSocket();
+		RuntimeSkips.IfNoNetworkAliases();
 
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
@@ -206,7 +206,7 @@ public sealed class ComposeContainerServiceNameWithInstanceSuffixTest : IAsyncLi
 					command: ["/bin/sh", "-c", "echo Ready; sleep infinity"]
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
-		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
+		_composeContainer = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
 			.WaitingFor(ServiceName, Wait.ForUnixContainer().UntilMessageIsLogged("Ready"))
 			.Build();
@@ -243,7 +243,7 @@ public sealed class ComposeContainerServiceNotFoundTest
 {
 	public ComposeContainerServiceNotFoundTest()
 	{
-		RuntimeSkips.IfNoEngineSocket();
+		RuntimeSkips.IfNoNetworkAliases();
 	}
 
 	[Fact]
@@ -261,7 +261,7 @@ public sealed class ComposeContainerServiceNotFoundTest
 					command: ["/bin/sh", "-c", "sleep infinity"]
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
-		await using var composeContainer = new ComposeBuilder(CommonImages.DockerCli)
+		await using var composeContainer = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
 			.WaitingFor("aap", Wait.ForUnixContainer().UntilMessageIsLogged("Ready"))
 			.Build();
@@ -281,7 +281,7 @@ public sealed class ComposeContainerWaitingForTest : IAsyncLifetime
 
 	public ComposeContainerWaitingForTest()
 	{
-		RuntimeSkips.IfNoEngineSocket();
+		RuntimeSkips.IfNoNetworkAliases();
 
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
@@ -296,7 +296,7 @@ public sealed class ComposeContainerWaitingForTest : IAsyncLifetime
 					command: ["/bin/sh", "-c", "sleep 1; echo Ready; sleep infinity"]
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
-		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
+		_composeContainer = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
 			.WaitingFor("app", Wait.ForUnixContainer().UntilMessageIsLogged("Ready"))
 			.Build();
@@ -334,7 +334,7 @@ public sealed class ComposeContainerExitedServiceTest
 {
 	public ComposeContainerExitedServiceTest()
 	{
-		RuntimeSkips.IfNoEngineSocket();
+		RuntimeSkips.IfNoNetworkAliases();
 	}
 
 	private static ComposeContainer BuildComposeContainer(int exitCode)
@@ -359,7 +359,7 @@ public sealed class ComposeContainerExitedServiceTest
 							condition: service_completed_successfully
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
-		return new ComposeBuilder(CommonImages.DockerCli)
+		return new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
 			.Build();
 	}
@@ -390,7 +390,7 @@ public sealed class ComposeContainerExitedServiceTest
 							condition: service_completed_successfully
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
-		return new ComposeBuilder(CommonImages.DockerCli)
+		return new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
 			.Build();
 	}
@@ -443,74 +443,6 @@ public sealed class ComposeContainerExitedServiceTest
 	}
 }
 
-[SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Inline expected values keep each test readable.")]
-public sealed class ComposeContainerFileCopyInclusionTest : IAsyncLifetime
-{
-	private readonly ComposeContainer _composeContainer;
-
-	public ComposeContainerFileCopyInclusionTest()
-	{
-		RuntimeSkips.IfNoEngineSocket();
-
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
-
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
-
-		File.WriteAllText(composeFilePath, $"""
-			services:
-				migration:
-					image: "{CommonImages.Alpine.FullName}"
-					command: ["/bin/sh", "-c", "exit 0"]
-			""".Replace("\t", "  ", StringComparison.Ordinal));
-
-		_ = Directory.CreateDirectory(Path.Combine(composeFileDirectoryPath, "included"));
-		File.WriteAllText(Path.Combine(composeFileDirectoryPath, "included", "included-nested.txt"), string.Empty);
-		File.WriteAllText(Path.Combine(composeFileDirectoryPath, "included.txt"), string.Empty);
-		File.WriteAllText(Path.Combine(composeFileDirectoryPath, "excluded.txt"), string.Empty);
-
-		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
-			.WithComposeFile(composeFilePath)
-			.WithCopyFilesInContainer("included.txt", "included")
-			.Build();
-	}
-
-	public async ValueTask InitializeAsync()
-	{
-		await _composeContainer.StartAsync()
-			.ConfigureAwait(false);
-	}
-
-	public async ValueTask DisposeAsync()
-	{
-		await _composeContainer.DisposeAsync()
-			.ConfigureAwait(false);
-	}
-
-	// Rancher Desktop's Docker proxy intermittently fails to copy files into a container with bind mounts, as Compose has.
-	public static bool RunsOnWsl => Environment.GetEnvironmentVariable("WSL_DISTRO_NAME") != null;
-
-	[Fact(SkipWhen = nameof(RunsOnWsl), Skip = "On WSL with Rancher Desktop, copying files into the Compose container fails now and then with 'device or resource busy'.")]
-	public async Task CopiesIncludedFilesOnly()
-	{
-		// Given
-		// The working directory is the directory of the Docker Compose file. Search it
-		// relative to the working directory, the path inside the container does not
-		// match the path on the test host when the test host is Windows.
-		var execResult = await _composeContainer.ExecAsync(new[] { "find", ".", "-type", "f" }, TestContext.Current.CancellationToken)
-			.ThrowOnFailure()
-			.ConfigureAwait(true);
-
-		// When
-		var filePaths = execResult.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(filePath => filePath.Trim()).ToArray();
-
-		// Then
-		Assert.Contains("./compose.yml", filePaths);
-		Assert.Contains("./included.txt", filePaths);
-		Assert.Contains("./included/included-nested.txt", filePaths);
-		Assert.DoesNotContain("./excluded.txt", filePaths);
-	}
-}
-
 public sealed class ComposeContainerRelativeBindMountTest : IAsyncLifetime
 {
 	private const string FileContent = "Docker Compose resolves the bind mount source on the test host.";
@@ -519,7 +451,7 @@ public sealed class ComposeContainerRelativeBindMountTest : IAsyncLifetime
 
 	public ComposeContainerRelativeBindMountTest()
 	{
-		RuntimeSkips.IfNoEngineSocket();
+		RuntimeSkips.IfNoNetworkAliases();
 
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
 
@@ -537,7 +469,7 @@ public sealed class ComposeContainerRelativeBindMountTest : IAsyncLifetime
 					command: ["/bin/sh", "-c", "sleep infinity"]
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
-		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
+		_composeContainer = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
 			.Build();
 	}
@@ -582,7 +514,7 @@ public sealed class ComposeContainerPathSeparatorTest : IAsyncLifetime
 
 	public ComposeContainerPathSeparatorTest()
 	{
-		RuntimeSkips.IfNoEngineSocket();
+		RuntimeSkips.IfNoNetworkAliases();
 
 		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D") + DirectoryNameSuffix)).FullName;
 
@@ -595,7 +527,7 @@ public sealed class ComposeContainerPathSeparatorTest : IAsyncLifetime
 					command: ["/bin/sh", "-c", "sleep infinity"]
 			""".Replace("\t", "  ", StringComparison.Ordinal));
 
-		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
+		_composeContainer = new ComposeBuilder()
 			.WithComposeFile(composeFilePath)
 			.Build();
 	}
@@ -623,134 +555,5 @@ public sealed class ComposeContainerPathSeparatorTest : IAsyncLifetime
 
 		// Then
 		Assert.Equal(TestcontainersStates.Running, state);
-	}
-}
-
-public sealed class ComposeContainerPullTest : IAsyncLifetime
-{
-	private readonly FakeLogger _fakeLogger = new FakeLogger();
-
-	private readonly ComposeContainer _composeContainer;
-
-	public ComposeContainerPullTest()
-	{
-		RuntimeSkips.IfNoEngineSocket();
-
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
-
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
-
-		File.WriteAllText(Path.Combine(composeFileDirectoryPath, "Dockerfile"), $"""
-			FROM {CommonImages.Alpine.FullName}
-			CMD ["/bin/sh", "-c", "sleep infinity"]
-			""");
-
-		// Docker Compose builds the image of this service. It does not exist in a
-		// registry, so pulling it fails. That must not fail the start.
-		File.WriteAllText(composeFilePath, """
-			services:
-				app:
-					build: "."
-			""".Replace("\t", "  ", StringComparison.Ordinal));
-
-		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
-			.WithComposeFile(composeFilePath)
-			.WithLogger(_fakeLogger)
-			.Build();
-	}
-
-	public async ValueTask InitializeAsync()
-	{
-		await _composeContainer.StartAsync()
-			.ConfigureAwait(false);
-	}
-
-	public async ValueTask DisposeAsync()
-	{
-		await _composeContainer.DisposeAsync()
-			.ConfigureAwait(false);
-	}
-
-	[Fact]
-	public void StartsWhenImageCannotBePulled()
-	{
-		// Given
-		var logRecords = _fakeLogger.Collector.GetSnapshot();
-
-		// When
-		var pullImageFailed = logRecords.Any(logRecord => logRecord.Message.Contains("Cannot pull Compose service image", StringComparison.Ordinal));
-
-		// Then
-		Assert.True(pullImageFailed, "Expected a warning about the image that cannot be pulled.");
-		Assert.Equal(TestcontainersStates.Running, _composeContainer.GetServiceContainer("app").State);
-	}
-}
-
-public sealed class ComposeContainerOptionTest : IAsyncLifetime
-{
-	private readonly string _image = "compose-" + Guid.NewGuid().ToString("D");
-
-	private readonly ComposeContainer _composeContainer;
-
-	private bool _imageExistsAfterUp;
-
-	private bool _imageExistsAfterDown;
-
-	public ComposeContainerOptionTest()
-	{
-		RuntimeSkips.IfNoEngineSocket();
-
-		var composeFileDirectoryPath = Directory.CreateDirectory(Path.Combine(TestSession.TempDirectoryPath, Guid.NewGuid().ToString("D"))).FullName;
-
-		var composeFilePath = Path.Combine(composeFileDirectoryPath, "compose.yml");
-
-		File.WriteAllText(Path.Combine(composeFileDirectoryPath, "Dockerfile"), $"""
-			FROM {CommonImages.Alpine.FullName}
-			CMD ["/bin/sh", "-c", "sleep infinity"]
-			""");
-
-		// The up command builds the image of this service, the down command removes
-		// it again.
-		File.WriteAllText(composeFilePath, $"""
-			services:
-				app:
-					image: "{_image}"
-					build: "."
-			""".Replace("\t", "  ", StringComparison.Ordinal));
-
-		_composeContainer = new ComposeBuilder(CommonImages.DockerCli)
-			.WithComposeFile(composeFilePath)
-			.WithComposeUpOption("--build")
-			.WithComposeDownOption("--rmi", "local")
-			.Build();
-	}
-
-	public async ValueTask InitializeAsync()
-	{
-		await _composeContainer.StartAsync()
-			.ConfigureAwait(false);
-
-		_imageExistsAfterUp = DockerCli.ResourceExists(DockerCli.DockerResource.Image, _image);
-
-		// The test asserts the result of the down command. Run it here instead of in
-		// DisposeAsync, which runs after the test. Disposing the Docker Compose
-		// container twice is a no-op.
-		await _composeContainer.DisposeAsync()
-			.ConfigureAwait(false);
-
-		_imageExistsAfterDown = DockerCli.ResourceExists(DockerCli.DockerResource.Image, _image);
-	}
-
-	public async ValueTask DisposeAsync()
-	{
-		await _composeContainer.DisposeAsync()
-			.ConfigureAwait(false);
-	}
-
-	[Fact]
-	public void AddsOptionsToComposeUpAndDownCommand()
-	{
-		Assert.True(_imageExistsAfterUp, "Expected the Docker Compose up command to build the image.");
-		Assert.False(_imageExistsAfterDown, "Expected the Docker Compose down command to remove the image.");
 	}
 }

@@ -59,13 +59,6 @@ public sealed class WslRuntimeTest : IDisposable
 		=> Assert.Throws<RuntimeSettingNotSupportedException>(() => Runtime().ToRuntimePath(hostPath));
 
 	/// <summary>
-	/// Docker Compose resolves relative bind sources against its own paths, so they have to be those of the engine.
-	/// </summary>
-	[Fact]
-	public void ComposeSeesFilesWhereTheEngineSeesThem()
-		=> Assert.Equal("/mnt/d/work/app", ComposeBuilder.GetEnginePath(@"D:\work\app", Runtime()));
-
-	/// <summary>
 	/// The engine is reached over its socket only.
 	/// </summary>
 	[Fact]

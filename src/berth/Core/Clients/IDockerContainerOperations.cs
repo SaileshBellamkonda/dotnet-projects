@@ -37,8 +37,6 @@ namespace GoldBull.Berth.Clients
 
 		Task<IAsyncDisposable?> StartWithOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
 
-		Task<IAsyncDisposable?> FollowOutputAsync(string id, IOutputConsumer outputConsumer, CancellationToken ct = default);
-
 		Task<ExecResult> ExecAsync(string id, IList<string> command, CancellationToken ct = default);
 
 		Task<string> RunAsync(IContainerConfiguration configuration, CancellationToken ct = default);
