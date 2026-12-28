@@ -105,7 +105,19 @@ public sealed class DrainTests : AdminTestBase
 				}
 			},
 			Token);
-		Task reloading = administration.ReloadAsync(Ops, Token).AsTask();
+		// The drain may come first, which refuses the reload.
+		Task reloading = Task.Run(
+			async () =>
+			{
+				try
+				{
+					await administration.ReloadAsync(Ops, Token);
+				}
+				catch (SshServerReloadException refused) when (refused.Message.Contains("drains or stops", StringComparison.Ordinal))
+				{
+				}
+			},
+			Token);
 		Task draining = administration.DrainAsync(Ops, Token).AsTask();
 
 		await Task.WhenAll(listing, terminating, reloading, draining).WaitAsync(Token);

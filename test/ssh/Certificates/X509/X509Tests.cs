@@ -302,6 +302,29 @@ public sealed partial class X509Tests : IDisposable
 	private static SshX509OcspRevocationChecker Checker(OcspResponder responder, TimeSpan? timeout = null) =>
 		new(responder, timeout, new FixedDateClock()) { AcceptsCertificatesWithoutResponder = true };
 
+	[Theory]
+	[InlineData(2030, true)]
+	[InlineData(9999, false)]
+	[Trait("Case", "TC-PKACCOUNTS-017")]
+	public async Task CertificateWithAnEnd_MarksTheLoginAsTimeLimited(int year, bool marked)
+	{
+		// RFC 5280 section 4.1.2.5 gives the last second of 9999 to a certificate with no end.
+		TestIdentity alice = _intermediate.Issue("alice", new CertificateShape { NotAfter = new DateTimeOffset(year, 12, 31, 23, 59, 59, TimeSpan.Zero) });
+		using SshEcdsaPrivateKey key = new((ECDsa)alice.Key);
+		SshX509Signer signer = new(X509V3_ECDSA_SHA2_NISTP256, [alice.Certificate, _intermediate.Certificate], key);
+		SshPublicKeyAttempt attempt = new()
+		{
+			UserName = "alice",
+			PublicKey = signer.PublicKey,
+			Algorithm = X509V3_ECDSA_SHA2_NISTP256,
+		};
+
+		SshPublicKeyVerification verification = await new SshX509PublicKeyVerifier(UserOptions()).VerifyAsync(attempt, Token);
+
+		Assert.True(verification.Accepted);
+		Assert.Equal(marked, verification.Options.Any(static option => option is { Name: var name, IsCritical: true } && name == SshRestrictionNames.EXPIRES));
+	}
+
 	private static ISshPublicKeyAlgorithm Registered(string name)
 	{
 		ServiceCollection services = new();

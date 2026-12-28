@@ -6,6 +6,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net.Sockets;
 
+using GoldBull.Ssh.Server.Accounts;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -18,7 +20,7 @@ namespace GoldBull.Ssh.Tunnels.X11;
 /// </para>
 /// </remarks>
 internal sealed class SshX11RequestHandler(IServiceProvider provider, string? builderName, TimeProvider time, ILogger? logger)
-	: ISshChannelRequestHandler
+	: ISshChannelRequestHandler, ISshUserScoped
 {
 	private const int LONGEST_PROTOCOL_NAME = 64;
 	private const int LONGEST_COOKIE_TEXT = 1024;
@@ -75,7 +77,7 @@ internal sealed class SshX11RequestHandler(IServiceProvider provider, string? bu
 
 	// The cookie goes into the authority file of the programs, so only hexadecimal digits pass, and the protocol name
 	// only visible ASCII.
-	private static bool TryRead(ReadOnlySpan<byte> data, out Asked asked)
+	internal static bool TryRead(ReadOnlySpan<byte> data, out Asked asked)
 	{
 		asked = default;
 

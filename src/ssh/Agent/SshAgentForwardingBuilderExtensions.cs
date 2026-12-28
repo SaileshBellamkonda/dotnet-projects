@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Server.Accounts;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -81,6 +83,9 @@ public static class SshAgentForwardingBuilderExtensions
 
 		// The verb that adds a source is one of the server library, which a client does not have: the service is enough.
 		scope.Services.TryAddEnumerable(ServiceDescriptor.KeyedSingleton<ISshSessionEnvironmentSource, SshAgentEnvironmentSource>(builderName));
+		// For a server with operating system accounts, which makes the endpoint itself.
+		AddAccountSide(SshAgentForwardingNames.REQUEST, SshAgentForwardingNames.CHANNEL);
+		AddAccountSide(SshAgentForwardingNames.VENDOR_REQUEST, SshAgentForwardingNames.VENDOR_CHANNEL);
 		scope.ConfigureChannels(channels =>
 		{
 			Add(SshAgentForwardingNames.REQUEST, SshAgentForwardingNames.CHANNEL);
@@ -92,6 +97,13 @@ public static class SshAgentForwardingBuilderExtensions
 				requestName,
 				provider => new SshAgentRequestHandler(requestName, channelType, provider, builderName, optionsName));
 		});
+
+		void AddAccountSide(string requestName, string channelType) => scope.Services.AddKeyedSingleton<ISshAccountForwarding>(
+			builderName,
+			(provider, _) => new SshAgentAccountForwarding(
+				requestName,
+				channelType,
+				provider.GetRequiredService<IOptionsMonitor<SshAgentForwardingOptions>>().Get(optionsName)));
 	}
 
 	private static void AddClientSide(ISshForwardingBuilder scope, string owner, string optionsName) =>

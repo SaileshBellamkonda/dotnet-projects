@@ -5,11 +5,14 @@
 
 using GoldBull.Ssh.Features;
 using GoldBull.Ssh.Protocol.Transport;
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Authentication;
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
 using GoldBull.Ssh.Server.Defence;
 using GoldBull.Ssh.Server.Features;
 using GoldBull.Ssh.Server.Handlers;
+using GoldBull.Ssh.Server.Separation;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -27,7 +30,7 @@ namespace GoldBull.Ssh.Server.Hosting;
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
-internal sealed class SshServerSettings
+internal sealed record SshServerSettings
 {
 	private const string PUBLIC_KEY = "publickey";
 	private const string PASSWORD = "password";
@@ -78,6 +81,9 @@ internal sealed class SshServerSettings
 
 	public required SshServerAuthentication Authentication { get; init; }
 
+	/// <summary>Gets what makes the authority of each connection.</summary>
+	public required ISshServerAuthorityFactory Authorities { get; init; }
+
 	public required SshServerAuthorization Authorization { get; init; }
 
 	/// <summary>Gets what approves held requests; without one they are denied.</summary>
@@ -107,6 +113,21 @@ internal sealed class SshServerSettings
 	public ISshCommandHandler? Commands { get; init; }
 
 	public ISshShellHandler? Shell { get; init; }
+
+	/// <summary>Gets whether a session can be asked for a command, which a network process is told and does not run.</summary>
+	public bool RunsCommands { get; init; }
+
+	/// <summary>Gets whether a session can be asked for a shell.</summary>
+	public bool RunsShell { get; init; }
+
+	/// <summary>Gets the banner a client is sent before authentication; empty for none.</summary>
+	public string Banner { get; init; } = "";
+
+	/// <summary>Gets the name of the server, or <see langword="null"/> for the unnamed one.</summary>
+	public string? ServerName { get; init; }
+
+	/// <summary>Gets the names a network process has to serve; empty where the server is not separated.</summary>
+	public IReadOnlyList<string> Manifest { get; init; } = [];
 
 	public required IReadOnlyList<ISshChannelHandler> ChannelHandlers { get; init; }
 
@@ -143,6 +164,24 @@ internal sealed class SshServerSettings
 
 	public required SshServerSessionOptions SessionOptions { get; init; }
 
+	/// <summary>Gets whether the server has operating system accounts, whose programs run only as the account.</summary>
+	public bool RunsAsAccount { get; init; }
+
+	/// <summary>Gets what serves the files of operating system accounts, or <see langword="null"/> when nothing does.</summary>
+	public IReadOnlyList<ISshAccountService> AccountServices { get; init; } = [];
+
+	/// <summary>Gets what keeps the sessions that can be resumed, or <see langword="null"/> when nothing does.</summary>
+	public ISshServerResumeStore? ResumeStore { get; init; }
+
+	/// <summary>Gets the session requests that make an endpoint for the programs of an account.</summary>
+	public required IReadOnlyList<ISshAccountForwarding> AccountForwardings { get; init; }
+
+	/// <summary>Gets how the server is separated, or <see langword="null"/> when everything runs in its process.</summary>
+	public SshServerSeparationOptions? Separation { get; init; }
+
+	/// <summary>Gets a value that indicates whether a separated server serves carriers that are not sockets.</summary>
+	public bool PumpsInProcessCarriers { get; init; }
+
 	public static SshServerSettings Resolve(IServiceProvider provider, string? name, SshAttemptGuard? kept = null)
 	{
 		string optionsName = name ?? Options.DefaultName;
@@ -155,6 +194,7 @@ internal sealed class SshServerSettings
 			[.. setup.Items<ISshAuthorizationPolicy>(provider, name, SshServerFeatureSeams.AUTHORIZATION_POLICY).Select(static item => item.Item)],
 			logger);
 		SshServerListenOptions listen = provider.GetRequiredService<IOptionsMonitor<SshServerListenOptions>>().Get(optionsName);
+		SshServerSeparationOptions separation = provider.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>().Get(optionsName);
 		SshServerDefenceOptions defence = provider.GetRequiredService<IOptionsMonitor<SshServerDefenceOptions>>().Get(optionsName);
 
 		// One for the attempts and for the connections, so that a locked source is refused at the accept.
@@ -171,12 +211,27 @@ internal sealed class SshServerSettings
 		SshCommandRedaction redaction = new(setup.Selected<ISshCommandRedactor>(provider, name, SshServerPolicyFeatureSeams.COMMAND_REDACTOR), logger);
 		ISshPublicKeyVerifier? keys = PublicKeys(provider, setup, name, time);
 
+		ISshCommandHandler? commands = setup.Selected<ISshCommandHandler>(provider, name, SshServerHandlerFeatureSeams.COMMAND_HANDLER);
+		ISshShellHandler? shell = setup.Selected<ISshShellHandler>(provider, name, SshServerHandlerFeatureSeams.SHELL_HANDLER);
+
 		return new SshServerSettings
 		{
+			Banner = options.Banner ?? "",
+			RunsCommands = commands is not null,
+			RunsShell = shell is not null,
+			PumpsInProcessCarriers = options.PumpInProcessCarriers,
+			ServerName = name,
+			Manifest = separation.Enabled ? SshServerManifest.Of(provider, name) : [],
 			Redaction = redaction,
+			Separation = separation.Enabled ? separation : null,
+			RunsAsAccount = Registered<ISshAccountProvider>(provider, name).Any(),
+			AccountServices = [.. provider.GetKeyedServices<ISshAccountService>(name)],
+			ResumeStore = name is null ? provider.GetService<ISshServerResumeStore>() : provider.GetKeyedService<ISshServerResumeStore>(name),
+			AccountForwardings = [.. Serving<ISshAccountForwarding>(provider, name)],
 			Registry = registry,
 			Limits = limits,
 			TimeProvider = time,
+			Authorities = provider.GetService<ISshServerAuthorityFactory>() ?? new SshInProcessAuthorityFactory(),
 			Logger = logger,
 			Redactors = provider.GetService<IRedactorProvider>() ?? RedactorProvider.Default,
 			Audit = provider.GetSshAuditRecorder(name),
@@ -190,6 +245,8 @@ internal sealed class SshServerSettings
 			Authentication = new SshServerAuthentication(new SshServerAuthenticationSettings
 			{
 				Methods = Methods(provider, setup, name, registry, keys, time, logger),
+				Accounts = Registered<ISshAccountProvider>(provider, name).LastOrDefault(),
+				AccountPolicy = Registered<ISshAccountPolicy>(provider, name).LastOrDefault(),
 				PublicKeys = keys,
 				Policy = setup.Selected<ISshAuthenticationPolicy>(provider, name, SshServerFeatureSeams.AUTHENTICATION_POLICY),
 				Guard = guard,
@@ -217,8 +274,8 @@ internal sealed class SshServerSettings
 				limits.HandshakeTimeout,
 				time,
 				logger),
-			Commands = setup.Selected<ISshCommandHandler>(provider, name, SshServerHandlerFeatureSeams.COMMAND_HANDLER),
-			Shell = setup.Selected<ISshShellHandler>(provider, name, SshServerHandlerFeatureSeams.SHELL_HANDLER),
+			Commands = commands,
+			Shell = shell,
 			ChannelHandlers = [.. Serving<ISshChannelHandler>(provider, name)],
 			ChannelRequestHandlers = [.. Serving<ISshChannelRequestHandler>(provider, name)],
 			GlobalRequestHandlers = [.. Serving<ISshGlobalRequestHandler>(provider, name)],
@@ -358,6 +415,12 @@ internal sealed class SshServerSettings
 		if (keys is not null && InForce(PUBLIC_KEY))
 		{
 			methods.Add(new SshServerPublicKeyMethod(registry, keys));
+		}
+
+		// The system checks the passwords of its accounts, without a verifier.
+		if (passwords is null && Registered<ISshAccountProvider>(provider, name).Any())
+		{
+			passwords = new SshNoPasswords();
 		}
 
 		if (passwords is not null && InForce(PASSWORD))

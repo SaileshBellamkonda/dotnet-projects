@@ -66,6 +66,28 @@ internal sealed class SshStoreFile<TEntry>(string path, string format, Func<Json
 		return content is null ? throw TooLarge($"'{_path}' is larger than") : Parse(content.WrittenMemory);
 	}
 
+	/// <summary>Gets the content of a file with these entries.</summary>
+	/// <exception cref="SshKeyException">Thrown when the content would be larger than the file may be.</exception>
+	public ReadOnlyMemory<byte> Content(IReadOnlyList<(ReadOnlyMemory<byte> Line, TEntry Entry)> entries)
+	{
+		ArrayBufferWriter<byte> content = new();
+		content.Write(Line(writer =>
+		{
+			writer.WriteString("format", format);
+			writer.WriteNumber("version", VERSION);
+		}).Span);
+		content.Write("\n"u8);
+
+		foreach ((ReadOnlyMemory<byte> line, TEntry _) in entries)
+		{
+			content.Write(line.Span);
+			content.Write("\n"u8);
+		}
+
+		// A file that grew past the limit would not be read again.
+		return content.WrittenCount <= _maximum ? content.WrittenMemory : throw TooLarge($"The change would make '{_path}' larger than");
+	}
+
 	/// <summary>Applies a change under the lock of the file. Nothing is written when the change says it made none.</summary>
 	/// <exception cref="SshKeyException">Thrown when the file cannot be read or written, or is refused.</exception>
 	public async Task<bool> UpdateAsync(Func<List<(ReadOnlyMemory<byte> Line, TEntry Entry)>, bool> change, CancellationToken cancellationToken)
@@ -85,27 +107,7 @@ internal sealed class SshStoreFile<TEntry>(string path, string format, Func<Json
 					return false;
 				}
 
-				ArrayBufferWriter<byte> content = new();
-				content.Write(Line(writer =>
-				{
-					writer.WriteString("format", format);
-					writer.WriteNumber("version", VERSION);
-				}).Span);
-				content.Write("\n"u8);
-
-				foreach ((ReadOnlyMemory<byte> line, TEntry _) in entries)
-				{
-					content.Write(line.Span);
-					content.Write("\n"u8);
-				}
-
-				// A file that grew past the limit would not be read again.
-				if (content.WrittenCount > _maximum)
-				{
-					throw TooLarge($"The change would make '{_path}' larger than");
-				}
-
-				await SshOwnerOnlyFile.ReplaceAsync(_path, content.WrittenMemory, cancellationToken).ConfigureAwait(false);
+				await SshOwnerOnlyFile.ReplaceAsync(_path, Content(entries), cancellationToken).ConfigureAwait(false);
 
 				return true;
 			}
@@ -135,7 +137,9 @@ internal sealed class SshStoreFile<TEntry>(string path, string format, Func<Json
 			: throw new ArgumentException($"The entry needs a line of {buffer.WrittenCount} bytes; a line has at most {MAXIMUM_LINE}.");
 	}
 
-	private List<(ReadOnlyMemory<byte> Line, TEntry Entry)> Parse(ReadOnlyMemory<byte> content)
+	/// <summary>Reads the entries of the content of a file.</summary>
+	/// <exception cref="SshKeyException">Thrown when the content does not follow the format.</exception>
+	public List<(ReadOnlyMemory<byte> Line, TEntry Entry)> Parse(ReadOnlyMemory<byte> content)
 	{
 		List<(ReadOnlyMemory<byte> Line, TEntry Entry)> entries = [];
 		ReadOnlyMemory<byte> rest = content;

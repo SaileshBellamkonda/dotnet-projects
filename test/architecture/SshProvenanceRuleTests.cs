@@ -58,6 +58,23 @@ public class SshProvenanceRuleTests
 		Assert.Equal(2, violation.Line);
 	}
 
+	/// <summary>Verifies that the manual page of the key file line format is accepted in the file that reads it only.</summary>
+	/// <param name="path">The file.</param>
+	/// <param name="more">What follows the address.</param>
+	/// <param name="expected">The number of findings.</param>
+	[Theory]
+	[InlineData(SshProvenanceRules.KEY_LINE_READER, "", 0)]
+	[InlineData(SshProvenanceRules.KEY_LINE_READER, " as OpenSSH does", 1)]
+	[InlineData(SOURCE_PATH, "", 1)]
+	public void Find_WithTheCitedManualPage_ShouldAcceptItInItsFileOnly(string path, string more, int expected)
+	{
+		// Act
+		IReadOnlyList<SourceViolation> violations = SshProvenanceRules.Find(path, "// " + SshProvenanceRules.KEY_LINE_PAGE + more);
+
+		// Assert
+		Assert.Equal(expected, violations.Count);
+	}
+
 	/// <summary>Verifies that our own header, protocol names of others and look-alike identifiers pass.</summary>
 	/// <param name="line">A line of a source file.</param>
 	[Theory]

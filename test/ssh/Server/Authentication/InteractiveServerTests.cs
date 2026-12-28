@@ -196,6 +196,7 @@ public sealed class InteractiveServerTests : IDisposable
 	public async Task Handler_ThatThrowsOrNeverReturns_AuthenticatesNobody(bool hangs)
 	{
 		ManualTimeProvider time = new();
+		TaskCompletionSource asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		TaskCompletionSource cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		Prompter prompter = new(async (_, cancellationToken) =>
 		{
@@ -206,6 +207,7 @@ public sealed class InteractiveServerTests : IDisposable
 
 			// Never disposed: the delay is cancelled first and, resuming here, would take this callback away before it ran.
 			cancellationToken.Register(cancelled.SetResult);
+			asked.SetResult();
 			await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
 
 			return true;
@@ -224,6 +226,8 @@ public sealed class InteractiveServerTests : IDisposable
 		}
 
 		Task<SshDisconnectedException> ended = Replies.DisconnectedAsync(peer, Token);
+		// The clock is moved once the handler has the request: a connection that runs out of time before has nothing to cancel.
+		await asked.Task.WaitAsync(Token);
 		await Waiting.AdvanceUntilAsync(time, ended, TimeSpan.FromMinutes(1), Token);
 		await cancelled.Task.WaitAsync(Token);
 	}

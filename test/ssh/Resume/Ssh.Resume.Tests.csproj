@@ -12,5 +12,7 @@
 		<ProjectReference Include="..\..\..\src\ssh\Server\Ssh.Server.csproj" />
 		<ProjectReference Include="..\..\..\src\ssh\Tunnels\Tcp\Ssh.Tunnels.Tcp.csproj" />
 		<ProjectReference Include="..\TestKit\Ssh.TestKit.csproj" />
+		<!-- The network process of a run over a separated server. -->
+		<ProjectReference Include="..\SeparationHost\Ssh.SeparationHost.csproj" />
 	</ItemGroup>
 </Project>

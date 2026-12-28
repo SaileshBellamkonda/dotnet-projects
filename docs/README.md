@@ -125,6 +125,8 @@ checks. [Key store formats](dev/ssh/key-formats.md) defines the known-hosts and 
 [TLS carrier](dev/ssh/tls-carrier.md) and [WebSocket carrier](dev/ssh/websocket-carrier.md) describe how SSH runs inside
 TLS and inside a WebSocket, [PROXY protocol](dev/ssh/proxy-protocol.md) how a server behind a relay learns the client's
 address, and [call home](dev/ssh/call-home.md) how a server opens the connection to its client.
+[The network process of the server](dev/ssh/separation.md) is how a server with operating system accounts is split, and
+[the Windows domain checklist](dev/ssh/windows-domain-checklist.md) is the test of those accounts run by hand.
 [Session recording](dev/ssh/recording-format.md) says what a server records and how the files are laid out.
 
 ### SSH specification digest
@@ -165,6 +167,8 @@ The numbered cases the SSH tests are written from.
 | [MAC](dev/ssh/test-cases/mac-00001.md) | HMAC and tag failures |
 | [Compression](dev/ssh/test-cases/compression-00001.md) | zlib and delayed compression |
 | [Keys](dev/ssh/test-cases/keys-00001.md) | Public and private key files, key stores |
+| [Operating system accounts](dev/ssh/test-cases/accounts-00001.md) | Accounts, names and login keys read as the user |
+| [Login keys of a home folder](dev/ssh/test-cases/authorized-keys-00001.md) | Text `authorized_keys`, the two files and their changes |
 | [Legacy algorithms](dev/ssh/test-cases/legacy-00001.md) | The separate legacy package |
 | [CNSA profile](dev/ssh/test-cases/cnsa-00001.md) | RFC 9212 |
 | [Published vectors](dev/ssh/test-cases/vectors-00001.md) | Known answers from third-party vector files |
@@ -184,6 +188,11 @@ The numbered cases the SSH tests are written from.
 | [Server](dev/ssh/test-cases/server-00001.md) | Listening, connections, limits, hosting |
 | [Server authentication](dev/ssh/test-cases/server-auth-00001.md) | Handler outcomes and authorization |
 | [Server handlers](dev/ssh/test-cases/server-handlers-00001.md) | Requests, handler faults, subsystems |
+| [Monitor protocol](dev/ssh/test-cases/monitor-00001.md) | Codec, limits, states and rates |
+| [Network process](dev/ssh/test-cases/separation-00001.md) | Start, protocol, sessions, failure and limits |
+| [Network process requests](dev/ssh/test-cases/separation-00003.md) | Requests of the server, telemetry |
+| [Operations](dev/ssh/test-cases/operations-00001.md) | Recording, administration, call home and refusals of a separated server |
+| [Network process on Windows](dev/ssh/test-cases/windows-00001.md) | Token, job, handover, feed pipe and start checks |
 | [Server telemetry](dev/ssh/test-cases/server-telemetry-00001.md) | Activities, metrics, redaction |
 | [Terminal handlers](dev/ssh/test-cases/terminal-00001.md) | Linux and Windows terminal handlers |
 | [Extension model](dev/ssh/test-cases/extensions-00001.md) | Verbs, start-up check, consumer algorithms |
@@ -203,6 +212,7 @@ The numbered cases the SSH tests are written from.
 | [GSS-API](dev/ssh/test-cases/gssapi-00001.md) | Authentication and key exchange |
 | [X.509](dev/ssh/test-cases/x509-00001.md) | Certificate keys and chains |
 | [Public key subsystem](dev/ssh/test-cases/publickey-subsystem-00001.md) | Key management operations |
+| [Public key subsystem with accounts](dev/ssh/test-cases/publickey-accounts-00001.md) | Key management written as the user |
 | [Signers](dev/ssh/test-cases/signers-00001.md) | Certificate store and PKCS#11 signing |
 | [Audit](dev/ssh/test-cases/audit-00001.md) | Events, chain, syslog, telemetry |
 | [Recording](dev/ssh/test-cases/recording-00001.md) | Session recording |

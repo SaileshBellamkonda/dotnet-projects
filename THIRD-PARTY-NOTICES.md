@@ -1429,3 +1429,17 @@ the rest of the file is under this repository's license.
 
 The files of test/foundation/TextExtract/Conformance/Golden are generated from the converted templates and quote their
 patterns, so the same license applies to what they quote. They too are used only by the test projects.
+
+## NIST ACVP-Server test vectors (repository only, not packaged)
+
+The directory test/ssh/Protocol/Vectors/AesGcm/NistAcvp holds the AES-GCM files prompt.json and expectedResults.json of
+the repository usnistgov/ACVP-Server, unmodified. The National Institute of Standards and Technology is their source. They
+are used only by the repository's test projects and are not part of any package. The SOURCE.md file beside them records
+the commit and reproduces the licence notice of that repository.
+
+## Wycheproof test vectors (repository only, not packaged)
+
+The directory test/ssh/Protocol/Vectors/AesGcm/Wycheproof holds the file aes_gcm_test.json of Wycheproof
+(https://github.com/C2SP/wycheproof), unmodified. It is used only by the repository's test projects and is not part of any
+package. Wycheproof is licensed under the Apache License, Version 2.0; its upstream LICENSE file is kept beside the file,
+and the full license text is also reproduced in the ntc-templates section above.

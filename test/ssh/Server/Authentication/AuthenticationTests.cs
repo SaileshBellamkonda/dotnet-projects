@@ -187,12 +187,12 @@ public sealed class AuthenticationTests : IDisposable
 	[Trait("Case", "TC-AUTHPK-040")]
 	public async Task PasswordRequest_OnATransportWithoutEncryption_IsNotAccepted()
 	{
-		await using ServerHost host = await StartAsync(builder => builder.ConfigureAlgorithms(PlainCipher.WithoutConfidentiality));
+		await using ServerHost host = await StartAsync(builder => builder.ConfigureAlgorithms(UnprotectedCipher.WithoutConfidentiality));
 		await using ClientPeer peer = await ClientPeer.HandshakeAsync(
 			host.Listener.Connect(),
 			Token,
-			configure: ssh => ssh.ConfigureAlgorithms(PlainCipher.WithoutConfidentiality));
-		Assert.Equal(PlainCipher.NAME, peer.Transport.Algorithms?.CipherClientToServer);
+			configure: ssh => ssh.ConfigureAlgorithms(UnprotectedCipher.WithoutConfidentiality));
+		Assert.Equal(UnprotectedCipher.NONE, peer.Transport.Algorithms?.CipherClientToServer);
 
 		Replies.Failure(await peer.PasswordAsync(USER, PASSWORD, Token));
 
@@ -209,12 +209,12 @@ public sealed class AuthenticationTests : IDisposable
 		using TestKey key = TestKey.Ecdsa();
 		await using ServerHost host = await StartAsync(builder => builder
 			.WithKeys(new MemoryKeyStore().With(USER, key))
-			.ConfigureAlgorithms(PlainCipher.WithoutIntegrity)
+			.ConfigureAlgorithms(UnprotectedCipher.WithoutIntegrity)
 			.UseHostBasedVerifier(ServerHost.OWNER, new HostRules(static _ => true)));
 		await using ClientPeer peer = await ClientPeer.HandshakeAsync(
 			host.Listener.Connect(),
 			Token,
-			configure: ssh => ssh.ConfigureAlgorithms(PlainCipher.WithoutIntegrity));
+			configure: ssh => ssh.ConfigureAlgorithms(UnprotectedCipher.WithoutIntegrity));
 
 		SshAuthenticationFailure failure = Replies.Failure(method == "publickey"
 			? await peer.PublicKeyAsync(USER, key, Token)

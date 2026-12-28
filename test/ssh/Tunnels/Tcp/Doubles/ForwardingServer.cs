@@ -8,6 +8,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Security.Cryptography;
 
+using GoldBull.Ssh.Server.TestKit;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -50,6 +52,8 @@ internal sealed class ForwardingServer : IAsyncDisposable
 			forwarding?.Invoke(scope);
 		});
 		configure?.Invoke(builder);
+		RemoteExclusions.SkipTheRunningTest();
+		SeparatedTestServers.SeparateWhenAsked(services);
 		_provider = services.BuildServiceProvider();
 	}
 

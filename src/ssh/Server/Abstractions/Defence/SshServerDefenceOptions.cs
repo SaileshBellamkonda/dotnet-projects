@@ -87,6 +87,9 @@ public sealed class SshServerDefenceOptions
 	public IList<string> AllowedNetworks { get; } = [];
 
 	/// <summary>Gets the networks that are refused.</summary>
-	/// <value>Written as <see cref="AllowedNetworks"/> is. A denial wins over it.</value>
+	/// <value>
+	/// Written as <see cref="AllowedNetworks"/> is. A denial wins over it. While a network is denied, a client whose address
+	/// the server does not know, as one on a front end feed, is refused too: nothing says that it is not in that network.
+	/// </value>
 	public IList<string> DeniedNetworks { get; } = [];
 }

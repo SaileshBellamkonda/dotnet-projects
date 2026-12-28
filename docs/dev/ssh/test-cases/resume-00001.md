@@ -241,7 +241,7 @@ channel, the network is a transport double the test can cut and time is controll
 - Clause: OPS-60 (GoldBull design); GoldBull design
 - Preconditions: A resumable session, with an audit sink that can be made to fail.
 - Input: Hold, attach, refuse and expire a session; then make the attach event and the held event fail.
-- Expected: Each step is written. An attach that cannot be written is refused and the session stays held; a session whose
+- Expected: Each step is written. An attach that cannot be written drops the new connection and the session is held again; a session whose
   hold cannot be written ends.
 
 ## TC-RESUME-034 A login that names no credential
@@ -295,3 +295,39 @@ channel, the network is a transport double the test can cut and time is controll
   as soon as it ends.
 - Input: Another connection takes the session over.
 - Expected: The old connection ends as lost; no disconnect message reaches it.
+
+## TC-RESUME-041 A lost transport holds a separated session
+
+- Clause: OPS-60 (GoldBull design)
+- Preconditions: A separated server with a session that can be resumed, served by the privileged process.
+- Input: The network process reports a lost transport and ends.
+- Expected: The session is held and its program runs on.
+
+## TC-RESUME-042 Every other end ends a separated session
+
+- Clause: OPS-60 (GoldBull design)
+- Preconditions: A separated server with a session that can be resumed, served by the privileged process.
+- Input: The network process crashes, says it disconnects, or breaks the protocol,
+  also after it reported a loss.
+- Expected: The program ends and nothing is held.
+
+## TC-RESUME-043 The privileged process compares the logins
+
+- Clause: OPS-60 (GoldBull design)
+- Preconditions: A held session of a separated server, started with a password.
+- Input: Another user, or the same user logged in with a key, offers its secret.
+- Expected: The attach is refused as for an unknown secret, and the session stays held.
+
+## TC-RESUME-044 A secret serves once on a separated server
+
+- Clause: OPS-60 (GoldBull design)
+- Preconditions: A held session of a separated server.
+- Input: Two network processes attach with the same secret, one after the other.
+- Expected: The first is attached; the second is refused.
+
+## TC-RESUME-045 A takeover ends the old network process
+
+- Clause: OPS-60 (GoldBull design)
+- Preconditions: A connected session of a separated server.
+- Input: Another network process of the same login attaches.
+- Expected: The old network process is ended and the program runs on.

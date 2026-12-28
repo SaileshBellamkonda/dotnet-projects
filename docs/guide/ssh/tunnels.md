@@ -54,8 +54,9 @@ gets a random cookie of its own, never the display's. The known limits:
   running, another account of the computer can listen on its port and is then sent the display's secret.
 - On Linux, a display socket is checked: its listener has to run as this user, as root or as a trusted user id. Other
   systems rely on the rights of the socket and its directory.
-- The libraries read and write no X authority file. The program that starts the X clients puts the forwarded cookie into
-  the file they read, and the application gives the client the display's secret.
+- Without [operating system accounts](accounts.md), the libraries read and write no X authority file: the program that
+  starts the X clients puts the forwarded cookie into the file they read. A client's application always gives the client
+  the display's secret.
 
 ## Your own forwarding protocol
 

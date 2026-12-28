@@ -35,7 +35,19 @@ public sealed class RemoteForwardingTests : IDisposable
 	[InlineData("1", false)]
 	[InlineData("1,{0}", true)]
 	[Trait("Case", "TC-PKSUB-017")]
-	public async Task KeyWithReverseForward_ListensOnlyOnThePortsItLists(string ports, bool listens)
+	public Task KeyWithReverseForward_ListensOnlyOnThePortsItLists(string ports, bool listens) =>
+		AssertListensAsync("reverse-forward", ports, listens);
+
+	[Theory]
+	[InlineData("1", false)]
+	[InlineData("localhost:{0}", false)]
+	[InlineData("{0}", true)]
+	[InlineData("127.0.0.1:{0}", true)]
+	[Trait("Case", "TC-AUTHKEYS-007")]
+	public Task KeyWithPermitListen_ListensOnlyWhereItLists(string places, bool listens) =>
+		AssertListensAsync(SshAuthorizedKeyOption.PERMIT_LISTEN, places, listens);
+
+	private async Task AssertListensAsync(string name, string value, bool listens)
 	{
 		using ECDsa algorithm = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 		using SshEcdsaPrivateKey key = new(algorithm);
@@ -50,7 +62,7 @@ public sealed class RemoteForwardingTests : IDisposable
 			}),
 			configure: builder => builder.UsePublicKeyVerifier(
 				ForwardingClient.OWNER,
-				new OneRestriction(new("reverse-forward", string.Format(CultureInfo.InvariantCulture, ports, port), IsCritical: true))));
+				new OneRestriction(new(name, string.Format(CultureInfo.InvariantCulture, value, port), IsCritical: true))));
 		await server.StartAsync(Token);
 		await using ForwardingClient client = new(server.Connector, tcpForwarding: false);
 		SshConnectionIdentity identity = ForwardingClient.Identity() with

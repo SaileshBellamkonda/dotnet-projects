@@ -13,7 +13,9 @@ dotnet add package GoldBull.Ssh.Agent
 ## Use
 
 `SshAgentClient` talks to an agent over a Unix socket or a Windows named pipe, and `AddAgentForwarding` adds forwarding.
-The pipe code has not run on Windows.
+
+On a server, agent forwarding with operating system accounts serves the agent from a process of the account; on Windows
+this has run in CI only.
 
 ## Documentation
 

@@ -46,6 +46,23 @@ public sealed partial class PublicKeySubsystemTests
 		Assert.Equal((reads, writes), (host.Keys.Reads, host.Keys.Writes));
 	}
 
+	// A key added through the subsystem has no expiry, so it would outlive the login that added it.
+	[Fact]
+	[Trait("Case", "TC-PKACCOUNTS-013")]
+	public async Task TimeLimitedKey_IsRefusedTheSubsystem()
+	{
+		using SshEcdsaPrivateKey key = LoginKey();
+		await using PublicKeyHost host = await PublicKeyHost.StartAsync(Token);
+		await host.Keys.AddAsync("alice", new SshAuthorizedKey { Key = key.PublicKey, Expires = DateTimeOffset.UtcNow.AddDays(1) }, Token);
+		ISshConnection connection = await host.ConnectAsync(Token, method: new SshPublicKeyAuthenticationMethod(key));
+		(int reads, int writes) = (host.Keys.Reads, host.Keys.Writes);
+
+		Assert.False(await RequestsAsync(connection, SshSessionRequests.Subsystem(SshPublicKeySubsystemNames.PUBLICKEY)));
+		Assert.False(await RequestsAsync(connection, SshSessionRequests.Subsystem(SshPublicKeySubsystemNames.PUBLICKEY_P6R)));
+
+		Assert.Equal((reads, writes), (host.Keys.Reads, host.Keys.Writes));
+	}
+
 	[Theory]
 	[InlineData("alice", false)]
 	[InlineData("bob", true)]

@@ -58,7 +58,9 @@ internal sealed partial class SshSftpServerSession
 				_ => [SshPathOperation.ReadAttributes],
 			};
 
-			return await session.AllowedAsync(session.Access.Absolute(path), followFinalLink, uses, cancellationToken).ConfigureAwait(false);
+			return session.Forwarding is { } other
+				? await other.ResolvePathAsync(session.Access.Absolute(path), followFinalLink, cancellationToken).ConfigureAwait(false)
+				: await session.AllowedAsync(session.Access.Absolute(path), followFinalLink, uses, cancellationToken).ConfigureAwait(false);
 		}
 
 		// The file stays the client's: it does what was asked for here, and closing it leaves it open.
@@ -70,9 +72,19 @@ internal sealed partial class SshSftpServerSession
 		}
 	}
 
+	/// <summary>Gets the file system of the session behind its checks, for the operations a network process forwards.</summary>
+	/// <remarks>
+	/// Unlike that of an added extension it follows a last link as the requests of the protocol do, unless
+	/// <paramref name="follows"/> says otherwise for an operation that asks for that.
+	/// </remarks>
+	public ISshSftpFileSystem Enforced(bool follows = true) => new CheckedFileSystem(this, follows);
+
 	private SshSftpServerAccess Access => access;
 
 	private ISshSftpFileSystem Files => files;
+
+	// For what must not follow a last link: a file system never does, and where it is forwarded that has to be said.
+	private ISshSftpFileSystem Unfollowing => Forwarding is { } other ? other.Unfollowing() : files;
 
 	/// <summary>The file system as an added extension gets it.</summary>
 	/// <remarks>
@@ -80,14 +92,27 @@ internal sealed partial class SshSftpServerSession
 	/// Specification: draft-ietf-secsh-filexfer-02 section 6.2.
 	/// </para>
 	/// </remarks>
-	private sealed class CheckedFileSystem(SshSftpServerSession session) : ISshSftpFileSystem
+	private sealed class CheckedFileSystem(SshSftpServerSession session, bool follows = false)
+		: ISshSftpFileSystem, ISshSftpDescribing, ISshSftpDeclaredSupport
 	{
+		public SshSftpSupport Support => session.Support;
+
+		public async ValueTask<SshSftpEntry> DescribeAsync(string path, bool followFinalLink, CancellationToken cancellationToken)
+		{
+			string resolved = await session.ResolveForAsync(path, followFinalLink, SshPathOperation.ReadAttributes, cancellationToken)
+				.ConfigureAwait(false);
+
+			return new SshSftpEntry(resolved, await session.Files.GetAttributesAsync(resolved, cancellationToken).ConfigureAwait(false));
+		}
+
 		public string HomeDirectory => session.Files.HomeDirectory;
 
 		public string TemporaryDirectory => session.Files.TemporaryDirectory;
 
 		public ValueTask<string> ResolvePathAsync(string path, bool followFinalLink, CancellationToken cancellationToken = default) =>
-			session.AllowedAsync(session.Access.Absolute(path), followFinalLink, [SshPathOperation.ReadAttributes], cancellationToken);
+			session.Forwarding is { } other
+				? other.ResolvePathAsync(session.Access.Absolute(path), followFinalLink, cancellationToken)
+				: session.AllowedAsync(session.Access.Absolute(path), followFinalLink, [SshPathOperation.ReadAttributes], cancellationToken);
 
 		public ValueTask<string?> FindHomeDirectoryAsync(string userName, CancellationToken cancellationToken = default) =>
 			userName == session.Access.UserName
@@ -104,9 +129,9 @@ internal sealed partial class SshSftpServerSession
 
 		public async ValueTask<ISshSftpDirectory> OpenDirectoryAsync(string path, CancellationToken cancellationToken = default)
 		{
-			string resolved = await CheckedAsync(path, SshPathOperation.List, cancellationToken).ConfigureAwait(false);
+			string resolved = await session.ResolveForAsync(path, follows, SshPathOperation.List, cancellationToken).ConfigureAwait(false);
 
-			return await session.Files.OpenDirectoryAsync(resolved, cancellationToken).ConfigureAwait(false);
+			return await Final.OpenDirectoryAsync(resolved, cancellationToken).ConfigureAwait(false);
 		}
 
 		public async ValueTask<SshSftpAttributes> GetAttributesAsync(string path, CancellationToken cancellationToken = default)
@@ -120,9 +145,9 @@ internal sealed partial class SshSftpServerSession
 		{
 			ArgumentNullException.ThrowIfNull(attributes);
 			string resolved = await session.AllowedAsync(
-				session.Access.Absolute(path), followFinalLink: false, ChangeUses(attributes), cancellationToken).ConfigureAwait(false);
+				session.Access.Absolute(path), follows, ChangeUses(attributes), cancellationToken).ConfigureAwait(false);
 			await session.Access.RecordAsync("set-attributes", resolved, cancellationToken).ConfigureAwait(false);
-			await session.Files.SetAttributesAsync(resolved, attributes, cancellationToken).ConfigureAwait(false);
+			await Final.SetAttributesAsync(resolved, attributes, cancellationToken).ConfigureAwait(false);
 		}
 
 		public async ValueTask RemoveFileAsync(string path, CancellationToken cancellationToken = default)
@@ -164,13 +189,15 @@ internal sealed partial class SshSftpServerSession
 
 		public async ValueTask<SshSftpSpace> GetSpaceAsync(string path, CancellationToken cancellationToken = default)
 		{
-			string resolved = await CheckedAsync(path, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
+			string resolved = await session.ResolveForAsync(path, follows, SshPathOperation.ReadAttributes, cancellationToken).ConfigureAwait(false);
 
-			return await session.Files.GetSpaceAsync(resolved, cancellationToken).ConfigureAwait(false);
+			return await Final.GetSpaceAsync(resolved, cancellationToken).ConfigureAwait(false);
 		}
 
 		// The session closes the file system, not an extension.
 		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+		private ISshSftpFileSystem Final => follows ? session.Files : session.Unfollowing;
 
 		// A last link is not followed, as no member of a file system follows one.
 		private ValueTask<string> CheckedAsync(string path, SshPathOperation operation, CancellationToken cancellationToken) =>

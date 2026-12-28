@@ -3,6 +3,8 @@
 	<!-- GBSSH001: the SFTP API is experimental, and the peer of these tests is an SFTP server. -->
 	<PropertyGroup>
 		<NoWarn>$(NoWarn);GBSSH001</NoWarn>
+		<!-- NETSDK1151: the tool is native AOT, so self-contained; the tests use its code and start it from a publish of its own. -->
+		<ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
 	</PropertyGroup>
 
 	<ItemGroup>

@@ -12,6 +12,10 @@ server.ConfigureAlgorithms(algorithms => algorithms.AddCertificates("my-app"));
 It adds the RSA with SHA-2 and ECDSA certificate algorithms. `AddWeakCertificateAlgorithms` adds those that sign with
 SHA-1 or DSA. `SshCertificate.Parse` checks the form only; a verifier decides whether a certificate is trusted.
 
+A user certificate with an end of validity gives a time-limited login, which is refused the public key subsystem: a key
+added there would outlive the certificate. The same holds for X.509 certificates, except one with no end (a date in the
+year 9999).
+
 ## Experimental status
 
 The feature is specified by Internet-Drafts only, so the whole `Ssh.Certificates` assembly is marked experimental

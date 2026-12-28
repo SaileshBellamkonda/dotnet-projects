@@ -22,7 +22,7 @@ namespace GoldBull.Ssh.Agent;
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container makes it.")]
 internal sealed class SshAgentEnvironmentSource : ISshSessionEnvironmentSource
 {
-	private const string VARIABLE = "SSH_AUTH_SOCK";
+	internal const string VARIABLE = "SSH_AUTH_SOCK";
 
 	public ValueTask<IReadOnlyDictionary<string, string>> GetVariablesAsync(ISshServerSession session, CancellationToken cancellationToken = default)
 	{

@@ -85,6 +85,7 @@ internal sealed class TelemetryRecorder : IDisposable
 			MeasurementTagValues.Enqueue(Text(tag.Value));
 		}
 
-		Measurements.Enqueue($"{instrument.Name} {Render(copy)}");
+		// What a network process measured is marked so; the tests of one process and of two read the rest alike.
+		Measurements.Enqueue($"{instrument.Name} {Render(copy.Where(static tag => tag.Key != "ssh.reported"))}");
 	}
 }

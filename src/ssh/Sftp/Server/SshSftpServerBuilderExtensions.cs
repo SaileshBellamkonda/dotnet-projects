@@ -5,6 +5,8 @@
 
 using System.Diagnostics.CodeAnalysis;
 
+using GoldBull.Ssh.Server.Accounts;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -65,6 +67,7 @@ public static class SshSftpServerBuilderExtensions
 		AddDefault<ISshSftpQuotaLedger>(scope, static _ => new SshSftpQuotaLedger());
 		AddDefault<ISshSftpBandwidthLimiter>(scope, static provider => new SshSftpBandwidthLimiter(provider.GetService<TimeProvider>()));
 		scope.Services.TryAddSingleton<SshSftpQuotaGates>();
+		AddDefault<ISshAccountService>(scope, provider => new SshSftpAccountFileService(provider, name));
 
 		SshSftpExtensionCatalog catalog = SshSftpExtensionCatalog.For(scope.Services);
 		_ = settings

@@ -3,8 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Runtime.Versioning;
 
+using GoldBull.Ssh.Server.Accounts;
 using GoldBull.Ssh.Server.Handlers;
 
 using Microsoft.Extensions.Logging;
@@ -25,6 +27,11 @@ namespace GoldBull.Ssh.Server.Terminal;
 /// A program leads its own session, with the variables named here and no descriptor of the server but its streams. The
 /// shell is started as it is, not as a login shell, and reads no profile. A process that leaves the session, or changes
 /// its account, is out of reach of the server. It needs glibc 2.34 or later on x86-64 or Arm64.
+/// </para>
+/// <para>
+/// For a login to an operating system account it runs in the process of that account and nowhere else: the shell is the
+/// account's, commands are run by it with <c>-c</c>, it starts in the account's home or <c>/</c> where there is none, and
+/// neither <see cref="SshTerminalOptions.ShellPath"/> nor <see cref="SshTerminalOptions.InheritedVariables"/> is used.
 /// </para>
 /// <para>
 /// A configured variable replaces one of the session, which replaces an inherited one. When child processes are not to
@@ -87,8 +94,19 @@ public sealed class SshLinuxTerminalHandler : ISshShellHandler, ISshCommandHandl
 	{
 		ArgumentNullException.ThrowIfNull(session);
 		cancellationToken.ThrowIfCancellationRequested();
-		string shell = _options.ShellPath ?? SYSTEM_SHELL;
-		string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+		SshAccount? account = session.User.Account;
+
+		// A session of an account runs only in a process of that account, whoever asks for it here.
+		if (account is not null && account.Id != SshLinuxNative.EffectiveUser().ToString(CultureInfo.InvariantCulture))
+		{
+			throw new IOException("This process is not that of the account.");
+		}
+
+		// The account's own shell, which may be one that refuses a login, and never the configured one in its place.
+		string shell = account is null ? _options.ShellPath ?? SYSTEM_SHELL
+			: account.Shell.Length == 0 ? SYSTEM_SHELL
+			: account.Shell;
+		string home = account?.HomeDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
 		try
 		{
@@ -120,7 +138,10 @@ public sealed class SshLinuxTerminalHandler : ISshShellHandler, ISshCommandHandl
 	{
 		Dictionary<string, string> variables = new(StringComparer.Ordinal);
 
-		foreach (string name in _options.InheritedVariables)
+		bool account = session.User.Account is not null;
+
+		// The environment of an account is built where its process is, so that nothing of this one's is taken over.
+		foreach (string name in account ? [] : _options.InheritedVariables)
 		{
 			if (Environment.GetEnvironmentVariable(name) is { } value)
 			{
@@ -133,7 +154,11 @@ public sealed class SshLinuxTerminalHandler : ISshShellHandler, ISshCommandHandl
 			variables["TERM"] = terminal.Type;
 		}
 
-		foreach ((string name, string value) in session.Environment.Concat(_options.Environment))
+		IEnumerable<KeyValuePair<string, string>> configured = account
+			? _options.Environment.Where(static one => one.Key is not ("HOME" or "USER" or "LOGNAME" or "SHELL"))
+			: _options.Environment;
+
+		foreach ((string name, string value) in session.Environment.Concat(configured))
 		{
 			variables[name] = value;
 		}

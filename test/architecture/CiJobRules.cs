@@ -37,6 +37,8 @@ internal static class CiJobRules
 
 	private const string OTHER_PLATFORMS_JOB = "build-other-os";
 
+	private const string SYSTEM_EXCLUSION = " --filter-not-trait Category=WindowsSystem";
+
 	// The exact filter of each, empty for none. The test action splits it at white space and keeps quotes as part of a value.
 	private static readonly (string Project, string Filter)[] _windowsSteps =
 	[
@@ -188,7 +190,9 @@ internal static class CiJobRules
 
 	private static bool IsSshStep(WorkflowTestStep step)
 		=> step.Project is { } project && CiTestSelectionRules.IsSshTestProject(project)
-			&& string.Equals(step.Options, CiTestSelectionRules.PENDING_EXCLUSION, StringComparison.Ordinal);
+			// An SSH project with tests that need SYSTEM leaves those to the step that runs them as SYSTEM.
+			&& (string.Equals(step.Options, CiTestSelectionRules.PENDING_EXCLUSION, StringComparison.Ordinal)
+				|| string.Equals(step.Options, CiTestSelectionRules.PENDING_EXCLUSION + SYSTEM_EXCLUSION, StringComparison.Ordinal));
 
 	private static string DescribeWindowsSteps()
 		=> string.Join(", ", _windowsSteps.Select(static allowed => allowed.Project + (allowed.Filter.Length == 0 ? " without a filter" : $" with the filter '{allowed.Filter}'")))

@@ -222,6 +222,7 @@
     <Project Path="src/ssh/Server/Ssh.Server.csproj" />
     <Project Path="src/ssh/Server/Abstractions/Ssh.Server.Abstractions.csproj" />
     <Project Path="src/ssh/Server/Policy/Ssh.Server.Policy.csproj" />
+    <Project Path="src/ssh/Server/Accounts/Ssh.Server.Accounts.csproj" />
     <Project Path="src/ssh/Server/Admin/Ssh.Server.Admin.csproj" />
     <Project Path="src/ssh/Server/Terminal/Ssh.Server.Terminal.csproj" />
   </Folder>
@@ -503,6 +504,8 @@
     <Project Path="test/ssh/Client/Ssh.Client.Tests.csproj" />
     <Project Path="test/ssh/Server/Ssh.Server.Tests.csproj" />
     <Project Path="test/ssh/TestKit/Ssh.TestKit.csproj" />
+    <Project Path="test/ssh/FrontEndHost/Ssh.FrontEndHost.csproj" />
+    <Project Path="test/ssh/SeparationHost/Ssh.SeparationHost.csproj" />
     <Project Path="test/ssh/Agent/Ssh.Agent.Tests.csproj" />
     <Project Path="test/ssh/PublicKeys/Ssh.PublicKeys.Tests.csproj" />
     <Project Path="test/ssh/Recording/Ssh.Recording.Tests.csproj" />
@@ -562,8 +565,10 @@
   </Folder>
   <Folder Name="/test/ssh/Server/">
     <Project Path="test/ssh/Server/Policy/Ssh.Server.Policy.Tests.csproj" />
+    <Project Path="test/ssh/Server/Accounts/Ssh.Server.Accounts.Tests.csproj" />
     <Project Path="test/ssh/Server/Admin/Ssh.Server.Admin.Tests.csproj" />
     <Project Path="test/ssh/Server/Terminal/Ssh.Server.Terminal.Tests.csproj" />
+    <Project Path="test/ssh/Server/TestKit/Ssh.Server.TestKit.csproj" />
   </Folder>
   <Folder Name="/test/ssh/Extensions/">
     <Project Path="test/ssh/Extensions/Experimental/Ssh.Extensions.Experimental.Tests.csproj" />

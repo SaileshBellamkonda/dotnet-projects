@@ -10,5 +10,6 @@
 		<Using Include="GoldBull.Ssh.Server.Defence" />
 		<Using Include="GoldBull.Ssh.Server.Features" />
 		<Using Include="GoldBull.Ssh.Server.Hosting" />
+		<Using Include="GoldBull.Ssh.Server.Separation" />
 	</ItemGroup>
 </Project>

@@ -6,6 +6,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 
+using GoldBull.Ssh.Server.Authority;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -68,6 +70,7 @@ internal sealed class ServerHost : IAsyncDisposable
 			builder.AddHostKey(OWNER, "test", _hostKey);
 		}
 
+		ServerAuthorities.Add(services, ServerAuthorities.UnderTest);
 		configure?.Invoke(builder);
 		_provider = services.BuildServiceProvider();
 	}
@@ -81,6 +84,8 @@ internal sealed class ServerHost : IAsyncDisposable
 	public ISshServerConnections Connections => _provider.GetRequiredService<ISshServerConnections>();
 
 	public ISshCarrierServer CarrierServer => _provider.GetRequiredService<ISshCarrierServer>();
+
+	public ISshCarrierRelay CarrierRelay => _provider.GetRequiredService<ISshCarrierRelay>();
 
 	/// <summary>Makes a host and starts it.</summary>
 	public static async Task<ServerHost> StartAsync(

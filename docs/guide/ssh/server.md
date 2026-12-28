@@ -28,6 +28,11 @@ services.AddSshServer()
 `ISshRegistry` of a container that called `AddSsh`. Without a `UpdateListenOptions` call the server listens on port 22
 of every address of the host.
 
+`AddHostKeyFile("my-app", "host", "/etc/my-app/host_key", passphrase)` adds a host key from a private key file in place
+of a signer you read yourself; the passphrase is left out for an unencrypted file. A server with
+[operating system accounts](accounts.md#files-that-root-alone-may-change) checks the owner, the rights and the folders
+of such a file before it starts.
+
 The server refuses whatever nothing allows:
 
 - A server lets nobody log in until an authorization policy allows it. Every registered policy is asked, and a denial
@@ -42,14 +47,21 @@ The server refuses whatever nothing allows:
 
 | Verb | Selects |
 |---|---|
-| `UseTerminalHandler` | the built-in handler: shells and commands as processes of the server's account |
+| `UseTerminalHandler` | the built-in handler: shells and commands as processes of the server's account, or of the user's [operating system account](accounts.md) |
 | `UseShellHandler` | what starts shells |
 | `UseCommandHandler` | what starts commands |
 | `ConfigureChannels` with `AddSubsystem` | a subsystem |
 
 `Ssh.Server.Terminal` holds the built-in handler. A process gets the variables named in `SshTerminalOptions` and those
-that authorization let the client set, and nothing else of the server's environment. ⚠️ Its Windows side has not run on
-Windows.
+that authorization let the client set, and nothing else of the server's environment. The server's separated mode
+has run on Windows in CI only; [operating system accounts](accounts.md#windows) turn it on.
 
 SFTP is added with [its own verbs](sftp.md), and forwarding with [the forwarding verbs](tunnels.md). Policies,
 brute-force protection, administration and recording are in [SSH operations](operations.md).
+
+## Users as operating system accounts
+
+On Linux and Windows, `Ssh.Server.Accounts` makes the users of the server the accounts of the system: the system checks
+their passwords (PAM on Linux), login keys are read from their home or profile folders, and every program runs as the
+account that logged in. See [SSH server with operating system accounts](accounts.md). Windows support is
+[new](accounts.md#windows).

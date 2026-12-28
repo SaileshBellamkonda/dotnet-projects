@@ -36,6 +36,9 @@ internal sealed class SshSftpServerAccess(
 
 	public string UserName => user.UserName;
 
+	/// <summary>Sets whether another process judges and records what is asked here, which then does neither.</summary>
+	public bool JudgedElsewhere { private get; init; }
+
 	/// <summary>Makes a path of the client absolute, and refuses one that no file system is to see.</summary>
 	/// <exception cref="SshSftpException">Thrown when the path holds a null character or is too long.</exception>
 	public string Absolute(string path)
@@ -70,6 +73,11 @@ internal sealed class SshSftpServerAccess(
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A policy that fails denies.")]
 	public async ValueTask DemandAsync(string path, SshPathOperation operation, CancellationToken cancellationToken)
 	{
+		if (JudgedElsewhere)
+		{
+			return;
+		}
+
 		SshPathRequest asked = new() { User = user, Connection = connection, Path = path, Operation = operation };
 		bool granted = false;
 		bool held = false;
@@ -114,6 +122,11 @@ internal sealed class SshSftpServerAccess(
 	/// <exception cref="SshSftpException">Thrown when the event cannot be taken; the operation is then not carried out.</exception>
 	public async ValueTask RecordAsync(string action, string path, CancellationToken cancellationToken, string? other = null)
 	{
+		if (JudgedElsewhere)
+		{
+			return;
+		}
+
 		SshAuditEvent done = new()
 		{
 			Type = SshAuditEventTypes.FILE_OPERATION,

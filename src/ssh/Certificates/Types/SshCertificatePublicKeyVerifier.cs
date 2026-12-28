@@ -27,6 +27,10 @@ namespace GoldBull.Ssh.Certificates.Types;
 /// signature of the key types here says that the user was verified.
 /// </para>
 /// <para>
+/// A certificate with an end of validity gives a time-limited login (<see cref="SshRestrictionNames.EXPIRES"/>),
+/// which may not change the keys of the user: a key added so would outlive the certificate.
+/// </para>
+/// <para>
 /// The authorities, their scopes and the lists are read when the verifier is made; the revoked serial numbers and the
 /// <see cref="SshCertificateTrustOptions.RevocationChecker"/> are asked at every login.
 /// </para>
@@ -137,8 +141,18 @@ public sealed class SshCertificatePublicKeyVerifier : ISshPublicKeyVerifier
 			Restrict(restrictions, SshRestrictionNames.FORCED_SUBSYSTEM);
 		}
 
+		if (certificate.ValidBefore != ulong.MaxValue)
+		{
+			Restrict(restrictions, SshRestrictionNames.EXPIRES, End(certificate.ValidBefore));
+		}
+
 		return null;
 	}
+
+	// The field holds more seconds than a date can name.
+	private static string End(ulong validBefore) => DateTimeOffset
+		.FromUnixTimeSeconds((long)Math.Min(validBefore, (ulong)DateTimeOffset.MaxValue.ToUnixTimeSeconds()))
+		.ToString("O", CultureInfo.InvariantCulture);
 
 	// Critical, so that a server which cannot apply one refuses the login.
 	private static void Restrict(List<SshAuthorizedKeyOption> restrictions, string name, string value = "") =>
