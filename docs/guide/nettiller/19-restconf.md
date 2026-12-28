@@ -145,6 +145,9 @@ renewed certificate with the same key keeps its pin.
   it (signatures, validity periods, basic constraints and the server-authentication usage), and then the server certificate
   must name the host of the device. A .NET server never sends its self-signed root, and many servers leave their root out,
   so a pin on a root does not work against them. **Pin an intermediate, or the server certificate itself.**
+- **A pinned issuer is trusted until you remove its pin.** `CheckRevocation` checks the certificate of the server, but it
+  cannot be relied on to notice that the pinned authority itself was revoked. Remove the pin when the authority is
+  compromised.
 - **The host name** has to be in the subject alternative names of the certificate, as a DNS name or an IP address. A name in
   the Common Name of the subject only is refused. Only a pin on the server certificate skips the name.
 - **`CheckRevocation`** is on by default (RFC 7589 section 5, RFC 5280 section 6.1.3). A revoked certificate is refused, and
