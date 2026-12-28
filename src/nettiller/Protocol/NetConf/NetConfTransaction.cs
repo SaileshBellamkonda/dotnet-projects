@@ -37,15 +37,41 @@ internal static class NetConfTransaction
 		List<NetConfRpcError> warnings = [.. (await session.LockAsync(request.Target, writing: null, cancellationToken).ConfigureAwait(false)).Errors];
 		try
 		{
-			warnings.AddRange((await session.EditConfigAsync(request, edit, writing, cancellationToken).ConfigureAwait(false)).Errors);
-			if (candidate)
+			bool continued = false;
+			try
+			{
+				warnings.AddRange((await session.EditConfigAsync(request, edit, writing, cancellationToken).ConfigureAwait(false)).Errors);
+			}
+			catch (DeviceConfigException ex) when (CanContinue(request, confirmed, session) && ex.GetNetConfErrors().Any(static error => error.Tag is "data-exists" or "data-missing"))
+			{
+				// The candidate already holds what a pending commit applied, so only the follow-up is left to send.
+				_ = await session.DiscardChangesAsync(writing: null, cancellationToken).ConfigureAwait(false);
+				if (!await TryContinueAsync(session, confirmed!.Value, warnings, writing, cancellationToken).ConfigureAwait(false))
+				{
+					throw;
+				}
+
+				continued = true;
+			}
+
+			if (candidate && !continued)
 			{
 				if (request.Validate)
 				{
 					warnings.AddRange((await session.ValidateAsync(NetConfDatastore.Candidate, cancellationToken).ConfigureAwait(false)).Errors);
 				}
 
-				warnings.AddRange((await CommitAsync(session, confirmed ?? default, writing, cancellationToken).ConfigureAwait(false)).Errors);
+				try
+				{
+					warnings.AddRange((await CommitAsync(session, confirmed ?? default, writing, cancellationToken).ConfigureAwait(false)).Errors);
+				}
+				catch (DeviceConfigException) when (CanContinue(request, confirmed, session))
+				{
+					if (!await TryContinueAsync(session, confirmed!.Value, warnings, writing, cancellationToken).ConfigureAwait(false))
+					{
+						throw;
+					}
+				}
 			}
 		}
 		catch (NetTillerException) when (!session.IsBroken)
@@ -104,6 +130,23 @@ internal static class NetConfTransaction
 		}
 
 		return string.Join('\n', steps);
+	}
+
+	private static bool CanContinue(NetConfEditRequest request, NetConfCommit? confirmed, NetConfSession session) => request.ContinuePending && confirmed is not null && !session.IsBroken;
+
+	// A follow-up names the pending commit with persist-id and keeps its token; a device with no commit under that token refuses it.
+	private static async Task<bool> TryContinueAsync(NetConfSession session, NetConfCommit confirmed, List<NetConfRpcError> warnings, Action writing, CancellationToken cancellationToken)
+	{
+		try
+		{
+			NetConfCommit followUp = new(confirmed.ConfirmTimeout, PersistId: confirmed.Persist);
+			warnings.AddRange((await CommitAsync(session, followUp, writing, cancellationToken).ConfigureAwait(false)).Errors);
+			return true;
+		}
+		catch (DeviceConfigException) when (!session.IsBroken)
+		{
+			return false;
+		}
 	}
 
 	// Without a reply to the commit nothing says whether the device applied it, whatever ended the wait, a cancellation included.

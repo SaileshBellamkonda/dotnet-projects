@@ -5,7 +5,6 @@
     "deviceType": "DeviceType",
     "enterSequence": "EnterSequence"
   },
-  "target": "Startup",
   "additionalData": {
     "AdditionalDataKey": "AdditionalDataValue"
   }

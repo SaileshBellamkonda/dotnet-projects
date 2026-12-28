@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Engine;
+
 namespace GoldBull.NetTiller.Protocol.NetConf.Workflow.Steps;
 
 /// <summary>
@@ -147,26 +149,75 @@ public sealed class NetConfStepIdempotencyTests
 
 		// Act
 		(_, string change) = await NetConfStepHost.FailureOfAsync(() => steps.ApplyChangeAsync(new NetConfApplyChangeStepRequestV1(Create()) { IdempotencyKey = value }, TestContext.Current.CancellationToken));
-		(_, string confirmed) = await NetConfStepHost.FailureOfAsync(() => steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(Create()) { IdempotencyKey = value }, TestContext.Current.CancellationToken));
+		(_, string confirmed) = await NetConfStepHost.FailureOfAsync(() => steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(Create()) { IdempotencyKey = value }, cancellationToken: TestContext.Current.CancellationToken));
 
 		// Assert
 		Assert.Equal([DeviceErrorCodes.UNSUPPORTED, DeviceErrorCodes.UNSUPPORTED], [change, confirmed]);
 		Assert.Empty(client.Calls);
 	}
 
-	[Fact(Timeout = 30_000)]
-	public async Task ApplyConfirmedAsync_WhileAConfirmedCommitIsPending_IsDeviceBusyAndReadsNothing()
+	private static StepRunContext Run(string instance = "order-7", string? execution = "0f8fad5bd9cb469fa165f3bd5ae8a1b2", string step = "NetConf/ApplyConfirmed") =>
+		new() { Instance = new WorkflowInstanceId { InstanceId = instance, ExecutionId = execution }, StepName = step };
+
+	private static async Task<NetConfFakeClient> ApplyConfirmedAsync(CancellationToken cancellationToken, params (NetConfApplyConfirmedStepRequestV1 Request, StepRunContext? Context)[] deliveries)
 	{
-		// Arrange: a pending confirmed commit refuses the next lock (RFC 6241 section 7.5), which the client raises as a busy device.
-		NetConfFakeClient client = new() { Answer = (_, _) => Task.FromException<NetConfResult>(new DeviceBusyException("lock-denied") { IsRetriable = true, DeviceStateImpact = DeviceStateImpact.None }) };
+		NetConfFakeClient client = new();
 		await using ServiceProvider provider = NetConfStepHost.Build(client);
+		foreach ((NetConfApplyConfirmedStepRequestV1 request, StepRunContext? context) in deliveries)
+		{
+			_ = await NetConfStepHost.Steps(provider).ApplyConfirmedAsync(request, context, cancellationToken);
+		}
+
+		return client;
+	}
+
+	[Fact(Timeout = 30_000)]
+	public async Task ApplyConfirmedAsync_DeliveredAgain_AsksToContinueTheSameToken()
+	{
+		// Arrange: a delivery repeats the input and the execution; the request is read again from the history, so it is a new object.
+		NetConfApplyConfirmedStepRequestV1 request = new(NetConfWriteStepTests.CONFIG);
 
 		// Act
-		(_, string code) = await NetConfStepHost.FailureOfAsync(() => NetConfStepHost.Steps(provider).ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(Create()) { IdempotencyKey = "k" }, TestContext.Current.CancellationToken));
+		NetConfFakeClient client = await ApplyConfirmedAsync(TestContext.Current.CancellationToken, (request, Run()), (request with { }, Run()));
 
 		// Assert
-		Assert.Equal(DeviceErrorCodes.DEVICE_BUSY, code);
-		Assert.Equal(["apply-confirmed"], client.Calls);
+		Assert.All(client.Edits, static edit => Assert.True(edit.ContinuePending));
+		Assert.Matches(@"^[A-Za-z0-9_\-]{43}$", client.Edits[0].PersistToken!);
+		Assert.Equal(client.Edits[0].PersistToken, client.Edits[1].PersistToken);
+	}
+
+	[Fact(Timeout = 30_000)]
+	public async Task ApplyConfirmedAsync_ForAnotherExecutionStepOrRequest_UsesAnotherToken()
+	{
+		// Arrange
+		NetConfApplyConfirmedStepRequestV1 request = new(NetConfWriteStepTests.CONFIG);
+
+		// Act
+		NetConfFakeClient client = await ApplyConfirmedAsync(
+			TestContext.Current.CancellationToken,
+			(request, Run()),
+			(request, Run(instance: "order-8")),
+			(request, Run(execution: "7c9e6679742540de944be07fc1f90ae7")),
+			(request, Run(step: "lab/NetConf/ApplyConfirmed")),
+			(request with { Connection = new DeviceConnectionOverrideV2(NetConfStepHost.HOST) }, Run()),
+			(request with { ConfigXml = """<a xmlns="urn:x"><b>2</b></a>""" }, Run()));
+
+		// Assert
+		Assert.Equal(6, client.Edits.Select(static edit => edit.PersistToken).Distinct().Count());
+	}
+
+	[Theory(Timeout = 30_000)]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task ApplyConfirmedAsync_WithoutAnExecution_LeavesTheTokenToTheClient(bool withContext)
+	{
+		// Act
+		NetConfFakeClient client = await ApplyConfirmedAsync(TestContext.Current.CancellationToken, (new NetConfApplyConfirmedStepRequestV1(NetConfWriteStepTests.CONFIG), withContext ? Run(execution: null) : null));
+
+		// Assert
+		NetConfEditRequest edit = Assert.Single(client.Edits);
+		Assert.Null(edit.PersistToken);
+		Assert.False(edit.ContinuePending);
 	}
 
 	private static NetConfFakeClient RefusingConfirm(string? data) => new()

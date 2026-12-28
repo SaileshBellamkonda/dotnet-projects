@@ -6,7 +6,6 @@
     "deviceType": "DeviceType",
     "enterSequence": "EnterSequence"
   },
-  "target": "Startup",
   "defaultOperation": "None",
   "validate": true,
   "confirmTimeoutSeconds": 22,

@@ -3,8 +3,13 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Buffers.Text;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+
+using GoldBull.Workflow.Engine;
 
 namespace GoldBull.NetTiller.Protocol.NetConf.Workflow.Steps;
 
@@ -57,14 +62,13 @@ internal sealed partial class NetConfSteps
 	}
 
 	/// <inheritdoc/>
-	public async Task<NetConfApplyConfirmedStepResultV1> ApplyConfirmedAsync(NetConfApplyConfirmedStepRequestV1 request, CancellationToken cancellationToken = default)
+	public async Task<NetConfApplyConfirmedStepResultV1> ApplyConfirmedAsync(NetConfApplyConfirmedStepRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
 		DeviceStepRunner runner = _context.Runner;
 		string step = NetConfStepConstants.STEP_NETCONF_APPLY_CONFIRMED_NAME;
 		DeviceTarget target = runner.ResolveTarget(request.Connection);
-		Refuse(runner, step, target, request.Target == NetConfStepDatastore.Candidate ? null : TARGET_REFUSED);
 		Refuse(runner, step, target, request.ConfirmTimeoutSeconds >= 1 ? null : TIMEOUT_REFUSED);
 		_ = Elements(runner, step, target, request.ConfigXml, request.DefaultOperation, request.IdempotencyKey);
 
@@ -73,7 +77,8 @@ internal sealed partial class NetConfSteps
 			target,
 			async token =>
 			{
-				NetConfEditRequest edit = Edit(request.ConfigXml, request.Target, request.DefaultOperation, request.Validate, request.DryRun);
+				string? persist = PersistToken(context, request);
+				NetConfEditRequest edit = Edit(request.ConfigXml, NetConfStepDatastore.Candidate, request.DefaultOperation, request.Validate, request.DryRun) with { PersistToken = persist, ContinuePending = persist is not null };
 				NetConfResult result = await Guard(runner, step, target, () => _client.ApplyConfirmedAsync(target, edit, TimeSpan.FromSeconds(request.ConfirmTimeoutSeconds), token)).ConfigureAwait(false);
 				bool executed = result.PlannedText is null;
 				return new NetConfApplyConfirmedStepResultV1(executed, executed, result.PersistId) { PlannedText = Planned(runner, result), Warnings = Warnings(runner, result) };
@@ -134,7 +139,6 @@ internal sealed partial class NetConfSteps
 		DeviceStepRunner runner = _context.Runner;
 		string step = NetConfStepConstants.STEP_NETCONF_DISCARD_CHANGES_NAME;
 		DeviceTarget target = runner.ResolveTarget(request.Connection);
-		Refuse(runner, step, target, request.Target == NetConfStepDatastore.Candidate ? null : TARGET_REFUSED);
 
 		return await runner.RunAsync(
 			step,
@@ -157,6 +161,18 @@ internal sealed partial class NetConfSteps
 		bool usable = !string.IsNullOrWhiteSpace(key) && key.Length <= NetConfStepConstants.MAX_IDEMPOTENCY_KEY_LENGTH;
 		Refuse(runner, step, target, usable || !NetConfStepData.Creates(elements) ? null : KEY_REQUIRED);
 		return elements;
+	}
+
+	// The same for every delivery of one request by one execution, and not to be guessed from the device: the key is the random identifier of the execution.
+	private static string? PersistToken(StepRunContext? context, NetConfApplyConfirmedStepRequestV1 request)
+	{
+		if (context?.Instance.ExecutionId is not { Length: > 0 } execution)
+		{
+			return null;
+		}
+
+		string identity = string.Join('\n', context.Instance.InstanceId, context.StepName, JsonPayloadSerializer.Default.Serialize(request));
+		return Base64Url.EncodeToString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(execution), Encoding.UTF8.GetBytes(identity)));
 	}
 
 	// The read is of the running configuration: what a change left there is what it did, whichever datastore it edited.

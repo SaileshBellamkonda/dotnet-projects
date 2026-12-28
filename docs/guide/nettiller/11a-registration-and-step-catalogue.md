@@ -516,7 +516,7 @@ takes one request record (`NetConf<Verb>StepRequestV1`) and returns one result r
 | `NetConf/Get` | Read | No | Yes | The running configuration and the state data, with an optional subtree filter. |
 | `NetConf/GetConfig` | Read | No | Yes | One datastore, with an optional subtree filter. |
 | `NetConf/ApplyChange` | Write | Yes | **Conditional** | Lock, edit, validate when asked, commit and unlock in one session. A `delete` of data that is gone and a `create` of data that exists are refused. |
-| `NetConf/ApplyConfirmed` | Write | Yes | **No** | A commit that the device reverts unless it is confirmed in time. |
+| `NetConf/ApplyConfirmed` | Write | Yes | Yes, while the commit is pending or reverted | A commit that the device reverts unless it is confirmed in time. |
 | `NetConf/ConfirmCommit` | Write | Yes | **Conditional** | A second delivery is refused unless `ExpectedConfigXml` lets the step see that the change is in place. |
 | `NetConf/DiscardChanges` | Write | Yes | Yes | Resets the candidate datastore, including what other sessions left in it. |
 
@@ -536,10 +536,15 @@ Behaviour worth knowing:
   equal. The check is narrow: a request that also deletes, removes or replaces, or that saves to startup, is never skipped.
 - **A confirmed commit.** `ApplyConfirmed` returns the persist id in `PersistId`; `ConfirmCommit` takes it. The default
   confirm timeout is 120 seconds. A workflow that fails between the two steps needs no rollback: the device reverts by itself.
-  Treat the persist id as a secret; it is in the workflow history.
-- **A repeated `ApplyConfirmed`.** While the first commit is pending, the device refuses the lock of the second delivery
-  (`DeviceBusy`). The engine retries until the first commit reverts, then applies again with a new id, so the configuration
-  flaps and the first id is lost. Keep the confirm timeout short.
+  Treat the persist id as a secret.
+- **A repeated `ApplyConfirmed`.** The persist id is derived from the workflow execution, the step and the request, so a
+  second delivery uses the id of the first. When the device refuses the repeat because that commit is pending, the client sends
+  a follow-up commit that names the id (RFC 6241 section 8.4.1): nothing is reverted, the timer restarts and the result holds
+  the same id. After a revert the step applies the change again. Two calls with an equal request in one execution are one
+  change.
+- **Why the history holds the persist id.** `ConfirmCommit` runs in another step and needs it, and the engine passes values
+  between steps through the history. Anyone who can read the history can confirm or continue that one commit until it ends.
+  Logs and recordings mask the id.
 - **A repeated `ConfirmCommit`.** A commit that was confirmed already has no id any more and the device refuses it. With
   `ExpectedConfigXml` (the configuration of the confirmed commit) the step reads the running configuration and succeeds with
   `AlreadyConfirmed = true` when it is there.

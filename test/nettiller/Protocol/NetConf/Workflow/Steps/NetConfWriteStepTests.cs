@@ -75,8 +75,8 @@ public sealed class NetConfWriteStepTests
 		INetConfSteps steps = NetConfStepHost.Steps(provider);
 
 		// Act
-		NetConfApplyConfirmedStepResultV1 first = await steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG), TestContext.Current.CancellationToken);
-		_ = await steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG) { ConfirmTimeoutSeconds = 45, Validate = true }, TestContext.Current.CancellationToken);
+		NetConfApplyConfirmedStepResultV1 first = await steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG), cancellationToken: TestContext.Current.CancellationToken);
+		_ = await steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG) { ConfirmTimeoutSeconds = 45, Validate = true }, cancellationToken: TestContext.Current.CancellationToken);
 
 		// Assert
 		Assert.True(first is { Committed: true, Executed: true, PersistId: PERSIST });
@@ -107,7 +107,7 @@ public sealed class NetConfWriteStepTests
 	private static Func<INetConfSteps, CancellationToken, Task> Verb(string verb) => verb switch
 	{
 		"apply-change" => static (steps, token) => steps.ApplyChangeAsync(new NetConfApplyChangeStepRequestV1(CONFIG), token),
-		"apply-confirmed" => static (steps, token) => steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG), token),
+		"apply-confirmed" => static (steps, token) => steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG), cancellationToken: token),
 		"confirm-commit" => static (steps, token) => steps.ConfirmCommitAsync(new NetConfConfirmCommitStepRequestV1(PERSIST), token),
 		_ => static (steps, token) => steps.DiscardChangesAsync(new NetConfDiscardChangesStepRequestV1(), token),
 	};
@@ -192,7 +192,7 @@ public sealed class NetConfWriteStepTests
 
 		// Act
 		(_, string change) = await NetConfStepHost.FailureOfAsync(() => steps.ApplyChangeAsync(new NetConfApplyChangeStepRequestV1(config!), TestContext.Current.CancellationToken));
-		(_, string confirmed) = await NetConfStepHost.FailureOfAsync(() => steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(config!), TestContext.Current.CancellationToken));
+		(_, string confirmed) = await NetConfStepHost.FailureOfAsync(() => steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(config!), cancellationToken: TestContext.Current.CancellationToken));
 		string confirm = DeviceErrorCodes.UNSUPPORTED;
 		if (config is not null)
 		{
@@ -204,7 +204,7 @@ public sealed class NetConfWriteStepTests
 		Assert.Empty(client.Calls);
 	}
 
-	public static TheoryData<string> Refused { get; } = ["datastore", "operation", "confirmed-target", "confirm-timeout", "too-long", "discard-target", "persist-null", "persist-short", "persist-characters"];
+	public static TheoryData<string> Refused { get; } = ["datastore", "operation", "confirm-timeout", "too-long", "persist-null", "persist-short", "persist-characters"];
 
 	[Theory(Timeout = 30_000)]
 	[MemberData(nameof(Refused))]
@@ -219,10 +219,8 @@ public sealed class NetConfWriteStepTests
 		{
 			"datastore" => () => steps.ApplyChangeAsync(new NetConfApplyChangeStepRequestV1(CONFIG) { Target = NetConfStepDatastore.Startup }, token),
 			"operation" => () => steps.ApplyChangeAsync(new NetConfApplyChangeStepRequestV1(CONFIG) { DefaultOperation = (NetConfStepDefaultOperation)9 }, token),
-			"confirmed-target" => () => steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG) { Target = NetConfStepDatastore.Running }, token),
-			"confirm-timeout" => () => steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG) { ConfirmTimeoutSeconds = 0 }, token),
+			"confirm-timeout" => () => steps.ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG) { ConfirmTimeoutSeconds = 0 }, cancellationToken: token),
 			"too-long" => () => steps.ApplyChangeAsync(new NetConfApplyChangeStepRequestV1($"<a xmlns=\"urn:x\">{new string('x', NetConfStepConstants.MAX_CONFIG_LENGTH)}</a>"), token),
-			"discard-target" => () => steps.DiscardChangesAsync(new NetConfDiscardChangesStepRequestV1 { Target = NetConfStepDatastore.Running }, token),
 			"persist-null" => () => steps.ConfirmCommitAsync(new NetConfConfirmCommitStepRequestV1(null!), token),
 			"persist-short" => () => steps.ConfirmCommitAsync(new NetConfConfirmCommitStepRequestV1("short"), token),
 			_ => () => steps.ConfirmCommitAsync(new NetConfConfirmCommitStepRequestV1("abcdefghijklmno pqr"), token),
@@ -245,7 +243,7 @@ public sealed class NetConfWriteStepTests
 		await using ServiceProvider provider = NetConfStepHost.Build(client);
 
 		// Act
-		(_, string code) = await NetConfStepHost.FailureOfAsync(() => NetConfStepHost.Steps(provider).ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG), TestContext.Current.CancellationToken));
+		(_, string code) = await NetConfStepHost.FailureOfAsync(() => NetConfStepHost.Steps(provider).ApplyConfirmedAsync(new NetConfApplyConfirmedStepRequestV1(CONFIG), cancellationToken: TestContext.Current.CancellationToken));
 
 		// Assert
 		Assert.Equal(DeviceErrorCodes.UNSUPPORTED, code);

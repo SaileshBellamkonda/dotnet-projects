@@ -52,6 +52,16 @@ public sealed record NetConfEditRequest
 	/// <value>16 to 256 ASCII letters, digits, <c>.</c>, <c>_</c>, <c>~</c> or <c>-</c>, hard to guess; <see langword="null"/> (the default) for one that the client makes. Only a confirmed commit uses it.</value>
 	public string? PersistToken { get; init; }
 
+	/// <summary>
+	/// Gets whether a confirmed commit that is pending under <see cref="PersistToken"/> is continued, so that a request can be delivered again.
+	/// </summary>
+	/// <value><see langword="false"/> by default. It needs <see cref="PersistToken"/>, and only <see cref="INetConfClient.ApplyConfirmedAsync"/> reads it.</value>
+	/// <remarks>
+	/// <para>Specification: RFC 6241 sections 7.2 and 8.4.1. When the device refuses the commit, or refuses the edit because the data was already created or deleted, the client sends a follow-up commit that names the token with <c>persist-id</c>.
+	/// The device accepts it only for the commit that is pending under the token, and restarts its timer; otherwise the refusal stands and nothing changes. Give one token to one change only: a continued request whose edit was refused commits no edit.</para>
+	/// </remarks>
+	public bool ContinuePending { get; init; }
+
 	/// <inheritdoc/>
 	public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"NetConfEditRequest {{ Target = {Target}, Length = {ConfigXml.Length}, DryRun = {DryRun} }}");
 }

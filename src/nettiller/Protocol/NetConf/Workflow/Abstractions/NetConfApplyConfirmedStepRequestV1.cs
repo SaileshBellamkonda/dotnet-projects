@@ -14,13 +14,15 @@ namespace GoldBull.NetTiller.Protocol.NetConf.Workflow;
 /// <param name="Connection">Optional per-request override of the connection target. <see langword="null"/> to use the configured target, which is the normal case. The port of a request is the NETCONF port; leave it <see langword="null"/> for 6513.</param>
 /// <remarks>
 /// <para>
-/// Specification: RFC 6241 section 8.4. The commit uses a persist token that the step has the client make, so that another step confirms it; the token is in <see cref="NetConfApplyConfirmedStepResultV1.PersistId"/>.
+/// Specification: RFC 6241 section 8.4. The commit uses a persist token, so that another step confirms it; the token is in <see cref="NetConfApplyConfirmedStepResultV1.PersistId"/>. Only the candidate datastore takes a confirmed commit.
 /// </para>
 /// <para>
 /// An unconfirmed commit reverts by itself at the timeout, so a workflow that fails between steps needs no rollback step. The step never takes over a pending commit that it did not start.
 /// </para>
 /// <para>
-/// <b>Delivering the step again is not idempotent.</b> While the first commit is pending, the <c>lock</c> of a second delivery is refused and the step fails with <c>[NT:DeviceBusy]</c>; the engine retries until the first commit reverts at its timeout, then the step applies again with a new token. The configuration flaps and the first token is lost. If the retry window is shorter than the timeout the step fails. Keep the timeout short.
+/// <b>Delivering the step again.</b> The token is derived from the workflow execution, the step and this request, so a second delivery uses the token of the first. While that commit is pending, the client sends a follow-up commit that names it
+/// (RFC 6241 section 8.4.1): the commit goes on, its timer restarts and the result holds the same token. After a revert the step applies the change again. A second call of the step with an equal request in one execution is a delivery of
+/// the same change. Without an execution (a step called outside a worker) the token is random and a second delivery is refused.
 /// </para>
 /// <para>
 /// The request is kept verbatim in the workflow history, so never put a secret in <see cref="ConfigXml"/>.
@@ -29,12 +31,6 @@ namespace GoldBull.NetTiller.Protocol.NetConf.Workflow;
 /// <seealso cref="NetConfApplyConfirmedStepResultV1"/>
 public sealed record NetConfApplyConfirmedStepRequestV1(string ConfigXml, DeviceConnectionOverrideV2? Connection = null) : BaseInput
 {
-	/// <summary>
-	/// Gets the datastore that is edited.
-	/// </summary>
-	/// <value><see cref="NetConfStepDatastore.Candidate"/>, the only datastore that a confirmed commit changes; another value is refused.</value>
-	public NetConfStepDatastore Target { get; init; } = NetConfStepDatastore.Candidate;
-
 	/// <summary>
 	/// Gets the operation for the parts that carry none.
 	/// </summary>

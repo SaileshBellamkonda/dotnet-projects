@@ -38,6 +38,18 @@ internal sealed class NetConfLoopbackConnector : INetConfConnector, IAsyncDispos
 		return ValueTask.FromResult(pair.Channel.Stream);
 	}
 
+	// The server answers close-session before it ends the session, so a client can be done while the end is still to come.
+	internal async Task SessionsEndedAsync(CancellationToken cancellationToken)
+	{
+		Task[] serving;
+		lock (_gate)
+		{
+			serving = [.. _serving];
+		}
+
+		await Task.WhenAll(serving).WaitAsync(TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+	}
+
 	public async ValueTask DisposeAsync()
 	{
 		InMemoryChannelPair[] pairs;

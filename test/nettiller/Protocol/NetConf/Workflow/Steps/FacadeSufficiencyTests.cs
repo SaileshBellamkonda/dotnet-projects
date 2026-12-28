@@ -64,6 +64,7 @@ public sealed class FacadeSufficiencyTests
 				"GoldBull.NetTiller.Workflow.Abstractions",
 				"GoldBull.NetTiller.Workflow.Steps",
 				"GoldBull.Workflow",
+				"GoldBull.Workflow.Abstractions",
 			],
 			referenced);
 	}

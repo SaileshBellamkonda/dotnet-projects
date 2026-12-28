@@ -62,7 +62,7 @@ public sealed class NetConfClientSurfaceTests
 		"NetConfCapabilities: Capabilities, Models, SessionId, SupportsBase11, SupportsCandidate, SupportsConfirmedCommit, SupportsRollbackOnError, SupportsStartup, SupportsUrl, SupportsValidate, SupportsWritableRunning, SupportsXPath, Truncated",
 		"NetConfDatastore: Running, Candidate, Startup",
 		"NetConfDefaultOperation: Merge, Replace, None",
-		"NetConfEditRequest: ConfigXml, DefaultOperation, DryRun, ErrorOption, PersistToken, SaveToStartup, Target, TestOption, Validate",
+		"NetConfEditRequest: ConfigXml, ContinuePending, DefaultOperation, DryRun, ErrorOption, PersistToken, SaveToStartup, Target, TestOption, Validate",
 		"NetConfErrorOption: StopOnError, ContinueOnError, RollbackOnError",
 		"NetConfErrorSeverity: Error, Warning",
 		"NetConfExceptionExtensions",

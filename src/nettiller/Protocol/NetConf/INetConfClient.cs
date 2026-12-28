@@ -52,7 +52,7 @@ public interface INetConfClient
 	/// <param name="confirmTimeout">How long the device waits for the confirmation; <see langword="null"/> for 600 seconds.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the answer of the device.</returns>
-	/// <remarks>RFC 6241 section 8.4. <see cref="NetConfResult.PersistId"/> confirms or cancels it, also from another session.</remarks>
+	/// <remarks>RFC 6241 section 8.4. <see cref="NetConfResult.PersistId"/> confirms or cancels it, also from another session. With <see cref="NetConfEditRequest.ContinuePending"/>, a repeat of the request continues the pending commit.</remarks>
 	Task<NetConfResult> ApplyConfirmedAsync(DeviceTarget target, NetConfEditRequest request, TimeSpan? confirmTimeout = null, CancellationToken cancellationToken = default);
 
 	/// <summary>Confirms a confirmed commit.</summary>

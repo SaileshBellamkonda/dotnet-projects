@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Engine;
+
 namespace GoldBull.NetTiller.Protocol.NetConf.Workflow;
 
 /// <summary>
@@ -64,10 +66,11 @@ public interface INetConfSteps
 	/// Changes the candidate datastore with a commit that the device reverts unless it is confirmed.
 	/// </summary>
 	/// <param name="request">The request.</param>
+	/// <param name="context">The engine context of the delivery, which the worker supplies; a caller leaves it <see langword="null"/>. The persist token is derived from its execution.</param>
 	/// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
 	/// <returns>A task that returns the outcome.</returns>
 	[Step(Name = NetConfStepConstants.STEP_NETCONF_APPLY_CONFIRMED_NAME, Version = NetConfStepConstants.STEP_NETCONF_APPLY_CONFIRMED_VERSION)]
-	Task<NetConfApplyConfirmedStepResultV1> ApplyConfirmedAsync(NetConfApplyConfirmedStepRequestV1 request, CancellationToken cancellationToken = default);
+	Task<NetConfApplyConfirmedStepResultV1> ApplyConfirmedAsync(NetConfApplyConfirmedStepRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Confirms a confirmed commit.

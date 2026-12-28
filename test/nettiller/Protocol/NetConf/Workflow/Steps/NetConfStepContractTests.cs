@@ -5,6 +5,8 @@
 
 using System.Reflection;
 
+using GoldBull.Workflow.Engine;
+
 namespace GoldBull.NetTiller.Protocol.NetConf.Workflow.Steps;
 
 /// <summary>
@@ -72,8 +74,10 @@ public sealed class NetConfStepContractTests
 			Assert.Equal(name, attribute.Name);
 			Assert.Equal("V1", attribute.Version);
 			Assert.Equal(typeof(Task<>).MakeGenericType(result), declared.ReturnType);
-			Assert.Equal([request, typeof(CancellationToken)], [.. parameters.Select(static parameter => parameter.ParameterType)]);
-			Assert.True(parameters[1].IsOptional);
+			// The confirmed commit also takes the engine context, which the worker supplies and which names the execution.
+			Type[] expectedParameters = method == "ApplyConfirmedAsync" ? [request, typeof(StepRunContext), typeof(CancellationToken)] : [request, typeof(CancellationToken)];
+			Assert.Equal(expectedParameters, [.. parameters.Select(static parameter => parameter.ParameterType)]);
+			Assert.All(parameters.Skip(1), static parameter => Assert.True(parameter.IsOptional));
 		}
 	}
 
@@ -82,9 +86,9 @@ public sealed class NetConfStepContractTests
 	[InlineData(typeof(NetConfGetStepRequestV1), "AdditionalData,Connection,FilterXml")]
 	[InlineData(typeof(NetConfGetConfigStepRequestV1), "AdditionalData,Connection,FilterXml,Source")]
 	[InlineData(typeof(NetConfApplyChangeStepRequestV1), "AdditionalData,ConfigXml,Connection,DefaultOperation,DryRun,IdempotencyKey,SaveToStartup,Target,Validate")]
-	[InlineData(typeof(NetConfApplyConfirmedStepRequestV1), "AdditionalData,ConfigXml,ConfirmTimeoutSeconds,Connection,DefaultOperation,DryRun,IdempotencyKey,Target,Validate")]
+	[InlineData(typeof(NetConfApplyConfirmedStepRequestV1), "AdditionalData,ConfigXml,ConfirmTimeoutSeconds,Connection,DefaultOperation,DryRun,IdempotencyKey,Validate")]
 	[InlineData(typeof(NetConfConfirmCommitStepRequestV1), "AdditionalData,Connection,ExpectedConfigXml,PersistId")]
-	[InlineData(typeof(NetConfDiscardChangesStepRequestV1), "AdditionalData,Connection,Target")]
+	[InlineData(typeof(NetConfDiscardChangesStepRequestV1), "AdditionalData,Connection")]
 	[InlineData(typeof(NetConfGetCapabilitiesStepResultV1), "AdditionalData,Capabilities,Modules,SupportsCandidate,SupportsConfirmedCommit,SupportsRollbackOnError,SupportsStartup,SupportsValidate,SupportsWritableRunning,SupportsXPath,Truncated")]
 	[InlineData(typeof(NetConfGetStepResultV1), "AdditionalData,Data,Truncated")]
 	[InlineData(typeof(NetConfGetConfigStepResultV1), "AdditionalData,Data,Truncated")]

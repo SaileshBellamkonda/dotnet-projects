@@ -25,6 +25,10 @@ internal sealed partial class NetConfClient
 		{
 			NetConfPersistToken.Validate(request.PersistToken);
 		}
+		else if (request.ContinuePending)
+		{
+			throw new ArgumentException("Continuing a pending NETCONF commit needs the persist token of that commit.", nameof(request));
+		}
 
 		NetConfEdit edit = NetConfEditBuilder.Prepare(request, Options.MaxMessageBytes);
 		string? plan = request.DryRun ? Bounded(NetConfTransaction.Plan(request, Shown(edit, NetConfOperations.APPLY_CONFIRMED), confirmed: true)) : null;
