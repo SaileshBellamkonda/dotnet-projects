@@ -26,10 +26,13 @@ internal sealed record EmailDraft(
 	/// <summary>Checks a request and reads its attachments.</summary>
 	/// <param name="request">The message to send.</param>
 	/// <param name="settings">The settings that bound the attachments.</param>
+	/// <param name="wholeEntries">
+	/// Whether an address entry has to be read whole and the sender has to be one mailbox. Version 1 does not ask for it.
+	/// </param>
 	/// <param name="cancellationToken">A token that cancels the reading of a file.</param>
 	/// <returns>A task that returns the draft.</returns>
 	/// <exception cref="StepFailureException">The request cannot be sent.</exception>
-	public static async Task<EmailDraft> CreateAsync(EmailNotificationDataV2 request, SmtpSettings settings, CancellationToken cancellationToken)
+	public static async Task<EmailDraft> CreateAsync(EmailNotificationDataV2 request, SmtpSettings settings, bool wholeEntries, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
@@ -43,6 +46,11 @@ internal sealed record EmailDraft(
 		if (to.Length == 0 && cc.Length == 0 && bcc.Length == 0)
 		{
 			throw Refused("The message has no recipient in To, Cc or Bcc.");
+		}
+
+		if (wholeEntries)
+		{
+			RequireWholeEntries(request.From, to, cc, bcc, replyTo);
 		}
 
 		string messageId = request.MessageId is null ? NewMessageId(request.From) : Bracketed(request.MessageId);
@@ -78,6 +86,22 @@ internal sealed record EmailDraft(
 		}
 
 		return distinct;
+	}
+
+	private static void RequireWholeEntries(string from, string[] to, string[] cc, string[] bcc, string[] replyTo)
+	{
+		if (EmailAddressEntry.CountMailboxes(from) != 1)
+		{
+			throw Refused("The From value is not one mailbox: write an address alone or name <address>.");
+		}
+
+		foreach ((string name, string[] entries) in new[] { ("To", to), ("Cc", cc), ("Bcc", bcc), ("ReplyTo", replyTo) })
+		{
+			if (entries.Any(static entry => EmailAddressEntry.CountMailboxes(entry) == 0))
+			{
+				throw Refused($"An entry of the {name} value cannot be read whole: write an address alone or name <address>, and separate several with commas.");
+			}
+		}
 	}
 
 	// A new identifier for every send, in the domain of the sender, which has to be written in ASCII

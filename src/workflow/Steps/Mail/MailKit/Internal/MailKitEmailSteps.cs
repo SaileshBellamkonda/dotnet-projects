@@ -66,12 +66,13 @@ internal sealed class MailKitEmailSteps : IEmailSteps
 		return SendAsync(
 			new EmailNotificationDataV2(request.From, request.To, request.Subject, request.Body, request.IsBodyHtml, request.Cc, request.ReplyTo),
 			_sendV1,
+			wholeEntries: false,
 			cancellationToken);
 	}
 
 	/// <inheritdoc/>
 	public Task<EmailNotificationResultV2> SendEmailV2Async(EmailNotificationDataV2 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> SendAsync(request, _sendV2, cancellationToken);
+		=> SendAsync(request, _sendV2, wholeEntries: true, cancellationToken);
 
 	/// <inheritdoc/>
 	public Task<string> EmailDataToTextV1Async(EmailNotificationDataV1 request)
@@ -88,7 +89,8 @@ internal sealed class MailKitEmailSteps : IEmailSteps
 		}
 	}
 
-	private async Task<EmailNotificationResultV2> SendAsync(EmailNotificationDataV2 request, EmailSendInstruments instruments, CancellationToken cancellationToken)
+	private async Task<EmailNotificationResultV2> SendAsync(
+		EmailNotificationDataV2 request, EmailSendInstruments instruments, bool wholeEntries, CancellationToken cancellationToken)
 	{
 		instruments.Active.Add(1);
 		instruments.Runs.Add(1);
@@ -100,7 +102,7 @@ internal sealed class MailKitEmailSteps : IEmailSteps
 				timeoutSource.CancelAfter(sendTimeout);
 			}
 
-			EmailDraft draft = await EmailDraft.CreateAsync(request, _settings, timeoutSource.Token).ConfigureAwait(false);
+			EmailDraft draft = await EmailDraft.CreateAsync(request, _settings, wholeEntries, timeoutSource.Token).ConfigureAwait(false);
 			MailboxAddress sender = Mailbox(new MailAddress(request.From));
 			MailboxAddress[] to = Mailboxes(draft.To);
 			MailboxAddress[] cc = Mailboxes(draft.Cc);

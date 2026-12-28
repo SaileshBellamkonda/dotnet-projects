@@ -26,7 +26,7 @@ internal sealed partial class SmtpEmailSteps
 				timeoutSource.CancelAfter(sendTimeout);
 			}
 
-			EmailDraft draft = await EmailDraft.CreateAsync(request, _smtpSettings, timeoutSource.Token).ConfigureAwait(false);
+			EmailDraft draft = await EmailDraft.CreateAsync(request, _smtpSettings, wholeEntries: true, timeoutSource.Token).ConfigureAwait(false);
 			using SmtpClient smtpClient = GetSmtpClient();
 			using MailMessage mailMessage = CreateMessage(request, draft);
 			await smtpClient.SendMailAsync(mailMessage, timeoutSource.Token).ConfigureAwait(false);

@@ -19,7 +19,14 @@ namespace GoldBull.Workflow.Steps.Mail;
 /// The <c>Message-ID</c> of the message, such as <c>&lt;order-42@example.com&gt;</c>, with or without the angle brackets: one <c>left@right</c> in printable
 /// ASCII. The step makes one when it is left out. A step that is retried sends the message again, so give a value the workflow keeps when a mail system should see one message.
 /// </param>
-/// <remarks>No address, subject, message identifier, file name or media type may hold a line break.</remarks>
+/// <remarks>
+/// <para>No address, subject, message identifier, file name or media type may hold a line break.</para>
+/// <para>
+/// <paramref name="From"/> is one mailbox. An entry of <paramref name="To"/>, <paramref name="Cc"/>, <paramref name="Bcc"/> or <paramref name="ReplyTo"/> is one mailbox
+/// or several separated by commas. A mailbox is an address alone or <c>name &lt;address&gt;</c>, with a name that holds <c>@</c> in double quotes. A value of which a
+/// part would be lost, such as <c>a@x.com b@x.com</c>, is refused.
+/// </para>
+/// </remarks>
 public record EmailNotificationDataV2(
 	string From,
 	IEnumerable<string> To,

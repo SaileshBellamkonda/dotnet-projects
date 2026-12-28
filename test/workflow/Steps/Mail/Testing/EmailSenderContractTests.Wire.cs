@@ -74,22 +74,6 @@ public abstract partial class EmailSenderContractTests
 		Assert.Equal(["one@example.com", "two@example.com"], Sorted(Assert.Single(server.Messages).Recipients));
 	}
 
-	// The sender is one address. MailAddress reads the last one of a list as the address and what is before it as its display
-	// name, so every sender does the same with such a value.
-	[Fact]
-	public async Task SendEmailV2Async_WithAListAsTheSender_SendsFromItsLastAddress()
-	{
-		SmtpTestServer server = new();
-		await using ConfiguredAsyncDisposable serverScope = server.ConfigureAwait(true);
-		using ServiceProvider provider = Provider(server);
-
-		await Send(provider, RequestV2() with { From = "one@example.com, two@example.com" }).ConfigureAwait(true);
-
-		SmtpTestMessage message = Assert.Single(server.Messages);
-		Assert.Equal("two@example.com", message.Sender);
-		Assert.Contains("<two@example.com>", message.Content.Header("From"), StringComparison.Ordinal);
-	}
-
 	[Fact]
 	public async Task SendEmailV2Async_WithADisplayName_NamesItInTheHeaderOnly()
 	{
