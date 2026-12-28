@@ -517,6 +517,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `nettiller-profiles` | `test-nettiller` | `NetTiller.Profiles.Tests` | the whole project |
 | `nettiller-telnet` | `test-nettiller` | `NetTiller.Protocol.Telnet.Tests` | the whole project |
 | `nettiller-netconf` | `test-nettiller` | `NetTiller.Protocol.NetConf.Tests` | the whole project |
+| `nettiller-netconf-workflow-steps` | `test-nettiller` | `NetTiller.Protocol.NetConf.Workflow.Steps.Tests` | the whole project |
 | `nettiller-restconf` | `test-nettiller` | `NetTiller.Protocol.RestConf.Tests` | the whole project |
 | `nettiller-restconf-workflow-steps` | `test-nettiller` | `NetTiller.Protocol.RestConf.Workflow.Steps.Tests` | the whole project |
 | `nettiller-restconf-dtfx-activities` | `test-nettiller` | `NetTiller.Protocol.RestConf.DTFx.Activities.Tests` | the whole project |
@@ -690,6 +691,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg nettiller-profiles test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
   leg nettiller-telnet test/nettiller/Protocol/Telnet/NetTiller.Protocol.Telnet.Tests.csproj
   leg nettiller-netconf test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj
+  leg nettiller-netconf-workflow-steps test/nettiller/Protocol/NetConf/Workflow/Steps/NetTiller.Protocol.NetConf.Workflow.Steps.Tests.csproj
   leg nettiller-restconf test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj
   leg nettiller-restconf-workflow-steps test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj
   leg nettiller-restconf-dtfx-activities test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj

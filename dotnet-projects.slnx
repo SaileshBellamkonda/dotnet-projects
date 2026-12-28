@@ -155,6 +155,8 @@
   </Folder>
   <Folder Name="/src/nettiller/Protocol/NetConf/">
     <Project Path="src/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.csproj" />
+    <Project Path="src/nettiller/Protocol/NetConf/Workflow/Abstractions/NetTiller.Protocol.NetConf.Workflow.Abstractions.csproj" />
+    <Project Path="src/nettiller/Protocol/NetConf/Workflow/Steps/NetTiller.Protocol.NetConf.Workflow.Steps.csproj" />
   </Folder>
   <Folder Name="/src/nettiller/Protocol/RestConf/">
     <Project Path="src/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.csproj" />
@@ -432,6 +434,7 @@
   </Folder>
   <Folder Name="/test/nettiller/Protocol/NetConf/">
     <Project Path="test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj" />
+    <Project Path="test/nettiller/Protocol/NetConf/Workflow/Steps/NetTiller.Protocol.NetConf.Workflow.Steps.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/Protocol/RestConf/">
     <Project Path="test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj" />

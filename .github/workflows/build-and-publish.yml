@@ -822,6 +822,7 @@ jobs:
             test/nettiller/Management/Compliance/DTFx/Activities/NetTiller.Management.Compliance.DTFx.Activities.Tests.csproj
             test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
             test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj
+            test/nettiller/Protocol/NetConf/Workflow/Steps/NetTiller.Protocol.NetConf.Workflow.Steps.Tests.csproj
             test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj
             test/nettiller/Protocol/RestConf/Live/NetTiller.Protocol.RestConf.Live.Tests.csproj
             test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj
@@ -2587,6 +2588,14 @@ jobs:
         with:
           project: test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj
           name: nettiller-netconf
+          coverage: true
+
+      - name: NetTiller.Protocol.NetConf.Workflow.Steps.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/NetConf/Workflow/Steps/NetTiller.Protocol.NetConf.Workflow.Steps.Tests.csproj
+          name: nettiller-netconf-workflow-steps
           coverage: true
 
       - name: NetTiller.Protocol.RestConf.Tests

@@ -1,0 +1,12 @@
+{
+  "connection": {
+    "host": "Host",
+    "port": 5,
+    "deviceType": "DeviceType",
+    "enterSequence": "EnterSequence"
+  },
+  "target": "Startup",
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}
