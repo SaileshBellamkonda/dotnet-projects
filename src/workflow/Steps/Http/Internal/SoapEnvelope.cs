@@ -86,7 +86,19 @@ internal static class SoapEnvelope
 	{
 		// The namespace of the envelope is the one of the standard, whatever words it shares with a secret
 		string soap = envelope.Name.NamespaceName;
-		bool Holds(string value) => value != soap && !string.Equals(redaction.Redact(value), value, StringComparison.Ordinal);
+
+		// Many elements share a name or a namespace, and XML keeps one string for each, so it is searched once and not for each of them
+		Dictionary<string, bool> searched = new(ReferenceEqualityComparer.Instance);
+		bool Holds(string value)
+		{
+			if (!searched.TryGetValue(value, out bool holds))
+			{
+				holds = value != soap && !string.Equals(redaction.Redact(value), value, StringComparison.Ordinal);
+				searched.Add(value, holds);
+			}
+
+			return holds;
+		}
 
 		foreach (XElement element in envelope.DescendantsAndSelf().ToList())
 		{

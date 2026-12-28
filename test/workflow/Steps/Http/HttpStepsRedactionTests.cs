@@ -5,6 +5,10 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
+using System.Xml.Linq;
+
+using GoldBull.Workflow.Steps.Http.Internal;
 
 using Microsoft.Extensions.Logging;
 
@@ -285,6 +289,21 @@ public sealed class HttpStepsRedactionTests
 		AssertNotLogged("zq9");
 	}
 
+	// A name or a namespace that many elements use is searched once, so that the work stays in proportion to the reply.
+	[Fact]
+	public void NamespacesThatManyElementsShare_AreNotSearchedForEachOfThem()
+	{
+		string first = "urn:" + new string('a', 10_000);
+		string second = "urn:" + new string('b', 10_000);
+		string xml = Envelope($"<r xmlns=\"{first}\" xmlns:q=\"{second}\">{string.Concat(Enumerable.Repeat("<c d=\"\"/><q:c q:d=\"\"/>", 500))}</r>");
+		XElement reply = SoapEnvelope.Read(Encoding.UTF8.GetBytes(xml), charset: null)!;
+		CountingRedaction redaction = new();
+
+		Assert.True(SoapEnvelope.TryRedact(reply, redaction));
+
+		Assert.InRange(redaction.Characters, first.Length + second.Length, 2L * xml.Length);
+	}
+
 	[Fact]
 	public async Task AnEscapedSecretInASoapBody_IsRedacted()
 	{
@@ -371,6 +390,17 @@ public sealed class HttpStepsRedactionTests
 			new HttpSendRequestV1("crm", "GET", string.Empty) { FailOnError = failOnError },
 			new StepRunContext { Instance = new WorkflowInstanceId { InstanceId = "test" }, StepName = "api/Http/Send" },
 			Cancel);
+
+	private sealed class CountingRedaction : IConnectionRedaction
+	{
+		public long Characters { get; private set; }
+
+		public string Redact(string text)
+		{
+			Characters += text.Length;
+			return text;
+		}
+	}
 
 	private sealed class QueueLogger(ConcurrentQueue<string> entries) : ILoggerProvider, ILogger
 	{
