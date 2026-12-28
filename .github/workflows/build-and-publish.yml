@@ -1382,12 +1382,22 @@ jobs:
           name: workflow-steps-files
           coverage: true
 
-      - name: Workflow.Steps.Ftp.Tests
+      - name: Workflow.Steps.Ftp.Tests (hermetic)
         if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
         with:
           project: test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj
-          name: workflow-steps-ftp
+          filter: --filter-not-trait Category=Docker
+          name: workflow-steps-ftp-hermetic
+          coverage: true
+
+      - name: Workflow.Steps.Ftp.Tests (Docker)
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Ftp/Workflow.Steps.Ftp.Tests.csproj
+          filter: --filter-trait Category=Docker
+          name: workflow-steps-ftp-docker
           coverage: true
 
       - name: Workflow.Steps.Http.Tests
