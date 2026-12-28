@@ -9,7 +9,7 @@ using System.Text.Json.Nodes;
 
 namespace GoldBull.Workflow.Steps.Http.Internal;
 
-/// <summary>Builds the request of <c>Http/Send</c> from its input, and refuses what may not be sent.</summary>
+/// <summary>Builds the request of a connection step from its input, and refuses what may not be sent.</summary>
 /// <remarks>No message of this class quotes a value of the input, which can carry a secret and is kept in the history.</remarks>
 internal static class HttpRequestFactory
 {
@@ -27,18 +27,20 @@ internal static class HttpRequestFactory
 		SearchValues.Create("!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
 
 	/// <summary>Refuses a time or size limit that is not positive and a key with a control character.</summary>
-	/// <param name="request">The input of the step.</param>
+	/// <param name="timeout">The time limit of the request, if any.</param>
+	/// <param name="maxResponseBytes">The size limit of the answer, if any.</param>
+	/// <param name="idempotencyKey">The key of a write, if any.</param>
 	/// <exception cref="ArgumentException">A limit or the key cannot be used.</exception>
-	public static void CheckLimits(HttpSendRequestV1 request)
+	public static void CheckLimits(TimeSpan? timeout, int? maxResponseBytes, string? idempotencyKey)
 	{
-		if (request.Timeout <= TimeSpan.Zero || request.MaxResponseBytes <= 0)
+		if (timeout <= TimeSpan.Zero || maxResponseBytes <= 0)
 		{
-			throw new ArgumentException("Timeout and MaxResponseBytes must be greater than zero.", nameof(request));
+			throw new ArgumentException("Timeout and MaxResponseBytes must be greater than zero.", nameof(timeout));
 		}
 
-		if (request.IdempotencyKey is { } key && (string.IsNullOrWhiteSpace(key) || key.Any(char.IsControl)))
+		if (idempotencyKey is { } key && (string.IsNullOrWhiteSpace(key) || key.Any(char.IsControl)))
 		{
-			throw new ArgumentException("IdempotencyKey must not be blank or hold a control character.", nameof(request));
+			throw new ArgumentException("IdempotencyKey must not be blank or hold a control character.", nameof(idempotencyKey));
 		}
 	}
 
@@ -60,18 +62,19 @@ internal static class HttpRequestFactory
 	}
 
 	/// <summary>Joins the path of a request with its query parameters, escaped.</summary>
-	/// <param name="request">The input of the step.</param>
+	/// <param name="path">The path of the request.</param>
+	/// <param name="query">The parameters to append, if any.</param>
 	/// <returns>The path as <see cref="ConnectionRequestUri"/> takes it.</returns>
-	public static string PathAndQuery(HttpSendRequestV1 request)
+	public static string PathAndQuery(string path, IReadOnlyDictionary<string, string>? query)
 	{
-		ArgumentNullException.ThrowIfNull(request.Path);
-		if (request.Query is not { Count: > 0 } query)
+		ArgumentNullException.ThrowIfNull(path);
+		if (query is not { Count: > 0 })
 		{
-			return request.Path;
+			return path;
 		}
 
 		string added = string.Join('&', query.Select(static pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value)}"));
-		return request.Path + (request.Path.Contains('?', StringComparison.Ordinal) ? "&" : "?") + added;
+		return path + (path.Contains('?', StringComparison.Ordinal) ? "&" : "?") + added;
 	}
 
 	/// <summary>Builds the message of a request, with its headers, its body and the options of the connection.</summary>
@@ -84,29 +87,34 @@ internal static class HttpRequestFactory
 	/// <exception cref="ConfinedPathException">A file part is outside the allowed roots.</exception>
 	public static HttpRequestMessage Create(HttpMethod method, Uri address, HttpSendRequestV1 request, HttpStepOptions options)
 	{
+		HttpRequestMessage message = Create(method, address, request.Headers);
+		try
+		{
+			message.Content = request.Body is null ? null : Content(request.Body, options);
+			SetOptions(message, request.IdempotencyKey, request.Timeout, request.MaxResponseBytes);
+			return message;
+		}
+		catch
+		{
+			message.Dispose();
+			throw;
+		}
+	}
+
+	/// <summary>Builds the message of a request without a body, with its headers.</summary>
+	/// <param name="method">The method.</param>
+	/// <param name="address">The address, built by <see cref="ConnectionRequestUri"/>.</param>
+	/// <param name="headers">The headers of the input, if any.</param>
+	/// <returns>The message.</returns>
+	/// <exception cref="ArgumentException">A header cannot be used.</exception>
+	public static HttpRequestMessage Create(HttpMethod method, Uri address, IReadOnlyDictionary<string, string>? headers)
+	{
 		HttpRequestMessage message = new(method, address);
 		try
 		{
-			foreach ((string name, string value) in request.Headers ?? new Dictionary<string, string>())
+			foreach ((string name, string value) in headers ?? new Dictionary<string, string>())
 			{
 				AddHeader(message.Headers, name, value);
-			}
-
-			message.Content = request.Body is null ? null : Content(request.Body, options);
-			message.Options.Set(ConnectionRequestOptions.RetryMode, ConnectionRetryMode.Default);
-			if (request.IdempotencyKey is { } key)
-			{
-				message.Options.Set(ConnectionRequestOptions.IdempotencyKey, key);
-			}
-
-			if (request.Timeout is { } timeout)
-			{
-				message.Options.Set(ConnectionRequestOptions.Timeout, timeout);
-			}
-
-			if (request.MaxResponseBytes is { } bytes)
-			{
-				message.Options.Set(ConnectionRequestOptions.MaxResponseBytes, bytes);
 			}
 
 			return message;
@@ -115,6 +123,30 @@ internal static class HttpRequestFactory
 		{
 			message.Dispose();
 			throw;
+		}
+	}
+
+	/// <summary>Passes the retry mode and the limits of a request on to the connection.</summary>
+	/// <param name="message">The request.</param>
+	/// <param name="idempotencyKey">The key of a write, if any.</param>
+	/// <param name="timeout">The time limit of the request, if any.</param>
+	/// <param name="maxResponseBytes">The size limit of the answer, if any.</param>
+	public static void SetOptions(HttpRequestMessage message, string? idempotencyKey, TimeSpan? timeout, int? maxResponseBytes)
+	{
+		message.Options.Set(ConnectionRequestOptions.RetryMode, ConnectionRetryMode.Default);
+		if (idempotencyKey is not null)
+		{
+			message.Options.Set(ConnectionRequestOptions.IdempotencyKey, idempotencyKey);
+		}
+
+		if (timeout is { } time)
+		{
+			message.Options.Set(ConnectionRequestOptions.Timeout, time);
+		}
+
+		if (maxResponseBytes is { } bytes)
+		{
+			message.Options.Set(ConnectionRequestOptions.MaxResponseBytes, bytes);
 		}
 	}
 
@@ -173,7 +205,11 @@ internal static class HttpRequestFactory
 		return content;
 	}
 
-	private static MediaTypeHeaderValue ContentType(string contentType)
+	/// <summary>Reads a content type.</summary>
+	/// <param name="contentType">The content type as written.</param>
+	/// <returns>The header value.</returns>
+	/// <exception cref="ArgumentException">The text is not a content type.</exception>
+	public static MediaTypeHeaderValue ContentType(string contentType)
 		=> MediaTypeHeaderValue.TryParse(contentType, out MediaTypeHeaderValue? parsed)
 			? parsed
 			: throw new ArgumentException("A content type is not valid.", nameof(contentType));

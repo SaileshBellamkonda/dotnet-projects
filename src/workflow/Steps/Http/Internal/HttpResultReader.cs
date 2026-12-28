@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 
 namespace GoldBull.Workflow.Steps.Http.Internal;
 
-/// <summary>Turns a response into the result of <c>Http/Send</c>, without the secrets of the connection.</summary>
+/// <summary>Turns a response into the result of a connection step, without the secrets of the connection.</summary>
 internal static class HttpResultReader
 {
 	// Deeper JSON is kept as text: the result wraps it, and the serializer of the history stops at 64.
@@ -39,7 +39,12 @@ internal static class HttpResultReader
 			type is null ? null : redaction.Redact(type.ToString()));
 	}
 
-	private static Dictionary<string, string> Headers(HttpResponseMessage response, ConnectionDefinition connection, IConnectionRedaction redaction)
+	/// <summary>Reads the headers of a response that a result may keep.</summary>
+	/// <param name="response">The response.</param>
+	/// <param name="connection">The connection it came through.</param>
+	/// <param name="redaction">Takes the secrets of the connection out of each name and value.</param>
+	/// <returns>The headers.</returns>
+	public static Dictionary<string, string> Headers(HttpResponseMessage response, ConnectionDefinition connection, IConnectionRedaction redaction)
 	{
 		string? keyHeader = connection.Settings.GetValueOrDefault("Auth:Header");
 		Dictionary<string, string> headers = new(StringComparer.OrdinalIgnoreCase);

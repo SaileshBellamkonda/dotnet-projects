@@ -6,12 +6,11 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace GoldBull.Workflow.Steps.Http;
 
-/// <summary>Covers that a secret of the connection, sent back by the service, never leaves <c>Http/Send</c>.</summary>
+/// <summary>Covers that a secret of the connection, sent back by the service, never leaves <c>Http/Send</c>, <c>Http/Download</c> or <c>Http/Upload</c>.</summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class HttpStepsRedactionTests
 {
@@ -109,29 +108,112 @@ public sealed class HttpStepsRedactionTests
 		AssertNotLogged(PLAIN);
 	}
 
+	[Fact]
+	public async Task ASecretInTheHeadersOfADownload_IsRedacted()
+	{
+		using HttpStepsFiles files = new();
+		using HttpStepsServer server = new(HttpStepsServer.Response("200 OK", "text/plain; note=" + PLAIN, "file " + PLAIN, "X-Echo: got " + PLAIN));
+		await using ServiceProvider services = Host(server.Address, PLAIN, root: files.Root);
+		string target = Path.Combine(files.Root, "file.txt");
+
+		HttpDownloadResultV1 result = await HttpStepsPipeline.DownloadAsync(services, new HttpDownloadRequestV1("crm", string.Empty, target), Cancel).ConfigureAwait(true);
+
+		Assert.Equal("got [redacted]", result.Headers["X-Echo"]);
+		Assert.Equal("text/plain; note=[redacted]", result.ContentType);
+
+		// The file is the service's content as it is.
+		Assert.Equal("file " + PLAIN, await File.ReadAllTextAsync(target, Cancel).ConfigureAwait(true));
+		AssertNotLogged(PLAIN);
+	}
+
+	[Theory]
+	[InlineData("401 Unauthorized")]
+	[InlineData("500 Internal Server Error")]
+	public async Task AnErrorAnswerToADownloadOrAnUpload_LeavesNoSecretInTheFailure(string status)
+	{
+		using HttpStepsFiles files = new();
+		using HttpStepsServer server = new(HttpStepsServer.Response(status, "text/plain", PLAIN, "X-Echo: " + PLAIN));
+		await using ServiceProvider services = Host(server.Address, PLAIN, root: files.Root);
+		string source = Path.Combine(files.Root, "source.txt");
+		await File.WriteAllTextAsync(source, "content", Cancel).ConfigureAwait(true);
+
+		ConnectionException download = await HttpStepsHost.FailsWithAsync<ConnectionException>(
+			() => HttpStepsPipeline.DownloadAsync(services, new HttpDownloadRequestV1("crm", string.Empty, Path.Combine(files.Root, "file")), Cancel)).ConfigureAwait(true);
+		ConnectionException upload = await HttpStepsHost.FailsWithAsync<ConnectionException>(
+			() => HttpStepsPipeline.UploadAsync(services, new HttpUploadRequestV1("crm", string.Empty, source), Cancel)).ConfigureAwait(true);
+
+		Assert.DoesNotContain(PLAIN, download.ToString() + upload, StringComparison.Ordinal);
+		AssertNotLogged(PLAIN);
+	}
+
+	[Fact]
+	public async Task ASecretInTheAnswerToAnUpload_IsRedacted()
+	{
+		using HttpStepsFiles files = new();
+		using HttpStepsServer server = new(HttpStepsServer.Response("200 OK", "text/plain", "you sent " + PLAIN, "X-Echo: got " + PLAIN));
+		await using ServiceProvider services = Host(server.Address, PLAIN, root: files.Root);
+		string source = Path.Combine(files.Root, "source.txt");
+		await File.WriteAllTextAsync(source, "content", Cancel).ConfigureAwait(true);
+
+		HttpResultV1 result = await HttpStepsPipeline.UploadAsync(services, new HttpUploadRequestV1("crm", string.Empty, source), Cancel).ConfigureAwait(true);
+
+		Assert.Equal("you sent [redacted]", result.Text);
+		Assert.Equal("got [redacted]", result.Headers["X-Echo"]);
+		AssertNotLogged(PLAIN);
+	}
+
+	// The header line that cannot be read is quoted by the HTTP client, and a body that ends early fails while it is read.
+	[Theory]
+	[InlineData("HTTP/1.1 200 OK\r\nBad Header " + PLAIN + "\r\n\r\n")]
+	[InlineData("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n" + PLAIN + "\r\n")]
+	public async Task AFailureOfTheTransportOfADownload_IsLoggedRedacted_AndKeepsNoExceptionOfTheClient(string response)
+	{
+		using HttpStepsFiles files = new();
+		using HttpStepsServer server = new(response);
+		await using ServiceProvider services = Host(server.Address, PLAIN, root: files.Root);
+
+		ConnectionException failure = await HttpStepsHost.FailsWithAsync<ConnectionException>(
+			() => HttpStepsPipeline.DownloadAsync(services, new HttpDownloadRequestV1("crm", string.Empty, Path.Combine(files.Root, "file")), Cancel)).ConfigureAwait(true);
+
+		Assert.Equal(ConnectionFailureReason.Unreachable, failure.Reason);
+		Assert.Null(failure.InnerException);
+		Assert.Contains(_logs, static entry => entry.Contains("Http/Download", StringComparison.Ordinal));
+		AssertNotLogged(PLAIN);
+	}
+
+	[Fact]
+	public async Task AFailureOfTheTransportOfAnUpload_IsLoggedRedacted_AndKeepsNoExceptionOfTheClient()
+	{
+		using HttpStepsFiles files = new();
+		using HttpStepsServer server = new("HTTP/1.1 200 OK\r\nBad Header " + PLAIN + "\r\n\r\n");
+		await using ServiceProvider services = Host(server.Address, PLAIN, root: files.Root);
+		string source = Path.Combine(files.Root, "source.txt");
+		await File.WriteAllTextAsync(source, "content", Cancel).ConfigureAwait(true);
+
+		ConnectionException failure = await HttpStepsHost.FailsWithAsync<ConnectionException>(
+			() => HttpStepsPipeline.UploadAsync(services, new HttpUploadRequestV1("crm", string.Empty, source), Cancel)).ConfigureAwait(true);
+
+		Assert.Equal(ConnectionFailureReason.Unreachable, failure.Reason);
+		Assert.Null(failure.InnerException);
+		Assert.Contains(_logs, static entry => entry.Contains("[redacted]", StringComparison.Ordinal));
+		AssertNotLogged(PLAIN);
+	}
+
 	private void AssertNotLogged(string secret) => Assert.DoesNotContain(_logs, entry => entry.Contains(secret, StringComparison.Ordinal));
 
-	private ServiceProvider Host(string address, string token, int? maxInlineBytes = null)
-	{
-		IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+	private ServiceProvider Host(string address, string token, int? maxInlineBytes = null, string? root = null) => HttpStepsPipeline.Create(
+		address,
+		options =>
 		{
-			["Connections:crm:Type"] = "http",
-			["Connections:crm:BaseAddress"] = address,
-			["Connections:crm:Network:AllowLoopback"] = "true",
-			["Connections:crm:Auth:Kind"] = "Bearer",
-			["Connections:crm:Auth:Token"] = token,
-		}).Build();
-		ServiceCollection services = new();
-		services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new QueueLogger(_logs)));
-		services.AddConnections(configuration);
-		new RecordingStepWorkerBuilder(services).AddHttpSteps("api");
-		if (maxInlineBytes is int limit)
-		{
-			services.Configure<HttpStepOptions>("api", options => options.MaxInlineBytes = limit);
-		}
-
-		return services.BuildServiceProvider();
-	}
+			options.MaxInlineBytes = maxInlineBytes ?? options.MaxInlineBytes;
+			if (root is not null)
+			{
+				options.AllowedRoots.Add(root);
+			}
+		},
+		services => services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new QueueLogger(_logs))),
+		("Auth:Kind", "Bearer"),
+		("Auth:Token", token));
 
 	private static Task<HttpResultV1> SendAsync(ServiceProvider services, bool failOnError)
 		=> services.GetRequiredKeyedService<IHttpSteps>("api").SendV1Async(
