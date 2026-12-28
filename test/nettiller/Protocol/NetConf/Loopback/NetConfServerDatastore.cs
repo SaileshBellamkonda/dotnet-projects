@@ -85,7 +85,8 @@ internal sealed class NetConfServerDatastore
 
 	public XElement[] Delete(NetConfLoopbackServer server, uint session, XElement operation)
 	{
-		if (Choice(operation, "target") is not { } target || target == "running" || !Exists(server, target))
+		// Section 7.4: the model of the operation offers startup and, not modelled here, url.
+		if (Choice(operation, "target") is not ("startup" and { } target) || !Exists(server, target))
 		{
 			return [Error("invalid-value")];
 		}

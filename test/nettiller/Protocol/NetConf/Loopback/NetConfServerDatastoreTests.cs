@@ -174,7 +174,7 @@ public sealed class NetConfServerDatastoreTests
 		Error(await client.RpcAsync("<copy-config><target><candidate/></target><source><running/></source></copy-config>"), "invalid-value");
 	}
 
-	/// <summary>Sections 7.4 and 7.5: startup and candidate can be deleted, running cannot, and a lock of another session refuses.</summary>
+	/// <summary>Sections 7.4 and 7.5: startup can be deleted, candidate and running cannot, and a lock of another session refuses.</summary>
 	[Fact]
 	public async Task DeleteConfig()
 	{
@@ -184,7 +184,7 @@ public sealed class NetConfServerDatastoreTests
 
 		Ok(await client.RpcAsync("<delete-config><target><startup/></target></delete-config>"));
 		Assert.Empty(server.Datastores.Read("startup"));
-		Ok(await client.RpcAsync("<delete-config><target><candidate/></target></delete-config>"));
+		Error(await client.RpcAsync("<delete-config><target><candidate/></target></delete-config>"), "invalid-value");
 		Error(await client.RpcAsync("<delete-config><target><running/></target></delete-config>"), "invalid-value");
 
 		server.Locks.HoldForOther("startup");
