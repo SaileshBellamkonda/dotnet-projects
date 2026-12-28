@@ -26,8 +26,8 @@ namespace GoldBull.Workflow.Steps.Mail.Internal;
 /// <para>
 /// Exception handling:
 /// All SMTP errors (authentication failures, network errors, server rejections) are caught, logged, and re-thrown as
-/// <see cref="StepFailureException"/> to enable workflow error handling and retry policies. Version 2 takes the password of
-/// the credential out of what it logs and throws.
+/// <see cref="StepFailureException"/> to enable workflow error handling and retry policies. The password of the credential is
+/// taken out of what is logged and thrown.
 /// </para>
 /// <para>
 /// Telemetry:
@@ -310,8 +310,10 @@ internal sealed partial class SmtpEmailSteps : IEmailSteps
 		{
 			// Count, log and rethrow as step failure
 			_sendEmailFailureCountV1.Add(1);
-			_logger?.LogException(ex.Message, ex);
-			throw new StepFailureException(ex.Message, ex);
+			StepFailureException failure = EmailSendFailure.Create(ex, _smtpSettings.Credential);
+			// Without the inner exception, which is left out when it holds the password, the redacted failure is logged
+			_logger?.LogException(failure.Message, failure.InnerException ?? failure);
+			throw failure;
 		}
 		finally
 		{

@@ -24,31 +24,20 @@ public abstract partial class EmailSenderContractTests
 	}
 
 	// RFC 4954 sends the credential in Base64: alone with LOGIN, and behind the user name with PLAIN. A server that repeats
-	// what it was sent must not get it into the failure or the log.
+	// what it was sent must not get it into the failure or the log, with either version of the step.
+	[Theory]
+	[InlineData("as it is")]
+	[InlineData("Base64")]
+	[InlineData("PLAIN response")]
+	public async Task SendEmailV1Async_WhenTheServerRepeatsThePassword_KeepsItOutOfTheFailureAndTheLog(string form)
+		=> await AssertPasswordKeptOut(form, provider => Steps(provider).SendEmailV1Async(Request(), cancellationToken: Token)).ConfigureAwait(true);
+
 	[Theory]
 	[InlineData("as it is")]
 	[InlineData("Base64")]
 	[InlineData("PLAIN response")]
 	public async Task SendEmailV2Async_WhenTheServerRepeatsThePassword_KeepsItOutOfTheFailureAndTheLog(string form)
-	{
-		string repeated = form switch
-		{
-			"as it is" => PASSWORD,
-			"Base64" => Convert.ToBase64String(Encoding.UTF8.GetBytes(PASSWORD)),
-			_ => Convert.ToBase64String(Encoding.UTF8.GetBytes($"\0user\0{PASSWORD}")),
-		};
-		SmtpTestServer server = new(greeting: $"554 refused {repeated}");
-		await using ConfiguredAsyncDisposable serverScope = server.ConfigureAwait(true);
-		using RecordingLoggerFactory log = new();
-		using ServiceProvider provider = Provider(server.Port, static settings => RequireTls(settings, withCredential: true), log);
-
-		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(() => Send(provider, RequestV2())).ConfigureAwait(true);
-
-		Assert.Contains("refused", thrown.Message, StringComparison.Ordinal);
-		Assert.Contains("refused", log.Text, StringComparison.Ordinal);
-		Assert.DoesNotContain(repeated, thrown.ToString(), StringComparison.Ordinal);
-		Assert.DoesNotContain(repeated, log.Text, StringComparison.Ordinal);
-	}
+		=> await AssertPasswordKeptOut(form, provider => Send(provider, RequestV2())).ConfigureAwait(true);
 
 	[Theory]
 	[InlineData("outside the root")]
@@ -185,6 +174,28 @@ public abstract partial class EmailSenderContractTests
 		EmailNotificationResultV2 result = await Send(provider, RequestV2() with { From = "sender@b\u00fccher.example" }).ConfigureAwait(true);
 
 		Assert.EndsWith("@xn--bcher-kva.example>", result.MessageId, StringComparison.Ordinal);
+	}
+
+	private async Task AssertPasswordKeptOut(string form, Func<ServiceProvider, Task> send)
+	{
+		string repeated = form switch
+		{
+			"as it is" => PASSWORD,
+			"Base64" => Convert.ToBase64String(Encoding.UTF8.GetBytes(PASSWORD)),
+			_ => Convert.ToBase64String(Encoding.UTF8.GetBytes($"\0user\0{PASSWORD}")),
+		};
+		SmtpTestServer server = new(greeting: $"554 refused {repeated}");
+		await using ConfiguredAsyncDisposable serverScope = server.ConfigureAwait(true);
+		using RecordingLoggerFactory log = new();
+		using ServiceProvider provider = Provider(server.Port, static settings => RequireTls(settings, withCredential: true), log);
+
+		StepFailureException thrown = await Assert.ThrowsAsync<StepFailureException>(() => send(provider)).ConfigureAwait(true);
+
+		// The reply is still reported, without the password
+		Assert.Contains("refused", thrown.Message, StringComparison.Ordinal);
+		Assert.Contains("refused", log.Text, StringComparison.Ordinal);
+		Assert.DoesNotContain(repeated, thrown.ToString(), StringComparison.Ordinal);
+		Assert.DoesNotContain(repeated, log.Text, StringComparison.Ordinal);
 	}
 
 	private async Task<(string Failure, string Log)> Refused(EmailNotificationDataV2 request, Action<SmtpSettings> configure)
