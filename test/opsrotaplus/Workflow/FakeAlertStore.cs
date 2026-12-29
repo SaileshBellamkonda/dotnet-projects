@@ -54,13 +54,25 @@ internal sealed class FakeAlertStore
 		new Dictionary<string, Func<object?[], object?>>
 		{
 			["FindOpenAsync"] = a => Task.FromResult(Latest((string)a[0]!, resolved: false)),
-			["FindLastResolvedAsync"] = a => Task.FromResult(Latest((string)a[0]!, resolved: true)),
+			["FindLastResolvedAsync"] = a =>
+			{
+				if (ResolvedReadFault is { } fault)
+				{
+					ResolvedReadFault = null;
+					return Task.FromException<Alert?>(fault);
+				}
+
+				return Task.FromResult(Latest((string)a[0]!, resolved: true));
+			},
 			["UpdateDataAsync"] = a => UpdateDataAsync((Guid)a[0]!, (JsonNode)a[1]!, (JsonNode)a[2]!),
 		},
 		out _);
 
 	/// <summary>Gets or sets what runs once before the next resolve, as a delivery that is applied at the same time.</summary>
 	public Func<Task>? BeforeResolve { get; set; }
+
+	/// <summary>Gets or sets what the next read of the last resolved alert throws.</summary>
+	public Exception? ResolvedReadFault { get; set; }
 
 	/// <summary>Gets or sets what runs once before the next data update.</summary>
 	public Func<Task>? BeforeUpdate { get; set; }

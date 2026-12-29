@@ -137,6 +137,10 @@ internal sealed class IntakeHost : IAsyncDisposable
 
 	public void Advance(TimeSpan time) => _clock.Advance(time);
 
+	/// <summary>Gets the escalation run of an alert, or <see langword="null"/> when none was started.</summary>
+	public Task<WorkflowSnapshot?> EscalationRunAsync(Alert alert)
+		=> Client.GetStateAsync(EscalationNames.InstanceId(alert.Id, alert.RunNumber), executionId: null, Token);
+
 	/// <summary>Moves the clock to noon of the next day, so that no test runs over a midnight by chance.</summary>
 	/// <returns>That day, as a key writes it.</returns>
 	public string AdvanceToNoon()

@@ -116,7 +116,26 @@ internal static class IntakeAlertData
 	/// <param name="route">The resolved delivery.</param>
 	/// <returns><see langword="true"/> when the delivery does not resolve the alert as it is now.</returns>
 	public static bool IsOlderThanTheAlert(JsonNode data, IntakeAlertRouteV1 route)
-		=> Latest(data as JsonObject) > route.Members.Max(member => member.EndsAt ?? member.StartsAt);
+		=> Latest(data as JsonObject) > ResolvedAt(route);
+
+	/// <summary>Tells whether the data of a resolved alert holds a firing that a resolved delivery does not cover.</summary>
+	/// <param name="data">The data of the resolved alert.</param>
+	/// <param name="route">The resolved delivery.</param>
+	/// <returns><see langword="true"/> when a member that started after the delivery was still firing.</returns>
+	/// <remarks>
+	/// A later resolve leaves no firing member behind, so a late copy of an earlier one opens nothing. Trimmed data may lack
+	/// the member, so there the latest start alone decides.
+	/// </remarks>
+	public static bool HoldsNewerFiring(JsonNode data, IntakeAlertRouteV1 route)
+	{
+		JsonObject? alert = data as JsonObject;
+		DateTimeOffset? resolvedAt = ResolvedAt(route);
+
+		return IsOlderThanTheAlert(data, route)
+			&& (Flag(alert) || Objects(alert?["members"]).Any(member => Text(member["status"]) == "firing" && Time(member["startsAt"]) > resolvedAt));
+	}
+
+	private static DateTimeOffset? ResolvedAt(IntakeAlertRouteV1 route) => route.Members.Max(member => member.EndsAt ?? member.StartsAt);
 
 	/// <summary>Tells whether every firing member of a delivery is one the source resolved.</summary>
 	/// <param name="resolved">The data of the last resolved alert of the key.</param>

@@ -255,7 +255,8 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 		if (await store.FindOpenAsync(route.DedupKey, cancellationToken).ConfigureAwait(false) is not { } open
 			|| await UpdateAsync(open, route, cancellationToken).ConfigureAwait(false) is not { } updated)
 		{
-			return Change.Ignored;
+			// An earlier run of this step may have resolved the alert and failed before it opened it again.
+			return await ReopenIfFiredSinceAsync(hook, route, actor, cancellationToken).ConfigureAwait(false) ? Change.Opened : Change.Ignored;
 		}
 
 		// The sender works out the status after cutting a delivery, so an alert that was cut may still fire.
@@ -268,6 +269,14 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 		if (IntakeAlertData.IsOlderThanTheAlert(updated, route))
 		{
 			LogOldResolve(hook, open.Id);
+
+			// An earlier run of this step may have opened the alert again and failed to start its escalation, which opening it
+			// once more makes up for. An alert whose escalation ran out is not escalated again for this.
+			if (open.Status == AlertStatus.Open)
+			{
+				await alerts.OpenAsync(Again(open, updated), cancellationToken).ConfigureAwait(false);
+			}
+
 			return Change.Updated;
 		}
 
@@ -278,27 +287,37 @@ internal sealed partial class OpsRotaPlusIntakeSteps(
 			return Change.Ignored;
 		}
 
-		// A firing may have been added between the look above and the resolve. A resolved alert takes no more data, so
-		// what it holds now decides.
-		if (await store.FindLastResolvedAsync(route.DedupKey, cancellationToken).ConfigureAwait(false) is { } resolved
-			&& resolved.Id == open.Id
-			&& IntakeAlertData.IsOlderThanTheAlert(resolved.Data, route))
-		{
-			LogFiredMeanwhile(hook, open.Id);
-			await alerts.OpenAsync(
-				new AlertOpenRequest
-				{
-					AssignmentGroupId = resolved.AssignmentGroupId,
-					DedupKey = route.DedupKey,
-					Data = resolved.Data.DeepClone(),
-					Severity = resolved.Severity,
-					TicketReference = resolved.TicketReference,
-				},
-				cancellationToken).ConfigureAwait(false);
-		}
+		// A firing may have been added between the look above and the resolve.
+		_ = await ReopenIfFiredSinceAsync(hook, route, actor, cancellationToken).ConfigureAwait(false);
 
 		return Change.Resolved;
 	}
+
+	// A resolved alert takes no more data, so what it holds decides: a firing that the delivery does not cover would be lost
+	// with it. Only what this source resolved is opened again; a person's resolve stands.
+	private async Task<bool> ReopenIfFiredSinceAsync(string hook, IntakeAlertRouteV1 route, AlertActor actor, CancellationToken cancellationToken)
+	{
+		if (await store.FindLastResolvedAsync(route.DedupKey, cancellationToken).ConfigureAwait(false) is not { ResolvedBy: { UserId: null } by } resolved
+			|| by.Name != actor.Name
+			|| !IntakeAlertData.HoldsNewerFiring(resolved.Data, route))
+		{
+			return false;
+		}
+
+		LogFiredMeanwhile(hook, resolved.Id);
+		await alerts.OpenAsync(Again(resolved, resolved.Data), cancellationToken).ConfigureAwait(false);
+		return true;
+	}
+
+	private static AlertOpenRequest Again(Alert alert, JsonNode data)
+		=> new()
+		{
+			AssignmentGroupId = alert.AssignmentGroupId,
+			DedupKey = alert.DedupKey,
+			Data = data.DeepClone(),
+			Severity = alert.Severity,
+			TicketReference = alert.TicketReference,
+		};
 
 	// Answers the data the open alert now holds, or null when it was resolved meanwhile.
 	private async Task<JsonNode?> UpdateAsync(Alert alert, IntakeAlertRouteV1 route, CancellationToken cancellationToken)

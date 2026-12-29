@@ -194,7 +194,7 @@ delivery does not change it.
 | Firing, no open alert with its key | Opens an alert, which starts the [escalation](escalation.md). |
 | Firing, open alert | Updates its data. No second escalation, unless the alert [repeats as described](escalation.md#open-acknowledge-and-resolve). |
 | Resolved, open alert | Resolves it as `source:{hook}` and ends the escalation. |
-| Resolved, no open alert | Nothing. |
+| Resolved, no open alert | Nothing, unless the source resolved the last alert although the problem had started again: then an alert opens for it. |
 | Firing again, only alerts with the fingerprint and start time of ones the source resolved | Nothing: it is a late copy. |
 
 An alert with no start time is never taken for a late copy. After a person resolved an alert, a later firing opens a new
