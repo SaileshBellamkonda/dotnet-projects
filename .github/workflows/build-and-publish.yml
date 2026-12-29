@@ -1499,14 +1499,6 @@ jobs:
           project: test/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Tests.csproj
           name: workflow-store-postgresql
 
-      - name: Workflow.Store.Http.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
-          name: workflow-store-http
-          coverage: true
-
       - name: Workflow.Store.InMemory.Tests
         if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
@@ -1528,14 +1520,6 @@ jobs:
         with:
           project: test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj
           name: workflow-analyzers
-          coverage: true
-
-      - name: Workflow.Api.Tests
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/dotnet-test
-        with:
-          project: test/workflow/Api/Workflow.Api.Tests.csproj
-          name: workflow-api
           coverage: true
 
       - name: Agent.General.Tests
@@ -1589,6 +1573,67 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-workflow
+          path: artifacts/coverage
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The REST API and the client store over it, the two longest suites of the workflow product.
+  test-workflow-api:
+    name: Test (workflow API)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      # A runner without a Docker engine would make every Docker test skip, and a skip is green.
+      - name: Require a Docker engine
+        run: docker info --format 'Docker {{.ServerVersion}} on {{.OperatingSystem}}'
+
+      - name: Pull container images
+        shell: pwsh
+        run: ./scripts/pwsh/Get-ContainerImage.ps1 -Name Postgres
+
+      - name: Fetch build output
+        uses: ./.github/actions/fetch-build
+        with:
+          pattern: build-workflow
+
+      - name: Workflow.Store.Http.Tests
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
+          name: workflow-store-http
+          coverage: true
+
+      - name: Workflow.Api.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Api/Workflow.Api.Tests.csproj
+          name: workflow-api
+          coverage: true
+
+      - name: Upload test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results-workflow-api
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload coverage
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-workflow-api
           path: artifacts/coverage
           retention-days: 7
           if-no-files-found: ignore
@@ -3781,6 +3826,7 @@ jobs:
       - test-nettiller-drivers
       - test-nettiller-engines
       - test-workflow
+      - test-workflow-api
       - test-dtfx
       - test-opsrotaplus
       - test-logmgmt
@@ -3826,6 +3872,7 @@ jobs:
       - test-architecture
       - test-foundation
       - test-workflow
+      - test-workflow-api
       - test-dtfx
       - test-opsrotaplus
       - test-logmgmt
