@@ -70,6 +70,7 @@
     <Project Path="src/workflow/Steps/Script/Workflow.Steps.Script.csproj" />
     <Project Path="src/workflow/Steps/Slack/Workflow.Steps.Slack.csproj" />
     <Project Path="src/workflow/Steps/Ssh/Workflow.Steps.Ssh.csproj" />
+    <Project Path="src/workflow/Steps/Teams/Workflow.Steps.Teams.csproj" />
     <Project Path="src/workflow/Steps/Transform/Workflow.Steps.Transform.csproj" />
     <Project Path="src/workflow/Steps/Webhook/Workflow.Steps.Webhook.csproj" />
   </Folder>
@@ -602,6 +603,7 @@
     <Project Path="test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj" />
     <Project Path="test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj" />
     <Project Path="test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj" />
+    <Project Path="test/workflow/Steps/Teams/Workflow.Steps.Teams.Tests.csproj" />
     <Project Path="test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj" />
     <Project Path="test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj" />
     <Project Path="test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj" />

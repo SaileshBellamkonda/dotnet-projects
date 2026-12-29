@@ -551,6 +551,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-slack` | `test-workflow` | `Workflow.Steps.Slack.Tests` | the whole project |
 | `workflow-steps-ssh-hermetic` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-ssh-docker` | `test-workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-teams` | `test-workflow` | `Workflow.Steps.Teams.Tests` | the whole project |
 | `workflow-steps-transform` | `test-workflow` | `Workflow.Steps.Transform.Tests` | the whole project |
 | `workflow-steps-webhook` | `test-workflow` | `Workflow.Steps.Webhook.Tests` | the whole project |
 | `workflow-ui` | `test-workflow` | `Workflow.Ui.Tests` | the whole project |
@@ -725,6 +726,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-slack test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj
   leg workflow-steps-ssh-hermetic test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-ssh-docker test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-trait Category=Docker
+  leg workflow-steps-teams test/workflow/Steps/Teams/Workflow.Steps.Teams.Tests.csproj
   leg workflow-steps-transform test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
   leg workflow-steps-webhook test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj
   leg workflow-ui test/workflow/Ui/Workflow.Ui.Tests.csproj

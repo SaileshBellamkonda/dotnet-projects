@@ -2000,6 +2000,24 @@
         }
       }
     },
+    "GoldBull.Workflow.Steps.Teams": {
+      "root": "src/workflow/Steps/Teams",
+      "feeds": [
+        "workflow-steps-teams"
+      ],
+      "line": 0.0,
+      "branch": 0.0,
+      "folders": {
+        "(root)": {
+          "line": 0.0,
+          "branch": null
+        },
+        "Internal": {
+          "line": 0.0,
+          "branch": null
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Transform": {
       "root": "src/workflow/Steps/Transform",
       "feeds": [

@@ -688,6 +688,7 @@ jobs:
             test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
             test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj
             test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
+            test/workflow/Steps/Teams/Workflow.Steps.Teams.Tests.csproj
             test/workflow/Steps/Transform/Workflow.Steps.Transform.Tests.csproj
             test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj
             test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
@@ -1476,6 +1477,14 @@ jobs:
           project: test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj
           filter: --filter-trait Category=Docker
           name: workflow-steps-ssh-docker
+          coverage: true
+
+      - name: Workflow.Steps.Teams.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/workflow/Steps/Teams/Workflow.Steps.Teams.Tests.csproj
+          name: workflow-steps-teams
           coverage: true
 
       - name: Workflow.Steps.Transform.Tests
