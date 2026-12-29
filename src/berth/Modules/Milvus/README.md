@@ -12,4 +12,7 @@ Uri endpoint = milvus.GetEndpoint();
 ```
 
 The server runs standalone with an embedded etcd; `WithEtcdEndpoint` makes it use an external one. It has no
-authentication. A container engine with the `docker` command line has to be installed.
+authentication. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

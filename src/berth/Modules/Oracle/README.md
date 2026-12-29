@@ -15,5 +15,8 @@ await oracle.StartAsync(cancellationToken);
 string connectionString = oracle.GetConnectionString();
 ```
 
-A container engine with the `docker` command line has to be installed. The images are large, so the first pull takes a
-while.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html). The
+images are large, so the first pull takes a while.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

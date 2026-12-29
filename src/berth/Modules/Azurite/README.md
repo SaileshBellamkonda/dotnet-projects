@@ -13,5 +13,7 @@ string connectionString = azurite.GetConnectionString();
 ```
 
 The emulator uses the account name and key that Azurite publishes for development, so they are no secret. `WithSsl`
-serves the endpoints over TLS with a certificate and key of your own. A container engine with the `docker` command line
-has to be installed.
+serves the endpoints over TLS with a certificate and key of your own. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

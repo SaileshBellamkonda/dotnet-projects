@@ -17,8 +17,11 @@ ushort proxyPort = toxiproxy.GetMappedPublicPort(ToxiproxyBuilder.FirstProxiedPo
 
 Configure proxies and faults through the HTTP API on the control port, for example with a Toxiproxy client package. The
 container publishes 32 ports for proxies, from `FirstProxiedPort` on; a proxy listens on one of them and forwards to
-another container of the same network. The API has no authentication, so use the container for tests only. A container
-engine with the `docker` command line has to be installed.
+another container of the same network. The API has no authentication, so use the container for tests only. The package
+needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licence:** the image is not covered by the licence of this package. Toxiproxy is published by Shopify under the MIT
 License.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

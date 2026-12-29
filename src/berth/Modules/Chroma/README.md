@@ -11,4 +11,7 @@ await chroma.StartAsync(cancellationToken);
 string baseAddress = chroma.GetBaseAddress();
 ```
 
-The server has no authentication. A container engine with the `docker` command line has to be installed.
+The server has no authentication. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

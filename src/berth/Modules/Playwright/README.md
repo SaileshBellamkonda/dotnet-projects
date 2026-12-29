@@ -16,10 +16,12 @@ The image tag has to have the same major and minor version as the `Microsoft.Pla
 browsers run in the container, so the test machine installs none. `GetNetwork` returns the network of the container, to
 reach other containers from the browser.
 
-The image is large, about 950 MB to download. When the container starts, it downloads the Playwright server package
-with `npx` from the npm registry, so it needs network access. A container engine with the `docker` command line has to
-be installed.
+The image is large, about 950 MB to download. When the container starts, it downloads the Playwright server package with
+`npx` from the npm registry, so it needs network access. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licence:** the image is not covered by the licence of this package. Playwright is published under the Apache License
 2.0; the image also holds the Chromium, Firefox and WebKit browsers, Node.js and a Linux distribution, each under its
 own licences.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

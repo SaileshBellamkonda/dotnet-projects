@@ -11,7 +11,8 @@ await arangoDb.StartAsync(cancellationToken);
 string address = arangoDb.GetTransportAddress();
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the server
 
@@ -21,3 +22,5 @@ it includes and their licenses. From version 3.12 the publisher has other terms:
 Source License 1.1, which limits offering the database to third parties, and the publisher's images carry terms of their
 own. Read the terms of a later image before you name it. The image you name also holds the software of its base system,
 under licenses of their own.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

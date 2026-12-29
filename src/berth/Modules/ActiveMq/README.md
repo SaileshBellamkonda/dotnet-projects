@@ -12,8 +12,10 @@ string brokerAddress = artemis.GetBrokerAddress();
 ```
 
 The user is `artemis` with the password `artemis` unless you call `WithUsername` and `WithPassword`. The broker address
-carries both, so do not write it to logs. Use the container for tests only. A container engine with the `docker` command
-line has to be installed.
+carries both, so do not write it to logs. Use the container for tests only. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licence:** the image is not covered by the licence of this package. Apache ActiveMQ Artemis is published under the
 Apache License, Version 2.0; the image also holds an operating system and a Java runtime under their own licences.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

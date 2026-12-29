@@ -12,9 +12,10 @@ await vault.StartAsync(cancellationToken);
 string address = vault.GetBaseAddress();
 ```
 
-A container engine with the `docker` command line has to be installed. The container asks for the capability
-`IPC_LOCK`, with which its processes can lock memory of the machine that runs the engine. The server runs in
-development mode with a known root token: use it for tests only.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html). The
+container asks for the capability `IPC_LOCK`, with which its processes can lock memory of the machine that runs the
+engine. The server runs in development mode with a known root token: use it for tests only.
 
 ## License of the server
 
@@ -32,3 +33,5 @@ Production use is limited by the additional use grant:
 
 The license defines the competitive offering. A use outside these terms needs a commercial license. Four years after a
 version is published it comes under the Mozilla Public License 2.0.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

@@ -11,10 +11,13 @@ await mongo.StartAsync(cancellationToken);
 string connectionString = mongo.GetConnectionString();
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the server
 
 The package contains no MongoDB software. The container images you name are licensed by their publishers: MongoDB
 Community Server is under the Server Side Public License (SSPL), version 1, which is not an open source license approved
 by the Open Source Initiative and sets conditions on offering the server as a service. Check that it permits your use.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

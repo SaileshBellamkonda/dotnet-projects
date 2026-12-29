@@ -11,8 +11,8 @@ await redpanda.StartAsync(cancellationToken);
 string bootstrapAddress = redpanda.GetBootstrapAddress();
 ```
 
-The broker accepts connections without authentication, so use the container for tests only. A container engine with the
-`docker` command line has to be installed.
+The broker accepts connections without authentication, so use the container for tests only. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licence:** the image is not covered by the licence of this package. Read its terms before you use it.
 
@@ -25,3 +25,5 @@ The broker accepts connections without authentication, so use the container for 
   that licence, so whether it covers this version is not settled here.
 
 The tests of this module run `v22.2.13` only. Another tag can come under other terms, so check them first.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

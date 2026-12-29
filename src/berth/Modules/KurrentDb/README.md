@@ -12,7 +12,8 @@ string connectionString = kurrentDb.GetConnectionString();
 ```
 
 The server runs as one node with all projections and without TLS or authentication, so use the container for tests only.
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licence:** the image is not covered by the licence of this package, and its licence is not an open source licence. The
 image `25.1.4` is under the Kurrent License v1, which it holds in `/opt/kurrentdb/LICENSE.md`:
@@ -26,3 +27,5 @@ image `25.1.4` is under the Kurrent License v1, which it holds in `/opt/kurrentd
 The module sets no licence key. Kurrent's documentation lists enterprise features that need one, among them database
 statistics, ad-hoc SQL queries, OTLP export, some connectors, stream policies, encryption at rest and LDAPS or OAuth
 authentication. Read the terms of the version you use.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

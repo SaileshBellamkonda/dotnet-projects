@@ -21,4 +21,7 @@ using CosmosClient client = new(cosmosDb.GetConnectionString(), options);
 
 The client has to run in gateway mode and to use the `HttpClient` or `HttpMessageHandler` of the container, which send
 its requests to the mapped port. The image is about 0.4 GB to download. The account key is the one that Microsoft
-publishes for the emulator, so it is no secret. A container engine with the `docker` command line has to be installed.
+publishes for the emulator, so it is no secret. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

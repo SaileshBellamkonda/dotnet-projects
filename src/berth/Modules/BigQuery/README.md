@@ -11,10 +11,13 @@ await bigQuery.StartAsync(cancellationToken);
 string endpoint = bigQuery.GetEmulatorEndpoint();
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the emulator
 
 The package contains no software of the emulator. The image is
 [bigquery-emulator](https://github.com/goccy/bigquery-emulator), a community project under the MIT License; it is not a
 product of Google. The image holds Debian packages under their own licenses.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

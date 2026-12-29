@@ -1,0 +1,116 @@
+# Berth runtimes
+
+A runtime is one way of running containers.
+
+| Runtime | Host | Containers | Command |
+|---|---|---|---|
+| `docker` | Linux | Linux | `docker` |
+| `nerdctl` | Linux | Linux | `nerdctl` |
+| `wslc` | Windows | Linux | `wslc.exe` |
+| `wsl` | Windows | Linux | `docker` in a WSL2 distribution that the package makes |
+| `windows` | Windows | Windows | `docker.exe` with a Windows engine |
+
+## How the runtime is chosen
+
+The first of these that applies decides:
+
+1. `WithRuntime("<name>")` on the builder of a container, network, volume, image or compose project.
+2. The environment variable `BERTH_RUNTIME`.
+3. Probing, which tries the runtimes of the host in order:
+
+| Host | First | Else |
+|---|---|---|
+| Linux, also inside WSL2 | `docker` | `nerdctl` |
+| Windows | `wslc` | `wsl` |
+
+Names are not case-sensitive, and an unknown name throws. Probing runs once per process, gives each runtime 60 seconds
+and logs what it chose and why. When no runtime works, an `InvalidOperationException` names what was probed, and later
+calls in the same process fail the same way.
+
+Probing never chooses `windows`. Ask for it where you need a Windows container:
+
+```csharp
+IContainer container = new ContainerBuilder("mcr.microsoft.com/windows/servercore:ltsc2025")
+	.WithRuntime("windows")
+	.WithEntrypoint("powershell.exe", "-NoProfile", "-Command", "Start-Sleep -Seconds 120")
+	.WithWaitStrategy(Wait.ForWindowsContainer())
+	.Build();
+```
+
+On Windows, probing does not look for the Linux engine of Docker Desktop. You can name `docker` there, but that is not
+tested.
+
+`wslc` cannot do everything: a container that needs more [moves to `wsl`](across-engines.md#what-wslc-cannot-do), also
+when `wslc` was named.
+
+## What each runtime needs
+
+The repository's CI runs on x64 only, on Ubuntu 24.04 and Windows Server 2025. macOS, ARM64 and other Windows versions
+are not tested.
+
+### docker
+
+The `docker` command on the `PATH` and an engine that answers it. `DOCKER_HOST`, the current Docker context and the
+engine [settings](#settings) select the engine.
+
+### nerdctl
+
+`nerdctl` on the `PATH` and access to containerd. CI runs the tests as root with `nerdctl` 2.4.5. Image builds also
+need BuildKit running. Rootless setups are not tested. See [the `nerdctl` limits](across-engines.md#nerdctl).
+
+### wslc
+
+`wslc.exe`, which comes with WSL, and no Docker. Containers reaching a Windows container
+[need WSL 3.0.5 or later](across-engines.md#windows-and-linux-containers). A private registry needs
+[`wslc login`](across-engines.md#images-registries-and-builds).
+
+### wsl
+
+WSL2; no Docker on Windows. The first command makes a distribution, which takes minutes and has a limit of 10 minutes:
+
+- It downloads the Alpine 3.22.8 root file system from `dl-cdn.alpinelinux.org` and checks its SHA-256.
+- It installs Docker and Buildx from Alpine's package repository, in the version that the repository serves then.
+- It registers the distribution `berth-alpine-3.22.8`, stored under `%LOCALAPPDATA%\GoldBull\Berth\wsl`.
+
+The distribution is shared by all processes of the user and stays. Remove it with
+`wsl --unregister berth-alpine-3.22.8`.
+
+`BERTH_WSL_ROOTFS` names a local root file system to use instead of the download. It is not checked. If it already
+holds `dockerd`, such as an export of the distribution, nothing is downloaded.
+
+Bind mounts and other host files have to be on a drive with a letter, which the distribution sees under `/mnt`; a
+network share throws. A path that starts with `/` is a path of the distribution.
+
+The package leaves a `wsl.exe` process running so that Docker keeps running in the distribution. It can outlive the
+test process and hold a CI step open after the tests have ended.
+
+### windows
+
+`docker.exe` on the `PATH` and an engine for Windows containers. The configured engine is asked first, then the named
+pipes of Docker Desktop's Windows engine and of the Windows service.
+
+## Settings
+
+The environment variables and the file `~/.testcontainers.properties` of Testcontainers still apply.
+
+| Property | Variable | Effect |
+|---|---|---|
+| `wait.strategy.timeout` | `TESTCONTAINERS_WAIT_STRATEGY_TIMEOUT` | Limit of a wait strategy, one hour by default |
+| `ryuk.disabled` | `TESTCONTAINERS_RYUK_DISABLED` | Turns [cleanup](#cleanup) off |
+| `hub.image.name.prefix` | `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` | Takes Docker Hub images from a mirror |
+| `docker.host`, `docker.context` | `DOCKER_HOST`, `DOCKER_CONTEXT` | Engine of the `docker` runtime |
+
+The TLS properties, `docker.api.version` and `tc.host` of the file also apply to the `docker` runtime only.
+
+## Cleanup
+
+Containers, networks, volumes and built images carry the label of their test session. A script process (`sh` on Linux,
+`powershell.exe` on Windows) waits for the test process to end, also when it is killed, and removes them. The next run
+removes what an ended process of the same machine left behind. Resources with `WithCleanUp(false)` or
+`WithReuse(true)` stay.
+
+## GitHub-hosted Windows runners
+
+A job that starts WSL2, which `wslc` and `wsl` do, can in rare cases freeze its virtual machine
+([actions/runner-images#14938](https://github.com/actions/runner-images/issues/14938)). The job then ends at its time
+limit, without a log. Give such jobs `timeout-minutes` and run a frozen one again.

@@ -17,5 +17,7 @@ using X509Certificate2 certificateAuthority = await elasticsearch.GetCertificate
 ```
 
 The server uses TLS with a certificate authority of its own, which `GetCertificateAsync` returns. It runs as a single
-node with 2 GiB of heap, so the container engine needs that much memory to spare. A container engine with the `docker`
-command line has to be installed.
+node with 2 GiB of heap, so the container engine needs that much memory to spare. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

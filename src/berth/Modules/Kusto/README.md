@@ -16,4 +16,7 @@ string connectionString = kusto.GetConnectionString();
 ```
 
 The image is large, about 1.2 GB to download, and Microsoft's own example gives the container 4 GB of memory. It runs on
-x64 only. The emulator has no authentication. A container engine with the `docker` command line has to be installed.
+x64 only. The emulator has no authentication. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

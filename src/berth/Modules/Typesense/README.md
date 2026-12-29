@@ -14,5 +14,8 @@ await typesense.StartAsync(cancellationToken);
 string baseAddress = typesense.GetBaseAddress();
 ```
 
-Send the API key, `TypesenseBuilder.DefaultApiKey` unless `WithApiKey` sets another, in the `X-TYPESENSE-API-KEY` header.
-A container engine with the `docker` command line has to be installed.
+Send the API key, `TypesenseBuilder.DefaultApiKey` unless `WithApiKey` sets another, in the `X-TYPESENSE-API-KEY`
+header. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

@@ -12,7 +12,8 @@ await mongo.StartAsync(cancellationToken);
 string connectionString = mongo.GetConnectionString();
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the image
 
@@ -23,3 +24,5 @@ The license is the file `/licenses/mongodb/mongot/LICENSE.txt` in the image; the
 of their own.
 
 For that reason this repository builds the tests of this module and does not run them.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

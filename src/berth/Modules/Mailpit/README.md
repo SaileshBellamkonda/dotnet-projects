@@ -15,7 +15,10 @@ string webAddress = mailpit.GetWebAddress();
 
 Send mail to `mailpit.Hostname` and `SmtpPort`, and read it through the HTTP API at the web address.
 `WithSmtpAuthCredentials` requires a user name and password for SMTP, over TLS with a self-signed certificate unless you
-allow insecure authentication. The web interface and the API have no authentication, so use the container for tests only.
-A container engine with the `docker` command line has to be installed.
+allow insecure authentication. The web interface and the API have no authentication, so use the container for tests
+only. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licence:** the image is not covered by the licence of this package. Mailpit is published under the MIT License.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

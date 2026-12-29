@@ -13,7 +13,8 @@ await db2.StartAsync(cancellationToken);
 string connectionString = db2.GetConnectionString();
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the server
 
@@ -43,3 +44,5 @@ runtime that does not allow this cannot run the module.
 
 The IBM .NET driver is a separate package under IBM's own terms. On Linux its `clidriver/lib` directory has to be on
 `LD_LIBRARY_PATH`. The tests of this repository leave that native client out of their build output.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

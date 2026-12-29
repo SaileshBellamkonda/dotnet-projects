@@ -12,7 +12,8 @@ string bootstrapAddress = kafka.GetBootstrapAddress();
 ```
 
 The module takes Apache Kafka and Confluent Platform images. The broker accepts connections without authentication, so
-use the container for tests only. A container engine with the `docker` command line has to be installed.
+use the container for tests only. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licence:** the images are not covered by the licence of this package.
 
@@ -26,3 +27,5 @@ use the container for tests only. A container engine with the `docker` command l
 The tests of this module run these images: `apache/kafka:4.1.1`, `apache/kafka-native:4.4.0`,
 `confluentinc/cp-kafka` 6.1.9, 7.5.12 and 8.2.4, and `confluentinc/cp-kafkacat:6.1.9`. The one test that needs
 `confluentinc/cp-schema-registry` does not run unless you ask for it.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

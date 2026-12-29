@@ -13,5 +13,7 @@ string grpcConnectionString = qdrant.GetGrpcConnectionString();
 ```
 
 The server has no authentication and no TLS until `WithApiKey` and `WithCertificate` set them. `WithCertificate` takes a
-certificate and its private key in PEM format; use one that is made for the test. A container engine with the `docker`
-command line has to be installed.
+certificate and its private key in PEM format; use one that is made for the test. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

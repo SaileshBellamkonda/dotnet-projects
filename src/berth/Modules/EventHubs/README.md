@@ -24,5 +24,7 @@ string connectionString = eventHubs.GetConnectionString();
 ```
 
 The emulator needs Azurite. Unless you pass your own with `WithAzuriteContainer`, `Build` also creates a network and an
-Azurite container (`mcr.microsoft.com/azure-storage/azurite:3.28.0`). A container engine with the `docker` command line
-has to be installed.
+Azurite container (`mcr.microsoft.com/azure-storage/azurite:3.28.0`). The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

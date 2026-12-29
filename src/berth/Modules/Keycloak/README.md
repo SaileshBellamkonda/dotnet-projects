@@ -12,8 +12,9 @@ string baseAddress = keycloak.GetBaseAddress();
 ```
 
 The administrator is `admin` with the password `admin` unless you call `WithUsername` and `WithPassword`. `WithRealm`
-imports a realm file. Keycloak runs in its development mode (`start-dev`), so use the container for tests only. A
-container engine with the `docker` command line has to be installed.
+imports a realm file. Keycloak runs in its development mode (`start-dev`), so use the container for tests only. The
+package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 Before version 26, Keycloak demands HTTPS from a link-local address, and an engine such as `wslc` can forward a
 published port from one. Where the server refuses the host for that reason, the module sets each realm with
@@ -21,3 +22,5 @@ published port from one. Where the server refuses the host for that reason, the 
 
 **Licence:** the image is not covered by the licence of this package. Keycloak is published under the Apache License 2.0;
 the image is built on a Red Hat Universal Base Image and holds further software under its own licences.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

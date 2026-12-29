@@ -11,7 +11,8 @@ await neo4j.StartAsync(cancellationToken);
 string connectionString = neo4j.GetConnectionString();
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the server
 
@@ -27,3 +28,5 @@ Enterprise container that has not accepted. By the words of the image, you must 
 Enterprise Edition, and use without a commercial license or an evaluation license of the publisher is prohibited. Read
 the terms at https://neo4j.com/terms/licensing/ before you pass `true`. This repository builds Enterprise containers in
 memory to test the builder, and never starts or tests the Enterprise image.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

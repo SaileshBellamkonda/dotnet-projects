@@ -25,5 +25,8 @@ string connectionString = serviceBus.GetConnectionString();
 ```
 
 `GetHttpConnectionString` returns the connection string for the `ServiceBusAdministrationClient`, and `WithConfig` takes
-your own configuration file. The SQL Server image is large, about 580 MB to download, and runs on x64 only. A container
-engine with the `docker` command line has to be installed.
+your own configuration file. The SQL Server image is large, about 580 MB to download, and runs on x64 only. The package
+needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

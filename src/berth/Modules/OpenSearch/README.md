@@ -12,6 +12,9 @@ string connectionString = openSearch.GetConnectionString();
 NetworkCredential credentials = openSearch.GetCredentials();
 ```
 
-The server uses TLS with a self-signed demonstration certificate, so a client has to accept it. `WithSecurityEnabled(false)`
-turns TLS and authentication off. Images before 2.12.0 always use the password `admin`. A container engine with the
-`docker` command line has to be installed.
+The server uses TLS with a self-signed demonstration certificate, so a client has to accept it.
+`WithSecurityEnabled(false)` turns TLS and authentication off. Images before 2.12.0 always use the password `admin`. The
+package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

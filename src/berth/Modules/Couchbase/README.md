@@ -11,7 +11,8 @@ await couchbase.StartAsync(cancellationToken);
 string connectionString = couchbase.GetConnectionString();
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the server
 
@@ -26,3 +27,5 @@ for the Community Edition that is the Couchbase Community Edition License Agreem
 
 The Enterprise Edition images have terms of their own. For this reason this repository builds the tests of this module
 and does not run them.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

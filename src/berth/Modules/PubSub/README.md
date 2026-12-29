@@ -11,7 +11,8 @@ await pubSub.StartAsync(cancellationToken);
 string endpoint = pubSub.GetEmulatorEndpoint();
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the emulator
 
@@ -21,3 +22,5 @@ license file says otherwise, and says that using the CLI with a Google Cloud pro
 that product. The emulator is a JAR of its own, which runs locally and needs no Google Cloud account; its start script
 is under the Apache License, Version 2.0, and the JAR holds the license files of the libraries it includes, none for
 Google's own code. The image holds further software under its own licenses.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

@@ -15,8 +15,8 @@ RemoteWebDriver driver = new(new Uri(webDriver.GetConnectionString()), new Chrom
 `GetNetwork` returns the network of the container, to reach other containers from the browser. `WithRecording` adds a
 second container that records the screen; stop the WebDriver container, then save the video with `ExportVideoAsync`.
 
-The images are large: about 550 MB for Chrome and 120 MB for the recording, to download. A container engine with the
-`docker` command line has to be installed.
+The images are large: about 550 MB for Chrome and 120 MB for the recording, to download. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licences:** the images are not covered by the licence of this package. Selenium is published under the Apache License
 2.0. The browser image holds its browser under the browser vendor's terms (Google Chrome and Microsoft Edge are not open
@@ -27,3 +27,5 @@ FFmpeg from a build configured with `--enable-gpl`, `--enable-nonfree` and `libf
 the binaries of a `--enable-nonfree` build are **not redistributable**. Later `selenium/video` images, up to
 `ffmpeg-9.0.3-20261212`, are built with `--enable-nonfree` too. Do not pass such an image on, and give `WithRecording`
 another image if that does not fit you.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

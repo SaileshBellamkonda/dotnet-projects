@@ -14,8 +14,10 @@ string baseAddress = papercut.GetBaseAddress();
 ```
 
 Send mail to `papercut.Hostname` and `SmtpPort`, and read it through the HTTP API at the base address. Neither has
-authentication, so use the container for tests only. A container engine with the `docker` command line has to be
-installed.
+authentication, so use the container for tests only. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licence:** the image is not covered by the licence of this package. Papercut SMTP is published under the Apache License
 2.0; the image holds further software under its own licences.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

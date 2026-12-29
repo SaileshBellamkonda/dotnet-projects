@@ -11,3 +11,5 @@ It is based on the GCloud module of [Testcontainers for .NET](https://github.com
 
 Each module has its own namespace, builder and license notes: read the notes of an emulator in the read-me of its
 package before you use it.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

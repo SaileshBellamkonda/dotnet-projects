@@ -11,5 +11,8 @@ await firebird.StartAsync(cancellationToken);
 string connectionString = firebird.GetConnectionString();
 ```
 
-A container engine with the `docker` command line has to be installed. The module is made for the
-`jacobalberty/firebird` images.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html). The
+module is made for the `jacobalberty/firebird` images.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

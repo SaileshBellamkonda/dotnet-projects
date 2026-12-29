@@ -13,8 +13,11 @@ string serviceUrl = floci.GetConnectionString();
 ```
 
 `GetConnectionString` returns the service URL for the AWS SDK. `FlociBuilder.AccessKey`, `FlociBuilder.SecretKey` and
-`FlociBuilder.Region` hold values for a client. A container engine with the `docker` command line has to be installed.
+`FlociBuilder.Region` hold values for a client. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licence:** the image is not covered by the licence of this package. The Floci source of version 1.5.13 is published
 under the MIT License; the image is built on a Red Hat Universal Base Image and holds further software under its own
 licences.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

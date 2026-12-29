@@ -14,8 +14,10 @@ string dashboardAddress = dashboard.GetDashboardAddress();
 ```
 
 `GetOtlpHttpAddress` returns the endpoint for OTLP over HTTP. **The dashboard lets everyone in without signing in**
-(`DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true`), so use it for tests only and send it no secrets. A container engine
-with the `docker` command line has to be installed.
+(`DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true`), so use it for tests only and send it no secrets. The package needs
+a [container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licence:** the image is not covered by the licence of this package. Aspire is published by Microsoft under the MIT
 License; the image holds further software under its own licences.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

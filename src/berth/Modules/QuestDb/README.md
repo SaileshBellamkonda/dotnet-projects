@@ -13,5 +13,7 @@ string httpAddress = questDb.GetBaseAddress();
 string influxLineAddress = questDb.GetIlpAddress();
 ```
 
-The connection string uses the PostgreSQL wire protocol. A container engine with the `docker` command line has to be
-installed.
+The connection string uses the PostgreSQL wire protocol. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

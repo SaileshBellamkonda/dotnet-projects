@@ -11,7 +11,8 @@ await bigtable.StartAsync(cancellationToken);
 string endpoint = bigtable.GetEmulatorEndpoint();
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the emulator
 
@@ -20,3 +21,5 @@ Its file `/google-cloud-sdk/LICENSE` puts the Google Cloud CLI under the Apache 
 license file says otherwise, and says that using the CLI with a Google Cloud product is also governed by the terms of
 that product. The emulator runs locally and needs no Google Cloud account. The image holds further software under its
 own licenses.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

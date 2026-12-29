@@ -11,10 +11,12 @@ await nats.StartAsync(cancellationToken);
 string connectionString = nats.GetConnectionString();
 ```
 
-The server has JetStream on and asks for no credentials unless you call `WithUsername` and `WithPassword`; both are needed
-then, and the connection string carries them, so do not write it to logs. The server logs with `--debug` and `--trace`,
-which includes message contents. Use the container for tests only. A container engine with the `docker` command line has
-to be installed.
+The server has JetStream on and asks for no credentials unless you call `WithUsername` and `WithPassword`; both are
+needed then, and the connection string carries them, so do not write it to logs. The server logs with `--debug` and
+`--trace`, which includes message contents. Use the container for tests only. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 **Licence:** the image is not covered by the licence of this package. The NATS server and its official image are published
 under the Apache License, Version 2.0.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

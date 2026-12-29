@@ -11,7 +11,8 @@ await ravenDb.StartAsync(cancellationToken);
 string connectionString = ravenDb.GetConnectionString();
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the server
 
@@ -27,3 +28,5 @@ using the software binds you to it. Read it before you use this module. Among it
 
 The module needs no key and sets nothing that accepts terms. For this reason this repository builds the tests of this
 module and does not run them.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

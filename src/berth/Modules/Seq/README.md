@@ -31,4 +31,7 @@ string endpoint = seq.GetEndpoint();
 ```
 
 The module turns authentication off (`SEQ_FIRSTRUN_NOAUTHENTICATION=true`), so use the container for tests only and send
-it no secrets. A container engine with the `docker` command line has to be installed.
+it no secrets. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

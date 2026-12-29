@@ -12,5 +12,7 @@ string address = influxDb.GetAddress();
 ```
 
 The server is set up with the user, password, organization and bucket of the `InfluxDbBuilder.Default*` constants until
-the builder sets others. The module is made for InfluxDB 2 images. A container engine with the `docker` command line has
-to be installed.
+the builder sets others. The module is made for InfluxDB 2 images. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

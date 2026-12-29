@@ -14,4 +14,7 @@ X509Certificate2Collection certificates = await lowkeyVault.GetCertificateAsync(
 ```
 
 The server uses TLS with a certificate of its own, which `GetCertificateAsync` returns. `GetAuthTokenUrl` is a stand-in
-for the token endpoint of a managed identity. A container engine with the `docker` command line has to be installed.
+for the token endpoint of a managed identity. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

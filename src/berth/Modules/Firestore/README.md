@@ -11,7 +11,8 @@ await firestore.StartAsync(cancellationToken);
 string endpoint = firestore.GetEmulatorEndpoint();
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the emulator
 
@@ -22,3 +23,5 @@ that product. The emulator is a JAR of its own, which runs locally and needs no 
 `FIRESTORE_EMULATOR_LICENSES` says that the code of the JAR under `com/google/**` is owned by Google, with the
 exceptions that it lists under the Apache License, and gives no license of its own for the rest. The image holds further
 software under its own licenses.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

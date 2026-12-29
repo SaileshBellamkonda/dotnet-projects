@@ -11,7 +11,8 @@ await janusGraph.StartAsync(cancellationToken);
 int port = janusGraph.GetMappedPublicPort(JanusGraphBuilder.JanusGraphPort);
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the server
 
@@ -19,3 +20,5 @@ The package contains no JanusGraph software. JanusGraph is licensed under the Ap
 documentation under CC BY 4.0; see `/opt/janusgraph/LICENSE.txt` and `NOTICE.txt` in the image, which also name the
 parts it includes, among them Oracle Berkeley DB Java Edition under the Apache License, Version 2.0. The image you name
 also holds a Java runtime and the software of its base system, under licenses of their own.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

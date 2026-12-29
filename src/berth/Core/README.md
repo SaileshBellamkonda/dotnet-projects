@@ -13,8 +13,8 @@ IContainer container = new ContainerBuilder("nginx:1.29")
 await container.StartAsync(cancellationToken);
 ```
 
-Containers run on a Docker engine, which the package drives with the `docker` command line, so `docker` has to be
-installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## Networks across Linux and Windows containers
 
@@ -36,3 +36,5 @@ By using the image you accept its terms:
   Datacenter, Windows 10 client or Windows 10 IoT.
 - On a client host, any number of containers may run for test or development purposes only; production use is not
   allowed.
+
+Installation, runtimes, limits and compose: [the Berth guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/index.html).

@@ -11,10 +11,13 @@ await couchDb.StartAsync(cancellationToken);
 string connectionString = couchDb.GetConnectionString();
 ```
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
 
 ## License of the server
 
 The package contains no CouchDB software. Apache CouchDB is licensed under the Apache License, Version 2.0; its
 `LICENSE` file names further licenses of parts it includes, among them the Erlang Public License. The image you name
 also holds the software of its base system, under licenses of their own.
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

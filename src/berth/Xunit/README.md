@@ -7,4 +7,7 @@ Base classes and fixtures that give xunit v2 tests a `GoldBull.Berth` container.
 - `ContainerFixture<TBuilderEntity, TContainerEntity>` shares one container between the tests of a class.
 - `DbContainerTest` and `DbContainerFixture` also open connections to the database in the container.
 
-A container engine with the `docker` command line has to be installed.
+The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Installation and use: [the Berth guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/index.html).

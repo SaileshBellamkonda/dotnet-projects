@@ -12,5 +12,7 @@ string baseAddress = ollama.GetBaseAddress();
 ```
 
 The image is large, about 3.4 GB to download for `0.17.7`. It contains no model: pull one through the API before using
-it, which downloads it into the container, and read the licence of the model, which is its own. A container engine with
-the `docker` command line has to be installed.
+it, which downloads it into the container, and read the licence of the model, which is its own. The package needs a
+[container runtime that Berth supports](https://saileshbellamkonda.github.io/dotnet-projects/berth/runtimes.html).
+
+Runtimes that this module is tested on: [the Berth modules guide](https://saileshbellamkonda.github.io/dotnet-projects/berth/modules.html).

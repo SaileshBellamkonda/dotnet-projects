@@ -59,6 +59,7 @@ gh run download <run-id> --repo <owner>/<repository> --name sbom
 | NetTiller workflows | `GoldBull.NetTiller.Workflow.Steps`, `GoldBull.NetTiller.Workflow` | [Workflow steps](nettiller/11a-registration-and-step-catalogue.md) |
 | NetTiller on Durable Task | `GoldBull.NetTiller.DTFx.Activities`, `GoldBull.NetTiller.DTFx` | [Activities](nettiller/durable-task/activities.md) |
 | TextExtract | `GoldBull.TextExtract`; the command-line tool is `GoldBull.Apps.Cli.TextExtract` | [TextExtract overview](textextract/index.md) |
+| Berth | `GoldBull.Berth`, `GoldBull.Berth.Modules.<Name>`; for xunit `GoldBull.Berth.XunitV3` or `GoldBull.Berth.Xunit` | [Berth overview](berth/index.md) |
 | ContainerLab | `GoldBull.ContainerLab`, `GoldBull.NetTiller.ContainerLab` | [ContainerLab overview](containerlab/index.md) |
 | UI shell | `GoldBull.Ui.Shell`, `GoldBull.Ui.Shell.Server` (see [Publishing the packages](ui/shell-sign-in-modules-and-theming.md#11-publishing-the-packages)) | [UI shell](ui/shell.md) |
 | Workflow screens | `GoldBull.Workflow.Ui`, `GoldBull.Workflow.Ui.Approvals` | [Workflow screens](ui/workflow-screens.md) |
@@ -79,7 +80,7 @@ The database-backed packages need their schema scripts first: see [Database setu
 
 Every library package claims to be trimmable and AOT-compatible except these:
 
-- every `GoldBull.Workflow*` and `GoldBull.DTFx.*` package
+- every `GoldBull.Workflow*`, `GoldBull.DTFx.*` and `GoldBull.Berth*` package
 - the NetTiller and ServiceNow packages with `Workflow` or `DTFx` in their name
 - `GoldBull.Cli`, `GoldBull.CodeTools`, `GoldBull.ContainerLab`, `GoldBull.NetTiller.ContainerLab`, `GoldBull.Json`,
   `GoldBull.Sap.GuiScripting`, `GoldBull.Sap.GuiScripting.Testing`, `GoldBull.Sap.NCo` and `GoldBull.Ui.Shell.Server`
