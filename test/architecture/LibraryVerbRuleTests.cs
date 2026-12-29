@@ -273,6 +273,50 @@ public class LibraryVerbRuleTests
 		Assert.Contains(verbs, static found => found.Name == "UseRestConfProtocol" && found.Project == "src/nettiller/Protocol/RestConf");
 	}
 
+	/// <summary>
+	/// Verifies that <c>UseNetConfProtocol</c> counts as the builder verb of the NETCONF package, and that the package is reported without it.
+	/// </summary>
+	[Fact]
+	public void Check_OnTheNetConfLibrary_TakesUseNetConfProtocolAsItsVerb()
+	{
+		// Arrange
+		CSharpSourceFile builders = Source("src/nettiller/Probe/Builders.cs", BUILDERS);
+		CSharpSourceFile verb = Source("src/nettiller/Protocol/NetConf/NetConfBuilderExtensions.cs", "namespace Probe; public static class NetConfBuilderExtensions { public static INetTillerBuilder UseNetConfProtocol(this INetTillerBuilder b) => b; }");
+		LibraryProject[] libraries = [new("NetTiller.Protocol.NetConf", "src/nettiller/Protocol/NetConf")];
+
+		// Act
+		IReadOnlyList<SourceViolation> accepted = Run(libraries, [builders, verb]);
+		IReadOnlyList<SourceViolation> reported = Run(libraries, [builders]);
+
+		// Assert
+		Assert.Empty(accepted);
+		Assert.Single(reported);
+	}
+
+	/// <summary>
+	/// Verifies, on the tree, that the NETCONF package exists and that a host adds it with <c>UseNetConfProtocol</c>. The sources are read from disk, so the package is judged before its first commit.
+	/// </summary>
+	[Fact]
+	public void NetConfLibrary_OnTheTree_ShouldExposeUseNetConfProtocol()
+	{
+		// Arrange
+		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
+		ProjectNode? package = graph.Find("NetTiller.Protocol.NetConf");
+		Assert.True(package is not null, "NetTiller.Protocol.NetConf does not exist under src/");
+		ProjectNode core = graph.Find("NetTiller.Core")!;
+
+		// Act
+		CSharpSourceFile[] files =
+		[
+			.. EndpointRegistrationRuleTests.ReadSources(graph.RepositoryRoot, core.RelativePath),
+			.. EndpointRegistrationRuleTests.ReadSources(graph.RepositoryRoot, package.RelativePath),
+		];
+		IReadOnlyList<FeatureVerb> verbs = FeatureVerbRules.CollectVerbs(files, FeatureVerbRules.FindBuilderInterfaces(files), static path => path[..path.LastIndexOf('/')]);
+
+		// Assert
+		Assert.Contains(verbs, static found => found.Name == "UseNetConfProtocol" && found.Project == "src/nettiller/Protocol/NetConf");
+	}
+
 	private static CSharpSourceFile Source(string path, string text) => CSharpSourceFile.Parse(path, text);
 
 	private static IReadOnlyList<SourceViolation> Run(IReadOnlyList<LibraryProject> libraries, IReadOnlyList<CSharpSourceFile> sources, IReadOnlyCollection<string>? projectFolders = null)

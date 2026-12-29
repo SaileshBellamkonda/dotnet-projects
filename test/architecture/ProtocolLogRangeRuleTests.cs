@@ -30,7 +30,7 @@ public class ProtocolLogRangeRuleTests
 
 	private const string PROBE = "NetTiller.Protocol.Acme";
 
-	private static readonly ImmutableArray<ProtocolBlock> Blocks = [new("NetTiller.Protocol.RestConf", 7200, 7299)];
+	private static readonly ImmutableArray<ProtocolBlock> Blocks = [new("NetTiller.Protocol.NetConf", 7100, 7199), new("NetTiller.Protocol.RestConf", 7200, 7299)];
 
 	private static readonly ImmutableArray<ProtocolBlock> ProbeBlocks = [new(PROBE, 7100, 7199)];
 

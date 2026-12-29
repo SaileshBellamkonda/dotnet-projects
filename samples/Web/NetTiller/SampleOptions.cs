@@ -31,6 +31,9 @@ internal sealed class SampleOptions
 
 	/// <summary>Gets the RESTCONF settings; the protocol is not registered at all unless <see cref="RestConfSampleOptions.Enabled"/> is set.</summary>
 	public RestConfSampleOptions RestConf { get; } = new();
+
+	/// <summary>Gets the NETCONF settings; the protocol is not registered at all unless <see cref="NetConfSampleOptions.Enabled"/> is set.</summary>
+	public NetConfSampleOptions NetConf { get; } = new();
 }
 
 /// <summary>
@@ -65,7 +68,10 @@ internal sealed class InventoryDevice
 	/// <summary>The attribute that holds the HTTPS port of the RESTCONF service of a device.</summary>
 	public const string RESTCONF_PORT_ATTRIBUTE = "endpoint.restconf.port";
 
-	/// <summary>Gets the free attributes of the device, such as <see cref="RESTCONF_PORT_ATTRIBUTE"/>.</summary>
+	/// <summary>The attribute that holds the port of the NETCONF over TLS service of a device.</summary>
+	public const string NETCONF_PORT_ATTRIBUTE = "endpoint.netconf.port";
+
+	/// <summary>Gets the free attributes of the device, such as <see cref="RESTCONF_PORT_ATTRIBUTE"/> and <see cref="NETCONF_PORT_ATTRIBUTE"/>.</summary>
 	public IDictionary<string, string> Attributes { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 }
 
@@ -100,4 +106,25 @@ internal sealed class RestConfSampleOptions
 	/// for example <c>restconf put /data/example-module:settings/</c>. A write that matches none of them is refused, and so is every delete.
 	/// </summary>
 	public Collection<string> AllowedWritePrefixes { get; } = [];
+}
+
+/// <summary>
+/// Settings of the NETCONF endpoints. The trust and pins of the protocol itself are in <c>NetTiller:NetConf</c>.
+/// </summary>
+internal sealed class NetConfSampleOptions
+{
+	/// <summary>Gets or sets whether NETCONF is registered and its endpoints are mapped. Off by default, so a fresh checkout registers nothing of it.</summary>
+	public bool Enabled { get; set; }
+
+	/// <summary>Gets or sets the file that holds the client certificate in PEM form, which is how the devices know this host.</summary>
+	public string ClientCertificatePath { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets the file that holds the private key of the client certificate in PEM form, without a passphrase.</summary>
+	public string ClientCertificateKeyPath { get; set; } = string.Empty;
+
+	/// <summary>Gets the local names of the top elements that a change may edit, such as <c>interfaces</c>.</summary>
+	public Collection<string> AllowedElements { get; } = [];
+
+	/// <summary>Gets the inventory hosts for which a change is approved; with none, every write is refused.</summary>
+	public Collection<string> ChangeApprovedHosts { get; } = [];
 }

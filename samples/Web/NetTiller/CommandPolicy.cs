@@ -21,6 +21,27 @@ internal static class CommandPolicy
 
 	private static readonly SearchValues<char> ForbiddenCharacters = SearchValues.Create(";&|`$<>\\\r\n\0");
 
+	/// <summary>The start of the intent text of a NETCONF edit of the candidate; the local names of the changed top elements follow, separated by commas.</summary>
+	private const string NETCONF_EDIT_PREFIX = "netconf edit-config candidate ";
+
+	/// <summary>Checks one write intent of NETCONF, such as <c>netconf edit-config candidate interfaces</c>, against the policy.</summary>
+	/// <param name="intent">The intent text of the write.</param>
+	/// <param name="allowedElements">The local names of the top elements that may be edited.</param>
+	/// <returns>
+	/// <see langword="true"/> for an edit of the candidate whose top elements are all allowed, and for a confirmed commit, its confirmation
+	/// and its cancellation; <see langword="false"/> for every other write, a commit without a confirm timeout among them.
+	/// </returns>
+	public static bool AllowsNetConfWrite(string intent, IEnumerable<string> allowedElements)
+	{
+		ArgumentNullException.ThrowIfNull(intent);
+		ArgumentNullException.ThrowIfNull(allowedElements);
+
+		// The intent holds local names only, so this cannot tell two namespaces apart, nor a merge from a delete inside an element.
+		return intent.StartsWith(NETCONF_EDIT_PREFIX, StringComparison.Ordinal)
+			? intent[NETCONF_EDIT_PREFIX.Length..].Split(',').All(name => allowedElements.Contains(name, StringComparer.Ordinal))
+			: intent.StartsWith("netconf commit confirmed ", StringComparison.Ordinal) || intent is "netconf confirm-commit" or "netconf cancel-commit";
+	}
+
 	/// <summary>Checks a command against the policy.</summary>
 	/// <param name="command">The requested command.</param>
 	/// <param name="allowedPrefixes">The configured prefixes; a command must start with one of them.</param>

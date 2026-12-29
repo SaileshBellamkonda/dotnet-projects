@@ -153,6 +153,14 @@ jobs:
           project: test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj
           name: nettiller-restconf-windows
 
+      # Certificate handling and TLS of Windows differ from the OpenSSL stack of the Linux legs.
+      - name: NetTiller.Protocol.NetConf.Tests (Windows)
+        if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj
+          name: nettiller-netconf-windows
+
       # The SSH libraries are supported on Windows as well as Linux. Cases that are not implemented yet are left out.
       - name: Ssh.Abstractions.Tests (Windows)
         if: ${{ !cancelled() && matrix.name == 'windows-x64' && steps.build.outcome == 'success' }}
@@ -923,6 +931,10 @@ jobs:
             test/nettiller/Management/Compliance/Workflow/Steps/NetTiller.Management.Compliance.Workflow.Steps.Tests.csproj
             test/nettiller/Management/Compliance/DTFx/Activities/NetTiller.Management.Compliance.DTFx.Activities.Tests.csproj
             test/nettiller/Profiles/NetTiller.Profiles.Tests.csproj
+            test/nettiller/Protocol/NetConf/DTFx/Activities/NetTiller.Protocol.NetConf.DTFx.Activities.Tests.csproj
+            test/nettiller/Protocol/NetConf/Live/NetTiller.Protocol.NetConf.Live.Tests.csproj
+            test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj
+            test/nettiller/Protocol/NetConf/Workflow/Steps/NetTiller.Protocol.NetConf.Workflow.Steps.Tests.csproj
             test/nettiller/Protocol/RestConf/DTFx/Activities/NetTiller.Protocol.RestConf.DTFx.Activities.Tests.csproj
             test/nettiller/Protocol/RestConf/Live/NetTiller.Protocol.RestConf.Live.Tests.csproj
             test/nettiller/Protocol/RestConf/NetTiller.Protocol.RestConf.Tests.csproj
@@ -3471,6 +3483,30 @@ jobs:
           name: nettiller-telnet
           coverage: true
 
+      - name: NetTiller.Protocol.NetConf.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/NetConf/NetTiller.Protocol.NetConf.Tests.csproj
+          name: nettiller-netconf
+          coverage: true
+
+      - name: NetTiller.Protocol.NetConf.Workflow.Steps.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/NetConf/Workflow/Steps/NetTiller.Protocol.NetConf.Workflow.Steps.Tests.csproj
+          name: nettiller-netconf-workflow-steps
+          coverage: true
+
+      - name: NetTiller.Protocol.NetConf.DTFx.Activities.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/NetConf/DTFx/Activities/NetTiller.Protocol.NetConf.DTFx.Activities.Tests.csproj
+          name: nettiller-netconf-dtfx-activities
+          coverage: true
+
       - name: NetTiller.Protocol.RestConf.Tests
         if: ${{ !cancelled() }}
         uses: ./.github/actions/dotnet-test
@@ -3486,6 +3522,15 @@ jobs:
           project: test/nettiller/Protocol/RestConf/Workflow/Steps/NetTiller.Protocol.RestConf.Workflow.Steps.Tests.csproj
           name: nettiller-restconf-workflow-steps
           coverage: true
+
+      # The smoke class needs a container and an image that CI never pulls: the step runs the trait guard alone.
+      - name: NetTiller.Protocol.NetConf.Live.Tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/dotnet-test
+        with:
+          project: test/nettiller/Protocol/NetConf/Live/NetTiller.Protocol.NetConf.Live.Tests.csproj
+          filter: --filter-not-trait Category=Docker --filter-not-trait Category=ContainerLab
+          name: nettiller-netconf-live
 
       - name: NetTiller.Protocol.RestConf.DTFx.Activities.Tests
         if: ${{ !cancelled() }}

@@ -16,5 +16,4 @@ namespace GoldBull.NetTiller.Core.Endpoints;
 /// <param name="DeviceType">The device type.</param>
 /// <param name="DeviceKey">The key that the caller gave the device, or <see langword="null"/>.</param>
 /// <param name="CredentialDomain">The credential domain of the call, or <see langword="null"/> for the default domain.</param>
-[Experimental("GBNP0003", Message = "The resolved endpoint is experimental and may change in a minor release.")]
 public sealed record ResolvedEndpoint(string Protocol, string Host, int Port, string Identity, string PoolKey, string DeviceType, string? DeviceKey, string? CredentialDomain);

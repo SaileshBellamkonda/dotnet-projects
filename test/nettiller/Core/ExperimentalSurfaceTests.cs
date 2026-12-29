@@ -15,11 +15,10 @@ public sealed class ExperimentalSurfaceTests
 {
 	private const BindingFlags DECLARED = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-	// The kept types and constant, and the members of stable types whose signature names one of the kept types.
+	// The kept types, constant and members.
 	private static readonly string[] _experimental =
 	[
 		"DeviceCapabilityContext.Endpoint",
-		"DeviceEndpointConnectContext.Endpoint",
 		"DeviceEndpointLease.Endpoint",
 		"DeviceOperationScope.Endpoint",
 		"EndpointBuilderExtensions.RemoveEndpointProtocol",
@@ -27,7 +26,6 @@ public sealed class ExperimentalSurfaceTests
 		"EndpointLeaseGroups",
 		"EndpointProtocolOptions",
 		"NetTillerTelemetryNames.NETWORK_TRANSPORT_UDP",
-		"ResolvedEndpoint",
 	];
 
 	/// <summary>

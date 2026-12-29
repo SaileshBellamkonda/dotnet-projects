@@ -251,7 +251,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 			? new EndpointPoolKey(endpoint.Identity.ToUpperInvariant(), endpoint.Protocol, endpoint.DeviceType, fingerprint, EndpointLeaseKey.GroupOf(request.PoolGroup, descriptor))
 			: null;
 
-		if (poolKey is { } wanted && await _pool.TryTakeAsync(wanted).ConfigureAwait(false) is { } idle)
+		if (poolKey is { } wanted && await _pool.TryTakeAsync(wanted, request.IdleTimeout).ConfigureAwait(false) is { } idle)
 		{
 			return Lend(idle, request, credentials, fingerprint);
 		}
@@ -292,7 +292,7 @@ internal sealed class EndpointLeaseOpener : IAsyncDisposable
 		}
 
 		_pool.Opened();
-		return Lend(new PooledEndpoint(key, endpoint, slot, session), request, credentials, fingerprint);
+		return Lend(new PooledEndpoint(key, endpoint, slot, session) { IdleTimeout = request.IdleTimeout }, request, credentials, fingerprint);
 	}
 
 	/// <summary>Closes the idle connections of the pool. A lease that is disposed afterwards closes its connection.</summary>

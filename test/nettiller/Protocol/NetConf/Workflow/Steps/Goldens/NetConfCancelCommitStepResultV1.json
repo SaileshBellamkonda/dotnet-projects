@@ -1,0 +1,13 @@
+{
+  "executed": true,
+  "warnings": [
+    {
+      "tag": "Tag",
+      "message": "Message"
+    }
+  ],
+  "alreadyCancelled": true,
+  "additionalData": {
+    "AdditionalDataKey": "AdditionalDataValue"
+  }
+}

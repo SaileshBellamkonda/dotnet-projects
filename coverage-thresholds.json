@@ -977,6 +977,102 @@
         }
       }
     },
+    "GoldBull.NetTiller.Protocol.NetConf": {
+      "root": "src/nettiller/Protocol/NetConf",
+      "feeds": [
+        "nettiller-netconf"
+      ],
+      "line": 94.7,
+      "branch": 90.7,
+      "folders": {
+        "(root)": {
+          "line": 94.7,
+          "branch": 90.7
+        }
+      }
+    },
+    "GoldBull.NetTiller.Protocol.NetConf.DTFx": {
+      "root": "src/nettiller/Protocol/NetConf",
+      "feeds": [
+        "nettiller-netconf-dtfx-activities"
+      ],
+      "line": 99.0,
+      "branch": 93.0,
+      "folders": {
+        "DTFx": {
+          "line": 99.0,
+          "branch": 93.0
+        },
+        "Shared": {
+          "line": 99.0,
+          "branch": 97.1
+        }
+      }
+    },
+    "GoldBull.NetTiller.Protocol.NetConf.DTFx.Abstractions": {
+      "root": "src/nettiller/Protocol/NetConf/DTFx/Abstractions",
+      "feeds": [
+        "nettiller-netconf-dtfx-activities"
+      ],
+      "line": 99.0,
+      "branch": 99.0,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Protocol.NetConf.DTFx.Activities": {
+      "root": "src/nettiller/Protocol/NetConf",
+      "feeds": [
+        "nettiller-netconf-dtfx-activities"
+      ],
+      "line": 99.0,
+      "branch": 97.0,
+      "folders": {
+        "DTFx": {
+          "line": 99.0,
+          "branch": 97.0
+        },
+        "Shared": {
+          "line": 99.0,
+          "branch": 97.2
+        }
+      }
+    },
+    "GoldBull.NetTiller.Protocol.NetConf.Workflow.Abstractions": {
+      "root": "src/nettiller/Protocol/NetConf/Workflow/Abstractions",
+      "feeds": [
+        "nettiller-netconf-workflow-steps"
+      ],
+      "line": 99.0,
+      "branch": 99.0,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.NetTiller.Protocol.NetConf.Workflow.Steps": {
+      "root": "src/nettiller/Protocol/NetConf",
+      "feeds": [
+        "nettiller-netconf-workflow-steps"
+      ],
+      "line": 99.0,
+      "branch": 96.0,
+      "folders": {
+        "Shared": {
+          "line": 99.0,
+          "branch": 97.2
+        },
+        "Workflow": {
+          "line": 99.0,
+          "branch": 96.0
+        }
+      }
+    },
     "GoldBull.NetTiller.Protocol.RestConf": {
       "root": "src/nettiller/Protocol/RestConf",
       "feeds": [
@@ -2135,6 +2231,12 @@
         "GoldBull.NetTiller.Management.Compliance.Workflow.Abstractions",
         "GoldBull.NetTiller.Management.Compliance.Workflow.Steps",
         "GoldBull.NetTiller.Profiles",
+        "GoldBull.NetTiller.Protocol.NetConf",
+        "GoldBull.NetTiller.Protocol.NetConf.DTFx",
+        "GoldBull.NetTiller.Protocol.NetConf.DTFx.Abstractions",
+        "GoldBull.NetTiller.Protocol.NetConf.DTFx.Activities",
+        "GoldBull.NetTiller.Protocol.NetConf.Workflow.Abstractions",
+        "GoldBull.NetTiller.Protocol.NetConf.Workflow.Steps",
         "GoldBull.NetTiller.Protocol.RestConf",
         "GoldBull.NetTiller.Protocol.RestConf.DTFx.Abstractions",
         "GoldBull.NetTiller.Protocol.RestConf.DTFx.Activities",

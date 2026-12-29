@@ -36,6 +36,12 @@ public partial class CoverageGateConfigurationTests
 
 	private const string RESTCONF_COVERAGE_LEG = "nettiller-restconf";
 
+	private const string NETCONF_COVERAGE_PACKAGE = "GoldBull.NetTiller.Protocol.NetConf";
+
+	private const string NETCONF_COVERAGE_ROOT = "src/nettiller/Protocol/NetConf";
+
+	private const string NETCONF_COVERAGE_LEG = "nettiller-netconf";
+
 	private const string BUILD_JOB = "build";
 
 	private const string GATE_JOB = "coverage-gate";
@@ -307,6 +313,44 @@ public partial class CoverageGateConfigurationTests
 
 		// Act
 		List<string> violations = FindPackageGateViolations(thresholds, RESTCONF_COVERAGE_PACKAGE, RESTCONF_COVERAGE_ROOT, RESTCONF_COVERAGE_LEG);
+
+		// Assert
+		Assert.Equal(expected, violations.Count);
+	}
+
+	/// <summary>
+	/// Verifies that the NETCONF package is gated: the gate only judges the packages that the thresholds file lists, so a package without an entry is measured by nobody.
+	/// </summary>
+	[Fact]
+	public void Thresholds_ShouldGateTheNetConfPackage()
+	{
+		// Arrange
+		JsonObject thresholds = ReadThresholds(ProjectReferenceGraph.Instance.RepositoryRoot);
+
+		// Act
+		List<string> violations = FindPackageGateViolations(thresholds, NETCONF_COVERAGE_PACKAGE, NETCONF_COVERAGE_ROOT, NETCONF_COVERAGE_LEG);
+
+		// Assert
+		Assert.True(violations.Count == 0, ViolationMessage.Describe($"{THRESHOLDS_PATH} does not gate the NETCONF package", violations));
+	}
+
+	/// <summary>
+	/// Control (positive and negative) for the entry of the NETCONF package: an entry with the root and the feed of the package is accepted, and a missing entry, another root and another feed are each reported.
+	/// </summary>
+	/// <param name="json">The thresholds of the sample.</param>
+	/// <param name="expected">The number of findings.</param>
+	[Theory]
+	[InlineData("""{"packages":{"GoldBull.NetTiller.Protocol.NetConf":{"root":"src/nettiller/Protocol/NetConf","feeds":["nettiller-netconf"],"line":90,"branch":90}}}""", 0)]
+	[InlineData("""{"packages":{}}""", 1)]
+	[InlineData("""{"packages":{"GoldBull.NetTiller.Protocol.NetConf":{"root":"src/nettiller/Protocol/RestConf","feeds":["nettiller-netconf"],"line":90,"branch":90}}}""", 1)]
+	[InlineData("""{"packages":{"GoldBull.NetTiller.Protocol.NetConf":{"root":"src/nettiller/Protocol/NetConf","feeds":["nettiller-restconf"],"line":90,"branch":90}}}""", 1)]
+	public void PackageGateRule_ReportsAMissingOrWrongNetConfEntry(string json, int expected)
+	{
+		// Arrange
+		JsonObject thresholds = JsonNode.Parse(json)!.AsObject();
+
+		// Act
+		List<string> violations = FindPackageGateViolations(thresholds, NETCONF_COVERAGE_PACKAGE, NETCONF_COVERAGE_ROOT, NETCONF_COVERAGE_LEG);
 
 		// Assert
 		Assert.Equal(expected, violations.Count);
