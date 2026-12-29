@@ -21,6 +21,9 @@ internal static class GitHubLimits
 	/// <summary>The longest text of an issue that a result holds, in UTF-16 characters, which is the most GitHub takes.</summary>
 	public const int MAX_BODY_LENGTH = 65_536;
 
+	/// <summary>The largest file that a step reads or writes, in bytes, which is the most GitHub gives as content of an answer.</summary>
+	public const int MAX_FILE_BYTES = 1024 * 1024;
+
 	/// <summary>The most labels that a result holds.</summary>
 	public const int MAX_LABELS = 100;
 

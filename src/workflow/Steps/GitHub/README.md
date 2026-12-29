@@ -85,6 +85,14 @@ reads `rate_limit`, or the path that `TestPath` names.
 - The search asks `GET /user` once for each connection, or `GET /app` for a GitHub App. A connection whose limits name
   path prefixes has to allow `user`.
 
+- `GitHub/CreatePullRequest` returns an open pull request of the same head and base branch, with `AlreadyExisted`,
+  instead of opening one. A head without `owner:` is a branch of the repository's owner.
+- `GitHub/GetFile` and `GitHub/PutFile` take UTF-8 text of at most 1 MiB. Reading a file over about 700 KiB also needs
+  a larger `MaxResponseBytes` on the connection, because the answer carries the file as base64. `GitHub/PutFile` needs
+  the `Sha` of the file that it replaces.
+- A secret of the connection that stands in a file is `[redacted]` in the result of `GitHub/GetFile`, so writing that
+  text back changes the file.
+- `GitHub/DispatchWorkflow` starts a run each time the step runs. It gives no `RunId` when GitHub names none.
 - A write is sent again only when GitHub refuses it for its rate. A delay that the step cannot wait out fails the step
   with the failure property `retryAfterSeconds`.
 - A secret of the connection that GitHub sends back is written as `[redacted]`.

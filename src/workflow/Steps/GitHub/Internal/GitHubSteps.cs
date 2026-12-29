@@ -19,36 +19,6 @@ internal sealed partial class GitHubSteps(GitHubClient client, GitHubIdentities 
 
 	internal GitHubIdentities Identities { get; } = identities;
 
-	/// <inheritdoc />
-	public Task<GitHubCreatePullRequestResultV1> CreatePullRequestV1Async(
-		GitHubCreatePullRequestRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<GitHubGetPullRequestResultV1> GetPullRequestV1Async(
-		GitHubGetPullRequestRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<GitHubGetFileResultV1> GetFileV1Async(
-		GitHubGetFileRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<GitHubPutFileResultV1> PutFileV1Async(
-		GitHubPutFileRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<GitHubDispatchWorkflowResultV1> DispatchWorkflowV1Async(
-		GitHubDispatchWorkflowRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
-	/// <inheritdoc />
-	public Task<GitHubGetWorkflowRunResultV1> GetWorkflowRunV1Async(
-		GitHubGetWorkflowRunRequestV1 request, StepRunContext? context = null, CancellationToken cancellationToken = default)
-		=> throw new NotImplementedException();
-
 	private async Task<TResult> RunAsync<TResult>(GitHubCall call, string counter, Func<Task<TResult>> run, CancellationToken cancellationToken)
 	{
 		UpDownCounter<long> active = _meter.CreateUpDownCounter<long>(counter + ".active");

@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace GoldBull.Workflow.Steps.GitHub.Internal;
@@ -36,4 +37,14 @@ internal sealed record GitHubInstallationToken(string? Token, DateTimeOffset? Ex
 [JsonSerializable(typeof(GitHubNewIssue))]
 [JsonSerializable(typeof(GitHubIssueChange))]
 [JsonSerializable(typeof(GitHubNewComment))]
+[JsonSerializable(typeof(GitHubPullReply))]
+[JsonSerializable(typeof(List<GitHubPullReply>))]
+[JsonSerializable(typeof(GitHubNewPull))]
+[JsonSerializable(typeof(JsonNode))]
+[JsonSerializable(typeof(GitHubContentReply))]
+[JsonSerializable(typeof(GitHubNewContent))]
+[JsonSerializable(typeof(GitHubWrittenReply))]
+[JsonSerializable(typeof(GitHubNewDispatch))]
+[JsonSerializable(typeof(GitHubDispatchReply))]
+[JsonSerializable(typeof(GitHubRunReply))]
 internal sealed partial class GitHubJsonContext : JsonSerializerContext;
